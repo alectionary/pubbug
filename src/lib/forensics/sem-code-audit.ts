@@ -12,6 +12,7 @@ import type { CodeAuditFinding } from "./code-audit";
 const R_EXT_RE = /\.(?:r|rmd)$/i;
 const SAS_EXT_RE = /\.sas$/i;
 const MPLUS_OUT_EXT_RE = /\.out$/i;
+const MPLUS_INP_EXT_RE = /\.inp$/i;
 const SEM_MODEL_EXT_RE = /\.(?:r|rmd|py|inp|sas)$/i;
 
 function isRFile(name: string, content: string): boolean {
@@ -256,7 +257,190 @@ const MPLUS_DIAGNOSTIC_PATTERNS: Array<{
     explanation:
       "Mplus could not invert the information matrix to compute standard errors, typically indicating empirical under-identification or a singular Hessian.",
   },
+  {
+    re: /THE\s+BEST\s+LOGLIKELIHOOD\s+VALUE\s+WAS\s+NOT\s+REPLICATED/i,
+    title: "Mplus local maxima warning: best loglikelihood not replicated",
+    severity: "HIGH",
+    explanation:
+      "Mplus warned that the best loglikelihood was not replicated across random starts (common in mixture/LCA/LPA/ESEM models); the reported solution may be a local maximum rather than the global MLE.",
+  },
+  {
+    re: /THE\s+MODEL\s+ESTIMATION\s+DID\s+NOT\s+TERMINATE\s+NORMALLY|MODEL\s+IDENTIFICATION\s+PROBLEM|THE\s+INFORMATION\s+MATRIX\s+COULD\s+NOT\s+BE\s+INVERTED/i,
+    title: "Mplus estimation failed or model is not identified",
+    severity: "CRITICAL",
+    explanation:
+      "Mplus reported abnormal termination, model identification failure, or a singular information matrix; parameter estimates and fit indices cannot be trusted.",
+  },
+  {
+    re: /CORRELATION\s+GREATER\s+THAN\s+OR\s+EQUAL\s+TO\s+ONE/i,
+    title: "Mplus Heywood case: correlation ≥ 1.0 between variables/factors",
+    severity: "HIGH",
+    explanation:
+      "Mplus flagged an inadmissible correlation ≥ 1.0 in the latent or residual covariance matrix.",
+  },
 ];
+
+function auditMplusOutHeywoodAndIc(
+  file: { name: string; content: string },
+  lines: string[],
+): CodeAuditFinding[] {
+  const findings: CodeAuditFinding[] = [];
+
+  // 1. Scan Mplus `Residual Variances` blocks for negative estimates (Heywood cases)
+  let inResidBlock = false;
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = (lines[i] ?? "").trim();
+    if (/^Residual\s+Variances$/i.test(trimmed)) {
+      inResidBlock = true;
+      continue;
+    }
+    if (
+      inResidBlock &&
+      (!trimmed ||
+        /^(?:Variances|Intercepts|Thresholds|Means|R-SQUARE|QUALITY|TECHNICAL|MODEL\s+RESULTS|STDYX|STDY|STD\b)/i.test(
+          trimmed,
+        ))
+    ) {
+      if (!trimmed) continue;
+      inResidBlock = false;
+      continue;
+    }
+    if (inResidBlock) {
+      // Mplus row: VARNAME   -0.142   0.089   -1.596   0.111
+      const m = trimmed.match(
+        /^([A-Za-z_][A-Za-z0-9_]*)\s+(-\d+\.\d+)\s+\d+\.\d+\s+-?\d+\.\d+/,
+      );
+      if (m?.[1] && m[2]) {
+        const est = Number(m[2]);
+        if (Number.isFinite(est) && est < -0.0005) {
+          findings.push({
+            id: `mplus-heywood-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "mplus_out_heywood_estimate",
+            severity: "HIGH",
+            title: `Negative residual variance (${m[1]} = ${m[2]}) in Mplus output`,
+            snippet: trimmed.slice(0, 160),
+            explanation: `Mplus estimated a negative residual variance (${m[2]}) for ${m[1]}, indicating an improper Heywood solution even if warning headers were omitted.`,
+          });
+        }
+      }
+    }
+  }
+
+  // 2. Verify Mplus Information Criteria arithmetic: AIC = -2*H0 + 2*k, BIC = -2*H0 + k*ln(N)
+  const full = file.content;
+  const nMatch = full.match(/Number\s+of\s+observations\s+(\d+)/i);
+  const kMatch = full.match(/Number\s+of\s+Free\s+Parameters\s+(\d+)/i);
+  const h0Match = full.match(/H0\s+Value\s+(-?\d+\.\d+)/i);
+  const aicMatch = full.match(/Akaike\s*\(AIC\)\s+(-?\d+\.\d+)/i);
+  const bicMatch = full.match(/Bayesian\s*\(BIC\)\s+(-?\d+\.\d+)/i);
+
+  if (kMatch?.[1] && h0Match?.[1]) {
+    const k = Number(kMatch[1]);
+    const h0 = Number(h0Match[1]);
+    if (Number.isFinite(k) && Number.isFinite(h0) && k > 0) {
+      if (aicMatch?.[1]) {
+        const repAic = Number(aicMatch[1]);
+        const calcAic = -2 * h0 + 2 * k;
+        if (Number.isFinite(repAic) && Math.abs(repAic - calcAic) > 0.25) {
+          const lineIdx = lines.findIndex((l) => /Akaike\s*\(AIC\)/i.test(l));
+          findings.push({
+            id: `mplus-aic-${file.name}-${lineIdx + 1}`,
+            file: file.name,
+            line: lineIdx >= 0 ? lineIdx + 1 : 1,
+            rule: "mplus_out_ic_mismatch",
+            severity: "HIGH",
+            title: "Mplus AIC inconsistent with H0 loglikelihood and free parameters",
+            snippet: (lines[lineIdx >= 0 ? lineIdx : 0] ?? "").trim().slice(0, 160),
+            explanation: `From H0 = ${h0} and k = ${k}, AIC = -2·H0 + 2k = ${calcAic.toFixed(3)}, differing from reported AIC = ${repAic}.`,
+          });
+        }
+      }
+      if (bicMatch?.[1] && nMatch?.[1]) {
+        const n = Number(nMatch[1]);
+        const repBic = Number(bicMatch[1]);
+        const calcBic = -2 * h0 + k * Math.log(n);
+        if (Number.isFinite(n) && n > 1 && Number.isFinite(repBic) && Math.abs(repBic - calcBic) > 0.25) {
+          const lineIdx = lines.findIndex((l) => /Bayesian\s*\(BIC\)/i.test(l));
+          findings.push({
+            id: `mplus-bic-${file.name}-${lineIdx + 1}`,
+            file: file.name,
+            line: lineIdx >= 0 ? lineIdx + 1 : 1,
+            rule: "mplus_out_ic_mismatch",
+            severity: "HIGH",
+            title: "Mplus BIC inconsistent with H0 loglikelihood, k, and N",
+            snippet: (lines[lineIdx >= 0 ? lineIdx : 0] ?? "").trim().slice(0, 160),
+            explanation: `From H0 = ${h0}, k = ${k}, and N = ${n}, BIC = -2·H0 + k·ln(N) = ${calcBic.toFixed(3)}, differing from reported BIC = ${repBic}.`,
+          });
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
+function auditMplusOrLavaanEstimatorPitfalls(
+  file: { name: string; content: string },
+  lines: string[],
+): CodeAuditFinding[] {
+  const findings: CodeAuditFinding[] = [];
+  const full = file.content;
+
+  // 1. Mplus .inp: CATEGORICAL ARE ... with ESTIMATOR = ML without ALGORITHM = INTEGRATION
+  if (
+    (MPLUS_INP_EXT_RE.test(file.name) || /\bVARIABLE\s*:/i.test(full)) &&
+    /\bCATEGORICAL\s+(?:ARE|IS|=)/i.test(full) &&
+    /\bESTIMATOR\s*=\s*ML\b/i.test(full) &&
+    !/\bALGORITHM\s*=\s*INTEGRATION\b/i.test(full)
+  ) {
+    const idx = lines.findIndex((l) => /\bESTIMATOR\s*=\s*ML\b/i.test(l));
+    findings.push({
+      id: `mplus-cat-ml-${file.name}-${idx + 1}`,
+      file: file.name,
+      line: idx >= 0 ? idx + 1 : 1,
+      rule: "mplus_or_lavaan_estimator_pitfall",
+      severity: "MEDIUM",
+      title: "Mplus CATEGORICAL indicators paired with ESTIMATOR = ML without INTEGRATION",
+      snippet: (lines[idx >= 0 ? idx : 0] ?? "").trim().slice(0, 160),
+      explanation:
+        "In Mplus, latent-variable models with CATEGORICAL indicators under ESTIMATOR = ML require ALGORITHM = INTEGRATION (or WLSMV/ULSMV); plain ML without integration either errors or ignores categorical thresholds.",
+    });
+  }
+
+  // 2. R lavaan: ordered = ... paired with estimator = "ML"
+  if (
+    isRFile(file.name, full) &&
+    /\b(?:cfa|sem|lavaan)\s*\(/i.test(full)
+  ) {
+    for (let i = 0; i < lines.length; i++) {
+      const win = lines.slice(i, Math.min(lines.length, i + 4)).join(" ");
+      if (
+        /\b(?:cfa|sem|lavaan)\s*\([^)]*\bordered\s*=\s*(?:TRUE|T|c\s*\(|["'])/i.test(
+          win,
+        ) &&
+        /\bestimator\s*=\s*["']ML[RMWV]?["']/i.test(win) &&
+        !/WLSMV|DWLS|ULS/i.test(win)
+      ) {
+        findings.push({
+          id: `lavaan-ord-ml-${file.name}-${i + 1}`,
+          file: file.name,
+          line: i + 1,
+          rule: "mplus_or_lavaan_estimator_pitfall",
+          severity: "MEDIUM",
+          title: "lavaan ordered/categorical indicators paired with ML estimator",
+          snippet: (lines[i] ?? "").trim().slice(0, 160),
+          explanation:
+            "lavaan does not support continuous ML/MLR estimation for declared ordered categorical indicators (DWLS/WLSMV/ULS is required); verify how the published fit statistics were actually estimated.",
+        });
+        break;
+      }
+    }
+  }
+
+  return findings;
+}
 
 function auditMplusOutputWarnings(
   file: { name: string; content: string },
@@ -369,7 +553,9 @@ export function auditSemCodeFile(file: {
   }
   if (isMplusOutFile(file.name, file.content)) {
     findings.push(...auditMplusOutputWarnings(file, lines));
+    findings.push(...auditMplusOutHeywoodAndIc(file, lines));
   }
+  findings.push(...auditMplusOrLavaanEstimatorPitfalls(file, lines));
   findings.push(...auditDuplicateSemPaths(file, lines));
 
   return findings;

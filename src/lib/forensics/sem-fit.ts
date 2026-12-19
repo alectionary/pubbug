@@ -561,6 +561,8 @@ type SemFitColKind =
   | "nfi"
   | "cfi"
   | "tli"
+  | "pcfi"
+  | "pnfi"
   | "rmsea"
   | "srmr";
 
@@ -576,6 +578,8 @@ function classifySemFitHeader(raw: string): SemFitColKind | null {
   if (/^(?:df|d\.f\.)$/i.test(h)) return "df";
   if (/^agfi$/i.test(h)) return "agfi";
   if (/^gfi$/i.test(h)) return "gfi";
+  if (/^pnfi$/i.test(h)) return "pnfi";
+  if (/^pcfi$/i.test(h)) return "pcfi";
   if (/^nfi$/i.test(h)) return "nfi";
   if (/^cfi$/i.test(h)) return "cfi";
   if (/^(?:tli|nnfi)$/i.test(h)) return "tli";
@@ -660,6 +664,9 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       localN = localNs[0];
     }
 
+    // Track per-row implied null non-centrality D0 = chi2_0 - df_0 for nested CFA comparison tables
+    const d0Intervals: Array<{ label: string; lo: number; hi: number; cfi: string; chi2: string; df: string }> = [];
+
     // Scan subsequent data rows of this table
     for (let r = i + 1; r < Math.min(lines.length, i + 25); r++) {
       const rowLine = lines[r] ?? "";
@@ -667,14 +674,20 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       const cells = rowLine.split("\t").map((c) => c.trim());
       if (CUTOFF_ROW_CUE.test(rowLine)) continue;
 
-      // Handle shifted data row when header had a leading label column (e.g. "Indices\tχ2\tdf..." followed by "98.72\t81...")
+      // Handle +/-1 column shift when JATS omits an empty corner header or leading label cell:
+      // - offset = -1: header has leading label ("Indices\tχ2\tdf..."), data row omits it ("98.72\t81...")
+      // - offset = +1: header omits empty corner cell ("χ2/df\tGFI\tAGFI..."), data row has label ("Model\t1.44\t0.97...")
       const firstHeaderKind = classifySemFitHeader(headerCells[0] ?? "");
       const offset =
         firstHeaderKind === null &&
         cells.length === headerCells.length - 1 &&
         parseNumericCell(cells[0] ?? "") !== null
           ? -1
-          : 0;
+          : firstHeaderKind !== null &&
+              cells.length === headerCells.length + 1 &&
+              parseNumericCell(cells[0] ?? "") === null
+            ? 1
+            : 0;
 
       const getVal = (kind: SemFitColKind) => {
         const idx = colMap.get(kind);
@@ -691,8 +704,99 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       const agfi = getVal("agfi");
       const nfi = getVal("nfi");
       const cfi = getVal("cfi");
+      const pcfi = getVal("pcfi");
+      const pnfi = getVal("pnfi");
       const rmsea = getVal("rmsea");
       const srmr = getVal("srmr");
+
+      // Collect implied null D0 = (chi2 - df) / (1 - CFI) interval on non-subgroup rows
+      const rowLabel = offset === 0 ? (cells[0] ?? "") : "";
+      if (
+        !isRobustTable &&
+        chi2 &&
+        df &&
+        cfi &&
+        !SUBGROUP_ROW_CUE.test(rowLabel) &&
+        !SUBGROUP_ROW_CUE.test(headerCells[0] ?? "") &&
+        chi2.value > df.value + 5 &&
+        cfi.value > 0.1 &&
+        cfi.value < 0.995
+      ) {
+        const eps = halfUlp(cfi.rawNum) + 0.0005;
+        const denomMin = Math.max(0.001, 1 - (cfi.value + eps));
+        const denomMax = 1 - Math.max(0, cfi.value - eps);
+        d0Intervals.push({
+          label: rowLabel || `Row ${r - i}`,
+          lo: (chi2.value - df.value) / denomMax,
+          hi: (chi2.value - df.value) / denomMin,
+          cfi: cfi.rawNum,
+          chi2: chi2.rawNum,
+          df: df.rawNum,
+        });
+      }
+
+      // 2a-extra: PCFI > CFI or PNFI > NFI impossibility (since df <= df_0 always)
+      if (pcfi && cfi && cfi.value > 0 && cfi.value <= 1 && pcfi.value - cfi.value > 0.002) {
+        const key = `tbl-pcfi-cfi:${pcfi.rawNum}:${cfi.rawNum}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-tbl-pcfi-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Impossible SEM fit index: PCFI exceeds CFI",
+            severity: "CRITICAL",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `PCFI = ${pcfi.rawNum}, CFI = ${cfi.rawNum}`,
+            computed: "PCFI = (df / df₀) × CFI ≤ CFI",
+            explanation: `Because model df cannot exceed independence-model df₀, parsimony-adjusted PCFI can never exceed CFI; reported PCFI (${pcfi.rawNum}) > CFI (${cfi.rawNum}).`,
+            assumption: "Applies when PCFI and CFI describe the same model row.",
+          });
+        }
+      }
+      if (pnfi && nfi && nfi.value > 0 && nfi.value <= 1 && pnfi.value - nfi.value > 0.002) {
+        const key = `tbl-pnfi-nfi:${pnfi.rawNum}:${nfi.rawNum}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-tbl-pnfi-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Impossible SEM fit index: PNFI exceeds NFI",
+            severity: "CRITICAL",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `PNFI = ${pnfi.rawNum}, NFI = ${nfi.rawNum}`,
+            computed: "PNFI = (df / df₀) × NFI ≤ NFI",
+            explanation: `Because model df cannot exceed independence-model df₀, parsimony-adjusted PNFI can never exceed NFI; reported PNFI (${pnfi.rawNum}) > NFI (${nfi.rawNum}).`,
+            assumption: "Applies when PNFI and NFI describe the same model row.",
+          });
+        }
+      }
+
+      // Upper-bound checks for bounded indices (GFI, AGFI, NFI, PCFI, PNFI <= 1.0)
+      for (const [name, cell] of [
+        ["GFI", gfi],
+        ["AGFI", agfi],
+        ["NFI", nfi],
+        ["PCFI", pcfi],
+        ["PNFI", pnfi],
+      ] as const) {
+        if (cell && cell.value > 1.005) {
+          const key = `tbl-gt1:${name}:${cell.rawNum}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-tbl-gt1-${findings.length + 1}`,
+              detector: "sem_fit_algebra",
+              label: `Tabular SEM ${name} exceeds 1.0`,
+              severity: "CRITICAL",
+              excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+              reported: `${name} = ${cell.rawNum}`,
+              computed: `${name} ≤ 1.0`,
+              explanation: `Unlike TLI/IFI, ${name} is bounded above by 1.0; reported ${name} = ${cell.rawNum} is mathematically impossible.`,
+              assumption: `Applies to standard ${name} fit-index column values.`,
+            });
+          }
+        }
+      }
 
       // 2a. χ² / df vs reported CMIN/DF
       if (chi2 && df && cminDf && df.value > 0 && chi2.value >= 0) {
@@ -775,7 +879,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       }
 
       // 2d. Tabular RMSEA vs (chi2, df, N) on non-subgroup rows
-      const rowLabel = offset === 0 ? (cells[0] ?? "") : "";
       if (
         !isRobustTable &&
         chi2 &&
@@ -850,8 +953,171 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
         }
       }
     }
+
+    // 3. Cross-row nested CFA null-model D0 = (chi2 - df)/(1 - CFI) consistency check
+    // Only compare rows whose df are within 35% of each other (same observed item set)
+    if (d0Intervals.length >= 2) {
+      const dfVals = d0Intervals.map((x) => Number(x.df));
+      const dfRatio = Math.max(...dfVals) / Math.max(1, Math.min(...dfVals));
+      if (dfRatio <= 1.35) {
+        let maxLo = d0Intervals[0];
+        let minHi = d0Intervals[0];
+        for (const iv of d0Intervals) {
+          if (maxLo && iv.lo > maxLo.lo) maxLo = iv;
+          if (minHi && iv.hi < minHi.hi) minHi = iv;
+        }
+        // Require a conservative 20% separation beyond rounding bounds to avoid scaling noise
+        if (maxLo && minHi && maxLo.lo > minHi.hi * 1.2) {
+          const key = `nested-d0:${minHi.label}:${maxLo.label}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-tbl-nested-cfi-${findings.length + 1}`,
+              detector: "sem_fit_algebra",
+              label: "Nested CFA comparison rows imply incompatible null-model baselines (χ²₀ − df₀)",
+              severity: "HIGH",
+              excerpt: `${minHi.label} (χ²=${minHi.chi2}, df=${minHi.df}, CFI=${minHi.cfi}) vs ${maxLo.label} (χ²=${maxLo.chi2}, df=${maxLo.df}, CFI=${maxLo.cfi})`,
+              reported: `${minHi.label} implies D₀ ∈ [${Math.round(minHi.lo)}, ${Math.round(minHi.hi)}]; ${maxLo.label} implies D₀ ∈ [${Math.round(maxLo.lo)}, ${Math.round(maxLo.hi)}]`,
+              computed: "All models on the same observed indicators share one identical null baseline D₀ = χ²₀ − df₀",
+              explanation: `Because CFI = 1 − (χ² − df) / D₀ uses the same independence baseline D₀ = χ²₀ − df₀ across all nested CFA models on the same items, the rounding intervals for D₀ must overlap. Here ${minHi.label} (upper bound ${Math.round(minHi.hi)}) and ${maxLo.label} (lower bound ${Math.round(maxLo.lo)}) are disjoint by >20%.`,
+              assumption:
+                "Applies when all models in the table were fitted to the exact same observed indicators and sample using unscaled ML.",
+            });
+          }
+        }
+      }
+    }
   }
 
+  return findings;
+}
+
+function scanFornellLarckerMsvAsv(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  // 1. Check ASV <= MSV within any validity table having MSV and ASV columns,
+  //    and record per-construct MSV by normalized construct key.
+  const constructMsv = new Map<string, { raw: string; val: number; name: string }>();
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    const msvCol = hdr.findIndex((h) => /^msv$/i.test(h));
+    const asvCol = hdr.findIndex((h) => /^asv$/i.test(h));
+    if (msvCol === -1) continue;
+
+    for (let r = i + 1; r < Math.min(lines.length, i + 30); r++) {
+      const rowLine = lines[r] ?? "";
+      if (!rowLine.includes("\t")) break;
+      const cells = rowLine.split("\t").map((c) => c.trim());
+      const name = (cells[0] ?? "").trim();
+      const msv = parseNumericCell(cells[msvCol] ?? "");
+      const asv = asvCol >= 0 ? parseNumericCell(cells[asvCol] ?? "") : null;
+
+      if (msv && name && msv.value >= 0 && msv.value <= 1) {
+        constructMsv.set(name.toLowerCase().replace(/[^a-z0-9]/g, ""), {
+          raw: msv.rawNum,
+          val: msv.value,
+          name,
+        });
+      }
+      if (msv && asv && asv.value - msv.value > 0.002) {
+        const key = `asv-gt-msv:${name}:${asv.rawNum}:${msv.rawNum}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-fl-asv-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Impossible discriminant validity: ASV exceeds MSV",
+            severity: "CRITICAL",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `${name}: ASV = ${asv.rawNum}, MSV = ${msv.rawNum}`,
+            computed: "ASV (average squared correlation) ≤ MSV (maximum squared correlation)",
+            explanation: `Average Shared Variance (ASV) is the mean of squared inter-construct correlations and can never exceed Maximum Shared Variance (MSV); reported ASV (${asv.rawNum}) > MSV (${msv.rawNum}).`,
+            assumption: "Applies to standard Fornell-Larcker MSV and ASV validity columns.",
+          });
+        }
+      }
+    }
+  }
+
+  // 2. Cross-check recorded MSV against any construct correlation / Fornell-Larcker matrix
+  if (constructMsv.size >= 2) {
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i] ?? "";
+      if (!line.includes("\t")) continue;
+      const hdr = line.split("\t").map((c) => c.trim());
+      if (hdr.length < 4) continue;
+      // Match matrix header where >= 3 columns match known construct keys
+      const colKeys = hdr.map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ""));
+      const matchedCols = colKeys.filter((k) => constructMsv.has(k)).length;
+      if (matchedCols < 3) continue;
+
+      for (let r = i + 1; r < Math.min(lines.length, i + 25); r++) {
+        const rowLine = lines[r] ?? "";
+        if (!rowLine.includes("\t")) break;
+        const cells = rowLine.split("\t").map((c) => c.trim());
+        const rowKey = (cells[0] ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const rowMsv = constructMsv.get(rowKey);
+        if (!rowMsv) continue;
+
+        for (let c = 1; c < Math.min(cells.length, colKeys.length); c++) {
+          const colKey = colKeys[c] ?? "";
+          if (!colKey || colKey === rowKey) continue; // skip diagonal (√AVE)
+          const cell = parseNumericCell(cells[c] ?? "");
+          if (!cell || Math.abs(cell.value) > 1.0) continue;
+          const r2 = cell.value * cell.value;
+          if (r2 > rowMsv.val + 0.03) {
+            const key = `msv-r2:${rowKey}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-fl-msv-r2-${findings.length + 1}`,
+                detector: "sem_fit_algebra",
+                label: `Reported MSV contradicts squared correlation in discriminant-validity matrix (${rowMsv.name})`,
+                severity: "HIGH",
+                excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+                reported: `${rowMsv.name} MSV = ${rowMsv.raw}, off-diagonal r = ${cell.rawNum}`,
+                computed: `r² = ${r2.toFixed(3)} > reported MSV (${rowMsv.raw})`,
+                explanation: `Maximum Shared Variance (MSV) equals the maximum squared inter-construct correlation. In the discriminant-validity matrix, ${rowMsv.name} has an off-diagonal correlation of r = ${cell.rawNum} (r² = ${r2.toFixed(3)}), which exceeds its reported MSV of ${rowMsv.raw}.`,
+                assumption:
+                  "Applies when both tables report on the same constructs and off-diagonal cells are inter-construct correlations r.",
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
+function scanRobustNaiveChi2Diff(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  if (!/\b(?:WLSMV|MLR|MLM)\b/.test(text)) return findings;
+  if (/\b(?:DIFFTEST|Satorra[- ]?Bentler|Yuan[- ]?Bentler|scaled\s+(?:chi[- ]?square|χ²|difference)|corrected\s+chi[- ]?square)\b/i.test(text)) {
+    return findings;
+  }
+  const m = text.match(/Δ\s*(?:χ²|χ2|chi[- ]?square)\s*=\s*\d+(?:\.\d+)?/i);
+  if (m && m.index !== undefined) {
+    findings.push({
+      id: "sem-robust-naive-dchi2-1",
+      detector: "sem_fit_algebra",
+      label: "Chi-square difference test under WLSMV/MLR without DIFFTEST or Satorra-Bentler scaling",
+      severity: "MEDIUM",
+      excerpt: snippetAt(text, m.index, m[0].length),
+      reported: m[0],
+      computed: "WLSMV/MLR nested comparisons require Mplus DIFFTEST or Satorra-Bentler/Yuan-Bentler scaled Δχ²",
+      explanation:
+        "Under robust/mean-and-variance-adjusted estimators (WLSMV, MLR, MLM), a naive difference between two nested χ² values is not χ²-distributed; Mplus DIFFTEST or Satorra-Bentler scaling is required.",
+      assumption:
+        "Verify whether Satorra-Bentler scaling or Mplus DIFFTEST was performed but omitted from the text.",
+    });
+  }
   return findings;
 }
 
@@ -868,6 +1134,8 @@ export function scanSemFitIndices(text: string): AdvancedFinding[] {
     ...scanRmseaReplay(text),
     ...scanBartlettSphericityDf(text),
     ...scanSemFitTables(text),
+    ...scanFornellLarckerMsvAsv(text),
+    ...scanRobustNaiveChi2Diff(text),
     ...scanIcConsistency(text),
     ...scanCrossVariableSetIcComparability(text),
   ];

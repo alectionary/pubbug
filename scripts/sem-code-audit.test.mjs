@@ -179,3 +179,80 @@ fit <- sem(model, data = df)
   assert.equal(dupHits.length, 1);
   assert.equal(dupHits[0].file, "dup_sem.R");
 });
+
+test("code-audit catches Mplus local maxima, negative residual variances (Heywood), IC mismatches, and Mplus/lavaan categorical-ML pitfalls", () => {
+  const mplusHeywoodAndIc = `
+Mplus VERSION 8.10
+Number of observations                                         250
+THE BEST LOGLIKELIHOOD VALUE WAS NOT REPLICATED.
+Loglikelihood
+          H0 Value                       -1000.000
+Information Criteria
+          Number of Free Parameters             20
+          Akaike (AIC)                    2099.000
+          Bayesian (BIC)                  2110.429
+Residual Variances
+    ITEM1              0.312      0.044      7.091      0.000
+    ITEM2             -0.142      0.089     -1.596      0.111
+`;
+  // True AIC = 2040.000 (mismatch vs 2099.000); true BIC = 2000 + 20*ln(250) = 2110.429 (valid!)
+  const mplusCatMl = `
+VARIABLE:
+  NAMES ARE u1-u6;
+  CATEGORICAL ARE u1-u6;
+ANALYSIS:
+  ESTIMATOR = ML;
+MODEL:
+  f1 BY u1-u6;
+`;
+  const mplusCatMlValid = `
+VARIABLE:
+  NAMES ARE u1-u6;
+  CATEGORICAL ARE u1-u6;
+ANALYSIS:
+  ESTIMATOR = ML;
+  ALGORITHM = INTEGRATION;
+MODEL:
+  f1 BY u1-u6;
+`;
+  const lavaanOrdMl = `
+library(lavaan)
+fit <- cfa("f1 =~ u1 + u2 + u3", data = df, ordered = c("u1", "u2", "u3"), estimator = "MLR")
+`;
+  const lavaanOrdWlsmv = `
+library(lavaan)
+fit <- cfa("f1 =~ u1 + u2 + u3", data = df, ordered = c("u1", "u2", "u3"), estimator = "WLSMV")
+`;
+
+  const report = auditMlCodeFiles(
+    [
+      { name: "lpa_bad.out", content: mplusHeywoodAndIc },
+      { name: "cat_ml.inp", content: mplusCatMl },
+      { name: "cat_ml_ok.inp", content: mplusCatMlValid },
+      { name: "ord_ml.R", content: lavaanOrdMl },
+      { name: "ord_wlsmv.R", content: lavaanOrdWlsmv },
+    ],
+    "test-mplus-complete",
+  );
+
+  assert.equal(
+    report.findings.filter((f) => f.rule === "mplus_out_diagnostic_warning").length,
+    1,
+  );
+  assert.equal(
+    report.findings.filter((f) => f.rule === "mplus_out_heywood_estimate").length,
+    1,
+  );
+  const icHits = report.findings.filter((f) => f.rule === "mplus_out_ic_mismatch");
+  assert.equal(icHits.length, 1);
+  assert.ok(icHits[0].title.includes("AIC"));
+
+  const estHits = report.findings.filter(
+    (f) => f.rule === "mplus_or_lavaan_estimator_pitfall",
+  );
+  assert.equal(estHits.length, 2);
+  assert.ok(estHits.some((f) => f.file === "cat_ml.inp"));
+  assert.ok(estHits.some((f) => f.file === "ord_ml.R"));
+  assert.ok(!estHits.some((f) => f.file === "cat_ml_ok.inp"));
+  assert.ok(!estHits.some((f) => f.file === "ord_wlsmv.R"));
+});

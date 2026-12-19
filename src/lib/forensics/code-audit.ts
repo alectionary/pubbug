@@ -13,6 +13,9 @@ export interface CodeAuditFinding {
     | "r_rnorm_variance_as_sd"
     | "sas_fiml_bic_varset_compare"
     | "mplus_out_diagnostic_warning"
+    | "mplus_out_heywood_estimate"
+    | "mplus_out_ic_mismatch"
+    | "mplus_or_lavaan_estimator_pitfall"
     | "sem_duplicate_path_or_var";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   title: string;

@@ -140,8 +140,62 @@ test("sem-fit Phase 1.5 detects RMSEA outside 90% CI, Bartlett non-triangular df
     "Model 4\t5,224.882\t170\t0.88\t0.87\t0.31\t0.31",
   ].join("\n");
   const tblRmseaHits = scanSemFitIndices(badFullSampleTable);
-  assert.equal(tblRmseaHits.length, 1);
-  assert.ok(tblRmseaHits[0].computed.includes("0.2805"));
+  assert.ok(tblRmseaHits.some((h) => h.computed.includes("0.2805")));
+  assert.ok(tblRmseaHits.some((h) => h.label.includes("incompatible null-model baselines")));
+});
+
+test("sem-fit completeness checks PCFI>CFI, nested CFA null-baseline consistency, Fornell-Larcker MSV/ASV, and WLSMV naive Δχ²", () => {
+  // 1. PCFI > CFI and GFI > 1.0
+  const badPcfi = [
+    "Model\tCFI\tPCFI\tNFI\tPNFI\tGFI",
+    "M1\t0.92\t0.96\t0.90\t0.70\t1.04",
+  ].join("\n");
+  const pcfiHits = scanSemFitIndices(badPcfi);
+  assert.equal(pcfiHits.length, 2);
+  assert.ok(pcfiHits.some((h) => h.label.includes("PCFI exceeds CFI")));
+  assert.ok(pcfiHits.some((h) => h.label.includes("GFI exceeds 1.0")));
+
+  // 2. Valid Mplus 6-model nested CFA table (PMC9548997) must NOT trigger nested null-baseline mismatch
+  const validMplusNested = [
+    "Model\tχ2\tdf\tχ2/df\tCFI\tTLI\tRMSEA\tSRMR",
+    "6-factor\t199.81\t137\t1.46\t0.94\t0.92\t0.05\t0.06",
+    "5-factor\t314.93\t142\t2.22\t0.83\t0.79\t0.08\t0.08",
+    "1-factor\t596.77\t152\t3.93\t0.56\t0.50\t0.13\t0.11",
+  ].join("\n");
+  assert.equal(scanSemFitIndices(validMplusNested).length, 0);
+
+  // 3. Fornell-Larcker ASV > MSV and cross-table MSV < r² (PMC11371270)
+  const badFl = [
+    "Constructs\tC.R\tAVE\tMSV\tASV",
+    "eWOM\t0.822\t0.541\t0.289\t0.135",
+    "TB\t0.930\t0.691\t0.120\t0.150",
+    "FBI\t0.762\t0.518\t0.059\t0.039",
+    "",
+    "Constructs\teWOM\tTB\tFBI",
+    "eWOM\t0.74",
+    "TB\t0.254\t0.83",
+    "FBI\t0.76\t0.273\t0.72",
+  ].join("\n");
+  const flHits = scanSemFitIndices(badFl);
+  assert.ok(flHits.some((h) => h.label.includes("ASV exceeds MSV")));
+  assert.ok(flHits.some((h) => h.label.includes("MSV contradicts squared correlation")));
+
+  // 4. WLSMV naive Δχ² without DIFFTEST/Satorra-Bentler vs with DIFFTEST
+  const naiveWlsmv =
+    "Models were estimated with WLSMV in Mplus. Comparing nested models gave Δχ² = 14.2, df = 3, p < 0.01.";
+  assert.equal(scanSemFitIndices(naiveWlsmv).length, 1);
+
+  const properWlsmv =
+    "Models were estimated with WLSMV in Mplus using DIFFTEST for nested comparisons (Δχ² = 14.2, df = 3, p < 0.01).";
+  assert.equal(scanSemFitIndices(properWlsmv).length, 0);
+
+  // 5. Shifted +1 JATS header omitting empty corner cell (PMC9239756) must NOT misalign χ2/df=1.44 onto GFI
+  const shiftedCornerHeader = [
+    "χ 2/df\tGFI\tAGFI\tRMSEA\tNFI\tRFI\tIFI\tTLI\tCFI",
+    "Good standard\t<3\t>0.9\t>0.9\t<0.08\t>0.9\t>0.9\t>0.9\t>0.9\t>0.9",
+    "Model\t1.44\t0.97\t0.97\t0.02\t0.97\t0.97\t0.99\t0.99\t0.99",
+  ].join("\n");
+  assert.equal(scanSemFitIndices(shiftedCornerHeader).length, 0);
 });
 
 test("sem-fit detects CAIC < BIC impossibility and cross-variable-set FIML BIC comparison (Fear et al. 2015)", () => {
