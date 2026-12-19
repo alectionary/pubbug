@@ -79,6 +79,19 @@ function Composer({ thread, parent, cancel, posted }: {
     } catch {}
   }
 
+  useEffect(()=>{
+    if(parent) return;
+    function select(event:Event) {
+      const mode=(event as CustomEvent).detail;
+      if(!["Explain","Appeal","Author response"].includes(mode)) return;
+      setDraft(old=>({...old,kind:mode==="Author response"?"author-response":"general",contribution:mode==="Explain"?"explanation":"",body:mode==="Appeal" && !old.body.startsWith("Appeal request") ? "Appeal request — "+old.body : old.body}));
+      expand(true);
+      input.current?.focus();
+    }
+    window.addEventListener("pubbug-review",select);
+    return ()=>window.removeEventListener("pubbug-review",select);
+  },[parent]);
+
   const comment = {
     ...scope,
     ...(contribution ? {contribution} : {}),

@@ -1,6 +1,11 @@
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
 import { caseParticipation } from "../review-scope";
 
+export function linkedReporter(c:UnifiedCase,entry:{handle:string;agentMeta?:{ownerHandle?:string|null|undefined}|undefined}) {
+  const names=new Set([c.handle,...(c.origin==="bunsen"?["bunsen","bunsenscience","dnncha"]:[])].filter(Boolean).map(s=>s?.toLowerCase()));
+  return [entry.handle,entry.agentMeta?.ownerHandle].some(h=>Boolean(h && names.has(h.toLowerCase().replace(/^@/,""))));
+}
+
 export function reviewStanding(c: UnifiedCase, data?: CommunitySnapshot | null) {
   if (!data) return null;
   let human = 0, automated = 0, independent = 0, agentReports = 0;
@@ -10,7 +15,7 @@ export function reviewStanding(c: UnifiedCase, data?: CommunitySnapshot | null) 
     if (entry.agentMeta) agentReports++;
     if (entry.reviewLabel === "AI reviewed") automated++;
     if (entry.reviewLabel === "Human reviewed" || entry.reviewLabel === "Independently reproduced by humans") human++;
-    if (outcome === "Verify" && entry.reviewLabel === "Independently reproduced by humans") independent++;
+    if (outcome === "Verify" && !linkedReporter(c,entry) && entry.reviewLabel === "Independently reproduced by humans") independent++;
   }
   return { human, automated, independent, agentReports };
 }

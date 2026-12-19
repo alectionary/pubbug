@@ -1,0 +1,127 @@
+import { buildMetadata } from "@/lib/seo";
+import runs from "../../../public/scan-coverage.json";
+import { campaigns, score } from "@/lib/domain/campaigns";
+import { STATIC_CASES } from "@/lib/ledger";
+import styles from "@/app/investigations/reading.module.css";
+
+export const metadata = buildMetadata({
+  title: "Audit campaigns",
+  description: "Inspect sample selection, review outcomes, exclusions and historical scan coverage.",
+  path: "/campaigns",
+});
+export default async function Campaigns({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const query = String((await searchParams).q || "").trim();
+  const match = (s: string) => s.toLowerCase().includes(query.toLowerCase());
+  return (
+    <div className={styles.page}>
+      <h1>Which papers did we check?</h1>
+      <p className="page-lead">
+        See how each sample was chosen, including checks that found no problem. A flag is a reason to
+        investigate.
+      </p>
+      <form className="actions">
+        <input
+          type="search"
+          name="q"
+          aria-label="Search campaigns"
+          placeholder="Run, paper, DOI or outcome"
+          defaultValue={query}
+        />
+        <button className="run">Search</button>
+        <a href="/campaigns">Clear</a>
+      </form>
+      {campaigns.map((c) => {
+        const stats = score(c.results);
+        const rows = c.sample.flatMap((s) => {
+          const item = STATIC_CASES.find((x) => x.caseId === s.caseId);
+          const result = c.results.find((r) => r.caseId === s.caseId);
+          return match([c.id, s.caseId, s.title, item?.doi, result?.outcome || "awaiting review"].join(" "))
+            ? [{ s, item, result }]
+            : [];
+        });
+        return (
+          <section key={c.id} id={c.id}>
+            <h2>{c.id}</h2>
+            <p>{c.reason}</p>
+            <p>
+              Registered {c.registered} · {c.results.length} of {c.sample.length} outcomes recorded ·{" "}
+              {stats.n} resolved assessments
+            </p>
+            <p>
+              {stats.interval
+                ? stats.errors +
+                  " material errors in " +
+                  stats.n +
+                  " resolved assessments. Wilson 95% interval " +
+                  stats.interval +
+                  ". Missing reviews may bias this estimate."
+                : "No error rate yet. Unreviewed cases count neither for nor against PubBug."}
+            </p>
+            <details>
+              <summary>Selection and decision rules</summary>
+              <p>
+                {c.selection}{" "}
+                <a href={"https://github.com/dnncha/pubbug/blob/" + c.frame + "/data/article-openings.json"}>
+                  Frozen list
+                </a>
+              </p>
+              <p>{c.checks}</p>
+              <p>{c.failure}</p>
+              <p>
+                Only material errors, supported findings and wording changes enter the rate. This sample
+                concerns PubBug’s own work. It cannot measure errors across science.
+              </p>
+            </details>
+            <p>{rows.length} matching records</p>
+            {rows.map(({ s, item, result }) => (
+              <article key={s.caseId} className="card">
+                <small>
+                  {s.caseId} · {result?.outcome || "Awaiting review"}
+                </small>
+                <h3>{s.title}</h3>
+                {item && (
+                  <p>
+                    {item.doi} · <a href={item.canonicalPath}>Current finding</a> ·{" "}
+                    {(item.claimRevisionHash ?? null) === s.revision ? (
+                      <a href={item.canonicalPath + "#verify"}>Review this version</a>
+                    ) : (
+                      <strong>Version changed. Review the archived version separately.</strong>
+                    )}
+                  </p>
+                )}
+                {result && (
+                  <p>
+                    {result.reason} · <a href={result.source}>{result.reviewer}</a> · {result.date}
+                  </p>
+                )}
+              </article>
+            ))}
+          </section>
+        );
+      })}
+      <h2>Earlier Bunsen scans</h2>
+      <p>
+        December 2026 · Retrospective totals only. Papers can recur across scans. Several flags can concern
+        the same paper. The individual negative results and exclusions are unknown.
+      </p>
+      {runs
+        .filter((r) => match(r.name + " " + r.kind))
+        .map((r) => (
+          <details key={r.name}>
+            <summary>
+              {r.name} · {r.papers.toLocaleString("en")} paper scans
+            </summary>
+            <p>
+              {r.kind} · {r.checked} items · {r.flags} flags
+            </p>
+            <code style={{ overflowWrap: "anywhere" }}>{r.sha256}</code>
+          </details>
+        ))}
+      <p>
+        <a href="/campaigns.json">Download protocols and results</a> ·{" "}
+        <a href="/scan-coverage.json">Download historical totals</a> ·{" "}
+        <a href="/accountability">Review rules</a>
+      </p>
+    </div>
+  );
+}

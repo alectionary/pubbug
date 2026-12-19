@@ -1,4 +1,5 @@
 import type { Literature } from "./literature";
+import { linkedReporter } from "./result-check";
 import { discussion } from "./disputes";
 import { caseDecision, type CommunitySnapshot, type UnifiedCase } from "../ledger";
 import { caseParticipation } from "../review-scope";
@@ -48,7 +49,10 @@ export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, c
   const replay = buildRecomputeRecordForCase(c, data);
   const attestations = caseAttestations(c, data);
 
-  const support = assessIndependence(attestations.filter(a => a.action !== "challenge"));
+  const support = assessIndependence(attestations.filter((a,index) => {
+    const report=assessments[index-1];
+    return a.action !== "challenge" && (!report || !linkedReporter(c,report.entry));
+  }));
   const events: CaseEvent[] = [];
   const archive = (hash: string) => "/proof/" + c.caseId + "/" + hash + "/record.json";
   for (const hash of new Set(c.history)) {
@@ -122,7 +126,7 @@ export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, c
     events:events.toSorted((a,b) => (a.date ?? "").localeCompare(b.date ?? "")),
     explanations, substitutions:replay?.would_follow_with ?? [], next,
     graph:{...evidenceLinks(c,cases), downstream, literature},
-    impact:c.proofStandard?.impactTest.counterfactualSummary || c.impact.impactNote || null,
+    impact:c.impactWithdrawn || ["withdrawn","overturned"].includes(c.baseStatus) ? null : c.proofStandard?.impactTest.counterfactualSummary || c.impact.impactNote || null,
     unaffected:c.proofStandard?.impactTest.whatStillStands || c.investigationPacket.whatStillStands || null,
   };
 }

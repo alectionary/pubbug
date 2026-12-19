@@ -17,6 +17,7 @@ export default function Outcomes(){
     <h1>What changed after publication?</h1>
     <p className="page-lead">Authors can reply, journals can correct a paper and PubBug can revise a finding. Each decision has its own record.</p>
     <p><a href="#updates">{updates.length} records with updates</a> · <a href="#workbooks">{replays.length} files to compare</a> · <a href="/participation">Participation</a></p>
+    <p><a href="/accountability">Read challenges, appeals and conflict disclosures</a></p>
     <Accountability/>
     <h2 id="updates">Responses and decisions</h2>
     {updates.map(c=><article className="card" key={c.caseId}>

@@ -79,8 +79,16 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 
 18 December 2026 · Featured revision. Production Chromium found the revision collapsed because the public case number was compared with the internal identifier. scripts/paper-record.cjs follows the homepage link at both widths and checks the open paragraph (rung 7). Above: both IDs are strings and the rendered disclosure depends on the imported case mapping, so types, a deleted API, syntax rules and isolated record sweeps cannot establish visibility.
 
+19 December 2026 · Participation response order. The mobile paper journey on ddf46f5 received ready before writing and failed its count. The browser check now waits for each outstanding acknowledgement, including paper_open, then checks each stage exactly once (rung 7). The response order depends on concurrent browser requests and the store. A type, source rule or isolated sweep cannot prove delivery.
+
+19 December 2026 · Reply notification. The contribution test on 96db0cd timed out waiting for network silence during the challenge redirect. Check the destination and the actual inbox notification independently of background requests (rung 7). The browser alone follows the redirect and renders the signed-in reply.
+
+19 December 2026 · Offline community lookups. A mocked fetch recorded an OpenAlex request for 10.1234/fixture-390 with PUBBUG_LIVE=0. The community regression now permits only the isolated store. Source and authorship checks also respect offline mode. The shared GRIM journey waits for the restored inputs notice and verifies the value in both calculator and report.
+
 19 December 2026 · Reader voting. Both Agent37 and GitHub timed out at scripts/browser.cjs:130 waiting for all network traffic to stop after publishing a reply. Both reloads now require a successful ballot response before the score and saved selection checks (rung 7). Above: only the running page can show when the vote control loads and restores a saved ballot.
 
 19 December 2026 · Reply notification. After both vote checks passed, the contributions job on 41257b7 stopped at the next network-idle wait on /challenge. The browser check now follows the alert, waits for the account read marker and requires a loaded zero-count inbox on /journal-club. An unloaded inbox cannot satisfy that assertion (rung 7). Above: delivery and acknowledgement cross pages, client storage and a server feed, so types and isolated source checks cannot establish the result.
 
 19 December 2026 · Participation and signed-in page loads. On ca9f552 the ready response arrived before writing on Agent37, and GitHub timed out waiting for network idle after a signed-in discussion reload. Each review field now awaits its own HTTP 204 before checking event counts. The account-page helper waits for an inbox result on signed-in pages that use it, leaving the private notebook isolated (rung 7). Above: response order and client hydration are runtime properties of the browser and server together.
+
+19 December 2026 · Returning to cases. On 22aaf93 the desktop browser reported React 418 at /cases before the discussion context closed. The return journey now waits for the account inbox, opens filters and requires the sort control before closing. Browser errors still fail the test (rung 7). The browser performs hydration after parsing the document.

@@ -68,6 +68,16 @@ export function Guided({
       status("unavailable");
     }
   }
+  useEffect(()=>{
+    function selectReviewMode(event:Event) {
+      const mode=(event as CustomEvent).detail;
+      if (mode!=="Reproduce" && mode!=="Challenge") return;
+      const choice=mode==="Reproduce"?"Verify":"Challenge";
+      set(choice);
+    }
+    window.addEventListener("pubbug-review",selectReviewMode);
+    return ()=>window.removeEventListener("pubbug-review",selectReviewMode);
+  },[]);
   useEffect(() => {
     const timer = setTimeout(() => {
       try {

@@ -1,3 +1,5 @@
+import { applyDecisions } from "./domain/decisions";
+import { scopeOfFinding } from "./domain/scope";
 import { appliesTo, caseParticipation, communityScope } from "./review-scope";
 import { matchPaperCases } from "./domain/paper-id";
 import { resolveModelFamily, type ModelFamily } from "./domain/recompute";
@@ -262,6 +264,8 @@ export type UnifiedCase = {
   credit?: string | undefined;
   corrected: boolean;
   epistemicClass: EpistemicClass;
+  sourceStatus?: CaseStatus;
+  impactWithdrawn?: boolean;
   baseStatus: CaseStatus;
   status: CaseStatus;
   claimRevisionHash?: string | undefined;
@@ -645,7 +649,7 @@ function buildStaticCases(): UnifiedCase[] {
   return out;
 }
 
-export const STATIC_CASES: UnifiedCase[] = buildStaticCases();
+export const STATIC_CASES: UnifiedCase[] = buildStaticCases().map(c=>applyDecisions(c));
 
 export type CommunitySnapshot = ReturnType<typeof publicData>;
 
@@ -787,7 +791,7 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
   });
 
   const enriched: UnifiedCase[] = [];
-  for (const c of [...communityCases, ...STATIC_CASES]) {
+  for (const c of [...communityCases.map(item=>applyDecisions(item)), ...STATIC_CASES]) {
     const { assessments, comments } = caseParticipation(c, data);
     const challenges = assessments.filter(a => a.outcome === "Challenge").length;
     const reproductions = assessments.length - challenges;
@@ -830,6 +834,7 @@ export { paperMatcher } from "./domain/paper-id";
 export function toInvestigationPacket(c: UnifiedCase) {
   return {
     schema: LEDGER_SCHEMA,
+    scope: scopeOfFinding(c),
     caseId: c.caseId,
     slug: c.slug,
     canonicalUrl: c.canonicalUrl,

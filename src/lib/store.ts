@@ -8,6 +8,7 @@ const CITATION_CACHE_TTL_MS = 60 * 60 * 1000;
 const citationCache = new Map<string, { citations: number; fetchedAt: number }>();
 
 async function enrichCommunityCitations(entries: Entry[]): Promise<Entry[]> {
+  if (process.env.PUBBUG_LIVE === "0") return entries;
   const now = Date.now();
   const missingIds: string[] = [];
   for (const entry of entries) {

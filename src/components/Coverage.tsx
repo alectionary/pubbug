@@ -20,6 +20,7 @@ export function Coverage({published,corrected}:{published:number;corrected:numbe
       <tbody>{["Figures","Files"].map(kind=><tr key={kind}><th scope="row">{kind}</th><td>{total("papers",kind)}</td><td>{total("checked",kind)}</td><td>{total("flags",kind)}</td></tr>)}</tbody>
     </table>
     <p><a href="/cases">Published cases</a> include reader reports, open questions and <a href="/outcomes">corrections</a>. Some corrections predate PubBug.</p>
+    <p><a href="/campaigns">Inspect campaigns and negative results</a> · <a href="/accountability">Review PubBug’s decisions</a></p>
     <a href="/scan-coverage.json">Download the scan totals by run</a>
   </details>;
 }

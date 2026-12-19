@@ -2,22 +2,15 @@ import { community } from "@/lib/store";
 import { reviewStanding } from "@/lib/domain/result-check";
 import { JsonLd } from "@/components/JsonLd";
 import {
-  PRIORITY_META,
-  SEVERITY_META,
-  isHeadlineFinding,
-} from "@/lib/domain/finding-brief";
-import {
   DETECTOR_CALIBRATIONS,
   unifiedCases,
-  type PriorityTier,
-  type StructuralSeverity,
 } from "@/lib/ledger";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
   title: "How PubBug checks a paper",
   description:
-    "How PubBug checks a result, measures false alarms and ranks which findings need review first.",
+    "How PubBug checks a result, measures false alarms and tracks challenges and corrections.",
   path: "/methodology",
   ogImage: {
     url: "/api/og/page-methodology",
@@ -55,26 +48,11 @@ const VERIFICATION_STAGES = [
   },
 ] as const;
 
-const PRIORITY_ORDER: readonly PriorityTier[] = ["P0", "P1", "P2", "P3"];
-const SEVERITY_ORDER: readonly StructuralSeverity[] = [
-  "headline-reversing",
-  "synthetic-artifact",
-  "panel-or-table-integrity",
-  "minor-reporting",
-];
-
 function formatRate(value: number | null): string {
   if (value === null) return "—";
   if (value === 0) return "0.00%";
   const pct = value * 100;
   return pct < 0.01 ? `${pct.toFixed(4)}%` : `${pct.toFixed(2)}%`;
-}
-
-function priorityPillClass(tier: PriorityTier): string {
-  if (tier === "P0") return "pill pill-p0";
-  if (tier === "P1") return "pill pill-p1";
-  if (tier === "P2") return "pill pill-p2";
-  return "pill pill-muted";
 }
 
 function calibrationStatusClass(status: string): string {
@@ -88,11 +66,6 @@ export default async function MethodologyPage() {
   const data = await community().catch(() => null);
   const cases = unifiedCases(data);
   const totalCases = cases.length;
-  const headlineCount = cases.filter((c) => isHeadlineFinding(c)).length;
-  const p0Count = cases.filter((c) => c.triage?.priorityTier === "P0").length;
-  const fullProofCount = cases.filter(
-    (c) => c.proofStandard?.completeness.complete,
-  ).length;
   const calibratedCount = DETECTOR_CALIBRATIONS.length;
   const reproducedCount = data ? cases.filter(c => reviewStanding(c, data)?.independent).length : "Unavailable";
 
@@ -115,6 +88,7 @@ export default async function MethodologyPage() {
           Three divided by eight is 37.5%. If only four patients came back for
           follow-up, both figures could describe the same three people.
         </p>
+        <p><a href="/accountability">Ownership, appeals and independent checks</a> · <a href="/campaigns">Search audit campaigns</a> · <a href="/api/changes">Revision feed</a></p>
       </section>
 
       <section className="section-block" aria-label="Case and review counts">
@@ -123,18 +97,8 @@ export default async function MethodologyPage() {
             <strong>{totalCases}</strong>
             <span>Total cases</span>
           </div>
-          <div className="card method-stat">
-            <strong>{headlineCount}</strong>
-            <span>Headline-reversing or synthetic</span>
-          </div>
-          <div className="card method-stat">
-            <strong>{p0Count}</strong>
-            <span>Priority P0 findings</span>
-          </div>
-          <div className="card method-stat">
-            <strong>{fullProofCount}</strong>
-            <span>5/5 proof-standard cases</span>
-          </div>
+          <div className="card method-stat"><strong>{cases.filter(c=>c.revised).length}</strong><span>Cases revised by PubBug</span></div>
+          <div className="card method-stat"><strong>{data?cases.filter(c=>c.challenges).length:"Unavailable"}</strong><span>Cases with challenges on this version</span></div>
           <div className="card method-stat">
             <strong>{calibratedCount}</strong>
             <span>Calibrated detectors</span>
@@ -213,56 +177,9 @@ export default async function MethodologyPage() {
       </section>
 
       <section className="section-block">
-        <h2>How we rate findings and set priorities</h2>
-        <div className="method-rubric-grid">
-          <div className="card">
-            <h3>Structural severity</h3>
-            <div className="method-rubric-list">
-              {SEVERITY_ORDER.map((key) => {
-                const item = SEVERITY_META[key];
-                return (
-                  <div key={key} className="method-rubric-item">
-                    <div className="method-rubric-head">
-                      <span
-                        className={
-                          item.isHeadline
-                            ? "pill pill-headline"
-                            : "pill pill-muted"
-                        }
-                      >
-                        {item.shortLabel}
-                      </span>
-                      <strong>{item.label}</strong>
-                    </div>
-                    <p>{item.description}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="card">
-            <h3>Priority tiers</h3>
-            <div className="method-rubric-list">
-              {PRIORITY_ORDER.map((tier) => {
-                const item = PRIORITY_META[tier];
-                return (
-                  <div key={tier} className="method-rubric-item">
-                    <div className="method-rubric-head">
-                      <span className={priorityPillClass(tier)}>
-                        {item.shortLabel}
-                      </span>
-                      <strong>{item.label}</strong>
-                    </div>
-                    <p>{item.description}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        <h2>What can these tests tell us?</h2>
+        <p>These controls test individual checks under specific assumptions. A low false alarm rate here cannot tell us how often a published interpretation is wrong.</p>
       </section>
-
       <section className="section-block">
         <div className="card method-policy">
           <h2>Evidence and intent</h2>

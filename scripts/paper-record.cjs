@@ -8,10 +8,29 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
     for (const width of [390, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 844 } });
       page.setDefaultTimeout(45000);
-      const fit = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), page.url());
+      const fit = async () => {
+        await page.evaluate(async () => { await document.fonts.ready; });
+        const layout = await page.evaluate(() => ({
+          width: document.documentElement.scrollWidth,
+          viewport: innerWidth,
+          overflow: Array.from(document.querySelectorAll("body *"))
+            .filter(el => el.getBoundingClientRect().right > innerWidth + 1)
+            .slice(0, 8).map(el => [el.tagName, el.className, el.getBoundingClientRect().right])
+        }));
+        assert.ok(layout.width <= layout.viewport + 1, page.url() + " " + JSON.stringify(layout));
+      };
       const search = page.getByRole("searchbox", { name: "Find a paper" });
       const local = base.startsWith("http://127.0.0.1:");
       const stages = [];
+      async function expectStages(expected) {
+        if (!local) return;
+        await Promise.all(expected.filter(stage=>!stages.includes(stage)).map(stage=>
+          page.waitForResponse(response=>response.url().endsWith("/api/participation") &&
+            response.request().postDataJSON().stage===stage && response.status()===204)
+        ));
+        for (const stage of expected)
+          assert.equal(stages.filter(s=>s===stage).length,1,stage+" in "+stages);
+      }
       if (local) {
         await page.addInitScript(() => Object.defineProperty(navigator,"webdriver",{get:()=>false}));
         page.on("response",response => {
@@ -113,8 +132,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await fillStage("Independent calculation", "7000 times 60 = 420000", "writing");
       await fillStage("Source and assumptions", "Reference dose for a 60 kg adult.", "ready");
       await fit();
-      if (local) for (const stage of ["feed","opened","finding","story_end","unclear","review_open","writing","ready"])
-        assert.equal(stages.filter(s => s === stage).length,1,stage + " in " + stages);
+      await expectStages(["feed","opened","finding","story_end","unclear","review_open","writing","ready"]);
       await page.goto(base,{waitUntil:"networkidle"});
       await page.getByRole("button", {name:"All papers",exact:true}).click();
       await page.getByRole("button", {name:"Several cases"}).click();
@@ -128,12 +146,13 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       assert.equal(await page.locator("#cases > article").count(), 2);
       await fit();
       await page.waitForLoadState("networkidle");
-      if (local) assert.ok(stages.includes("paper_open"));
+      await expectStages(["paper_open"]);
       await page.locator('#cases h3 a[href="/cases/PB-007"]').click();
       await page.locator(".case-back").click();
       await page.locator("#cases article:target").waitFor();
       await page.getByRole("link", {name:"Check this paper",exact:true}).click();
       await page.locator("#paper-id").waitFor();
+      await page.waitForLoadState("networkidle");
       assert.match(await page.locator("#paper-id").inputValue(), /30831-8$/);
       await fit();
       await page.locator(".breadcrumb-bar a").first().click();

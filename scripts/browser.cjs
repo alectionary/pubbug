@@ -8,14 +8,20 @@ async function main() {
     const local = base === "http://127.0.0.1:3973" && process.env.PUBBUG_DB;
     const consensus = local ? await require("./consensus.cjs")() : null;
     for (const width of [390, 1280]) {
-      const page = await browser.newPage({ viewport: { width, height: 860 } });
       const errors = [];
-      page.setDefaultTimeout(12000);
-      page.on("response", async (r) => {
-        if (r.url().endsWith("/api/account") && r.status() >= 400)
-          console.log("Account response", r.status(), (await r.json()).error);
-      });
-      page.on("pageerror", (e) => { console.error(page.url(), e.message); errors.push(page.url() + " " + e.message); });
+      async function openJourney(name, storageState) {
+        console.log("Starting", name, width);
+        const tab = await browser.newPage({ storageState, viewport: { width, height: 860 } });
+        tab.setDefaultTimeout(12000);
+        tab.setDefaultNavigationTimeout(45000);
+        tab.on("pageerror", (e) => errors.push(tab.url() + " " + e.message));
+        tab.on("requestfinished", (request) => {
+          const duration = request.timing().responseEnd;
+          if (duration > 3000) console.log("Slow request", Math.round(duration), new URL(request.url()).pathname);
+        });
+        return tab;
+      }
+      let page = await openJourney(local ? "source review" : "case search");
       const fit = async () =>
         assert.ok(
           await page.evaluate(
@@ -128,13 +134,13 @@ async function main() {
         });
         await consensus.publish(reply.number);
         await peer.close();
-        const reloadBallot = async () => {
-          const [response] = await Promise.all([
-            page.waitForResponse(r => r.url() === base + "/api/account" && r.request().postDataJSON()?.op === "ballot"),
-            page.reload({ waitUntil: "domcontentloaded" }),
+        async function reloadBallot() {
+          await Promise.all([
+            page.waitForResponse(response => response.url().endsWith("/api/account") &&
+              response.request().method() === "POST" && response.request().postDataJSON().op === "ballot" && response.ok()),
+            page.reload({waitUntil:"domcontentloaded"}),
           ]);
-          assert.ok(response.ok(), "Reader ballot must load before voting");
-        };
+        }
         await reloadBallot();
         const comment = page.locator("#comment-"+reply.number);
         await comment.getByRole("button",{name:"Downvote"}).click();
@@ -147,6 +153,7 @@ async function main() {
         await comment.getByRole("button",{name:"Upvote"}).click();
         await comment.getByText("0",{exact:true}).waitFor();
         await page.goto(base + "/challenge", { waitUntil: "domcontentloaded" });
+        await page.waitForURL(base + "/start", { waitUntil: "domcontentloaded" });
         await page.getByText("1 new update on your work or watched papers").click();
         await page
           .getByText("@" + peerHandle + " replied to your comment")
@@ -163,7 +170,9 @@ async function main() {
           "Published, attributed, notified and cited source review at",
           width,
         );
-        await page.context().clearCookies();
+        await page.close();
+        page = await openJourney("discussion");
+        await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
         await page.goto(base + "/checks", { waitUntil: "networkidle" });
         await fit();
         await page.getByRole("button", { name: "Data" }).click();
@@ -233,13 +242,14 @@ async function main() {
         assert.equal(packet.investigation.discussion.reports.filter(r=>r.number===report.number).length,1);
         await page.getByText("All cases", { exact: true }).click();
         await page.waitForURL(/\/cases$/, {waitUntil:"domcontentloaded"});
+        await page.locator('.inbox-alert, output[aria-label="Unread updates"]').first().waitFor({ state: "attached" });
+        await page.getByRole("button", { name: "Filter and sort", exact: true }).click();
+        await page.getByRole("combobox", { name: "Sort findings" }).waitFor();
         await fit();
-        await page.context().clearCookies();
-      }
-      if (local && process.env.PUBBUG_CHECKS_ONLY === "1") {
-        assert.deepEqual(errors, []);
         await page.close();
-        continue;
+        assert.deepEqual(errors, []);
+        if (process.env.PUBBUG_CHECKS_ONLY === "1") continue;
+        page = await openJourney("case search");
       }
       await page.goto(base, { waitUntil: "networkidle" });
       await fit();
@@ -358,6 +368,9 @@ async function main() {
         await consensus.finish();
         await fit();
       }
+      const accountState = await page.context().storageState();
+      await page.close();
+      page = await openJourney("calculators", accountState);
       await accountPage(page, base + "/tools");
       await page.locator('.calc-directory a[href="/tools/grim-test"]').click();
       const output = page.locator(".calculator .output");
@@ -375,6 +388,7 @@ async function main() {
       await accountPage(page, base + "/tools/percentage-checker");
       assert.match(await output.innerText(), /98.1 or 100.0/);
       await accountPage(page, share.replace("https://pubbug.org", base));
+      await page.getByRole("alert").filter({ hasText: "Shared inputs loaded" }).waitFor();
       assert.equal(await page.getByLabel("Reported mean").inputValue(), "3.44");
       await button("Build a report").click();
       assert.equal(
@@ -394,6 +408,7 @@ async function main() {
       await accountPage(page, base + "/agents");
       await fit();
       await accountPage(page, base + "/supplements");
+      await page.getByText("Try NumPy seed(42) demo").waitFor();
       await fit();
       await page.getByText("Try NumPy seed(42) demo").click();
       await page.getByText(/PRNG sequence match/).waitFor();

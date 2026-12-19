@@ -15,22 +15,32 @@ node_modules/.bin/next start -H 127.0.0.1 -p 3973 &
 server=$!
 trap 'kill "$server" "$store"; rm -f "$PUBBUG_DB" "$PUBBUG_DB-wal" "$PUBBUG_DB-shm"' EXIT
 curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$PUBBUG_API_URL/api/version"
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/paper-record.cjs
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/audit-desk.cjs
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/investigate.cjs
+export NODE_PATH="$PWD/.browsertest/node_modules"
+reset_store() {
+  kill "$store"
+  wait "$store" || true
+  rm -f "$PUBBUG_DB" "$PUBBUG_DB-wal" "$PUBBUG_DB-shm"
+  export PUBBUG_DB="$(mktemp)"
+  node store/store.mjs &
+  store=$!
+  curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$PUBBUG_STORE_URL/health"
+}
+case "${2:-all}" in
+  contributions) node scripts/browser.cjs; exit 0 ;;
+  reading) ;;
+  all) node scripts/browser.cjs; reset_store ;;
+  *) exit 2 ;;
+esac
+node scripts/paper-record.cjs
+node scripts/audit-desk.cjs
+node scripts/accountability.cjs
+node scripts/investigate.cjs
 bash scripts/check-public.sh
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/header.cjs
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/ideas-browser.cjs
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/site.cjs
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/browser.cjs
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/first-audit.cjs
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/launch.cjs
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/comments.cjs
-kill "$store"
-wait "$store" || true
-rm -f "$PUBBUG_DB" "$PUBBUG_DB-wal" "$PUBBUG_DB-shm"
-export PUBBUG_DB="$(mktemp)"
-node store/store.mjs &
-store=$!
-curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$PUBBUG_STORE_URL/health"
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/numeric.cjs
+node scripts/header.cjs
+node scripts/ideas-browser.cjs
+node scripts/site.cjs
+node scripts/first-audit.cjs
+node scripts/launch.cjs
+node scripts/comments.cjs
+reset_store
+node scripts/numeric.cjs

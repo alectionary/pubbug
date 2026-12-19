@@ -229,7 +229,7 @@ async function request(req: NextRequest) {
               ". Open that finding to verify or challenge it.",
             409,
           );
-        const meta = await lookupPaperMetadata(d.doi).catch(() => undefined);
+        const meta = process.env.PUBBUG_LIVE === "0" ? undefined : await lookupPaperMetadata(d.doi).catch(() => undefined);
         forward = {
           ...input,
           body: { draft: meta ? { ...d, meta } : d },
@@ -304,7 +304,7 @@ async function request(req: NextRequest) {
         const scope = pinReview(cm);
         if (!scope) return fail("The finding changed or is ambiguous. Reload the case before submitting.");
         Object.assign(cm, scope);
-        const meta = input.numeric && input.aiReview ? undefined : await lookupPaperMetadata(cm.doi).catch(() => undefined);
+        const meta = process.env.PUBBUG_LIVE === "0" || (input.numeric && input.aiReview) ? undefined : await lookupPaperMetadata(cm.doi).catch(() => undefined);
         forward = {
           ...input,
           body: { comment: meta ? { ...cm, meta } : cm },

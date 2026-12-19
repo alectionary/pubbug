@@ -1,10 +1,12 @@
+import { specialists } from "./specialist";
+import { decisions } from "./decisions";
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
 import { appliesTo, assessmentOutcome } from "../review-scope";
 
 export function subscription(c:UnifiedCase) {
   return {
     path:c.canonicalPath, journal:c.journal, group:c.group, doi:c.doi,
-    version:[c.canonicalPath,c.claimRevisionHash,c.status,c.reproductions,c.challenges,c.commentCount,c.correspondence?.eventCount,c.publicUpdates?.length,c.response,c.revisionNote].join("|")
+    version:[c.canonicalPath,c.claimRevisionHash,c.status,c.reproductions,c.challenges,c.commentCount,c.correspondence?.eventCount,JSON.stringify(c.publicUpdates),JSON.stringify(c.journalEvents),c.response,c.revisionNote,...[...specialists,...decisions].filter(d=>d.caseId===c.caseId).map(d=>JSON.stringify(d))].join("|")
   };
 }
 
