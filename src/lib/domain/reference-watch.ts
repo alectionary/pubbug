@@ -1,3 +1,4 @@
+import { normalizeIdentifier } from "../proof";
 import { z } from "zod";
 
 export const watchKey = "pubbug.references.v1";
@@ -71,4 +72,10 @@ export function compareWatch(saved: ReferenceWatch, results: Result[]) {
     if (notes.length) changes.set(r.query,notes);
   }
   return {changes,incomplete};
+}
+
+export function monitorIds(raw:string[]) {
+  return [...new Set(raw.map(id=>normalizeIdentifier(id).toLowerCase()).filter(id=>
+    id.length<=200 && /^(10\.\d{4,9}\/[-._;()/:a-z0-9]+|pmid:\d{5,9})$/i.test(id)
+  ))];
 }

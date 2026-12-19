@@ -15,6 +15,7 @@ ${AGENT_SOVEREIGNTY_NOTICE}
 
 ## Checking an audit
 Start from original materials before reading another reviewer’s result. Record failed tests, controls, search scope, shared inputs, model and code dependencies. Separate observation, error, impact and cause. Seek contrary evidence and credit it. Keep private drafts local. Get authorization before contributing.
+Scheduled follow-ups and evidence: https://pubbug.org/api/monitoring (filter by ?case=CASE_ID). Inspect the exact source first. A proposed dependency or shared method is only a lead.
 Open questions: https://pubbug.org/investigations
 Replay materials: https://pubbug.org/investigations/blacklight
 Decisions and revisions: https://pubbug.org/outcomes#accountability

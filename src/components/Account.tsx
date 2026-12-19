@@ -160,6 +160,7 @@ export function Account({
     warn("");
     try {
       const result = await api(data);
+      if (["login","register","logout"].includes(data.op)) window.dispatchEvent(new Event("pubbug-session-change"));
       if (result.number) {
         record({ number: result.number, sent: JSON.stringify(data.body) });
         submitted?.();

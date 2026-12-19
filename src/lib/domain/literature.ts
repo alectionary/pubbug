@@ -47,8 +47,8 @@ export async function literatureFor(c: UnifiedCase): Promise<Literature | null> 
   return parseLiterature(c,await loadScan(c.caseId));
 }
 
-export async function literatureIndex(cases: UnifiedCase[]) {
-  const rows = await loadScan("index");
+export async function literatureIndex(cases: UnifiedCase[], name: "index" | "monitoring" = "index") {
+  const rows = await loadScan(name);
   if (!Array.isArray(rows)) return null;
   const byId = new Map(cases.map(c => [c.caseId,c]));
   return rows.flatMap(row => {

@@ -1,6 +1,7 @@
 "use client";
 import { describe } from "@/lib/positions";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { commentDraftKeys } from "@/lib/domain/comment-drafts";
 import { CornerDownRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ReaderVote } from "./ReaderVote";
@@ -30,9 +31,9 @@ function Composer({ thread, parent, cancel, posted }: {
   const { doi, scope, recordNumber } = thread;
   const start = (parent?.comment.location || thread.startAt || "").slice(0,120);
   const target = parent?.number ?? recordNumber;
-  const key = "pubbug_comment_" + doi.toLowerCase() +
-    (scope ? "_" + scope.caseId + "_" + (scope.claimRevisionHash || "original") : recordNumber ? "_" + recordNumber : "") +
-    (parent ? "_reply_" + parent.number : "");
+  const keys = useMemo(() => commentDraftKeys(doi,scope?.caseId,scope?.claimRevisionHash,recordNumber,parent?.number),
+    [doi,scope?.caseId,scope?.claimRevisionHash,recordNumber,parent?.number]);
+  const key = keys[0];
   const empty = { contribution: "" as keyof typeof contributionLabels | "", body: "", location: start, excerpt: "", evidenceUrl: "", agent: "", kind: thread.category || "general" as CommentKind };
   const [draft, setDraft] = useState(empty);
   const [busy, setBusy] = useState(false);
@@ -44,7 +45,6 @@ function Composer({ thread, parent, cancel, posted }: {
     if (parent || window.location.hash === "#compose-comment") input.current?.focus();
     const timer = setTimeout(() => {
     try {
-      const keys = parent ? [key] : ["pubbug_prefill_comment", "pubbug_resubmit_comment", key];
       for (const storage of keys) {
         const raw = sessionStorage.getItem(storage);
         if (!raw) continue;
@@ -68,7 +68,7 @@ function Composer({ thread, parent, cancel, posted }: {
     } catch {}
     }, 0);
     return () => clearTimeout(timer);
-  }, [key, doi, parent, start, scope?.caseId, scope?.claimRevisionHash]);
+  }, [keys, key, doi, parent, start, scope?.caseId, scope?.claimRevisionHash]);
 
   function edit(patch: Partial<typeof empty>) {
     const next = { ...draft, ...patch };

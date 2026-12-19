@@ -1,3 +1,4 @@
+import { ReferenceMonitor } from "@/components/ReferenceMonitor";
 import { Account } from "@/components/Account";
 import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { buildMetadata } from "@/lib/seo";
@@ -29,6 +30,7 @@ export default function Page() {
       <p><a href="/?following=1">See case, topic and journal updates saved in this browser →</a></p>
       <p><a href="/screen">Recheck a saved reference list for new findings or retractions →</a></p>
       <Account />
+      <ReferenceMonitor />
       <div className="tracker-footer-tools" style={{ marginTop: 18 }}>
         <span className="tracker-footer-label">Work without signing in</span>
         <a href="/studio">Audit Studio</a>

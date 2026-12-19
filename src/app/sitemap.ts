@@ -17,6 +17,7 @@ const staticRoutes: readonly {
   { path: "/validate", changeFrequency: "daily", priority: 0.95 },
   { path: "/audit", changeFrequency: "weekly", priority: 0.9 },
   { path: "/second-reading", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/monitoring", changeFrequency: "hourly", priority: 0.9 },
   { path: "/campaigns", changeFrequency: "weekly", priority: 0.7 },
   { path: "/accountability", changeFrequency: "daily", priority: 0.8 },
   { path: "/outcomes", changeFrequency: "daily", priority: 0.9 },

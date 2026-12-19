@@ -43,6 +43,8 @@ export function Inbox() {
       } else if (!localWatchlist.length) {
         return;
       }
+      const unread = (me as AccountMe & {library?:{alerts?:unknown[]}}).library?.alerts?.length || 0;
+      if (unread && location.pathname!=="/me") set(unread);
       const mine = new Set(me.entries.map((e) => e.number));
       const data = await fetchCommunity();
       if (!data) return;
@@ -62,7 +64,7 @@ export function Inbox() {
       const dates = [...new Map([...events,...watched.map(r => ({number:r.number, publishedAt:r.date, created:r.date}))].map(e => [e.number, e.publishedAt || e.created])).values()];
       if (location.pathname === "/me") {
         localStorage.setItem(key, String(Math.max(seen, ...dates)));
-      } else set(dates.filter((d) => d > seen).length);
+      } else set(unread+dates.filter((d) => d > seen).length);
     }
     load().catch(() => {});
   }, []);

@@ -6,6 +6,7 @@ After=network.target
 DynamicUser=yes
 StateDirectory=pubbug
 WorkingDirectory=/var/lib/pubbug
+Environment=PUBBUG_MONITOR=1
 EnvironmentFile=/etc/pubbug.env
 EnvironmentFile=-/etc/pubbug-review.env
 ExecStart=/usr/local/bin/node /opt/pubbug/store/store.mjs

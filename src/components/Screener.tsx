@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ReferenceMonitor } from "./ReferenceMonitor";
 import { Download, FileUp, ListChecks, ShieldAlert } from "lucide-react";
 import { paperLink } from "@/lib/community";
 import { compareWatch, readWatch, snapshot, watchKey, type ReferenceWatch } from "@/lib/domain/reference-watch";
@@ -332,13 +333,14 @@ export function Screener({
       {storageError && <p role="alert">This browser could not access the saved list. You can still screen references and export a copy.</p>}
       {watch && <section className="card">
         <h2>Saved references</h2>
-        <p>{watch.rows.length} saved here on {watch.date.slice(0,10)}. Recheck before you submit or cite. This sends the saved IDs to PubBug and OpenAlex only when you choose to run it.</p>
+        <p>{watch.rows.length} saved here on {watch.date.slice(0,10)}. Recheck before you submit or cite. This local copy is separate from daily account checks.</p>
         <div className="actions">
           <button type="button" className="cta" disabled={busy} onClick={recheck}>Recheck saved list</button>
           <button type="button" className="run" disabled={busy} onClick={()=>remember(null)}>Forget saved list</button>
         </div>
       </section>}
 
+      {watch && !data && <ReferenceMonitor ids={watch.rows.map(r=>r.query)}/>}
       <div className="segmented-tabs" role="tablist" aria-label="Screening mode" style={{ marginBottom: 16 }}>
         <button
           type="button"
@@ -490,12 +492,13 @@ export function Screener({
               </p>)}
             </>}
             {!watch && <h2>Check again before you cite</h2>}
-            <p>Save one list of identifiers and result summaries in this browser. The original file stays private. No account or automatic checks.</p>
+            <p>Save one list of identifiers and result summaries in this browser. The original file stays private. Saving locally won’t start daily checks.</p>
             {!watch || delta ? <button className="run" type="button" disabled={Boolean(delta?.incomplete)}
               onClick={()=>remember(snapshot(data.results,new Date().toISOString()))}>
               {watch ? "Use these results for future comparisons" : "Save reference list"}
             </button> : <p>Forget your saved list first to store a different set of references.</p>}
           </section>}
+          {data.count>0 && <ReferenceMonitor ids={data.results.map(r=>r.query)}/>}
           <div className="stats-strip">
             <div className="stat-box">
               <strong>{data.count}</strong>

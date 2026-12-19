@@ -191,6 +191,7 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
     items: [
       { href: "/", label: "Findings", hint: "Read a finding or find a paper", mobileOnly: true },
       { href: "/cases", label: "Browse all findings", hint: "Filter by topic, journal or status" },
+      { href: "/monitoring", label: "Monitoring", hint: "Track changes and check later research" },
       { href: "/me", label: "My papers", hint: "Follow updates and replies" },
       { href: "/methodology", label: "How checks work", hint: "What the evidence can establish" },
       { href: "/accountability", label: "Who checks PubBug?", hint: "Challenges, appeals and conflicts" },

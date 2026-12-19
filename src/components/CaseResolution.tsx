@@ -47,6 +47,7 @@ export function CaseResolution({ record }: {record: Investigation}) {
         {e.detail && <p>{e.detail}</p>}
       </li>)}</ol>
     </details>
+    <p><a href={"/monitoring?case="+encodeURIComponent(record.caseId)}>See scheduled checks and follow up on this result →</a></p>
     <CitingPapers scan={graph.literature}/>
     <details>
       <summary>Connected research</summary>
