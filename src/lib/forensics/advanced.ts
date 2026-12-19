@@ -26,7 +26,10 @@ export interface AdvancedFinding {
     | "sem_normality_bounds"
     | "sem_matrix_path_replay"
     | "sem_partition_moments"
-    | "sem_contingency_replay";
+    | "sem_contingency_replay"
+    | "sem_mixture_enumeration"
+    | "sem_harman_bound"
+    | "sem_small_identities";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;

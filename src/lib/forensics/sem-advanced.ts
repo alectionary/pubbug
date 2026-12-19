@@ -19,11 +19,16 @@ interface NumCell {
 }
 
 function parseNumInterval(raw: string): NumCell | null {
-  const cleaned = raw
-    .trim()
-    .replace(/[−–—]/g, "-")
-    .replace(/,/g, "");
-  if (!cleaned || /^[<>≤≥]/.test(cleaned)) return null;
+  const trimmed = raw.trim().replace(/[−–—]/g, "-");
+  if (!trimmed || /^[<>≤≥]/.test(trimmed)) return null;
+  let cleaned = trimmed;
+  if (/^-?0,\d+(?:\s*[*†‡]+)?$/.test(trimmed)) {
+    cleaned = trimmed.replace(",", ".");
+  } else if (/^-?\d+,\d{1,2}(?:\s*[*†‡]+)?$/.test(trimmed)) {
+    cleaned = trimmed.replace(",", ".");
+  } else {
+    cleaned = trimmed.replace(/(?<=[1-9]\d*),(?=\d{3}(?:[.\s*†‡]|$))/g, "");
+  }
   const m = cleaned.match(/^(-?(?:\d+(?:\.\d+)?|\.\d+))(?:\s*[*†‡]+)?$/);
   if (!m?.[1]) return null;
   const numStr = m[1];
@@ -33,6 +38,40 @@ function parseNumInterval(raw: string): NumCell | null {
   const decimals = dot === -1 ? 0 : numStr.length - dot - 1;
   const half = 0.5 * Math.pow(10, -decimals);
   return { val, raw: numStr, lo: val - half, hi: val + half, decimals };
+}
+
+/**
+ * Resolve JATS table row column alignment against its header row.
+ * Prevents false positives from rowspan/colspan column shifts:
+ * - 0: exact column count match
+ * - +1: corner-header rowspan (header col 0 is a metric; data row prepends a non-numeric label)
+ * - -1: row-group rowspan (header has 2 leading label columns; data row omits col 0)
+ * - null: structural mismatch (e.g. colspan=2 multi-model sub-header) -> skip row!
+ */
+function resolveRowOffset(
+  hdr: string[],
+  cells: string[],
+  firstIsMetric: boolean,
+  secondIsLabel = false,
+): number | null {
+  if (cells.length === hdr.length) return 0;
+  if (
+    cells.length === hdr.length + 1 &&
+    firstIsMetric &&
+    parseNumInterval(cells[0] ?? "") === null
+  ) {
+    return 1;
+  }
+  if (
+    cells.length === hdr.length - 1 &&
+    !firstIsMetric &&
+    secondIsLabel &&
+    parseNumInterval(cells[0] ?? "") === null &&
+    parseNumInterval(cells[1] ?? "") !== null
+  ) {
+    return -1;
+  }
+  return null;
 }
 
 function normVarKey(s: string): string {
@@ -597,33 +636,78 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
   }
 
   // B. Vertical validity tables with Construct | (optional Items/k) | CR | AVE
+  const isPlsPaper = /\b(?:smartpls|pls[- ]?sem|warppls|adanco|seminr)\b/i.test(text);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
     const hdr = line.split("\t").map((c) => c.trim());
-    const crCol = hdr.findIndex((h) =>
-      /^(?:c\.?r\.?|composite\s+reliability)(?:\s*\([^)]*\))?$/i.test(h),
+    // Prefer Jöreskog's rho_c over Dijkstra-Henseler's rho_a (rho_a can legitimately be < AVE on 2-item constructs)
+    const crColExplicitC = hdr.findIndex((h) =>
+      /^(?:c\.?r\.?|composite\s+reliability)\s*\(\s*(?:rho[_\s-]*c|ρ[_\s-]*c)\s*\)$/i.test(h),
     );
+    const crColGeneric = hdr.findIndex(
+      (h) =>
+        /^(?:c\.?r\.?|composite\s+reliability)(?:\s*\([^)]*\))?$/i.test(h) &&
+        !/rho[_\s-]*a|ρ[_\s-]*a/i.test(h),
+    );
+    const crCol = crColExplicitC >= 0 ? crColExplicitC : crColGeneric;
     const aveCol = hdr.findIndex((h) =>
       /^(?:ave|average\s+variance\s+extracted)(?:\s*\([^)]*\))?$/i.test(h),
+    );
+    const alphaCol = hdr.findIndex((h) =>
+      /^(?:α|alpha|cronbach['’]?s?\s*(?:α|alpha))(?:\s*\([^)]*\))?$/i.test(h),
     );
     const kCol = hdr.findIndex((h) =>
       /^(?:items|number\s+of\s+items|no\.?\s+of\s+items|k)$/i.test(h),
     );
     if (crCol === -1 || aveCol === -1) continue;
 
+    // Skip multi-model colspan tables whose sub-header splits columns (e.g. "Model 1\tModel 2\t...")
+    const nextLine = lines[i + 1] ?? "";
+    if (nextLine.includes("\t")) {
+      const nextCells = nextLine.split("\t").map((c) => c.trim());
+      if (
+        nextCells.length > hdr.length &&
+        nextCells.filter((c) => /^(?:model\s*\d|study\s*\d|group\s*\d|sample\s*\d|t\d)$/i.test(c)).length >= 2
+      ) {
+        continue;
+      }
+    }
+
+    const firstIsMetric =
+      crCol === 0 ||
+      aveCol === 0 ||
+      alphaCol === 0 ||
+      /^(?:cronbach|alpha|α|composite|c\.?r\.?|ave|rho)/i.test(hdr[0] ?? "");
+    const secondIsLabel = /^(?:abb|item|indicator|code|subscale)/i.test(hdr[1] ?? "");
+
     for (let r = i + 1; r < Math.min(lines.length, i + 30); r++) {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) break;
       const cells = rowLine.split("\t").map((c) => c.trim());
-      const cr = parseNumInterval(cells[crCol] ?? "");
-      const ave = parseNumInterval(cells[aveCol] ?? "");
-      const kCell = kCol >= 0 ? parseNumInterval(cells[kCol] ?? "") : null;
+      const off = resolveRowOffset(hdr, cells, firstIsMetric, secondIsLabel);
+      if (off === null) continue;
+      const cr = parseNumInterval(cells[crCol + off] ?? "");
+      const ave = parseNumInterval(cells[aveCol + off] ?? "");
+      const alpha = alphaCol >= 0 ? parseNumInterval(cells[alphaCol + off] ?? "") : null;
+      const kCell = kCol >= 0 ? parseNumInterval(cells[kCol + off] ?? "") : null;
       const k =
         kCell && Number.isInteger(kCell.val) && kCell.val >= 2 && kCell.val <= 100
           ? kCell.val
           : null;
       if (cr && ave) {
+        // Guardrail: in SmartPLS tables without separate rho_a/rho_c columns, authors sometimes print rho_a under "CR";
+        // on 2-item constructs, rho_a sits near Cronbach's α and can slightly trail AVE by ~0.02–0.03.
+        if (
+          isPlsPaper &&
+          crColExplicitC === -1 &&
+          ave.val > cr.val &&
+          ave.val - cr.val <= 0.04 &&
+          alpha &&
+          Math.abs(cr.val - alpha.val) <= 0.035
+        ) {
+          continue;
+        }
         checkCrAvePair(cells[0] || `Row ${r - i}`, cr, ave, k, rowLine);
       }
     }
@@ -792,14 +876,19 @@ export function scanPlsSemIdentities(text: string): AdvancedFinding[] {
     const maeCol = hdr.findIndex((h) => /^(?:pls[- ]?sem\s+)?mae$/i.test(h));
 
     if (r2Col >= 0 || f2Col >= 0 || vifCol >= 0 || (rmseCol >= 0 && maeCol >= 0)) {
+      const firstIsMetric =
+        r2Col === 0 || f2Col === 0 || vifCol === 0 || rmseCol === 0 || maeCol === 0;
+      const secondIsLabel = /^(?:item|indicator|code|construct|variable)/i.test(hdr[1] ?? "");
       for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
         const rowLine = lines[r] ?? "";
         if (!rowLine.includes("\t")) break;
         const cells = rowLine.split("\t").map((c) => c.trim());
+        const off = resolveRowOffset(hdr, cells, firstIsMetric, secondIsLabel);
+        if (off === null) continue;
 
         if (r2Col >= 0 && f2Col >= 0 && !/\bwarppls\b/i.test(text)) {
-          const r2 = parseNumInterval(cells[r2Col] ?? "");
-          const f2 = parseNumInterval(cells[f2Col] ?? "");
+          const r2 = parseNumInterval(cells[r2Col + off] ?? "");
+          const f2 = parseNumInterval(cells[f2Col + off] ?? "");
           if (r2 && f2 && r2.val >= 0 && r2.hi < 0.995) {
             const ceil = r2.hi / (1 - r2.hi);
             if (f2.lo > ceil + 0.01) {
@@ -823,7 +912,7 @@ export function scanPlsSemIdentities(text: string): AdvancedFinding[] {
         }
 
         if (vifCol >= 0) {
-          const vif = parseNumInterval(cells[vifCol] ?? "");
+          const vif = parseNumInterval(cells[vifCol + off] ?? "");
           if (vif && vif.val > 0 && vif.hi < 0.995) {
             const key = `pls-vif:${vif.raw}`;
             if (!seen.has(key)) {
@@ -844,8 +933,8 @@ export function scanPlsSemIdentities(text: string): AdvancedFinding[] {
         }
 
         if (rmseCol >= 0 && maeCol >= 0) {
-          const rmse = parseNumInterval(cells[rmseCol] ?? "");
-          const mae = parseNumInterval(cells[maeCol] ?? "");
+          const rmse = parseNumInterval(cells[rmseCol + off] ?? "");
+          const mae = parseNumInterval(cells[maeCol + off] ?? "");
           if (rmse && mae && rmse.val >= 0 && mae.val >= 0 && rmse.hi < mae.lo - 0.002) {
             const key = `pls-rmse-mae:${rmse.raw}:${mae.raw}`;
             if (!seen.has(key)) {
@@ -994,13 +1083,30 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
     );
     if (skewCol === -1 || kurtCol === -1) continue;
 
+    // Skip colspan-split sub-headers (e.g. "Items | N | Median ... " followed by "Valid | Missing")
+    const nextSub = lines[i + 1] ?? "";
+    if (nextSub.includes("\t") && /\b(?:valid|missing|stat(?:istic)?|std\.?\s*err)\b/i.test(nextSub) && parseNumInterval(nextSub.split("\t")[0] ?? "") === null && nextSub.split("\t").length !== hdr.length) {
+      continue;
+    }
+
+    const firstIsMetric =
+      /^(?:m|mean|sd|s\.?d\.?|median|min(?:imum)?|max(?:imum)?|skew|kurt|n)$/i.test(
+        hdr[0] ?? "",
+      );
+    const secondIsLabel = /^(?:item|question|statement|indicator|variable|subscale)/i.test(
+      hdr[1] ?? "",
+    );
+
     for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) break;
       const cells = rowLine.split("\t").map((c) => c.trim());
-      const sk = parseNumInterval(cells[skewCol] ?? "");
-      const ku = parseNumInterval(cells[kurtCol] ?? "");
+      const off = resolveRowOffset(hdr, cells, firstIsMetric, secondIsLabel);
+      if (off === null) continue;
+      const sk = parseNumInterval(cells[skewCol + off] ?? "");
+      const ku = parseNumInterval(cells[kurtCol + off] ?? "");
       if (!sk || !ku) continue;
+      if (Math.abs(sk.val) > 20) continue; // safety against residual count/mean column misalignment
       // Guardrail: use conservative min |skew| and add 0.15 margin for SPSS small-n G2 adjustment
       const absSkMin = Math.min(Math.abs(sk.lo), Math.abs(sk.hi));
       const minExcessKurt = absSkMin * absSkMin - 2;
@@ -1018,6 +1124,149 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
             computed: `Excess kurtosis must be ≥ ${minExcessKurt.toFixed(3)} (raw kurtosis ≥ ${(minExcessKurt + 3).toFixed(3)})`,
             explanation: `For any real distribution, Pearson's moment inequality requires excess kurtosis ≥ skew² − 2 (${minExcessKurt.toFixed(3)}). Reported kurtosis (${ku.raw}) violates this lower bound under both excess and raw (+3) conventions.`,
             assumption: "Applies to sample skewness and kurtosis from the same variable (with margin for SPSS bias-adjusted G2).",
+          });
+        }
+      }
+    }
+
+    // AMOS normality table N-free ratio check: (c.r._skew / skew) / (c.r._kurt / kurt) = sqrt(24/6) = 2.000
+    const crCols: number[] = [];
+    for (let c = 0; c < hdr.length; c++) {
+      if (/^c\.?r\.?$/i.test(hdr[c] ?? "")) crCols.push(c);
+    }
+    if (crCols.length >= 2 && crCols[0] === skewCol + 1 && crCols[1] === kurtCol + 1) {
+      const skCrCol = crCols[0];
+      const kuCrCol = crCols[1];
+      for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
+        const rowLine = lines[r] ?? "";
+        if (!rowLine.includes("\t")) break;
+        const cells = rowLine.split("\t").map((c) => c.trim());
+        const sk = parseNumInterval(cells[skewCol] ?? "");
+        const skCr = parseNumInterval(cells[skCrCol] ?? "");
+        const ku = parseNumInterval(cells[kurtCol] ?? "");
+        const kuCr = parseNumInterval(cells[kuCrCol] ?? "");
+        if (!sk || !skCr || !ku || !kuCr) continue;
+        if (Math.abs(sk.val) < 0.1 || Math.abs(ku.val) < 0.1) continue;
+        if (Math.abs(skCr.val) < 0.5 || Math.abs(kuCr.val) < 0.5) continue;
+        // Signs must match (c.r. = stat / SE with SE > 0)
+        if (Math.sign(sk.val) !== Math.sign(skCr.val) || Math.sign(ku.val) !== Math.sign(kuCr.val)) {
+          const key = `amos-norm-sign:${sk.raw}:${skCr.raw}:${ku.raw}:${kuCr.raw}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-amos-norm-sign-${findings.length + 1}`,
+              detector: "sem_normality_bounds",
+              label: "AMOS normality critical ratio has opposite sign to skewness/kurtosis",
+              severity: "CRITICAL",
+              excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+              reported: `skew=${sk.raw} (c.r.=${skCr.raw}), kurt=${ku.raw} (c.r.=${kuCr.raw})`,
+              computed: "c.r. = stat / SE must share the sign of stat",
+              explanation: `In AMOS normality output, c.r. = skew/√(6/N) and kurt/√(24/N) must share the sign of the statistic.`,
+              assumption: "Applies to AMOS Assessment of Normality tables.",
+            });
+          }
+          continue;
+        }
+        const skCrHalf = (skCr.hi - skCr.lo) / 2;
+        const skHalf = (sk.hi - sk.lo) / 2;
+        const kuCrHalf = (kuCr.hi - kuCr.lo) / 2;
+        const kuHalf = (ku.hi - ku.lo) / 2;
+        const skRatio = divPosIntervals(
+          [Math.max(1e-6, Math.abs(skCr.val) - skCrHalf), Math.abs(skCr.val) + skCrHalf],
+          [Math.max(1e-6, Math.abs(sk.val) - skHalf), Math.abs(sk.val) + skHalf],
+        );
+        const kuRatio = divPosIntervals(
+          [Math.max(1e-6, Math.abs(kuCr.val) - kuCrHalf), Math.abs(kuCr.val) + kuCrHalf],
+          [Math.max(1e-6, Math.abs(ku.val) - kuHalf), Math.abs(ku.val) + kuHalf],
+        );
+        const twoCheck = divPosIntervals(skRatio, kuRatio);
+        if (twoCheck[0] > 2.25 || twoCheck[1] < 1.75) {
+          const key = `amos-norm-ratio:${sk.raw}:${skCr.raw}:${ku.raw}:${kuCr.raw}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-amos-norm-ratio-${findings.length + 1}`,
+              detector: "sem_normality_bounds",
+              label: "AMOS normality c.r. ratios contradict √(6/N) vs √(24/N) identity",
+              severity: "HIGH",
+              excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+              reported: `skew=${sk.raw} (c.r.=${skCr.raw}), kurt=${ku.raw} (c.r.=${kuCr.raw})`,
+              computed: `(c.r._skew/skew) / (c.r._kurt/kurt) ∈ [${twoCheck[0].toFixed(2)}, ${twoCheck[1].toFixed(2)}], must equal 2.00`,
+              explanation: `In AMOS normality tables, (c.r._skew / skew) / (c.r._kurt / kurt) = √(24/6) = 2.000 identically for every N; the reported cells imply [${twoCheck[0].toFixed(2)}, ${twoCheck[1].toFixed(2)}].`,
+              assumption: "Applies to AMOS Assessment of Normality tables from a single sample N.",
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // Bhatia–Davis bounded-scale SD ceiling: for values in [min, max], SD² ≤ (M - min)(max - M) * N/(N-1)
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    const minCol = hdr.findIndex((h) => /^min(?:imum)?$/i.test(h));
+    const maxCol = hdr.findIndex((h) => /^max(?:imum)?$/i.test(h));
+    const meanCol = hdr.findIndex((h) => /^(?:mean|m)$/i.test(h));
+    const sdCol = hdr.findIndex((h) => /^(?:s\.?d\.?|std\.?\s*dev(?:iation)?)$/i.test(h));
+    if (minCol === -1 || maxCol === -1 || meanCol === -1 || sdCol === -1) continue;
+    const nCol = hdr.findIndex((h) => /^n$/i.test(h));
+
+    for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
+      const rowLine = lines[r] ?? "";
+      if (!rowLine.includes("\t")) break;
+      const cells = rowLine.split("\t").map((c) => c.trim());
+      const mn = parseNumInterval(cells[minCol] ?? "");
+      const mx = parseNumInterval(cells[maxCol] ?? "");
+      const mu = parseNumInterval(cells[meanCol] ?? "");
+      const sd = parseNumInterval(cells[sdCol] ?? "");
+      if (!mn || !mx || !mu || !sd || sd.val <= 0) continue;
+      if (mx.val <= mn.val) continue;
+      const nRow = nCol >= 0 ? parseNumInterval(cells[nCol] ?? "") : null;
+      const besselFactor = nRow && nRow.val >= 2 ? nRow.val / (nRow.val - 1) : 1.05;
+
+      // Integer scale endpoints (e.g. Likert 1..5) are exact bounds, not ±0.5 rounded floats
+      const minBound = mn.decimals === 0 ? mn.val : mn.lo;
+      const maxBound = mx.decimals === 0 ? mx.val : mx.hi;
+
+      // Mean strictly outside [min, max]
+      if (mu.hi < minBound - 0.01 || mu.lo > maxBound + 0.01) {
+        const key = `bd-mean-oob:${mn.raw}:${mx.raw}:${mu.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-bd-mean-${findings.length + 1}`,
+            detector: "sem_normality_bounds",
+            label: "Reported mean lies outside its own [Min, Max] range",
+            severity: "CRITICAL",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `Min = ${mn.raw}, Max = ${mx.raw}, Mean = ${mu.raw}`,
+            computed: `Mean must lie in [${mn.raw}, ${mx.raw}]`,
+            explanation: `The arithmetic mean (${mu.raw}) cannot lie outside the observed range [${mn.raw}, ${mx.raw}].`,
+            assumption: "Applies when Min, Max, and Mean describe the same variable on the same scale.",
+          });
+        }
+        continue;
+      }
+
+      // Bhatia–Davis variance upper bound (conservative over rounding intervals)
+      const maxProd = Math.max(0, (mu.hi - minBound) * (maxBound - mu.lo));
+      const maxSd = Math.sqrt(maxProd * besselFactor);
+      if (sd.lo > maxSd * 1.05 + 0.02) {
+        const key = `bd-sd:${mn.raw}:${mx.raw}:${mu.raw}:${sd.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-bd-sd-${findings.length + 1}`,
+            detector: "sem_normality_bounds",
+            label: "Reported SD exceeds Bhatia–Davis mathematical ceiling for [Min, Max, Mean]",
+            severity: "CRITICAL",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `Min = ${mn.raw}, Max = ${mx.raw}, Mean = ${mu.raw}, SD = ${sd.raw}`,
+            computed: `Max possible SD ≤ ${maxSd.toFixed(3)}`,
+            explanation: `By the Bhatia–Davis inequality, SD² ≤ (Mean − Min)(Max − Mean)·N/(N−1), which caps SD at ${maxSd.toFixed(3)}; reported SD = ${sd.raw} is mathematically impossible.`,
+            assumption: "Applies to raw sample descriptives where Min, Max, Mean, and SD are on the same scale.",
           });
         }
       }
@@ -1633,6 +1882,603 @@ export function scanContingencySubBlockChi2(text: string): AdvancedFinding[] {
   return findings;
 }
 
+// ---------------------------------------------------------------------------
+// 12. Mixture / LPA / LCA class-enumeration tables (AIC, BIC, LL, Entropy, shares)
+// ---------------------------------------------------------------------------
+
+function extractCandidateSampleSizes(text: string): number[] {
+  const ns = new Set<number>();
+  for (const m of text.matchAll(/\b[Nn]\s*=\s*(\d{2,6}(?:,\d{3})?)\b/g)) {
+    const v = Number((m[1] ?? "").replace(/,/g, ""));
+    if (Number.isFinite(v) && v >= 20 && v <= 500_000) ns.add(v);
+  }
+  for (const m of text.matchAll(
+    /\b(\d{2,6}(?:,\d{3})?)\s+(?:participants|patients|students|adults|respondents|individuals|adolescents|children|employees|nurses|teachers|workers|subjects|cases|older\s+adults)\b/gi,
+  )) {
+    const v = Number((m[1] ?? "").replace(/,/g, ""));
+    if (Number.isFinite(v) && v >= 20 && v <= 500_000) ns.add(v);
+  }
+  return [...ns];
+}
+
+function solveNFromAicBicSabic(aic: number, bic: number, sabic: number): number | null {
+  const dAB = bic - aic;
+  const dBS = bic - sabic;
+  if (dAB <= 5 || dBS <= 5) return null;
+  // Iterative fixed-point solution (converges in 4 iterations to < 0.01)
+  let n = 500;
+  for (let iter = 0; iter < 8; iter++) {
+    const q = dBS / Math.log((24 * n) / (n + 2));
+    if (!Number.isFinite(q) || q < 1) return null;
+    const nextN = Math.exp(2 + dAB / q);
+    if (!Number.isFinite(nextN) || nextN < 15 || nextN > 1_000_000) return null;
+    n = nextN;
+  }
+  return Math.round(n);
+}
+
+function parseClassIndex(label: string): number | null {
+  const s = label.trim();
+  const m =
+    s.match(/^(\d{1,2})\s*[- ]?(?:class(?:es)?|profile(?:s)?|group(?:s)?|latent\s+(?:class|profile))?\b/i) ??
+    s.match(/^(?:class|profile|k|c)\s*[-:=]?\s*(\d{1,2})\b/i);
+  if (!m?.[1]) return null;
+  const k = Number(m[1]);
+  return Number.isInteger(k) && k >= 1 && k <= 15 ? k : null;
+}
+
+export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+  const candNs = extractCandidateSampleSizes(text);
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    const aicCol = hdr.findIndex((h) => /^aic$/i.test(h));
+    const bicCol = hdr.findIndex((h) => /^bic$/i.test(h));
+    const sabicCol = hdr.findIndex((h) => /^(?:sa[- ]?bic|a[- ]?bic|ss[- ]?bic)$/i.test(h));
+    const llCol = hdr.findIndex((h) =>
+      /^(?:ll|log[- ]?l(?:ik(?:elihood)?)?|lnl|log\s*lik)$/i.test(h),
+    );
+    const entCol = hdr.findIndex((h) => /^entropy$/i.test(h));
+    if (aicCol === -1 && bicCol === -1 && entCol === -1) continue;
+
+    // Require mixture/LPA/LCA/profile/class cue in header or surrounding 6 lines
+    const ctx = lines.slice(Math.max(0, i - 6), i + 2).join(" ");
+    const isMixtureCtx =
+      entCol >= 0 ||
+      /\b(?:latent\s+(?:class|profile)|lpa|lca|mixture|growth\s+mixture|gmm|vlmr|blrt|lmr|entropy)\b/i.test(
+        ctx,
+      ) ||
+      hdr.some((h) => /^(?:k|class(?:es)?|profile(?:s)?|n\s*class)$/i.test(h));
+    if (!isMixtureCtx) continue;
+
+    const firstIsMetric = aicCol === 0 || bicCol === 0 || llCol === 0 || entCol === 0;
+    const secondIsLabel = /^(?:solution|model|profile|class|k|step)/i.test(hdr[1] ?? "");
+
+    // Detect if model parameterization changes across rows (e.g., mclust EEE/VVV/EEI)
+    const rows: Array<{
+      k: number | null;
+      label: string;
+      aic: NumCell | null;
+      bic: NumCell | null;
+      sabic: NumCell | null;
+      ll: NumCell | null;
+      ent: NumCell | null;
+      rawLine: string;
+    }> = [];
+    const tableNs = new Set<number>(candNs);
+
+    for (let r = i + 1; r < Math.min(lines.length, i + 25); r++) {
+      const rowLine = lines[r] ?? "";
+      if (!rowLine.includes("\t")) break;
+      const cells = rowLine.split("\t").map((c) => c.trim());
+      const off = resolveRowOffset(hdr, cells, firstIsMetric, secondIsLabel);
+      if (off === null) continue;
+      const lbl = cells[0] ?? "";
+      const aic = aicCol >= 0 ? parseNumInterval(cells[aicCol + off] ?? "") : null;
+      const bic = bicCol >= 0 ? parseNumInterval(cells[bicCol + off] ?? "") : null;
+      const sabic = sabicCol >= 0 ? parseNumInterval(cells[sabicCol + off] ?? "") : null;
+      const ll = llCol >= 0 ? parseNumInterval(cells[llCol + off] ?? "") : null;
+      const ent = entCol >= 0 ? parseNumInterval(cells[entCol + off] ?? "") : null;
+      if (!aic && !bic && !ll && !ent) continue;
+
+      // Recover exact N from slash-separated class counts (e.g. "573/206" => 779) or from (AIC, BIC, SABIC)
+      for (const cell of cells) {
+        if (/^\d{2,5}(?:\/\d{1,5})+$/.test(cell)) {
+          const sum = cell.split("/").reduce((acc, s) => acc + Number(s), 0);
+          if (sum >= 20 && sum <= 500_000) tableNs.add(sum);
+        }
+      }
+      if (aic && bic && sabic) {
+        const solvedN = solveNFromAicBicSabic(aic.val, bic.val, sabic.val);
+        if (solvedN !== null) tableNs.add(solvedN);
+      }
+      rows.push({ k: parseClassIndex(lbl), label: lbl, aic, bic, sabic, ll, ent, rawLine: rowLine });
+    }
+    if (rows.length < 2) continue;
+
+    // Skip parameterization-variant ladders (e.g., Model 1 EEE vs Model 2 VVV)
+    const hasParamVariants = rows.some((r) => /\b(?:EEE|EEI|EII|VEE|VEI|VVI|VVV|covariate)\b/i.test(r.label));
+
+    // 1. Entropy outside [0, 1]
+    for (const row of rows) {
+      if (row.ent && (row.ent.lo > 1.005 || row.ent.hi < -0.005)) {
+        const key = `mix-ent:${row.ent.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-mix-ent-${findings.length + 1}`,
+            detector: "sem_mixture_enumeration",
+            label: "Impossible mixture classification entropy outside [0, 1]",
+            severity: "CRITICAL",
+            excerpt: row.rawLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `Entropy = ${row.ent.raw}`,
+            computed: "Relative classification entropy must lie in [0, 1]",
+            explanation: `Relative entropy in latent class / latent profile models is bounded in [0, 1]; reported ${row.ent.raw}.`,
+            assumption: "Applies to normalized relative classification entropy (Mplus/tidyLPA convention).",
+          });
+        }
+      }
+    }
+
+    // 2. Exact LL <-> AIC integer parameter count check (N-free!): q = (AIC + 2*LL) / 2
+    for (const row of rows) {
+      if (row.aic && row.ll && row.ll.val < 0 && row.aic.val > 0) {
+        const qLo = (row.aic.lo + 2 * row.ll.lo) / 2;
+        const qHi = (row.aic.hi + 2 * row.ll.hi) / 2;
+        const qMid = (qLo + qHi) / 2;
+        // Only flag when precision is sharp enough that interval width < 0.35
+        if (qHi - qLo < 0.35 && qMid > 0) {
+          const nearest = Math.round(qMid);
+          const dist = Math.min(
+            Math.abs(qLo - nearest),
+            Math.abs(qHi - nearest),
+            qLo <= nearest && nearest <= qHi ? 0 : Math.abs(qMid - nearest),
+          );
+          if (dist > 0.15) {
+            const key = `mix-aic-ll:${row.aic.raw}:${row.ll.raw}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-mix-aic-ll-${findings.length + 1}`,
+                detector: "sem_mixture_enumeration",
+                label: "Mixture AIC and log-likelihood imply non-integer parameter count q",
+                severity: "HIGH",
+                excerpt: row.rawLine.replace(/\s+/g, " ").trim().slice(0, 180),
+                reported: `LL = ${row.ll.raw}, AIC = ${row.aic.raw}`,
+                computed: `q = (AIC + 2·LL)/2 = ${qMid.toFixed(2)} (must be an exact integer)`,
+                explanation: `Since AIC = −2·LL + 2·q for any likelihood-based mixture model, (AIC + 2·LL)/2 must be an exact integer; the printed values give ${qMid.toFixed(2)}.`,
+                assumption: "Applies to standard likelihood-based AIC = −2·LL + 2q (not AICc or sign-reversed criteria).",
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // 3. Monotone log-likelihood as class count k increases (within one parameterization family)
+    if (!hasParamVariants) {
+      for (let idx = 1; idx < rows.length; idx++) {
+        const prev = rows[idx - 1];
+        const cur = rows[idx];
+        if (!prev?.ll || !cur?.ll || prev.k === null || cur.k === null) continue;
+        if (cur.k === prev.k + 1 && prev.ll.val < 0 && cur.ll.val < 0) {
+          // Higher k must have >= LL (less negative); drop > 1.5 indicates local maximum or misreport
+          if (cur.ll.hi < prev.ll.lo - 1.5) {
+            const key = `mix-ll-drop:${prev.k}:${cur.k}:${prev.ll.raw}:${cur.ll.raw}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-mix-ll-${findings.length + 1}`,
+                detector: "sem_mixture_enumeration",
+                label: `Mixture log-likelihood decreased from ${prev.k}-class to ${cur.k}-class model`,
+                severity: "HIGH",
+                excerpt: `${prev.label}: LL=${prev.ll.raw} -> ${cur.label}: LL=${cur.ll.raw}`.slice(0, 180),
+                reported: `k=${prev.k}: LL = ${prev.ll.raw}; k=${cur.k}: LL = ${cur.ll.raw}`,
+                computed: `LL(k=${cur.k}) must be ≥ LL(k=${prev.k})`,
+                explanation: `Adding a latent class nests the ${prev.k}-class model inside the ${cur.k}-class model, so global maximum log-likelihood cannot decrease (${prev.ll.raw} → ${cur.ll.raw}). This indicates either a reporting error or an unflagged local maximum.`,
+                assumption: "Applies to nested class-enumeration ladders sharing the same variance/covariance parameterization.",
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // 4. Integer q = (BIC - AIC) / (ln(N) - 2) when N is known and AIC/BIC have >= 1 decimal
+    const allNs = [...tableNs];
+    if (allNs.length > 0 && allNs.length <= 12) {
+      for (const row of rows) {
+        if (!row.aic || !row.bic) continue;
+        if (row.aic.decimals < 1 || row.bic.decimals < 1) continue;
+        // Skip tiny differences or mclust sign-reversed tables where BIC < 0 and AIC > 0
+        if (Math.sign(row.aic.val) !== Math.sign(row.bic.val)) continue;
+        const diff = Math.abs(row.bic.val - row.aic.val);
+        const diffEps = (row.bic.hi - row.bic.lo) / 2 + (row.aic.hi - row.aic.lo) / 2;
+        if (diff < 5) continue;
+        // Test EVERY candidate N in the paper / table; only flag if NONE yields an integer q
+        let anyInteger = false;
+        let bestN = allNs[0] ?? 100;
+        let bestQ = 0;
+        let bestDist = Infinity;
+        for (const n of allNs) {
+          const denom = Math.log(n) - 2;
+          if (denom <= 0.5) continue;
+          const qLo = (diff - diffEps) / denom;
+          const qHi = (diff + diffEps) / denom;
+          const qMid = diff / denom;
+          const nearest = Math.round(qMid);
+          const dist = qLo <= nearest && nearest <= qHi ? 0 : Math.min(Math.abs(qLo - nearest), Math.abs(qHi - nearest));
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestN = n;
+            bestQ = qMid;
+          }
+          if (dist <= 0.08 || qHi - qLo >= 0.25) {
+            anyInteger = true;
+            break;
+          }
+        }
+        if (!anyInteger && bestDist > 0.09 && bestQ >= 2 && bestQ <= 500) {
+          const key = `mix-q:${row.aic.raw}:${row.bic.raw}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-mix-q-${findings.length + 1}`,
+              detector: "sem_mixture_enumeration",
+              label: "Mixture BIC − AIC implies non-integer parameter count q for all reported N",
+              severity: "HIGH",
+              excerpt: row.rawLine.replace(/\s+/g, " ").trim().slice(0, 180),
+              reported: `AIC = ${row.aic.raw}, BIC = ${row.bic.raw} (closest N = ${bestN})`,
+              computed: `q = |BIC − AIC| / (ln(${bestN}) − 2) = ${bestQ.toFixed(2)} (must be an integer)`,
+              explanation: `For standard likelihood criteria, BIC − AIC = q·(ln N − 2) requires q to be an exact integer. Across every N reported in the paper (${allNs.join(", ")}), the implied q fails to hit an integer (closest: ${bestQ.toFixed(2)} at N = ${bestN}).`,
+              assumption: "Applies to standard AIC and BIC computed on the same sample N (not AICc).",
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
+// ---------------------------------------------------------------------------
+// 13. Harman single-factor lower bound from α, item counts, and correlations
+// ---------------------------------------------------------------------------
+
+export function scanHarmanLowerBound(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  // Look for explicit Harman's single-factor unrotated variance-share claim
+  const harmanRe =
+    /harman(?:'s|’s)?\s+(?:single|one)[- ]factor[^.]{0,180}?(\d{1,2}(?:\.\d+)?)\s*%/gi;
+  let claimedPct: number | null = null;
+  let claimSnippet = "";
+  for (const m of text.matchAll(harmanRe)) {
+    const full = m[0] ?? "";
+    // Skip rotated factor claims, marker-variable, or threshold statements like "below 50%"
+    if (/\b(?:rotat(?:ed|ion)|varimax|promax|oblimin|marker\s+variable|common\s+latent)\b/i.test(full)) {
+      continue;
+    }
+    const val = Number(m[1]);
+    // Ignore threshold quotes like "below 50%" / "less than 40%"
+    const beforeNum = full.slice(0, full.lastIndexOf(m[1] ?? ""));
+    if (/(?:below|under|less\s+than|threshold|cut-?off|criteria|criterion|exceed|greater\s+than|<|>)\s*$/i.test(beforeNum)) {
+      continue;
+    }
+    if (Number.isFinite(val) && val > 5 && val < 55) {
+      claimedPct = val;
+      claimSnippet = full.replace(/\s+/g, " ").trim().slice(0, 180);
+      break;
+    }
+  }
+  if (claimedPct === null) return findings;
+
+  // Parse a correlation table that ALSO includes Cronbach's alpha (or CR) and item count (Items / k)
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    const alphaCol = hdr.findIndex((h) => /^(?:α|alpha|cronbach(?:'s|’s)?\s*α?)$/i.test(h));
+    const itemCol = hdr.findIndex((h) => /^(?:items?|k|no\.?\s*of\s*items?)$/i.test(h));
+    if (alphaCol === -1 || itemCol === -1) continue;
+
+    // Locate numeric correlation columns labeled 1, 2, 3...
+    const corrStart = hdr.findIndex((h) => /^1\.?$/.test(h));
+    if (corrStart === -1) continue;
+
+    const scales: Array<{ alpha: number; k: number; corrs: number[] }> = [];
+    for (let r = i + 1; r < Math.min(lines.length, i + 20); r++) {
+      const rl = lines[r] ?? "";
+      if (!rl.includes("\t")) break;
+      const cells = rl.split("\t").map((c) => c.trim());
+      const aCell = parseNumInterval(cells[alphaCol] ?? "");
+      const kCell = parseNumInterval(cells[itemCol] ?? "");
+      if (!aCell || !kCell) continue;
+      if (aCell.val <= 0.4 || aCell.val >= 0.995 || !Number.isInteger(kCell.val) || kCell.val < 2 || kCell.val > 40) {
+        continue;
+      }
+      const rowCorrs: number[] = [];
+      for (let c = corrStart; c < cells.length; c++) {
+        const v = parseNumInterval(cells[c] ?? "");
+        if (v && Math.abs(v.val) <= 1.001) rowCorrs.push(v.val);
+      }
+      scales.push({ alpha: aCell.val, k: kCell.val, corrs: rowCorrs });
+    }
+
+    if (scales.length < 3 || scales.length > 10) continue;
+    const S = scales.length;
+    const totalP = scales.reduce((acc, s) => acc + s.k, 0);
+    if (totalP < 9) continue;
+
+    // Build symmetric inter-scale correlation matrix R_st
+    const rMat: number[][] = Array.from({ length: S }, () => Array<number>(S).fill(0));
+    let offCount = 0;
+    for (let s = 0; s < S; s++) {
+      const row = rMat[s];
+      if (!row) continue;
+      row[s] = 1;
+      const sc = scales[s];
+      if (!sc) continue;
+      for (let t = 0; t < s; t++) {
+        const val = sc.corrs[t];
+        if (val !== undefined && Math.abs(val) < 0.999) {
+          row[t] = val;
+          const otherRow = rMat[t];
+          if (otherRow) otherRow[s] = val;
+          offCount++;
+        }
+      }
+    }
+    if (offCount < (S * (S - 1)) / 2) continue;
+
+    // Mean within-scale item correlation r̄_s and between-scale item correlation h̄_st
+    const rBar = scales.map((s) => s.alpha / (s.k - (s.k - 1) * s.alpha));
+    const hMat: number[][] = Array.from({ length: S }, () => Array<number>(S).fill(0));
+    for (let s = 0; s < S; s++) {
+      for (let t = s + 1; t < S; t++) {
+        const ks = scales[s]?.k ?? 1;
+        const kt = scales[t]?.k ?? 1;
+        const rs = rBar[s] ?? 0;
+        const rt = rBar[t] ?? 0;
+        const rst = rMat[s]?.[t] ?? 0;
+        const val =
+          rst * Math.sqrt(((1 + (ks - 1) * rs) * (1 + (kt - 1) * rt)) / (ks * kt));
+        const hs = hMat[s];
+        const ht = hMat[t];
+        if (hs) hs[t] = val;
+        if (ht) ht[s] = val;
+      }
+    }
+
+    // Exact sign maximization over d_s ∈ {-1, +1} (with d_0 = +1)
+    let bestLambda1 = 0;
+    const withinTerm = scales.reduce(
+      (acc, sc, idx) => acc + sc.k * (sc.k - 1) * (rBar[idx] ?? 0),
+      0,
+    );
+    const masks = 1 << (S - 1);
+    for (let mask = 0; mask < masks; mask++) {
+      let betweenTerm = 0;
+      for (let s = 0; s < S; s++) {
+        const ds = s === 0 ? 1 : (mask & (1 << (s - 1))) !== 0 ? 1 : -1;
+        const ks = scales[s]?.k ?? 0;
+        for (let t = s + 1; t < S; t++) {
+          const dt = (mask & (1 << (t - 1))) !== 0 ? 1 : -1;
+          const kt = scales[t]?.k ?? 0;
+          betweenTerm += 2 * ds * dt * ks * kt * (hMat[s]?.[t] ?? 0);
+        }
+      }
+      const lam = 1 + (withinTerm + betweenTerm) / totalP;
+      if (lam > bestLambda1) bestLambda1 = lam;
+    }
+
+    // Conservative PAF floor = (lambda_1 - 1) / p * 100%, with 0.78 margin
+    const pcaFloorPct = (bestLambda1 / totalP) * 100;
+    const pafFloorPct = (Math.max(0, bestLambda1 - 1) / totalP) * 100;
+    if (claimedPct < pafFloorPct * 0.78 && pafFloorPct - claimedPct >= 6) {
+      findings.push({
+        id: `sem-harman-${findings.length + 1}`,
+        detector: "sem_harman_bound",
+        label: "Claimed Harman single-factor variance share lies below mathematical lower bound",
+        severity: "HIGH",
+        excerpt: claimSnippet,
+        reported: `Harman first-factor variance = ${claimedPct.toFixed(1)}% (${S} scales, p = ${totalP} items)`,
+        computed: `Lower bound ≥ ${pafFloorPct.toFixed(1)}% (PAF) / ${pcaFloorPct.toFixed(1)}% (PCA)`,
+        explanation: `From the published Cronbach's α, item counts (p = ${totalP}), and inter-scale correlations, the unrotated first-factor variance share must be at least ${pafFloorPct.toFixed(1)}% under principal axis factoring (${pcaFloorPct.toFixed(1)}% under PCA). The claimed ${claimedPct.toFixed(1)}% falls well below this bound.`,
+        assumption: "Applies when Harman's test was run unrotated on the same construct items without large uncounted demographic item blocks.",
+      });
+      break;
+    }
+  }
+
+  return findings;
+}
+
+// ---------------------------------------------------------------------------
+// 14. Small identity pack (HTMT claims & |r| link, PROCESS linearity, ICC2/F)
+// ---------------------------------------------------------------------------
+
+export function scanSemSmallIdentities(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  // 14a. HTMT claim-vs-table contradiction (e.g. "all HTMT values were below 0.85" while a cell > 0.85)
+  const htmtClaimMatch = text.match(
+    /\b(?:all|every)\s+(?:the\s+)?htmt(?:\s+values|\s+ratios)?\s+(?:were|are|remained|fell)\s+(?:below|under|less\s+than|<)\s*(0\.(?:85|90?))\b/i,
+  );
+  const htmtBreachAcknowledged =
+    /\bhtmt\b[^.]{0,160}\b(?:exceed(?:ed|s|ing)?|above|violat(?:ed|ion)|exception|except|however|although|failed)\b/i.test(
+      text,
+    );
+  const htmtCutoff = htmtClaimMatch?.[1] ? Number(htmtClaimMatch[1]) : null;
+
+  if (htmtCutoff !== null && !htmtBreachAcknowledged) {
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i] ?? "";
+      if (!line.includes("\t")) continue;
+      const ctx = lines.slice(Math.max(0, i - 3), i + 1).join(" ");
+      if (!/\b(?:htmt|heterotrait[- ]monotrait)\b/i.test(ctx)) continue;
+      // Ensure this is an HTMT matrix (not a fit table or loading table)
+      if (/\b(?:rmsea|cfi|tli|chi|vif|p[- ]?value)\b/i.test(line)) continue;
+
+      let reportedViolation: { val: string; row: string } | null = null;
+      for (let r = i + 1; r < Math.min(lines.length, i + 20); r++) {
+        const rl = lines[r] ?? "";
+        if (!rl.includes("\t")) break;
+        const cells = rl.split("\t").map((c) => c.trim());
+        for (const cell of cells.slice(1)) {
+          const v = parseNumInterval(cell);
+          if (!v) continue;
+          // Exclude exact diagonal 1.000
+          if (Math.abs(v.val - 1) < 0.001) continue;
+          if (v.lo > htmtCutoff + 0.005 && v.val < 1.5) {
+            reportedViolation = { val: v.raw, row: rl };
+            break;
+          }
+        }
+        if (reportedViolation) break;
+      }
+      if (reportedViolation) {
+        const key = `htmt-claim:${htmtCutoff}:${reportedViolation.val}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-htmt-claim-${findings.length + 1}`,
+            detector: "sem_small_identities",
+            label: `HTMT discriminant-validity claim (< ${htmtCutoff}) contradicted by table (${reportedViolation.val})`,
+            severity: "MEDIUM",
+            excerpt: reportedViolation.row.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `Text claims all HTMT < ${htmtCutoff}; table reports HTMT = ${reportedViolation.val}`,
+            computed: `HTMT (${reportedViolation.val}) exceeds claimed threshold ${htmtCutoff}`,
+            explanation: `The text asserts that all HTMT values were below ${htmtCutoff}, yet the HTMT matrix contains ${reportedViolation.val}.`,
+            assumption: "Applies when the prose claim refers to the displayed HTMT matrix without acknowledging exceptions.",
+          });
+        }
+      }
+    }
+  }
+
+  // 14b. PROCESS conditional-effect linearity (equal steps in moderator W => midpoint effect = average of endpoints)
+  const isDualStageMod = /\b(?:model\s+(?:58|59)|dual[- ]stage\s+moderat|both\s+stages\s+moderat)\b/i.test(
+    text,
+  );
+  if (!isDualStageMod) {
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i] ?? "";
+      if (!line.includes("\t")) continue;
+      const hdr = line.split("\t").map((c) => c.trim());
+      const effCol = hdr.findIndex((h) => /^(?:effect|b|est(?:imate)?|conditional\s+effect)$/i.test(h));
+      const seCol = hdr.findIndex((h) => /^(?:s\.?e\.?|boot\s*se|std\.?\s*err(?:or)?)$/i.test(h));
+      if (effCol === -1 || seCol === -1) continue;
+
+      const ctx = lines.slice(Math.max(0, i - 4), i + 2).join(" ");
+      if (!/\b(?:conditional\s+(?:direct|indirect|effect)|simple\s+slope|moderation|process)\b/i.test(ctx)) {
+        continue;
+      }
+
+      // Collect 3 consecutive rows labeled -1 SD / Mean / +1 SD (or equally spaced numeric W values)
+      const condRows: Array<{ w: number | null; level: number | null; eff: NumCell; line: string }> = [];
+      for (let r = i + 1; r < Math.min(lines.length, i + 12); r++) {
+        const rl = lines[r] ?? "";
+        if (!rl.includes("\t")) break;
+        const cells = rl.split("\t").map((c) => c.trim());
+        const lbl = cells[0] ?? "";
+        const eff = parseNumInterval(cells[effCol] ?? "");
+        if (!eff) continue;
+        let level: number | null = null;
+        if (/(?:-\s*1\s*sd|m\s*-\s*1\s*sd|low\b)/i.test(lbl)) level = -1;
+        else if (/(?:^\s*m\s*$|mean|0\s*sd|medium|average)/i.test(lbl)) level = 0;
+        else if (/(?:\+\s*1\s*sd|m\s*\+\s*1\s*sd|high\b)/i.test(lbl)) level = 1;
+        const wNum = parseNumInterval(lbl);
+        condRows.push({ w: wNum ? wNum.val : null, level, eff, line: rl });
+      }
+
+      if (condRows.length === 3) {
+        const r0 = condRows[0];
+        const r1 = condRows[1];
+        const r2 = condRows[2];
+        if (!r0 || !r1 || !r2) continue;
+        const isSdTriple = r0.level === -1 && r1.level === 0 && r2.level === 1;
+        const isEqualW =
+          r0.w !== null &&
+          r1.w !== null &&
+          r2.w !== null &&
+          Math.abs((r1.w - r0.w) - (r2.w - r1.w)) <= 0.02 * Math.max(1, Math.abs(r2.w - r0.w)) &&
+          Math.abs(r2.w - r0.w) > 0.05;
+        if (isSdTriple || isEqualW) {
+          const avgLo = (r0.eff.lo + r2.eff.lo) / 2;
+          const avgHi = (r0.eff.hi + r2.eff.hi) / 2;
+          const avgMid = (r0.eff.val + r2.eff.val) / 2;
+          if (r1.eff.hi < avgLo - 0.015 || r1.eff.lo > avgHi + 0.015) {
+            const key = `cond-lin:${r0.eff.raw}:${r1.eff.raw}:${r2.eff.raw}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-cond-lin-${findings.length + 1}`,
+                detector: "sem_small_identities",
+                label: "Conditional effect at moderator mean violates linear-moderation midpoint identity",
+                severity: "HIGH",
+                excerpt: `${r0.eff.raw} / ${r1.eff.raw} / ${r2.eff.raw}`,
+                reported: `Low = ${r0.eff.raw}, Mean = ${r1.eff.raw}, High = ${r2.eff.raw}`,
+                computed: `Expected midpoint = (${r0.eff.raw} + ${r2.eff.raw}) / 2 = ${avgMid.toFixed(3)}`,
+                explanation: `Under single-stage linear moderation probed at equally spaced moderator levels (e.g., M − 1 SD, M, M + 1 SD), the midpoint effect must equal the exact average of the endpoints (${avgMid.toFixed(3)}), contradicting reported ${r1.eff.raw}.`,
+                assumption: "Applies to single-stage linear moderation (not dual-stage quadratic moderation or asymmetric percentile probes).",
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // 14c. ICC(2) = 1 - 1/F exact ANOVA identity
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    const icc2Col = hdr.findIndex((h) => /^icc\s*\(?2\)?$/i.test(h));
+    const fCol = hdr.findIndex((h) => /^f(?:\s*[- ]?(?:value|ratio|stat(?:istic)?))?$/i.test(h));
+    if (icc2Col === -1 || fCol === -1) continue;
+    for (let r = i + 1; r < Math.min(lines.length, i + 25); r++) {
+      const rl = lines[r] ?? "";
+      if (!rl.includes("\t")) break;
+      const cells = rl.split("\t").map((c) => c.trim());
+      const icc2 = parseNumInterval(cells[icc2Col] ?? "");
+      const fVal = parseNumInterval(cells[fCol] ?? "");
+      if (!icc2 || !fVal || fVal.val <= 1.05 || icc2.val < 0 || icc2.val > 1) continue;
+      const expLo = 1 - 1 / Math.max(1.001, fVal.lo);
+      const expHi = 1 - 1 / Math.max(1.001, fVal.hi);
+      const expMid = 1 - 1 / fVal.val;
+      if (icc2.hi < expLo - 0.035 || icc2.lo > expHi + 0.035) {
+        const key = `icc2-f:${icc2.raw}:${fVal.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-icc2-f-${findings.length + 1}`,
+            detector: "sem_small_identities",
+            label: "Reported ICC(2) contradicts one-way ANOVA F-ratio (ICC(2) = 1 − 1/F)",
+            severity: "HIGH",
+            excerpt: rl.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `ICC(2) = ${icc2.raw}, F = ${fVal.raw}`,
+            computed: `1 − 1/F = ${expMid.toFixed(3)}`,
+            explanation: `In multilevel aggregation tables, ICC(2) = (MSB − MSW)/MSB = 1 − 1/F. For F = ${fVal.raw}, ICC(2) must equal ${expMid.toFixed(3)}, contradicting ${icc2.raw}.`,
+            assumption: "Applies to standard one-way random-effects ANOVA ICC(2) and F on the same variable.",
+          });
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
 /** Run all next-wave pure-TS SEM / CFA / PLS / EFA / contingency / partition detectors. */
 export function scanSemAdvanced(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 20) return [];
@@ -1646,5 +2492,8 @@ export function scanSemAdvanced(text: string): AdvancedFinding[] {
     ...scanCorrMatrixToPathReplay(text),
     ...scanCrossTablePartitionMoments(text),
     ...scanContingencySubBlockChi2(text),
+    ...scanMixtureEnumerationTables(text),
+    ...scanHarmanLowerBound(text),
+    ...scanSemSmallIdentities(text),
   ];
 }

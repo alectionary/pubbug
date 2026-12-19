@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -12,6 +14,9 @@ const {
   scanCorrMatrixToPathReplay,
   scanCrossTablePartitionMoments,
   scanContingencySubBlockChi2,
+  scanMixtureEnumerationTables,
+  scanHarmanLowerBound,
+  scanSemSmallIdentities,
 } = tsReq("../src/lib/forensics/sem-advanced.ts");
 const { scanSemFitIndices } = tsReq("../src/lib/forensics/sem-fit.ts");
 const { auditMlCodeFiles } = tsReq("../src/lib/forensics/code-audit.ts");
@@ -289,4 +294,187 @@ fitMeasures(fit, c("cfi.robust", "tli.robust", "rmsea.robust"))
   assert.ok(rules.has("bare.R:lavaan_bare_no_autovar"));
   assert.ok(rules.has("naive_mlr.R:lavaan_naive_fit_under_robust"));
   assert.ok(!rules.has("proper_mlr.R:lavaan_naive_fit_under_robust"));
+});
+
+test("Ranks 4, 7, 12, 13, 14: Parsimony ratio, AMOS normality c.r. & Bhatia-Davis SD, Mixture LPA, Harman bound, HTMT, PROCESS linearity, and ICC(2)/F", () => {
+  // Rank 4: PNFI/NFI vs PCFI/CFI mismatch
+  const badPars = [
+    "Model\tNFI\tPNFI\tCFI\tPCFI",
+    "M1\t0.900\t0.720\t0.920\t0.510",
+  ].join("\n");
+  assert.ok(scanSemFitIndices(badPars).some((h) => h.label.includes("Parsimony-ratio")));
+  const goodPars = [
+    "Model\tNFI\tPNFI\tCFI\tPCFI",
+    "M1\t0.900\t0.720\t0.920\t0.736",
+  ].join("\n");
+  assert.equal(scanSemFitIndices(goodPars).length, 0);
+
+  // Rank 7: AMOS normality c.r. ratio != 2 and Bhatia-Davis SD ceiling
+  const badNormAmos = [
+    "Variable\tskew\tc.r.\tkurtosis\tc.r.",
+    "Q1\t-0.52\t-2.10\t0.80\t3.27",
+    "",
+    "Item\tMin\tMax\tMean\tSD",
+    "S1\t1\t5\t4.50\t2.10",
+  ].join("\n");
+  const normAmosHits = scanNormalityMomentBounds(badNormAmos);
+  assert.ok(normAmosHits.some((h) => h.label.includes("AMOS normality c.r.")));
+  assert.ok(normAmosHits.some((h) => h.label.includes("Bhatia–Davis")));
+
+  // Negative twin: valid AMOS normality at N=400 and valid Bhatia-Davis SD
+  const validNormAmos = [
+    "Variable\tskew\tc.r.\tkurtosis\tc.r.",
+    "Q1\t-0.52\t-4.246\t0.80\t3.266",
+    "",
+    "Item\tMin\tMax\tMean\tSD",
+    "S1\t1\t5\t3.00\t1.10",
+  ].join("\n");
+  assert.equal(scanNormalityMomentBounds(validNormAmos).length, 0);
+
+  // Rank 12: Mixture / LPA enumeration (non-integer q, LL drop, entropy > 1)
+  const badMix = [
+    "Latent profile analysis results (N = 500).",
+    "Classes\tLL\tAIC\tBIC\tEntropy",
+    "1-class\t-4100.0\t8224.0\t8274.6\t—",
+    "2-class\t-4010.2\t8058.4\t8138.5\t0.88",
+    "3-class\t-4025.7\t8103.4\t8234.6\t1.08",
+  ].join("\n");
+  const mixHits = scanMixtureEnumerationTables(badMix);
+  assert.ok(mixHits.some((h) => h.label.includes("entropy")));
+  assert.ok(mixHits.some((h) => h.label.includes("log-likelihood decreased")));
+  assert.ok(mixHits.some((h) => h.label.includes("non-integer parameter count")));
+
+  // Negative twin: clean mixture ladder at N = 500 (q = 12, 19, 26)
+  const validMix = [
+    "Latent profile analysis results (N = 500).",
+    "Classes\tLL\tAIC\tBIC\tEntropy",
+    "1-class\t-4100.0\t8224.0\t8274.6\t—",
+    "2-class\t-4010.2\t8058.4\t8138.5\t0.88",
+    "3-class\t-3960.0\t7972.0\t8081.6\t0.84",
+  ].join("\n");
+  assert.equal(scanMixtureEnumerationTables(validMix).length, 0);
+
+  // Rank 13: Harman single-factor lower bound (4 six-item scales, alpha=0.90, r=0.55 => PAF floor ~40%)
+  const badHarman = [
+    "Harman's single-factor test showed the first unrotated factor explained 21.4% of the total variance.",
+    "Construct\tItems\tα\t1\t2\t3\t4",
+    "C1\t6\t0.90\t1",
+    "C2\t6\t0.90\t0.55\t1",
+    "C3\t6\t0.90\t0.55\t0.55\t1",
+    "C4\t6\t0.90\t0.55\t0.55\t0.55\t1",
+  ].join("\n");
+  assert.equal(scanHarmanLowerBound(badHarman).length, 1);
+
+  // Negative twin: rotated factor mention or consistent Harman % (46%)
+  assert.equal(
+    scanHarmanLowerBound(badHarman.replace("21.4%", "46.0%")).length,
+    0,
+  );
+  assert.equal(
+    scanHarmanLowerBound(badHarman.replace("unrotated", "rotated")).length,
+    0,
+  );
+
+  // Rank 14: HTMT claim contradiction, PROCESS conditional-effect linearity, and ICC(2) = 1 - 1/F
+  const badSmall = [
+    "All HTMT values were below 0.85, supporting discriminant validity.",
+    "Table 3 HTMT matrix",
+    "Construct\tA\tB",
+    "A\t1.00",
+    "B\t0.91\t1.00",
+    "",
+    "Conditional effect of X on Y via PROCESS Model 1:",
+    "Moderator\tEffect\tSE",
+    "-1 SD\t0.10\t0.04",
+    "Mean\t0.18\t0.04",
+    "+1 SD\t0.35\t0.04",
+    "",
+    "Variable\tICC(1)\tICC(2)\tF",
+    "Climate\t0.12\t0.85\t2.00",
+  ].join("\n");
+  const smallHits = scanSemSmallIdentities(badSmall);
+  assert.equal(smallHits.length, 3);
+
+  // Negative twin: valid HTMT, linear midpoint 0.225, and ICC(2)=0.50 for F=2.00
+  const validSmall = badSmall
+    .replace("0.91", "0.72")
+    .replace("Mean\t0.18", "Mean\t0.225")
+    .replace("0.85\t2.00", "0.50\t2.00");
+  assert.equal(scanSemSmallIdentities(validSmall).length, 0);
+});
+
+test("Calibration regression: JATS rowspan/colspan alignment, European decimal commas, SmartPLS rho_a/rho_c, Bartlett non-truncation, and SABIC N-recovery produce zero FPs", () => {
+  // 1. European decimal commas + 2-label MIMIC rowspan in sem-fit
+  const euroMimic = [
+    "Covariates\tModel\tCFI\tTLI\tRMSEA\tSRMR\tΔ CFI\tΔ TLI\tΔ RMSEA",
+    "Age\tSaturated MIMIC\t0,994\t0,991\t0,068\t0,027\t-\t-\t-",
+    "MIMIC intercept invariance\t0,992\t0,992\t0,064\t0,027\t-0,002\t0,001\t-0,004",
+  ].join("\n");
+  assert.equal(scanSemFitIndices(euroMimic).length, 0);
+
+  // 2. Corner-header +1 shift on Skewness/Kurtosis and colspan split ("Valid | Missing")
+  const shiftedNorm = [
+    "M\tSD\tSkewness\tKurtosis\tMinimum\tMaximum",
+    "Sentence completion\t12.16\t3.65\t−0.52\t−0.19\t0.00\t20.00",
+    "",
+    "Items\tN\tMedian\tMode\tSkewness\tSkewness std. error\tKurtosis\tKurtosis std. error",
+    "Valid\tMissing",
+    "CATS_1\t1727\t131\t7.00\t7.00\t−5.17\t0.06\t36.40\t0.12",
+  ].join("\n");
+  assert.equal(scanNormalityMomentBounds(shiftedNorm).length, 0);
+
+  // 3. SmartPLS corner-header +1 shift with rho_a & rho_c, multi-model colspan, and trailing empty VIF on outcome
+  const cleanSmartPls = [
+    "We used SmartPLS 4 for PLS-SEM analysis.",
+    "Cronbach’s alpha\tComposite reliability (rho_a)\tComposite reliability (rho_c)\tAverage variance extracted (AVE)",
+    "Coaching style\t0.886\t0.888\t0.921\t0.745",
+    "",
+    "Latent Variable\tCronbach's Alpha\tComposite reliability\tAVE",
+    "Model 1\tModel 2\tModel 1\tModel 2\tModel 1\tModel 2",
+    "Cost\t0.679\t0.679\t0.802\t0.802\t0.579\t0.579",
+    "",
+    "Construct\tItem\tLoadings\tCA\tCR\tAVE\tVIF",
+    "OrgC\tOrgC1\t0.760\t0.923\t0.928\t0.769\t1.896",
+    "EJoP\tEJoP1\t0.839\t0.903\t0.904\t0.720",
+  ].join("\n");
+  assert.equal(scanSemReliabilityBounds(cleanSmartPls).length, 0);
+  assert.equal(scanPlsSemIdentities(cleanSmartPls).length, 0);
+
+  // 4. Bartlett df = 1653 (p=58 triangular) beyond 220 chars from first mention
+  const bartlettLong =
+    "Assumptions used Bartlett's test of sphericity. " +
+    "The KMO measure was 0.948, indicating excellent sampling adequacy for exploratory factor analysis across all items. " +
+    "Bartlett's test of sphericity was statistically significant (χ2 = 10,430.414, df = 1653, p < 0.001).";
+  assert.equal(scanSemFitIndices(bartlettLong).length, 0);
+
+  // 5. Mixture LPA with SABIC auto-N recovery (N=2458) and Time|Solution rowspan
+  const cleanLpaSabic = [
+    "Table 1. Model fit indices of four LPA models.",
+    "Model\tAIC\tBIC\tSABIC\tEntropy\tLMRT\tBLRT",
+    "2 profiles\t2,694.629\t2,787.543\t2,736.707\t0.773\tp<0.001\tp<0.001",
+    "3 profiles\t1,870.819\t1,998.575\t1,928.676\t0.790\tp<0.001\tp<0.001",
+    "4 profiles\t1,666.427\t1,829.026\t1,740.063\t0.748\tp=0.324\tp<0.001",
+    "",
+    "Table 3 Model fit of LPA",
+    "Time\tSolution\tAIC\tBIC\taBIC\tEntropy",
+    "T1\t1-solution\t1412.819\t1428.911\t1409.953\t—",
+    "2-solution\t1303.208\t1330.029\t1298.432\t0.825",
+  ].join("\n");
+  assert.equal(scanMixtureEnumerationTables(cleanLpaSabic).length, 0);
+});
+
+test("MIT / zero-dependency provenance: SEM forensics modules have zero external imports", () => {
+  const forensicsDir = path.resolve(import.meta.dirname, "../src/lib/forensics");
+  for (const fname of ["sem-fit.ts", "sem-advanced.ts", "sem-code-audit.ts"]) {
+    const src = fs.readFileSync(path.join(forensicsDir, fname), "utf8");
+    const imports = [...src.matchAll(/^import\s+[^\n]*?from\s+["']([^"']+)["']/gm)].map(
+      (m) => m[1],
+    );
+    for (const spec of imports) {
+      assert.ok(
+        spec.startsWith("./") || spec.startsWith("../"),
+        `${fname} must not import external package "${spec}"`,
+      );
+    }
+  }
 });

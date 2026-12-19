@@ -444,9 +444,18 @@ const CUTOFF_ROW_CUE =
   /\b(?:cut[- ]?off|cut\s+value|recommend(?:ed)?|threshold|criteri(?:a|on)|acceptable|benchmark|rule\s+of\s+thumb|reference|good\s+fit|ideal)\b/i;
 
 function parseNumericCell(raw: string): { value: number; rawNum: string } | null {
-  const cleaned = raw.trim().replace(/,/g, "");
+  const trimmed = raw.trim().replace(/[−–—]/g, "-");
   // Reject ranges/inequalities like "> 0.90", "< 0.08", "0.01–0.04"
-  if (/^[<>≤≥]/.test(cleaned)) return null;
+  if (/^[<>≤≥]/.test(trimmed)) return null;
+  // Convert European decimal commas ("0,992", "-0,002", "2,45") to dots; strip US thousands commas ("1,234.56", "12,345")
+  let cleaned = trimmed;
+  if (/^-?0,\d+(?:\s*\*+|\s*\([^)]*\))?$/.test(trimmed)) {
+    cleaned = trimmed.replace(",", ".");
+  } else if (/^-?\d+,\d{1,2}(?:\s*\*+|\s*\([^)]*\))?$/.test(trimmed)) {
+    cleaned = trimmed.replace(",", ".");
+  } else {
+    cleaned = trimmed.replace(/(?<=[1-9]\d*),(?=\d{3}(?:[.\s*(]|$))/g, "");
+  }
   const m = cleaned.match(/^(-?\d+(?:\.\d+)?)(?:\s*\*+|\s*\([^)]*\))?$/);
   if (!m?.[1]) return null;
   const val = Number(m[1]);
@@ -515,12 +524,17 @@ function scanBartlettSphericityDf(text: string): AdvancedFinding[] {
   const bartlettRe = /Bartlett['’]?s?\s+test\s+of\s+sphericity/gi;
   for (const m of text.matchAll(bartlettRe)) {
     const idx = m.index ?? 0;
-    // Inspect the next 220 characters (covers both prose and vertical KMO/Bartlett tables)
-    const after = text.slice(idx, Math.min(text.length, idx + 220));
+    // Inspect the next 360 characters (covers prose and vertical KMO/Bartlett tables without mid-number truncation)
+    const after = text.slice(idx, Math.min(text.length, idx + 360));
     const dfMatch = after.match(
-      /(?:^|[\s(,;\t])(?:df|d\.f\.|degrees\s+of\s+freedom)\s*[:=\t]\s*(\d{1,5})\b/i,
+      /(?:^|[\s(,;\t])(?:df|d\.f\.|degrees\s+of\s+freedom)\s*[:=\t]\s*(\d{1,5})(?!\d)/i,
     );
     if (!dfMatch?.[1]) continue;
+    // Ensure the match didn't get truncated at the end of the slice
+    const matchEndInText = idx + (dfMatch.index ?? 0) + dfMatch[0].length;
+    if (matchEndInText < text.length && /\d/.test(text[matchEndInText] ?? "")) {
+      continue;
+    }
     const df = Number(dfMatch[1]);
     if (!Number.isInteger(df) || df < 2 || df > 50000) continue;
     if (isTriangularNumber(df)) continue;
@@ -680,20 +694,37 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       const cells = rowLine.split("\t").map((c) => c.trim());
       if (CUTOFF_ROW_CUE.test(rowLine)) continue;
 
-      // Handle +/-1 column shift when JATS omits an empty corner header or leading label cell:
-      // - offset = -1: header has leading label ("Indices\tχ2\tdf..."), data row omits it ("98.72\t81...")
-      // - offset = +1: header omits empty corner cell ("χ2/df\tGFI\tAGFI..."), data row has label ("Model\t1.44\t0.97...")
+      // Skip rows citing prior literature studies (e.g. "Turkish [ 37 ]") rather than the paper's own model
+      if (/\[\s*\d+(?:\s*[-–,]\s*\d+)*\s*\]\s*$/.test(cells[0] ?? "")) continue;
+
+      // Strict row-length alignment to prevent JATS rowspan/colspan column shifts:
+      // - offset =  0: cells.length === headerCells.length
+      // - offset = -1: header has 1 leading label column & data row omits it (numeric col 0), OR
+      //                header has 2 leading non-fit label columns ("Covariates | Model | CFI...") and rowspan omits col 0
+      // - offset = +1: header omits empty corner cell (col 0 is a fit metric) & data row has leading non-numeric label
+      // - any other mismatch (e.g. dropped cell or colspan sub-header): skip row!
       const firstHeaderKind = classifySemFitHeader(headerCells[0] ?? "");
-      const offset =
+      const secondHeaderKind = classifySemFitHeader(headerCells[1] ?? "");
+      let offset: number | null = null;
+      if (cells.length === headerCells.length) {
+        offset = 0;
+      } else if (
         firstHeaderKind === null &&
         cells.length === headerCells.length - 1 &&
-        parseNumericCell(cells[0] ?? "") !== null
-          ? -1
-          : firstHeaderKind !== null &&
-              cells.length === headerCells.length + 1 &&
-              parseNumericCell(cells[0] ?? "") === null
-            ? 1
-            : 0;
+        (parseNumericCell(cells[0] ?? "") !== null ||
+          (secondHeaderKind === null &&
+            parseNumericCell(cells[0] ?? "") === null &&
+            parseNumericCell(cells[1] ?? "") !== null))
+      ) {
+        offset = -1;
+      } else if (
+        firstHeaderKind !== null &&
+        cells.length === headerCells.length + 1 &&
+        parseNumericCell(cells[0] ?? "") === null
+      ) {
+        offset = 1;
+      }
+      if (offset === null) continue;
 
       const getVal = (kind: SemFitColKind) => {
         const idx = colMap.get(kind);
@@ -811,6 +842,42 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
             explanation: `For χ² ≥ df, IFI = (χ²₀ − χ²)/(χ²₀ − df) is always at least CFI = 1 − (χ² − df)/(χ²₀ − df₀); reported CFI (${cfi.rawNum}) > IFI (${ifi.rawNum}).`,
             assumption: "Applies when CFI and IFI describe the same model with χ² ≥ df.",
           });
+        }
+      }
+
+      // 4) Parsimony-ratio exact identity: PNFI / NFI = df / df₀ = PCFI / CFI
+      if (
+        pnfi &&
+        nfi &&
+        pcfi &&
+        cfi &&
+        nfi.value > 0.2 &&
+        cfi.value > 0.2 &&
+        pnfi.value > 0.05 &&
+        pcfi.value > 0.05 &&
+        pnfi.value <= nfi.value &&
+        pcfi.value <= cfi.value
+      ) {
+        const pnLo = Math.max(0, pnfi.value - halfUlp(pnfi.rawNum)) / (nfi.value + halfUlp(nfi.rawNum));
+        const pnHi = (pnfi.value + halfUlp(pnfi.rawNum)) / Math.max(0.01, nfi.value - halfUlp(nfi.rawNum));
+        const pcLo = Math.max(0, pcfi.value - halfUlp(pcfi.rawNum)) / (cfi.value + halfUlp(cfi.rawNum));
+        const pcHi = (pcfi.value + halfUlp(pcfi.rawNum)) / Math.max(0.01, cfi.value - halfUlp(cfi.rawNum));
+        if (Math.max(pnLo, pcLo) > Math.min(pnHi, pcHi) + 0.025) {
+          const key = `pars-ratio:${pnfi.rawNum}:${nfi.rawNum}:${pcfi.rawNum}:${cfi.rawNum}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-tbl-pars-ratio-${findings.length + 1}`,
+              detector: "sem_fit_algebra",
+              label: "Parsimony-ratio contradiction: PNFI / NFI ≠ PCFI / CFI",
+              severity: "HIGH",
+              excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+              reported: `PNFI/NFI = ${(pnfi.value / nfi.value).toFixed(3)}, PCFI/CFI = ${(pcfi.value / cfi.value).toFixed(3)}`,
+              computed: "PNFI / NFI = df / df₀ = PCFI / CFI",
+              explanation: `Both PNFI/NFI (${(pnfi.value / nfi.value).toFixed(3)}) and PCFI/CFI (${(pcfi.value / cfi.value).toFixed(3)}) equal the parsimony ratio df/df₀ and must agree within rounding.`,
+              assumption: "Applies to AMOS/LISREL parsimony fit indices from the same model and baseline.",
+            });
+          }
         }
       }
 
@@ -1198,7 +1265,10 @@ function scanFornellLarckerMsvAsv(text: string): AdvancedFinding[] {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) break;
       const cells = rowLine.split("\t").map((c) => c.trim());
+      if (cells.length !== hdr.length) continue;
       const name = (cells[0] ?? "").trim();
+      // Skip column-numbering sub-header rows like "1\t2\t3\t4\t5\t6"
+      if (/^\d+$/.test(name)) continue;
       const msv = parseNumericCell(cells[msvCol] ?? "");
       const asv = asvCol >= 0 ? parseNumericCell(cells[asvCol] ?? "") : null;
 
@@ -1209,7 +1279,15 @@ function scanFornellLarckerMsvAsv(text: string): AdvancedFinding[] {
           name,
         });
       }
-      if (msv && asv && asv.value - msv.value > 0.002) {
+      if (
+        msv &&
+        asv &&
+        msv.value >= 0 &&
+        msv.value <= 1 &&
+        asv.value >= 0 &&
+        asv.value <= 1 &&
+        asv.value - msv.value > 0.002
+      ) {
         const key = `asv-gt-msv:${name}:${asv.rawNum}:${msv.rawNum}`;
         if (!seen.has(key)) {
           seen.add(key);
