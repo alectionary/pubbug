@@ -47,8 +47,9 @@ export default async function AccountabilityPage() {
         confirmation.
       </p>
       <p>
-        Bunsen invites financial support for audits. PubBug offers AI audit credits. A complete funding and
-        interests register is unavailable. Readers should consider that gap when assessing independence.
+        Bunsen has paused requests for new contributions. Existing supporters can still manage their subscriptions.
+        PubBug offers AI audit credits. A complete funding and interests register is unavailable. Readers
+        should consider that gap when assessing independence.
       </p>
       <p>
         Investigators choose topics, including leads that already look unusual. The home page includes
