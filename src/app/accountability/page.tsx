@@ -36,6 +36,17 @@ export default async function AccountabilityPage() {
         <a href="#challenges">Challenges</a> · <a href="#decisions">Decisions</a> ·{" "}
         <a href="/outcomes">Corrections</a> · <a href="/campaigns">Independent review sample</a>
       </p>
+      <h2 id="private-replies">Send evidence privately</h2>
+      <p>
+        Open a <a href="/cases">finding</a>, choose “Respond to this finding” and then “Send evidence privately”.
+        Donncha reads the private inbox. Your message and optional email stay separate from public replies
+        and automated reviews. Keep the receipt if you need to follow up.
+      </p>
+      <p>
+        Messages travel over HTTPS. The inbox removes messages after 30 days. Backups may last longer.
+        Leave out identifying patient details, confidential files and links that grant access to restricted data.
+        To make a public statement, post a separate author response.
+      </p>
       <h2>Ownership and conflicts</h2>
       <p>
         <a href="https://github.com/dnncha">Donncha (dnncha)</a> runs Bunsen and maintains PubBug in a personal capacity.

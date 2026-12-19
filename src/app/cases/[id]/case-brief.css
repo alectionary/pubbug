@@ -459,3 +459,29 @@
   0%, 100% { opacity: 0 }
   4%, 96% { opacity: 1 }
 }
+
+.case-story .case-revision, #author-replies blockquote {
+  border-inline-start: 3px solid var(--green);
+  padding: 2px 0 2px 16px;
+  margin: 0;
+  color: var(--ink);
+  font: 400 16px/1.5 var(--sans);
+  overflow-wrap: anywhere;
+  scroll-margin-top: 5rem;
+}
+.case-story .case-revision {margin: 0 0 18px; border-color: var(--amber)}
+.case-revision summary {font-weight: 650; color: var(--amber); cursor: pointer}
+.case-story .case-revision p, #author-replies p, #evidence-record > p {
+  margin: 4px 0; color: inherit; font: inherit;
+}
+.case-revision a {font-size: 14px}
+#author-replies blockquote + blockquote {margin-top: 16px}
+#author-replies p {white-space: pre-wrap}
+#evidence-record {gap: 0; padding: 12px 0; scroll-margin-top: 5rem}
+#evidence-record > details {margin: 0}
+#evidence-record > details > summary {padding-block: 11px; font-weight: 500}
+#evidence-record > details:not(#interpretation) > summary {font-size: 14px; color: var(--dim)}
+#evidence-record > details[open] {padding-bottom: 14px}
+#evidence-record > .actions {border-top: 1px solid var(--line); padding-top: 10px}
+#evidence-record #interpretation {scroll-margin-top: 5rem}
+#author-replies {margin-block: 6px 12px; scroll-margin-top: 5rem}

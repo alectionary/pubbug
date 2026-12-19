@@ -1,3 +1,4 @@
+import { journalLabel, revisionLabel } from "@/lib/domain/finding-context";
 import { scopeOfFinding } from "@/lib/domain/accountability";
 import { byline } from "@/lib/community";
 import { records } from "@/lib/challenge";
@@ -143,7 +144,7 @@ export async function GET(
   const reading = candidate && caseReading(candidate);
   const scope = candidate && scopeOfFinding(candidate);
   let record: CardSpec | undefined = candidate && reading ? {
-    id: candidate.status==="reproduced" ? "Match reported · see human review status" : STATUS_LABELS[candidate.status],
+    id: revisionLabel(candidate) || journalLabel(candidate) || (candidate.status==="reproduced" ? "Match reported · see human review status" : STATUS_LABELS[candidate.status]),
     title: scope?.inactive || scope?.impactWithdrawn ? scope.caution : reading.title,
     journal: candidate.journal,
     year: candidate.year
