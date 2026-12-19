@@ -1,0 +1,42 @@
+.ss-stage:has(> .pb-revision) {overflow:hidden}
+.pb-revision {
+  position: absolute;
+  width: 508px;
+  left: 20px;
+  top: 20px;
+  min-height: 330px;
+  background: white;
+  color: #18181b;
+  font: 14px/1.45 system-ui, sans-serif;
+  --indent: 30px;
+  .pb-branch {display:flex;align-items:center;gap:6px;color:#52525b;font-size:12px}
+  .pb-cross {display:inline-grid;vertical-align:baseline}
+  .pb-check > div,.pb-cross > span {grid-area:1/1;opacity:0;transition:opacity .2s}
+  .pb-check > div[data-active=true],.pb-cross > span[data-active=true] {opacity:1;transition-delay:.18s}
+  .pb-source {padding: 20px var(--indent) 0}
+  .pb-commit,.pb-line,.pb-status {display:flex;align-items:center}
+  .pb-commit {gap:5px; color:#52525b; font-size:13px; margin-bottom:16px}
+  .pb-line {height:32px;font:20px/1.4 Georgia,serif}
+  .pb-line:nth-child(2) {font-weight:bold}
+  .pb-line > span:first-child {width:40px;color:#71717a;font:12px/1.4 monospace}
+  .pb-rate {display:inline-block;width:3.5ch;font-variant-numeric:tabular-nums;transition:background .22s,color .22s; border-radius:3px}
+  .pb-rate[data-phase=flag] {background:#ffe3d7;color:#9a3412}
+  .pb-rate[data-selected=true] {background:#bad8ff;color:#18181b}
+  .pb-rate[data-phase=editing] > span {box-shadow:1px 0 #2563eb}
+  .pb-check {padding:18px var(--indent) 50px; border-top:1px solid #e4e4e7;background:#f8fafc;transition:background .45s,color .45s;display:grid;justify-items:start;gap:4px}
+  .pb-check[data-phase=flag] {color:#9a3412;background:#fff7ed}
+  .pb-check[data-phase=first],.pb-check[data-phase=match] {color:#166534;background:#f0fdf4}
+  .pb-status {line-height:24px;gap:10px;font-size:16px;font-weight:600}
+  .pb-detail {margin-top:4px;margin-left:30px;font-size:13px;color:#52525b}
+  .lucide-loader-circle {animation:pb-turn 1s linear infinite paused}
+  .pb-check[data-phase=running] .lucide-loader-circle {animation-play-state:running}
+}
+.ss-stage[data-layout=compact] .pb-revision {
+  width:326px; left:16px; top:16px; --indent:18px;
+  .pb-source {padding-top:15px}
+  .pb-commit {margin-bottom:10px}
+  .pb-line {font-size:18px;height:29px}
+  .pb-line > span:first-child {width:29px}
+  .pb-status {font-size:15px}
+}
+@keyframes pb-turn {to {transform: rotate(360deg)}}

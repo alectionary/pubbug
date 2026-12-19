@@ -2,7 +2,8 @@ import type {ReactNode} from "react";
 export type Act<S> = {
   wait(ms:number): Promise<void>;
   move(target:string): Promise<void>;
-  click(): Promise<void>;
+  click(target?:string, options?:{double:boolean}): Promise<void>;
+  type(key:keyof S, text:string, options:{interval:number}): Promise<void>;
   set(patch:Partial<S>): Promise<void>;
 };
 export function Stage<S extends object>(props:{
