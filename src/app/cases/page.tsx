@@ -1,3 +1,4 @@
+import { revisionLabel } from "@/lib/domain/finding-context";
 import { Plus } from "lucide-react";
 import { Explorer, type ExplorerCase, type ExplorerComment } from "@/components/Explorer";
 import { JsonLd } from "@/components/JsonLd";
@@ -38,6 +39,7 @@ export default async function Page() {
     origin: c.origin,
     title: c.title,
     readingTitle: caseReading(c).title,
+    change: revisionLabel(c),
     canonicalPath: c.canonicalPath,
     doi: c.doi,
     pmid: c.pmid,

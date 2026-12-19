@@ -79,8 +79,9 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
     {related.toSorted((a,b)=>Number(changed(b))-Number(changed(a))).map(x=><article key={x.path}>
       <small>{changed(x) && <b>New activity · </b>}{x.status} · {x.group}</small>
       <h3><a href={x.path}>{x.title}</a></h3>
+      {x.authorReply && <a href={x.path+"#author-replies"}>Read the author response · self-declared</a>}
       {x.response && <p>{x.response}</p>}
-      {x.revision && <p>{x.revision}</p>}
+      {x.change && <p><a href={x.path+"#revision"}>{x.change}</a> {x.revision}</p>}
       {live && <p>{x.reviews} reported {x.reviews === 1 ? "match" : "matches"} · {x.challenges} challenges · {x.comments} comments</p>}
       {changed(x) && <button className="run" onClick={()=>subjects(x).filter(n=>list[n]).forEach(n=>save(n,[...(list[n] || []).filter(v=>!v.startsWith(x.path+"|")),x.version]))}>Mark as read</button>}
     </article>)}
@@ -128,6 +129,7 @@ export function Investigation({items,live}:{items:Finding[];live:boolean}) {
       {!live && <p>Showing saved cases. Review status may have changed.</p>}
       {!item ? <p>No matching questions. Try another option.</p> : <div key={item.path} aria-live="polite">
         <small>{item.journal} · {item.location} · {item.status}</small>
+        {item.change && <a href={item.path+"#revision"}>{item.change}</a>}
         <h2><a href={item.path}>{item.title}</a></h2>
         {mode==="quick" && item.proof ? <>
           <p>{item.lead}</p>

@@ -1,4 +1,5 @@
-import { EvidenceRecord } from "@/components/EvidenceRecord";
+import { interpretation, journalLabel, revisionLabel, sourceLinks } from "@/lib/domain/finding-context";
+import { EvidenceRecord, RevisionNotice } from "@/components/EvidenceRecord";
 import { scopeOfFinding } from "@/lib/domain/accountability";
 import { reviewStanding, resultNote } from "@/lib/domain/result-check";
 import { literatureFor } from "@/lib/domain/literature";
@@ -113,6 +114,7 @@ export async function generateMetadata({ params }: Props) {
     citation && !reading.title.toLowerCase().includes(c.journal.toLowerCase())
       ? `${truncateText(reading.title, 54)} (${citation})`
       : truncateText(reading.title, 68);
+  const notice = revisionLabel(c) || journalLabel(c);
   const superseded = scope.inactive || scope.impactWithdrawn;
   const description = superseded ? scope.caution : scope.context?.limit || (reading.lead ? truncateText(reading.lead, 160) : caseSeoDescription(c));
   return buildMetadata({
@@ -121,7 +123,7 @@ export async function generateMetadata({ params }: Props) {
     path: c.canonicalPath,
     canonical: c.canonicalUrl,
     ogType: "article",
-    ogTitle: superseded ? scope.caution : reading.title,
+    ogTitle: superseded ? scope.caution : [notice, reading.title].filter(Boolean).join(" · "),
     ogDescription: superseded ? scope.caution : (scope.context?.limit || scope.caution)+" "+scope.limit,
     ogImage: {
       url: "/api/og/" + c.slug+"?revision="+(c.claimRevisionHash || "original")+"&status="+c.status,
@@ -145,6 +147,15 @@ export default async function Page({ params }: Props) {
   const reading = caseReading(c);
   const film = filmFor(c);
   const bounds = scopeOfFinding(c);
+  const fair = interpretation(c);
+  const links = sourceLinks(c);
+  const citation = resultNote(
+    c,
+    bounds.impactWithdrawn ? bounds.caution : bounds.observation,
+    [...new Set([bounds.context?.limit, fair?.stands || bounds.limit, bounds.caution])].filter(Boolean).join(" "),
+    journalLabel(c) || (data || c.status !== "open" ? STATUS_LABELS[c.status] : "Review unavailable"),
+    new Date().toISOString().slice(0, 10),
+  );
 
   const paragraphs = articleBody(reading.articleId, c.claimRevisionHash);
   const note = surveyNotes.find((item) => item.slug === c.slug);
@@ -297,7 +308,7 @@ export default async function Page({ params }: Props) {
     <div className="case-shell">
       <JsonLd
         data={[
-          primarySchema,
+          ...(bounds.inactive || bounds.impactWithdrawn ? [] : [primarySchema]),
           breadcrumbJsonLd([
             { name: "PubBug", path: "/" },
             { name: "Cases", path: "/cases" },
@@ -318,7 +329,7 @@ export default async function Page({ params }: Props) {
             <a href="/cases">All cases</a>
             <span aria-hidden="true">/</span>
             <span className={statusPillClass(c.status)}>
-              {data || c.corrected || c.status !== "open" ? c.status === "disputed" && debate?.label ? debate.label : STATUS_LABELS[c.status] : "Review unavailable"}
+              {data || c.corrected || c.status !== "open" ? c.status === "disputed" && debate?.label ? debate.label : journalLabel(c) || STATUS_LABELS[c.status] : "Review unavailable"}
             </span>
 
             {c.handle && (
@@ -332,12 +343,14 @@ export default async function Page({ params }: Props) {
         </div>
 
         <article className="case-story" aria-labelledby="case-title">
+          <RevisionNotice item={c}/>
           <h1 id="case-title">{reading.title}</h1>
-          {["overturned","withdrawn"].includes(c.baseStatus) && <p role="status"><strong>{STATUS_LABELS[c.baseStatus]}</strong> · This earlier finding should no longer be relied on. {c.revisionNote}</p>}
-          {reading.lead && reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
+          {(bounds.inactive || bounds.impactWithdrawn) && <p className="case-lead">{bounds.caution}</p>}
+          {!bounds.inactive && !bounds.impactWithdrawn && reading.lead && reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
 
           {c.editorialUpdate && <p><strong>Clarification · <time dateTime={c.editorialUpdate.date}>{c.editorialUpdate.date}</time></strong> {c.editorialUpdate.clarification} The original evidence download retains the earlier wording.</p>}
-          <EvidenceRecord item={c} data={data}/>
+          <EvidenceRecord item={c} data={data} fair={fair} citation={citation}/>
+          {!bounds.inactive && !bounds.impactWithdrawn && <>
           {scene && <TraceStage scene={scene}/>}
           {visual?.kind==="worksheet" && <FindingStage {...visual}/>}
           {visual?.kind==="comparison" && <ComparisonStage pair={visual.pair}/>}
@@ -347,17 +360,13 @@ export default async function Page({ params }: Props) {
               {paragraphs.map(text => <p key={text}>{text}</p>)}
             </div>
           )}
+          </>}
           <section className="result-check" aria-label="Check this result">
-            {c.revisionNote && <details id="revision" open={c.pbId === "PB-021"}>
-              <summary>What PubBug revised</summary>
-              <p>{c.revisionNote}</p>
-              <a href="#investigation">Compare the publication history</a>
-            </details>}
             <div className="actions">
               <a className="cta" href={trace ? "#replay" : c.proof ? "#calculation" : "#repeat"}>
                 {trace ? "Compare the source data" : c.proof ? "Run the calculation" : "Check the source step by step"}
               </a>
-              <Copy label="Copy finding with evidence" value={resultNote(c, reading.lead || reading.title, [bounds.context?.limit,bounds.limit,bounds.caution].filter(Boolean).join(" "), data || c.status !== "open" ? STATUS_LABELS[c.status] : "Review unavailable", new Date().toISOString().slice(0,10))}/>
+              <Copy label="Copy finding with evidence" value={citation}/>
             </div>
             {standing && <details>
               <summary>{standing.independent ? "Independent human reproduction recorded" : "Independent reproduction unconfirmed"}</summary>
@@ -371,7 +380,6 @@ export default async function Page({ params }: Props) {
             <a href={related[0].canonicalPath}>{caseReading(related[0]).title}</a>
           </aside>}
           <a href="#investigation">Review progress and case history ↓</a>
-          {comments && <> · <a href="#compose-comment">Respond as an author or reader</a></>}
           <span aria-hidden="true" style={{display:"block",height:1}}/>
         </article>
           {debate?.label && <aside className="dispute-note">
@@ -383,17 +391,18 @@ export default async function Page({ params }: Props) {
             {comments && <a className="run" href="#discussion">Discussion ({comments.length + (responses?.length ?? 0)})</a>}
             <a
               className="run"
-              href={c.source}
+              href={links.paper}
               target="_blank"
               rel="noopener noreferrer"
             >
-              {c.corrected ? "Read correction" : "Read paper"}{" "}
+              Read paper{" "}
               <ExternalLink size={13} aria-hidden="true" />
             </a>
+            {links.update && <a href={links.update.href}>{links.update.label}</a>}
             <a href="#verify">Share your review</a>
           </div>
         <Follow item={subscription(c)} items={allCases.filter(x=>x.group===c.group || x.journal===c.journal || x.doi===c.doi).map(subscription)}/>
-        <ShareFinding item={{path:c.canonicalPath,title:bounds.inactive || bounds.impactWithdrawn ? bounds.caution : reading.title+" "+(bounds.context?.limit || bounds.caution),slug:c.slug}}/>
+        <ShareFinding item={{path:c.canonicalPath,title:bounds.inactive || bounds.impactWithdrawn ? bounds.caution : [revisionLabel(c) || journalLabel(c), reading.title, bounds.context?.limit || bounds.caution].filter(Boolean).join(" · "),slug:c.slug}}/>
         <Feedback/>
         <div className="case-citation">
           <a className="case-paper-link" href={paperLink(c.doi)}>
@@ -489,21 +498,6 @@ export default async function Page({ params }: Props) {
                 </div>
               </div>
 
-              {c.response && (
-                <p className="notice">
-                  <strong>Author response</strong> · {c.response}{" "}
-                  {c.credit && (
-                    <a href={c.credit} target="_blank" rel="noreferrer">
-                      Read update on Bunsen ↗
-                    </a>
-                  )}
-                </p>
-              )}
-              {c.revised && c.revisionNote && (
-                <p className="notice">
-                  <strong>Updated finding</strong> · {c.revisionNote}
-                </p>
-              )}
               {brief.finding.excerpt && (
                 <blockquote>{brief.finding.excerpt}</blockquote>
               )}
@@ -601,15 +595,6 @@ export default async function Page({ params }: Props) {
               )}
 
               <div className="brief-scope-notes">
-                {brief.scope.alternativeExplanation && (
-                  <div className="brief-scope-note">
-                    <span className="brief-scope-note-title">
-                      What could explain the result
-                    </span>
-                    <p>{brief.scope.alternativeExplanation}</p>
-                  </div>
-                )}
-
                 {brief.scope.whatStillStands && (
                   <div className="brief-scope-note">
                     <span className="brief-scope-note-title">
@@ -1017,7 +1002,7 @@ export default async function Page({ params }: Props) {
                 details={[bounds.observation,bounds.context?.limit,bounds.limit,bounds.caution].filter(Boolean).join(" ")}
                 url={c.canonicalUrl}
               />
-              <Copy label="Copy reply for X" value={[bounds.context?.limit || bounds.caution,c.canonicalUrl+"#evidence-record"].join("\n")} />
+              <Copy label="Copy reply for X" value={[revisionLabel(c) || journalLabel(c),bounds.context?.limit || bounds.caution,c.canonicalUrl+"#evidence-record"].filter(Boolean).join("\n")} />
               <a href={"/api/og/"+encodeURIComponent(c.slug)+"?v="+encodeURIComponent(c.claimRevisionHash || c.status)} download={c.slug+".png"}>Download evidence card</a>
               <Copy label="Copy link" value={c.canonicalUrl} />
               <WatchButton doi={c.doi} title={c.paperTitle} />

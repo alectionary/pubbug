@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS votes(entry INTEGER,reviewer TEXT,network TEXT,decisi
 CREATE TABLE IF NOT EXISTS anonymous_entries(entry INTEGER PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS reader_votes(entry INTEGER NOT NULL, voter TEXT NOT NULL, value INTEGER NOT NULL CHECK(value IN (-1,1)), PRIMARY KEY(entry,voter));
 CREATE INDEX IF NOT EXISTS reader_by_voter ON reader_votes(voter);
+CREATE TABLE IF NOT EXISTS private_replies(receipt TEXT PRIMARY KEY, created INTEGER NOT NULL, case_id TEXT NOT NULL, revision TEXT NOT NULL, doi TEXT NOT NULL, message TEXT NOT NULL, email TEXT, reviewed INTEGER);
 CREATE TABLE IF NOT EXISTS attempts(bucket TEXT PRIMARY KEY, count INTEGER, expires INTEGER);
 CREATE TABLE IF NOT EXISTS watchlist(handle TEXT, doi TEXT, title TEXT, created INTEGER, PRIMARY KEY(handle, doi));
 UPDATE entries SET status='published' WHERE status='pending' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) > -2;
@@ -116,6 +117,11 @@ const hash = (s) => createHash("sha256").update(s).digest("hex");
 const fail = (error, status = 400) => {
   throw Object.assign(Error(error), { status });
 };
+function expireReplies() {
+  sql("DELETE FROM private_replies WHERE created<=?").run(Date.now() - 30 * 86400000);
+}
+expireReplies();
+setInterval(expireReplies, 3600000).unref();
 function limit(bucket, max) {
   const now = Date.now();
   sql("DELETE FROM attempts WHERE expires<?").run(now);
@@ -717,6 +723,16 @@ async function run({
       weeklyReviewers: sql("SELECT count(DISTINCT handle) n FROM entries WHERE status='published' AND created>=? AND coalesce(json_extract(body,'$.action'),json_extract(body,'$.comment.outcome')) IN ('Verify','Challenge') AND number NOT IN (SELECT entry FROM anonymous_entries)").get(Date.now()-7*86400000).n,
       ...sql("SELECT coalesce(sum(n),0) published,count(*) people,coalesce(sum(n>1),0) repeat FROM (SELECT handle,count(*) n FROM entries WHERE status='published' AND created>=? GROUP BY handle)").get(since),
     };
+  }
+  if (op === "private_reply") {
+    if (![ip, id, ref, doi, body].every(v => typeof v === "string" && v.trim()) ||
+        body.length > 8000 || id.length > 128 || ref.length > 128 ||
+        (email !== null && email !== undefined && (typeof email !== "string" || email.length > 254))) fail("Invalid reply.");
+    limit("private:" + ip, 6);
+    const receipt = randomBytes(12).toString("hex");
+    sql("INSERT INTO private_replies(receipt,created,case_id,revision,doi,message,email) VALUES(?,?,?,?,?,?,?)")
+      .run(receipt, Date.now(), id, ref, doi, body, email ?? null);
+    return { receipt };
   }
   if (op === "public")
     return {

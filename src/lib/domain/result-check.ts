@@ -1,3 +1,4 @@
+import { sourceLinks } from "./finding-context";
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
 import { caseParticipation } from "../review-scope";
 
@@ -21,6 +22,7 @@ export function reviewStanding(c: UnifiedCase, data?: CommunitySnapshot | null) 
 }
 
 export function resultNote(c: UnifiedCase, lead: string, limit: string, status: string, accessed: string) {
+  const links = sourceLinks(c);
   const update = c.journalEvents?.filter(e => e.revision === c.claimRevisionHash && e.kind === "Claim updated").map(e=>e.date).toSorted().at(-1);
   const inactive = ["withdrawn","overturned"].includes(c.baseStatus);
   return [
@@ -30,7 +32,8 @@ export function resultNote(c: UnifiedCase, lead: string, limit: string, status: 
     !inactive && limit && limit !== lead && limit,
     c.revisionNote && "PubBug revision · " + c.revisionNote,
     c.response && "Response · " + c.response,
-    "Source · " + c.location + " · " + c.source,
+    "Source · " + c.location + " · " + links.paper,
+    links.update && links.update.label + " · " + new URL(links.update.href, "https://pubbug.org").href,
     c.claimRevisionHash && "Revision " + c.claimRevisionHash,
     update ? "Revised " + update : c.publishedAt && "Published " + c.publishedAt,
     "Accessed " + accessed + " · " + c.canonicalUrl,

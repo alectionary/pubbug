@@ -1,3 +1,5 @@
+import { journalLabel, revisionLabel } from "@/lib/domain/finding-context";
+import { hasAuthorReply } from "@/lib/domain/accountability";
 import { scopeOfFinding } from "@/lib/domain/scope";
 import { reviewStanding } from "@/lib/domain/result-check";
 import { scheduled, currentWeek } from "@/lib/weekly";
@@ -42,12 +44,15 @@ export default async function Page({ searchParams }: {
     const { context, caution, inactive, impactWithdrawn } = scopeOfFinding(c);
     return {
       boundary: context?.limit,
-      invitation: inactive || impactWithdrawn ? caution : caseReading(c).title + " " + (context?.limit || caution),
+      change: revisionLabel(c),
+      authorReply: hasAuthorReply(c, snapshot),
+      ...(inactive || impactWithdrawn ? { title: caution, lead: "" } : {}),
+      invitation: inactive || impactWithdrawn ? caution : [revisionLabel(c) || journalLabel(c), caseReading(c).title, context?.limit || caution].filter(Boolean).join(" · "),
     };
   }
   const findings = cases.map(c => ({
     ...caseReading(c), ...sharing(c), walkthrough: !filmFor(c) && Boolean(findingVisual(c) || (traceFor(c) && !["withdrawn","overturned","retracted"].includes(c.baseStatus))), film: filmFor(c)?.slug, caption: filmFor(c)?.caption, aspect:filmFor(c)?.aspect, assumption: c.proof ? c.assumption : "", ...subscription(c), paper: c.paperTitle,
-    year: c.year, status: snapshot && c.status==="reproduced" ? reviewStanding(c,snapshot)?.independent ? "Human reproduction recorded" : "Match reported · independent human check pending" : !snapshot && c.status === "open" ? "Review unavailable" : STATUS_LABELS[c.status],
+    year: c.year, status: snapshot && c.status==="reproduced" ? reviewStanding(c,snapshot)?.independent ? "Human reproduction recorded" : "Match reported · independent human check pending" : !snapshot && c.status === "open" ? "Review unavailable" : journalLabel(c) || STATUS_LABELS[c.status],
     caseId: c.caseId, hash: c.claimRevisionHash, community: c.origin==="community",
     id: c.pbId || c.caseId, response: c.response, revision: c.revisionNote,
     eligible: ["open","reproduced","disputed"].includes(c.status) && !c.corrected, impact:impactTarget(c),

@@ -26,7 +26,7 @@ const filters = {
   "Walkthroughs": (item:Finding) => Boolean(item.walkthrough),
   "Run calculations": (item:Finding) => Boolean(item.proof && item.eligible),
   "Open questions": (item:Finding) => item.open,
-  "Responses & revisions": (item:Finding) => Boolean(item.response || item.revision),
+  "Responses & revisions": (item:Finding) => Boolean(item.authorReply || item.response || item.change || item.revision),
   "Reader reviews": (item:Finding) => Boolean(item.challenges || item.reviews),
 };
 

@@ -1,36 +1,136 @@
 import { RevisionCompare } from "./RevisionCompare";
 import type { UnifiedCase, CommunitySnapshot } from "@/lib/ledger";
 import { evidenceRecord } from "@/lib/domain/accountability";
+import { type interpretation, journalLabel, revisionLabel, sourceLinks } from "@/lib/domain/finding-context";
 import { ReviewActions } from "./ReviewActions";
+import { ResearchSupport } from "./ResearchSupport";
 import { Authorship } from "./Authorship";
-export function EvidenceRecord({ item: c, data }: { item: UnifiedCase; data: CommunitySnapshot | null }) {
+
+export function RevisionNotice({ item }: { item: UnifiedCase }) {
+  const label = revisionLabel(item);
+  if (!label) return null;
+  return (
+    <details id="revision" className="case-revision" open>
+      <summary>{label}</summary>
+      {item.revisionNote && <p>{item.revisionNote}</p>}
+      <a href="#investigation">See the case history</a>
+    </details>
+  );
+}
+
+export function EvidenceRecord({
+  item: c,
+  data,
+  fair,
+  citation,
+}: {
+  item: UnifiedCase;
+  data: CommunitySnapshot | null;
+  fair: ReturnType<typeof interpretation>;
+  citation: string;
+}) {
   const e = evidenceRecord(c, data);
+  const links = sourceLinks(c);
+  const source =
+    c.origin === "bunsen"
+      ? "Bunsen investigation"
+      : c.origin === "community"
+        ? "Community submission"
+        : "Curated example";
+  const standing = !e.standing
+    ? "Review data unavailable"
+    : e.standing.independent
+      ? "Independent human reproduction recorded"
+      : "No independent human confirmation yet";
+  const check = e.context?.check || fair?.check || "";
   return (
     <section className="result-check" id="evidence-record" aria-label="Evidence and limits">
-      <strong>
-        {c.origin === "bunsen"
-          ? "Bunsen investigation"
-          : c.origin === "community"
-            ? "Community submission"
-            : "Curated example"}{" "}
-        ·{" "}
-        {e.standing
-          ? e.standing.independent
-            ? "Independent human reproduction recorded"
-            : "Independent human reproduction unconfirmed"
-          : "Review data unavailable"}
-      </strong>
-      {e.context && <>
-        <p><strong>{e.context.question}</strong> {e.context.limit}</p>
-        <details>
-          <summary>What would settle this?</summary>
-          <p>{e.context.check}</p>
-          <a href={c.source}>Read the source</a> · <a href={"/context#" + c.caseId}>Compare related claims</a>
+      {(e.response || Boolean(e.authorResponses?.length)) && (
+        <div id="author-replies">
+          {e.response && (
+            <blockquote>
+              <strong>Author response</strong>
+              <p>{e.response}</p>
+            </blockquote>
+          )}
+          {e.authorResponses?.map((r) => (
+            <blockquote key={r.number}>
+              <a href={"/records/" + r.number}>Author response · self-declared</a>
+              <p>{r.body}</p>
+              {!r.anonymous && <Authorship number={r.number} />}
+            </blockquote>
+          ))}
+        </div>
+      )}
+      {e.context && (
+        <p>
+          <strong>{e.context.question}</strong> {e.context.limit}
+        </p>
+      )}
+      {!e.context && !e.inactive && !e.impactWithdrawn && <p>{e.caution}</p>}
+      {e.challenges && !e.inactive ? (
+        <p>
+          <a href="#discussion">
+            Read {e.challenges === 1 ? "the challenge" : "all " + e.challenges + " challenges"} to this
+            version
+          </a>
+        </p>
+      ) : null}
+      {fair && !e.impactWithdrawn && (
+        <details id="interpretation">
+          <summary>What else could explain this?</summary>
+          <p>{fair.alternative}</p>
+          <p>
+            <strong>What still holds</strong> · {fair.stands}
+          </p>
+          <p>
+            <strong>How to check</strong> · {check}
+          </p>
+          <a href={c.source}>Read the source</a>
+          {e.context && (
+            <>
+              {" "}
+              · <a href={"/context#" + c.caseId}>Compare related claims</a>
+            </>
+          )}
         </details>
-      </>}
-      <p>
-        {e.caution} {e.clinicalInterpretation && "No specialist assessment recorded for this version."}
-      </p>
+      )}
+      <ResearchSupport
+        key={c.caseId + (e.revision || "")}
+        item={{
+          caseId: c.caseId,
+          revision: e.revision || "original",
+          source: links.paper,
+          update: links.update,
+          impactWithdrawn: e.impactWithdrawn,
+          location: c.location,
+          journal: journalLabel(c),
+          inactive: e.inactive,
+          check,
+          citation,
+          live: Boolean(data),
+        }}
+      />
+      <details>
+        <summary>
+          {source} · {standing}
+        </summary>
+        <p>
+          <a href={links.paper}>{c.paperTitle}</a> · {c.location}
+        </p>
+        {e.context && <p>{e.caution}</p>}
+        {e.clinicalInterpretation && <p>No specialist assessment recorded for this version.</p>}
+        {e.standing && (
+          <p>
+            {e.matches} reported matches, including {e.agentMatches} with disclosed agent use.{" "}
+            {e.originatingAccountMatches} linked to the reporting account. Human reviewers assessed{" "}
+            {e.standing.human} reports. Independent human reproduction of {e.standing.independent} matching
+            reports.
+          </p>
+        )}
+        <a href="/accountability">Who reviews these checks?</a> ·{" "}
+        <a href={"/api/changes?case=" + encodeURIComponent(c.caseId)}>Follow changes as JSON</a>
+      </details>
       {e.assessments.map((r) => (
         <details key={r.statement}>
           <summary>Specialist assessment · {r.reviewer}</summary>
@@ -44,80 +144,9 @@ export function EvidenceRecord({ item: c, data }: { item: UnifiedCase; data: Com
           <a href={r.statement}>Public assessment · {r.date}</a>
         </details>
       ))}
-      {e.challenges ? (
-        <p>
-          <a href="#discussion">
-            {e.challenges} {e.challenges === 1 ? "challenge" : "challenges"} on this version
-          </a>{" "}
-          · {e.next}
-        </p>
-      ) : null}
-      {e.revisionNote && (
-        <p>
-          <a href="#revision">Revision</a> · {e.revisionNote}
-        </p>
-      )}
+      {data && <ReviewActions />}
       {c.origin === "bunsen" && c.credit && (
         <RevisionCompare id={c.caseId} history={e.prior} current={c.summary} source={c.credit} />
-      )}
-      {e.response && <p>Recorded response · {e.response}</p>}
-      {e.authorResponses?.map((r) => (
-        <blockquote key={r.number} style={{ overflowWrap: "anywhere" }}>
-          <a href={"/records/" + r.number}>Author response · self-declared</a>
-          <p>{r.body}</p>
-          {!r.anonymous && <Authorship number={r.number} />}
-        </blockquote>
-      ))}
-      <details>
-        <summary>What does this check establish?</summary>
-        <p>
-          <strong>Paper</strong> · <a href={c.source}>{c.paperTitle}</a> · {c.location}
-        </p>
-        <p>
-          <strong>Observation</strong> · {e.observation}
-        </p>
-        <p>
-          <strong>What remains open or unchanged</strong> · {e.limit}
-        </p>
-        <p>
-          <strong>Question for reviewers</strong> · {e.next}
-        </p>
-        {e.standing && (
-          <p>
-            {e.matches} reported matches, including {e.agentMatches} with disclosed agent use.{" "}
-            {e.originatingAccountMatches} linked to the reporting account. Human review of {e.standing.human}{" "}
-            reports. Independent human reproduction of {e.standing.independent} matching reports. Undeclared
-            tools, separate model runs and votes cannot establish independence.
-          </p>
-        )}
-        {e.medical && (
-          <p>
-            Before drawing clinical conclusions, check the comparator, endpoint, denominator, uncertainty,
-            corrections and evidence from other studies. A domain specialist should assess the clinical
-            interpretation separately.
-          </p>
-        )}
-        <a href="/accountability">Who reviews these checks?</a> ·{" "}
-        <a href={"/api/changes?case=" + encodeURIComponent(c.caseId)}>Follow changes as JSON</a>
-      </details>
-      {data && (
-        <>
-          <ReviewActions />
-          <details>
-            <summary>Are you an author or appealing a decision?</summary>
-            <p>
-              Reply with a source and your reasoning. To request a withdrawal or appeal, identify the
-              statement, decision and proposed change. Public replies can use a name or appear anonymously.
-              Keep private information out.
-            </p>
-            <p>
-              For public authorship evidence, include your ORCID URL in a named response. Add the published
-              PubBug record URL to your public ORCID websites. Readers can then check it against the paper’s
-              Crossref author list.
-            </p>
-            <ReviewActions authorOnly />
-          </details>
-        </>
       )}
     </section>
   );

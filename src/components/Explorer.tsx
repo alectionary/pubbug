@@ -41,6 +41,7 @@ export type ExplorerCase = {
   origin: "curated" | "bunsen" | "community";
   title: string;
   readingTitle: string;
+  change?: string;
   canonicalPath: string;
   doi: string;
   pmid?: string | undefined;
@@ -627,6 +628,7 @@ export function Explorer({
                     <h3>
                       <a href={c.canonicalPath}>{c.readingTitle}</a>
                     </h3>
+                    {c.change && <a href={c.canonicalPath+"#revision"}><strong>{c.change}</strong></a>}
                     {c.doi && <a className="case-source-link" href={paperLink(c.doi)}>{c.paperTitle || c.doi}</a>}
                     <div className="tracker-meta">
                       <span className={impactPillClass(c.impact.impactTier)}>

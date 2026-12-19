@@ -37,3 +37,9 @@ export function evidenceRecord(c: UnifiedCase, data: CommunitySnapshot | null) {
     next: debate?.summary?.next || c.investigationPacket.question || c.question,
   };
 }
+
+export function hasAuthorReply(c: UnifiedCase, data: CommunitySnapshot | null) {
+  return caseParticipation(c, data).comments.some(
+    (r) => r.status === "published" && (r.comment.authorDeclared || r.comment.kind === "author-response"),
+  );
+}
