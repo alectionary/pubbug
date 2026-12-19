@@ -7,6 +7,12 @@
 .start:hover {background:var(--action-hover);color:var(--action-ink)}
 .alternative,.note {font-size:14px;color:var(--dim);margin:14px 0 0}
 .example {margin:0;min-width:0}
+.example > div {container-type:inline-size;overflow:clip}
+@container (width < 548px) {
+  .example :global(.ss-stage[data-placing][data-layout="wide"]) {
+    transform:scale(tan(atan2(100cqw, 548px))) !important;
+  }
+}
 .example figcaption {display:flex;align-items:center;justify-content:space-between;gap:6px;max-width:508px;padding:8px 0;margin:auto;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
 .example button {background:none;border:none;color:var(--green-dark);padding:8px 3px;display:inline-flex;align-items:center;gap:6px;font-size:14px}
 .example button:hover {text-decoration:underline}

@@ -5,6 +5,14 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
 (async () => {
   const browser = await chromium.launch({ args: ["--no-sandbox"] });
   try {
+    const firstPaint = await browser.newPage({javaScriptEnabled:false, viewport:{width:390,height:844}});
+    for (const route of ["/ci", "/"]) {
+      await firstPaint.goto(base + route, {waitUntil:"load"});
+      const frame = await firstPaint.locator(".pb-revision").boundingBox();
+      assert.ok(frame && frame.x >= 0 && frame.x + frame.width <= 390, route + " manuscript outside phone before hydration " + JSON.stringify(frame));
+      assert.equal(await firstPaint.evaluate(() => document.documentElement.scrollWidth), 390, route + " page overflow before hydration");
+    }
+    await firstPaint.close();
     for (const width of [390, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 844 } });
       page.setDefaultTimeout(45000);
@@ -46,6 +54,16 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       assert.equal(await page.locator('a[href^="/try"],[aria-label="Try a paper check"],[aria-label="Choose a count"]').count(),0);
       assert.ok(await search.isVisible());
       await page.getByRole("heading",{name:"Does the result hold up?"}).waitFor();
+      const draftCheck = page.getByRole("region", {name:"Catch mistakes before you publish"});
+      await draftCheck.locator(".pb-revision").waitFor();
+      assert.equal(await draftCheck.getByRole("link", {name:"Check a draft privately"}).getAttribute("href"), "/notebook");
+      assert.equal(await draftCheck.getByRole("link", {name:"Review my manuscript"}).getAttribute("href"), "/author-review");
+      await draftCheck.scrollIntoViewIfNeeded();
+      await draftCheck.locator('.pb-check[data-phase="match"]').waitFor({timeout:20000});
+      assert.equal(await draftCheck.locator(".pb-rate").innerText(), "37.5");
+      await draftCheck.getByRole("button", {name:"Replay"}).click();
+      await draftCheck.locator('.pb-check[data-phase="first"]').waitFor();
+      await fit();
       await page.getByText("This week’s investigation",{exact:true}).waitFor();
       if (local) {
         let calls = 0;
@@ -54,6 +72,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
           return route.fulfill({headers:{"access-control-allow-origin":"*"},json:{message:{items:[{DOI:"10.1234/fixture",title:["Example result"]}]}}});
         });
         await search.fill("A title outside the local directory");
+        await draftCheck.waitFor({state:"detached"});
         const lookup = page.getByRole("button",{name:"Search Crossref by title"});
         await lookup.waitFor();
         assert.equal(calls,0);

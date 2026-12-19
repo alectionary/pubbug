@@ -1,4 +1,5 @@
 "use client";
+import { Example as RevisionExample } from "@/app/ci/Example";
 import { TitleLookup } from "./TitleLookup";
 import { AuditDesk } from "./AuditDesk";
 import { publicSource } from "@/lib/domain/audit-desk";
@@ -121,14 +122,20 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
             </div>
           </details>
         </div>}
-        {!searching && !following && !browse && <div className={styles.author}>
-          <strong>Catch mistakes before you publish.</strong>
-          <a href="/author-review">Review my manuscript</a>
-          <a href="/notebook">Check a draft privately</a>
-          <a href="/ci">Check every revision on GitHub</a>
-        </div>}
       </section>
       {!searching ? following ? <Following items={findings} live={live}/> : <>
+        <section className={styles.author} aria-labelledby="draft-check">
+          <div>
+            <h2 id="draft-check">Catch mistakes before you publish</h2>
+            <p>A coauthor changes the count from 6 to 3. The percentage still says 75%. PubBug flags the mismatch so you can check the numbers before you submit.</p>
+            <div className={styles.draftLinks}>
+              <a href="/notebook">Check a draft privately</a>
+              <a href="/author-review">Review my manuscript</a>
+              <a href="/ci">Check every revision on GitHub</a>
+            </div>
+          </div>
+          <RevisionExample/>
+        </section>
         <Findings weekly={weekly} items={findings} live={live}/>
         {coverage}
         <Investigation items={findings} live={live}/>

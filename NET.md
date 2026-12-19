@@ -102,3 +102,5 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 19 December 2026 · Calculator routes. The counts-based F1 tool shadowed the existing mean F1 bound at /tools/f1-score-checker. The new page uses /tools/f1-counts-checker. scripts/tool-routes.test.mjs sweeps both catalogs and reserved directories in pnpm test before the browser gate (rung 4).
 
 19 December 2026 · Browse findings. A proof name could repeat the existing category. The 390px workbench browser now requires one matching method label after filtering. The strict locator failed on 2dfb59f (rung 7). Above: the rendered row combines live category text and proof metadata after hydration.
+
+19 December 2026 · Manuscript animation before hydration. On f324f50 the 390px /ci page reached 564px before the first resize. Both the homepage and /ci now scale the shared example within its container from the first paint. scripts/paper-record.cjs checks the entire manuscript frame and document width with JavaScript disabled on both routes before playback tests (rung 4). The browser gate caught the original after 394 seconds.
