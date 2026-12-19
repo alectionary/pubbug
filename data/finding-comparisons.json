@@ -966,5 +966,13 @@
     "rightLabel": "Insulin and lipase",
     "right": "Align until a flat tail",
     "note": "The insulin line flattens while the lipase line keeps varying. These comparisons describe the published drawing. Microscopy adds separate evidence."
+  },
+  "BSN-P-D61AEB14": {
+    "revision": "af4a8956577d5eb08e6a28eb98dbeea98bed5617553118cb4239f91950eb2aa5",
+    "leftLabel": "Sensitivity and specificity",
+    "left": "8 estimates each",
+    "rightLabel": "Accuracy",
+    "right": "11 estimates",
+    "note": "Supplementary figures 15–17 combine different sets of results. The rule for a single set of photographs does not apply."
   }
 }

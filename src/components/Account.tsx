@@ -186,7 +186,8 @@ export function Account({
           <a className="cta" href={"/records/" + receipt.number}>View live record</a>
           <a className="run" href="/review">Help verify another check</a>
           <a href="/me">Track my contributions</a>
-          <a href="/checks">Pick another check</a>
+          <a href={"/records/" + receipt.number + "/citation"}>Save citation</a>
+          <a href="/campaigns">Pick another check</a>
           {body && !("draft" in body) && (
             <Invite
               question="What do the original sources show?"

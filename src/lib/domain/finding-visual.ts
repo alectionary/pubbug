@@ -14,7 +14,7 @@ export type Comparison = {
 const pairs:Record<string,Comparison> = comparisons;
 
 export function findingVisual(c:UnifiedCase) {
-  if (c.origin==="community" || ["withdrawn","overturned"].includes(c.baseStatus)) return null;
+  if (c.impactWithdrawn || c.origin==="community" || ["withdrawn","overturned"].includes(c.baseStatus)) return null;
   if (c.pbId && c.proof && c.baseStatus!=="retracted" && worksheet(c.pbId,c.proof))
     return {kind:"worksheet" as const,id:c.pbId,proof:c.proof,assumption:c.assumption};
   const pair = pairs[c.caseId];

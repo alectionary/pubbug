@@ -14,6 +14,7 @@ export async function GET(request: Request) {
         doi: c.doi,
         status: c.status,
         version: subscription(c).version,
+        editorialAnswer: c.answer ?? null,
         events: c.journalEvents || [],
         sourceUpdates: c.publicUpdates || [],
         archive:

@@ -21,7 +21,7 @@ export default function Page() {
     <ReadingList items={readings}/>
     <details className={s.details}>
       <summary>What happens to my review?</summary>
-      <p>Your notes stay in this tab unless you download them or choose to share. A private reply goes to PubBug’s operator. A public response appears on the case under a name you choose or anonymously. You can stop after comparing.</p>
+      <p>Your notes stay in this tab unless you download them or choose to share. A private reply goes to PubBug’s operator. A public response appears on the case under a name you choose or anonymously. You can stop after comparing. Each public response has a stable link and a citation you can save in Zotero.</p>
       <p>PubBug and Bunsen share editorial control. A response doesn’t certify a finding or establish independence. We consider the evidence, prior involvement, shared methods and competing interests separately. See <a href="/accountability">review decisions and corrections</a>.</p>
     </details>
     <details className={s.details}>

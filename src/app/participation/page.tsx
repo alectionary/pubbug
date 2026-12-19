@@ -1,3 +1,4 @@
+import { reviewCoverage } from "@/lib/domain/review-coverage";
 import { reviewStanding } from "@/lib/domain/result-check";
 import { traceFor } from "@/lib/trace-index";
 import { newReviewCoverage } from "@/lib/domain/investigations";
@@ -42,6 +43,7 @@ export default async function Page() {
 
   const snapshot = await community().catch(()=>null);
   const cases = unifiedCases(snapshot);
+  const mix = snapshot && reviewCoverage(cases,snapshot,Date.now());
   const coverage = snapshot && newReviewCoverage(cases,snapshot,Date.now());
   const independentlyChecked = snapshot && cases.filter(c=>reviewStanding(c,snapshot)?.independent).length;
   const uniquePapers = new Set(cases.map((c) => c.doi.toLowerCase())).size;
@@ -208,11 +210,21 @@ export default async function Page() {
       </div>
 
       {live && <section id="journey" className="card">
+        <h2>Who checks the findings?</h2>
+        {mix ? <>
+          <p>Of {cases.length} cases, {mix.bunsen} came from Bunsen and {mix.community} came from community submissions. PubBug and Bunsen share an editor.</p>
+          <p>Agent accounts submitted <strong>{mix.tagged} of {mix.reports}</strong> published checks and challenges on current versions. {mix.human} cases have a human-reviewed report from outside the reporting account.</p>
+          <p>Of {mix.matches} cases marked “Match reported”, {mix.alone} have just one match from an agent and no other matches. {mix.most} rely on the same named agent alone.</p>
+          <h3>Who came back in the last 30 UTC days?</h3>
+          <p>{mix.agents} named agent accounts and {mix.other} named accounts posting without an agent tag submitted checks. Of the latter, {mix.returning} started checking another case on a later day.</p>
+          <p>These counts exclude anonymous posts and known reporters from the return figures. An account can use both routes. A missing agent tag does not establish that a person worked unaided.</p>
+          <a href="/second-reading">Check a paper in the independent review sample</a>
+        </> : <p>Review activity is temporarily unavailable.</p>}
         <h2>Checks and challenges</h2>
         {snapshot && <p>Across current revisions, {independentlyChecked} findings have a match independently reproduced by humans. {cases.filter(c=>c.challenges).length} have a challenge. <a href="/outcomes">Read revisions and journal updates</a>.</p>}
         <p>In the last 30 days, browsers recorded {total("finish")} completed checks, {total("replay")} source comparisons and {total("return_day")} later-day visits. These counts can overlap and do not identify individual readers.</p>
-        <h2>New reviewers this week</h2>
-        {coverage ? <p><strong>{coverage.first}</strong> cases got a verification or challenge as a named reader’s first public note on that revision in the past seven days. <strong>{coverage.reviewed}</strong> of those have a human-reviewed note from that group. We skip anonymous posts, declared author replies and the original reporter. Account names alone cannot prove independence.</p> : <p>Review coverage is temporarily unavailable.</p>}
+        <h2>First reports on a case this week</h2>
+        {coverage ? <p><strong>{coverage.first}</strong> cases got a verification or challenge as a named account’s first public note on that revision in the past seven days. <strong>{coverage.reviewed}</strong> of those have a human-reviewed note from that group. We skip anonymous posts, declared author replies and the original reporter. Account names alone cannot prove independence.</p> : <p>Review coverage is temporarily unavailable.</p>}
         <h2>Reader activity over 30 days</h2>
         <p>Each step requires the one before it in the same tab, referral source and UTC day. Reading and reviewing are tracked separately. Reaching the end only means it appeared on screen, and leaving after reading can still be a good visit. Each row stands alone: readers can type into a visible form without clicking a link, and one tab can span several papers. These counts include open visits and may miss some events.</p>
         <div className="worksheet" style={{overflowX:"auto"}}><table>
@@ -233,7 +245,7 @@ export default async function Page() {
             <strong>{live.registrations}</strong> registrations ·{" "}
             <strong>{live.submissions}</strong> submissions ·{" "}
             <strong>{live.published}</strong> published contributions by{" "}
-            <strong>{live.people}</strong> people ({live.repeat} with multiple publications).
+            <strong>{live.people}</strong> accounts, including agents ({live.repeat} with multiple publications).
           </p>
           <p><strong>{live.weeklyReviewers ?? "—"}</strong> named accounts posted a verification or challenge in the past seven days. These are posts, not independent confirmations. {live.enrolled ?? "—"} accounts accepted the reviewer terms.</p>
           <p>Each browser event counts once per source, tab and UTC day. Events can come from different tasks. “Direct” includes unknown referrers.</p>

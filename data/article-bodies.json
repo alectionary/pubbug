@@ -163,9 +163,10 @@
   "BSN-P-D61AEB14": {
     "revision": "af4a8956577d5eb08e6a28eb98dbeea98bed5617553118cb4239f91950eb2aa5",
     "paragraphs": [
-      "For one collection of retinal photographs, the overall success rate depends on how many images show macular degeneration. Even if every image belonged to the harder group, the reported rates would still imply at least 92.4% correct.",
-      "A review can combine accuracy estimates from one set of studies and sensitivity and specificity from others. Even with the same studies, different weights can change which results dominate each estimate. The study list and weights for each calculation would tell readers how to compare the three figures.",
-      "One interval in Table 1 also reaches 1.133. A statistical method that allows the interval to extend past one can produce that limit. It does not mean a test can correctly classify more than 100% of images."
+      "Imagine testing one set of retinal photographs. The test correctly identifies 97.3% of the photographs showing disease and 92.4% of those without it. Overall accuracy for those photographs must fall between the two rates.",
+      "Aggarwal and colleagues combined results from several studies. Supplementary figures 15 and 16 each list eight estimates. Figure 17 lists eleven for accuracy, including two rows from Grassman and colleagues absent from the other plots. Some studies contribute several rows. The authors also gave the estimates different weights.",
+      "The three percentages therefore do not establish an arithmetic error. PubBug withdrew that interpretation. A contributor then pointed us to the rows that explain the difference.",
+      "A separate question remains in Table 1. Five confidence intervals extend above 100%, with one reaching 113.3%. An interval method can produce those limits even when the estimate itself is below 100%. The upper limit does not describe the performance of a test."
     ]
   },
   "BSN-P-E7BC00C3": {

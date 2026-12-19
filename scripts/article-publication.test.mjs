@@ -16,7 +16,9 @@ test("article checks run before deposits and require the current claim", t => {
   for (const script of ["publish-records.py", "check-articles.mjs", "evidence-language.mjs"])
     copyFileSync(new URL(script, import.meta.url), join(root, "scripts", script));
   const save = (path, data) => writeFileSync(join(root, path), JSON.stringify(data));
-  for (const name of ["claim-context", "films", "checks", "finding-comparisons", "replays", "cases"]) save("data/" + name + ".json", {});
+  save("data/editorial-answers.json", []);
+  save("data/cases.json", []);
+  for (const name of ["claim-context", "films", "checks", "finding-comparisons", "replays"]) save("data/" + name + ".json", {});
   writeFileSync(join(root, "public/audits/example/reproduce.txt"), "Initial instructions");
   save("data/ledger.json", { schema: 1, cases: [] });
   save("public/audits/ledger.json", { schema: 1, cases: [paper] });

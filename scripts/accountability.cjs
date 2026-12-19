@@ -147,6 +147,9 @@ const inbox = (...args) =>
         .filter({ hasText: /We withdraw/ })
         .waitFor();
       assert.match(await page.locator("#revision summary").innerText(), /Part of our claim withdrawn/);
+      assert.match(await page.locator("#answer").innerText(), /11 estimates for accuracy/);
+      assert.equal(await page.locator("#calculation").count(),0);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
       await page.locator("#reliance").getByLabel("I cited the paper for background").check();
       await page
         .locator("#reliance")

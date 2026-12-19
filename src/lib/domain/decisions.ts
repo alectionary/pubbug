@@ -75,5 +75,9 @@ export function applyDecisions(c: UnifiedCase, log = decisions): UnifiedCase {
     },
     triage: undefined,
     proofStandard: undefined,
+    ...(withdrawn ? {
+      proof: undefined,
+      evidenceBlocks: (c.evidenceBlocks ?? []).filter(b=>!b.proof),
+    } : {}),
   };
 }

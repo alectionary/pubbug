@@ -1,3 +1,4 @@
+import { unifiedCases } from "@/lib/ledger";
 import { community } from "@/lib/store";
 import { methods, normalizeIdentifier } from "@/lib/proof";
 import { commentKinds } from "@/lib/community";
@@ -13,10 +14,8 @@ export async function GET() {
       { headers: { "Cache-Control": "public, s-maxage=60" } },
     );
   }
-  const { queue, reviews, comments } = data;
-  const challenged = new Set(
-    reviews.filter((r) => r.action === "Challenge").map((r) => r.finding),
-  );
+  const { queue, comments } = data;
+  const challenged = new Set(unifiedCases(data).filter(c=>c.challenges).map(c=>c.pbId || (c.origin==="community" ? c.caseId : "CHK-"+c.slug)));
   const rows = queue.map(({ number, draft }) => {
     const key = normalizeIdentifier(draft.doi).toLowerCase();
     const matched = bundled.find((r) => r.keys.includes(key));

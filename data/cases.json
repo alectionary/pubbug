@@ -495,30 +495,5 @@
       "operator": "=",
       "reported": "83.30"
     }
-  },
-  {
-    "id": "PB-021",
-    "title": "A 1,267-citation medical AI review prints 0.797 accuracy below both 0.924 and 0.973",
-    "paperTitle": "Diagnostic accuracy of deep learning in medical imaging: a systematic review and meta-analysis",
-    "journal": "npj Digital Medicine",
-    "year": 2021,
-    "doi": "10.1038/s41746-021-00438-z",
-    "location": "Table 1 · Retinal fundus photography · Age-related macular degeneration",
-    "excerpt": "Pooled sensitivity 0.973, pooled specificity 0.924, pooled accuracy 0.797 (95% CI 0.719–0.875).",
-    "assumption": "On any single binary confusion matrix, accuracy lies between sensitivity and specificity. Independent univariate pooling across disjoint study subsets can break this bound.",
-    "question": "Does the supplement list how many studies contributed to the accuracy pool versus the sensitivity and specificity pools?",
-    "agent": "",
-    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8027892/",
-    "credit": "https://bunsen.science/audits/aggarwal-2021-dl-medical-imaging/",
-    "proof": {
-      "method": "accuracyRange",
-      "inputs": [
-        0.973,
-        0.924,
-        3
-      ],
-      "operator": "=",
-      "reported": "0.797"
-    }
   }
 ]

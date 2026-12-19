@@ -55,12 +55,13 @@ export default function Page() {
             <PrivacyBadge boundary="local-browser" />
             <span className="pill">Chrome v{manifest.version}</span>
           </div>
-          <h1>See paper bugs on PubMed and Google Scholar</h1>
+          <h1>See research checks while you read</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Shows a quiet alert on flagged papers across Google Scholar, PubMed, arXiv and 35+ journal sites. Checks run locally against a saved index.
+            See questions, corrections and replies on Google Scholar, PubMed, arXiv and journal pages. The extension matches papers on your device.
           </p>
         </div>
         <div className="actions">
+          <a href="/screen">Check a Zotero library without installing anything</a>
           <a className="run" href="#install">
             Install steps
           </a>

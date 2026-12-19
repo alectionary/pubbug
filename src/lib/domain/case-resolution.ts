@@ -80,6 +80,7 @@ export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, c
     events.push({ ...event, id:"journal:"+index, actor:"Bunsen",
       url:event.revision === revision ? c.publication?.archive || c.canonicalPath : archive(event.revision) });
   }
+  if (c.answer) events.push({ id:"answer:"+revision, kind:"Editorial answer", date:c.answer.date, revision, actor:"PubBug", url:c.canonicalPath+"#answer", detail:c.answer.answer });
   const correspondence = c.correspondence;
   if (correspondence?.eventCount) events.push({
     id:"correspondence:"+correspondence.eventCount, kind:"Latest correspondence",
@@ -110,7 +111,7 @@ export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, c
   const resolved = resolution !== "outstanding";
   const disputed = c.baseStatus === "disputed" || attestations.some(a => a.action === "challenge");
   const next = resolved ? "Check whether later papers still use the original result." :
-    debate?.summary ? debate.summary.next : disputed ? "Compare the challenge with the original source. Which explanation fits the evidence?" :
+    c.answer ? c.answer.next : debate?.summary ? debate.summary.next : disputed ? "Compare the challenge with the original source. Which explanation fits the evidence?" :
     explanations.length ? "Check a proposed explanation against the paper and add evidence for or against it." :
     c.investigationPacket.question || c.question;
   return {

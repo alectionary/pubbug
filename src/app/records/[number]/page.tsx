@@ -10,7 +10,7 @@ import {
 import { findUnifiedCase } from "@/lib/ledger";
 import { caseReading } from "@/lib/domain/case-reading";
 import { caseParticipation } from "@/lib/review-scope";
-import { discussion } from "@/lib/domain/disputes";
+import { creditedChallenge, discussion } from "@/lib/domain/disputes";
 import { methods, calculate } from "@/lib/proof";
 import { RecordText } from "./RecordText";
 import s from "./record.module.css";
@@ -90,6 +90,7 @@ export default async function Page({ params }: Props) {
       : undefined;
   const update = item && sourceLinks(item).update;
   const debate = item && discussion(item, caseParticipation(item, data));
+  const credited = item && creditedChallenge(item,caseParticipation(item,data).assessments)?.number === e.number;
   const report = debate?.reports.find((row) => row.number === e.number);
   const summary =
     report && debate?.summary && [17, 88].includes(e.number)
@@ -188,6 +189,7 @@ export default async function Page({ params }: Props) {
           </div>
           <div className={s.assessment}>
             <Assessment entry={e} />
+            {credited && item?.answer && <p><a href={item.canonicalPath+"#answer"}>PubBug used this challenge</a> · {item.answer.answer}</p>}
           </div>
         </div>
         <div className={s.rail}>
@@ -198,6 +200,7 @@ export default async function Page({ params }: Props) {
             </h2>
             {paper && paper !== r.doi && <p>{paper}</p>}
             {location && <strong>{location}</strong>}
+            <a href={"/records/"+e.number+"/citation"}>Save citation for Zotero or EndNote</a>
             <a href={source(r.doi)}>
               {r.doi} <ArrowUpRight size={14} />
             </a>

@@ -41,7 +41,7 @@ test("worksheets keep reported inequalities, intervals, proportions and bounds d
   assert.equal(sheets.get("PB-012").computed,"0.88 to 1.53");
   assert.equal(sheets.get("PB-018").computed,"100");
   assert.equal(sheets.get("PB-019").unit,"");
-  assert.equal(sheets.get("PB-021").comparison,"Range for one table");
+  assert.equal(sheets.has("PB-021"),false);
 });
 
 test("trace comparison uses the same tolerance after a one-row shift and drops the unmatched end",()=>{

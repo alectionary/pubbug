@@ -42,8 +42,8 @@ export default async function Page() {
                 !online
                   ? "Review queue status unavailable"
                   : status.enabled
-                    ? `Workbook checks active · ${status.active} active human reviewers`
-                    : `Automatic labels paused · ${status.active} active reviewers`
+                    ? `Workbook checks active · ${status.active} accounts voted in the last 14 days`
+                    : `Automatic labels paused · ${status.active} accounts voted in the last 14 days`
               }
             />
           </div>

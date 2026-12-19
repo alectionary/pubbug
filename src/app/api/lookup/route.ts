@@ -1,12 +1,15 @@
+import { createHash } from "node:crypto";
+import { subscription } from "@/lib/domain/investigations";
 import { fetchOpenAlexBatch } from "@/lib/batch";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { parseJsonBody } from "@/lib/guards";
-import { byDoi } from "@/lib/registry";
-import { leads } from "@/lib/checks";
+import { unifiedCases } from "@/lib/ledger";
+import { matchPaperCases } from "@/lib/domain/paper-id";
+import { caseReading } from "@/lib/domain/case-reading";
 import { community } from "@/lib/store";
-import { methods, normalizeIdentifier } from "@/lib/proof";
+import { normalizeIdentifier } from "@/lib/proof";
 import { paperLink } from "@/lib/community";
 
 const LookupPostSchema = z.object({
@@ -108,12 +111,8 @@ async function resolveBatch(
     fetchOpenAlexBatch(checkRetractions ? normalizedList : []),
   ]);
 
-  const queue = communityData?.queue || [];
-  const reviews = communityData?.reviews || [];
+  const cases = unifiedCases(communityData);
   const comments = communityData?.comments || [];
-  const challengedIds = new Set(
-    reviews.filter((r) => r.action === "Challenge").map((r) => r.finding),
-  );
 
   return cleaned.map(([key, raw]) => {
     const normalized = normalizeIdentifier(raw);
@@ -128,25 +127,10 @@ async function resolveBatch(
       ?.match(/(PMC\d+)/i)?.[1]
       ?.toLowerCase();
 
-    const curated = [
-      ...new Map(
-        [
-          ...byDoi(normalized),
-          ...(canonicalLower !== key ? byDoi(canonicalDoi) : []),
-          ...(pmidDigits ? byDoi("PMID:" + pmidDigits) : []),
-          ...(pmcidLower ? byDoi(pmcidLower) : []),
-        ].map((c) => [c.id, c]),
-      ).values(),
-    ];
-
-    const commFindings = queue.filter((e) => {
-      const d = normalizeIdentifier(e.draft.doi).toLowerCase();
-      if (d === key || d === canonicalLower) return true;
-      if (pmidDigits && e.draft.meta?.pmid === pmidDigits) return true;
-      if (pmcidLower && e.draft.meta?.pmcid?.toLowerCase() === pmcidLower)
-        return true;
-      return false;
-    });
+    const matched = matchPaperCases(cases, raw, { doi: canonicalDoi, pmid: pmidDigits, pmcid: pmcidLower });
+    const first = matched[0];
+    const paper = matched.flatMap(c=>c.works).find(w=>w.doi?.toLowerCase()===canonicalLower || (pmidDigits && w.pmid===pmidDigits) || (pmcidLower && w.pmcid?.toLowerCase()===pmcidLower));
+    const display = paper || first;
 
     const paperComments = comments.filter((e) => {
       const d = normalizeIdentifier(e.comment.doi).toLowerCase();
@@ -157,69 +141,27 @@ async function resolveBatch(
       return false;
     });
 
-    const openChecks = leads.filter((c) => {
-      const d = normalizeIdentifier(c.doi).toLowerCase();
-      return d === key || d === canonicalLower;
-    });
-
-    const findings = [
-      ...curated.map((c) => ({
-        id: c.id,
-        title: c.title,
-        category: c.category,
-        corrected: c.corrected,
-        challenged: challengedIds.has(c.id),
-        url: "https://pubbug.org/pcve/" + c.id,
-      })),
-      ...commFindings.map((e) => ({
-        id: "C-" + e.number,
-        title:
-          methods[e.draft.proof.method][0] +
-          " · " +
-          e.draft.location,
-        category: methods[e.draft.proof.method][0],
-        corrected: false,
-        challenged: challengedIds.has("C-" + e.number),
-        url: "https://pubbug.org/pcve/C-" + e.number,
-      })),
-      ...openChecks.map((c) => ({
-        id: "CHK-" + c.slug,
-        title: c.question,
-        category: c.group,
-        corrected: false,
-        challenged: false,
-        url: c.url,
-      })),
-    ];
+    const findings = matched.map(c=>({
+      id: c.pbId || (c.origin === "community" ? c.caseId : "CHK-" + c.slug),
+      title: caseReading(c).title,
+      category: c.group,
+      corrected: c.corrected || c.baseStatus === "corrected",
+      challenged: c.challenges > 0,
+      status: c.status,
+      revision: c.claimRevisionHash ?? null,
+      update: createHash("sha256").update(subscription(c).version).digest("hex"),
+      explanation: c.answer?.answer || c.revisionNote || "",
+      url: c.canonicalUrl,
+    }));
 
     const authorResponses = paperComments.filter(
       (c) => c.comment.kind === "author-response" || c.comment.authorDeclared,
     ).length;
 
-    const firstCurated = curated[0];
-    const firstComm = commFindings[0];
-    const firstCheck = openChecks[0];
-    const firstComment = paperComments[0];
-    const title =
-      oa?.title ||
-      firstCurated?.paperTitle ||
-      firstComm?.draft.meta?.paperTitle ||
-      firstCheck?.title ||
-      firstComment?.comment.meta?.paperTitle ||
-      canonicalDoi;
-    const journal =
-      oa?.primary_location?.source?.display_name ||
-      firstCurated?.journal ||
-      firstComm?.draft.meta?.journal ||
-      firstCheck?.journal ||
-      firstComment?.comment.meta?.journal ||
-      "";
-    const year =
-      oa?.publication_year ||
-      firstCurated?.year ||
-      firstComm?.draft.meta?.year ||
-      firstCheck?.year ||
-      firstComment?.comment.meta?.year;
+    const firstComment = paperComments[0]?.comment.meta;
+    const title = oa?.title || paper?.title || first?.paperTitle || firstComment?.paperTitle || canonicalDoi;
+    const journal = oa?.primary_location?.source?.display_name || display?.journal || firstComment?.journal || "";
+    const year = oa?.publication_year || display?.year || firstComment?.year;
 
     return {
       query: raw,
@@ -233,10 +175,10 @@ async function resolveBatch(
       authorResponsesCount: authorResponses,
       corrected: findings.some((f) => f.corrected),
       challenged: findings.some((f) => f.challenged),
-      retracted: Boolean(oa?.is_retracted),
+      retracted: Boolean(oa?.is_retracted) || matched.some(c=>c.baseStatus === "retracted" && c.doi.toLowerCase() === (paper?.doi || canonicalDoi).toLowerCase()),
       retractionChecked: typeof oa?.is_retracted === "boolean",
       communityChecked: communityData !== null,
-      openCheckCount: openChecks.length,
+      openCheckCount: matched.filter(c=>c.status==="open").length,
       findings,
     };
   });

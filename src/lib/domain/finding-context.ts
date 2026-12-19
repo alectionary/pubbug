@@ -66,9 +66,9 @@ export function interpretation(c: UnifiedCase) {
   )
     return {
       alternative:
-        "Different studies may have contributed to each pooled rate. The three rates then need not fit one set of predictions.",
+        "The plots use different sets of estimates, so a single accuracy range cannot test these pooled rates.",
       stands: "This comparison gives no reason to reject the individual studies’ estimates.",
-      check: "Compare the studies and weights behind each rate in the supplement.",
+      check: "Check the weights assigned to estimates with very narrow confidence intervals in figure 15.",
     };
   if (
     c.caseId === "BSN-P-9360AE52" &&

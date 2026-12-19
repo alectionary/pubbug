@@ -16,6 +16,17 @@ for (const name of ["claim-context", "films", "checks", "finding-comparisons", "
     checkLanguage(copy, name + "." + id);
   }
 }
+const calculators = read("cases");
+for (const item of read("editorial-answers")) {
+  const source = cases.find(c => c.caseId === item.caseId);
+  if (!source && Array.isArray(ledger) && process.argv.includes("--incoming")) continue;
+  if (!source || source.claimRevisionHash !== item.revision || source.doi !== item.doi ||
+      !source.aliases.includes("/pcve/" + item.retiredCalculator))
+    throw Error("data/editorial-answers.json: revisit the answer for " + item.caseId + " before changing the claim");
+  if (calculators.some(c=>c.id === item.retiredCalculator || c.doi?.toLowerCase() === item.doi.toLowerCase()))
+    throw Error("data/cases.json: retired calculator attached to " + item.caseId);
+  checkLanguage(item.answer, item.caseId);
+}
 const paragraphs = new Map();
 const errors = [];
 for (const c of cases) {

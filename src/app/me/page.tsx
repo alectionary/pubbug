@@ -27,6 +27,7 @@ export default function Page() {
         Watch a paper to see new replies here. Sign in to track your reports and check who reviewed them.
       </p>
       <p><a href="/?following=1">See case, topic and journal updates saved in this browser →</a></p>
+      <p><a href="/screen">Recheck a saved reference list for new findings or retractions →</a></p>
       <Account />
       <div className="tracker-footer-tools" style={{ marginTop: 18 }}>
         <span className="tracker-footer-label">Work without signing in</span>

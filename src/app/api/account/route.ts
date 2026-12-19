@@ -10,7 +10,7 @@ import { records } from "@/lib/challenge";
 import { community, store, type StorePayload } from "@/lib/store";
 import { leads } from "@/lib/checks";
 import { findUnifiedCase, STATIC_CASES } from "@/lib/ledger";
-import { findCase, items } from "@/lib/registry";
+import { items } from "@/lib/registry";
 import {
   normalizeIdentifier,
   ProofMethodSchema,
@@ -311,7 +311,7 @@ async function request(req: NextRequest) {
         };
       } else if (
         (input.body.finding.startsWith("PB-") &&
-          !findCase(input.body.finding)) ||
+          !findUnifiedCase(input.body.finding)) ||
         (input.body.finding.startsWith("BSN-") &&
           !findUnifiedCase(input.body.finding))
       )

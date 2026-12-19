@@ -3,6 +3,7 @@ import { scopeOfFinding } from "./domain/scope";
 import { appliesTo, caseParticipation, communityScope } from "./review-scope";
 import { matchPaperCases } from "./domain/paper-id";
 import { resolveModelFamily, type ModelFamily } from "./domain/recompute";
+import answers from "../../data/editorial-answers.json";
 import rawLedger from "../../data/ledger.json";
 import { leads } from "./leads";
 import { source as doiSource, type publicData } from "./community";
@@ -229,6 +230,7 @@ type LedgerEntryRaw = {
 };
 
 export type UnifiedCase = {
+  answer?: (typeof answers)[number] | undefined;
   caseId: string;
   slug: string;
   publicSlug: string;
@@ -376,7 +378,9 @@ function buildStaticCases(): UnifiedCase[] {
     const primaryWork = entry.works?.[0];
     const doi =
       pb?.doi || check?.doi || entry.doi || primaryWork?.doi || "";
-    const slug = pb ? pb.id : entry.slug;
+    const answer = answers.find(a => a.caseId === entry.caseId && a.revision === entry.claimRevisionHash && a.doi === doi);
+    const pbId = pb?.id || entry.aliases.find(a => /^\/pcve\/PB-\d+$/.test(a))?.slice(6);
+    const slug = pbId || entry.slug;
     const rawBlocks: EvidenceBlock[] = [...(entry.evidenceBlocks || [])];
     if (pb) {
       const mathIdx = rawBlocks.findIndex((b) => b.kind === "executable_math");
@@ -406,7 +410,7 @@ function buildStaticCases(): UnifiedCase[] {
     ];
 
     const corrected = Boolean(pb?.corrected) || entry.status === "corrected";
-    const packet: InvestigationPacket = entry.investigationPacket || {
+    const original: InvestigationPacket = entry.investigationPacket || {
       question: check?.question || pb?.question || entry.headline || "",
       location: check?.location || pb?.location || "Published result",
       sourceArtifacts: [],
@@ -414,6 +418,10 @@ function buildStaticCases(): UnifiedCase[] {
       evidenceUrl: null,
     };
 
+    const packet = answer ? {
+      ...original, question: answer.next,
+      sourceArtifacts: [answer.source, ...original.sourceArtifacts],
+    } : original;
     const works: ScholarlyWorkRef[] =
       entry.works && entry.works.length > 0
         ? entry.works
@@ -436,15 +444,20 @@ function buildStaticCases(): UnifiedCase[] {
     const baseStatus: CaseStatus =
       initialStatus === "reproduced" ? "open" : initialStatus;
 
-    const epistemicClass = asEpistemic(entry.epistemicClass);
+    const epistemicClass = answer ? "documented-record" : asEpistemic(entry.epistemicClass);
     const paperTitle =
       primaryWork?.title || pb?.paperTitle || check?.title || doi;
     const journal =
       primaryWork?.journal || pb?.journal || check?.journal || "Published article";
     const year = Number(primaryWork?.year || pb?.year || check?.year || 0);
+    const triage = answer && entry.triage ? { ...entry.triage, impactOutcome: "untestable-without-raw-data" as const, impactNote: answer.next } : entry.triage;
+    const proofStandard = answer && entry.proofStandard ? {
+      ...entry.proofStandard,
+      impactTest: {...entry.proofStandard.impactTest, outcome:"untestable-without-raw-data" as const, counterfactualSummary: answer.next},
+    } : entry.proofStandard;
     const impact = deriveCaseImpact({
-      triage: entry.triage,
-      impactOutcome: entry.proofStandard?.impactTest?.outcome,
+      triage,
+      impactOutcome: proofStandard?.impactTest?.outcome,
       epistemicClass,
       evidenceBlocks: rawBlocks,
       journal,
@@ -457,7 +470,8 @@ function buildStaticCases(): UnifiedCase[] {
       caseId: entry.caseId,
       slug,
       publicSlug: entry.publicSlug || entry.slug,
-      pbId: pb?.id,
+      pbId,
+      answer,
       aliases,
       canonicalPath: "/cases/" + slug,
       canonicalUrl: "https://pubbug.org/cases/" + slug,
@@ -478,11 +492,11 @@ function buildStaticCases(): UnifiedCase[] {
       journal,
       year,
       location: pb?.location || check?.location || packet.location || "Published result",
-      question: check?.question || pb?.question || packet.question || entry.headline || "",
+      question: answer?.next || check?.question || pb?.question || packet.question || entry.headline || "",
       summary: entry.summary || pb?.assumption || check?.steps || "",
       steps: check?.steps || entry.summary || pb?.assumption || "",
       excerpt: pb?.excerpt || "",
-      assumption: pb?.assumption || packet.whatStillStands || "",
+      assumption: answer?.answer || pb?.assumption || packet.whatStillStands || "",
       agent: pb?.agent || "",
       response: check && "response" in check ? check.response : undefined,
       source: pb?.source || primaryWork?.openAccessUrls?.[0] || doiSource(doi),
@@ -496,9 +510,9 @@ function buildStaticCases(): UnifiedCase[] {
       editorialUpdate: entry.editorialUpdate,
       revisionNote: entry.revisionNote || undefined,
       evidenceBlocks: rawBlocks,
-      triage: entry.triage,
+      triage,
       impact,
-      proofStandard: entry.proofStandard,
+      proofStandard,
       proof: pb?.proof,
       category: pb?.category,
       investigationPacket: packet,
@@ -841,6 +855,7 @@ export function toInvestigationPacket(c: UnifiedCase) {
     caseId: c.caseId,
     slug: c.slug,
     canonicalUrl: c.canonicalUrl,
+    editorialAnswer: c.answer ?? null,
     status: c.status,
     resolution: caseDecision(c.baseStatus),
     epistemicClass: c.epistemicClass,

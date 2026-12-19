@@ -84,7 +84,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         requests++;
         return route.fulfill({ json: {
           count: 1, flaggedCount: 1, retractedCount: 0,
-          results: [{ doi, query: doi, title: "Test", findingsCount: 1, commentsCount: 0,
+          results: [{ doi, query: doi, title: "Test", findingsCount: 1, commentsCount: requests-1, authorResponsesCount:0, retracted:false,
             retractionChecked: false, communityChecked: true, openCheckCount: 1,
             findings: [{ id: "CHK-001", title: "Question", url: "https://pubbug.org" + link }] }],
         } });
@@ -99,6 +99,17 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await screen.click();
       await page.locator('.screen-row a[href="' + link + '"]').waitFor();
       await page.getByText("Retraction status unknown", { exact: true }).waitFor();
+      await page.getByRole("button",{name:"Save reference list"}).click();
+      await page.getByRole("button",{name:"Recheck saved list"}).waitFor();
+      await visit("/screen");
+      assert.equal(requests,1);
+      await page.getByRole("button",{name:"Recheck saved list"}).click();
+      await page.getByText(/Discussion changed/).waitFor();
+      assert.equal(requests,2);
+      assert.ok(await page.getByRole("button",{name:"Use these results for future comparisons"}).isDisabled());
+      await page.getByRole("button",{name:"Forget saved list"}).click();
+      await page.getByRole("button",{name:"Save reference list"}).waitFor();
+      assert.equal(await page.evaluate(()=>localStorage.getItem("pubbug.references.v1")),null);
       await list.fill("");
       assert.equal(await page.locator(".screen-row").count(), 0);
       await page.close();

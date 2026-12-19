@@ -1,0 +1,18 @@
+[
+  {
+    "caseId": "BSN-P-D61AEB14",
+    "doi": "10.1038/s41746-021-00438-z",
+    "revision": "af4a8956577d5eb08e6a28eb98dbeea98bed5617553118cb4239f91950eb2aa5",
+    "retiredCalculator": "PB-021",
+    "date": "2026-12-19",
+    "record": 77,
+    "digest": "4d8811b960d092b2bf9cbf5fc1c474f7ee9d804fac9873f85d8a14fe680f5afc",
+    "answer": "The supplement lists 11 estimates for accuracy and eight each for sensitivity and specificity. The sets differ. We removed the calculator because its rule requires the same predictions.",
+    "source": {
+      "name": "Supplementary figures 15–17, pages 49–51",
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8027892.1/41746_2021_438_MOESM1_ESM.pdf#page=49",
+      "sha256": "fd5805ed236c35662a7d052c6c8f758b5a2c980cc73cc6080d68c575aa0fe1b2"
+    },
+    "next": "How would the five confidence limits above 100% change with an interval method bounded by 100%?"
+  }
+]

@@ -1,0 +1,510 @@
+{
+  "checked": "2026-12-19",
+  "method": "Automated replay of published workbook cells. Absolute difference between left × scale + offset and right at most limit. Shifted uses the next left row, with one fewer pair. Shared zeros count unscaled values.",
+  "checks": [
+    {
+      "caseId": "BSN-P-C516830B",
+      "revision": "8c3d9706e118c93d62259a809bb6ea2b0cfb71e7cc1cdfeb1e24615f230c0ac1",
+      "doi": "10.1038/s41560-021-00925-3",
+      "sha256": "be811480d7c5824e768de749bfba950f7559536d189c8f7cf7056e99fc7962ba",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41560-021-00925-3/MediaObjects/41560_2021_925_MOESM4_ESM.xlsx",
+      "sheet": "Figure 2c",
+      "start": 2,
+      "scale": "1",
+      "offset": "0",
+      "limit": "0",
+      "comparisons": [
+        {
+          "columns": "D/F",
+          "rows": 2048,
+          "matches": 2048,
+          "shifted": 1026,
+          "sharedZeros": 1024
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-50300A40",
+      "revision": "d761dc9fd9391e345db7c1c3bf29b4eccca7ae785dc5eb54e745ac5af5b6f019",
+      "doi": "10.1038/s41467-022-33435-1",
+      "sha256": "24a9b4a4e40f84aff5638da9f15ab27aa56c7c39095ad709ec15d0a6ee4a938a",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-022-33435-1/MediaObjects/41467_2022_33435_MOESM4_ESM.xlsx",
+      "sheet": "Supplementary Fig. 2",
+      "start": 5,
+      "scale": "0.7",
+      "offset": "0",
+      "limit": "0.00001",
+      "comparisons": [
+        {
+          "columns": "D/C",
+          "rows": 1201,
+          "matches": 1201,
+          "shifted": 179,
+          "sharedZeros": 0
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-63A6C4D1",
+      "revision": "9d96adda348ddc7bdbdc7f1680c2f517706610273a5a3b9fd7540adff03fd6c2",
+      "doi": "10.1038/s41467-023-37066-y",
+      "sha256": "f4815bcc1684f9689badb28ec55e05c26bcace8290c450e2b6aad7cc5ae73a3e",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-023-37066-y/MediaObjects/41467_2023_37066_MOESM2_ESM.xlsx",
+      "sheet": "Figure 2d",
+      "start": 5,
+      "scale": "1",
+      "offset": "0",
+      "limit": "0",
+      "comparisons": [
+        {
+          "columns": "H/P",
+          "rows": 893,
+          "matches": 893,
+          "shifted": 13,
+          "sharedZeros": 0
+        },
+        {
+          "columns": "H/T",
+          "rows": 893,
+          "matches": 893,
+          "shifted": 13,
+          "sharedZeros": 0
+        },
+        {
+          "columns": "I/Q",
+          "rows": 893,
+          "matches": 893,
+          "shifted": 49,
+          "sharedZeros": 0
+        },
+        {
+          "columns": "I/U",
+          "rows": 893,
+          "matches": 893,
+          "shifted": 49,
+          "sharedZeros": 0
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-B0BFEDEC",
+      "revision": "c0cf5de79b6013c18bb4f751f9fff0159ee88d3ec53eec2a771a87e1c4237f77",
+      "doi": "10.1038/s41893-023-01263-w",
+      "sha256": "714d7354c61b7cd67b39c912665e6ac60acd518096eda23701dc4207e1729e15",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41893-023-01263-w/MediaObjects/41893_2023_1263_MOESM7_ESM.xlsx",
+      "sheet": "Fig. 3a",
+      "start": 3,
+      "scale": "1",
+      "offset": "0",
+      "limit": "0",
+      "comparisons": [
+        {
+          "columns": "J/K",
+          "rows": 353,
+          "matches": 353,
+          "shifted": 0,
+          "sharedZeros": 1
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-DCE50756",
+      "revision": "100b403a93c13ecc0c0a36f68de23ee1fd5f520303ccce01aca5eb644740c8c7",
+      "doi": "10.1038/s41467-024-49308-8",
+      "sha256": "18e595f98222e89a8155f1eab1b1762539fa4c8e006735971aa0739943f71ed7",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-024-49308-8/MediaObjects/41467_2024_49308_MOESM3_ESM.xlsx",
+      "sheet": "Figure 1G",
+      "start": 2,
+      "scale": "1",
+      "offset": "255000",
+      "limit": "3e-11",
+      "comparisons": [
+        {
+          "columns": "F/D",
+          "rows": 501,
+          "matches": 501,
+          "shifted": 0,
+          "sharedZeros": 0
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-067FB82D",
+      "revision": "107655c2a1b937eda2681f850e4ed6222f4c6e5f574f1686a13954e69c145ff9",
+      "doi": "10.1038/s41929-023-01041-z",
+      "sha256": "f99aa81afe32e20c2ce245b168343441de0e290a08d41171a3fb90f3a4c9e39e",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41929-023-01041-z/MediaObjects/41929_2023_1041_MOESM4_ESM.xlsx",
+      "sheet": "Figure 2k",
+      "start": 3,
+      "scale": "1",
+      "offset": "0",
+      "limit": "0",
+      "comparisons": [
+        {
+          "columns": "T/V",
+          "rows": 456,
+          "matches": 456,
+          "shifted": 0,
+          "sharedZeros": 6
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-2ED8A993",
+      "revision": "6659c52c554a2e47ceb20457940f055d3acea2537c0c9b5608a4f78e02c22c19",
+      "doi": "10.1038/s41929-023-00951-2",
+      "sha256": "60cc667c8eaadda1b9e3fc1fcfd645f4b626b18a480567d9276d649fc1fd604c",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41929-023-00951-2/MediaObjects/41929_2023_951_MOESM6_ESM.xlsx",
+      "sheet": "Sheet1",
+      "start": 4,
+      "scale": "1",
+      "offset": "0",
+      "limit": "0",
+      "comparisons": [
+        {
+          "columns": "AL/AP",
+          "rows": 1000,
+          "matches": 1000,
+          "shifted": 0,
+          "sharedZeros": 0
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-62CF22AC",
+      "revision": "e96a43035f41d8ac9a3f61b91bf82754e2c24316f073050f8520ec81384ec588",
+      "doi": "10.1038/s41586-021-03870-z",
+      "sha256": "62207f739d2a2d1be973a3082fc4ad5725c8a6701f77e538f803fea2d4a3e6f5",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-021-03870-z/MediaObjects/41586_2021_3870_MOESM4_ESM.xlsx",
+      "sheet": "Fig. 4a",
+      "start": 3,
+      "scale": "1.118687",
+      "offset": "0",
+      "limit": "0.0000108",
+      "comparisons": [
+        {
+          "columns": "D/L",
+          "rows": 985,
+          "matches": 985,
+          "shifted": 3,
+          "sharedZeros": 0
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-5E831F13",
+      "revision": "629262802931fe9c2c06e1edf6cffcdd77dcf9031ee8b1d2d7dcd1e45bb3abbf",
+      "doi": "10.1038/s41467-022-33157-4",
+      "sha256": "7fc33763f9800eb1adb87db02529df6eaf491d2107aca63869bb7fb7c4e64626",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-022-33157-4/MediaObjects/41467_2022_33157_MOESM4_ESM.xlsx",
+      "sheet": "Fig.S9",
+      "start": 4,
+      "scale": "1",
+      "offset": "0",
+      "limit": "0",
+      "comparisons": [
+        {
+          "columns": "J/L",
+          "rows": 100,
+          "matches": 100,
+          "shifted": 49,
+          "sharedZeros": 49
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-BDC266A1",
+      "revision": "85fccea4d2b7a711d2add54c82520cb468cc1717178479898dd1f46c1771a0e3",
+      "doi": "10.1038/s41928-022-00764-4",
+      "sha256": "b10a30cc2eda1e462a1376ea010560c1034e44f986e0bbd41fe4c71de6dfbcf6",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41928-022-00764-4/MediaObjects/41928_2022_764_MOESM2_ESM.xlsx",
+      "sheet": "Fig.S8",
+      "start": 4,
+      "scale": "1",
+      "offset": "0",
+      "limit": "0",
+      "comparisons": [
+        {
+          "columns": "B/E",
+          "rows": 1009,
+          "matches": 1009,
+          "shifted": 7,
+          "sharedZeros": 0
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-5B7A49E0",
+      "revision": "09c2782dd90a5bf7110200226dbfbe61be8f4b9d7f7dd3cd92a6db1c6af318ac",
+      "doi": "10.1038/s41467-024-52161-4",
+      "sha256": "05f10ba7227c48577d7fd7550c15476f48db629ab0960fa4dd7fe1387881a526",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-024-52161-4/MediaObjects/41467_2024_52161_MOESM3_ESM.xlsx",
+      "sheet": "Figure 3",
+      "start": 4,
+      "scale": "1",
+      "offset": "0",
+      "limit": "0",
+      "comparisons": [
+        {
+          "columns": "O/P",
+          "rows": 1024,
+          "matches": 1024,
+          "shifted": 1,
+          "sharedZeros": 0
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-BB9F338E",
+      "revision": "e17bcc1330b1d8386f9050f5db96c976c0c1e077d28cd2b5acc5790633a769de",
+      "doi": "10.1038/s41467-022-31474-2",
+      "sha256": "38b819637480d520ff3380302318ed5970a1d8a27365d19f5f984edba66e465c",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-022-31474-2/MediaObjects/41467_2022_31474_MOESM3_ESM.xlsx",
+      "sheet": "Figure 4c",
+      "start": 2,
+      "scale": "1",
+      "offset": "0.305",
+      "limit": "1e-12",
+      "comparisons": [
+        {
+          "columns": "F/H",
+          "rows": 80,
+          "matches": 80,
+          "shifted": 1,
+          "sharedZeros": 0
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-D3B0AD5D",
+      "revision": "17db7d0585b21685f00146807beb164db33899fea75e6f61762ab98fef7838c3",
+      "doi": "10.1038/s41467-022-28995-1",
+      "sha256": "7790afd2a11fc87e0e620c76c79883f6e38fe91634aaf2e851b67ee3c1953207",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-022-28995-1/MediaObjects/41467_2022_28995_MOESM5_ESM.xlsx",
+      "sheet": "Supplementary Figure 4b",
+      "start": 1,
+      "scale": "1",
+      "offset": "-6500",
+      "limit": "0",
+      "comparisons": [
+        {
+          "columns": "B/F",
+          "rows": 250,
+          "matches": 250,
+          "shifted": 0,
+          "sharedZeros": 0
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-0ED8D9E5",
+      "revision": "468aaee30bcaa6f181ddfdaa1359d43a627f6cff8cc6f4fcf6a3e6ad467d6e46",
+      "doi": "10.1038/s41467-025-59076-8",
+      "sha256": "7c909746ca21250a5f8849bd57f2eff76ed22c0752770cf974e1242f65ad3ea3",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-025-59076-8/MediaObjects/41467_2025_59076_MOESM5_ESM.xlsx",
+      "sheet": "Fig. 2d",
+      "start": 3,
+      "scale": "0.75",
+      "offset": "950",
+      "limit": "0.0000076",
+      "comparisons": [
+        {
+          "columns": "C/D",
+          "rows": 171,
+          "matches": 171,
+          "shifted": 0,
+          "sharedZeros": 0
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-36F657D3",
+      "revision": "ed9d3357ad9a2d51711bb7098da773641cec7f37fdf63356d263adc8b9f451a4",
+      "doi": "10.1038/s41586-020-03045-2",
+      "sha256": "e2075c0be2c054f04c072b6451bbf2b5c35b62b1689a12cfde1c824905efe324",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-020-03045-2/MediaObjects/41586_2020_3045_MOESM6_ESM.xlsx",
+      "sheet": "Sheet1",
+      "start": 3,
+      "scale": "1",
+      "offset": "0",
+      "limit": "0",
+      "comparisons": [
+        {
+          "columns": "I/R",
+          "rows": 20,
+          "matches": 20,
+          "shifted": 0,
+          "sharedZeros": 0
+        },
+        {
+          "columns": "J/S",
+          "rows": 20,
+          "matches": 20,
+          "shifted": 0,
+          "sharedZeros": 0
+        },
+        {
+          "columns": "K/T",
+          "rows": 20,
+          "matches": 20,
+          "shifted": 0,
+          "sharedZeros": 0
+        },
+        {
+          "columns": "L/U",
+          "rows": 20,
+          "matches": 20,
+          "shifted": 0,
+          "sharedZeros": 0
+        },
+        {
+          "columns": "M/V",
+          "rows": 20,
+          "matches": 20,
+          "shifted": 0,
+          "sharedZeros": 0
+        },
+        {
+          "columns": "AS/AU",
+          "rows": 20,
+          "matches": 20,
+          "shifted": 0,
+          "sharedZeros": 0
+        },
+        {
+          "columns": "BM/BO",
+          "rows": 20,
+          "matches": 20,
+          "shifted": 0,
+          "sharedZeros": 0
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-748E2A50",
+      "revision": "c9191b50b1c628298a03b7afd8359b91d93eadeba569da2f83014202558d5243",
+      "doi": "10.1038/s41467-023-37366-3",
+      "sha256": "dfbc95d95e3ac09a606b38eac8a2f87ba88ec8288a27e947780aa0daafb19a3f",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-023-37366-3/MediaObjects/41467_2023_37366_MOESM3_ESM.xlsx",
+      "sheet": "Figure 5b",
+      "start": 3,
+      "scale": "0.671618",
+      "offset": "0",
+      "limit": "0.00000811",
+      "comparisons": [
+        {
+          "columns": "B/D",
+          "rows": 903,
+          "matches": 903,
+          "shifted": 0,
+          "sharedZeros": 0
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-66AEEA2E",
+      "revision": "c29d6d4bfb39ed0783df6084330758e4951f005b0a800b54e08b4d3df5060ed9",
+      "doi": "10.1038/s41467-020-17738-9",
+      "sha256": "658a9b0dea3a11ebb99148abdd3f391dbf9fbb734f12bdeace295fcfa914bf70",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-020-17738-9/MediaObjects/41467_2020_17738_MOESM3_ESM.xlsx",
+      "sheet": "Supplementary Fig. 4",
+      "start": 3,
+      "scale": "0.8",
+      "offset": "15262.2575",
+      "limit": "0.0000541",
+      "comparisons": [
+        {
+          "columns": "C/I",
+          "rows": 1524,
+          "matches": 1524,
+          "shifted": 0,
+          "sharedZeros": 0
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-4188575E",
+      "revision": "7a865eb9c9fc7c213d054b157d6606209055c1a58959022d0b0edff9941e5ece",
+      "doi": "10.1038/s41467-022-30721-w",
+      "sha256": "c4696ca00e98333f9251cb814626c8195777a259c0eacb063a4ff7958632feb8",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-022-30721-w/MediaObjects/41467_2022_30721_MOESM4_ESM.xlsx",
+      "sheet": "Supplementary Fig. 13",
+      "start": 6,
+      "scale": "0.59",
+      "offset": "0",
+      "limit": "0.00072",
+      "comparisons": [
+        {
+          "columns": "AQ/AR",
+          "rows": 176,
+          "matches": 176,
+          "shifted": 0,
+          "sharedZeros": 0
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-252D0B62",
+      "revision": "7dae530c878a53bb6e47b2f06d39d28a2776f4b8b45f711c2f8a2601f0c5f810",
+      "doi": "10.1038/s41467-022-29735-1",
+      "sha256": "38c5021c1abe3e7e7ca3896844192f380f2d759f14e4282d71555642bacdbc4a",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-022-29735-1/MediaObjects/41467_2022_29735_MOESM4_ESM.xlsx",
+      "sheet": "Supplementary Figure 17b",
+      "start": 4,
+      "scale": "0.98",
+      "offset": "0",
+      "limit": "0.0000050000000001",
+      "comparisons": [
+        {
+          "columns": "C/D",
+          "rows": 3000,
+          "matches": 3000,
+          "shifted": 18,
+          "sharedZeros": 0
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-1636163F",
+      "revision": "ee515334d97e5bc59ffb6e6f56d229bc8f8562fa5ff635b2a5e45c9c5593a221",
+      "doi": "10.1038/s41467-019-11829-y",
+      "sha256": "95fa66e17ce80ce405c614aac7d23fe7641640824a8ee31448ea7732cc7d9830",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-019-11829-y/MediaObjects/41467_2019_11829_MOESM4_ESM.xlsx",
+      "sheet": "Figure 2d-785 nm",
+      "start": 3,
+      "scale": "2.12",
+      "offset": "0",
+      "limit": "3e-12",
+      "comparisons": [
+        {
+          "columns": "AL/Q",
+          "rows": 930,
+          "matches": 930,
+          "shifted": 0,
+          "sharedZeros": 0
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-5F2CE27D",
+      "revision": "859663ca1d3adbded95be5bc8b3bc10d6de47d6725e2fae34130f2760032e1b2",
+      "doi": "10.1038/s41467-019-10634-x",
+      "sha256": "fb7fc37587e5975851c3c10a719f1eaeb88d6eb9b2ac4a8a820faa902d735803",
+      "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-019-10634-x/MediaObjects/41467_2019_10634_MOESM5_ESM.xlsx",
+      "sheet": "Supplementary Fig. 10",
+      "start": 4,
+      "scale": "0.96",
+      "offset": "0",
+      "limit": "40",
+      "comparisons": [
+        {
+          "columns": "B/C",
+          "rows": 216,
+          "matches": 216,
+          "shifted": 1,
+          "sharedZeros": 0
+        }
+      ]
+    }
+  ]
+}

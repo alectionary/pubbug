@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { LockKeyhole, ArrowUpRight } from "lucide-react";
+import { workbookRecheck } from "@/lib/domain/workbook-rechecks";
+import { findUnifiedCase } from "@/lib/ledger";
 import { readings, pilot } from "@/lib/domain/second-reading";
 import { buildMetadata } from "@/lib/seo";
 import { Copy } from "@/components/Submit";
@@ -23,6 +25,8 @@ export default async function Page({params}: Props) {
   const {id} = await params;
   const item = readings.find(r => r.id === id);
   if (!item) notFound();
+  const c = findUnifiedCase(item.id);
+  const workbook = c && workbookRecheck(c);
   return <div className={s.page}>
     <div className={s.line}>
       <a href="/second-reading">← Choose a different question</a>
@@ -35,6 +39,7 @@ export default async function Page({params}: Props) {
       <p><strong>Find {item.place}</strong></p>
       <div className="actions">
         <a className="cta" href={item.source} rel="noreferrer" target="_blank">Open the paper <ArrowUpRight size={16}/></a>
+        {workbook && <a href={workbook.url} rel="noreferrer" target="_blank">Download original workbook</a>}
         <a href={"https://doi.org/"+item.doi} target="_blank" rel="noreferrer">{item.doi}</a>
       </div>
     </section>
@@ -43,6 +48,7 @@ export default async function Page({params}: Props) {
       <summary>Reading with colleagues?</summary>
       <p>Use a separate device or tab for each reader. Compare only after everyone has written their own assessment. A group discussion is one contribution.</p>
       <div className="actions">
+        <Copy label="Copy invitation" value={`Could you take a fresh look at ${item.place} in this paper? ${item.question} Start with the source and compare notes afterwards. Disagreement and uncertainty are both useful. You can keep your notes private. https://pubbug.org${item.path}`}/>
         <Copy label="Copy question link" value={"https://pubbug.org"+item.path}/>
         {item.id === pilot && <a href="/journal-club/first-reading.pdf" download>Blank worksheet (PDF)</a>}
         <a href="/journal-club">Host instructions</a>

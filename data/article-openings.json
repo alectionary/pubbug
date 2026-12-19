@@ -101,8 +101,8 @@
   },
   "BSN-P-D61AEB14": {
     "revision": "af4a8956577d5eb08e6a28eb98dbeea98bed5617553118cb4239f91950eb2aa5",
-    "title": "Why is pooled accuracy below both sensitivity and specificity?",
-    "lead": "The review reports 79.7% accuracy, 97.3% sensitivity and 92.4% specificity. That combination cannot describe one set of predictions. A review can pool each rate separately, so the first question is how the authors combined studies."
+    "title": "The accuracy figures came from different groups of results",
+    "lead": "A review of AI tests for macular degeneration reported 79.7% accuracy. PubBug questioned how that could be lower than both the 97.3% detection rate and the 92.4% rate for correctly ruling disease out. The supplement explains why that comparison fails."
   },
   "BSN-P-E7BC00C3": {
     "revision": "50e86827819f65be4ddea3a2c5d7ba395c054b5c469379db5311c2a6716b3718",

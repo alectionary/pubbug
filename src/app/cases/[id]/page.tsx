@@ -4,7 +4,7 @@ import { scopeOfFinding } from "@/lib/domain/accountability";
 import { reviewStanding, resultNote } from "@/lib/domain/result-check";
 import { literatureFor } from "@/lib/domain/literature";
 import { Dispute } from "@/components/Dispute";
-import { impactTarget } from "@/lib/domain/disputes";
+import { creditedChallenge, impactTarget } from "@/lib/domain/disputes";
 import { CaseResolution } from "@/components/CaseResolution";
 import { caseResolution } from "@/lib/domain/case-resolution";
 import { articleBody } from "@/lib/domain/article-body";
@@ -16,6 +16,7 @@ import { IMPACT_OUTCOME_LABELS } from "@/lib/impact";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { notFound, permanentRedirect } from "next/navigation";
 import surveyNotes from "../../../../data/survey-notes.json";
+import { checkedOn, workbookRecheck } from "@/lib/domain/workbook-rechecks";
 import { traceFor } from "@/lib/trace-index";
 import { TraceReplay } from "@/components/TraceReplay";
 import replays from "../../../../data/workbook-replays.json";
@@ -208,11 +209,13 @@ export default async function Page({ params }: Props) {
   const scope = { caseId: c.caseId, claimRevisionHash: c.claimRevisionHash };
   const participation = data ? caseParticipation(c, data) : undefined;
   const standing = reviewStanding(c, data);
+  const credit = creditedChallenge(c, participation?.assessments ?? []);
   const comments = participation?.comments;
   const responses = participation?.reviews;
 
   const reviewers = [...new Set(participation?.assessments.map(({entry})=>entry).filter((row) => !row.anonymous).map((row) => row.handle).filter(Boolean))];
   const trace = traceFor(c);
+  const recheck = workbookRecheck(c);
   const scene = trace && !film && !["overturned","withdrawn","retracted"].includes(c.baseStatus) ? traceScene(trace) : null;
   const visual = film || scene ? null : findingVisual(c);
   const replayMatch =
@@ -343,6 +346,12 @@ export default async function Page({ params }: Props) {
         </div>
 
         <article className="case-story" aria-labelledby="case-title">
+          {c.answer && !bounds.inactive && !bounds.impactWithdrawn && <section id="answer" className="card">
+            <h2>What changed after the challenge</h2>
+            <p>{c.answer.answer}</p>
+            <p><a href={c.answer.source.url}>{c.answer.source.name}</a> · Checked {c.answer.date}</p>
+            {credit && <p><a href={"/records/" + credit.number}>Challenge #{credit.number}</a> by {credit.handle && !credit.anonymous ? <a href={"/people/" + credit.handle}>@{credit.handle}</a> : "an anonymous contributor"}{credit.agentMeta && " · Agent account"}</p>}
+          </section>}
           <RevisionNotice item={c}/>
           <h1 id="case-title">{reading.title}</h1>
           {(bounds.inactive || bounds.impactWithdrawn) && <p className="case-lead">{bounds.caution}</p>}
@@ -433,6 +442,7 @@ export default async function Page({ params }: Props) {
         </div>
 
         {trace && <TraceReplay trace={trace} />}
+        {recheck && <p>PubBug rechecked these cells against the original workbook on {checkedOn}. <a href={"/outcomes#file-"+c.caseId}>Inspect the automated check and shifted rows</a>.</p>}
         {c.publication && (
           <section id="case-record" className="card publication-record" aria-label="Finding record">
             <div>Reported by <a href="/@bunsen">Bunsen</a> · <time>{c.publishedAt}</time> · {c.caseId}</div>
@@ -919,7 +929,7 @@ export default async function Page({ params }: Props) {
             <p>Show your calculation or explain what you think happened. You can draft here and sign in to publish anonymously or under your name.</p>
             <p className="question case-question">{c.question}</p>
             {reviewers.length > 0 && (
-              <div className="actions">Reviewed by {reviewers.map((handle) => (
+              <div className="actions">Reports from {reviewers.map((handle) => (
                 <a key={handle} href={"/people/" + encodeURIComponent(handle)}>@{handle}</a>
               ))}</div>
             )}
@@ -974,7 +984,7 @@ export default async function Page({ params }: Props) {
               <a href={paperLink(c.doi)}>
                 Paper record
               </a>
-              {c.pbId && !isCommunityProof && (
+              {c.pbId && c.proof && !isCommunityProof && (
                 <a href={"/workbench#" + c.pbId}>
                   Full math workbench
                 </a>

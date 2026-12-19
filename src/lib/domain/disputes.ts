@@ -32,6 +32,13 @@ function digest(row: Row) {
     : [null,null,row.independentCalculation,row.evidence,null,row.action])).digest("hex")
 }
 
+export function creditedChallenge(c: UnifiedCase, rows: Participation["assessments"]) {
+  const answer = c.answer
+  if (!answer || answer.caseId !== c.caseId || answer.revision !== c.claimRevisionHash || answer.doi !== c.doi) return
+  return rows.find(({entry,outcome}) => entry.number === answer.record && outcome === "Challenge" &&
+    entry.status === "published" && digest(entry) === answer.digest)?.entry
+}
+
 function editorial(c: UnifiedCase, rows: Row[]) {
   if (c.caseId !== "BSN-P-9360AE52" || c.claimRevisionHash !== "ac357ecbddff422598107925cb98b04677278942c56b53b010ad61e270ad38ce" ||
       c.impact.impactOutcome !== "reverses-headline" ||

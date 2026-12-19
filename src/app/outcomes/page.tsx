@@ -3,6 +3,8 @@ import { Accountability } from "@/components/Accountability";
 import { STATIC_CASES, STATUS_LABELS } from "@/lib/ledger";
 import { buildMetadata, collectionListJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
+import { caseReading } from "@/lib/domain/case-reading";
+import { checkedOn, workbookRecheck } from "@/lib/domain/workbook-rechecks";
 import { traceFor } from "@/lib/trace-index";
 
 const description="Follow corrections, retractions, author responses and revisions to scientific investigations. Inspect the evidence and rerun published comparisons.";
@@ -12,9 +14,21 @@ const date=(c:typeof STATIC_CASES[number])=>c.correspondence?.lastEventDate || c
 export default function Outcomes(){
   const updates=STATIC_CASES.filter(c=>["corrected","withdrawn","overturned","retracted"].includes(c.status) || c.response || ["author-responded","resolved","clarified","editor-engaged"].includes(c.correspondence?.status || "")).toSorted((a,b)=>date(b).localeCompare(date(a)));
   const replays=STATIC_CASES.filter(c=>traceFor(c));
+  const reports = replays.flatMap(c=>{
+    const report = workbookRecheck(c);
+    return report ? [{c,report}] : [];
+  });
+  const pairs = reports.flatMap(({report})=>report.comparisons);
+  const hits = pairs.filter(pair=>pair.matches===pair.rows).length;
   return <div className={styles.page}>
     <JsonLd data={collectionListJsonLd({name:"Research outcomes",description,path:"/outcomes",items:updates.map(c=>({name:c.title,path:c.canonicalPath,description:c.location}))})}/>
     <h1>What changed after publication?</h1>
+    {STATIC_CASES.filter(c=>c.answer).map(c=><article key={c.caseId} className="card">
+      <small>Challenge answered · {c.answer?.date}</small>
+      <h2><a href={c.canonicalPath+"#answer"}>{caseReading(c).title}</a></h2>
+      <p>{c.answer?.answer}</p>
+      <a href={c.answer?.source.url}>See the source</a>
+    </article>)}
     <p className="page-lead">Authors can reply, journals can correct a paper and PubBug can revise a finding. Each decision has its own record.</p>
     <p><a href="#updates">{updates.length} records with updates</a> · <a href="#workbooks">{replays.length} files to compare</a> · <a href="/participation">Participation</a></p>
     <p><a href="/accountability">Read challenges, appeals and conflict disclosures</a></p>
@@ -30,7 +44,19 @@ export default function Outcomes(){
     </article>)}
     <h2 id="workbooks">Recheck the source data</h2>
     <p>Run the selected rows, change the alignment and compare the result with your own reading of the source file. Running the same calculation does not count as an independent review.</p>
-    {replays.map(c=><p key={c.caseId}><a href={c.canonicalPath+"#replay"}>{c.title}</a> · {c.journal} {c.year}</p>)}
+    {reports.length>0 && <section id="rechecked" className="card">
+      <small>Automated source check · {checkedOn}</small>
+      <h3>What the original files confirm</h3>
+      <p>We downloaded {reports.length} workbooks again. The files and selected cells matched our copies. In {hits} of {pairs.length} column pairs, every row matched under the original scale, offset and tolerance.</p>
+      <p>Shared zeros can inflate a match. We also shifted one column down a row to see how many matches survived. This checks our arithmetic. It cannot explain how the data were produced or establish that a conclusion was wrong.</p>
+      <p><a href="/workbook-rechecks.json" download>Download the measurements and file hashes</a> · <a href="/second-reading">Review a paper yourself</a></p>
+      {reports.map(({c,report})=><details key={c.caseId} id={"file-"+c.caseId}>
+        <summary>{caseReading(c).title}</summary>
+        <p><a href={report.url}>{report.sheet} · Original workbook</a> · <a href={c.canonicalPath+"#replay"}>Try another alignment</a></p>
+        {report.comparisons.map(p=><p key={p.columns}>Columns {p.columns} · {p.matches} of {p.rows} matched, including {p.sharedZeros} shared zeros. After shifting, {p.shifted} of {p.rows-1} matched.</p>)}
+      </details>)}
+    </section>}
+    {replays.filter(c=>!workbookRecheck(c)).map(c=><p key={c.caseId}><a href={c.canonicalPath+"#replay"}>{c.title}</a> · {c.journal} {c.year}</p>)}
     <a href="/tools/duplicate-spectrum-checker">Compare two other traces →</a>
   </div>;
 }

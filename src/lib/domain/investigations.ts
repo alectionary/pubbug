@@ -1,3 +1,4 @@
+import { linkedReporter } from "./result-check";
 import { specialists } from "./specialist";
 import { decisions } from "./decisions";
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
@@ -6,7 +7,7 @@ import { appliesTo, assessmentOutcome } from "../review-scope";
 export function subscription(c:UnifiedCase) {
   return {
     path:c.canonicalPath, journal:c.journal, group:c.group, doi:c.doi,
-    version:[c.canonicalPath,c.claimRevisionHash,c.status,c.reproductions,c.challenges,c.commentCount,c.correspondence?.eventCount,JSON.stringify(c.publicUpdates),JSON.stringify(c.journalEvents),c.response,c.revisionNote,...[...specialists,...decisions].filter(d=>d.caseId===c.caseId).map(d=>JSON.stringify(d))].join("|")
+    version:[c.canonicalPath,c.claimRevisionHash,c.status,c.reproductions,c.challenges,c.commentCount,c.correspondence?.eventCount,JSON.stringify(c.answer),JSON.stringify(c.publicUpdates),JSON.stringify(c.journalEvents),c.response,c.revisionNote,...[...specialists,...decisions].filter(d=>d.caseId===c.caseId).map(d=>JSON.stringify(d))].join("|")
   };
 }
 
@@ -21,7 +22,7 @@ export function newReviewCoverage(cases:UnifiedCase[], data:CommunitySnapshot, n
     let found = false;
     let approved = false;
     for (const entry of entries) {
-      if (seen.has(entry.handle) || !appliesTo(c,entry)) continue;
+      if (seen.has(entry.handle) || linkedReporter(c,entry) || !appliesTo(c,entry)) continue;
       seen.add(entry.handle);
       const time = entry.publishedAt ?? entry.created;
       if (time < cutoff || time > now || !assessmentOutcome(entry)) continue;

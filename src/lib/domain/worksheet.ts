@@ -27,7 +27,6 @@ const sheets:Record<string,Sheet> = {
   "PB-018":negative,
   "PB-019":{...negative,unit:""},
   "PB-020":{...accuracy,title:"Balanced accuracy"},
-  "PB-021":{...accuracy,title:"Pooled accuracy",unit:"",comparison:"Range for one table"},
 };
 
 export function worksheet(id:string, proof:Proof) {
