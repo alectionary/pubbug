@@ -23,11 +23,9 @@
 .status svg {flex:none}
 .math {font-variant-numeric:tabular-nums;color:var(--ink);margin:5px 0 0 30px}
 .result button {margin:8px 0 0 30px;padding:7px 12px;border:1px solid var(--control);background:var(--surface);color:var(--ink);border-radius:8px}
-.actions {font-size:13px;color:var(--dim);gap:0 14px}
-.actions span {margin-right:auto}
+.actions {justify-content:flex-end;font-size:13px;color:var(--dim);gap:0 14px}
 @media (max-width:880px) {.checker {margin-top:12px}}
 @media (max-width:480px) {
   .math,.result button {margin-left:0}
   .actions {gap:0 10px}
-  .actions span {font-size:12px}
 }
