@@ -7,7 +7,7 @@ const work = [
   "Reading the paper and checking statistics",
   "Testing methods and reconstructing results",
   "Tracing claims and recalculating reported numbers",
-  "Trying to disprove proposed concerns",
+  "Rechecking the numbers and challenging concerns",
   "Verifying the final assessment",
   "Anticipating follow-up questions",
 ];

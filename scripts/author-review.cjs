@@ -258,7 +258,7 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       );
       await local.close();
       await btn("Pair again").click();
-      assert.equal(requests.length, 11);
+      assert.equal(requests.length, 12);
       assert.ok(
         requests.every(
           (url) => url === "https://api.openai.com/v1/chat/completions",

@@ -1,3 +1,4 @@
+import { reanalyze, reanalysisTask } from "./author-reanalysis";
 import { pFromF, pFromT, pFromChi2 } from "./forensics/stat-table";
 import { z } from "zod";
 
@@ -18,6 +19,17 @@ export const calculation = z.object({
     "chiSquare",
     "sample",
     "correlation",
+    "diagnostic",
+    "paired",
+    "combined",
+    "table",
+    "logit",
+    "interval",
+    "logInterval",
+    "proportionSize",
+    "attrition",
+    "missingGroups",
+    "overlap",
   ]),
   values: z.array(z.number().finite()).min(1).max(24),
   sources: z
@@ -32,6 +44,8 @@ export const calculation = z.object({
 });
 export type Calculation = z.infer<typeof calculation>;
 export const calculationTask = `Design arithmetic checks for a local calculator. Return ONLY JSON {"calculations":[{"label":"specific claim or quantity, groups and order","method":"percent","values":[5,20],"sources":[{"file":0,"quote":"exact continuous passage"}],"assumption":"what must hold and what this cannot establish"}]}. No invented or derived inputs. Quote every input number from a unique contiguous passage, file indices start at zero. Use multiple sources when needed. Use actual numeric values, no percent symbols. Aim for 4 to 12 genuinely useful, distinct checks if possible. Prefer important contrasts, denominators, losses and inconsistent totals. Include checks that may support the authors. If no check applies return an empty array. Methods and ordered input values:
+${reanalysisTask}
+Prioritize checks of the primary scientific claim over isolated percentages. Reproduce estimates and uncertainty by independent routes when available. Choose logit for reported regression coefficients and interval reconstruction for pooled effects. An integer written as a single English word or hyphenated number from one through ninety-nine can serve as a count. Keep the original words in the quotation.
 percent [count,total] gives percentage and descriptive Wilson interval
 ratio [numerator,denominator] includes ratios of odds ratios with shared reference
 change [before,after] relative percent change
@@ -55,6 +69,24 @@ const counts = (x: number, y: number) =>
   count(x) && count(y) && x <= y && y > 0;
 const prob = (p: number) =>
   p >= 0 && p <= 1 ? (p < 1e-12 ? "< 1e-12" : "= " + show(p)) : "NaN";
+
+function welchInterval(delta: number, se: number, df: number) {
+  let lo = 0,
+    hi = 16;
+  for (let i = 0; i < 50; i++) {
+    const mid = (lo + hi) / 2;
+    if (pFromT(mid, df) > 0.05) lo = mid;
+    else hi = mid;
+  }
+  const half = hi * se;
+  return (
+    " · Welch 95% CI " +
+    show(delta - half) +
+    " to " +
+    show(delta + half) +
+    " for the mean difference. Requires independent groups. Does not reproduce a rank test or establish equivalence."
+  );
+}
 
 function estimate({ method, values }: Calculation) {
   const [a = 0, b = 0, c = 0, d = 0, e = 0, f = 0] = values;
@@ -175,7 +207,9 @@ function estimate({ method, values }: Calculation) {
     const df = (u + w) ** 2 / ((u * u) / (c - 1) + (w * w) / (f - 1));
     const extra =
       u + w > 0
-        ? " · two-sided Welch p " + prob(pFromT((a - d) / Math.sqrt(u + w), df))
+        ? " · two-sided Welch p " +
+          prob(pFromT((a - d) / Math.sqrt(u + w), df)) +
+          welchInterval(a - d, Math.sqrt(u + w), df)
         : "";
     return (
       `${a} − (${d}) = ${show(a - d)} · independent groups SE √(${b}²/${c} + ${e}²/${f}) = ${show(Math.hypot(b / Math.sqrt(c), e / Math.sqrt(f)))}` +
@@ -207,7 +241,30 @@ function estimate({ method, values }: Calculation) {
     const half = 1.959963984540054 / Math.sqrt(b - 3);
     return `Fisher 95% interval for r = ${a}, n = ${b} · ${show(Math.tanh(Math.atanh(a) - half))} to ${show(Math.tanh(Math.atanh(a) + half))} assuming independent bivariate normal pairs`;
   }
-  return undefined;
+  return reanalyze(method, values);
+}
+
+const words = new Map<string, number>();
+const units =
+  "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(
+    " ",
+  );
+units.forEach((v, i) => words.set(v, i + 1));
+"twenty thirty forty fifty sixty seventy eighty ninety"
+  .split(" ")
+  .forEach((t, i) => {
+    const n = 10 * (i + 2);
+    words.set(t, n);
+    units.slice(0, 9).forEach((u, j) => words.set(t + "-" + u, n + j + 1));
+  });
+function countSlot(method: string, index: number) {
+  if (
+    ["sum", "risk", "percent", "table", "attrition", "overlap", "missingGroups"].includes(method)
+  )
+    return true;
+  if (["combined", "means", "anova"].includes(method)) return index % 3 === 2;
+  if (method === "diagnostic") return index < 2;
+  return method === "paired" && index === 4;
 }
 
 export function replay(files: { text: string }[], candidate: unknown) {
@@ -237,6 +294,38 @@ export function replay(files: { text: string }[], candidate: unknown) {
       }
     }
   }
+  const writtenCounts = new Map<number, number>();
+  const locations = new Set<string>();
+  for (const source of spec.sources) {
+    const text = files[source.file]?.text;
+    if (!text) return;
+    const start = text.indexOf(source.quote);
+    for (const m of source.quote.matchAll(/\b[a-z]+(?:[-‐‑][a-z]+)?\b/gi)) {
+      const n = words.get(m[0].toLowerCase().replace(/[‐‑]/g, "-"));
+      if (!n) continue;
+      const pos = start + m.index;
+      const left = text.slice(Math.max(0, pos - 30), pos);
+      const right = text.slice(pos + m[0].length, pos + m[0].length + 32);
+      if (
+        /[\w‐‑-]$/.test(left) ||
+        /^[\w‐‑-]/.test(right) ||
+        /^(?:\s+)(?:hundred|thousand|million|billion|point|percent|per cent|half|third|quarter)\b/i.test(
+          right,
+        ) ||
+        /\b(?:hundred|thousand|million|billion|point|and)\s+$/i.test(left)
+      )
+        continue;
+      if (
+        words.has(left.toLowerCase().trim().split(/\s+/).at(-1) ?? "") ||
+        words.has(right.trim().toLowerCase().split(/\W+/)[0] ?? "")
+      )
+        continue;
+      const key = source.file + "." + pos;
+      if (locations.has(key)) continue;
+      locations.add(key);
+      writtenCounts.set(n, (writtenCounts.get(n) ?? 0) + 1);
+    }
+  }
   const shared = new Set<number>();
   if (spec.method === "means" || spec.method === "anova") {
     for (const source of spec.sources) {
@@ -254,7 +343,12 @@ export function replay(files: { text: string }[], candidate: unknown) {
       sizes.add(number);
     }
     const pos = tokens.indexOf(number);
-    if (pos < 0) return;
+    if (pos < 0) {
+      const remaining = writtenCounts.get(number);
+      if (!remaining || !countSlot(spec.method, index)) return;
+      writtenCounts.set(number, remaining - 1);
+      continue;
+    }
     tokens.splice(pos, 1);
   }
   const result = estimate(spec);

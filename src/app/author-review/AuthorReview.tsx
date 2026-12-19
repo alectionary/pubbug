@@ -549,7 +549,7 @@ export default function AuthorReview() {
           : "Codex uses your connected account."}{" "}
         {v
           ? "One request per challenge."
-          : "Ten requests cover the study summary, six readings, a challenge, an assessment and follow-up questions."}{" "}
+          : "Eleven requests cover the study summary, six readings, a challenge, reanalysis, an assessment and follow-up questions."}{" "}
         Provider limits and retention policies apply. Remove personal data and
         secrets first.
       </p>
@@ -1204,7 +1204,7 @@ export default function AuthorReview() {
                       </label>
                     ))}
                     <p>
-                      Nine more requests will check the paper and prepare
+                      Ten more requests will check the paper and prepare
                       follow-up questions using {engine}. Allow a few minutes.
                     </p>
                     <button

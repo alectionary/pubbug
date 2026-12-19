@@ -2,6 +2,7 @@ import { useState } from "react";
 import { replay, scenario, type Calculation } from "@/lib/author-arithmetic";
 import { locate, type Version } from "@/lib/author-review";
 import s from "./review.module.css";
+import { reanalysisInputs } from "@/lib/author-reanalysis";
 import { rows } from "./rows";
 
 export default function Arithmetic({ v }: { v: Version }) {
@@ -96,6 +97,7 @@ function Contrast({ values }: { values: number[] }) {
   );
 }
 const names: Record<Calculation["method"], string[]> = {
+  ...reanalysisInputs,
   percent: ["Count", "Total"],
   ratio: ["Numerator", "Denominator"],
   change: ["Before", "After"],
@@ -136,11 +138,15 @@ function Experiment({ spec }: { spec: Calculation }) {
         {values.map((entry, i) => {
           const label =
             names[spec.method][i] ??
-            (spec.method === "anova"
+            (spec.method === "anova" || spec.method === "combined"
               ? ["Mean", "SD", "Size"][i % 3] +
                 " · group " +
                 (1 + Math.floor(i / 3))
-              : "Count " + (i + 1));
+              : spec.method === "table" || spec.method === "missingGroups"
+                ? (i % 2 ? "Other" : "Events") +
+                  " · group " +
+                  ((spec.method === "table" ? 1 : 0) + Math.floor(i / 2))
+                : "Count " + (i + 1));
           return (
             <label key={label}>
               {label}
