@@ -14,6 +14,7 @@ const MCP_MODULES = [
   "spectra",
   "panel-challenge",
   "image-decode",
+  "sem-code-audit",
   "code-audit",
   "bibtex",
   "statcheck",

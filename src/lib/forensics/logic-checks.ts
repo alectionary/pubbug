@@ -5,7 +5,9 @@ export interface LogicFinding {
     | "sample_size_drift"
     | "duplicate_numeric_row"
     | "percentage_sum_overflow"
-    | "temporal_contradiction";
+    | "temporal_contradiction"
+    | "threshold_contradiction"
+    | "ic_definition_slip";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
@@ -376,6 +378,99 @@ function scanTemporalContradictions(text: string): LogicFinding[] {
   return findings;
 }
 
+function scanThresholdContradictions(text: string): LogicFinding[] {
+  const findings: LogicFinding[] = [];
+  const fdrRe = /\bFDR\s*(?:<=|≤|<|=|cutoff\s+of|threshold\s+of)\s*(0?\.\d+)/gi;
+
+  // Group FDR mentions by shared analysis scope so unrelated pipelines
+  // (e.g. GGN network edges vs differential expression) do not collide.
+  const scopeGroups: Array<{
+    name: string;
+    cue: RegExp;
+    values: Map<string, { val: number; snippet: string }>;
+  }> = [
+    {
+      name: "differential expression / exonic region",
+      cue: /\b(?:differential(?:ly)?\s+express(?:ed|ion)|exonic\s+region|control\s+comparisons?|knockout|mutant)\b/i,
+      values: new Map(),
+    },
+    {
+      name: "graphical Gaussian network (GGN)",
+      cue: /\b(?:ggn|graphical\s+gaussian|partial[- ]correlation\s+network)\b/i,
+      values: new Map(),
+    },
+  ];
+
+  const sentences = text.split(/(?<=[.!?])\s+|\n+/);
+  for (const sent of sentences) {
+    // Skip explicit sensitivity / multi-threshold listings in the same sentence
+    if (/\b(?:respectively|sensitivity|stringent|relaxed|ranging\s+from)\b/i.test(sent)) {
+      continue;
+    }
+    for (const m of sent.matchAll(fdrRe)) {
+      const raw = m[1];
+      if (!raw) continue;
+      const val = Number(raw);
+      if (!Number.isFinite(val) || val <= 0 || val >= 1) continue;
+      for (const grp of scopeGroups) {
+        if (!grp.cue.test(sent)) continue;
+        const normKey = val.toFixed(4);
+        if (!grp.values.has(normKey)) {
+          grp.values.set(normKey, {
+            val,
+            snippet: sent.replace(/\s+/g, " ").trim().slice(0, 110),
+          });
+        }
+      }
+    }
+  }
+
+  for (const grp of scopeGroups) {
+    if (grp.values.size < 2) continue;
+    const entries = [...grp.values.values()].toSorted((a, b) => a.val - b.val);
+    const low = entries[0];
+    const high = entries[entries.length - 1];
+    if (!low || !high || high.val / low.val < 1.5) continue;
+    findings.push({
+      id: `logic-fdr-${findings.length + 1}`,
+      detector: "threshold_contradiction",
+      label: `Conflicting FDR cutoffs reported for ${grp.name}`,
+      severity: "MEDIUM",
+      excerpt: `${low.snippet} … vs … ${high.snippet}`.slice(0, 220),
+      reported: `FDR ≤ ${low.val} and FDR ≤ ${high.val}`,
+      expected: "Single consistent FDR threshold for the same analysis",
+      explanation: `Two different FDR cutoffs (${low.val} vs ${high.val}) are reported for the same ${grp.name} analysis across the manuscript, suggesting an internal Methods/Results discrepancy.`,
+      assumption:
+        "Verify whether the two thresholds refer to distinct subsets or secondary sensitivity analyses rather than the same reported gene list.",
+    });
+  }
+
+  return findings;
+}
+
+function scanIcDefinitionSlips(text: string): LogicFinding[] {
+  const findings: LogicFinding[] = [];
+  const caicAsAiccRe =
+    /\bCAIC\s+is\s+(?:a\s+)?small[- ]sample\s+(?:version|correction|variant)\s+of\s+AIC\b/i;
+  const m = text.match(caicAsAiccRe);
+  if (m && m.index !== undefined) {
+    findings.push({
+      id: "logic-caic-aicc-1",
+      detector: "ic_definition_slip",
+      label: "CAIC misdefined as small-sample AIC (AICc)",
+      severity: "MEDIUM",
+      excerpt: snippetAt(text, m.index, m[0].length),
+      reported: m[0],
+      expected: "CAIC = -2lnL + k(ln N + 1) (Bozdogan 1987); AICc = AIC + 2k(k+1)/(N-k-1)",
+      explanation:
+        "Consistent AIC (Bozdogan's CAIC) adds a sample-size-growing penalty k(ln N + 1) for asymptotic consistency, whereas small-sample corrected AIC is AICc (Sugiura 1978; Hurvich & Tsai 1989). Defining CAIC as small-sample AIC conflates two distinct criteria.",
+      assumption:
+        "Check whether software output actually computed Bozdogan CAIC (e.g., SAS PROC CALIS) while Methods described AICc.",
+    });
+  }
+  return findings;
+}
+
 export function runLogicChecks(text: string): LogicFinding[] {
   if (!text || text.trim().length < 6) return [];
   return [
@@ -384,5 +479,7 @@ export function runLogicChecks(text: string): LogicFinding[] {
     ...scanDuplicateNumericRows(text),
     ...scanPercentageSumOverflow(text),
     ...scanTemporalContradictions(text),
+    ...scanThresholdContradictions(text),
+    ...scanIcDefinitionSlips(text),
   ];
 }

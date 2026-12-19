@@ -12,6 +12,7 @@ const MODULES = [
   "spectra",
   "panel-challenge",
   "image-decode",
+  "sem-code-audit",
   "code-audit",
   "bibtex",
   "statcheck",

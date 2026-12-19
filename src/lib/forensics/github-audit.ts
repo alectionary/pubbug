@@ -1,18 +1,35 @@
 import { auditMlCodeFiles, type CodeAuditReport } from "./code-audit";
 
-export function parseGithubRepo(
-  raw: string,
-): { owner: string; repo: string } | null {
+export interface ParsedGithubTarget {
+  owner: string;
+  repo: string;
+  branch?: string | undefined;
+  subdir?: string | undefined;
+}
+
+export function parseGithubTarget(raw: string): ParsedGithubTarget | null {
   const m = raw
     .trim()
     .match(
-      /^https?:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:\/.*)?$/i,
+      /^https?:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:\/(?:tree|blob)\/([^/]+)(?:\/(.+?))?)?\/?$/i,
     );
   const owner = m?.[1];
   const repo = m?.[2];
   if (!owner || !repo) return null;
-  return { owner, repo };
+  const branch = m?.[3] || undefined;
+  const subdir = m?.[4] ? m[4].replace(/\/+$/, "") : undefined;
+  return { owner, repo, branch, subdir };
 }
+
+export function parseGithubRepo(
+  raw: string,
+): { owner: string; repo: string } | null {
+  const parsed = parseGithubTarget(raw);
+  if (!parsed) return null;
+  return { owner: parsed.owner, repo: parsed.repo };
+}
+
+const AUDITABLE_CODE_EXT_RE = /\.(?:py|ipynb|r|rmd|sas|inp|out)$/i;
 
 function filePriority(path: string): number {
   const lower = path.toLowerCase();
@@ -28,9 +45,9 @@ function filePriority(path: string): number {
     return 100;
   }
   let score = 50;
-  if (lower.endsWith(".ipynb")) score -= 20;
+  if (lower.endsWith(".ipynb") || lower.endsWith(".out")) score -= 20;
   if (
-    /(?:train|eval|model|pipeline|experiment|classify|predict|benchmark|main|run|analysis|ml)/.test(
+    /(?:train|eval|model|pipeline|experiment|classify|predict|benchmark|main|run|analysis|ml|sem|calis|lavaan|sim|mplus|cfa|efa|bic)/.test(
       base,
     )
   ) {
@@ -43,7 +60,7 @@ function filePriority(path: string): number {
 export async function auditGithubRepository(
   repoUrl: string,
 ): Promise<{ status: number; report?: CodeAuditReport; error?: string }> {
-  const gh = parseGithubRepo(repoUrl);
+  const gh = parseGithubTarget(repoUrl);
   if (!gh) {
     return {
       status: 400,
@@ -79,7 +96,7 @@ export async function auditGithubRepository(
   }
 
   const meta = (await metaRes.json()) as { default_branch?: string };
-  const branch = meta.default_branch || "main";
+  const branch = gh.branch || meta.default_branch || "main";
 
   const treeRes = await fetch(
     `https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
@@ -102,17 +119,21 @@ export async function auditGithubRepository(
   const treeData = (await treeRes.json()) as {
     tree?: Array<{ path?: string; type?: string; size?: number }>;
   };
+  const subdirPrefix = gh.subdir ? `${gh.subdir}/` : null;
   const candidates = (treeData.tree || [])
     .filter(
       (n) =>
         n.type === "blob" &&
         typeof n.path === "string" &&
-        (n.path.endsWith(".py") || n.path.endsWith(".ipynb")) &&
+        AUDITABLE_CODE_EXT_RE.test(n.path) &&
+        (!subdirPrefix ||
+          n.path === gh.subdir ||
+          n.path.startsWith(subdirPrefix)) &&
         (n.size || 0) > 0 &&
         (n.size || 0) < 300000,
     )
     .toSorted((a, b) => filePriority(a.path || "") - filePriority(b.path || ""))
-    .slice(0, 14);
+    .slice(0, 20);
 
   const files: Array<{ name: string; content: string }> = [];
   await Promise.all(
@@ -136,8 +157,11 @@ export async function auditGithubRepository(
   const sortedFiles = files.toSorted(
     (a, b) => filePriority(a.name) - filePriority(b.name),
   );
+  const sourceLabel = gh.subdir
+    ? `${gh.owner}/${gh.repo}@${branch}/${gh.subdir}`
+    : `${gh.owner}/${gh.repo}@${branch}`;
   return {
     status: 200,
-    report: auditMlCodeFiles(sortedFiles, `${gh.owner}/${gh.repo}@${branch}`),
+    report: auditMlCodeFiles(sortedFiles, sourceLabel),
   };
 }

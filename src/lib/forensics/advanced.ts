@@ -15,7 +15,9 @@ export interface AdvancedFinding {
     | "meta_extreme_smd"
     | "corr_matrix"
     | "regression_table"
-    | "cross_table_dup";
+    | "cross_table_dup"
+    | "sem_fit_algebra"
+    | "sem_ic_comparability";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
