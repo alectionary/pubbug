@@ -66,9 +66,20 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.locator("#revision[open] p").filter({hasText:/We withdraw/}).waitFor();
       await fit();
       await page.goto(base,{waitUntil:"networkidle"});
+      assert.ok(await page.locator('main a[href="/notebook"]').first().isVisible());
+      await page.locator('main a[href="/ci"]').click();
+      await page.getByRole("heading", {name: "Check every manuscript revision"}).waitFor();
+      await fit();
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.getByRole("button", {name: "Copy workflow"}).click();
+      await page.getByText("Copied", {exact:true}).waitFor();
+      const workflow = await page.evaluate(() => navigator.clipboard.readText());
+      assert.match(workflow, /github.event.pull_request.base.sha/);
+      assert.match(workflow, /node ..\/checker\/bin\/revision.mjs/);
+      await page.goto(base,{waitUntil:"networkidle"});
       const tools = page.getByText("More tools",{exact:true});
       await tools.click();
-      for (const href of ["/validate?mode=pdf","/notebook","/screen","/agents"]) {
+      for (const href of ["/validate?mode=pdf","/screen","/agents"]) {
         assert.ok(await page.locator('main details a[href="'+href+'"]').first().isVisible(),href);
       }
       await tools.click();

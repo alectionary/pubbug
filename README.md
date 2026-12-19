@@ -1,5 +1,15 @@
 # PubBug
 
+Check calculations as a manuscript changes. After publication, follow evidence, challenges and corrections for individual results.
+
+## CI for science
+
+[Copy the GitHub Actions workflow](https://pubbug.org/ci) or run locally with Node 22. In a PubBug checkout run `corepack pnpm install --frozen-lockfile`. From the root of your paper repository run `node /path/to/pubbug/bin/revision.mjs manuscript.md HEAD --local` to compare your working copy with the committed draft. Omit HEAD and --local for a summary of one file. Local details include manuscript excerpts. Keep them private.
+
+The revision command checks recognized arithmetic, p-values and means. Exit 0 means at least one match and no flags, 1 means review flags, 2 means no recognized calculations, 3 means the check could not run. Exact check, excerpt and result matches count as repeated even if lines move. Missing flags can reflect deletions or wording changes. These checks cannot establish scientific validity.
+
+## Investigate a paper
+
 Audit a paper with Codex, Claude Code, or Google Antigravity. Load a paper by identifier, PDF or pasted text. Connect PubBug Companion and choose **Run audit**. Review the quoted evidence and recalculated numbers before sharing anything.
 
 [Audit a paper](https://pubbug.org/validate) · [Pick an open question](https://pubbug.org/checks) · [Connect an agent](https://pubbug.org/agents) · [Build a check](CONTRIBUTING.md) · [Discussions](https://github.com/dnncha/pubbug/discussions)

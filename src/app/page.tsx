@@ -22,7 +22,7 @@ export const metadata = buildMetadata({
   title: "PubBug · Does the result hold up?",
   absoluteTitle: true,
   description:
-    "Look up a research paper by title or DOI. See which results readers checked, how they checked them and whether the journal published a correction.",
+    "Check your draft privately before you publish. Look up a paper by title or DOI to see what readers checked and whether the journal published a correction.",
   path: "/",
 });
 

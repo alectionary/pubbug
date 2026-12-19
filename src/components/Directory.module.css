@@ -171,3 +171,20 @@
   .investigate {grid-template-columns: 1fr}
   .investigate a {padding-block: 9px}
 }
+
+.author {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+  margin-top: 12px;
+  font-size: 15px;
+}
+.author a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px }
+@media (max-width: 600px) {
+  .author strong {width: 100%}
+  .author a {padding-block: 5px}
+}

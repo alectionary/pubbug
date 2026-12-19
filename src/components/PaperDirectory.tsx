@@ -94,7 +94,7 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
       <div hidden={audit}>
       <section className={styles.finder}>
         <h1>{following && !browse ? "Following" : browse ? "Find a paper" : "Does the result hold up?"}</h1>
-        {!following && !browse && <p>Look up a paper to see which results people checked and what they found.</p>}
+        {!following && !browse && <p>See what readers checked, what they found and what changed after publication.</p>}
         <form role="search" onSubmit={event => {
           event.preventDefault();
           if (isReport) {review(query);return;}
@@ -115,12 +115,16 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
             <summary>More tools</summary>
             <div>
               <a href="/validate?mode=pdf">Check a PDF</a>
-              <a href="/notebook">Check a private draft</a>
               <a href="/screen">Check references</a>
               <a href="/context">Check an AI audit you saw online</a>
               <a href="/agents">Connect my AI</a>
             </div>
           </details>
+        </div>}
+        {!searching && !following && !browse && <div className={styles.author}>
+          <strong>Catch mistakes before you publish.</strong>
+          <a href="/notebook">Check a draft privately</a>
+          <a href="/ci">Check every revision on GitHub</a>
         </div>}
       </section>
       {!searching ? following ? <Following items={findings} live={live}/> : <>

@@ -11,6 +11,7 @@ import {
   Square,
   Trash2,
 } from "lucide-react";
+import { compareFlags } from "@/lib/domain/revision-check";
 import { inspect, limit, readPages } from "@/app/notebook/check";
 import {
   BYOK_PROVIDERS,
@@ -52,11 +53,15 @@ const LIMITS_NOTE =
 
 type DeterministicResult = ReturnType<typeof inspect>;
 
-function Findings({ items }: { items: DeterministicResult["flags"] }) {
-  return items.map(({ label, quote, reason, advice, where }) => (
+function flagKeys(result: DeterministicResult) {
+  return result.flags.map(f => JSON.stringify([f.label, f.quote, f.reason]));
+}
+
+function Findings({ items, added }: { added?: boolean[] | undefined; items: DeterministicResult["flags"] }) {
+  return items.map(({ label, quote, reason, advice, where }, index) => (
     <article className="card" key={JSON.stringify([where, label, quote, reason])}>
       <strong>
-        {where} · {label}
+        {where} · {label}{added && (added[index] ? " · New" : " · Repeated")}
       </strong>
       <blockquote>{quote}</blockquote>
       <p>{reason}</p>
@@ -84,12 +89,20 @@ export function ManuscriptChecker() {
   const [pdfName, setPdfName] = useState("");
   const [notes, setNotes] = useState<string[]>(() => NOTE_FIELDS.map(() => ""));
   const [result, setResult] = useState<DeterministicResult>();
+  const [baseline, setBaseline] = useState<{keys: string[]; matches: number}>();
+  const delta = baseline && result ? compareFlags(baseline.keys, flagKeys(result)) : undefined;
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
   const [lane, setLane] = useState<ExecutionLane>("companion");
   const [reviewId, setReviewId] = useState("");
   const [reply, setReply] = useState("");
+
+  useEffect(() => {
+    if (!baseline || result || busy || pdfPages || !text.trim() || text.length > limit) return;
+    const timer = setTimeout(() => setResult(inspect([text], false)), 700);
+    return () => clearTimeout(timer);
+  }, [baseline, result, busy, pdfPages, text]);
 
   function resetAgent() {
     setAiAudit(null);
@@ -402,8 +415,8 @@ export function ManuscriptChecker() {
         <span aria-hidden="true">/</span>
         <span className="breadcrumb-id">Private AI manuscript check</span>
       </nav>
-      <h1>Check your manuscript privately</h1>
-      <p className="page-lead">Check the numbers in your draft before you submit it. No PubBug account is needed. Start with a local check, then use your own agent or model if you want a second opinion.</p>
+      <h1>Catch mistakes before you publish</h1>
+      <p className="page-lead">Check a PDF or paste a passage. Keep the results in this tab to see what changes in your next draft. <a href="/ci">Using GitHub? Check every revision automatically.</a></p>
       <aside className="custody-banner" aria-label="Manuscript privacy">
         <ShieldCheck size={22} aria-hidden="true" />
         <div>
@@ -507,7 +520,7 @@ export function ManuscriptChecker() {
           >
             Check locally
           </button>
-          {!text && !pdfPages && !result && (
+          {!baseline && !text && !pdfPages && !result && (
             <button
               type="button"
               className="run"
@@ -526,10 +539,11 @@ export function ManuscriptChecker() {
             disabled={
               Boolean(busy) ||
               aiRunning ||
-              !(text || pdfPages || result || aiAudit || customQuestion || reply || notes.some(Boolean) || apiKey)
+              !(baseline || text || pdfPages || result || aiAudit || customQuestion || reply || notes.some(Boolean) || apiKey)
             }
             onClick={() => {
               setCustomQuestion("");
+              setBaseline(undefined);
               changeText("");
               selectApiProvider(apiProvider);
               setLane("companion");
@@ -539,6 +553,7 @@ export function ManuscriptChecker() {
             Clear all
           </button>
         </div>
+        {baseline && <p className="notice">Comparing with your saved check in this tab. Edit the text or choose the next PDF to recheck automatically. <button type="button" className="run" onClick={() => setBaseline(undefined)}>Stop comparing</button></p>}
         {busy && <p role="status">{busy}</p>}
         {error && <p role="alert">{error}</p>}
         {text.length > limit && (
@@ -569,7 +584,16 @@ export function ManuscriptChecker() {
               {c.advice}
             </p>
           ))}
-          <Findings items={result.flags} />
+          {delta && baseline && <div className="notice" role="status">
+            <strong>{delta.fresh} new · {delta.repeated} repeated · {delta.missing} no longer detected</strong>
+            <p>Matching calculations went from {baseline.matches} to {result.matches.length}. A flag can disappear when you remove or reword a passage. Check the original numbers before you count it as fixed.</p>
+          </div>}
+          <div className="actions">
+            <button type="button" className="run" onClick={() => setBaseline({keys: flagKeys(result), matches: result.matches.length})}>
+              {baseline ? "Use this check for the next comparison" : "Compare with my next draft"}
+            </button>
+          </div>
+          <Findings items={result.flags} added={delta?.added} />
           {Boolean(result.matches.length) && (
             <details>
               <summary>Matching calculations ({result.matches.length})</summary>
