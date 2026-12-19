@@ -129,7 +129,7 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
         <section className={styles.author} aria-labelledby="draft-check">
           <div className={styles.authorIntro}>
             <h2 id="draft-check">Catch mistakes before you publish</h2>
-            <p>Paste a few results from your paper. Check the arithmetic, see whether an estimate fits its confidence interval or compare a reported p-value with the test statistic.</p>
+            <p>Paste a paragraph from your paper. PubBug finds calculations, confidence intervals and p-values it can check. Select a result to see it in the original text.</p>
             <div className={styles.draftLinks}>
               <a href="/notebook">Check a draft privately</a>
               <a href="/author-review">Review my manuscript</a>

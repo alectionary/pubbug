@@ -17,9 +17,11 @@
 .examples {display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px}
 .examples button {font-size:13px;min-height:32px;padding:4px 0}
 .examples button[aria-pressed=true] {color:var(--ink);box-shadow:inset 0 -2px var(--green);border-radius:0}
+.summary {padding:10px var(--pad);font-size:14px;font-weight:600;border-top:1px solid var(--line)}
+.result button.excerpt {display:block;min-height:32px;text-align:left;overflow-wrap:anywhere;padding:4px 0;margin-top:3px;background:none;border:0;color:var(--accent);font:500 16px/1.35 var(--sans);text-decoration:underline;text-underline-offset:3px}
 .result + .result {border-top:1px solid var(--line)}
 .editor label {font-size:14px;font-weight:500;color:var(--dim)}
-.editor textarea {display:block;min-height:78px;font:400 21px/1.35 var(--serif);padding:12px;resize:vertical;margin:8px 0 0}
+.editor textarea {display:block;min-height:78px;font:400 18px/1.35 var(--serif);padding:12px;resize:vertical;margin:8px 0 0}
 .result {background:var(--well);padding:16px var(--pad);font-size:16px;line-height:1.45}
 .result[data-state=flag] {background:var(--amber-bg);color:var(--amber)}
 .result[data-state=match] {background:color-mix(in srgb,var(--ok) 9%,var(--surface));color:var(--ok)}
