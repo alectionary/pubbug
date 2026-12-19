@@ -835,7 +835,7 @@
         }
       ],
       "triage": {
-        "structuralSeverity": "synthetic-artifact",
+        "structuralSeverity": "panel-or-table-integrity",
         "downstreamImpact": {
           "domainRisk": "drug-or-diagnostics",
           "guidelineOrTrialRefs": 0,
@@ -843,14 +843,14 @@
           "totalCitations": 136,
           "citationsPerYear": 12.4
         },
-        "priorityTier": "P0",
-        "impactTier": "major",
-        "impactRank": 2.468,
-        "impactOutcome": "reverses-headline",
-        "coreOverturn": true,
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.111,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
         "impactNote": "Eight include sequences such as 0.112345",
         "xEligible": true,
-        "rationale": "synthetic-artifact in drug-or-diagnostics (136 citations) -> P0"
+        "rationale": "panel-or-table-integrity in drug-or-diagnostics (136 citations) -> P1"
       },
       "proofStandard": {
         "openScript": {
@@ -907,8 +907,8 @@
         },
         "impactTest": {
           "present": true,
-          "outcome": "reverses-headline",
-          "counterfactualSummary": "Eight include sequences such as 0.112345",
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Eight include sequences such as 0.112345. The digit sequences cannot identify an input method. A common control could explain identical rows across assays.",
           "whatStillStands": "The assay exports and sample labels would let a reader count the distinct observations behind each graph. Only then could one recalculate how precisely the experiments estimate the effect of NMNAT2 on tau.",
           "scriptTested": true
         },
@@ -1948,7 +1948,7 @@
         }
       ],
       "triage": {
-        "structuralSeverity": "synthetic-artifact",
+        "structuralSeverity": "panel-or-table-integrity",
         "downstreamImpact": {
           "domainRisk": "preclinical-or-materials",
           "guidelineOrTrialRefs": 0,
@@ -1956,14 +1956,14 @@
           "totalCitations": 23,
           "citationsPerYear": 5.8
         },
-        "priorityTier": "P1",
-        "impactTier": "major",
-        "impactRank": 1.431,
-        "impactOutcome": "reverses-headline",
-        "coreOverturn": true,
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.644,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
         "impactNote": "1,437 pairs differ by one, or 47.2%",
-        "xEligible": true,
-        "rationale": "synthetic-artifact in preclinical-or-materials (23 citations) -> P1"
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (23 citations) -> P2"
       },
       "proofStandard": {
         "openScript": {
@@ -1989,8 +1989,8 @@
         },
         "impactTest": {
           "present": true,
-          "outcome": "reverses-headline",
-          "counterfactualSummary": "1,437 pairs differ by one, or 47.2%",
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "1,437 pairs differ by one, or 47.2%. We withdraw our inference about typing. The 18% comparison assumes independent, uniformly distributed digits. Processing and precision can affect that comparison.",
           "whatStillStands": "The digits cannot tell us who entered a value or why. Matching the cells to the original assay output would show where the sequences first appear and whether any change reaches the reported muscle measurements.",
           "scriptTested": true
         },
@@ -3532,7 +3532,7 @@
         }
       ],
       "triage": {
-        "structuralSeverity": "synthetic-artifact",
+        "structuralSeverity": "panel-or-table-integrity",
         "downstreamImpact": {
           "domainRisk": "drug-or-diagnostics",
           "guidelineOrTrialRefs": 0,
@@ -3540,14 +3540,14 @@
           "totalCitations": 128,
           "citationsPerYear": 18.3
         },
-        "priorityTier": "P0",
-        "impactTier": "major",
-        "impactRank": 2.518,
-        "impactOutcome": "reverses-headline",
-        "coreOverturn": true,
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.133,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
         "impactNote": "Two entries include long descending sequences of digits",
         "xEligible": true,
-        "rationale": "synthetic-artifact in drug-or-diagnostics (128 citations) -> P0"
+        "rationale": "panel-or-table-integrity in drug-or-diagnostics (128 citations) -> P1"
       },
       "proofStandard": {
         "openScript": {
@@ -3604,8 +3604,8 @@
         },
         "impactTest": {
           "present": true,
-          "outcome": "reverses-headline",
-          "counterfactualSummary": "Two entries include long descending sequences of digits",
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Two entries include long descending sequences of digits. The pattern does not tell us who entered the values or whether a shorter entry represents a missing donor. Matching wells to donor records would test that premise.",
           "whatStillStands": "The useful comparison is donor by donor. Link each IL-6 and IL-8 value to its assay reading, apply the recorded dilution and check which values enter the treatment averages. That would establish whether the unusual digits matter to the study’s result.",
           "scriptTested": true
         },
@@ -4177,7 +4177,7 @@
         }
       ],
       "triage": {
-        "structuralSeverity": "synthetic-artifact",
+        "structuralSeverity": "panel-or-table-integrity",
         "downstreamImpact": {
           "domainRisk": "preclinical-or-materials",
           "guidelineOrTrialRefs": 0,
@@ -4185,14 +4185,14 @@
           "totalCitations": 31,
           "citationsPerYear": 5.2
         },
-        "priorityTier": "P1",
-        "impactTier": "major",
-        "impactRank": 1.494,
-        "impactOutcome": "reverses-headline",
-        "coreOverturn": true,
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.672,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
         "impactNote": "42 cells for days 5 and 6 multiply earlier values by 1.35",
-        "xEligible": true,
-        "rationale": "synthetic-artifact in preclinical-or-materials (31 citations) -> P1"
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (31 citations) -> P2"
       },
       "proofStandard": {
         "openScript": {
@@ -4259,8 +4259,8 @@
         },
         "impactTest": {
           "present": true,
-          "outcome": "reverses-headline",
-          "counterfactualSummary": "42 cells for days 5 and 6 multiply earlier values by 1.35",
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "42 cells for days 5 and 6 multiply earlier values by 1.35. A formula can supply a plotted value even if separate counts were made. The workbook cannot tell us whether those days were measured.",
           "whatStillStands": "The counting records for days 5 and 6 could resolve both questions. Match the culture identifiers to the Cas9 control first, then compare the observed counts with the values the formulas predict.",
           "scriptTested": true
         },
@@ -4336,7 +4336,7 @@
         "magazineGrade": true,
         "editorialReceipted": false,
         "proofStandardComplete": true,
-        "xEligible": true
+        "xEligible": false
       },
       "editorial": {
         "grade": "magazine",
@@ -5457,7 +5457,7 @@
         }
       ],
       "triage": {
-        "structuralSeverity": "synthetic-artifact",
+        "structuralSeverity": "panel-or-table-integrity",
         "downstreamImpact": {
           "domainRisk": "preclinical-or-materials",
           "guidelineOrTrialRefs": 0,
@@ -5465,14 +5465,14 @@
           "totalCitations": 3,
           "citationsPerYear": 1.5
         },
-        "priorityTier": "P1",
+        "priorityTier": "P2",
         "impactTier": "bounded",
-        "impactRank": 0.733,
+        "impactRank": 0.574,
         "impactOutcome": "alters-effect-size",
-        "coreOverturn": true,
+        "coreOverturn": false,
         "impactNote": "Multiplying by 0.98 reproduces the second set",
-        "xEligible": true,
-        "rationale": "synthetic-artifact in preclinical-or-materials (3 citations) -> P1"
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (3 citations) -> P2"
       },
       "proofStandard": {
         "openScript": {
@@ -5530,7 +5530,7 @@
         "impactTest": {
           "present": true,
           "outcome": "alters-effect-size",
-          "counterfactualSummary": "Multiplying by 0.98 reproduces the second set",
+          "counterfactualSummary": "Multiplying by 0.98 reproduces the second set. A shared reference or adjustment would link the two sets. The spreadsheet alone cannot tell us how many controls were measured.",
           "whatStillStands": "The sample identifiers and normalization calculation would show which observations the experiments share. That distinction determines how many independent control measurements support the comparison in heart tissue.",
           "scriptTested": true
         },
@@ -5591,7 +5591,7 @@
         "magazineGrade": true,
         "editorialReceipted": false,
         "proofStandardComplete": true,
-        "xEligible": true
+        "xEligible": false
       },
       "editorial": {
         "grade": "magazine",
@@ -11477,7 +11477,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "The corresponding factors are 1.10 for controls and 1.32 for treated worms",
+          "counterfactualSummary": "The corresponding factors are 1.10 for controls and 1.32 for treated worms. The factors describe a numerical relationship. They cannot establish whether the same images were measured twice or how the columns were prepared.",
           "whatStillStands": "Those relationships matter to the count of independent animals. The microscopy files and worm identifiers could establish whether the columns describe new animals or different calculations on a shared set of images.",
           "scriptTested": false
         },
@@ -11645,7 +11645,7 @@
         }
       ],
       "triage": {
-        "structuralSeverity": "synthetic-artifact",
+        "structuralSeverity": "panel-or-table-integrity",
         "downstreamImpact": {
           "domainRisk": "preclinical-or-materials",
           "guidelineOrTrialRefs": 0,
@@ -11653,14 +11653,14 @@
           "totalCitations": 0,
           "citationsPerYear": 0
         },
-        "priorityTier": "P1",
+        "priorityTier": "P2",
         "impactTier": "bounded",
-        "impactRank": 0.301,
-        "impactOutcome": "reverses-headline",
-        "coreOverturn": true,
+        "impactRank": 0.135,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
         "impactNote": "58 follow a recurring pattern of decimal digits",
-        "xEligible": true,
-        "rationale": "synthetic-artifact in preclinical-or-materials (0 citations) -> P1"
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (0 citations) -> P2"
       },
       "proofStandard": {
         "openScript": {
@@ -11717,8 +11717,8 @@
         },
         "impactTest": {
           "present": true,
-          "outcome": "reverses-headline",
-          "counterfactualSummary": "58 follow a recurring pattern of decimal digits",
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "58 follow a recurring pattern of decimal digits. An unusual number alone cannot justify excluding a measurement. Repeating the analysis without the row tests sensitivity only.",
           "whatStillStands": "The way to decide is to trace that row to the underlying observation. The image measurements for the controls would answer the separate question of whether the two recurring sizes reflect the measurement process.",
           "scriptTested": true
         },
@@ -11784,7 +11784,7 @@
         "magazineGrade": true,
         "editorialReceipted": false,
         "proofStandardComplete": true,
-        "xEligible": true
+        "xEligible": false
       },
       "editorial": {
         "grade": "magazine",
@@ -12766,7 +12766,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "30 differences are whole numbers, retaining five decimal places",
+          "counterfactualSummary": "30 differences are whole numbers, retaining five decimal places. The digit pattern cannot identify a recording method. Derived values or a common reference could preserve the fractional part.",
           "whatStillStands": "An average may be a useful summary of two observations. It carries a different meaning from a measurement on another plant. The field or laboratory records would show which values the researchers observed on each day and which they calculated.",
           "scriptTested": false
         },
@@ -13775,7 +13775,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "232 cells contain formulas using factors of 0.9 or 1.2",
+          "counterfactualSummary": "232 cells contain formulas using factors of 0.9 or 1.2. A worksheet may contain calculations for plotting. Run identifiers and the analysis file would show which observations contributed to the reported uncertainty.",
           "whatStillStands": "The laboratory records could identify the original readings for each run and the purpose of the formulas. The uncertainty around the antibiotic measurements could then be calculated from the distinct runs.",
           "scriptTested": false
         },
@@ -14672,7 +14672,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "85.2% in eleven sheets and 49.7% in nine comparison sheets",
+          "counterfactualSummary": "85.2% in eleven sheets and 49.7% in nine comparison sheets. The contrast depends on the selected digits and the precision retained. It cannot identify a device or a person.",
           "whatStillStands": "The reported significance of Figure 3G also depends on the analysis. The reanalysis gives 0.125 against the paper’s 0.016. The sample assignments and the test used for the figure would help resolve that difference independently of the digit pattern.",
           "scriptTested": false
         },
@@ -15135,7 +15135,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "The differences are multiples of ten to five decimal places",
+          "counterfactualSummary": "The differences are multiples of ten to five decimal places. A fixed adjustment could preserve the same fractional values. Plate records would show which readings came directly from individual wells.",
           "whatStillStands": "Several other measurements, including the infrared spectra in Figure 2d and diffraction profiles in Figure 2h, fall outside that finding. The plate-reader exports would let readers reconstruct the affected survival and membrane damage results separately.",
           "scriptTested": false
         },
@@ -19893,7 +19893,7 @@
         }
       ],
       "triage": {
-        "structuralSeverity": "synthetic-artifact",
+        "structuralSeverity": "panel-or-table-integrity",
         "downstreamImpact": {
           "domainRisk": "preclinical-or-materials",
           "guidelineOrTrialRefs": 0,
@@ -19901,14 +19901,14 @@
           "totalCitations": 40,
           "citationsPerYear": 6.7
         },
-        "priorityTier": "P1",
-        "impactTier": "major",
-        "impactRank": 1.598,
-        "impactOutcome": "reverses-headline",
-        "coreOverturn": true,
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.719,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
         "impactNote": "A formula multiplies the value in P47 by 0.973",
-        "xEligible": true,
-        "rationale": "synthetic-artifact in preclinical-or-materials (40 citations) -> P1"
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (40 citations) -> P2"
       },
       "proofStandard": {
         "openScript": {
@@ -19975,8 +19975,8 @@
         },
         "impactTest": {
           "present": true,
-          "outcome": "reverses-headline",
-          "counterfactualSummary": "A formula multiplies the value in P47 by 0.973",
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "A formula multiplies the value in P47 by 0.973. We withdraw the inference that a count of linked cells gives the number of mice. A correction applied to one reading could also create a linked cell.",
           "whatStillStands": "A list matching each plotted point to its mouse and assay would allow a reader to count independent samples and repeat the analysis with any adjustments applied once.",
           "scriptTested": true
         },
@@ -20037,7 +20037,7 @@
         "magazineGrade": true,
         "editorialReceipted": false,
         "proofStandardComplete": true,
-        "xEligible": true
+        "xEligible": false
       },
       "editorial": {
         "grade": "magazine",
@@ -20352,7 +20352,7 @@
         }
       ],
       "triage": {
-        "structuralSeverity": "synthetic-artifact",
+        "structuralSeverity": "panel-or-table-integrity",
         "downstreamImpact": {
           "domainRisk": "preclinical-or-materials",
           "guidelineOrTrialRefs": 0,
@@ -20361,13 +20361,13 @@
           "citationsPerYear": 15.3
         },
         "priorityTier": "P1",
-        "impactTier": "major",
-        "impactRank": 2.058,
-        "impactOutcome": "reverses-headline",
-        "coreOverturn": true,
+        "impactTier": "bounded",
+        "impactRank": 0.926,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
         "impactNote": "All 98 cells calculate weight from other values",
         "xEligible": true,
-        "rationale": "synthetic-artifact in preclinical-or-materials (138 citations) -> P1"
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (138 citations) -> P1"
       },
       "proofStandard": {
         "openScript": {
@@ -20424,8 +20424,8 @@
         },
         "impactTest": {
           "present": true,
-          "outcome": "reverses-headline",
-          "counterfactualSummary": "All 98 cells calculate weight from other values",
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "All 98 cells calculate weight from other values. A reconstructed worksheet could preserve calculated weights even when the original weighings exist. The formulas alone cannot distinguish the two records.",
           "whatStillStands": "The balance records and instrument exports would provide a starting point independent of the final values. They would let readers follow the drought experiment from measurements on individual plants through to the published summaries.",
           "scriptTested": true
         },
@@ -20860,7 +20860,7 @@
         "impactTest": {
           "present": true,
           "outcome": "invalidates-panel-only",
-          "counterfactualSummary": "Two factors of 1,500 divided by 7 link it to day 1",
+          "counterfactualSummary": "Two factors of 1,500 divided by 7 link it to day 1. The formula is visible. We cannot tell whether it arose through a fill operation or through some other step in preparing the sheet.",
           "whatStillStands": "The original swab result would allow the figure to be recalculated. The check found no corresponding issue in the live-virus measurements, the transmission experiment or the monkey data.",
           "scriptTested": true
         },
@@ -26475,7 +26475,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "The four shares recur across all 48 entries",
+          "counterfactualSummary": "The four shares recur across all 48 entries. A fixed allocation rule could explain the repeated shares. The sampling records would distinguish an allocation from measurements at separate depths.",
           "whatStillStands": "Field measurements by plot and depth would show whether the authors observed those proportions or used them to allocate a total. The gas measurements in the other panels come from separate records and need their own assessment.",
           "scriptTested": false
         },
@@ -26726,7 +26726,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "The corresponding entries agree with a factor of 0.6 to within 0.00005",
+          "counterfactualSummary": "The corresponding entries agree with a factor of 0.6 to within 0.00005. Rounding matters here. We describe agreement to the precision of the published values. Sample identifiers would show which observations are shared.",
           "whatStillStands": "The sample list and the measurements before normalization would clarify the relationship. If one panel expresses a calculation based on the other, readers need to know that before treating the rescue as independent evidence.",
           "scriptTested": false
         },
@@ -27007,7 +27007,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "513 follow a linear relationship to eleven decimal places",
+          "counterfactualSummary": "513 follow a linear relationship to eleven decimal places. The relationship could reflect a calculation applied to the same band. Only the band images and measurement records can establish how many observations are independent.",
           "whatStillStands": "A comparison with the images should start with the bands and background regions used for each reading. Following those measurements into the spreadsheet would show which values came from separate bands and which came from calculation.",
           "scriptTested": false
         },
@@ -28086,7 +28086,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "Each shares 401 electric field readings with an earlier loop",
+          "counterfactualSummary": "Each shares 401 electric field readings with an earlier loop. We withdraw the claim that a test was copied. A programmed field sweep can repeat. The polarisation readings and instrument records are needed to judge durability.",
           "whatStillStands": "A fatigue test depends on what the instrument measured after repeated cycling. The acquisition times and cycle counters would connect each of the four later loops to its place in the million-cycle experiment.",
           "scriptTested": false
         },
@@ -28458,7 +28458,7 @@
         }
       ],
       "triage": {
-        "structuralSeverity": "synthetic-artifact",
+        "structuralSeverity": "panel-or-table-integrity",
         "downstreamImpact": {
           "domainRisk": "drug-or-diagnostics",
           "guidelineOrTrialRefs": 0,
@@ -28466,14 +28466,14 @@
           "totalCitations": 108,
           "citationsPerYear": 13.5
         },
-        "priorityTier": "P0",
-        "impactTier": "major",
-        "impactRank": 2.213,
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.082,
         "impactOutcome": "invalidates-panel-only",
-        "coreOverturn": true,
+        "coreOverturn": false,
         "impactNote": "20 multipliers predict 868 of 880 later entries under the reported check",
         "xEligible": true,
-        "rationale": "synthetic-artifact in drug-or-diagnostics (108 citations) -> P0"
+        "rationale": "panel-or-table-integrity in drug-or-diagnostics (108 citations) -> P1"
       },
       "proofStandard": {
         "openScript": {
@@ -28531,7 +28531,7 @@
         "impactTest": {
           "present": true,
           "outcome": "invalidates-panel-only",
-          "counterfactualSummary": "20 multipliers predict 868 of 880 later entries under the reported check",
+          "counterfactualSummary": "20 multipliers predict 868 of 880 later entries under the reported check. The fit does not show whether anyone edited measurements. Of the 868 matches, 694 agree to numerical precision and the other 174 require a tolerance.",
           "whatStillStands": "The microscope records could link each entry to a particular cell and field. That would establish how many distinct cells the researchers observed and whether any calculated values entered the group as additional observations.",
           "scriptTested": true
         },
@@ -28757,7 +28757,7 @@
         "impactTest": {
           "present": true,
           "outcome": "reverses-headline",
-          "counterfactualSummary": "The published allocation sheet has 100 entries",
+          "counterfactualSummary": "The published allocation sheet has 100 entries. An incomplete file would explain the gap. It cannot establish that the remaining participants received no assignment.",
           "whatStillStands": "A complete allocation list linked to outcomes would allow both checks on the same patients. The charts of blood flow and inflammatory markers lack the numerical detail needed to repeat those analyses from the paper.",
           "scriptTested": false
         },
@@ -29613,7 +29613,7 @@
         }
       ],
       "triage": {
-        "structuralSeverity": "synthetic-artifact",
+        "structuralSeverity": "panel-or-table-integrity",
         "downstreamImpact": {
           "domainRisk": "drug-or-diagnostics",
           "guidelineOrTrialRefs": 0,
@@ -29621,14 +29621,14 @@
           "totalCitations": 0,
           "citationsPerYear": 0
         },
-        "priorityTier": "P1",
+        "priorityTier": "P2",
         "impactTier": "bounded",
-        "impactRank": 0.338,
+        "impactRank": 0.165,
         "impactOutcome": "invalidates-panel-only",
-        "coreOverturn": true,
+        "coreOverturn": false,
         "impactNote": "Fitting ten profiles from the other three leaves errors of 2.05% to 6.53%",
-        "xEligible": true,
-        "rationale": "synthetic-artifact in drug-or-diagnostics (0 citations) -> P1"
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in drug-or-diagnostics (0 citations) -> P2"
       },
       "proofStandard": {
         "openScript": {
@@ -29686,7 +29686,7 @@
         "impactTest": {
           "present": true,
           "outcome": "invalidates-panel-only",
-          "counterfactualSummary": "Fitting ten profiles from the other three leaves errors of 2.05% to 6.53%",
+          "counterfactualSummary": "Fitting ten profiles from the other three leaves errors of 2.05% to 6.53%. The fit is approximate. We withdraw the inference that it establishes physical mixing. The smaller analysis is a sensitivity check, not an estimate of the number of donors.",
           "whatStillStands": "This exercise shows how strongly the result depends on the control records. It cannot determine the correct sample size. Donor and assay records could settle that question for Figure 5. The cell measurements in Figures 1 to 4 are a separate analysis.",
           "scriptTested": true
         },
@@ -29747,7 +29747,7 @@
         "magazineGrade": true,
         "editorialReceipted": false,
         "proofStandardComplete": true,
-        "xEligible": true
+        "xEligible": false
       },
       "editorial": {
         "grade": "magazine",
@@ -30316,7 +30316,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "Each paired value in the comparison group is 99% of its counterpart",
+          "counterfactualSummary": "Each paired value in the comparison group is 99% of its counterpart. A calculated comparison series could explain the ratio. Independent weighings would need a dated weight record for each animal.",
           "whatStillStands": "A weighing log with the animal identifier and date beside each weight would allow a reader to reconstruct the trajectories. It would also show whether a calculation intended for a comparison entered a column of observations.",
           "scriptTested": false
         },
@@ -31246,7 +31246,7 @@
         "impactTest": {
           "present": true,
           "outcome": "reverses-headline",
-          "counterfactualSummary": "The reported categories total 180 if each person counts once",
+          "counterfactualSummary": "The reported categories total 180 if each person counts once. The totals are incompatible if the categories are exclusive. The allocation list and outcome denominators could resolve the discrepancy.",
           "whatStillStands": "The patient list at each assessment would show how the denominators changed over time. It would also allow the recovery scores and delirium counts to be checked on the same trial population.",
           "scriptTested": true
         },
@@ -31472,7 +31472,7 @@
         "impactTest": {
           "present": true,
           "outcome": "reverses-headline",
-          "counterfactualSummary": "Two-sided Fisher tests give 0.086 and 0.289",
+          "counterfactualSummary": "Two-sided Fisher tests give 0.086 and 0.289. These calculations concern the number of people with symptoms. A test of severity would answer a different question.",
           "whatStillStands": "At 48 hours the same test gives about 0.039. Allowing for three comparisons by multiplying that value by three gives about 0.117. Readers need to know which time point the trial designated in advance and how it handled repeated testing.",
           "scriptTested": true
         },
@@ -31698,7 +31698,7 @@
         "impactTest": {
           "present": true,
           "outcome": "invalidates-panel-only",
-          "counterfactualSummary": "1,598 plotted points align closely after a vertical shift",
+          "counterfactualSummary": "1,598 plotted points align closely after a vertical shift. We withdraw the inference that we could identify detector noise or a copying step. The drawing shows line positions. Original scans would allow a comparison before plotting.",
           "whatStillStands": "These are observations about four lines in the published drawing. The instrument files would show whether the same relationships appear in the scans. Other measurements of shell formation, including the microscopy, provide separate evidence.",
           "scriptTested": true
         },
@@ -32163,7 +32163,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "Ten match an earlier trial and eight outcome counts match another report",
+          "counterfactualSummary": "Ten match an earlier trial and eight outcome counts match another report. The matches could reflect shared observations or a table preparation error. They do not identify which patients, if any, appear in more than one trial.",
           "whatStillStands": "The recruitment dates, group assignments and follow-up records would show how the reports relate. Reviewers need that information before treating the three papers as independent evidence.",
           "scriptTested": false
         },
@@ -32403,7 +32403,7 @@
         "impactTest": {
           "present": true,
           "outcome": "invalidates-panel-only",
-          "counterfactualSummary": "Twelve values agree with the stiffness comparisons",
+          "counterfactualSummary": "Twelve values agree with the stiffness comparisons. A misplaced block of rows could account for the disagreement. The published table cannot establish how the questionnaires were scored.",
           "whatStillStands": "A fresh table generated from each participant’s two scores would establish the correct direction. The issue is consequential even if the underlying questionnaires were completed correctly, because a reader could choose the opposite result from the published row.",
           "scriptTested": false
         },
@@ -32633,7 +32633,7 @@
         "impactTest": {
           "present": true,
           "outcome": "invalidates-panel-only",
-          "counterfactualSummary": "The stated count test gives p = 0.157",
+          "counterfactualSummary": "The stated count test gives p = 0.157. The two discrepancies point in different directions. The choice of test and analysis population should be checked for each outcome separately.",
           "whatStillStands": "The recalculation weakens the case for a benefit on this secondary outcome. It leaves the trial’s central conclusion unchanged. The added treatment did not show an improvement in progression-free or overall survival.",
           "scriptTested": false
         },
@@ -33376,7 +33376,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "The reported interval runs from −0.047 to −0.039",
+          "counterfactualSummary": "The reported interval runs from −0.047 to −0.039. The table leaves open a sign, scale or transcription error. A difference in baseline medication use does not explain how the numbers came to be reported.",
           "whatStillStands": "The uncertainty in a change depends on how each person’s first reading relates to their second. A paired analysis of the original readings would give readers a defensible estimate and interval to use when comparing placebo with the probiotic.",
           "scriptTested": false
         },
@@ -33604,7 +33604,7 @@
         "impactTest": {
           "present": true,
           "outcome": "reverses-headline",
-          "counterfactualSummary": "Interpreting it as standard error gives p = 0.058 for ALT",
+          "counterfactualSummary": "Interpreting it as standard error gives p = 0.058 for ALT. The alternative calculation tests a possible labelling explanation. It cannot establish which measure of spread the software produced.",
           "whatStillStands": "The enrolment measurements and the paired ALT results would resolve more than a change of heading could. They would allow the comparison to use the people who met the stated entry criteria and their actual changes during follow-up.",
           "scriptTested": false
         },
@@ -33832,7 +33832,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "33 scores agree in order and 22 of 23 gene pairs match",
+          "counterfactualSummary": "33 scores agree in order and 22 of 23 gene pairs match. The match could arise in assembling the tables. It cannot establish whether any patient was counted twice in the analysis.",
           "whatStillStands": "The trial’s treatment assignments and laboratory identifiers would show whether the overlap arose while assembling the tables. The distinction matters because a repeated table and a repeated patient in the analysis would have different consequences for the treatment comparison.",
           "scriptTested": false
         },
@@ -34060,7 +34060,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "The two-by-two count test gives a chi-square statistic of 23.49",
+          "counterfactualSummary": "The two-by-two count test gives a chi-square statistic of 23.49. The mismatch cannot establish why the baseline test differs. Changing denominators and missing follow-up measurements also matter when interpreting the pain results.",
           "whatStillStands": "Follow-up complicates the comparison. The trial reports 5.9% dropout, while individual analyses lack 22% to 40% of observations. The number of completed questionnaires for each outcome would clarify which patients contributed to each estimate.",
           "scriptTested": false
         },
@@ -34288,7 +34288,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "One of the 17 meets that threshold in the recalculation",
+          "counterfactualSummary": "One of the 17 meets that threshold in the recalculation. The pooled means agree with the main tables. Agreement in those summaries does not resolve how the interaction tests were calculated.",
           "whatStillStands": "The analysis also carried earlier measurements forward for some people who left the trial. A table of observed follow-up values alongside those replacements would show how sensitive the cholesterol and blood sugar comparisons are to the missing visits.",
           "scriptTested": false
         },
@@ -34740,7 +34740,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "22 of 25 lab results agree",
+          "counterfactualSummary": "22 of 25 lab results agree. A table assembly error could account for the match. The tables alone cannot establish which column, if either, was transcribed incorrectly.",
           "whatStillStands": "The admission and follow-up records could establish which lab results belong in each column. A separate account of everyone assigned to treatment, including the early deaths, would let readers reconstruct survival from the date of enrolment.",
           "scriptTested": false
         },
@@ -34968,7 +34968,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "11 of 20 reported summaries exceed the possible spread under the stated labels",
+          "counterfactualSummary": "11 of 20 reported summaries exceed the possible spread under the stated labels. The bound depends on the scale and the meaning of the reported errors. A different definition would require a new calculation.",
           "whatStillStands": "The symptom forms and scoring instructions would show whether the researchers combined several ratings, used a different scale or printed the wrong measure of variation. Those possibilities have different consequences for the estimated benefit of the probiotic.",
           "scriptTested": false
         },
@@ -35196,7 +35196,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "The two visit spreads require at least 95.2 − 39.4 = 55.8 mg/dL",
+          "counterfactualSummary": "The two visit spreads require at least 95.2 − 39.4 = 55.8 mg/dL. The bound assumes paired values from the same people on the same scale. Different analysis groups could change it.",
           "whatStillStands": "The paired laboratory results would show whether the same people contributed to all three summaries. This check concerns the coenzyme Q10 group. The lipid changes reported for participants taking curcumin alone require their own comparison.",
           "scriptTested": false
         },
@@ -35424,7 +35424,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "The plotted change follows the negative of the starting value",
+          "counterfactualSummary": "The plotted change follows the negative of the starting value. A plotting error could explain the difference. Only the plotting inputs and analysis file can show whether the same calculation affected the statistical test.",
           "whatStillStands": "The short comparison still favors the personalized diet on several blood sugar measures when all 23 participants are included. The diets differed in carbohydrate content, and the six-month follow-up lacked a comparison group. Those limits make it hard to isolate the contribution of personalization.",
           "scriptTested": false
         },
@@ -35660,7 +35660,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "At comparable starting weights the adjusted gap is 1.96 kg",
+          "counterfactualSummary": "At comparable starting weights the adjusted gap is 1.96 kg. The 1.96 kg estimate concerns body weight. The separate estimate for fat mass is 1.59 kg. Both depend on the choice of statistical model.",
           "whatStillStands": "Fitness tells a different part of the story. Both groups improved their peak oxygen uptake, with no clear difference between groups. The interval group achieved that improvement in less than half the weekly exercise time.",
           "scriptTested": false
         },
@@ -35893,7 +35893,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "The interval runs from −12.6 to 2.4 and includes zero",
+          "counterfactualSummary": "The interval runs from −12.6 to 2.4 and includes zero. Allowing for a table or labelling error, the printed intervals alone leave the size and direction of the effect uncertain.",
           "whatStillStands": "The vitamin D measurements themselves show a rise at week 78. That finding answers whether vitamin D levels changed. The evidence for a difference in blood sugar depends on resolving the discrepancies in the other measurements.",
           "scriptTested": false
         },
@@ -36121,7 +36121,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "The graph gives an estimated p-value of 0.121 under the stated test",
+          "counterfactualSummary": "The graph gives an estimated p-value of 0.121 under the stated test. Reading values off a graph introduces uncertainty. The group summaries would allow a more precise comparison.",
           "whatStillStands": "The main comparison is easier to recover. Among the 947 participants in Table 2, the reported results for sick days, symptom severity and symptoms overall agree with the finding of no clear benefit.",
           "scriptTested": false
         },
@@ -36580,7 +36580,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "All 7,346 reported values agree in order",
+          "counterfactualSummary": "All 7,346 reported values agree in order. We cannot tell whether the file contains a shared reference, two exports of one scan or an assembly error. The original acquisition records would distinguish them.",
           "whatStillStands": "The audit found distinct scans elsewhere, including the blue trace in Figure 5d and the green trace in Figure 5f. The original scan identifiers would help separate the evidence for each catalyst and clarify which measurements support the stability claim.",
           "scriptTested": false
         },
@@ -36813,7 +36813,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "1,025 horizontal coordinates agree. The vertical offset is about 25.34 points.",
+          "counterfactualSummary": "1,025 horizontal coordinates agree. The vertical offset is about 25.34 points. We compared a PDF drawing. The plotted paths agree within 0.001 point after alignment. That precision does not establish a common instrument recording.",
           "whatStillStands": "The original instrument files could show how much of each signal came from a separate acquisition. The researchers also measured hydrogen peroxide by other methods, including titration. Those measurements stand separately from the two figures.",
           "scriptTested": false
         },
@@ -37056,7 +37056,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "Table 2 lists 85% versus 61% in the opposite direction",
+          "counterfactualSummary": "Table 2 lists 85% versus 61% in the opposite direction. The discrepancy could reflect a label reversal. Only the symptom records linked to treatment assignment can settle the direction.",
           "whatStillStands": "Some comparisons can be recovered from the printed values. The reported time spent on education averages 22.2 minutes a day in one group and 5.5 in the other. That difference describes time spent using the material. It cannot settle the disagreement about symptoms.",
           "scriptTested": false
         },
@@ -37282,7 +37282,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "All 3,558 entries match in order",
+          "counterfactualSummary": "All 3,558 entries match in order. These are exported counts. We cannot infer the probability of independent scans without knowing what processing preceded the export.",
           "whatStillStands": "Other measurements at 60 days provide separate evidence. The X-ray absorption data in Figures 1c and S1 contain distinct readings consistent with copper oxide. The repeated diffraction curve limits one comparison of stability without settling how well the material performed during electrolysis.",
           "scriptTested": false
         },
@@ -37533,7 +37533,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "12 fall short of the published arthritis response criteria",
+          "counterfactualSummary": "12 fall short of the published arthritis response criteria. A difference in coding or the selected visit could affect this classification. The records alone cannot explain why the treatment labels differ in Table 1.",
           "whatStillStands": "The six-month blood sugar comparison uses a different outcome, HbA1c. After accounting for the starting value, steroid use and duration of diabetes, the estimated difference still favours anakinra by about one percentage point.",
           "scriptTested": false
         },
