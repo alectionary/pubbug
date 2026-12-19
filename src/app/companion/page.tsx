@@ -170,7 +170,7 @@ export default function Page() {
           release currently carries that signature.
         </p>
         <p>
-          <a href="https://github.com/dnncha">Donncha O'Toole</a> is the
+          <a href="https://github.com/dnncha">Donncha (dnncha)</a> is the
           committer, reviewer and release approver. External changes require
           maintainer review, including changes to dependencies and build
           scripts. Only builds from the{" "}
