@@ -30,6 +30,7 @@ const staticRoutes: readonly {
   { path: "/cases", changeFrequency: "daily", priority: 0.9 },
   { path: "/checks", changeFrequency: "daily", priority: 0.9 },
   { path: "/methodology", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/standard/trial", changeFrequency: "monthly", priority: 0.8 },
   { path: "/standard", changeFrequency: "monthly", priority: 0.8 },
   { path: "/supplements", changeFrequency: "weekly", priority: 0.85 },
   { path: "/screen", changeFrequency: "weekly", priority: 0.85 },

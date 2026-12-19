@@ -106,6 +106,48 @@ async function checkOpenResult(page) {
       await page.waitForFunction(async () => (await navigator.clipboard.readText()).includes("/second-reading/BSN-P-20055E30"));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await checkOpenResult(page);
+      await page.getByRole("link", { name: /See where it failed/ }).click();
+      await page.getByText("34 of 42", {exact: true}).waitFor();
+      await page.getByText("42 of 42", {exact: true}).waitFor();
+      const workbook = page.getByLabel("Original workbook");
+      await workbook.setInputFiles({name:"changed.xlsx", mimeType:"application/octet-stream", buffer:Buffer.from("different")});
+      await page.getByText(/Workbook fingerprint differs/).waitFor();
+      await page.getByLabel("Choose a calculation").selectOption("SOCIAL");
+      await page.getByText(/Compatible at the displayed precision/).waitFor();
+      await page.getByLabel(/Reported value/).fill("61");
+      await page.getByText(/Outside the range, even allowing/).waitFor();
+      await page.getByRole("button", {name:"Restore published value"}).click();
+      await page.getByText(/Compatible at the displayed precision/).waitFor();
+      await page.getByLabel("Paste a sentence or abstract").fill("More than 9 out of 10 (94%).");
+      await page.getByText(/This wording gives a bound/).waitFor();
+      assert.equal(await page.getByRole("button", {name:"Use these counts"}).count(), 0);
+      await page.getByLabel("Paste a sentence or abstract").fill("38 out of 53 (71.6%).");
+      await page.getByText(/extra digits were dropped/).waitFor();
+      await page.getByRole("button", {name:"Try a sample sentence"}).click();
+      await page.getByText(/Agrees after rounding/).waitFor();
+      await page.getByText(/Check the denominator or weighting/).waitFor();
+      await page.getByRole("button", {name:"Use these counts"}).first().click();
+      assert.equal(await page.locator('#author input[name="input1"]').inputValue(), "21");
+      const entry = page.locator("#author form");
+      for (const [key, value] of Object.entries({
+        input0:"13",input1:"21",reported:"62",url:"https://example.org/study",credit:"Example team",
+        locator:"Table 1",statement:"13 of 21",question:"Do these agree?",scope:"A sample of 21",
+        assumption:"Unweighted counts",change:"A revised denominator",author:"Reader",address:"https://example.org/check"
+      })) await entry.locator('input[name="'+key+'"]').fill(value);
+      await page.getByRole("button", {name:"Check and prepare files"}).click();
+      await page.getByText(/Compatible under these assumptions/).waitFor();
+      const saved = page.waitForEvent("download");
+      await page.getByRole("link", {name:"Save comparison"}).click();
+      const savedPath = await (await saved).path();
+      await entry.locator('input[name="reported"]').fill("61");
+      assert.equal(await page.getByText(/Compatible under these assumptions/).count(),0);
+      await page.getByText("Recheck a saved 0.2 calculation").click();
+      await page.getByLabel("Printed comparison JSON").setInputFiles(savedPath);
+      await page.getByText(/Compatible under these assumptions/).waitFor();
+      const trialDownload = page.waitForEvent("download");
+      await page.getByRole("link", {name:"Download the trial kit"}).click();
+      assert.equal((await trialDownload).suggestedFilename(), "open-result-trial-0.2.zip");
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.close();
       console.log("Workbench comparison round trip passed", width);
     }

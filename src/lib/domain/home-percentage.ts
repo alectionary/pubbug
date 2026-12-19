@@ -1,3 +1,4 @@
+import { counts } from "../../../public/standard/0.2/counts.mjs";
 import { calculate } from "../proof";
 
 export const sampleResult = "3 of 8 (75.0%) responded.";
@@ -15,6 +16,9 @@ export function checkPercentage(text: string) {
   if (!total) return { message: "The total must be greater than zero." };
   if (count > total) return { message: "The count can’t be greater than the total." };
   if (Number(reported) > 100) return { message: "The reported percentage must be between 0 and 100." };
+  const reading = counts(text).find(item => item.position === match.index);
+  if (reading?.status === "context") return { message: "This looks like a bound or approximation. Use exact counts to check the percentage." };
+  if (reading?.truncated) return { message: "Dropping extra digits gives the reported percentage. Check how the authors rounded it." };
   const result = calculate({method:"percent", operator:"=", inputs:[count,total], reported});
   const places = Math.max(1, reported.split(".")[1]?.length ?? 0);
   const value = 100 * count / total;

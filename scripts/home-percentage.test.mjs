@@ -21,3 +21,10 @@ test("incomplete, invalid and ambiguous results never get a match or a suggested
     assert.equal(checkPercentage(text).calculation, undefined);
   }
 });
+
+test("the homepage withholds proposed corrections for a bound or possible truncation", () => {
+  for (const text of ["More than 9 out of 10 (94%)", "Fewer than 3 of 10 (25%)", "Approximately 9/10 (94%)", "38 of 53 (71.6%)"]) {
+    assert.equal(checkPercentage(text).calculation, undefined, text);
+  }
+  assert.equal(checkPercentage("9 out of 10 (94%)").calculation.mismatch, true);
+});

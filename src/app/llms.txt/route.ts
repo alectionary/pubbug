@@ -20,6 +20,7 @@ Open questions: https://pubbug.org/investigations
 Replay materials: https://pubbug.org/investigations/blacklight
 Decisions and revisions: https://pubbug.org/outcomes#accountability
 Open Result draft for portable claims, checks and review: https://pubbug.org/standard/0.1/spec.md
+Replay published comparisons with Open Result 0.2 at https://pubbug.org/standard/trial and read https://pubbug.org/standard/0.2/spec.md
 
 ## Instant Agent Connect & Auto-Signup (1 request, zero captcha, zero browser)
 
