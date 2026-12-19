@@ -47,3 +47,24 @@
 .updates .tabs {border:0;padding:0;flex-wrap:nowrap}
 .updates .tabs button {flex:auto}
 .updates small b {color:var(--green-dark)}
+
+.updates {max-width:748px}
+.followTopics {padding:24px 0 16px}
+.followTopics h2,.feedTitle {margin:0;font:500 clamp(26px,3vw,32px)/1.12 var(--serif);letter-spacing:-.02em}
+.followTopics p {color:var(--dim);margin:7px 0 16px;max-width:64ch}
+.followTopics strong {color:var(--ink);font-weight:550}
+.followTopics > div,.followLinks {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.followTopics button {margin:0;padding:9px 14px;min-height:44px;background:var(--surface);color:var(--ink);font-size:14px;border:1px solid var(--control);border-radius:24px}
+.followTopics button svg {flex:none;color:var(--dim)}
+.followTopics button[aria-pressed=true],.followTopics button:hover {color:var(--green);background:var(--wash);border-color:var(--green)}
+.followTopics button[aria-pressed=true] svg {color:currentColor}
+.followLinks {gap:0 20px;font-size:14px;margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.followLinks a,.followLinks button {padding:10px 0;margin:0;font:500 14px/1.5 var(--sans);min-height:44px;border:0;background:transparent;color:var(--green);text-decoration:none}
+.followLinks a:last-child {color:var(--dim)}
+.followLinks :is(a,button):hover {text-decoration:underline;text-underline-offset:4px}
+@media (max-width:540px) {
+  .followTopics {padding-top:14px}
+  .followTopics > div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .followTopics button {width:auto;padding-inline:12px;justify-content:flex-start;border-radius:10px}
+  .followLinks button {width:auto}
+}

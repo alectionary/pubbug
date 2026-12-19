@@ -1,0 +1,22 @@
+.source {min-width:0; max-width:100%}
+.wrap {overflow:auto; border:1px solid var(--line); border-radius:8px; max-width:100%; overscroll-behavior-inline:contain}
+.wrap table {width:100%; border-collapse:collapse; font:440 13px/1.4 var(--sans); font-variant-numeric:tabular-nums; color:var(--ink); text-align:right}
+.wrap thead {background:var(--canvas)}
+.wrap th,.wrap td {padding:8px; text-align:right; color:inherit; border:0}
+.wrap th {font-weight:550; color: var(--dim); overflow-wrap:normal; white-space:normal; vertical-align:bottom}
+.wrap th:first-child {text-align:left; padding-left:12px}
+.wrap th:last-child,.wrap td:last-child {padding-right:12px}
+.wrap tbody tr {border-top:1px solid var(--line)}
+.wrap td {white-space:normal; overflow-wrap:break-word; word-break:normal; min-width:5ch; max-width:21em}
+.wrap tbody tr[aria-current=true] {color:var(--green); background:var(--wash); font-weight:600; box-shadow:inset 3px 0 currentColor}
+.wrap [aria-current=true] th {color:inherit; font-weight:650}
+.source > p {font:450 13px/1.5 var(--sans); color:var(--dim); margin:7px 0 0}
+.values {display:flex; flex-wrap:wrap; gap:8px 24px; padding:0 0 0 12px; margin:0 0 14px; border-left:2px solid var(--control)}
+.values div {min-width:0}
+.values dt {font-size:13px; font-weight:480; color:var(--dim)}
+.values dd {margin:2px 0 0; font-size:16px; font-weight:550; font-variant-numeric:tabular-nums}
+@container (max-width: 470px) {
+  .values {gap:8px 14px; padding-left:8px}
+  .values dd {font-size:15px}
+  .wrap th,.wrap td {padding:7px 5px}
+}

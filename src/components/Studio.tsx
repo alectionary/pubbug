@@ -1,11 +1,10 @@
 "use client";
+import { figureDoi, workbookText } from "@/lib/studio-workbook";
 import { paperLink } from "@/lib/community";
 import { paperIdentifier } from "@/lib/domain/paper-directory";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  ClipboardPaste,
   Download,
-  FileText,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
@@ -16,7 +15,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { normalizeIdentifier, type Draft } from "@/lib/proof";
+import type { Draft } from "@/lib/proof";
 import { parseAuditLink, scrubInvisibleUnicode } from "@/lib/audit-links";
 import {
   BUNDLED_MODEL_MANIFEST,
@@ -24,7 +23,7 @@ import {
   type ModelManifest,
 } from "@/lib/model-manifest";
 import { appendRunStream, clearRunStream } from "@/lib/run-stream-store";
-import { PrivacyBadge } from "./SurfaceChrome";
+import { StudioLauncher, WorkflowSelect, examplePaper } from "./studio/StudioLauncher";
 import {
   API_PROVIDERS,
   CLI_PROVIDERS,
@@ -32,12 +31,13 @@ import {
   PROVIDERS,
   PROVIDER_NAMES,
   PROVIDER_SHORT,
-  SAMPLE_PAPERS,
   WORKFLOW_MODES,
   ensureThreads,
   exportDossierMarkdown,
   extract,
+  sourcePaperDoi,
   findingKey,
+  draftEvidence,
   getReviewDrafts,
   isApiProvider,
   restoreSession,
@@ -47,7 +47,7 @@ import {
   parseReview,
   prompt,
   reviewsForThread,
-  runAllForensics,
+  scanStudioSource,
   type AuditRequest,
   type AuditThread,
   type CliProvider,
@@ -76,6 +76,7 @@ import {
 } from "@/lib/dossier";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import { CompareReports } from "./studio/CompareReports";
+import { moveBetweenTabs } from "./studio/tabNavigation";
 import { CommunityCheck } from "./studio/CommunityCheck";
 import {
   ConnectPanel,
@@ -203,19 +204,22 @@ export function Studio({
   const [input, edit] = useState(assignment?.doi || "");
   const [pasteTitle, setPasteTitle] = useState("");
   const [pasteText, setPasteText] = useState("");
-  const [showPaste, setShowPaste] = useState(false);
+  const [showPaste, setShowPaste] = useState(Boolean(initialWorkflow && initialWorkflow !== "audit" && !assignment));
   const [question, ask] = useState("");
   const [attachedSelection, setAttachedSelection] = useState("");
   const [busy, wait] = useState(false);
+  const [lookup, setLookup] = useState<AbortController | null>(null);
   const [error, warn] = useState("");
   const [pending, pair] = useState(false);
-  const [dragging, setDragging] = useState(false);
   const [showSetup, setShowSetup] = useState(false);
-  const [showSessions, setShowSessions] = useState(true);
+  const [showSessions, setShowSessions] = useState(false);
   const [showInspector, setShowInspector] = useState(true);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("forensics");
   const [mobilePane, setMobilePane] = useState<"thread" | "inspector">("thread");
   const [highlightQuote, setHighlightQuote] = useState("");
+  const [highlightOffset, setHighlightOffset] = useState<number>();
+  const [sheetIndex, setSheetIndex] = useState(0);
+  const [readingId, setReadingId] = useState("");
   const [cmdOpen, setCmdOpen] = useState(false);
   const [undoNotice, setUndoNotice] = useState<{ label: string; restore: () => void } | null>(null);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -271,8 +275,13 @@ export function Studio({
   );
 
   useLayoutEffect(() => {
-    if (activeSessionId && window.matchMedia("(max-width: 1120px)").matches) {
-      heading.current?.scrollIntoView({block: "start", behavior: "instant"});
+    if (activeSessionId) {
+      heading.current?.focus({preventScroll:true});
+      if (window.matchMedia("(max-width: 1120px)").matches) {
+        heading.current?.scrollIntoView({block:"start",behavior:"instant"});
+      } else {
+        window.scrollTo({top:0,behavior:"instant"});
+      }
     }
   }, [activeSessionId]);
 
@@ -292,10 +301,15 @@ export function Studio({
     [session, effectiveThreadId],
   );
 
-  const forensics = useMemo(
-    () => (session ? runAllForensics(session) : []),
-    [session],
+  const { text: sourceText = "", doi: sourceDoi = "", title: sourceTitle = "", updates, retractedReferences, isRetracted } = session ?? {};
+  const scan = useMemo(
+    () => scanStudioSource({ text: sourceText, doi: sourceDoi, title: sourceTitle, updates, retractedReferences, isRetracted }),
+    [sourceText, sourceDoi, sourceTitle, updates, retractedReferences, isRetracted],
   );
+  const contextReading = scan.calculations.find(row => row.id === readingId)
+    ?? scan.calculations.find(row => row.outcome === "flagged")
+    ?? scan.calculations.find(row => row.outcome === "inconclusive")
+    ?? scan.calculations[0];
 
   const agents = useMemo<Record<Provider, boolean>>(
     () => ({
@@ -393,20 +407,16 @@ export function Studio({
       const {default: rows} = await import("../../data/figure1g.json");
       createSessionFromPaper({
         title: "Feng et al. · Figure 1G source data",
-        doi: "10.1038/s41467-024-49308-8",
+        doi: figureDoi,
         journal: "Nature Communications",
         year: 2024,
         coverage: "Spreadsheet only · columns C to F, rows 2 to 502 · excludes methods and figure legend",
         existing: [],
-        text: [
-          "Figure 1G · Feng et al. (2024) · Adapted as TSV under https://creativecommons.org/licenses/by/4.0/",
-          "https://pmc-oa-opendata.s3.amazonaws.com/PMC11156665.1/41467_2024_49308_MOESM3_ESM.xlsx",
-          "Row\tC La-Cu HS (eV)\tD La-Cu HS (counts)\tE Cu HS (eV)\tF Cu HS (counts)",
-          ...rows.map((row,i) => [i+2,...row].join("\t")),
-        ].join("\n"),
+        text: workbookText(rows),
       });
       ask("Compare C with E and D with F by spreadsheet row. Show the arithmetic for specific rows, distinguish spot checks from exhaustive calculations, and explain what the figure legend or acquisition records would need to establish.");
-      setMobilePane("thread");
+      setMobilePane(connected ? "thread" : "inspector");
+      setInspectorTab("forensics");
     } catch {
       warn("Could not load the spreadsheet. Reconnect and try again.");
     }
@@ -446,10 +456,15 @@ export function Studio({
 
   function show(next?: Session) {
     setActiveSessionId(next?.id);
-    setShowPaste(false);
+    setReadingId("");
+    setSheetIndex(0);
+    setShowSessions(false);
+    setShowPaste(!next && workflowMode !== "audit" && !assignment);
+    setSessionFilter("");
+    if (next) setWorkflowMode(next.workflow ?? "audit");
     setShowInspector(true);
     if (next) {
-      setInspectorTab(next.reviews.length || next.pinnedDrafts?.length ? "findings" : "forensics");
+      setInspectorTab(next.reviews.length || next.pinnedDrafts?.length ? "findings" : !next.text && next.dossierSummary ? "lenses" : "forensics");
       const list = ensureThreads(next);
       const targetThread = list.find(t => t.id === lastThread.current.get(next.id)) || list[0];
       if (targetThread) focusThread(next, targetThread);
@@ -457,13 +472,14 @@ export function Studio({
       setActiveThreadId("main");
       ask("");
       setAttachedSelection("");
-      setPlaybook("full");
+      setPlaybook(WORKFLOW_MODES.find(w => w.id === workflowMode)?.defaultPlaybook ?? "full");
+      window.scrollTo({top:0, behavior:"instant"});
     }
 
     setHighlightQuote("");
     warn("");
     edit(next ? "" : assignment?.doi || "");
-    setMobilePane(next && !connected ? "inspector" : "thread");
+    setMobilePane(next && (!connected || !next.text) ? "inspector" : "thread");
   }
 
   const mountBridgeRef = useRef<{
@@ -733,22 +749,14 @@ export function Studio({
         const imported = decodeStudioImport(action);
         history.replaceState(history.state, "", location.pathname);
         if (imported) {
-          const paperText =
-            imported.text ||
-            [
-              imported.doi ? `DOI: ${imported.doi}` : "",
-              imported.summary,
-              imported.evidence,
-            ]
-              .filter(Boolean)
-              .join("\n\n");
+          const paperText = imported.text?.trim() || "";
           const paper: Paper = {
             title: imported.title || imported.doi || "Imported MCP Audit",
             doi: imported.doi,
             text: paperText.slice(0, 150000),
-            coverage:
-              imported.coverage ||
-              `Imported from ${imported.agent || "MCP agent"}`,
+            coverage: paperText
+              ? "Imported source text. " + (imported.coverage || "Check against the original paper.")
+              : "Report only. No source text was included.",
             existing: [],
           };
           const reviewPayload = JSON.stringify({
@@ -1331,21 +1339,19 @@ export function Studio({
       if (result.pdfFile) {
         paper = await extract(result.pdfFile);
       } else if (result.textContent && result.textTitle) {
-        const doiMatch = result.textContent.match(/\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)\b/);
         paper = {
           title: result.textTitle,
-          doi: (doiMatch?.[1] ?? "").replace(/[.,;)]+$/, ""),
+          doi: sourcePaperDoi(result.textContent),
           text: result.textContent,
           coverage: result.textCoverage || "Local manuscript text",
           existing: [],
         };
       } else if (hasSupplements) {
-        const summary = buildDossierSummary(result.assets);
         paper = {
           title: result.assets.attachedNames[0] || "Local dossier",
           doi: "",
-          text: summary || `Local dossier: ${result.assets.attachedNames.join(", ")}`,
-          coverage: `Local dossier · ${result.assets.attachedNames.length} attached file(s)`,
+          text: "",
+          coverage: `Files only · ${result.assets.attachedNames.length} attached · no manuscript text`,
           existing: [],
         };
       } else {
@@ -1354,13 +1360,13 @@ export function Studio({
             "Drop a PDF, .tex/.md manuscript, .xlsx/.csv source data, figures, .py/.ipynb code, or .bib/.ris file.",
         );
       }
-      if (result.errors.length > 0) warn(result.errors.join(" "));
       createSessionFromPaper(
         paper,
         hasSupplements ? result.assets : undefined,
         hasSupplements && !result.pdfFile && !result.textContent,
         result.defaultLens,
       );
+      if (result.errors.length > 0) warn(result.errors.join(" "));
     } catch (e) {
       warn(e instanceof Error ? e.message : "Could not read dropped files.");
     } finally {
@@ -1372,8 +1378,8 @@ export function Studio({
     if (!session) return;
     const currentAssets = dossierBySession[session.id] ?? emptyDossierAssets();
     const result = await ingestDossierFiles(files, currentAssets);
-    if (result.errors.length > 0) warn(result.errors.join(" "));
-    if (countDossierAttachments(result.assets) > 0) {
+    warn(result.errors.join(" "));
+    if (countDossierAttachments(result.assets) > countDossierAttachments(currentAssets)) {
       setDossierBySession((prev) => ({ ...prev, [session.id]: result.assets }));
       setPreferredSubLens(result.defaultLens);
       const summary = buildDossierSummary(result.assets);
@@ -1389,6 +1395,7 @@ export function Studio({
   async function load(file?: File, overrideIdentifier?: string) {
     if (busy) return;
     warn("");
+    const controller = new AbortController();
     wait(true);
     try {
       let paper: Paper;
@@ -1396,29 +1403,29 @@ export function Studio({
         paper = await extract(file);
       } else {
         const rawInput = (overrideIdentifier ?? input).trim();
-        const id = normalizeIdentifier(rawInput);
-        if (
-          !/^(10\.\d{4,9}\/\S+|(?:PMID:)?\d{5,9}|\d{4}\.\d{4,5}(?:v\d+)?)$/i.test(
-            id,
-          )
-        )
-          throw Error("Enter a DOI, PubMed ID or arXiv identifier.");
+        const arxiv = rawInput.match(/^(?:arxiv:\s*|https?:\/\/arxiv\.org\/(?:abs|pdf|html)\/)?(\d{4}\.\d{4,5}(?:v\d+)?)(?:\.pdf)?\/?$/i);
+        const id = arxiv?.[1] || paperIdentifier(rawInput);
+        if (!id || /^PMC/i.test(id)) throw Error("Enter a DOI, PubMed ID or arXiv identifier. To check a passage, choose Paste text / table.");
+        setLookup(controller);
         const res = await fetch("/api/audit", {
           method: "POST",
+          signal: controller.signal,
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ input: rawInput }),
+          body: JSON.stringify({ input: id }),
         });
+        if (res.status === 429) throw Error("Too many paper lookups. Try again in a few minutes or open a PDF here.");
+        if (!res.ok && res.status >= 500) throw Error("The paper lookup is unavailable. Try again or open a PDF here.");
         const data: PaperAuditReport & { error?: string } = await res.json();
-        if (!res.ok) throw Error(data.error || "Could not load paper");
+        if (!res.ok) throw Error(data.error || "Check the identifier or open a PDF here.");
         const p = data.paper;
-        if (!p.fullTextExcerpt.trim())
+        if (!p?.fullTextExcerpt?.trim())
           throw Error("No source text available. Load a PDF instead.");
         paper = {
           title: p.title || rawInput,
           doi: p.doi || (p.pmid ? "PMID:" + p.pmid : ""),
           text: p.fullTextExcerpt.slice(0, 150000),
           coverage: [
-            p.fullTextSource,
+            p.fullTextSource || "Text returned by the paper lookup",
             p.fullTextFallbackReason,
             p.fullTextTruncated || p.fullTextExcerpt.length > 150000
               ? "Partial text."
@@ -1440,10 +1447,13 @@ export function Studio({
           retractedReferences: p.retractedReferences,
         };
       }
-      createSessionFromPaper(paper);
+      if (!controller.signal.aborted) createSessionFromPaper(paper);
     } catch (e) {
-      warn((e as Error).message);
+      if (!controller.signal.aborted) warn(!file && (e instanceof TypeError || e instanceof SyntaxError)
+        ? "Could not retrieve this paper. Check the identifier and your connection, or open a PDF here."
+        : (e as Error).message);
     } finally {
+      setLookup(null);
       wait(false);
     }
   }
@@ -1456,10 +1466,9 @@ export function Studio({
       warn("Paste a result or table first.");
       return;
     }
-    const doiMatch = clean.match(/\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)\b/);
     createSessionFromPaper({
-      title: scrubbedTitle.text.trim() || "Pasted Manuscript Excerpt",
-      doi: doiMatch?.[1] ? doiMatch[1].replace(/[.,;)]+$/, "") : "",
+      title: scrubbedTitle.text.trim() || (/^[^\n\t|]{1,65}\n/.test(clean) ? clean.split(/\n/)[0] : "") || (/\t|\|/.test(clean) ? "Pasted table" : "Pasted result"),
+      doi: sourcePaperDoi(clean),
       text: clean.slice(0, 150000),
       coverage: `Pasted text (${clean.length.toLocaleString()} characters).${scrubbedText.text.trim().length > clean.length ? " Partial text." : ""}`,
       existing: [],
@@ -1478,6 +1487,17 @@ export function Studio({
     setPasteTitle("");
     setPasteText("");
     setShowPaste(false);
+  }
+
+  function pickSessionFile() {
+    const picker = document.createElement("input");
+    picker.type = "file";
+    picker.accept = ".json,application/json";
+    picker.addEventListener("change", () => {
+      const file = picker.files?.[0];
+      if (file) void importSessionFile(file);
+    });
+    picker.click();
   }
 
   async function importSessionFile(file: File) {
@@ -1565,6 +1585,10 @@ export function Studio({
     const targetSession = opts?.sessionOverride || session;
     const targetProvider = opts?.provider || provider;
     if (!targetSession || !agents[targetProvider]) return;
+    if (!targetSession.text.trim()) {
+      warn("This audit has no manuscript text. Start a new audit with the paper to request a review.");
+      return;
+    }
     const usingApi = isApiProvider(targetProvider);
     const usingHttpBridge = !usingApi && bridgeTransportRef.current === "http" && Boolean(bridgeSessionRef.current);
     const usingPopupBridge = !usingApi && bridgeTransportRef.current === "popup" && Boolean(companion.current);
@@ -1760,7 +1784,7 @@ export function Studio({
   }
 
   function runPair(task?: Assignment) {
-    if (!session || !canRunPair) return;
+    if (!session?.text.trim() || !canRunPair) return;
     if (runsRef.current.size > 2) {
       warn("Wait for two free agent slots.");
       return;
@@ -1839,7 +1863,10 @@ export function Studio({
     setAttachedSelection("");
   }
 
-  function handleJumpToQuote(quote: string) {
+  function handleJumpToQuote(quote: string, position?: number) {
+    setHighlightOffset(position);
+    const reading = scan.calculations.find(row => (position === undefined || row.position === position) && row.excerpt === quote);
+    if (reading) setReadingId(reading.id);
     setHighlightQuote(quote);
     setInspectorTab("paper");
     setShowInspector(true);
@@ -1849,6 +1876,11 @@ export function Studio({
   function handleAskAbout(promptText: string, excerpt?: string) {
     ask(promptText);
     setPlaybook("full");
+    requestAnimationFrame(() => {
+      const field = document.querySelector<HTMLTextAreaElement>(".composer-input-wrap textarea");
+      field?.focus({preventScroll:true});
+      field?.scrollIntoView({block:"nearest",behavior:"instant"});
+    });
     setAttachedSelection(excerpt || "");
     setMobilePane("thread");
   }
@@ -1873,6 +1905,8 @@ export function Studio({
 
   function handlePinDraft(draft: Draft) {
     if (!session) return;
+    const {problem} = draftEvidence(session.text,draft);
+    if (problem) {warn(problem); return;}
     const existing = session.pinnedDrafts || [];
     const key = findingKey(draft);
     if (existing.some((d) => findingKey(d) === key)) return;
@@ -1897,6 +1931,7 @@ export function Studio({
 
   function handleSelectWorkflow(mode: WorkflowMode) {
     setWorkflowMode(mode);
+    if (!session && !assignment && !pasteText.trim()) setShowPaste(mode !== "audit");
     const meta = WORKFLOW_MODES.find((w) => w.id === mode);
     if (meta) setPlaybook(meta.defaultPlaybook);
     if (session && session.workflow !== mode) {
@@ -1960,11 +1995,11 @@ export function Studio({
           id: "pb-" + pb.id,
           group: "Playbook",
           label: `${pb.slash} · ${pb.label}`,
-          hint: connected ? `Run with ${PROVIDER_NAMES[provider]}` : "Select playbook",
+          hint: "Select for next review",
         })),
         ...(
           [
-            ["forensics", "Forensics screen"],
+            ["forensics", "Local checks"],
             ["paper", "Paper reader"],
             ["lenses", "Source Data, Figures, Spectra & Code lenses"],
             ["findings", "Findings ledger"],
@@ -1991,7 +2026,7 @@ export function Studio({
       });
     }
     return list;
-  }, [session, sessions, connected, canRunPair, pairProviders, provider]);
+  }, [session, sessions, connected, canRunPair, pairProviders]);
 
   function handleRunCommand(id: string) {
     if (id === "new-audit") {
@@ -2018,7 +2053,7 @@ export function Studio({
       const pb = PLAYBOOKS.find((p) => "pb-" + p.id === id);
       if (pb) {
         setPlaybook(pb.id);
-        if (connected) launchRun(pb.mode, { playbook: pb.id });
+        setMobilePane("thread");
       }
       return;
     }
@@ -2069,10 +2104,29 @@ export function Studio({
   );
 
   return (
-    <div className="studio">
+    <div className={session ? "studio studio-open" : "studio studio-start"}>
       <div className="studio-head" id="agent-setup">
         <div className="studio-head-title">
           <h1>Audit Studio</h1>
+          {session && <button type="button" className="run" disabled={busy} onClick={() => show()}>
+            <Plus size={15}/> New audit
+          </button>}
+          {session && (
+            <button
+              type="button"
+              className="chip-btn studio-sidebar-toggle"
+              aria-expanded={showSessions}
+              onClick={() => setShowSessions((v) => !v)}
+              title="Toggle Papers sidebar"
+            >
+              {showSessions ? (
+                <PanelLeftClose size={15} />
+              ) : (
+                <PanelLeftOpen size={15} />
+              )}
+              <span>Papers</span>
+            </button>
+          )}
         </div>
         <div className="studio-head-actions">
           {connected ? (
@@ -2104,7 +2158,7 @@ export function Studio({
               </button>
               <button
                 type="button"
-                className="chip-btn"
+                className="chip-btn studio-api-setup"
                 onClick={() => {
                   setConnectTab("api");
                   setShowSetup((v) => (connectTab === "api" ? !v : true));
@@ -2137,22 +2191,8 @@ export function Studio({
           {session && (
             <button
               type="button"
-              className="chip-btn studio-sidebar-toggle"
-              onClick={() => setShowSessions((v) => !v)}
-              title="Toggle Papers sidebar"
-            >
-              {showSessions ? (
-                <PanelLeftClose size={15} />
-              ) : (
-                <PanelLeftOpen size={15} />
-              )}
-              <span>Papers</span>
-            </button>
-          )}
-          {session && (
-            <button
-              type="button"
               className="chip-btn studio-inspector-toggle"
+              aria-expanded={showInspector}
               onClick={() => setShowInspector((v) => !v)}
               title="Toggle Paper & Forensics inspector"
             >
@@ -2175,7 +2215,7 @@ export function Studio({
         </div>
       ))}
 
-      {error && (
+      {error && session && (
         <p role="alert" className="notice">
           {error}
         </p>
@@ -2212,44 +2252,22 @@ export function Studio({
           [
             "studio-layout",
             session && showInspector ? "studio-layout-3col" : "",
-            session && !showSessions ? "studio-sidebar-hidden" : "",
+            !session || !showSessions ? "studio-sidebar-hidden" : "",
           ]
             .filter(Boolean)
             .join(" ")
         }
       >
-        {(!session || showSessions) && (
-        <div className={sessions.length ? "studio-sessions" : "studio-sessions empty-library"}>
+        {sessions.length > 0 && (!session || showSessions) && (
+        <div className="studio-sessions">
           <div className="studio-sessions-top">
-            <button
-              type="button"
-              className="run"
-              disabled={busy}
-              onClick={() => show()}
-            >
-              <Plus size={15} />
-              New audit
-            </button>
-            <button
-              type="button"
-              className="chip-btn session-import-btn"
-              title="Import session JSON"
-              aria-label="Import session JSON"
-              onClick={() => {
-                const picker = document.createElement("input");
-                picker.type = "file";
-                picker.accept = ".json,application/json";
-                picker.addEventListener("change", () => {
-                  const f = picker.files?.[0];
-                  if (f) void importSessionFile(f);
-                });
-                picker.click();
-              }}
-            >
-              <Upload size={13} />{!sessions.length && "Import session JSON"}
-            </button>
+            <h2>{session ? "Papers" : "Recent audits"}</h2>
+            {session && <button type="button" className="chip-btn session-import-btn"
+              title="Import session JSON" aria-label="Import session JSON" onClick={pickSessionFile}>
+              <Upload size={15} />
+            </button>}
+            {!session && <small>Saved in this browser</small>}
           </div>
-
           {sessions.length > 2 && (
             <div className="session-search">
               <Search size={13} />
@@ -2278,15 +2296,10 @@ export function Studio({
               </button>;
             })}
           </div>}
-          <h2>Papers ({sessions.length})</h2>
-          {sessions.length === 0 && (
-            <small>
-              Your papers stay in this browser. Import a saved session to review a separate copy.
-            </small>
-          )}
+          {!filteredSessions.length && <small role="status">No saved papers match this search.</small>}
           <div className="session-list">
             {filteredSessions.map((s) => {
-              const bugCount = new Set([
+              const findingCount = new Set([
                 ...(s.pinnedDrafts || []), ...s.reviews.flatMap(getReviewDrafts),
               ].map(findingKey)).size;
               const isRunningHere = activeRuns.some(
@@ -2304,8 +2317,8 @@ export function Studio({
                     {s.title}
                   </span>
                   <small className="session-item-meta">
-                    {s.assignment && "Community check · "}{s.reviews.length} runs
-                    {bugCount > 0 ? ` · ${bugCount} finding${bugCount === 1 ? "" : "s"}` : ""} ·{" "}
+                    {s.assignment && "Community check · "}{s.reviews.length ? `${s.reviews.length} review${s.reviews.length === 1 ? "" : "s"}` : "Local checks"}
+                    {findingCount > 0 ? ` · ${findingCount} finding${findingCount === 1 ? "" : "s"}` : ""} ·{" "}
                     {new Date(Number(s.id.split("-")[0])).toLocaleDateString()}
                   </small>
                 </button>
@@ -2366,47 +2379,42 @@ export function Studio({
 
         <div className="studio-main">
           {session && (
-            <div ref={heading} className="paper-heading">
-              <div>
+            <div ref={heading} className="paper-heading" tabIndex={-1}>
+              <div className="paper-identity">
                 <h2>{session.title}</h2>
-                <small>{session.doi && (paperIdentifier(session.doi) ? <><a href={paperLink(session.doi)}>Paper record</a> · </> : session.doi + " · ")}{session.coverage}</small>
-                <div className="studio-paper-meta-row">
-                  {session.isRetracted && <span className="pill pill-retracted">Retracted</span>}
-                  {session.existing.length > 0 && <span className="pill pill-challenge">{session.existing.length} existing reports</span>}
-                  <div className="workflow-segmented" role="group" aria-label="Workspace mode">
-                    {WORKFLOW_MODES.map((wf) => (
-                      <button
-                        key={wf.id}
-                        type="button"
-                        aria-pressed={(session.workflow || workflowMode) === wf.id}
-                        onClick={() => handleSelectWorkflow(wf.id)}
-                      >
-                        {wf.shortLabel}
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    className="chip-btn"
-                    onClick={() => {
-                      setShowInspector(true);
-                      setInspectorTab("lenses");
-                      setMobilePane("inspector");
-                    }}
-                  >
-                    Attach data / figures
-                  </button>
-                  <a
-                    className="studio-lab-bridge"
-                    href={session.doi ? "/lab?q=" + encodeURIComponent(session.doi) : "/lab"}
-                  >
-                    Full Forensic Lab
-                  </a>
+                <div className="paper-summary">
+                  <small>{session.doi && (paperIdentifier(session.doi) ? <><a href={paperLink(session.doi)}>Paper record</a> · </> : session.doi + " · ")}{session.coverage}</small>
+                  <span role="status" className="paper-save">
+                    {saves[session.id] === "saving" ? "Saving…" : saves[session.id] === "failed" ? "Unsaved" : "Saved locally"}
+                  </span>
                 </div>
               </div>
-              <span role="status" className="paper-save">
-                {saves[session.id] === "saving" ? "Saving…" : saves[session.id] === "failed" ? "Unsaved" : "Saved locally"}
-              </span>
+              {!session.practice && <div className="studio-paper-meta-row">
+                {session.isRetracted && <span className="pill pill-retracted">Retracted</span>}
+                {session.existing.length > 0 && <button type="button" className="chip-btn" onClick={()=>{
+                  setShowInspector(true);
+                  setInspectorTab("paper");
+                  setMobilePane("inspector");
+                }}>{session.existing.length === 1 ? "1 existing report" : session.existing.length + " existing reports"}</button>}
+                <WorkflowSelect value={session.workflow || workflowMode} onChange={handleSelectWorkflow} disabled={busy || Boolean(session.assignment)}/>
+                <button
+                  type="button"
+                  className="chip-btn"
+                  onClick={() => {
+                    setShowInspector(true);
+                    setInspectorTab("lenses");
+                    setMobilePane("inspector");
+                  }}
+                >
+                  Attach files
+                </button>
+                <a
+                  className="studio-lab-bridge"
+                  href={session.doi ? "/lab?q=" + encodeURIComponent(session.doi) : "/lab"}
+                >
+                  Forensic Lab
+                </a>
+              </div>}
             </div>
           )}
           {session && session.requests?.filter(r => !activeRuns.some(active => active.id === r.id)).map(request =>
@@ -2450,161 +2458,34 @@ export function Studio({
 
           ) : null}
           {!session ? (
-            <section className="studio-launchpad">
-              <div className="eyebrow-row" style={{ marginBottom: 8 }}>
-                <PrivacyBadge
-                  boundary={workflowMode === "presubmit" ? "local-browser" : "identifier-lookup"}
-                />
-              </div>
-              <h2>Start a paper audit</h2>
-              <p>
-                {WORKFLOW_MODES.find((w) => w.id === workflowMode)?.description ||
-                  "Load a paper by ID, upload a PDF, or paste a table to check locally."}
-              </p>
-              <div className="workflow-segmented workflow-segmented-lg" role="group" aria-label="Choose workflow">
-                {WORKFLOW_MODES.map((wf) => (
-                  <button
-                    key={wf.id}
-                    type="button"
-                    aria-pressed={workflowMode === wf.id}
-                    onClick={() => handleSelectWorkflow(wf.id)}
-                  >
-                    {wf.label}
-                  </button>
-                ))}
-              </div>
-              <small className="workflow-privacy-note">
-                {WORKFLOW_MODES.find((w) => w.id === workflowMode)?.privacyNote}
-              </small>
-              <div className="source-switch" role="group" aria-label="Paper source">
-                <button type="button" aria-pressed={!showPaste} onClick={() => setShowPaste(false)}>
-                  <Search size={14} /> Find a paper
-                </button>
-                <button type="button" aria-pressed={showPaste} onClick={() => setShowPaste(true)}>
-                  <ClipboardPaste size={14} /> Paste text / table
-                </button>
-              </div>
-              {!showPaste && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void load();
-                }}
-              >
-                <label htmlFor="studio-paper-id">DOI, PMID or arXiv ID</label>
-                <div className="search" style={{ marginTop: 6, maxWidth: "100%" }}>
-                  <input
-                    id="studio-paper-id"
-                    value={input}
-                    onChange={(e) => edit(e.target.value)}
-                    placeholder="e.g. 10.1055/a-2870-7457"
-                  />
-                  <button disabled={busy || !input.trim()}>Load paper</button>
-                </div>
-              </form>
-              )}
-
-              {showPaste && (
-                <div className="studio-paste-box">
-                  <label>
-                    Title (optional)
-                    <input
-                      value={pasteTitle}
-                      onChange={(e) => setPasteTitle(e.target.value)}
-                      placeholder="Draft manuscript or Table 2 excerpt"
-                    />
-                  </label>
-                  <label>
-                    Paper or table text
-                    <textarea
-                      rows={6}
-                      value={pasteText}
-                      onChange={(e) => setPasteText(e.target.value)}
-                      placeholder="For example, 3 of 8 (75.0%)"
-                    />
-                  </label>
-                  <small role="status">{pasteText.trim().length > 150000
-                    ? "Only the first 150,000 characters will be checked."
-                    : "Stays in this browser until you choose to share it."}</small>
-                  <div className="actions">
-                    <button
-                      type="button"
-                      disabled={!pasteText.trim() || busy}
-                      onClick={() => loadPasted()}
-                    >
-                      Open in Studio
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <div
-                onDragEnter={(e) => {
-                  e.preventDefault();
-                  setDragging(true);
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragging(true);
-                }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setDragging(false);
-                  if (e.dataTransfer.files.length) void loadDossier(e.dataTransfer.files);
-                }}
-              >
-                <label
-                  className={dragging ? "studio-drop drop-active" : "studio-drop"}
-                >
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-                    <FileText size={18} />
-                    <span>Drop a PDF, draft (.tex/.md), Source Data (.xlsx/.csv), code, or .bib file</span>
-                  </span>
-                  <span className="run">Choose file(s)</span>
-                  <input
-                    disabled={busy}
-                    type="file"
-                    multiple
-                    accept=".pdf,application/pdf,.tex,.md,.txt,.xlsx,.csv,.tsv,.png,.jpg,.jpeg,.webp,.py,.ipynb,.bib,.ris"
-                    onChange={(e) => {
-                      if (e.target.files?.length) void loadDossier(e.target.files);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
-              </div>
-              {busy && <p role="status">Reading paper…</p>}
-
-              <small>Paper lookups send the ID to PubBug. PDF and text checks stay on your device.</small>
-              <div className="studio-samples">
-                <small className="samples-heading">Open published data or <a href="/checks">choose an open question</a></small>
-                <div className="sample-grid">
-                  {SAMPLE_PAPERS.map((sample) => (
-                    <button
-                      key={sample.id}
-                      type="button"
-                      className="sample-card"
-                      disabled={busy}
-                      onClick={() => {
-                        if (sample.id === "figure1g") {
-                          void openWorkbook();
-                        } else if (sample.doi) {
-                          edit(sample.doi);
-                          void load(undefined, sample.doi);
-                        }
-                      }}
-                    >
-                      <span className="sample-card-title">
-                        {sample.label}
-                      </span>
-                      <small>{sample.subtitle}</small>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-            </section>
+            <StudioLauncher
+              cancelLookup={lookup ? () => lookup.abort() : undefined}
+              workflow={workflowMode}
+              onWorkflow={handleSelectWorkflow}
+              assigned={Boolean(assignment)}
+              paste={showPaste}
+              onPaste={value => { setShowPaste(value); warn(""); }}
+              identifier={input}
+              onIdentifier={value => { edit(value); warn(""); }}
+              title={pasteTitle}
+              onTitle={setPasteTitle}
+              text={pasteText}
+              onText={setPasteText}
+              busy={busy}
+              error={error}
+              onFind={id => {edit(id); void load(undefined,id);}}
+              onOpen={() => loadPasted()}
+              onFiles={files => void loadDossier(files)}
+              onImport={pickSessionFile}
+              onExample={() => {
+                const previous = sessions.find(s => s.practice && s.text === examplePaper.text && s.title === examplePaper.title);
+                if (previous) show(previous);
+                else createSessionFromPaper(examplePaper);
+                setInspectorTab("forensics");
+                setMobilePane("inspector");
+              }}
+              onWorkbook={() => void openWorkbook()}
+            />
           ) : (
             <div
               className={workspaceDragging ? "studio-workspace drop-active" : "studio-workspace"}
@@ -2626,26 +2507,61 @@ export function Studio({
                 void attachFilesToOpenSession(e.dataTransfer.files);
               }}
             >
-              <div className="studio-mobile-switch" role="tablist">
+              <div className="studio-mobile-switch" role="tablist" tabIndex={-1} aria-label="Studio panels" onKeyDown={moveBetweenTabs}>
                 <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mobilePane === "thread"}
-                  className={mobilePane === "thread" ? "active" : ""}
-                  onClick={() => setMobilePane("thread")}
-                >
-                  Agent Thread ({threadReviews.length})
-                </button>
-                <button
-                  type="button"
-                  role="tab"
+                  type="button" role="tab"
                   aria-selected={mobilePane === "inspector"}
+                  tabIndex={mobilePane === "inspector" ? 0 : -1}
                   className={mobilePane === "inspector" ? "active" : ""}
                   onClick={() => {setShowInspector(true); setMobilePane("inspector");}}
                 >
-                  Paper &amp; Forensics ({forensics.length})
+                  Paper &amp; Forensics
+                </button>
+                <button
+                  type="button" role="tab"
+                  aria-selected={mobilePane === "thread"}
+                  tabIndex={mobilePane === "thread" ? 0 : -1}
+                  className={mobilePane === "thread" ? "active" : ""}
+                  onClick={() => setMobilePane("thread")}
+                >
+                  Agent Thread {threadReviews.length > 0 ? `(${threadReviews.length})` : ""}
                 </button>
               </div>
+
+              {showInspector && (
+                <div
+                  className={
+                    mobilePane === "inspector"
+                      ? "studio-pane-slot studio-inspector-slot active"
+                      : "studio-pane-slot studio-inspector-slot"
+                  }
+                >
+                  <PaperInspector
+                    key={session.id}
+                    onDecide={(key, decision) => persistSession({
+                      ...session, decisions: {...session.decisions, [key]: decision},
+                    })}
+                    session={session}
+                    scan={scan}
+                    readingId={contextReading?.id}
+                    selectReading={setReadingId}
+                    sheetIndex={sheetIndex}
+                    setSheetIndex={setSheetIndex}
+                    tab={inspectorTab}
+                    onTabChange={tab => {setMobilePane("inspector");setInspectorTab(tab);}}
+                    highlightQuote={highlightQuote}
+                    highlightOffset={highlightOffset}
+                    onClearHighlight={() => setHighlightQuote("")}
+                    onJumpToQuote={handleJumpToQuote}
+                    onAskAbout={handleAskAbout}
+                    onPinDraft={handlePinDraft}
+                    onUpdateNotes={handleUpdateNotes}
+                    dossierAssets={dossierBySession[session.id]}
+                    preferredSubLens={preferredSubLens}
+                    onUpdateDossierAssets={handleUpdateDossierAssets}
+                  />
+                </div>
+              )}
 
               <div
                 className={
@@ -2656,7 +2572,8 @@ export function Studio({
               >
                 <ThreadView
                   key={session.id + "/" + effectiveThreadId}
-                  forensicCount={forensics.length}
+                  contextReading={contextReading}
+                  table={scan.workbook ? {...scan.workbook.table,active:sheetIndex} : contextReading?.table}
                   onOpenForensics={() => {
                     setShowInspector(true);
                     setInspectorTab("forensics");
@@ -2724,35 +2641,6 @@ export function Studio({
                 />
               </div>
 
-              {showInspector && (
-                <div
-                  className={
-                    mobilePane === "inspector"
-                      ? "studio-pane-slot studio-inspector-slot active"
-                      : "studio-pane-slot studio-inspector-slot"
-                  }
-                >
-                  <PaperInspector
-                    key={session.id}
-                    onDecide={(key, decision) => persistSession({
-                      ...session, decisions: {...session.decisions, [key]: decision},
-                    })}
-                    session={session}
-                    forensics={forensics}
-                    tab={inspectorTab}
-                    onTabChange={setInspectorTab}
-                    highlightQuote={highlightQuote}
-                    onClearHighlight={() => setHighlightQuote("")}
-                    onJumpToQuote={handleJumpToQuote}
-                    onAskAbout={handleAskAbout}
-                    onPinDraft={handlePinDraft}
-                    onUpdateNotes={handleUpdateNotes}
-                    dossierAssets={dossierBySession[session.id]}
-                    preferredSubLens={preferredSubLens}
-                    onUpdateDossierAssets={handleUpdateDossierAssets}
-                  />
-                </div>
-              )}
             </div>
           )}
         </div>

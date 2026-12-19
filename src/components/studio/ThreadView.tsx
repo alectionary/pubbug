@@ -11,23 +11,28 @@ import {
   Link2,
   Play,
   Plus,
-  ShieldAlert,
+  FileText,
   Square,
   Swords,
   Trash2,
   X,
 } from "lucide-react";
 import { buildAuditLink } from "@/lib/audit-links";
+import { paperIdentifier } from "@/lib/domain/paper-directory";
+import { SourceGrid } from "./SourceGrid";
+import type { SourceTable } from "@/lib/studio-tables";
+import { CalculationComparison } from "./CalculationChecks";
+import { moveBetweenTabs } from "./tabNavigation";
+import { calculationLabels, type CalculationReading } from "@/lib/studio-evidence";
 import { BUNDLED_MODEL_MANIFEST, type ModelManifest } from "@/lib/model-manifest";
-import { calculate, type Draft } from "@/lib/proof";
+import type { Draft } from "@/lib/proof";
 import { getRunStream, subscribeRunStream } from "@/lib/run-stream-store";
 import {
   CLI_PROVIDERS,
   PLAYBOOKS,
   PROVIDERS,
   PROVIDER_NAMES,
-  findQuoteSpan,
-  findingKey,
+  draftEvidence,
   getReviewDrafts,
   isApiProvider,
   prompt as buildPrompt,
@@ -38,7 +43,6 @@ import {
   type Review,
   type Session,
 } from "@/lib/studio";
-import { Submit } from "../Submit";
 
 export type ActiveRun = AuditRequest & {
   log: string[];
@@ -87,7 +91,8 @@ export function ThreadView({
   onSetup,
   onReview,
   onOpenForensics,
-  forensicCount,
+  contextReading,
+  table,
   session,
   threads,
   activeThreadId,
@@ -122,7 +127,8 @@ export function ThreadView({
   onSetup: () => void;
   onReview: () => void;
   onOpenForensics: () => void;
-  forensicCount: number;
+  contextReading: CalculationReading | undefined;
+  table: SourceTable | undefined;
   threadReviews: Review[];
   activeRuns: ActiveRun[];
   agents: Record<Provider, boolean>;
@@ -144,18 +150,18 @@ export function ThreadView({
   onDualBlind: () => void;
   onStopRun: (jobId?: string) => void;
   onImportManualResponse: (rawText: string, mode: Review["mode"]) => void;
-  onJumpToQuote: (quote: string) => void;
+  onJumpToQuote: (quote: string, position?: number) => void;
   onChallengeDraft: (draft: Draft, originProvider: Provider) => void;
   manifest?: ModelManifest | undefined;
 }) {
-  const [openDraftKey, setOpenDraftKey] = useState<string | null>(null);
+  const [copyError, setCopyError] = useState("");
   const [showModelMenu, setShowModelMenu] = useState(false);
   const [showManualImport, setShowManualImport] = useState(false);
   const [manualText, setManualText] = useState("");
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const modelMenuRef = useRef<HTMLDivElement>(null);
-  const timelineEndRef = useRef<HTMLDivElement>(null);
+
 
   const connectedProviders = PROVIDERS.filter((k) => agents[k]);
   const connected = connectedProviders.length > 0;
@@ -165,7 +171,7 @@ export function ThreadView({
     [activeRuns, activeThreadId, session.id],
   );
   const anyRunningOnThread = threadRuns.length > 0;
-  const canRunNew = agents[provider] && (canParallel ? activeRuns.length < 4 : activeRuns.length === 0);
+  const canRunNew = Boolean(session.text.trim()) && agents[provider] && (canParallel ? activeRuns.length < 4 : activeRuns.length === 0);
 
   useEffect(() => {
     function onOutside(e: MouseEvent) {
@@ -201,6 +207,7 @@ export function ThreadView({
         : "Challenge";
 
   function copyManualPrompt() {
+    setCopyError("");
     const text = buildPrompt(session, mode, question, threadReviews, {
       playbook,
       ...(attachedSelection ? { selection: attachedSelection } : {}),
@@ -210,25 +217,25 @@ export function ThreadView({
         await navigator.clipboard.writeText(text);
         setCopiedPrompt(true);
         setTimeout(() => setCopiedPrompt(false), 2500);
-      } catch {}
+      } catch {
+        setCopyError("Could not copy the prompt. Allow clipboard access and try again.");
+      }
     })();
   }
 
+  const publicId = session.workflow === "audit" ? paperIdentifier(session.doi) : "";
   function copyAuditLink() {
-    const url = buildAuditLink(location.origin, {
-      doi: session.doi || undefined,
-      playbook,
-      focus: attachedSelection || question || undefined,
-      provider,
-      model: model || undefined,
-      workflow: session.workflow,
-    });
+    setCopyError("");
+    const url = publicId ? buildAuditLink(location.origin, {doi:publicId})
+      : location.origin + "/studio#resume=" + encodeURIComponent(session.id);
     void (async () => {
       try {
         await navigator.clipboard.writeText(url);
         setCopiedLink(true);
         setTimeout(() => setCopiedLink(false), 2500);
-      } catch {}
+      } catch {
+        setCopyError("Could not copy the link. Allow clipboard access and try again.");
+      }
     })();
   }
 
@@ -246,10 +253,15 @@ export function ThreadView({
     model ||
     "CLI default";
 
+  const center = contextReading && contextReading.position >= 0 ? contextReading.position : 0;
+  const from = Math.max(0,center - 220);
+  const to = Math.min(session.text.length, from + 620);
+  const highlightEnd = center + (contextReading?.excerpt.length ?? 0);
+  const currentThread = threads.find(thread => thread.id === activeThreadId);
   return (
     <div className="studio-thread-pane">
       <div className="studio-thread-bar">
-        <div className="studio-thread-tabs" role="tablist">
+        <div className="studio-thread-tabs" role="tablist" tabIndex={-1} aria-label="Review threads" onKeyDown={moveBetweenTabs}>
           {threads.map((t) => {
             const count = session.reviews.filter(
               (r) => (r.threadId || threads[0]?.id || "main") === t.id,
@@ -262,6 +274,7 @@ export function ThreadView({
             return (
               <div
                 key={t.id}
+                role="presentation"
                 className={
                   t.id === activeThreadId
                     ? "thread-tab active"
@@ -271,6 +284,9 @@ export function ThreadView({
                 <button
                   type="button"
                   role="tab"
+                  id={"thread-tab-"+t.id}
+                  aria-controls="thread-transcript"
+                  tabIndex={t.id === activeThreadId ? 0 : -1}
                   aria-selected={t.id === activeThreadId}
                   onClick={() => onSelectThread(t.id)}
                 >
@@ -279,19 +295,17 @@ export function ThreadView({
                   <span className="thread-tab-title">{t.title}</span>
                   {bugs > 0 && <b className="tab-badge danger">{bugs}</b>}
                 </button>
-                {threads.length > 1 && !isRunning && (
-                  <button
-                    type="button"
-                    className="thread-tab-close"
-                    aria-label={`Delete thread ${t.title}`}
-                    onClick={() => onDeleteThread(t.id)}
-                  >
-                    <X size={11} />
-                  </button>
-                )}
               </div>
             );
           })}
+        </div>
+        {currentThread && threads.length > 1 && !anyRunningOnThread && (
+          <button type="button" className="thread-tab-close"
+            aria-label={`Delete thread ${currentThread.title}`} title="Delete the selected thread"
+            onClick={() => onDeleteThread(currentThread.id)}>
+            <Trash2 size={14} />
+          </button>
+        )}
           <button
             type="button"
             className="thread-add-btn"
@@ -301,15 +315,14 @@ export function ThreadView({
             <Plus size={13} />
             <span>New thread</span>
           </button>
-        </div>
         <button
           type="button"
           className="chip-btn"
           onClick={copyAuditLink}
-          title="Copy shareable audit link"
+          title={publicId ? "Shares the paper identifier only" : "Reopens this session in this browser only"}
         >
           <Link2 size={12} />
-          <span>{copiedLink ? "Copied link" : "Copy link"}</span>
+          <span>{copiedLink ? publicId ? "Paper link copied" : "Copied · this browser only" : publicId ? "Copy paper link" : "Copy local link"}</span>
         </button>
         {bothConnected && canParallel && (
           <button
@@ -325,29 +338,30 @@ export function ThreadView({
         )}
       </div>
 
-      <div className="studio-timeline">
+      {copyError && <p className="notice" role="alert">{copyError}</p>}
+      <div className="studio-timeline" id="thread-transcript" role="tabpanel" aria-labelledby={"thread-tab-"+activeThreadId} tabIndex={0}>
         {threadReviews.length === 0 && threadRuns.length === 0 && (
-          <div className="thread-empty-state">
-            <div className="thread-empty-head">
-              <strong>{connected ? "Ready to audit" : "Browser checks ready"}</strong>
-            </div>
-            {connected ? <p>Pick a playbook below or ask a specific question, then run the audit.</p> : <>
-              <p>
-                {forensicCount > 0
-                  ? `${forensicCount} automated item${forensicCount === 1 ? "" : "s"} flagged in Forensics. Inspect locally, connect Codex, Claude Code, or Antigravity, or copy a prompt.`
-                  : "No automated arithmetic mismatches in this excerpt. Inspect the text in Forensics, connect Codex, Claude Code, or Antigravity, or copy a prompt."}
-              </p>
-              <div className="thread-empty-actions">
-                <button type="button" className="run" onClick={onOpenForensics}>
-                  {forensicCount > 0 ? `Inspect ${forensicCount} finding${forensicCount === 1 ? "" : "s"}` : "Open Forensics & Paper"}
-                </button>
-                <button type="button" onClick={onSetup}>Set up Codex, Claude, or Antigravity</button>
-                <button type="button" className="run" onClick={copyManualPrompt}>
-                  <CopyIcon size={13} />
-                  {copiedPrompt ? "Prompt copied" : "Copy prompt"}
-                </button>
-              </div>
+          <div className="thread-context">
+            {session.text && <>
+              <div className="thread-context-title"><FileText size={16}/> {table ? "Source table" : "Source text"}</div>
+              {table ? <SourceGrid table={table}/> : <div className="thread-source" key={contextReading?.id}>
+                {from > 0 && "…"}
+                {contextReading && contextReading.position >= 0 ? <>
+                  {session.text.slice(from,center)}
+                  <mark>{session.text.slice(center,highlightEnd)}</mark>
+                  {session.text.slice(highlightEnd,Math.max(to,highlightEnd))}
+                </> : session.text.slice(from,to)}
+                {Math.max(to,highlightEnd) < session.text.length && "…"}
+              </div>}
+              <button type="button" className="chip-btn context-checks" onClick={onOpenForensics}>View local checks</button>
             </>}
+            <div className="thread-options">
+              {!session.text ? "Load a paper before requesting a review." :
+                connected ? "Choose a check or write a question below." : <>
+                  <span>Optional AI review</span>
+                  <button type="button" className="run" onClick={onSetup}>Set up an agent</button>
+                </>}
+            </div>
           </div>
         )}
 
@@ -393,7 +407,7 @@ export function ThreadView({
                       </span>
                     ) : r.verdict === "clean" ? (
                       <span className="pill pill-verified">
-                        No discrepancy reproduced
+                        Agent reported no difference
                       </span>
                     ) : null}
                   </div>
@@ -415,16 +429,9 @@ export function ThreadView({
                       return (
                         <ProofCard
                           key={dKey}
-                          explained={session.decisions?.[findingKey(d)] === "explained"}
                           report={d}
                           text={session.text}
-                          active={openDraftKey === dKey}
-                          toggle={() =>
-                            setOpenDraftKey(
-                              openDraftKey === dKey ? null : dKey,
-                            )
-                          }
-                          onJump={() => onJumpToQuote(d.excerpt)}
+                          onJump={position => onJumpToQuote(d.excerpt,position)}
                           challengeLabel={
                             otherProvider
                               ? `Challenge with ${PROVIDER_NAMES[otherProvider]}`
@@ -462,8 +469,7 @@ export function ThreadView({
                   <details className="turn-rejected">
                     <summary>
                       {r.rejectedDrafts.length} candidate calculation
-                      {r.rejectedDrafts.length > 1 ? "s" : ""} checked &amp;
-                      ruled out by PubBug
+                      {r.rejectedDrafts.length > 1 ? "s" : ""} could not be verified
                     </summary>
                     <ul>
                       {r.rejectedDrafts.map((rej) => (
@@ -524,7 +530,7 @@ export function ThreadView({
           </article>
         ))}
 
-        <div ref={timelineEndRef} />
+
       </div>
 
       <section className="studio-composer">
@@ -545,93 +551,18 @@ export function ThreadView({
           </div>
         )}
 
-        {connected && <div className="composer-playbooks">
-          {PLAYBOOKS.slice(0, 7).map((pb) => (
-            <button
-              key={pb.id}
-              type="button"
-              className={
-                playbook === pb.id ? "chip-btn active" : "chip-btn"
-              }
-              onClick={() => onPickPlaybook(pb.id)}
-              title={pb.description}
-            >
-              <span>{pb.shortLabel}</span>
-            </button>
-          ))}
-        </div>}
-
-        {threadReviews.length === 0 && !question.trim() && (
-          <div className="composer-starters" aria-label="Suggested checks">
-            {(session.workflow === "presubmit"
-              ? [
-                  {
-                    label: "Check counts & N",
-                    prompt:
-                      "Check all percentages, counts, and sample N across Abstract, Methods, and Tables before submission.",
-                  },
-                  {
-                    label: "Check p-values & CIs",
-                    prompt:
-                      "Verify every reported test statistic and confidence interval and flag typos to fix before submission.",
-                  },
-                  {
-                    label: "Check tables vs text",
-                    prompt:
-                      "Cross-check table numbers against main text statements and highlight any drift or rounding issues.",
-                  },
-                ]
-              : session.workflow === "peer-review"
-                ? [
-                    {
-                      label: "Draft referee notes",
-                      prompt:
-                        "Check key quantitative claims, test benign explanations first, and list constructive referee questions.",
-                    },
-                    {
-                      label: "Check denominators",
-                      prompt:
-                        "Verify denominators, subgroup totals, and rounding across all reported tables.",
-                    },
-                    {
-                      label: "Test benign explanations",
-                      prompt:
-                        "Check whether any apparent numeric discrepancy can be explained by weighting, exclusions, or adjusted models.",
-                    },
-                  ]
-                : [
-                    {
-                      label: "Check stats & rounding",
-                      prompt:
-                        "Check reported statistics and percentages, and test benign explanations first.",
-                    },
-                    {
-                      label: "Track sample N",
-                      prompt:
-                        "Verify sample sizes and degrees of freedom across Abstract, Methods, and Results.",
-                    },
-                    {
-                      label: "Test benign explanations",
-                      prompt:
-                        "Search for benign explanations such as rounding, weighting, subgroup exclusions, or errata before flagging a discrepancy.",
-                    },
-                  ]
-            ).map((starter) => (
-              <button
-                key={starter.label}
-                type="button"
-                className="chip-btn"
-                onClick={() => onEditQuestion(starter.prompt)}
-              >
-                {starter.label}
-              </button>
-            ))}
-          </div>
-        )}
-
+        <label className="review-task">
+          Review type
+          <select value={playbook} onChange={event => onPickPlaybook(event.target.value as PlaybookId)}>
+            {PLAYBOOKS.map(item =>
+              <option key={item.id} value={item.id} disabled={!threadReviews.length && (item.id === "challenge" || item.id === "followup")}>
+                {item.label}
+              </option>)}
+          </select>
+        </label>
         <div className="composer-input-wrap">
           {slashMatches.length > 0 && (
-            <div className="slash-popover" role="listbox">
+            <div className="slash-popover" role="group" aria-label="Matching review types">
               {slashMatches.map((pb) => (
                 <button
                   key={pb.id}
@@ -648,11 +579,13 @@ export function ThreadView({
               ))}
             </div>
           )}
-          {mode === "Blind review" && <small>Blind review sends only the source and its metadata. Your draft and earlier reports stay here.</small>}
+          {mode === "Blind review" && <small>The paper text and metadata are sent. Your question, selected passage, file summaries and earlier reports stay here.</small>}
           <textarea
+            aria-label="Question for the agent"
             rows={2}
             maxLength={1500}
             value={question}
+            disabled={mode === "Blind review"}
             onChange={(e) => onEditQuestion(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={
@@ -778,12 +711,13 @@ export function ThreadView({
           <small>
             {connected
               ? `Sends paper text to ${PROVIDER_NAMES[provider]} (${currentModelLabel}). Blind reviews omit prior reports.`
-              : "Copy prompt to run in another AI tool, then import the JSON response."}
+              : "The prompt includes paper text. Only share it where permitted."}
           </small>
           <div className="composer-foot-tools">
             <button
               type="button"
               className="chip-btn"
+              disabled={!session.text.trim()}
               onClick={copyManualPrompt}
             >
               <CopyIcon size={12} />
@@ -803,6 +737,7 @@ export function ThreadView({
         {showManualImport && (
           <div className="manual-import-box">
             <textarea
+              aria-label="Agent response JSON"
               rows={4}
               value={manualText}
               onChange={(e) => setManualText(e.target.value)}
@@ -839,63 +774,33 @@ export function ThreadView({
 }
 
 function ProofCard({
-  explained,
   report,
   text,
-  active,
-  toggle,
   onJump,
   challengeLabel,
   canChallenge,
   onChallenge,
 }: {
-  explained: boolean;
   report: Draft;
   text: string;
-  active: boolean;
-  toggle: () => void;
-  onJump: () => void;
+  onJump: (position: number) => void;
   challengeLabel: string;
   canChallenge: boolean;
   onChallenge: () => void;
 }) {
-  const run = calculate(report.proof);
-  const span = findQuoteSpan(text, report.excerpt);
+  const {span, problem} = draftEvidence(text,report);
   return (
     <div className="proof-card">
       <div className="proof-card-head">
-        <span className="pill pill-retracted">
-          <ShieldAlert size={12} />
-          Arithmetic reproduced
-        </span>
+        <strong>{problem ? "Unverified suggestion" : "Arithmetic reproduced"}</strong>
         <span className="pill pill-muted">{report.location}</span>
-        <span className={span ? "pill pill-verified" : "pill pill-challenge"}>
-          {span ? "Quote located" : "Check quote"}
-        </span>
       </div>
-
-      <div className="proof-math-grid">
-        <div>
-          <small>Formula</small>
-          <code>{run.formula}</code>
-        </div>
-        <div>
-          <small>Reported</small>
-          <strong>
-            {report.proof.operator} {report.proof.reported}
-          </strong>
-        </div>
-        <div>
-          <small>Computed</small>
-          <strong className="computed-val">{run.result}</strong>
-        </div>
-      </div>
-
+      {problem ? <p className="proof-assumption">{problem}</p> : <CalculationComparison {...calculationLabels(report.proof)}/>}
       <blockquote className="forensic-quote">{report.excerpt}</blockquote>
       <p className="proof-assumption">{report.assumption}</p>
 
       <div className="forensic-actions">
-        <button type="button" className="chip-btn" disabled={!span} onClick={onJump}>
+        <button type="button" className="chip-btn" disabled={!span} onClick={()=>span && onJump(span.start)}>
           <Crosshair size={12} />
           Locate in paper
         </button>
@@ -908,16 +813,7 @@ function ProofCard({
           <Swords size={12} />
           {challengeLabel}
         </button>
-        <button type="button" className="run" disabled={explained || !span} onClick={toggle}>
-          {explained ? "Explained in Findings" : active ? "Close editor" : "Review for submission"}
-        </button>
       </div>
-
-      {active && !explained && span && (
-        <div className="inspector-inline-submit">
-          <Submit initial={report} />
-        </div>
-      )}
     </div>
   );
 }

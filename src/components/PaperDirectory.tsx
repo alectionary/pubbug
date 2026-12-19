@@ -97,6 +97,7 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
       <div hidden={audit}>
       <section className={styles.finder}>
         <h1>{following && !browse ? "Following" : browse ? "Find a paper" : "Does the result hold up?"}</h1>
+        {following && !browse && <p>Track new findings, corrections and replies in this browser.</p>}
         {!following && !browse && <p>See what readers checked, what they found and what changed after publication.</p>}
         <form role="search" onSubmit={event => {
           event.preventDefault();
@@ -110,7 +111,7 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
           {query && <button type="button" className={styles.clear} aria-label="Clear search" onClick={()=>{clearSearch(); input.current?.focus();}}><X size={17}/></button>}
           <button className={styles.searchAction} type="submit">{action}</button>
         </form>
-        {!searching && <div className={styles.tools}>
+        {!searching && !following && <div className={styles.tools}>
           <button type="button" onClick={browseResults}>All papers</button>
           <button type="button" onClick={()=>review(draft || "")}>{draft !== null ? "Resume review" : "Check a claim"}</button>
           <a href="/second-reading">Check PubBug’s work</a>

@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
-import { calculate } from "@/lib/proof";
-import { PROVIDER_SHORT, ensureThreads, findQuoteSpan, getReviewDrafts, type Review, type Session } from "@/lib/studio";
+import { calculationLabels } from "@/lib/studio-evidence";
+import { PROVIDER_SHORT, ensureThreads, draftEvidence, getReviewDrafts, type Review, type Session } from "@/lib/studio";
 
 export function CompareReports({session, jump, open}: {
   session: Session;
-  jump: (quote: string) => void;
+  jump: (quote: string, position?: number) => void;
   open: (review: Review) => void;
 }) {
   const [expanded, expand] = useState(false);
@@ -51,11 +51,12 @@ export function CompareReports({session, jump, open}: {
             <p>{report.summary}</p>
             <p><b>Evidence</b> {report.evidence}</p>
             {getReviewDrafts(report).map((draft) => {
-              const span = findQuoteSpan(session.text, draft.excerpt);
+              const {span,problem} = draftEvidence(session.text,draft);
+              const labels = problem ? null : calculationLabels(draft.proof);
               const same = other
                 ? getReviewDrafts(other).some(d => {
-                    const match = findQuoteSpan(session.text, d.excerpt);
-                    return span && match && span.start === match.start && span.end === match.end &&
+                    const {span:match,problem:otherProblem} = draftEvidence(session.text,d);
+                    return !problem && !otherProblem && span && match && span.start === match.start && span.end === match.end &&
                       d.proof.method === draft.proof.method && d.proof.reported === draft.proof.reported &&
                       d.proof.operator === draft.proof.operator && JSON.stringify(d.proof.inputs) === JSON.stringify(draft.proof.inputs);
                   })
@@ -63,10 +64,10 @@ export function CompareReports({session, jump, open}: {
               return <section key={`${draft.location}|${draft.excerpt}|${draft.proof.method}|${draft.proof.inputs.join(",")}|${draft.proof.reported}`}>
                 <strong>{draft.location}</strong>
                 <blockquote>{draft.excerpt}</blockquote>
-                <code>{draft.proof.method}({draft.proof.inputs.join(", ")}) → {calculate(draft.proof).result}</code>
-                <p>Reported {draft.proof.operator} {draft.proof.reported} · {draft.assumption}</p>
-                <small>{!span ? "Quote missing from source" : same ? "Same passage and calculation in both" : "No exact match in the other report"}</small>
-                {span && <button className="chip-btn" onClick={() => jump(draft.excerpt)}>Show passage</button>}
+                {labels && <code>{labels.formula} → {labels.computed} (reported {labels.reported})</code>}
+                <p>{draft.assumption}</p>
+                <small>{problem ? problem : same ? "Same passage and calculation in both" : "No exact match in the other report"}</small>
+                {span && <button className="chip-btn" onClick={() => jump(draft.excerpt,span.start)}>Show passage</button>}
               </section>;
             })}
             <p><b>Limitations</b> {report.limitations || "None supplied"}</p>

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Check, Plus } from "lucide-react";
 import { count } from "@/lib/participation";
 import type { Finding } from "./Findings";
 import s from "./Investigation.module.css";
@@ -91,10 +92,44 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
   function label(name:string) {
     return items.find(x=>x.path===name)?.title || name;
   }
-  return <section className={s.updates}>
-    <p>{names.length ? "Updates to findings you follow in this browser." : "Open a finding and choose Follow updates to track a case, paper, topic or journal here."} <a href="/me">Watched papers and replies</a></p>
+  const topics = new Map<string,string[]>();
+  for (const {group,version} of items) {
+    if (!group) continue;
+    const versions = topics.get(group) ?? [];
+    versions.push(version);
+    topics.set(group, versions);
+  }
+  const choices = [...topics].toSorted(([a, left],[b, right])=>right.length-left.length || a.localeCompare(b));
+  const [choosing, setChoosing] = useState(false);
+  return <section className={s.updates} aria-label="Followed research">
+    {choices.length > 0 && (!names.length || choosing) && <div className={s.followTopics}>
+      <h2>Follow a topic</h2>
+      <p>Choose a topic to see its findings here. To follow one paper or journal, open a finding and choose <strong>Follow updates</strong>.</p>
+      <div>
+        {choices.map(([topic,versions])=>{
+          const name = "Topic · " + topic;
+          const active = Boolean(list[name]);
+          return <button key={topic} type="button" aria-pressed={active} onClick={()=>{
+            if (save(name, active ? undefined : versions)) {
+              setChoosing(true);
+              if (!active) count("follow");
+            }
+          }}>
+            {active ? <Check size={16} aria-hidden="true"/> : <Plus size={16} aria-hidden="true"/>}
+            {topic}
+          </button>;
+        })}
+      </div>
+    </div>}
+    <div className={s.followLinks}>
+      {names.length>0 && choices.length>0 && <button type="button" aria-expanded={choosing} onClick={()=>setChoosing(!choosing)}>{choosing ? "Hide topics" : "Choose topics"}</button>}
+      <a href="/cases">Browse findings</a>
+      <a href="/me">Watched papers and replies</a>
+    </div>
+    {!names.length && !choices.length && <p>Open a finding and choose Follow updates to track it here.</p>}
     {!live && <p>Live review activity is unavailable.</p>}
     {names.length>0 && <>
+      <h2 className={s.feedTitle}>Updates</h2>
       <div className={s.controls}>
         <select aria-label="Show subscriptions" value={selected} onChange={event=>select(event.target.value)}>
           <option value="">All subscriptions ({names.length})</option>
@@ -123,6 +158,5 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
       {live && <p>{x.reviews} reported {x.reviews === 1 ? "match" : "matches"} · {x.challenges} challenges · {x.comments} comments</p>}
       {changed(x) && <button className="run" onClick={()=>mark([x])}>Mark as read</button>}
     </article>)}
-    <a href="/cases">Browse findings</a>
   </section>;
 }
