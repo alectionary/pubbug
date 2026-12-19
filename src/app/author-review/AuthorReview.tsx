@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { ZodError } from "zod";
 import {
+  assessment,
   blank,
   locate,
   fields,
@@ -31,8 +32,18 @@ import {
 } from "@/lib/author-review";
 import { getByokMeta } from "@/lib/byok";
 import { inspect } from "../notebook/check";
-import { read, pair, send, accepted } from "./connection";
+import {
+  read,
+  pair,
+  send,
+  accepted,
+  approveCompanion,
+  activeCompanion,
+} from "./connection";
 import { example } from "./example";
+import { Recovery } from "./Recovery";
+import Summary from "./Summary";
+import Arithmetic from "./Arithmetic";
 import Progress from "./Progress";
 import Findings from "./Findings";
 import s from "./review.module.css";
@@ -73,6 +84,9 @@ const empty = { name: "Pasted manuscript", text: "", coverage: "Plain text" };
 const meta = getByokMeta("openai");
 export default function AuthorReview() {
   const [history, save] = useState<Version[]>([]);
+  const [clearId, cleared] = useState(0);
+  const [copied, copy] = useState(false);
+  const pairingEpoch = useRef(0);
   const [index, select] = useState(-1);
   const v = history[index];
   const last = history.at(-1);
@@ -91,7 +105,15 @@ export default function AuthorReview() {
   const [error, warn] = useState("");
   const [checks, checked] = useState<ReturnType<typeof local>>();
   const controller = useRef<AbortController | null>(null);
-  const cache = useRef(new Map<string, string>());
+  const [cache, setCache] = useState(new Map<string, string>());
+  function session(value: string) {
+    pairingEpoch.current++;
+    connect(value);
+    try {
+      if (value) sessionStorage.setItem("pubbug-companion-session", value);
+      else sessionStorage.removeItem("pubbug-companion-session");
+    } catch {}
+  }
   const top = useRef<HTMLDivElement>(null);
   const historyPicker = useRef<HTMLInputElement>(null);
   const supplementPicker = useRef<HTMLInputElement>(null);
@@ -104,11 +126,21 @@ export default function AuthorReview() {
   const engine = api ? "OpenAI · " + model : "Companion · Codex";
   const ready = !!manuscript.text.trim() && size <= 160000;
   useEffect(() => {
+    const check = new AbortController();
+    const epoch = pairingEpoch.current;
     try {
       const saved = sessionStorage.getItem("pubbug-companion-session");
-      if (saved) queueMicrotask(() => connect(saved));
+      if (saved)
+        void activeCompanion(saved, check.signal).then((valid) => {
+          if (valid && !check.signal.aborted && epoch === pairingEpoch.current)
+            connect(saved);
+          return valid;
+        });
     } catch {}
-    return () => controller.current?.abort();
+    return () => {
+      check.abort();
+      controller.current?.abort();
+    };
   }, []);
   useEffect(() => {
     if (!history.length && !files.some((f) => f.text) && !busy) return;
@@ -119,9 +151,9 @@ export default function AuthorReview() {
     window.addEventListener("beforeunload", leave);
     return () => window.removeEventListener("beforeunload", leave);
   }, [history, files, busy]);
-  function reset() {
+  function reset(clear = true) {
     allow(false);
-    cache.current.clear();
+    if (clear) setCache(new Map());
     warn("");
   }
   function show(items: Version[], n: number) {
@@ -202,7 +234,24 @@ export default function AuthorReview() {
     return async (prompt: string) => {
       signal.throwIfAborted();
       if (!connected) throw Error("Allow sharing first.");
-      const text = await send(api, api ? apiKey : token, model, prompt, signal);
+      const text = await send(
+        api,
+        api ? apiKey : token,
+        model,
+        prompt,
+        signal,
+      ).catch(async (err: unknown) => {
+        if (
+          !api &&
+          !signal.aborted &&
+          !(await activeCompanion(token, signal))
+        ) {
+          session("");
+          allow(false);
+          confirmStudy(false);
+        }
+        throw err;
+      });
       signal.throwIfAborted();
       return text;
     };
@@ -237,14 +286,20 @@ export default function AuthorReview() {
             { ...packet, files: sources },
             previous,
             async (prompt) => {
-              const cached = cache.current.get(prompt);
+              const digest = await crypto.subtle.digest(
+                "SHA-256",
+                new TextEncoder().encode(engine + "\n" + prompt),
+              );
+              const id = Array.from(new Uint8Array(digest)).join(".");
+              const cached = cache.get(id);
               if (cached) return cached;
               const response = await reviewer(signal)(prompt);
               if (
                 !prompt.includes("Adjudicate the independent reports") &&
                 response.trim()
-              )
-                cache.current.set(prompt, response);
+              ) {
+                setCache((old) => new Map(old).set(id, response));
+              }
               return response;
             },
             progress,
@@ -305,9 +360,11 @@ export default function AuthorReview() {
           item,
           text,
           reviewer(signal),
+          assessment(v).summary,
         );
         update(n, {
           ...item,
+          draftReply: "",
           state:
             reply.decision === "Withdraw"
               ? "Withdrawn by reviewer"
@@ -333,17 +390,24 @@ export default function AuthorReview() {
     target("");
     setKey("");
     setCode("");
-    connect("");
+    session("");
+    switchApi(false);
+    cleared((n) => n + 1);
     checked(undefined);
   }
   const primaryFile = v?.files[0];
   const titleLine = primaryFile?.text.split("\n", 1)[0]?.trim() ?? "";
   const title =
-    titleLine.length > 24 && titleLine.length < 145 && !/[.!?]$/.test(titleLine)
+    titleLine.length > 12 &&
+    titleLine.length <= 300 &&
+    !/[.!]$/.test(titleLine) &&
+    !titleLine.includes(" | ")
       ? titleLine
       : primaryFile?.name;
   const noChecks = !checks?.matches.length && !checks?.flags.length;
   const onDevice = v?.engine === "On-device checks";
+  const evaluation = v ? assessment(v) : undefined;
+  const command = "npx -y https://pubbug.org/companion.tgz";
   const connection = (
     <div className={s.box}>
       <h3>Choose a connection</h3>
@@ -355,7 +419,7 @@ export default function AuthorReview() {
             className={api === !!n ? "" : s.soft}
             onClick={() => {
               switchApi(!!n);
-              reset();
+              reset(false);
             }}
           >
             {label}
@@ -372,7 +436,7 @@ export default function AuthorReview() {
               value={apiKey}
               onChange={(e) => {
                 setKey(e.target.value);
-                reset();
+                reset(false);
               }}
             />
           </label>
@@ -382,7 +446,7 @@ export default function AuthorReview() {
               value={model}
               onChange={(e) => {
                 choose(e.target.value);
-                reset();
+                reset(false);
               }}
             >
               {meta.models.map((m) => (
@@ -399,8 +463,8 @@ export default function AuthorReview() {
           <button
             className={s.soft}
             onClick={() => {
-              connect("");
-              reset();
+              session("");
+              reset(false);
             }}
           >
             Pair again
@@ -409,37 +473,74 @@ export default function AuthorReview() {
       ) : (
         <>
           <p>
-            Open{" "}
-            <a href="/companion" target="_blank" rel="noreferrer">
-              PubBug Companion
-            </a>{" "}
-            and sign in to Codex. Copy the code from{" "}
-            <a href="http://127.0.0.1:3976" target="_blank" rel="noreferrer">
-              your local Companion
-            </a>
-            .
+            Use your signed-in Codex account on this computer. Approve the
+            connection in the Companion window. Your manuscript stays here until
+            you allow sharing.
           </p>
-          <div className={s.actions}>
-            <input
-              aria-label="Pairing code"
-              autoComplete="off"
-              placeholder="Six-digit code"
-              inputMode="numeric"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-            />
-            <button
-              disabled={!/^\d{6}$/.test(code)}
-              onClick={() =>
-                run("Pairing", async () => {
-                  connect(await pair(code));
-                  setCode("");
-                })
-              }
-            >
-              Pair Companion
-            </button>
-          </div>
+          <button
+            onClick={() =>
+              run("Approve the connection in Companion", async (signal) => {
+                const value = await approveCompanion(signal);
+                signal.throwIfAborted();
+                session(value);
+                setCode("");
+              })
+            }
+          >
+            Connect to Companion
+          </button>
+          <details className={s.setup}>
+            <summary>First time here or can’t connect?</summary>
+            <p>
+              Start Companion in a terminal with Node 22.13 or later and Codex
+              signed in. Leave it running while you review.
+            </p>
+            <code>{command}</code>
+            <div className={s.actions}>
+              <button
+                className={s.soft}
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(command);
+                    copy(true);
+                  } catch {
+                    warn("Select the command above to copy it.");
+                  }
+                }}
+              >
+                {copied ? "Copied" : "Copy command"}
+              </button>
+              <a href="/companion" target="_blank" rel="noreferrer">
+                Setup guide
+              </a>
+            </div>
+            <p>
+              Then connect above or enter the six-digit code from the terminal.
+            </p>
+            <div className={s.actions}>
+              <input
+                aria-label="Pairing code"
+                autoComplete="off"
+                placeholder="Six-digit code"
+                inputMode="numeric"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+              <button
+                disabled={!/^\d{6}$/.test(code)}
+                onClick={() =>
+                  run("Pairing", async (signal) => {
+                    const value = await pair(code);
+                    signal.throwIfAborted();
+                    session(value);
+                    setCode("");
+                  })
+                }
+              >
+                Pair Companion
+              </button>
+            </div>
+          </details>
         </>
       )}
       <p>
@@ -448,7 +549,7 @@ export default function AuthorReview() {
           : "Codex uses your connected account."}{" "}
         {v
           ? "One request per challenge."
-          : "One request to reconstruct the study, then seven separate readings and one editorial review."}{" "}
+          : "Ten requests cover the study summary, six readings, a challenge, an assessment and follow-up questions."}{" "}
         Provider limits and retention policies apply. Remove personal data and
         secrets first.
       </p>
@@ -470,6 +571,35 @@ export default function AuthorReview() {
         <span>
           <LockKeyhole size={14} /> Private workspace
         </span>
+        <Recovery
+          clearId={clearId}
+          disabled={!!busy}
+          data={{
+            history,
+            index,
+            files,
+            journal,
+            focus,
+            study,
+            prepared,
+            cached: Array.from(cache.entries()),
+          }}
+          load={(snapshot) => {
+            reset();
+            setCode("");
+            setKey("");
+            save(snapshot.history);
+            select(snapshot.index);
+            put(snapshot.files);
+            target(snapshot.journal);
+            ask(snapshot.focus);
+            describe(snapshot.study);
+            confirmStudy(false);
+            setCache(new Map(snapshot.cached));
+            const draft = snapshot.history[snapshot.index];
+            checked(draft ? local(draft.files) : undefined);
+          }}
+        />
       </div>
       {busy && (
         <Progress label={busy} stop={() => controller.current?.abort()} />
@@ -518,7 +648,25 @@ export default function AuthorReview() {
                 <Download size={15} /> Save private history
               </button>
             </div>
-            <h1 className={s.reportTitle}>{title}</h1>
+            <h1 className={s.reportTitle} data-long={(title?.length ?? 0) > 90}>
+              {title}
+            </h1>
+            {!!evaluation?.updates.length && (
+              <section className={s.reassessment}>
+                <strong>After reassessment</strong>
+                <p>{evaluation.summary}</p>
+                {rows(evaluation.updates, (r) => r.title).map(
+                  ({ key, value: r }) => (
+                    <details key={key} open={evaluation.updates.length === 1}>
+                      <summary>
+                        {r.decision} · {r.title}
+                      </summary>
+                      <p>{r.answer}</p>
+                    </details>
+                  ),
+                )}
+              </section>
+            )}
             {onDevice && noChecks ? (
               <div className={s.coverage}>
                 <h2>No calculations matched the local checks</h2>
@@ -530,9 +678,13 @@ export default function AuthorReview() {
               </div>
             ) : (
               <>
-                {v.letter.length > 330 ? (
+                {evaluation?.updates.length || v.letter.length > 330 ? (
                   <details className={s.overview}>
-                    <summary>Read the editor’s assessment</summary>
+                    <summary>
+                      {evaluation?.updates.length
+                        ? "Original assessment before replies"
+                        : "Read the editor’s assessment"}
+                    </summary>
                     <p>{v.letter}</p>
                   </details>
                 ) : (
@@ -541,7 +693,7 @@ export default function AuthorReview() {
                 {v.issues.length > 0 && (
                   <div className={s.breakdown}>
                     {["Conclusion", "Analysis", "Clarity"].map((kind) => {
-                      const count = v.issues.filter(
+                      const count = (evaluation?.current ?? v.issues).filter(
                         (i) => i.priority === kind,
                       ).length;
                       return (
@@ -549,10 +701,10 @@ export default function AuthorReview() {
                           <span key={kind}>
                             <b>{count}</b>{" "}
                             {kind === "Conclusion"
-                              ? "about the conclusion"
+                              ? "Conclusion"
                               : kind === "Analysis"
-                                ? "about the analysis"
-                                : "about wording"}
+                                ? "Analysis"
+                                : "Clarity"}
                           </span>
                         )
                       );
@@ -576,6 +728,33 @@ export default function AuthorReview() {
               >
                 Continue to AI review <ArrowRight size={16} />
               </button>
+            )}
+            <Arithmetic v={v} />
+            {!!v.questions?.length && (
+              <details className={s.changes}>
+                <summary>
+                  <span>Prepare for peer review</span>
+                  <span>{v.questions.length} questions</span>
+                </summary>
+                <p>
+                  These are additional questions a reviewer might ask. They are
+                  separate from the findings.
+                </p>
+                {rows(v.questions, (q) => q.question).map(
+                  ({ key, value: q }) => (
+                    <details key={key}>
+                      <summary>{q.question}</summary>
+                      <p>{q.why}</p>
+                      <blockquote>
+                        <small>{locate(v.files, q.evidence)?.where}</small>
+                        {q.evidence.quote}
+                      </blockquote>
+                      <strong>What to prepare</strong>
+                      <p>{q.prepare}</p>
+                    </details>
+                  ),
+                )}
+              </details>
             )}
             {!!v.comparisons.length && (
               <details key={"changes-" + index} className={s.changes}>
@@ -704,13 +883,14 @@ export default function AuthorReview() {
                   onClick={() =>
                     download(
                       "tasks.txt",
-                      v.issues
+                      (evaluation?.current ?? v.issues)
+                        .filter((i) => i.state !== "Addressed by author")
                         .map((i) =>
                           [
                             i.owner || "Unassigned",
                             i.state,
                             i.title,
-                            i.action,
+                            i.replies.at(-1)?.answer ?? i.action,
                           ].join(" · "),
                         )
                         .join("\n\n"),
@@ -722,8 +902,8 @@ export default function AuthorReview() {
               </div>
             </div>
             <small>
-              Keep downloads private. History includes all extracted text and
-              replies in plain text. Revised text excludes formatting and
+              Keep downloads private. History includes extracted text, drafts
+              and replies in plain text. Revised text excludes formatting and
               figures.
             </small>
             <div className={s.actions}>
@@ -873,6 +1053,21 @@ export default function AuthorReview() {
             </details>
             {manuscript.text && (
               <>
+                {!prepared && (
+                  <Summary
+                    append={(text) =>
+                      replace([
+                        ...files,
+                        {
+                          text,
+                          name: "Local data summary",
+                          coverage:
+                            "Author-selected aggregates only. Original rows withheld.",
+                        },
+                      ])
+                    }
+                  />
+                )}
                 <small>
                   {manuscript.coverage} · {size.toLocaleString()} / 160,000
                   characters across all files
@@ -938,6 +1133,12 @@ export default function AuthorReview() {
                       </button>
                     </div>
                     <h2 id="ai-setup">Ask for an AI review</h2>
+                    {!!cache.size && (
+                      <p>
+                        {cache.size} completed readings saved. Reconnect and
+                        confirm your study to reuse unchanged readings.
+                      </p>
+                    )}
                     <label>
                       Target journal (optional)
                       <input
@@ -958,20 +1159,32 @@ export default function AuthorReview() {
                   </>
                 )}
                 {!prepared ? (
-                  <button
-                    disabled={!ready || !connected}
-                    onClick={() =>
-                      run("Reconstructing your study", async (signal) => {
-                        describe(await reconstruct(files, reviewer(signal)));
-                        confirmStudy(true);
-                        requestAnimationFrame(() =>
-                          document.getElementById("summary")?.scrollIntoView(),
-                        );
-                      })
-                    }
-                  >
-                    Send files for a study summary
-                  </button>
+                  <div className={s.actions}>
+                    {study.question && (
+                      <button
+                        disabled={!connected || !ready}
+                        onClick={() => confirmStudy(true)}
+                      >
+                        Continue with saved summary
+                      </button>
+                    )}
+                    <button
+                      disabled={!ready || !connected}
+                      onClick={() =>
+                        run("Reconstructing your study", async (signal) => {
+                          describe(await reconstruct(files, reviewer(signal)));
+                          confirmStudy(true);
+                          requestAnimationFrame(() =>
+                            document
+                              .getElementById("summary")
+                              ?.scrollIntoView(),
+                          );
+                        })
+                      }
+                    >
+                      Send files for a study summary
+                    </button>
+                  </div>
                 ) : (
                   <>
                     <h2 id="summary">Did we understand your study?</h2>
@@ -991,8 +1204,8 @@ export default function AuthorReview() {
                       </label>
                     ))}
                     <p>
-                      Seven readings and an editor’s assessment will use{" "}
-                      {engine}. Allow a few minutes.
+                      Nine more requests will check the paper and prepare
+                      follow-up questions using {engine}. Allow a few minutes.
                     </p>
                     <button
                       className={s.textButton}
@@ -1054,7 +1267,7 @@ export default function AuthorReview() {
               )}
             </div>
             <small>
-              Files stay in this tab until you approve sharing. For a single
+              Files stay on this device until you approve sharing. For a single
               calculation, use the <a href="/notebook">private notebook</a>.
             </small>
           </>

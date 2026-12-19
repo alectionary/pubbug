@@ -1,0 +1,173 @@
+import { useState } from "react";
+import { replay, scenario, type Calculation } from "@/lib/author-arithmetic";
+import { locate, type Version } from "@/lib/author-review";
+import s from "./review.module.css";
+import { rows } from "./rows";
+
+export default function Arithmetic({ v }: { v: Version }) {
+  if (!v.calculations) return null;
+  const items = v.calculations.flatMap((c) => {
+    const check = replay(v.files, c);
+    return check ? [check] : [];
+  });
+  return (
+    <details className={s.changes}>
+      <summary>
+        <span>Check the arithmetic</span>
+        <span>
+          {items.length
+            ? items.length + " recalculated"
+            : "No reproducible checks"}
+        </span>
+      </summary>
+      <p>
+        PubBug recalculated these results on this device. AI selected the
+        inputs. Check the groups, units and assumptions before drawing
+        conclusions.
+      </p>
+      {!!v.skipped && (
+        <p>
+          Some proposed checks were skipped because the inputs or format could
+          not be verified.
+        </p>
+      )}
+      {rows(items, (i) => i.spec.label).map(
+        ({ value: { spec, result }, key }) => (
+          <details key={key}>
+            <summary>{spec.label}</summary>
+            {spec.method === "contrast" && spec.values.length === 8 ? (
+              <Contrast values={spec.values} />
+            ) : (
+              <strong className={s.number}>{result}</strong>
+            )}
+            <p>{spec.assumption}</p>
+            <small>Inputs in order · {spec.values.join(" · ")}</small>
+            <Experiment spec={spec} />
+            {rows(spec.sources, (e) => e.quote).map(({ key: id, value: e }) => (
+              <blockquote key={id}>
+                <small>{locate(v.files, e)?.where}</small>
+                {e.quote}
+              </blockquote>
+            ))}
+          </details>
+        ),
+      )}
+    </details>
+  );
+}
+
+function Contrast({ values }: { values: number[] }) {
+  const [a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0] = values;
+  const start = a - b - (c - d);
+  const end = e - f - (g - h);
+  return (
+    <div className={s.contrast}>
+      <table>
+        <caption>First value minus second, in the order above</caption>
+        <thead>
+          <tr>
+            <th scope="col">Difference</th>
+            <th scope="col">Baseline</th>
+            <th scope="col">Follow-up</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[
+            ["Pair 1", a - b, e - f],
+            ["Pair 2", c - d, g - h],
+            ["Gap", start, end],
+          ].map(([label, first, last]) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              <td>{Number(Number(first).toPrecision(6))}</td>
+              <td>{Number(Number(last).toPrecision(6))}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div>
+        Change in gap <b>{Number((end - start).toPrecision(6))}</b>
+      </div>
+      <small>
+        Descriptive only. Assumes comparable groups and measurements over time.
+        Uncertainty requires additional data.
+      </small>
+    </div>
+  );
+}
+const names: Record<Calculation["method"], string[]> = {
+  percent: ["Count", "Total"],
+  ratio: ["Numerator", "Denominator"],
+  change: ["Before", "After"],
+  difference: ["First", "Second"],
+  contrast: [
+    "Pair 1 · first",
+    "Pair 1 · second",
+    "Pair 2 · first",
+    "Pair 2 · second",
+    "Later pair 1 · first",
+    "Later pair 1 · second",
+    "Later pair 2 · first",
+    "Later pair 2 · second",
+  ],
+  sum: [],
+  risk: ["Events A", "Total A", "Events B", "Total B"],
+  means: ["Mean A", "SD A", "Size A", "Mean B", "SD B", "Size B"],
+  anova: [],
+  t: ["t statistic", "Degrees of freedom"],
+  f: ["F statistic", "Numerator df", "Denominator df"],
+  chiSquare: ["χ² statistic", "Degrees of freedom"],
+  sample: ["Population", "Critical χ²", "Proportion", "Margin"],
+  correlation: ["Pearson r", "Pairs"],
+};
+function Experiment({ spec }: { spec: Calculation }) {
+  const original = spec.values.map(String);
+  const [values, set] = useState(original);
+  const changed = values.some((v, i) => v !== original[i]);
+  const result = changed ? scenario(spec, values) : undefined;
+  return (
+    <details>
+      <summary>Try different inputs</summary>
+      <small>
+        Explore a hypothetical change. The original calculation and review stay
+        intact. These values are not saved.
+      </small>
+      <div className={s.scenarioInputs}>
+        {values.map((entry, i) => {
+          const label =
+            names[spec.method][i] ??
+            (spec.method === "anova"
+              ? ["Mean", "SD", "Size"][i % 3] +
+                " · group " +
+                (1 + Math.floor(i / 3))
+              : "Count " + (i + 1));
+          return (
+            <label key={label}>
+              {label}
+              <input
+                type="number"
+                step="any"
+                value={entry}
+                onChange={(event) =>
+                  set(values.map((v, n) => (i === n ? event.target.value : v)))
+                }
+              />
+            </label>
+          );
+        })}
+      </div>
+      {changed && (
+        <>
+          <output className={s.number}>
+            {result
+              ? "Scenario · " + result
+              : "Check the inputs and denominators."}
+          </output>
+          <button className={s.textButton} onClick={() => set(original)}>
+            Reset inputs
+          </button>
+        </>
+      )}
+    </details>
+  );
+}

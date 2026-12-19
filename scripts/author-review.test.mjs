@@ -11,7 +11,7 @@ const {
 const { example } = require("@/app/author-review/example");
 const issue = example.issues[0];
 
-test("separate readers never see each other, and the editor cannot invent evidence", async () => {
+test("independent readers stay separate until the challenge, and the editor cannot invent evidence", async () => {
   const calls = [];
   const { files, study, journal, focus } = example;
   const result = await referee(
@@ -32,8 +32,9 @@ test("separate readers never see each other, and the editor cannot invent eviden
     () => {},
     [],
   );
-  assert.equal(calls.length, 8);
-  assert.ok(calls.slice(0, 7).every((p) => !p.includes("PRIVATE-READING")));
+  assert.equal(calls.length, 9);
+  assert.ok(calls.slice(0, 6).every((p) => !p.includes("PRIVATE-READING")));
+  assert.ok(calls[6].includes("PRIVATE-READING"));
   assert.ok(calls[7].includes("PRIVATE-READING"));
   assert.equal(result.issues.length, 1);
   assert.match(result.limitations, /omitted/);
@@ -152,6 +153,8 @@ test("a detailed report survives six or more matching passages and a malformed n
     [],
   );
   assert.equal(r.issues.length, 16);
+  assert.ok(r.letter.includes("Check 0"));
+  assert.ok(r.letter.includes(issue.action));
   assert.match(r.limitations, /omitted/);
   const saved = restore(
     JSON.stringify({
@@ -160,4 +163,162 @@ test("a detailed report survives six or more matching passages and a malformed n
     }),
   );
   assert.deepEqual(saved[0].issues[0].evidence, evidence);
+});
+const { replay } = require("@/lib/author-arithmetic");
+const { parseRows, summarize } = require("@/lib/author-summary");
+const { assessment } = require("@/lib/author-review");
+test("numeric checks require unique passages and whole inputs and are replayed on restore", () => {
+  const text = "Cases 51 among 168 respondents.";
+  const files = [{ name: "Trial", text, coverage: "Text" }];
+  const c = {
+    method: "percent",
+    label: "Cases",
+    values: [51, 168],
+    sources: [{ file: 0, quote: text }],
+    assumption: "Independent",
+  };
+  assert.match(replay(files, c).result, /30.3571%/);
+  assert.match(replay(files, c).result, /Wilson/);
+  for (const other of [
+    { values: [1, 168] },
+    { values: [51, 0] },
+    { values: [51, 51] },
+    { sources: [{ file: 2, quote: text }] },
+    { values: [51, 16], sources: [{ file: 0, quote: "Cases 51 among 16" }] },
+  ]) {
+    assert.equal(replay(files, { ...c, ...other }), undefined);
+  }
+  assert.equal(replay([{ text: text + text }], c), undefined);
+  const archive = JSON.stringify({
+    format: "pubbug.author.v1",
+    history: [{ ...example, files, issues: [], calculations: [c] }],
+  });
+  assert.equal(restore(archive)[0].calculations[0].method, "percent");
+  assert.throws(
+    () => restore(archive.replace("51,168", "52,168")),
+    /calculation/,
+  );
+});
+const run = (method, values) => {
+  const text = "Reported inputs " + values.join(" | ");
+  return replay([{ text }], {
+    label: "Paper",
+    method,
+    values,
+    assumption: "Independent",
+    sources: [{ file: 0, quote: text }],
+  })?.result;
+};
+test("locally replayed contrasts preserve direction and distinguish measures", () => {
+  assert.match(
+    run("anova", [1, 1, 3, 3, 1, 3]),
+    /F\(1, 4\) = 6 · p = 0.070484/,
+  );
+  assert.match(run("chiSquare", [0, 1]), /p = 1/);
+  assert.match(run("t", [0, 10]), /p = 1/);
+  assert.match(run("f", [6, 1, 4]), /p = 0.070484/);
+  assert.match(
+    run("risk", [20, 100, 10, 100]),
+    /10 percentage points · risk ratio 2 · odds ratio 2.25/,
+  );
+  assert.match(run("means", [3, 2, 4, 1, 2, 4]), /1.41421/);
+  assert.match(run("sample", [1000, 3.84, 0.5, 0.05]), /round up to 278/);
+  assert.match(run("ratio", [10, 4]), /2.5/);
+  assert.match(run("sum", [5, 4, 2]), /= 11/);
+  assert.match(run("correlation", [-0.4, 32]), /Fisher/);
+  assert.match(run("change", [50, 25]), /− 50.*-50%/);
+  assert.match(run("difference", [-2, 5]), /= -7/);
+  assert.equal(run("ratio", [1, 0]), undefined);
+  assert.equal(run("risk", [101, 100, 25, 90]), undefined);
+});
+test("local summaries separate strict and inclusive cutoffs without copying row identifiers", () => {
+  const rows = parseRows(
+    'person,group,score\r\n"PRIVATE,ROW",A,4\nB,A,5\nC,A,6\nD,A,NA\nE,B,8',
+    ",",
+  );
+  const result = summarize(rows, 2, "5", 1);
+  assert.match(result, /Above 5 · 1\/3/);
+  assert.match(result, /At least 5 · 2\/3/);
+  assert.match(result, /1 excluded/);
+  assert.doesNotMatch(result, /PRIVATE/);
+  assert.throws(() => parseRows("a,b\n1,2,3", ","));
+  assert.throws(() => parseRows('a,b\n1,"2', ","));
+  assert.equal(summarize(rows, 2, "", 1), "");
+});
+test("a reassessment supersedes the earlier letter and keeps private edits out of challenge prompts", async () => {
+  const original = "A claim to withdraw.";
+  const i = {
+    ...issue,
+    draftReply: "private rough reply",
+    draftEdit: "private unapproved change",
+  };
+  const answer = "Only the cutoff is disputed.";
+  const reply = await challenge(
+    example,
+    i,
+    "check again",
+    async (prompt) => {
+      assert.ok(prompt.includes(original));
+      assert.doesNotMatch(prompt, /private rough|private unapproved/);
+      return JSON.stringify({ decision: "Qualify", answer, ...i.evidence[0] });
+    },
+    original,
+  );
+  const v = {
+    ...example,
+    issues: [{ ...i, replies: [reply] }],
+    letter: original,
+  };
+  assert.doesNotMatch(report(v, []), /A claim to withdraw/);
+  assert.ok(report(v, []).includes(answer));
+  assert.equal(assessment(v).updates[0].decision, "Qualify");
+  assert.equal(
+    assessment({
+      ...v,
+      issues: [
+        {
+          ...i,
+          state: "Withdrawn by reviewer",
+          replies: [{ ...reply, decision: "Withdraw" }],
+        },
+      ],
+    }).current.length,
+    0,
+  );
+});
+const replayGroupSize = (phrase) => {
+  const text = "A 23 ± 2, B 21 ± 3. " + phrase;
+  return replay([{ text }], {
+    method: "means",
+    label: "A versus B",
+    assumption: "Independent groups",
+    values: [23, 2, 16, 21, 3, 16],
+    sources: [{ file: 0, quote: text }],
+  });
+};
+test("repeat a size only when the quoted text explicitly assigns it to each group", () => {
+  assert.ok(replayGroupSize("n = 16 per cell"));
+  assert.ok(replayGroupSize("n=16 in each group"));
+  assert.equal(replayGroupSize("n = 16 total"), undefined);
+  assert.equal(replayGroupSize("n = 16 per year"), undefined);
+});
+test("distinguish a post-test interaction from a change in that interaction", () => {
+  const text =
+    "At start 46.29 43.55 44.29 49.94. Later 65.13 55.58 70.11 71.83.";
+  const spec = {
+    method: "contrast",
+    label: "A vs B across strata 1 and 2",
+    assumption: "Stable strata",
+    values: [46.29, 43.55, 44.29, 49.94, 65.13, 55.58, 70.11, 71.83],
+    sources: [{ file: 0, quote: text }],
+  };
+  const result = replay([{ text }], spec);
+  assert.match(
+    result.result,
+    /8\.39.*11\.27.*Change in contrast = 2\.88.*Descriptive only/,
+  );
+  assert.equal(
+    replay([{ text }], { ...spec, values: [...spec.values.slice(0, 7), 2.88] }),
+    undefined,
+  );
 });

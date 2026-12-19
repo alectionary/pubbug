@@ -123,3 +123,70 @@ export async function send(
     if (done) throw Error("Companion disconnected before returning a report.");
   }
 }
+
+export function approveCompanion(signal: AbortSignal) {
+  return new Promise<string>((resolve, reject) => {
+    const popup = window.open(bridge, "_blank", "popup,width=495,height=420");
+    if (!popup) {
+      reject(
+        Error("The browser blocked Companion. Use the six-digit code below."),
+      );
+      return;
+    }
+    const timer = setTimeout(
+      () =>
+        finish(
+          "Connection timed out. Start Companion or enter the code below.",
+        ),
+      90000,
+    );
+    const closed = setInterval(() => {
+      if (popup.closed)
+        finish("Companion closed. Enter a pairing code or reconnect.");
+    }, 1200);
+    function stop() {
+      finish("Connection stopped.");
+    }
+    function finish(error: string, session?: string) {
+      clearTimeout(timer);
+      clearInterval(closed);
+      signal.removeEventListener("abort", stop);
+      window.removeEventListener("message", receive);
+      if (session) resolve(session);
+      else reject(Error(error));
+    }
+    function receive(event: MessageEvent) {
+      if (
+        event.origin !== bridge ||
+        event.source !== popup ||
+        event.data?.kind !== "connected"
+      )
+        return;
+      if (!event.data.providers?.codex) {
+        finish("Sign in to Codex first and reconnect.");
+        return;
+      }
+      const token = event.data.sessionToken;
+      if (typeof token === "string" && token.length > 0) finish("", token);
+    }
+    signal.addEventListener("abort", stop, { once: true });
+    window.addEventListener("message", receive);
+  });
+}
+
+export async function activeCompanion(token: string, signal: AbortSignal) {
+  try {
+    const response = await fetch(bridge + "/status", {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        "X-PubBug-Session": token,
+      },
+      body: "{}",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
+    });
+    return response.ok && !!(await response.json()).codex;
+  } catch {
+    return false;
+  }
+}

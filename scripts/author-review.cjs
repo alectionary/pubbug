@@ -79,11 +79,18 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       await btn("Clear review").click();
       await btn("Paste text").click();
       const quote = "PRIVATE-TRIAL 3 of 8 (75.0%)";
-      await page.getByLabel("Manuscript text").fill(quote);
+      const manuscriptTitle =
+        "Comparing outcomes after classroom assignment across several cohorts with different baseline characteristics and follow-up periods in a multicentre study";
+      await page
+        .getByLabel("Manuscript text")
+        .fill(manuscriptTitle + "\n" + quote);
       await btn("Check numbers and wording on this device").click();
       await page
         .getByText(/1 local check/)
         .first()
+        .waitFor();
+      await page
+        .getByRole("heading", { name: manuscriptTitle, exact: true })
         .waitFor();
       assert.deepEqual(requests, []);
       await btn("Start draft 2 from latest review").click();
@@ -101,37 +108,60 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
               conclusion: "Conclusion",
               assumptions: "Assumptions",
             }
-          : prompt.includes("Adjudicate the independent reports")
+          : prompt.includes("Design arithmetic checks")
             ? {
-                letter: "Check the denominator.",
-                limitations: "No raw data",
-                issues: [
+                calculations: [
                   {
-                    priority: "Analysis",
-                    title: "Count discrepancy",
-                    impact: "The rate may change",
-                    action: "Check table",
-                    defense: "Possible weights",
-                    edit: "",
-                    evidence: [{ file: 0, quote }],
-                  },
-                ],
-                comparisons: [
-                  {
-                    index: 0,
-                    status: "Still open",
-                    reason: "The same numbers remain.",
+                    label: "Observed percentage",
+                    method: "percent",
+                    values: [3, 8],
+                    sources: [{ file: 0, quote }],
+                    assumption: "Counts are complete.",
                   },
                 ],
               }
-            : prompt.includes("Reconsider this specific")
+            : prompt.includes("Anticipate reviewer questions")
               ? {
-                  decision: "Uncertain",
-                  answer: "Need raw counts",
-                  file: 0,
-                  quote,
+                  questions: [
+                    {
+                      question: "How were cases defined?",
+                      why: "Readers need criteria.",
+                      prepare: "Bring the definition.",
+                      evidence: { file: 0, quote },
+                    },
+                  ],
                 }
-              : "Independent reading";
+              : prompt.includes("Adjudicate the independent reports")
+                ? {
+                    letter: "Check the denominator.",
+                    limitations: "No raw data",
+                    issues: [
+                      {
+                        priority: "Analysis",
+                        title: "Count discrepancy",
+                        impact: "The rate may change",
+                        action: "Check table",
+                        defense: "Possible weights",
+                        edit: "",
+                        evidence: [{ file: 0, quote }],
+                      },
+                    ],
+                    comparisons: [
+                      {
+                        index: 0,
+                        status: "Still open",
+                        reason: "The same numbers remain.",
+                      },
+                    ],
+                  }
+                : prompt.includes("Reconsider this specific")
+                  ? {
+                      decision: "Uncertain",
+                      answer: "Need raw counts",
+                      file: 0,
+                      quote,
+                    }
+                  : "Independent reading";
         await route.fulfill({
           json: { choices: [{ message: { content: JSON.stringify(reply) } }] },
         });
@@ -148,13 +178,87 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       await reason.waitFor();
       await page.getByText("Since draft 1").click();
       await fit();
+      await page.getByText("Check the arithmetic").click();
+      await page.getByText("Observed percentage", { exact: true }).click();
+      await page.getByText("Try different inputs").click();
+      await page.getByLabel("Count", { exact: true }).fill("4");
+      await page.getByText(/Scenario · 4 \/ 8 = 50%/).waitFor();
+      await btn("Reset inputs").click();
+      await page.getByText("Check the arithmetic").click();
+      await page.getByText("Prepare for peer review").click();
+      await page.getByText("How were cases defined?").click();
+      await page.getByText("Bring the definition.").waitFor();
+      await page.getByText("Prepare for peer review").click();
       await page.getByText("Challenge this concern").click();
       await page.getByLabel(/Where did you/).fill("Weighted?");
       await page.getByText("Connect a reviewer for challenges").click();
       await page.getByRole("checkbox", { name: /I can share/ }).check();
       await btn("Send for reassessment").click();
       await page.getByText("Uncertain", { exact: true }).waitFor();
-      assert.equal(requests.length, 10);
+      await page.getByText("After reassessment", { exact: true }).waitFor();
+      assert.equal(
+        await page.getByText("Check the denominator.").isVisible(),
+        false,
+      );
+      await page.getByText("Save progress on this device").click();
+      await btn("Enable local autosave").click();
+      await page.getByLabel(/Where did you/).fill("An unfinished reply");
+      await page.getByLabel("Assigned to").fill("Morgan");
+      const snapshot = () =>
+        page.evaluate(() => localStorage.getItem("pubbug.private.review.1"));
+      await page.waitForFunction(() =>
+        localStorage.getItem("pubbug.private.review.1")?.includes("Morgan"),
+      );
+      assert.doesNotMatch(
+        await snapshot(),
+        /test-only|sessionToken|apiKey|consent/,
+      );
+      await page.reload({ waitUntil: "networkidle" });
+      await btn("Resume on this device").click();
+      await page.getByText("After reassessment", { exact: true }).waitFor();
+      assert.equal(await page.getByLabel("Assigned to").inputValue(), "Morgan");
+      assert.equal(
+        await page.getByLabel(/Where did you/).inputValue(),
+        "An unfinished reply",
+      );
+      assert.ok(await btn("Send for reassessment").isDisabled());
+      await btn("Clear review").click();
+      await page.waitForFunction(
+        () => !localStorage.getItem("pubbug.private.review.1"),
+      );
+      await btn("Paste text").click();
+      await page.getByLabel("Manuscript text").fill("An unpublished paper");
+      await page.getByText("Check a cutoff without sharing raw data").click();
+      await page.getByLabel("Local data for summary").setInputFiles({
+        name: "local.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("id,score\nPRIVATE-TRIAL,5\nother,6"),
+      });
+      await page.getByLabel("Score column").selectOption("1");
+      await page.getByLabel("Cutoff", { exact: true }).fill("5");
+      await page.getByText(/Above 5 · 1\/2/).waitFor();
+      await btn("Add only this summary").click();
+      await page.getByText(/Local data summary/).waitFor();
+      assert.equal(await page.getByText(/PRIVATE-TRIAL/).count(), 0);
+      await fit();
+      await page.context().route("http://127.0.0.1:3976/**", (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: '<button onclick="opener.postMessage({kind: &quot;connected&quot;,transport: &quot;http&quot;,sessionToken:&quot;mock-session&quot;,providers:{codex:true}},&quot;*&quot;)">Approve</button>',
+        }),
+      );
+      const popup = page.waitForEvent("popup");
+      await btn("Connect to Companion").click();
+      const local = await popup;
+      await local.getByRole("button", { name: "Approve" }).click();
+      await btn("Pair again").waitFor();
+      assert.equal(
+        await page.getByRole("checkbox", { name: /I can share/ }).isChecked(),
+        false,
+      );
+      await local.close();
+      await btn("Pair again").click();
+      assert.equal(requests.length, 11);
       assert.ok(
         requests.every(
           (url) => url === "https://api.openai.com/v1/chat/completions",

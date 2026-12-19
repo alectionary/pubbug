@@ -269,9 +269,9 @@ function IssueView({
   rebut: (text: string) => Promise<boolean>;
   connected: boolean;
 }) {
-  const [answer, set] = useState("");
+  const answer = i.draftReply ?? "";
   const first = i.evidence[0];
-  const [edit, revise] = useState(i.accepted || i.edit || first?.quote || "");
+  const edit = i.draftEdit ?? (i.accepted || i.edit || first?.quote || "");
   if (!first) return null;
   return (
     <section>
@@ -283,16 +283,37 @@ function IssueView({
             : "Clarify the wording"}
       </strong>
       <h2>{i.title}</h2>
-      <p className={styles.impact}>{i.impact}</p>
+      {i.basis && <small>{i.basis}</small>}
+      {i.replies.length ? (
+        <>
+          <p className={styles.impact}>{i.replies.at(-1)?.answer}</p>
+          <details className={styles.box}>
+            <summary>Original concern</summary>
+            <p>{i.impact}</p>
+          </details>
+        </>
+      ) : (
+        <p className={styles.impact}>{i.impact}</p>
+      )}
       <div className={styles.paper}>
         {rows(i.evidence, (e) => e.quote).map(({ value: e, key }) => (
           <Passage key={key} v={v} e={e} />
         ))}
       </div>
-      <div className={styles.takeaway}>
-        <h3>What to do next</h3>
-        <p>{i.action}</p>
-      </div>
+      {i.state !== "Withdrawn by reviewer" && (
+        <div className={styles.takeaway}>
+          <h3>
+            {i.replies.length ? "Original recommendation" : "What to do next"}
+          </h3>
+          <p>{i.action}</p>
+          {i.test && (
+            <>
+              <h3>What would settle it</h3>
+              <p>{i.test}</p>
+            </>
+          )}
+        </div>
+      )}
       <details className={styles.box}>
         <summary>What might explain this?</summary>
         <p>{i.defense}</p>
@@ -313,7 +334,7 @@ function IssueView({
             <textarea
               value={edit}
               rows={5}
-              onChange={(e) => revise(e.target.value)}
+              onChange={(e) => update({ ...i, draftEdit: e.target.value })}
             />
           </label>
           <div className={styles.actions}>
@@ -345,7 +366,10 @@ function IssueView({
           the manuscript.
         </p>
       )}
-      <details className={styles.box} open={!!i.replies.length}>
+      <details
+        className={styles.box}
+        open={!!i.replies.length || !!i.draftReply}
+      >
         <summary>Challenge this concern</summary>
         {rows(i.replies, (r) => r.answer).map(({ value: r, key }) => (
           <div key={key}>
@@ -359,7 +383,7 @@ function IssueView({
           <textarea
             rows={3}
             value={answer}
-            onChange={(e) => set(e.target.value)}
+            onChange={(e) => update({ ...i, draftReply: e.target.value })}
             placeholder="See the exclusion criteria in Supplement 2…"
           />
         </label>
@@ -374,7 +398,7 @@ function IssueView({
         <button
           disabled={!answer.trim() || !connected}
           onClick={async () => {
-            if (await rebut(answer)) set("");
+            await rebut(answer);
           }}
         >
           Send for reassessment

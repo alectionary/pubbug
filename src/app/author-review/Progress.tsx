@@ -1,17 +1,15 @@
 import { useEffect, useState } from "react";
 import { Check, LoaderCircle } from "lucide-react";
-import { roles } from "@/lib/author-review";
+
 import s from "./review.module.css";
 
 const work = [
-  "Checking the numbers",
-  "Reading the methods",
-  "Reconstructing the results",
-  "Checking the references",
-  "Testing other explanations",
-  "Comparing claims across sections",
-  "Checking submission requirements",
-  "Verifying concerns against the manuscript",
+  "Reading the paper and checking statistics",
+  "Testing methods and reconstructing results",
+  "Tracing claims and recalculating reported numbers",
+  "Trying to disprove proposed concerns",
+  "Verifying the final assessment",
+  "Anticipating follow-up questions",
 ];
 export default function Progress({
   label,
@@ -29,10 +27,14 @@ export default function Progress({
     );
     return () => clearInterval(timer);
   }, []);
-  const reading = Object.keys(roles).findIndex((role) =>
-    label.endsWith("· " + role),
-  );
-  const step = label.startsWith("Checking objections") ? 7 : reading;
+  const reading = /^Reading (\d+) of/.exec(label);
+  const step = label.startsWith("Anticipating")
+    ? 5
+    : label.startsWith("Checking objections")
+      ? 4
+      : reading
+        ? Math.floor((Number(reading[1]) - 1) / 2)
+        : -1;
   return (
     <div className={s.progress}>
       <div>
@@ -59,7 +61,7 @@ export default function Progress({
             ))}
           </div>
           <small>
-            Step {step + 1} of 8 · Keep this tab open. You can retry interrupted
+            Step {step + 1} of 6 · Keep this tab open. You can retry interrupted
             readings here.
           </small>
         </>

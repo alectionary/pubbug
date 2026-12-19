@@ -456,8 +456,28 @@
 .root .changes > summary {
   color: var(--ink);
 }
+.changes > summary:has(span + span) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.changes > summary:has(span + span)::-webkit-details-marker {
+  display: none;
+}
+.changes > summary:has(span + span)::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.changes[open] > summary:has(span + span)::before {
+  transform: rotate(45deg);
+}
 .changes > summary span + span {
-  margin-inline-start: 14px;
+  margin-inline-start: auto;
   font-size: 13px;
   color: var(--dim);
   white-space: nowrap;
@@ -748,5 +768,160 @@
   .root .progress {
     top: 68px;
     font-size: 14px;
+  }
+}
+.saveLine,
+.recovery {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  margin: 0;
+}
+.row > .recovery,
+.row > .saveLine:has(details[open]) {
+  flex-basis: 100%;
+}
+.row > span {
+  margin-right: auto;
+}
+.root .saveLine summary {
+  min-height: 36px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.root .saveLine summary::-webkit-details-marker {
+  display: none;
+}
+.recovery,
+.reassessment {
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  background: var(--wash);
+  border-radius: 14px;
+}
+.recovery .actions {
+  margin: 0;
+}
+.recovery small {
+  flex-basis: 100%;
+}
+.root .saveLine summary,
+.root .reassessment summary {
+  color: var(--accent);
+}
+.root .saveLine button {
+  min-height: 32px;
+}
+.reassessment details,
+.setup {
+  margin-top: 14px;
+}
+.reassessment p,
+.number {
+  display: block;
+  font-size: 17px;
+  line-height: 1.55;
+}
+.number {
+  font-variant-numeric: tabular-nums;
+}
+.changes blockquote {
+  margin: 14px 0;
+  padding-left: 16px;
+  border-left: 2px solid var(--accent);
+  font-family: var(--serif);
+  white-space: pre-wrap;
+}
+.changes blockquote small {
+  font-family: var(--sans);
+}
+
+.root h1.reportTitle[data-long="true"] {
+  font-size: clamp(23px, 2.6vw, 35px);
+  line-height: 1.15;
+  max-width: 980px;
+}
+.root .contrast {
+  max-width: 530px;
+}
+.contrast table {
+  width: 100%;
+  font-size: 14px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.contrast caption {
+  text-align: left;
+  color: var(--dim);
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.contrast th,
+.contrast td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+.contrast th:first-child {
+  text-align: left;
+}
+.contrast tbody tr:last-child {
+  font-weight: 600;
+}
+.contrast > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 550;
+  padding: 10px 0;
+}
+.contrast b {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+}
+.scenarioInputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 540px;
+}
+.root .scenarioInputs label {
+  margin: 0;
+  font-size: 13px;
+}
+.root .scenarioInputs input {
+  width: 100%;
+  margin: 4px 0;
+}
+@media (max-width: 740px) {
+  .root .changes {
+    margin-top: 10px;
+    padding: 12px;
+  }
+  .root .changes > summary {
+    font-size: 14px;
+  }
+  .changes > summary span + span {
+    white-space: normal;
+    text-align: right;
+    font-size: 12px;
+  }
+  .root .lead {
+    font-size: 16px;
+  }
+  .root .row:has(.saveLine) {
+    margin-bottom: 4px;
+    gap: 4px 12px;
+  }
+  .root .saveLine {
+    font-size: 13px;
+  }
+  .root .scenarioInputs label {
+    font-size: 12px;
   }
 }
