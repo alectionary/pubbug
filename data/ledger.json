@@ -31849,19 +31849,21 @@
       "status": "reproduced",
       "epistemicClass": "artifact-anomaly",
       "auditKind": "data-reanalysis",
-      "headline": "Every blood panel misses 13% to 15% of white blood cells and breaks red-cell math",
-      "summary": "A 178-citation knee osteoarthritis trial in Trials argued that turmeric matched diclofenac on pain while proving safer on blood tests. Yet every column across all 278 blood draws in Table 7 breaks basic arithmetic: 13% to 15% of white blood cells vanish, 16 of 16 red-cell equations fail, and the primary pain-change row contradicts three checks.",
+      "headline": "The reported white blood cell percentages leave 13% to 15% unaccounted for",
+      "summary": "Table 7, all four columns. The totals range from 84.78% to 86.61%.",
       "claimRevisionHash": "586b7367a74de06e4d478cd771e5167ddbe6f52891720cdf7ff60a1b10571905",
       "revised": false,
+      "editorialUpdate": {
+        "date": "2026-12-19",
+        "clarification": "The shortfall concerns four reported averages. We cannot tell from the table whether any individual blood test was incomplete."
+      },
       "revisionNote": null,
       "grandfathered": false,
       "evidenceBlocks": [
         {
           "kind": "executable_math",
           "formulas": [
-            "Distribution-free 5-part leukocyte differential identity (all 4 columns)",
-            "Cauchy-Schwarz Wintrobe red-cell bounds (16 of 16 checks fail)",
-            "Table 2 Day 28 VAS subtraction, t-test, and Figure 2 variance identity"
+            "Sum of the five white blood cell percentages"
           ],
           "hasStdlibReproducer": true
         }
@@ -31880,7 +31882,7 @@
         "impactRank": 1.396,
         "impactOutcome": "invalidates-panel-only",
         "coreOverturn": false,
-        "impactNote": "20/20 distribution-free hematology violations across 278 CBCs and a triple primary pain-change contradiction in a 178-citation osteoarthritis curcumin trial",
+        "impactNote": "The totals range from 84.78% to 86.61%",
         "xEligible": true,
         "rationale": "panel-or-table-integrity in clinical-guideline (178 citations) -> P1"
       },
@@ -31940,8 +31942,8 @@
         "impactTest": {
           "present": true,
           "outcome": "invalidates-panel-only",
-          "counterfactualSummary": "20/20 distribution-free hematology violations across 278 CBCs and a triple primary pain-change contradiction in a 178-citation osteoarthritis curcumin trial",
-          "whatStillStands": "We cleared Table 3's KOOS Mann-Whitney U p-values (non-normal distributions can produce them) and verified the arithmetic of Tables 4, 5, and 6 (total adverse events 9/70 vs 26/69; H2 blockers 0/70 vs 19/69). Correcting Table 2's Day 28 change cell to -5.64 +/- 0.914 also preserves the primary null pain difference. Still, because 20 of 20 blood-test checks fail across 278 panels, a third arm is omitted, and per-protocol data are labeled ITT, raw records need audit.",
+          "counterfactualSummary": "The totals range from 84.78% to 86.61%. The shortfall concerns four reported averages. We cannot tell from the table whether any individual blood test was incomplete.",
+          "whatStillStands": "The original blood counts would allow the laboratory safety comparison to be rebuilt. The trial also recorded adverse events directly, with nine of 70 participants in one group and 26 of 69 in the other. Those counts can be checked independently of the laboratory table.",
           "scriptTested": false
         },
         "clusterCheck": {
@@ -31963,9 +31965,9 @@
         }
       },
       "investigationPacket": {
-        "question": "Every blood panel misses 13% to 15% of white blood cells and breaks red-cell math",
-        "location": "Official PDF p. 9, Table 7 (Laboratory safety evaluation; Curcumin n = 70, Diclofenac n = 69, before and after); Official PDF pp. 5-6, Table 2 (VAS pain intensity) and Figure 2 caption; Official PDF pp. 1, 3-5, 8 (Abstract, Methods, Fig. 1, Tables 1, 3, 4, 6) and ISRCTN10074826",
-        "whatStillStands": "We cleared Table 3's KOOS Mann-Whitney U p-values (non-normal distributions can produce them) and verified the arithmetic of Tables 4, 5, and 6 (total adverse events 9/70 vs 26/69; H2 blockers 0/70 vs 19/69). Correcting Table 2's Day 28 change cell to -5.64 +/- 0.914 also preserves the primary null pain difference. Still, because 20 of 20 blood-test checks fail across 278 panels, a third arm is omitted, and per-protocol data are labeled ITT, raw records need audit.",
+        "question": "Do the listed categories cover all the cells counted?",
+        "location": "Table 7, all four columns",
+        "whatStillStands": "The shortfall concerns four reported averages. We cannot tell from the table whether any individual blood test was incomplete.",
         "sourceArtifacts": [
           {
             "name": "PMC6460672.1.pdf",
@@ -31995,7 +31997,7 @@
         "sourceAnchored": true,
         "stamped": true,
         "revisionNotarized": true,
-        "ogApproved": true,
+        "ogApproved": false,
         "waybackArchived": false,
         "pubbugSynced": false,
         "reviewReceipted": false,
@@ -32007,7 +32009,7 @@
       },
       "editorial": {
         "grade": "magazine",
-        "editorialHash": "aaf56f2ba047ecfb31b90d98fd8e681f8480b0d2570761d0edc73d9555af701f",
+        "editorialHash": "7f3542ec42eea5c6263705ab25089fc74f96d09015da17fd510445ffa848fec4",
         "blockers": 0,
         "warnings": 0,
         "beatsPassed": 8,
@@ -32033,8 +32035,8 @@
       },
       "postCorrections": [],
       "drift": [
-        "pubbug-unsynced",
-        "invalid-editorial-receipt"
+        "revised-og-unapproved",
+        "pubbug-unsynced"
       ],
       "publication": {
         "discoveredAt": null,
@@ -32043,7 +32045,8 @@
       },
       "history": [
         "aaea8d4693be2ce2f076d2b76a78a704029920c06188f891e182ca95a7a1c0c3"
-      ]
+      ],
+      "journalEvents": []
     },
     {
       "caseId": "BSN-P-6588EF48",

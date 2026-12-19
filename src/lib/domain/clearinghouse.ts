@@ -154,6 +154,7 @@ export type ClearinghouseRecord = {
   bunsenUrl: string | null;
   correspondence: UnifiedCase["correspondence"] | null;
   publicUpdates: string[];
+  editorialUpdate: { date: string; clarification: string } | null;
   revisionNote: string | null;
   publication: UnifiedCase["publication"] | null;
   publishedAt: string | null;
@@ -206,6 +207,7 @@ export function toClearinghouseRecord(c: UnifiedCase): ClearinghouseRecord {
     bunsenUrl: c.credit || null,
     correspondence: c.correspondence || null,
     publicUpdates: c.publicUpdates || [],
+    editorialUpdate: c.editorialUpdate || null,
     revisionNote: c.revisionNote || null,
     publication: c.publication || null,
     publishedAt: c.publishedAt || null,
