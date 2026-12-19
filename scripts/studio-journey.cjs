@@ -239,6 +239,20 @@ async function predictionTable(page) {
     await page.setViewportSize({width,height:840});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),"F1 table fits at "+width);
   }
+  await page.getByRole("tab",{name:"Agent Thread"}).click();
+  const grid = page.getByRole("region",{name:"Source values"});
+  const visibleLine = await grid.evaluate(async el => {
+    el.scrollLeft = el.scrollWidth;
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    const row = el.querySelector("tr[aria-current=true]");
+    const line = row.querySelector("th");
+    const frame = el.getBoundingClientRect();
+    const first = line.getBoundingClientRect();
+    const last = row.lastElementChild.getBoundingClientRect();
+    return first.left >= frame.left && first.right <= last.left && last.right <= frame.right ? line.innerText : "";
+  });
+  assert.equal(visibleLine, "3", "The source line stays visible beside the last column on a phone");
+  await page.getByRole("tab",{name:"Paper & Forensics"}).click();
   await button("Pin to Findings").click();
   await button("Retain").click();
   await button("Locate").click();

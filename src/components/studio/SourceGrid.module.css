@@ -4,12 +4,15 @@
 .wrap thead {background:var(--canvas)}
 .wrap th,.wrap td {padding:8px; text-align:right; color:inherit; border:0}
 .wrap th {font-weight:550; color: var(--dim); overflow-wrap:normal; white-space:normal; vertical-align:bottom}
-.wrap th:first-child {text-align:left; padding-left:12px}
+.wrap th:first-child {position:sticky; inset-inline-start:0; z-index:1; background:var(--canvas); text-align:left; padding-left:12px}
 .wrap th:last-child,.wrap td:last-child {padding-right:12px}
 .wrap tbody tr {border-top:1px solid var(--line)}
 .wrap td {white-space:normal; overflow-wrap:break-word; word-break:normal; min-width:5ch; max-width:21em}
-.wrap tbody tr[aria-current=true] {color:var(--green); background:var(--wash); font-weight:600; box-shadow:inset 3px 0 currentColor}
-.wrap [aria-current=true] th {color:inherit; font-weight:650}
+.wrap tbody tr[aria-current=true] {color:var(--green); background:var(--wash); font-weight:600}
+.wrap [aria-current=true] th {color:var(--canvas); background:var(--green); font-weight:650}
+@media (forced-colors:active) {
+  .wrap tbody tr[aria-current=true] {outline:2px solid Highlight; outline-offset:-2px}
+}
 .source > p {font:450 13px/1.5 var(--sans); color:var(--dim); margin:7px 0 0}
 .values {display:flex; flex-wrap:wrap; gap:8px 24px; padding:0 0 0 12px; margin:0 0 14px; border-left:2px solid var(--control)}
 .values div {min-width:0}
