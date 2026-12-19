@@ -39,6 +39,7 @@ import {
   CUSTODY_DESCRIPTIONS,
   exportPrivateReview,
   parsePrivateAiAudit,
+  PRIVATE_MANUSCRIPT_AI_CHAR_LIMIT,
   type AuditFocusId,
   type CustodyClass,
   type ExecutionLane,
@@ -108,7 +109,14 @@ export function ManuscriptChecker({
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
-  const [lane, setLane] = useState<ExecutionLane>("byok");
+  const [lane, setLane] = useState<ExecutionLane>("companion");
+  const [reviewId, setReviewId] = useState("");
+  const [reply, setReply] = useState("");
+
+  function resetAgent() {
+    setReply("");
+    setReviewId("");
+  }
   const [focus, setFocus] = useState<AuditFocusId>("presubmit");
   const [customQuestion, setCustomQuestion] = useState("");
 
@@ -185,7 +193,7 @@ export function ManuscriptChecker({
       setWalletLoading(true);
       if (checkoutState === "success") {
         setWalletNotice(
-          "Payment received. Credits appear in your wallet as soon as Stripe confirms.",
+          "Check your balance below. Refresh if payment confirmation is still pending.",
         );
       } else {
         setWalletNotice("Checkout cancelled. You were not charged.");
@@ -210,10 +218,8 @@ export function ManuscriptChecker({
           if (data.capabilities) {
             setCapabilities((prev) => ({
               ...prev,
-              billingConfigured: Boolean(data.capabilities?.stripeEnabled),
+              billingConfigured: prev.billingConfigured && Boolean(data.capabilities?.stripeEnabled),
               voucherEnabled: Boolean(data.capabilities?.voucherEnabled),
-              managedAiConfigured:
-                prev.managedAiConfigured || Boolean(data.capabilities?.hostedRunEnabled),
             }));
           }
         }
@@ -257,10 +263,8 @@ export function ManuscriptChecker({
       if (data.capabilities) {
         setCapabilities((prev) => ({
           ...prev,
-          billingConfigured: Boolean(data.capabilities?.stripeEnabled),
+          billingConfigured: prev.billingConfigured && Boolean(data.capabilities?.stripeEnabled),
           voucherEnabled: Boolean(data.capabilities?.voucherEnabled),
-          managedAiConfigured:
-            prev.managedAiConfigured || Boolean(data.capabilities?.hostedRunEnabled),
         }));
       }
     } catch (err) {
@@ -281,6 +285,7 @@ export function ManuscriptChecker({
   }
 
   function changeText(value: string) {
+    resetAgent();
     setText(value);
     setPdfPages(null);
     setPdfName("");
@@ -305,6 +310,7 @@ export function ManuscriptChecker({
           aiAudit,
         }
       : null;
+    resetAgent();
     setBusy("Opening PDF…");
     setError("");
     setAiError("");
@@ -501,8 +507,8 @@ export function ManuscriptChecker({
     setAiError("");
     setAiProgress(
       managedTier === "cross_model"
-        ? "Running two-model review through PubBug's zero-retention relay…"
-        : "Running private review through PubBug's zero-retention relay…",
+        ? "Running two-model review through PubBug…"
+        : "Running private review through PubBug…",
     );
 
     try {
@@ -510,7 +516,7 @@ export function ManuscriptChecker({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          manuscriptText: manuscriptSourceText.slice(0, 200000),
+          manuscriptText: manuscriptSourceText,
           focus,
           tier: managedTier,
           ...(shotToken.trim() ? { shotToken: shotToken.trim() } : {}),
@@ -700,7 +706,9 @@ export function ManuscriptChecker({
       ? wallet.tokenBalance
       : 0
     : wallet?.balance ?? 0;
+  const tooLong = manuscriptSourceText.length > PRIVATE_MANUSCRIPT_AI_CHAR_LIMIT;
   const canRunManaged =
+    !tooLong &&
     hasManuscript &&
     !aiRunning &&
     !busy &&
@@ -723,7 +731,7 @@ export function ManuscriptChecker({
       </div>
       <h1>Check your manuscript privately</h1>
       <p className="page-lead">
-        Check the numbers, compare tables with the text and find gaps in your methods. Choose who processes your draft before you start.
+        Do the counts in your tables match the abstract? Scan a draft for free in this browser. Then ask your agent to check the methods and claims. Nothing is published.
       </p>
 
       <article className="card">
@@ -813,7 +821,7 @@ export function ManuscriptChecker({
               )
             }
           >
-            Check locally
+            Check locally · free
           </button>
           {!text && !pdfPages && !result && (
             <button
@@ -864,6 +872,7 @@ export function ManuscriptChecker({
                 onClick={() => {
                   const snap = undoSnapshot;
                   setUndoSnapshot(null);
+                  resetAgent();
                   setText(snap.text);
                   setPdfPages(snap.pdfPages);
                   setPdfName(snap.pdfName);
@@ -897,12 +906,39 @@ export function ManuscriptChecker({
         </small>
       </article>
 
+      {result && (
+        <section aria-label="Private results">
+          <h2 role="status">
+            {result.flags.length
+              ? `${result.flags.length} ${result.flags.length === 1 ? "flag" : "flags"} to review`
+              : result.matches.length
+                ? "No flags in the checks run"
+                : "No flags or matching calculations found"}
+          </h2>
+          <p>
+            {result.coverage} {LIMITS_NOTE}
+          </p>
+          {result.context.map((c) => (
+            <p className="notice" key={c.id}>
+              {c.advice}
+            </p>
+          ))}
+          <Findings items={result.flags} />
+          {Boolean(result.matches.length) && (
+            <details>
+              <summary>Matching calculations ({result.matches.length})</summary>
+              <Findings items={result.matches} />
+            </details>
+          )}
+        </section>
+      )}
+
       <section className="card private-ai-card" aria-label="AI manuscript review">
         <div className="private-ai-head">
           <div>
             <h2>AI manuscript review</h2>
             <p className="private-ai-sub">
-              PubBug replays every math claim the AI suggests through its calculator, so invented arithmetic is filtered out before you see it.
+              PubBug recalculates supported arithmetic. Check the inputs and assumptions against your source data.
             </p>
           </div>
         </div>
@@ -935,9 +971,9 @@ export function ManuscriptChecker({
             onClick={() => switchLane("credits")}
           >
             <span className="custody-lane-title">
-              <Coins size={14} /> PubBug Credits (Managed AI)
+              <Coins size={14} /> Pay per check
             </span>
-            <small>Zero retention, optional dual-model</small>
+            <small>{capabilities.managedAiConfigured && capabilities.billingConfigured ? `$${CREDIT_PACKS[0]?.priceUsd} for one check · No subscription` : "Purchases unavailable"}</small>
           </button>
 
           <button
@@ -950,9 +986,9 @@ export function ManuscriptChecker({
             onClick={() => switchLane("companion")}
           >
             <span className="custody-lane-title">
-              <Plug size={14} /> Your local CLI (Companion)
+              <Plug size={14} /> Use your agent
             </span>
-            <small>Claude Code / Codex / Gemini on your machine</small>
+            <small>Copy a review request · No API key needed</small>
           </button>
         </div>
 
@@ -964,7 +1000,7 @@ export function ManuscriptChecker({
                 key={item.id}
                 type="button"
                 className={focus === item.id ? "chip-btn active" : "chip-btn"}
-                onClick={() => setFocus(item.id)}
+                onClick={() => { resetAgent(); setFocus(item.id); }}
               >
                 {item.shortLabel}
               </button>
@@ -977,11 +1013,12 @@ export function ManuscriptChecker({
               value={customQuestion}
               maxLength={500}
               placeholder="e.g. Check whether Table 2 denominators match the Abstract and CONSORT flow"
-              onChange={(e) => setCustomQuestion(e.target.value)}
+              onChange={(e) => { resetAgent(); setCustomQuestion(e.target.value); }}
             />
           </label>
         </div>
 
+        {tooLong && <p role="alert">AI reviews cover up to 200,000 characters. Paste a shorter section to review.</p>}
         {lane === "byok" && (
           <div className="private-lane-body">
             <p className="custody-banner">
@@ -1122,7 +1159,7 @@ export function ManuscriptChecker({
             <div className="actions">
               <button
                 type="button"
-                disabled={aiRunning || Boolean(busy) || !hasManuscript}
+                disabled={tooLong || aiRunning || Boolean(busy) || !hasManuscript}
                 onClick={() => void runByokAudit()}
               >
                 Run private AI review with{" "}
@@ -1146,24 +1183,15 @@ export function ManuscriptChecker({
             <p className="custody-banner">
               <ShieldCheck size={15} />{" "}
               <span>
-                <b>Zero-retention relay:</b> Your draft runs in memory and is discarded right after. PubBug records only the credit charge, never your text, filename, or results. Failed runs refund automatically. Credits work on Paper check too.
+                One standard check costs one credit. No subscription. PubBug sends your text to the selected provider and keeps a credit receipt. The provider’s retention policy applies.
               </span>
             </p>
 
-            {!capabilities.managedAiConfigured && (
-              <div className="notice" role="status">
-                <b>Managed AI isn&apos;t turned on here yet.</b> Server provider keys haven&apos;t been added yet. Until then,{" "}
-                <button
-                  type="button"
-                  className="journal-link"
-                  onClick={() => switchLane("byok")}
-                >
-                  use your own API key or Ollama
-                </button>
-                .
-              </div>
-            )}
-
+            {!capabilities.managedAiConfigured ? (
+              <p role="status">Paid reviews are unavailable. Use your agent or run the free browser check above.</p>
+            ) : (
+              <>
+            <p>{managedTier === "standard" ? capabilities.standardModelLabel : capabilities.crossModelLabels.join(" + ")}</p>
             <div className="credit-tier-grid">
               {MANAGED_AUDIT_TIERS.map((tier) => {
                 const disabled =
@@ -1218,7 +1246,7 @@ export function ManuscriptChecker({
                       {wallet.tokenBalance === 1 ? "credit" : "credits"}
                     </span>
                   ) : (
-                    <span>Not signed in. Buy as guest or sign in below</span>
+                    <span>Sign in below to buy credits.</span>
                   )}
                 </div>
                 <button
@@ -1231,6 +1259,8 @@ export function ManuscriptChecker({
                 </button>
               </div>
 
+              {capabilities.billingConfigured && wallet?.handle && <>
+              <p>Checkout opens in this tab. Save your review first and reopen your draft after payment.</p>
               <div className="credit-pack-grid">
                 {CREDIT_PACKS.map((pack) => (
                   <div key={pack.id} className="credit-pack-card">
@@ -1262,6 +1292,7 @@ export function ManuscriptChecker({
                 ))}
               </div>
 
+              </>}
               <div className="credit-auth-fields">
                 <label>
                   Guest credit token (optional)
@@ -1325,7 +1356,7 @@ export function ManuscriptChecker({
                       : "Already have an account?"}
                   </button>
                 </div>
-                <div className="credit-auth-fields">
+              <div className="credit-auth-fields">
                   <label>
                     PubBug handle
                     <input
@@ -1382,11 +1413,53 @@ export function ManuscriptChecker({
                 </button>
               )}
             </div>
+              </>
+            )}
           </div>
         )}
 
         {lane === "companion" && (
           <div className="private-lane-body">
+            <p>Copy your draft, local findings and question into a new chat with your agent. Only share text your provider is allowed to process. Paste the JSON reply here to check the calculations in this browser.</p>
+            {!hasManuscript ? <p>Add a PDF or paste text above to start.</p> : !tooLong && !aiRunning && !busy && (
+              <>
+                <Copy
+                  key={manuscriptSourceText + focus + customQuestion}
+                  label="Copy draft and review instructions"
+                  value={() => {
+                    const id = reviewId || crypto.randomUUID();
+                    setReviewId(id);
+                    const scan = ensureDeterministicScan();
+                    return buildPrivateManuscriptPrompt({
+                      reviewId: id, manuscriptText: manuscriptSourceText, focus, customQuestion,
+                      preScanFlags: scan?.flags.map(({ where, label, quote, reason }) => ({ where, label, quote, reason })),
+                      contextGuardrails: scan?.context.map(c => c.advice),
+                    });
+                  }}
+                />
+                {reviewId && <>
+                  <label>Agent’s JSON reply
+                    <textarea rows={4} spellCheck={false} autoComplete="off" maxLength={150000} value={reply} onChange={e => setReply(e.target.value)} />
+                  </label>
+                  <button type="button" disabled={!reply.trim()} onClick={() => {
+                    setAiError("");
+                    try {
+                      const audit = parsePrivateAiAudit(reply, {
+                        strict: true, manuscriptText: manuscriptSourceText, reviewId,
+                        custodyClass: "user-managed-ai", providerLabel: "Your agent",
+                        modelsUsed: ["Imported review"], focus, durationMs: 0,
+                      });
+                      setAiAudit(audit);
+                      setReply("");
+                    } catch (importError) {
+                      setAiError(importError instanceof Error ? importError.message : "Check the JSON reply.");
+                    }
+                  }}>Check agent reply</button>
+                </>}
+              </>
+            )}
+            <details>
+              <summary>Connect an installed agent with Companion</summary>
             <p className="custody-banner">
               <ShieldCheck size={15} />{" "}
               <span>
@@ -1434,6 +1507,7 @@ export function ManuscriptChecker({
               label="Copy command"
               value="npx -y https://pubbug.org/companion.tgz --open"
             />
+            </details>
           </div>
         )}
 
@@ -1459,8 +1533,7 @@ export function ManuscriptChecker({
                 {CUSTODY_DESCRIPTIONS[aiAudit.custodyClass].badge}
               </span>
               <small>
-                {aiAudit.modelsUsed.join(" + ")} ·{" "}
-                {(aiAudit.durationMs / 1000).toFixed(1)}s
+                {aiAudit.modelsUsed.join(" + ")}{aiAudit.durationMs > 0 && ` · ${(aiAudit.durationMs / 1000).toFixed(1)}s`}
               </small>
             </div>
             <h2>AI summary</h2>
@@ -1593,33 +1666,6 @@ export function ManuscriptChecker({
                   <small>{item.reason}</small>
                 </article>
               ))}
-            </details>
-          )}
-        </section>
-      )}
-
-      {result && (
-        <section aria-label="Private results">
-          <h2 role="status">
-            {result.flags.length
-              ? `${result.flags.length} ${result.flags.length === 1 ? "flag" : "flags"} to review`
-              : result.matches.length
-                ? "No flags in the checks run"
-                : "No flags or matching calculations found"}
-          </h2>
-          <p>
-            {result.coverage} {LIMITS_NOTE}
-          </p>
-          {result.context.map((c) => (
-            <p className="notice" key={c.id}>
-              {c.advice}
-            </p>
-          ))}
-          <Findings items={result.flags} />
-          {Boolean(result.matches.length) && (
-            <details>
-              <summary>Matching calculations ({result.matches.length})</summary>
-              <Findings items={result.matches} />
             </details>
           )}
         </section>

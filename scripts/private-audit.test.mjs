@@ -381,3 +381,56 @@ test("unified SQLite credit runs enforce atomic reservation, terminal settlement
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("author handoff binds the review to the draft and replays calculations", () => {
+  const meta = {
+    strict: true, reviewId: "draft-1", manuscriptText: "Results: 3 of 8 (75.0%) responded.",
+    custodyClass: "user-managed-ai", providerLabel: "Your agent", modelsUsed: ["Imported review"],
+    focus: "presubmit", durationMs: 0,
+  };
+  assert.match(buildPrivateManuscriptPrompt(meta), /"reviewId":"draft-1"/);
+  const review = {
+    reviewId: meta.reviewId, verdict: "clean", summary: "Check this count.",
+    mathFindings: [{
+      location: "Results", excerpt: "3 of 8 (75.0%)", assumption: "Direct ratio.",
+      proof: { method: "percent", inputs: [3, 8], operator: "=", reported: "75.0%" },
+    }],
+    qualitativeFindings: [],
+  };
+  const raw = JSON.stringify(review);
+  const audit = parsePrivateAiAudit(raw, meta);
+  assert.equal(audit.verdict, "issues_found");
+  assert.equal(audit.verifiedMathFindings.length, 1);
+  assert.throws(() => parsePrivateAiAudit(raw, { ...meta, reviewId: "draft-2" }), /complete JSON/);
+  assert.throws(() => parsePrivateAiAudit(raw, { ...meta, manuscriptText: "Different draft" }), /quote/);
+  assert.throws(() => parsePrivateAiAudit("{}", meta), /complete JSON/);
+});
+
+test("managed OpenAI check requests bounded output and rejects unstructured replies", async t => {
+  const { runManagedPrivateAudit } = require("@/lib/managed-ai");
+  const saved = { ...process.env };
+  const fetchBefore = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = fetchBefore;
+    for (const key of ["PUBBUG_HOSTED_LLM_KEY", "PUBBUG_HOSTED_LLM_PROVIDER", "PUBBUG_HOSTED_LLM_MODEL"]) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
+  });
+  process.env.PUBBUG_HOSTED_LLM_KEY = "fixture";
+  process.env.PUBBUG_HOSTED_LLM_PROVIDER = "openai";
+  delete process.env.PUBBUG_HOSTED_LLM_MODEL;
+  let content = "Incomplete response";
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "https://api.openai.com/v1/chat/completions");
+    const body = JSON.parse(options.body);
+    assert.equal(body.model, "gpt-6.3-astra");
+    assert.equal(body.store, false);
+    assert.ok(body.max_completion_tokens > 0);
+    return Response.json({ choices: [{ message: { content } }] });
+  };
+  const input = { runId: "fixture", tier: "standard", focus: "presubmit", promptText: "Check this draft", manuscriptText: "Draft" };
+  await assert.rejects(runManagedPrivateAudit(input), /complete JSON/);
+  content = JSON.stringify({ summary: "No issues found", verdict: "clean", mathFindings: [], qualitativeFindings: [] });
+  assert.equal((await runManagedPrivateAudit(input)).audit.verdict, "clean");
+});

@@ -1,3 +1,4 @@
+import { getManagedAiCapabilities } from "@/lib/managed-ai";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -35,7 +36,9 @@ export async function POST(request: NextRequest) {
 
   const cfg = getHostedValidatorConfig();
   const stripeKey = process.env.STRIPE_SECRET_KEY?.trim();
-  if (!cfg.stripeEnabled || !stripeKey) {
+  const manuscript = parsed.data.returnPath === "/notebook";
+  const ready = manuscript ? getManagedAiCapabilities().managedAiConfigured : cfg.hostedRunEnabled;
+  if (!ready || !cfg.stripeEnabled || !stripeKey || !process.env.STRIPE_WEBHOOK_SECRET?.trim()) {
     return NextResponse.json(
       {
         error:
@@ -57,6 +60,10 @@ export async function POST(request: NextRequest) {
         if (me.handle) handle = me.handle;
       }
     } catch {}
+  }
+
+  if (manuscript && !handle) {
+    return NextResponse.json({ error: "Sign in to receive manuscript credits." }, { status: 401, headers: NO_STORE });
   }
 
   const origin =
@@ -82,7 +89,7 @@ export async function POST(request: NextRequest) {
   );
   form.set(
     "line_items[0][price_data][product_data][description]",
-    `${pack.credits} deep 2-pass forensic + Overturn Challenge audit credit${pack.credits === 1 ? "" : "s"}.`,
+    manuscript ? `${pack.credits} prepaid manuscript credits. One credit per standard review, two for a dual review.` : `${pack.credits} deep 2-pass forensic + Overturn Challenge audit credit${pack.credits === 1 ? "" : "s"}.`,
   );
   form.set("line_items[0][quantity]", "1");
   form.set("metadata[pack_id]", pack.id);

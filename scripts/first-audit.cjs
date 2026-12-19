@@ -1,3 +1,4 @@
+const accountPage = require("./account-page.cjs");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
@@ -38,7 +39,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         assert.equal(account.entries[0].status, "published");
         assert.equal(account.entries[0].comment.outcome, "Unsure");
         assert.equal(account.entries[0].comment.body, reasoning);
-        await page.reload({ waitUntil: "networkidle" });
+        await accountPage(page);
         assert.equal(await page.getByLabel("Your reasoning").count(), 0);
       } else {
         page.once("dialog", dialog => dialog.accept());

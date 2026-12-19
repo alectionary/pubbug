@@ -39,7 +39,7 @@ function resolveConfiguredSlots(): ManagedModelSlot[] {
       });
       usedFamilies.add("anthropic");
     } else if (rawProvider === "openai") {
-      const model = process.env.PUBBUG_HOSTED_LLM_MODEL?.trim() || "gpt-5.4";
+      const model = process.env.PUBBUG_HOSTED_LLM_MODEL?.trim() || "gpt-6.3-astra";
       slots.push({
         family: "openai",
         transport: "openai",
@@ -101,7 +101,7 @@ function resolveConfiguredSlots(): ManagedModelSlot[] {
 
   const openaiKey = process.env.OPENAI_API_KEY?.trim();
   if (openaiKey && !usedFamilies.has("openai")) {
-    const model = process.env.PUBBUG_MANAGED_OPENAI_MODEL?.trim() || "gpt-5.4";
+    const model = process.env.PUBBUG_MANAGED_OPENAI_MODEL?.trim() || "gpt-6.3-astra";
     slots.push({
       family: "openai",
       transport: "openai",
@@ -163,7 +163,7 @@ function resolveConfiguredSlots(): ManagedModelSlot[] {
 
 export function getManagedAiCapabilities(): ManagedAiCapabilities {
   const slots = resolveConfiguredSlots();
-  const billingConfigured = Boolean(process.env.STRIPE_SECRET_KEY?.trim());
+  const billingConfigured = Boolean(process.env.STRIPE_SECRET_KEY?.trim() && process.env.STRIPE_WEBHOOK_SECRET?.trim());
   const voucherEnabled = Boolean(process.env.PUBBUG_CREDIT_CODES?.trim());
   return {
     managedAiConfigured: slots.length >= 1,
@@ -269,6 +269,7 @@ async function invokeManagedSlot(
     headers,
     body: JSON.stringify({
       model: slot.model,
+      ...(slot.transport === "openai" ? { store: false, max_completion_tokens: 16000 } : {}),
       response_format: { type: "json_object" },
       messages: [{ role: "user", content: promptText }],
     }),
@@ -290,6 +291,7 @@ export async function runManagedPrivateAudit(input: {
   tier: ManagedAuditTierId;
   focus: AuditFocusId;
   promptText: string;
+  manuscriptText: string;
   timeoutMs?: number | undefined;
 }): Promise<{ audit: PrivateAiAuditResult; modelSummary: string }> {
   const slots = resolveConfiguredSlots();
@@ -326,6 +328,7 @@ export async function runManagedPrivateAudit(input: {
       );
       const audit = parsePrivateAiAudit(raw, {
         runId: input.runId,
+        strict: true, manuscriptText: input.manuscriptText,
         custodyClass: "pubbug-zero-retention",
         providerLabel: "PubBug Managed AI",
         modelsUsed: [slotA.label],
@@ -347,6 +350,7 @@ export async function runManagedPrivateAudit(input: {
     ]);
     const elapsed = Date.now() - started;
     const auditA = parsePrivateAiAudit(rawA, {
+      strict: true, manuscriptText: input.manuscriptText,
       runId: `${input.runId}-a`,
       custodyClass: "pubbug-zero-retention",
       providerLabel: "PubBug Managed AI",
@@ -355,6 +359,7 @@ export async function runManagedPrivateAudit(input: {
       durationMs: elapsed,
     });
     const auditB = parsePrivateAiAudit(rawB, {
+      strict: true, manuscriptText: input.manuscriptText,
       runId: `${input.runId}-b`,
       custodyClass: "pubbug-zero-retention",
       providerLabel: "PubBug Managed AI",

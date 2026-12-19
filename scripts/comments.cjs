@@ -1,3 +1,4 @@
+const accountPage = require("./account-page.cjs");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
@@ -34,7 +35,7 @@ const { chromium } = require("playwright");
       await thread.getByRole("button",{name:"Post reply",exact:true}).click();
       await thread.locator(".thread-child").getByText("Table 5." + width,{exact:true}).waitFor();
       assert.equal(await editor.inputValue(),"Independent draft");
-      await page.reload({waitUntil:"networkidle"});
+      await accountPage(page);
       await post.getByText("Hide reply").click();
       assert.equal(await thread.locator(".thread-child").getByText("Table 5." + width,{exact:true}).count(),0);
       await post.getByText("Show reply").click();

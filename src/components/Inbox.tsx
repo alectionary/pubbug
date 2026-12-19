@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { WatchItem } from "@/lib/community";
 
 export function Inbox() {
-  const [count, set] = useState(0);
+  const [count, set] = useState<number | null>(null);
   useEffect(() => {
     if (location.pathname === "/notebook") return;
     track("visit");
@@ -66,9 +66,10 @@ export function Inbox() {
     }
     load().catch(() => {});
   }, []);
+  if (count === null) return null;
   return count ? (
     <a className="inbox-alert" href="/me">
       {count} new {count === 1 ? "update" : "updates"} on your work or watched papers
     </a>
-  ) : null;
+  ) : <output hidden aria-label="Unread updates">0</output>;
 }

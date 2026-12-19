@@ -18,9 +18,32 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       page.on("request", r => requests.push(r.url() + (r.postData() || "")));
       await page.getByText("Try an example", {exact:true}).click();
       await page.getByText("2 flags to review").waitFor();
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.getByText("Copy draft and review instructions").click();
+      await page.getByText("Copied", { exact: true }).waitFor();
+      const prompt = await page.evaluate(() => navigator.clipboard.readText());
+      const reviewId = JSON.parse(prompt.split("Return ONLY")[1].split("\n\n")[1]).reviewId;
+      assert.ok(reviewId && prompt.includes("3 of 8 (75.0%)"));
+      const reply = page.getByLabel("Agent’s JSON reply");
+      const agentResult = {
+        reviewId, summary: "Check the response rate.", verdict: "issues_found",
+        mathFindings: [{
+          location: "Results", excerpt: "3 of 8 (75.0%)", assumption: "Direct ratio.",
+          proof: { method: "percent", inputs: [3, 8], operator: "=", reported: "75.0%" },
+        }],
+        qualitativeFindings: [],
+      };
+      await reply.fill(JSON.stringify({ ...agentResult, reviewId: "another-draft" }));
+      await page.getByText("Check agent reply").click();
+      await page.getByText(/Use the complete JSON reply/).waitFor();
+      await reply.fill(JSON.stringify(agentResult));
+      await page.getByText("Check agent reply").click();
+      await page.getByText("Reproduced math issues (1)").waitFor();
       const input = page.getByLabel("Results excerpt");
       await input.fill("PRIVATE-TEST no numbers");
       assert.equal(await page.locator('[aria-label="Private results"]').count(), 0);
+      assert.equal(await reply.count(), 0);
+      assert.equal(await page.locator('[aria-label="Private AI audit results"]').count(), 0);
       await page.getByText("Check locally").click();
       await page.getByText("No flags or matching calculations found").waitFor();
       page.on("dialog", dialog => dialog.accept());

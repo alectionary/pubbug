@@ -1,3 +1,4 @@
+const accountPage = require("./account-page.cjs");
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
@@ -68,7 +69,7 @@ async function main() {
         await consensus.publish(n);
         assert.ok((await metrics()).completed >= 1);
         assert.ok((await metrics()).viaInvite30d >= 1);
-        await page.goto(base + "/records/" + n, { waitUntil: "networkidle" });
+        await accountPage(page, base + "/records/" + n);
         assert.ok(!(await (await page.request.get(base+"/api/community")).text()).includes("checker-"+width));
         await page.getByText(/By Anonymous/).first().waitFor();
         await page.getByText("Copy citation").click();
@@ -127,23 +128,35 @@ async function main() {
         });
         await consensus.publish(reply.number);
         await peer.close();
-        await page.reload({waitUntil:"networkidle"});
+        const reloadBallot = async () => {
+          const [response] = await Promise.all([
+            page.waitForResponse(r => r.url() === base + "/api/account" && r.request().postDataJSON()?.op === "ballot"),
+            page.reload({ waitUntil: "domcontentloaded" }),
+          ]);
+          assert.ok(response.ok(), "Reader ballot must load before voting");
+        };
+        await reloadBallot();
         const comment = page.locator("#comment-"+reply.number);
         await comment.getByRole("button",{name:"Downvote"}).click();
         await comment.getByText("-1",{exact:true}).waitFor();
-        await page.reload({waitUntil:"networkidle"});
+        await reloadBallot();
         await comment.locator('[aria-label="Downvote"][aria-pressed="true"]').waitFor();
         await comment.getByText(/Independent reply/).waitFor();
         await comment.getByRole("button",{name:"Upvote"}).click();
         await comment.getByText("1",{exact:true}).waitFor();
         await comment.getByRole("button",{name:"Upvote"}).click();
         await comment.getByText("0",{exact:true}).waitFor();
-        await page.goto(base + "/challenge", { waitUntil: "networkidle" });
+        await page.goto(base + "/challenge", { waitUntil: "domcontentloaded" });
         await page.getByText("1 new update on your work or watched papers").click();
         await page
           .getByText("@" + peerHandle + " replied to your comment")
           .waitFor();
-        await page.goto(base + "/journal-club", { waitUntil: "networkidle" });
+        await page.waitForFunction(
+          key => Number(localStorage.getItem(key)) > 0,
+          "pubbug_seen_checker-" + width,
+        );
+        await page.goto(base + "/journal-club", { waitUntil: "domcontentloaded" });
+        await page.getByLabel("Unread updates").waitFor({ state: "attached" });
         assert.equal(await page.locator(".inbox-alert").count(), 0);
         await fit();
         console.log(
@@ -191,25 +204,25 @@ async function main() {
         await discussion.getByText("Isolated check of aligned rows for browser test " + width).waitFor();
         const receipt = await page.getByText(/Published #\d+/).innerText();
         await consensus.publish(Number(receipt.match(/#(\d+)/)[1]));
-        await page.reload({ waitUntil: "networkidle" });
+        await accountPage(page);
         await discussion
           .getByText("Isolated check of aligned rows for browser test " + width)
           .waitFor();
         await page.locator("#investigation").getByText("Isolated check of aligned rows for browser test " + width).waitFor();
         console.log("Published proposed explanation at", width);
         const wang = "/cases/wang-2020-mask-coefficients";
-        await page.goto(base + wang + "#verify", {waitUntil:"networkidle"});
+        await accountPage(page, base + wang + "#verify");
         await page.getByText("I got the same result", {exact:true}).click();
         const interpretation = page.getByLabel("Does the evidence support this interpretation?");
         await interpretation.selectOption("Challenge");
         await page.getByLabel("Source values or exact passage").fill("Table 4, second survey");
         await page.getByLabel("Your reasoning").fill("The printed signs conflict but cannot establish a reversal. " + width);
-        await page.reload({waitUntil:"networkidle"});
+        await accountPage(page);
         assert.equal(await interpretation.inputValue(),"Challenge");
         await page.locator("#verify").getByLabel("Publish anonymously").check();
         await page.locator("#verify").getByRole("button",{name:"Submit comment"}).click();
         await page.locator("#verify").getByText(/Published #/).waitFor();
-        await page.goto(base + wang + "?check=" + width + "#discussion", {waitUntil:"networkidle"});
+        await accountPage(page, base + wang + "?check=" + width + "#discussion");
         await discussion.getByText(/Impact disputed/).first().waitFor();
         await fit();
         const packet = await (await page.request.get(base+"/api/v1"+wang+"/packet")).json();
@@ -281,7 +294,6 @@ async function main() {
       }
       await fit();
       await page.getByText("Change inputs").click();
-      await page.waitForLoadState("networkidle");
       if (local) {
         await button("Submit report").click();
         await page.getByText(/Already listed/).waitFor();
@@ -295,21 +307,19 @@ async function main() {
         await button("Sign out").click();
         await auth("Sign in");
         await page.getByText("Public profile",{exact:true}).waitFor();
-        await page.goto(base + "/contribute?example=PB-003", {
-          waitUntil: "networkidle",
-        });
+        await accountPage(page, base + "/contribute?example=PB-003");
       }
       await fit();
       await page.getByLabel("Reported value").fill("100.0");
       assert.match(await page.getByRole("status").innerText(), /Consistent/);
       await page.getByText("Complete report to submit").waitFor();
-      await page.goto(base + "/audit", { waitUntil: "networkidle" });
+      await accountPage(page, base + "/audit");
       await page.getByText("Try example text").click();
       await page.getByText("2 leads to review").waitFor();
       await page.getByText("Inspect calculation").first().click();
       await page.getByText("Build a reproducible report").waitFor();
       await fit();
-      await page.goto(base + "/community", { waitUntil: "networkidle" });
+      await accountPage(page, base + "/community");
       await fit();
       if (local) {
         const report = page
@@ -317,7 +327,6 @@ async function main() {
           .filter({ hasText: "fixture-390" })
           .first();
         await report.getByText("Verify or challenge").click();
-        await page.waitForLoadState("networkidle");
         await page.getByText("Write a verification or challenge").click();
         await page.getByLabel("What did you find?").selectOption("Challenge");
         await page
@@ -331,15 +340,13 @@ async function main() {
           await page.getByText(/Choose another contributor/).waitFor();
         else {
           await publish();
-          await page.goto(base + "/people/" + handle, {
-            waitUntil: "networkidle",
-          });
+          await accountPage(page, base + "/people/" + handle);
           await page.getByRole("heading",{name:"Published contributions"}).waitFor();
           await fit();
         }
       }
       if (local && width === 390) {
-        await page.goto(base + "/review", { waitUntil: "networkidle" });
+        await accountPage(page, base + "/review");
         await page.locator("input[name=confidentiality]").check();
         await page.locator("input[name=scope]").check();
         await button("Open moderation queue").click();
@@ -351,9 +358,8 @@ async function main() {
         await consensus.finish();
         await fit();
       }
-      await page.goto(base + "/tools", { waitUntil: "networkidle" });
+      await accountPage(page, base + "/tools");
       await page.locator('.calc-directory a[href="/tools/grim-test"]').click();
-      await page.waitForLoadState("networkidle");
       const output = page.locator(".calculator .output");
       assert.match(await output.innerText(), /3.42 or 3.50/);
       await page.getByLabel("Reported mean").fill("3.42");
@@ -366,13 +372,9 @@ async function main() {
       await button("Copy calculation link").click();
       const share = await page.evaluate(() => navigator.clipboard.readText());
       assert.ok(share.startsWith("https://pubbug.org/tools/grim-test#check="));
-      await page.goto(base + "/tools/percentage-checker", {
-        waitUntil: "networkidle",
-      });
+      await accountPage(page, base + "/tools/percentage-checker");
       assert.match(await output.innerText(), /98.1 or 100.0/);
-      await page.goto(share.replace("https://pubbug.org", base), {
-        waitUntil: "networkidle",
-      });
+      await accountPage(page, share.replace("https://pubbug.org", base));
       assert.equal(await page.getByLabel("Reported mean").inputValue(), "3.44");
       await button("Build a report").click();
       assert.equal(
@@ -385,13 +387,13 @@ async function main() {
         "f1-score-checker",
         "accuracy-checker",
       ]) {
-        await page.goto(base + "/tools/" + path, { waitUntil: "networkidle" });
+        await accountPage(page, base + "/tools/" + path);
         assert.match(await output.innerText(), /Discrepancy/);
         await fit();
       }
-      await page.goto(base + "/agents", { waitUntil: "networkidle" });
+      await accountPage(page, base + "/agents");
       await fit();
-      await page.goto(base + "/supplements", { waitUntil: "networkidle" });
+      await accountPage(page, base + "/supplements");
       await fit();
       await page.getByText("Try NumPy seed(42) demo").click();
       await page.getByText(/PRNG sequence match/).waitFor();
