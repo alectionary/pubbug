@@ -28,7 +28,8 @@ reset_store() {
 case "${2:-all}" in
   contributions) node scripts/browser.cjs; exit 0 ;;
   reading) ;;
-  all) node scripts/browser.cjs; reset_store ;;
+  second-reading) node scripts/second-reading.cjs; exit 0 ;;
+  all) node scripts/second-reading.cjs; reset_store; node scripts/browser.cjs; reset_store ;;
   *) exit 2 ;;
 esac
 node scripts/paper-record.cjs

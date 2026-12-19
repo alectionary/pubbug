@@ -240,7 +240,7 @@ export function Desk() {
                   Paper dossier ↗
                 </a>
               </div>
-              {item.comment.agent && <small>Agent · {item.comment.agent}</small>}
+              {item.comment.agent && <small>Tool used · {item.comment.agent}</small>}
             </>
           ) : draft ? (
             <>
@@ -279,7 +279,7 @@ export function Desk() {
               )}
               {(item.draft ? item.draft.agent : item.agent) && (
                 <small>
-                  Agent · {item.draft ? item.draft.agent : item.agent}
+                  Tool used · {item.draft ? item.draft.agent : item.agent}
                 </small>
               )}
             </>

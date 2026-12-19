@@ -30,10 +30,11 @@ export default async function Context() {
     <p>A reader can confirm that two plots match and still have no idea why. A trial can give a clear answer about one outcome and leave another uncertain. Start with the claim you saw and compare it with the paper.</p>
     <div role="navigation" className={styles.index} aria-label="Studies by topic">
       {topics.map(topic => <a key={topic} href={"#" + examples.find(row => row.context.topic === topic)?.c.caseId}>
-        {topic} <span>{examples.filter(row => row.context.topic === topic).length} checks ↓</span>
+        {topic} <span>{examples.filter(row => row.context.topic === topic).length === 1 ? "1 check" : examples.filter(row => row.context.topic === topic).length + " checks"} ↓</span>
       </a>)}
       <a href="/">Find another paper by title or DOI →</a>
     </div>
+    <p><a href="/second-reading">Give a paper a second reading</a> before seeing what we concluded.</p>
     <details>
       <summary>Can we estimate how much research is wrong?</summary>
       <p>These examples were selected because someone had a question. Even if every observation here holds up, we cannot use that selection to estimate fraud or error rates across science. That would require a representative sample, a consistent definition of error and independent checks of flagged and unflagged papers.</p>

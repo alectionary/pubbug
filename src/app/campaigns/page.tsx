@@ -1,3 +1,4 @@
+import { readings, sample } from "@/lib/domain/second-reading";
 import { buildMetadata } from "@/lib/seo";
 import runs from "../../../public/scan-coverage.json";
 import { campaigns, score } from "@/lib/domain/campaigns";
@@ -19,6 +20,7 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
         See how each sample was chosen, including checks that found no problem. A flag is a reason to
         investigate.
       </p>
+      <p><a href="/second-reading">Choose a question without seeing the finding →</a></p>
       <form className="actions">
         <input
           type="search"
@@ -34,9 +36,10 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
         const stats = score(c.results);
         const rows = c.sample.flatMap((s) => {
           const item = STATIC_CASES.find((x) => x.caseId === s.caseId);
+          const reading = c.id === sample.id && readings.find(r => r.id === s.caseId);
           const result = c.results.find((r) => r.caseId === s.caseId);
           return match([c.id, s.caseId, s.title, item?.doi, result?.outcome || "awaiting review"].join(" "))
-            ? [{ s, item, result }]
+            ? [{ s, item, result, reading }]
             : [];
         });
         return (
@@ -73,7 +76,7 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
               </p>
             </details>
             <p>{rows.length} matching records</p>
-            {rows.map(({ s, item, result }) => (
+            {rows.map(({ s, item, result, reading }) => (
               <article key={s.caseId} className="card">
                 <small>
                   {s.caseId} · {result?.outcome || "Awaiting review"}
@@ -83,7 +86,7 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
                   <p>
                     {item.doi} · <a href={item.canonicalPath}>Current finding</a> ·{" "}
                     {(item.claimRevisionHash ?? null) === s.revision ? (
-                      <a href={item.canonicalPath + "#verify"}>Review this version</a>
+                      <a href={reading ? reading.path : item.canonicalPath + "#verify"}>Review this version</a>
                     ) : (
                       <strong>Version changed. Review the archived version separately.</strong>
                     )}

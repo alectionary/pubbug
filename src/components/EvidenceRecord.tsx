@@ -1,3 +1,4 @@
+import { readingFor } from "@/lib/domain/second-reading";
 import { RevisionCompare } from "./RevisionCompare";
 import type { UnifiedCase, CommunitySnapshot } from "@/lib/ledger";
 import { evidenceRecord } from "@/lib/domain/accountability";
@@ -29,6 +30,7 @@ export function EvidenceRecord({
   fair: ReturnType<typeof interpretation>;
   citation: string;
 }) {
+  const task = readingFor(c);
   const e = evidenceRecord(c, data);
   const links = sourceLinks(c);
   const source =
@@ -76,6 +78,7 @@ export function EvidenceRecord({
           </a>
         </p>
       ) : null}
+      {task && <p><a href={task.path}>Review the source privately</a> or copy the question for a colleague.</p>}
       {fair && !e.impactWithdrawn && (
         <details id="interpretation">
           <summary>What else could explain this?</summary>

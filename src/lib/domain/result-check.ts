@@ -1,3 +1,4 @@
+import { classifyModelFamily } from "./recompute";
 import { sourceLinks } from "./finding-context";
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
 import { caseParticipation } from "../review-scope";
@@ -7,13 +8,25 @@ export function linkedReporter(c:UnifiedCase,entry:{handle:string;agentMeta?:{ow
   return [entry.handle,entry.agentMeta?.ownerHandle].some(h=>Boolean(h && names.has(h.toLowerCase().replace(/^@/,""))));
 }
 
+type AssessmentEntry = ReturnType<typeof caseParticipation>["assessments"][number]["entry"];
+
+export function disclosesAgent(entry: AssessmentEntry) {
+  if (entry.agentMeta) return true;
+  const tool = (entry.comment ? entry.comment.agent : entry.agent) || "";
+  if (/^AI:\s*\S/i.test(tool.trim())) return true;
+  return tool.split(/[,/+&]|\band\b/i).some(label => {
+    const family = classifyModelFamily(label);
+    return family !== "unknown" && family !== "human";
+  });
+}
+
 export function reviewStanding(c: UnifiedCase, data?: CommunitySnapshot | null) {
   if (!data) return null;
   let human = 0, automated = 0, independent = 0, agentReports = 0;
   const { assessments } = caseParticipation(c, data);
   for (const {entry, outcome} of assessments) {
     if (entry.status !== "published") continue;
-    if (entry.agentMeta) agentReports++;
+    if (disclosesAgent(entry)) agentReports++;
     if (entry.reviewLabel === "AI reviewed") automated++;
     if (entry.reviewLabel === "Human reviewed" || entry.reviewLabel === "Independently reproduced by humans") human++;
     if (outcome === "Verify" && !linkedReporter(c,entry) && entry.reviewLabel === "Independently reproduced by humans") independent++;

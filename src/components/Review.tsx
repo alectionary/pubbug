@@ -209,7 +209,7 @@ export function Review({
           </h3>
           <p>{r.independentCalculation}</p>
           <p>{r.evidence}</p><ReaderVote number={r.number} score={r.score}/> <a href={"/records/"+r.number}>Cite or share</a>
-          {r.agent && <small>Agent · {r.agent}</small>}
+          {r.agent && <small>Tool used · {r.agent}</small>}
         </article>
       ))}
       <div className="actions">

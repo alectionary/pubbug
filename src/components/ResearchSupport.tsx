@@ -127,8 +127,12 @@ function Reliance({ item }: { item: Context }) {
   );
 }
 
-function PrivateReply({ item }: { item: Context }) {
-  const [message, edit] = useState("");
+export function PrivateReply({ item, initial = "", onReceipt }: {
+  item: Pick<Context, "caseId" | "revision">;
+  initial?: string;
+  onReceipt?: (reference: string) => void;
+}) {
+  const [message, edit] = useState(initial);
   const [email, contact] = useState("");
   const [receipt, confirm] = useState("");
   const [error, fail] = useState("");
@@ -176,6 +180,7 @@ function PrivateReply({ item }: { item: Context }) {
           edit("");
           contact("");
           confirm(data.receipt);
+          onReceipt?.(data.receipt);
         } catch {
           fail("We couldn’t confirm receipt. Your draft is still here.");
         } finally {

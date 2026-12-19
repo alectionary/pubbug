@@ -75,7 +75,7 @@ export function PaperDirectory({ coverage, weekly, following, findings, rows, in
       <div hidden={audit}>
       <section className={styles.finder}>
         <h1 className={styles.pageTitle}>{following && !browse && !query.trim() ? "Following" : browse ? "Find a paper" : "Does the result hold up?"}</h1>
-        {!following && !browse && <p className={styles.intro}>Trace a claim to the paper, see what still holds up and challenge the interpretation. <a href="/context">Saw an AI audit shared online?</a></p>}
+        {!following && !browse && <p className={styles.intro}>Trace a claim to the paper and see what still holds up. <a href="/context">Saw an AI audit shared online?</a></p>}
         <form role="search" onSubmit={event => {
           event.preventDefault();
           if (isReport) {review(query);return;}
@@ -91,6 +91,7 @@ export function PaperDirectory({ coverage, weekly, following, findings, rows, in
         {!browse && !query.trim() && <div className={styles.tools}>
           <button type="button" onClick={()=>{reset();setBrowse(true);}}>All papers</button>
           <button type="button" onClick={()=>review(draft || "")}>{draft !== null ? "Resume review" : "Check a claim"}</button>
+          <a href="/second-reading">Check PubBug’s work</a>
           <details>
             <summary>More tools</summary>
             <div>

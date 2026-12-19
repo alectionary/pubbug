@@ -36,6 +36,7 @@ export default async function AccountabilityPage() {
         <a href="#challenges">Challenges</a> · <a href="#decisions">Decisions</a> ·{" "}
         <a href="/outcomes">Corrections</a> · <a href="/campaigns">Independent review sample</a>
       </p>
+      <p><a href="/second-reading">Check our work privately</a> or <a href="/journal-club">run a journal club</a>. Start from the paper before seeing our interpretation.</p>
       <h2 id="private-replies">Send evidence privately</h2>
       <p>
         Open a <a href="/cases">finding</a>, choose “Respond to this finding” and then “Send evidence privately”.

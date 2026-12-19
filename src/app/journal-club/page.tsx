@@ -1,114 +1,52 @@
 import { feature, workbook } from "@/lib/challenge";
-import { Invite } from "@/components/Invite";
-import { JsonLd } from "@/components/JsonLd";
-import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+import { Copy } from "@/components/Submit";
+import { pilot, readings } from "@/lib/domain/second-reading";
+import { buildMetadata } from "@/lib/seo";
+import s from "../second-reading/reading.module.css";
 
 export const metadata = buildMetadata({
-  title: "30-minute journal club guide · Figure 1G",
-  description:
-    "Run a 30-minute journal club on Figure 1G: inspect the workbook in pairs and publish one reproducible note.",
+  title: "Host a 30-minute journal club",
+  description: "Start with one table. Write separately, compare your reasoning with PubBug’s and decide what to share.",
   path: "/journal-club",
-  ogImage: {
-    url: "/api/og/page-journal-club",
-    width: 1200,
-    height: 630,
-    type: "image/png",
-    alt: "30-Minute Journal Club Guide on PubBug",
-  },
 });
 
 export default function Page() {
-  return (
-    <div className="narrow-wide">
-      <JsonLd
-        data={breadcrumbJsonLd([
-          { name: "PubBug", path: "/" },
-          { name: "Journal club", path: "/journal-club" },
-        ])}
-      />
-      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
-        <a href="/community">Community</a>
-        <span aria-hidden="true">/</span>
-        <span className="breadcrumb-id">Journal club guide</span>
-      </nav>
-
-      <div className="page-head">
-        <div>
-          <h1>One figure, two reviewers</h1>
-          <p className="page-lead" style={{ marginBottom: 0 }}>
-            Figure 1G shows a constant 255,000-count gap across 501 paired rows, while the energy axes differ by 0.05 eV. Check the workbook in pairs and compare what the paper says.
-          </p>
-        </div>
-        <div className="actions">
-          <a className="run" href="/weekly?via=club">
-            This week's paper
-          </a>
-          <a className="cta" href={workbook}>
-            Download workbook
-          </a>
-        </div>
+  const task = readings.find(r => r.id === pilot);
+  return <div className={s.page}>
+    <span className={s.kicker}>Journal club · 30 minutes</span>
+    <h1>One paper, two readings</h1>
+    <p className={s.lead}>Give everyone the same source and a chance to think before the group hears our interpretation. No sign-up, recording or public post required.</p>
+    {task && <section className={s.source}>
+      <span className={s.kicker}>Start here · {task.field}</span>
+      <h2>{task.question}</h2>
+      <p>{task.place} · Rofes et al. ({task.year})</p>
+      <div className="actions">
+        <a className="cta" href={task.path}>Open reader sheet</a>
+        <Copy label="Copy reader link" value={"https://pubbug.org"+task.path}/>
+        <a download href="/journal-club/first-reading.pdf">Fillable PDF</a>
       </div>
-
-      <div className="actions" style={{ marginBottom: 16 }}>
-        <a
-          className="run"
-          href="https://doi.org/10.1038/s41467-024-49308-8"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Feng et al. (2024) ↗
-        </a>
-        <a className="run" href={"/cases/" + feature + "#evidence"}>
-          Share your evidence
-        </a>
-        <Invite
-          question="Can your journal club check Figure 1G in 30 minutes?"
-          url="https://pubbug.org/journal-club"
-        />
+    </section>}
+    <a href="/second-reading">Choose another paper by subject →</a>
+    <section className={s.step}>
+      <h2>Before the meeting</h2>
+      <p>Send only the reader link or blank sheet. Tell the group that AI helped PubBug examine the paper. Ask privately about conflicts, previous exposure to the finding and any role in the study or audit. Let people pass.</p>
+      <h2>0–10 minutes · Read separately</h2>
+      <p>Everyone opens the paper and writes a first interpretation on their own device. Note the source, method, uncertainties and any tools used. Allow more time if needed.</p>
+      <h2>10–20 minutes · Compare</h2>
+      <p>When everyone is ready, choose “Compare with PubBug”. Which reading fits the paper best? What evidence could change your minds? Keep disagreements visible.</p>
+      <h2>20–30 minutes · Suggest an edit</h2>
+      <p>Invite each reader to suggest one sentence to keep, change or remove. Let them decide whether to download their notes, send a private reply or prepare a public response.</p>
+      <p>Get permission for the exact text and credit before sharing anyone’s words. Don’t imply institutional endorsement. A joint note is one contribution. A meeting alone cannot establish independent confirmation.</p>
+      {task && <a href="/journal-club/host-guide.pdf" download>Host guide for the swallowing study (PDF, reveals the finding)</a>}
+    </section>
+    <details className={s.details}>
+      <summary>Another exercise · Read a spectroscopy workbook</summary>
+      <p>Open Figure 1G of <a href="https://doi.org/10.1038/s41467-024-49308-8">Feng et al. (2024)</a>. One person can compare the energy axes in the workbook. Another can check how the caption and methods describe calibration. Compare notes before reading our case.</p>
+      <div className="actions">
+        <a href={workbook}>Download workbook</a>
+        <a href={"/cases/"+feature+"#evidence"}>Compare the finding</a>
+        <a href="/weekly?via=club">This week’s paper</a>
       </div>
-
-      <section className="lane-grid" style={{ marginBottom: 18 }}>
-        <div className="card" style={{ marginBottom: 0 }}>
-          <span className="pill">0 to 10 minutes</span>
-          <h2 style={{ fontSize: 17, marginTop: 10 }}>1. Work separately</h2>
-          <p style={{ fontSize: 14 }}>
-            Reviewer A checks the <a href="/start">calculation and traces</a>: do both curves share energy values, or only row positions?
-          </p>
-          <p style={{ fontSize: 14, marginBottom: 0 }}>
-            Reviewer B reads the caption, methods and corrections for how the curves were calibrated and plotted, copying the exact text.
-          </p>
-        </div>
-
-        <div className="card" style={{ marginBottom: 0 }}>
-          <span className="pill">10 to 20 minutes</span>
-          <h2 style={{ fontSize: 17, marginTop: 10 }}>2. Compare notes</h2>
-          <p style={{ fontSize: 14, marginBottom: 0 }}>
-            Open the <a href="/start">source comparison</a> together. Check the row-by-row gap against the workbook, then see what happens when you align by energy and list benign explanations.
-          </p>
-        </div>
-
-        <div className="card" style={{ marginBottom: 0 }}>
-          <span className="pill pill-verified">20 to 30 minutes</span>
-          <h2 style={{ fontSize: 17, marginTop: 10 }}>3. Write one note</h2>
-          <p style={{ fontSize: 14, marginBottom: 0 }}>
-            Give the sheet and cell coordinates, your method, what you saw and one limitation. Disclose any AI help and pick one person to post for the pair.
-          </p>
-        </div>
-      </section>
-
-      <details className="disclosure-clean">
-        <summary>Running a group on shared lab Wi-Fi?</summary>
-        <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
-          <p style={{ marginBottom: 0 }}>
-            Anyone can inspect the workbook privately without an account. Shared networks allow six new accounts per 15 minutes, so larger groups should sign up ahead of time. Moderators must vote from a different network than the submitter.
-          </p>
-        </div>
-      </details>
-
-      <p style={{ marginTop: 14, fontSize: 13.5 }}>
-        Colleagues on the same network may be barred from voting on your post.{" "}
-        <a href="/review">Review a different paper</a>
-      </p>
-    </div>
-  );
+    </details>
+  </div>;
 }

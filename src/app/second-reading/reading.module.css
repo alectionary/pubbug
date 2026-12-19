@@ -1,0 +1,73 @@
+.page {
+  max-width: 748px;
+  margin: 0 auto;
+  padding: clamp(4px, 2vw, 22px) 0 42px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.page :is(h1,h2,h3) {
+  color: var(--ink);
+  text-wrap: pretty;
+  font-family: var(--serif);
+  font-weight: 500;
+  letter-spacing: -.025em;
+  line-height: 1.13;
+}
+.page h1 {font-size: clamp(34px, 5vw, 52px); margin: 16px 0}
+.page h2 {font-size: clamp(25px, 3.2vw, 32px); margin: 9px 0 13px; scroll-margin-top: 100px}
+.page h3 {font-size: 25px; margin: 15px 0 0}
+.page p {margin: 12px 0; font-size: 16px; line-height: 1.58; color: var(--ink)}
+.page .lead {font-size: clamp(17px, 2.4vw, 20px); margin-bottom: 20px}
+.page .hint, .foot, .page small {font-size: 14px; color: var(--dim)}
+.page :is(button,.fields,label,fieldset,input,select,textarea) {min-width: 0; max-width: 100%}
+.page button {white-space: normal; min-height: 42px}
+.page button[aria-pressed=true] {border-color: var(--green-dark); color: var(--green-dark); background: var(--wash)}
+.page button:disabled {opacity: .55; cursor: default}
+.page a {text-underline-offset: 3px}
+.page :is(label,legend) {display: grid; gap: 6px; font-size: 15px; line-height: 1.4; font-weight: 550; margin: 0; color: var(--ink)}
+.page :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+  width: 100%;
+  border: 1px solid var(--control);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 16px/1.45 var(--sans);
+  padding: 11px 12px;
+  border-radius: 7px;
+}
+.page textarea {resize: vertical}
+.page .kicker {font: 600 13px/1.5 var(--sans); letter-spacing: .025em; color: var(--green-dark)}
+.line, .lock {display: flex; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--dim)}
+.line {justify-content: space-between; gap: 10px 20px}
+.lock {gap: 6px}
+.filters {display: grid; grid-template-columns: 3fr 2fr; gap: 16px; padding: 24px 0 12px; margin-top: 24px; border-top: 1px solid var(--line)}
+.list {list-style: none; margin: 12px 0 24px; padding: 0}
+.list li {margin: 0; padding: 0; border-top: 1px solid var(--line)}
+.list a {display: block; color: var(--dim); text-decoration: none; font-size: 15px; padding: 23px 0}
+.list strong {display: block; font-size: 15px; color: var(--green-dark); margin-top: 10px}
+.list h2 {margin-bottom: 7px; font-size: clamp(23px, 3.2vw, 29px)}
+.list a:is(:hover,:focus-visible) h2 {text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px}
+.source, .first {background: var(--well); border-radius: 10px; padding: clamp(16px,3vw,24px); margin: 18px 0}
+.source h2 {font: 500 17px/1.45 var(--sans); letter-spacing: 0}
+.source :global(.actions) {margin-bottom: 0}
+.step {padding: 14px 0 24px}
+.step + .step, .options {border-top: 1px solid var(--control); padding-top: 26px}
+.first p, .preview p {white-space: pre-wrap}
+.first p:first-child {margin-top: 0}
+.fields, .after, .options {margin-top: 22px}
+.fields {display: grid; grid-template-columns: minmax(0,1fr); gap: 15px; padding: 0; border: 0; min-inline-size: 0; margin-inline: 0}
+.fields > button {justify-self: start}
+.page .after {margin-top: 23px}
+.preview, .options > div:not(:global(.actions)) {overflow-wrap: anywhere}
+.preview :global(.attest) {display: flex; align-items: baseline; margin: 12px 0}
+.details {margin: 0; border-top: 1px solid var(--line); padding: 0}
+.details summary {cursor: pointer; font-weight: 550; padding: 15px 0}
+.details[open] {padding-bottom: 15px}
+.foot {border-top: 1px solid var(--line); padding-top: 18px}
+@media (max-width: 580px) {
+  .filters {grid-template-columns: minmax(0,1fr)}
+  .page h1 {font-size: 33px}
+  .source h2 {font-size: 16px}
+  .page :global(.actions) {gap: 10px}
+}

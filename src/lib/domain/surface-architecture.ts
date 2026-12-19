@@ -194,6 +194,7 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
       { href: "/me", label: "My papers", hint: "Follow updates and replies" },
       { href: "/methodology", label: "How checks work", hint: "What the evidence can establish" },
       { href: "/accountability", label: "Who checks PubBug?", hint: "Challenges, appeals and conflicts" },
+      { href: "/second-reading", label: "Check PubBug’s work", hint: "Read a source before seeing our finding" },
       { href: "/campaigns", label: "Audit campaigns", hint: "Selection rules and results" },
       { href: "/participation", label: "Reader activity", hint: "Feedback and contributions" },
     ],

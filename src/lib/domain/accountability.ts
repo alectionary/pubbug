@@ -1,6 +1,6 @@
 import type { UnifiedCase, CommunitySnapshot } from "../ledger";
 import { caseParticipation } from "../review-scope";
-import { reviewStanding, linkedReporter } from "./result-check";
+import { disclosesAgent, reviewStanding, linkedReporter } from "./result-check";
 import { scopeOfFinding } from "./scope";
 import { discussion } from "./disputes";
 export { scopeOfFinding } from "./scope";
@@ -21,8 +21,7 @@ export function evidenceRecord(c: UnifiedCase, data: CommunitySnapshot | null) {
     standing: reviewStanding(c, data),
     matches: data ? reports.length : null,
     agentMatches: data
-      ? reports.filter((r) => r.entry.agentMeta || (r.entry.comment ? r.entry.comment.agent : r.entry.agent))
-          .length
+      ? reports.filter(r => disclosesAgent(r.entry)).length
       : null,
     challenges: data ? c.challenges : null,
     challengesBySubject: debate?.questions ?? null,
