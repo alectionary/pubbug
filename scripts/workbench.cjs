@@ -2,6 +2,39 @@ const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
 
+async function checkOpenResult(page) {
+  await page.goto(base + "/standard", { waitUntil: "networkidle" });
+  const kitDownload = page.waitForEvent("download");
+  await page.getByRole("link", {name: "Download the kit"}).click();
+  const kit = await kitDownload;
+  assert.equal(kit.suggestedFilename(), "open-result-0.1.zip");
+  const { unzipSync, strFromU8 } = require("fflate");
+  const files = unzipSync(require("node:fs").readFileSync(await kit.path()));
+  assert.equal(JSON.parse(strFromU8(files["open-result-0.1/example.json"])).format, "open-result/0.1");
+  await page.getByRole("button", {name: "Try a hypothetical edit"}).click();
+  await page.getByText(/weighting argument needs another look/).waitFor();
+  await page.getByRole("button", {name: "Published estimates"}).click();
+  await page.getByText(/giving one lab all the weight/).waitFor();
+  await page.getByRole("button", {name: "Check JSON"}).click();
+  await page.getByRole("button", {name: "Run checks"}).click();
+  await page.getByText(/largest .* Calculation matches/).waitFor();
+  const graphDownload = page.waitForEvent("download");
+  await page.getByRole("button", {name: "Download MIRA graph"}).click();
+  assert.equal((await graphDownload).suggestedFilename(), "result.jsonld");
+  const editor = page.getByLabel("Open Result JSON");
+  await editor.fill("{}");
+  await page.getByRole("button", {name: "Run checks"}).click();
+  await page.getByText("record needs format").waitFor();
+  await page.getByRole("button", {name: "New observation"}).click();
+  const fields = page.locator("form:visible fieldset input");
+  for (const field of await fields.all()) {
+    await field.fill(await field.getAttribute("type") === "url" ? "https://example.org/observation" : "Example");
+  }
+  await page.getByRole("button", {name: "Check my record"}).click();
+  await page.getByText(/finding .* Needs human review/).waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ["--no-sandbox"] });
   try {
@@ -53,6 +86,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.getByRole("button",{name:"Copy review instructions"}).click();
       await page.waitForFunction(async () => (await navigator.clipboard.readText()).includes("/second-reading/BSN-P-20055E30"));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await checkOpenResult(page);
       await page.close();
       console.log("Workbench comparison round trip passed", width);
     }

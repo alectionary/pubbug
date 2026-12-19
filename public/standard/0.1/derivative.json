@@ -1,0 +1,186 @@
+{
+  "format": "open-result/0.1",
+  "record": "https://example.org/teaching/ratings",
+  "revision": 1,
+  "question": "Does any printed retest estimate reach half the original estimate?",
+  "scope": "Unpublished teaching example using the same two sets of printed ratings as the Open Result example.",
+  "omissions": "We did not inspect participant data, reproduce the random-effects model or survey every study of facial feedback.",
+  "contributors": [
+    {
+      "name": "PubBug example",
+      "role": "AI-generated exercise in declaring a dependency. No new observations."
+    }
+  ],
+  "sources": [
+    {
+      "id": "original",
+      "url": "https://doi.org/10.1037/0022-3514.54.5.768",
+      "locator": "Study 1, Table 1, mean funniness, teeth and lips columns. Also printed in the first row of the 2016 Figure 4.",
+      "credit": "Strack, Martin and Stepper (1988)",
+      "access": "open",
+      "lineage": "strack-1988-study-1",
+      "series": {
+        "unit": "rating points",
+        "entries": [
+          {
+            "label": "Teeth",
+            "value": 5.14
+          },
+          {
+            "label": "Lips",
+            "value": 4.32
+          }
+        ]
+      }
+    },
+    {
+      "id": "repeat",
+      "url": "https://www.ejwagenmakers.com/2016/WagenmakersEtAl2016Strack.pdf",
+      "sha256": "b5040f8a7689aa9e958a3368b4049ac9354ef1a8d6cc0c557e482af6204b2380",
+      "locator": "Page 923, Figure 4, RRR Studies, rightmost column. Point estimates only, excluding the original and the pooled row.",
+      "credit": "Wagenmakers et al. (2016), doi:10.1177/1745691616674458. Values transcribed from Figure 4, CC BY 2.0.",
+      "access": "open",
+      "lineage": "wagenmakers-2016-rrr",
+      "series": {
+        "unit": "rating points",
+        "entries": [
+          {
+            "label": "Albohn",
+            "value": 0.14
+          },
+          {
+            "label": "Allard",
+            "value": 0.16
+          },
+          {
+            "label": "Benning",
+            "value": -0.02
+          },
+          {
+            "label": "Bulnes",
+            "value": 0.12
+          },
+          {
+            "label": "Capaldi",
+            "value": -0.11
+          },
+          {
+            "label": "Chasten",
+            "value": -0.05
+          },
+          {
+            "label": "Holmes",
+            "value": 0.2
+          },
+          {
+            "label": "Koch",
+            "value": -0.19
+          },
+          {
+            "label": "Korb",
+            "value": 0.02
+          },
+          {
+            "label": "Lynott",
+            "value": 0.37
+          },
+          {
+            "label": "Oosterwijk",
+            "value": -0.24
+          },
+          {
+            "label": "Özdogru",
+            "value": -0.58
+          },
+          {
+            "label": "Pacheco-Unguetti",
+            "value": -0.13
+          },
+          {
+            "label": "Talarico",
+            "value": 0.02
+          },
+          {
+            "label": "Wagenmakers",
+            "value": 0.15
+          },
+          {
+            "label": "Wayand",
+            "value": -0.2
+          },
+          {
+            "label": "Zeelenberg",
+            "value": 0.35
+          }
+        ]
+      },
+      "upstream": {
+        "record": "https://pubbug.org/standard/0.1/example.json",
+        "claim": "largest",
+        "sha256": "1c7c6cfb89aac3c08fbfd1fa34ff5fe0f58463cdfc230a50852a971582e473ba"
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "first-gap",
+      "kind": "calculation",
+      "statement": "The original study reported a difference of 0.82 rating points.",
+      "sources": [
+        "original"
+      ],
+      "requires": [],
+      "method": "Subtract the mean for lips from the mean for teeth. A tolerance of 0.000001 covers floating-point arithmetic.",
+      "assumptions": [
+        "The two means use the same scale."
+      ],
+      "uncertainty": "The means were rounded to two decimals. The difference is an estimate from one sample.",
+      "wouldChange": "A corrected table or a reversal of the group labels would require recalculation.",
+      "replay": {
+        "source": "original",
+        "operation": "difference",
+        "expected": 0.82,
+        "tolerance": 0.000001,
+        "unit": "rating points"
+      }
+    },
+    {
+      "id": "largest",
+      "kind": "calculation",
+      "statement": "The largest difference among the 17 replication labs was 0.37 points.",
+      "sources": [
+        "repeat"
+      ],
+      "requires": [],
+      "method": "Take the largest of the displayed differences. Use the published difference column to avoid subtracting rounded group means.",
+      "assumptions": [
+        "Each listed lab contributes one estimate."
+      ],
+      "uncertainty": "These are rounded sample estimates. No upper bound on the population effect follows.",
+      "wouldChange": "A missing, misread or corrected difference greater than 0.37, or a downward correction of the largest entry, would change the maximum.",
+      "replay": {
+        "source": "repeat",
+        "operation": "maximum",
+        "expected": 0.37,
+        "tolerance": 0,
+        "unit": "rating points"
+      }
+    },
+    {
+      "id": "half",
+      "kind": "interpretation",
+      "statement": "None of the 17 lab estimates reaches half of the 1988 estimate.",
+      "sources": [],
+      "requires": [
+        "first-gap",
+        "largest"
+      ],
+      "method": "Half of 0.82 is 0.41. Compare the maximum published retest estimate, 0.37, with that benchmark.",
+      "assumptions": [
+        "The displayed estimates are comparable on the same rating scale."
+      ],
+      "uncertainty": "The halfway point is just a teaching example. It has no standing as a threshold for replication.",
+      "wouldChange": "A maximum of 0.41 or greater, or a smaller original estimate whose half is no greater than the maximum, changes the answer."
+    }
+  ]
+}

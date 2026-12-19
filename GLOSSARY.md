@@ -69,3 +69,11 @@ A **reproduction** or **challenge** submitted as a **review** or a top-level com
 **Reference monitor** is a reader’s private list of identifiers for recurring checks. A saved browser list remains separate until the reader chooses daily checks.
 
 **Applicability** describes whether the source meets the assumptions a check needs. Reproducing a calculation alone cannot establish applicability.
+
+## Open Result
+
+**Result record** means a public or private account of an answer to a research question. It names the claims covered, their evidence, their limits and what would change them.
+
+**Premise** means a claim whose loss would require reconsidering a particular conclusion. A **citation** alone cannot establish that relationship.
+
+**Reassessment** means a fresh decision about a specific conclusion after a **premise** changed. Keeping the conclusion requires an explanation too.

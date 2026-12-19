@@ -1,0 +1,295 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pubbug.org/standard/0.1/schema.json",
+  "title": "Open Result 0.1",
+  "type": "object",
+  "properties": {
+    "format": {
+      "type": "string",
+      "enum": [
+        "open-result/0.1"
+      ]
+    },
+    "record": {
+      "type": "string",
+      "pattern": "^https://[^\\s/?#]+[^\\s]*$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "question": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "scope": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "omissions": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "contributors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "role": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "name",
+          "role"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,63}$"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://[^\\s/?#]+[^\\s]*$"
+          },
+          "locator": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "credit": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "lineage": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "open",
+              "restricted",
+              "unavailable"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "upstream": {
+            "type": "object",
+            "properties": {
+              "record": {
+                "type": "string",
+                "pattern": "^https://[^\\s/?#]+[^\\s]*$"
+              },
+              "claim": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,63}$"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "record",
+              "claim",
+              "sha256"
+            ],
+            "additionalProperties": false
+          },
+          "series": {
+            "type": "object",
+            "properties": {
+              "unit": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "entries": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "value": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "unit",
+              "entries"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "locator",
+          "credit",
+          "lineage",
+          "access"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,63}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "observation",
+              "calculation",
+              "interpretation"
+            ]
+          },
+          "statement": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            },
+            "minItems": 0
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            },
+            "minItems": 0
+          },
+          "method": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "uncertainty": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "assumptions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 0
+          },
+          "wouldChange": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "replay": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,63}$"
+              },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "difference",
+                  "maximum",
+                  "minimum",
+                  "mean",
+                  "sum"
+                ]
+              },
+              "expected": {
+                "type": "number"
+              },
+              "tolerance": {
+                "type": "number",
+                "minimum": 0
+              },
+              "unit": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "source",
+              "operation",
+              "expected",
+              "tolerance",
+              "unit"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "statement",
+          "sources",
+          "requires",
+          "method",
+          "uncertainty",
+          "assumptions",
+          "wouldChange"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "previous": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "change": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "format",
+    "record",
+    "revision",
+    "question",
+    "scope",
+    "omissions",
+    "contributors",
+    "sources",
+    "claims"
+  ],
+  "additionalProperties": false
+}
