@@ -41,11 +41,9 @@ import {
   parsePrivateAiAudit,
   PRIVATE_MANUSCRIPT_AI_CHAR_LIMIT,
   type AuditFocusId,
-  type CustodyClass,
   type ExecutionLane,
   type PrivateAiAuditResult,
 } from "@/lib/domain/private-audit";
-import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { Replay } from "@/components/Replay";
 import { Copy } from "@/components/Submit";
 
@@ -75,12 +73,6 @@ function Findings({ items }: { items: DeterministicResult["flags"] }) {
       <small>{advice}</small>
     </article>
   ));
-}
-
-function custodyForLane(lane: ExecutionLane): CustodyClass {
-  if (lane === "credits") return "pubbug-zero-retention";
-  if (lane === "byok" || lane === "companion") return "user-managed-ai";
-  return "browser-only";
 }
 
 function verdictBadge(verdict: PrivateAiAuditResult["verdict"]): {
@@ -114,6 +106,7 @@ export function ManuscriptChecker({
   const [reply, setReply] = useState("");
 
   function resetAgent() {
+    setConfirmed(false);
     setReply("");
     setReviewId("");
   }
@@ -157,15 +150,7 @@ export function ManuscriptChecker({
   const [aiError, setAiError] = useState("");
   const [aiAudit, setAiAudit] = useState<PrivateAiAuditResult | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [undoSnapshot, setUndoSnapshot] = useState<{
-    label: string;
-    text: string;
-    pdfPages: string[] | null;
-    pdfName: string;
-    notes: string[];
-    result: DeterministicResult | undefined;
-    aiAudit: PrivateAiAuditResult | null;
-  } | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -236,7 +221,7 @@ export function ManuscriptChecker({
   const hasManuscript = Boolean(manuscriptSourceText.trim());
   const activeMeta = getByokMeta(apiProvider);
   const activeByok = byokHydrated ? byokConfigs[apiProvider] : undefined;
-  const activeCustody = custodyForLane(lane);
+  const selectedModel = managedTier === "standard" ? capabilities.standardModelLabel : capabilities.crossModelLabels.join(" + ");
 
   async function loadCreditsWallet(tokenOverride?: string) {
     setWalletLoading(true);
@@ -277,6 +262,7 @@ export function ManuscriptChecker({
   }
 
   function switchLane(next: ExecutionLane) {
+    setConfirmed(false);
     setLane(next);
     setAiError("");
     if (next === "credits" && wallet === null && !walletLoading) {
@@ -296,20 +282,6 @@ export function ManuscriptChecker({
   }
 
   async function openPdf(file: File) {
-    const hadContent = Boolean(
-      text || pdfPages || result || aiAudit || notes.some(Boolean),
-    );
-    const previous = hadContent
-      ? {
-          label: `Replaced previous review with ${file.name}`,
-          text,
-          pdfPages,
-          pdfName,
-          notes: [...notes],
-          result,
-          aiAudit,
-        }
-      : null;
     resetAgent();
     setBusy("Opening PDF…");
     setError("");
@@ -323,7 +295,7 @@ export function ManuscriptChecker({
       setPdfName(file.name);
       setResult(review);
       setAiAudit(null);
-      setUndoSnapshot(previous);
+      setCustomQuestion("");
     } catch (e) {
       setResult(undefined);
       setPdfPages(null);
@@ -340,6 +312,7 @@ export function ManuscriptChecker({
   }
 
   function selectApiProvider(next: ByokProvider) {
+    setConfirmed(false);
     setApiProvider(next);
     const saved = byokConfigs[next];
     const nextMeta = getByokMeta(next);
@@ -443,6 +416,8 @@ export function ManuscriptChecker({
       setByokConfigs(saveByokConfig(config));
     }
 
+    if (!confirmed) return;
+    setConfirmed(false);
     const preScan = ensureDeterministicScan();
     const promptText = buildPrivateManuscriptPrompt({
       manuscriptText: manuscriptSourceText,
@@ -499,6 +474,8 @@ export function ManuscriptChecker({
       setAiError("Upload a PDF or paste your manuscript text above first.");
       return;
     }
+    if (!confirmed) return;
+    setConfirmed(false);
     const preScan = ensureDeterministicScan();
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -708,7 +685,7 @@ export function ManuscriptChecker({
     : wallet?.balance ?? 0;
   const tooLong = manuscriptSourceText.length > PRIVATE_MANUSCRIPT_AI_CHAR_LIMIT;
   const canRunManaged =
-    !tooLong &&
+    confirmed && manuscriptSourceText.trim().length >= 20 && !tooLong &&
     hasManuscript &&
     !aiRunning &&
     !busy &&
@@ -723,16 +700,22 @@ export function ManuscriptChecker({
         <span aria-hidden="true">/</span>
         <span className="breadcrumb-id">Private AI manuscript check</span>
       </nav>
-      <div className="eyebrow-row">
-        <PrivacyBadge boundary="isolated-preflight" />
-        <span className="pill">
-          {CUSTODY_DESCRIPTIONS[activeCustody].badge}
-        </span>
-      </div>
       <h1>Check your manuscript privately</h1>
-      <p className="page-lead">
-        Do the counts in your tables match the abstract? Scan a draft for free in this browser. Then ask your agent to check the methods and claims. Nothing is published.
-      </p>
+      <p className="page-lead">Check the numbers in your draft before you submit it. No account is needed for the free scan.</p>
+      <aside className="custody-banner" aria-label="Manuscript privacy">
+        <ShieldCheck size={22} aria-hidden="true" />
+        <div>
+          <strong>Nothing you check here is published.</strong>
+          <p>Your draft, notes and results stay out of public searches, paper records and community discussions. PubBug won’t notify authors, journals or reviewers.</p>
+          <details>
+            <summary>Who can see my draft?</summary>
+            <p><b>Free scan.</b> This browser reads the PDF or pasted text. The scan sends nothing to PubBug or an AI provider.</p>
+            <p><b>Your agent.</b> Copying puts draft text on your clipboard. When you paste it into a chat, that service’s data policies apply. PubBug checks the reply in this tab.</p>
+            <p><b>Optional AI review.</b> You choose whether to send text to your provider or through PubBug. Review the destination below first. Only send material you have permission to share.</p>
+            <p><b>When you finish.</b> Clear all removes the draft, question, results and notes from this tab. It cannot erase downloads, clipboard contents or copies you shared elsewhere.</p>
+          </details>
+        </div>
+      </aside>
 
       <article className="card">
         <div
@@ -764,7 +747,7 @@ export function ManuscriptChecker({
                 : "Drop or choose a manuscript PDF · up to 30 MB"}
             </span>
             <span className="dropzone-sub">
-              Read inside this browser · nothing is sent until you run an AI review below
+              Read in this browser · No file upload
             </span>
             <input
               type="file"
@@ -804,7 +787,6 @@ export function ManuscriptChecker({
               }
             }}
             onChange={(e) => {
-              setUndoSnapshot(null);
               changeText(e.target.value);
             }}
           />
@@ -829,8 +811,7 @@ export function ManuscriptChecker({
               className="run"
               disabled={Boolean(busy) || aiRunning}
               onClick={() => {
-                setUndoSnapshot(null);
-                setText(SAMPLE);
+                  setText(SAMPLE);
                 setResult(inspect([SAMPLE], false));
               }}
             >
@@ -843,18 +824,10 @@ export function ManuscriptChecker({
             disabled={
               Boolean(busy) ||
               aiRunning ||
-              !(text || pdfPages || result || aiAudit || notes.some(Boolean))
+              !(text || pdfPages || result || aiAudit || customQuestion || reply || notes.some(Boolean))
             }
             onClick={() => {
-              setUndoSnapshot({
-                label: "Cleared manuscript, results, and notes",
-                text,
-                pdfPages,
-                pdfName,
-                notes: [...notes],
-                result,
-                aiAudit,
-              });
+              setCustomQuestion("");
               changeText("");
               setNotes(NOTE_FIELDS.map(() => ""));
             }}
@@ -862,44 +835,13 @@ export function ManuscriptChecker({
             Clear all
           </button>
         </div>
-        {undoSnapshot && (
-          <div className="undo-toast" role="status" aria-live="polite">
-            <span>{undoSnapshot.label}</span>
-            <div className="actions" style={{ margin: 0 }}>
-              <button
-                type="button"
-                className="run"
-                onClick={() => {
-                  const snap = undoSnapshot;
-                  setUndoSnapshot(null);
-                  resetAgent();
-                  setText(snap.text);
-                  setPdfPages(snap.pdfPages);
-                  setPdfName(snap.pdfName);
-                  setNotes(snap.notes);
-                  setResult(snap.result);
-                  setAiAudit(snap.aiAudit);
-                }}
-              >
-                Undo
-              </button>
-              <button
-                type="button"
-                className="chip-btn"
-                onClick={() => setUndoSnapshot(null)}
-              >
-                Dismiss
-              </button>
-            </div>
-          </div>
-        )}
         {busy && <p role="status">{busy}</p>}
         {error && <p role="alert">{error}</p>}
         {text.length > limit && (
           <p role="alert">Paste up to 500,000 characters at a time.</p>
         )}
         <small>
-          The offline scan checks counts, percentages, confidence intervals, p-values, means, model metrics, and wording, then shares its notes with the AI review below. Have spreadsheets or figures too?{" "}
+          The free scan checks counts, percentages, confidence intervals, p-values, means, model metrics and wording. Have spreadsheets or figures too?{" "}
           <a href="/lab?lens=sheet">
             Open them in Forensic Lab
           </a>
@@ -936,7 +878,7 @@ export function ManuscriptChecker({
       <section className="card private-ai-card" aria-label="AI manuscript review">
         <div className="private-ai-head">
           <div>
-            <h2>AI manuscript review</h2>
+            <h2>Optional AI review</h2>
             <p className="private-ai-sub">
               PubBug recalculates supported arithmetic. Check the inputs and assumptions against your source data.
             </p>
@@ -1011,6 +953,8 @@ export function ManuscriptChecker({
             <input
               type="text"
               value={customQuestion}
+              spellCheck={false}
+              autoComplete="off"
               maxLength={500}
               placeholder="e.g. Check whether Table 2 denominators match the Abstract and CONSORT flow"
               onChange={(e) => { resetAgent(); setCustomQuestion(e.target.value); }}
@@ -1078,7 +1022,7 @@ export function ManuscriptChecker({
                     <input
                       type="url"
                       value={apiBaseUrl}
-                      onChange={(e) => setApiBaseUrl(e.target.value)}
+                      onChange={(e) => { setConfirmed(false); setApiBaseUrl(e.target.value); }}
                       placeholder="http://127.0.0.1:11434/v1"
                     />
                   </label>
@@ -1101,7 +1045,7 @@ export function ManuscriptChecker({
                   <input
                     list={`private-byok-models-${apiProvider}`}
                     value={apiModel}
-                    onChange={(e) => setApiModel(e.target.value)}
+                    onChange={(e) => { setConfirmed(false); setApiModel(e.target.value); }}
                     placeholder={activeMeta.defaultModel}
                   />
                   <datalist id={`private-byok-models-${apiProvider}`}>
@@ -1156,10 +1100,14 @@ export function ManuscriptChecker({
               </div>
             )}
 
+            {hasManuscript && <label className="custody-banner">
+              <input type="checkbox" checked={confirmed} disabled={aiRunning} onChange={e => setConfirmed(e.target.checked)} />
+              <span>I agree to send draft text, scan findings and my question to {activeMeta.label} for this review. Their data policy applies.</span>
+            </label>}
             <div className="actions">
               <button
                 type="button"
-                disabled={tooLong || aiRunning || Boolean(busy) || !hasManuscript}
+                disabled={!confirmed || tooLong || aiRunning || Boolean(busy) || !hasManuscript}
                 onClick={() => void runByokAudit()}
               >
                 Run private AI review with{" "}
@@ -1191,7 +1139,7 @@ export function ManuscriptChecker({
               <p role="status">Paid reviews are unavailable. Use your agent or run the free browser check above.</p>
             ) : (
               <>
-            <p>{managedTier === "standard" ? capabilities.standardModelLabel : capabilities.crossModelLabels.join(" + ")}</p>
+            <p>Stripe handles payment. It receives the credit pack and your account name, never your manuscript or results.</p>
             <div className="credit-tier-grid">
               {MANAGED_AUDIT_TIERS.map((tier) => {
                 const disabled =
@@ -1208,7 +1156,7 @@ export function ManuscriptChecker({
                         ? "credit-tier-card active"
                         : "credit-tier-card"
                     }
-                    onClick={() => setManagedTier(tier.id)}
+                    onClick={() => { setConfirmed(false); setManagedTier(tier.id); }}
                   >
                     <div className="credit-tier-top">
                       <strong>{tier.label}</strong>
@@ -1394,13 +1342,22 @@ export function ManuscriptChecker({
               </form>
             )}
 
+            {hasManuscript && <>
+              <p>PubBug forwards extracted text, scan findings and your question to <strong>{selectedModel}</strong>. Your PDF file and private notes stay in this tab. PubBug keeps a credit receipt, without draft text or results.</p>
+              {selectedModel?.includes("OpenAI") && <p>OpenAI may keep text for abuse monitoring, normally for up to 30 days. Legal or safety exceptions can extend this. <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noreferrer">OpenAI data controls</a></p>}
+              <label className="custody-banner">
+                <input type="checkbox" checked={confirmed} disabled={aiRunning} onChange={e => setConfirmed(e.target.checked)} />
+                <span>I have permission to send this text to {selectedModel} for this review.</span>
+              </label>
+              {manuscriptSourceText.trim().length < 20 && <p>Include at least 20 characters for a paid review.</p>}
+            </>}
             <div className="actions">
               <button
                 type="button"
                 disabled={!canRunManaged}
                 onClick={() => void runManagedAudit()}
               >
-                Run managed AI review ({requiredCredits}{" "}
+                Send for private review ({requiredCredits}{" "}
                 {requiredCredits === 1 ? "credit" : "credits"})
               </button>
               {aiRunning && (

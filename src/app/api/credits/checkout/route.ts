@@ -13,7 +13,7 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
 
 const CheckoutSchema = z.object({
   packId: z.enum(["shot-1", "pack-5", "collab-3", "pack-20"]),
-  returnPath: z.string().trim().max(200).optional(),
+  returnPath: z.enum(["/validate", "/notebook"]).optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -62,8 +62,8 @@ export async function POST(request: NextRequest) {
     } catch {}
   }
 
-  if (manuscript && !handle) {
-    return NextResponse.json({ error: "Sign in to receive manuscript credits." }, { status: 401, headers: NO_STORE });
+  if (!handle) {
+    return NextResponse.json({ error: "Sign in to receive credits." }, { status: 401, headers: NO_STORE });
   }
 
   const origin =
@@ -76,9 +76,10 @@ export async function POST(request: NextRequest) {
 
   const form = new URLSearchParams();
   form.set("mode", "payment");
+  form.set("metadata[product]", "pubbug-credits");
   form.set(
     "success_url",
-    `${origin}${cleanReturn}?checkout=success&pack=${encodeURIComponent(pack.id)}&session_id={CHECKOUT_SESSION_ID}`,
+    `${origin}${cleanReturn}?checkout=success&pack=${encodeURIComponent(pack.id)}`,
   );
   form.set("cancel_url", `${origin}${cleanReturn}?checkout=cancelled`);
   form.set("line_items[0][price_data][currency]", "usd");

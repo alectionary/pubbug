@@ -17,6 +17,11 @@ export interface ManagedModelSlot {
 }
 
 function resolveConfiguredSlots(): ManagedModelSlot[] {
+  const privateKey = process.env.PUBBUG_PRIVATE_OPENAI_KEY?.trim();
+  if (privateKey) {
+    const model = process.env.PUBBUG_MANAGED_OPENAI_MODEL?.trim() || "gpt-6.3-astra";
+    return [{ family: "openai", transport: "openai", apiKey: privateKey, model, label: `OpenAI ${model}` }];
+  }
   const slots: ManagedModelSlot[] = [];
   const usedFamilies = new Set<ManagedProviderFamily>();
 

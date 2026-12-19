@@ -6,6 +6,7 @@ export type SurfacePillar =
 
 export type PrivacyBoundary =
   | "local-browser"
+  | "private-manuscript"
   | "isolated-preflight"
   | "identifier-lookup"
   | "server-analyzed";
@@ -26,6 +27,13 @@ export const PRIVACY_BOUNDARIES: Record<PrivacyBoundary, PrivacyBoundaryMeta> = 
     label: "100% browser-local",
     shortLabel: "Local only",
     detail: "Files and text stay on your device. Nothing is uploaded, stored, or sent to AI.",
+    tone: "ok",
+  },
+  "private-manuscript": {
+    id: "private-manuscript",
+    label: "Private manuscript",
+    shortLabel: "Never published",
+    detail: "The free scan stays in your browser. You choose whether to send text to an AI provider. Nothing is published.",
     tone: "ok",
   },
   "isolated-preflight": {
@@ -101,10 +109,10 @@ export const WORKBENCH_TOOLS: readonly WorkbenchToolSpec[] = [
     id: "notebook",
     href: "/notebook",
     title: "Private AI manuscript check",
-    summary: "Ask AI to review your draft. PubBug repeats the calculations. Use your own API key, a local command-line tool or zero-retention credits.",
+    summary: "Check the numbers in your browser. Choose whether to share draft text for an AI review.",
     inputs: "PDF or pasted text · BYOK or credits",
     pillar: "workbench",
-    privacy: "isolated-preflight",
+    privacy: "private-manuscript",
     icon: "notebook",
     featured: true,
   },

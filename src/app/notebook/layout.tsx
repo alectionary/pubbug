@@ -8,7 +8,7 @@ import {
 export const metadata = buildMetadata({
   title: "Check your manuscript privately before submission",
   description:
-    "Check a draft manuscript with math verification and optional AI review. Use your own API key, local CLI, or Ollama so the draft never touches PubBug servers, or use zero-retention PubBug Credits.",
+    "Check manuscript calculations in your browser for free. Choose whether to share text for an AI review. PubBug never publishes your draft or findings.",
   path: "/notebook",
   ogImage: {
     url: "/api/og/page-notebook",
@@ -27,7 +27,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           webApplicationJsonLd({
             name: "PubBug Private Manuscript Checker",
             description:
-              "Private pre-submission draft checks with math replay via your own API key, local CLI, or zero-retention PubBug Credits.",
+              "Check draft calculations locally before submission. AI review is optional and nothing is published.",
             path: "/notebook",
           }),
           breadcrumbJsonLd([
