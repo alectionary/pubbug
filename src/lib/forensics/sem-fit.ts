@@ -188,7 +188,7 @@ function scanImpossibleSemBounds(text: string): AdvancedFinding[] {
 
   // 3. Negative degrees of freedom in SEM/CFA context
   const negDfRe =
-    /(?:χ²|chi-?square|chi2)\s*\(\s*(-\d+)\s*\)|(?<![A-Za-z])df\s*[:=]\s*(-\d+)\b/gi;
+    /(?:χ²|chi-?square|chi2)\s*\(\s*(-\d+)\s*\)|(?<![A-Za-z/])df\s*[:=]\s*(-\d+)(?!\.\d)\b/gi;
   for (const m of text.matchAll(negDfRe)) {
     const raw = m[1] ?? m[2];
     if (!raw) continue;
@@ -267,9 +267,9 @@ function scanRmseaReplay(text: string): AdvancedFinding[] {
       if (parenMatch[2]) localN = Number(parenMatch[2]);
     } else {
       const chiMatch = window.match(
-        /(?:χ²|χ2|chi-?square|chi2)\s*[:=]\s*(\d+(?:\.\d+)?)/i,
+        /(?:χ²|χ2|chi-?square|chi2)(?!\s*\/\s*df)\s*[:=]\s*(\d+(?:\.\d+)?)/i,
       );
-      const dfMatch = window.match(/(?<![A-Za-z])df\s*[:=]\s*(\d+)/i);
+      const dfMatch = window.match(/(?<![A-Za-z/])df\s*[:=]\s*(\d+)(?!\.\d)\b/i);
       if (chiMatch?.[1] && dfMatch?.[1]) {
         chi2 = Number(chiMatch[1]);
         df = Number(dfMatch[1]);
@@ -429,15 +429,445 @@ function scanCrossVariableSetIcComparability(text: string): AdvancedFinding[] {
   return findings;
 }
 
+/** Check whether a positive integer d equals p(p - 1)/2 for some integer p >= 2. */
+export function isTriangularNumber(d: number): boolean {
+  if (!Number.isInteger(d) || d < 1) return false;
+  const disc = 1 + 8 * d;
+  const root = Math.round(Math.sqrt(disc));
+  return root * root === disc && (root + 1) % 2 === 0;
+}
+
+const SUBGROUP_ROW_CUE =
+  /\b(?:men|women|male|female|boys|girls|young|old|group\s*[a-z0-9]|sample\s*[a-z0-9]|cohort\s*[a-z0-9]|subsample|split|train(?:ing)?|valid(?:ation)?|test|wave\s*\d|country|region)\b/i;
+
+const CUTOFF_ROW_CUE =
+  /\b(?:cut[- ]?off|cut\s+value|recommend(?:ed)?|threshold|criteri(?:a|on)|acceptable|benchmark|rule\s+of\s+thumb|reference|good\s+fit|ideal)\b/i;
+
+function parseNumericCell(raw: string): { value: number; rawNum: string } | null {
+  const cleaned = raw.trim().replace(/,/g, "");
+  // Reject ranges/inequalities like "> 0.90", "< 0.08", "0.01–0.04"
+  if (/^[<>≤≥]/.test(cleaned)) return null;
+  const m = cleaned.match(/^(-?\d+(?:\.\d+)?)(?:\s*\*+|\s*\([^)]*\))?$/);
+  if (!m?.[1]) return null;
+  const val = Number(m[1]);
+  return Number.isFinite(val) ? { value: val, rawNum: m[1] } : null;
+}
+
+function halfUlp(rawNum: string): number {
+  const d = decimalsOf(rawNum);
+  return 0.5 * Math.pow(10, -d);
+}
+
+function scanRmseaOutsideCi(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+
+  // Matches:
+  //   RMSEA = 0.04, 90% CI [0.09; 0.16]
+  //   RMSEA = 0.04 (90% CI = 0.09–0.16)
+  //   RMSEA = 0.04 [0.09, 0.16]
+  //   RMSEA = 0.04 (0.09–0.16)
+  const rmseaCiRe =
+    /(?<![Δδd])\bRMSEA\s*[:=]\s*(\d?\.\d+)\s*(?:,?\s*(?:90|95)\s*%?\s*(?:CI|C\.I\.)\s*[:=]?\s*[[(]\s*|[[(]\s*(?:(?:90|95)\s*%?\s*(?:CI|C\.I\.)\s*[:=]?\s*)?)(\d?\.\d+)\s*(?:[,;–—-]|\s+to\s+)\s*(\d?\.\d+)\s*[\])]/gi;
+
+  for (const m of text.matchAll(rmseaCiRe)) {
+    const ptRaw = m[1];
+    const loRaw = m[2];
+    const hiRaw = m[3];
+    if (!ptRaw || !loRaw || !hiRaw) continue;
+    const idx = m.index ?? 0;
+    const prefix = text.slice(Math.max(0, idx - 20), idx);
+    if (/(?:delta|change\s+in|[Δδ])\s*$/i.test(prefix)) continue;
+
+    const pt = Number(ptRaw);
+    const lo = Number(loRaw);
+    const hi = Number(hiRaw);
+    if (!Number.isFinite(pt) || !Number.isFinite(lo) || !Number.isFinite(hi)) {
+      continue;
+    }
+    const tol = 0.002 + halfUlp(ptRaw);
+    if (lo > hi + tol || pt < lo - tol || pt > hi + tol) {
+      const key = `rmsea-ci:${ptRaw}:${loRaw}:${hiRaw}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      findings.push({
+        id: `sem-rmsea-ci-${findings.length + 1}`,
+        detector: "sem_fit_algebra",
+        label: "Reported RMSEA lies outside its own confidence interval",
+        severity: "CRITICAL",
+        excerpt: snippetAt(text, idx, m[0].length),
+        reported: `RMSEA = ${ptRaw}, CI [${loRaw}, ${hiRaw}]`,
+        computed: `Must satisfy ${loRaw} ≤ RMSEA ≤ ${hiRaw}`,
+        explanation: `The RMSEA point estimate (${ptRaw}) falls outside its reported confidence interval [${loRaw}, ${hiRaw}], which is mathematically impossible.`,
+        assumption:
+          "Applies when the bracketed interval is the confidence interval for the same model's RMSEA point estimate.",
+      });
+    }
+  }
+
+  return findings;
+}
+
+function scanBartlettSphericityDf(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+
+  const bartlettRe = /Bartlett['’]?s?\s+test\s+of\s+sphericity/gi;
+  for (const m of text.matchAll(bartlettRe)) {
+    const idx = m.index ?? 0;
+    // Inspect the next 220 characters (covers both prose and vertical KMO/Bartlett tables)
+    const after = text.slice(idx, Math.min(text.length, idx + 220));
+    const dfMatch = after.match(
+      /(?:^|[\s(,;\t])(?:df|d\.f\.|degrees\s+of\s+freedom)\s*[:=\t]\s*(\d{1,5})\b/i,
+    );
+    if (!dfMatch?.[1]) continue;
+    const df = Number(dfMatch[1]);
+    if (!Number.isInteger(df) || df < 2 || df > 50000) continue;
+    if (isTriangularNumber(df)) continue;
+
+    const key = `bartlett-df:${df}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const pApprox = (1 + Math.sqrt(1 + 8 * df)) / 2;
+    const pLow = Math.floor(pApprox);
+    const pHigh = Math.ceil(pApprox);
+    const dfLow = (pLow * (pLow - 1)) / 2;
+    const dfHigh = (pHigh * (pHigh - 1)) / 2;
+
+    findings.push({
+      id: `sem-bartlett-df-${findings.length + 1}`,
+      detector: "sem_fit_algebra",
+      label: "Impossible degrees of freedom for Bartlett's test of sphericity",
+      severity: "CRITICAL",
+      excerpt: after.replace(/\s+/g, " ").trim().slice(0, 180),
+      reported: `Bartlett's test df = ${df}`,
+      computed: `df = p(p - 1)/2 must be triangular (nearest: p=${pLow} → df=${dfLow}, p=${pHigh} → df=${dfHigh})`,
+      explanation: `For any p-variable correlation matrix, Bartlett's test of sphericity has exact degrees of freedom df = p(p − 1)/2 (a triangular number). No integer number of variables p produces df = ${df} (nearest valid values are ${dfLow} for p = ${pLow} and ${dfHigh} for p = ${pHigh}).`,
+      assumption:
+        "Applies to Bartlett's test of sphericity on a p × p correlation matrix prior to EFA/CFA.",
+    });
+  }
+
+  return findings;
+}
+
+type SemFitColKind =
+  | "chi2"
+  | "df"
+  | "cmin_df"
+  | "gfi"
+  | "agfi"
+  | "nfi"
+  | "cfi"
+  | "tli"
+  | "rmsea"
+  | "srmr";
+
+function classifySemFitHeader(raw: string): SemFitColKind | null {
+  const h = raw.replace(/\s+/g, " ").trim();
+  if (!h) return null;
+  if (/^(?:χ\s*2|χ²|x\s*2|chi\s*-?\s*sq(?:uare)?|cmin)\s*\/\s*df$/i.test(h)) {
+    return "cmin_df";
+  }
+  if (/^(?:χ\s*2|χ²|x\s*2|chi\s*-?\s*sq(?:uare)?|cmin)(?:\s*\([^)]*\))?$/i.test(h)) {
+    return "chi2";
+  }
+  if (/^(?:df|d\.f\.)$/i.test(h)) return "df";
+  if (/^agfi$/i.test(h)) return "agfi";
+  if (/^gfi$/i.test(h)) return "gfi";
+  if (/^nfi$/i.test(h)) return "nfi";
+  if (/^cfi$/i.test(h)) return "cfi";
+  if (/^(?:tli|nnfi)$/i.test(h)) return "tli";
+  if (/^rmsea(?:\s*\([^)]*\))?$/i.test(h)) return "rmsea";
+  if (/^srmr$/i.test(h)) return "srmr";
+  return null;
+}
+
+function scanSemFitTables(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  // Fallback global N if single unambiguous study sample size exists
+  const globalNs = new Set<number>();
+  for (const nm of text.matchAll(/\bN\s*=\s*(\d{2,6})\b/g)) {
+    const nVal = Number(nm[1]);
+    if (Number.isFinite(nVal) && nVal >= 20 && nVal <= 500000) {
+      globalNs.add(nVal);
+    }
+  }
+  const singleGlobalN = globalNs.size === 1 ? [...globalNs][0] : undefined;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+
+    // 1. Vertical key-value fit row: "RMSEA\t...\t0.961\tFit"
+    const vCells = line.split("\t").map((c) => c.trim());
+    if (
+      vCells.length >= 3 &&
+      /^rmsea$/i.test(vCells[0] ?? "") &&
+      vCells.some((c) => /^(?:fit|good(?:\s+fit)?|acceptable|pass(?:ed)?)$/i.test(c))
+    ) {
+      for (let c = 1; c < vCells.length; c++) {
+        const parsed = parseNumericCell(vCells[c] ?? "");
+        if (parsed && parsed.value >= 0.5 && parsed.value <= 1.0) {
+          const key = `v-rmsea-fit:${parsed.rawNum}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-tbl-rmsea-fit-${findings.length + 1}`,
+              detector: "sem_fit_algebra",
+              label: "Extreme RMSEA (≥ 0.50) reported as 'Fit' in SEM table",
+              severity: "CRITICAL",
+              excerpt: line.replace(/\s+/g, " ").trim().slice(0, 180),
+              reported: `RMSEA = ${parsed.rawNum} (labeled Fit)`,
+              computed: "Acceptable RMSEA is typically ≤ 0.08 (values ≥ 0.50 indicate catastrophic misfit or column shift)",
+              explanation: `The fit table reports RMSEA = ${parsed.rawNum} alongside a "Fit" verdict. Because RMSEA measures badness of fit (0 = perfect, ≤ 0.08 acceptable), a value of ${parsed.rawNum} cannot indicate acceptable fit and suggests a column-shift or transcription error (e.g., GFI/CFI/TLI pasted into RMSEA).`,
+              assumption:
+                "Applies to standard RMSEA badness-of-fit indices in SEM/CFA summary tables.",
+            });
+          }
+          break;
+        }
+      }
+      continue;
+    }
+
+    // 2. Horizontal SEM fit table header detection
+    const headerCells = vCells;
+    const colMap = new Map<SemFitColKind, number>();
+    for (let c = 0; c < headerCells.length; c++) {
+      const kind = classifySemFitHeader(headerCells[c] ?? "");
+      if (kind && !colMap.has(kind)) {
+        colMap.set(kind, c);
+      }
+    }
+    if (colMap.size < 2) continue;
+
+    // Inspect context around this table for robust/multi-group cues and local N
+    const ctxStart = Math.max(0, i - 15);
+    const ctxEnd = Math.min(lines.length, i + 15);
+    const tableCtx = lines.slice(ctxStart, ctxEnd).join("\n");
+    const isRobustTable = ROBUST_OR_MULTIGROUP_CUE.test(tableCtx);
+
+    let localN = singleGlobalN;
+    const localNs = [...tableCtx.matchAll(/\bN\s*=\s*(\d{2,6})\b/g)]
+      .map((nm) => Number(nm[1]))
+      .filter((v) => Number.isFinite(v) && v >= 20 && v <= 500000);
+    if (localNs.length === 1) {
+      localN = localNs[0];
+    }
+
+    // Scan subsequent data rows of this table
+    for (let r = i + 1; r < Math.min(lines.length, i + 25); r++) {
+      const rowLine = lines[r] ?? "";
+      if (!rowLine.includes("\t")) break;
+      const cells = rowLine.split("\t").map((c) => c.trim());
+      if (CUTOFF_ROW_CUE.test(rowLine)) continue;
+
+      // Handle shifted data row when header had a leading label column (e.g. "Indices\tχ2\tdf..." followed by "98.72\t81...")
+      const firstHeaderKind = classifySemFitHeader(headerCells[0] ?? "");
+      const offset =
+        firstHeaderKind === null &&
+        cells.length === headerCells.length - 1 &&
+        parseNumericCell(cells[0] ?? "") !== null
+          ? -1
+          : 0;
+
+      const getVal = (kind: SemFitColKind) => {
+        const idx = colMap.get(kind);
+        if (idx === undefined) return null;
+        const cellIdx = idx + offset;
+        if (cellIdx < 0 || cellIdx >= cells.length) return null;
+        return parseNumericCell(cells[cellIdx] ?? "");
+      };
+
+      const chi2 = getVal("chi2");
+      const df = getVal("df");
+      const cminDf = getVal("cmin_df");
+      const gfi = getVal("gfi");
+      const agfi = getVal("agfi");
+      const nfi = getVal("nfi");
+      const cfi = getVal("cfi");
+      const rmsea = getVal("rmsea");
+      const srmr = getVal("srmr");
+
+      // 2a. χ² / df vs reported CMIN/DF
+      if (chi2 && df && cminDf && df.value > 0 && chi2.value >= 0) {
+        const calcRatio = chi2.value / df.value;
+        const tol = Math.max(0.05, 0.02 * calcRatio);
+        if (Math.abs(cminDf.value - calcRatio) > tol) {
+          const key = `tbl-cmindf:${chi2.rawNum}:${df.rawNum}:${cminDf.rawNum}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-tbl-cmindf-${findings.length + 1}`,
+              detector: "sem_fit_algebra",
+              label: "Reported χ²/df (CMIN/DF) contradicts χ² and df in fit table",
+              severity: Math.abs(cminDf.value - calcRatio) > 0.3 ? "CRITICAL" : "HIGH",
+              excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+              reported: `χ² = ${chi2.rawNum}, df = ${df.rawNum}, χ²/df = ${cminDf.rawNum}`,
+              computed: `χ² / df = ${calcRatio.toFixed(3)}`,
+              explanation: `Dividing reported χ² (${chi2.rawNum}) by df (${df.rawNum}) yields ${calcRatio.toFixed(3)}, which contradicts the reported CMIN/DF of ${cminDf.rawNum} in the same row.`,
+              assumption:
+                "Applies when χ², df, and χ²/df (CMIN/DF) describe the same SEM model.",
+            });
+          }
+        }
+      }
+
+      // 2b. AGFI > GFI impossibility
+      if (gfi && agfi && gfi.value > 0 && gfi.value < 0.999 && agfi.value <= 1.05) {
+        const tol = Math.max(0.0008, halfUlp(agfi.rawNum) + halfUlp(gfi.rawNum) + 0.0002);
+        if (agfi.value - gfi.value > tol) {
+          const key = `tbl-agfi-gfi:${gfi.rawNum}:${agfi.rawNum}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-tbl-agfi-gfi-${findings.length + 1}`,
+              detector: "sem_fit_algebra",
+              label: "Impossible SEM fit index: AGFI exceeds GFI",
+              severity: "HIGH",
+              excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+              reported: `GFI = ${gfi.rawNum}, AGFI = ${agfi.rawNum}`,
+              computed: "AGFI ≤ GFI whenever GFI < 1",
+              explanation: `By definition, AGFI = 1 − [p(p + 1) / (2·df)] × (1 − GFI). Because a fitted model always has df < p(p + 1)/2, AGFI can never exceed GFI when GFI < 1; reported AGFI (${agfi.rawNum}) > GFI (${gfi.rawNum}).`,
+              assumption:
+                "Applies when GFI and AGFI refer to the same SEM model row.",
+            });
+          }
+        }
+      }
+
+      // 2c. NFI > CFI with impossible implied null df_0
+      if (
+        !isRobustTable &&
+        nfi &&
+        cfi &&
+        df &&
+        df.value >= 10 &&
+        nfi.value >= 0.85 &&
+        nfi.value < 0.999 &&
+        nfi.value - cfi.value > 0.002
+      ) {
+        const minDf0 = df.value / (1 - nfi.value);
+        if (minDf0 > Math.max(1500, 10 * df.value)) {
+          const minItems = Math.ceil((1 + Math.sqrt(1 + 8 * minDf0)) / 2);
+          const key = `tbl-nfi-cfi:${df.rawNum}:${nfi.rawNum}:${cfi.rawNum}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-tbl-nfi-cfi-${findings.length + 1}`,
+              detector: "sem_fit_algebra",
+              label: "Reported NFI exceeds CFI with implausible implied null df₀",
+              severity: "HIGH",
+              excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+              reported: `df = ${df.rawNum}, NFI = ${nfi.rawNum}, CFI = ${cfi.rawNum}`,
+              computed: `CFI < NFI requires null df₀ > ${Math.round(minDf0)} (p ≥ ${minItems} observed variables)`,
+              explanation: `For CFI < NFI to hold under standard ML estimation, the independence-model degrees of freedom must satisfy df₀ > df / (1 − NFI) = ${Math.round(minDf0)} (requiring at least p ≥ ${minItems} observed indicators despite model df = ${df.rawNum}).`,
+              assumption:
+                "Assumes standard ML NFI and CFI computed against the same independence baseline model.",
+            });
+          }
+        }
+      }
+
+      // 2d. Tabular RMSEA vs (chi2, df, N) on non-subgroup rows
+      const rowLabel = offset === 0 ? (cells[0] ?? "") : "";
+      if (
+        !isRobustTable &&
+        chi2 &&
+        df &&
+        rmsea &&
+        localN !== undefined &&
+        df.value > 0 &&
+        chi2.value >= 0 &&
+        !SUBGROUP_ROW_CUE.test(rowLabel) &&
+        !SUBGROUP_ROW_CUE.test(headerCells[0] ?? "")
+      ) {
+        const calc1 = computeRmsea(chi2.value, df.value, localN, true);
+        const calc2 = computeRmsea(chi2.value, df.value, localN, false);
+        const minDiff = Math.min(
+          Math.abs(rmsea.value - calc1),
+          Math.abs(rmsea.value - calc2),
+        );
+        const tol = Math.max(0.02, halfUlp(rmsea.rawNum) + 0.003);
+        if (Number.isFinite(minDiff) && minDiff > tol) {
+          const key = `tbl-rmsea:${chi2.rawNum}:${df.rawNum}:${localN}:${rmsea.rawNum}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-tbl-rmsea-${findings.length + 1}`,
+              detector: "sem_fit_algebra",
+              label: "Tabular RMSEA inconsistent with χ², df, and N",
+              severity: minDiff > 0.04 ? "CRITICAL" : "HIGH",
+              excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+              reported: `RMSEA = ${rmsea.rawNum} (χ² = ${chi2.rawNum}, df = ${df.rawNum}, N = ${localN})`,
+              computed: `RMSEA = ${calc1.toFixed(4)} (N-1) / ${calc2.toFixed(4)} (N)`,
+              explanation: `From the table's χ² (${chi2.rawNum}), df (${df.rawNum}), and study sample size N = ${localN}, unscaled ML RMSEA is ${calc1.toFixed(4)}, differing from reported ${rmsea.rawNum} by ${minDiff.toFixed(4)}.`,
+              assumption:
+                "Assumes single-group unscaled ML estimation using the study's full sample size N.",
+            });
+          }
+        }
+      }
+
+      // 2e. Tabular impossible bounds (CFI > 1.005, negative RMSEA/SRMR)
+      if (cfi && (cfi.value > 1.005 || cfi.value < 0)) {
+        const key = `tbl-cfi:${cfi.rawNum}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-tbl-cfi-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Tabular SEM CFI outside [0, 1]",
+            severity: "CRITICAL",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `CFI = ${cfi.rawNum}`,
+            computed: "0 ≤ CFI ≤ 1",
+            explanation: `Reported tabular CFI = ${cfi.rawNum} lies outside the mathematical range [0, 1].`,
+            assumption: "Applies to Comparative Fit Index column values.",
+          });
+        }
+      }
+      if (srmr && srmr.value < 0) {
+        const key = `tbl-srmr:${srmr.rawNum}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-tbl-srmr-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Negative tabular SEM SRMR",
+            severity: "CRITICAL",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `SRMR = ${srmr.rawNum}`,
+            computed: "SRMR ≥ 0",
+            explanation: `SRMR cannot be negative; reported SRMR = ${srmr.rawNum}.`,
+            assumption: "Applies to SRMR point estimates rather than ΔSRMR differences.",
+          });
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
 /**
  * Scan paper text for SEM/CFA global fit-index algebraic errors, impossible
- * bounds, CAIC/BIC inconsistencies, and cross-variable-set BIC comparisons.
+ * bounds, CAIC/BIC inconsistencies, tabular fit impossibilities, Bartlett df
+ * impossibilities, and cross-variable-set BIC comparisons.
  */
 export function scanSemFitIndices(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 10) return [];
   return [
     ...scanImpossibleSemBounds(text),
+    ...scanRmseaOutsideCi(text),
     ...scanRmseaReplay(text),
+    ...scanBartlettSphericityDf(text),
+    ...scanSemFitTables(text),
     ...scanIcConsistency(text),
     ...scanCrossVariableSetIcComparability(text),
   ];

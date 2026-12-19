@@ -10,6 +10,7 @@ const {
   computeRmsea,
   computeCfi,
   computeTli,
+  isTriangularNumber,
   scanSemFitIndices,
 } = tsReq("../src/lib/forensics/sem-fit.ts");
 const { runLogicChecks } = tsReq("../src/lib/forensics/logic-checks.ts");
@@ -59,6 +60,88 @@ test("sem-fit negative controls: skips valid ML, robust/WLSMV/MLR, multi-group i
   const multiGroup =
     "Multi-group measurement invariance (configural model, N = 400): χ²(100) = 240.0, RMSEA = 0.084, ΔCFI = -0.008, ΔRMSEA = -0.004.";
   assert.equal(scanSemFitIndices(multiGroup).length, 0);
+
+  // Must NOT parse "DF = 2" out of "CMIN/DF = 2.97" or "χ2/df = 1.51" (real clean control PMC11685486)
+  const cminDfProse =
+    "Confirmatory factor analysis (N = 408) yielded χ2 = 1036.92, RMSEA = 0.07, TLI = 0.905, CFI = 0.918, and CMIN/DF = 2.97.";
+  assert.equal(scanSemFitIndices(cminDfProse).length, 0);
+});
+
+test("sem-fit Phase 1.5 detects RMSEA outside 90% CI, Bartlett non-triangular df, and tabular CMIN/DF, AGFI>GFI, NFI>CFI, and RMSEA mismatches", () => {
+  assert.equal(isTriangularNumber(300), true); // 25 * 24 / 2
+  assert.equal(isTriangularNumber(406), true); // 29 * 28 / 2
+  assert.equal(isTriangularNumber(404), false);
+
+  // 1. RMSEA outside its own 90% CI (PMC11218162) vs valid CI (PMC10653422)
+  const badCi =
+    "The SEM fit the data: RMSEA = 0.04, 90% CI [0.09; 0.16], SRMR = 0.03.";
+  assert.equal(scanSemFitIndices(badCi).length, 1);
+  assert.ok(scanSemFitIndices(badCi)[0].label.includes("confidence interval"));
+
+  const validCi = "CFA fit: RMSEA = 0.02 (0.01–0.04), SRMR = 0.02.";
+  assert.equal(scanSemFitIndices(validCi).length, 0);
+
+  // 2. Bartlett's test of sphericity non-triangular df (PMC11371270 vs valid PMC9767661)
+  const badBartlett =
+    "Bartlett's Test of Sphericity\tApprox. Chi-Square\t76656.1\nDf\t404\nSig\t0.00";
+  const bHits = scanSemFitIndices(badBartlett);
+  assert.equal(bHits.length, 1);
+  assert.equal(bHits[0].severity, "CRITICAL");
+  assert.ok(bHits[0].computed.includes("378"));
+
+  const validBartlett =
+    "Bartlett's Test of Sphericity\tApprox. Chi-Square\t2623.895\nDf\t300\nSig.\t0.000";
+  assert.equal(scanSemFitIndices(validBartlett).length, 0);
+
+  // 3. Tabular χ²/df mismatch (PMC11163024)
+  const badCminDf = [
+    "Indices\tχ 2\tdf\tp-value\tCMIN/DF\tGFI\tRMSEA\tAGFI\tNFI\tIFI\tCFI",
+    "98.72\t81\t0.05\t2.99\t0.97\t0.037\t0.96\t0.88\t0.98\t0.96",
+  ].join("\n");
+  const cminHits = scanSemFitIndices(badCminDf);
+  assert.equal(cminHits.length, 1);
+  assert.equal(cminHits[0].severity, "CRITICAL");
+  assert.ok(cminHits[0].computed.includes("1.219"));
+
+  // 4. Tabular AGFI > GFI impossibility (PMC10469053)
+  const badAgfi = [
+    "Model\tCMIN/DF\tGFI\tAGFI\tNFI\tIFI\tCFI\tRMSEA",
+    "Hypothesis model\t2.0040\t0.8319\t0.8331\t0.8456\t0.8701\t0.8701\t0.0583",
+    "Modified model\t1.9867\t0.9252\t0.9225\t0.9349\t0.9545\t0.9545\t0.0500",
+  ].join("\n");
+  const agfiHits = scanSemFitIndices(badAgfi);
+  assert.equal(agfiHits.length, 1);
+  assert.ok(agfiHits[0].label.includes("AGFI exceeds GFI"));
+
+  // 5. Tabular NFI > CFI with impossible implied null df_0 (PMC10773059)
+  const badNfiCfi = [
+    "Fitting indexes\tχ 2\tdf\tχ 2 /df\tRMSEA\tGFI\tNFI\tCFI",
+    "Cut value\t\t\t< 3\t< 0.1\t> 0.9\t> 0.9\t> 0.9",
+    "Model 1\t655.60\t225\t2.914\t0.070\t0.930\t0.952\t0.948",
+    "Model 2\t2640.61\t978\t2.700\t0.066\t0.943\t0.953\t0.962",
+  ].join("\n");
+  const nfiHits = scanSemFitIndices(badNfiCfi);
+  assert.equal(nfiHits.length, 1);
+  assert.ok(nfiHits[0].label.includes("NFI exceeds CFI"));
+
+  // 6. Tabular RMSEA replay skips subgroup rows (Men/Women) but catches full-sample mismatch (PMC11218162 Table 1)
+  const subgroupTable = [
+    "Sample N = 526.",
+    "Groups\tχ2\tdf\tTLI\tCFI\tRMSEA",
+    "Men\t492.809\t206\t0.932\t0.944\t0.079",
+    "Women\t588.138\t206\t0.928\t0.942\t0.079",
+  ].join("\n");
+  assert.equal(scanSemFitIndices(subgroupTable).length, 0);
+
+  const badFullSampleTable = [
+    "Study 2 (N = 379).",
+    "Models\tχ2\tdf\tCFI\tTLI\tRMSEA\tSRMR",
+    "Model 1\t235.500\t155\t0.99\t0.99\t0.04\t0.06",
+    "Model 4\t5,224.882\t170\t0.88\t0.87\t0.31\t0.31",
+  ].join("\n");
+  const tblRmseaHits = scanSemFitIndices(badFullSampleTable);
+  assert.equal(tblRmseaHits.length, 1);
+  assert.ok(tblRmseaHits[0].computed.includes("0.2805"));
 });
 
 test("sem-fit detects CAIC < BIC impossibility and cross-variable-set FIML BIC comparison (Fear et al. 2015)", () => {
