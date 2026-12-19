@@ -34,7 +34,7 @@ import {
   type CommentKind,
 } from "@/lib/community";
 import { methods, normalizeIdentifier, type ProofMethod } from "@/lib/proof";
-import { paperIdentifier } from "@/lib/domain/paper-directory";
+import { searchIdentifier } from "@/lib/domain/paper-directory";
 
 export type ExplorerCase = {
   path: string;
@@ -329,7 +329,7 @@ export function Explorer({
   }, [allCases, comments]);
 
   const q = normalizeIdentifier(query).toLowerCase();
-  const directId = paperIdentifier(query);
+  const directId = searchIdentifier(query);
 
   const matchingCases = useMemo(() => {
     if (group === "comments") return [];

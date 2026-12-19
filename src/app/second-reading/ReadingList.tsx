@@ -1,20 +1,45 @@
 "use client";
+import { searchIdentifier } from "@/lib/domain/paper-directory";
 import { Copy } from "@/components/Submit";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Reading } from "@/lib/domain/second-reading";
 import s from "./reading.module.css";
 
-export function ReadingList({ items }: { items: Reading[] }) {
+export function ReadingList({ items, initial }: { items: Reading[]; initial:string }) {
+  const [drafts,setDrafts] = useState(new Set<string>());
+  const [resume,onlyDrafts] = useState(false);
+  useEffect(()=>{
+    function refresh() {
+      try {
+        const saved = items.filter(item=>sessionStorage.getItem("pubbug:first-reading:"+item.id+":"+item.revision));
+        setDrafts(new Set(saved.map(item=>item.id)));
+      } catch { setDrafts(new Set()); }
+    }
+    refresh();
+    window.addEventListener("pageshow",refresh);
+    return ()=>window.removeEventListener("pageshow",refresh);
+  },[items]);
   const [year,setYear] = useState("");
   const [selected,select] = useState("");
   const [field, choose] = useState("");
-  const [query, search] = useState("");
+  const [query, search] = useState(initial);
   const [sample, limit] = useState(false);
-  const term = query.trim().toLowerCase().replace(/^https?:\/\/(?:dx\.)?doi\.org\/|^doi:\s*/, "");
-  const results = items.filter(item => (!year || String(item.year) === year) && (!field || item.field === field) && (!sample || item.inSample) &&
-    [item.id, item.alias, item.paper, item.question, item.doi, item.journal, item.place, item.field].join(" ").toLowerCase().includes(term));
+  const identifier = searchIdentifier(query).toLowerCase();
+  const words = query.toLowerCase().trim().split(/\s+/);
+  const results = items.filter(item => {
+    if (resume && drafts.size && !drafts.has(item.id)) return false;
+    if ((year && String(item.year)!==year) || (field && item.field!==field) || (sample && !item.inSample)) return false;
+    if (identifier) return [item.doi,item.pmid && "PMID:"+item.pmid,item.pmcid].some(id=>id?.toLowerCase()===identifier);
+    const text = [item.id,item.alias,item.paper,item.question,item.doi,item.journal,item.place,item.field,item.year].join(" ").toLowerCase();
+    return words.every(word=>text.includes(word));
+  });
   const task = results.find(item=>item.id===selected) ?? results[0];
   return <>
+    {drafts.size>0 && <div className={s.source}>
+      <strong>Continue your reading</strong>
+      <p>You have notes on {drafts.size} {drafts.size===1 ? "question" : "questions"} in this tab. Only notes on the current version appear here.</p>
+      <button className="run" type="button" aria-pressed={resume} onClick={()=>{choose("");search("");limit(false);setYear("");select("");onlyDrafts(!resume);}}>{resume ? "Show all questions" : "Show my drafts"}</button>
+    </div>}
     <div className={s.filters}>
       <label>Find a question
         <input type="search" value={query} onChange={event => search(event.target.value)} placeholder="Topic, paper, DOI or case ID" />
@@ -38,7 +63,7 @@ export function ReadingList({ items }: { items: Reading[] }) {
     </label>
     <div className={s.line}>
       <span role="status">{results.length} of {items.length} questions · Findings hidden</span>
-      {(field || query || sample || year) && <button className="run" onClick={() => {choose("");search("");limit(false);setYear("");select("");}}>Clear filters</button>}
+      {(field || query || sample || year || resume) && <button className="run" onClick={() => {choose("");search("");limit(false);setYear("");select("");onlyDrafts(false);}}>Clear filters</button>}
     </div>
     {!results.length && <p>Try a different search or choose another area.</p>}
     {task && <details className={s.details}>
@@ -59,7 +84,7 @@ export function ReadingList({ items }: { items: Reading[] }) {
           <h2>{item.question}</h2>
           <span>{item.paper}</span>
           <span>{item.journal} · {item.place}</span>
-          <strong>Start private reading →</strong>
+          <strong>{drafts.has(item.id) ? "Resume private reading" : "Start private reading"} →</strong>
         </a>
       </li>)}
     </ul>

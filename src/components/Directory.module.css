@@ -207,3 +207,9 @@
   .author p {font-size:16px;margin:10px 0 14px}
   .draftLinks {flex-direction:row;align-items:center;flex-wrap:wrap;gap:0 20px}
 }
+
+.blind {display:flex;align-items:center;gap:10px;font-size:15px;min-height:48px;color:var(--ink);cursor:pointer}
+.blind input {width:18px;height:18px;accent-color:var(--green-dark);flex:none}
+.readChoice {display:flex;align-items:baseline;gap:0 20px;flex-wrap:wrap}
+.readChoice .resultLink {flex:1 1 420px;min-width:0;overflow-wrap:anywhere}
+.worksheet {display:inline-flex;align-items:center;min-height:44px;font:550 14px var(--sans);color:var(--green-dark);text-underline-offset:4px}
