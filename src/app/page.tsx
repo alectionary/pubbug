@@ -1,3 +1,4 @@
+import { scopeOfFinding } from "@/lib/domain/scope";
 import { reviewStanding } from "@/lib/domain/result-check";
 import { scheduled, currentWeek } from "@/lib/weekly";
 import { leads } from "@/lib/checks";
@@ -37,8 +38,15 @@ export default async function Page({ searchParams }: {
   const cases = unifiedCases(snapshot);
   const picks = ["BSN-P-18D730A1", "PB-001", "BSN-P-3F1D3400", "BSN-P-8DE30EA2", "PB-004", "PB-003", "PB-007"];
   const rank = (id: string) => picks.includes(id) ? picks.indexOf(id) : picks.length;
+  function sharing(c: (typeof cases)[number]) {
+    const { context, caution, inactive, impactWithdrawn } = scopeOfFinding(c);
+    return {
+      boundary: context?.limit,
+      invitation: inactive || impactWithdrawn ? caution : caseReading(c).title + " " + (context?.limit || caution),
+    };
+  }
   const findings = cases.map(c => ({
-    ...caseReading(c), walkthrough: !filmFor(c) && Boolean(findingVisual(c) || (traceFor(c) && !["withdrawn","overturned","retracted"].includes(c.baseStatus))), film: filmFor(c)?.slug, caption: filmFor(c)?.caption, aspect:filmFor(c)?.aspect, assumption: c.proof ? c.assumption : "", ...subscription(c), paper: c.paperTitle,
+    ...caseReading(c), ...sharing(c), walkthrough: !filmFor(c) && Boolean(findingVisual(c) || (traceFor(c) && !["withdrawn","overturned","retracted"].includes(c.baseStatus))), film: filmFor(c)?.slug, caption: filmFor(c)?.caption, aspect:filmFor(c)?.aspect, assumption: c.proof ? c.assumption : "", ...subscription(c), paper: c.paperTitle,
     year: c.year, status: snapshot && c.status==="reproduced" ? reviewStanding(c,snapshot)?.independent ? "Human reproduction recorded" : "Match reported · independent human check pending" : !snapshot && c.status === "open" ? "Review unavailable" : STATUS_LABELS[c.status],
     caseId: c.caseId, hash: c.claimRevisionHash, community: c.origin==="community",
     id: c.pbId || c.caseId, response: c.response, revision: c.revisionNote,

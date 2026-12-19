@@ -105,6 +105,7 @@ export async function generateMetadata({ params }: Props) {
   const c = findUnifiedCase(decodeURIComponent(id), data);
   if (!c) return {};
   const reading = caseReading(c);
+  const scope = scopeOfFinding(c);
   const citation = [c.journal, c.year > 0 ? String(c.year) : ""]
     .filter(Boolean)
     .join(", ");
@@ -112,21 +113,22 @@ export async function generateMetadata({ params }: Props) {
     citation && !reading.title.toLowerCase().includes(c.journal.toLowerCase())
       ? `${truncateText(reading.title, 54)} (${citation})`
       : truncateText(reading.title, 68);
-  const description = reading.lead ? truncateText(reading.lead, 160) : caseSeoDescription(c);
+  const superseded = scope.inactive || scope.impactWithdrawn;
+  const description = superseded ? scope.caution : scope.context?.limit || (reading.lead ? truncateText(reading.lead, 160) : caseSeoDescription(c));
   return buildMetadata({
-    title: seoTitle,
+    title: superseded ? scope.caution : seoTitle,
     description,
     path: c.canonicalPath,
     canonical: c.canonicalUrl,
     ogType: "article",
-    ogTitle: scopeOfFinding(c).inactive ? scopeOfFinding(c).caution : reading.title,
-    ogDescription: scopeOfFinding(c).caution+" "+scopeOfFinding(c).limit,
+    ogTitle: superseded ? scope.caution : reading.title,
+    ogDescription: superseded ? scope.caution : (scope.context?.limit || scope.caution)+" "+scope.limit,
     ogImage: {
       url: "/api/og/" + c.slug+"?revision="+(c.claimRevisionHash || "original")+"&status="+c.status,
       width: 1200,
       height: 630,
       type: "image/png",
-      alt: reading.title,
+      alt: superseded ? scope.caution : [reading.title, scope.context?.limit || scope.caution].join(" "),
     },
   });
 }
@@ -354,7 +356,7 @@ export default async function Page({ params }: Props) {
               <a className="cta" href={trace ? "#replay" : c.proof ? "#calculation" : "#repeat"}>
                 {trace ? "Compare the source data" : c.proof ? "Run the calculation" : "Check the source step by step"}
               </a>
-              <Copy label="Copy finding with evidence" value={resultNote(c, reading.lead || reading.title, [scopeOfFinding(c).limit,scopeOfFinding(c).caution].join(" "), data || c.status !== "open" ? STATUS_LABELS[c.status] : "Review unavailable", new Date().toISOString().slice(0,10))}/>
+              <Copy label="Copy finding with evidence" value={resultNote(c, reading.lead || reading.title, [bounds.context?.limit,bounds.limit,bounds.caution].filter(Boolean).join(" "), data || c.status !== "open" ? STATUS_LABELS[c.status] : "Review unavailable", new Date().toISOString().slice(0,10))}/>
             </div>
             {standing && <details>
               <summary>{standing.independent ? "Independent human reproduction recorded" : "Independent reproduction unconfirmed"}</summary>
@@ -390,7 +392,7 @@ export default async function Page({ params }: Props) {
             <a href="#verify">Share your review</a>
           </div>
         <Follow item={subscription(c)} items={allCases.filter(x=>x.group===c.group || x.journal===c.journal || x.doi===c.doi).map(subscription)}/>
-        <ShareFinding item={{path:c.canonicalPath,title:bounds.inactive ? bounds.caution : reading.title+" "+bounds.caution,slug:c.slug}}/>
+        <ShareFinding item={{path:c.canonicalPath,title:bounds.inactive || bounds.impactWithdrawn ? bounds.caution : reading.title+" "+(bounds.context?.limit || bounds.caution),slug:c.slug}}/>
         <Feedback/>
         <div className="case-citation">
           <a className="case-paper-link" href={paperLink(c.doi)}>
@@ -1011,10 +1013,10 @@ export default async function Page({ params }: Props) {
                 doi={c.doi}
                 location={c.location}
                 question={c.question}
-                details={[bounds.observation,bounds.limit,bounds.caution].join(" ")}
+                details={[bounds.observation,bounds.context?.limit,bounds.limit,bounds.caution].filter(Boolean).join(" ")}
                 url={c.canonicalUrl}
               />
-              <Copy label="Copy reply for X" value={[bounds.caution,STATUS_LABELS[c.status]+" · "+c.location.slice(0,80),c.canonicalUrl+"#investigation"].join("\n")} />
+              <Copy label="Copy reply for X" value={[bounds.context?.limit || bounds.caution,c.canonicalUrl+"#evidence-record"].join("\n")} />
               <a href={"/api/og/"+encodeURIComponent(c.slug)+"?v="+encodeURIComponent(c.claimRevisionHash || c.status)} download={c.slug+".png"}>Download evidence card</a>
               <Copy label="Copy link" value={c.canonicalUrl} />
               <WatchButton doi={c.doi} title={c.paperTitle} />

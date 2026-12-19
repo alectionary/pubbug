@@ -88,9 +88,9 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
   </section>;
 }
 
-export function ShareFinding({item}:{item:Pick<Finding,"path"|"title"|"slug">}) {
+export function ShareFinding({item}:{item:Pick<Finding,"path"|"title"|"slug"|"invitation">}) {
   return <div className={s.links}>
-    <Invite question={item.title} url={"https://pubbug.org"+item.path}/>
+    <Invite question={item.invitation || item.title} url={"https://pubbug.org"+item.path}/>
     <a href={"/api/og/"+encodeURIComponent(item.slug)} download={item.slug+".png"}>Download share image</a>
   </div>;
 }
@@ -131,6 +131,7 @@ export function Investigation({items,live}:{items:Finding[];live:boolean}) {
         <h2><a href={item.path}>{item.title}</a></h2>
         {mode==="quick" && item.proof ? <>
           <p>{item.lead}</p>
+          {item.boundary && <p>{item.boundary}</p>}
           <Replay proof={item.proof} onRun={()=>{count("start"); count("finish"); complete(item.path);}}/>
           {checked===item.path && <div className={s.draft}>
             <p>Can you get the same answer from the <a href={item.source} target="_blank" rel="noreferrer">original source</a>? Check units, rounding and assumptions. Write your own calculation here before signing in. You can publish anonymously with an account.</p>

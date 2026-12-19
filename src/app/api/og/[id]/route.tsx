@@ -144,7 +144,7 @@ export async function GET(
   const scope = candidate && scopeOfFinding(candidate);
   let record: CardSpec | undefined = candidate && reading ? {
     id: candidate.status==="reproduced" ? "Match reported · see human review status" : STATUS_LABELS[candidate.status],
-    title: scope?.inactive ? scope.caution : reading.title,
+    title: scope?.inactive || scope?.impactWithdrawn ? scope.caution : reading.title,
     journal: candidate.journal,
     year: candidate.year
   } : staticCards[id];
@@ -273,10 +273,10 @@ export async function GET(
         >
           {record.title}
         </div>
-        {reading && !scope?.inactive && <div style={{display:"flex",fontSize:reading.lead.length > 220 ? 21 : 24,lineHeight:1.26,color:"#d8e2ff"}}>
+        {reading && !scope?.inactive && !scope?.impactWithdrawn && <div style={{display:"flex",fontSize:reading.lead.length > 220 ? 21 : 24,lineHeight:1.26,color:"#d8e2ff"}}>
           {reading.lead}
         </div>}
-        {scope && <div style={{display:"flex",fontSize:22,color:"#ffda94"}}>{scope.caution}</div>}
+        {scope && <div style={{display:"flex",fontSize:22,color:"#ffda94"}}>{scope.context?.limit || scope.caution}</div>}
         <div
           style={{
             display: "flex",

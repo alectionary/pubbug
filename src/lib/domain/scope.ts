@@ -1,3 +1,4 @@
+import contexts from "../../../data/claim-context.json";
 import { specialists } from "./specialist";
 import type { UnifiedCase } from "../ledger";
 import { caseReading } from "./case-reading";
@@ -5,6 +6,10 @@ import { articleBody } from "./article-body";
 export function scopeOfFinding(c: UnifiedCase) {
   const reading = caseReading(c);
   const inactive = ["withdrawn", "overturned"].includes(c.baseStatus);
+  const candidate = contexts[c.caseId as keyof typeof contexts];
+  const context = c.origin === "bunsen" && !inactive && !c.impactWithdrawn &&
+    ![c.baseStatus, c.sourceStatus].includes("retracted") && candidate?.revision &&
+    candidate.revision === c.claimRevisionHash ? candidate : null;
   const medical =
     ["clinical-guideline", "drug-or-diagnostics", "public-health-policy"].includes(
       c.impact?.domainRisk || "other",
@@ -31,6 +36,7 @@ export function scopeOfFinding(c: UnifiedCase) {
     ? []
     : specialists.filter((r) => r.caseId === c.caseId && r.revision === (c.claimRevisionHash || "original"));
   return {
+    context,
     assessments,
     impactWithdrawn: Boolean(c.impactWithdrawn),
     sourceStatus: c.sourceStatus || c.baseStatus,

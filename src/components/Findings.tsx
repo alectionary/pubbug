@@ -8,6 +8,7 @@ import { paperLink } from "@/lib/community";
 import styles from "./PaperRecord.module.css";
 
 export type Finding = {
+  boundary?: string | undefined; invitation?: string;
   aspect?:string | undefined; walkthrough?:boolean; caption?: string | undefined; assumption?: string; film?: string | undefined; title: string; lead: string; path: string; paper: string; doi: string;
   journal: string; year: number;
   eligible:boolean; impact:string; caseId:string; hash?:string | undefined; community:boolean; group:string; open:boolean; proof?:Proof | undefined; slug:string; target:string;
@@ -91,6 +92,7 @@ export function Findings({items, live, weekly}: {weekly:{slug:string;question:st
       </div>
       <h3><a href={item.path}>{item.title}</a></h3>
       {item.lead && item.lead !== item.title && <p>{item.lead}</p>}
+      {item.boundary && <p><strong>What this means</strong> · {item.boundary}</p>}
       {item.response && <p><b>Author response</b> {item.response}</p>}
       {item.revision && view==="Responses & revisions" && <p><b>What changed</b> {item.revision}</p>}
       <SizeComparison item={item}/>

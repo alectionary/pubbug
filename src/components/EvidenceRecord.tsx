@@ -20,6 +20,14 @@ export function EvidenceRecord({ item: c, data }: { item: UnifiedCase; data: Com
             : "Independent human reproduction unconfirmed"
           : "Review data unavailable"}
       </strong>
+      {e.context && <>
+        <p><strong>{e.context.question}</strong> {e.context.limit}</p>
+        <details>
+          <summary>What would settle this?</summary>
+          <p>{e.context.check}</p>
+          <a href={c.source}>Read the source</a> · <a href={"/context#" + c.caseId}>Compare related claims</a>
+        </details>
+      </>}
       <p>
         {e.caution} {e.clinicalInterpretation && "No specialist assessment recorded for this version."}
       </p>
