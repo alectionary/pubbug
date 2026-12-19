@@ -463,6 +463,113 @@ test("Calibration regression: JATS rowspan/colspan alignment, European decimal c
   assert.equal(scanMixtureEnumerationTables(cleanLpaSabic).length, 0);
 });
 
+test("Next-wave Grade-A PLS/mediation/partition additions: Cauchy-Schwarz outer VIF, VAF/Direct+Indirect, standalone T<->P, AVE=CR=1 vs alpha, multi-row loadings, standalone Fornell-Larcker, M±SD mean containment, and prose gender %", () => {
+  // 1. Cauchy-Schwarz Outer-VIF vs Factor Loadings (PMC10248343)
+  const badVifLoad = [
+    "SmartPLS 4 measurement model.",
+    "Constructs\tItems\tLoadings\tVIF\tCA\tCR\tAVE",
+    "PBEE\tPBEE1\t0.997\t1.381\t0.997\t0.998\t0.991",
+    "PBEE2\t0.996\t1.924",
+  ].join("\n");
+  assert.ok(
+    scanPlsSemIdentities(badVifLoad).some((h) => h.label.includes("Cauchy–Schwarz")),
+  );
+  // Negative twin: moderate loadings (0.78, 0.76) with VIF = 1.65
+  const validVifLoad = [
+    "SmartPLS 4 measurement model.",
+    "Constructs\tItems\tLoadings\tVIF\tCA\tCR\tAVE",
+    "PBEE\tPBEE1\t0.780\t1.650\t0.810\t0.870\t0.600",
+    "PBEE2\t0.760\t1.650",
+  ].join("\n");
+  assert.equal(scanPlsSemIdentities(validVifLoad).length, 0);
+
+  // 2. Mediation Direct + Indirect = Total & VAF = Indirect / Total (PMC9260598)
+  const badVaf = [
+    "Hypothesis\tDirect effect\tIndirect effect\tTotal effect\tVAF",
+    "CSR -> EO -> SEP\t0.301 (4.219)\t0.062 (2.129)\t0.432 (11.34)\t72%",
+  ].join("\n");
+  const vafHits = scanSemIndirectEffects(badVaf);
+  assert.ok(vafHits.some((h) => h.label.includes("Direct + Indirect")));
+  assert.ok(vafHits.some((h) => h.label.includes("VAF")));
+  const validVaf = [
+    "Hypothesis\tDirect effect\tIndirect effect\tTotal effect\tVAF",
+    "CSR -> EO -> SEP\t0.301 (4.219)\t0.062 (2.129)\t0.363 (11.34)\t17.1%",
+  ].join("\n");
+  assert.equal(scanSemIndirectEffects(validVaf).length, 0);
+
+  // 3. Standalone T <-> P decision flip without SE column (PMC9344445)
+  const badTp = [
+    "Hypothesis\tPath\tβ coefficients\tT statistics\tP values",
+    "H8\tA -> B\t0.14\t2.91\t0.401",
+    "H10\tC -> D\t0.28\t4.22\t0.051",
+  ].join("\n");
+  assert.equal(scanSemPathTableCoherence(badTp).length, 2);
+  const validTp = [
+    "Hypothesis\tPath\tβ coefficients\tT statistics\tP values",
+    "H8\tA -> B\t0.14\t2.91\t0.004",
+    "H10\tC -> D\t0.28\t1.55\t0.121",
+  ].join("\n");
+  assert.equal(scanSemPathTableCoherence(validTp).length, 0);
+
+  // 4. AVE = CR = 1.000 alongside Cronbach's alpha = 0.639 (PMC11109793) + multi-row PLS loadings -> AVE/CR
+  const badRelExtra = [
+    "Cronbach's alpha\tComposite reliability (rho_a)\tComposite reliability (rho_c)\tAverage variance extracted (AVE)",
+    "GI\t0.639\t1.000\t1.000\t1.000",
+    "",
+    "Variable\tItem\tAlpha\tCR\tAVE\tLoadings",
+    "Social awareness\tSA1\t0.810\t0.903\t0.651\t0.785",
+    "SA2\t0.725",
+    "SA3\t0.717",
+  ].join("\n");
+  const relExtraHits = scanSemReliabilityBounds(badRelExtra);
+  assert.ok(relExtraHits.some((h) => h.label.includes("AVE = CR = 1.000")));
+  assert.ok(relExtraHits.some((h) => h.label.includes("contradicts printed item loadings")));
+
+  // 5. Standalone Fornell-Larcker claim contradiction (PMC9651572)
+  const badFlStandalone = [
+    "Discriminant validity was established under the Fornell-Larcker criterion.",
+    "Table 2 Fornell-Larcker criterion.",
+    "Variables\tA\tB\tC",
+    "A\t0.738",
+    "B\t0.846\t0.686",
+    "C\t0.410\t0.380\t0.810",
+  ].join("\n");
+  assert.equal(scanSemReliabilityBounds(badFlStandalone).length, 1);
+  assert.equal(
+    scanSemReliabilityBounds(badFlStandalone.replace("0.846", "0.520")).length,
+    0,
+  );
+
+  // 6. Bartlett Spherical Test vertical df=93 (PMC11042695)
+  const badBart = "Bartlett Spherical Test\tApproximate chi-square\t2355.620\ndf\t93\nSig.\t.000";
+  assert.equal(scanSemFitIndices(badBart).length, 1);
+
+  // 7. M ± SD total mean strictly outside Male/Female binary partition (PMC9526596) + prose gender % (PMC10251321)
+  const badPartMean = [
+    "Table 2 Correlation",
+    "M ± SD\tMental health\tSelf-efficacy",
+    "Mental health",
+    "1.9977 ± .68,873\t1.",
+    "",
+    "Table 3 Gender differences",
+    "Male (N = 257)\tFemale (N = 343)",
+    "Mental health\t2.0198 (.73983)\t2.0522 (.69288)",
+  ].join("\n");
+  assert.equal(scanCrossTablePartitionMoments(badPartMean).length, 1);
+  assert.equal(
+    scanCrossTablePartitionMoments(badPartMean.replace("1.9977", "2.0383")).length,
+    0,
+  );
+
+  const badGenderProse =
+    "Among 285 respondents, 164 (75.5%) are male, while 121 (42.5%) are female.";
+  assert.equal(scanContingencySubBlockChi2(badGenderProse).length, 1);
+  assert.equal(
+    scanContingencySubBlockChi2(badGenderProse.replace("75.5%", "57.5%")).length,
+    0,
+  );
+});
+
 test("MIT / zero-dependency provenance: SEM forensics modules have zero external imports", () => {
   const forensicsDir = path.resolve(import.meta.dirname, "../src/lib/forensics");
   for (const fname of ["sem-fit.ts", "sem-advanced.ts", "sem-code-audit.ts"]) {

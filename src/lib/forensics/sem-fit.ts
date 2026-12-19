@@ -521,7 +521,8 @@ function scanBartlettSphericityDf(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
 
-  const bartlettRe = /Bartlett['’]?s?\s+test\s+of\s+sphericity/gi;
+  const bartlettRe =
+    /Bartlett['’]?s?\s+(?:test\s+of\s+sphericity|spheric(?:al|ity)\s+test)/gi;
   for (const m of text.matchAll(bartlettRe)) {
     const idx = m.index ?? 0;
     // Inspect the next 360 characters (covers prose and vertical KMO/Bartlett tables without mid-number truncation)
