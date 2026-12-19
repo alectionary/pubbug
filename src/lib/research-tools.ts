@@ -1,5 +1,50 @@
 export const researchTools = [
   {
+    slug:"participant-flow-checker",title:"Participant flow checker",
+    description:"Can you account for everyone who entered a study? Check each trial arm separately.",
+    input:"Enter one row per arm, separated by commas or tabs. Use started, withdrew, other exclusions, analysed.",
+    example:"120,8,2,110\n120,8,2,107",
+    method:"Both arms should have 110 people left. The second row leaves three people unaccounted for.",
+    limits:"Use one time point and mutually exclusive groups. People who stopped treatment may still be included in the analysis.",
+    related:"/tools/clinical-trial-registration-checker",next:"Compare the trial registration"
+  },
+  {
+    slug:"diagnostic-counts-checker",title:"Diagnostic test table checker",
+    description:"Do the published sensitivity, specificity, accuracy and predictive values agree with the counts?",
+    input:"Paste one row per test. Separate true positives, false positives, false negatives, true negatives, sensitivity, specificity, accuracy, PPV and NPV with commas or tabs. Enter rates as percentages without the % sign, preserving printed decimals.",
+    example:"80,10,20,90,80,90,85,88.9,81.8\n80,10,20,90,90,90,85,88.9,81.8",
+    method:"The test found 80 of 100 positive cases. The second row reports 90% sensitivity with the same counts.",
+    limits:"Use one threshold and population. Weighting, averaging across folds or adjusting for prevalence can change the rates.",
+    related:"/cases?group=diagnostic",next:"Read findings about prediction"
+  },
+  {
+    slug:"f1-counts-checker",title:"F1, precision and recall checker",
+    description:"Rebuild a classifier’s scores from its confusion matrix.",
+    input:"Enter true positives, false positives, false negatives, F1, precision and recall in that order. Use commas or tabs and one row per class. Enter scores as percentages without the % sign, keeping the reported precision.",
+    example:"40,10,20,72.7,80,66.7\n40,10,20,75.0,80,66.7",
+    method:"F1 uses twice the true positives divided by that same amount plus both error counts. Here 80/110 rounds to 72.7%, below the second reported score.",
+    limits:"Check that all scores refer to one class and threshold. A mean across runs or classes can differ from a score computed with pooled counts.",
+    related:"/cases?method=f1Bound",next:"See how PubBug checks averaged F1 scores"
+  },
+  {
+    slug:"overlap-checker",title:"Dice and Jaccard overlap checker",
+    description:"Check whether two reported overlap scores describe the same masks or sets.",
+    input:"Enter the size of A, size of B, number shared, Dice percentage and Jaccard percentage. Use commas or tabs and one pair per line. Keep printed decimals and omit the % sign.",
+    example:"60,40,30,60,42.9\n60,40,30,60,50.0",
+    method:"Dice counts the shared items twice and divides by the sum of both sizes. Jaccard divides the intersection by the union, here 30/70.",
+    limits:"Use counts of distinct items or binary pixels on the same grid. Soft masks, smoothing and per-image averaging change these formulas.",
+    related:"/tools/f1-counts-checker",next:"Check classification scores"
+  },
+  {
+    slug:"pooled-percentage-checker",title:"Combined percentage checker",
+    description:"Check whether two groups add up to the rate reported for the whole sample.",
+    input:"Enter events in A, total A, events in B, total B, then the combined percentage without the % sign. Use commas or tabs and one comparison per line. Keep printed decimals.",
+    example:"5,10,9,90,14\n5,10,9,90,30",
+    method:"Together the groups had 14 events among 100 people. Averaging 50% and 10% gives 30%, which gives the smaller group too much weight.",
+    limits:"The two groups must cover the whole sample without overlap. Use binary outcomes and raw rates. Adjusted estimates and survey weights need a different calculation.",
+    related:"/cases?group=counts",next:"Explore findings about counts"
+  },
+  {
     slug:"duplicate-spectrum-checker", title:"Duplicate spectrum checker for XPS and Raman data",
     description:"Compare two intensity columns from one or two papers. Check for repeated values, scaling, or shifts on a shared grid.",
     input:"Paste two aligned intensity columns, one pair per line, separated by a tab or comma. Leave out headers and the energy axis.",

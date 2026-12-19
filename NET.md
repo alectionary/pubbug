@@ -97,3 +97,7 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 19 December 2026 · Participation and signed-in page loads. On ca9f552 the ready response arrived before writing on Agent37, and GitHub timed out waiting for network idle after a signed-in discussion reload. Each review field now awaits its own HTTP 204 before checking event counts. The account-page helper waits for an inbox result on signed-in pages that use it, leaving the private notebook isolated (rung 7). Above: response order and client hydration are runtime properties of the browser and server together.
 
 19 December 2026 · Returning to cases. On 22aaf93 the desktop browser reported React 418 at /cases before the discussion context closed. The return journey now waits for the account inbox, opens filters and requires the sort control before closing. Browser errors still fail the test (rung 7). The browser performs hydration after parsing the document.
+
+19 December 2026 · Calculator routes. The counts-based F1 tool shadowed the existing mean F1 bound at /tools/f1-score-checker. The new page uses /tools/f1-counts-checker. scripts/tool-routes.test.mjs sweeps both catalogs and reserved directories in pnpm test before the browser gate (rung 4).
+
+19 December 2026 · Browse findings. A proof name could repeat the existing category. The 390px workbench browser now requires one matching method label after filtering. The strict locator failed on 2dfb59f (rung 7). Above: the rendered row combines live category text and proof metadata after hydration.

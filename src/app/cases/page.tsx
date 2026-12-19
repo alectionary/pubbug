@@ -1,3 +1,4 @@
+import { reviewStanding } from "@/lib/domain/result-check";
 import { revisionLabel } from "@/lib/domain/finding-context";
 import styles from "./cases.module.css";
 import { Explorer, type ExplorerCase, type ExplorerComment } from "@/components/Explorer";
@@ -75,6 +76,7 @@ export default async function Page() {
           downstreamImpact: { totalCitations: c.triage.downstreamImpact.totalCitations },
         }
       : undefined,
+    reviews: reviewStanding(c,data),
     proofMethod: c.proof?.method ?? null,
   }));
   const explorerComments: ExplorerComment[] = (data?.comments ?? []).map((entry) => ({
@@ -128,6 +130,7 @@ export default async function Page() {
       </div>
       <Explorer cases={explorerCases} comments={explorerComments} />
       <div className={styles.links}>
+        <a href="/tools">Check your own numbers</a>
         <a href="/checks">Find a case to review</a>
         <a href="/contribute">Report a calculation</a>
         <a href="/literature">Explore later papers</a>

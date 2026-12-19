@@ -32,7 +32,7 @@ import {
   paperLink,
   type CommentKind,
 } from "@/lib/community";
-import { normalizeIdentifier } from "@/lib/proof";
+import { methods, normalizeIdentifier, type ProofMethod } from "@/lib/proof";
 import { paperIdentifier } from "@/lib/domain/paper-directory";
 
 export type ExplorerCase = {
@@ -71,7 +71,8 @@ export type ExplorerCase = {
     priorityTier: PriorityTier;
     downstreamImpact: { totalCitations: number | null };
   } | undefined;
-  proofMethod: string | null;
+  proofMethod: ProofMethod | null;
+  reviews: { independent:number; human:number; automated:number } | null;
 };
 
 export type ExplorerComment = {
@@ -106,6 +107,13 @@ type GroupKey =
   | "counts"
   | "ci"
   | "comments";
+
+const reviewLabels = {
+  independent:"Independent human match",
+  human:"Human review",
+  automated:"AI review",
+  pending:"Open without a recorded review"
+};
 
 type StatusFilter = "all" | CaseStatus;
 
@@ -192,6 +200,12 @@ export function Explorer({
   const [expanded, setExpanded] = useState(false);
   const [ready, setReady] = useState(false);
   const [kind, setKind] = useState<"all" | EpistemicClass>("all");
+  const [method,setMethod] = useState("");
+  const [review,setReview] = useState("");
+  const available = useMemo(()=>Object.entries(methods).flatMap(([key,[label]])=>{
+    const count = allCases.filter(c=>c.proofMethod===key).length;
+    return count ? [{key,label,count}] : [];
+  }).toSorted((a,b)=>a.label.localeCompare(b.label)),[allCases]);
   const [query, set] = useState("");
   const [group, setGroup] = useState<GroupKey>("all");
   const [preset, setPreset] = useState<TriagePresetId>("all");
@@ -253,6 +267,10 @@ export function Explorer({
       if (jParam) setJournalFilter(jParam);
       const kindParam = params.get("kind");
       if (category !== "comments") {
+        const check = params.get("method");
+        const record = params.get("review");
+        if (check && Object.hasOwn(methods,check)) setMethod(check);
+        if (record && Object.hasOwn(reviewLabels,record)) setReview(record);
         if (kindParam && Object.hasOwn(EPISTEMIC_LABELS, kindParam)) setKind(kindParam as EpistemicClass);
         const status = sParam === "verified" ? "reproduced" : sParam === "challenged" ? "disputed" : sParam;
         if (status && Object.hasOwn(STATUS_LABELS, status)) setStatusFilter(status as CaseStatus);
@@ -260,7 +278,7 @@ export function Explorer({
         setPreset("all");
         setImpactFilter("all");
       }
-      setExpanded(["kind", "status", "impact", "journal", "sort", "preset"].some(key => params.has(key)));
+      setExpanded(["review", "method", "kind", "status", "impact", "journal", "sort", "preset"].some(key => params.has(key)));
       setReady(true);
     }, 0);
     return () => clearTimeout(timer);
@@ -270,6 +288,7 @@ export function Explorer({
     if (!ready) return;
     const url = new URL(location.href);
     const filters = {
+      method, review,
       kind: kind === "all" ? "" : kind,
       group: group === "all" ? "" : group,
       preset: preset === "all" ? "" : preset,
@@ -285,7 +304,7 @@ export function Explorer({
     if (query) url.searchParams.set("q", query);
     else url.searchParams.delete("q");
     if (location.href !== url.href) history.replaceState(history.state, "", url);
-  }, [ready, kind, group, preset, impactFilter, journalFilter, sortBy, statusFilter, query]);
+  }, [ready, method, review, kind, group, preset, impactFilter, journalFilter, sortBy, statusFilter, query]);
 
   const journals = useMemo(() => {
     const setJ = new Set<string>();
@@ -301,6 +320,12 @@ export function Explorer({
     if (group === "comments") return [];
     const match = directId ? paperMatcher(directId) : null;
     const list = allCases.filter((c) => {
+      if (method && c.proofMethod!==method) return false;
+      if (review && !c.reviews) return false;
+      if (review==="pending" && (c.status!=="open" || c.reviews?.human || c.reviews?.automated || c.reproductions || c.challenges)) return false;
+      if (review==="independent" && (c.status!=="reproduced" || !c.reviews?.independent)) return false;
+      if (review==="human" && !c.reviews?.human) return false;
+      if (review==="automated" && !c.reviews?.automated) return false;
       if (!matchesGroup(c, group)) return false;
       if (!matchesTriagePreset(c as unknown as Parameters<typeof matchesTriagePreset>[0], preset)) return false;
       if (!matchesImpactFilter(c.impact, impactFilter)) return false;
@@ -360,7 +385,7 @@ export function Explorer({
       }
       return orderScore(b) - orderScore(a);
     });
-  }, [allCases, kind, group, preset, impactFilter, journalFilter, statusFilter, q, sortBy, directId]);
+  }, [allCases, method, review, kind, group, preset, impactFilter, journalFilter, statusFilter, q, sortBy, directId]);
 
   const matchingComments = useMemo(() => {
     if (group !== "comments") return [];
@@ -384,7 +409,7 @@ export function Explorer({
   }, [comments, group, journalFilter, q]);
 
   const hasFilters = Boolean(
-    q ||
+    method || review || q ||
       kind !== "all" ||
       impactFilter !== "all" ||
       journalFilter ||
@@ -427,6 +452,8 @@ export function Explorer({
                     onClick={() => {
                       setGroup(key);
                       if (key === "comments") {
+                        setMethod("");
+                        setReview("");
                         setStatusFilter("all");
                         setPreset("all");
                         setImpactFilter("all");
@@ -478,6 +505,8 @@ export function Explorer({
                       setGroup("all");
                       setKind("all");
                       setPreset("all");
+                      setMethod("");
+                      setReview("");
                       setStatusFilter("all");
                       setJournalFilter("");
                     }}
@@ -515,6 +544,17 @@ export function Explorer({
             )}
 
               <div className="tracker-filters">
+                {group !== "comments" && <>
+                  <select aria-label="Filter by calculation" value={method} onChange={e=>setMethod(e.target.value)}>
+                    <option value="">Any calculation</option>
+                    {available.map(({key,label,count})=><option key={key} value={key}>{label} ({count})</option>)}
+                    {method && !available.some(item=>item.key===method) && <option value={method}>{methods[method as ProofMethod][0]} (0)</option>}
+                  </select>
+                  <select aria-label="Filter by review" value={review} onChange={e=>setReview(e.target.value)}>
+                    <option value="">Any review history</option>
+                    {Object.entries(reviewLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+                  </select>
+                </>}
                 {group !== "comments" && (
                   <select aria-label="Filter by case type" value={kind} onChange={e => setKind(e.target.value as typeof kind)}>
                     <option value="all">All case types</option>
@@ -571,6 +611,10 @@ export function Explorer({
                   <option value="year">Publication year</option>
                 </select>
               </div>
+            {group !== "comments" && <p style={{margin:"0 14px 12px",fontSize:14}}>
+              {review && !allCases.some(c=>c.reviews) ? "Review history is unavailable. Clear the review filter to see saved findings." : "A review can agree or disagree. An independent human match means another person reproduced this result. The match applies only to that result."}
+              {" "}<a href="/tools">Check your own numbers</a>
+            </p>}
             <details className="impact-explainer" hidden={group === "comments"}>
               <summary>How impact tiers and sorting work</summary>
               <p>
@@ -629,6 +673,9 @@ export function Explorer({
                             c.evidenceBlocks[0]?.kind || "methods_text"
                           ]}
                       </span>
+                      {c.proofMethod && c.category !== methods[c.proofMethod][0] && <span>· {methods[c.proofMethod][0]}</span>}
+                      {c.reviews && c.reviews.independent>0 && c.status==="reproduced" ? <span>· Independent human match</span> : c.reviews && c.reviews.human>0 && <span>· Human review</span>}
+                      {c.reviews && c.reviews.automated>0 && <span>· AI review</span>}
                       {c.pbId && (
                         <>
                           <span aria-hidden="true">·</span>
