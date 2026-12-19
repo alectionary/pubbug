@@ -59,6 +59,29 @@ async function followTopic(page) {
   await panel.getByLabel("Show subscriptions").waitFor({state:"detached"});
 }
 
+async function checkThemeChange(page) {
+  for (const colorScheme of ["light", "dark"]) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    const colors = await page.evaluate(async () => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const body = getComputedStyle(document.body);
+      const titles = [...document.querySelectorAll(".studio-head h1, .paper-heading h2")];
+      return {
+        ink: body.color,
+        canvas: body.backgroundColor,
+        titles: titles.map(title => getComputedStyle(title).color),
+        moving: titles.filter(title => {
+          const style = getComputedStyle(title);
+          return style.transitionProperty !== "none" && style.transitionDuration !== "0s";
+        }).map(title => title.tagName),
+      };
+    });
+    assert.deepEqual(colors.moving, [], "Reduced motion must not delay inherited title colors");
+    assert.notEqual(colors.ink, colors.canvas);
+    assert.deepEqual(colors.titles, [colors.ink, colors.ink], "Both Studio titles should switch with the page");
+  }
+}
+
 async function sourceReview(page) {
   const privateText = "Local sample 2048";
   const requests = [];
@@ -75,6 +98,7 @@ async function sourceReview(page) {
   assert.ok(await page.getByRole("button",{name:"Open commands"}).evaluate(el=>el === document.activeElement));
   await click("Try this example");
   await page.getByRole("heading",{name:"1 of 2 calculations needs a closer look"}).waitFor();
+  await checkThemeChange(page);
   assert.equal(await page.getByLabel("Audit type").count(),0);
   assert.equal(await page.locator(".thread-source mark").innerText(),"3 of 8 (75.0%)");
   await click("Compatible 1");
