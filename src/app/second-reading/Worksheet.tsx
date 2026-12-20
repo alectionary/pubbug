@@ -118,8 +118,9 @@ export function Worksheet({ item }: { item: Reading }) {
       {comparison.revisionNote && <div className={s.first}><strong>What PubBug revised</strong><p>{comparison.revisionNote}</p></div>}
       {comparison.peerSplit && comparison.peerSplit.total > 0 && (
         <div className={s.first}>
-          <strong>Anonymous community readings on this revision ({comparison.peerSplit.total})</strong>
-          <p>{comparison.peerSplit.matched} reproduced · {comparison.peerSplit.differed} differed · {comparison.peerSplit.unsure} unsure</p>
+          <strong>Reports on this version ({comparison.peerSplit.total})</strong>
+          <p>{comparison.peerSplit.matched} matched · {comparison.peerSplit.differed} differed · {comparison.peerSplit.unsure} unsure</p>
+          <small>Reports can include AI and repeat contributors. The counts don’t establish independent agreement.</small>
         </div>
       )}
       <div className="actions">

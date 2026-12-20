@@ -19,8 +19,8 @@ type Props = {
 };
 
 function PublicDraft({ item, comparison, note, evidence, response }: Props) {
-  const [text, write] = useState(() => response || note);
-  const [excerpt, quote] = useState(() => evidence);
+  const [text, write] = useState("");
+  const [excerpt, quote] = useState("");
   const [method, selectMethod] = useState("");
   const [toolName, tool] = useState("");
   const agent = method === "manual" ? "manual" : method === "ai" ? "AI: " + toolName.trim() : toolName.trim();

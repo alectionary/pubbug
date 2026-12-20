@@ -20,7 +20,8 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
         See how each sample was chosen, including checks that found no problem. A flag is a reason to
         investigate.
       </p>
-      <p><a href="/second-reading">Choose a question without seeing the finding →</a></p>
+      <p><a href="/second-reading?study=1">Review a study question without seeing the finding →</a></p>
+      <p><a href="/reports/percentages">How often did the arithmetic match in 100 papers?</a></p>
       <form className="actions">
         <input
           type="search"

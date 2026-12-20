@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
+import { SourceReview, type SourceCheck } from "./SourceReview"
 import { Steps } from "../steps"
 import { counts } from "../../../../public/standard/0.2/counts.mjs"
 import { replay } from "../../../../public/standard/0.2/check.mjs"
@@ -23,7 +24,7 @@ const methods = {
 } as const
 
 type Operation = keyof typeof methods
-type Report = { summary: string; receipt: string; test?: string }
+type Report = { summary: string; receipt: string; test?: string; check?: SourceCheck }
 
 const places = (value: string) => value.split(".")[1]?.length ?? 0
 function percentage(value: number, reported: string) {
@@ -97,7 +98,14 @@ export function Author() {
       const value = displayNumber(answer.low) + (answer.low === answer.high ? "" : " to " + displayNumber(answer.high))
       const status = answer.status === "compatible" ? "The numbers agree under these assumptions." :
         answer.status === "uncertain" ? "Rounding could change the answer." : "The numbers fall outside the expected range."
+      const bundle = JSON.parse(new TextDecoder().decode(bytes))
+      const input = bundle.record.sources.find((row:{id:string}) => row.id === bundle.source)
+      const claim = bundle.record.claims.find((row:{id:string}) => row.id === bundle.claim)
       setReport({
+        ...(source instanceof File ? {check:{
+          source:input.url, locator:input.locator, statement:claim.statement,
+          assumptions:claim.assumptions, change:claim.wouldChange, sha256:answer.sha256, claim:bundle.claim,
+        }} : {}),
         summary: status + " Calculated " + value + " " + answer.unit + ".",
         receipt: JSON.stringify(answer,null,2)+"\n",
         ...(test ? { test } : {}),
@@ -187,6 +195,7 @@ export function Author() {
         {report.test && <a download="comparison.json" href={data(report.test)}>Save comparison</a>}
         <a download="receipt.json" href={data(report.receipt)}>Save receipt</a>
       </div>
+      {report.check && <SourceReview check={report.check}/>}
       <details><summary>Inspect the receipt</summary><pre>{report.receipt}</pre></details>
     </div>}
   </div>

@@ -47,8 +47,6 @@
 .list a {display: block; color: var(--dim); text-decoration: none; font-size: 15px; padding: 23px 0}
 .list span {display: block; margin-top: 5px}
 .list strong {display: block; font-size: 15px; color: var(--green-dark); margin-top: 10px}
-.list h2 {margin-bottom: 7px; font-size: clamp(23px, 3.2vw, 29px)}
-.list a:is(:hover,:focus-visible) h2 {text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px}
 .source, .first {background: var(--well); border-radius: 10px; padding: clamp(16px,3vw,24px); margin: 18px 0}
 .source h2 {font: 500 17px/1.45 var(--sans); letter-spacing: 0}
 .source :global(.actions) {margin-bottom: 0}
@@ -74,3 +72,22 @@
 }
 .page label.sample {display: flex; align-items: center; gap: 9px; font-size: 14px; cursor: pointer; min-height: 44px; margin-bottom: 10px}
 .sample input {width: 18px; height: 18px; margin: 0; accent-color: var(--green-dark)}
+.practice {border-block: 1px solid var(--control); padding: 14px 0; margin: 14px 0 26px}
+.practice figure {background: var(--well); border-radius: 10px; padding: clamp(14px,3vw,24px); margin: 12px 0}
+.practice figcaption {margin-bottom: 14px; font-size: 15px; font-weight: 550}
+.bar {display: grid; grid-template-columns: 84px minmax(0,1fr) 24px; align-items: center; gap: 8px; margin: 6px 0; font-size: 15px; font-variant-numeric: tabular-nums}
+.bar span + span {display: grid; grid-template-columns: repeat(11,1fr); gap: 3px}
+.bar i {height: 16px; background: var(--green-dark); border-radius: 2px}
+.bar strong {text-align: right}
+.practice small {display: block; margin-top: 12px}
+.practice fieldset {border: none; padding: 0; margin: 0; min-inline-size: 0}
+.practice legend {padding: 0}
+.choices {display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px}
+.practice .choices button {min-width: 76px; min-height: 44px}
+.lesson {padding-left: 16px; border-left: 3px solid var(--green-dark); margin-top: 20px}
+.lesson p:last-child {margin-bottom: 0}
+.directory {margin-block: 32px}
+.directory > .line {margin-top: 14px}
+.directory .filters {border: 0; padding-top: 0; margin-top: 18px}
+.directory .list h3 {margin: 6px 0 10px; font-size: clamp(21px,3vw,27px)}
+.list a:is(:hover,:focus-visible) h3 {text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px}

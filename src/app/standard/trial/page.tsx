@@ -68,6 +68,12 @@ export default function Trial() {
         <p>Paste a count, a total and a percentage together, like <strong>13 of 21 (62%)</strong>.
           PubBug checks as you type. Your text and files stay on this device.</p>
         <Author />
+        <details className={s.fold}>
+          <summary>Try this with a colleague</summary>
+          <p>Choose one result you can share publicly. Save the comparison and keep the receipt. Give your reader the paper and the question first. Let them record their own answer before they open the file.</p>
+          <p>Then open the saved calculation here, compare the inputs with the source and download a review. Keep disagreements with the original file. If you revise the calculation, keep both receipts.</p>
+          <a href="/reports/percentages">See how 100 published percentages compared</a>
+        </details>
       </section>
 
       <details className={s.fold}>

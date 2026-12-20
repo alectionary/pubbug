@@ -106,7 +106,7 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
       <section className={styles.finder}>
         <h1>{following && !browse ? "Following" : browse ? "Find a paper" : "Does the result hold up?"}</h1>
         {following && !browse && <p>Track new findings, corrections and replies in this browser.</p>}
-        {!following && !browse && <p>See what readers checked, what they found and what changed after publication.</p>}
+        {!following && !browse && <p>Find a paper, check a claim or try to catch a mistake in our work.</p>}
         <form role="search" onSubmit={event => {
           event.preventDefault();
           if (isReport) {review(query);return;}

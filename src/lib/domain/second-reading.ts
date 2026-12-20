@@ -94,6 +94,7 @@ function computePeerSplit(c: UnifiedCase, data?: CommunitySnapshot | null): Peer
     }),
   ];
   for (const entry of entries) {
+    if (entry.status !== "published") continue;
     const raw = entry.comment
       ? (entry.comment.positions?.observation ?? entry.comment.outcome)
       : (entry.positions?.observation ?? entry.action);

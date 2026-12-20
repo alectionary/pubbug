@@ -1,0 +1,6 @@
+.group {border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; font-size: 15px}
+.group summary {cursor: pointer; padding: 14px 0; color: var(--green-dark)}
+.group strong {float: right}
+.group table {width: 100%; table-layout: fixed; border-collapse: collapse; font-size: clamp(13px, 2vw, 15px)}
+.group td, .group th {text-align: right; overflow-wrap: anywhere; padding: 10px 0; border-top: 1px solid var(--line)}
+.group :is(td,th):first-child {text-align: left}
