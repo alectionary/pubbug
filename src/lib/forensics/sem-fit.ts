@@ -1302,12 +1302,721 @@ function scanRobustNaiveChi2Diff(text: string): AdvancedFinding[] {
   return findings;
 }
 
+export interface SatorraBentlerDiffResult {
+  dfDiff: number;
+  cd: number;
+  tSb: number;
+  tNaiveDivCd: number;
+  normalDiff: number;
+  expectedDeltaAic: number;
+}
+
+export function computeSatorraBentlerDiff(
+  t0: number,
+  df0: number,
+  c0: number,
+  t1: number,
+  df1: number,
+  c1: number,
+): SatorraBentlerDiffResult | null {
+  if (
+    !Number.isFinite(t0) ||
+    !Number.isFinite(df0) ||
+    !Number.isFinite(c0) ||
+    !Number.isFinite(t1) ||
+    !Number.isFinite(df1) ||
+    !Number.isFinite(c1) ||
+    df0 <= df1 ||
+    c0 <= 0 ||
+    c1 <= 0
+  ) {
+    return null;
+  }
+  const dfDiff = df0 - df1;
+  const cd = (df0 * c0 - df1 * c1) / dfDiff;
+  if (!Number.isFinite(cd) || Math.abs(cd) < 1e-12) return null;
+  const normalDiff = t0 * c0 - t1 * c1;
+  return {
+    dfDiff,
+    cd,
+    tSb: normalDiff / cd,
+    tNaiveDivCd: (t0 - t1) / cd,
+    normalDiff,
+    expectedDeltaAic: normalDiff - 2 * dfDiff,
+  };
+}
+
+interface SbModelRecord {
+  idx: number;
+  label: string;
+  chi2: number;
+  chi2Raw: string;
+  df: number;
+  c: number;
+  cRaw: string;
+  aic?: number | undefined;
+  aicRaw?: string | undefined;
+  snippet: string;
+}
+
+function sbRoundingBox(m0: SbModelRecord, m1: SbModelRecord): {
+  cdLo: number;
+  cdHi: number;
+  numLo: number;
+  numHi: number;
+  tsbLo: number;
+  tsbHi: number;
+  tNaiveLo: number;
+  tNaiveHi: number;
+  daicLo: number;
+  daicHi: number;
+} | null {
+  const dfDiff = m0.df - m1.df;
+  if (dfDiff <= 0) return null;
+  const ht0 = halfUlp(m0.chi2Raw);
+  const ht1 = halfUlp(m1.chi2Raw);
+  const hc0 = halfUlp(m0.cRaw);
+  const hc1 = halfUlp(m1.cRaw);
+
+  let cdLo = Infinity;
+  let cdHi = -Infinity;
+  let numLo = Infinity;
+  let numHi = -Infinity;
+  let tsbLo = Infinity;
+  let tsbHi = -Infinity;
+  let tNaiveLo = Infinity;
+  let tNaiveHi = -Infinity;
+  let daicLo = Infinity;
+  let daicHi = -Infinity;
+
+  for (const s0 of [-1, 1]) {
+    const t0 = m0.chi2 + s0 * ht0;
+    for (const sc0 of [-1, 1]) {
+      const c0 = m0.c + sc0 * hc0;
+      for (const s1 of [-1, 1]) {
+        const t1 = m1.chi2 + s1 * ht1;
+        for (const sc1 of [-1, 1]) {
+          const c1 = m1.c + sc1 * hc1;
+          const cd = (m0.df * c0 - m1.df * c1) / dfDiff;
+          if (cd < cdLo) cdLo = cd;
+          if (cd > cdHi) cdHi = cd;
+          const num = t0 * c0 - t1 * c1;
+          if (num < numLo) numLo = num;
+          if (num > numHi) numHi = num;
+          const daic = num - 2 * dfDiff;
+          if (daic < daicLo) daicLo = daic;
+          if (daic > daicHi) daicHi = daic;
+          if (cd > 1e-6) {
+            const tsb = num / cd;
+            const tNaive = (t0 - t1) / cd;
+            if (tsb < tsbLo) tsbLo = tsb;
+            if (tsb > tsbHi) tsbHi = tsb;
+            if (tNaive < tNaiveLo) tNaiveLo = tNaive;
+            if (tNaive > tNaiveHi) tNaiveHi = tNaive;
+          }
+        }
+      }
+    }
+  }
+  if (!Number.isFinite(tsbLo) || !Number.isFinite(tsbHi)) return null;
+  return { cdLo, cdHi, numLo, numHi, tsbLo, tsbHi, tNaiveLo, tNaiveHi, daicLo, daicHi };
+}
+
+function scanSatorraBentlerScaledDiff(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const normText = text.replace(/[\u2009\u00a0\u202f]/g, " ");
+  const hasSbCue =
+    /\b(?:satorra[-–—\s]*bentler|yuan[-–—\s]*bentler|scaling\s*(?:correction|factor)?|scf\b|trd\b|mlr\b|mlm\b|wlsm\b)/i.test(
+      normText,
+    );
+  if (!hasSbCue) return findings;
+
+  const lines = normText.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    const chiCol = hdr.findIndex((h) =>
+      /^(?:(?:s[- ]?b|sb|mlr|scaled)\s+)?(?:χ\s*2|χ²|chi[- ]?sq(?:uare)?|chi2)(?:\s*\([^)]*\))?$/i.test(h),
+    );
+    const dfCol = hdr.findIndex((h) => /^(?:df|d\.f\.)$/i.test(h));
+    const cCol = hdr.findIndex((h) =>
+      /^(?:c|scf|scaling(?:\s+(?:correction|factor))?|scale(?:\s+factor)?)$/i.test(h),
+    );
+    const dChiCol = hdr.findIndex((h) =>
+      /^(?:(?:s[- ]?b|sb|scaled)\s+)?(?:Δ\s*(?:χ\s*2|χ²|chi[- ]?sq(?:uare)?|chi2)|trd|chi[- ]?sq\s*diff)$/i.test(h),
+    );
+    const dDfCol = hdr.findIndex((h) => /^(?:Δ\s*df|df\s*diff)$/i.test(h));
+    const aicCol = hdr.findIndex((h) => /^aic$/i.test(h));
+    if (chiCol === -1 || dfCol === -1 || cCol === -1) continue;
+
+    const tblModels: Array<
+      SbModelRecord & {
+        dChi?: { value: number; rawNum: string } | null;
+        dDf?: number | null;
+      }
+    > = [];
+    for (let r = i + 1; r < Math.min(lines.length, i + 25); r++) {
+      const rl = lines[r] ?? "";
+      if (!rl.includes("\t")) break;
+      const cells = rl.split("\t").map((c) => c.trim());
+      if (cells.length !== hdr.length) continue;
+      const chi = parseNumericCell(cells[chiCol] ?? "");
+      const df = parseNumericCell(cells[dfCol] ?? "");
+      const sc = parseNumericCell(cells[cCol] ?? "");
+      if (!chi || !df || !sc || df.value <= 0 || sc.value <= 0 || sc.value > 20) continue;
+      const aic = aicCol >= 0 ? parseNumericCell(cells[aicCol] ?? "") : null;
+      const dChi = dChiCol >= 0 ? parseNumericCell(cells[dChiCol] ?? "") : null;
+      const dDfCell = dDfCol >= 0 ? parseNumericCell(cells[dDfCol] ?? "") : null;
+      tblModels.push({
+        idx: r,
+        label: cells[0] || `Row ${r - i}`,
+        chi2: chi.value,
+        chi2Raw: chi.rawNum,
+        df: Math.round(df.value),
+        c: sc.value,
+        cRaw: sc.rawNum,
+        aic: aic?.value,
+        aicRaw: aic?.rawNum,
+        dChi,
+        dDf: dDfCell && Number.isInteger(dDfCell.value) ? dDfCell.value : null,
+        snippet: rl.replace(/\s+/g, " ").trim().slice(0, 180),
+      });
+    }
+
+    for (let r = 1; r < tblModels.length; r++) {
+      const cur = tblModels[r];
+      if (!cur) continue;
+      if (cur.dChi) {
+        const curDChi = cur.dChi;
+        const repDiff = curDChi.value;
+        const repDf = cur.dDf ?? null;
+        const candidates: Array<{ m0: SbModelRecord; m1: SbModelRecord; res: SatorraBentlerDiffResult; box: NonNullable<ReturnType<typeof sbRoundingBox>> }> = [];
+        for (let p = 0; p < r; p++) {
+          const prev = tblModels[p];
+          if (!prev || prev.df === cur.df) continue;
+          const m0 = prev.df > cur.df ? prev : cur;
+          const m1 = prev.df > cur.df ? cur : prev;
+          const res = computeSatorraBentlerDiff(m0.chi2, m0.df, m0.c, m1.chi2, m1.df, m1.c);
+          const box = sbRoundingBox(m0, m1);
+          if (res && box && box.cdLo > 0.05) {
+            candidates.push({ m0, m1, res, box });
+          }
+        }
+        if (candidates.length > 0) {
+          const matchingDfCands = repDf !== null ? candidates.filter((c) => c.res.dfDiff === repDf) : candidates;
+          const anyConsistent = matchingDfCands.some((c) => {
+            const slack = Math.max(0.4, halfUlp(curDChi.rawNum) + 0.025 * Math.abs(c.res.tSb));
+            return repDiff >= c.box.tsbLo - slack && repDiff <= c.box.tsbHi + slack;
+          });
+          if (!anyConsistent) {
+            if (repDiff < -0.05 && candidates.every((c) => c.box.numLo > 0 && c.box.cdLo > 0.05)) {
+              const best = matchingDfCands[0] ?? candidates[candidates.length - 1];
+              if (best) {
+                const key = `sb-neg-tbl:${cur.label}:${curDChi.rawNum}`;
+                if (!seen.has(key)) {
+                  seen.add(key);
+                  findings.push({
+                    id: `sem-sb-neg-${findings.length + 1}`,
+                    detector: "sem_fit_algebra",
+                    label: `Negative Satorra-Bentler scaled Δχ² (${cur.label}) despite positive normal-theory difference`,
+                    severity: "CRITICAL",
+                    excerpt: cur.snippet,
+                    reported: `Δχ²${repDf !== null ? `(${repDf})` : ""} = ${curDChi.rawNum}`,
+                    computed: `T_SB = ${best.res.tSb.toFixed(3)} on Δdf = ${best.res.dfDiff} (cd = ${best.res.cd.toFixed(3)})`,
+                    explanation: `Because T₀·c₀ > T₁·c₁ and cd = (df₀·c₀ − df₁·c₁)/(df₀ − df₁) = ${best.res.cd.toFixed(3)} > 0, the Satorra-Bentler (2001) scaled chi-square difference must be strictly positive (${best.res.tSb.toFixed(3)}), contradicting printed Δχ² = ${curDChi.rawNum}.`,
+                    assumption: "Applies to nested MLR/MLM/WLSM models using Satorra-Bentler (2001) chi-square difference scaling.",
+                  });
+                }
+              }
+            } else if (repDf !== null && matchingDfCands.length === 0) {
+              const prev = tblModels[r - 1];
+              if (prev) {
+                const expDf = Math.abs(prev.df - cur.df);
+                const key = `sb-df-tbl:${cur.label}:${repDf}:${expDf}`;
+                if (!seen.has(key)) {
+                  seen.add(key);
+                  findings.push({
+                    id: `sem-sb-df-${findings.length + 1}`,
+                    detector: "sem_fit_algebra",
+                    label: `Satorra-Bentler Δdf contradicts nested model df difference (${cur.label})`,
+                    severity: "HIGH",
+                    excerpt: cur.snippet,
+                    reported: `Δdf = ${repDf}, Δχ² = ${curDChi.rawNum}`,
+                    computed: `|df₀ − df₁| = ${expDf} (no prior model in table differs by ${repDf} df)`,
+                    explanation: `Reported Δdf = ${repDf} does not equal |df₀ − df₁| for any preceding model in the comparison table (adjacent row gives |${prev.df} − ${cur.df}| = ${expDf}).`,
+                    assumption: "Applies when Δdf compares against an earlier nested model in the same fit table.",
+                  });
+                }
+              }
+            } else if (matchingDfCands.length >= 1) {
+              const best = matchingDfCands[matchingDfCands.length - 1];
+              const errMatch = matchingDfCands.find(
+                (c) => repDiff >= c.box.tNaiveLo - 0.15 && repDiff <= c.box.tNaiveHi + 0.15,
+              );
+              const ref = errMatch ?? best;
+              if (ref) {
+                const key = `sb-val-tbl:${cur.label}:${curDChi.rawNum}`;
+                if (!seen.has(key)) {
+                  seen.add(key);
+                  const errNote = errMatch
+                    ? ` Printed ${curDChi.rawNum} matches the undocumented quotient (T₀ − T₁)/cd = ${errMatch.res.tNaiveDivCd.toFixed(3)}, which omits the scaling factors from the numerator.`
+                    : "";
+                  findings.push({
+                    id: `sem-sb-val-${findings.length + 1}`,
+                    detector: "sem_fit_algebra",
+                    label: `Satorra-Bentler scaled Δχ² contradicts documented formula (${cur.label})`,
+                    severity: "HIGH",
+                    excerpt: cur.snippet,
+                    reported: `Δχ²(${ref.res.dfDiff}) = ${curDChi.rawNum}`,
+                    computed: `T_SB = (T₀c₀ − T₁c₁)/cd = ${ref.res.tSb.toFixed(3)} (interval [${ref.box.tsbLo.toFixed(2)}, ${ref.box.tsbHi.toFixed(2)}], cd = ${ref.res.cd.toFixed(3)})`,
+                    explanation: `Under Satorra & Bentler (2001), T_SB = (T₀·c₀ − T₁·c₁)/cd = ${ref.res.tSb.toFixed(3)} (rounding interval [${ref.box.tsbLo.toFixed(2)}, ${ref.box.tsbHi.toFixed(2)}]), contradicting printed ${curDChi.rawNum}.${errNote}`,
+                    assumption: "Assumes T₀ and T₁ are scaled chi-squares with scaling correction factors c₀ and c₁.",
+                  });
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const prev = tblModels[r - 1];
+      if (prev && prev.aic !== undefined && cur.aic !== undefined && prev.df !== cur.df) {
+        const m0 = prev.df > cur.df ? prev : cur;
+        const m1 = prev.df > cur.df ? cur : prev;
+        const box = sbRoundingBox(m0, m1);
+        const res = computeSatorraBentlerDiff(m0.chi2, m0.df, m0.c, m1.chi2, m1.df, m1.c);
+        if (box && res && m0.aic !== undefined && m1.aic !== undefined) {
+          const repDeltaAic = m0.aic - m1.aic;
+          const aicTol = Math.max(2.0, 0.05 * Math.abs(res.expectedDeltaAic));
+          if (repDeltaAic < box.daicLo - aicTol || repDeltaAic > box.daicHi + aicTol) {
+            const key = `sb-aic-tbl:${m0.label}:${m1.label}:${repDeltaAic.toFixed(1)}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-sb-aic-${findings.length + 1}`,
+                detector: "sem_fit_algebra",
+                label: `Reported ΔAIC contradicts normal-theory chi-square gap (T₀c₀ − T₁c₁ − 2Δdf)`,
+                severity: "HIGH",
+                excerpt: `${m0.label} vs ${m1.label}: AIC ${m0.aicRaw} vs ${m1.aicRaw}`,
+                reported: `ΔAIC = ${repDeltaAic.toFixed(3)}`,
+                computed: `Expected ΔAIC ≈ (T₀c₀ − T₁c₁) − 2Δdf = ${res.expectedDeltaAic.toFixed(3)} (interval [${box.daicLo.toFixed(2)}, ${box.daicHi.toFixed(2)}])`,
+                explanation: `For nested models on identical observed variables and sample size, ΔAIC = Δ(−2lnL) − 2Δdf ≈ (T₀·c₀ − T₁·c₁) − 2Δdf = ${res.expectedDeltaAic.toFixed(3)}, contradicting reported ΔAIC = ${repDeltaAic.toFixed(3)}.`,
+                assumption: "Applies to nested models fitted to the exact same observed variables and sample.",
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const proseModels: SbModelRecord[] = [];
+  const modelRe =
+    /(?:χ\s*2|χ²|chi[- ]?square|chi2)\s*\(\s*(?:df\s*[:=]\s*)?(\d+)\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;:\s]+(?:[^\n.;]{0,55}?)(?:scaling(?:\s+(?:correction|factor))?|scf|c)\s*[:=]\s*(\d+(?:\.\d+)?)/gi;
+  for (const m of normText.matchAll(modelRe)) {
+    const df = Number(m[1]);
+    const chi2Raw = m[2];
+    const cRaw = m[3];
+    if (!chi2Raw || !cRaw || !Number.isInteger(df) || df <= 0) continue;
+    const chi2 = Number(chi2Raw);
+    const c = Number(cRaw);
+    if (!Number.isFinite(chi2) || !Number.isFinite(c) || c <= 0 || c > 20) continue;
+    const idx = m.index ?? 0;
+    const nearAfter = normText.slice(idx, Math.min(normText.length, idx + m[0].length + 140));
+    const aicM = nearAfter.match(/\bAIC\s*[:=]\s*(-?\d+(?:\.\d+)?)/i);
+    const aicRaw = aicM?.[1];
+    proseModels.push({
+      idx,
+      label: `χ²(${df})=${chi2Raw}`,
+      chi2,
+      chi2Raw,
+      df,
+      c,
+      cRaw,
+      aic: aicRaw ? Number(aicRaw) : undefined,
+      aicRaw,
+      snippet: snippetAt(normText, idx, m[0].length),
+    });
+  }
+
+  if (proseModels.length >= 2) {
+    const diffRe =
+      /(?:satorra[-–—\s]*bentler\s+)?(?:scaled\s+)?(?:chi[- ]?square\s+)?(?:diff(?:erence)?(?:\s+test)?|Δ\s*(?:χ\s*2|χ²|chi[- ]?square|chi2))\s*[,:;]?\s*(?:(?:Δ\s*)?(?:χ\s*2|χ²|chi[- ]?square|chi2|TRd)\s*)?(?:\(\s*(?:Δ?\s*df\s*[:=]\s*)?(\d+)\s*\))?\s*=\s*([−–—-]?\s*\d+(?:\.\d+)?)/gi;
+    for (const dm of normText.matchAll(diffRe)) {
+      const idx = dm.index ?? 0;
+      const before = normText.slice(Math.max(0, idx - 60), idx);
+      const matchStr = dm[0];
+      if (!/scaled|satorra|bentler|Δ|TRd|diff/i.test(before + " " + matchStr)) continue;
+      if (!/scaled|satorra|bentler|TRd/i.test(normText.slice(Math.max(0, idx - 250), Math.min(normText.length, idx + 250)))) {
+        continue;
+      }
+      const ddfRaw = dm[1];
+      const valRaw = (dm[2] ?? "").replace(/[−–—]/g, "-").replace(/\s+/g, "");
+      if (!valRaw) continue;
+      const repDiff = Number(valRaw);
+      const repDf = ddfRaw ? Number(ddfRaw) : null;
+      if (!Number.isFinite(repDiff)) continue;
+      if (proseModels.some((pm) => Math.abs(pm.idx - idx) < 12 && Math.abs(pm.chi2 - repDiff) < 1e-6)) {
+        continue;
+      }
+
+      const nearby = proseModels.filter((pm) => Math.abs(pm.idx - idx) <= 1200);
+      if (nearby.length < 2) continue;
+
+      const pairs: Array<{
+        m0: SbModelRecord;
+        m1: SbModelRecord;
+        res: SatorraBentlerDiffResult;
+        box: NonNullable<ReturnType<typeof sbRoundingBox>>;
+        dist: number;
+      }> = [];
+      for (let a = 0; a < nearby.length; a++) {
+        for (let b = a + 1; b < nearby.length; b++) {
+          const ma = nearby[a];
+          const mb = nearby[b];
+          if (!ma || !mb || ma.df === mb.df) continue;
+          const m0 = ma.df > mb.df ? ma : mb;
+          const m1 = ma.df > mb.df ? mb : ma;
+          const res = computeSatorraBentlerDiff(m0.chi2, m0.df, m0.c, m1.chi2, m1.df, m1.c);
+          const box = sbRoundingBox(m0, m1);
+          if (res && box && box.cdLo > 0.05) {
+            pairs.push({
+              m0,
+              m1,
+              res,
+              box,
+              dist: Math.abs(ma.idx - idx) + Math.abs(mb.idx - idx),
+            });
+          }
+        }
+      }
+      if (pairs.length === 0) continue;
+      pairs.sort((a, b) => a.dist - b.dist);
+
+      const dfMatches = repDf !== null ? pairs.filter((p) => p.res.dfDiff === repDf) : pairs;
+      const anyConsistent = dfMatches.some((p) => {
+        const slack = Math.max(0.4, halfUlp(valRaw) + 0.025 * Math.abs(p.res.tSb));
+        return repDiff >= p.box.tsbLo - slack && repDiff <= p.box.tsbHi + slack;
+      });
+      if (anyConsistent) continue;
+
+      if (repDiff < -0.05 && pairs.every((p) => p.box.numLo > 0 && p.box.cdLo > 0.05)) {
+        const best = dfMatches[0] ?? pairs[0];
+        if (!best) continue;
+        const key = `sb-neg-prose:${valRaw}:${repDf ?? ""}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          const dfNote =
+            repDf !== null && repDf !== best.res.dfDiff
+              ? ` Furthermore, printed Δdf = ${repDf} disagrees with |df₀ − df₁| = ${best.res.dfDiff}.`
+              : "";
+          findings.push({
+            id: `sem-sb-neg-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Negative Satorra-Bentler scaled Δχ² despite positive normal-theory difference",
+            severity: "CRITICAL",
+            excerpt: snippetAt(normText, idx, matchStr.length),
+            reported: `Scaled Δχ²${repDf !== null ? `(${repDf})` : ""} = ${valRaw}`,
+            computed: `T_SB = ${best.res.tSb.toFixed(3)} on Δdf = ${best.res.dfDiff} (cd = ${best.res.cd.toFixed(3)})`,
+            explanation: `From the nearby nested models (${best.m0.label}, c=${best.m0.cRaw} vs ${best.m1.label}, c=${best.m1.cRaw}), both T₀·c₀ − T₁·c₁ = ${best.res.normalDiff.toFixed(3)} and cd = ${best.res.cd.toFixed(3)} are strictly positive, yielding T_SB = ${best.res.tSb.toFixed(3)} rather than negative ${valRaw}.${dfNote}`,
+            assumption: "Applies to nested models compared via Satorra-Bentler (2001) scaled chi-square difference.",
+          });
+        }
+      } else if (dfMatches.length >= 1) {
+        const errMatch = dfMatches.find(
+          (p) => repDiff >= p.box.tNaiveLo - 0.15 && repDiff <= p.box.tNaiveHi + 0.15,
+        );
+        const ref = errMatch ?? dfMatches[0];
+        if (!ref) continue;
+        const key = `sb-val-prose:${valRaw}:${ref.res.dfDiff}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          const errNote = errMatch
+            ? ` Notably, printed ${valRaw} matches the undocumented hand calculation (T₀ − T₁)/cd = ${errMatch.res.tNaiveDivCd.toFixed(3)}, which omits c₀ and c₁ from the numerator.`
+            : "";
+          findings.push({
+            id: `sem-sb-val-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Satorra-Bentler scaled Δχ² contradicts documented formula",
+            severity: "HIGH",
+            excerpt: snippetAt(normText, idx, matchStr.length),
+            reported: `Scaled Δχ²(${ref.res.dfDiff}) = ${valRaw}`,
+            computed: `T_SB = (T₀c₀ − T₁c₁)/cd = ${ref.res.tSb.toFixed(3)} (interval [${ref.box.tsbLo.toFixed(2)}, ${ref.box.tsbHi.toFixed(2)}], cd = ${ref.res.cd.toFixed(3)})`,
+            explanation: `For nested models ${ref.m0.label} (c = ${ref.m0.cRaw}) and ${ref.m1.label} (c = ${ref.m1.cRaw}), Satorra & Bentler (2001) gives T_SB = ${ref.res.tSb.toFixed(3)}, contradicting printed ${valRaw}.${errNote}`,
+            assumption: "Assumes T₀ and T₁ are scaled chi-squares with scaling correction factors c₀ and c₁.",
+          });
+        }
+      } else if (repDf !== null && nearby.length === 2) {
+        const ref = pairs[0];
+        if (!ref) continue;
+        const key = `sb-df-prose:${repDf}:${ref.res.dfDiff}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-sb-df-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Satorra-Bentler Δdf contradicts nested model df difference",
+            severity: "HIGH",
+            excerpt: snippetAt(normText, idx, matchStr.length),
+            reported: `Δdf = ${repDf}, Δχ² = ${valRaw}`,
+            computed: `df₀ − df₁ = ${ref.m0.df} − ${ref.m1.df} = ${ref.res.dfDiff} (T_SB = ${ref.res.tSb.toFixed(3)})`,
+            explanation: `The two nearby models have df = ${ref.m0.df} and df = ${ref.m1.df} (difference = ${ref.res.dfDiff}), contradicting printed Δdf = ${repDf}.`,
+            assumption: "Applies when the scaled difference compares the two adjacent models.",
+          });
+        }
+      }
+    }
+
+    for (let k = 0; k + 1 < proseModels.length; k++) {
+      const a = proseModels[k];
+      const b = proseModels[k + 1];
+      if (!a || !b || b.idx - a.idx > 600 || a.df === b.df || a.aic === undefined || b.aic === undefined) continue;
+      const m0 = a.df > b.df ? a : b;
+      const m1 = a.df > b.df ? b : a;
+      const res = computeSatorraBentlerDiff(m0.chi2, m0.df, m0.c, m1.chi2, m1.df, m1.c);
+      const box = sbRoundingBox(m0, m1);
+      if (!res || !box || m0.aic === undefined || m1.aic === undefined) continue;
+      const repDeltaAic = m0.aic - m1.aic;
+      const aicTol = Math.max(2.0, 0.05 * Math.abs(res.expectedDeltaAic));
+      if (repDeltaAic < box.daicLo - aicTol || repDeltaAic > box.daicHi + aicTol) {
+        const key = `sb-aic-prose:${m0.aicRaw}:${m1.aicRaw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-sb-aic-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Reported ΔAIC contradicts normal-theory chi-square gap (T₀c₀ − T₁c₁ − 2Δdf)",
+            severity: "HIGH",
+            excerpt: `${m0.label} (AIC=${m0.aicRaw}) vs ${m1.label} (AIC=${m1.aicRaw})`,
+            reported: `ΔAIC = ${repDeltaAic.toFixed(3)}`,
+            computed: `Expected ΔAIC ≈ (T₀c₀ − T₁c₁) − 2Δdf = ${res.expectedDeltaAic.toFixed(3)}`,
+            explanation: `For nested models on identical variables and N, ΔAIC ≈ (T₀·c₀ − T₁·c₁) − 2Δdf = ${res.expectedDeltaAic.toFixed(3)} (rounding interval [${box.daicLo.toFixed(2)}, ${box.daicHi.toFixed(2)}]), contradicting reported ΔAIC = ${repDeltaAic.toFixed(3)}.`,
+            assumption: "Applies to nested models fitted to the exact same observed variables and sample.",
+          });
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
+function baselineTriangularInfo(df: number): { levels: 1 | 2; p: number } | null {
+  if (!Number.isInteger(df) || df < 6) return null;
+  if (isTriangularNumber(df)) {
+    const p = Math.round((1 + Math.sqrt(1 + 8 * df)) / 2);
+    if (p >= 4 && (p * (p - 1)) / 2 === df) return { levels: 1, p };
+  }
+  if (df % 2 === 0 && isTriangularNumber(df / 2)) {
+    const half = df / 2;
+    const p = Math.round((1 + Math.sqrt(1 + 8 * half)) / 2);
+    if (p >= 4 && (p * (p - 1)) / 2 === half) return { levels: 2, p };
+  }
+  return null;
+}
+
+function scanCrossBlockSemFitAndBaselineSwap(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const normText = text.replace(/[\u2009\u00a0\u202f]/g, " ");
+  if (!SEM_CONTEXT_CUE.test(normText)) return findings;
+
+  const globalNs = new Set<number>();
+  for (const nm of normText.matchAll(/\bN\s*=\s*(\d{2,6})\b/g)) {
+    const nVal = Number(nm[1]);
+    if (Number.isFinite(nVal) && nVal >= 20 && nVal <= 500000) globalNs.add(nVal);
+  }
+  const singleGlobalN = globalNs.size === 1 ? [...globalNs][0] : undefined;
+
+  interface ChiBlock {
+    idx: number;
+    len: number;
+    chi2: number;
+    chi2Raw: string;
+    df: number;
+    n?: number | undefined;
+    cfi?: { val: number; raw: string } | undefined;
+    rmsea?: { val: number; raw: string } | undefined;
+    window: string;
+  }
+
+  const chiBlocks: ChiBlock[] = [];
+  const chiParenRe =
+    /(?:χ\s*2|χ²|chi[- ]?square|chi2)\s*\(\s*(?:df\s*[:=]\s*)?(\d+)(?:\s*,\s*[Nn]\s*[:=]\s*(\d{2,6})[^)]{0,50})?\s*\)\s*=\s*(\d+(?:\.\d+)?)/gi;
+
+  for (const m of normText.matchAll(chiParenRe)) {
+    const df = Number(m[1]);
+    const chi2Raw = m[3];
+    if (!chi2Raw || !Number.isInteger(df) || df <= 0) continue;
+    const chi2 = Number(chi2Raw);
+    if (!Number.isFinite(chi2) || chi2 < 10) continue;
+    const idx = m.index ?? 0;
+    const win = normText.slice(Math.max(0, idx - 180), Math.min(normText.length, idx + m[0].length + 260));
+    let nVal = m[2] ? Number(m[2]) : undefined;
+    if (nVal === undefined) {
+      const nm = win.match(/\b[Nn]\s*=\s*(\d{2,6})\b/);
+      if (nm?.[1]) nVal = Number(nm[1]);
+      else nVal = singleGlobalN;
+    }
+    const cfiM = win.match(/(?<![Δδd])\bCFI\s*[:=]\s*(\d?\.\d+)/i);
+    const rmseaM = win.match(/(?<![Δδd])\bRMSEA\s*[:=]\s*(\d?\.\d+)/i);
+    chiBlocks.push({
+      idx,
+      len: m[0].length,
+      chi2,
+      chi2Raw,
+      df,
+      n: nVal,
+      cfi: cfiM?.[1] ? { val: Number(cfiM[1]), raw: cfiM[1] } : undefined,
+      rmsea: rmseaM?.[1] ? { val: Number(rmseaM[1]), raw: rmseaM[1] } : undefined,
+      window: win,
+    });
+  }
+
+  const repeatChiRe =
+    /(?:χ\s*2|χ²|chi[- ]?square|chi2)(?!\s*\/\s*df)\s*[:=]\s*(\d+(?:\.\d+)?)/gi;
+  const repeatBlocks: Array<{
+    idx: number;
+    chi2: number;
+    chi2Raw: string;
+    rmsea?: { val: number; raw: string } | undefined;
+    cfi?: { val: number; raw: string } | undefined;
+    window: string;
+  }> = [];
+  for (const m of normText.matchAll(repeatChiRe)) {
+    const chi2Raw = m[1];
+    if (!chi2Raw) continue;
+    const chi2 = Number(chi2Raw);
+    if (!Number.isFinite(chi2) || chi2 < 20) continue;
+    const idx = m.index ?? 0;
+    const win = normText.slice(Math.max(0, idx - 120), Math.min(normText.length, idx + m[0].length + 260));
+    const rmseaM = win.match(/(?<![Δδd])\bRMSEA\s*[:=]\s*(\d?\.\d+)/i);
+    if (!rmseaM?.[1]) continue;
+    const cfiM = win.match(/(?<![Δδd])\bCFI\s*[:=]\s*(\d?\.\d+)/i);
+    repeatBlocks.push({
+      idx,
+      chi2,
+      chi2Raw,
+      rmsea: { val: Number(rmseaM[1]), raw: rmseaM[1] },
+      cfi: cfiM?.[1] ? { val: Number(cfiM[1]), raw: cfiM[1] } : undefined,
+      window: win,
+    });
+  }
+
+  for (const cb of chiBlocks) {
+    if (cb.n === undefined || cb.n < 20) continue;
+
+    let rmsea = cb.rmsea;
+    let cfi = cb.cfi;
+    let combinedWin = cb.window;
+    let isCrossBlock = false;
+
+    if (!rmsea) {
+      const matchedRepeat = repeatBlocks.find(
+        (rb) =>
+          Math.abs(rb.idx - cb.idx) >= 40 &&
+          Math.abs(rb.idx - cb.idx) <= 3000 &&
+          Math.abs(rb.chi2 - cb.chi2) < 1e-6 &&
+          (cb.chi2Raw.includes(".") || cb.chi2 >= 100),
+      );
+      if (matchedRepeat?.rmsea) {
+        rmsea = matchedRepeat.rmsea;
+        cfi = cfi ?? matchedRepeat.cfi;
+        combinedWin = `${cb.window} || ${matchedRepeat.window}`;
+        isCrossBlock = true;
+      }
+    }
+    if (!rmsea || rmsea.val < 0 || rmsea.val > 1.5) continue;
+
+    const calc1 = computeRmsea(cb.chi2, cb.df, cb.n, true);
+    const calc2 = computeRmsea(cb.chi2, cb.df, cb.n, false);
+    if (!Number.isFinite(calc1) || !Number.isFinite(calc2)) continue;
+    const minDiff = Math.min(Math.abs(rmsea.val - calc1), Math.abs(rmsea.val - calc2));
+    const ratio = rmsea.val > 0.005 ? Math.min(calc1, calc2) / rmsea.val : Infinity;
+
+    const tri = baselineTriangularInfo(cb.df);
+    if (
+      tri &&
+      cfi &&
+      cfi.val >= 0.5 &&
+      cfi.val < 0.998 &&
+      rmsea.val >= 0.005 &&
+      ratio >= 2.0 &&
+      minDiff >= 0.05 &&
+      cb.chi2 > cb.df + 20
+    ) {
+      const d0 = cb.chi2 - cb.df;
+      const dModelMid = (1 - cfi.val) * d0;
+      const dfImplied = dModelMid / (rmsea.val * rmsea.val * (cb.n - 1));
+      const dfCand = Math.max(1, Math.min(cb.df - 2, Math.round(dfImplied)));
+      const rmseaIfSwapped = Math.sqrt(dModelMid / (dfCand * (cb.n - 1)));
+      if (
+        dfImplied >= 2 &&
+        dfImplied <= cb.df - 1.5 &&
+        Math.abs(rmseaIfSwapped - rmsea.val) <= 0.025
+      ) {
+        const key = `sem-baseline-swap:${cb.chi2Raw}:${cb.df}:${cb.n}:${rmsea.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          const levelDesc =
+            tri.levels === 2
+              ? `2-level independence baseline 2 × ${tri.p}(${tri.p} − 1)/2`
+              : `independence baseline ${tri.p}(${tri.p} − 1)/2`;
+          findings.push({
+            id: `sem-baseline-swap-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Baseline independence-model χ²₀ / df₀ likely swapped for fitted model χ²",
+            severity: ratio >= 2.5 ? "CRITICAL" : "HIGH",
+            excerpt: combinedWin.replace(/\s+/g, " ").trim().slice(0, 220),
+            reported: `χ²(${cb.df}, N = ${cb.n}) = ${cb.chi2Raw}, CFI = ${cfi.raw}, RMSEA = ${rmsea.raw}`,
+            computed: `Direct RMSEA = ${calc1.toFixed(4)} (${ratio.toFixed(1)}× printed); treating χ²(${cb.df}) as baseline χ²₀ implies fitted df ≈ ${Math.round(dfImplied)} with RMSEA = ${rmseaIfSwapped.toFixed(3)}`,
+            explanation: `The printed χ²(${cb.df}, N = ${cb.n}) = ${cb.chi2Raw} implies RMSEA = ${calc1.toFixed(4)}, contradicting printed RMSEA = ${rmsea.raw} by ${ratio.toFixed(1)}×. Moreover, df = ${cb.df} equals the exact ${levelDesc} for p = ${tri.p} indicators, and treating (χ²₀ = ${cb.chi2Raw}, df₀ = ${cb.df}) as the independence baseline with CFI = ${cfi.raw} yields χ²_model − df_model = ${dModelMid.toFixed(1)}, reproducing RMSEA = ${rmsea.raw} at fitted df ≈ ${Math.round(dfImplied)} (< ${cb.df}).`,
+            assumption:
+              "Diagnosis checks whether authors accidentally pasted the software's baseline/independence-model chi-square line (e.g., Mplus Baseline Model Test) in place of the fitted model chi-square.",
+          });
+        }
+        continue;
+      }
+    }
+
+    if (isCrossBlock) {
+      const isRobust = ROBUST_OR_MULTIGROUP_CUE.test(combinedWin);
+      if (isRobust && (ratio < 3.0 || minDiff < 0.08)) continue;
+      const tol = Math.max(0.02, halfUlp(rmsea.raw) + 0.003);
+      if (minDiff > tol) {
+        const key = `sem-xblk-rmsea:${cb.chi2Raw}:${cb.df}:${cb.n}:${rmsea.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-xblk-rmsea-${findings.length + 1}`,
+            detector: "sem_fit_algebra",
+            label: "Cross-block RMSEA inconsistent with χ², df, and N",
+            severity: minDiff > 0.04 ? "CRITICAL" : "HIGH",
+            excerpt: combinedWin.replace(/\s+/g, " ").trim().slice(0, 220),
+            reported: `RMSEA = ${rmsea.raw} (χ² = ${cb.chi2Raw}, df = ${cb.df}, N = ${cb.n})`,
+            computed: `RMSEA = ${calc1.toFixed(4)} (N-1) / ${calc2.toFixed(4)} (N)`,
+            explanation: `Joining χ²(${cb.df}, N = ${cb.n}) = ${cb.chi2Raw} with the repeated χ² = ${cb.chi2Raw} and RMSEA = ${rmsea.raw} nearby yields RMSEA = ${calc1.toFixed(4)}, differing from reported ${rmsea.raw} by ${minDiff.toFixed(4)}.`,
+            assumption:
+              "Applies when both passages refer to the same fitted SEM model and sample size N.",
+          });
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
 export function scanSemFitIndices(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 10) return [];
   return [
     ...scanImpossibleSemBounds(text),
     ...scanRmseaOutsideCi(text),
     ...scanRmseaReplay(text),
+    ...scanCrossBlockSemFitAndBaselineSwap(text),
+    ...scanSatorraBentlerScaledDiff(text),
     ...scanBartlettSphericityDf(text),
     ...scanSemFitTables(text),
     ...scanFornellLarckerMsvAsv(text),

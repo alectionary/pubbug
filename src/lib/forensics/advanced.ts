@@ -6,8 +6,13 @@ export interface AdvancedFinding {
   detector:
     | "ml_metrics"
     | "anova_eta"
+    | "anova_omega"
     | "regression_ci"
+    | "symmetric_ci_midpoint"
     | "carlisle_rct"
+    | "inline_t_replay"
+    | "inline_paired_t_bounds"
+    | "inline_prose_chi2"
     | "clinical_bayes"
     | "clinical_ci_p"
     | "clinical_rct_2x2"
@@ -285,6 +290,302 @@ export function scanAnovaEta(text: string): AdvancedFinding[] {
       });
     }
   }
+  return findings;
+}
+
+export function scanAnovaOmega(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const norm = text.replace(/[\u2009\u00a0\u202f]/g, " ");
+
+  const inlinePattern =
+    /F\s*\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;](?:\.\d|[^.;\n]){0,110}?(?:(partial)\s*(?:ω²|ω2|omega[- ]?squared|omega\s*2)|(ωp²|ω_p\^2|ω²p|ωp2)|(?:ω²|ω2|omega[- ]?squared))\s*=\s*(-?\.?\d+(?:\.\d+)?)/gi;
+
+  for (const m of norm.matchAll(inlinePattern)) {
+    const omegaRaw = m[6];
+    if (omegaRaw === undefined) continue;
+    const df1 = Number(m[1]);
+    const df2 = Number(m[2]);
+    const fVal = Number(m[3]);
+    const omegaRep = Number(omegaRaw);
+    const isPartial = Boolean(m[4] || m[5]);
+    if (
+      !Number.isFinite(df1) ||
+      !Number.isFinite(df2) ||
+      !Number.isFinite(fVal) ||
+      !Number.isFinite(omegaRep) ||
+      df1 <= 0 ||
+      df2 <= 0 ||
+      fVal < 0 ||
+      omegaRep < -0.5 ||
+      omegaRep > 1.005
+    ) {
+      continue;
+    }
+
+    const idx = m.index ?? 0;
+    const ctx = norm.slice(Math.max(0, idx - 180), Math.min(norm.length, idx + m[0].length + 120));
+    const nMatch = ctx.match(/\bN\s*=\s*(\d{2,6})\b/);
+    const statedN = nMatch?.[1] ? Number(nMatch[1]) : null;
+    const nOneWay = df1 + df2 + 1;
+    const nUse = statedN && statedN >= nOneWay ? statedN : nOneWay;
+
+    const calcOmega = (f: number, nDen: number) => {
+      const num = df1 * (f - 1);
+      const den = num + nDen;
+      return den > 0 ? num / den : 0;
+    };
+
+    const fHalf = 0.5 * Math.pow(10, -decimalsOf(m[3] ?? ""));
+    const oHalf = 0.5 * Math.pow(10, -decimalsOf(omegaRaw));
+    const fLo = Math.max(0, fVal - fHalf);
+    const fHi = fVal + fHalf;
+
+    const denoms = new Set<number>([nUse, nOneWay, df2 + 1, df2]);
+    const candsLo: number[] = [];
+    const candsHi: number[] = [];
+    for (const d of denoms) {
+      const vLo = calcOmega(fLo, d);
+      const vHi = calcOmega(fHi, d);
+      candsLo.push(vLo, Math.max(0, vLo));
+      candsHi.push(vHi, Math.max(0, vHi));
+    }
+    const bandLo = Math.min(...candsLo);
+    const bandHi = Math.max(...candsHi);
+    const calcMid = calcOmega(fVal, nUse);
+
+    const isMultiWayNoN =
+      statedN === null &&
+      /\b(?:two[- ]?way|three[- ]?way|factorial|interaction|repeated[- ]?measures|mixed[- ]?model|multivariate)\b/i.test(
+        ctx,
+      );
+
+    const exceedsUpper = omegaRep - oHalf > bandHi + 0.025;
+    const belowLower = !isMultiWayNoN && omegaRep + oHalf < bandLo - 0.025;
+
+    if (exceedsUpper || belowLower) {
+      const key = `omega-inline:${df1}:${df2}:${fVal}:${omegaRaw}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        const gap = exceedsUpper ? omegaRep - bandHi : bandLo - omegaRep;
+        findings.push({
+          id: `anova-omega-${findings.length + 1}`,
+          detector: "anova_omega",
+          label: `${isPartial ? "Partial ω²" : "ω²"} inconsistent with F and df`,
+          severity: gap > 0.08 ? "CRITICAL" : "HIGH",
+          excerpt: m[0].slice(0, 200),
+          reported: `${isPartial ? "ωp²" : "ω²"} = ${omegaRaw} (F(${df1}, ${df2}) = ${m[3]})`,
+          computed: `ωp² = df₁(F − 1) / [df₁(F − 1) + N] = ${calcMid.toFixed(3)} (N = ${nUse}; plausible variant band [${bandLo.toFixed(3)}, ${bandHi.toFixed(3)}])`,
+          explanation: `From F(${df1}, ${df2}) = ${m[3]} (N = ${nUse}), partial ω² = df₁(F − 1) / [df₁(F − 1) + N] = ${calcMid.toFixed(3)} (and across standard df₂/N variants lies in [${bandLo.toFixed(3)}, ${bandHi.toFixed(3)}]), contradicting reported ${omegaRaw}.`,
+          assumption:
+            "Applies to fixed-effects ANOVA partial/total omega-squared (Olejnik & Algina 2003).",
+        });
+      }
+    }
+  }
+
+  const lines = norm.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    const dfCol = hdr.findIndex((h) => /^(?:df|d\.f\.)$/i.test(h));
+    const fCol = hdr.findIndex((h) => /^(?:f|f[- ]?(?:val(?:ue)?|stat(?:istic)?|ratio))$/i.test(h));
+    const omCol = hdr.findIndex((h) =>
+      /^(?:partial\s*(?:ω²|ω2|omega(?:[- ]?squared)?)|ωp²|ω_p\^2|ω²p|ω²|omega[- ]?squared)$/i.test(h),
+    );
+    if (dfCol === -1 || fCol === -1 || omCol === -1) continue;
+
+    const rows: Array<{
+      label: string;
+      df: number;
+      f: number | null;
+      fRaw: string;
+      omega: number | null;
+      omegaRaw: string;
+      isResid: boolean;
+      line: string;
+    }> = [];
+
+    for (let r = i + 1; r < Math.min(lines.length, i + 30); r++) {
+      const rl = lines[r] ?? "";
+      if (!rl.includes("\t")) break;
+      const cells = rl.split("\t").map((c) => c.trim());
+      if (cells.length < Math.max(dfCol, fCol, omCol) + 1) continue;
+      const label = cells[0] ?? "";
+      const dfVal = Number((cells[dfCol] ?? "").replace(/,/g, ""));
+      if (!Number.isFinite(dfVal) || dfVal <= 0) continue;
+      const fRaw = (cells[fCol] ?? "").replace(/[−–—]/g, "-").replace(/[*†‡]+$/, "").trim();
+      const omRaw = (cells[omCol] ?? "").replace(/[−–—]/g, "-").replace(/[*†‡]+$/, "").trim();
+      const fVal = fRaw && /^-?\d+(?:\.\d+)?$/.test(fRaw) ? Number(fRaw) : null;
+      const omVal = omRaw && /^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(omRaw) ? Number(omRaw) : null;
+      const isResid = /\b(?:residual|error|within)\b/i.test(label);
+      rows.push({ label, df: dfVal, f: fVal, fRaw, omega: omVal, omegaRaw: omRaw, isResid, line: rl });
+    }
+
+    const residRow = rows.find((r) => r.isResid);
+    if (!residRow) continue;
+    const totalN = rows.reduce((s, r) => s + r.df, 0) + 1;
+    if (totalN <= 3) continue;
+
+    for (const row of rows) {
+      if (row.isResid || row.f === null || row.omega === null) continue;
+      if (row.omega < -0.5 || row.omega > 1.005 || row.f < 0) continue;
+      const fHalf = 0.5 * Math.pow(10, -decimalsOf(row.fRaw));
+      const oHalf = 0.5 * Math.pow(10, -decimalsOf(row.omegaRaw));
+      const calcAt = (f: number, nDen: number) => {
+        const num = row.df * (f - 1);
+        return num / (num + nDen);
+      };
+      const denoms = [totalN, residRow.df + 1, residRow.df + row.df + 1];
+      const rowF = row.f;
+      const vals = denoms.flatMap((d) => [
+        calcAt(Math.max(0, rowF - fHalf), d),
+        calcAt(rowF + fHalf, d),
+        Math.max(0, calcAt(Math.max(0, rowF - fHalf), d)),
+        Math.max(0, calcAt(rowF + fHalf, d)),
+      ]);
+      const lo = Math.min(...vals);
+      const hi = Math.max(...vals);
+      const exactMid = calcAt(row.f, totalN);
+
+      if (row.omega - oHalf > hi + 0.025 || row.omega + oHalf < lo - 0.025) {
+        const key = `omega-tbl:${row.label}:${row.df}:${row.fRaw}:${row.omegaRaw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `anova-omega-tbl-${findings.length + 1}`,
+            detector: "anova_omega",
+            label: `Tabular partial ω² contradicts F, df, and N (${row.label})`,
+            severity: Math.abs(row.omega - exactMid) > 0.08 ? "CRITICAL" : "HIGH",
+            excerpt: row.line.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `${row.label}: F(${row.df}, ${residRow.df}) = ${row.fRaw}, ωp² = ${row.omegaRaw}`,
+            computed: `ωp² = df(F − 1) / [df(F − 1) + N] = ${exactMid.toFixed(4)} (N = ${totalN})`,
+            explanation: `From the ANOVA table (N = Σdf + 1 = ${totalN}), F = ${row.fRaw} on df = ${row.df} yields partial ω² = ${exactMid.toFixed(4)} (plausible variant band [${lo.toFixed(3)}, ${hi.toFixed(3)}]), contradicting reported ${row.omegaRaw}.`,
+            assumption: "Applies to fixed-effects ANOVA tables with residual df and partial omega-squared.",
+          });
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
+const NON_SYMMETRIC_CI_CUE =
+  /\b(?:odds\s+ratio|hazard\s+ratio|relative\s+risk|risk\s+ratio|rate\s+ratio|incidence\s+rate|\bOR\b|\baOR\b|\bHR\b|\baHR\b|\bRR\b|\baRR\b|\bIRR\b|fold[- ]?change|bootstrap(?:ped)?|BCa|bias[- ]?corrected|percentile\s+(?:CI|interval)|Monte\s+Carlo|credible|CrI|HDI|HPD|Bayesian|posterior|profile[- ]?likelihood|exact\s+(?:CI|interval)|Clopper[- ]?Pearson|Wilson|Agresti|Jeffreys|Fisher|RMSEA|ICC|Cronbach|McDonald|AUC|AUROC|C[- ]?index|log[- ]?transform|back[- ]?transform|geometric|median|IQR|interquartile|quantile|indirect\s+effect|mediation|proportion|prevalence|percentage|%)\b/i;
+
+export function scanSymmetricCiMidpoint(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const norm = text.replace(/[\u2009\u00a0\u202f]/g, " ");
+
+  const checkMidpoint = (
+    estRaw: string,
+    loRaw: string,
+    hiRaw: string,
+    explicitSym: boolean,
+    excerpt: string,
+    labelHint: string,
+  ) => {
+    const estClean = estRaw.replace(/[−–—]/g, "-").trim();
+    const loClean = loRaw.replace(/[−–—]/g, "-").trim();
+    const hiClean = hiRaw.replace(/[−–—]/g, "-").trim();
+    const est = Number(estClean);
+    const lo = Number(loClean);
+    const hi = Number(hiClean);
+    if (!Number.isFinite(est) || !Number.isFinite(lo) || !Number.isFinite(hi)) return;
+    if (lo >= hi || est < lo || est > hi) return;
+
+    if (!explicitSym && lo >= 0 && hi <= 1 && (lo < 0.15 || hi > 0.85)) return;
+
+    const mid = (lo + hi) / 2;
+    const width = hi - lo;
+    if (width <= 0) return;
+
+    const hEst = 0.5 * Math.pow(10, -decimalsOf(estClean));
+    const hLo = 0.5 * Math.pow(10, -decimalsOf(loClean));
+    const hHi = 0.5 * Math.pow(10, -decimalsOf(hiClean));
+    const roundingSlack = hEst + 0.5 * (hLo + hHi);
+    const tol = explicitSym
+      ? roundingSlack + Math.max(1e-5, 0.005 * width)
+      : roundingSlack + Math.max(0.02, 0.06 * width);
+
+    const diff = Math.abs(est - mid);
+    if (diff > tol) {
+      const key = `symci:${estClean}:${loClean}:${hiClean}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      const dp = Math.max(decimalsOf(estClean), decimalsOf(loClean), decimalsOf(hiClean), 2);
+      findings.push({
+        id: `sym-ci-${findings.length + 1}`,
+        detector: "symmetric_ci_midpoint",
+        label: `Symmetric confidence interval is off-center from point estimate (${labelHint})`,
+        severity: diff > tol * 2.5 ? "HIGH" : "MEDIUM",
+        excerpt: excerpt.replace(/\s+/g, " ").trim().slice(0, 200),
+        reported: `${estClean}, CI [${loClean}, ${hiClean}]`,
+        computed: `Midpoint (L + U)/2 = ${mid.toFixed(dp + 1)} (offset = ${diff.toFixed(dp + 1)}, rounding slack = ${roundingSlack.toFixed(dp + 1)})`,
+        explanation: `A symmetric ${labelHint} [L, U] must be centered at the point estimate (L + U)/2 = ${mid.toFixed(dp + 1)}. Reported ${estClean} differs from the interval midpoint by ${diff.toFixed(dp + 1)}, exceeding half-digit rounding slack (${roundingSlack.toFixed(dp + 1)}).`,
+        assumption:
+          "Applies to symmetric Wald, normal, t, or ±2 SE intervals on a linear scale (not log-transformed, bootstrap, BCa, or exact intervals).",
+      });
+    }
+  };
+
+  const explicitSymRe =
+    /(?:two[- ]?SE|±\s*2\s*SE|2\s*SE|Wald\s+(?:90|95|99)%?\s*CI|normal\s+(?:90|95|99)%?\s*CI|symmetric\s+(?:90|95|99)%?\s*CI)[^.;\n]{0,60}?([−–—-]?(?:\d+\.\d+|\.\d+))[^.;\n]{0,35}?[[(]\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*[,;]\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*[\])]|([−–—-]?(?:\d+\.\d+|\.\d+))\s*[,;]?\s*(?:two[- ]?SE|±\s*2\s*SE|Wald\s+(?:90|95|99)%?\s*CI|normal\s+(?:90|95|99)%?\s*CI|symmetric\s+(?:90|95|99)%?\s*CI)\s*(?:interval\s*)?[:=]?\s*[[(]\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*(?:[,;]|to)\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*[\])]/gi;
+
+  for (const m of norm.matchAll(explicitSymRe)) {
+    const estRaw = m[1] ?? m[4];
+    const loRaw = m[2] ?? m[5];
+    const hiRaw = m[3] ?? m[6];
+    if (!estRaw || !loRaw || !hiRaw) continue;
+    const idx = m.index ?? 0;
+    const ctx = norm.slice(Math.max(0, idx - 120), Math.min(norm.length, idx + m[0].length + 120));
+    if (NON_SYMMETRIC_CI_CUE.test(ctx)) continue;
+    checkMidpoint(estRaw, loRaw, hiRaw, true, m[0], "two-SE / Wald interval");
+  }
+
+  const linearCiRe =
+    /\b(mean\s+difference|MD|M|mean|b|slope|difference)\s*=\s*([−–—-]?\d+\.\d+)\s*(?:,\s*(?:90|95|99)%\s*(?:CI|confidence\s+interval)\s*[:=]?\s*[[(]\s*|\(\s*(?:90|95|99)%\s*(?:CI|confidence\s+interval)\s*[:=]?\s*)([−–—-]?\d+\.\d+)\s*(?:,|;|\s+to\s+)\s*([−–—-]?\d+\.\d+)\s*[\])]/gi;
+
+  for (const m of norm.matchAll(linearCiRe)) {
+    const lbl = m[1];
+    const estRaw = m[2];
+    const loRaw = m[3];
+    const hiRaw = m[4];
+    if (!lbl || !estRaw || !loRaw || !hiRaw) continue;
+    const idx = m.index ?? 0;
+    const ctx = norm.slice(Math.max(0, idx - 180), Math.min(norm.length, idx + m[0].length + 120));
+    if (NON_SYMMETRIC_CI_CUE.test(ctx)) continue;
+    checkMidpoint(estRaw, loRaw, hiRaw, false, m[0], `linear ${lbl} CI`);
+  }
+
+  const lines = norm.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    const ciCol = hdr.findIndex((h) =>
+      /\b(?:two[- ]?se|±\s*2\s*se|2\s*se|wald\s*(?:90|95|99)%?\s*ci)\b/i.test(h),
+    );
+    if (ciCol <= 0) continue;
+    const estCol = ciCol - 1;
+    for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
+      const rl = lines[r] ?? "";
+      if (!rl.includes("\t")) break;
+      const cells = rl.split("\t").map((c) => c.trim());
+      if (cells.length <= ciCol) continue;
+      const estStr = (cells[estCol] ?? "").replace(/[−–—]/g, "-").trim();
+      if (!/^-?(?:\d+\.\d+|\.\d+)$/.test(estStr)) continue;
+      const ciM = (cells[ciCol] ?? "").match(
+        /[[(]\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*[,;]\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*[\])]/,
+      );
+      if (!ciM?.[1] || !ciM[2]) continue;
+      checkMidpoint(estStr, ciM[1], ciM[2], true, rl, "two-SE interval");
+    }
+  }
+
   return findings;
 }
 

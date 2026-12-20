@@ -7,7 +7,8 @@ export interface LogicFinding {
     | "percentage_sum_overflow"
     | "temporal_contradiction"
     | "threshold_contradiction"
-    | "ic_definition_slip";
+    | "ic_definition_slip"
+    | "attrition_inflation";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
@@ -30,6 +31,11 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
   const findings: LogicFinding[] = [];
   const seen = new Set<string>();
 
+  const pDimensionCtxRe =
+    /\b(?:p\s*[×x]\s*(?:1|p|q|k|n|m|\d+)|(?:1|n|m|q)\s*[×x]\s*p|p[- ]?dimensional|p\s+(?:variables?|traits?|indicators?|items?|factors?|predictors?|parameters?|endogenous|exogenous|observed|dimensions?|columns?|rows?|groups?|classes?|components?|features?|lags?|order|degrees?)|order\s+p|dimension\s+p|vector|matrix|matrices|endogenous|exogenous|indicators?|items?|factors?|predictors?|parameters?|autoregressive|ARIMA|Minkowski|p[- ]?norm)\b/i;
+  const pStatTestBeforeRe =
+    /(?:\b[tFrzUWH]\s*\([^)]{0,24}\)\s*=|\b(?:chi[- ]?square|chi2|χ²|χ2)\s*(?:\([^)]{0,24}\))?\s*=|\b[rzZt]\s*=\s*-?\d|\b(?:OR|HR|RR|aOR|aHR|IRR)\s*=|\bp[- ]?value\b|\bstatistically\s+significant\b|\bsignificance\b)/i;
+
   const pPattern =
     /(?:^|[\s(,;])p\s*=\s*(-?\d+(?:\.\d+)?)(?!\s*%)(?!\s*(?:mg|kg|mm|cm|ml|ms|hz|nm|um|μm|pa|kpa|mpa|w|mw|v|mv|a|ma|k|c|°))/gi;
   for (const m of text.matchAll(pPattern)) {
@@ -38,6 +44,16 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
     const val = Number(raw);
     if (!Number.isFinite(val)) continue;
     if (val > 1.0001 || val < 0) {
+      const idx = m.index ?? 0;
+      const ctx = text.slice(
+        Math.max(0, idx - 90),
+        Math.min(text.length, idx + m[0].length + 90),
+      );
+      if (pDimensionCtxRe.test(ctx)) continue;
+      if (!raw.includes(".") && val > 1) {
+        const before = text.slice(Math.max(0, idx - 80), idx);
+        if (!pStatTestBeforeRe.test(before)) continue;
+      }
       const key = `p:${raw}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -46,7 +62,7 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
         detector: "impossible_metric_bound",
         label: "Impossible p-value outside [0, 1]",
         severity: "CRITICAL",
-        excerpt: snippetAt(text, m.index ?? 0, m[0].length),
+        excerpt: snippetAt(text, idx, m[0].length),
         reported: `p = ${raw}`,
         expected: "0 ≤ p ≤ 1",
         explanation: `A probability (p-value) must lie between 0 and 1; reported p = ${raw} is mathematically impossible.`,
@@ -228,6 +244,31 @@ function normalizeRowLabelForDup(raw: string): string {
     .toLowerCase();
 }
 
+function isPureNumericOrCi(s: string): boolean {
+  return !/[A-Za-z]/.test(s);
+}
+
+function hasInterleavedProse(s: string): boolean {
+  const beforeFirstNum = s.split(/(?:-?\d|\[\s*[−–—-]?\s*\d)/)[0] ?? "";
+  const words = beforeFirstNum.match(/[A-Za-z]{2,}/g) ?? [];
+  return /[.?!]\s+/.test(beforeFirstNum) || words.length >= 5;
+}
+
+function extractTableTags(blk: string[]): Set<string> {
+  const tags = new Set<string>();
+  for (const ln of blk) {
+    const tm = ln.match(/\bTable\s+(\d+[A-Za-z]?)\s*[.:]\s*([A-Za-z][A-Za-z\s]{5,40})/i);
+    if (tm?.[1] && tm[2]) {
+      tags.add(`tbl:${tm[1].toLowerCase()}:${tm[2].replace(/\s+/g, "").toLowerCase().slice(0, 18)}`);
+    }
+    const tTrim = ln.trim();
+    if (tTrim.includes("\t") && !/\d/.test(tTrim) && tTrim.length >= 12) {
+      tags.add(`hdr:${tTrim.replace(/\s+/g, "").toLowerCase()}`);
+    }
+  }
+  return tags;
+}
+
 function scanDuplicateNumericRows(text: string): LogicFinding[] {
   const findings: LogicFinding[] = [];
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
@@ -272,6 +313,28 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       const prevLabel = normalizeRowLabelForDup(prev.raw);
       const currLabel = normalizeRowLabelForDup(raw);
       if (prevLabel.length >= 6 && prevLabel === currLabel) continue;
+
+      if (i - prev.lineNo <= 35) {
+        if (
+          (isPureNumericOrCi(prev.raw) && hasInterleavedProse(raw)) ||
+          (isPureNumericOrCi(raw) && hasInterleavedProse(prev.raw))
+        ) {
+          continue;
+        }
+        const beforeBlock = lines.slice(Math.max(0, prev.lineNo - 15), prev.lineNo + 1);
+        const betweenBlock = lines.slice(prev.lineNo + 1, i + 1);
+        const beforeTags = extractTableTags(beforeBlock);
+        const betweenTags = extractTableTags(betweenBlock);
+        let hasRepeatedTableLayer = false;
+        for (const tag of beforeTags) {
+          if (betweenTags.has(tag)) {
+            hasRepeatedTableLayer = true;
+            break;
+          }
+        }
+        if (hasRepeatedTableLayer) continue;
+      }
+
       if (flaggedFingerprints.has(fingerprint)) continue;
       flaggedFingerprints.add(fingerprint);
       findings.push({
@@ -468,6 +531,78 @@ function scanIcDefinitionSlips(text: string): LogicFinding[] {
   return findings;
 }
 
+function scanAttritionInflation(text: string): LogicFinding[] {
+  const findings: LogicFinding[] = [];
+  const seen = new Set<string>();
+  const norm = text.replace(/[\u2009\u00a0\u202f]/g, " ");
+  const attritionCue =
+    /\b(?:attrition|drop[- ]?out|loss\s+to\s+follow[- ]?up|lost\s+to\s+follow[- ]?up|non[- ]?response|withdraw(?:al|n)?|incomplete\s+data)\b/i;
+  if (!attritionCue.test(norm)) return findings;
+
+  const sentences = norm.split(/(?<=[.!?])\s+|\n+/);
+  for (let i = 0; i < sentences.length; i++) {
+    const sent = sentences[i] ?? "";
+    if (!attritionCue.test(sent)) continue;
+    const prevSent = i > 0 ? (sentences[i - 1] ?? "") : "";
+    const nextSent = sentences[i + 1] ?? "";
+    const chunk = [prevSent, sent, nextSent].filter(Boolean).join(" ").slice(0, 520);
+
+    const rateMatch = chunk.match(
+      /\b(\d{1,2}(?:\.\d+)?)\s*%\s*(?:expected\s+|anticipated\s+|estimated\s+)?(?:attrition|drop[- ]?out|loss\s+to\s+follow[- ]?up|lost\s+to\s+follow[- ]?up|non[- ]?response|withdraw(?:al)?)|\b(?:attrition|drop[- ]?out|loss\s+to\s+follow[- ]?up|non[- ]?response)(?:\s+rate)?\s+(?:of\s+)?(\d{1,2}(?:\.\d+)?)\s*%|\b(?:add(?:ing|ed)?|inflat(?:e|ed|ing)|increas(?:e|ed|ing))\s+(?:by\s+)?(\d{1,2}(?:\.\d+)?)\s*%/i,
+    );
+    const rateRaw = rateMatch?.[1] ?? rateMatch?.[2] ?? rateMatch?.[3];
+    if (!rateRaw) continue;
+    const ratePct = Number(rateRaw);
+    if (!Number.isFinite(ratePct) || ratePct < 5 || ratePct > 50) continue;
+    const r = ratePct / 100;
+
+    const stripped = chunk
+      .replace(/\b\d+(?:\.\d+)?\s*%/g, " ")
+      .replace(/\b(?:19|20)\d{2}\b/g, " ");
+    const intMatches = [...stripped.matchAll(/\b(\d{2,6})\b/g)]
+      .map((m) => Number(m[1]))
+      .filter((n) => Number.isInteger(n) && n >= 20 && n <= 100000);
+    if (intMatches.length < 2) continue;
+
+    for (let a = 0; a < intMatches.length; a++) {
+      for (let b = 0; b < intMatches.length; b++) {
+        if (a === b) continue;
+        const nTarget = intMatches[a];
+        const nEnroll = intMatches[b];
+        if (nTarget === undefined || nEnroll === undefined || nEnroll <= nTarget) continue;
+        const wrongFormula = nTarget * (1 + r);
+        if (Math.abs(nEnroll - wrongFormula) > Math.max(1.5, 0.008 * nTarget)) continue;
+
+        const expectedCompleters = nEnroll * (1 - r);
+        const shortfall = nTarget - expectedCompleters;
+        const requiredEnroll = Math.ceil(nTarget / (1 - r));
+        if (shortfall >= 1.0 && nEnroll < requiredEnroll) {
+          if (intMatches.includes(requiredEnroll)) continue;
+          const key = `attrition:${nTarget}:${rateRaw}:${nEnroll}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `logic-attrition-${findings.length + 1}`,
+              detector: "attrition_inflation",
+              label: "Sample-size attrition inflation multiplies by (1 + r) instead of dividing by (1 − r)",
+              severity: "MEDIUM",
+              excerpt: chunk.replace(/\s+/g, " ").trim().slice(0, 220),
+              reported: `Target N = ${nTarget}, rate = ${rateRaw}%, enrolled N = ${nEnroll}`,
+              expected: `N_enroll = ceil(${nTarget} / (1 − ${r.toFixed(2)})) = ${requiredEnroll} (enrolled ${nEnroll} yields only ${expectedCompleters.toFixed(1)} completers)`,
+              explanation: `Multiplying target N = ${nTarget} by (1 + ${r.toFixed(2)}) gives ${nEnroll}, but losing ${rateRaw}% of ${nEnroll} leaves only ${nEnroll} × ${(1 - r).toFixed(2)} = ${expectedCompleters.toFixed(1)} completers (short by ${shortfall.toFixed(1)}). Retaining ${nTarget} completers under ${rateRaw}% attrition requires N_enroll = ceil(${nTarget} / ${(1 - r).toFixed(2)}) = ${requiredEnroll}.`,
+              assumption:
+                "Applies when the stated attrition percentage is a proportion of enrolled participants lost to follow-up rather than an additive over-recruitment margin.",
+            });
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
 export function runLogicChecks(text: string): LogicFinding[] {
   if (!text || text.trim().length < 6) return [];
   return [
@@ -478,5 +613,6 @@ export function runLogicChecks(text: string): LogicFinding[] {
     ...scanTemporalContradictions(text),
     ...scanThresholdContradictions(text),
     ...scanIcDefinitionSlips(text),
+    ...scanAttritionInflation(text),
   ];
 }

@@ -9,12 +9,15 @@ import { runPhraseScan, type PhraseFinding } from "./phrases";
 import {
   scanMlMetrics,
   scanAnovaEta,
+  scanAnovaOmega,
   scanRegressionCi,
+  scanSymmetricCiMidpoint,
   scanCarlisleBaseline,
   scanContextGuardrails,
   type AdvancedFinding,
   type ContextGuardrail,
 } from "./advanced";
+import { scanInlineStats } from "./inline-stats";
 import { scanClinicalAndMatrixTables } from "./clinical-tables";
 import { scanRegressionTables } from "./stat-table";
 import { scanSemFitIndices } from "./sem-fit";
@@ -95,7 +98,18 @@ export async function runDeterministicAudit(
   const phraseChecks = runIsolated("phrases", () => runPhraseScan(scanBody), []);
   const mlChecks = runIsolated("ml_metrics", () => scanMlMetrics(scanBody), []);
   const anovaChecks = runIsolated("anova_eta", () => scanAnovaEta(scanBody), []);
+  const anovaOmegaChecks = runIsolated("anova_omega", () => scanAnovaOmega(scanBody), []);
   const regChecks = runIsolated("regression_ci", () => scanRegressionCi(scanBody), []);
+  const symCiChecks = runIsolated(
+    "symmetric_ci_midpoint",
+    () => scanSymmetricCiMidpoint(scanBody),
+    [],
+  );
+  const inlineStatChecks = runIsolated(
+    "inline_stats",
+    () => scanInlineStats(scanBody),
+    [],
+  );
   const carlisleChecks = runIsolated(
     "carlisle_rct",
     () => scanCarlisleBaseline(scanBody),
@@ -124,7 +138,10 @@ export async function runDeterministicAudit(
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
+    ...anovaOmegaChecks,
     ...regChecks,
+    ...symCiChecks,
+    ...inlineStatChecks,
     ...carlisleChecks,
     ...clinicalResult.findings,
     ...regTableResult.findings,
