@@ -24,6 +24,7 @@ import { scanRegressionTables } from "./stat-table";
 import { scanSemFitIndices } from "./sem-fit";
 import { scanSemAdvanced } from "./sem-advanced";
 import { scanClosureFeasibility } from "./closure";
+import { scanPsychometricsWave3 } from "./psychometrics-wave3";
 import { runLogicChecks, type LogicFinding } from "./logic-checks";
 
 export interface AuditCoverage {
@@ -143,6 +144,11 @@ export async function runDeterministicAudit(
     () => scanClosureFeasibility(scanBody),
     [],
   );
+  const psychWave3Checks = runIsolated(
+    "psychometrics_wave3",
+    () => scanPsychometricsWave3(scanBody),
+    [],
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
@@ -156,6 +162,7 @@ export async function runDeterministicAudit(
     ...semFitChecks,
     ...semAdvancedChecks,
     ...closureChecks,
+    ...psychWave3Checks,
   ];
   const logicChecks = runIsolated(
     "logic_checks",

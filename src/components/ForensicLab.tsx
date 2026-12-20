@@ -30,6 +30,7 @@ import { scanClinicalAndMatrixTables } from "@/lib/forensics/clinical-tables";
 import { scanRegressionTables } from "@/lib/forensics/stat-table";
 import { scanSemFitIndices } from "@/lib/forensics/sem-fit";
 import { scanSemAdvanced } from "@/lib/forensics/sem-advanced";
+import { scanPsychometricsWave3 } from "@/lib/forensics/psychometrics-wave3";
 import { runLogicChecks } from "@/lib/forensics/logic-checks";
 import {
   analyzeCsvText,
@@ -184,6 +185,11 @@ function buildLocalTextAudit(
     () => scanSemAdvanced(text),
     [],
   );
+  const psychWave3Checks = runIsolated(
+    "psychometrics_wave3",
+    () => scanPsychometricsWave3(text),
+    [],
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
@@ -193,6 +199,7 @@ function buildLocalTextAudit(
     ...regTableResult.findings,
     ...semFitChecks,
     ...semAdvancedChecks,
+    ...psychWave3Checks,
   ];
   const logicChecks = runIsolated("logic_checks", () => runLogicChecks(text), []);
   const contextGuardrails = runIsolated(
