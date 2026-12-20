@@ -1,5 +1,6 @@
 import type { AdvancedFinding } from "./advanced";
 import { pFromChi2 } from "./stat-table";
+import { computeMultiGroupRmsea, scanMplusMath } from "./mplus-math";
 
 export type MomentConvention = "lavaan" | "offdiag";
 
@@ -84,7 +85,10 @@ export function computeTli(
 }
 
 const ROBUST_OR_MULTIGROUP_CUE =
-  /\b(?:wlsmv|wls|dwls|uls|gls|mlr|mlm|mlmv|satorra[- ]?bentler|yuan[- ]?bentler|scaled|robust|multi[- ]?group|multigroup|measurement\s+invariance|configural|metric\s+invariance|scalar\s+invariance|strict\s+invariance|bollen[- ]?stine|bootstrap(?:ped)?|nested|diff(?:erence)?\s+test|difftest)\b/i;
+  /\b(?:wlsmv|wls|dwls|uls|gls|mlr|mlm|mlmv|satorra[- ]?bentler|yuan[- ]?bentler|scaled|robust|multi[- ]?group|multigroup|measurement\s+invariance|configural|metric\s+invariance|scalar\s+invariance|strict\s+invariance|bollen[- ]?stine|bootstrap(?:ped)?|nested|diff(?:erence)?\s+test|difftest|bayes(?:ian)?|bsem|ppp|brmsea|bcfi|btli|dic)\b/i;
+
+const WIDE_MULTIGROUP_CUE =
+  /\b(?:multi[- ]?group|multigroup|measurement\s+invariance|configural\s+invariance|metric\s+invariance|scalar\s+invariance|strict\s+invariance|mgcfa|multiple[- ]?group)\b/i;
 
 const SEM_CONTEXT_CUE =
   /\b(?:sem|cfa|structural\s+equation|confirmatory\s+factor|path\s+analysis|path\s+model|lavaan|mplus|proc\s+calis|amos|lisrel|eqs|semopy|rmsea|cfi|tli|srmr|nnfi)\b/i;
@@ -226,6 +230,8 @@ function scanRmseaReplay(text: string): AdvancedFinding[] {
     const window = text.slice(winStart, winEnd);
 
     if (ROBUST_OR_MULTIGROUP_CUE.test(window)) continue;
+    const wideWin = text.slice(Math.max(0, idx - 600), Math.min(text.length, idx + 450));
+    if (WIDE_MULTIGROUP_CUE.test(wideWin)) continue;
 
     let chi2: number | undefined;
     let df: number | undefined;
@@ -266,9 +272,20 @@ function scanRmseaReplay(text: string): AdvancedFinding[] {
     const calcN = computeRmsea(chi2, df, localN, false);
     if (!Number.isFinite(calcNMinus1) || !Number.isFinite(calcN)) continue;
 
+    const grpMatch = wideWin.match(/\b([2-6])\s+(?:groups?|subgroups?|samples?|cohorts?|countries|cultures)\b/i);
+    const mgCands: number[] = [];
+    if (grpMatch?.[1]) {
+      const g = Number(grpMatch[1]);
+      mgCands.push(
+        computeMultiGroupRmsea(chi2, df, localN, g, true),
+        computeMultiGroupRmsea(chi2, df, localN, g, false),
+      );
+    }
+
     const minDiff = Math.min(
       Math.abs(rmseaRep - calcNMinus1),
       Math.abs(rmseaRep - calcN),
+      ...mgCands.filter(Number.isFinite).map((v) => Math.abs(rmseaRep - v)),
     );
     const ulpTol = 0.5 * Math.pow(10, -decimalsOf(rmseaRaw)) + 0.002;
     const threshold = Math.max(0.015, ulpTol);
@@ -2337,5 +2354,6 @@ export function scanSemFitIndices(text: string): AdvancedFinding[] {
     ...scanRobustNaiveChi2Diff(text),
     ...scanIcConsistency(text),
     ...scanCrossVariableSetIcComparability(text),
+    ...scanMplusMath(text),
   ];
 }

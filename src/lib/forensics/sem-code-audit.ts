@@ -272,6 +272,16 @@ const MPLUS_DIAGNOSTIC_PATTERNS: Array<{
   },
 ];
 
+function mplusSectionKeyOf(line: string): string | null {
+  const lv = line.match(/^(Within\s+Level|Between\s+Level)$/i);
+  if (lv?.[1]) return lv[1].toUpperCase().replace(/\s+/g, "_");
+  const grp = line.match(/^Group\s+([A-Za-z0-9_.-]+)$/i);
+  if (grp?.[1]) return `GROUP_${grp[1].toUpperCase()}`;
+  const cls = line.match(/^Latent\s+Class\s+(\d+)$/i);
+  if (cls?.[1]) return `CLASS_${cls[1]}`;
+  return null;
+}
+
 function auditMplusOutHeywoodAndIc(
   file: { name: string; content: string },
   lines: string[],
@@ -322,8 +332,12 @@ function auditMplusOutHeywoodAndIc(
   const nMatch = full.match(/Number\s+of\s+observations\s+(\d+)/i);
   const kMatch = full.match(/Number\s+of\s+Free\s+Parameters\s+(\d+)/i);
   const h0Match = full.match(/H0\s+Value\s+(-?\d+\.\d+)/i);
+  const h1Match = full.match(/H1\s+Value\s+(-?\d+\.\d+)/i);
+  const h0ScfMatch = full.match(/H0\s+Scaling\s+Correction\s+Factor(?:\s+for\s+\w+)?\s+(\d+\.\d+)/i);
+  const h1ScfMatch = full.match(/H1\s+Scaling\s+Correction\s+Factor(?:\s+for\s+\w+)?\s+(\d+\.\d+)/i);
   const aicMatch = full.match(/Akaike\s*\(AIC\)\s+(-?\d+\.\d+)/i);
   const bicMatch = full.match(/Bayesian\s*\(BIC\)\s+(-?\d+\.\d+)/i);
+  const sabicMatch = full.match(/Sample-Size\s+Adjusted\s+BIC[^\n]*?\s+(-?\d+\.\d+)/i);
 
   if (kMatch?.[1] && h0Match?.[1]) {
     const k = Number(kMatch[1]);
@@ -364,6 +378,177 @@ function auditMplusOutHeywoodAndIc(
           });
         }
       }
+      if (sabicMatch?.[1] && nMatch?.[1]) {
+        const n = Number(nMatch[1]);
+        const repSabic = Number(sabicMatch[1]);
+        const nStar = (n + 2) / 24;
+        if (Number.isFinite(n) && n > 2 && nStar > 0 && Number.isFinite(repSabic)) {
+          const calcSabic = -2 * h0 + k * Math.log(nStar);
+          if (Math.abs(repSabic - calcSabic) > 0.25) {
+            const lineIdx = lines.findIndex((l) => /Sample-Size\s+Adjusted\s+BIC/i.test(l));
+            findings.push({
+              id: `mplus-sabic-${file.name}-${lineIdx + 1}`,
+              file: file.name,
+              line: lineIdx >= 0 ? lineIdx + 1 : 1,
+              rule: "mplus_out_ic_mismatch",
+              severity: "HIGH",
+              title: "Mplus SABIC inconsistent with H0 loglikelihood, k, and N",
+              snippet: (lines[lineIdx >= 0 ? lineIdx : 0] ?? "").trim().slice(0, 160),
+              explanation: `From H0 = ${h0}, k = ${k}, and N = ${n}, Mplus SABIC = -2·H0 + k·ln((N + 2)/24) = ${calcSabic.toFixed(3)}, differing from reported SABIC = ${repSabic}.`,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  const chiSectionMatch = full.match(
+    /Chi-Square\s+Test\s+of\s+Model\s+Fit\s*\n([\s\S]{0,420}?)(?:\n\s*\n|RMSEA|CFI\/TLI|Chi-Square\s+Test\s+of\s+Model\s+Fit\s+for\s+the\s+Baseline|$)/i,
+  );
+  if (chiSectionMatch?.[1] && h0Match?.[1] && h1Match?.[1]) {
+    const sec = chiSectionMatch[1];
+    const chiValM = sec.match(/Value\s+(\d+\.\d+)/i);
+    const dfValM = sec.match(/Degrees\s+of\s+Freedom\s+(\d+)/i);
+    const scfValM = sec.match(/Scaling\s+Correction\s+Factor(?:\s+for\s+\w+)?\s+(\d+\.\d+)/i);
+    const h0 = Number(h0Match[1]);
+    const h1 = Number(h1Match[1]);
+    if (chiValM?.[1] && Number.isFinite(h0) && Number.isFinite(h1) && h1 >= h0 - 0.01) {
+      const repChi = Number(chiValM[1]);
+      const scf = scfValM?.[1] ? Number(scfValM[1]) : 1;
+      if (Number.isFinite(repChi) && Number.isFinite(scf) && scf > 0) {
+        const expectedChi = (-2 * (h0 - h1)) / scf;
+        const tol = Math.max(0.35, 0.015 * Math.abs(expectedChi));
+        if (Math.abs(repChi - expectedChi) > tol) {
+          const lineIdx = lines.findIndex((l) => /Chi-Square\s+Test\s+of\s+Model\s+Fit/i.test(l));
+          findings.push({
+            id: `mplus-chi2-ll-${file.name}-${lineIdx + 1}`,
+            file: file.name,
+            line: lineIdx >= 0 ? lineIdx + 1 : 1,
+            rule: "mplus_out_chi2_ll_mismatch",
+            severity: "HIGH",
+            title: "Mplus chi-square contradicts −2(H0 − H1) / scaling factor",
+            snippet: (lines[lineIdx >= 0 ? lineIdx : 0] ?? "").trim().slice(0, 160),
+            explanation: `From H0 = ${h0}, H1 = ${h1}, and scaling factor c = ${scf}, Mplus χ² = -2(H0 - H1)/c = ${expectedChi.toFixed(3)}, contradicting reported χ² = ${repChi}.`,
+          });
+        }
+      }
+      if (
+        dfValM?.[1] &&
+        scfValM?.[1] &&
+        kMatch?.[1] &&
+        h0ScfMatch?.[1] &&
+        h1ScfMatch?.[1]
+      ) {
+        const df = Number(dfValM[1]);
+        const cChi = Number(scfValM[1]);
+        const p0 = Number(kMatch[1]);
+        const c0 = Number(h0ScfMatch[1]);
+        const c1 = Number(h1ScfMatch[1]);
+        if (df > 0 && p0 > 0 && cChi > 0 && c0 > 0 && c1 > 0) {
+          const p1 = p0 + df;
+          const expectedCChi = (p1 * c1 - p0 * c0) / df;
+          const scfTol = Math.max(0.02, 0.015 * Math.abs(expectedCChi) + (0.001 * p1) / df);
+          if (expectedCChi > 0 && Math.abs(cChi - expectedCChi) > scfTol) {
+            const lineIdx = lines.findIndex((l) => /Scaling\s+Correction\s+Factor/i.test(l));
+            findings.push({
+              id: `mplus-scf-id-${file.name}-${lineIdx + 1}`,
+              file: file.name,
+              line: lineIdx >= 0 ? lineIdx + 1 : 1,
+              rule: "mplus_out_chi2_ll_mismatch",
+              severity: "HIGH",
+              title: "Mplus chi-square scaling factor contradicts (p1·c1 − p0·c0) / df",
+              snippet: (lines[lineIdx >= 0 ? lineIdx : 0] ?? "").trim().slice(0, 160),
+              explanation: `With p0 = ${p0}, df = ${df} (p1 = ${p1}), H0 scaling c0 = ${c0}, and H1 scaling c1 = ${c1}, Mplus requires c_χ² = (p1·c1 - p0·c0)/df = ${expectedCChi.toFixed(4)}, contradicting reported ${cChi}.`,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  const pppMatch = full.match(/Posterior\s+Predictive\s+P-Value\s+(-?\d+\.\d+)/i);
+  const ppCiMatch = full.match(
+    /95%\s+Confidence\s+Interval\s+for\s+the\s+Difference\s+Between\s+the\s+Observed\s+and\s+the\s+Replicated\s+Chi-Square\s+Values[\s\S]{0,120}?(-?\d+\.\d+)\s+(-?\d+\.\d+)/i,
+  );
+  if (pppMatch?.[1]) {
+    const ppp = Number(pppMatch[1]);
+    const pppLine = lines.findIndex((l) => /Posterior\s+Predictive\s+P-Value/i.test(l));
+    if (Number.isFinite(ppp) && (ppp < -0.001 || ppp > 1.001)) {
+      findings.push({
+        id: `mplus-bayes-ppp-bound-${file.name}-${pppLine + 1}`,
+        file: file.name,
+        line: pppLine >= 0 ? pppLine + 1 : 1,
+        rule: "mplus_out_bayes_contradiction",
+        severity: "CRITICAL",
+        title: `Mplus BAYES Posterior Predictive P-Value (${ppp}) outside [0, 1]`,
+        snippet: (lines[pppLine >= 0 ? pppLine : 0] ?? "").trim().slice(0, 160),
+        explanation: `Posterior Predictive P-Value (PPP) is a tail probability bounded in [0, 1]; reported PPP = ${ppp}.`,
+      });
+    } else if (Number.isFinite(ppp) && ppCiMatch?.[1] && ppCiMatch[2]) {
+      const ciLo = Number(ppCiMatch[1]);
+      const ciHi = Number(ppCiMatch[2]);
+      if (Number.isFinite(ciLo) && Number.isFinite(ciHi) && ciHi >= ciLo) {
+        if (ciLo > 0.5 && ppp >= 0.055) {
+          findings.push({
+            id: `mplus-bayes-ppp-ci-hi-${file.name}-${pppLine + 1}`,
+            file: file.name,
+            line: pppLine >= 0 ? pppLine + 1 : 1,
+            rule: "mplus_out_bayes_contradiction",
+            severity: "HIGH",
+            title: "Mplus BAYES PPP contradicts strictly positive 95% posterior-predictive χ² CI",
+            snippet: (lines[pppLine >= 0 ? pppLine : 0] ?? "").trim().slice(0, 160),
+            explanation: `The 95% CI for (χ²_obs - χ²_rep) is [${ciLo}, ${ciHi}] (entirely > 0), which implies fewer than 2.5% of posterior draws have χ²_rep > χ²_obs (PPP ≤ 0.025), contradicting reported PPP = ${ppp}.`,
+          });
+        } else if (ciHi < -0.5 && ppp <= 0.945) {
+          findings.push({
+            id: `mplus-bayes-ppp-ci-lo-${file.name}-${pppLine + 1}`,
+            file: file.name,
+            line: pppLine >= 0 ? pppLine + 1 : 1,
+            rule: "mplus_out_bayes_contradiction",
+            severity: "HIGH",
+            title: "Mplus BAYES PPP contradicts strictly negative 95% posterior-predictive χ² CI",
+            snippet: (lines[pppLine >= 0 ? pppLine : 0] ?? "").trim().slice(0, 160),
+            explanation: `The 95% CI for (χ²_obs - χ²_rep) is [${ciLo}, ${ciHi}] (entirely < 0), which implies more than 97.5% of posterior draws have χ²_rep > χ²_obs (PPP ≥ 0.975), contradicting reported PPP = ${ppp}.`,
+          });
+        }
+      }
+    }
+  }
+
+  const pdMatch = full.match(/Estimated\s+Number\s+of\s+Parameters\s*\(pD\)\s+(-?\d+\.\d+)/i);
+  if (pdMatch?.[1]) {
+    const pdVal = Number(pdMatch[1]);
+    if (Number.isFinite(pdVal) && pdVal < -0.5) {
+      const pdLine = lines.findIndex((l) => /Estimated\s+Number\s+of\s+Parameters\s*\(pD\)/i.test(l));
+      findings.push({
+        id: `mplus-bayes-pd-${file.name}-${pdLine + 1}`,
+        file: file.name,
+        line: pdLine >= 0 ? pdLine + 1 : 1,
+        rule: "mplus_out_bayes_contradiction",
+        severity: "HIGH",
+        title: `Mplus BAYES negative effective parameter count (pD = ${pdVal})`,
+        snippet: (lines[pdLine >= 0 ? pdLine : 0] ?? "").trim().slice(0, 160),
+        explanation: `Mplus reported negative pD = ${pdVal} in DIC calculation, which per Asparouhov & Muthén (2010) indicates severe posterior multimodality, label switching, or non-convergence.`,
+      });
+    }
+  }
+
+  const psrMatches = [...full.matchAll(/(?:Potential\s+Scale\s+Reduction\s*\(?PSR\)?|Maximum\s+PSR)\s*[:=]?\s*(\d+\.\d+)/gi)];
+  const lastPsr = psrMatches.length > 0 ? psrMatches[psrMatches.length - 1] : null;
+  if (lastPsr?.[1]) {
+    const psrVal = Number(lastPsr[1]);
+    if (Number.isFinite(psrVal) && psrVal > 1.1) {
+      const psrLine = lines.findLastIndex((l) => /PSR|Potential\s+Scale\s+Reduction/i.test(l));
+      findings.push({
+        id: `mplus-bayes-psr-${file.name}-${psrLine + 1}`,
+        file: file.name,
+        line: psrLine >= 0 ? psrLine + 1 : 1,
+        rule: "mplus_out_bayes_contradiction",
+        severity: "HIGH",
+        title: `Mplus BAYES final PSR (${psrVal.toFixed(3)}) exceeds 1.10 convergence ceiling`,
+        snippet: (lines[psrLine >= 0 ? psrLine : 0] ?? "").trim().slice(0, 160),
+        explanation: `Final Potential Scale Reduction (Gelman–Rubin R̂) = ${psrVal.toFixed(3)} exceeds 1.10 (Mplus default convergence requires PSR < 1.05–1.10), indicating MCMC chains did not converge.`,
+      });
     }
   }
 
@@ -412,23 +597,51 @@ function auditMplusOutHeywoodAndIc(
   let inStdyx = false;
   let inStdyxResid = false;
   let inR2 = false;
+  let stdyxSection = "DEFAULT";
+  let r2Section = "DEFAULT";
   for (let i = 0; i < lines.length; i++) {
     const trimmed = (lines[i] ?? "").trim();
     if (/^STDYX\s+Standardization/i.test(trimmed)) {
       inStdyx = true;
       inStdyxResid = false;
       inR2 = false;
+      stdyxSection = "DEFAULT";
       continue;
+    }
+    if (inStdyx && !inR2) {
+      const sec = mplusSectionKeyOf(trimmed);
+      if (sec) {
+        stdyxSection = sec;
+        inStdyxResid = false;
+        continue;
+      }
     }
     if (inStdyx && /^Residual\s+Variances$/i.test(trimmed)) {
       inStdyxResid = true;
       inR2 = false;
       continue;
     }
+    if (
+      inStdyxResid &&
+      /^(?:Variances|Intercepts|Thresholds|Means|Scales|[A-Za-z0-9_.]+\s+(?:BY|ON|WITH)\b)/i.test(
+        trimmed,
+      )
+    ) {
+      inStdyxResid = false;
+      continue;
+    }
     if (inStdyx && /^R-SQUARE$/i.test(trimmed)) {
       inStdyxResid = false;
       inR2 = true;
+      r2Section = "DEFAULT";
       continue;
+    }
+    if (inR2) {
+      const sec = mplusSectionKeyOf(trimmed);
+      if (sec) {
+        r2Section = sec;
+        continue;
+      }
     }
     if (inStdyx && /^(?:STDY\b|STD\b|QUALITY|TECHNICAL|TOTAL,\s+TOTAL\s+INDIRECT)/i.test(trimmed)) {
       inStdyx = false;
@@ -438,12 +651,14 @@ function auditMplusOutHeywoodAndIc(
     }
     if (inStdyxResid) {
       const m = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)\s+(\d+\.\d+)\s+\d+\.\d+/);
-      if (m?.[1] && m[2]) stdResid.set(m[1].toUpperCase(), Number(m[2]));
+      if (m?.[1] && m[2]) stdResid.set(`${stdyxSection}::${m[1].toUpperCase()}`, Number(m[2]));
     }
     if (inR2) {
+      if (/\bUndefined\b/i.test(trimmed)) continue;
       const m = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)\s+(\d+\.\d+)\s+\d+\.\d+/);
       if (m?.[1] && m[2]) {
-        const rv = stdResid.get(m[1].toUpperCase());
+        const key = `${r2Section}::${m[1].toUpperCase()}`;
+        const rv = stdResid.get(key);
         const r2 = Number(m[2]);
         if (rv !== undefined && Math.abs(r2 - (1 - rv)) > 0.015) {
           findings.push({
@@ -454,7 +669,7 @@ function auditMplusOutHeywoodAndIc(
             severity: "HIGH",
             title: `Mplus STDYX R-SQUARE contradicts 1 − residual variance (${m[1]})`,
             snippet: trimmed.slice(0, 160),
-            explanation: `For ${m[1]}, STDYX standardized residual variance is ${rv.toFixed(3)}, implying R² = ${(1 - rv).toFixed(3)} rather than reported ${r2.toFixed(3)}.`,
+            explanation: `For ${m[1]}${r2Section !== "DEFAULT" ? ` (${r2Section})` : ""}, STDYX standardized residual variance is ${rv.toFixed(3)}, implying R² = ${(1 - rv).toFixed(3)} rather than reported ${r2.toFixed(3)}.`,
           });
         }
       }
@@ -726,6 +941,155 @@ function auditDuplicateSemPaths(
   return findings;
 }
 
+function auditBowPatternIdentification(
+  file: { name: string; content: string },
+  lines: string[],
+): CodeAuditFinding[] {
+  const findings: CodeAuditFinding[] = [];
+  if (!SEM_MODEL_EXT_RE.test(file.name)) return findings;
+  const hasSemSyntax = /\b(?:lavaan|semopy|cfa\s*\(|sem\s*\(|MODEL\s*:)/i.test(file.content);
+  if (!hasSemSyntax) return findings;
+
+  const isMplus = MPLUS_INP_EXT_RE.test(file.name) || /\bMODEL\s*:/i.test(file.content);
+  const blocks: Array<{
+    directed: Array<{ y: string; x: string; line: number; snippet: string }>;
+    covariances: Array<{ a: string; b: string; line: number }>;
+    latents: Set<string>;
+  }> = [];
+  let cur = {
+    directed: [] as Array<{ y: string; x: string; line: number; snippet: string }>,
+    covariances: [] as Array<{ a: string; b: string; line: number }>,
+    latents: new Set<string>(),
+  };
+  const pushBlock = () => {
+    if (cur.directed.length > 0 && cur.covariances.length > 0) blocks.push(cur);
+    cur = { directed: [], covariances: [], latents: new Set<string>() };
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = (lines[i] ?? "").replace(isMplus ? /!.*$/ : /#.*$/, "").trim();
+    if (!raw) continue;
+    if (
+      /^[A-Za-z_]\w*\s*(?:<-|=)\s*['"]{1,3}/.test(raw) ||
+      /^MODEL(?:\s+[A-Za-z0-9_]+)?\s*:/i.test(raw)
+    ) {
+      pushBlock();
+      continue;
+    }
+
+    if (isMplus) {
+      const byM = raw.match(/^([A-Za-z_][A-Za-z0-9_]*)\s+BY\b/i);
+      if (byM?.[1]) {
+        cur.latents.add(byM[1].toLowerCase());
+        continue;
+      }
+      const onM = raw.match(/^([A-Za-z_][A-Za-z0-9_\s]*?)\s+ON\s+([^;]+);?$/i);
+      if (onM?.[1] && onM[2]) {
+        const ys = onM[1].trim().split(/\s+/).filter((t) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(t));
+        const xs = onM[2].trim().split(/\s+/).filter((t) => /^[A-Za-z_][A-Za-z0-9_*@.-]*$/.test(t));
+        for (const y of ys) {
+          for (const xTok of xs) {
+            if (/@/.test(xTok)) continue;
+            const x = xTok.replace(/\*.*$/, "");
+            if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(x)) continue;
+            if (x.toLowerCase() !== y.toLowerCase()) {
+              cur.directed.push({ y: y.toLowerCase(), x: x.toLowerCase(), line: i + 1, snippet: raw.slice(0, 160) });
+            }
+          }
+        }
+        continue;
+      }
+      const withM = raw.match(/^([A-Za-z_][A-Za-z0-9_\s]*?)\s+WITH\s+([^;]+);?$/i);
+      if (withM?.[1] && withM[2]) {
+        const as = withM[1].trim().split(/\s+/).filter((t) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(t));
+        const bs = withM[2].trim().split(/\s+/).filter((t) => /^[A-Za-z_][A-Za-z0-9_*@.-]*$/.test(t));
+        for (const a of as) {
+          for (const bTok of bs) {
+            if (/@/.test(bTok)) continue;
+            const b = bTok.replace(/\*.*$/, "");
+            if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(b)) continue;
+            if (a.toLowerCase() !== b.toLowerCase()) {
+              cur.covariances.push({ a: a.toLowerCase(), b: b.toLowerCase(), line: i + 1 });
+            }
+          }
+        }
+      }
+    } else {
+      const latM = raw.match(/^([A-Za-z_][A-Za-z0-9_.]*)\s*=~/);
+      if (latM?.[1]) {
+        cur.latents.add(latM[1].toLowerCase());
+        continue;
+      }
+      const m = raw.match(/^([A-Za-z_][A-Za-z0-9_.]*)\s*(~~|~)\s*([A-Za-z0-9_.*+\s-]+?)\s*;?$/);
+      if (!m?.[1] || !m[2] || !m[3]) continue;
+      const lhs = m[1].toLowerCase();
+      const op = m[2];
+      for (const term of m[3].split("+").map((t) => t.trim())) {
+        if (!term) continue;
+        if (term.includes("*")) {
+          const mod = term.slice(0, term.lastIndexOf("*")).trim();
+          if (/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(mod)) continue;
+        }
+        const rhs = (term.includes("*") ? (term.split("*").pop() ?? term) : term).trim().toLowerCase();
+        if (!/^[A-Za-z_][A-Za-z0-9_.]*$/.test(rhs) || rhs === lhs) continue;
+        if (op === "~") {
+          cur.directed.push({ y: lhs, x: rhs, line: i + 1, snippet: raw.slice(0, 160) });
+        } else {
+          cur.covariances.push({ a: lhs, b: rhs, line: i + 1 });
+        }
+      }
+    }
+  }
+  pushBlock();
+
+  const seen = new Set<string>();
+  for (const blk of blocks) {
+    const covSet = new Set(blk.covariances.map((c) => [c.a, c.b].toSorted().join("|")));
+    const parentsOf = new Map<string, Set<string>>();
+    for (const d of blk.directed) {
+      let s = parentsOf.get(d.y);
+      if (!s) {
+        s = new Set<string>();
+        parentsOf.set(d.y, s);
+      }
+      s.add(d.x);
+    }
+
+    for (const d of blk.directed) {
+      if (blk.latents.has(d.x) || blk.latents.has(d.y)) continue;
+      const pairKey = [d.x, d.y].toSorted().join("|");
+      if (!covSet.has(pairKey)) continue;
+      const xParents = parentsOf.get(d.x) ?? new Set<string>();
+      const yParents = parentsOf.get(d.y) ?? new Set<string>();
+      let hasCandidateInstrument = false;
+      for (const z of xParents) {
+        if (z === d.y) continue;
+        const zyKey = [z, d.y].toSorted().join("|");
+        if (!yParents.has(z) && !covSet.has(zyKey)) {
+          hasCandidateInstrument = true;
+          break;
+        }
+      }
+      if (hasCandidateInstrument) continue;
+      if (seen.has(pairKey)) continue;
+      seen.add(pairKey);
+      const covRow = blk.covariances.find((c) => [c.a, c.b].toSorted().join("|") === pairKey);
+      findings.push({
+        id: `sem-bow-${file.name}-${d.line}`,
+        file: file.name,
+        line: d.line,
+        rule: "sem_bow_nonidentified",
+        severity: "MEDIUM",
+        title: `Possible non-identified bow pattern between ${d.x} and ${d.y} (direct path + free residual covariance)`,
+        snippet: d.snippet,
+        explanation: `The model specifies both a free directed path (${d.y} ← ${d.x} at line ${d.line}) and a free residual covariance (${d.x} ↔ ${d.y} at line ${covRow?.line ?? d.line}) with no excluded instrumental variable predicting ${d.x}; per Brito & Pearl (2002), a bow without an instrument is not identified from the covariance matrix.`,
+      });
+    }
+  }
+
+  return findings;
+}
+
 export function auditSemCodeFile(file: {
   name: string;
   content: string;
@@ -745,6 +1109,7 @@ export function auditSemCodeFile(file: {
   }
   findings.push(...auditMplusOrLavaanEstimatorPitfalls(file, lines));
   findings.push(...auditDuplicateSemPaths(file, lines));
+  findings.push(...auditBowPatternIdentification(file, lines));
 
   return findings;
 }
