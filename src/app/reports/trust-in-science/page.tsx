@@ -34,7 +34,7 @@ export default function TrustReport() {
         ))}
         <figcaption>Each filled dot marks one finding that replicated. The score combines a yes or no answer with the reader’s confidence. PubBug grouped the findings after seeing the results. With nine per group, a single result moves the rate by 11 percentage points.</figcaption>
       </figure>
-      <p>The biggest miss came at the bottom. Even the weakest third averaged a score of 43%, yet only 11% replicated. At the top the surprise ran the other way. The strongest third scored 74% and 89% replicated. Telling everyone to be more sceptical would have pushed those two groups in opposite directions in terms of accuracy.</p>
+      <p>The biggest miss came at the bottom. Even the weakest third averaged a score of 43%, yet only 11% replicated. At the top the surprise ran the other way. The strongest third scored 74% and 89% replicated. More scepticism would have brought the bottom group closer to its observed rate and pushed the top group further away.</p>
       <h2>Where the 80% comes from</h2>
       <p>In <a href="https://doi.org/10.1177/2515245920919667">their 2020 paper</a>, Suzanne Hoogeveen and colleagues describe readers as expecting about one in five findings to fail. It is tempting to conclude that readers gave the average finding an 80% chance of success. We made that mistake on our first reading.</p>
       <p>Imagine everyone gives each finding a 51% chance. Every finding ends up on the yes side, even though nobody feels much more confident than a coin toss. The same distinction matters here.</p>
@@ -45,7 +45,7 @@ export default function TrustReport() {
       </ul>
       <p>In the end, <strong>14 of 27 findings (51.9%)</strong> passed the replication test. The repeat experiment had to find a statistically significant effect in the same direction. A miss can happen because an effect is smaller than expected, conditions changed or chance intervened. One miss cannot settle whether a claim is false.</p>
       <p>The average score exceeded the observed rate by about seven percentage points. Two more successes would have erased that gap. Thousands of answers give us a good look at these readers, but we still have only 27 outcomes.</p>
-      <h2>What happens when readers get the paper itself?</h2>
+      <h2>What happens when readers read the original abstract?</h2>
       <p>The Amsterdam team gave readers unusually clear summaries. One group also saw an explanation of how strongly the original numbers supported each finding. That group got 67% of its calls right, compared with 58% in our count for summaries alone.</p>
       <p>In a <a href="https://arxiv.org/pdf/2211.03555#page=7">2022 exploratory preprint</a>, Juntao Wang and colleagues gave online workers material from the papers themselves. Across 89 psychology studies, the average forecast was 69%. Only 36 of 89 replicated (40%). Even the lowest group forecast was 58%. This time the readers showed no clear ability to rank the findings.</p>
       <p>That is a much bigger gap. It is hard to say why. The papers, readers and questions all changed. The workers judged whether findings described in an abstract would recur, while the replication project tested a particular experiment. Those can be different bets.</p>
@@ -59,7 +59,7 @@ export default function TrustReport() {
       <section>
         <h2>Check our work</h2>
         <p>This is a focused review of forecasts matched to replication outcomes. We chose studies that help distinguish ranking from getting the average right. The samples do not represent all readers or all fields. We recalculated the Hoogeveen results and used the other teams’ published figures.</p>
-        <p>Our <a href="/reports/trust.py" download>Python script</a> reads the <a href="https://osf.io/wg9s3/">archived data</a> and follows the <a href="https://osf.io/download/fw36k/">authors’ scoring rules</a>. Run <code>python3 trust.py</code> in an empty folder with internet access. It prints each study, score and outcome.</p>
+        <p>Our <a href="/reports/trust.py" download>Python script</a> reads the <a href="https://osf.io/wg9s3/">archived data</a> and follows the <a href="https://osf.io/download/fw36k/">authors’ scoring rules</a>. Run <code>python3 trust.py</code> in an empty folder with internet access and curl installed. The script checks each file against the copy we used. It prints each study, score and outcome.</p>
         <p>After the familiarity and attention checks, 233 people remained. We excluded 99 answers marked as misunderstood. For a yes we added half the confidence rating to 50. For a no we subtracted it. We averaged within each finding first, then gave all 27 findings equal weight. The accuracy figures above count individual correct answers directly. The original paper’s model estimates 59% and 67%.</p>
         <a href="/methodology">How PubBug checks published results</a>
       </section>

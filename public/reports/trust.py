@@ -2,11 +2,23 @@ import csv
 import io
 import pathlib
 import statistics
-import urllib.request
+import subprocess
+import hashlib
+
+hashes = {
+    "qbcsk": "7fba68c006acd4f781d9c4dbc7045fdac986a7df662dbb9160bd0e1661240f40",
+    "3ymzq": "2b8731bb6b6da8f783d774eb24d5bbafddfb905d131183dbd94e9aac2f3c4e33",
+    "wz43q": "a2f67a081b1fac0e7f549d93dc55c2186313d92adcbaaa1709936f028a918a7f",
+    "cj5tg": "0ad59855d690ffe7ae9661e3134b0aae2a4587c4a677030ab0eeef228aaa5ecc",
+}
 
 def rows(key):
     path = pathlib.Path(key + ".csv")
-    data = path.read_bytes() if path.exists() else urllib.request.urlopen("https://osf.io/download/" + key + "/", timeout=60).read()
+    data = path.read_bytes() if path.exists() else subprocess.check_output([
+        "curl", "-fsSL", "--retry", "3", "--max-time", "30", f"https://osf.io/download/{key}/"
+    ])
+    if hashlib.sha256(data).hexdigest() != hashes[key]:
+        raise ValueError(f"{key}.csv differs from the archived file used in this report")
     return list(csv.DictReader(io.StringIO(data.decode("utf-8-sig"))))
 
 studies = rows("qbcsk")[:27]
