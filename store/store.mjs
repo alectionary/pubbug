@@ -85,7 +85,7 @@ const rows = (where, ...args) =>
     });
 let lastRun=0;
 function activity(){
-  const active=sql("SELECT count(DISTINCT reviewer) n FROM votes WHERE created>?").get(Date.now()-14*86400000).n;
+  const active=sql("SELECT count(DISTINCT v.reviewer) n FROM votes v JOIN reviewer_terms t ON t.handle=v.reviewer JOIN members m ON m.handle=v.reviewer WHERE v.created>=t.accepted AND v.created>?").get(Date.now()-14*86400000).n;
   return {active,enabled:process.env.PUBBUG_AUTO==="1" && active<3,lastRun};
 }
 function worker({op,number,lease,report}){
@@ -136,6 +136,7 @@ function limit(bucket, max) {
 function qualified(handle) {
   return Boolean(sql("SELECT 1 FROM reviewer_terms WHERE handle=?").get(handle));
 }
+const priority = e => (e.action || e.comment?.outcome) === "Challenge" ? 0 : 1;
 function eligible(handle, ip) {
   return rows(
     `status!='declined' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) < 2 AND handle<>? AND number IN (SELECT entry FROM submitted WHERE network<>?)
@@ -2008,7 +2009,7 @@ async function run({
   }
   if (op === "desk") {
     if (!qualified(as)) return {termsRequired:true};
-    const available = eligible(as, ip);
+    const available = eligible(as, ip).toSorted((a,b) => priority(a)-priority(b) || a.number-b.number);
     const start =
       Number.isInteger(offset) && offset > 0 && offset < available.length
         ? offset
@@ -2019,7 +2020,7 @@ async function run({
       work: available
         .slice(start, start + 12)
         .map((entry) => {
-          const { handle: _entryHandle, anonymous: _anonymous, created: _created, status: _status, publishedAt: _publishedAt, reviewLabel: _reviewLabel, moderation: _moderation, ...work } = entry;
+          const { handle: _entryHandle, anonymous: _anonymous, agentMeta: _agentMeta, status: _status, publishedAt: _publishedAt, reviewLabel: _reviewLabel, moderation: _moderation, ...work } = entry;
           return work.finding?.startsWith("C-")
             ? Object.assign({}, work, {
                 parent: rows(

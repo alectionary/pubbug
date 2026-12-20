@@ -178,7 +178,7 @@ export default async function Page() {
           <span className="metric-card-label">Moderators who voted · 30 days</span>
           <strong className="metric-card-value">{live ? live.reviewers : "-"}</strong>
           <span className="metric-card-sub">
-            {live ? `${live.pending} pending in queue` : "Live store offline"}
+            {live ? `${live.pending} open for human review` : "Live store offline"}
           </span>
         </div>
       </div>
