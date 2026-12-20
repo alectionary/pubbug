@@ -1,9 +1,8 @@
 "use client";
 
-import { investigate } from "@/lib/specialists";
 import Requests from "./Requests";
 import Handoff from "./Handoff";
-import { inspectScripts } from "@/lib/project-review";
+import { inspectScripts, projectChecks } from "@/lib/project-review";
 import ClaimMap from "./ClaimMap";
 import { rows } from "./rows";
 import { useEffect, useRef, useState } from "react";
@@ -68,7 +67,7 @@ function local(files: Source[]) {
   return {
     ...inspect([(files[0] ?? empty).text], false),
     scripts: inspectScripts(files),
-    specialist: investigate(files.slice(0, 1)),
+    specialist: projectChecks(files),
   };
 }
 function localIssues(files: Source[], checks: ReturnType<typeof local>) {
@@ -80,7 +79,7 @@ function localIssues(files: Source[], checks: ReturnType<typeof local>) {
       impact: f.detail,
       action: f.action,
       edit: "",
-      evidence: [{ file: 0, quote: f.evidence }],
+      evidence: [{ file: f.file, quote: f.evidence }],
       defense:
         "Check that the quoted passage describes this analysis and that the assumptions apply. A scenario alone cannot show what actually happened.",
     }),
@@ -370,7 +369,7 @@ export default function AuthorReview() {
               result.scripts.inspected.length +
               " scripts inspected as text. " +
               result.scripts.skipped +
-              " code leads lacked a unique quotation. Other supplements were excluded. These checks cannot establish that the study is sound.",
+              " code leads lacked a unique quotation. We also looked for supported tables in spreadsheets and LaTeX citation keys in supplied BibTeX files. Other supplements were excluded. These checks cannot establish that the study is sound.",
             readings: [],
             issues: localFindings,
             comparisons: previous.map((i, n) => ({
@@ -1003,7 +1002,7 @@ export default function AuthorReview() {
                 <p>
                   {checks.specialist.designs.length > 0 && (
                     <>
-                      Study design signals in the manuscript ·{" "}
+                      Study design signals ·{" "}
                       {checks.specialist.designs.join(", ")}.{" "}
                     </>
                   )}
@@ -1148,7 +1147,7 @@ export default function AuthorReview() {
               </button>
               <a href="/lab?lens=sheet">Check figures &amp; source data</a>
               <a href="/screen">Screen references</a>
-              <a href="/ci">Using GitHub? Check every push automatically</a>
+              <a href="/ci">Check pushes on GitHub or GitLab</a>
               <a href="/author-review/benchmark">
                 See which mistakes the scanner missed
               </a>
@@ -1217,6 +1216,11 @@ export default function AuthorReview() {
                     <small>
                       Drop a PDF, Word, LaTeX, Quarto or text file here. If you
                       include supporting files, put the manuscript first.
+                    </small>
+                    <small>
+                      <a href="/author-review/benchmark">
+                        How well do the numerical checks work?
+                      </a>
                     </small>
                   </div>
                   <button

@@ -116,3 +116,22 @@ test("an unmatched reviewer request stays open even without AI", () => {
     ).some((x) => x.includes(request.text)),
   );
 });
+test("link table calculations to the supplied spreadsheet and match bibliography keys", () => {
+  const { projectChecks } = require("@/lib/project-review");
+  const source = [
+    {
+      name: "paper.tex",
+      text: "We cite \\cite{known,missing}.\n% \\cite{ignored}",
+    },
+    { name: "zotero.bib", text: "@article{known,title={Trial}}" },
+    {
+      name: "studies.csv",
+      text: "Study,Mean difference,SE\nAlpha,1,1\nBeta,2,1\nGamma,3,1",
+    },
+  ];
+  const result = projectChecks(source);
+  assert.equal(result.findings.length, 2);
+  assert.equal(result.findings[0].file, 2);
+  assert.match(result.findings[1].title, /missing/);
+  assert.equal(projectChecks(source.slice(0, 1)).findings.length, 0);
+});

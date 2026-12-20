@@ -1,3 +1,5 @@
+import { investigate } from "./specialists";
+import { parseReferenceFile } from "./forensics/bibtex";
 import { auditMlCodeFiles } from "./forensics/code-audit";
 import { track, type Version, type Source } from "./author-review";
 export function inspectScripts(files: Source[]) {
@@ -155,4 +157,53 @@ export function responses(v: Version) {
       },
     ];
   });
+}
+
+export function projectChecks(files: Source[]) {
+  const designs = new Set<string>();
+  const findings = files.flatMap((f, file) => {
+    if (file && !/\.(csv|tsv|xlsx)$/i.test(f.name)) return [];
+    const result = investigate([f]);
+    result.designs.forEach((d) => designs.add(d));
+    return result.findings
+      .filter(
+        (r) =>
+          f.text.includes(r.evidence) && (!file || r.kind === "calculation"),
+      )
+      .map((r) => ({ ...r, file }));
+  });
+  const bibliography = files.filter((f) => /\.bib$/i.test(f.name));
+  if (bibliography.length) {
+    const keys = new Map<string, number>();
+    for (const f of bibliography)
+      for (const ref of parseReferenceFile(f.text).references)
+        keys.set(ref.key, (keys.get(ref.key) ?? 0) + 1);
+    const manuscript = files[0]?.text ?? "";
+    const seen = new Set<string>();
+    for (const m of manuscript.matchAll(
+      /\\(?:cite|citep|citet|textcite|parencite|autocite)\*?(?:\[[^\]\n]{0,180}\]){0,2}\{([^{}\n]{1,400})\}/g,
+    )) {
+      const line = manuscript.slice(
+        manuscript.lastIndexOf("\n", m.index) + 1,
+        m.index,
+      );
+      if (line.includes("%")) continue;
+      for (const key of (m[1] ?? "").split(",").map((k) => k.trim())) {
+        if (!key || seen.has(key) || keys.get(key) === 1) continue;
+        seen.add(key);
+        findings.push({
+          kind: "question",
+          file: 0,
+          title: "Check the citation key " + key,
+          evidence: m[0],
+          detail: keys.has(key)
+            ? "More than one entry uses this key in the supplied BibTeX files."
+            : "This key has no matching entry in the supplied BibTeX files.",
+          action:
+            "Compare your LaTeX source with the complete Zotero or BibTeX export. Check the compiled citation. Other libraries or macros may resolve this key.",
+        });
+      }
+    }
+  }
+  return { designs: [...designs], findings };
 }
