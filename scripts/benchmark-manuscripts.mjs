@@ -16,10 +16,25 @@ function scan(text) {
   const items = flags
     .filter((f) => f.label !== "Wording")
     .map((f) => [f.label, f.quote]);
-  for (const finding of projectChecks(sources).findings) {
-    if (finding.kind === "risk") items.push([finding.title, finding.evidence]);
+  for (const finding of projectChecks(sources, flags).findings) {
+    if (finding.kind !== "risk") continue;
+    if (finding.columns?.length && finding.evidence.includes("|")) {
+      const row = text.split("\n")[finding.line];
+      const cells = row.split(" | ");
+      for (const col of finding.columns) {
+        if (!cells[col]) continue;
+        const prefix = cells.slice(0, col).join(" | ").length + (col ? 3 : 0);
+        const offset =
+          text.indexOf(finding.evidence) +
+          prefix -
+          (row.length - row.trimStart().length);
+        items.push([finding.title, cells[col], offset]);
+      }
+    } else items.push([finding.title, finding.evidence]);
   }
-  const spans = items.flatMap(([label, quote]) => {
+  const spans = items.flatMap(([label, quote, cell]) => {
+    if (cell !== undefined && text.slice(cell, cell + quote.length) === quote)
+      return [{ label, start: cell, end: cell + quote.length }];
     const start = text.indexOf(quote);
     if (start < 0 || start !== text.lastIndexOf(quote)) return [];
     return [{ label, start, end: start + quote.length }];

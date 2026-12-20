@@ -1,3 +1,4 @@
+import { investigateTables } from "./bunsen-review";
 import { investigate } from "./specialists";
 import { parseReferenceFile } from "./forensics/bibtex";
 import { auditMlCodeFiles } from "./forensics/code-audit";
@@ -159,18 +160,38 @@ export function responses(v: Version) {
   });
 }
 
-export function projectChecks(files: Source[]) {
+export function projectChecks(
+  files: Source[],
+  arithmetic: { quote: string }[] = [],
+) {
   const designs = new Set<string>();
+  const skippedTables: string[] = [];
   const findings = files.flatMap((f, file) => {
     if (file && !/\.(csv|tsv|xlsx)$/i.test(f.name)) return [];
     const result = investigate([f]);
+    const tables = investigateTables(f.text);
+    if (tables.skipped) skippedTables.push(f.name);
+    if (tables.items.length) designs.add("Bunsen source checks");
+    const additions = tables.items
+      .filter(
+        (lead) =>
+          file !== 0 ||
+          !arithmetic.some(
+            (a) =>
+              a.quote.trim() &&
+              (lead.evidence.includes(a.quote) ||
+                a.quote.includes(lead.evidence)),
+          ),
+      )
+      .map((item) => Object.assign(item, { file }));
     result.designs.forEach((d) => designs.add(d));
     return result.findings
       .filter(
         (r) =>
           f.text.includes(r.evidence) && (!file || r.kind === "calculation"),
       )
-      .map((r) => Object.assign(r, { file }));
+      .map((r) => Object.assign(r, { file }))
+      .concat(additions);
   });
   const bibliography = files.filter((f) => /\.bib$/i.test(f.name));
   if (bibliography.length) {
@@ -205,5 +226,5 @@ export function projectChecks(files: Source[]) {
       }
     }
   }
-  return { designs: [...designs], findings };
+  return { designs: [...designs], findings, skippedTables };
 }

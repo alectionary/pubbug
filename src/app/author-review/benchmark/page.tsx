@@ -55,6 +55,45 @@ export default function Benchmark() {
         ))}
       </section>
       <section>
+        <h2>What happened on 456 papers with corrections?</h2>
+        <p>
+          We replayed the local checks on published manuscript extracts. The
+          first run flagged 89 papers. In five, a flag touched a passage or
+          table cell that a journal later corrected.
+        </p>
+        <p>
+          Adding Bunsen’s checks raised the number of flagged papers to 171. In
+          61, a flag touched a corrected location. In 49 of those, at least one
+          corresponding replacement passage or table drew no numerical flag when
+          tested on its own.
+        </p>
+        <p>
+          For example, one table reported a median age of 10 with the middle
+          half of ages between 13 and 17. The{" "}
+          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10393530/">
+            correction
+          </a>{" "}
+          gave a median of 13 and an interval of 10 to 17.
+        </p>
+        <p>
+          These are location matches. A flag can concern a different value in
+          the same passage. Reviewing more flags also takes time. We haven’t
+          measured how many were false alarms.
+        </p>
+        <p>
+          Bunsen developed rules on these public examples. Some corrections
+          concern things a numerical check cannot detect. This replay measures
+          coverage on familiar material and excludes the AI review.
+        </p>
+        <a href="https://github.com/dnncha/pubbug/blob/main/data/benchmark-manuscripts.json">
+          Inspect both runs
+        </a>
+        {" · "}
+        <a href="https://bunsen.science/benchmark/natural/">
+          Read how the papers were selected
+        </a>
+      </section>
+      <section>
         <h2>What the first run missed</h2>
         <p>
           On 19 excerpts from PubBug investigations, the scanner flagged eight,

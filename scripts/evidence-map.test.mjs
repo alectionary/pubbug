@@ -135,3 +135,18 @@ test("link table calculations to the supplied spreadsheet and match bibliography
   assert.match(result.findings[1].title, /missing/);
   assert.equal(projectChecks(source.slice(0, 1)).findings.length, 0);
 });
+test("replay an impossible median against a corrected table and abstain on ambiguous rows", () => {
+  const { investigateTables } = require("@/lib/bunsen-review");
+  const header = "Group | Arm A | Arm B | Arm C";
+  const row = "Median age, years (IQR) | 14 (10–22) | 13 (10–16) | 10 (13–17)";
+  const original = [header, row, "Count | 50 | 50 | 50"].join("\n");
+  const fix = original.replace("10 (13–17)", "13 (10–17)");
+  const match = investigateTables(original).items.find(
+    (x) => x.rule === "median",
+  );
+  assert.equal(match.evidence, row);
+  assert.deepEqual(match.columns, [3]);
+  assert.deepEqual(investigateTables(fix).items, []);
+  assert.deepEqual(investigateTables(original + "\n" + row).items, []);
+  assert.equal(investigateTables("x".repeat(16001)).skipped, true);
+});

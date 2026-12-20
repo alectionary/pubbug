@@ -64,10 +64,13 @@ function download(name: string, text: string, mime = "text/plain") {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 function local(files: Source[]) {
+  const arithmetic = inspect([(files[0] ?? empty).text], false);
+  const specialist = projectChecks(files, arithmetic.flags);
+
   return {
-    ...inspect([(files[0] ?? empty).text], false),
+    ...arithmetic,
     scripts: inspectScripts(files),
-    specialist: projectChecks(files),
+    specialist,
   };
 }
 function localIssues(files: Source[], checks: ReturnType<typeof local>) {
@@ -76,11 +79,13 @@ function localIssues(files: Source[], checks: ReturnType<typeof local>) {
       title: f.title,
       priority: f.kind === "question" ? "Clarity" : "Analysis",
       basis:
-        f.kind === "question"
-          ? "Missing evidence"
-          : f.kind === "risk"
-            ? "Design limit"
-            : "Sensitivity analysis",
+        "rule" in f
+          ? "Reporting"
+          : f.kind === "question"
+            ? "Missing evidence"
+            : f.kind === "risk"
+              ? "Design limit"
+              : "Sensitivity analysis",
       impact: f.detail,
       action: f.action,
       edit: "",
@@ -370,6 +375,11 @@ export default function AuthorReview() {
                 ? "No flags among the calculations that matched."
                 : "No calculations matched the local checks.",
             limitations:
+              (result.specialist.skippedTables.length
+                ? "Bunsen checks could not read " +
+                  result.specialist.skippedTables.length +
+                  " files. "
+                : "") +
               "The manuscript was scanned for selected numerical and study design patterns. " +
               result.scripts.inspected.length +
               " scripts inspected as text. " +
@@ -1016,6 +1026,12 @@ export default function AuthorReview() {
                       {checks.specialist.designs.join(", ")}.{" "}
                     </>
                   )}
+                  {checks.specialist.skippedTables.length > 0 && (
+                    <>
+                      Bunsen checks unavailable for{" "}
+                      {checks.specialist.skippedTables.join(", ")}.{" "}
+                    </>
+                  )}
                   {checks.coverage}{" "}
                   {noChecks
                     ? "No calculations matched. This does not confirm the numbers."
@@ -1037,6 +1053,10 @@ export default function AuthorReview() {
                 ).map(({ value: item, key }) => (
                   <details key={key}>
                     <summary>{item.title}</summary>
+                    <small>
+                      {v.files[item.file]?.name}
+                      {"rule" in item ? " · Bunsen check" : ""}
+                    </small>
                     <blockquote>{item.evidence}</blockquote>
                     <p>{item.detail}</p>
                     <p>{item.action}</p>
