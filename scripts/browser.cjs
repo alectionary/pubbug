@@ -37,6 +37,7 @@ async function main() {
           waitUntil: "networkidle",
         });
         await fit();
+        await page.getByRole("button",{name:"Check the data",exact:true}).click();
         await page.getByText("501 of 501 energy gaps").waitFor();
         await page.getByText("Overlay with the intensity offset applied").click();
         await page.getByText(/aligns 501 of 501 intensities by row/).waitFor();

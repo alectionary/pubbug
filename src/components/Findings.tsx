@@ -130,7 +130,7 @@ export function Findings({items, live, weekly}: {weekly:{slug:string;question:st
       }}>{isFollowingTopic ? <Check size={14} aria-hidden="true"/> : <Plus size={14} aria-hidden="true"/>}{item.group}</button>}
       <Evidence key={view} item={item} math={view==="Run calculations"}/>
       <details className={styles.more} onToggle={event=>{const open=event.currentTarget.open; expand(old=>open ? [...old,item.path] : old.filter(path=>path!==item.path));}}>
-        <summary>Source and reviews{live && item.reviews+item.challenges>0 ? " ("+(item.reviews+item.challenges)+")" : ""}</summary>
+        <summary>Source and reports{live && item.reviews+item.challenges>0 ? " ("+(item.reviews+item.challenges)+")" : ""}</summary>
         <a className={styles.citation} href={paperLink(item.doi)}>{item.paper}</a>
         {live && !!(item.reviews || item.challenges) && <p><a href={item.path+"#review"}>{item.reviews} {item.reviews===1 ? "reported match" : "reported matches"} · {item.challenges} {item.challenges===1 ? "challenge" : "challenges"}</a></p>}
         <div className={styles.links}>

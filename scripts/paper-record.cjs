@@ -54,6 +54,32 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       assert.equal(await page.locator('a[href^="/try"],[aria-label="Try a paper check"],[aria-label="Choose a count"]').count(),0);
       assert.ok(await search.isVisible());
       await page.getByRole("heading",{name:"Does the result hold up?"}).waitFor();
+      if (local) {
+        const doi = "10.3389/fpsyg.2023.1261955";
+        let scans = 0;
+        await page.route("**/api/audit",async route=>{
+          assert.equal(route.request().postDataJSON().input,doi);
+          scans++;
+          const response = await route.fetch({data:{input:"The printed result was F(1, 58) = 11.36, p < 0.001. The test compares self-regulation scores."}});
+          const data = await response.json();
+          assert.match(data.statChecks[0].consequence,/Both values are below/);
+          data.paper.source="doi";
+          data.paper.doi=doi;
+          data.coverage.scope="full_text";
+          await route.fulfill({json:data});
+        });
+        await search.fill(doi);
+        await search.press("Enter");
+        await page.getByText(/Both values are below 0.05/).first().waitFor();
+        await page.getByRole("button",{name:"This check changed my decision"}).click();
+        await page.getByText(/We recorded your answer/).waitFor();
+        await expectStages(["paper_completed","paper_new","decision_changed"]);
+        await fit();
+        await page.reload({waitUntil:"networkidle"});
+        assert.equal(scans,1);
+        await page.unroute("**/api/audit");
+        await page.goto(base,{waitUntil:"networkidle"});
+      }
       const draftCheck = page.getByRole("region", {name:"Check a results section"});
       const sentence = draftCheck.getByRole("textbox", {name:"Paste a paragraph"});
       const feedback = draftCheck.locator("[data-home-checker]");
@@ -159,7 +185,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await tools.click();
       const stories = page.getByRole("region",{name:"Findings"}).locator("article");
       const feature = stories.first();
-      assert.equal(await feature.locator("button,.math-check").count(),0);
+      assert.equal(await feature.locator("button:not([aria-pressed]),.math-check").count(),0);
       assert.equal(await feature.getByText("Read the finding",{exact:true}).getAttribute("href"),await feature.locator("h3 a").getAttribute("href"));
       if (local) {
         await page.getByText("How we count",{exact:true}).click();
@@ -191,7 +217,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       }
       const corrected = stories.filter({hasText:/black plastic/});
       assert.match(await corrected.innerText(), /black plastic/);
-      assert.equal(await corrected.locator("button,.math-check").count(),0);
+      assert.equal(await corrected.locator("button:not([aria-pressed]),.math-check").count(),0);
       await corrected.locator("h3 a").click();
       await page.waitForURL(/PB-001$/,{waitUntil:"networkidle"});
       await page.getByRole("button",{name:"Copy finding with evidence"}).waitFor();

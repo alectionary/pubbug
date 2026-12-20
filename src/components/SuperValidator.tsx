@@ -303,12 +303,12 @@ export function SuperValidator({
 
   useEffect(() => {
     try {
-      if (initialQuery && sessionStorage.getItem("pubbug-scan-once") === initialQuery) {
+      if (initialQuery && sessionStorage.getItem("pubbug-scan-once") === initialQuery && agent === "local") {
         sessionStorage.removeItem("pubbug-scan-once");
         document.querySelector<HTMLInputElement>("#paper-id")?.form?.requestSubmit();
       }
     } catch {}
-  }, [initialQuery]);
+  }, [initialQuery, agent]);
 
   useEffect(() => {
     const saved = readDraftSnapshot();
