@@ -1,0 +1,11 @@
+pubbug.org {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3278
+	handle_errors {
+		respond "PubBug is restarting. Please try again in a minute." 503
+	}
+}
+
+www.pubbug.org {
+	redir https://pubbug.org{uri} permanent
+}
