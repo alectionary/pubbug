@@ -690,7 +690,9 @@ export function caseDecision(status: CaseStatus) {
     case "overturned":
     case "withdrawn":
       return status;
-    default:
+    case "open":
+    case "disputed":
+    case "reproduced":
       return "outstanding";
   }
 }

@@ -26,8 +26,7 @@ function runStep(label, cmd, cmdArgs, cwd = ROOT) {
 }
 
 const checks = [
-  ["Oxlint strict lint", "corepack", ["pnpm", "lint"]],
-  ["TypeScript typecheck", "corepack", ["pnpm", "typecheck"]],
+  ["Type-aware lint and TypeScript", "corepack", ["pnpm", "check"]],
   ["NET.md feedback net check", "python3", ["scripts/netcheck.py", "NET.md"]],
   ["Chrome extension index parity", "python3", ["scripts/package-extension.py", "--check"]],
   ["Registry & ledger replay", "node", ["scripts/verify-registry.mjs"]],

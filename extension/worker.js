@@ -137,7 +137,7 @@ async function schedule() {
 chrome.runtime.onInstalled.addListener(schedule);
 chrome.runtime.onStartup.addListener(schedule);
 chrome.alarms.onAlarm.addListener((a) => {
-  if (a.name === "index") refresh();
+  if (a.name === "index") void refresh();
 });
 chrome.runtime.onMessage.addListener((message, sender, send) => {
   if (message === "index") {
@@ -147,7 +147,7 @@ chrome.runtime.onMessage.addListener((message, sender, send) => {
     return true;
   }
   if (message === "refresh" && !sender.tab) {
-    refresh().then(send);
+    refresh().then(send, () => send(false));
     return true;
   }
   if (message === "watch-state") {

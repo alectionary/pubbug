@@ -38,10 +38,8 @@ jobs:
             pnpm-${{ runner.os }}-
       - name: Install dependencies
         run: corepack pnpm install --frozen-lockfile
-      - name: Lint
-        run: corepack pnpm lint
-      - name: Typecheck
-        run: corepack pnpm typecheck
+      - name: Type-aware lint and TypeScript
+        run: corepack pnpm check
       - name: Unit, registry, package & moderation tests
         env:
           NEXT_TELEMETRY_DISABLED: "1"

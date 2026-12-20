@@ -260,7 +260,7 @@ export function Account({
   const pending=user?.entries?.some(e=>e.moderation?.state==="queued" || e.moderation?.state==="running");
   useEffect(()=>{
     if(body || !pending) return;
-    const timer=setInterval(()=>api().then(set).catch(()=>{}),10000);
+    const timer=setInterval(() => { void api().then(set).catch(() => {}); }, 10000);
     return ()=>clearInterval(timer);
   },[body,pending]);
   const [activity, setActivity] = useState<CommunityFeed>();
@@ -728,7 +728,7 @@ export function Account({
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
-            perform({
+            void perform({
               op: login ? "login" : "register",
               invited: new URLSearchParams(location.search).get("via")==="invite" || invited(),
               handle: f.get("handle"),
@@ -870,7 +870,7 @@ export function Account({
                 <p>Linking an ORCID iD can reveal your identity. It will appear as self-reported on your profile after a named publication. Clear the field and save to remove it.</p>
                 <form onSubmit={e => {
                   e.preventDefault();
-                  perform({op:"profile",as:handle,orcid:String(new FormData(e.currentTarget).get("orcid")).trim().toUpperCase()});
+                  void perform({op:"profile",as:handle,orcid:String(new FormData(e.currentTarget).get("orcid")).trim().toUpperCase()});
                 }}>
                   <label>ORCID iD<input name="orcid" key={user.orcid} defaultValue={user.orcid} maxLength={19} placeholder="0000-0000-0000-000X" /></label>
                   <button disabled={busy}>Save profile</button>
