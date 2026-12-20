@@ -104,7 +104,8 @@
     },
     {
       "files": [
-        "store/store.mjs"
+        "store/store.mjs",
+        "bin/pubbug-studio.mjs"
       ],
       "rules": {
         "typescript/no-misused-promises": [

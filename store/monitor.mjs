@@ -180,7 +180,7 @@ export function monitoring(db, load = request) {
       await checkLibraries(Date.now());
     } finally { busy = false; }
   }
-  const tick = ()=>run().catch(()=>console.error("Monitoring run failed"));
+  const tick = () => { void run().catch(() => console.error("Monitoring run failed")); };
   function start() {
     setTimeout(tick,5000).unref();
     setInterval(tick,60000).unref();
