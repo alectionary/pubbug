@@ -129,7 +129,7 @@ export default function Page() {
         <p>
           When you look up a DOI, PubMed ID or arXiv ID, PubBug sends that ID to
           public research services. Our host,{" "}
-          <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, processes
+          <a href="https://www.digitalocean.com/legal/privacy-policy">DigitalOcean</a>, processes
           web requests, and PubBug uses IP addresses to rate-limit traffic.
         </p>
         <p>

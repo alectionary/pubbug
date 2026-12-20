@@ -1,6 +1,9 @@
 pubbug.org {
 	encode zstd gzip
-	reverse_proxy 127.0.0.1:3278
+	reverse_proxy 127.0.0.1:3278 {
+		header_up X-Real-IP {remote_host}
+		header_up -X-Vercel-Forwarded-For
+	}
 	handle_errors {
 		respond "PubBug is restarting. Please try again in a minute." 503
 	}
