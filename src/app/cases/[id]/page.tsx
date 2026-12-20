@@ -327,7 +327,7 @@ export default async function Page({ params }: Props) {
       });
 
   return (
-    <div className="case-shell">
+    <>
       <JsonLd
         data={[
           ...(bounds.inactive || bounds.impactWithdrawn ? [] : [primarySchema]),
@@ -338,6 +338,7 @@ export default async function Page({ params }: Props) {
           ]),
         ]}
       />
+      <div className="case-shell">
 
       <FindingView/>
       <MarkOpened path={c.canonicalPath} hash={c.claimRevisionHash || reading.title}/>
@@ -1070,6 +1071,7 @@ export default async function Page({ params }: Props) {
           )}
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

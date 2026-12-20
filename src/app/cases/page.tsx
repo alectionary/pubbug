@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { subscription } from "@/lib/domain/investigations";
 import { scopeOfFinding } from "@/lib/domain/scope";
 import { reviewStanding } from "@/lib/domain/result-check";
@@ -113,7 +114,7 @@ export default async function Page() {
     },
   }));
   return (
-    <div className={styles.directory}>
+    <>
       <JsonLd
         data={[
           collectionListJsonLd({
@@ -133,22 +134,26 @@ export default async function Page() {
           ]),
         ]}
       />
-      <h1>Browse findings</h1>
-      <p className={styles.lead}>Each case examines one result. Open the finding for the evidence, or the paper for all its cases.</p>
-      {!data && <SyncStatus state="static-ledger" label="Showing saved cases. Community reviews are unavailable."/>}
-      <div className={styles.outcomes} role="group" aria-label="Case outcomes">
-        <a href="/cases?status=unresolved">{counts.outstanding} unresolved</a>
-        {Object.entries(counts).filter(([status, total]) => status !== "outstanding" && total > 0).map(([status,total]) =>
-          <a key={status} href={"/cases?status="+status}>{total} {status}</a>)}
+      <div className={styles.directory}>
+        <h1>Browse findings</h1>
+        <p className={styles.lead}>Each case examines one result. Open the finding for the evidence, or the paper for all its cases.</p>
+        {!data && <SyncStatus state="static-ledger" label="Showing saved cases. Community reviews are unavailable."/>}
+        <div className={styles.outcomes} role="group" aria-label="Case outcomes">
+          <a href="/cases?status=unresolved">{counts.outstanding} unresolved</a>
+          {Object.entries(counts).filter(([status, total]) => status !== "outstanding" && total > 0).map(([status,total]) =>
+            <a key={status} href={"/cases?status="+status}>{total} {status}</a>)}
+        </div>
+        <Suspense fallback={null}>
+          <Explorer cases={explorerCases} comments={explorerComments} />
+        </Suspense>
+        <div className={styles.links}>
+          <a href="/tools">Check your own numbers</a>
+          <a href="/checks">Find a case to review</a>
+          <a href="/contribute">Report a calculation</a>
+          <a href="/literature">Explore later papers</a>
+          <a href="/api/cases">Cases in JSON</a>
+        </div>
       </div>
-      <Explorer cases={explorerCases} comments={explorerComments} />
-      <div className={styles.links}>
-        <a href="/tools">Check your own numbers</a>
-        <a href="/checks">Find a case to review</a>
-        <a href="/contribute">Report a calculation</a>
-        <a href="/literature">Explore later papers</a>
-        <a href="/api/cases">Cases in JSON</a>
-      </div>
-    </div>
+    </>
   );
 }
