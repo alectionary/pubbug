@@ -644,6 +644,20 @@ export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
   return findings;
 }
 
+function stripTrailingEmpty(cells: string[]): string[] {
+  const out = [...cells];
+  while (out.length > 0 && out[out.length - 1] === "") out.pop();
+  return out;
+}
+
+function normConstructKey(raw: string): string {
+  return raw
+    .replace(/^(?:(?:factor|f|dimension|dim|construct|subscale)\s*\d+\s*[:.\-–—]?\s*|\d+[.)]\s+)/i, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
 export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
@@ -1121,6 +1135,287 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
                 });
               }
             }
+          }
+        }
+      }
+    }
+  }
+
+  interface LoadingBlock {
+    tableId: number;
+    tableLine: number;
+    name: string;
+    key: string;
+    loadings: NumCell[];
+  }
+
+  const loadingBlocksByKey = new Map<string, LoadingBlock[]>();
+  const EFA_OR_ROTATED_CUE =
+    /\b(?:efa|exploratory\s+factor|pattern\s+matrix|structure\s+matrix|rotat(?:ed|ion)|varimax|promax|oblimin|quartimax|comm?unalit|commonality|commonalities|eigenvalue|cross[- ]?loading|unstandardized)\b/i;
+  const LOADING_COL_RE =
+    /^(?:(?:standardized\s+)?(?:factor\s+|outer\s+)?loadings?|standardized\s+regression\s+weights?|std\.?\s*(?:factor\s+)?loadings?|std\.?\s*est(?:imate)?(?:\s*\([^)]*\))?|λ|lambda)$/i;
+
+  let loadingTableSeq = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = stripTrailingEmpty(line.split("\t").map((c) => c.trim()));
+    if (hdr.length < 2) continue;
+
+    if (
+      hdr.some((h) => /^(?:c\.?r\.?|composite\s+reliability)(?:\s*\([^)]*\))?$/i.test(h)) &&
+      hdr.some((h) => /^(?:ave|average\s+variance\s+extracted)(?:\s*\([^)]*\))?$/i.test(h))
+    ) {
+      continue;
+    }
+
+    const loadCol = hdr.findIndex((h) => LOADING_COL_RE.test(h));
+    if (loadCol <= 0) continue;
+
+    const tableCtx = lines
+      .slice(Math.max(0, i - 4), i + 1)
+      .join(" ");
+    if (EFA_OR_ROTATED_CUE.test(tableCtx) || hdr.some((h) => EFA_OR_ROTATED_CUE.test(h))) {
+      continue;
+    }
+    const loadingColCount = hdr.filter((h) => LOADING_COL_RE.test(h)).length;
+    if (loadingColCount > 1) continue;
+
+    const firstHdr = hdr[0] ?? "";
+    const firstIsFactorCol =
+      /^(?:factor|construct|dimension|latent(?:\s+variable)?|scale|subscale|variable|domain|component)s?$/i.test(
+        firstHdr,
+      );
+    if (!firstIsFactorCol) continue;
+
+    loadingTableSeq++;
+    let curName = "";
+    let curLoadings: NumCell[] = [];
+    const flushBlock = () => {
+      if (curName && curLoadings.length >= 2) {
+        const key = normConstructKey(curName);
+        if (key.length >= 2) {
+          const list = loadingBlocksByKey.get(key) ?? [];
+          list.push({
+            tableId: loadingTableSeq,
+            tableLine: i,
+            name: curName,
+            key,
+            loadings: curLoadings,
+          });
+          loadingBlocksByKey.set(key, list);
+        }
+      }
+      curName = "";
+      curLoadings = [];
+    };
+
+    for (let r = i + 1; r < Math.min(lines.length, i + 120); r++) {
+      const rl = lines[r] ?? "";
+      if (!rl.includes("\t")) break;
+      const cells = stripTrailingEmpty(rl.split("\t").map((c) => c.trim()));
+      if (cells.length === 0) break;
+
+      let lCell: NumCell | null = null;
+      if (cells.length === hdr.length) {
+        const first = cells[0] ?? "";
+        if (first && parseNumInterval(first) === null) {
+          if (curName && normConstructKey(first) !== normConstructKey(curName)) {
+            flushBlock();
+          }
+          if (!curName) curName = first;
+        }
+        lCell = parseNumInterval(cells[loadCol] ?? "");
+      } else if (curName && cells.length === hdr.length - 1) {
+        lCell = parseNumInterval(cells[loadCol - 1] ?? "");
+      } else if (cells.length > loadCol) {
+        const first = cells[0] ?? "";
+        if (first && parseNumInterval(first) === null) {
+          if (curName && normConstructKey(first) !== normConstructKey(curName)) {
+            flushBlock();
+          }
+          if (!curName) curName = first;
+        }
+        lCell = parseNumInterval(cells[loadCol] ?? "");
+      }
+
+      if (curName && lCell && lCell.val > 0.05 && lCell.val <= 1.0) {
+        curLoadings.push(lCell);
+      }
+    }
+    flushBlock();
+  }
+
+  if (loadingBlocksByKey.size > 0) {
+    const hasCorrErrorsCue =
+      /\b(?:correlat(?:ed|ing)\s+(?:error|residual)s?|error\s+covariances?|residual\s+covariances?|modification\s+indices?)\b/i.test(
+        text,
+      );
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i] ?? "";
+      if (!line.includes("\t")) continue;
+      const hdr = stripTrailingEmpty(line.split("\t").map((c) => c.trim()));
+      if (hdr.length < 3) continue;
+      const crColExplicitC = hdr.findIndex((h) =>
+        /^(?:c\.?r\.?|composite\s+reliability)\s*\(\s*(?:rho[_\s-]*c|ρ[_\s-]*c)\s*\)$/i.test(h),
+      );
+      const crColGeneric = hdr.findIndex(
+        (h) =>
+          /^(?:c\.?r\.?|composite\s+reliability)(?:\s*\([^)]*\))?$/i.test(h) &&
+          !/rho[_\s-]*a|ρ[_\s-]*a/i.test(h),
+      );
+      const crCol = crColExplicitC >= 0 ? crColExplicitC : crColGeneric;
+      const aveCol = hdr.findIndex((h) =>
+        /^(?:ave|average\s+variance\s+extracted)(?:\s*\([^)]*\))?$/i.test(h),
+      );
+      const alphaCol = hdr.findIndex((h) =>
+        /^(?:α|alpha|cronbach['’]?s?\s*(?:α|alpha))(?:\s*\([^)]*\))?$/i.test(h),
+      );
+      if (crCol === -1 || aveCol === -1) continue;
+      if (hdr.some((h) => LOADING_COL_RE.test(h))) continue;
+
+      const firstIsMetric =
+        crCol === 0 ||
+        aveCol === 0 ||
+        alphaCol === 0 ||
+        /^(?:cronbach|alpha|α|composite|c\.?r\.?|ave|rho)/i.test(hdr[0] ?? "");
+      if (firstIsMetric) continue;
+
+      const crRows: Array<{
+        name: string;
+        key: string;
+        cr: NumCell;
+        ave: NumCell;
+        alpha: NumCell | null;
+        rowLine: string;
+      }> = [];
+
+      for (let r = i + 1; r < Math.min(lines.length, i + 30); r++) {
+        const rl = lines[r] ?? "";
+        if (!rl.includes("\t")) break;
+        const cells = stripTrailingEmpty(rl.split("\t").map((c) => c.trim()));
+        if (cells.length !== hdr.length) continue;
+        const name = cells[0] ?? "";
+        if (!name || parseNumInterval(name) !== null) continue;
+        const cr = parseNumInterval(cells[crCol] ?? "");
+        const ave = parseNumInterval(cells[aveCol] ?? "");
+        const alpha = alphaCol >= 0 ? parseNumInterval(cells[alphaCol] ?? "") : null;
+        if (!cr || !ave || cr.val <= 0 || cr.val >= 1 || ave.val <= 0 || ave.val >= 1) continue;
+        const key = normConstructKey(name);
+        if (key.length < 2) continue;
+        crRows.push({ name, key, cr, ave, alpha, rowLine: rl });
+      }
+
+      if (crRows.length === 0) continue;
+
+      for (const row of crRows) {
+        const cands = loadingBlocksByKey.get(row.key);
+        if (!cands || cands.length === 0) continue;
+
+        const evalBlock = (blk: LoadingBlock) => {
+          const k = blk.loadings.length;
+          const aveMin =
+            blk.loadings.reduce((s, l) => s + Math.max(0, l.lo) ** 2, 0) / k;
+          const aveMax =
+            blk.loadings.reduce((s, l) => s + Math.min(1, l.hi) ** 2, 0) / k;
+          const aveMid = blk.loadings.reduce((s, l) => s + l.val * l.val, 0) / k;
+
+          const sumMin = blk.loadings.reduce((s, l) => s + Math.max(0, l.lo), 0);
+          const sumMax = blk.loadings.reduce((s, l) => s + Math.min(1, l.hi), 0);
+          const errMin = blk.loadings.reduce(
+            (s, l) => s + Math.max(0, 1 - Math.min(1, l.hi) ** 2),
+            0,
+          );
+          const errMax = blk.loadings.reduce(
+            (s, l) => s + Math.max(0, 1 - Math.max(0, l.lo) ** 2),
+            0,
+          );
+          const crMin = (sumMin * sumMin) / Math.max(1e-9, sumMin * sumMin + errMax);
+          const crMax = (sumMax * sumMax) / Math.max(1e-9, sumMax * sumMax + errMin);
+          const sumMid = blk.loadings.reduce((s, l) => s + l.val, 0);
+          const errMid = blk.loadings.reduce(
+            (s, l) => s + Math.max(0, 1 - l.val * l.val),
+            0,
+          );
+          const crMid = (sumMid * sumMid) / Math.max(1e-9, sumMid * sumMid + errMid);
+
+          const aveMatch =
+            row.ave.hi >= aveMin - 0.015 && row.ave.lo <= aveMax + 0.015;
+          const crMatch =
+            row.cr.hi >= crMin - 0.012 && row.cr.lo <= crMax + 0.012;
+          return { blk, k, aveMin, aveMax, aveMid, crMin, crMax, crMid, aveMatch, crMatch };
+        };
+
+        const evals = cands.map(evalBlock);
+        if (evals.some((e) => e.aveMatch && e.crMatch)) continue;
+
+        evals.sort((a, b) => {
+          if (a.aveMatch !== b.aveMatch) return a.aveMatch ? -1 : 1;
+          return Math.abs(a.blk.tableLine - i) - Math.abs(b.blk.tableLine - i);
+        });
+        const best = evals[0];
+        if (!best) continue;
+
+        if (best.aveMatch) {
+          const aveMaxBound = Math.min(0.9999, row.ave.hi);
+          const crCeiling = (best.k * aveMaxBound) / (1 + (best.k - 1) * aveMaxBound);
+          const violatesCeiling = row.cr.lo > crCeiling + 0.005;
+
+          const likelyRhoA =
+            isPlsPaper &&
+            crColExplicitC === -1 &&
+            row.cr.val < best.crMid &&
+            row.alpha !== null &&
+            Math.abs(row.cr.val - row.alpha.val) <= 0.045;
+          const lowerWithCorrErr =
+            hasCorrErrorsCue && row.cr.hi < best.crMin && best.crMin - row.cr.hi < 0.045;
+
+          if (
+            !likelyRhoA &&
+            !lowerWithCorrErr &&
+            (violatesCeiling || row.cr.lo > best.crMax + 0.012 || row.cr.hi < best.crMin - 0.025)
+          ) {
+            const key = `xtable-cr:${row.key}:${row.cr.raw}:${best.k}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              const ceilNote = violatesCeiling
+                ? ` It also exceeds the Spearman-Brown ceiling k·AVE/(1 + (k−1)·AVE) = ${crCeiling.toFixed(3)} for k = ${best.k}.`
+                : "";
+              findings.push({
+                id: `sem-rel-xtbl-cr-${findings.length + 1}`,
+                detector: "sem_reliability_bounds",
+                label: `Cross-table CR contradicts printed CFA loadings (${row.name}, k=${best.k})`,
+                severity: violatesCeiling ? "CRITICAL" : "HIGH",
+                excerpt: `${row.name}: loadings [${best.blk.loadings.map((l) => l.raw).join(", ")}] vs ${row.rowLine.replace(/\s+/g, " ").trim()}`.slice(0, 200),
+                reported: `${row.name}: CR = ${row.cr.raw}, AVE = ${row.ave.raw} (k = ${best.k})`,
+                computed: `CR = ${best.crMid.toFixed(3)} (interval [${best.crMin.toFixed(3)}, ${best.crMax.toFixed(3)}]; AVE = ${best.aveMid.toFixed(3)}; ceiling = ${crCeiling.toFixed(3)})`,
+                explanation: `Joining ${row.name} (k = ${best.k} items: ${best.blk.loadings.map((l) => l.raw).join(", ")}) from the standardized loading table reproduces AVE = ${best.aveMid.toFixed(3)} (matching printed ${row.ave.raw}) but gives Jöreskog CR = ${best.crMid.toFixed(3)} (rounding band [${best.crMin.toFixed(3)}, ${best.crMax.toFixed(3)}]), contradicting printed CR = ${row.cr.raw}.${ceilNote}`,
+                assumption:
+                  "Applies when both tables summarize the same final retained items for this construct with standardized loadings and uncorrelated measurement errors.",
+              });
+            }
+          }
+        } else if (
+          cands.length === 1 &&
+          crRows.every((r) => loadingBlocksByKey.has(r.key)) &&
+          (row.ave.hi < best.aveMin - 0.045 || row.ave.lo > best.aveMax + 0.045)
+        ) {
+          const key = `xtable-ave:${row.key}:${row.ave.raw}:${best.k}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-rel-xtbl-ave-${findings.length + 1}`,
+              detector: "sem_reliability_bounds",
+              label: `Cross-table AVE contradicts printed CFA loadings (${row.name}, k=${best.k})`,
+              severity: "HIGH",
+              excerpt: `${row.name}: loadings [${best.blk.loadings.map((l) => l.raw).join(", ")}] vs ${row.rowLine.replace(/\s+/g, " ").trim()}`.slice(0, 200),
+              reported: `${row.name}: AVE = ${row.ave.raw} (k = ${best.k})`,
+              computed: `AVE = Σλ²/k = ${best.aveMid.toFixed(3)} (interval [${best.aveMin.toFixed(3)}, ${best.aveMax.toFixed(3)}])`,
+              explanation: `Recomputing AVE from the ${best.k} standardized loadings of ${row.name} (${best.blk.loadings.map((l) => l.raw).join(", ")}) yields ${best.aveMid.toFixed(3)}, contradicting reported AVE = ${row.ave.raw}.`,
+              assumption:
+                "Applies when both tables refer to the same final retained item set for each construct.",
+            });
           }
         }
       }

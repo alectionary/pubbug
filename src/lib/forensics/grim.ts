@@ -10,6 +10,11 @@ export interface GrimFinding {
   explanation: string;
 }
 
+function roundHalfAway(x: number, decimals: number): number {
+  const factor = Math.pow(10, decimals);
+  return Math.sign(x) * Math.floor(Math.abs(x) * factor + 0.5 + 1e-10) / factor;
+}
+
 export function checkGrimSingle(
   mean: number,
   n: number,
@@ -31,6 +36,63 @@ export function checkGrimSingle(
     possible: matchesFloor || matchesCeil,
     low,
     high,
+  };
+}
+
+export function feasibleIntegerSums(
+  mean: number,
+  n: number,
+  decimals = 2,
+): number[] {
+  if (!Number.isInteger(n) || n < 2 || n >= Math.pow(10, decimals)) return [];
+  const factor = Math.pow(10, decimals);
+  const halfUlp = 0.5 / factor;
+  const lo = Math.floor((mean - halfUlp) * n) - 1;
+  const hi = Math.ceil((mean + halfUlp) * n) + 1;
+  const out: number[] = [];
+  for (let L = lo; L <= hi; L++) {
+    const exact = L / n;
+    if (
+      Math.abs(exact - mean) <= halfUlp + 1e-9 ||
+      Math.abs(roundHalfAway(exact, decimals) - mean) < 1e-9
+    ) {
+      out.push(L);
+    }
+  }
+  return out;
+}
+
+export function minSampleSdForIntegerSum(L: number, n: number): number {
+  if (!Number.isInteger(n) || n < 2 || !Number.isInteger(L)) return 0;
+  const r = ((L % n) + n) % n;
+  if (r === 0) return 0;
+  return Math.sqrt((r * (n - r)) / (n * (n - 1)));
+}
+
+export function checkGrimmerMinSd(
+  mean: number,
+  sd: number,
+  n: number,
+  meanDecimals = 2,
+  sdDecimals = 2,
+): { possible: boolean; minSd: number; feasibleSums: number[] } {
+  const sums = feasibleIntegerSums(mean, n, meanDecimals);
+  if (sums.length === 0) {
+    return { possible: true, minSd: 0, feasibleSums: [] };
+  }
+  let minSd = Infinity;
+  for (const L of sums) {
+    const s = minSampleSdForIntegerSum(L, n);
+    if (s < minSd) minSd = s;
+  }
+  if (!Number.isFinite(minSd)) {
+    return { possible: true, minSd: 0, feasibleSums: sums };
+  }
+  const sdHalfUlp = 0.5 * Math.pow(10, -sdDecimals);
+  return {
+    possible: sd + sdHalfUlp >= minSd - 1e-6,
+    minSd,
+    feasibleSums: sums,
   };
 }
 
@@ -82,6 +144,190 @@ export function runGrimSummary(
   };
 }
 
+const INTEGER_COUNT_OR_SCALE_CUE =
+  /\b(?:(?:total\s+)?number\s+of\s+(?:[a-z-]+\s+){0,4}(?:words?|turns?|trials?|items?|errors?|matches?|responses?|questions?|attempts?|hits?|misses?|events?)|(?:words?|items?|trials?)\s+(?:matched|solved|recalled|recognized|selected|completed|answered)|(?:total|raw|sum)\s+scores?|\b(?:BDI(?:-?II)?|PANAS|PHQ-?9|GAD-?7|CES-?D|STAI|MMSE|HAM-?D|HADS|SCL-?90|BAI|PSS|RSES|SWLS)\b(?:\s+scores?)?|integer\s+(?:score|count|scale))\b/i;
+
+const CONTINUOUS_OR_NONINTEGER_CUE =
+  /\b(?:minutes?|mins?|seconds|secs?|msec|ms\b|hours?|hrs?|days?|weeks?|months?|years?|yrs?|age\b|ages\b|ratio|ratios|proportion|percent(?:age)?|%|rate|rates|latency|duration|reaction\s+time|\bRT\b|mg\b|kg\b|cm\b|mm\b|ml\b|mmol|μm|um\b|Hz\b|BMI|GPA|IQ\b|z[- ]?scores?|t[- ]?scores?|standardized|normali[sz]ed|weighted|adjusted|imputed|prorated|estimated\s+marginal|averaged?\s+(?:across|over)|mean\s+(?:item|rating|likert)|subscale\s+mean|per\s+(?:item|trial|minute|hour|day|second)|mid[- ]?point\s+cut[- ]?off|turns\s+prior\s+to\s+the\s+mid[- ]?point|half\s+of\s+the\s+turns)\b/i;
+
+const DOC_WEIGHTING_OR_IMPUTATION_CUE =
+  /\b(?:survey[- ]?weighted|inverse\s+probability\s+weight|multiple\s+imputation|prorated\s+scores?|item[- ]level\s+mean)\b/i;
+
+function runDocumentScopedGrimAndGrimmer(
+  text: string,
+  alreadySeenKeys: Set<string>,
+): GrimFinding[] {
+  const findings: GrimFinding[] = [];
+  if (DOC_WEIGHTING_OR_IMPUTATION_CUE.test(text)) return findings;
+
+  const norm = text.replace(/[\u2009\u00a0\u202f]/g, " ");
+
+  const inlineTripleRe =
+    /\b(?:M|mean)\s*=\s*(\d+\.\d{2})\s*[,;]\s*SD\s*=\s*(\d+\.\d{1,3})\s*[,;() ]{1,12}\bn\s*=\s*(\d{1,2})\b(?![.,]\d)/gi;
+  for (const m of norm.matchAll(inlineTripleRe)) {
+    const meanStr = m[1];
+    const sdStr = m[2];
+    const nStr = m[3];
+    if (!meanStr || !sdStr || !nStr) continue;
+    const idx = m.index ?? 0;
+    const ctx = norm.slice(Math.max(0, idx - 120), Math.min(norm.length, idx + m[0].length + 60));
+    if (!INTEGER_COUNT_OR_SCALE_CUE.test(ctx) || CONTINUOUS_OR_NONINTEGER_CUE.test(ctx)) {
+      continue;
+    }
+    const mean = Number(meanStr);
+    const sd = Number(sdStr);
+    const n = parseInt(nStr, 10);
+    if (n < 2 || n > 99 || sd < 0) continue;
+    const sdDec = sdStr.split(".")[1]?.length ?? 2;
+    const grimRes = checkGrimSingle(mean, n, 2);
+    if (grimRes.possible) {
+      const grimmer = checkGrimmerMinSd(mean, sd, n, 2, sdDec);
+      if (!grimmer.possible) {
+        const key = `grimmer:${meanStr}:${sdStr}:${n}`;
+        if (!alreadySeenKeys.has(key)) {
+          alreadySeenKeys.add(key);
+          findings.push({
+            id: `grimmer-${findings.length + 1}`,
+            rawMatch: m[0].trim(),
+            mean,
+            n,
+            decimals: 2,
+            nearestPossibleLow: grimmer.minSd,
+            nearestPossibleHigh: grimmer.minSd,
+            severity: "HIGH",
+            explanation: `GRIMMER minimum-SD violation: for an integer-valued variable with n = ${n} and M = ${meanStr} (feasible integer sums L ∈ {${grimmer.feasibleSums.join(", ")}}), the smallest mathematically attainable sample SD is ${grimmer.minSd.toFixed(4)}, contradicting reported SD = ${sdStr}.`,
+          });
+        }
+      }
+    }
+  }
+
+  const groupNs = new Map<string, Set<number>>();
+  const addGroupN = (rawLabel: string, nVal: number) => {
+    if (!Number.isInteger(nVal) || nVal < 2 || nVal > 99) return;
+    const key = rawLabel.trim().toLowerCase();
+    if (key.length < 2 || /^(?:of|in|to|at|by|or|an|as|on|no|vs|df|sd|se|ci|ms|kg|mg)$/i.test(key)) {
+      return;
+    }
+    const set = groupNs.get(key) ?? new Set<number>();
+    set.add(nVal);
+    groupNs.set(key, set);
+  };
+
+  const pairedDeclRe =
+    /\b(\d{1,2})\s+([A-Z][A-Za-z0-9-]{1,12})\s+and\s+(\d{1,2})\s+([A-Z][A-Za-z0-9-]{1,12})\s+(?:participants?|patients?|subjects?|individuals?|adults?|children|students?|controls?|volunteers?)\b/g;
+  for (const m of norm.matchAll(pairedDeclRe)) {
+    if (m[1] && m[2]) addGroupN(m[2], parseInt(m[1], 10));
+    if (m[3] && m[4]) addGroupN(m[4], parseInt(m[3], 10));
+  }
+
+  const parenDeclRe =
+    /\b([A-Za-z][A-Za-z0-9-]{1,14})\s*\(\s*[nN]\s*=\s*(\d{1,2})\s*\)/g;
+  for (const m of norm.matchAll(parenDeclRe)) {
+    if (m[1] && m[2]) addGroupN(m[1], parseInt(m[2], 10));
+  }
+
+  if (groupNs.size === 0) return findings;
+
+  const sentences = norm.split(/(?<=[.!?])\s+|\n+/);
+  const labeledMeanRe =
+    /\b([A-Za-z][A-Za-z0-9-]{1,14})\s*:\s*M\s*=\s*(\d+\.\d{2})(?:\s*,\s*SD\s*=\s*(\d+\.\d{1,3}))?/g;
+
+  for (const sent of sentences) {
+    if (sent.length < 20 || sent.length > 1500) continue;
+    if (!INTEGER_COUNT_OR_SCALE_CUE.test(sent)) continue;
+
+    const tDfMatches = [...sent.matchAll(/\bt\s*\(\s*(\d{1,3})\s*\)\s*=/g)].map((tm) =>
+      parseInt(tm[1] ?? "0", 10),
+    );
+
+    const matches = [...sent.matchAll(labeledMeanRe)];
+    if (matches.length === 0) continue;
+
+    for (const lm of matches) {
+      const grpLabel = lm[1];
+      const meanStr = lm[2];
+      const sdStr = lm[3];
+      if (!grpLabel || !meanStr) continue;
+      const grpKey = grpLabel.toLowerCase();
+      const candNs = groupNs.get(grpKey);
+      if (!candNs || candNs.size === 0) continue;
+
+      const localStart = Math.max(0, (lm.index ?? 0) - 180);
+      const localEnd = Math.min(sent.length, (lm.index ?? 0) + lm[0].length + 60);
+      const localCtx = sent.slice(localStart, localEnd);
+      if (CONTINUOUS_OR_NONINTEGER_CUE.test(localCtx)) continue;
+
+      let nsToTest = [...candNs];
+      if (tDfMatches.length > 0 && nsToTest.length > 1) {
+        const pinned = nsToTest.filter((n) =>
+          tDfMatches.some((df) => df === 2 * n - 2 || df === n - 1),
+        );
+        if (pinned.length > 0) nsToTest = pinned;
+      }
+
+      const mean = Number(meanStr);
+      const grimResults = nsToTest.map((n) => ({ n, res: checkGrimSingle(mean, n, 2) }));
+      const allImpossible = grimResults.every((g) => !g.res.possible);
+
+      if (allImpossible && grimResults[0]) {
+        const chosen = grimResults[0];
+        const key = `doc-grim:${grpKey}:${meanStr}:${chosen.n}`;
+        if (!alreadySeenKeys.has(key)) {
+          alreadySeenKeys.add(key);
+          findings.push({
+            id: `grim-doc-${findings.length + 1}`,
+            rawMatch: `${grpLabel}: M = ${meanStr} (declared n = ${chosen.n})`,
+            mean,
+            n: chosen.n,
+            decimals: 2,
+            nearestPossibleLow: chosen.res.low,
+            nearestPossibleHigh: chosen.res.high,
+            severity: "HIGH",
+            explanation: `Document-scoped GRIM inconsistency: for integer-count/score variable in group ${grpLabel} (declared n = ${chosen.n}), reported M = ${meanStr} implies sum ${(mean * chosen.n).toFixed(2)}, which cannot be an integer (nearest possible means are ${chosen.res.low.toFixed(2)} and ${chosen.res.high.toFixed(2)}).`,
+          });
+        }
+        continue;
+      }
+
+      if (sdStr) {
+        const sd = Number(sdStr);
+        const sdDec = sdStr.split(".")[1]?.length ?? 2;
+        const feasibleNs = grimResults.filter((g) => g.res.possible).map((g) => g.n);
+        if (feasibleNs.length > 0) {
+          const grimmerChecks = feasibleNs.map((n) => ({
+            n,
+            g: checkGrimmerMinSd(mean, sd, n, 2, sdDec),
+          }));
+          if (grimmerChecks.every((x) => !x.g.possible) && grimmerChecks[0]) {
+            const c = grimmerChecks[0];
+            const key = `doc-grimmer:${grpKey}:${meanStr}:${sdStr}:${c.n}`;
+            if (!alreadySeenKeys.has(key)) {
+              alreadySeenKeys.add(key);
+              findings.push({
+                id: `grimmer-doc-${findings.length + 1}`,
+                rawMatch: `${grpLabel}: M = ${meanStr}, SD = ${sdStr} (declared n = ${c.n})`,
+                mean,
+                n: c.n,
+                decimals: 2,
+                nearestPossibleLow: c.g.minSd,
+                nearestPossibleHigh: c.g.minSd,
+                severity: "HIGH",
+                explanation: `Document-scoped GRIMMER minimum-SD violation: for integer-valued group ${grpLabel} (n = ${c.n}, M = ${meanStr}, feasible sums L ∈ {${c.g.feasibleSums.join(", ")}}), the minimum attainable sample SD is ${c.g.minSd.toFixed(4)}, contradicting reported SD = ${sdStr}.`,
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
 export function runGrimScan(text: string): GrimFinding[] {
-  return runGrimSummary(text).findings;
+  const inline = runGrimSummary(text);
+  const seenKeys = new Set(inline.findings.map((f) => `${f.mean.toFixed(2)}:${f.n}`));
+  const docScoped = runDocumentScopedGrimAndGrimmer(text, seenKeys);
+  return [...inline.findings, ...docScoped];
 }

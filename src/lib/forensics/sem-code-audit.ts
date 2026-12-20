@@ -624,6 +624,18 @@ function auditMplusOutputWarnings(
   return findings;
 }
 
+function isFreeWithStartIdiom(terms: string[]): boolean {
+  if (terms.length !== 2) return false;
+  const mods = terms.map((t) => (t.includes("*") ? t.slice(0, t.lastIndexOf("*")).trim() : ""));
+  const hasNa = mods.some((mod) => /^NA$/i.test(mod));
+  const hasNumOrStart = mods.some(
+    (mod) =>
+      /^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(mod) ||
+      /^start\s*\(\s*-?(?:\d+(?:\.\d+)?|\.\d+)\s*\)$/i.test(mod),
+  );
+  return hasNa && hasNumOrStart;
+}
+
 function auditDuplicateSemPaths(
   file: { name: string; content: string },
   lines: string[],
@@ -655,29 +667,39 @@ function auditDuplicateSemPaths(
     const rhsTerms = m[3]
       .split("+")
       .map((t) => t.trim())
-      .filter((t) => /^[A-Za-z0-9_.*]+$/.test(t));
+      .filter((t) => /^-?[A-Za-z0-9_.*()]+$/.test(t));
 
+    const lineTermsByVar = new Map<string, string[]>();
     for (const term of rhsTerms) {
       const varOnly = term.includes("*") ? (term.split("*").pop() ?? term) : term;
       if (!/^[A-Za-z_][A-Za-z0-9_.]*$/.test(varOnly)) continue;
+      const list = lineTermsByVar.get(varOnly) ?? [];
+      list.push(term);
+      lineTermsByVar.set(varOnly, list);
+    }
+
+    for (const [varOnly, terms] of lineTermsByVar.entries()) {
+      const effectiveCount = isFreeWithStartIdiom(terms) ? 1 : terms.length;
       const edgeKey =
         op === "~~"
           ? [lhs, varOnly].toSorted().join("~~")
           : `${lhs}${op}${varOnly}`;
-      const prevLine = seenEdges.get(edgeKey);
-      if (prevLine !== undefined) {
-        findings.push({
-          id: `sem-dup-path-${file.name}-${i + 1}`,
-          file: file.name,
-          line: i + 1,
-          rule: "sem_duplicate_path_or_var",
-          severity: "MEDIUM",
-          title: `Duplicate SEM path specification (${lhs} ${op} ${varOnly})`,
-          snippet: trimmed.slice(0, 160),
-          explanation: `The path \`${lhs} ${op} ${varOnly}\` appears at both line ${prevLine} and line ${i + 1} in the same SEM specification; duplicate paths can silently overwrite constraints or indicate a copy-paste error.`,
-        });
-      } else {
-        seenEdges.set(edgeKey, i + 1);
+      for (let k = 0; k < effectiveCount; k++) {
+        const prevLine = seenEdges.get(edgeKey);
+        if (prevLine !== undefined) {
+          findings.push({
+            id: `sem-dup-path-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "sem_duplicate_path_or_var",
+            severity: "MEDIUM",
+            title: `Duplicate SEM path specification (${lhs} ${op} ${varOnly})`,
+            snippet: trimmed.slice(0, 160),
+            explanation: `The path \`${lhs} ${op} ${varOnly}\` appears at both line ${prevLine} and line ${i + 1} in the same SEM specification; duplicate paths can silently overwrite constraints or indicate a copy-paste error.`,
+          });
+        } else {
+          seenEdges.set(edgeKey, i + 1);
+        }
       }
     }
   }
