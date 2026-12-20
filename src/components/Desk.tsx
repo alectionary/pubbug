@@ -247,7 +247,7 @@ export function Desk() {
             <>
               <h2>
                 {original?.title ||
-                  ("meta" in draft && draft.meta?.paperTitle) ||
+                  (item.draft || item.parent)?.meta?.paperTitle ||
                   draft.doi}
               </h2>
               <p>{draft.location}</p>
@@ -263,7 +263,7 @@ export function Desk() {
                   rel="noreferrer"
                   href={
                     original?.source ||
-                    ("meta" in draft && draft.meta?.source) ||
+                    (item.draft || item.parent)?.meta?.source ||
                     source(draft.doi)
                   }
                 >

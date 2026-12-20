@@ -136,6 +136,7 @@ function limit(bucket, max) {
 function qualified(handle) {
   return Boolean(sql("SELECT 1 FROM reviewer_terms WHERE handle=?").get(handle));
 }
+const priority = e => (e.action || e.comment?.outcome) === "Challenge" ? 0 : 1;
 function eligible(handle, ip) {
   return rows(
     `status!='declined' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) < 2 AND handle<>? AND number IN (SELECT entry FROM submitted WHERE network<>?)
@@ -2008,8 +2009,7 @@ async function run({
   }
   if (op === "desk") {
     if (!qualified(as)) return {termsRequired:true};
-    const priority = e => (e.action || e.comment?.outcome) === "Challenge" ? 0 : 1;
-    const available = eligible(as, ip).sort((a,b) => priority(a)-priority(b) || a.number-b.number);
+    const available = eligible(as, ip).toSorted((a,b) => priority(a)-priority(b) || a.number-b.number);
     const start =
       Number.isInteger(offset) && offset > 0 && offset < available.length
         ? offset
