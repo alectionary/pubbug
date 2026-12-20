@@ -16,7 +16,7 @@ export function Coverage({published,corrected}:{published:number;corrected:numbe
     </summary>
     <p>In December 2026, Bunsen ran {runs.length} scans across {total("checked","Figures")} figures and {total("checked","Files")} supplementary files. A paper can appear in several scans and trigger several flags. Some flags are false alarms. The published cases also come from other sources. Dividing these totals cannot tell you how often papers contain errors or how often AI gets a flag right.</p>
     <table>
-      <thead><tr><th>Material</th><th>Paper scans</th><th>Items checked</th><th>Flags</th></tr></thead>
+      <thead><tr><th scope="col">Material</th><th scope="col">Paper scans</th><th scope="col">Items checked</th><th scope="col">Flags</th></tr></thead>
       <tbody>{["Figures","Files"].map(kind=><tr key={kind}><th scope="row">{kind}</th><td>{total("papers",kind)}</td><td>{total("checked",kind)}</td><td>{total("flags",kind)}</td></tr>)}</tbody>
     </table>
     <p><a href="/cases">Published cases</a> include reader reports, open questions and <a href="/outcomes">corrections</a>. Some corrections predate PubBug.</p>

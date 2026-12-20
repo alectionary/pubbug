@@ -1227,31 +1227,51 @@ export function Studio({
 
   function link() {
     warn("");
-    for (const ctrl of runAbortsRef.current.values()) ctrl.abort();
-    runAbortsRef.current.clear();
-    for (const runId of runsRef.current.keys()) clearRunStream(runId);
-    runsRef.current.clear();
-    syncRunsState();
-    companion.current?.close();
-    bridgeSessionRef.current = null;
-    bridgeTransportRef.current = "none";
-    canRunAttachRef.current = false;
-    saveCompanionSession(null);
-    setCliAgents(offlineCli);
-    setCanParallelCli(false);
+    const popup = window.open(
+      "",
+      "_blank",
+      "popup,width=495,height=420",
+    );
+    if (popup) {
+      try {
+        popup.document.title = "Connecting to PubBug Companion…";
+        popup.document.body.textContent = "Checking for PubBug Companion on this computer…";
+      } catch {}
+    }
     void (async () => {
       const status = await probeCompanion();
       if (!status.online) {
+        popup?.close();
         pair(false);
         setConnectTab("companion");
         setShowSetup(true);
         return;
       }
-      companion.current = window.open(
-        bridge,
-        "_blank",
-        "popup,width=495,height=420",
-      );
+      if (popup && popup.closed) {
+        pair(false);
+        return;
+      }
+      for (const [runId, activeRun] of Array.from(runsRef.current.entries())) {
+        if (isApiProvider(activeRun.provider)) continue;
+        runAbortsRef.current.get(runId)?.abort();
+        runAbortsRef.current.delete(runId);
+        clearRunStream(runId);
+        runsRef.current.delete(runId);
+      }
+      syncRunsState();
+      companion.current?.close();
+      bridgeSessionRef.current = null;
+      bridgeTransportRef.current = "none";
+      canRunAttachRef.current = false;
+      saveCompanionSession(null);
+      setCliAgents(offlineCli);
+      setCanParallelCli(false);
+      if (popup) {
+        popup.location.href = bridge;
+        companion.current = popup;
+      } else {
+        companion.current = null;
+      }
       if (!companion.current) {
         setConnectTab("companion");
         setShowSetup(true);
@@ -2096,6 +2116,9 @@ export function Studio({
       cliDiagnostics={cliDiagnostics}
       byokConfigs={byokConfigs}
       onTryConnect={link}
+      onDetectCompanion={() => {
+        void probeCompanion();
+      }}
       onPairWithCode={pairWithCode}
       onSaveByok={handleSaveByok}
       onRemoveByok={handleRemoveByok}

@@ -37,7 +37,7 @@
 :root {
   --ink: #09090b;
   --dim: #52525b;
-  --muted: #71717a;
+  --muted: #63636b;
   --canvas: #fdfdfc;
   --surface: #ffffff;
   --line: #e4e4e7;
@@ -76,7 +76,7 @@
     color-scheme: dark;
     --ink: #f4f4f5;
     --dim: #a1a1aa;
-    --muted: #71717a;
+    --muted: #8f8f99;
     --canvas: #09090b;
     --surface: #111113;
     --line: #232327;
@@ -8526,12 +8526,6 @@ button.idea-tag.active {
 
 .sync-pill-offline .sync-dot {
   background: var(--amber);
-}
-
-nav a.studio-link[aria-current="page"] {
-  background: var(--action);
-  color: var(--action-ink);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--action-ink) 25%, transparent);
 }
 
 .example-footer-sep {

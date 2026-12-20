@@ -56,18 +56,17 @@ function CommandPaletteDialog({
     current?.scrollIntoView({block:"nearest"});
   }, [cursor]);
 
-  const filtered = useMemo(() => {
+  const allFiltered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return commands.slice(0, 14);
-    return commands
-      .filter(
-        (c) =>
-          c.label.toLowerCase().includes(q) ||
-          c.group.toLowerCase().includes(q) ||
-          (c.hint || "").toLowerCase().includes(q),
-      )
-      .slice(0, 14);
+    if (!q) return commands;
+    return commands.filter(
+      (c) =>
+        c.label.toLowerCase().includes(q) ||
+        c.group.toLowerCase().includes(q) ||
+        (c.hint || "").toLowerCase().includes(q),
+    );
   }, [commands, query]);
+  const filtered = allFiltered.slice(0, 30);
 
   return (
     <dialog
@@ -148,6 +147,11 @@ function CommandPaletteDialog({
             ))
           )}
         </div>
+        {allFiltered.length > filtered.length && (
+          <small className="studio-cmd-empty">
+            Showing {filtered.length} of {allFiltered.length} commands — type to filter
+          </small>
+        )}
     </dialog>
   );
 }

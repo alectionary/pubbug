@@ -315,8 +315,15 @@ export function calculate(p: Proof): ProofResult {
       );
     const isPercent = Math.max(a, b, c, y) > 1;
     const scale = isPercent ? 100 : 1;
-    if ([a, b, c, y].some((n) => n > scale))
-      throw new Error("Use one scale throughout (either 0 to 1 or 0 to 100).");
+    if (
+      [a, b, c, y].some((n) => n > scale) ||
+      (isPercent &&
+        ((a > 0 && a < 1 && b > 0 && b < 1) ||
+          (Math.min(a, b) > 0 && Math.min(a, b) < 1 && Math.max(a, b) >= 10)))
+    )
+      throw new Error(
+        "Use one scale throughout for sensitivity, specificity, prevalence and predictive value (either 0 to 1 or 0 to 100).",
+      );
     const sens = a / scale;
     const spec = b / scale;
     const prev = c / scale;

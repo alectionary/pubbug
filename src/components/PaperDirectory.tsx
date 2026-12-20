@@ -51,8 +51,8 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
   const direct = results[0]?.id || id;
   const open = Boolean(id || (query.trim() && results.length === 1));
   function clearSearch() {
-    if (initial || browsePapers) {
-      const url = new URL(window.location.href);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("q") || url.searchParams.has("papers")) {
       url.searchParams.delete("q");
       url.searchParams.delete("papers");
       history.replaceState(history.state, "", url);
@@ -72,6 +72,13 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
   }
   function browseResults() {
     setBrowse(true);
+    if (!query.trim()) {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("papers") !== "1") {
+        url.searchParams.set("papers", "1");
+        history.replaceState(history.state, "", url);
+      }
+    }
     requestAnimationFrame(() => document.getElementById("papers")?.focus());
   }
   const [draft,setDraft] = useState<string | null>(null);
@@ -88,7 +95,8 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
     show(false);
     requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('input[type="search"]')?.focus());
   }
-  const isReport = publicSource(query) || (!id && (/^https?:\/\//i.test(query) || /[.!?]\s+[A-Z]/.test(query) || /\d+\s+(?:of|out of)\s+\d+\s*\(/i.test(query) || query.length>180) && !results.length);
+  const trimmedQuery = query.trim();
+  const isReport = publicSource(query) || (!id && (/^https?:\/\//i.test(trimmedQuery) || /[.!?]\s+[A-Z]/.test(trimmedQuery) || /\d+\s+(?:of|out of)\s+\d+\s*\(/i.test(trimmedQuery) || trimmedQuery.length>180) && !results.length);
   const searching = browse || Boolean(query.trim());
   const action = blind && results.length ? "Show papers" : isReport ? "Check claim" : open ? "Open paper" : query.trim() ? "Show results" : "Find a paper";
   return (
@@ -145,7 +153,10 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
         <button className={styles.back} type="button" onClick={returnToFeed}>
           <ArrowLeft size={16} aria-hidden="true"/>{following ? "Back to Following" : "Back to findings"}
         </button>
-        {isReport ? <p className={styles.empty}>Choose <strong>Check claim</strong> to compare the text with a paper and take notes in this tab. You decide whether to fetch a public link.</p> : <>
+        {isReport ? <div className={styles.empty}>
+          <p>Choose <strong>Check claim</strong> to compare the text with a paper and take notes in this tab. You decide whether to fetch a public link.</p>
+          {!publicSource(query) && !/^https?:\/\//i.test(trimmedQuery) && trimmedQuery.length >= 4 && trimmedQuery.length <= 300 && !/\d+\s+(?:of|out of)\s+\d+\s*\(/i.test(trimmedQuery) && <TitleLookup key={query} query={trimmedQuery}/>}
+        </div> : <>
         <div className={styles.bar}>
           <h2 aria-live="polite">{!results.length ? id ? "No saved record for this ID" : "No matching papers" : results.length + (results.length === 1 ? " paper" : " papers")}</h2>
           {!id && <div className={styles.filters} role="group" aria-label="Filter papers">
@@ -161,7 +172,7 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
         {!live && <p role="status">Community reviews are unavailable. Showing saved records only.</p>}
         {results.slice(0,limit).map(row => (
           <article key={row.id} className={styles.paperResult}>
-          <a href={blind ? "/second-reading?q="+encodeURIComponent(row.id) : paperLink(row.id)} className={styles.row}>
+          <a href={blind && row.questions.length > 0 ? "/second-reading?q="+encodeURIComponent(row.id) : paperLink(row.id)} className={styles.row}>
             <span className={styles.journal}>{row.journal || "Paper record"}{row.year > 0 && <small>{row.year}</small>}</span>
             <span>
               <strong>{row.title}</strong>

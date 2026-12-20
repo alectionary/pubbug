@@ -184,7 +184,10 @@ export default async function Page({ params }: Props) {
 
   const allCases = unifiedCases(data);
   const currentIdx = allCases.findIndex((item) => item.slug === c.slug);
-  const next = allCases[(currentIdx + 1) % allCases.length];
+  const next =
+    allCases.find((item, idx) => idx > currentIdx && item.status === "open") ??
+    allCases.find((item) => item.slug !== c.slug && item.status === "open") ??
+    allCases[(currentIdx + 1) % allCases.length];
   const normDoi = normalizeIdentifier(c.doi).toLowerCase();
   const samePaperCases = allCases.filter(
     (item) =>
@@ -944,7 +947,7 @@ export default async function Page({ params }: Props) {
               )}
               {next && (
                 <a href={next.canonicalPath}>
-                  Next open case: {next.pbId || next.journal}
+                  {next.status === "open" ? "Next open case" : "Next case"}: {next.pbId || next.journal}
                 </a>
               )}
             </div>

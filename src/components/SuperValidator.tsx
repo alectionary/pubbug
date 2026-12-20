@@ -966,13 +966,15 @@ export function SuperValidator({
                     </div>
                     <h2>{activeAudit.paper.title}</h2>
                     <small className="sv-muted">
-                      {activeAudit.paper.doi ? `DOI: ${activeAudit.paper.doi} · ` : ""}
+                      {activeAudit.paper.doi && activeAudit.paper.source !== "raw"
+                        ? `${activeAudit.paper.doi.startsWith("PMID:") ? "" : "DOI: "}${activeAudit.paper.doi} · `
+                        : ""}
                       {activeAudit.paper.journal ? `${activeAudit.paper.journal} · ` : ""}
                       {activeAudit.scannedCharCount.toLocaleString()} characters checked
                     </small>
                   </div>
                   <div className="actions">
-                    {activeAudit.paper.doi && <WatchButton key={activeAudit.paper.doi} doi={activeAudit.paper.doi} title={activeAudit.paper.title} />}
+                    {activeAudit.paper.doi && activeAudit.paper.source !== "raw" && <WatchButton key={activeAudit.paper.doi} doi={activeAudit.paper.doi} title={activeAudit.paper.title} />}
                     <button type="button" className="run" onClick={clearResults}>
                       Clear results
                     </button>
@@ -983,13 +985,29 @@ export function SuperValidator({
                 {!activeAudit.scannedCharCount && (
                   <p className="notice">No readable text was available. Choose PDF or Paste text to check the results.</p>
                 )}
-                {activeAudit.paper.fullTextFallbackReason && <p className="notice">{activeAudit.paper.fullTextFallbackReason}</p>}
-                {activeAudit.paper.fullTextTruncated && <p className="notice">Only the start of the paper was scanned. Paste later sections to check them separately.</p>}
+                {activeAudit.paper.fullTextFallbackReason && (
+                  activeAudit.paper.fullTextFallbackReason.startsWith("PMC full-text retrieval failed for ") ? (
+                    <div className="notice">
+                      <p>
+                        {activeAudit.scannedCharCount > 0
+                          ? "Could not load full text from PubMed Central, so only the abstract was scanned. Upload the PDF or paste the results and tables above to check the whole paper."
+                          : "Could not load full text or abstract from PubMed Central. Upload the PDF or paste the results text above to run checks."}
+                      </p>
+                      <details>
+                        <summary>Technical details</summary>
+                        <small>{activeAudit.paper.fullTextFallbackReason}</small>
+                      </details>
+                    </div>
+                  ) : (
+                    <p className="notice">{activeAudit.paper.fullTextFallbackReason}</p>
+                  )
+                )}
+                {activeAudit.paper.fullTextTruncated && <p className="notice">Only the start of the paper was scanned (plus later tab-delimited tables where available). Paste later sections to check them separately.</p>}
                 {activeAudit.coverage.detectorErrors.length > 0 && (
                   <p className="notice">The scan was incomplete. These checks failed to run ({activeAudit.coverage.detectorErrors.join(", ")}).</p>
                 )}
                 <PriorCases rows={activeAudit.existingFindings} />
-                {activeAudit.paper.doi && (
+                {activeAudit.paper.doi && activeAudit.paper.source !== "raw" && (
                   <div className={styles.next}>
                     <a href={paperLink(activeAudit.paper.doi)}>Open paper record</a>
                     <a href={"/contribute?doi=" + encodeURIComponent(activeAudit.paper.doi)}>Report a finding</a>

@@ -296,7 +296,7 @@
   },
   {
     "id": "PB-013",
-    "title": "The ACC/AHA atrial fibrillation guideline prints HR 1.27 inside a 1.64–2.48 CI",
+    "title": "The ACC/AHA atrial fibrillation guideline prints HR 1.27 outside a 1.64–2.48 CI",
     "paperTitle": "2023 ACC/AHA/ACCP/HRS Guideline for the Diagnosis and Management of Atrial Fibrillation: A Report of the American College of Cardiology/American Heart Association Joint Committee on Clinical Practice Guidelines",
     "journal": "Circulation",
     "year": 2024,

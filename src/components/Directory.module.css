@@ -86,7 +86,7 @@
 .bar {justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--ink)}
 .bar h2 {font-size: 28px}
 .filters {gap: 4px}
-.filters button {padding: 6px 11px; border-radius: 7px; min-height: 40px}
+.filters button {padding: 6px 11px; border-radius: 7px; min-height: 44px}
 .filters button[aria-pressed=true] {background: var(--wash); color: var(--accent); font-weight: 600}
 .directory .paperResult {border: none; border-bottom: 1px solid var(--line); padding: 24px 0 16px}
 .row {
@@ -158,10 +158,9 @@
   .finder form > svg {display: none}
   .finder .searchAction {padding-inline: 12px}
   .tools {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-top: 2px; text-align: center}
-  .tools details[open] {grid-column: 1 / -1}
-  .tools:has(details[open]) > a {grid-column: 1 / -1}
+  .tools > a, .tools details {grid-column: 1 / -1}
   .tools details div {border-block: 1px solid var(--line); padding-block: 6px}
-  .tools button, .tools summary, .tools > a {font-size: 13px; min-height: 38px; padding-block: 7px}
+  .tools button, .tools summary, .tools > a {font-size: 13px; min-height: 44px; padding-block: 7px}
   .filters {display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-top: 8px; gap: 4px}
   .filters button {justify-content: center; border: 1px solid var(--line)}
   .filters button[aria-pressed=true] {border-color: var(--accent)}

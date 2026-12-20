@@ -27,6 +27,7 @@ function Navigation({search}: {search: string}) {
   function isActive(href: string) {
     if (href === "/?following=1") return following;
     if (href === "/") return !following && (pathname === "/" || pathname.startsWith("/paper/"));
+    if (href === "/validate") return pathname === "/validate" && !query.get("mode");
     const [path, params] = href.split("?");
     if (!path || !(pathname === path || pathname.startsWith(path + "/"))) return false;
     return Array.from(new URLSearchParams(params)).every(([key, value]) => query.get(key) === value);

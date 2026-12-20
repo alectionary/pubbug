@@ -572,9 +572,18 @@ export function Submit({
         />
       ) : (
         <>
-          {missing.length > 0 && calcMismatch && (
-            <small>Still needed: {missing.join(", ")}.</small>
-          )}
+          <small role="status">
+            {calcState === "consistent"
+              ? "Calculation is compatible with the reported value; only discrepancies can be submitted."
+              : calcState === "inconclusive"
+                ? "Calculation is inconclusive at this precision and cannot be submitted."
+                : !calcMismatch
+                  ? (p.reported ? calcError : "") || "Enter valid source numbers and a reported value that disagrees."
+                  : ""}
+            {missing.length > 0
+              ? `${!calcMismatch ? " " : ""}Still needed: ${missing.join(", ")}.`
+              : ""}
+          </small>
           <button disabled>Complete report to submit</button>
         </>
       )}

@@ -14,7 +14,7 @@
 .toolbar,.summary,.cite,.detail {display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap}
 .toolbar,.summary {min-height:52px;font-weight:600}
 .toolbar label {margin:0 auto 0 0;font:inherit}
-.checker button {background:none;border:0;box-shadow:none;padding:0;min-height:34px;color:var(--dim);font:500 13px/1.4 var(--sans)}
+.checker button {background:none;border:0;box-shadow:none;padding:0;min-height:44px;color:var(--dim);font:500 13px/1.4 var(--sans)}
 .checker button:enabled:hover,.cite a:hover {color:var(--accent)}
 .editor {position:relative;background:var(--well);border-radius:6px;overflow:hidden}
 .editor:focus-within {box-shadow:0 0 0 2px var(--accent)}
@@ -65,7 +65,6 @@
   .editor textarea,.editor>div {font-size:16px;padding:10px 12px;line-height:1.45;min-height:108px}
   .head,.checker .row {grid-template-columns:1.15fr .9fr 1.15fr 14px;gap:4px}
   .checker .row {font-size:13px}
-  .row span:nth-child(3) {display:block}
-  .row span svg {display:none}
+  .row span:nth-child(3) {display:flex;align-items:center;gap:4px}
   .row [data-flag=true] {text-decoration:underline dotted;text-underline-offset:4px}
 }

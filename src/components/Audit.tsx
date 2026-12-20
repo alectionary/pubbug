@@ -119,8 +119,10 @@ export function Audit({ query }: { query: string }) {
         <details className="disclosure-clean">
           <summary>Add text from the paper or supplement</summary>
           <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
+            <label htmlFor="audit-extra">Additional results or table text</label>
             <textarea
-              aria-label="Supplement"
+              id="audit-extra"
+              placeholder="Paste paywalled results, later sections, or tables with column headings and units"
               value={extra}
               maxLength={40000}
               disabled={busy}
@@ -227,8 +229,9 @@ export function Audit({ query }: { query: string }) {
           {paper.fullTextTruncated && paper.fullTextOriginalLength && (
             <p className="notice">
               Scanned the first 180,000 of{" "}
-              {paper.fullTextOriginalLength.toLocaleString()} characters. Paste
-              later tables or results above to check them directly.
+              {paper.fullTextOriginalLength.toLocaleString()} characters (plus
+              later tab-delimited tables where available). Paste later results
+              text above to check them directly.
             </p>
           )}
           {paper.updates?.length > 0 && (
@@ -250,7 +253,21 @@ export function Audit({ query }: { query: string }) {
             </div>
           )}
           {paper.fullTextFallbackReason && (
-            <p className="notice">{paper.fullTextFallbackReason}</p>
+            paper.fullTextFallbackReason.startsWith("PMC full-text retrieval failed for ") ? (
+              <div className="notice">
+                <p>
+                  {report.scannedCharCount > 0
+                    ? "Could not load full text from PubMed Central, so only the abstract was scanned. Paste the results and tables above to check the whole paper."
+                    : "Could not load full text or abstract from PubMed Central. Paste the results text above to run checks."}
+                </p>
+                <details>
+                  <summary>Technical details</summary>
+                  <small>{paper.fullTextFallbackReason}</small>
+                </details>
+              </div>
+            ) : (
+              <p className="notice">{paper.fullTextFallbackReason}</p>
+            )
           )}
           {report.existingFindings.map((c) => (
             <p key={c.id}>
@@ -416,7 +433,21 @@ export function Audit({ query }: { query: string }) {
             </article>
           ))}
           {report.phraseChecks.map((f) => (
-            <p key={f.id}>Language lead · {f.snippet}</p>
+            <article key={f.id} className="card">
+              <div className="meta">
+                <span className="pill pill-challenge">
+                  {f.kind === "TORTURED_PHRASE"
+                    ? "Tortured phrase"
+                    : f.kind === "LLM_ARTIFACT"
+                      ? "LLM artifact"
+                      : f.kind}
+                </span>
+                <span>
+                  &ldquo;{f.phrase}&rdquo; instead of &ldquo;{f.canonicalTerm}&rdquo;
+                </span>
+              </div>
+              <blockquote>{f.snippet}</blockquote>
+            </article>
           ))}
           <div className="actions">
             <button onClick={() => open()}>Build report</button>

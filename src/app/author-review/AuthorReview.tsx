@@ -518,7 +518,7 @@ export default function AuthorReview() {
                 placeholder="Six-digit code"
                 inputMode="numeric"
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
               />
               <button
                 disabled={!/^\d{6}$/.test(code)}
@@ -1201,6 +1201,19 @@ export default function AuthorReview() {
                     >
                       Send files for a study summary
                     </button>
+                    {(!ready || !connected) && (
+                      <small role="status">
+                        {!manuscript.text.trim()
+                          ? "Add or paste manuscript text above to begin."
+                          : size > 160000
+                            ? "Trim the uploaded files below 160,000 characters to continue."
+                            : !consent
+                              ? "Check the sharing confirmation box above to enable AI review."
+                              : api
+                                ? "Enter an OpenAI API key above to enable AI review."
+                                : "Connect or pair Companion above to enable AI review."}
+                      </small>
+                    )}
                   </div>
                 ) : (
                   <>

@@ -37,6 +37,7 @@ export function ConnectPanel({
   cliDiagnostics,
   byokConfigs,
   onTryConnect,
+  onDetectCompanion,
   onPairWithCode,
   onSaveByok,
   onRemoveByok,
@@ -51,6 +52,7 @@ export function ConnectPanel({
   cliDiagnostics: Partial<Record<CliProvider, CliDiagnostic>>;
   byokConfigs: Partial<Record<ByokProvider, ByokConfig>>;
   onTryConnect: () => void;
+  onDetectCompanion?: (() => void) | undefined;
   onPairWithCode: (code: string) => Promise<string | null>;
   onSaveByok: (config: ByokConfig) => void;
   onRemoveByok: (provider: ByokProvider) => void;
@@ -252,7 +254,7 @@ export function ConnectPanel({
               <button disabled={pairBusy || !pairCode.trim()}>
                 {pairBusy ? "Pairing…" : "Pair"}
               </button>
-              <button type="button" className="run" onClick={onTryConnect}>
+              <button type="button" className="run" onClick={onDetectCompanion ?? onTryConnect}>
                 <RefreshCw size={13} /> Detect
               </button>
             </div>
