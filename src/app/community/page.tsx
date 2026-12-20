@@ -1,5 +1,5 @@
+import { ReviewStatus } from "@/components/ReviewStatus";
 import { Queue } from "@/components/Queue";
-import { SyncStatus } from "@/components/SurfaceChrome";
 import { community } from "@/lib/store";
 import { currentReviewQueue, findUnifiedCase } from "@/lib/ledger";
 import { JsonLd } from "@/components/JsonLd";
@@ -29,7 +29,6 @@ export default async function Page() {
   const data = await community().catch(() => null);
   const people = data?.people || [];
   const order = currentReviewQueue(data);
-  const pendingCount = data?.pendingCount || 0;
   const rawCurated = order.filter((c) => c.id.startsWith("PB-"));
   const curated = data
     ? rawCurated.toSorted(
@@ -63,16 +62,6 @@ export default async function Page() {
       />
       <div className="page-head">
         <div>
-          <div className="eyebrow-row">
-            <SyncStatus
-              state={data ? "live" : "static-ledger"}
-              label={
-                data
-                  ? `${data.editorialCount} of ${data.submissionCount} public submissions assessed by PubBug`
-                  : "Synced cases · live replies offline"
-              }
-            />
-          </div>
           <h1>Community verification</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
             Every flagged mismatch needs a second check. Repeat a calculation, suggest another explanation or add a source under your handle or anonymously.
@@ -88,6 +77,7 @@ export default async function Page() {
         </div>
       </div>
 
+      {data && <ReviewStatus data={data} />}
       <div className="grid">
         <section>
           {!!data?.queue.length && (
@@ -154,10 +144,6 @@ export default async function Page() {
           <div className="card">
             <h3 style={{ marginTop: 0, fontSize: 16 }}>Quick links</h3>
             <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 14 }}>
-              <a href="/assessments">PubBug evidence assessments</a>
-              <a href="/review">
-                Independent human review{data ? ` (${pendingCount} open)` : ""}
-              </a>
               <a href="/missions">Blind review queue</a>
               <a href="/ideas">Ideas &amp; roadmap</a>
               <a href="/journal-club">Journal club guide</a>
