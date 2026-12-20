@@ -31,7 +31,8 @@ export interface AdvancedFinding {
     | "sem_contingency_replay"
     | "sem_mixture_enumeration"
     | "sem_harman_bound"
-    | "sem_small_identities";
+    | "sem_small_identities"
+    | "closure_feasibility";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
