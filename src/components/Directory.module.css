@@ -158,7 +158,7 @@
   .finder form > svg {display: none}
   .finder .searchAction {padding-inline: 12px}
   .tools {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-top: 2px; text-align: center}
-  .tools > a, .tools details {grid-column: 1 / -1}
+  .tools details[open] {grid-column: 1 / -1}
   .tools details div {border-block: 1px solid var(--line); padding-block: 6px}
   .tools button, .tools summary, .tools > a {font-size: 13px; min-height: 44px; padding-block: 7px}
   .filters {display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-top: 8px; gap: 4px}

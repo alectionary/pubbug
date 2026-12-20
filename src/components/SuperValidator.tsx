@@ -305,9 +305,12 @@ export function SuperValidator({
     try {
       if (initialQuery && sessionStorage.getItem("pubbug-scan-once") === initialQuery) {
         sessionStorage.removeItem("pubbug-scan-once");
-        queueMicrotask(()=>void runPaperSuperValidate(initialQuery));
+        document.querySelector<HTMLInputElement>("#paper-id")?.form?.requestSubmit();
       }
     } catch {}
+  }, [initialQuery]);
+
+  useEffect(() => {
     const saved = readDraftSnapshot();
     if (saved) queueMicrotask(() => setDraftSnapshot(saved));
   }, []);
@@ -1186,7 +1189,7 @@ export function SuperValidator({
                 {activeAudit.coverage.detectorErrors.length > 0 && (
                   <p className="notice">The scan was incomplete. These checks failed to run ({activeAudit.coverage.detectorErrors.join(", ")}).</p>
                 )}
-                {paperReport && paperReport.scannedCharCount > 0 && <div className={styles.next}>
+                {paperReport && paperReport.paper.doi !== "10.1038/s41467-024-52161-4" && paperReport.scannedCharCount > 0 && <div className={styles.next}>
                   <a href="/second-reading">Verify a finding independently</a>
                   {decision ? <span role="status">{decision}</span> : <button type="button" onClick={async()=>{
                     setDecision("Recording your answer…");

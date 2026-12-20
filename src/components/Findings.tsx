@@ -92,7 +92,7 @@ export function Findings({items, live, weekly}: {weekly:{slug:string;question:st
   const [expanded,expand] = useState<string[]>([]);
   return <section className={styles.stream} aria-label="Findings">
     {controls}
-    <p className={styles.limit}>Bunsen and PubBug share an editor. {items.filter(i=>i.standing?.independent).length || (live ? "0" : "Unknown number")} of {items.length} findings have an independent human reproduction on record. <a href="/participation">Who checked them?</a> · <a href="/outcomes">What we revised</a></p>
+    <p className={styles.limit}>Bunsen and PubBug share an editor. {live && <>Independent human reproductions cover {items.filter(i=>i.standing?.independent).length} of {items.length} findings.</>} <a href="/participation">Who checked them?</a> · <a href="/outcomes">What we revised</a></p>
     {!live && <p role="status">Community reviews are unavailable. Showing saved findings only.</p>}
     {following.failed && <p role="alert">Browser storage is unavailable.</p>}
     {!visible.length && <p>No findings match these filters.</p>}

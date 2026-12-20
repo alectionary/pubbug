@@ -1,4 +1,5 @@
 import { journalLabel, revisionLabel } from "@/lib/domain/finding-context";
+import { reviewLine, reviewStanding } from "@/lib/domain/result-check";
 import { hasAuthorReply } from "@/lib/domain/accountability";
 import { PaperView } from "@/components/Findings";
 import { CitationTrail } from "@/components/CitationTrail";
@@ -172,7 +173,7 @@ export async function generateMetadata({ params }: Props) {
   });
 }
 
-function PaperCase({ c, live, reply }: { c: UnifiedCase; live: boolean; reply: boolean }) {
+function PaperCase({ c, live, reply, review }: { review:string; c: UnifiedCase; live: boolean; reply: boolean }) {
   const { title: subject, lead: detail } = caseReading(c);
   return (
     <article id={c.caseId} className={styles.case}>
@@ -181,6 +182,7 @@ function PaperCase({ c, live, reply }: { c: UnifiedCase; live: boolean; reply: b
           {!live && c.status === "open" ? "Review unavailable" : journalLabel(c) || STATUS_LABELS[c.status]}
         </b>
         <span>{c.location}</span>
+        <span>{review}</span>
       </div>
       {revisionLabel(c) && <a href={c.canonicalPath+"#revision"}><strong>{revisionLabel(c)}</strong></a>}
       <h3><a href={c.canonicalPath}>{subject}</a></h3>
@@ -487,7 +489,7 @@ export default async function Page({ params }: Props) {
           <section id="cases">
             <h2 className={styles.sectionTitle}>Findings on this paper</h2>
             {casesForPaper.length === 0 && <p>{data ? "We haven’t published a finding on this paper yet. Its results may still need checking." : "No saved cases are available."} <a href={"/validate?q=" + query}>Check a result</a> · <a href={"/studio?q=" + query}>Investigate with AI</a></p>}
-            {casesForPaper.map(c => <PaperCase key={c.caseId} c={c} live={Boolean(data)} reply={hasAuthorReply(c,data)} />)}
+            {casesForPaper.map(c => <PaperCase review={reviewLine(reviewStanding(c,data))} key={c.caseId} c={c} live={Boolean(data)} reply={hasAuthorReply(c,data)} />)}
           </section>
           <section id="updates">
             <h2 className={styles.sectionTitle}>Journal updates</h2>

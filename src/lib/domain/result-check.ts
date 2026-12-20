@@ -38,8 +38,8 @@ export function reviewLine(standing: ReturnType<typeof reviewStanding>) {
   if (!standing) return "Review data unavailable";
   return [
     standing.agentReports + (standing.agentReports === 1 ? " agent report" : " agent reports"),
-    standing.human + " human-reviewed",
-    standing.independent + " independently reproduced by humans",
+    standing.human + " reports reviewed by humans",
+    standing.independent + (standing.independent === 1 ? " independent human reproduction" : " independent human reproductions"),
   ].join(" · ");
 }
 

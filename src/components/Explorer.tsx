@@ -1,4 +1,5 @@
 "use client";
+import { reviewLine } from "@/lib/domain/result-check";
 import { useState, useEffect, useMemo } from "react";
 import { FollowOptions, followingKey, QuickFollowButton, syncFollowingUnread, useList } from "./Following";
 import { openedEvent, readOpened } from "./Discovery";
@@ -85,7 +86,7 @@ export type ExplorerCase = {
     downstreamImpact: { totalCitations: number | null };
   } | undefined;
   proofMethod: ProofMethod | null;
-  reviews: { independent:number; human:number; automated:number } | null;
+  reviews: { agentReports:number; independent:number; human:number; automated:number } | null;
 };
 
 export type ExplorerComment = {
@@ -777,7 +778,7 @@ export function Explorer({
                           ]}
                       </span>
                       {c.proofMethod && c.category !== methods[c.proofMethod][0] && <span>· {methods[c.proofMethod][0]}</span>}
-                      {c.reviews && c.reviews.independent>0 && c.status==="reproduced" ? <span>· Independent human match</span> : c.reviews && c.reviews.human>0 && <span>· Human review</span>}
+                      <span>{reviewLine(c.reviews)}</span>
                       {c.reviews && c.reviews.automated>0 && <span>· AI review</span>}
                       {c.pbId && (
                         <>

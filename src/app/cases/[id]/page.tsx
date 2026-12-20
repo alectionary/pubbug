@@ -1,7 +1,6 @@
 import { interpretation, journalLabel, revisionLabel, sourceLinks } from "@/lib/domain/finding-context";
 import { EvidenceRecord, RevisionNotice } from "@/components/EvidenceRecord";
-import { scopeOfFinding } from "@/lib/domain/accountability";
-import { hasAuthorReply } from "@/lib/domain/accountability";
+import { scopeOfFinding, hasAuthorReply } from "@/lib/domain/accountability";
 import { reviewLine, reviewStanding, resultNote } from "@/lib/domain/result-check";
 import { literatureFor } from "@/lib/domain/literature";
 import { Dispute } from "@/components/Dispute";

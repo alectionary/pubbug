@@ -74,8 +74,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       ...report, questions,
       interpretation: "Severity is a legacy detector priority. Scientific impact requires a separate assessment.",
-      statChecks: report.statChecks.map(row=>({...row, confidence:"Recomputed from printed statistics", consequence:statConsequence(row)})),
-      advancedChecks: report.advancedChecks.map(row=>({...row, confidence:row.proof ? "Conditional on the reported inputs and method" : "Needs source review", consequence:"Effect on conclusions unknown", nextCheck:scanReading(row)})),
+      statChecks: report.statChecks.map(row=>Object.assign({},row,{confidence:"Recomputed from printed statistics", consequence:statConsequence(row)})),
+      advancedChecks: report.advancedChecks.map(row=>Object.assign({},row,{confidence:row.proof ? "Conditional on the reported inputs and method" : "Needs source review", consequence:"Effect on conclusions unknown", nextCheck:scanReading(row)})),
     });
   } catch (err: unknown) {
     return NextResponse.json(
