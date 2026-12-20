@@ -23,7 +23,7 @@ export default function ClaimMap({ v }: { v: Version }) {
       </summary>
       <p>
         Each quotation occurs once in its source. The links and judgements are
-        AI interpretations. A match alone cannot establish that the claim is
+        interpretations. A match alone cannot establish that the claim is
         true.
       </p>
       {!!map.omitted && (

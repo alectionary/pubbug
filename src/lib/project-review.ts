@@ -170,7 +170,7 @@ export function projectChecks(files: Source[]) {
         (r) =>
           f.text.includes(r.evidence) && (!file || r.kind === "calculation"),
       )
-      .map((r) => Object.assign(r,{file}));
+      .map((r) => Object.assign(r, { file }));
   });
   const bibliography = files.filter((f) => /\.bib$/i.test(f.name));
   if (bibliography.length) {

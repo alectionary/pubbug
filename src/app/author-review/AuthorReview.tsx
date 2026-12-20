@@ -75,7 +75,12 @@ function localIssues(files: Source[], checks: ReturnType<typeof local>) {
     track({
       title: f.title,
       priority: f.kind === "question" ? "Clarity" : "Analysis",
-      basis: f.kind === "question" ? "Missing evidence" : "Design limit",
+      basis:
+        f.kind === "question"
+          ? "Missing evidence"
+          : f.kind === "risk"
+            ? "Design limit"
+            : "Sensitivity analysis",
       impact: f.detail,
       action: f.action,
       edit: "",
@@ -436,6 +441,7 @@ export default function AuthorReview() {
     )
       return;
     replace([empty]);
+    setDeep(false);
     save([]);
     select(-1);
     ask("");
@@ -449,7 +455,11 @@ export default function AuthorReview() {
   }
   const primaryFile = v?.files[0];
   const title = primaryFile ? manuscriptTitle(primaryFile) : undefined;
-  const noChecks = !checks?.matches.length && !checks?.flags.length;
+  const noChecks =
+    !checks?.matches.length &&
+    !checks?.flags.length &&
+    !checks?.specialist.findings.length &&
+    !checks?.scripts.issues.length;
   const onDevice = v?.engine === "On-device checks";
   const evaluation = v ? assessment(v) : undefined;
   const setupRefIds = extractReferenceIds(files);
@@ -997,7 +1007,7 @@ export default function AuthorReview() {
                   {checks.flags.length +
                     checks.specialist.findings.length +
                     checks.scripts.issues.length}{" "}
-                  flags, {checks.matches.length} matches
+                  items to review, {checks.matches.length} arithmetic matches
                 </summary>
                 <p>
                   {checks.specialist.designs.length > 0 && (
@@ -1191,8 +1201,9 @@ export default function AuthorReview() {
                   <div>
                     <h1>Review your manuscript.</h1>
                     <p>
-                      Check the numbers on your device or ask AI to test your
-                      conclusions against the evidence before you submit.
+                      Check numbers, study design and code on your device. Add a
+                      deep AI review to see which conclusions your evidence
+                      supports.
                     </p>
                     <div className={s.actions}>
                       <button onClick={() => picker.current?.click()}>
@@ -1485,7 +1496,7 @@ export default function AuthorReview() {
                         />
                       </label>
                     ))}
-                    <label>
+                    <label className={s.consent}>
                       <input
                         type="checkbox"
                         checked={deep}

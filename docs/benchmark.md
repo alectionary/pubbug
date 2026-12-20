@@ -35,3 +35,13 @@ The [candidate list](../data/benchmark-candidates.json) freezes the first page o
 4. Add a focused check and negative examples representing legitimate exceptions. Run the tests again and inspect both outcomes in the audit. Review the primary evidence independently before including the case in an external evaluation.
 
 [PMC13777352](https://pmc.ncbi.nlm.nih.gov/articles/PMC13777352/) shows the limitation of a percentage-only check. Both 244/259 and 246/259 round to their respective printed percentages. With 13 participants in the first of two exhaustive groups, 259 minus 13 leaves 246. The new check compares those counts only when the text explicitly identifies a remainder and repeats the denominator.
+
+## Replay the local scanner on Bunsen manuscript extracts
+
+Use the [Bunsen journal correction study](https://bunsen.science/benchmark/natural/) extraction folders. Each folder needs its original manifest.json, input and keys. Run the following in a PubBug checkout with dependencies installed.
+
+```sh
+node scripts/benchmark-manuscripts.mjs /path/to/fresh /path/to/legacy /path/to/combined /path/to/trial
+```
+
+The scanner reads the original extract before opening the correction key. It checks hashes for the extract, key and any replacement it scans. An overlap means a unique numerical flag or design risk intersects a changed table cell or the literal original phrase. The replacement is an isolated table or sentence. It loses manuscript context. The scanner can flag an unrelated value in that region, and multiple flags can refer to the same discrepancy. Overlaps require adjudication. Absence of overlap can reflect normalization, ambiguous excerpts or an unsupported test. The unmatched count covers papers with no included flag or arithmetic match from the notebook. These public development cohorts cannot serve as a secret holdout. Keep source text out of version control.

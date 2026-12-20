@@ -85,6 +85,7 @@ const concern = z.object({
       "Missing evidence",
       "Design limit",
       "Reporting",
+      "Sensitivity analysis",
     ])
     .optional()
     .catch(undefined),
@@ -428,6 +429,7 @@ export async function referee(
     }
   }
   let map: EvidenceMap | undefined;
+  let editorSawMap = false;
   if (deep) {
     progress("Tracing claims to source passages");
     try {
@@ -466,6 +468,7 @@ export async function referee(
   if (map?.entries.length) {
     try {
       prompt = request(task, { ...input, claimReview: map.entries });
+      editorSawMap = true;
     } catch {
       prompt = request(task, input);
     }
@@ -538,6 +541,9 @@ export async function referee(
       (questions === undefined ? "Follow-up questions unavailable. " : "") +
       (deep && !map?.entries.length
         ? "No claim links could be verified. "
+        : "") +
+      (map?.entries.length && !editorSawMap
+        ? "The claim map exceeded the final reviewer’s input limit and was assessed separately. "
         : "") +
       result.limitations,
   };
