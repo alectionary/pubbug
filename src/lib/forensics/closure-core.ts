@@ -1,16 +1,3 @@
-/**
- * Clean-Room Bounded Discrete-Scale Sample Feasibility (CLOSURE) Core
- *
- * Specification & Provenance: `docs/clean-room/closure-spec.md`
- * Spec ID: `PUBBUG-SPEC-CLOSURE-001` (`REQ-CL-01` through `REQ-CL-08`)
- * License: MIT (PubBug original implementation)
- *
- * Browser- and Node-safe pure-TypeScript core (zero `node:*` imports, zero
- * external dependencies):
- * - Exact `BigInt` rational rounding (`HalfAwayFromZero` and `HalfToEven`)
- * - Bounded GRIM and continuous Bhatia-Davis pre-filters
- * - Exact integer branch-and-bound histogram feasibility & bounds solver
- */
 
 export const STATUS_FEASIBLE = 1;
 export const STATUS_IMPOSSIBLE = 0;
@@ -102,7 +89,6 @@ function divCeilPos(a: bigint, b: bigint): bigint {
   return r > 0n ? q + 1n : q;
 }
 
-/** Exact rational rounding of `num / den` (`den > 0`) to nearest integer (`REQ-CL-01`). */
 export function roundRationalExact(
   num: bigint,
   den: bigint,
@@ -126,10 +112,6 @@ export function roundRationalExact(
   return neg ? -mag : mag;
 }
 
-/**
- * Check whether at least one integer sum `L in [N*scaleMin, N*scaleMax]`
- * rounds to `mean` at `meanDecimals` under either rounding convention (`REQ-CL-01`).
- */
 export function passesGrimBounded(
   mean: number,
   meanDecimals: number,
@@ -168,10 +150,6 @@ export function passesGrimBounded(
   return false;
 }
 
-/**
- * Check whether reported `SD` is within the continuous Bhatia-Davis bound
- * on `[scaleMin, scaleMax]`, allowing ±0.5 ULP rounding on both `mean` and `sd` (`REQ-CL-06`).
- */
 export function passesBhatiaDavisBound(
   mean: number,
   meanDecimals: number,
@@ -596,21 +574,14 @@ function runClosure(
   };
 }
 
-/** Early-exit CLOSURE feasibility check (`REQ-CL-08`). */
 export function checkClosureFeasible(query: ClosureQuery): ClosureStatus {
   return runClosure(query, true).status;
 }
 
-/** Bounded enumeration CLOSURE bounds analysis (`REQ-CL-08`). */
 export function analyzeClosureBounds(query: ClosureQuery): ClosureBoundsResult {
   return runClosure(query, false);
 }
 
-/**
- * Exhaustive 4-way check required by `REQ-CL-09`:
- * Tests `{HalfAwayFromZero, HalfToEven} x {Sample SD (N-1), Population SD (N)}`.
- * `allImpossible` is `true` ONLY when all 4 combinations return `STATUS_IMPOSSIBLE` (0) within budget.
- */
 export function checkClosureFourWay(
   query: Omit<ClosureQuery, "roundingMode" | "sdMode">,
 ): FourWayClosureResult {

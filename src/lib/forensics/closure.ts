@@ -1,16 +1,3 @@
-/**
- * Clean-Room Pure-TypeScript CLOSURE Feasibility Detector
- *
- * Specification & Provenance: `docs/clean-room/closure-spec.md`
- * Spec ID: `PUBBUG-SPEC-CLOSURE-001` (`REQ-CL-01` through `REQ-CL-09`)
- * License: MIT (PubBug original implementation)
- *
- * Strictly gated discrete-scale `(M, SD, N, [min, max])` feasibility scanner:
- * - Prose extractor: explicit integer scale + prose `M = ..., SD = ...` + bound `N`
- * - Table extractor: tab-separated single-item Likert or 11-point numerical VAS/NRS
- *   tables with column-header `n = ...` and explicit SD confirmation
- * - Zero `node:*` imports; browser- and Node-safe pure TypeScript
- */
 
 import type { AdvancedFinding } from "./advanced";
 import type { Proof } from "../proof";
@@ -88,17 +75,11 @@ const SCALE_NON_RESPONSE_PREFIX =
   /\b(?:items?|questions?|tables?|fig(?:ure)?s?|experiments?|stud(?:y|ies)|models?|grades?|stages?|days?|weeks?|months?|years?|phases?|steps?|classes?|groups?|sessions?|trials?|blocks?|rounds?|waves?|pages?|pp\.?|chapters?|sections?|clusters?|factors?|components?|participants?|subjects?|patients?)\s*$/i;
 
 const SCALE_EXPLICIT_PATTERNS: readonly RegExp[] = [
-  // e.g. "1 to 5 Likert", "1-5 Likert scale", "0–10 rating scale", "1–7 point scale"
   /(?<![.\d])(-?\d{1,2})\s*(?:to|–|—|-)\s*(-?\d{1,2})(?![.\d%％])\s*(?:-\s*)?(?:point\s+)?(?:Likert(?:-type)?\s+)?(?:rating\s+|response\s+|numeric(?:al)?\s+rating\s+|integer\s+)?scale\b/gi,
-  // e.g. "1 to 5 Likert" without trailing "scale"
   /(?<![.\d])(-?\d{1,2})\s*(?:to|–|—|-)\s*(-?\d{1,2})(?![.\d%％])\s*Likert(?:-type)?\b/gi,
-  // e.g. "5-point Likert scale (1–5)", "Likert scale (1 to 7)", "scale (0–4)", "scale [1, 5]"
   /\b(?:Likert(?:-type)?|rating|response|integer|numeric(?:al)?\s+rating|\d+-point)\s+scales?\b[^.;\n]{0,45}?[([]\s*(?<![.\d])(-?\d{1,2})\s*(?:to|–|—|-|,)\s*(-?\d{1,2})(?![.\d%％])\s*[)\]]/gi,
-  // e.g. "scale ranging from 1 to 5", "rated from 1 to 7", "scored from 0 to 10"
   /\b(?:scale\s+ranging|ranging|rated|scored|anchors?)\s+(?:on\s+a\s+)?from\s+(?<![.\d])(-?\d{1,2})(?![.\d%％])(?:\s*\([^)]{1,40}\))?\s+(?:to|–|—|-)\s+(?<![.\d])(-?\d{1,2})(?![.\d%％])/gi,
-  // e.g. "1 = strongly disagree to 5 = strongly agree", "1 = 'strongly disagree'; 9 = 'strongly agree'", "1 = strongly disagree and 9 = strongly agree"
   /(?<![.\d])(-?\d{1,2})\s*=\s*["“']?(?:strongly\s+disagree|never|not\s+at\s+all|very\s+low|none|poor|lowest|disagree|no\s+pain)["”']?[^.\n]{0,55}?(?:to|–|—|-|;|,|\band\b)\s*(-?\d{1,2})\s*=\s*["“']?(?:strongly\s+agree|always|extremely|very\s+high|completely|excellent|highest|agree|worst(?:\s+possible)?\s+pain|most\s+severe\s+pain|severe\s+pain)["”']?/gi,
-  // e.g. "integer scale min = 1, max = 5" or "scale min = 1, max = 5"
   /\b(?:scale|Likert|rating|response|integer)\b[^.;\n]{0,30}?\bmin(?:imum)?\s*[:=]\s*(-?\d{1,2})\b[^.;\n]{0,20}?\bmax(?:imum)?\s*[:=]\s*(-?\d{1,2})\b/gi,
 ];
 
@@ -106,9 +87,7 @@ const CONTINUOUS_VAS_RULER_RX =
   /\b(?:0\s*[-–—to]+\s*100\s*mm|100\s*[- ]?mm\s+(?:line|scale|VAS|visual|horizontal|vertical|ruler)|10\s*[- ]?cm\s+(?:line|horizontal|vertical|ruler|visual\s+analog)|measured\s+(?:in|to\s+the\s+nearest)\s*(?:mm|millimeters?|cm|centimeters?))\b/i;
 
 const INTEGER_VAS_PATTERNS: readonly RegExp[] = [
-  // e.g. "11-point numerical VAS (0 = no pain, 10 = most severe pain)"
   /\b(?:11[-–\s]?point\s+(?:numeric(?:al)?\s+)?(?:VAS|NRS|pain\s+scale)|numeric(?:al)?\s+(?:rating\s+scale|VAS|pain\s+scale)\s*\(?\s*(?:from\s+)?0\s*(?:to|–|—|-)\s*10\b)/gi,
-  // e.g. "0 = no pain, 10 = most severe pain" / "0 = no pain to 10 = worst pain"
   /(?<![.\d])(0)\s*(?:=|represents?|indicates?|means?|denotes?)?\s*["“']?no\s+pain["”']?[^.\n]{0,45}?(?:to|–|—|-|,|;|\band\b)\s*(10)\s*(?:=|represents?|indicates?|means?|denotes?)?\s*["“']?(?:worst|most\s+severe|maximum|unbearable|extreme|severe|intolerable)[^.\n]{0,25}?pain["”']?/gi,
 ];
 
@@ -206,9 +185,7 @@ interface MeanSdMatch {
 }
 
 const MEAN_SD_PATTERNS: readonly RegExp[] = [
-  // M = 3.00, SD = 0.50 | M = 3.00 (SD = 0.50) | mean = 3.00, SD = 0.50 | mean of 3.00 (SD = 0.50)
   /\b(?:M|mean)\s*(?:=|of|:|was)?\s*(-?\d+\.\d{1,4})\b\s*(?:[,;]\s*|\(\s*)(?:SD|s\.d\.)\s*(?:=|of|:)?\s*(\d+\.\d{1,4})\b\s*\)?/gi,
-  // Explicitly labeled "mean ± SD = 3.00 ± 0.50" or "M ± SD: 3.00 ± 0.50"
   /\b(?:M|mean)\s*±\s*SD\s*(?:=|:|was|of)?\s*(-?\d+\.\d{1,4})\s*±\s*(\d+\.\d{1,4})\b/gi,
 ];
 
@@ -357,10 +334,6 @@ function selectUniqueScaleForMatch(
   return nearby[nearby.length - 1] ?? null;
 }
 
-// ============================================================================
-// Strictly Gated Tab-Separated Table Extractor (Mode T1: Integer VAS/NRS,
-// Mode T2: Explicit Single-Item Likert Tables)
-// ============================================================================
 
 const TABLE_BAD_COL_RX =
   /\b(?:median|iqr|interquartile|range|percent|%|95%\s*ci|ci\b|p[- ]?value|f[- ]?(?:stat|test|value)|t[- ]?(?:stat|test|value)|\bse\b|\bsem\b|s\.e\.)\b/i;
@@ -407,13 +380,11 @@ function splitTableBlocks(text: string): TableBlock[] {
     const endLine = i - 1;
     if (rows.length < 2) continue;
 
-    // Collect up to 3 short caption lines immediately before the table
     const capParts: string[] = [];
     for (let k = Math.max(0, startLine - 3); k < startLine; k++) {
       const l = (lines[k] ?? "").trim();
       if (l.length > 0 && l.length <= 260) capParts.push(l);
     }
-    // Collect up to 4 footnote lines immediately after the table (stopping at blank line or next section)
     const footParts: string[] = [];
     let footChars = 0;
     for (let k = endLine + 1; k < Math.min(lines.length, endLine + 5); k++) {
@@ -442,19 +413,16 @@ function parseTableMeanSdCell(
   rawCell: string,
   allowParenSd: boolean,
 ): { meanRaw: string; sdRaw: string } | null {
-  // Strip trailing statistical significance footnotes (e.g. "1.5 ± 0.2 a,b,d", "3.44 (2.47)*", "2.17 (1.88)†")
   const cleaned = rawCell
     .replace(/\s+(?:[a-g](?:\s*,\s*[a-g])*|[*†‡#§]+)$/i, "")
     .replace(/[*†‡#§]+$/g, "")
     .trim();
 
-  // Form 1: M ± SD
   const pm = cleaned.match(/^(-?\d+\.\d{1,4})\s*±\s*(\d+\.\d{1,4})$/);
   if (pm && pm[1] && pm[2]) {
     return { meanRaw: pm[1], sdRaw: pm[2] };
   }
 
-  // Form 2: M (SD) — only when table explicitly confirms SD in parentheses
   if (allowParenSd) {
     const paren = cleaned.match(/^(-?\d+\.\d{1,4})\s*\(\s*(\d+\.\d{1,4})\s*\)$/);
     if (paren && paren[1] && paren[2]) {
@@ -474,7 +442,6 @@ function extractTableClosureCandidates(
 
   const vasScale = extractIntegerVasScale(text);
 
-  // Document-unique Likert scale (only usable if paper has exactly 1 unique Likert range)
   const docLikertScales = docScales.filter((s) => s.kind === "likert");
   const distinctDocLikert = new Set(docLikertScales.map((s) => `${s.min}:${s.max}`));
   const uniqueDocLikert =
@@ -496,7 +463,6 @@ function extractTableClosureCandidates(
     const headerRows = block.rows.slice(0, Math.min(3, block.rows.length));
     const headerJoined = headerRows.flat().join(" ");
 
-    // Skip tables with SE / SEM / median / IQR / adjusted-mean / composite confounders
     if (
       TABLE_NON_SD_CONFOUND_RX.test(tableMeta) ||
       COMPOSITE_CONTEXT_RX.test(tableMeta)
@@ -504,8 +470,6 @@ function extractTableClosureCandidates(
       continue;
     }
 
-    // Bind exact column sample sizes from header rows (4 <= N <= 120)
-    // Stop scanning header rows as soon as a data row (containing M ± SD or M (SD)) is reached.
     const colN = new Map<number, number>();
     const colHeader = new Map<number, string>();
     let dataStartRow = 1;
@@ -543,11 +507,9 @@ function extractTableClosureCandidates(
     }
     if (colN.size === 0) continue;
 
-    // Determine whether table explicitly confirms SD (needed for M (SD) parenthetical cells)
     const sdConfirmed =
       TABLE_SD_CONFIRM_RX.test(tableMeta) || TABLE_SD_CONFIRM_RX.test(headerJoined);
 
-    // Check for an explicit scale declared directly in the table's own caption/footnote
     const tableLocalScales = extractExplicitScales(tableMeta);
     const distinctLocalLikert = new Set(
       tableLocalScales.filter((s) => s.kind === "likert").map((s) => `${s.min}:${s.max}`),
@@ -583,7 +545,6 @@ function extractTableClosureCandidates(
         continue;
       }
 
-      // Decide which exact scale applies to this row (Mode T1 VAS vs Mode T2 Likert)
       let rowScale: ScaleMatch | null = null;
       if (
         vasScale &&
@@ -613,7 +574,6 @@ function extractTableClosureCandidates(
 
         const rawCell = row[c] ?? "";
         if (!rawCell || CONTINUOUS_UNIT_AFTER_NUM.test(rawCell)) continue;
-        // For M ± SD cells, require either no non-SD confound or explicit SD; for M (SD) require sdConfirmed
         const parsed = parseTableMeanSdCell(rawCell, sdConfirmed);
         if (!parsed) continue;
         if (!rawCell.includes("±") && !sdConfirmed) continue;
@@ -670,9 +630,6 @@ function extractTableClosureCandidates(
   return candidates;
 }
 
-/**
- * Extract strictly gated CLOSURE candidates from paper prose and tables (`REQ-CL-09`).
- */
 export function extractClosureCandidates(text: string): ClosureCandidate[] {
   if (!text || text.length < 16) return [];
 
@@ -680,7 +637,6 @@ export function extractClosureCandidates(text: string): ClosureCandidate[] {
   const candidates: ClosureCandidate[] = [];
   const seen = new Set<string>();
 
-  // 1. Prose candidates
   if (scales.length > 0) {
     const pairs = extractMeanSdMatches(text);
     for (const pair of pairs) {
@@ -775,21 +731,12 @@ export function extractClosureCandidates(text: string): ClosureCandidate[] {
     }
   }
 
-  // 2. Strictly gated tab-separated table candidates
   const tableCandidates = extractTableClosureCandidates(text, scales, seen);
   candidates.push(...tableCandidates);
 
   return candidates;
 }
 
-/**
- * Run the clean-room pure-TypeScript CLOSURE feasibility detector (`REQ-CL-09`).
- * Emits `CRITICAL` (`detector: "closure_feasibility"`, `proof.method: "closureFeasibility"`)
- * ONLY when:
- *   1. Candidate passes prose or table extraction gates (`4 <= N <= 120`, explicit integer `[min, max]` with `2 <= K <= 20`, single-item/integer-scored, non-continuous, unadjusted),
- *   2. Both GRIM and Bhatia-Davis bounds pass (CLOSURE adds strictly new proof),
- *   3. All 4 combinations `{HalfAwayFromZero, HalfToEven} x {Sample SD, Population SD}` return `STATUS_IMPOSSIBLE` (0) within budget.
- */
 export function scanClosureFeasibility(text: string): AdvancedFinding[] {
   const candidates = extractClosureCandidates(text);
   const findings: AdvancedFinding[] = [];

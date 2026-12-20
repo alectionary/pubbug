@@ -32,7 +32,7 @@ function stripHtmlComments(text) {
 }
 
 function stripMarkdownLinks(text) {
-  return text.replace(/\[(?:[^[\]]|`[^`]*`)*\]\((?:https?:\/\/[^\s()]+(?:\([^\s()]*\))?[^\s()]*)\)/g, " ");
+  return text.replace(/\[[^[\]]*\]\((?:https?:\/\/[^\s()]+(?:\([^\s()]*\))?[^\s()]*)\)/g, " ");
 }
 
 function stripBareUrls(text) {

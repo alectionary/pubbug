@@ -342,7 +342,7 @@ export function scanMplusLoglikScaledDiff(text: string): AdvancedFinding[] {
 }
 
 const EXCLUDE_ROBUST_FIT_CUE =
-  /\b(?:multi[- ]?group|multigroup|measurement\s+invariance|configural|metric\s+invariance|scalar\s+invariance|strict\s+invariance|twolevel|two[- ]?level|multilevel|multi[- ]?level|mcfa|msem|bayes(?:ian)?|bsem|ppp|brmsea|bcfi|btli|bollen[- ]?stine|bootstrap(?:ped)?|subsample|split[- ]?sample|cross[- ]?validation|calibration\s+sample|validation\s+sample)\b/i;
+  /\b(?:multi[- ]?groups?|groups|(?:two|three|four|five|six|seven|eight|nine|ten|\d+)[- ]group|measurement\s+invariance|configural|metric\s+invariance|scalar\s+invariance|strict\s+invariance|twolevel|two[- ]?level|multilevel|multi[- ]?level|mcfa|msem|bayes(?:ian)?|bsem|ppp|brmsea|bcfi|btli|bollen[- ]?stine|bootstrap(?:ped)?|subsample|split[- ]?sample|cross[- ]?validation|calibration\s+sample|validation\s+sample)\b/i;
 
 const SUBGROUP_LABEL_CUE =
   /^(?:men|women|male|female|boys|girls|group\s*[a-z0-9]|sample\s*[a-z0-9]|cohort\s*[a-z0-9]|study\s*[a-z0-9]|wave\s*[a-z0-9]|t\d+|time\s*\d+|younger|older|clinical|control|patient|healthy|urban|rural|us|uk|china|germany|japan|spain|italy|france|brazil|canada|australia|n\s*=)/i;
@@ -581,7 +581,7 @@ export function scanMplusRobustFitTables(text: string): AdvancedFinding[] {
 }
 
 const DF_CEILING_SKIP_CUE =
-  /\b(?:multi[- ]?group|multigroup|invariance|configural|metric|scalar|strict|twolevel|two[- ]?level|multilevel|multi[- ]?level|longitudinal|repeated\s+measures|growth\s+(?:curve|model)|lgcm|clpm|ri[- ]?clpm|cross[- ]?lagged|wave|time\s+point|mimic|covariate|structural\s+model|full\s+sem|mediation|moderation|path\s+model|bifactor|second[- ]?order|higher[- ]?order|multiple\s+scales?|battery|combined\s+cfa|all\s+constructs|all\s+variables)\b/i;
+  /\b(?:multi[- ]?groups?|groups|(?:two|three|four|five|six|seven|eight|nine|ten|\d+)[- ]group|invariance|configural|metric|scalar|strict|twolevel|two[- ]?level|multilevel|multi[- ]?level|longitudinal|repeated\s+measures|growth\s+(?:curve|model)|lgcm|clpm|ri[- ]?clpm|cross[- ]?lagged|wave|time\s+point|mimic|covariate|structural\s+model|full\s+sem|mediation|moderation|path\s+model|bifactor|second[- ]?order|higher[- ]?order|multiple\s+scales?|battery|combined\s+cfa|all\s+constructs|all\s+variables)\b/i;
 
 export function scanCfaDfCeiling(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
@@ -602,6 +602,7 @@ export function scanCfaDfCeiling(text: string): AdvancedFinding[] {
       const idx = m.index ?? 0;
       const win = normText.slice(Math.max(0, idx - 220), Math.min(normText.length, idx + m[0].length + 220));
       if (DF_CEILING_SKIP_CUE.test(win)) continue;
+      if ((win.match(/\b\d+[- ]?(?:item|indicator)s?\b/gi)?.length ?? 0) > 1) continue;
       const maxMoments = (p * (p + 3)) / 2;
       if (df > maxMoments) {
         const key = `cfa-df-ceil:${p}:${df}`;

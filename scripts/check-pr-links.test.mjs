@@ -65,3 +65,8 @@ test("ignores non-SHA hex words, pure numbers, and markdown headings", () => {
   assert.deepEqual(findings.commits, ["89fbb0f"]);
   assert.deepEqual(findings.files, []);
 });
+
+test("unfinished link labels with repeated code spans leave the citation visible", () => {
+  const body = "[" + "`x` ".repeat(100) + "PR #63";
+  assert.deepEqual(findUnlinkedReferences(body).prs, ["#63"]);
+});

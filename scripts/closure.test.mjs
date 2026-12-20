@@ -25,7 +25,6 @@ const {
 const { calculate } = tsReq("../src/lib/proof.ts");
 const { runDeterministicAudit } = tsReq("../src/lib/forensics/audit.ts");
 
-// Independent brute-force histogram enumerator (oracle for N in [3,9], K in [3,5]).
 function roundRat(num, den, mode) {
   const neg = num < 0n, a = neg ? -num : num, q = a / den, r = a % den, twoR = r * 2n;
   const mag = twoR < den ? q : twoR > den ? q + 1n : mode === 0 ? q + 1n : q % 2n === 0n ? q : q + 1n;
@@ -207,7 +206,6 @@ test("CLOSURE respects node budget, invalid inputs, rounding ties, and populatio
     STATUS_INVALID_INPUT,
   );
 
-  // [2,2,3,3] -> exact mean 2.5 (tie at dM=0: HalfUp=3, HalfEven=2), sample SD = 0.58, pop SD = 0.50
   assert.equal(
     checkClosureFeasible({
       mean: 2.0,
@@ -320,7 +318,6 @@ test("Table extractor regression: Sigirci & Wansink 2015 (10.1186/s40795-015-003
 
   const hits = scanClosureFeasibility(swExcerpt);
   assert.equal(hits.length, 7);
-  // Population-SD feasible cell (M=2.94, SD=2.12, N=18) must NOT be flagged
   assert.ok(!hits.some((h) => h.reported.includes("2.94")));
   for (const h of hits) {
     assert.equal(calculate(h.proof).mismatch, true);
@@ -329,7 +326,6 @@ test("Table extractor regression: Sigirci & Wansink 2015 (10.1186/s40795-015-003
 
 test("Prose & table negative controls produce 0 false positives", () => {
   const negativeControls = [
-    // Prose controls
     "Participants rated agreement on a 1 to 5 Likert scale (n = 5): M = 3.00, SD = 1.58.",
     "Ratings on a 2–3 scale (n = 4) were M = 2.50, SD = 0.50.",
     "Ratings on a 1 to 5 Likert scale (n = 10) were M = 3.15, SD = 0.50.",
@@ -347,7 +343,6 @@ test("Prose & table negative controls produce 0 false positives", () => {
     "Pain was rated on a 0–100 rating scale (n = 10): M = 50.00, SD = 0.25.",
     "Across the study (N = 80; group A n = 10, group B n = 12) on a 1–5 Likert scale, overall rating was M = 3.00, SD = 0.25.",
     "Items 1–5 scale scores (n = 10): M = 3.00, SD = 0.25.",
-    // Table control 1: continuous 100-mm / 10-cm ruler VAS must NEVER be treated as integer [0, 10]
     [
       "Pain was measured on a 10-cm horizontal line VAS (0 = no pain, 10 = worst pain) measured in mm.",
       "Table 1. VAS scores",
@@ -355,7 +350,6 @@ test("Prose & table negative controls produce 0 false positives", () => {
       "VAS\t1.5 ± 0.2\t1.4 ± 0.4",
       "Mean ± SD.",
     ].join("\n"),
-    // Table control 2: multi-item composite / subscale Likert table with Cronbach's alpha
     [
       "Items were rated on a 1–5 Likert scale (Cronbach's α = 0.87 for all subscales).",
       "Table 2. Subscale scores",
@@ -363,7 +357,6 @@ test("Prose & table negative controls produce 0 false positives", () => {
       "Trust subscale\t3.00 (0.25)\t3.44 (2.47)",
       "Mean (SD) in parentheses.",
     ].join("\n"),
-    // Table control 3: Standard error (SE) / SEM table
     [
       "Pain was rated on an 11-point numerical VAS (0 = no pain, 10 = most severe pain).",
       "Table 2. VAS scores",
@@ -371,7 +364,6 @@ test("Prose & table negative controls produce 0 false positives", () => {
       "VAS\t1.5 ± 0.2",
       "Values are mean ± SEM.",
     ].join("\n"),
-    // Table control 4: Parenthetical values without SD confirmation (could be median (IQR) or count (%))
     [
       "All scaled questions are measured on a Likert scale with 1 = strongly disagree and 9 = strongly agree.",
       "Table 2. Ratings",

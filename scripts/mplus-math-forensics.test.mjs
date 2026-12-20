@@ -302,6 +302,8 @@ test("TP 5: CFA df moment ceiling, bow-pattern non-identification, and CR/AVE co
   const validMultiGroupDf =
     "Multi-group invariance CFA of the 6-item anxiety scale across 4 groups showed χ²(42) = 85.4, CFI = 0.94.";
   assert.equal(scanCfaDfCeiling(validMultiGroupDf).length, 0);
+  assert.equal(scanCfaDfCeiling(validMultiGroupDf.replace("Multi-group invariance ", "")).length, 0);
+  assert.equal(scanCfaDfCeiling("CFA of the 6-item scale and the 8-item scale showed χ²(76) = 85.4.").length, 0);
 
   const bowInp = `
 TITLE: Mi-style bow without instrument
