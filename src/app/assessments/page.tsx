@@ -34,7 +34,7 @@ export default async function Page({searchParams}: {searchParams: Promise<{show?
     const ref = entry.comment || entry.draft;
     const id = entry.comment?.caseId || ("caseId" in entry && entry.caseId) || entry.finding || "";
     const title = titles.get(id) || ref?.meta?.paperTitle || ref?.location || doi || label;
-    const state = entry.editorial?.decision ?? "waiting";
+    const state = entry.editorial?.decision ?? ("waiting" as const);
     return {entry,doi,title,state,label};
   }).filter(({entry,doi,title})=>!q || (/^#?\d+$/.test(q)
     ? entry.number === Number(q.replace("#",""))
@@ -60,11 +60,11 @@ export default async function Page({searchParams}: {searchParams: Promise<{show?
       <input type="search" name="q" maxLength={160} defaultValue={q} placeholder="Paper, DOI or record #" aria-label="Search assessments" />
       <button className="run">Search</button>
     </form>
-    <nav className={s.filters} aria-label="Filter results">
+    <div role="navigation" className={s.filters} aria-label="Filter results">
       {["",...order].map(k=><a key={k} href={link(k)} aria-current={filter===k?"page":undefined} data-kind={k}>
         {k && <i/>}{labels[k as keyof typeof labels] || "All"} <b>{k ? rows.filter(r=>r.state===k).length : rows.length}</b>
       </a>)}
-    </nav>
+    </div>
     <div className={s.info}>
       <span>{results.length ? (start+1)+"–"+Math.min(start+size,results.length)+" of "+results.length : "No results"}{!filter && !q && " · Discrepancies first"}</span>
       {q || filter ? <a href="/assessments">Clear filters</a> : <a href="/moderation#editorial">How checks work</a>}
@@ -82,10 +82,10 @@ export default async function Page({searchParams}: {searchParams: Promise<{show?
           <div className={s.info}><a href={"/records/"+entry.number}>View submission <ArrowRight size={15} aria-hidden /></a><span>{doi}</span></div>
         </div>
       </details>)}
-    <nav className={s.pages} aria-label="Result pages">
+    <div role="navigation" className={s.pages} aria-label="Result pages">
       {page>1 && <a className="run" href={link(filter,page-1)}>Previous</a>}
       {results.length>size && <span>Page {page} of {Math.ceil(results.length/size)}</span>}
       {start+size<results.length && <a className="run" href={link(filter,page+1)}>Next</a>}
-    </nav>
+    </div>
   </div>;
 }

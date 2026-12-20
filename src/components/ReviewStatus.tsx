@@ -6,7 +6,7 @@ type Counts = {editorialCount: number; submissionCount: number; pendingCount: nu
 export function ReviewStatus({data, active}: {data: Counts; active?: "review" | "assessments"}) {
   const waiting = data.submissionCount - data.editorialCount;
   const Icon = waiting ? Clock3 : CircleCheck;
-  return <nav className={s.status} aria-label="Review progress">
+  return <div role="navigation" className={s.status} aria-label="Review progress">
     <a href="/assessments" aria-current={active === "assessments" ? "page" : undefined}>
       <Icon size={20} color={waiting ? "var(--amber)" : "var(--ok)"} aria-hidden />
       <span><b>PubBug checks</b><small>{waiting ? waiting + " waiting" : "Up to date"} · AI-assisted</small></span>
@@ -15,9 +15,9 @@ export function ReviewStatus({data, active}: {data: Counts; active?: "review" | 
     </a>
     <a href="/review" aria-current={active === "review" ? "page" : undefined}>
       <UsersRound size={20} color="var(--green)" aria-hidden />
-      <span><b>Human review</b><small>Open for independent votes</small></span>
+      <span><b>Human review</b><small>Open for votes</small></span>
       <strong>{data.pendingCount}</strong>
       {active !== "review" && <ArrowUpRight size={16} aria-hidden />}
     </a>
-  </nav>;
+  </div>;
 }

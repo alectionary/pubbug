@@ -15,3 +15,9 @@
 .status a[aria-current] {box-shadow:inset 3px 0 var(--green)}
 .status strong {font-size:20px}
 }
+.status strong small {display:inline}
+@media(max-width:380px){
+.status a {gap:7px;padding:10px}
+.status small {font-size:12px}
+.status strong {font-size:18px}
+}
