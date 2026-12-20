@@ -158,10 +158,10 @@ for (const text of [
 ]) {
   test("default co-author checklist keeps the design concern in " + text, () => {
     const { projectChecks, specialistIssues } = require("@/lib/project-review");
-    const files = [{ name: "draft.txt", text }];
-    const issues = specialistIssues(projectChecks(files));
+    const draftFiles = [{ name: "draft.txt", text }];
+    const issues = specialistIssues(projectChecks(draftFiles));
     assert.equal(issues.length, 1);
-    const items = handoff({ files, issues, comparisons: [] }, false, false);
+    const items = handoff({ files: draftFiles, issues, comparisons: [] }, false, false);
     assert.ok(items.some((item) => item.includes(issues[0].title)), issues[0].title);
   });
 }
