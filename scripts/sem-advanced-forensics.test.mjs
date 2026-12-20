@@ -32,7 +32,6 @@ test("Rank 1: Path-table coherence flags opposite sign, bad p, ratio outlier, an
   assert.equal(loopHits.length, 1);
   assert.ok(loopHits[0].label.includes("loop closure"));
 
-  // Negative twin: exact same AMOS mixed standardized-beta / unstandardized-SE-CR with closing loop (C.R. = 3.93)
   const validLoop = [
     "Path estimate\tPath coefficient\tSE\tCR\tp",
     "X -> M\t0.45\t0.071\t8.72\t<0.001",
@@ -41,7 +40,6 @@ test("Rank 1: Path-table coherence flags opposite sign, bad p, ratio outlier, an
   ].join("\n");
   assert.equal(scanSemPathTableCoherence(validLoop).length, 0);
 
-  // Opposite sign + bad p
   const signAndP = [
     "Path\tEstimate\tSE\tC.R.\tp",
     "A -> B\t-0.31\t0.074\t4.20\t0.001",
@@ -114,7 +112,6 @@ test("Rank 4 & 11: Estimator-robust Fit-Index Lattice (zero class, TLI>CFI, RFI>
   assert.ok(hits.some((h) => h.label.includes("RFI exceeds NFI")));
   assert.ok(hits.some((h) => h.label.includes("CFI exceeds IFI")));
 
-  // Golden negative control: lavaan Holzinger-Swineford 3-factor CFA
   const hsGolden = [
     "CFA (N = 301).",
     "Model\tχ2\tdf\tCFI\tTLI\tRMSEA\tSRMR",
@@ -122,7 +119,6 @@ test("Rank 4 & 11: Estimator-robust Fit-Index Lattice (zero class, TLI>CFI, RFI>
   ].join("\n");
   assert.equal(scanSemFitIndices(hsGolden).length, 0);
 
-  // Non-monotone ML factor ladder
   const badLadder = [
     "Model\tχ2\tdf\tCFI\tTLI\tRMSEA",
     "3-factor\t412.3\t120\t0.91\t0.89\t0.08",
@@ -150,7 +146,6 @@ test("Ranks 5, 6, 7: PLS-SEM identities, EFA implied item count, and skewness-ku
   const efaHits = scanEfaVarianceAlgebra(badEfa);
   assert.equal(efaHits.length, 2);
 
-  // Negative twin: valid SPSS 2-row rowspan header ("Component" above "Total | % of Variance | Cumulative %")
   const validSpssEfa = [
     "Component\tInitial Eigenvalues\tExtraction Sums of Squared Loadings",
     "Total\t% of Variance\tCumulative %\tTotal\t% of Variance\tCumulative %",
@@ -170,7 +165,6 @@ test("Ranks 5, 6, 7: PLS-SEM identities, EFA implied item count, and skewness-ku
 });
 
 test("Ranks 8, 9, 10: Correlation-matrix-to-path replay (PMC10711286), f(%) contingency χ² (PMC11053199), and partition pooled SD (PMC10911596)", () => {
-  // Rank 8: PMC10711286 opposite-sign path vs correlation matrix
   const matAndPath = [
     "\t1\t2\t3\t4",
     "1. Light triad\t1",
@@ -186,7 +180,6 @@ test("Ranks 8, 9, 10: Correlation-matrix-to-path replay (PMC10711286), f(%) cont
   const mpHits = scanCorrMatrixToPathReplay(matAndPath);
   assert.ok(mpHits.some((h) => h.label.includes("sense of coherence")));
 
-  // Rank 9: PMC11053199 contingency sub-block
   const badCtg = [
     "Variables\tSatisfaction ≤ Median f (%)\t>Median f (%)\tX2(df)\tP",
     "Gender",
@@ -197,7 +190,6 @@ test("Ranks 8, 9, 10: Correlation-matrix-to-path replay (PMC10711286), f(%) cont
   assert.equal(ctgHits.length, 1);
   assert.ok(ctgHits[0].computed.includes("0.98"));
 
-  // Negative twin: valid Yates-corrected 2x2
   const validYates = [
     "Variables\tLow f (%)\tHigh f (%)\tX2(df)\tP",
     "Gender",
@@ -206,7 +198,6 @@ test("Ranks 8, 9, 10: Correlation-matrix-to-path replay (PMC10711286), f(%) cont
   ].join("\n");
   assert.equal(scanContingencySubBlockChi2(validYates).length, 0);
 
-  // Rank 10: PMC10911596 cross-table complete-partition pooled SD
   const badPooled = [
     "Table 2 Students' opinions (N = 400).",
     "Factors\tMean\tSD",
@@ -221,7 +212,6 @@ test("Ranks 8, 9, 10: Correlation-matrix-to-path replay (PMC10711286), f(%) cont
   assert.equal(poolHits.length, 1);
   assert.ok(poolHits[0].computed.includes("0.712"));
 
-  // Negative twin: incomplete partition (150 + 200 != 400) must skip
   const incompletePool = badPooled.replace("Male\t200", "Male\t150");
   assert.equal(scanCrossTablePartitionMoments(incompletePool).length, 0);
 });
@@ -285,7 +275,6 @@ fitMeasures(fit, c("cfi.robust", "tli.robust", "rmsea.robust"))
   assert.ok(rules.has("extra.inp:mplus_unused_usevariables"));
   assert.ok(!rules.has("aux_ok.inp:mplus_unused_usevariables"));
   assert.ok(rules.has("miss_r2.out:mplus_out_undeclared_missing"));
-  // AGE with max=99 must NOT trigger undeclared missing
   assert.equal(
     report.findings.filter((f) => f.rule === "mplus_out_undeclared_missing").length,
     1,
@@ -297,7 +286,6 @@ fitMeasures(fit, c("cfi.robust", "tli.robust", "rmsea.robust"))
 });
 
 test("Ranks 4, 7, 12, 13, 14: Parsimony ratio, AMOS normality c.r. & Bhatia-Davis SD, Mixture LPA, Harman bound, HTMT, PROCESS linearity, and ICC(2)/F", () => {
-  // Rank 4: PNFI/NFI vs PCFI/CFI mismatch
   const badPars = [
     "Model\tNFI\tPNFI\tCFI\tPCFI",
     "M1\t0.900\t0.720\t0.920\t0.510",
@@ -309,7 +297,6 @@ test("Ranks 4, 7, 12, 13, 14: Parsimony ratio, AMOS normality c.r. & Bhatia-Davi
   ].join("\n");
   assert.equal(scanSemFitIndices(goodPars).length, 0);
 
-  // Rank 7: AMOS normality c.r. ratio != 2 and Bhatia-Davis SD ceiling
   const badNormAmos = [
     "Variable\tskew\tc.r.\tkurtosis\tc.r.",
     "Q1\t-0.52\t-2.10\t0.80\t3.27",
@@ -321,7 +308,6 @@ test("Ranks 4, 7, 12, 13, 14: Parsimony ratio, AMOS normality c.r. & Bhatia-Davi
   assert.ok(normAmosHits.some((h) => h.label.includes("AMOS normality c.r.")));
   assert.ok(normAmosHits.some((h) => h.label.includes("Bhatia–Davis")));
 
-  // Negative twin: valid AMOS normality at N=400 and valid Bhatia-Davis SD
   const validNormAmos = [
     "Variable\tskew\tc.r.\tkurtosis\tc.r.",
     "Q1\t-0.52\t-4.246\t0.80\t3.266",
@@ -331,7 +317,6 @@ test("Ranks 4, 7, 12, 13, 14: Parsimony ratio, AMOS normality c.r. & Bhatia-Davi
   ].join("\n");
   assert.equal(scanNormalityMomentBounds(validNormAmos).length, 0);
 
-  // Rank 12: Mixture / LPA enumeration (non-integer q, LL drop, entropy > 1)
   const badMix = [
     "Latent profile analysis results (N = 500).",
     "Classes\tLL\tAIC\tBIC\tEntropy",
@@ -344,7 +329,6 @@ test("Ranks 4, 7, 12, 13, 14: Parsimony ratio, AMOS normality c.r. & Bhatia-Davi
   assert.ok(mixHits.some((h) => h.label.includes("log-likelihood decreased")));
   assert.ok(mixHits.some((h) => h.label.includes("non-integer parameter count")));
 
-  // Negative twin: clean mixture ladder at N = 500 (q = 12, 19, 26)
   const validMix = [
     "Latent profile analysis results (N = 500).",
     "Classes\tLL\tAIC\tBIC\tEntropy",
@@ -354,7 +338,6 @@ test("Ranks 4, 7, 12, 13, 14: Parsimony ratio, AMOS normality c.r. & Bhatia-Davi
   ].join("\n");
   assert.equal(scanMixtureEnumerationTables(validMix).length, 0);
 
-  // Rank 13: Harman single-factor lower bound (4 six-item scales, alpha=0.90, r=0.55 => PAF floor ~40%)
   const badHarman = [
     "Harman's single-factor test showed the first unrotated factor explained 21.4% of the total variance.",
     "Construct\tItems\tα\t1\t2\t3\t4",
@@ -365,7 +348,6 @@ test("Ranks 4, 7, 12, 13, 14: Parsimony ratio, AMOS normality c.r. & Bhatia-Davi
   ].join("\n");
   assert.equal(scanHarmanLowerBound(badHarman).length, 1);
 
-  // Negative twin: rotated factor mention or consistent Harman % (46%)
   assert.equal(
     scanHarmanLowerBound(badHarman.replace("21.4%", "46.0%")).length,
     0,
@@ -375,7 +357,6 @@ test("Ranks 4, 7, 12, 13, 14: Parsimony ratio, AMOS normality c.r. & Bhatia-Davi
     0,
   );
 
-  // Rank 14: HTMT claim contradiction, PROCESS conditional-effect linearity, and ICC(2) = 1 - 1/F
   const badSmall = [
     "All HTMT values were below 0.85, supporting discriminant validity.",
     "Table 3 HTMT matrix",
@@ -395,7 +376,6 @@ test("Ranks 4, 7, 12, 13, 14: Parsimony ratio, AMOS normality c.r. & Bhatia-Davi
   const smallHits = scanSemSmallIdentities(badSmall);
   assert.equal(smallHits.length, 3);
 
-  // Negative twin: valid HTMT, linear midpoint 0.225, and ICC(2)=0.50 for F=2.00
   const validSmall = badSmall
     .replace("0.91", "0.72")
     .replace("Mean\t0.18", "Mean\t0.225")
@@ -404,7 +384,6 @@ test("Ranks 4, 7, 12, 13, 14: Parsimony ratio, AMOS normality c.r. & Bhatia-Davi
 });
 
 test("Calibration regression: JATS rowspan/colspan alignment, European decimal commas, SmartPLS rho_a/rho_c, Bartlett non-truncation, and SABIC N-recovery produce zero FPs", () => {
-  // 1. European decimal commas + 2-label MIMIC rowspan in sem-fit
   const euroMimic = [
     "Covariates\tModel\tCFI\tTLI\tRMSEA\tSRMR\tΔ CFI\tΔ TLI\tΔ RMSEA",
     "Age\tSaturated MIMIC\t0,994\t0,991\t0,068\t0,027\t-\t-\t-",
@@ -412,7 +391,6 @@ test("Calibration regression: JATS rowspan/colspan alignment, European decimal c
   ].join("\n");
   assert.equal(scanSemFitIndices(euroMimic).length, 0);
 
-  // 2. Corner-header +1 shift on Skewness/Kurtosis and colspan split ("Valid | Missing")
   const shiftedNorm = [
     "M\tSD\tSkewness\tKurtosis\tMinimum\tMaximum",
     "Sentence completion\t12.16\t3.65\t−0.52\t−0.19\t0.00\t20.00",
@@ -423,7 +401,6 @@ test("Calibration regression: JATS rowspan/colspan alignment, European decimal c
   ].join("\n");
   assert.equal(scanNormalityMomentBounds(shiftedNorm).length, 0);
 
-  // 3. SmartPLS corner-header +1 shift with rho_a & rho_c, multi-model colspan, and trailing empty VIF on outcome
   const cleanSmartPls = [
     "We used SmartPLS 4 for PLS-SEM analysis.",
     "Cronbach’s alpha\tComposite reliability (rho_a)\tComposite reliability (rho_c)\tAverage variance extracted (AVE)",
@@ -440,14 +417,12 @@ test("Calibration regression: JATS rowspan/colspan alignment, European decimal c
   assert.equal(scanSemReliabilityBounds(cleanSmartPls).length, 0);
   assert.equal(scanPlsSemIdentities(cleanSmartPls).length, 0);
 
-  // 4. Bartlett df = 1653 (p=58 triangular) beyond 220 chars from first mention
   const bartlettLong =
     "Assumptions used Bartlett's test of sphericity. " +
     "The KMO measure was 0.948, indicating excellent sampling adequacy for exploratory factor analysis across all items. " +
     "Bartlett's test of sphericity was statistically significant (χ2 = 10,430.414, df = 1653, p < 0.001).";
   assert.equal(scanSemFitIndices(bartlettLong).length, 0);
 
-  // 5. Mixture LPA with SABIC auto-N recovery (N=2458) and Time|Solution rowspan
   const cleanLpaSabic = [
     "Table 1. Model fit indices of four LPA models.",
     "Model\tAIC\tBIC\tSABIC\tEntropy\tLMRT\tBLRT",
@@ -464,7 +439,6 @@ test("Calibration regression: JATS rowspan/colspan alignment, European decimal c
 });
 
 test("Next-wave Grade-A PLS/mediation/partition additions: Cauchy-Schwarz outer VIF, VAF/Direct+Indirect, standalone T<->P, AVE=CR=1 vs alpha, multi-row loadings, standalone Fornell-Larcker, M±SD mean containment, and prose gender %", () => {
-  // 1. Cauchy-Schwarz Outer-VIF vs Factor Loadings (PMC10248343)
   const badVifLoad = [
     "SmartPLS 4 measurement model.",
     "Constructs\tItems\tLoadings\tVIF\tCA\tCR\tAVE",
@@ -474,7 +448,6 @@ test("Next-wave Grade-A PLS/mediation/partition additions: Cauchy-Schwarz outer 
   assert.ok(
     scanPlsSemIdentities(badVifLoad).some((h) => h.label.includes("Cauchy–Schwarz")),
   );
-  // Negative twin: moderate loadings (0.78, 0.76) with VIF = 1.65
   const validVifLoad = [
     "SmartPLS 4 measurement model.",
     "Constructs\tItems\tLoadings\tVIF\tCA\tCR\tAVE",
@@ -483,7 +456,6 @@ test("Next-wave Grade-A PLS/mediation/partition additions: Cauchy-Schwarz outer 
   ].join("\n");
   assert.equal(scanPlsSemIdentities(validVifLoad).length, 0);
 
-  // 2. Mediation Direct + Indirect = Total & VAF = Indirect / Total (PMC9260598)
   const badVaf = [
     "Hypothesis\tDirect effect\tIndirect effect\tTotal effect\tVAF",
     "CSR -> EO -> SEP\t0.301 (4.219)\t0.062 (2.129)\t0.432 (11.34)\t72%",
@@ -497,7 +469,6 @@ test("Next-wave Grade-A PLS/mediation/partition additions: Cauchy-Schwarz outer 
   ].join("\n");
   assert.equal(scanSemIndirectEffects(validVaf).length, 0);
 
-  // 3. Standalone T <-> P decision flip without SE column (PMC9344445)
   const badTp = [
     "Hypothesis\tPath\tβ coefficients\tT statistics\tP values",
     "H8\tA -> B\t0.14\t2.91\t0.401",
@@ -511,7 +482,6 @@ test("Next-wave Grade-A PLS/mediation/partition additions: Cauchy-Schwarz outer 
   ].join("\n");
   assert.equal(scanSemPathTableCoherence(validTp).length, 0);
 
-  // 4. AVE = CR = 1.000 alongside Cronbach's alpha = 0.639 (PMC11109793) + multi-row PLS loadings -> AVE/CR
   const badRelExtra = [
     "Cronbach's alpha\tComposite reliability (rho_a)\tComposite reliability (rho_c)\tAverage variance extracted (AVE)",
     "GI\t0.639\t1.000\t1.000\t1.000",
@@ -525,7 +495,6 @@ test("Next-wave Grade-A PLS/mediation/partition additions: Cauchy-Schwarz outer 
   assert.ok(relExtraHits.some((h) => h.label.includes("AVE = CR = 1.000")));
   assert.ok(relExtraHits.some((h) => h.label.includes("contradicts printed item loadings")));
 
-  // 5. Standalone Fornell-Larcker claim contradiction (PMC9651572)
   const badFlStandalone = [
     "Discriminant validity was established under the Fornell-Larcker criterion.",
     "Table 2 Fornell-Larcker criterion.",
@@ -540,11 +509,9 @@ test("Next-wave Grade-A PLS/mediation/partition additions: Cauchy-Schwarz outer 
     0,
   );
 
-  // 6. Bartlett Spherical Test vertical df=93 (PMC11042695)
   const badBart = "Bartlett Spherical Test\tApproximate chi-square\t2355.620\ndf\t93\nSig.\t.000";
   assert.equal(scanSemFitIndices(badBart).length, 1);
 
-  // 7. M ± SD total mean strictly outside Male/Female binary partition (PMC9526596) + prose gender % (PMC10251321)
   const badPartMean = [
     "Table 2 Correlation",
     "M ± SD\tMental health\tSelf-efficacy",

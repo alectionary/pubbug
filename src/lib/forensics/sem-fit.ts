@@ -1,17 +1,7 @@
-/**
- * Deterministic Structural Equation Modeling (SEM) & Confirmatory Factor
- * Analysis (CFA) global fit-index algebraic checks.
- *
- * Population SRMR-RMSEA mapping and simple-structure CFA degrees-of-freedom
- * helpers (`nMoments`, `cfaDf`, `srmrToRmsea`, `rmseaToSrmr`) are ported from
- * the MIT-licensed `cosminfit-py` module in `Yousef-Nasher/cosmin-fit-rule`.
- */
-
 import type { AdvancedFinding } from "./advanced";
 
 export type MomentConvention = "lavaan" | "offdiag";
 
-/** Number of sample moments D for p observed indicators. */
 export function nMoments(
   p: number,
   convention: MomentConvention = "lavaan",
@@ -22,11 +12,6 @@ export function nMoments(
   return convention === "lavaan" ? (p * (p + 1)) / 2 : (p * (p - 1)) / 2;
 }
 
-/**
- * Degrees of freedom of a simple-structure CFA with p indicators loading on m
- * correlated factors (each indicator on exactly one factor, no correlated errors):
- *   df = p(p + 1)/2 - (2p + m(m - 1)/2)
- */
 export function cfaDf(p: number, m = 1): number {
   if (!Number.isInteger(p) || p < 1 || !Number.isInteger(m) || m < 1) {
     throw new RangeError("p and m must be positive integers");
@@ -34,7 +19,6 @@ export function cfaDf(p: number, m = 1): number {
   return (p * (p + 1)) / 2 - (2 * p + (m * (m - 1)) / 2);
 }
 
-/** Population RMSEA equivalent of an SRMR value under ULS: SRMR * sqrt(D / df). */
 export function srmrToRmsea(
   srmr: number,
   p: number,
@@ -48,7 +32,6 @@ export function srmrToRmsea(
   return srmr * Math.sqrt(d / df);
 }
 
-/** Population SRMR equivalent of an RMSEA value under ULS: RMSEA * sqrt(df / D). */
 export function rmseaToSrmr(
   rmsea: number,
   p: number,
@@ -62,7 +45,6 @@ export function rmseaToSrmr(
   return rmsea * Math.sqrt(df / d);
 }
 
-/** Standard ML RMSEA = sqrt(max(0, (chi2 - df) / (df * (N - 1)))). */
 export function computeRmsea(
   chi2: number,
   df: number,
@@ -76,7 +58,6 @@ export function computeRmsea(
   return Math.sqrt(Math.max(0, (chi2 - df) / denom));
 }
 
-/** Comparative Fit Index capped to [0, 1]. */
 export function computeCfi(
   chi2: number,
   df: number,
@@ -89,7 +70,6 @@ export function computeCfi(
   return Math.max(0, Math.min(1, 1 - dModel / dNull));
 }
 
-/** Tucker-Lewis Index (NNFI); may legitimately exceed 1.0 when chi2 < df. */
 export function computeTli(
   chi2: number,
   df: number,
@@ -123,7 +103,6 @@ function scanImpossibleSemBounds(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
 
-  // 1. CFI outside [0, 1] (never flag ΔCFI or TLI > 1)
   const cfiRe =
     /(?:^|[\s(,;])(?<![Δδd])CFI\s*[:=]\s*(-?\d+(?:\.\d+)?)(?!\s*%)/gi;
   for (const m of text.matchAll(cfiRe)) {
@@ -155,7 +134,6 @@ function scanImpossibleSemBounds(text: string): AdvancedFinding[] {
     }
   }
 
-  // 2. RMSEA or SRMR negative (never flag ΔRMSEA / ΔSRMR)
   const negErrRe =
     /(?:^|[\s(,;])(?<![Δδd])(RMSEA|SRMR)\s*[:=]\s*(-\d+(?:\.\d+)?)/gi;
   for (const m of text.matchAll(negErrRe)) {
@@ -186,7 +164,6 @@ function scanImpossibleSemBounds(text: string): AdvancedFinding[] {
     });
   }
 
-  // 3. Negative degrees of freedom in SEM/CFA context
   const negDfRe =
     /(?:χ²|chi-?square|chi2)\s*\(\s*(-\d+)\s*\)|(?<![A-Za-z/])df\s*[:=]\s*(-\d+)(?!\.\d)\b/gi;
   for (const m of text.matchAll(negDfRe)) {
@@ -222,10 +199,8 @@ function scanRmseaReplay(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
 
-  // Match RMSEA = X.XXX and inspect surrounding window for chi2, df, N
   const rmseaRe = /(?<![Δδd])\bRMSEA\s*[:=]\s*(\d?\.\d+)/gi;
 
-  // Optional fallback paper-level sample size if unambiguous (single distinct N)
   const globalNs = new Set<number>();
   for (const nm of text.matchAll(/\bN\s*=\s*(\d{2,6})\b/g)) {
     const nVal = Number(nm[1]);
@@ -249,11 +224,8 @@ function scanRmseaReplay(text: string): AdvancedFinding[] {
     const winEnd = Math.min(text.length, idx + 220);
     const window = text.slice(winStart, winEnd);
 
-    // Anti-FP guardrail: skip robust/scaled estimators and multi-group models
     if (ROBUST_OR_MULTIGROUP_CUE.test(window)) continue;
 
-    // Extract chi2 and df from same clause/window:
-    // Patterns: χ²(df) = chi2  OR  χ² = chi2, df = df  OR  chi-square = chi2 (df = df)
     let chi2: number | undefined;
     let df: number | undefined;
 
@@ -327,15 +299,11 @@ function scanIcConsistency(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
 
-  // Check tables/lines with both CAIC and BIC for the same model column/row.
-  // Under Bozdogan's CAIC = -2lnL + k(ln N + 1) and BIC = -2lnL + k ln N,
-  // CAIC - BIC = k (free parameter count > 0).
   const lines = text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     const nextLine = lines[i + 1] ?? "";
 
-    // Case 1: Stacked row table (like Fear et al. Table 1: row "CAIC\t18196\t..." followed by "BIC\t18140\t...")
     if (/^\s*(?:Bozdogan\s+)?CAIC\b/i.test(line) && /^\s*(?:Schwarz\s+)?BIC\b/i.test(nextLine)) {
       const caicNums = [...line.matchAll(/-?\d+(?:\.\d+)?/g)].map((x) => Number(x[0]));
       const bicNums = [...nextLine.matchAll(/-?\d+(?:\.\d+)?/g)].map((x) => Number(x[0]));
@@ -365,7 +333,6 @@ function scanIcConsistency(text: string): AdvancedFinding[] {
       }
     }
 
-    // Case 2: Inline "CAIC = X, BIC = Y" on the same line
     const inlineCaic = line.match(/\bCAIC\s*[:=]\s*(-?\d+(?:\.\d+)?)/i);
     const inlineBic = line.match(/\bBIC\s*[:=]\s*(-?\d+(?:\.\d+)?)/i);
     if (inlineCaic?.[1] && inlineBic?.[1]) {
@@ -398,8 +365,6 @@ function scanCrossVariableSetIcComparability(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   if (!SEM_CONTEXT_CUE.test(text)) return findings;
 
-  // Detect adding/removing observed variables (genes/nodes/items/variables) to a
-  // baseline SEM and comparing raw BIC/AIC/CAIC directly against the baseline model.
   const sentences = text.split(/(?<=[.!?])\s+|\n+/);
   const addObservedRe =
     /\b(?:add(?:ed|ing)?|includ(?:ed|ing)?|remov(?:ed|ing)?)\s+(?:new\s+)?(?:genes?|variables?|nodes?|items?|indicators?|transcripts?|metabolites?)\b.{0,140}\b(?:to|into|from)\s+(?:the\s+)?(?:baseline|core|existing|pathway|network|sem|model)\b|\b(?:genes?|variables?|nodes?)\b.{0,80}\b(?:were\s+)?added\s+(?:one\s+at\s+a\s+time|individually)\b/i;
@@ -429,7 +394,6 @@ function scanCrossVariableSetIcComparability(text: string): AdvancedFinding[] {
   return findings;
 }
 
-/** Check whether a positive integer d equals p(p - 1)/2 for some integer p >= 2. */
 export function isTriangularNumber(d: number): boolean {
   if (!Number.isInteger(d) || d < 1) return false;
   const disc = 1 + 8 * d;
@@ -445,9 +409,7 @@ const CUTOFF_ROW_CUE =
 
 function parseNumericCell(raw: string): { value: number; rawNum: string } | null {
   const trimmed = raw.trim().replace(/[−–—]/g, "-");
-  // Reject ranges/inequalities like "> 0.90", "< 0.08", "0.01–0.04"
   if (/^[<>≤≥]/.test(trimmed)) return null;
-  // Convert European decimal commas ("0,992", "-0,002", "2,45") to dots; strip US thousands commas ("1,234.56", "12,345")
   let cleaned = trimmed;
   if (/^-?0,\d+(?:\s*\*+|\s*\([^)]*\))?$/.test(trimmed)) {
     cleaned = trimmed.replace(",", ".");
@@ -471,11 +433,6 @@ function scanRmseaOutsideCi(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
 
-  // Matches:
-  //   RMSEA = 0.04, 90% CI [0.09; 0.16]
-  //   RMSEA = 0.04 (90% CI = 0.09–0.16)
-  //   RMSEA = 0.04 [0.09, 0.16]
-  //   RMSEA = 0.04 (0.09–0.16)
   const rmseaCiRe =
     /(?<![Δδd])\bRMSEA\s*[:=]\s*(\d?\.\d+)\s*(?:,?\s*(?:90|95)\s*%?\s*(?:CI|C\.I\.)\s*[:=]?\s*[[(]\s*|[[(]\s*(?:(?:90|95)\s*%?\s*(?:CI|C\.I\.)\s*[:=]?\s*)?)(\d?\.\d+)\s*(?:[,;–—-]|\s+to\s+)\s*(\d?\.\d+)\s*[\])]/gi;
 
@@ -525,13 +482,11 @@ function scanBartlettSphericityDf(text: string): AdvancedFinding[] {
     /Bartlett['’]?s?\s+(?:test\s+of\s+sphericity|spheric(?:al|ity)\s+test)/gi;
   for (const m of text.matchAll(bartlettRe)) {
     const idx = m.index ?? 0;
-    // Inspect the next 360 characters (covers prose and vertical KMO/Bartlett tables without mid-number truncation)
     const after = text.slice(idx, Math.min(text.length, idx + 360));
     const dfMatch = after.match(
       /(?:^|[\s(,;\t])(?:df|d\.f\.|degrees\s+of\s+freedom)\s*[:=\t]\s*(\d{1,5})(?!\d)/i,
     );
     if (!dfMatch?.[1]) continue;
-    // Ensure the match didn't get truncated at the end of the slice
     const matchEndInText = idx + (dfMatch.index ?? 0) + dfMatch[0].length;
     if (matchEndInText < text.length && /\d/.test(text[matchEndInText] ?? "")) {
       continue;
@@ -612,7 +567,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
   const seen = new Set<string>();
   const lines = text.split(/\r?\n/);
 
-  // Fallback global N if single unambiguous study sample size exists
   const globalNs = new Set<number>();
   for (const nm of text.matchAll(/\bN\s*=\s*(\d{2,6})\b/g)) {
     const nVal = Number(nm[1]);
@@ -626,7 +580,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
 
-    // 1. Vertical key-value fit row: "RMSEA\t...\t0.961\tFit"
     const vCells = line.split("\t").map((c) => c.trim());
     if (
       vCells.length >= 3 &&
@@ -658,7 +611,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       continue;
     }
 
-    // 2. Horizontal SEM fit table header detection
     const headerCells = vCells;
     const colMap = new Map<SemFitColKind, number>();
     for (let c = 0; c < headerCells.length; c++) {
@@ -669,7 +621,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
     }
     if (colMap.size < 2) continue;
 
-    // Inspect context around this table for robust/multi-group cues and local N
     const ctxStart = Math.max(0, i - 15);
     const ctxEnd = Math.min(lines.length, i + 15);
     const tableCtx = lines.slice(ctxStart, ctxEnd).join("\n");
@@ -683,27 +634,18 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       localN = localNs[0];
     }
 
-    // Track per-row implied null non-centrality D0 = chi2_0 - df_0, N-free baseline RMSEA, and ML ladder rows
     const d0Intervals: Array<{ label: string; lo: number; hi: number; cfi: string; chi2: string; df: string }> = [];
     const baseRmseaIntervals: Array<{ label: string; lo: number; hi: number; rmsea: string; tli: string }> = [];
     const ladderRows: Array<{ label: string; chi2: number; df: number; rowLine: string }> = [];
 
-    // Scan subsequent data rows of this table
     for (let r = i + 1; r < Math.min(lines.length, i + 25); r++) {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) break;
       const cells = rowLine.split("\t").map((c) => c.trim());
       if (CUTOFF_ROW_CUE.test(rowLine)) continue;
 
-      // Skip rows citing prior literature studies (e.g. "Turkish [ 37 ]") rather than the paper's own model
       if (/\[\s*\d+(?:\s*[-–,]\s*\d+)*\s*\]\s*$/.test(cells[0] ?? "")) continue;
 
-      // Strict row-length alignment to prevent JATS rowspan/colspan column shifts:
-      // - offset =  0: cells.length === headerCells.length
-      // - offset = -1: header has 1 leading label column & data row omits it (numeric col 0), OR
-      //                header has 2 leading non-fit label columns ("Covariates | Model | CFI...") and rowspan omits col 0
-      // - offset = +1: header omits empty corner cell (col 0 is a fit metric) & data row has leading non-numeric label
-      // - any other mismatch (e.g. dropped cell or colspan sub-header): skip row!
       const firstHeaderKind = classifySemFitHeader(headerCells[0] ?? "");
       const secondHeaderKind = classifySemFitHeader(headerCells[1] ?? "");
       let offset: number | null = null;
@@ -750,13 +692,10 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       const rmsea = getVal("rmsea");
       const srmr = getVal("srmr");
 
-      // Collect implied null D0 = (chi2 - df) / (1 - CFI) interval on non-subgroup rows
       const rowLabel = offset === 0 ? (cells[0] ?? "") : "";
       const isSubgroupRow =
         SUBGROUP_ROW_CUE.test(rowLabel) || SUBGROUP_ROW_CUE.test(headerCells[0] ?? "");
 
-      // Estimator-robust Grade-A Fit-Index Lattice checks (hold under ML, MLR, WLSMV):
-      // 1) Zero class: RMSEA = 0 <=> chi2 <= df <=> CFI = 1 <=> TLI >= 1
       const rmseaDecimals = rmsea?.rawNum.split(".")[1]?.length ?? 0;
       if (rmsea && cfi && rmsea.value === 0 && rmseaDecimals >= 3 && cfi.value < 0.992) {
         const key = `zero-rmsea-cfi:${rmsea.rawNum}:${cfi.rawNum}`;
@@ -792,7 +731,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
           });
         }
       }
-      // 2) TLI > CFI when CFI < 1 (estimator-robust: (1-TLI)/(1-CFI) = df0/df > 1)
       if (tli && cfi && cfi.value > 0 && cfi.value < 0.992 && tli.value - cfi.value > Math.max(0.005, halfUlp(tli.rawNum) + halfUlp(cfi.rawNum) + 0.002)) {
         const key = `tli-gt-cfi:${tli.rawNum}:${cfi.rawNum}`;
         if (!seen.has(key)) {
@@ -810,7 +748,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
           });
         }
       }
-      // 3) Incremental ordering: RFI <= NFI and CFI <= IFI (when chi2 >= df)
       if (rfi && nfi && rfi.value - nfi.value > Math.max(0.005, halfUlp(rfi.rawNum) + halfUlp(nfi.rawNum) + 0.002)) {
         const key = `rfi-gt-nfi:${rfi.rawNum}:${nfi.rawNum}`;
         if (!seen.has(key)) {
@@ -846,7 +783,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
         }
       }
 
-      // 4) Parsimony-ratio exact identity: PNFI / NFI = df / df₀ = PCFI / CFI
       if (
         pnfi &&
         nfi &&
@@ -882,7 +818,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
         }
       }
 
-      // Track N-free baseline RMSEA = RMSEA / sqrt(1 - TLI) (estimator-robust!)
       if (!isSubgroupRow && rmsea && tli && rmsea.value > 0.008 && tli.value > 0.1 && tli.value < 0.985) {
         const rLo = Math.max(0.001, rmsea.value - halfUlp(rmsea.rawNum) - 0.0005);
         const rHi = rmsea.value + halfUlp(rmsea.rawNum) + 0.0005;
@@ -897,7 +832,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
         });
       }
 
-      // Track unscaled ML factor-ladder rows for monotone chi2 check
       if (!isRobustTable && !isSubgroupRow && chi2 && df && /\b\d+[- ]?factor\b/i.test(rowLabel)) {
         ladderRows.push({
           label: rowLabel,
@@ -930,7 +864,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
         });
       }
 
-      // 2a-extra: PCFI > CFI or PNFI > NFI impossibility (since df <= df_0 always)
       if (pcfi && cfi && cfi.value > 0 && cfi.value <= 1 && pcfi.value - cfi.value > 0.002) {
         const key = `tbl-pcfi-cfi:${pcfi.rawNum}:${cfi.rawNum}`;
         if (!seen.has(key)) {
@@ -966,7 +899,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
         }
       }
 
-      // Upper-bound checks for bounded indices (GFI, AGFI, NFI, PCFI, PNFI <= 1.0)
       for (const [name, cell] of [
         ["GFI", gfi],
         ["AGFI", agfi],
@@ -993,7 +925,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
         }
       }
 
-      // 2a. χ² / df vs reported CMIN/DF
       if (chi2 && df && cminDf && df.value > 0 && chi2.value >= 0) {
         const calcRatio = chi2.value / df.value;
         const tol = Math.max(0.05, 0.02 * calcRatio);
@@ -1017,7 +948,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
         }
       }
 
-      // 2b. AGFI > GFI impossibility
       if (gfi && agfi && gfi.value > 0 && gfi.value < 0.999 && agfi.value <= 1.05) {
         const tol = Math.max(0.0008, halfUlp(agfi.rawNum) + halfUlp(gfi.rawNum) + 0.0002);
         if (agfi.value - gfi.value > tol) {
@@ -1040,7 +970,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
         }
       }
 
-      // 2c. NFI > CFI with impossible implied null df_0
       if (
         !isRobustTable &&
         nfi &&
@@ -1073,7 +1002,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
         }
       }
 
-      // 2d. Tabular RMSEA vs (chi2, df, N) on non-subgroup rows
       if (
         !isRobustTable &&
         chi2 &&
@@ -1112,7 +1040,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
         }
       }
 
-      // 2e. Tabular impossible bounds (CFI > 1.005, negative RMSEA/SRMR)
       if (cfi && (cfi.value > 1.005 || cfi.value < 0)) {
         const key = `tbl-cfi:${cfi.rawNum}`;
         if (!seen.has(key)) {
@@ -1149,8 +1076,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       }
     }
 
-    // 3. Cross-row nested CFA null-model D0 = (chi2 - df)/(1 - CFI) consistency check
-    // Only compare rows whose df are within 35% of each other (same observed item set)
     if (d0Intervals.length >= 2) {
       const dfVals = d0Intervals.map((x) => Number(x.df));
       const dfRatio = Math.max(...dfVals) / Math.max(1, Math.min(...dfVals));
@@ -1161,7 +1086,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
           if (maxLo && iv.lo > maxLo.lo) maxLo = iv;
           if (minHi && iv.hi < minHi.hi) minHi = iv;
         }
-        // Require a conservative 20% separation beyond rounding bounds to avoid scaling noise
         if (maxLo && minHi && maxLo.lo > minHi.hi * 1.2) {
           const key = `nested-d0:${minHi.label}:${maxLo.label}`;
           if (!seen.has(key)) {
@@ -1183,7 +1107,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       }
     }
 
-    // 4. Estimator-robust N-free baseline RMSEA = RMSEA / sqrt(1 - TLI) consistency across same-data nested rows
     if (baseRmseaIntervals.length >= 2 && d0Intervals.length >= 2) {
       const dfVals = d0Intervals.map((x) => Number(x.df));
       const dfRatio = Math.max(...dfVals) / Math.max(1, Math.min(...dfVals));
@@ -1214,7 +1137,6 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       }
     }
 
-    // 5. Nested factor-merge ladder: under unscaled ML, higher df (more constrained k-factor) cannot have strictly lower χ²
     if (ladderRows.length >= 2) {
       const sorted = ladderRows.toSorted((a, b) => a.df - b.df);
       for (let k = 0; k + 1 < sorted.length; k++) {
@@ -1250,8 +1172,6 @@ function scanFornellLarckerMsvAsv(text: string): AdvancedFinding[] {
   const seen = new Set<string>();
   const lines = text.split(/\r?\n/);
 
-  // 1. Check ASV <= MSV within any validity table having MSV and ASV columns,
-  //    and record per-construct MSV by normalized construct key.
   const constructMsv = new Map<string, { raw: string; val: number; name: string }>();
 
   for (let i = 0; i < lines.length; i++) {
@@ -1268,7 +1188,6 @@ function scanFornellLarckerMsvAsv(text: string): AdvancedFinding[] {
       const cells = rowLine.split("\t").map((c) => c.trim());
       if (cells.length !== hdr.length) continue;
       const name = (cells[0] ?? "").trim();
-      // Skip column-numbering sub-header rows like "1\t2\t3\t4\t5\t6"
       if (/^\d+$/.test(name)) continue;
       const msv = parseNumericCell(cells[msvCol] ?? "");
       const asv = asvCol >= 0 ? parseNumericCell(cells[asvCol] ?? "") : null;
@@ -1308,14 +1227,12 @@ function scanFornellLarckerMsvAsv(text: string): AdvancedFinding[] {
     }
   }
 
-  // 2. Cross-check recorded MSV against any construct correlation / Fornell-Larcker matrix
   if (constructMsv.size >= 2) {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] ?? "";
       if (!line.includes("\t")) continue;
       const hdr = line.split("\t").map((c) => c.trim());
       if (hdr.length < 4) continue;
-      // Match matrix header where >= 3 columns match known construct keys
       const colKeys = hdr.map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ""));
       const matchedCols = colKeys.filter((k) => constructMsv.has(k)).length;
       if (matchedCols < 3) continue;
@@ -1330,7 +1247,7 @@ function scanFornellLarckerMsvAsv(text: string): AdvancedFinding[] {
 
         for (let c = 1; c < Math.min(cells.length, colKeys.length); c++) {
           const colKey = colKeys[c] ?? "";
-          if (!colKey || colKey === rowKey) continue; // skip diagonal (√AVE)
+          if (!colKey || colKey === rowKey) continue;
           const cell = parseNumericCell(cells[c] ?? "");
           if (!cell || Math.abs(cell.value) > 1.0) continue;
           const r2 = cell.value * cell.value;
@@ -1385,11 +1302,6 @@ function scanRobustNaiveChi2Diff(text: string): AdvancedFinding[] {
   return findings;
 }
 
-/**
- * Scan paper text for SEM/CFA global fit-index algebraic errors, impossible
- * bounds, CAIC/BIC inconsistencies, tabular fit impossibilities, Bartlett df
- * impossibilities, and cross-variable-set BIC comparisons.
- */
 export function scanSemFitIndices(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 10) return [];
   return [

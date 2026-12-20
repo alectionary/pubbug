@@ -1,12 +1,3 @@
-/**
- * Static forensics rules for SEM, Factor Analysis, and statistical simulation
- * code in R (lavaan / simsem), SAS (PROC CALIS), Mplus (.inp / .out), and
- * Python (semopy).
- *
- * Mplus `.out` diagnostic warning patterns are adapted from the MIT-licensed
- * `anchorlytics/anchorMplus` package (`R/diag.r`, `R/output.r`).
- */
-
 import type { CodeAuditFinding } from "./code-audit";
 
 const R_EXT_RE = /\.(?:r|rmd)$/i;
@@ -105,7 +96,6 @@ function auditRSimulationVarianceAsSd(
   const findings: CodeAuditFinding[] = [];
   const fullText = file.content;
 
-  // Detect whether the file loads or defines a table/variable of variances
   const hasVarianceCsv =
     /mean[_-]?(?:and[_-]?)?var(?:iance)?s?\.csv|var(?:iance)?s?\.csv/i.test(
       fullText,
@@ -126,7 +116,6 @@ function auditRSimulationVarianceAsSd(
     const code = raw.replace(/#.*$/, "").trim();
     if (!code) continue;
 
-    // Match rnorm(n, mean, sd_expr) or dnorm/pnorm/qnorm (supporting nested calls like mean(expr) or sqrt(x[2]))
     const calls = extractBalancedCalls(code, /\b(rnorm|dnorm|pnorm|qnorm)\s*\(/g);
     for (const { fnName, args } of calls) {
       const sdArg =
@@ -134,7 +123,6 @@ function auditRSimulationVarianceAsSd(
         args[2];
       if (!sdArg) continue;
 
-      // Guardrail: properly wrapped in sqrt(...) or explicitly named sd/std/sigma
       if (/\bsqrt\s*\(/i.test(sdArg)) continue;
       if (/\b(?:sd|std|stdev|sigma)\b/i.test(sdArg)) continue;
 
@@ -146,7 +134,6 @@ function auditRSimulationVarianceAsSd(
           new RegExp(`\\b${v.replace(/\./g, "\\.")}\\b`).test(sdArg),
         );
 
-      // Indexed 2nd column of a mean-and-variance table (e.g. apply(simDist, 1, function(x) rnorm(75, x[1], x[2])))
       const indexedVarCol =
         hasVarianceCsv &&
         /\b\w+\s*\[\s*2\s*\]/.test(sdArg) &&
@@ -177,8 +164,6 @@ function auditSasFimlBicVarset(
   const findings: CodeAuditFinding[] = [];
   const full = file.content;
 
-  // Pattern 1: SAS script subtracting a baseline BIC macro from expanded-model BIC
-  // inside an adding-genes / variable-addition workflow
   const hasBaselineMacro =
     /call\s+symput\s*\(\s*['"]BIC['"]/i.test(full) ||
     /Model_Baseline/i.test(full);
@@ -207,8 +192,6 @@ function auditSasFimlBicVarset(
     }
   }
 
-  // Pattern 2: PROC CALIS template using method=fiml with IndexCode=312 (FIML BIC)
-  // in a variable-addition template
   if (
     /\bproc\s+calis\b[^;]*\bmethod\s*=\s*fiml\b/i.test(full) &&
     /\bIndexCode\s*=\s*312\b/i.test(full) &&
@@ -295,7 +278,6 @@ function auditMplusOutHeywoodAndIc(
 ): CodeAuditFinding[] {
   const findings: CodeAuditFinding[] = [];
 
-  // 1. Scan Mplus `Residual Variances` blocks for negative estimates (Heywood cases)
   let inResidBlock = false;
   for (let i = 0; i < lines.length; i++) {
     const trimmed = (lines[i] ?? "").trim();
@@ -315,7 +297,6 @@ function auditMplusOutHeywoodAndIc(
       continue;
     }
     if (inResidBlock) {
-      // Mplus row: VARNAME   -0.142   0.089   -1.596   0.111
       const m = trimmed.match(
         /^([A-Za-z_][A-Za-z0-9_]*)\s+(-\d+\.\d+)\s+\d+\.\d+\s+-?\d+\.\d+/,
       );
@@ -337,7 +318,6 @@ function auditMplusOutHeywoodAndIc(
     }
   }
 
-  // 2. Verify Mplus Information Criteria arithmetic: AIC = -2*H0 + 2*k, BIC = -2*H0 + k*ln(N)
   const full = file.content;
   const nMatch = full.match(/Number\s+of\s+observations\s+(\d+)/i);
   const kMatch = full.match(/Number\s+of\s+Free\s+Parameters\s+(\d+)/i);
@@ -387,7 +367,6 @@ function auditMplusOutHeywoodAndIc(
     }
   }
 
-  // 3. Undeclared missing-value sentinel codes (-999, -99, 99, 999, 9999) on Likert items in Mplus SAMPLE STATISTICS
   let inSampleStats = false;
   for (let i = 0; i < lines.length; i++) {
     const trimmed = (lines[i] ?? "").trim();
@@ -400,7 +379,6 @@ function auditMplusOutHeywoodAndIc(
       continue;
     }
     if (inSampleStats) {
-      // Mplus univariate stats row: VAR  Mean  Var  Skew  Kurt  Minimum  Maximum  ...
       const m = trimmed.match(
         /^([A-Za-z_][A-Za-z0-9_]*)\s+(-?\d+\.\d+)\s+\d+\.\d+\s+-?\d+\.\d+\s+-?\d+\.\d+\s+(-?\d+\.\d+)\s+(-?\d+\.\d+)/,
       );
@@ -408,7 +386,6 @@ function auditMplusOutHeywoodAndIc(
         const varName = m[1];
         const minVal = Number(m[3]);
         const maxVal = Number(m[4]);
-        // Skip age/year/income-like variables where 99 can be legitimate
         if (/age|year|yr|income|salary|score|total|sum|weight|height/i.test(varName)) {
           continue;
         }
@@ -431,7 +408,6 @@ function auditMplusOutHeywoodAndIc(
     }
   }
 
-  // 4. Mplus STDYX R-SQUARE check: R^2 = 1 - standardized residual variance
   const stdResid = new Map<string, number>();
   let inStdyx = false;
   let inStdyxResid = false;
@@ -495,7 +471,6 @@ function auditMplusOrLavaanEstimatorPitfalls(
   const findings: CodeAuditFinding[] = [];
   const full = file.content;
 
-  // 1. Mplus .inp: CATEGORICAL ARE ... with ESTIMATOR = ML without ALGORITHM = INTEGRATION
   if (
     (MPLUS_INP_EXT_RE.test(file.name) || /\bVARIABLE\s*:/i.test(full)) &&
     /\bCATEGORICAL\s+(?:ARE|IS|=)/i.test(full) &&
@@ -516,11 +491,9 @@ function auditMplusOrLavaanEstimatorPitfalls(
     });
   }
 
-  // 1b. Mplus .inp: USEVARIABLES extras absent from MODEL and all non-VARIABLE sections
   if (MPLUS_INP_EXT_RE.test(file.name) || (/\bVARIABLE\s*:/i.test(full) && /\bMODEL\s*:/i.test(full))) {
     const useMatch = full.match(/\bUSEVARIABLES\s*(?:ARE|IS|=)\s*([^;]+);/i);
     if (useMatch?.[1]) {
-      // Strip the USEVARIABLES statement itself and NAMES statement to see where each var is referenced
       const stripped = full
         .replace(/\bNAMES\s*(?:ARE|IS|=)\s*[^;]+;/gi, "")
         .replace(/\bUSEVARIABLES\s*(?:ARE|IS|=)\s*[^;]+;/gi, "")
@@ -528,7 +501,7 @@ function auditMplusOrLavaanEstimatorPitfalls(
       const tokens = useMatch[1]
         .replace(/!.*$/gm, "")
         .split(/\s+/)
-        .filter((t) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(t)); // skip shorthand ranges y1-y9
+        .filter((t) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(t));
       const unused = tokens.filter(
         (tok) => !new RegExp(`\\b${tok}\\b`, "i").test(stripped),
       );
@@ -548,7 +521,6 @@ function auditMplusOrLavaanEstimatorPitfalls(
     }
   }
 
-  // 2. R lavaan checks
   if (isRFile(file.name, full) && /\b(?:cfa|sem|lavaan)\s*\(/i.test(full)) {
     for (let i = 0; i < lines.length; i++) {
       const win = lines.slice(i, Math.min(lines.length, i + 4)).join(" ");
@@ -574,7 +546,6 @@ function auditMplusOrLavaanEstimatorPitfalls(
       }
     }
 
-    // 2b. Bare lavaan() without auto.var = TRUE or explicit ~~ variances
     for (let i = 0; i < lines.length; i++) {
       const l = (lines[i] ?? "").replace(/#.*$/, "");
       if (/\blavaan\s*\(/.test(l) && !/library\s*\(\s*lavaan/i.test(l)) {
@@ -595,7 +566,6 @@ function auditMplusOrLavaanEstimatorPitfalls(
       }
     }
 
-    // 2c. Naive fitMeasures() requesting only unsuffixed cfi/tli/rmsea under robust MLR/MLM/WLSMV
     if (/\bestimator\s*=\s*["'](?:MLR|MLM|MLMV|WLSMV|ULSMV)["']/i.test(full)) {
       for (let i = 0; i < lines.length; i++) {
         const l = (lines[i] ?? "").replace(/#.*$/, "");
@@ -661,8 +631,6 @@ function auditDuplicateSemPaths(
   const findings: CodeAuditFinding[] = [];
   if (!SEM_MODEL_EXT_RE.test(file.name)) return findings;
 
-  // Detect duplicate identical lavaan/semopy edges within a contiguous model block
-  // (only inside quoted model strings or .inp MODEL blocks)
   const hasSemSyntax = /\b(?:lavaan|semopy|cfa\s*\(|sem\s*\(|MODEL\s*:)/i.test(
     file.content,
   );
@@ -676,7 +644,6 @@ function auditDuplicateSemPaths(
     const raw = lines[i] ?? "";
     const trimmed = raw.trim();
     if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("!")) continue;
-    // Reset edge tracking on new model string assignment
     if (/^[A-Za-z_]\w*\s*(?:<-|=)\s*['"]{1,3}/.test(trimmed)) {
       seenEdges.clear();
       continue;
@@ -691,7 +658,6 @@ function auditDuplicateSemPaths(
       .filter((t) => /^[A-Za-z0-9_.*]+$/.test(t));
 
     for (const term of rhsTerms) {
-      // Strip optional parameter label / fixed multiplier for duplicate target detection
       const varOnly = term.includes("*") ? (term.split("*").pop() ?? term) : term;
       if (!/^[A-Za-z_][A-Za-z0-9_.]*$/.test(varOnly)) continue;
       const edgeKey =
@@ -719,7 +685,6 @@ function auditDuplicateSemPaths(
   return findings;
 }
 
-/** Run SEM / R / SAS / Mplus static forensics checks on a single source file. */
 export function auditSemCodeFile(file: {
   name: string;
   content: string;

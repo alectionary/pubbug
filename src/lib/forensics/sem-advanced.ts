@@ -1,12 +1,3 @@
-/**
- * Next-wave pure-TypeScript deterministic forensics for SEM, CFA, EFA,
- * PLS-SEM, mediation path tables, contingency sub-blocks, and cross-table
- * partition moments.
- *
- * All implementations are original TypeScript written from published
- * mathematical identities (MIT-compatible, zero external runtime dependencies).
- */
-
 import type { AdvancedFinding } from "./advanced";
 import { pFromChi2, pFromZ } from "./statcheck";
 
@@ -40,14 +31,6 @@ function parseNumInterval(raw: string): NumCell | null {
   return { val, raw: numStr, lo: val - half, hi: val + half, decimals };
 }
 
-/**
- * Resolve JATS table row column alignment against its header row.
- * Prevents false positives from rowspan/colspan column shifts:
- * - 0: exact column count match
- * - +1: corner-header rowspan (header col 0 is a metric; data row prepends a non-numeric label)
- * - -1: row-group rowspan (header has 2 leading label columns; data row omits col 0)
- * - null: structural mismatch (e.g. colspan=2 multi-model sub-header) -> skip row!
- */
 function resolveRowOffset(
   hdr: string[],
   cells: string[],
@@ -107,10 +90,6 @@ function intervalsOverlap(
   return Math.max(loA, loB) <= Math.min(hiA, hiB);
 }
 
-// ---------------------------------------------------------------------------
-// 1. Path-table coherence (sign, C.R. <-> p, ratio coherence, AMOS loop closure)
-// ---------------------------------------------------------------------------
-
 interface PathRow {
   line: string;
   src: string;
@@ -124,7 +103,6 @@ interface PathRow {
 function parseArrowPath(raw: string): { src: string; dst: string } | null {
   const m = raw.match(/^(.+?)\s*(?:-+\s*>|→|⇒)\s*(.+)$/);
   if (!m?.[1] || !m[2]) return null;
-  // Skip multi-hop indirect paths like A -> M -> Y
   if (/(?:-+\s*>|→|⇒)/.test(m[2])) return null;
   const src = normVarKey(m[1]);
   const dst = normVarKey(m[2]);
@@ -152,7 +130,6 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
     const hdr = line.split("\t").map((c) => c.trim());
     if (hdr.length < 4) continue;
 
-    // Skip odds-ratio / hazard-ratio / composite-reliability / Bayesian tables
     if (hdr.some((h) => /\b(?:OR|HR|Exp\s*\(B\)|AVE|posterior|HDI)\b/i.test(h))) {
       continue;
     }
@@ -175,7 +152,6 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
     const pCol = hdr.findIndex((h) => /^(?:p|p[- ]?value|sig\.?)$/i.test(h));
 
     if (estCol === -1 || seCol === -1 || crCol === -1) continue;
-    // Skip if table context mentions bootstrap SE beside ML C.R.
     const ctx = lines
       .slice(Math.max(0, i - 4), Math.min(lines.length, i + 20))
       .join(" ");
@@ -206,7 +182,6 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
     }
     if (rows.length < 2) continue;
 
-    // Step 1: Sign rule (impossible if Est and C.R. have strictly opposite signs)
     for (const row of rows) {
       if (
         (row.est.lo > 0 && row.cr.hi < 0) ||
@@ -229,7 +204,6 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
         }
       }
 
-      // Step 2: Scale-free C.R. <-> p-value check (only when p is exact numeric)
       if (row.pRaw && !/^[<>≤≥]/.test(row.pRaw.trim())) {
         const pCell = parseNumInterval(row.pRaw);
         if (pCell && pCell.val >= 0 && pCell.val <= 1) {
@@ -262,7 +236,6 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
       }
     }
 
-    // Step 3: Ratio coherence classification (handles signed z, |t|, and Wald chi2 = z^2)
     const isCoherentRow = (row: PathRow): boolean => {
       if (row.se.lo <= 0) return true;
       const ratioLo = Math.min(Math.abs(row.est.lo), Math.abs(row.est.hi)) / row.se.hi;
@@ -270,7 +243,6 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
       const crLo = Math.min(Math.abs(row.cr.lo), Math.abs(row.cr.hi));
       const crHi = Math.max(Math.abs(row.cr.lo), Math.abs(row.cr.hi));
       if (intervalsOverlap([ratioLo, ratioHi], [crLo, crHi], 0.05)) return true;
-      // Also allow Wald chi2 = (est / se)^2
       if (intervalsOverlap([ratioLo * ratioLo, ratioHi * ratioHi], [crLo, crHi], 0.05)) return true;
       return false;
     };
@@ -300,9 +272,6 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
         }
       }
     } else if (coherentFrac <= 0.2 && !hasBootstrapSe) {
-      // Step 4: Scale-ratio loop closure for AMOS mixed standardized-β / unstandardized SE+CR tables:
-      //   k(x -> y) = (C.R. * SE) / β = SD(y) / SD(x)
-      //   Around any triangle X -> M, M -> Y, X -> Y: k(X->M) * k(M->Y) must overlap k(X->Y).
       const edges: Array<{
         row: PathRow;
         kInterval: [number, number];
@@ -337,7 +306,6 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
           if (!direct) continue;
 
           const prod = mulPosIntervals(e1.kInterval, e2.kInterval);
-          // Require clear separation (> 1.5x beyond full rounding intervals)
           if (!intervalsOverlap(prod, direct.kInterval, 0.15)) {
             const ratioDiscrepancy =
               Math.max(prod[0] / Math.max(1e-6, direct.kInterval[1]), direct.kInterval[0] / Math.max(1e-6, prod[1]));
@@ -364,8 +332,6 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
     }
   }
 
-  // Second pass: standalone T-value <-> P-value decision-flip check for tables WITHOUT an SE column
-  // (e.g. SmartPLS / AMOS path tables: Hypothesis | Path | Beta | T-statistics | P-values)
   const hasAdjPCue = /\b(?:bonferroni|fdr|benjamini|holm|adjusted\s+p|q[- ]?value)\b/i.test(text);
   if (!hasAdjPCue) {
     for (let i = 0; i < lines.length; i++) {
@@ -444,10 +410,6 @@ function stripTrailingParenStat(s: string): string {
   return s.replace(/\s*\([^)]*\)\s*$/, "").trim();
 }
 
-// ---------------------------------------------------------------------------
-// 2. Indirect-effect algebra (CI width vs SE bounds, CI ordering, sign/claim)
-// ---------------------------------------------------------------------------
-
 export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
@@ -470,7 +432,6 @@ export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
 
     if (!hasIndirectHdr) continue;
 
-    // Determine column indices (handling two-row header like "Path | Path indirect | SE. | 95% BC CI" / "Lower | Upper")
     const hasSubRow =
       subHdr.length >= 2 &&
       subHdr.some((h) => /^(?:lower|llci|ll)$/i.test(h)) &&
@@ -495,10 +456,9 @@ export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
     }
     if (estCol === -1 || seCol === -1 || loCol === -1 || hiCol === -1) continue;
 
-    // Detect CI level (default 95%)
     const levelMatch = line.match(/\b(90|95|99)\s*%/);
     const level = levelMatch?.[1] === "90" ? 0.9 : levelMatch?.[1] === "99" ? 0.99 : 0.95;
-    const distFreeCeiling = 2 / Math.sqrt(1 - level); // 8.944 at 95%, 6.325 at 90%, 20 at 99%
+    const distFreeCeiling = 2 / Math.sqrt(1 - level);
     const [bandLo, bandHi] =
       level === 0.9 ? [2.1, 5.5] : level === 0.99 ? [3.3, 8.5] : [2.5, 6.5];
 
@@ -516,7 +476,6 @@ export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
       const hi = parseNumInterval(cells[hiCol] ?? "");
       if (!est || !se || !lo || !hi) continue;
 
-      // 1. CI ordering & point-estimate containment
       const tol = 0.002 + (est.hi - est.lo);
       if (lo.val > hi.val + tol || est.val < lo.val - tol || est.val > hi.val + tol) {
         const key = `ind-ci-ord:${est.raw}:${lo.raw}:${hi.raw}`;
@@ -536,7 +495,6 @@ export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
         }
       }
 
-      // 2. CI width vs SE (using full rounding interval arithmetic; skip SE = 0.00)
       if (se.val > 0 && se.lo > 0) {
         const wLo = Math.max(0, lo.hi <= hi.lo ? hi.lo - lo.hi : 0);
         const wHi = Math.max(0, hi.hi - lo.lo);
@@ -579,7 +537,6 @@ export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
         }
       }
 
-      // 3. Starred significance despite CI strictly spanning zero
       if (/\*/.test(estRaw) && lo.hi < -0.001 && hi.lo > 0.001) {
         const key = `ind-ci-zero:${estRaw}:${lo.raw}:${hi.raw}`;
         if (!seen.has(key)) {
@@ -600,7 +557,6 @@ export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
     }
   }
 
-  // Second pass: Mediation decomposition (Direct + Indirect = Total) & VAF = Indirect / Total
   const isNonlinearMediation = /\b(?:logistic|logit|probit|poisson|ordinal|multilevel|binary\s+outcome)\b/i.test(
     text,
   );
@@ -688,10 +644,6 @@ export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
   return findings;
 }
 
-// ---------------------------------------------------------------------------
-// 3. Reliability & Validity bounds (CR vs AVE Spearman-Brown, k_min, Fornell-Larcker)
-// ---------------------------------------------------------------------------
-
 export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
@@ -706,7 +658,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
   ) => {
     if (ave.val <= 0 || ave.val >= 1 || cr.val <= 0 || cr.val >= 1) return;
 
-    // 1. Grade-A Floor: AVE <= CR (for same-signed loadings)
     if (ave.lo > cr.hi + 0.005) {
       const key = `ave-gt-cr:${label}:${ave.raw}:${cr.raw}`;
       if (!seen.has(key)) {
@@ -726,8 +677,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
       return;
     }
 
-    // 2. Grade-A Spearman-Brown Ceiling: CR <= k*AVE / (1 + (k-1)*AVE)
-    //    Equivalently: k_min = CR*(1 - AVE) / (AVE*(1 - CR))
     const aveMax = Math.min(0.9999, ave.hi);
     const crMin = Math.max(0.0001, cr.lo);
     const kMin = (crMin * (1 - aveMax)) / (aveMax * (1 - crMin));
@@ -752,7 +701,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
         }
       }
     } else if (kMin > 45) {
-      // Even without explicit k column, k_min > 45 items for a single construct is impossible in typical scales (e.g. PMC10561420 AVE=0.070, CR=0.902 -> k_min=122)
       const key = `cr-kmin:${label}:${ave.raw}:${cr.raw}`;
       if (!seen.has(key)) {
         seen.add(key);
@@ -771,7 +719,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
     }
   };
 
-  // A. Horizontal stacked CR / AVE rows (like PMC10561420: "CR\t0.903\t..." followed by "AVE\t0.70\t...")
   for (let i = 0; i < lines.length - 1; i++) {
     const l1 = lines[i] ?? "";
     const l2 = lines[i + 1] ?? "";
@@ -797,13 +744,11 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
     }
   }
 
-  // B. Vertical validity tables with Construct | (optional Items/k) | CR | AVE
   const isPlsPaper = /\b(?:smartpls|pls[- ]?sem|warppls|adanco|seminr)\b/i.test(text);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
     const hdr = line.split("\t").map((c) => c.trim());
-    // Prefer Jöreskog's rho_c over Dijkstra-Henseler's rho_a (rho_a can legitimately be < AVE on 2-item constructs)
     const crColExplicitC = hdr.findIndex((h) =>
       /^(?:c\.?r\.?|composite\s+reliability)\s*\(\s*(?:rho[_\s-]*c|ρ[_\s-]*c)\s*\)$/i.test(h),
     );
@@ -824,7 +769,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
     );
     if (crCol === -1 || aveCol === -1) continue;
 
-    // Skip multi-model colspan tables whose sub-header splits columns (e.g. "Model 1\tModel 2\t...")
     const nextLine = lines[i + 1] ?? "";
     if (nextLine.includes("\t")) {
       const nextCells = nextLine.split("\t").map((c) => c.trim());
@@ -858,8 +802,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
           ? kCell.val
           : null;
       if (cr && ave) {
-        // Guardrail: in SmartPLS tables without separate rho_a/rho_c columns, authors sometimes print rho_a under "CR";
-        // on 2-item constructs, rho_a sits near Cronbach's α and can slightly trail AVE by ~0.02–0.03.
         if (
           isPlsPaper &&
           crColExplicitC === -1 &&
@@ -872,8 +814,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
         }
         checkCrAvePair(cells[0] || `Row ${r - i}`, cr, ave, k, rowLine);
 
-        // Exact AVE = CR = 1.000 forces zero error variance (single-item / identical-item construct),
-        // which is mathematically incompatible with Cronbach's alpha < 0.92.
         if (ave.val >= 0.999 && cr.val >= 0.999 && alpha && alpha.hi < 0.92) {
           const key = `ave1-alpha:${cells[0]}:${alpha.raw}`;
           if (!seen.has(key)) {
@@ -894,7 +834,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
       }
     }
 
-    // B2. Multi-row PLS/CFA measurement table: Loadings -> AVE & CR (handles rowspan continuation rows!)
     const loadCol = hdr.findIndex((h) => /^(?:factor\s+|outer\s+)?loadings?$/i.test(h));
     if (
       loadCol >= 0 &&
@@ -948,7 +887,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
               });
             }
           }
-          // Skip SmartPLS rho_a printed under generic "CR" header (rho_a sits near Cronbach's alpha below rho_c while AVE matches)
           const likelyRhoA =
             isPlsPaper &&
             crColExplicitC === -1 &&
@@ -1002,7 +940,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
           }
           if (lV && lV.val > 0.1 && lV.val <= 1.0) loadings.push(lV);
         } else if (curName && cells.length >= 2 && cells.length < hdr.length) {
-          // If both cells[0] and cells[1] are non-numeric labels (e.g. a new construct row that omitted CR/AVE), flush!
           if (
             parseNumInterval(cells[0] ?? "") === null &&
             parseNumInterval(cells[1] ?? "") === null
@@ -1019,8 +956,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
     }
   }
 
-  // C. Fornell-Larcker table with explicit AVE column + √AVE diagonal + off-diagonal r
-  //    (e.g., PMC9239756: "AVE | PU | PI | PR | PC | TI | OC | PV | PA")
   const claimsDiscriminantOk =
     /\bdiscriminant\s+validity\b.{0,120}\b(?:achieved|established|confirmed|supported|satisfied|acceptable|good|met|adequate|verified)\b/i.test(
       text,
@@ -1035,7 +970,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
     const hdr = line.split("\t").map((c) => c.trim());
     if (hdr.length < 4 || !/^ave$/i.test(hdr[0] ?? "")) continue;
 
-    // Header shifted by 1 when row 1 starts with ConstructName | AVE | diag1 ...
     const dataRows: Array<{ name: string; ave: NumCell; cells: (NumCell | null)[] }> = [];
     for (let r = i + 1; r < Math.min(lines.length, i + 25); r++) {
       const rowLine = lines[r] ?? "";
@@ -1051,7 +985,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
     }
     if (dataRows.length < 3) continue;
 
-    // Verify diagonal entries match sqrt(AVE)
     let diagMatches = 0;
     for (let r = 0; r < dataRows.length; r++) {
       const dr = dataRows[r];
@@ -1079,7 +1012,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
       }
     }
 
-    // If diagonal is confirmed √AVE and prose claims discriminant validity was achieved, flag r > both √AVEs
     if (diagMatches >= Math.max(2, dataRows.length - 1) && claimsDiscriminantOk) {
       for (let r = 0; r < dataRows.length; r++) {
         const dr = dataRows[r];
@@ -1112,7 +1044,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
     }
   }
 
-  // D. Standalone Fornell-Larcker matrix (without an inline AVE column) under explicit discriminant-validity claim
   const flViolationAcknowledged =
     /\bfornell[-–—\s]+larcker\b[^.]{0,160}\b(?:violat|fail|exceed|not\s+met|however|although|instead\s+rel|htmt\s+was\s+used)\b/i.test(
       text,
@@ -1199,10 +1130,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
   return findings;
 }
 
-// ---------------------------------------------------------------------------
-// 4. PLS-SEM inner-model identities (SmartPLS / WarpPLS / ADANCO / SEMinR)
-// ---------------------------------------------------------------------------
-
 const PLS_SOFTWARE_CUE = /\b(?:smartpls|pls[- ]?sem|warppls|adanco|seminr)\b/i;
 
 export function scanPlsSemIdentities(text: string): AdvancedFinding[] {
@@ -1216,7 +1143,6 @@ export function scanPlsSemIdentities(text: string): AdvancedFinding[] {
     if (!line.includes("\t")) continue;
     const hdr = line.split("\t").map((c) => c.trim());
 
-    // A. SmartPLS path table: Original sample (O) | STDEV | T statistics
     const oCol = hdr.findIndex((h) => /^original\s+sample(?:\s*\(o\))?$|^o$/i.test(h));
     const sdCol = hdr.findIndex((h) =>
       /^(?:standard\s+deviation(?:\s*\(stdev\))?|stdev)$/i.test(h),
@@ -1258,7 +1184,6 @@ export function scanPlsSemIdentities(text: string): AdvancedFinding[] {
       }
     }
 
-    // B. f² ceiling (f² <= R² / (1 - R²)) and VIF < 1 and PLSpredict RMSE < MAE
     const r2Col = hdr.findIndex((h) => /^(?:r2|r²|r\s*square)$/i.test(h));
     const f2Col = hdr.findIndex((h) => /^(?:f2|f²|f\s*square)$/i.test(h));
     const vifCol = hdr.findIndex((h) => /^(?:inner\s+|outer\s+)?vif$/i.test(h));
@@ -1346,10 +1271,6 @@ export function scanPlsSemIdentities(text: string): AdvancedFinding[] {
       }
     }
 
-    // C. Cauchy-Schwarz Outer-VIF vs Factor-Loading lower bound (Grade A, zero model assumptions):
-    // For any two indicators of one construct with standardized loadings λ_i, λ_j in (0, 1],
-    // their pairwise correlation satisfies r_ij >= λ_i*λ_j - sqrt((1 - λ_i²)(1 - λ_j²)),
-    // forcing outer VIF_i >= 1 / (1 - r_ij²).
     const loadCol = hdr.findIndex((h) => /^(?:factor\s+|outer\s+)?loadings?$/i.test(h));
     if (loadCol >= 0 && vifCol >= 0 && !/\binner\s+vif\b/i.test(hdr[vifCol] ?? "")) {
       let curConstruct = "";
@@ -1430,10 +1351,6 @@ export function scanPlsSemIdentities(text: string): AdvancedFinding[] {
   return findings;
 }
 
-// ---------------------------------------------------------------------------
-// 5. EFA variance algebra (100 * eigenvalue / % variance = constant integer p)
-// ---------------------------------------------------------------------------
-
 export function scanEfaVarianceAlgebra(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
@@ -1448,11 +1365,9 @@ export function scanEfaVarianceAlgebra(text: string): AdvancedFinding[] {
     const cumCol = hdr.findIndex((h) => /^cumulative\s*%?$/i.test(h));
     if (eigCol === -1 || pctCol === -1) continue;
 
-    // Guardrail: skip covariance-matrix extraction
     const ctx = lines.slice(Math.max(0, i - 5), i + 2).join(" ");
     if (/\bcovariance\s+matrix\b/i.test(ctx)) continue;
 
-    // Detect SPSS/JATS 2-row rowspan corner header ("Component" above "Total | % of Variance | Cumulative %")
     const prevLine = lines[i - 1] ?? "";
     const firstDataRow = lines[i + 1] ?? "";
     const firstDataCells = firstDataRow.includes("\t")
@@ -1502,7 +1417,6 @@ export function scanEfaVarianceAlgebra(text: string): AdvancedFinding[] {
       }
     }
 
-    // Check that all rows imply a single common integer item count p = 100 * eig / %var
     if (impliedP.length >= 2) {
       let maxLo = impliedP[0];
       let minHi = impliedP[0];
@@ -1534,10 +1448,6 @@ export function scanEfaVarianceAlgebra(text: string): AdvancedFinding[] {
   return findings;
 }
 
-// ---------------------------------------------------------------------------
-// 6. Normality moment inequality (excess kurtosis >= skew^2 - 2)
-// ---------------------------------------------------------------------------
-
 export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
@@ -1553,7 +1463,6 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
     );
     if (skewCol === -1 || kurtCol === -1) continue;
 
-    // Skip colspan-split sub-headers (e.g. "Items | N | Median ... " followed by "Valid | Missing")
     const nextSub = lines[i + 1] ?? "";
     if (nextSub.includes("\t") && /\b(?:valid|missing|stat(?:istic)?|std\.?\s*err)\b/i.test(nextSub) && parseNumInterval(nextSub.split("\t")[0] ?? "") === null && nextSub.split("\t").length !== hdr.length) {
       continue;
@@ -1576,8 +1485,7 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
       const sk = parseNumInterval(cells[skewCol + off] ?? "");
       const ku = parseNumInterval(cells[kurtCol + off] ?? "");
       if (!sk || !ku) continue;
-      if (Math.abs(sk.val) > 20) continue; // safety against residual count/mean column misalignment
-      // Guardrail: use conservative min |skew| and add 0.15 margin for SPSS small-n G2 adjustment
+      if (Math.abs(sk.val) > 20) continue;
       const absSkMin = Math.min(Math.abs(sk.lo), Math.abs(sk.hi));
       const minExcessKurt = absSkMin * absSkMin - 2;
       if (ku.hi < minExcessKurt - 0.15) {
@@ -1599,7 +1507,6 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
       }
     }
 
-    // AMOS normality table N-free ratio check: (c.r._skew / skew) / (c.r._kurt / kurt) = sqrt(24/6) = 2.000
     const crCols: number[] = [];
     for (let c = 0; c < hdr.length; c++) {
       if (/^c\.?r\.?$/i.test(hdr[c] ?? "")) crCols.push(c);
@@ -1618,7 +1525,6 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
         if (!sk || !skCr || !ku || !kuCr) continue;
         if (Math.abs(sk.val) < 0.1 || Math.abs(ku.val) < 0.1) continue;
         if (Math.abs(skCr.val) < 0.5 || Math.abs(kuCr.val) < 0.5) continue;
-        // Signs must match (c.r. = stat / SE with SE > 0)
         if (Math.sign(sk.val) !== Math.sign(skCr.val) || Math.sign(ku.val) !== Math.sign(kuCr.val)) {
           const key = `amos-norm-sign:${sk.raw}:${skCr.raw}:${ku.raw}:${kuCr.raw}`;
           if (!seen.has(key)) {
@@ -1671,7 +1577,6 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
     }
   }
 
-  // Bhatia–Davis bounded-scale SD ceiling: for values in [min, max], SD² ≤ (M - min)(max - M) * N/(N-1)
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
@@ -1696,11 +1601,9 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
       const nRow = nCol >= 0 ? parseNumInterval(cells[nCol] ?? "") : null;
       const besselFactor = nRow && nRow.val >= 2 ? nRow.val / (nRow.val - 1) : 1.05;
 
-      // Integer scale endpoints (e.g. Likert 1..5) are exact bounds, not ±0.5 rounded floats
       const minBound = mn.decimals === 0 ? mn.val : mn.lo;
       const maxBound = mx.decimals === 0 ? mx.val : mx.hi;
 
-      // Mean strictly outside [min, max]
       if (mu.hi < minBound - 0.01 || mu.lo > maxBound + 0.01) {
         const key = `bd-mean-oob:${mn.raw}:${mx.raw}:${mu.raw}`;
         if (!seen.has(key)) {
@@ -1720,7 +1623,6 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
         continue;
       }
 
-      // Bhatia–Davis variance upper bound (conservative over rounding intervals)
       const maxProd = Math.max(0, (mu.hi - minBound) * (maxBound - mu.lo));
       const maxSd = Math.sqrt(maxProd * besselFactor);
       if (sd.lo > maxSd * 1.05 + 0.02) {
@@ -1745,10 +1647,6 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
 
   return findings;
 }
-
-// ---------------------------------------------------------------------------
-// 7. Pure-TS Correlation-Matrix-to-Path Replay (exact + 5-point disattenuation envelope)
-// ---------------------------------------------------------------------------
 
 function solveLinearSystem(A: number[][], b: number[]): number[] | null {
   const n = b.length;
@@ -1784,7 +1682,6 @@ function solveLinearSystem(A: number[][], b: number[]): number[] | null {
 }
 
 function isMatrixPsd(R: number[][]): boolean {
-  // Cholesky test with tiny jitter for rounding
   const n = R.length;
   const L: number[][] = Array.from({ length: n }, () => Array<number>(n).fill(0));
   for (let i = 0; i < n; i++) {
@@ -1828,7 +1725,6 @@ export function scanCorrMatrixToPathReplay(text: string): AdvancedFinding[] {
   const seen = new Set<string>();
   const lines = text.split(/\r?\n/);
 
-  // 1. Extract lower-triangular construct correlation matrix with numbered rows "1. Name\t1\t..."
   let varNames: string[] = [];
   let R: number[][] = [];
 
@@ -1836,14 +1732,12 @@ export function scanCorrMatrixToPathReplay(text: string): AdvancedFinding[] {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
     const hdr = line.split("\t").map((c) => c.trim());
-    // Look for numbered correlation header "\t1\t2\t3\t4"
     const numCols = hdr.filter((h) => /^\d+$/.test(h)).map(Number);
     if (numCols.length < 3 || numCols.length > 10 || numCols[0] !== 1) continue;
     const m = numCols.length;
     const firstColIdx = hdr.findIndex((h) => h === "1");
     if (firstColIdx < 1) continue;
 
-    // Skip two-triangle or partial/Spearman matrices
     const ctx = lines.slice(Math.max(0, i - 3), i + 2).join(" ");
     if (/\b(?:below\s+the\s+diagonal|above\s+the\s+diagonal|partial\s+correlat|spearman|within[- ]level|between[- ]level)\b/i.test(ctx)) {
       continue;
@@ -1909,7 +1803,6 @@ export function scanCorrMatrixToPathReplay(text: string): AdvancedFinding[] {
     return best;
   };
 
-  // 2. Collect reported direct paths (X -> Y, standardized β) grouped by outcome Y
   const byOutcome = new Map<
     number,
     Array<{ predIdx: number; beta: NumCell; line: string }>
@@ -1943,7 +1836,6 @@ export function scanCorrMatrixToPathReplay(text: string): AdvancedFinding[] {
     }
   }
 
-  // 3. Replay each outcome equation over exact R AND a 5-point disattenuation envelope (ρ ∈ [0.65, 1.00])
   const relGrid = [0.65, 0.75, 0.85, 0.92, 1.0];
   for (const [yIdx, preds] of byOutcome.entries()) {
     if (preds.length < 2 || preds.length > 6) continue;
@@ -1955,8 +1847,6 @@ export function scanCorrMatrixToPathReplay(text: string): AdvancedFinding[] {
     const exactBeta = solveLinearSystem(Rxx, rxy);
     if (!exactBeta) continue;
 
-    // Build disattenuation envelope by scaling off-diagonals r_ij -> r_ij / sqrt(rho_i * rho_j)
-    // (uniform + per-predictor reliability endpoints)
     const envMin = exactBeta.map((v) => v);
     const envMax = exactBeta.map((v) => v);
     for (const rho of relGrid) {
@@ -2011,21 +1901,15 @@ export function scanCorrMatrixToPathReplay(text: string): AdvancedFinding[] {
   return findings;
 }
 
-// ---------------------------------------------------------------------------
-// 8. Cross-table complete-partition pooled SD check (gated on Σ n_g = N AND mean match)
-// ---------------------------------------------------------------------------
-
 export function scanCrossTablePartitionMoments(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
   const lines = text.split(/\r?\n/);
 
-  // Skip weighted/adjusted/EMM manuscripts
   if (/\bestimated\s+marginal\s+means?\b|\bsurvey[- ]weight/i.test(text)) {
     return findings;
   }
 
-  // 1. Collect total-sample (variable, M, SD, optional N from caption) rows
   interface TotalRow {
     varKey: string;
     label: string;
@@ -2040,7 +1924,6 @@ export function scanCrossTablePartitionMoments(text: string): AdvancedFinding[] 
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
     const hdr = line.split("\t").map((c) => c.trim());
-    // Skip split/subgroup tables (which have Gender / Group / N columns)
     if (hdr.some((h) => /^(?:gender|sex|group|arm|n)$/i.test(h))) continue;
 
     const mCol = hdr.findIndex((h) => /^(?:mean|m)$/i.test(h));
@@ -2072,7 +1955,6 @@ export function scanCrossTablePartitionMoments(text: string): AdvancedFinding[] 
         }
       }
     } else if (mPmSdCol >= 0) {
-      // M ± SD correlation/descriptive table (e.g. "Mental health\n1.9977 ± .68,873\t1." or "Mental health\t1.99 ± 0.69")
       for (let r = i + 1; r < Math.min(lines.length, i + 35); r++) {
         const rowLine = lines[r] ?? "";
         if (!rowLine.trim()) break;
@@ -2121,7 +2003,6 @@ export function scanCrossTablePartitionMoments(text: string): AdvancedFinding[] 
     return best;
   };
 
-  // 2. Scan 2-group split tables: Factors | Gender/Group | N | Mean | Std. Deviation
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
@@ -2132,7 +2013,6 @@ export function scanCrossTablePartitionMoments(text: string): AdvancedFinding[] 
     const sdCol = hdr.findIndex((h) => /^(?:sd|s\.?d\.?|std\.?\s*dev(?:iation)?)$/i.test(h));
     if (grpCol === -1 || nCol === -1 || mCol === -1 || sdCol === -1) continue;
 
-    // Collect pairs of rows (Male / Female or Group1 / Group2)
     for (let r = i + 1; r < Math.min(lines.length - 1, i + 40); r++) {
       const r1 = lines[r] ?? "";
       const r2 = lines[r + 1] ?? "";
@@ -2140,7 +2020,6 @@ export function scanCrossTablePartitionMoments(text: string): AdvancedFinding[] 
       const c1 = r1.split("\t").map((c) => c.trim());
       const c2 = r2.split("\t").map((c) => c.trim());
 
-      // Row 1 has factor label in col 0; Row 2 may shift left by 1 (omitting repeated factor label)
       const label = (c1[0] ?? "").trim();
       if (!label || /^(?:male|female|men|women|total)$/i.test(label)) continue;
       const g1 = (c1[grpCol] ?? "").trim();
@@ -2164,12 +2043,9 @@ export function scanCrossTablePartitionMoments(text: string): AdvancedFinding[] 
       if (!tot) continue;
 
       const N = n1.val + n2.val;
-      // Gate 1: Complete partition (when total N is known, require exact sum)
       if (tot.n !== null && Math.abs(N - tot.n) > 0) continue;
 
-      // Exact pooled mean and pooled SD
       const pooledMean = (n1.val * m1.val + n2.val * m2.val) / N;
-      // Gate 2: Weighted mean must match total mean within rounding + 0.02
       const meanTol = 0.02 + (tot.mean.hi - tot.mean.lo);
       if (Math.abs(pooledMean - tot.mean.val) > meanTol) continue;
 
@@ -2178,7 +2054,6 @@ export function scanCrossTablePartitionMoments(text: string): AdvancedFinding[] 
         n1.val * (m1.val - pooledMean) ** 2 + n2.val * (m2.val - pooledMean) ** 2;
       const pooledSd = Math.sqrt((ssWithin + ssBetween) / (N - 1));
 
-      // Flag when reported total SD disagrees with exact pooled SD by > 12% and > 0.05
       if (
         Math.abs(tot.sd.val - pooledSd) > 0.05 &&
         Math.abs(tot.sd.val - pooledSd) / pooledSd > 0.12
@@ -2200,12 +2075,10 @@ export function scanCrossTablePartitionMoments(text: string): AdvancedFinding[] 
           });
         }
       }
-      r++; // advance past second row of pair
+      r++;
     }
   }
 
-  // 3. Side-by-side binary Gender/Sex M (SD) t-test tables:
-  //    "Male (N = 257)\tFemale (N = 343)" -> "Mental health\t2.0198 (.73983)\t2.0522 (.69288)\t598"
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
@@ -2219,7 +2092,6 @@ export function scanCrossTablePartitionMoments(text: string): AdvancedFinding[] 
     const n2 = n2m?.[1] ? Number(n2m[1]) : 0;
     if (n1 < 10 || n2 < 10) continue;
 
-    // Handle +1 offset when "Male (N=...)\tFemale (N=...)" is a sub-header below a leading Variable label column
     const colOff = maleIdx === 0 || femIdx === 0 ? 1 : 0;
     const mSdParenRe = /^(-?\d*(?:\.\d+)?)\s*\(\s*(\d*(?:\.\d+)?)\s*\)$/;
 
@@ -2239,7 +2111,6 @@ export function scanCrossTablePartitionMoments(text: string): AdvancedFinding[] 
       if (!tot) continue;
       if (tot.n !== null && Math.abs(n1 + n2 - tot.n) > 0) continue;
 
-      // Exact mean-containment law for any complete binary partition: min(m1, m2) <= M_total <= max(m1, m2)
       const loM = Math.min(m1.lo, m2.lo);
       const hiM = Math.max(m1.hi, m2.hi);
       if (tot.mean.hi < loM - 0.015 || tot.mean.lo > hiM + 0.015) {
@@ -2265,10 +2136,6 @@ export function scanCrossTablePartitionMoments(text: string): AdvancedFinding[] 
 
   return findings;
 }
-
-// ---------------------------------------------------------------------------
-// 9. Multi-row f (%) contingency sub-block χ²(df) replay (catches PMC11053199)
-// ---------------------------------------------------------------------------
 
 const SURVEY_WEIGHT_CUE =
   /\b(?:survey[- ]?weight|weighted|rao[- ]?scott|complex\s+sample|mcnemar|mantel[- ]?haenszel|cochran[- ]?armitage|multiple[- ]?response|check\s+all\s+that\s+apply)\b/i;
@@ -2323,7 +2190,6 @@ export function scanContingencySubBlockChi2(text: string): AdvancedFinding[] {
   const seen = new Set<string>();
   const lines = text.split(/\r?\n/);
 
-  // Look for contingency table headers containing X2(df) / χ2(df) and f (%) count columns
   const countPctRe = /^(\d{1,6})\s*\(\s*\d+(?:\.\d+)?\s*%?\s*\)$/;
   const chiDfRe = /^(\d+(?:\.\d+)?)\s*\(\s*(\d+)\s*\)$/;
 
@@ -2336,7 +2202,6 @@ export function scanContingencySubBlockChi2(text: string): AdvancedFinding[] {
     );
     if (chi2Col < 2) continue;
 
-    // Scan sub-blocks below this header (each sub-block starts with a variable label line followed by >=2 count(%) rows)
     let r = i + 1;
     while (r < Math.min(lines.length, i + 40)) {
       const blockRows: number[][] = [];
@@ -2345,7 +2210,6 @@ export function scanContingencySubBlockChi2(text: string): AdvancedFinding[] {
       let blockLabel = "";
       let firstRowText = "";
 
-      // Consume optional single-cell sub-header like "Gender"
       if (lines[r] && !lines[r]?.includes("\t") && (lines[r]?.trim().length ?? 0) > 0 && (lines[r]?.trim().length ?? 0) < 50) {
         blockLabel = lines[r]?.trim() ?? "";
         r++;
@@ -2408,7 +2272,7 @@ export function scanContingencySubBlockChi2(text: string): AdvancedFinding[] {
             const pCalc = pFromChi2(st.pearson, st.df);
             const pRep = pFromChi2(repChi2, repDf);
             const sigFlip = (pCalc >= 0.05 && pRep < 0.05) || (pCalc < 0.05 && pRep >= 0.05);
-            const dfMismatch = repDf !== st.df && repDf !== 1; // allow df=1 linear-by-linear
+            const dfMismatch = repDf !== st.df && repDf !== 1;
             if (dfMismatch || sigFlip) {
               const key = `ctg-chi2:${blockLabel}:${repChi2}:${repDf}`;
               if (!seen.has(key)) {
@@ -2435,8 +2299,6 @@ export function scanContingencySubBlockChi2(text: string): AdvancedFinding[] {
     }
   }
 
-  // Prose complete-partition binary-gender count/percentage impossibility:
-  // e.g. "Among 285 respondents, 164 (75.5%) are male, while 121 (42.5%) are female."
   const proseGenderRe =
     /\b(?:among|of)\s+(?:the\s+)?(\d{2,6})\s+(?:respondents|participants|students|patients|subjects|employees|individuals|people)[^.]{0,60}?(\d{1,6})\s*\(\s*(\d{1,3}(?:\.\d+)?)\s*%\s*\)[^.]{0,50}?\b(?:male|men|female|women)\b[^.]{0,50}?(\d{1,6})\s*\(\s*(\d{1,3}(?:\.\d+)?)\s*%\s*\)[^.]{0,40}?\b(?:male|men|female|women)\b/gi;
   for (const m of text.matchAll(proseGenderRe)) {
@@ -2471,10 +2333,6 @@ export function scanContingencySubBlockChi2(text: string): AdvancedFinding[] {
   return findings;
 }
 
-// ---------------------------------------------------------------------------
-// 12. Mixture / LPA / LCA class-enumeration tables (AIC, BIC, LL, Entropy, shares)
-// ---------------------------------------------------------------------------
-
 function extractCandidateSampleSizes(text: string): number[] {
   const ns = new Set<number>();
   for (const m of text.matchAll(/\b[Nn]\s*=\s*(\d{2,6}(?:,\d{3})?)\b/g)) {
@@ -2494,7 +2352,6 @@ function solveNFromAicBicSabic(aic: number, bic: number, sabic: number): number 
   const dAB = bic - aic;
   const dBS = bic - sabic;
   if (dAB <= 5 || dBS <= 5) return null;
-  // Iterative fixed-point solution (converges in 4 iterations to < 0.01)
   let n = 500;
   for (let iter = 0; iter < 8; iter++) {
     const q = dBS / Math.log((24 * n) / (n + 2));
@@ -2535,7 +2392,6 @@ export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
     const entCol = hdr.findIndex((h) => /^entropy$/i.test(h));
     if (aicCol === -1 && bicCol === -1 && entCol === -1) continue;
 
-    // Require mixture/LPA/LCA/profile/class cue in header or surrounding 6 lines
     const ctx = lines.slice(Math.max(0, i - 6), i + 2).join(" ");
     const isMixtureCtx =
       entCol >= 0 ||
@@ -2548,7 +2404,6 @@ export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
     const firstIsMetric = aicCol === 0 || bicCol === 0 || llCol === 0 || entCol === 0;
     const secondIsLabel = /^(?:solution|model|profile|class|k|step)/i.test(hdr[1] ?? "");
 
-    // Detect if model parameterization changes across rows (e.g., mclust EEE/VVV/EEI)
     const rows: Array<{
       k: number | null;
       label: string;
@@ -2575,7 +2430,6 @@ export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
       const ent = entCol >= 0 ? parseNumInterval(cells[entCol + off] ?? "") : null;
       if (!aic && !bic && !ll && !ent) continue;
 
-      // Recover exact N from slash-separated class counts (e.g. "573/206" => 779) or from (AIC, BIC, SABIC)
       for (const cell of cells) {
         if (/^\d{2,5}(?:\/\d{1,5})+$/.test(cell)) {
           const sum = cell.split("/").reduce((acc, s) => acc + Number(s), 0);
@@ -2590,10 +2444,8 @@ export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
     }
     if (rows.length < 2) continue;
 
-    // Skip parameterization-variant ladders (e.g., Model 1 EEE vs Model 2 VVV)
     const hasParamVariants = rows.some((r) => /\b(?:EEE|EEI|EII|VEE|VEI|VVI|VVV|covariate)\b/i.test(r.label));
 
-    // 1. Entropy outside [0, 1]
     for (const row of rows) {
       if (row.ent && (row.ent.lo > 1.005 || row.ent.hi < -0.005)) {
         const key = `mix-ent:${row.ent.raw}`;
@@ -2614,13 +2466,11 @@ export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
       }
     }
 
-    // 2. Exact LL <-> AIC integer parameter count check (N-free!): q = (AIC + 2*LL) / 2
     for (const row of rows) {
       if (row.aic && row.ll && row.ll.val < 0 && row.aic.val > 0) {
         const qLo = (row.aic.lo + 2 * row.ll.lo) / 2;
         const qHi = (row.aic.hi + 2 * row.ll.hi) / 2;
         const qMid = (qLo + qHi) / 2;
-        // Only flag when precision is sharp enough that interval width < 0.35
         if (qHi - qLo < 0.35 && qMid > 0) {
           const nearest = Math.round(qMid);
           const dist = Math.min(
@@ -2649,14 +2499,12 @@ export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
       }
     }
 
-    // 3. Monotone log-likelihood as class count k increases (within one parameterization family)
     if (!hasParamVariants) {
       for (let idx = 1; idx < rows.length; idx++) {
         const prev = rows[idx - 1];
         const cur = rows[idx];
         if (!prev?.ll || !cur?.ll || prev.k === null || cur.k === null) continue;
         if (cur.k === prev.k + 1 && prev.ll.val < 0 && cur.ll.val < 0) {
-          // Higher k must have >= LL (less negative); drop > 1.5 indicates local maximum or misreport
           if (cur.ll.hi < prev.ll.lo - 1.5) {
             const key = `mix-ll-drop:${prev.k}:${cur.k}:${prev.ll.raw}:${cur.ll.raw}`;
             if (!seen.has(key)) {
@@ -2678,18 +2526,15 @@ export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
       }
     }
 
-    // 4. Integer q = (BIC - AIC) / (ln(N) - 2) when N is known and AIC/BIC have >= 1 decimal
     const allNs = [...tableNs];
     if (allNs.length > 0 && allNs.length <= 12) {
       for (const row of rows) {
         if (!row.aic || !row.bic) continue;
         if (row.aic.decimals < 1 || row.bic.decimals < 1) continue;
-        // Skip tiny differences or mclust sign-reversed tables where BIC < 0 and AIC > 0
         if (Math.sign(row.aic.val) !== Math.sign(row.bic.val)) continue;
         const diff = Math.abs(row.bic.val - row.aic.val);
         const diffEps = (row.bic.hi - row.bic.lo) / 2 + (row.aic.hi - row.aic.lo) / 2;
         if (diff < 5) continue;
-        // Test EVERY candidate N in the paper / table; only flag if NONE yields an integer q
         let anyInteger = false;
         let bestN = allNs[0] ?? 100;
         let bestQ = 0;
@@ -2736,25 +2581,18 @@ export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
   return findings;
 }
 
-// ---------------------------------------------------------------------------
-// 13. Harman single-factor lower bound from α, item counts, and correlations
-// ---------------------------------------------------------------------------
-
 export function scanHarmanLowerBound(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
-  // Look for explicit Harman's single-factor unrotated variance-share claim
   const harmanRe =
     /harman(?:'s|’s)?\s+(?:single|one)[- ]factor[^.]{0,180}?(\d{1,2}(?:\.\d+)?)\s*%/gi;
   let claimedPct: number | null = null;
   let claimSnippet = "";
   for (const m of text.matchAll(harmanRe)) {
     const full = m[0] ?? "";
-    // Skip rotated factor claims, marker-variable, or threshold statements like "below 50%"
     if (/\b(?:rotat(?:ed|ion)|varimax|promax|oblimin|marker\s+variable|common\s+latent)\b/i.test(full)) {
       continue;
     }
     const val = Number(m[1]);
-    // Ignore threshold quotes like "below 50%" / "less than 40%"
     const beforeNum = full.slice(0, full.lastIndexOf(m[1] ?? ""));
     if (/(?:below|under|less\s+than|threshold|cut-?off|criteria|criterion|exceed|greater\s+than|<|>)\s*$/i.test(beforeNum)) {
       continue;
@@ -2767,7 +2605,6 @@ export function scanHarmanLowerBound(text: string): AdvancedFinding[] {
   }
   if (claimedPct === null) return findings;
 
-  // Parse a correlation table that ALSO includes Cronbach's alpha (or CR) and item count (Items / k)
   const lines = text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
@@ -2777,7 +2614,6 @@ export function scanHarmanLowerBound(text: string): AdvancedFinding[] {
     const itemCol = hdr.findIndex((h) => /^(?:items?|k|no\.?\s*of\s*items?)$/i.test(h));
     if (alphaCol === -1 || itemCol === -1) continue;
 
-    // Locate numeric correlation columns labeled 1, 2, 3...
     const corrStart = hdr.findIndex((h) => /^1\.?$/.test(h));
     if (corrStart === -1) continue;
 
@@ -2805,7 +2641,6 @@ export function scanHarmanLowerBound(text: string): AdvancedFinding[] {
     const totalP = scales.reduce((acc, s) => acc + s.k, 0);
     if (totalP < 9) continue;
 
-    // Build symmetric inter-scale correlation matrix R_st
     const rMat: number[][] = Array.from({ length: S }, () => Array<number>(S).fill(0));
     let offCount = 0;
     for (let s = 0; s < S; s++) {
@@ -2826,7 +2661,6 @@ export function scanHarmanLowerBound(text: string): AdvancedFinding[] {
     }
     if (offCount < (S * (S - 1)) / 2) continue;
 
-    // Mean within-scale item correlation r̄_s and between-scale item correlation h̄_st
     const rBar = scales.map((s) => s.alpha / (s.k - (s.k - 1) * s.alpha));
     const hMat: number[][] = Array.from({ length: S }, () => Array<number>(S).fill(0));
     for (let s = 0; s < S; s++) {
@@ -2845,7 +2679,6 @@ export function scanHarmanLowerBound(text: string): AdvancedFinding[] {
       }
     }
 
-    // Exact sign maximization over d_s ∈ {-1, +1} (with d_0 = +1)
     let bestLambda1 = 0;
     const withinTerm = scales.reduce(
       (acc, sc, idx) => acc + sc.k * (sc.k - 1) * (rBar[idx] ?? 0),
@@ -2867,7 +2700,6 @@ export function scanHarmanLowerBound(text: string): AdvancedFinding[] {
       if (lam > bestLambda1) bestLambda1 = lam;
     }
 
-    // Conservative PAF floor = (lambda_1 - 1) / p * 100%, with 0.78 margin
     const pcaFloorPct = (bestLambda1 / totalP) * 100;
     const pafFloorPct = (Math.max(0, bestLambda1 - 1) / totalP) * 100;
     if (claimedPct < pafFloorPct * 0.78 && pafFloorPct - claimedPct >= 6) {
@@ -2889,16 +2721,11 @@ export function scanHarmanLowerBound(text: string): AdvancedFinding[] {
   return findings;
 }
 
-// ---------------------------------------------------------------------------
-// 14. Small identity pack (HTMT claims & |r| link, PROCESS linearity, ICC2/F)
-// ---------------------------------------------------------------------------
-
 export function scanSemSmallIdentities(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
   const lines = text.split(/\r?\n/);
 
-  // 14a. HTMT claim-vs-table contradiction (e.g. "all HTMT values were below 0.85" while a cell > 0.85)
   const htmtClaimMatch = text.match(
     /\b(?:all|every)\s+(?:the\s+)?htmt(?:\s+values|\s+ratios)?\s+(?:were|are|remained|fell)\s+(?:below|under|less\s+than|<)\s*(0\.(?:85|90?))\b/i,
   );
@@ -2914,7 +2741,6 @@ export function scanSemSmallIdentities(text: string): AdvancedFinding[] {
       if (!line.includes("\t")) continue;
       const ctx = lines.slice(Math.max(0, i - 3), i + 1).join(" ");
       if (!/\b(?:htmt|heterotrait[- ]monotrait)\b/i.test(ctx)) continue;
-      // Ensure this is an HTMT matrix (not a fit table or loading table)
       if (/\b(?:rmsea|cfi|tli|chi|vif|p[- ]?value)\b/i.test(line)) continue;
 
       let reportedViolation: { val: string; row: string } | null = null;
@@ -2925,7 +2751,6 @@ export function scanSemSmallIdentities(text: string): AdvancedFinding[] {
         for (const cell of cells.slice(1)) {
           const v = parseNumInterval(cell);
           if (!v) continue;
-          // Exclude exact diagonal 1.000
           if (Math.abs(v.val - 1) < 0.001) continue;
           if (v.lo > htmtCutoff + 0.005 && v.val < 1.5) {
             reportedViolation = { val: v.raw, row: rl };
@@ -2954,7 +2779,6 @@ export function scanSemSmallIdentities(text: string): AdvancedFinding[] {
     }
   }
 
-  // 14b. PROCESS conditional-effect linearity (equal steps in moderator W => midpoint effect = average of endpoints)
   const isDualStageMod = /\b(?:model\s+(?:58|59)|dual[- ]stage\s+moderat|both\s+stages\s+moderat)\b/i.test(
     text,
   );
@@ -2972,7 +2796,6 @@ export function scanSemSmallIdentities(text: string): AdvancedFinding[] {
         continue;
       }
 
-      // Collect 3 consecutive rows labeled -1 SD / Mean / +1 SD (or equally spaced numeric W values)
       const condRows: Array<{ w: number | null; level: number | null; eff: NumCell; line: string }> = [];
       for (let r = i + 1; r < Math.min(lines.length, i + 12); r++) {
         const rl = lines[r] ?? "";
@@ -3027,7 +2850,6 @@ export function scanSemSmallIdentities(text: string): AdvancedFinding[] {
     }
   }
 
-  // 14c. ICC(2) = 1 - 1/F exact ANOVA identity
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
@@ -3068,7 +2890,6 @@ export function scanSemSmallIdentities(text: string): AdvancedFinding[] {
   return findings;
 }
 
-/** Run all next-wave pure-TS SEM / CFA / PLS / EFA / contingency / partition detectors. */
 export function scanSemAdvanced(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 20) return [];
   return [

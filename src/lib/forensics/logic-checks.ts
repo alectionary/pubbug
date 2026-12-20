@@ -382,8 +382,6 @@ function scanThresholdContradictions(text: string): LogicFinding[] {
   const findings: LogicFinding[] = [];
   const fdrRe = /\bFDR\s*(?:<=|≤|<|=|cutoff\s+of|threshold\s+of)\s*(0?\.\d+)/gi;
 
-  // Group FDR mentions by shared analysis scope so unrelated pipelines
-  // (e.g. GGN network edges vs differential expression) do not collide.
   const scopeGroups: Array<{
     name: string;
     cue: RegExp;
@@ -403,7 +401,6 @@ function scanThresholdContradictions(text: string): LogicFinding[] {
 
   const sentences = text.split(/(?<=[.!?])\s+|\n+/);
   for (const sent of sentences) {
-    // Skip explicit sensitivity / multi-threshold listings in the same sentence
     if (/\b(?:respectively|sensitivity|stringent|relaxed|ranging\s+from)\b/i.test(sent)) {
       continue;
     }

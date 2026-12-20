@@ -30,7 +30,6 @@ test("MIT cosminfit-py helpers compute exact CFA df, moments, and population SRM
 test("sem-fit detects RMSEA mismatch from chi2, df, N and impossible CFI/SRMR/df bounds", () => {
   const badRmsea =
     "Confirmatory factor analysis (N = 200) showed acceptable fit: χ²(50) = 180.0, CFI = 0.94, RMSEA = 0.042, SRMR = 0.05.";
-  // True ML RMSEA = sqrt((180 - 50) / (50 * 199)) = 0.1143 vs reported 0.042
   const hits = scanSemFitIndices(badRmsea);
   assert.equal(hits.length, 1);
   assert.equal(hits[0].detector, "sem_fit_algebra");
@@ -44,7 +43,6 @@ test("sem-fit detects RMSEA mismatch from chi2, df, N and impossible CFI/SRMR/df
   assert.ok(boundHits.some((h) => h.reported.includes("CFI = 1.08")));
   assert.ok(boundHits.some((h) => h.reported.includes("RMSEA = -0.02")));
   assert.ok(boundHits.some((h) => h.reported.includes("df = -3")));
-  // TLI = 1.03 must NOT be flagged
   assert.ok(!boundHits.some((h) => h.reported.includes("TLI")));
 });
 
@@ -61,18 +59,16 @@ test("sem-fit negative controls: skips valid ML, robust/WLSMV/MLR, multi-group i
     "Multi-group measurement invariance (configural model, N = 400): χ²(100) = 240.0, RMSEA = 0.084, ΔCFI = -0.008, ΔRMSEA = -0.004.";
   assert.equal(scanSemFitIndices(multiGroup).length, 0);
 
-  // Must NOT parse "DF = 2" out of "CMIN/DF = 2.97" or "χ2/df = 1.51" (real clean control PMC11685486)
   const cminDfProse =
     "Confirmatory factor analysis (N = 408) yielded χ2 = 1036.92, RMSEA = 0.07, TLI = 0.905, CFI = 0.918, and CMIN/DF = 2.97.";
   assert.equal(scanSemFitIndices(cminDfProse).length, 0);
 });
 
 test("sem-fit Phase 1.5 detects RMSEA outside 90% CI, Bartlett non-triangular df, and tabular CMIN/DF, AGFI>GFI, NFI>CFI, and RMSEA mismatches", () => {
-  assert.equal(isTriangularNumber(300), true); // 25 * 24 / 2
-  assert.equal(isTriangularNumber(406), true); // 29 * 28 / 2
+  assert.equal(isTriangularNumber(300), true);
+  assert.equal(isTriangularNumber(406), true);
   assert.equal(isTriangularNumber(404), false);
 
-  // 1. RMSEA outside its own 90% CI (PMC11218162) vs valid CI (PMC10653422)
   const badCi =
     "The SEM fit the data: RMSEA = 0.04, 90% CI [0.09; 0.16], SRMR = 0.03.";
   assert.equal(scanSemFitIndices(badCi).length, 1);
@@ -81,7 +77,6 @@ test("sem-fit Phase 1.5 detects RMSEA outside 90% CI, Bartlett non-triangular df
   const validCi = "CFA fit: RMSEA = 0.02 (0.01–0.04), SRMR = 0.02.";
   assert.equal(scanSemFitIndices(validCi).length, 0);
 
-  // 2. Bartlett's test of sphericity non-triangular df (PMC11371270 vs valid PMC9767661)
   const badBartlett =
     "Bartlett's Test of Sphericity\tApprox. Chi-Square\t76656.1\nDf\t404\nSig\t0.00";
   const bHits = scanSemFitIndices(badBartlett);
@@ -93,7 +88,6 @@ test("sem-fit Phase 1.5 detects RMSEA outside 90% CI, Bartlett non-triangular df
     "Bartlett's Test of Sphericity\tApprox. Chi-Square\t2623.895\nDf\t300\nSig.\t0.000";
   assert.equal(scanSemFitIndices(validBartlett).length, 0);
 
-  // 3. Tabular χ²/df mismatch (PMC11163024)
   const badCminDf = [
     "Indices\tχ 2\tdf\tp-value\tCMIN/DF\tGFI\tRMSEA\tAGFI\tNFI\tIFI\tCFI",
     "98.72\t81\t0.05\t2.99\t0.97\t0.037\t0.96\t0.88\t0.98\t0.96",
@@ -103,7 +97,6 @@ test("sem-fit Phase 1.5 detects RMSEA outside 90% CI, Bartlett non-triangular df
   assert.equal(cminHits[0].severity, "CRITICAL");
   assert.ok(cminHits[0].computed.includes("1.219"));
 
-  // 4. Tabular AGFI > GFI impossibility (PMC10469053)
   const badAgfi = [
     "Model\tCMIN/DF\tGFI\tAGFI\tNFI\tIFI\tCFI\tRMSEA",
     "Hypothesis model\t2.0040\t0.8319\t0.8331\t0.8456\t0.8701\t0.8701\t0.0583",
@@ -113,7 +106,6 @@ test("sem-fit Phase 1.5 detects RMSEA outside 90% CI, Bartlett non-triangular df
   assert.equal(agfiHits.length, 1);
   assert.ok(agfiHits[0].label.includes("AGFI exceeds GFI"));
 
-  // 5. Tabular NFI > CFI with impossible implied null df_0 (PMC10773059)
   const badNfiCfi = [
     "Fitting indexes\tχ 2\tdf\tχ 2 /df\tRMSEA\tGFI\tNFI\tCFI",
     "Cut value\t\t\t< 3\t< 0.1\t> 0.9\t> 0.9\t> 0.9",
@@ -124,7 +116,6 @@ test("sem-fit Phase 1.5 detects RMSEA outside 90% CI, Bartlett non-triangular df
   assert.equal(nfiHits.length, 1);
   assert.ok(nfiHits[0].label.includes("NFI exceeds CFI"));
 
-  // 6. Tabular RMSEA replay skips subgroup rows (Men/Women) but catches full-sample mismatch (PMC11218162 Table 1)
   const subgroupTable = [
     "Sample N = 526.",
     "Groups\tχ2\tdf\tTLI\tCFI\tRMSEA",
@@ -145,7 +136,6 @@ test("sem-fit Phase 1.5 detects RMSEA outside 90% CI, Bartlett non-triangular df
 });
 
 test("sem-fit completeness checks PCFI>CFI, nested CFA null-baseline consistency, Fornell-Larcker MSV/ASV, and WLSMV naive Δχ²", () => {
-  // 1. PCFI > CFI and GFI > 1.0
   const badPcfi = [
     "Model\tCFI\tPCFI\tNFI\tPNFI\tGFI",
     "M1\t0.92\t0.96\t0.90\t0.70\t1.04",
@@ -155,7 +145,6 @@ test("sem-fit completeness checks PCFI>CFI, nested CFA null-baseline consistency
   assert.ok(pcfiHits.some((h) => h.label.includes("PCFI exceeds CFI")));
   assert.ok(pcfiHits.some((h) => h.label.includes("GFI exceeds 1.0")));
 
-  // 2. Valid Mplus 6-model nested CFA table (PMC9548997) must NOT trigger nested null-baseline mismatch
   const validMplusNested = [
     "Model\tχ2\tdf\tχ2/df\tCFI\tTLI\tRMSEA\tSRMR",
     "6-factor\t199.81\t137\t1.46\t0.94\t0.92\t0.05\t0.06",
@@ -164,7 +153,6 @@ test("sem-fit completeness checks PCFI>CFI, nested CFA null-baseline consistency
   ].join("\n");
   assert.equal(scanSemFitIndices(validMplusNested).length, 0);
 
-  // 3. Fornell-Larcker ASV > MSV and cross-table MSV < r² (PMC11371270)
   const badFl = [
     "Constructs\tC.R\tAVE\tMSV\tASV",
     "eWOM\t0.822\t0.541\t0.289\t0.135",
@@ -180,7 +168,6 @@ test("sem-fit completeness checks PCFI>CFI, nested CFA null-baseline consistency
   assert.ok(flHits.some((h) => h.label.includes("ASV exceeds MSV")));
   assert.ok(flHits.some((h) => h.label.includes("MSV contradicts squared correlation")));
 
-  // 4. WLSMV naive Δχ² without DIFFTEST/Satorra-Bentler vs with DIFFTEST
   const naiveWlsmv =
     "Models were estimated with WLSMV in Mplus. Comparing nested models gave Δχ² = 14.2, df = 3, p < 0.01.";
   assert.equal(scanSemFitIndices(naiveWlsmv).length, 1);
@@ -189,7 +176,6 @@ test("sem-fit completeness checks PCFI>CFI, nested CFA null-baseline consistency
     "Models were estimated with WLSMV in Mplus using DIFFTEST for nested comparisons (Δχ² = 14.2, df = 3, p < 0.01).";
   assert.equal(scanSemFitIndices(properWlsmv).length, 0);
 
-  // 5. Shifted +1 JATS header omitting empty corner cell (PMC9239756) must NOT misalign χ2/df=1.44 onto GFI
   const shiftedCornerHeader = [
     "χ 2/df\tGFI\tAGFI\tRMSEA\tNFI\tRFI\tIFI\tTLI\tCFI",
     "Good standard\t<3\t>0.9\t>0.9\t<0.08\t>0.9\t>0.9\t>0.9\t>0.9\t>0.9",
@@ -222,7 +208,6 @@ test("sem-fit detects CAIC < BIC impossibility and cross-variable-set FIML BIC c
   assert.equal(varsetHits[0].detector, "sem_ic_comparability");
   assert.equal(varsetHits[0].severity, "HIGH");
 
-  // Negative control: adding paths/edges among the SAME observed variables must NOT trigger sem_ic_comparability
   const nestedEdgesText =
     "In our SEM, all possible new paths between genes already in the baseline model were individually added and each model fit was compared to the baseline model using BIC.";
   assert.equal(scanSemFitIndices(nestedEdgesText).length, 0);
@@ -240,7 +225,6 @@ test("logic-checks detects Fear et al. (2015) FDR threshold contradiction and CA
   assert.ok(detectors.has("threshold_contradiction"));
   assert.ok(detectors.has("ic_definition_slip"));
 
-  // Negative control: distinct pipelines (GGN FDR 0.2 vs differential expression FDR 0.05) must NOT trigger
   const distinctPipelines = [
     "Results: Differentially expressed genes in the dsx knockout were called at FDR ≤ 0.05.",
     "Methods: Graphical Gaussian network (GGN) edges were selected using an FDR cutoff of 0.2.",

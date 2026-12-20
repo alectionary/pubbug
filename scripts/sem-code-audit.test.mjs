@@ -195,7 +195,6 @@ Residual Variances
     ITEM1              0.312      0.044      7.091      0.000
     ITEM2             -0.142      0.089     -1.596      0.111
 `;
-  // True AIC = 2040.000 (mismatch vs 2099.000); true BIC = 2000 + 20*ln(250) = 2110.429 (valid!)
   const mplusCatMl = `
 VARIABLE:
   NAMES ARE u1-u6;
