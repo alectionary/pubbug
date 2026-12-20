@@ -180,7 +180,7 @@ export function Desk() {
         <form className="panel" onSubmit={e=>{
           e.preventDefault();
           const fields=new FormData(e.currentTarget);
-          run({op:"qualify",confidentiality:fields.has("confidentiality"),scope:fields.has("scope")});
+          void run({op:"qualify",confidentiality:fields.has("confidentiality"),scope:fields.has("scope")});
         }}>
           <h2>Before reviewing a report</h2>
           <p>Reviewers can see private submissions. Only review work you can assess independently. You can skip any submission.</p>
@@ -292,7 +292,7 @@ export function Desk() {
             onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
-              run({
+              void run({
                 op: "decide",
                 number: item.number,
                 independent: true, reproduced:f.get("reproduced")==="on",

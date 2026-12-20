@@ -20,6 +20,7 @@ test("the composer restores the exact draft before any prefill, with no global d
     [[undefined,undefined,3],key+"_3",true],[[undefined,undefined,3,7],key+"_3_reply_7",true],
     [["case","v2",undefined,7],key+"_case_v2_reply_7",true]
   ]) {
+    assert.ok(Array.isArray(args));
     const keys=commentDraftKeys(query.toUpperCase(),...args);
     assert.deepEqual(keys,scoped?[expected]:[expected,"pubbug_prefill_comment","pubbug_resubmit_comment"]);
   }

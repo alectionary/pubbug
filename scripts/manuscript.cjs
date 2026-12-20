@@ -189,4 +189,7 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
   } finally {
     await browser.close();
   }
-})();
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -45,6 +45,7 @@ export function HomeChecker() {
   const mirror = useRef<HTMLDivElement>(null);
   const results = checkResults(text);
   const flagged = results.filter(result => result.state === "flag");
+  const lastFlag = flagged.at(-1);
   const checked = results.filter(result => result.state !== "empty").length;
   const matchedExample = examples.find(item => item.text === text);
   const example = Boolean(matchedExample);
@@ -100,7 +101,7 @@ export function HomeChecker() {
             const prior = flagged[i-1];
             return <Fragment key={start}>{text.slice(prior ? prior.start + prior.excerpt.length : 0,start)}<mark>{excerpt}</mark></Fragment>;
           })}
-          {text.slice(flagged.reduce((end,row) => row.start + row.excerpt.length,0))}{"\u200b"}
+          {text.slice(lastFlag ? lastFlag.start + lastFlag.excerpt.length : 0)}{"\u200b"}
         </div>
         <textarea id="reported-result" ref={input} spellCheck={false} autoComplete="off" autoCorrect="off" value={text}
           placeholder="Paste text from a paper or manuscript…"

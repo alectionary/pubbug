@@ -239,11 +239,11 @@ test("/api/drive, /api/dataset, /api/version, and /api/badge return well-formed 
   );
   assert.equal(badDrive.status, 400);
 
-  const ds = await datasetRoute.GET();
+  const ds = datasetRoute.GET();
   assert.equal(ds.status, 200);
   assert.equal((await ds.json()).format, "pubbug/v1");
 
-  const ver = await versionRoute.GET();
+  const ver = versionRoute.GET();
   assert.equal(ver.status, 200);
   assert.equal(typeof (await ver.json()).sha, "string");
 

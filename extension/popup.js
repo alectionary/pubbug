@@ -180,4 +180,6 @@ el("refresh").onclick = async () => {
   if (!ok) el("status").textContent = "Offline · keeping saved findings";
   el("refresh").disabled = false;
 };
-show();
+show().catch(() => {
+  el("status").textContent = "Could not load findings. Try refreshing.";
+});

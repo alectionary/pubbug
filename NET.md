@@ -6,8 +6,8 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 
 | Tier | Signal | Command | Runs | Time | Status |
 |---|---|---|---|---|---|
-| inner | Static analysis and lint | pnpm lint | inner, gate | 1.2 s | active |
-| inner | Strict TypeScript typecheck | pnpm typecheck | inner, gate | seconds | active |
+| inner | Syntax lint | pnpm lint | inner | seconds | active |
+| inner | Type-aware lint and strict TypeScript | pnpm check | inner, gate | seconds | active |
 | inner | Unit, API route, contract, and registry tests | pnpm test | inner, gate | seconds | active |
 | inner | Feedback log structure and triggers | python3 scripts/netcheck.py NET.md | inner, gate | <1 s | active |
 | inner | Extension index and ZIP from source | python3 scripts/package-extension.py --check | inner, gate | 0.03 s | active |
