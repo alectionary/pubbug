@@ -45,24 +45,39 @@ export function recover(raw: string) {
   if (data.index >= history.length) throw Error("Invalid draft");
   return { ...data, history };
 }
+export type RecoveryMode = "off" | "offer" | "saving" | "error" | "conflict";
+
 export function Recovery({
   data,
   load,
   clearId,
   disabled,
+  onModeChange,
+  enableSignal = 0,
 }: {
   data: Snapshot;
   load: (v: Snapshot) => void;
   clearId: number;
   disabled: boolean;
+  onModeChange?: (mode: RecoveryMode) => void;
+  enableSignal?: number;
 }) {
-  const [mode, change] = useState<
-    "off" | "offer" | "saving" | "error" | "conflict"
-  >("off");
+  const [mode, change] = useState<RecoveryMode>("off");
   const stored = useRef<string | null>(null);
   const generation = useRef(clearId);
+  const lastEnableSignal = useRef(enableSignal);
+
+  useEffect(() => {
+    onModeChange?.(mode);
+  }, [mode, onModeChange]);
 
   const hasDraft = !!(data.history.length || data.files.some((f) => f.text));
+
+  useEffect(() => {
+    if (enableSignal === lastEnableSignal.current) return;
+    lastEnableSignal.current = enableSignal;
+    if (hasDraft) queueMicrotask(() => change("saving"));
+  }, [enableSignal, hasDraft]);
   useEffect(() => {
     try {
       const previous = localStorage.getItem(key);
@@ -206,20 +221,18 @@ export function Recovery({
           </button>
         </>
       ) : (
-        <details>
-          <summary>
+        <>
+          <span>
             <HardDrive size={15} /> Save progress on this device
-          </summary>
-          <p>
-            Keep this draft, extracted files, completed readings, decisions and
-            unfinished replies in this browser until you delete them. Anyone
-            using this profile can open them. Credentials and sharing permission
-            stay out of the copy.
-          </p>
-          <button onClick={() => change("saving")}>
+          </span>
+          <button
+            disabled={disabled}
+            className={s.textButton}
+            onClick={() => change("saving")}
+          >
             Enable local autosave
           </button>
-        </details>
+        </>
       )}
     </div>
   );

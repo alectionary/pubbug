@@ -3,26 +3,74 @@
 import { Fragment, useRef, useState } from "react";
 import { ChevronDown, TriangleAlert } from "lucide-react";
 import { checkResults, sampleParagraph } from "@/lib/domain/home-check";
+import { count } from "@/lib/participation";
 import styles from "./HomeChecker.module.css";
+
+const examples = [
+  {
+    id: "wei-2023",
+    label: "F-test p-value",
+    text: sampleParagraph,
+    source: "Wei (2023), §4.1",
+    doiUrl: "https://doi.org/10.3389/fpsyg.2023.1261955",
+    casePath: "/cases/PB-002",
+    note: "The time and interaction effects still meet the 0.05 threshold. Neither meets the reported 0.001 threshold.",
+  },
+  {
+    id: "pb-001",
+    label: "10× dose math",
+    text: "The reference dose for a 60 kg adult was calculated as 7000 × 60 = 42000 ng/day.",
+    source: "Liu et al. (2024)",
+    doiUrl: "https://doi.org/10.1016/j.chemosphere.2024.143319",
+    casePath: "/cases/PB-001",
+    note: "The paper addressed this 10× unit conversion error in a published corrigendum.",
+  },
+  {
+    id: "pb-004",
+    label: "Table total",
+    text: "In Table 1, the two part-time worker groups were summed as 234 + 168 = 302.",
+    source: "Khubchandani et al. (2021), Table 1",
+    doiUrl: "https://doi.org/10.1007/s10900-020-00958-x",
+    casePath: "/cases/PB-004",
+    note: "The sum alone cannot tell which cell is wrong. Check the table totals and percentages together.",
+  },
+] as const;
 
 export function HomeChecker() {
   const [text, setText] = useState(sampleParagraph);
   const [previous, setPrevious] = useState<string>();
   const [active, setActive] = useState<number>();
+  const [copied, setCopied] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const mirror = useRef<HTMLDivElement>(null);
   const results = checkResults(text);
   const flagged = results.filter(result => result.state === "flag");
   const checked = results.filter(result => result.state !== "empty").length;
-  const example = text === sampleParagraph;
+  const matchedExample = examples.find(item => item.text === text);
+  const example = Boolean(matchedExample);
   function edit(value: string, undo?: string) {
     setText(value);
     setPrevious(undo);
     setActive(undefined);
+    setCopied(false);
   }
   function replace(value: string, undo?: string) {
     edit(value, undo);
     input.current?.focus();
+  }
+  async function copySummary() {
+    const lines = [
+      `PubBug quick check: ${checked} ${checked === 1 ? "check" : "checks"}, ${flagged.length} ${flagged.length === 1 ? "discrepancy" : "discrepancies"}`,
+      ...results
+        .filter(item => item.excerpt)
+        .map(item => `- ${item.comparison?.label ?? item.excerpt}: reported ${item.comparison?.reported ?? "—"}, computed ${item.comparison?.computed ?? "unchecked"} (${item.message})`),
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
   }
   return <div className={styles.checker} data-home-checker="">
     <div className={styles.source}>
@@ -30,7 +78,21 @@ export function HomeChecker() {
         <label htmlFor="reported-result">Paste a paragraph</label>
         {previous !== undefined && <button type="button" onClick={() => replace(previous)}>Undo change</button>}
         {text && <button type="button" onClick={() => replace("", text)}>Clear</button>}
-        {!example && <button type="button" onClick={() => replace(sampleParagraph, text || previous)}>Reset</button>}
+        {text !== sampleParagraph && <button type="button" onClick={() => replace(sampleParagraph, text || previous)}>Reset</button>}
+      </div>
+      <div className={styles.chips} role="group" aria-label="Try a real example">
+        <span>Try:</span>
+        {examples.map(item => (
+          <button
+            key={item.id}
+            type="button"
+            className={styles.chip}
+            aria-pressed={text === item.text}
+            onClick={() => replace(item.text, text !== item.text ? text : previous)}
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
       <div className={styles.editor}>
         <div aria-hidden="true" ref={mirror}>
@@ -44,15 +106,16 @@ export function HomeChecker() {
           placeholder="Paste text from a paper or manuscript…"
           onScroll={event => {if (mirror.current) mirror.current.scrollTop = event.currentTarget.scrollTop;}}
           onPaste={event => {
+            count("home_checker_paste");
             if (!example || event.currentTarget.selectionStart !== event.currentTarget.selectionEnd) return;
             event.preventDefault();
             edit(event.clipboardData.getData("text/plain"));
           }}
           onChange={event => edit(event.target.value)}/>
       </div>
-      <div className={styles.cite}>{example ? <>
-        <span>Adapted from <a href="https://doi.org/10.3389/fpsyg.2023.1261955">Wei (2023), §4.1</a></span>
-        <a href="/cases/PB-002">PubBug analysis ↗</a>
+      <div className={styles.cite}>{matchedExample ? <>
+        <span>Adapted from <a href={matchedExample.doiUrl}>{matchedExample.source}</a></span>
+        <a href={matchedExample.casePath}>PubBug analysis ↗</a>
       </> : "Checked locally in this browser"}</div>
     </div>
     <div className={styles.report}>
@@ -78,11 +141,16 @@ export function HomeChecker() {
           </button>
           {(open || change || !comparison) && <div className={styles.detail}>
             {(open || !comparison) && <span>{detail ?? message}</span>}
-            {change && <button type="button" onClick={() => replace(change.corrected,text)}>Use {change.suggestion}</button>}
+            {change && <button type="button" onClick={() => { count("home_checker_fix"); replace(change.corrected,text); }}>Use {change.suggestion}</button>}
           </div>}
         </div>;
       })}
-      {example && <p className={styles.note}>The time and interaction effects still meet the 0.05 threshold. Neither meets the reported 0.001 threshold.</p>}
+      {matchedExample && <p className={styles.note}>{matchedExample.note}</p>}
+      {!example && checked > 0 && <div className={styles.nextRow}>
+        <a href="/notebook">Continue in private draft checker</a>
+        <button type="button" onClick={() => void copySummary()}>{copied ? "Copied" : "Copy check summary"}</button>
+        <a href="/?papers=1">Look up a paper by DOI</a>
+      </div>}
     </div>
   </div>;
 }

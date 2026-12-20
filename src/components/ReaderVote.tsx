@@ -14,6 +14,7 @@ export function ReaderVote({number, score = 0}: {number:number; score?:number | 
   const [choice, select] = useState(0);
   const [busy, wait] = useState(false);
   const [error, warn] = useState("");
+  const [signInHref, setSignInHref] = useState("/me");
   useEffect(()=>{
     let active = true;
     ballot().then(b=>{ return active && select(b.choices[number] ?? 0); }).catch(()=>{});
@@ -25,7 +26,10 @@ export function ReaderVote({number, score = 0}: {number:number; score?:number | 
     warn("");
     try {
       const current = await ballot();
-      if (!current.handle) return warn("Sign in");
+      if (!current.handle) {
+        setSignInHref("/me?next=" + encodeURIComponent(location.pathname + location.search));
+        return warn("Sign in");
+      }
       const value = current.choices[number] === direction ? 0 : direction;
       const result = await api({ op:"rate", as:current.handle, number, value });
       setTotal(result.score);
@@ -41,6 +45,6 @@ export function ReaderVote({number, score = 0}: {number:number; score?:number | 
     <button type="button" aria-label="Upvote" aria-pressed={choice===1} disabled={busy} onClick={()=>vote(1)}><ArrowBigUp size={21}/></button>
     <output aria-label="Reader score">{total}</output>
     <button type="button" aria-label="Downvote" aria-pressed={choice===-1} disabled={busy} onClick={()=>vote(-1)}><ArrowBigDown size={21}/></button>
-    {error && <span role="status">{error==="Sign in" ? <a href="/me">Sign in to vote</a> : error}</span>}
+    {error && <span role="status">{error==="Sign in" ? <a href={signInHref}>Sign in to vote — returns here</a> : error}</span>}
   </span>;
 }

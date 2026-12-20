@@ -1,5 +1,5 @@
 export const channels = ["direct", "bunsen", "invite", "club", "x", "bluesky", "reddit", "github", "google", "bing"] as const;
-export const journey = ["feed","opened","finding","writing","ready","published_review","source_hard","unclear","too_much","clear","paper_search","no_match","story_end","searching","paper_open","evidence_open","review_open","match","agent_open","follow","return_day"] as const;
+export const journey = ["feed","opened","finding","writing","ready","published_review","source_hard","unclear","too_much","clear","paper_search","no_match","story_end","searching","paper_open","evidence_open","review_open","match","agent_open","follow","return_day","home_checker_paste","home_checker_fix","follow_topic","following_unread_click","random_click"] as const;
 export const stages = ["visit", "club", "start", "finish", "draft", "signup", "share", "weekly", "review", "replay", "control", "workbook", ...journey] as const;
 export function referral(raw: string) {
   try {

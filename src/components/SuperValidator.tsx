@@ -1,6 +1,6 @@
 "use client";
 import { paperLink } from "@/lib/community";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Info,
   FileSpreadsheet,
@@ -45,7 +45,93 @@ import {
 import { Replay } from "./Replay";
 import { AuditLibrary } from "./AuditLibrary";
 import { CheckReport, type DraftFiles } from "./CheckReport";
+import { compareFlags } from "@/lib/domain/revision-check";
 import { DeepAuditRunner } from "./DeepAuditRunner";
+
+const VALIDATE_BASELINE_KEY = "pubbug.validate.baseline.v1";
+
+type DraftSnapshot = {
+  keys: string[];
+  flagCount: number;
+  savedAt: string;
+};
+
+function hashFingerprint(value: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    h1 ^= code;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= code + i;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
+}
+
+function readDraftSnapshot(): DraftSnapshot | null {
+  try {
+    const raw = localStorage.getItem(VALIDATE_BASELINE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<DraftSnapshot>;
+    if (
+      !parsed ||
+      !Array.isArray(parsed.keys) ||
+      !parsed.keys.every((k) => typeof k === "string") ||
+      typeof parsed.flagCount !== "number" ||
+      typeof parsed.savedAt !== "string"
+    ) {
+      return null;
+    }
+    return {
+      keys: parsed.keys,
+      flagCount: parsed.flagCount,
+      savedAt: parsed.savedAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function draftFlagKeys(bundle: DraftBundleResult): string[] {
+  const keys: string[] = [];
+  if (bundle.textReport) {
+    for (const n of bundle.textReport.numberChecks) {
+      keys.push(hashFingerprint(`num:${n.proof.method}:${n.excerpt}:${n.proof.reported}`));
+    }
+    for (const s of bundle.textReport.statChecks) {
+      keys.push(hashFingerprint(`stat:${s.rawMatch}:${s.explanation}`));
+    }
+    for (const g of bundle.textReport.grimChecks) {
+      keys.push(hashFingerprint(`grim:${g.rawMatch}:${g.explanation}`));
+    }
+    for (const p of bundle.textReport.phraseChecks) {
+      keys.push(hashFingerprint(`phrase:${p.kind}:${p.phrase}:${p.snippet}`));
+    }
+    for (const a of bundle.textReport.advancedChecks) {
+      keys.push(hashFingerprint(`adv:${a.label}:${a.excerpt}`));
+    }
+    for (const l of bundle.textReport.logicChecks) {
+      keys.push(hashFingerprint(`logic:${l.label}:${l.excerpt}`));
+    }
+  }
+  for (const sheet of bundle.sheets) {
+    for (const an of sheet.anomalies) {
+      keys.push(hashFingerprint(`sheet:${an.sheet}:${an.location}:${an.title}`));
+    }
+  }
+  if (bundle.codeReport) {
+    for (const f of bundle.codeReport.findings) {
+      keys.push(hashFingerprint(`code:${f.file}:${f.line}:${f.title}`));
+    }
+  }
+  for (const xml of bundle.xmlChecks) {
+    for (const f of xml.findings) {
+      keys.push(hashFingerprint(`xml:${f.location}:${f.detail}`));
+    }
+  }
+  return keys;
+}
 
 type TargetMode = "paper" | "collaborator" | "draft";
 type PaperInputTab = "Paper ID" | "PDF" | "Paste text";
@@ -205,8 +291,39 @@ export function SuperValidator({
 
   const [draftText, setDraftText] = useState("");
   const [draftResult, setDraftResult] = useState<DraftBundleResult | null>(null);
+  const [draftSnapshot, setDraftSnapshot] = useState<DraftSnapshot | null>(null);
+  const [snapshotError, setSnapshotError] = useState("");
   const [pdfDragging, setPdfDragging] = useState(false);
   const [draftDragging, setDraftDragging] = useState(false);
+
+  useEffect(() => {
+    const saved = readDraftSnapshot();
+    if (saved) queueMicrotask(() => setDraftSnapshot(saved));
+  }, []);
+
+  function saveDraftSnapshot(bundle: DraftBundleResult) {
+    const keys = draftFlagKeys(bundle);
+    const next: DraftSnapshot = {
+      keys,
+      flagCount: keys.length,
+      savedAt: new Date().toISOString(),
+    };
+    setDraftSnapshot(next);
+    try {
+      localStorage.setItem(VALIDATE_BASELINE_KEY, JSON.stringify(next));
+      setSnapshotError("");
+    } catch {
+      setSnapshotError("Could not save snapshot in this browser.");
+    }
+  }
+
+  function forgetDraftSnapshot() {
+    setDraftSnapshot(null);
+    setSnapshotError("");
+    try {
+      localStorage.removeItem(VALIDATE_BASELINE_KEY);
+    } catch {}
+  }
 
   function clearResults() {
     showQuick(undefined);
@@ -551,6 +668,11 @@ export function SuperValidator({
     if (target !== "paper" || mode !== "Paper ID" || paperReport || !id.trim()) return [];
     return cases.filter(paperMatcher(id));
   }, [cases, id, mode, target, paperReport]);
+
+  const draftDelta = useMemo(() => {
+    if (!draftSnapshot || !draftResult) return null;
+    return compareFlags(draftSnapshot.keys, draftFlagKeys(draftResult));
+  }, [draftSnapshot, draftResult]);
 
   return (
     <>
@@ -921,6 +1043,14 @@ export function SuperValidator({
                     Inspect figures &amp; blots in Lab
                   </a>
                 </div>
+                {draftSnapshot && !draftResult && (
+                  <p className="notice" role="status" style={{ marginTop: 12 }}>
+                    Saved snapshot from {draftSnapshot.savedAt.slice(0, 10)} · {draftSnapshot.flagCount} {draftSnapshot.flagCount === 1 ? "flag" : "flags"} (fingerprints only). Check your next draft to compare.{" "}
+                    <button type="button" className="run" onClick={forgetDraftSnapshot}>
+                      Forget snapshot
+                    </button>
+                  </p>
+                )}
               </div>
             )}
 
@@ -948,7 +1078,42 @@ export function SuperValidator({
         {(activeAudit || activeCode || draftResult || collabReport) && (
           <section className="sv-report" aria-label="Check results">
             {(draftResult || activeAudit || activeCode) && (
-              <CheckReport draftResult={draftResult} activeCode={activeCode} clear={clearResults}>
+              <CheckReport
+                draftResult={draftResult}
+                activeCode={activeCode}
+                clear={clearResults}
+                textFlags={draftResult?.textReport?.totalFlags}
+                tablesParsed={draftResult?.textReport?.coverage.tablesParsed}
+                readinessSlot={
+                  draftResult ? (
+                    <div style={{ marginTop: 10 }}>
+                      {draftDelta && draftSnapshot && (
+                        <p className="notice" role="status" style={{ margin: "0 0 10px" }}>
+                          <strong>
+                            {draftDelta.fresh} new · {draftDelta.repeated} repeated · {draftDelta.missing} resolved
+                          </strong>{" "}
+                          since snapshot saved {draftSnapshot.savedAt.slice(0, 10)} ({draftSnapshot.flagCount} {draftSnapshot.flagCount === 1 ? "flag" : "flags"}).
+                        </p>
+                      )}
+                      {snapshotError && <p role="alert">{snapshotError}</p>}
+                      <div className="actions">
+                        <button
+                          type="button"
+                          className="run"
+                          onClick={() => saveDraftSnapshot(draftResult)}
+                        >
+                          {draftSnapshot ? "Update snapshot for next draft" : "Save snapshot for next draft"}
+                        </button>
+                        {draftSnapshot && (
+                          <button type="button" className="run" onClick={forgetDraftSnapshot}>
+                            Forget snapshot
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ) : undefined
+                }
+              >
                 {activeAudit && <>
                 <div className="sv-report-head">
                   <div>

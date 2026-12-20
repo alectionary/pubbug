@@ -31,6 +31,81 @@ const RESUBMIT_DRAFT_KEY = "pubbug_resubmit_draft";
 const RESUBMIT_REVIEW_KEY = "pubbug_resubmit_review";
 const RESUBMIT_COMMENT_KEY = "pubbug_resubmit_comment";
 
+const LOCAL_DRAFT_KEYS = [
+  { key: "pubbug.notebook.baseline.v1", label: "Notebook draft", href: "/notebook" },
+  { key: "pubbug.validate.baseline.v1", label: "Manuscript validation draft", href: "/validate?mode=draft" },
+  { key: "pubbug.preflight.last.v1", label: "Preflight check", href: "/preflight" },
+  { key: "pubbug.private.review.1", label: "Private author review", href: "/author-review" },
+  { key: "pubbug.references.v1", label: "Reference list screening", href: "/screen" },
+] as const;
+
+type LocalDraftSummary = {
+  key: string;
+  label: string;
+  href: string;
+  summary: string;
+};
+
+function summarizeLocalDraft(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === "{}" || trimmed === "[]" || trimmed === "null") return null;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    if (Array.isArray(parsed)) {
+      if (!parsed.length) return null;
+      return `${parsed.length} ${parsed.length === 1 ? "item" : "items"}`;
+    }
+    if (parsed && typeof parsed === "object") {
+      const record = parsed as Record<string, unknown>;
+      const keys = Object.keys(record);
+      if (!keys.length) return null;
+      for (const field of ["rows", "items", "references", "refs", "entries", "results", "findings"]) {
+        const value = record[field];
+        if (Array.isArray(value) && value.length > 0) {
+          return `${value.length} ${value.length === 1 ? "item" : "items"}`;
+        }
+      }
+      return "Saved draft";
+    }
+    return "Saved draft";
+  } catch {
+    return "Saved draft";
+  }
+}
+
+function readLocalDrafts(): LocalDraftSummary[] {
+  const found: LocalDraftSummary[] = [];
+  for (const item of LOCAL_DRAFT_KEYS) {
+    try {
+      const raw = localStorage.getItem(item.key);
+      if (!raw) continue;
+      const summary = summarizeLocalDraft(raw);
+      if (summary) found.push({ key: item.key, label: item.label, href: item.href, summary });
+    } catch {}
+  }
+  return found;
+}
+
+function submittedPaper(body: ({ draft: Draft } | ReviewData | { comment: CommentData }) | undefined) {
+  if (!body) return null;
+  if ("draft" in body && body.draft.doi) {
+    return { doi: body.draft.doi, title: body.draft.meta?.paperTitle || body.draft.doi };
+  }
+  if ("comment" in body && body.comment.doi) {
+    return { doi: body.comment.doi, title: body.comment.meta?.paperTitle || body.comment.doi };
+  }
+  return null;
+}
+
+function readSeen(key: string): number {
+  try {
+    const value = Number(localStorage.getItem(key) || 0);
+    return Number.isFinite(value) ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
 
 export async function api(data?: object) {
   if (!data) {
@@ -106,6 +181,10 @@ export function Account({
   const pwId = useId();
   const [user, set] = useState<AccountState>(),
     [localWatch, setLocalWatch] = useState<WatchItem[]>([]),
+    [localDrafts, setLocalDrafts] = useState<LocalDraftSummary[]>([]),
+    [seenBefore, setSeenBefore] = useState(0),
+    [unreadOnly, setUnreadOnly] = useState(false),
+    [receiptWatching, setReceiptWatching] = useState(false),
     [error, warn] = useState(""),
     [busy, wait] = useState(false),
     [login, switchMode] = useState(!body),
@@ -141,12 +220,16 @@ export function Account({
     else if (hasBodyRef.current) count("signup");
   }, []);
   const standalone = !body;
+  const seenKey = user?.handle ? "pubbug_seen_" + user.handle : "pubbug_seen:browser";
   useEffect(() => {
-    const sync = () => setLocalWatch(readWatches());
+    const sync = () => {
+      setLocalWatch(readWatches());
+      setLocalDrafts(readLocalDrafts());
+    };
     if (standalone) {
       sync();
-      window.addEventListener("storage",sync);
-      window.addEventListener(watchKey,sync);
+      window.addEventListener("storage", sync);
+      window.addEventListener(watchKey, sync);
     }
     const timer = setTimeout(() => {
       void refresh().catch(() =>
@@ -155,10 +238,21 @@ export function Account({
     }, 0);
     return () => {
       clearTimeout(timer);
-      window.removeEventListener("storage",sync);
-      window.removeEventListener(watchKey,sync);
+      window.removeEventListener("storage", sync);
+      window.removeEventListener(watchKey, sync);
     };
   }, [refresh, standalone]);
+  useEffect(() => {
+    if (!standalone) return;
+    const syncSeen = () => setSeenBefore(readSeen(seenKey));
+    syncSeen();
+    window.addEventListener("storage", syncSeen);
+    window.addEventListener("pubbug_seen_updated", syncSeen);
+    return () => {
+      window.removeEventListener("storage", syncSeen);
+      window.removeEventListener("pubbug_seen_updated", syncSeen);
+    };
+  }, [standalone, seenKey]);
   async function perform(data: { op: string; [key: string]: unknown }) {
     wait(true);
     quick?.pending(true);
@@ -166,7 +260,24 @@ export function Account({
     try {
       const result = await api(data);
       if (["login","register","logout"].includes(data.op)) window.dispatchEvent(new Event("pubbug-session-change"));
+      if (standalone && (data.op === "login" || data.op === "register")) {
+        const next = new URLSearchParams(location.search).get("next");
+        if (next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")) {
+          location.href = next;
+          return;
+        }
+      }
       if (result.number) {
+        const paper = submittedPaper(body);
+        if (paper) {
+          try {
+            const list = readWatches();
+            if (!list.some((x) => samePaper(x.doi, paper.doi))) {
+              storeWatches([{ doi: paper.doi, title: paper.title, created: Date.now() }, ...list]);
+            }
+            setReceiptWatching(true);
+          } catch {}
+        }
         record({ number: result.number, sent: JSON.stringify(data.body) });
         submitted?.();
         quick?.posted(result.number, anonymous ? "" : user?.handle || "");
@@ -180,7 +291,8 @@ export function Account({
       wait(false);
     }
   }
-  if (receipt && receipt.sent === JSON.stringify(body))
+  if (receipt && receipt.sent === JSON.stringify(body)) {
+    const paper = submittedPaper(body);
     return (
       <div className="output" role="status">
         <b>Published #{receipt.number} · Open for peer verification</b>
@@ -188,12 +300,37 @@ export function Account({
         <p>
           Your contribution is live now as {anonymous ? "Anonymous" : byline(user?.handle || "")} with an <b>Open · Unverified</b> label. Independent peers can reproduce, challenge, or flag unsupported claims.
         </p>
+        {paper && (
+          <p>
+            {receiptWatching ? "Watching this paper for replies · " : "Not watching this paper · "}
+            <button
+              type="button"
+              className="run"
+              onClick={() => {
+                try {
+                  const list = readWatches();
+                  if (receiptWatching) {
+                    storeWatches(list.filter((x) => !samePaper(x.doi, paper.doi)));
+                    setReceiptWatching(false);
+                  } else {
+                    if (!list.some((x) => samePaper(x.doi, paper.doi))) {
+                      storeWatches([{ doi: paper.doi, title: paper.title, created: Date.now() }, ...list]);
+                    }
+                    setReceiptWatching(true);
+                  }
+                } catch {}
+              }}
+            >
+              {receiptWatching ? "Unwatch" : "Watch paper"}
+            </button>
+          </p>
+        )}
         <div className="actions">
           <a className="cta" href={"/records/" + receipt.number}>View live record</a>
-          <a className="run" href="/review">Help verify another check</a>
-          <a href="/me">Track my contributions</a>
+          <a className="run" href="/me">See replies & watched papers</a>
+          <a href="/checks">Next open check</a>
+          {paper && <a href={"/feed.xml?doi=" + encodeURIComponent(paper.doi)}>Paper RSS</a>}
           <a href={"/records/" + receipt.number + "/citation"}>Save citation</a>
-          <a href="/campaigns">Pick another check</a>
           {body && !("draft" in body) && (
             <Invite
               question="What do the original sources show?"
@@ -212,15 +349,58 @@ export function Account({
         </div>
       </div>
     );
+  }
   const handle = user?.handle;
   const publications = activity?.updates || [];
   const saved = user?.watchlist ?? [];
+  const missingWatches = handle ? localWatch.filter(lw => !saved.some(sw => samePaper(sw.doi, lw.doi))) : [];
   const papers = mergeWatches(saved,localWatch).map(w=>{
     const account = saved.some(row=>samePaper(row.doi,w.doi));
     const local = localWatch.some(row=>samePaper(row.doi,w.doi));
     const updates = publications.filter(r=>samePaper(r.doi,w.doi) && r.date>w.created).toSorted((a,b)=>b.date-a.date);
     return {title:w.title,doi:w.doi,created:w.created,account,local,updates};
   }).toSorted((a,b)=>(b.updates[0]?.date || 0)-(a.updates[0]?.date || 0) || b.created-a.created);
+  const mine = new Set((user?.entries ?? []).map(e => e.number));
+  const responseDates = activity && handle ? [
+    ...activity.comments
+      .filter(e => e.comment.replyTo && mine.has(e.comment.replyTo))
+      .map(e => ({ number: e.number, date: e.publishedAt || e.created })),
+    ...activity.reviews
+      .filter(e => e.finding.startsWith("C-") && mine.has(Number(e.finding.slice(2))))
+      .map(e => ({ number: e.number, date: e.publishedAt || e.created })),
+  ].filter(e => !mine.has(e.number)) : [];
+  const watchedDates = papers.flatMap(w => w.updates.filter(r => !mine.has(r.number)).map(r => ({ number: r.number, date: r.date })));
+  const allUpdateDates = [...new Map([...responseDates, ...watchedDates].map(item => [item.number, item.date])).values()];
+  const unreadCount = allUpdateDates.filter(d => d > seenBefore).length;
+  const visiblePapers = unreadOnly ? papers.filter(w => w.updates.some(r => r.date > seenBefore)) : papers;
+  function markAllRead() {
+    const latest = Math.max(seenBefore, ...allUpdateDates);
+    try {
+      localStorage.setItem(seenKey, String(latest));
+    } catch {}
+    setSeenBefore(latest);
+    setUnreadOnly(false);
+    window.dispatchEvent(new Event("pubbug_seen_updated"));
+  }
+  async function promoteWatches() {
+    if (!handle || !missingWatches.length) return;
+    wait(true);
+    warn("");
+    try {
+      let failed = 0;
+      for (const w of missingWatches) {
+        try {
+          await api({ op: "watch", as: handle, doi: w.doi, title: w.title });
+        } catch {
+          failed += 1;
+        }
+      }
+      await refresh();
+      if (failed) warn(`Could not save ${failed} ${failed === 1 ? "watch" : "watches"} to your account.`);
+    } finally {
+      wait(false);
+    }
+  }
   if (quick && body && handle) return (
     <div className="thread-send">
       <label>
@@ -240,12 +420,55 @@ export function Account({
   const published = user?.entries.some(e => e.status === "published" && !e.anonymous);
   return (
     <section className={body ? "account" : "account account-standalone"}>
+      {!body && localDrafts.length > 0 && (
+        <section className="section-block">
+          <h2>Resume private checks</h2>
+          <p>Stored only in this browser. Nothing here is shared unless you submit it.</p>
+          <div className="actions">
+            {localDrafts.map((d) => (
+              <a key={d.key} className="run" href={d.href}>
+                {d.label} ({d.summary}) →
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
       {!body && papers.length > 0 && (
         <section className="section-block">
           <h2>Watched papers</h2>
           {!handle && <p>Saved on this browser. Recent responses appear under each paper.</p>}
-          {papers.map(
-            (w) => (
+          <div className="actions">
+            <a className="run" href={"/feed.xml?dois=" + encodeURIComponent(papers.map(w => w.doi).join(","))}>
+              Personal RSS feed
+            </a>
+            {unreadCount > 0 && (
+              <>
+                <button
+                  type="button"
+                  className="run"
+                  aria-pressed={unreadOnly}
+                  onClick={() => setUnreadOnly(!unreadOnly)}
+                >
+                  {unreadOnly ? "Show all updates" : `Unread only (${unreadCount})`}
+                </button>
+                <button type="button" className="run" onClick={markAllRead}>
+                  Mark updates as read
+                </button>
+              </>
+            )}
+            {handle && missingWatches.length > 0 && (
+              <button type="button" className="cta" disabled={busy} onClick={() => void promoteWatches()}>
+                Save {missingWatches.length} browser {missingWatches.length === 1 ? "watch" : "watches"} to account
+              </button>
+            )}
+          </div>
+          {unreadOnly && visiblePapers.length === 0 && (
+            <p>No unread updates on your watched papers.</p>
+          )}
+          {visiblePapers.map(
+            (w) => {
+              const shownUpdates = unreadOnly ? w.updates.filter(r => r.date > seenBefore) : w.updates.slice(0, 5);
+              return (
               <article key={w.doi} className="card">
                 <div className="meta">
                   {w.account ? w.local ? "Account and browser" : "Account" : "This browser"} · <code>{w.doi}</code> ·{" "}
@@ -255,8 +478,12 @@ export function Account({
                   <a href={paperLink(w.doi)}>{w.title}</a>
                 </h3>
                 <div className="actions">
-                  {w.updates.slice(0,5).map(r =>
-                    <a key={r.number} href={r.url}>{new Date(r.date).toLocaleDateString()} · {r.label} by {byline(r.handle)}</a>)}
+                  {shownUpdates.map(r => (
+                    <a key={r.number} href={r.url}>
+                      {r.date > seenBefore && <><span className="pill pill-verified">New</span>{" "}</>}
+                      {new Date(r.date).toLocaleDateString()} · {r.label} by {byline(r.handle)}
+                    </a>
+                  ))}
                   <a href={paperLink(w.doi)}>View paper</a>
                   <a
                     href={"/feed.xml?doi=" + encodeURIComponent(w.doi)}
@@ -285,7 +512,8 @@ export function Account({
                   </button>
                 </div>
               </article>
-            ),
+              );
+            },
           )}
         </section>
       )}
@@ -444,7 +672,17 @@ export function Account({
                   <button disabled={busy}>Save profile</button>
                 </form>
               </details>
-              {activity && <Responses activity={activity} user={user} />}
+              {activity && (
+                <Responses
+                  activity={activity}
+                  user={user}
+                  seenBefore={seenBefore}
+                  unreadOnly={unreadOnly}
+                  unreadCount={papers.length === 0 ? unreadCount : 0}
+                  onToggleUnread={() => setUnreadOnly(!unreadOnly)}
+                  onMarkRead={markAllRead}
+                />
+              )}
               <h2>Submission history</h2>
               {!user.entries.length && (
                 <p>
@@ -565,9 +803,19 @@ export function Account({
 function Responses({
   activity,
   user,
+  seenBefore,
+  unreadOnly,
+  unreadCount,
+  onToggleUnread,
+  onMarkRead,
 }: {
   activity: CommunityFeed;
   user: AccountState;
+  seenBefore: number;
+  unreadOnly: boolean;
+  unreadCount: number;
+  onToggleUnread: () => void;
+  onMarkRead: () => void;
 }) {
   const mine = new Set(user.entries.map(e=>e.number));
   const comments = new Set(
@@ -582,7 +830,7 @@ function Responses({
       .map((e) => ({
         number: e.number,
         handle: e.handle,
-        created: e.created,
+        created: e.publishedAt || e.created,
         url: paperLink(e.comment.doi) + "#comment-" + e.number,
         label: comments.has(e.comment.replyTo ?? 0) ? "replied to your comment" : "commented on your record",
       })),
@@ -591,19 +839,32 @@ function Responses({
       .map((e) => ({
         number: e.number,
         handle: e.handle,
-        created: e.created,
+        created: e.publishedAt || e.created,
         url: link(e.finding) + "#review",
         label: "reviewed your finding",
       })),
   ]
     .filter((e) => !mine.has(e.number))
     .toSorted((a, b) => b.created - a.created);
+  const shown = unreadOnly ? responses.filter(e => e.created > seenBefore) : responses;
   if (!responses.length) return null;
   return (
     <section id="responses" className="check-call">
       <h2>Replies to your work</h2>
-      {responses.map((e) => (
+      {unreadCount > 0 && (
+        <div className="actions">
+          <button type="button" className="run" aria-pressed={unreadOnly} onClick={onToggleUnread}>
+            {unreadOnly ? "Show all updates" : `Unread only (${unreadCount})`}
+          </button>
+          <button type="button" className="run" onClick={onMarkRead}>
+            Mark updates as read
+          </button>
+        </div>
+      )}
+      {shown.length === 0 && <p>No unread replies.</p>}
+      {shown.map((e) => (
         <p key={e.number}>
+          {e.created > seenBefore && <><span className="pill pill-verified">New</span>{" "}</>}
           <a href={e.url}>
             {byline(e.handle)} {e.label}
           </a>{" "}

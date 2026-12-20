@@ -27,7 +27,7 @@ function download(item: Reading, draft: Draft) {
 export function Worksheet({ item }: { item: Reading }) {
   const key = "pubbug:first-reading:" + item.id + ":" + item.revision;
   const [draft, setDraft] = useState(empty);
-  const [storage, setStorage] = useState<"opening" | "tab" | "memory">("opening");
+  const [storage, setStorage] = useState<"opening" | "browser" | "memory">("opening");
   const [comparison, reveal] = useState<Comparison>();
   const [waiting, busy] = useState(false);
   const [error, fail] = useState("");
@@ -36,12 +36,12 @@ export function Worksheet({ item }: { item: Reading }) {
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
-        const raw = sessionStorage.getItem(key);
+        const raw = localStorage.getItem(key);
         if (raw) {
           const saved = JSON.parse(raw);
           if (Object.entries(empty).every(([k,v]) => typeof saved?.[k] === typeof v)) setDraft(saved);
         }
-        setStorage("tab");
+        setStorage("browser");
       } catch { setStorage("memory"); }
     }, 0);
     return () => clearTimeout(timer);
@@ -54,8 +54,8 @@ export function Worksheet({ item }: { item: Reading }) {
     setDraft(next);
     ask(false);
     try {
-      if (Object.values(next).some(Boolean)) sessionStorage.setItem(key, JSON.stringify(next));
-      else sessionStorage.removeItem(key);
+      if (Object.values(next).some(Boolean)) localStorage.setItem(key, JSON.stringify(next));
+      else localStorage.removeItem(key);
     } catch { setStorage("memory"); }
   }
   async function compare() {
@@ -96,7 +96,7 @@ export function Worksheet({ item }: { item: Reading }) {
           <textarea rows={2} maxLength={800} spellCheck={false} autoComplete="off" placeholder="What else could account for it? What would settle it?" value={draft.alternative} onChange={e => update({alternative:e.target.value})}/>
         </label>
       </fieldset>}
-      <p className={s.hint}>{storage === "memory" ? "Tab storage unavailable. Download your notes before leaving." : "Notes stay in this tab. Clear them on a shared device."} Leave out personal and restricted data.</p>
+      <p className={s.hint}>{storage === "memory" ? "Browser storage unavailable. Download your notes before leaving." : "Notes stay in this browser. Clear them on a shared device."} Leave out personal and restricted data.</p>
       <div className="actions">
         {!comparison && <button className="cta" disabled={waiting || !draft.note.trim()} onClick={compare}>{waiting ? "Opening…" : "Compare with PubBug"}</button>}
         <button className="run" disabled={waiting || !Object.values(draft).some(Boolean)} onClick={() => download(item, draft)}>Download my notes</button>
@@ -116,9 +116,16 @@ export function Worksheet({ item }: { item: Reading }) {
       {comparison.answer && <p>{comparison.answer}</p>}
       {comparison.lead !== comparison.caution && <p className={s.hint}>{comparison.caution}</p>}
       {comparison.revisionNote && <div className={s.first}><strong>What PubBug revised</strong><p>{comparison.revisionNote}</p></div>}
+      {comparison.peerSplit && comparison.peerSplit.total > 0 && (
+        <div className={s.first}>
+          <strong>Anonymous community readings on this revision ({comparison.peerSplit.total})</strong>
+          <p>{comparison.peerSplit.matched} reproduced · {comparison.peerSplit.differed} differed · {comparison.peerSplit.unsure} unsure</p>
+        </div>
+      )}
       <div className="actions">
         <a href={comparison.path} target="_blank" rel="noreferrer">Full finding and discussion ↗</a>
         {comparison.update && <a href={comparison.update.href} target="_blank" rel="noreferrer">{comparison.update.label} ↗</a>}
+        {comparison.nextReading && <a className="run" href={comparison.nextReading.path}>Next blind reading →</a>}
       </div>
       <label className={s.after}>What should PubBug keep, change or remove?
         <textarea rows={4} maxLength={1400} spellCheck={false} autoComplete="off" value={draft.response} placeholder="Optional. Give your reasoning or suggest a better sentence." onChange={e => update({response:e.target.value})}/>

@@ -9,6 +9,7 @@ import { Account } from "./Account";
 import { Copy } from "./Submit";
 import { Assessment } from "./Assessment";
 import { byline, contributionLabels, commentKinds, type CommentKind, type publicData } from "@/lib/community";
+import { readWatches, samePaper, storeWatches, watchKey } from "@/lib/watchlist";
 import "./discussion.css";
 
 type PublishedComment = ReturnType<typeof publicData>["comments"][number];
@@ -155,8 +156,35 @@ export function PaperThread(thread: Thread) {
   const [order, sort] = useState("Newest");
   const [folded, fold] = useState<number[]>([]);
   const [authors, showAuthors] = useState(false);
+  const [watching, setWatching] = useState(false);
   const saved = new Set(thread.initialComments.map(c => c.number));
   const comments = [...thread.initialComments, ...added.filter(c => !saved.has(c.number))];
+  useEffect(() => {
+    if (!thread.doi) return;
+    const sync = () => setWatching(readWatches().some(x => samePaper(x.doi, thread.doi)));
+    sync();
+    window.addEventListener("storage", sync);
+    window.addEventListener(watchKey, sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener(watchKey, sync);
+    };
+  }, [thread.doi]);
+  function toggleWatch() {
+    if (!thread.doi) return;
+    try {
+      const list = readWatches();
+      if (watching) {
+        storeWatches(list.filter(x => !samePaper(x.doi, thread.doi)));
+        setWatching(false);
+      } else {
+        if (!list.some(x => samePaper(x.doi, thread.doi))) {
+          storeWatches([{ doi: thread.doi, title: thread.doi, created: Date.now() }, ...list]);
+        }
+        setWatching(true);
+      }
+    } catch {}
+  }
   const author = (c: PublishedComment) => c.comment.kind === "author-response" || c.comment.authorDeclared;
   const visible = authors ? comments.filter(author) : comments;
   const ids = new Set(visible.map(c => c.number));
@@ -171,6 +199,15 @@ export function PaperThread(thread: Thread) {
     } else roots.push(item);
   }
   function posted(item: PublishedComment) {
+    if (thread.doi) {
+      try {
+        const list = readWatches();
+        if (!list.some(x => samePaper(x.doi, thread.doi))) {
+          storeWatches([{ doi: thread.doi, title: item.comment.meta?.paperTitle || thread.doi, created: Date.now() }, ...list]);
+        }
+        setWatching(true);
+      } catch {}
+    }
     setAdded(prev => [...prev,item]);
     setReply(undefined);
     showAuthors(false);
@@ -219,7 +256,18 @@ export function PaperThread(thread: Thread) {
       {comments.some(author) && <button type="button" aria-pressed={authors} onClick={()=>showAuthors(!authors)}>{authors ? "All comments" : "Author replies"}</button>}
     </div>
     <Composer thread={thread} posted={posted}/>
-    {added.length > 0 && <small role="status">Published #{added.at(-1)?.number}</small>}
+    {added.length > 0 && (
+      <div className="thread-options" role="status">
+        <small>
+          Published #{added.at(-1)?.number} · {comments.length === 1 ? "1st community note on this paper" : `Joins ${comments.length - 1} ${comments.length - 1 === 1 ? "note" : "notes"} on this paper`}
+        </small>
+        {thread.doi && (
+          <button type="button" onClick={toggleWatch}>
+            {watching ? "Watching for replies · Unwatch" : "Watch for replies"}
+          </button>
+        )}
+      </div>
+    )}
     {roots.toSorted((a,b) => order === "Top" ? (b.score || 0) - (a.score || 0) : order === "Newest" ? b.number - a.number : a.number - b.number).map(item=>render(item))}
   </section>;
 }

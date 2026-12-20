@@ -2,6 +2,7 @@ import { Activity, ArrowUpRight } from "lucide-react";
 import { monitoringData } from "@/lib/monitoring-server";
 import { buildMetadata } from "@/lib/seo";
 import { ReferenceMonitor } from "@/components/ReferenceMonitor";
+import { WatchButton } from "@/components/WatchButton";
 import { FollowUp } from "./FollowUp";
 import "./monitoring.css";
 
@@ -54,7 +55,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{case?:s
     {item ? <><p className="mon-lead"><a href={item.path}>Read the finding</a> · {item.location} · <a href="/monitoring">All cases</a></p>
       <p>{item.revisionNote}</p>
       <p>{item.state.replay} · {item.checked===null?"No current citation scan":count(item.checked)+" later texts checked · "+item.possible+" possible uses"}{item.partial?" · Partial search":""}</p>
-      <div className="mon-actions"><a href={link("changes")}>View check history</a><a href={item.path+"#investigation"}>Review the evidence</a></div>
+      <div className="mon-actions"><a href={link("changes")}>View check history</a><a href={item.path+"#investigation"}>Review the evidence</a><WatchButton doi={item.doi} title={item.title} /></div>
       <details><summary>Related cases and sources</summary>
         <p>Sharing a method or dataset alone says nothing about whether results are affected.</p>
         {item.peers.length===0 && !item.sources.length && <p>No linked checks found.</p>}

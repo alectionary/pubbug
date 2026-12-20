@@ -15,6 +15,7 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const watched = account || local;
+  const promote = Boolean(handle && local && !account);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,19 +50,35 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
     setBusy(true);
     setNote("");
     try {
-      if (handle && (account || !local)) {
+      if (handle && local && !account) {
         await api({
-          op: watched ? "unwatch" : "watch",
+          op: "watch",
+          as: handle,
+          doi: norm,
+          title,
+        });
+        setAccount(true);
+        storeWatches(readWatches().filter((x) => !samePaper(x.doi, norm)));
+        setNote("Saved to your account watchlist.");
+      } else if (handle) {
+        await api({
+          op: account ? "unwatch" : "watch",
           as: handle,
           doi: norm,
           title,
         });
         setAccount(!account);
-        setNote(watched ? local ? "Removed from account. Still watched in this browser." : "Removed from watchlist." : "Saved to your account watchlist.");
+        setNote(
+          account
+            ? local
+              ? "Removed from account. Still watched in this browser."
+              : "Removed from watchlist."
+            : "Saved to your account watchlist.",
+        );
       } else {
         const list = readWatches();
         const next = watched
-          ? list.filter((x) => x.doi.toLowerCase() !== norm.toLowerCase())
+          ? list.filter((x) => !samePaper(x.doi, norm))
           : [{ doi: norm, title, created: Date.now() }, ...list];
         storeWatches(next);
         setNote(
@@ -84,10 +101,17 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
         className={watched ? "run watched" : "run"}
         disabled={busy || loaded !== norm}
         aria-pressed={watched}
+        title={promote ? "Save watch to account" : undefined}
         onClick={toggle}
       >
         {watched ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
-        {account ? "Watching on account" : local ? "Watching in browser" : "Watch paper"}
+        {promote
+          ? "Watching · Save to account"
+          : account
+            ? "Watching on account"
+            : local
+              ? "Watching in browser"
+              : "Watch paper"}
       </button>
       {watched && <a href="/me">My papers</a>}
       {note && <small role="status" className="inline-note">{note}</small>}

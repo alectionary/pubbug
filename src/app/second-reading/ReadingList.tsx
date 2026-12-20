@@ -11,7 +11,7 @@ export function ReadingList({ items, initial }: { items: Reading[]; initial:stri
   useEffect(()=>{
     function refresh() {
       try {
-        const saved = items.filter(item=>sessionStorage.getItem("pubbug:first-reading:"+item.id+":"+item.revision));
+        const saved = items.filter(item=>localStorage.getItem("pubbug:first-reading:"+item.id+":"+item.revision));
         setDrafts(new Set(saved.map(item=>item.id)));
       } catch { setDrafts(new Set()); }
     }
@@ -37,7 +37,7 @@ export function ReadingList({ items, initial }: { items: Reading[]; initial:stri
   return <>
     {drafts.size>0 && <div className={s.source}>
       <strong>Continue your reading</strong>
-      <p>You have notes on {drafts.size} {drafts.size===1 ? "question" : "questions"} in this tab. Only notes on the current version appear here.</p>
+      <p>You have notes on {drafts.size} {drafts.size===1 ? "question" : "questions"} in this browser. Only notes on the current version appear here.</p>
       <button className="run" type="button" aria-pressed={resume} onClick={()=>{choose("");search("");limit(false);setYear("");select("");onlyDrafts(!resume);}}>{resume ? "Show all questions" : "Show my drafts"}</button>
     </div>}
     <div className={s.filters}>

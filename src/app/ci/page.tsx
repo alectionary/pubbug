@@ -1,6 +1,5 @@
-import { Copy } from "@/components/Submit";
-import { manuscriptWorkflow } from "@/lib/manuscript-workflow";
 import { Example } from "./Example";
+import { WorkflowBuilder } from "./WorkflowBuilder";
 import styles from "./page.module.css";
 
 export const metadata = {
@@ -10,7 +9,7 @@ export const metadata = {
 };
 
 export default function Page() {
-  const workflow = manuscriptWorkflow(process.env.PUBBUG_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "");
+  const revision = process.env.PUBBUG_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "";
   return <div className={styles.page}>
     <section className={styles.hero}>
       <div>
@@ -28,19 +27,10 @@ export default function Page() {
         <p>PubBug checks arithmetic, reported p-values and some means against sample sizes. Each run shows which flags are new, which recur and which disappeared.</p>
         <ol>
           <li>Save the workflow as <code>.github/workflows/pubbug.yml</code> in your paper’s repository.</li>
-          <li>Set <code>DRAFT</code> to the path of one Markdown, plain text or LaTeX file from the repository root. The default is <code>manuscript.md</code>.</li>
+          <li>Set <code>DRAFT</code> below to the path of one Markdown, plain text or LaTeX file from the repository root. The default is <code>manuscript.md</code>.</li>
           <li>Commit and push. Open <strong>Actions → PubBug</strong> on GitHub and select the latest run.</li>
         </ol>
-        <div className={styles.workflow}>
-          <div className="actions">
-            <Copy label="Copy workflow" value={workflow}/>
-            <a download="pubbug.yml" href={"data:text/yaml;charset=utf-8," + encodeURIComponent(workflow)}>Download pubbug.yml</a>
-          </div>
-          <details>
-            <summary>View workflow</summary>
-            <pre><code>{workflow}</code></pre>
-          </details>
-        </div>
+        <WorkflowBuilder revision={revision} />
         <p className={styles.note}>The draft stays on your GitHub runner during the check. PubBug receives no manuscript text. Anyone who can view the run can see counts, check types and line numbers. GitHub’s usage limits and charges may apply.</p>
       </section>
       <section>

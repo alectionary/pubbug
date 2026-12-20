@@ -1,5 +1,18 @@
-export function manuscriptWorkflow(revision: string) {
+export function sanitizeDraftPath(input?: string): string {
+  const cleaned = (input ?? "")
+    .trim()
+    .replace(/\\/g, "/")
+    .replace(/^(\.\/|\/)+/, "")
+    .replace(/[^A-Za-z0-9._/\- ]/g, "");
+  if (!cleaned) return "manuscript.md";
+  const parts = cleaned.split("/").map((p) => p.trim()).filter((p) => p && p !== "." && p !== "..");
+  return parts.length ? parts.join("/") : "manuscript.md";
+}
+
+export function manuscriptWorkflow(revision: string, draftPath = "manuscript.md") {
   const ref = /^[a-f0-9]{40}$/.test(revision) ? revision : "main";
+  const safeDraft = sanitizeDraftPath(draftPath);
+  const yamlDraft = /^[A-Za-z0-9._/-]+$/.test(safeDraft) ? safeDraft : JSON.stringify(safeDraft);
   return `name: PubBug
 on: [push, pull_request, workflow_dispatch]
 permissions:
@@ -36,7 +49,7 @@ jobs:
         working-directory: paper
         env:
           BASE: \${{ github.event.pull_request.base.sha || github.event.before }}
-          DRAFT: manuscript.md
+          DRAFT: ${yamlDraft}
         run: node ../checker/bin/revision.mjs "$DRAFT" "$BASE"
 `;
 }

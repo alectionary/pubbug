@@ -20,6 +20,10 @@
 .comparison > div + div b {color:var(--green-dark)}
 .math details {margin:4px 0}
 .caption {font:500 27px/1.2 var(--serif);margin:24px 0 6px}
+.notesHead {display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.clearNotes {cursor:pointer;font:500 13.5px/1.35 var(--sans);color:var(--dim);padding:6px 0;min-height:36px;background:none;border:0}
+.clearNotes:hover {color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.paperRow {display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:8px 0}
 .save {margin:16px 0;justify-content:flex-start;font-size:14px}
 @media (hover:hover) and (pointer:fine){.desk summary:hover,.back:hover,.steps button:enabled:hover {text-decoration:underline;text-underline-offset:4px}}
 @media(max-width:400px){.math {padding:16px 14px 4px}.comparison b {font-size:21px}.steps {gap:4px}.steps button {font-size:13px}}

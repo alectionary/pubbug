@@ -3,6 +3,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowUpRight, BookOpen, Bot, ChevronDown, FileCheck2, Users } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
+import { followingKey, readFollowingUnread } from "@/components/Following";
 import { NAV_MENU_GROUPS, type SurfacePillar } from "@/lib/domain/surface-architecture";
 import { repo } from "@/lib/proof";
 
@@ -34,6 +35,18 @@ function Navigation({search}: {search: string}) {
   }
   const currentGroup = NAV_MENU_GROUPS.find(group => group.items.some(item => isActive(item.href)));
   const [expanded, setExpanded] = useState<SurfacePillar | null>(currentGroup?.pillar ?? "workbench");
+  const [followingUnread, setFollowingUnread] = useState(0);
+
+  useEffect(() => {
+    const syncUnread = () => setFollowingUnread(readFollowingUnread());
+    syncUnread();
+    window.addEventListener(followingKey, syncUnread);
+    window.addEventListener("storage", syncUnread);
+    return () => {
+      window.removeEventListener(followingKey, syncUnread);
+      window.removeEventListener("storage", syncUnread);
+    };
+  }, []);
 
   useEffect(() => {
     if (/PubBugDesktop/i.test(navigator.userAgent) || new URLSearchParams(window.location.search).get("desktop") === "1") {
@@ -67,6 +80,21 @@ function Navigation({search}: {search: string}) {
   const navLink = (href: string, label: string, className = "nav-main") => (
     <a key={href} className={className} href={href} aria-current={isActive(href) ? "page" : undefined} onClick={closeMenu}>
       {label}
+      {href === "/?following=1" && followingUnread > 0 && (
+        <span
+          className="nav-count"
+          aria-label={`${followingUnread} unread`}
+          style={{
+            marginLeft: "4px",
+            fontSize: "0.78em",
+            fontWeight: 500,
+            color: "var(--dim)",
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          ({followingUnread})
+        </span>
+      )}
     </a>
   );
 

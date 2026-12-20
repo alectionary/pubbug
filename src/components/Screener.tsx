@@ -194,6 +194,30 @@ export function Screener({
   }
 
   useEffect(() => {
+    try {
+      const handoff = sessionStorage.getItem("pubbug_screen_handoff");
+      if (!handoff) return;
+      sessionStorage.removeItem("pubbug_screen_handoff");
+      let rawText = handoff;
+      if (handoff.trim().startsWith("[")) {
+        const parsed: unknown = JSON.parse(handoff);
+        if (Array.isArray(parsed)) {
+          rawText = parsed.filter((x): x is string => typeof x === "string").join("\n");
+        }
+      }
+      const ids = extractIdentifiers(rawText);
+      if (!ids.length) return;
+      queueMicrotask(() => {
+        setMode("list");
+        setText(ids.join("\n"));
+        setError("");
+        setData(null);
+        setPreview(true);
+      });
+    } catch {}
+  }, []);
+
+  useEffect(() => {
     if (!initialSource) return;
     const timer = setTimeout(() => {
       if (ranInitial.current) return;

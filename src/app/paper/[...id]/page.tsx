@@ -418,8 +418,12 @@ export default async function Page({ params }: Props) {
           <h2>Work on this paper</h2>
           <div className={styles.railLinks}>
             <a className="cta" href={"/validate?q=" + query}>Check this paper</a>
-            <WatchButton doi={canonicalDoi} title={title} />
-
+            <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 14px" }}>
+              <WatchButton doi={canonicalDoi} title={title} />
+              <a href={rssUrl} style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "13px" }}>
+                <Rss size={13} aria-hidden="true" /> Paper RSS
+              </a>
+            </div>
           </div>
           <details>
             <summary>More ways to check</summary>

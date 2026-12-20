@@ -51,10 +51,61 @@ const SAMPLE =
 const LIMITS_NOTE =
   "Local checks cover readable text and known statistical patterns. The AI review checks claims, methods, and tables across sections and replays proposed math through PubBug's calculator. Check every flag against your raw data and figures.";
 
+const NOTEBOOK_BASELINE_KEY = "pubbug.notebook.baseline.v1";
+
 type DeterministicResult = ReturnType<typeof inspect>;
 
+type SavedBaseline = {
+  label: string;
+  keys: string[];
+  matches: number;
+  flagCount: number;
+  savedAt: string;
+};
+
+function fingerprint(value: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    h1 ^= code;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= code + i;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
+}
+
 function flagKeys(result: DeterministicResult) {
-  return result.flags.map(f => JSON.stringify([f.label, f.quote, f.reason]));
+  return result.flags.map((f) => fingerprint(JSON.stringify([f.label, f.quote, f.reason])));
+}
+
+function readSavedBaseline(): SavedBaseline | undefined {
+  try {
+    const raw = localStorage.getItem(NOTEBOOK_BASELINE_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as Partial<SavedBaseline>;
+    if (
+      !parsed ||
+      typeof parsed.label !== "string" ||
+      !Array.isArray(parsed.keys) ||
+      !parsed.keys.every((k) => typeof k === "string") ||
+      typeof parsed.matches !== "number" ||
+      typeof parsed.flagCount !== "number" ||
+      typeof parsed.savedAt !== "string"
+    ) {
+      return undefined;
+    }
+    return {
+      label: parsed.label,
+      keys: parsed.keys,
+      matches: parsed.matches,
+      flagCount: parsed.flagCount,
+      savedAt: parsed.savedAt,
+    };
+  } catch {
+    return undefined;
+  }
 }
 
 function Findings({ items, added }: { added?: boolean[] | undefined; items: DeterministicResult["flags"] }) {
@@ -89,10 +140,12 @@ export function ManuscriptChecker() {
   const [pdfName, setPdfName] = useState("");
   const [notes, setNotes] = useState<string[]>(() => NOTE_FIELDS.map(() => ""));
   const [result, setResult] = useState<DeterministicResult>();
-  const [baseline, setBaseline] = useState<{keys: string[]; matches: number}>();
+  const [baseline, setBaseline] = useState<SavedBaseline>();
+  const [baselineError, setBaselineError] = useState("");
   const delta = baseline && result ? compareFlags(baseline.keys, flagKeys(result)) : undefined;
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [lane, setLane] = useState<ExecutionLane>("companion");
   const [reviewId, setReviewId] = useState("");
@@ -146,6 +199,8 @@ export function ManuscriptChecker() {
       const saved = loadByokConfigs();
       setByokConfigs(saved);
       setByokHydrated(true);
+      const savedBaseline = readSavedBaseline();
+      if (savedBaseline) setBaseline(savedBaseline);
       const firstConfigured = BYOK_PROVIDERS.find((p) => Boolean(saved[p.id]));
       if (firstConfigured) {
         const cfg = saved[firstConfigured.id];
@@ -407,6 +462,31 @@ export function ManuscriptChecker() {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
+  function saveBaselineForNextDraft(scan: DeterministicResult) {
+    const next: SavedBaseline = {
+      label: pdfPages ? "PDF draft" : "Pasted draft",
+      keys: flagKeys(scan),
+      matches: scan.matches.length,
+      flagCount: scan.flags.length,
+      savedAt: new Date().toISOString(),
+    };
+    setBaseline(next);
+    try {
+      localStorage.setItem(NOTEBOOK_BASELINE_KEY, JSON.stringify(next));
+      setBaselineError("");
+    } catch {
+      setBaselineError("Could not persist baseline in this browser. Comparison stays active for this tab only.");
+    }
+  }
+
+  function forgetBaseline() {
+    setBaseline(undefined);
+    setBaselineError("");
+    try {
+      localStorage.removeItem(NOTEBOOK_BASELINE_KEY);
+    } catch {}
+  }
+
   const tooLong = manuscriptSourceText.length > PRIVATE_MANUSCRIPT_AI_CHAR_LIMIT;
   return (
     <div className="narrow manuscript">
@@ -479,6 +559,7 @@ export function ManuscriptChecker() {
         <label>
           Or paste your manuscript or results
           <textarea
+            ref={textareaRef}
             rows={5}
             aria-label="Results excerpt or manuscript"
             disabled={Boolean(busy) || aiRunning}
@@ -539,11 +620,10 @@ export function ManuscriptChecker() {
             disabled={
               Boolean(busy) ||
               aiRunning ||
-              !(baseline || text || pdfPages || result || aiAudit || customQuestion || reply || notes.some(Boolean) || apiKey)
+              !(text || pdfPages || result || aiAudit || customQuestion || reply || notes.some(Boolean) || apiKey)
             }
             onClick={() => {
               setCustomQuestion("");
-              setBaseline(undefined);
               changeText("");
               selectApiProvider(apiProvider);
               setLane("companion");
@@ -553,7 +633,30 @@ export function ManuscriptChecker() {
             Clear all
           </button>
         </div>
-        {baseline && <p className="notice">Comparing with your saved check in this tab. Edit the text or choose the next PDF to recheck automatically. <button type="button" className="run" onClick={() => setBaseline(undefined)}>Stop comparing</button></p>}
+        {baseline && (
+          <div className="notice" role="status">
+            <strong>
+              Comparing against baseline saved {baseline.savedAt.slice(0, 10)} · {baseline.flagCount} {baseline.flagCount === 1 ? "flag" : "flags"} · {baseline.matches} {baseline.matches === 1 ? "calculation" : "calculations"} matched
+            </strong>
+            <p>Only flag fingerprints and counts are stored in this browser. Zero manuscript text is saved.</p>
+            <div className="actions">
+              <button
+                type="button"
+                className="run"
+                onClick={() => {
+                  textareaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  textareaRef.current?.focus();
+                }}
+              >
+                Check next draft
+              </button>
+              <button type="button" className="run" onClick={forgetBaseline}>
+                Forget baseline
+              </button>
+            </div>
+          </div>
+        )}
+        {baselineError && <p role="alert">{baselineError}</p>}
         {busy && <p role="status">{busy}</p>}
         {error && <p role="alert">{error}</p>}
         {text.length > limit && (
@@ -588,9 +691,26 @@ export function ManuscriptChecker() {
             <strong>{delta.fresh} new · {delta.repeated} repeated · {delta.missing} no longer detected</strong>
             <p>Matching calculations went from {baseline.matches} to {result.matches.length}. A flag can disappear when you remove or reword a passage. Check the original numbers before you count it as fixed.</p>
           </div>}
+          {result.flags.length === 0 && (
+            <div className="sv-clean-box" role="status">
+              <ShieldCheck size={20} aria-hidden="true" />
+              <div>
+                <strong>
+                  {result.matches.length > 0
+                    ? `No arithmetic flags · ${result.matches.length} ${result.matches.length === 1 ? "calculation" : "calculations"} replayed and matched`
+                    : "No arithmetic flags · 0 recognizable calculations matched"}
+                </strong>
+                <p>
+                  {result.matches.length > 0
+                    ? "Every recognized calculation in this scan passed local replay. Save this baseline before editing so your next draft highlights any new flags."
+                    : "No supported arithmetic patterns were detected in this text. Check tables and figures manually."}
+                </p>
+              </div>
+            </div>
+          )}
           <div className="actions">
-            <button type="button" className="run" onClick={() => setBaseline({keys: flagKeys(result), matches: result.matches.length})}>
-              {baseline ? "Use this check for the next comparison" : "Compare with my next draft"}
+            <button type="button" className="run" onClick={() => saveBaselineForNextDraft(result)}>
+              {baseline ? "Update baseline for next draft" : "Save baseline for next draft"}
             </button>
           </div>
           <Findings items={result.flags} added={delta?.added} />

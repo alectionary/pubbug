@@ -1,11 +1,12 @@
 import prompts from "../../../data/reading-prompts.json";
 import { source } from "../community";
-import { STATIC_CASES, type UnifiedCase } from "../ledger";
+import { STATIC_CASES, type CommunitySnapshot, type UnifiedCase } from "../ledger";
 import { campaigns } from "./campaigns";
 import { caseReading } from "./case-reading";
 import { impactTarget } from "./disputes";
 import { journalLabel, revisionLabel, sourceLinks } from "./finding-context";
 import { scopeOfFinding } from "./scope";
+import { appliesTo } from "../review-scope";
 
 export const pilot = "BSN-P-20055E30";
 const registered = campaigns.find(c => c.id === "second-reading-2026-12");
@@ -66,11 +67,61 @@ export function readingFor(c: UnifiedCase) {
 export const readings = STATIC_CASES.map(readingFor);
 export type Reading = ReturnType<typeof readingFor>;
 
-export function comparison(c: UnifiedCase | undefined, revision: string) {
+export type PeerSplit = {
+  matched: number;
+  differed: number;
+  unsure: number;
+  total: number;
+};
+
+export type NextReading = {
+  id: string;
+  title: string;
+  field: string;
+  path: string;
+};
+
+function computePeerSplit(c: UnifiedCase, data?: CommunitySnapshot | null): PeerSplit {
+  let matched = 0;
+  let differed = 0;
+  let unsure = 0;
+  if (!data) return { matched, differed, unsure, total: 0 };
+  const entries = [
+    ...(data.reviews ?? []).filter(entry => appliesTo(c, entry)),
+    ...(data.comments ?? []).filter(entry => {
+      const comment = entry.comment;
+      return !comment.replyTo && !comment.authorDeclared && comment.kind !== "author-response" && appliesTo(c, entry);
+    }),
+  ];
+  for (const entry of entries) {
+    const raw = entry.comment
+      ? (entry.comment.positions?.observation ?? entry.comment.outcome)
+      : (entry.positions?.observation ?? entry.action);
+    if (raw === "Verify") matched += 1;
+    else if (raw === "Challenge") differed += 1;
+    else if (raw === "Unsure") unsure += 1;
+  }
+  return { matched, differed, unsure, total: matched + differed + unsure };
+}
+
+function nextReadingFor(c: UnifiedCase, current: Reading): NextReading | null {
+  if (!readings.length) return null;
+  const idx = STATIC_CASES.findIndex(item => item.caseId === c.caseId);
+  const start = idx >= 0 ? (idx + 1) % readings.length : 0;
+  const ordered = [...readings.slice(start), ...readings.slice(0, start)].filter(r => r.id !== c.caseId);
+  if (!ordered.length) return null;
+  const pick = (current.inSample ? ordered.find(r => r.inSample && r.field === current.field) || ordered.find(r => r.inSample) : undefined)
+    || ordered.find(r => r.field === current.field)
+    || ordered[0];
+  return pick ? { id: pick.id, title: pick.question, field: pick.field, path: pick.path } : null;
+}
+
+export function comparison(c: UnifiedCase | undefined, revision: string, communityData?: CommunitySnapshot | null) {
   if (!c || (c.claimRevisionHash || "original") !== revision) return null;
   const { title, lead } = caseReading(c);
   const scope = scopeOfFinding(c);
   const canAssess = !scope.inactive && !scope.impactWithdrawn;
+  const current = readingFor(c);
   return {
     title, lead: lead || scope.caution,
     caution: scope.caution,
@@ -82,6 +133,8 @@ export function comparison(c: UnifiedCase | undefined, revision: string) {
     path: c.canonicalPath,
     location: c.location,
     update: sourceLinks(c).update,
+    peerSplit: computePeerSplit(c, communityData),
+    nextReading: nextReadingFor(c, current),
   };
 }
 

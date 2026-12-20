@@ -1,8 +1,10 @@
 "use client";
 import { Evidence, SizeComparison, useDiscovery } from "./Discovery";
+import { useList } from "./Following";
 import { Follow, ShareFinding } from "./Investigation";
 import type { Proof } from "@/lib/proof";
 import { useEffect, useState } from "react";
+import { Check, Plus } from "lucide-react";
 import { count, progress, recordEvent } from "@/lib/participation";
 import { paperLink } from "@/lib/community";
 import styles from "./Directory.module.css";
@@ -71,20 +73,37 @@ export function Feedback() {
   );
 }
 
+function activityCues(item: Finding, live: boolean) {
+  const cues: string[] = [];
+  if (item.film) cues.push("Video");
+  if (item.proof && item.eligible) cues.push("Interactive check");
+  else if (item.walkthrough && !item.film) cues.push("Walkthrough");
+  if (item.authorReply || item.response) cues.push("Author replied");
+  const totalChecks = item.reviews + item.challenges;
+  if (live && totalChecks > 0) cues.push(totalChecks + (totalChecks === 1 ? " check" : " checks"));
+  return cues;
+}
+
 export function Findings({items, live, weekly}: {weekly:{slug:string;question:string}|null; items: Finding[]; live: boolean}) {
   const {view,controls,visible,limit,setLimit} = useDiscovery(items);
+  const {list,save,failed} = useList();
   useEffect(() => { count("feed"); }, []);
   const [expanded,expand] = useState<string[]>([]);
   return <section className={styles.stream} aria-label="Findings">
     {controls}
     {!live && <p role="status">Community reviews are unavailable. Showing saved findings only.</p>}
+    {failed && <p role="alert">Browser storage is unavailable.</p>}
     {!visible.length && <p>No findings match these filters.</p>}
     <div className={styles.reading}>
     <div>
-    {visible.slice(0,limit).map(item => <article key={item.path} className={styles.story}>
+    {visible.slice(0,limit).map(item => {
+      const following = Boolean(list[item.path]);
+      const cues = activityCues(item, live);
+      return <article key={item.path} className={styles.story}>
       <div className={styles.byline}>
         <span>{[item.journal,item.year || null].filter(Boolean).join(" · ")}</span>
         <span>{item.status}</span>
+        {cues.length > 0 && <span>{cues.join(" · ")}</span>}
       </div>
       {item.change && <a href={item.path+"#revision"}><strong>{item.change}</strong></a>}
       <h3><a href={item.path}>{item.title}</a></h3>
@@ -96,6 +115,10 @@ export function Findings({items, live, weekly}: {weekly:{slug:string;question:st
       <SizeComparison item={item}/>
       <div className={styles.evidenceRow}>
       <a className={styles.read} href={item.path}>Read the finding</a>
+      <button type="button" className={following ? "run watched" : "run"} aria-pressed={following} aria-label={(following ? "Unfollow " : "Follow ") + item.title} onClick={() => {
+        if (following) save(item.path);
+        else if (save(item.path, items.filter(x => x.path === item.path).map(x => x.version))) count("follow");
+      }}>{following ? <Check size={14} aria-hidden="true"/> : <Plus size={14} aria-hidden="true"/>}{following ? "Following" : "Follow"}</button>
       <Evidence key={view} item={item} math={view==="Run calculations"}/>
       <details className={styles.more} onToggle={event=>{const open=event.currentTarget.open; expand(old=>open ? [...old,item.path] : old.filter(path=>path!==item.path));}}>
         <summary>Source and reviews{live && item.reviews+item.challenges>0 ? " ("+(item.reviews+item.challenges)+")" : ""}</summary>
@@ -109,7 +132,8 @@ export function Findings({items, live, weekly}: {weekly:{slug:string;question:st
         {expanded.includes(item.path) && <><Follow item={item} items={items}/><ShareFinding item={item}/></>}
       </details>
       </div>
-    </article>)}
+    </article>;
+    })}
     {visible.length > limit && <button className="run" onClick={() => setLimit(limit + 10)}>Show more findings</button>}
     </div>
     <aside className={styles.investigate} aria-label="More from PubBug">

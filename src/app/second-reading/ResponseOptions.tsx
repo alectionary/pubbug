@@ -19,8 +19,8 @@ type Props = {
 };
 
 function PublicDraft({ item, comparison, note, evidence, response }: Props) {
-  const [text, write] = useState("");
-  const [excerpt, quote] = useState("");
+  const [text, write] = useState(() => response || note);
+  const [excerpt, quote] = useState(() => evidence);
   const [method, selectMethod] = useState("");
   const [toolName, tool] = useState("");
   const agent = method === "manual" ? "manual" : method === "ai" ? "AI: " + toolName.trim() : toolName.trim();
@@ -55,6 +55,11 @@ function PublicDraft({ item, comparison, note, evidence, response }: Props) {
     <p>Tools · {preview.agent}</p>
     {!posted && <button className="run" onClick={() => show(undefined)}>Edit public draft</button>}
     <Account body={{comment:preview}} submitted={() => finish(true)} />
+    {posted && comparison.nextReading && (
+      <div className="actions">
+        <a className="cta" href={comparison.nextReading.path}>Next blind reading →</a>
+      </div>
+    )}
   </div>;
   return <div className={s.fields}>
     <h3>Prepare a public response</h3>
@@ -66,10 +71,10 @@ function PublicDraft({ item, comparison, note, evidence, response }: Props) {
     <label>What you checked and why it matters
       <textarea rows={5} maxLength={1800} value={text} onChange={e => write(e.target.value)}/>
     </label>
-    {!text && <div className="actions">
-      {response && <button className="run" onClick={() => write(response)}>Use my response</button>}
-      <button className="run" onClick={() => write(note)}>Use my first reading</button>
-    </div>}
+    {(response && note && text !== response) || (note && text !== note) ? <div className="actions">
+      {response && text !== response && <button className="run" onClick={() => write(response)}>Use my response</button>}
+      {note && text !== note && <button className="run" onClick={() => write(note)}>Use my first reading</button>}
+    </div> : null}
     <label>Tools or AI used
       <select value={method} onChange={e => {selectMethod(e.target.value);tool("");}}>
         <option value="">Choose one</option>

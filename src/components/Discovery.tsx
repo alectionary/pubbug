@@ -7,17 +7,48 @@ import { count } from "@/lib/participation";
 import s from "./Discovery.module.css";
 
 const key = "pubbug:opened:";
+const openedEvent = "pubbug:opened:changed";
+const defaultLimit = 6;
+
 export function MarkOpened({path, hash}: {path:string; hash:string}) {
   useEffect(() => {
-    try { sessionStorage.setItem(key + path, hash); } catch { return; }
+    try {
+      localStorage.setItem(key + path, hash);
+      window.dispatchEvent(new Event(openedEvent));
+    } catch { return; }
   }, [path,hash]);
   return null;
 }
 
-function unopened(items:Finding[]) {
+function readOpened(items: Finding[]) {
+  const seen = new Set<string>();
   try {
-    return items.filter(item => sessionStorage.getItem(key + item.path) !== (item.hash || item.title));
-  } catch { return items; }
+    for (const item of items) {
+      if (localStorage.getItem(key + item.path) === (item.hash || item.title)) seen.add(item.path);
+    }
+  } catch { return seen; }
+  return seen;
+}
+
+function resetReadHistory() {
+  try {
+    const remove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const name = localStorage.key(i);
+      if (name && name.startsWith(key)) remove.push(name);
+    }
+    for (const name of remove) localStorage.removeItem(name);
+    window.dispatchEvent(new Event(openedEvent));
+  } catch { return; }
+}
+
+function unopened(items:Finding[]) {
+  const seen = readOpened(items);
+  return items.filter(item => !seen.has(item.path));
+}
+
+function hasActivity(item: Finding) {
+  return Boolean(item.authorReply || item.response || item.change || item.revision);
 }
 
 const filters = {
@@ -26,27 +57,48 @@ const filters = {
   "Walkthroughs": (item:Finding) => Boolean(item.walkthrough),
   "Run calculations": (item:Finding) => Boolean(item.proof && item.eligible),
   "Open questions": (item:Finding) => item.open,
-  "Responses & revisions": (item:Finding) => Boolean(item.authorReply || item.response || item.change || item.revision),
+  "Responses & revisions": (item:Finding) => hasActivity(item),
   "Reader reviews": (item:Finding) => Boolean(item.challenges || item.reviews),
 };
 
 export function useDiscovery(items:Finding[]) {
   const [view,setView] = useState<keyof typeof filters>("Featured");
   const [topic,setTopic] = useState("");
-  const [limit,setLimit] = useState(3);
+  const [limit,setLimit] = useState(defaultLimit);
   const [caughtUp,setCaughtUp] = useState(false);
+  const [opened,setOpened] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    const sync = () => setOpened(readOpened(items));
+    sync();
+    window.addEventListener("storage", sync);
+    window.addEventListener(openedEvent, sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener(openedEvent, sync);
+    };
+  }, [items]);
   const filtered = items.filter(filters[view]);
-  const visible = filtered.filter(item => !topic || item.group === topic);
+  const matching = filtered.filter(item => !topic || item.group === topic);
+  const topOpened = matching.slice(0, defaultLimit).some(item => opened.has(item.path));
+  const scoreItem = (item: Finding) => (opened.has(item.path) ? 2 : 0) + (hasActivity(item) ? 0 : 1);
+  const visible = topOpened ? matching.toSorted((a, b) => scoreItem(a) - scoreItem(b)) : matching;
   function reset() {
-    setLimit(3);
+    setLimit(defaultLimit);
+    setCaughtUp(false);
+  }
+  function clearHistory() {
+    resetReadHistory();
+    setOpened(new Set());
     setCaughtUp(false);
   }
   const [expanded, setExpanded] = useState(false);
   const filteredView = view !== "Featured" || topic !== "";
+  const hasOpened = opened.size > 0;
   const controls = <>
     <div className={s.controls}>
       <h2>Findings <span aria-live="polite">{visible.length}</span></h2>
-      <button type="button" disabled={!visible.length} title="Open a finding you haven’t read in this tab" onClick={()=>{
+      <button type="button" disabled={!visible.length} title="Open a finding you haven’t read yet" onClick={()=>{
+        count("random_click");
         const pool = unopened(visible);
         const pick = pool[Math.floor(Math.random()*pool.length)];
         if (pick) window.location.assign(pick.path);
@@ -79,7 +131,10 @@ export function useDiscovery(items:Finding[]) {
       <span>{[view !== "Featured" && view,topic].filter(Boolean).join(" · ")}</span>
       <button type="button" onClick={()=>{setView("Featured");setTopic("");reset();}}>Clear filters</button>
     </div>}
-    {caughtUp && <p role="status">You’ve opened all of these findings in this tab.</p>}
+    {(caughtUp || hasOpened) && <div className={s.history}>
+      <span role="status">{caughtUp ? "You’ve opened all of these findings." : topOpened ? "Showing unread and updated findings first (" + opened.size + " opened)." : opened.size + (opened.size === 1 ? " finding opened." : " findings opened.")}</span>
+      <button type="button" onClick={clearHistory}>Reset read history</button>
+    </div>}
   </>;
   return {view,controls,visible,limit,setLimit};
 }

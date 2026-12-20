@@ -29,6 +29,28 @@
 .options select {margin: 0; min-height: 44px; font-size: 15px; background-color: var(--surface)}
 .options:not([hidden]) {padding-block: 12px}
 .applied {justify-content: space-between}
+.history {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--dim);
+}
+.history button {
+  min-height: 36px;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  background: none;
+  border: none;
+  box-shadow: none;
+  font: 500 13px var(--sans);
+}
+.history button:hover {text-decoration: underline; text-underline-offset: 3px}
 .preview {font-size:14px;margin:0}
 .preview summary,.jump {display:inline-flex;align-items:center;min-height:44px;color:var(--accent);cursor:pointer;font-size:14px;font-weight:550}
 .preview summary::before {content:"";border:5px solid transparent;border-left:8px solid currentColor}

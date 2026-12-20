@@ -42,7 +42,7 @@ import {
   activeCompanion,
 } from "./connection";
 import { example } from "./example";
-import { Recovery } from "./Recovery";
+import { Recovery, type RecoveryMode } from "./Recovery";
 import Summary from "./Summary";
 import Arithmetic from "./Arithmetic";
 import Progress from "./Progress";
@@ -86,6 +86,8 @@ const meta = getByokMeta("openai");
 export default function AuthorReview() {
   const [history, save] = useState<Version[]>([]);
   const [clearId, cleared] = useState(0);
+  const [recoveryMode, setRecoveryMode] = useState<RecoveryMode>("off");
+  const [enableSaveSignal, setEnableSaveSignal] = useState(0);
   const [copied, copy] = useState(false);
   const pairingEpoch = useRef(0);
   const [index, select] = useState(-1);
@@ -568,6 +570,8 @@ export default function AuthorReview() {
         <Recovery
           clearId={clearId}
           disabled={!!busy}
+          onModeChange={setRecoveryMode}
+          enableSignal={enableSaveSignal}
           data={{
             history,
             index,
@@ -702,28 +706,108 @@ export default function AuthorReview() {
                 ) : (
                   <p className={s.lead}>{v.letter}</p>
                 )}
-                {v.issues.length > 0 && (
-                  <div className={s.breakdown}>
-                    {["Conclusion", "Analysis", "Clarity"].map((kind) => {
-                      const count = (evaluation?.current ?? v.issues).filter(
-                        (i) => i.priority === kind,
-                      ).length;
-                      return (
-                        count > 0 && (
-                          <span key={kind}>
-                            <b>{count}</b>{" "}
-                            {kind === "Conclusion"
-                              ? "Conclusion"
-                              : kind === "Analysis"
-                                ? "Analysis"
-                                : "Clarity"}
+                {v.issues.length > 0 && (() => {
+                  const currentIssues = evaluation?.current ?? v.issues;
+                  const addressed = currentIssues.filter(
+                    (i) =>
+                      i.state === "Addressed by author" ||
+                      i.state === "Withdrawn by reviewer",
+                  ).length;
+                  const disputed = currentIssues.filter(
+                    (i) => i.state === "Disagree",
+                  ).length;
+                  const open = currentIssues.length - addressed - disputed;
+                  return (
+                    <>
+                      <div className={s.breakdown}>
+                        {["Conclusion", "Analysis", "Clarity"].map((kind) => {
+                          const count = currentIssues.filter(
+                            (i) => i.priority === kind,
+                          ).length;
+                          return (
+                            count > 0 && (
+                              <span key={kind}>
+                                <b>{count}</b>{" "}
+                                {kind === "Conclusion"
+                                  ? "Conclusion"
+                                  : kind === "Analysis"
+                                    ? "Analysis"
+                                    : "Clarity"}
+                              </span>
+                            )
+                          );
+                        })}
+                      </div>
+                      <div
+                        className={s.box}
+                        role="status"
+                        aria-live="polite"
+                        style={{ padding: "12px 16px" }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            gap: 12,
+                            flexWrap: "wrap",
+                            fontSize: 14,
+                            marginBottom: 8,
+                          }}
+                        >
+                          <strong>
+                            {addressed} of {currentIssues.length}{" "}
+                            {currentIssues.length === 1 ? "concern" : "concerns"}{" "}
+                            addressed · {open} open
+                            {disputed > 0 ? ` · ${disputed} disputed` : ""}
+                          </strong>
+                          <span>
+                            {Math.round(
+                              (addressed / currentIssues.length) * 100,
+                            )}
+                            %
                           </span>
-                        )
-                      );
-                    })}
-                  </div>
-                )}
+                        </div>
+                        <progress
+                          aria-label="Issue resolution progress"
+                          max={currentIssues.length}
+                          value={addressed}
+                          style={{
+                            width: "100%",
+                            height: 6,
+                            accentColor: "var(--green)",
+                          }}
+                        />
+                      </div>
+                    </>
+                  );
+                })()}
               </>
+            )}
+            {recoveryMode === "off" && (
+              <div
+                className={s.recovery}
+                style={{ margin: "14px 0" }}
+                role="region"
+                aria-label="Save draft locally"
+              >
+                <div>
+                  <strong>
+                    Save Draft {index + 1} in this browser to compare revisions
+                  </strong>
+                  <small>
+                    Opt-in only · API keys and sharing consent are never saved.
+                  </small>
+                </div>
+                <div className={s.actions}>
+                  <button
+                    type="button"
+                    disabled={!!busy}
+                    onClick={() => setEnableSaveSignal((n) => n + 1)}
+                  >
+                    Save Draft {index + 1} locally
+                  </button>
+                </div>
+              </div>
             )}
             <details className={s.overview}>
               <summary>What this review could verify</summary>
@@ -931,6 +1015,7 @@ export default function AuthorReview() {
               <button className={s.textButton} onClick={abandon}>
                 Clear review
               </button>
+              <a href="/ci">Using GitHub? Check every push automatically</a>
             </div>
           </div>
         ) : (

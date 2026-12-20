@@ -10,20 +10,35 @@ export async function GET() {
   const data = await community().catch(() => null);
   if (!data) {
     return Response.json(
-      bundled.map((r) => ({ ...r, challenged: false })),
+      bundled.map((r) => ({
+        ...r,
+        challenged: false,
+        status: r.corrected ? "corrected" : "open",
+        revision: "",
+      })),
       { headers: { "Cache-Control": "public, s-maxage=60" } },
     );
   }
   const { queue, comments } = data;
-  const challenged = new Set(unifiedCases(data).filter(c=>c.challenges).map(c=>c.pbId || (c.origin==="community" ? c.caseId : "CHK-"+c.slug)));
-  const rows = queue.map(({ number, draft }) => {
+  const caseMeta = new Map<string, { status: string; revision: string; challenged: boolean }>();
+  for (const c of unifiedCases(data)) {
+    const extId = c.pbId || (c.origin === "community" ? c.caseId : "CHK-" + c.slug);
+    caseMeta.set(extId, {
+      status: c.status,
+      revision: c.claimRevisionHash || "",
+      challenged: Boolean(c.challenges),
+    });
+  }
+  const rows = queue.map(({ number, created, publishedAt, status, draft }) => {
     const key = normalizeIdentifier(draft.doi).toLowerCase();
     const matched = bundled.find((r) => r.keys.includes(key));
     const keys = new Set<string>(matched?.keys || [key]);
     if (draft.meta?.pmid) keys.add("pmid:" + draft.meta.pmid);
     if (draft.meta?.pmcid) keys.add(draft.meta.pmcid.toLowerCase());
+    const id = "C-" + number;
+    const meta = caseMeta.get(id);
     return {
-      id: "C-" + number,
+      id,
       doi: draft.doi,
       paperTitle: draft.meta?.paperTitle,
       keys: [...keys],
@@ -33,9 +48,11 @@ export async function GET() {
         draft.location,
       corrected: false,
       kind: "finding",
+      status: meta?.status || status,
+      revision: meta?.revision || String(publishedAt || created),
     };
   });
-  const commentRows = comments.map(({ number, comment }) => {
+  const commentRows = comments.map(({ number, created, publishedAt, status, comment }) => {
     const key = normalizeIdentifier(comment.doi).toLowerCase();
     const matched = bundled.find((r) => r.keys.includes(key));
     const keys = new Set<string>(matched?.keys || [key]);
@@ -50,11 +67,20 @@ export async function GET() {
         (commentKinds[comment.kind] || "Comment") + " · " + comment.location,
       corrected: false,
       kind: "comment",
+      status,
+      revision: String(publishedAt || created),
     };
   });
+  const bundledRows = bundled.map((r) => {
+    const meta = caseMeta.get(r.id);
+    return Object.assign({}, r, {
+      status: meta?.status || (r.corrected ? "corrected" : "open"),
+      revision: meta?.revision || "",
+    });
+  });
   return Response.json(
-    [...bundled, ...rows, ...commentRows].map((r) =>
-      Object.assign({}, r, { challenged: challenged.has(r.id) }),
+    [...bundledRows, ...rows, ...commentRows].map((r) =>
+      Object.assign({}, r, { challenged: Boolean(caseMeta.get(r.id)?.challenged) }),
     ),
     { headers: { "Cache-Control": "public, s-maxage=300" } },
   );

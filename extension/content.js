@@ -7,7 +7,8 @@
   const byKey = new Map();
   const byTitle = new Map();
   const dismissed = new Set();
-  let current = { keys: [], matches: [], count: 0 },
+  let watchedDois = new Set();
+  let current = { keys: [], matches: [], count: 0, paperTitle: "" },
     signature = "",
     box,
     timer;
@@ -191,9 +192,14 @@
         injectInline(el.querySelector(".gs_ri") || el, hits);
       }
     }
+    const pageTitle = (
+      document.querySelector('head meta[name="citation_title" i]')?.content ||
+      document.title ||
+      ""
+    ).trim();
     if (current.count !== count)
       chrome.runtime.sendMessage({ count }).catch(() => {});
-    current = { keys, matches: rows, count };
+    current = { keys, matches: rows, count, paperTitle: pageTitle };
     if (signature === next && (!box || box.isConnected)) return;
     signature = next;
     box?.remove();
@@ -204,11 +210,12 @@
     const shadow = box.attachShadow({ mode: "open" });
     const style = element(
       "style",
-      `:host{all:initial;position:fixed;bottom:18px;right:18px;z-index:2147483646;width:min(375px,calc(100vw - 36px));color:#141413;font:14.5px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:left}section{background:#fffefa;border:1px solid #dcdad2;border-top:3px solid #2f5cf0;padding:16px 19px;border-radius:12px;box-shadow:0 12px 32px rgba(10,14,24,0.16);max-height:46vh;overflow:auto}b,a{color:#294fd1}button{float:right;border:1px solid #dcdad2;background:#f6f5f1;color:#141413;border-radius:50%;font:18px/26px system-ui;width:28px;height:28px;cursor:pointer}p{font:600 17px/1.28 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-0.015em;margin:8px 0;color:#141413}a{font-weight:600;text-decoration:none}a:hover{text-decoration:underline}small{display:block;color:#57564f;font-family:ui-monospace,Menlo,monospace;font-size:12px;margin-top:6px}article+article{border-top:1px solid #dcdad2;margin-top:12px;padding-top:10px}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}`,
+      `:host{all:initial;position:fixed;bottom:18px;right:18px;z-index:2147483646;width:min(375px,calc(100vw - 36px));color:#141413;font:14.5px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:left}section{background:#fffefa;border:1px solid #dcdad2;border-top:3px solid #2f5cf0;padding:16px 19px;border-radius:12px;box-shadow:0 12px 32px rgba(10,14,24,0.16);max-height:46vh;overflow:auto}b,a{color:#294fd1}button.close{float:right;border:1px solid #dcdad2;background:#f6f5f1;color:#141413;border-radius:50%;font:18px/26px system-ui;width:28px;height:28px;cursor:pointer}button.watch-btn{border:1px solid #dcdad2;background:#f6f5f1;color:#141413;border-radius:6px;padding:4px 9px;font:600 12.5px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}button.watch-btn[aria-pressed="true"]{background:#e5ecff;border-color:#2f5cf0;color:#294fd1}p{font:600 17px/1.28 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-0.015em;margin:8px 0;color:#141413}a{font-weight:600;text-decoration:none}a:hover{text-decoration:underline}small{display:block;color:#57564f;font-family:ui-monospace,Menlo,monospace;font-size:12px;margin-top:6px}article+article{border-top:1px solid #dcdad2;margin-top:12px;padding-top:10px}.links{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:10px}`,
     );
     const card = element("section", "");
     card.setAttribute("aria-label", "PubBug findings");
     const close = element("button", "×");
+    close.className = "close";
     close.setAttribute("aria-label", "Dismiss PubBug");
     close.onclick = () => {
       dismissed.add(keys.join());
@@ -252,13 +259,36 @@
       card.append(entry);
     }
     if (dossierDoi) {
+      const watchKey = dossierDoi.toLowerCase();
       const footer = element("div", "");
       footer.className = "links";
       const dossier = element("a", "Open paper dossier & comment ↗");
       dossier.href = base + "/paper/" + encodeURIComponent(dossierDoi);
       dossier.target = "_blank";
       dossier.rel = "noopener noreferrer";
-      footer.append(dossier);
+      const watchBtn = element("button", watchedDois.has(watchKey) ? "Watching" : "Watch paper");
+      watchBtn.type = "button";
+      watchBtn.className = "watch-btn";
+      watchBtn.setAttribute("aria-pressed", watchedDois.has(watchKey) ? "true" : "false");
+      watchBtn.onclick = async () => {
+        watchBtn.disabled = true;
+        const result = await chrome.runtime
+          .sendMessage({
+            type: "watch-toggle",
+            doi: dossierDoi,
+            title: rows[0]?.paperTitle || pageTitle || dossierDoi,
+            keys: [...new Set([...keys, ...(rows[0]?.keys || [])])],
+          })
+          .catch(() => null);
+        if (result && Array.isArray(result.watched)) {
+          watchedDois = new Set(result.watched.map((w) => (w.doi || "").toLowerCase()));
+        }
+        const active = watchedDois.has(watchKey);
+        watchBtn.textContent = active ? "Watching" : "Watch paper";
+        watchBtn.setAttribute("aria-pressed", active ? "true" : "false");
+        watchBtn.disabled = false;
+      };
+      footer.append(dossier, watchBtn);
       card.append(footer);
     }
     shadow.append(style, card);
@@ -290,7 +320,26 @@
   });
   chrome.storage.onChanged.addListener((changes) => {
     if (changes.rows) update(changes.rows.newValue || []);
+    if (changes.watched) {
+      watchedDois = new Set((changes.watched.newValue || []).map((w) => (w.doi || "").toLowerCase()));
+      const btn = box?.shadowRoot?.querySelector(".watch-btn");
+      if (btn && current.keys.length) {
+        const key = (current.matches[0]?.doi || current.keys.find((k) => k.startsWith("10.")) || current.keys[0] || "").toLowerCase();
+        const active = watchedDois.has(key);
+        btn.textContent = active ? "Watching" : "Watch paper";
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+      }
+    }
   });
+  chrome.runtime
+    .sendMessage("watch-state")
+    .then((state) => {
+      if (state && Array.isArray(state.watched)) {
+        watchedDois = new Set(state.watched.map((w) => (w.doi || "").toLowerCase()));
+      }
+      return null;
+    })
+    .catch(() => null);
   chrome.runtime
     .sendMessage("index")
     .then(update)

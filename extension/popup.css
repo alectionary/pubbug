@@ -71,3 +71,82 @@ button {
   display: block;
   margin: 10px 0;
 }
+.watch-toggle {
+  width: 100%;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.watch-toggle[aria-pressed="true"] {
+  background: #e5ecff;
+  border-color: #2f5cf0;
+  color: #294fd1;
+}
+.watched-section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #dcdad2;
+}
+.watched-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.watched-head h2 {
+  font-size: 13px;
+  margin: 0;
+  color: #141413;
+}
+.watched-head span {
+  font-size: 11px;
+  color: #57564f;
+}
+.watched-empty {
+  font-size: 12px;
+  margin: 4px 0 8px;
+}
+.watched-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid #ebe9e1;
+}
+.watched-item:first-child {
+  border-top: 0;
+}
+.watched-info {
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.watched-info a {
+  display: block;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.watched-info a:hover {
+  text-decoration: underline;
+}
+.watched-update {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #e5ecff;
+  color: #294fd1;
+  font-size: 11px;
+  font-weight: 600;
+}
+.watched-remove {
+  padding: 1px 6px;
+  font-size: 13px;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+.watched-links {
+  margin: 8px 0 4px;
+  font-size: 12px;
+}
