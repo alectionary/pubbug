@@ -185,7 +185,8 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await tools.click();
       const stories = page.getByRole("region",{name:"Findings"}).locator("article");
       const feature = stories.first();
-      assert.equal(await feature.locator("button:not([aria-pressed]),.math-check").count(),0);
+      assert.equal(await feature.locator(".math-check, button:not([aria-pressed])").count(),0);
+      assert.ok(await feature.getByRole("button",{name:"Follow this case"}).isVisible());
       assert.equal(await feature.getByText("Read the finding",{exact:true}).getAttribute("href"),await feature.locator("h3 a").getAttribute("href"));
       if (local) {
         await page.getByText("How we count",{exact:true}).click();
@@ -217,7 +218,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       }
       const corrected = stories.filter({hasText:/black plastic/});
       assert.match(await corrected.innerText(), /black plastic/);
-      assert.equal(await corrected.locator("button:not([aria-pressed]),.math-check").count(),0);
+      assert.equal(await corrected.locator(".math-check, button:not([aria-pressed])").count(),0);
       await corrected.locator("h3 a").click();
       await page.waitForURL(/PB-001$/,{waitUntil:"networkidle"});
       await page.getByRole("button",{name:"Copy finding with evidence"}).waitFor();

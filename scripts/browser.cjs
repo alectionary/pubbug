@@ -166,6 +166,7 @@ async function main() {
         await page
           .getByText("@" + peerHandle + " replied to your comment")
           .waitFor();
+        await page.getByRole("button", { name: "Mark updates as read" }).click();
         await page.waitForFunction(
           key => Number(localStorage.getItem(key)) > 0,
           "pubbug_seen_checker-" + width,
@@ -278,7 +279,6 @@ async function main() {
       await fit();
       await page.getByText("Write a verification or challenge").waitFor();
       await page.waitForLoadState("networkidle");
-      await page.getByText("Write a verification or challenge").click();
       await page
         .getByLabel("Independent calculation")
         .fill("51 divided by 52 gives 98.1%");
@@ -320,7 +320,7 @@ async function main() {
           .fill("10.1234/fixture-" + width);
         await button("Submit report").click();
         await publish();
-        await page.getByText("Track my contributions").click();
+        await page.getByRole("link", { name: "See replies & watched papers" }).click();
         await page.getByText("Public profile",{exact:true}).waitFor();
         await button("Sign out").click();
         await auth("Sign in");
@@ -329,7 +329,7 @@ async function main() {
       }
       await fit();
       await page.getByLabel("Reported value").fill("100.0");
-      assert.match(await page.getByRole("status").innerText(), /Consistent/);
+      assert.match(await page.locator('.output[role="status"]').innerText(), /Consistent/);
       await page.getByText("Complete report to submit").waitFor();
       await accountPage(page, base + "/audit");
       await page.getByText("Try example text").click();
@@ -345,7 +345,6 @@ async function main() {
           .filter({ hasText: "fixture-390" })
           .first();
         await report.getByText("Verify or challenge").click();
-        await page.getByText("Write a verification or challenge").click();
         await page.getByLabel("What did you find?").selectOption("Challenge");
         await page
           .getByLabel("Independent calculation")
