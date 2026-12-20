@@ -45,6 +45,7 @@ export default function Report() {
       })}
       <figcaption>Choose a group, then a fraction to read the abstract. The last column shows four decimal places for comparison. The check uses the exact fraction.</figcaption>
     </figure>
+    <p><a href="/passed?task=full">Browse the papers with matching percentages and see what still needs checking</a>.</p>
     <h2>What did we miss?</h2>
     <p>We also looked for each selected number combination in the publisher’s abstract, ignoring spaces and letter case. We found all 100. That confirms the transcription. It can’t establish that we chose the right denominator. <a href="/reports/percentages/verify.py" download>Repeat the publisher check</a> with the results file in the same folder.</p>
     <p>Most abstracts never made it into our sample. Authors often give a percentage in one sentence and the group size in another. Our program needs all three numbers side by side. It can miss a qualifier or pair numbers that belong to different groups.</p>

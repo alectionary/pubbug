@@ -5,6 +5,7 @@ import type { PaperAuditReport } from "@/lib/forensics/audit";
 import { blank, methods, type Proof, type Draft } from "@/lib/proof";
 import { paperLink, source } from "@/lib/community";
 import { Submit, Copy } from "./Submit";
+import { PaperChecks } from "./PassedChecks";
 import { PrivacyBadge } from "./SurfaceChrome";
 
 const EXAMPLE_TEXT =
@@ -200,6 +201,8 @@ export function Audit({ query }: { query: string }) {
       {report && paper && (
         <section>
           <h2>{paper.title}</h2>
+          <PaperChecks report={report} />
+          {report.coverage.detectorErrors.length > 0 && <p className="notice">The scan was incomplete. These checks failed to run ({report.coverage.detectorErrors.join(", ")}).</p>}
           {paper.doi && paper.source !== "raw" && <>
             {report.questions?.map(q => <div key={q.slug} className="check-call">
               Open question · <a href={"/checks/" + q.slug}>{q.question}</a>
@@ -282,19 +285,17 @@ export function Audit({ query }: { query: string }) {
               No readable text came back. Paste the results section above to check it directly.
             </p>
           )}
-          <h3 role="status">
-            {report.totalFlags
-              ? `${report.totalFlags} ${report.totalFlags === 1 ? "lead" : "leads"} to review`
-              : report.scannedCharCount ? "No flags in the text checked" : "Text checks unavailable"}
-          </h3>
+          {report.totalFlags > 0 && <h3 role="status">
+            {report.totalFlags} {report.totalFlags === 1 ? "lead" : "leads"} to review
+          </h3>}
           {report.existingFindings.length > 0 && (
             <p>
               The existing cases above come from separate human and agent reviews. Automated checks can miss errors across tables or sections.
             </p>
           )}
-          <p>
-            Treat these as leads, not verdicts. Check rounding, one- or two-tailed tests, weighting, and the original paper. A clean scan does not prove the paper is error-free.
-          </p>
+          {report.totalFlags > 0 && <p>
+            Check the original paper for rounding, test direction and weighting before drawing conclusions.
+          </p>}
           {paper.isRetracted && (
             <div className="alert-retracted" role="alert">
               <div>

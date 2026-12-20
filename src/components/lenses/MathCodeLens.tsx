@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { Code2, FileCheck2, ShieldAlert, Table2 } from "lucide-react";
+import { PaperChecks } from "../PassedChecks";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import type { AdvancedFinding } from "@/lib/forensics/advanced";
 import {
@@ -155,6 +156,8 @@ export function MathCodeLens({
                 {auditReport.paper.totalReferencesChecked} refs
               </p>
 
+              <PaperChecks report={auditReport} />
+
               {auditReport.paper.isRetracted && (
                 <div className="alert-retracted" role="alert">
                   <div>
@@ -205,9 +208,7 @@ export function MathCodeLens({
 
             {mathHitsCount === 0 ? (
               <p>
-                No arithmetic, ML-metric, ANOVA, log-CI, GRIM, or Statcheck flags
-                detected in the scanned text ({auditReport.scannedCharCount.toLocaleString()}{" "}
-                chars). Open{" "}
+                Open{" "}
                 <a href="/tools/p-value-checker">dedicated calculators</a> for
                 manual table entry.
               </p>

@@ -38,6 +38,7 @@ import { formattedReview, manuscriptTitle } from "@/lib/author-report";
 import { getByokMeta } from "@/lib/byok";
 import { parseReferenceFile } from "@/lib/forensics/bibtex";
 import { inspect } from "../notebook/check";
+import { PassedChecks } from "@/components/PassedChecks";
 import {
   read,
   pair,
@@ -353,7 +354,7 @@ export default function AuthorReview() {
                 ? "1 local check needs a closer look."
                 : localFindings.length + " local checks need a closer look."
               : result.matches.length
-                ? "No flags among the calculations that matched."
+                ? result.matches.length + (result.matches.length === 1 ? " calculation matched." : " calculations matched.")
                 : "No calculations matched the local checks.",
             limitations:
               (result.specialist.skippedTables.length
@@ -446,11 +447,8 @@ export default function AuthorReview() {
   }
   const primaryFile = v?.files[0];
   const title = primaryFile ? manuscriptTitle(primaryFile) : undefined;
-  const noChecks =
-    !checks?.matches.length &&
-    !checks?.flags.length &&
-    !checks?.specialist.findings.length &&
-    !checks?.scripts.issues.length;
+  const localIssueCount = checks && (checks.flags.length + checks.specialist.findings.length + checks.scripts.issues.length);
+  const noChecks = !checks?.matches.length && !localIssueCount;
   const onDevice = v?.engine === "On-device checks";
   const evaluation = v ? assessment(v) : undefined;
   const setupRefIds = extractReferenceIds(files);
@@ -760,7 +758,12 @@ export default function AuthorReview() {
               </div>
             ) : (
               <>
-                {evaluation?.updates.length || v.letter.length > 330 ? (
+                {onDevice && !v.issues.length && checks.matches.length > 0 && !localIssueCount ? (
+                  <PassedChecks review={checks} flags={0} heading="h2"
+                    limit={checks.specialist.skippedTables.length || checks.scripts.skipped
+                      ? "Some material could not be checked. See the local checks below."
+                      : checks.context.length ? "Confirm the test assumptions against the manuscript." : undefined} />
+                ) : evaluation?.updates.length || v.letter.length > 330 ? (
                   <details className={s.overview}>
                     <summary>
                       {evaluation?.updates.length
@@ -995,10 +998,8 @@ export default function AuthorReview() {
               <details className={s.box}>
                 <summary>
                   Local checks ·{" "}
-                  {checks.flags.length +
-                    checks.specialist.findings.length +
-                    checks.scripts.issues.length}{" "}
-                  items to review, {checks.matches.length} arithmetic matches
+                  {localIssueCount}{" "}
+                  items to review, {checks.matches.length} numerical {checks.matches.length === 1 ? "match" : "matches"}
                 </summary>
                 <p>
                   {checks.specialist.designs.length > 0 && (

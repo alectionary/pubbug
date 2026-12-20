@@ -35,6 +35,7 @@ import {
   type ExecutionLane,
   type PrivateAiAuditResult,
 } from "@/lib/domain/private-audit";
+import { PassedChecks } from "./PassedChecks";
 import { Replay } from "@/components/Replay";
 import { Copy } from "@/components/Submit";
 
@@ -672,16 +673,13 @@ export function ManuscriptChecker() {
 
       {result && (
         <section aria-label="Private results">
-          <h2 role="status">
-            {result.flags.length
-              ? `${result.flags.length} ${result.flags.length === 1 ? "flag" : "flags"} to review`
-              : result.matches.length
-                ? "No flags in the checks run"
-                : "No flags or matching calculations found"}
-          </h2>
-          <p>
-            {result.coverage} {LIMITS_NOTE}
-          </p>
+          {result.flags.length > 0 ? (
+            <h2 role="status">{result.flags.length} {result.flags.length === 1 ? "flag" : "flags"} to review</h2>
+          ) : (
+            <PassedChecks review={result} flags={0} heading="h2"
+              limit={result.missingPages ? "Some PDF pages had no readable text." : result.context.length ? "Check the assumptions below before relying on these matches." : undefined} />
+          )}
+          <p>{result.coverage} {result.flags.length > 0 && LIMITS_NOTE}</p>
           {result.context.map((c) => (
             <p className="notice" key={c.id}>
               {c.advice}
@@ -691,23 +689,6 @@ export function ManuscriptChecker() {
             <strong>{delta.fresh} new · {delta.repeated} repeated · {delta.missing} no longer detected</strong>
             <p>Matching calculations went from {baseline.matches} to {result.matches.length}. A flag can disappear when you remove or reword a passage. Check the original numbers before you count it as fixed.</p>
           </div>}
-          {result.flags.length === 0 && (
-            <div className="sv-clean-box" role="status">
-              <ShieldCheck size={20} aria-hidden="true" />
-              <div>
-                <strong>
-                  {result.matches.length > 0
-                    ? `No arithmetic flags · ${result.matches.length} ${result.matches.length === 1 ? "calculation" : "calculations"} replayed and matched`
-                    : "No arithmetic flags · 0 recognizable calculations matched"}
-                </strong>
-                <p>
-                  {result.matches.length > 0
-                    ? "Every recognized calculation in this scan passed local replay. Save this baseline before editing so your next draft highlights any new flags."
-                    : "No supported arithmetic patterns were detected in this text. Check tables and figures manually."}
-                </p>
-              </div>
-            </div>
-          )}
           <div className="actions">
             <button type="button" className="run" onClick={() => saveBaselineForNextDraft(result)}>
               {baseline ? "Update baseline for next draft" : "Save baseline for next draft"}

@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useRef, useState } from "react";
-import { ChevronDown, TriangleAlert } from "lucide-react";
+import { Check, ChevronDown, CircleCheck, TriangleAlert } from "lucide-react";
 import { checkResults, sampleParagraph } from "@/lib/domain/home-check";
 import { count } from "@/lib/participation";
 import styles from "./HomeChecker.module.css";
@@ -47,6 +47,8 @@ export function HomeChecker() {
   const flagged = results.filter(result => result.state === "flag");
   const lastFlag = flagged.at(-1);
   const checked = results.filter(result => result.state !== "empty").length;
+  const passed = checked > 0 && results.every(result => result.state === "match");
+  const unchecked = results.filter(result => result.state === "empty" && result.excerpt).length;
   const matchedExample = examples.find(item => item.text === text);
   const example = Boolean(matchedExample);
   function edit(value: string, undo?: string) {
@@ -119,25 +121,36 @@ export function HomeChecker() {
         <a href={matchedExample.casePath}>PubBug analysis ↗</a>
       </> : "Checked locally in this browser"}</div>
     </div>
-    <div className={styles.report}>
+    <div className={styles.report} data-outcome={passed ? "passed" : undefined}>
       <div role="status" className={styles.summary}>
-        {checked} {checked === 1 ? "check" : "checks"}
-        {checked > 0 && <span data-flag={flagged.length > 0}>{flagged.length} {flagged.length === 1 ? "discrepancy" : "discrepancies"}</span>}
+        {passed ? <>
+          <CircleCheck size={21} aria-hidden="true"/>
+          {checked === 1 ? "1 check passed" : `All ${checked} checks passed`}
+        </> : <>
+          {checked} {checked === 1 ? "check" : "checks"}
+          {flagged.length > 0 && <span data-flag="true">{flagged.length} {flagged.length === 1 ? "discrepancy" : "discrepancies"}</span>}
+          {unchecked > 0 && <span>{unchecked} unchecked</span>}
+        </>}
       </div>
       {results[0]?.excerpt && <div className={styles.head}><span>Statistic</span><span>Reported</span><span>Recomputed</span></div>}
       {results.map(({state, message, detail, comparison, edit:change, start, excerpt}, index) => {
         if (!excerpt) return <p className={styles.note} key={start}>{message}</p>;
         const open = active === start;
         return <div className={styles.result} key={start}>
-          <button type="button" className={styles.row} aria-expanded={open} aria-label={"Select result " + (index + 1) + " in paragraph: " + excerpt + ". " + message + " " + (comparison?.computed ?? "")} onClick={() => {
+          <button type="button" className={styles.row} aria-expanded={open} onClick={() => {
             setActive(open ? undefined : start);
             if (open) return;
             input.current?.focus();
             input.current?.setSelectionRange(start, start + excerpt.length);
           }}>
-            <span>{comparison?.label ?? excerpt}</span>
+            <span><span className={styles.instruction}>Select result {index + 1} in paragraph. </span>{comparison?.label ?? excerpt}</span>
             <span>{comparison?.reported ?? "—"}</span>
-            <span data-flag={state === "flag"}>{state === "flag" && <TriangleAlert size={14} aria-hidden="true"/>}{comparison?.computed ?? "Unchecked"}</span>
+            <span data-flag={state === "flag"}>
+              {state === "match" && <Check size={16} strokeWidth={3} aria-hidden="true"/>}
+              {state === "flag" && <TriangleAlert size={14} aria-hidden="true"/>}
+              {comparison?.computed ?? "Unchecked"}
+              <span className={styles.instruction}> {message}</span>
+            </span>
             <ChevronDown size={14} aria-hidden="true"/>
           </button>
           {(open || change || !comparison) && <div className={styles.detail}>

@@ -4,7 +4,6 @@ import { statConsequence, scanReading } from "@/lib/domain/scan-reading";
 import { paperLink } from "@/lib/community";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Info,
   FileSpreadsheet,
   FileText,
   LockKeyhole,
@@ -18,9 +17,7 @@ import { StartReport } from "./StartReport";
 import styles from "./PaperEntry.module.css";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import type { CollaboratorReport } from "@/lib/forensics/collaborator";
-import { checkNumbers, scanNumbers } from "@/lib/forensics/numbers";
-import { runStatCheck } from "@/lib/forensics/statcheck";
-import { runGrimScan } from "@/lib/forensics/grim";
+import { reviewCalculations } from "@/lib/domain/calculation-review";
 import { runPhraseScan } from "@/lib/forensics/phrases";
 import {
   scanAnovaEta,
@@ -45,6 +42,7 @@ import {
   type SuperValidationInput,
 } from "@/lib/validator";
 import { Replay } from "./Replay";
+import { PaperChecks } from "./PassedChecks";
 import { AuditLibrary } from "./AuditLibrary";
 import { CheckReport, type DraftFiles } from "./CheckReport";
 import { compareFlags } from "@/lib/domain/revision-check";
@@ -144,6 +142,7 @@ interface DraftBundleResult extends DraftFiles {
   totalFlags: number;
 }
 
+const PASSING_RESULT = "In this example, 3 of 8 (37.5%) returned. Each of 12 groups met four times, giving 12 × 4 = 48 sessions. The test gave z = 1.96, p = .050.";
 const EXAMPLE_RESULT = "Treatment succeeded in 3 of 8 (75.0%).";
 
 const DEMO_PASSAGE = [
@@ -157,10 +156,9 @@ function buildLocalTextAudit(
   title: string,
   text: string,
   sourceLabel: string,
+  calculations = reviewCalculations(text),
 ): PaperAuditReport {
-  const numberChecks = scanNumbers(text);
-  const statChecks = runStatCheck(text);
-  const grimChecks = runGrimScan(text);
+  const { numberChecks, statChecks, grimChecks, calculationReview } = calculations;
   const phraseChecks = runPhraseScan(text);
   const mlChecks = scanMlMetrics(text);
   const anovaChecks = scanAnovaEta(text);
@@ -196,6 +194,7 @@ function buildLocalTextAudit(
       totalReferencesChecked: 0,
     },
     existingFindings: [],
+    calculationReview,
     numberChecks,
     statChecks,
     grimChecks,
@@ -286,7 +285,7 @@ export function SuperValidator({
   const [decision, setDecision] = useState("");
   const [busy, wait] = useState(false);
   const [statusLine, setStatusLine] = useState("");
-  const [quickResults, showQuick] = useState<ReturnType<typeof checkNumbers>>();
+  const [quickResults, showQuick] = useState<ReturnType<typeof reviewCalculations>["numbers"]>();
 
   const [paperReport, setPaperReport] = useState<PaperAuditReport | null>(null);
   const [paperCodeReport, setPaperCodeReport] = useState<CodeAuditReport | null>(null);
@@ -425,7 +424,7 @@ export function SuperValidator({
         const codeData = (await codeRes.json()) as CodeAuditReport;
         setPaperCodeReport(codeData);
       }
-      setStatusLine("Your results are ready below.");
+      setStatusLine("");
     } catch (e) {
       warn(e instanceof Error ? e.message : "Could not check this paper.");
       setStatusLine("");
@@ -460,8 +459,9 @@ export function SuperValidator({
         fullText,
         "Local PDF",
       );
+      report.coverage.missingPages = pages.filter(page => !page.trim()).length;
       setPaperReport(report);
-      setStatusLine(`Checked ${pages.length} ${pages.length === 1 ? "page" : "pages"} in your browser.`);
+      setStatusLine(`Read ${pages.length - report.coverage.missingPages} of ${pages.length} ${pages.length === 1 ? "page" : "pages"} in your browser.`);
     } catch (e) {
       warn(e instanceof Error ? e.message : "Could not read the PDF. Try pasting the text.");
       setStatusLine("");
@@ -477,15 +477,16 @@ export function SuperValidator({
     setCollabReport(null);
     setDraftResult(null);
     setPaperCodeReport(null);
-    const localNums = checkNumbers(body);
-    showQuick(localNums);
+    const calculations = reviewCalculations(body);
+    showQuick(calculations.numbers);
     const report = buildLocalTextAudit(
       "Your passage",
       body,
       "Checked in your browser",
+      calculations,
     );
     setPaperReport(report);
-    setStatusLine(`Checked ${body.length.toLocaleString()} characters locally in your browser.`);
+    setStatusLine("");
   }
 
   async function runCollaboratorScreen(overrideQuery?: string) {
@@ -541,6 +542,7 @@ export function SuperValidator({
         textParts.push(draftText.trim());
         filesProcessed.push("Pasted draft text");
       }
+      let missingPages = 0;
       const sheets: SpreadsheetReport[] = [];
       const codeFiles: Array<{ name: string; content: string }> = [];
       const xmlChecks: DraftFiles["xmlChecks"] = [];
@@ -552,6 +554,7 @@ export function SuperValidator({
         filesProcessed.push(f.name);
         if (lower.endsWith(".pdf")) {
           const pages = await readPages(f, (msg) => setStatusLine(`${f.name}: ${msg}`));
+          missingPages += pages.filter(page => !page.trim()).length;
           textParts.push(pages.join("\n\n"));
         } else if (lower.endsWith(".xlsx")) {
           setStatusLine(`Checking spreadsheet ${f.name} locally…`);
@@ -583,6 +586,7 @@ export function SuperValidator({
             "Private draft",
           )
         : null;
+      if (textReport) textReport.coverage.missingPages = missingPages;
       const codeReport = codeFiles.length
         ? auditMlCodeFiles(codeFiles, "Local draft code")
         : null;
@@ -678,7 +682,6 @@ export function SuperValidator({
   }[activeAudit.coverage.scope];
   const activeCode = paperCodeReport || draftResult?.codeReport || null;
   const flags = draftResult?.totalFlags ?? ((activeAudit?.totalFlags || 0) + (activeCode?.findings.length || 0));
-  const mismatches = quickResults?.filter(row => row.mismatch).length ?? 0;
   const remainingNumbers = quickResults
     ? quickResults.slice(5).filter((row) => row.mismatch)
     : activeAudit?.numberChecks ?? [];
@@ -775,7 +778,7 @@ export function SuperValidator({
                     </div>
                     <p className={styles.hint} id="paper-id-help">
                       {local ? "PubBug looks up this ID in public research databases." : "Open the paper in Studio to review the source before running your assistant."}
-                      {" "}Have a title? <a href="/?papers=1">Find the paper</a>
+                      {" "}Have a title? <a href="/?papers=1">Find the paper</a> · <a href="/passed">Browse passed checks</a>
                     </p>
                     <div aria-live="polite">
                       <PriorCases rows={preview} />
@@ -887,37 +890,16 @@ export function SuperValidator({
                           runPastedTextSuperValidate(EXAMPLE_RESULT);
                         }}
                       >
-                        Try example
+                        Try a mismatch
                       </button>
+                      {local && <button type="button" className="run" onClick={() => {
+                        paste(PASSING_RESULT);
+                        runPastedTextSuperValidate(PASSING_RESULT);
+                      }}>
+                        Try a passing example
+                      </button>}
                     </div>
                     <p className={styles.hint}>{local ? "This check runs in your browser. Nothing is published." : "Studio opens your text. You choose when to run your assistant."}</p>
-                    {quickResults && (
-                      <section aria-label="Local arithmetic" className="quick-check">
-                        <strong role="status">
-                          {quickResults.length
-                            ? `${mismatches} of ${quickResults.length} ${quickResults.length === 1 ? "calculation" : "calculations"} ${mismatches === 1 ? "needs" : "need"} review`
-                            : "No simple calculation found. See the other checks below."}
-                        </strong>
-                        {quickResults.slice(0, 5).map(({ excerpt, proof, assumption, mismatch }) => (
-                          <div
-                            key={`${excerpt}|${proof.method}|${proof.inputs.join(",")}|${proof.reported}|${assumption}`}
-                          >
-                            <b>{excerpt}</b>
-                            <Replay proof={proof} defaultOpen />
-                            <small>{assumption}</small>
-                            {mismatch && text !== EXAMPLE_RESULT && <StartReport {...{ excerpt, proof, assumption }} />}
-                          </div>
-                        ))}
-                        {quickResults.length > 5 && <small>Showing the first five.</small>}
-                        <button
-                          type="button"
-                          className="run"
-                          onClick={() => transferToStudio("excerpt", text)}
-                        >
-                          Continue in Studio
-                        </button>
-                      </section>
-                    )}
                   </div>
                 )}
               </>
@@ -1136,13 +1118,10 @@ export function SuperValidator({
                 <div className="sv-report-head">
                   <div>
                     <div className="meta">
-                      <span className={flags ? "pill pill-challenge" : "pill"}>
+                      {flags > 0 && <span className="pill pill-challenge">
                         {flags} automated {flags === 1 ? "flag" : "flags"}
-                      </span>
+                      </span>}
                       <span className="pill">{scope}{hasExcerpt && " plus supplied text"}</span>
-                      <span className="pill">
-                        {activeAudit.coverage.detectorsRun} checks
-                      </span>
                       {activeAudit.paper.isRetracted && (
                         <span className="pill pill-challenge">RETRACTED</span>
                       )}
@@ -1164,6 +1143,30 @@ export function SuperValidator({
                   </div>
                 </div>
 
+                {!busy && <PaperChecks report={activeAudit} flags={flags} incomplete={Boolean(error) || activeCode?.filesScanned === 0} />}
+                {quickResults && (
+                  <section aria-label="Local arithmetic" className="quick-check">
+                    {quickResults.length > 0 && <strong>How the arithmetic works</strong>}
+                    {quickResults.slice(0, 5).map(({ excerpt, proof, assumption, mismatch }) => (
+                      <div
+                        key={`${excerpt}|${proof.method}|${proof.inputs.join(",")}|${proof.reported}|${assumption}`}
+                      >
+                        <b>{excerpt}</b>
+                        <Replay proof={proof} defaultOpen />
+                        <small>{assumption}</small>
+                        {mismatch && text !== EXAMPLE_RESULT && <StartReport {...{ excerpt, proof, assumption }} />}
+                      </div>
+                    ))}
+                    {quickResults.length > 5 && <small>Showing the first five.</small>}
+                    <button
+                      type="button"
+                      className="run"
+                      onClick={() => transferToStudio("excerpt", text)}
+                    >
+                      Continue in Studio
+                    </button>
+                  </section>
+                )}
                 {flags > 0 && <p className={styles.guidance}>We recalculated the printed values where possible. A mismatch alone cannot establish that the study’s conclusion changes. Check the original groups, rounding and methods.</p>}
                 {!activeAudit.scannedCharCount && (
                   <p className="notice">No readable text was available. Choose PDF or Paste text to check the results.</p>
@@ -1189,7 +1192,7 @@ export function SuperValidator({
                 {activeAudit.coverage.detectorErrors.length > 0 && (
                   <p className="notice">The scan was incomplete. These checks failed to run ({activeAudit.coverage.detectorErrors.join(", ")}).</p>
                 )}
-                {paperReport && paperReport.paper.doi !== "10.1038/s41467-024-52161-4" && paperReport.scannedCharCount > 0 && <div className={styles.next}>
+                {paperReport && !(quickResults && text === PASSING_RESULT) && paperReport.paper.doi !== "10.1038/s41467-024-52161-4" && paperReport.scannedCharCount > 0 && <div className={styles.next}>
                   <a href="/second-reading">Verify a finding independently</a>
                   {decision ? <span role="status">{decision}</span> : <button type="button" onClick={async()=>{
                     setDecision("Recording your answer…");
@@ -1352,16 +1355,6 @@ export function SuperValidator({
                           <blockquote>{p.snippet}</blockquote>
                         </article>
                       ))}
-                    </div>
-                  </div>
-                )}
-
-                {flags === 0 && activeAudit.scannedCharCount > 0 && !activeAudit.coverage.detectorErrors.length && (
-                  <div className="sv-clean-box">
-                    <Info size={18} />
-                    <div>
-                      <strong>No automated flags in the text checked.</strong>
-                      <p>Text checks can miss problems in figures, source data and comparisons across sections. Review the original materials before drawing conclusions.</p>
                     </div>
                   </div>
                 )}

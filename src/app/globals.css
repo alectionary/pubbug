@@ -7279,26 +7279,6 @@ button.idea-tag.active {
   font-size: 12.5px;
   overflow-x: auto;
 }
-.sv-clean-box {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 14px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--ok-line);
-  background: var(--ok-bg);
-  color: var(--ink);
-}
-.sv-clean-box svg {
-  color: var(--ok);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-.sv-clean-box p {
-  margin: 4px 0 0;
-  font-size: 13.5px;
-  color: var(--dim);
-}
 .sv-stat-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -1,11 +1,11 @@
 import { reviewLine, reviewStanding } from "../domain/result-check";
 import { matchPaperCases } from "../domain/paper-id";
 import { unifiedCases, type CommunitySnapshot, type CaseStatus } from "../ledger";
-import { scanNumbers } from "./numbers";
+import { reviewCalculations, type CalculationReview } from "../domain/calculation-review";
 import { task } from "../task";
 import { resolvePaperInput, type ResolvedPaper } from "./paper-fetch";
-import { runStatCheck, type StatCheckFinding } from "./statcheck";
-import { runGrimScan, type GrimFinding } from "./grim";
+import type { StatCheckFinding } from "./statcheck";
+import type { GrimFinding } from "./grim";
 import { runPhraseScan, type PhraseFinding } from "./phrases";
 import {
   scanMlMetrics,
@@ -29,6 +29,7 @@ import { runLogicChecks, type LogicFinding } from "./logic-checks";
 export interface AuditCoverage {
   scope: "full_text" | "abstract_only" | "pasted_text" | "metadata_only";
   tablesParsed: number;
+  missingPages?: number;
   detectorsRun: number;
   detectorErrors: string[];
 }
@@ -49,7 +50,8 @@ export interface ExistingFindingRef {
 export interface PaperAuditReport {
   paper: ResolvedPaper;
   existingFindings: ExistingFindingRef[];
-  numberChecks: ReturnType<typeof scanNumbers>;
+  calculationReview: CalculationReview;
+  numberChecks: ReturnType<typeof reviewCalculations>["numberChecks"];
   statChecks: StatCheckFinding[];
   grimChecks: GrimFinding[];
   phraseChecks: PhraseFinding[];
@@ -95,9 +97,7 @@ export async function runDeterministicAudit(
     }
   };
 
-  const numberChecks = runIsolated("numbers", () => scanNumbers(scanBody), []);
-  const statChecks = runIsolated("statcheck", () => runStatCheck(scanBody), []);
-  const grimChecks = runIsolated("grim", () => runGrimScan(scanBody), []);
+  const { numberChecks, statChecks, grimChecks, calculationReview } = reviewCalculations(scanBody, runIsolated);
   const phraseChecks = runIsolated("phrases", () => runPhraseScan(scanBody), []);
   const mlChecks = runIsolated("ml_metrics", () => scanMlMetrics(scanBody), []);
   const anovaChecks = runIsolated("anova_eta", () => scanAnovaEta(scanBody), []);
@@ -205,6 +205,7 @@ export async function runDeterministicAudit(
   return {
     paper,
     existingFindings,
+    calculationReview,
     numberChecks,
     statChecks,
     grimChecks,

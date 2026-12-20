@@ -1,6 +1,8 @@
 import { journalLabel, revisionLabel } from "@/lib/domain/finding-context";
 import { reviewLine, reviewStanding } from "@/lib/domain/result-check";
 import { hasAuthorReply } from "@/lib/domain/accountability";
+import { savedChecks, original } from "@/lib/paper-checks";
+import { SavedPaperChecks } from "@/components/SavedPaperChecks";
 import { PaperView } from "@/components/Findings";
 import { CitationTrail } from "@/components/CitationTrail";
 import { caseReading } from "@/lib/domain/case-reading";
@@ -126,12 +128,13 @@ export async function generateMetadata({ params }: Props) {
     [norm, inputNorm].includes(normalizeIdentifier(e.comment.doi).toLowerCase()),
   ).length;
 
+  const saved = savedChecks(canonicalDoi) || savedChecks(identifier);
   const hasContent =
-    Boolean(meta) || casesForPaper.length > 0 || commentCount > 0;
+    Boolean(meta || saved) || casesForPaper.length > 0 || commentCount > 0;
 
   const firstCase = casesForPaper[0];
   const work = firstCase?.works.find(w => normalizeIdentifier(w.doi).toLowerCase() === norm);
-  const paperTitle = meta?.title || work?.title || firstCase?.paperTitle || canonicalDoi;
+  const paperTitle = meta?.title || work?.title || firstCase?.paperTitle || saved?.title || canonicalDoi;
   const journal = meta?.journal || work?.journal || firstCase?.journal;
   const year = meta?.year || work?.year || firstCase?.year;
   const statusParts: string[] = [];
@@ -239,22 +242,24 @@ export default async function Page({ params }: Props) {
 
   const firstCase = casesForPaper[0];
   const work = firstCase?.works.find(w => normalizeIdentifier(w.doi).toLowerCase() === norm);
+  const saved = savedChecks(canonicalDoi) || savedChecks(identifier);
+  const showSaved = saved && !casesForPaper.length && !meta?.isRetracted;
   const title =
     meta?.title || work?.title ||
     firstCase?.paperTitle ||
-    paperComments[0]?.comment.meta?.paperTitle ||
+    paperComments[0]?.comment.meta?.paperTitle || saved?.title ||
     canonicalDoi;
   const journal =
     meta?.journal || work?.journal ||
     firstCase?.journal ||
-    paperComments[0]?.comment.meta?.journal ||
+    paperComments[0]?.comment.meta?.journal || saved?.journal ||
     "";
   const year =
     meta?.year || work?.year ||
     (firstCase && firstCase.year > 0 ? firstCase.year : undefined) ||
-    paperComments[0]?.comment.meta?.year;
-  const pmid = meta?.pmid || work?.pmid || firstCase?.pmid;
-  const pmcid = meta?.pmcid || work?.pmcid || firstCase?.pmcid;
+    paperComments[0]?.comment.meta?.year || Number(saved?.year) || undefined;
+  const pmid = meta?.pmid || work?.pmid || firstCase?.pmid || saved?.pmid;
+  const pmcid = meta?.pmcid || work?.pmcid || firstCase?.pmcid || saved?.pmcid;
   const sourceUrl =
     meta?.sourceUrl || (/^PMC/i.test(canonicalDoi) ? "https://pmc.ncbi.nlm.nih.gov/articles/" + canonicalDoi + "/" : doiSource(canonicalDoi));
   const authorResponses = paperComments.filter(
@@ -409,6 +414,11 @@ export default async function Page({ params }: Props) {
       {!meta && <p role="status">Publisher details could not be retrieved. Check the original source for updates.</p>}
       {!data && <p role="status">Live reviews and discussion are unavailable. Only saved cases are shown.</p>}
       <PaperView/>
+      {showSaved && <section id="checks" className={styles.checks}>
+        <h2 className={styles.sectionTitle}>Recorded checks</h2>
+        <SavedPaperChecks row={saved} expanded/>
+        <a href="/passed">Browse all passed checks →</a>
+      </section>}
       <div className={styles.tabs} aria-label="On this paper">
         <a href="#cases">Findings ({casesForPaper.length})</a>
         <a href="#updates">Updates</a>
@@ -493,7 +503,8 @@ export default async function Page({ params }: Props) {
           </section>
           <section id="updates">
             <h2 className={styles.sectionTitle}>Journal updates</h2>
-            {!crossrefUpdates.length && !meta?.isRetracted && <p>{meta ? "We found no publisher notices for this paper." : "Publisher notices could not be checked."}</p>}
+            {saved?.notice && <p><a href={original(saved)}>PubMed lists a correction for this paper.</a></p>}
+            {!saved?.notice && !crossrefUpdates.length && !meta?.isRetracted && <p>{meta ? "We found no publisher notices for this paper." : "Publisher notices could not be checked."}</p>}
             {crossrefUpdates.length > 0 && <a href="#notices">View publisher notices ({crossrefUpdates.length})</a>}
             {meta?.isRetracted && <p>Retraction recorded. <a href={sourceUrl}>Check the publisher’s record</a></p>}
             {correspondence.map(c => <div key={c.caseId}>

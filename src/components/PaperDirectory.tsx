@@ -128,6 +128,7 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
         {!searching && !following && <div className={styles.tools}>
           <a href="/author-review">Check my manuscript</a>
           <button type="button" onClick={browseResults}>All papers</button>
+          <a className={styles.passed} href="/passed">Passed checks</a>
           <a href="/second-reading">Check PubBug’s work</a>
           <details>
             <summary>More tools</summary>
@@ -165,8 +166,9 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
           {!publicSource(query) && !/^https?:\/\//i.test(trimmedQuery) && trimmedQuery.length >= 4 && trimmedQuery.length <= 300 && !/\d+\s+(?:of|out of)\s+\d+\s*\(/i.test(trimmedQuery) && <TitleLookup key={query} query={trimmedQuery}/>}
         </div> : <>
         <div className={styles.bar}>
-          <h2 aria-live="polite">{!results.length ? id ? "No saved record for this ID" : "No matching papers" : results.length + (results.length === 1 ? " paper" : " papers")}</h2>
+          <h2 aria-live="polite">{!results.length ? id ? "No matching case or discussion" : "No matching papers" : results.length + (results.length === 1 ? " paper" : " papers")}</h2>
           {!id && <div className={styles.filters} role="group" aria-label="Filter papers">
+            <a className={styles.passed} href="/passed">Passed checks</a>
             {["All papers","Several cases","Awaiting review","Disputed"].map(name =>
               <button key={name} type="button" aria-pressed={name === filter} onClick={() => {setFilter(name); setLimit(12);}}>{name}</button>
             )}
@@ -201,11 +203,12 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
           </div>)}
           </article>
         ))}
+        {query.trim() && !blind && !isReport && <p><a href={"/passed?q=" + encodeURIComponent(query.trim())}>Search passed checks for this paper →</a></p>}
         {!results.length && <div className={styles.empty}>
-          {id ? <p>PubBug has no saved entry for <strong>{id}</strong>. <a href={paperLink(id)}>Look up the paper</a> for publisher notices or to start a check.</p>
+          {id ? <p>PubBug has no case or discussion for <strong>{id}</strong>. <a href={paperLink(id)}>Look up the paper</a> for publisher notices or to start a check.</p>
             : filter !== "All papers" ? <p>Try another filter or <button type="button" onClick={()=>setFilter("All papers")}>search all papers</button>.</p>
             : <>
-              <p>Try fewer words, a DOI or a PubMed ID. PubBug only lists papers with a case or discussion.</p>
+              <p>Try fewer words, a DOI or a PubMed ID. This search covers cases and discussions.</p>
               {query.trim() && <button type="button" className="run" onClick={()=>review(query)}>Check this text as a claim</button>}
               {query.trim().length >= 4 && <TitleLookup key={query} query={query.trim()}/>}
             </>}

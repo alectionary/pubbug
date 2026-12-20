@@ -76,3 +76,7 @@
   .case h3 {font-size: 23px}
   .sectionTitle {font-size: 24px}
 }
+
+.checks {margin: 26px 0; scroll-margin-top: 90px}
+.checks .sectionTitle {margin: 0 0 14px}
+.checks > a {display: inline-block; font-size: 14px; margin-top: 14px}

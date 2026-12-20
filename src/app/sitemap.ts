@@ -21,6 +21,7 @@ const staticRoutes: readonly {
   { path: "/reports/percentages", changeFrequency: "monthly", priority: 0.7 },
   { path: "/second-reading", changeFrequency: "weekly", priority: 0.8 },
   { path: "/monitoring", changeFrequency: "hourly", priority: 0.9 },
+  { path: "/passed", changeFrequency: "weekly", priority: 0.8 },
   { path: "/campaigns", changeFrequency: "weekly", priority: 0.7 },
   { path: "/accountability", changeFrequency: "daily", priority: 0.8 },
   { path: "/outcomes", changeFrequency: "daily", priority: 0.9 },

@@ -15,9 +15,7 @@ import {
   X,
 } from "lucide-react";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
-import { scanNumbers } from "@/lib/forensics/numbers";
-import { runStatCheck } from "@/lib/forensics/statcheck";
-import { runGrimScan } from "@/lib/forensics/grim";
+import { reviewCalculations } from "@/lib/domain/calculation-review";
 import { runPhraseScan } from "@/lib/forensics/phrases";
 import {
   scanAnovaEta,
@@ -148,9 +146,7 @@ function buildLocalTextAudit(
     }
   };
 
-  const numberChecks = runIsolated("numbers", () => scanNumbers(text), []);
-  const statChecks = runIsolated("statcheck", () => runStatCheck(text), []);
-  const grimChecks = runIsolated("grim", () => runGrimScan(text), []);
+  const { numberChecks, statChecks, grimChecks, calculationReview } = reviewCalculations(text, runIsolated);
   const phraseChecks = runIsolated("phrases", () => runPhraseScan(text), []);
   const mlChecks = runIsolated("ml_metrics", () => scanMlMetrics(text), []);
   const anovaChecks = runIsolated("anova_eta", () => scanAnovaEta(text), []);
@@ -220,6 +216,7 @@ function buildLocalTextAudit(
       totalReferencesChecked: 0,
     },
     existingFindings: [],
+    calculationReview,
     numberChecks,
     statChecks,
     grimChecks,

@@ -1,0 +1,67 @@
+.panel, .mixed {
+  --pass-ink: color-mix(in srgb, var(--ok) 76%, var(--ink));
+  --divider: var(--line);
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+  background: var(--well);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  font: 400 15px/1.45 var(--sans);
+  text-align: left;
+}
+.panel[data-outcome=passed] {
+  --divider: color-mix(in srgb, var(--ok) 20%, var(--ok-bg));
+  background: var(--ok-bg);
+}
+.panel .title {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font: 650 clamp(18px, 2vw, 22px)/1.25 var(--sans);
+  letter-spacing: -.025em;
+  margin: 0;
+}
+.panel[data-outcome=passed] .title { color: var(--pass-ink) }
+.panel svg, .mixed svg { flex: none }
+.rows {
+  display: grid;
+  padding: 0;
+  margin: 12px 0 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.rows li, .references {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 3px 10px;
+  align-items: baseline;
+  padding: 10px 0;
+  margin: 0;
+  border-top: 1px solid var(--divider);
+}
+.rows svg, .references svg {
+  color: var(--ok);
+  justify-self: center;
+  align-self: start;
+  margin-top: 2px;
+}
+.rows span:first-of-type { font-weight: 550 }
+.rows span:last-child, .references { color: var(--pass-ink) }
+.references { grid-template-columns: 24px minmax(0, 1fr) }
+.panel p {
+  margin: 9px 0 0;
+  max-width: none;
+  color: var(--dim);
+  font: 400 14px/1.5 var(--sans);
+  text-wrap: pretty;
+}
+.panel details, .mixed details { margin: 0; border-top: 1px solid var(--divider) }
+.panel summary, .mixed summary { padding: 10px 0; cursor: pointer; font-weight: 550 }
+details.mixed { background: var(--surface); padding: 0 14px }
+.mixed > summary { color: var(--pass-ink) }
+.panel details .rows, .mixed .rows { margin-top: 0 }
+@media (max-width: 640px) {
+  .rows li { grid-template-columns: 24px minmax(0, 1fr) }
+  .rows span:last-child { grid-column: 2; font-size: 14px }
+}
