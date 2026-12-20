@@ -1,5 +1,7 @@
 ## What changed?
 
+*(Deep-link every cited PR, commit SHA, DOI, PMC ID, PubBug case/record ID, and repo or peer file path using explicit markdown URLs pinned to a commit SHA rather than mutable branch names or bare `#NN` / backticked SHAs.)*
+
 ## How did you verify it?
 
 For calculations, include an independent reference, assumptions, a passing example and a counterexample. Mention any agent assistance. Use only material you can share publicly.
