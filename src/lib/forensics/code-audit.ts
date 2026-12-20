@@ -1,3 +1,5 @@
+import { auditSemCodeFile } from "./sem-code-audit";
+
 export interface CodeAuditFinding {
   id: string;
   file: string;
@@ -7,7 +9,19 @@ export interface CodeAuditFinding {
     | "presplit_scaling"
     | "presplit_feature_selection"
     | "train_set_eval"
-    | "test_leakage_early_stop";
+    | "test_leakage_early_stop"
+    | "r_rnorm_variance_as_sd"
+    | "sas_fiml_bic_varset_compare"
+    | "mplus_out_diagnostic_warning"
+    | "mplus_out_heywood_estimate"
+    | "mplus_out_ic_mismatch"
+    | "mplus_out_undeclared_missing"
+    | "mplus_out_r2_resid_mismatch"
+    | "mplus_unused_usevariables"
+    | "mplus_or_lavaan_estimator_pitfall"
+    | "lavaan_bare_no_autovar"
+    | "lavaan_naive_fit_under_robust"
+    | "sem_duplicate_path_or_var";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   title: string;
   snippet: string;
@@ -49,6 +63,7 @@ export function auditMlCodeFiles(
     const text = file.name.endsWith(".ipynb")
       ? extractNotebookCode(file.content)
       : file.content;
+    findings.push(...auditSemCodeFile({ name: file.name, content: text }));
     const lines = text.split(/\r?\n/);
 
     const splitLines: number[] = [];

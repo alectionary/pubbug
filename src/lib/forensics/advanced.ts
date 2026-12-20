@@ -17,7 +17,21 @@ export interface AdvancedFinding {
     | "regression_table"
     | "cross_table_dup"
     | "estimate_se_z"
-    | "grantham_score";
+    | "grantham_score"
+    | "sem_fit_algebra"
+    | "sem_ic_comparability"
+    | "sem_path_coherence"
+    | "sem_indirect_algebra"
+    | "sem_reliability_bounds"
+    | "sem_pls_identities"
+    | "sem_efa_algebra"
+    | "sem_normality_bounds"
+    | "sem_matrix_path_replay"
+    | "sem_partition_moments"
+    | "sem_contingency_replay"
+    | "sem_mixture_enumeration"
+    | "sem_harman_bound"
+    | "sem_small_identities";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
