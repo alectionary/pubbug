@@ -30,9 +30,9 @@ export default function Requests({
         disabled={!requests.length || requests.some((r) => r.length < 8)}
         onClick={() => {
           append(
-            requests.map((text, n) => ({
+            requests.map((request, n) => ({
               name: "Reviewer request " + (n + 1),
-              text,
+              text:request,
               coverage: "Author-supplied reviewer request",
             })),
           );
