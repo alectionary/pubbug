@@ -1,3 +1,4 @@
+import { community } from "@/lib/store";
 import { Desk } from "@/components/Desk";
 import { buildMetadata } from "@/lib/seo";
 
@@ -9,7 +10,10 @@ export const metadata = buildMetadata({
   robots: { index: false, follow: false },
 });
 
-export default function Page() {
+export const dynamic = "force-dynamic";
+
+export default async function Page() {
+  const data = await community().catch(() => null);
   return (
     <div className="narrow">
       <nav className="breadcrumb-bar" aria-label="Breadcrumb">
@@ -19,12 +23,14 @@ export default function Page() {
       </nav>
       <div className="page-head">
         <div>
-          <h1>Moderate a submission</h1>
+          <h1>Independent human review</h1>
+          {data && <p>PubBug has assessed {data.editorialCount} of {data.submissionCount} public submissions. {data.pendingCount} remain open for independent human review. Reviewers see only the submissions they can vote on.</p>}
           <p className="page-lead" style={{ marginBottom: 0 }}>
             Read the original paper, repeat the calculation, and test benign explanations. Skip anything outside your expertise or where you have a conflict.
           </p>
         </div>
         <div className="actions">
+          <a className="run" href="/assessments">PubBug assessments</a>
           <a className="run" href="/moderation">
             Review policy
           </a>

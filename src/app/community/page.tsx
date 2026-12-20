@@ -68,7 +68,7 @@ export default async function Page() {
               state={data ? "live" : "static-ledger"}
               label={
                 data
-                  ? `${pendingCount} public submissions open for human review`
+                  ? `${data.editorialCount} of ${data.submissionCount} public submissions assessed by PubBug`
                   : "Synced cases · live replies offline"
               }
             />
@@ -154,8 +154,9 @@ export default async function Page() {
           <div className="card">
             <h3 style={{ marginTop: 0, fontSize: 16 }}>Quick links</h3>
             <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 14 }}>
+              <a href="/assessments">PubBug evidence assessments</a>
               <a href="/review">
-                Moderation queue{data ? ` (${pendingCount} open)` : ""}
+                Independent human review{data ? ` (${pendingCount} open)` : ""}
               </a>
               <a href="/missions">Blind review queue</a>
               <a href="/ideas">Ideas &amp; roadmap</a>

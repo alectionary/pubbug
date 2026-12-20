@@ -251,7 +251,7 @@ export function PaperThread(thread: Thread) {
         <p className="thread-text">{comment.body}</p>
         {comment.evidenceUrl && <a href={comment.evidenceUrl} target="_blank" rel="noopener noreferrer">Source ↗</a>}
         {comment.agent && <small>Tool used · {comment.agent}</small>}
-        {(comment.outcome || item.moderation || (item.reviewLabel && item.reviewLabel !== "Open · Unverified")) && <Assessment entry={item}/>}
+        {(item.editorial || comment.outcome || item.moderation || (item.reviewLabel && item.reviewLabel !== "Open · Unverified")) && <Assessment entry={item}/>}
         <div className="thread-actions">
           <ReaderVote number={number} score={item.score}/>
           <button type="button" aria-expanded={reply === number} onClick={() => setReply(reply === number ? undefined : number)}><CornerDownRight size={14}/> Reply</button>

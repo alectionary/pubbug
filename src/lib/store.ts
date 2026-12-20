@@ -1,3 +1,4 @@
+import { publishedAssessments } from "./editorial";
 import { fetchOpenAlexBatch } from "./batch";
 import { publicData, type Entry } from "./community";
 import { normalizeIdentifier } from "./proof";
@@ -88,9 +89,11 @@ export async function community() {
     registrations30d = null,
     viaInvite30d = null,
   } = (await res.json()) as CommunityStoreResponse;
-  const enrichedEntries = await enrichCommunityCitations(entries);
+  const enrichedEntries = await publishedAssessments(await enrichCommunityCitations(entries));
   return {
     ...publicData(enrichedEntries),
+    editorialCount: enrichedEntries.filter(e => "editorial" in e && e.editorial).length,
+    submissionCount: enrichedEntries.length,
     profiles,
     pendingCount,
     registrations30d,

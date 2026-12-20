@@ -1,0 +1,10 @@
+[Unit]
+Description=Process new public PubBug submissions and retry failed assessments
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=10min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

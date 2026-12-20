@@ -1,0 +1,19 @@
+[Unit]
+Description=Assess published PubBug contributions against current evidence
+After=network-online.target pubbug-web.service
+
+[Service]
+Type=oneshot
+User=codex
+WorkingDirectory=/opt/pubbug
+Environment=HOME=/home/codex
+ExecStart=/usr/bin/python3 /opt/pubbug/editorial.py
+ProtectSystem=strict
+ReadWritePaths=/home/codex/.codex /var/lib/pubbug-editorial
+PrivateTmp=yes
+NoNewPrivileges=yes
+InaccessiblePaths=-/var/lib/pubbug -/etc/pubbug.env -/etc/pubbug-review.env -/etc/pubbug-worker.key
+TimeoutStartSec=90min
+KillMode=control-group
+MemoryMax=2G
+UMask=0077

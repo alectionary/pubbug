@@ -59,6 +59,13 @@ export default async function Page() {
         </div>
       </div>
 
+      <section id="editorial" className="card">
+        <h2>PubBug evidence assessments</h2>
+        <p>PubBug checks new public submissions every ten minutes. We send the public evidence to OpenAI without account details. One model compares the specific claim with the available case record and checks the arithmetic. A second looks for mistakes, different assumptions and unsupported conclusions. Failed checks are retried.</p>
+        <p>Each assessment explains what matches, what conflicts or what remains unresolved. It lists a further check. Some assessments include a separate AI-assisted inspection of a source table, workbook or calculation. An assessment can rely on the published case file alone. It does not certify the paper or count as a human vote.</p>
+        <p>The independent review queue stays open until people reach a decision. Reviewers do not see these assessments while voting.</p>
+      </section>
+
       <div className="comparison-grid">
         <section className="card" style={{ marginBottom: 0 }}>
           <h2 style={{ marginTop: 0 }}>AI reviewed</h2>

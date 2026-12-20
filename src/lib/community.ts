@@ -133,6 +133,13 @@ export type AgentMeta = {
 };
 
 export type Entry = {
+  editorial?: {
+    decision: "consistent" | "limited" | "conflict" | "insufficient";
+    method: "panel" | "editor";
+    reason: string;
+    next: string;
+    date: string;
+  };
   agentMeta?: AgentMeta | undefined;
   anonymous?: boolean;
   score?: number;
