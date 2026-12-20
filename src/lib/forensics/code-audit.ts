@@ -15,12 +15,15 @@ export interface CodeAuditFinding {
     | "mplus_out_diagnostic_warning"
     | "mplus_out_heywood_estimate"
     | "mplus_out_ic_mismatch"
+    | "mplus_out_chi2_ll_mismatch"
+    | "mplus_out_bayes_contradiction"
     | "mplus_out_undeclared_missing"
     | "mplus_out_r2_resid_mismatch"
     | "mplus_unused_usevariables"
     | "mplus_or_lavaan_estimator_pitfall"
     | "lavaan_bare_no_autovar"
     | "lavaan_naive_fit_under_robust"
+    | "sem_bow_nonidentified"
     | "sem_duplicate_path_or_var";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   title: string;

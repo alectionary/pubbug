@@ -3049,9 +3049,14 @@ function semPrefixOf(raw: string): string | null {
 
 export function scanSemMeasurementTables(
   tables: ParsedTextTable[],
+  docText = "",
 ): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const MATERIAL_GAP = 0.02;
+  const hasCorrResidOrOrdinalOmega =
+    /\b(?:correlated\s+(?:residual|error)s?|error\s+covariances?|residual\s+covariances?|raykov|green\s*(?:&|and)\s*yang|categorical\s+omega|ordinal\s+omega)\b/i.test(
+      docText,
+    );
 
   for (const tbl of tables) {
     const headerCandidates: Array<{ headers: string[]; startRow: number }> = [
@@ -3238,6 +3243,15 @@ export function scanSemMeasurementTables(
       if (cur && cur.loadings.length) blocks.push(cur);
     }
 
+    const tblMismatchMeta: Array<{
+      findingIdx: number;
+      construct: string;
+      repCr: number | null;
+      calcCr: number;
+      repAve: number | null;
+      calcAve: number;
+    }> = [];
+
     for (let bIdx = 0; bIdx < blocks.length; bIdx++) {
       const b = blocks[bIdx];
       if (!b || b.invalidLoading || b.loadings.length < 3) continue;
@@ -3249,9 +3263,10 @@ export function scanSemMeasurementTables(
       const reportedParts: string[] = [];
       const computedParts: string[] = [];
       let maxGap = 0;
+      const aveCalc = semAve(ls);
+      const crCalc = semCr(ls);
 
       if (b.ave !== null) {
-        const aveCalc = semAve(ls);
         const aveLo = semAve(lo);
         const aveHi = semAve(hi);
         const lowBound = aveLo - b.ave.halfStep;
@@ -3275,14 +3290,16 @@ export function scanSemMeasurementTables(
       }
 
       if (b.cr !== null) {
-        const crCalc = semCr(ls);
         const crLo = semCr(lo);
         const crHi = semCr(hi);
         const lowBound = crLo - b.cr.halfStep;
         const highBound = crHi + b.cr.halfStep;
+        const lowerAllowed = hasCorrResidOrOrdinalOmega && b.cr.value < lowBound;
         const gap =
           b.cr.value < lowBound
-            ? lowBound - b.cr.value
+            ? lowerAllowed
+              ? 0
+              : lowBound - b.cr.value
             : b.cr.value > highBound
               ? b.cr.value - highBound
               : 0;
@@ -3299,6 +3316,7 @@ export function scanSemMeasurementTables(
       }
 
       if (issues.length) {
+        const fIdx = findings.length;
         findings.push({
           id: `sem-load-${tbl.id}-${bIdx}`,
           detector: "corr_matrix",
@@ -3311,6 +3329,40 @@ export function scanSemMeasurementTables(
           assumption:
             "Applies to standardized reflective measurement-model loadings with uncorrelated error terms (1 − λ²) and no unreported deleted items.",
         });
+        tblMismatchMeta.push({
+          findingIdx: fIdx,
+          construct: b.construct,
+          repCr: b.cr?.value ?? null,
+          calcCr: crCalc,
+          repAve: b.ave?.value ?? null,
+          calcAve: aveCalc,
+        });
+      }
+    }
+
+    for (const a of tblMismatchMeta) {
+      for (const b of tblMismatchMeta) {
+        if (a.findingIdx >= b.findingIdx) continue;
+        const crSwap =
+          a.repCr !== null &&
+          b.repCr !== null &&
+          Math.abs(a.repCr - b.calcCr) <= 0.025 &&
+          Math.abs(b.repCr - a.calcCr) <= 0.025;
+        const aveSwap =
+          a.repAve !== null &&
+          b.repAve !== null &&
+          Math.abs(a.repAve - b.calcAve) <= 0.025 &&
+          Math.abs(b.repAve - a.calcAve) <= 0.025;
+        if (crSwap || aveSwap) {
+          const fa = findings[a.findingIdx];
+          const fb = findings[b.findingIdx];
+          if (fa && !fa.explanation.includes("transposition")) {
+            fa.explanation += ` Possible row transposition: ${a.construct}'s printed values match ${b.construct}'s computed values, and vice versa.`;
+          }
+          if (fb && !fb.explanation.includes("transposition")) {
+            fb.explanation += ` Possible row transposition: ${b.construct}'s printed values match ${a.construct}'s computed values, and vice versa.`;
+          }
+        }
       }
     }
   }
@@ -3711,7 +3763,7 @@ export function scanClinicalAndMatrixTables(text: string): {
           ...scanBetaRatioTables(tables),
           ...scanExtremeSmdTables(tables),
           ...scanCorrelationMatrices(tables),
-          ...scanSemMeasurementTables(tables),
+          ...scanSemMeasurementTables(tables, text),
           ...scanGranthamZeroScoreTables(tables),
         ]
       : []),

@@ -835,6 +835,10 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
     }
 
     const loadCol = hdr.findIndex((h) => /^(?:factor\s+|outer\s+)?loadings?$/i.test(h));
+    const hasCorrelatedResidOrOrdinalOmega =
+      /\b(?:correlated\s+(?:residual|error)s?|error\s+covariances?|residual\s+covariances?|raykov|green\s*(?:&|and)\s*yang|categorical\s+omega|ordinal\s+omega)\b/i.test(
+        text,
+      );
     if (
       loadCol >= 0 &&
       !/\b(?:rotat(?:ed|ion)|varimax|promax|oblimin|efa|cross[- ]?loading)\b/i.test(
@@ -847,6 +851,18 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
       let curAlpha: NumCell | null = null;
       let loadings: NumCell[] = [];
       let curExcerpt = "";
+      const tblCrFindings: Array<{
+        findingIdx: number;
+        name: string;
+        repCr: number;
+        calcCr: number;
+      }> = [];
+      const tblAveFindings: Array<{
+        findingIdx: number;
+        name: string;
+        repAve: number;
+        calcAve: number;
+      }> = [];
 
       const flushConstruct = () => {
         if (loadings.length >= 2 && (curAve || curCr)) {
@@ -874,6 +890,7 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
             const key = `pls-load-ave:${curName}:${curAve.raw}`;
             if (!seen.has(key)) {
               seen.add(key);
+              const fIdx = findings.length;
               findings.push({
                 id: `sem-rel-load-ave-${findings.length + 1}`,
                 detector: "sem_reliability_bounds",
@@ -885,6 +902,7 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
                 explanation: `Recomputing AVE from the ${nItems} printed loadings (${loadings.map((l) => l.raw).join(", ")}) gives ${aveMid.toFixed(3)}, contradicting reported AVE = ${curAve.raw}.`,
                 assumption: "Applies when all retained items of the reflective construct are printed in the measurement table.",
               });
+              tblAveFindings.push({ findingIdx: fIdx, name: curName, repAve: curAve.val, calcAve: aveMid });
             }
           }
           const likelyRhoA =
@@ -895,10 +913,18 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
             curAlpha !== null &&
             Math.abs(curCr.val - curAlpha.val) <= 0.045 &&
             aveMatches;
-          if (!likelyRhoA && curCr && (curCr.hi < crMin - 0.045 || curCr.lo > crMax + 0.045)) {
+          const lowerOkUnderCorrResid =
+            hasCorrelatedResidOrOrdinalOmega && curCr !== null && curCr.val < crMin;
+          if (
+            !likelyRhoA &&
+            !lowerOkUnderCorrResid &&
+            curCr &&
+            (curCr.hi < crMin - 0.045 || curCr.lo > crMax + 0.045)
+          ) {
             const key = `pls-load-cr:${curName}:${curCr.raw}`;
             if (!seen.has(key)) {
               seen.add(key);
+              const fIdx = findings.length;
               findings.push({
                 id: `sem-rel-load-cr-${findings.length + 1}`,
                 detector: "sem_reliability_bounds",
@@ -910,6 +936,7 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
                 explanation: `Recomputing Jöreskog CR from the ${nItems} printed loadings (${loadings.map((l) => l.raw).join(", ")}) gives ${crMid.toFixed(3)}, contradicting reported CR = ${curCr.raw}.`,
                 assumption: "Applies when all retained items of the reflective construct are printed in the measurement table.",
               });
+              tblCrFindings.push({ findingIdx: fIdx, name: curName, repCr: curCr.val, calcCr: crMid });
             }
           }
         }
@@ -953,6 +980,43 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
         }
       }
       flushConstruct();
+
+      for (const a of tblCrFindings) {
+        for (const b of tblCrFindings) {
+          if (a.findingIdx >= b.findingIdx) continue;
+          if (
+            Math.abs(a.repCr - b.calcCr) <= 0.025 &&
+            Math.abs(b.repCr - a.calcCr) <= 0.025
+          ) {
+            const fa = findings[a.findingIdx];
+            const fb = findings[b.findingIdx];
+            if (fa && !fa.explanation.includes("transposition")) {
+              fa.explanation += ` Possible row transposition: ${a.name}'s printed CR (${a.repCr.toFixed(3)}) matches ${b.name}'s computed CR (${b.calcCr.toFixed(3)}), and vice versa.`;
+            }
+            if (fb && !fb.explanation.includes("transposition")) {
+              fb.explanation += ` Possible row transposition: ${b.name}'s printed CR (${b.repCr.toFixed(3)}) matches ${a.name}'s computed CR (${a.calcCr.toFixed(3)}), and vice versa.`;
+            }
+          }
+        }
+      }
+      for (const a of tblAveFindings) {
+        for (const b of tblAveFindings) {
+          if (a.findingIdx >= b.findingIdx) continue;
+          if (
+            Math.abs(a.repAve - b.calcAve) <= 0.025 &&
+            Math.abs(b.repAve - a.calcAve) <= 0.025
+          ) {
+            const fa = findings[a.findingIdx];
+            const fb = findings[b.findingIdx];
+            if (fa && !fa.explanation.includes("transposition")) {
+              fa.explanation += ` Possible row transposition: ${a.name}'s printed AVE (${a.repAve.toFixed(3)}) matches ${b.name}'s computed AVE (${b.calcAve.toFixed(3)}), and vice versa.`;
+            }
+            if (fb && !fb.explanation.includes("transposition")) {
+              fb.explanation += ` Possible row transposition: ${b.name}'s printed AVE (${b.repAve.toFixed(3)}) matches ${a.name}'s computed AVE (${a.calcAve.toFixed(3)}), and vice versa.`;
+            }
+          }
+        }
+      }
     }
   }
 
@@ -2385,11 +2449,18 @@ export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
     const hdr = line.split("\t").map((c) => c.trim());
     const aicCol = hdr.findIndex((h) => /^aic$/i.test(h));
     const bicCol = hdr.findIndex((h) => /^bic$/i.test(h));
-    const sabicCol = hdr.findIndex((h) => /^(?:sa[- ]?bic|a[- ]?bic|ss[- ]?bic)$/i.test(h));
+    const sabicCol = hdr.findIndex((h) => /^(?:sa[- ]?bic|a[- ]?bic|ssa?[- ]?bic)$/i.test(h));
     const llCol = hdr.findIndex((h) =>
       /^(?:ll|log[- ]?l(?:ik(?:elihood)?)?|lnl|log\s*lik)$/i.test(h),
     );
     const entCol = hdr.findIndex((h) => /^entropy$/i.test(h));
+    const vlmrCol = hdr.findIndex((h) =>
+      /^(?:vlmr(?:[- ]?lrt)?|b[- ]?lrt(?:\s+stat(?:istic)?)?)$/i.test(h) && !/\bp\b|p[- ]?val/i.test(h),
+    );
+    const lmrAdjCol = hdr.findIndex((h) =>
+      /^(?:a[- ]?lmr(?:t)?|lmr[- ]?a(?:lrt)?|a[- ]?lrt|lmr(?:t)?(?:\s+stat(?:istic)?)?)$/i.test(h) &&
+      !/\bp\b|p[- ]?val/i.test(h),
+    );
     if (aicCol === -1 && bicCol === -1 && entCol === -1) continue;
 
     const ctx = lines.slice(Math.max(0, i - 6), i + 2).join(" ");
@@ -2412,6 +2483,9 @@ export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
       sabic: NumCell | null;
       ll: NumCell | null;
       ent: NumCell | null;
+      vlmr: NumCell | null;
+      lmrAdj: NumCell | null;
+      solvedN: number | null;
       rawLine: string;
     }> = [];
     const tableNs = new Set<number>(candNs);
@@ -2428,6 +2502,8 @@ export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
       const sabic = sabicCol >= 0 ? parseNumInterval(cells[sabicCol + off] ?? "") : null;
       const ll = llCol >= 0 ? parseNumInterval(cells[llCol + off] ?? "") : null;
       const ent = entCol >= 0 ? parseNumInterval(cells[entCol + off] ?? "") : null;
+      const vlmr = vlmrCol >= 0 ? parseNumInterval(cells[vlmrCol + off] ?? "") : null;
+      const lmrAdj = lmrAdjCol >= 0 ? parseNumInterval(cells[lmrAdjCol + off] ?? "") : null;
       if (!aic && !bic && !ll && !ent) continue;
 
       for (const cell of cells) {
@@ -2436,15 +2512,198 @@ export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
           if (sum >= 20 && sum <= 500_000) tableNs.add(sum);
         }
       }
-      if (aic && bic && sabic) {
-        const solvedN = solveNFromAicBicSabic(aic.val, bic.val, sabic.val);
-        if (solvedN !== null) tableNs.add(solvedN);
-      }
-      rows.push({ k: parseClassIndex(lbl), label: lbl, aic, bic, sabic, ll, ent, rawLine: rowLine });
+      const solvedN =
+        aic && bic && sabic ? solveNFromAicBicSabic(aic.val, bic.val, sabic.val) : null;
+      rows.push({
+        k: parseClassIndex(lbl),
+        label: lbl,
+        aic,
+        bic,
+        sabic,
+        ll,
+        ent,
+        vlmr,
+        lmrAdj,
+        solvedN,
+        rawLine: rowLine,
+      });
     }
     if (rows.length < 2) continue;
 
+    const solvedNs = rows.map((r) => r.solvedN).filter((n): n is number => n !== null);
+    for (const na of solvedNs) {
+      let agreeCount = 0;
+      for (const nb of solvedNs) {
+        if (Math.abs(na - nb) <= Math.max(5, 0.03 * Math.max(na, nb))) agreeCount++;
+      }
+      if (agreeCount >= 2) tableNs.add(na);
+    }
+
     const hasParamVariants = rows.some((r) => /\b(?:EEE|EEI|EII|VEE|VEI|VVI|VVV|covariate)\b/i.test(r.label));
+    const hasSubsampleSplit = rows.some((r) => /\b(?:t\d|time\s*\d|wave\s*\d|men|women|male|female|sample\s*\d|cohort|group\s*\d)\b/i.test(r.label));
+
+    for (const row of rows) {
+      if (row.bic && row.sabic && row.bic.val > 0 && row.sabic.val > 0) {
+        const tol = (row.bic.hi - row.bic.lo) / 2 + (row.sabic.hi - row.sabic.lo) / 2 + 0.5;
+        if (row.sabic.val > row.bic.val + tol) {
+          const key = `mix-sabic-gt-bic:${row.bic.raw}:${row.sabic.raw}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-mix-sabic-bic-${findings.length + 1}`,
+              detector: "sem_mixture_enumeration",
+              label: "Impossible Mplus SABIC exceeding BIC",
+              severity: "CRITICAL",
+              excerpt: row.rawLine.replace(/\s+/g, " ").trim().slice(0, 180),
+              reported: `BIC = ${row.bic.raw}, SABIC = ${row.sabic.raw}`,
+              computed: "SABIC = −2·LL + q·ln((N + 2)/24) < BIC = −2·LL + q·ln(N) for all N ≥ 2",
+              explanation: `Because (N + 2)/24 < N for every N ≥ 2, Mplus Sample-Size Adjusted BIC (SABIC) is strictly smaller than BIC; reported SABIC (${row.sabic.raw}) > BIC (${row.bic.raw}).`,
+              assumption: "Applies to standard Mplus/Sclove SABIC and BIC computed on the same model and sample.",
+            });
+          }
+        }
+      }
+    }
+
+    if (!hasSubsampleSplit) {
+      const ratioRows: Array<{ label: string; lo: number; hi: number; mid: number; rawLine: string }> = [];
+      for (const row of rows) {
+        if (!row.aic || !row.bic || !row.sabic) continue;
+        if (row.aic.decimals < 1 || row.bic.decimals < 1 || row.sabic.decimals < 1) continue;
+        if (row.aic.val <= 0 || row.bic.val <= 0 || row.sabic.val <= 0) continue;
+        const dAB = row.bic.val - row.aic.val;
+        const dBS = row.bic.val - row.sabic.val;
+        if (dAB <= 15 || dBS <= 15) continue;
+        const epsAB = (row.bic.hi - row.bic.lo) / 2 + (row.aic.hi - row.aic.lo) / 2;
+        const epsBS = (row.bic.hi - row.bic.lo) / 2 + (row.sabic.hi - row.sabic.lo) / 2;
+        if (dAB - epsAB <= 5) continue;
+        const lo = Math.max(0, dBS - epsBS) / (dAB + epsAB);
+        const hi = (dBS + epsBS) / (dAB - epsAB);
+        ratioRows.push({ label: row.label, lo, hi, mid: dBS / dAB, rawLine: row.rawLine });
+      }
+      if (ratioRows.length >= 2) {
+        let maxLo = ratioRows[0];
+        let minHi = ratioRows[0];
+        for (const rr of ratioRows) {
+          if (maxLo && rr.lo > maxLo.lo) maxLo = rr;
+          if (minHi && rr.hi < minHi.hi) minHi = rr;
+        }
+        if (maxLo && minHi && maxLo.lo > minHi.hi + 0.08) {
+          const key = `mix-sabic-ratio:${minHi.label}:${maxLo.label}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-mix-sabic-ratio-${findings.length + 1}`,
+              detector: "sem_mixture_enumeration",
+              label: "Mixture AIC/BIC/SABIC ratios imply incompatible sample sizes N across rows",
+              severity: "HIGH",
+              excerpt: `${minHi.label} (ratio=${minHi.mid.toFixed(3)}) vs ${maxLo.label} (ratio=${maxLo.mid.toFixed(3)})`,
+              reported: `${minHi.label}: (BIC−SABIC)/(BIC−AIC) ∈ [${minHi.lo.toFixed(3)}, ${minHi.hi.toFixed(3)}] vs ${maxLo.label}: [${maxLo.lo.toFixed(3)}, ${maxLo.hi.toFixed(3)}]`,
+              computed: "In Mplus, (BIC − SABIC)/(BIC − AIC) = ln(24N/(N+2))/(ln N − 2) is an exact constant for fixed N",
+              explanation: `For models fitted to the same sample size N in Mplus, (BIC − SABIC)/(BIC − AIC) depends solely on N and is identical across all class solutions. Disjoint intervals (${minHi.mid.toFixed(3)} vs ${maxLo.mid.toFixed(3)}) indicate a transcription error in AIC, BIC, or SABIC (or mismatched sample sizes).`,
+              assumption: "Applies to Mplus mixture tables fitted to the same sample size N.",
+            });
+          }
+        }
+      }
+
+      const uniqueNs = [...tableNs];
+      const singleN = uniqueNs.length === 1 ? uniqueNs[0] : undefined;
+      if (singleN !== undefined) {
+        for (const row of rows) {
+          if (!row.aic || !row.sabic || row.aic.val <= 0 || row.sabic.val <= 0) continue;
+          const tol = (row.aic.hi - row.aic.lo) / 2 + (row.sabic.hi - row.sabic.lo) / 2 + 1.0;
+          if (singleN >= 210 && row.sabic.val < row.aic.val - tol) {
+            const key = `mix-sabic-lt-aic:${row.aic.raw}:${row.sabic.raw}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-mix-sabic-sign-${findings.length + 1}`,
+                detector: "sem_mixture_enumeration",
+                label: `Mplus SABIC < AIC despite N = ${singleN} > 176`,
+                severity: "HIGH",
+                excerpt: row.rawLine.replace(/\s+/g, " ").trim().slice(0, 180),
+                reported: `AIC = ${row.aic.raw}, SABIC = ${row.sabic.raw} (N = ${singleN})`,
+                computed: "SABIC > AIC whenever N > 24·e² − 2 ≈ 175.34",
+                explanation: `Since SABIC − AIC = q·(ln((N + 2)/24) − 2), Mplus SABIC strictly exceeds AIC whenever N ≥ 176. At N = ${singleN}, printed SABIC (${row.sabic.raw}) < AIC (${row.aic.raw}) is impossible.`,
+                assumption: "Applies to standard Mplus AIC and SABIC (n* = (N + 2)/24) on sample size N.",
+              });
+            }
+          } else if (singleN <= 150 && row.sabic.val > row.aic.val + tol) {
+            const key = `mix-sabic-gt-aic:${row.aic.raw}:${row.sabic.raw}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-mix-sabic-sign-${findings.length + 1}`,
+                detector: "sem_mixture_enumeration",
+                label: `Mplus SABIC > AIC despite N = ${singleN} < 175`,
+                severity: "HIGH",
+                excerpt: row.rawLine.replace(/\s+/g, " ").trim().slice(0, 180),
+                reported: `AIC = ${row.aic.raw}, SABIC = ${row.sabic.raw} (N = ${singleN})`,
+                computed: "SABIC < AIC whenever N < 24·e² − 2 ≈ 175.34",
+                explanation: `Since SABIC − AIC = q·(ln((N + 2)/24) − 2), Mplus SABIC is strictly smaller than AIC whenever N ≤ 175. At N = ${singleN}, printed SABIC (${row.sabic.raw}) > AIC (${row.aic.raw}) is impossible.`,
+                assumption: "Applies to standard Mplus AIC and SABIC (n* = (N + 2)/24) on sample size N.",
+              });
+            }
+          }
+        }
+      }
+    }
+
+    if (!hasParamVariants) {
+      const vlmrAllP = rows.every((r) => !r.vlmr || (r.vlmr.val >= 0 && r.vlmr.val <= 1.001));
+      const lmrAllP = rows.every((r) => !r.lmrAdj || (r.lmrAdj.val >= 0 && r.lmrAdj.val <= 1.001));
+      for (let idx = 1; idx < rows.length; idx++) {
+        const prev = rows[idx - 1];
+        const cur = rows[idx];
+        if (!prev?.ll || !cur?.ll || prev.k === null || cur.k === null) continue;
+        if (cur.k !== prev.k + 1 || prev.ll.val >= 0 || cur.ll.val >= 0) continue;
+        const twoDll = 2 * (cur.ll.val - prev.ll.val);
+        const twoDllEps = (cur.ll.hi - cur.ll.lo) + (prev.ll.hi - prev.ll.lo);
+        if (twoDll <= 2) continue;
+
+        if (!vlmrAllP && cur.vlmr && cur.vlmr.val > 1.5) {
+          const tol = Math.max(2.0, twoDllEps + 0.05 * twoDll);
+          if (cur.vlmr.val > twoDll + tol || cur.vlmr.val < twoDll * 0.75 - tol) {
+            const key = `mix-vlmr-stat:${cur.k}:${cur.vlmr.raw}:${twoDll.toFixed(1)}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-mix-lrt-${findings.length + 1}`,
+                detector: "sem_mixture_enumeration",
+                label: `Mixture VLMR/BLRT statistic contradicts 2·(LL_k − LL_{k−1}) (${cur.label})`,
+                severity: "HIGH",
+                excerpt: cur.rawLine.replace(/\s+/g, " ").trim().slice(0, 180),
+                reported: `Stat = ${cur.vlmr.raw} (LL_{k−1} = ${prev.ll.raw}, LL_k = ${cur.ll.raw})`,
+                computed: `2·(LL_k − LL_{k−1}) = ${twoDll.toFixed(2)}`,
+                explanation: `In Mplus TECH11/TECH14, the VLMR and BLRT test statistic equals 2·(LL_k − LL_{k−1}) = ${twoDll.toFixed(2)}, contradicting reported ${cur.vlmr.raw}.`,
+                assumption: "Applies when the column reports the unadjusted VLMR or BLRT 2ΔLL test statistic rather than a p-value.",
+              });
+            }
+          }
+        }
+        if (!lmrAllP && cur.lmrAdj && cur.lmrAdj.val > 1.5) {
+          const tol = Math.max(2.0, twoDllEps + 0.05 * twoDll);
+          if (cur.lmrAdj.val > twoDll + tol) {
+            const key = `mix-lmr-adj:${cur.k}:${cur.lmrAdj.raw}:${twoDll.toFixed(1)}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-mix-lrt-${findings.length + 1}`,
+                detector: "sem_mixture_enumeration",
+                label: `Adjusted LMR statistic exceeds unadjusted 2·(LL_k − LL_{k−1}) (${cur.label})`,
+                severity: "HIGH",
+                excerpt: cur.rawLine.replace(/\s+/g, " ").trim().slice(0, 180),
+                reported: `LMR = ${cur.lmrAdj.raw} (LL_{k−1} = ${prev.ll.raw}, LL_k = ${cur.ll.raw})`,
+                computed: `LMR_adj ≤ 2·(LL_k − LL_{k−1}) = ${twoDll.toFixed(2)}`,
+                explanation: `In Mplus TECH11, the Lo–Mendell–Rubin adjusted LRT divides 2·(LL_k − LL_{k−1}) by an adjustment factor > 1, so it can never exceed 2·(LL_k − LL_{k−1}) = ${twoDll.toFixed(2)}; reported ${cur.lmrAdj.raw}.`,
+                assumption: "Applies when the column reports the Mplus TECH11 LMR adjusted LRT statistic.",
+              });
+            }
+          }
+        }
+      }
+    }
 
     for (const row of rows) {
       if (row.ent && (row.ent.lo > 1.005 || row.ent.hi < -0.005)) {
