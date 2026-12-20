@@ -1,3 +1,4 @@
+import { checkRemainders } from "@/lib/remainder";
 import { methods } from "@/lib/proof";
 import { checkNumbers } from "@/lib/forensics/numbers";
 import { runStatCheck } from "@/lib/forensics/statcheck";
@@ -52,6 +53,9 @@ export function inspect(pages: string[], pdf: boolean) {
     }
     for (const n of checkNumbers(text)) {
       (n.mismatch ? flags : matches).push(item(methods[n.proof.method as keyof typeof methods][0] ?? "Arithmetic", n.excerpt, n.result, n.assumption));
+    }
+    for (const r of checkRemainders(text)) {
+      flags.push(item("Remaining count", r.excerpt, r.explanation, r.assumption));
     }
     for (const t of runStatCheck(text)) {
       flags.push(item("Reported p-value", t.rawMatch, t.explanation, "Compare with your original test output. Check the number of tails, degrees of freedom and any adjustment for multiple tests."));
