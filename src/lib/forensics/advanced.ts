@@ -42,7 +42,11 @@ export interface AdvancedFinding {
     | "sem_nested_ladder"
     | "logistic_table"
     | "one_sample_t_table"
-    | "nested_ll_monotonicity";
+    | "nested_ll_monotonicity"
+    | "psych_youden_cutscore"
+    | "psych_hierarchical_regression"
+    | "psych_rasch_separation"
+    | "psych_interrater_kr";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
