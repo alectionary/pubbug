@@ -150,3 +150,18 @@ test("replay an impossible median against a corrected table and abstain on ambig
   assert.deepEqual(investigateTables(original + "\n" + row).items, []);
   assert.equal(investigateTables("x".repeat(16001)).skipped, true);
 });
+
+for (const text of [
+  "We standardized all features using the entire dataset before splitting.",
+  "We treated all observations from each participant as independent.",
+  "We classified participants who received treatment during follow-up as treated from baseline.",
+]) {
+  test("default co-author checklist keeps the design concern in " + text, () => {
+    const { projectChecks, specialistIssues } = require("@/lib/project-review");
+    const files = [{ name: "draft.txt", text }];
+    const issues = specialistIssues(projectChecks(files));
+    assert.equal(issues.length, 1);
+    const items = handoff({ files, issues, comparisons: [] }, false, false);
+    assert.ok(items.some((item) => item.includes(issues[0].title)), issues[0].title);
+  });
+}

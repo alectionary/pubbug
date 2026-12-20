@@ -2,7 +2,7 @@
 
 import Requests from "./Requests";
 import Handoff from "./Handoff";
-import { inspectScripts, projectChecks } from "@/lib/project-review";
+import { inspectScripts, projectChecks, specialistIssues } from "@/lib/project-review";
 import ClaimMap from "./ClaimMap";
 import { rows } from "./rows";
 import { useEffect, useRef, useState } from "react";
@@ -74,26 +74,7 @@ function local(files: Source[]) {
   };
 }
 function localIssues(files: Source[], checks: ReturnType<typeof local>) {
-  const findings = checks.specialist.findings.map((f) =>
-    track({
-      title: f.title,
-      priority: f.kind === "question" ? "Clarity" : "Analysis",
-      basis:
-        "rule" in f
-          ? "Reporting"
-          : f.kind === "question"
-            ? "Missing evidence"
-            : f.kind === "risk"
-              ? "Design limit"
-              : "Sensitivity analysis",
-      impact: f.detail,
-      action: f.action,
-      edit: "",
-      evidence: [{ file: f.file, quote: f.evidence }],
-      defense:
-        "Check that the quoted passage describes this analysis and that the assumptions apply. A scenario alone cannot show what actually happened.",
-    }),
-  );
+  const findings = specialistIssues(checks.specialist);
   return findings.concat(
     checks.scripts.issues,
     checks.flags

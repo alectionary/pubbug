@@ -228,3 +228,26 @@ export function projectChecks(
   }
   return { designs: [...designs], findings, skippedTables };
 }
+
+export function specialistIssues(checks: ReturnType<typeof projectChecks>) {
+  return checks.findings.map((f) =>
+    track({
+      title: f.title,
+      priority: "Analysis",
+      basis:
+        "rule" in f
+          ? "Reporting"
+          : f.kind === "question"
+            ? "Missing evidence"
+            : f.kind === "risk"
+              ? "Design limit"
+              : "Sensitivity analysis",
+      impact: f.detail,
+      action: f.action,
+      edit: "",
+      evidence: [{ file: f.file, quote: f.evidence }],
+      defense:
+        "Check that the quoted passage describes this analysis and that the assumptions apply. A scenario alone cannot show what actually happened.",
+    }),
+  );
+}
