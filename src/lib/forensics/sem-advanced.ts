@@ -31,26 +31,48 @@ function parseNumInterval(raw: string): NumCell | null {
   return { val, raw: numStr, lo: val - half, hi: val + half, decimals };
 }
 
+function stripTrailingEmpty(cells: string[]): string[] {
+  let end = cells.length;
+  while (end > 0 && cells[end - 1] === "") end--;
+  return cells.slice(0, end);
+}
+
 function resolveRowOffset(
   hdr: string[],
   cells: string[],
   firstIsMetric: boolean,
   secondIsLabel = false,
 ): number | null {
-  if (cells.length === hdr.length) return 0;
+  const h = stripTrailingEmpty(hdr);
+  const c = stripTrailingEmpty(cells);
   if (
-    cells.length === hdr.length + 1 &&
     firstIsMetric &&
-    parseNumInterval(cells[0] ?? "") === null
+    (c[0] ?? "") !== "" &&
+    parseNumInterval(c[0] ?? "") === null
+  ) {
+    if (
+      c.length >= 2 &&
+      c.length <= h.length + 1 &&
+      parseNumInterval(c[1] ?? "") !== null
+    ) {
+      return 1;
+    }
+    return null;
+  }
+  if (c.length === h.length) return 0;
+  if (
+    c.length === h.length + 1 &&
+    firstIsMetric &&
+    parseNumInterval(c[0] ?? "") === null
   ) {
     return 1;
   }
   if (
-    cells.length === hdr.length - 1 &&
+    c.length === h.length - 1 &&
     !firstIsMetric &&
     secondIsLabel &&
-    parseNumInterval(cells[0] ?? "") === null &&
-    parseNumInterval(cells[1] ?? "") !== null
+    parseNumInterval(c[0] ?? "") === null &&
+    parseNumInterval(c[1] ?? "") !== null
   ) {
     return -1;
   }
@@ -644,12 +666,6 @@ export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
   return findings;
 }
 
-function stripTrailingEmpty(cells: string[]): string[] {
-  const out = [...cells];
-  while (out.length > 0 && out[out.length - 1] === "") out.pop();
-  return out;
-}
-
 function normConstructKey(raw: string): string {
   return raw
     .replace(/^(?:(?:factor|f|dimension|dim|construct|subscale)\s*\d+\s*[:.\-–—]?\s*|\d+[.)]\s+)/i, "")
@@ -766,12 +782,22 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
     const crColExplicitC = hdr.findIndex((h) =>
       /^(?:c\.?r\.?|composite\s+reliability)\s*\(\s*(?:rho[_\s-]*c|ρ[_\s-]*c)\s*\)$/i.test(h),
     );
+    const crColExplicitWord = hdr.findIndex(
+      (h) =>
+        /^composite\s+reliability(?:\s*\([^)]*\))?$/i.test(h) &&
+        !/rho[_\s-]*a|ρ[_\s-]*a/i.test(h),
+    );
     const crColGeneric = hdr.findIndex(
       (h) =>
         /^(?:c\.?r\.?|composite\s+reliability)(?:\s*\([^)]*\))?$/i.test(h) &&
         !/rho[_\s-]*a|ρ[_\s-]*a/i.test(h),
     );
-    const crCol = crColExplicitC >= 0 ? crColExplicitC : crColGeneric;
+    const crCol =
+      crColExplicitC >= 0
+        ? crColExplicitC
+        : crColExplicitWord >= 0
+          ? crColExplicitWord
+          : crColGeneric;
     const aveCol = hdr.findIndex((h) =>
       /^(?:ave|average\s+variance\s+extracted)(?:\s*\([^)]*\))?$/i.test(h),
     );

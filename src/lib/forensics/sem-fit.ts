@@ -556,10 +556,22 @@ type SemFitColKind =
   | "rmsea"
   | "srmr";
 
+function stripTrailingEmpty(cells: string[]): string[] {
+  let end = cells.length;
+  while (end > 0 && cells[end - 1] === "") end--;
+  return cells.slice(0, end);
+}
+
 function classifySemFitHeader(raw: string): SemFitColKind | null {
-  const h = raw.replace(/\s+/g, " ").trim();
+  const cleanedLatex = /\\documentclass/i.test(raw)
+    ? raw.replace(/\\documentclass[\s\S]*?\\end\{document\}/gi, " ")
+    : raw;
+  const h = cleanedLatex.replace(/\s+/g, " ").trim();
   if (!h) return null;
-  if (/^(?:χ\s*2|χ²|x\s*2|chi\s*-?\s*sq(?:uare)?|cmin)\s*\/\s*df$/i.test(h)) {
+  if (
+    /^(?:χ\s*2|χ²|x\s*2|chi\s*-?\s*sq(?:uare)?|cmin)\s*\/\s*df$/i.test(h) ||
+    (/^\/\s*df$/i.test(h) && /(?:\\chi|χ|x)\s*\^?\s*\{?\s*2/i.test(raw))
+  ) {
     return "cmin_df";
   }
   if (/^(?:χ\s*2|χ²|x\s*2|chi\s*-?\s*sq(?:uare)?|cmin)(?:\s*\([^)]*\))?$/i.test(h)) {
@@ -598,7 +610,7 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
 
-    const vCells = line.split("\t").map((c) => c.trim());
+    const vCells = stripTrailingEmpty(line.split("\t").map((c) => c.trim()));
     if (
       vCells.length >= 3 &&
       /^rmsea$/i.test(vCells[0] ?? "") &&
@@ -659,7 +671,7 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
     for (let r = i + 1; r < Math.min(lines.length, i + 25); r++) {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) break;
-      const cells = rowLine.split("\t").map((c) => c.trim());
+      const cells = stripTrailingEmpty(rowLine.split("\t").map((c) => c.trim()));
       if (CUTOFF_ROW_CUE.test(rowLine)) continue;
 
       if (/\[\s*\d+(?:\s*[-–,]\s*\d+)*\s*\]\s*$/.test(cells[0] ?? "")) continue;
@@ -1195,7 +1207,7 @@ function scanFornellLarckerMsvAsv(text: string): AdvancedFinding[] {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
-    const hdr = line.split("\t").map((c) => c.trim());
+    const hdr = stripTrailingEmpty(line.split("\t").map((c) => c.trim()));
     const msvCol = hdr.findIndex((h) => /^msv$/i.test(h));
     const asvCol = hdr.findIndex((h) => /^asv$/i.test(h));
     if (msvCol === -1) continue;
@@ -1203,7 +1215,7 @@ function scanFornellLarckerMsvAsv(text: string): AdvancedFinding[] {
     for (let r = i + 1; r < Math.min(lines.length, i + 30); r++) {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) break;
-      const cells = rowLine.split("\t").map((c) => c.trim());
+      const cells = stripTrailingEmpty(rowLine.split("\t").map((c) => c.trim()));
       if (cells.length !== hdr.length) continue;
       const name = (cells[0] ?? "").trim();
       if (/^\d+$/.test(name)) continue;
@@ -1249,7 +1261,7 @@ function scanFornellLarckerMsvAsv(text: string): AdvancedFinding[] {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] ?? "";
       if (!line.includes("\t")) continue;
-      const hdr = line.split("\t").map((c) => c.trim());
+      const hdr = stripTrailingEmpty(line.split("\t").map((c) => c.trim()));
       if (hdr.length < 4) continue;
       const colKeys = hdr.map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ""));
       const matchedCols = colKeys.filter((k) => constructMsv.has(k)).length;
@@ -1258,7 +1270,7 @@ function scanFornellLarckerMsvAsv(text: string): AdvancedFinding[] {
       for (let r = i + 1; r < Math.min(lines.length, i + 25); r++) {
         const rowLine = lines[r] ?? "";
         if (!rowLine.includes("\t")) break;
-        const cells = rowLine.split("\t").map((c) => c.trim());
+        const cells = stripTrailingEmpty(rowLine.split("\t").map((c) => c.trim()));
         const rowKey = (cells[0] ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
         const rowMsv = constructMsv.get(rowKey);
         if (!rowMsv) continue;
@@ -1454,7 +1466,7 @@ function scanSatorraBentlerScaledDiff(text: string): AdvancedFinding[] {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
-    const hdr = line.split("\t").map((c) => c.trim());
+    const hdr = stripTrailingEmpty(line.split("\t").map((c) => c.trim()));
     const chiCol = hdr.findIndex((h) =>
       /^(?:(?:s[- ]?b|sb|mlr|scaled)\s+)?(?:χ\s*2|χ²|chi[- ]?sq(?:uare)?|chi2)(?:\s*\([^)]*\))?$/i.test(h),
     );
@@ -1478,7 +1490,7 @@ function scanSatorraBentlerScaledDiff(text: string): AdvancedFinding[] {
     for (let r = i + 1; r < Math.min(lines.length, i + 25); r++) {
       const rl = lines[r] ?? "";
       if (!rl.includes("\t")) break;
-      const cells = rl.split("\t").map((c) => c.trim());
+      const cells = stripTrailingEmpty(rl.split("\t").map((c) => c.trim()));
       if (cells.length !== hdr.length) continue;
       const chi = parseNumericCell(cells[chiCol] ?? "");
       const df = parseNumericCell(cells[dfCol] ?? "");
@@ -2073,7 +2085,7 @@ function scanNestedCfaLadder(text: string): AdvancedFinding[] {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
-    const hdr = line.split("\t").map((c) => c.trim());
+    const hdr = stripTrailingEmpty(line.split("\t").map((c) => c.trim()));
     const chi2Col = hdr.findIndex((h) => /^(?:χ²|χ2|chi2|chi-?square|cmin|s-?b\s*χ²?)$/i.test(h));
     const dfCol = hdr.findIndex((h) => /^d\.?f\.?$/i.test(h));
     const dChi2Col = hdr.findIndex((h) => /^(?:Δχ²|Δχ2|δχ²|delta\s*χ²?|Δcmin)$/i.test(h));
@@ -2103,7 +2115,7 @@ function scanNestedCfaLadder(text: string): AdvancedFinding[] {
     for (let r = i + 1; r < Math.min(lines.length, i + 25); r++) {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) break;
-      const cells = rowLine.split("\t").map((c) => c.trim());
+      const cells = stripTrailingEmpty(rowLine.split("\t").map((c) => c.trim()));
       if (cells.length !== hdr.length) continue;
       if (CUTOFF_ROW_CUE.test(rowLine)) continue;
       const chi2 = parseNumericCell(cells[chi2Col] ?? "");

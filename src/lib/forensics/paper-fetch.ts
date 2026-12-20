@@ -364,7 +364,7 @@ function jatsTableToTabLines(tableXml: string): string {
     }
 
     if (rowCells.some((c) => c.length > 0)) {
-      outRows.push(`${rowCells.join("\t")}\t`);
+      outRows.push(rowCells.join("\t"));
     }
   }
 

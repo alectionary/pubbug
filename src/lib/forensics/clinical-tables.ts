@@ -3057,6 +3057,9 @@ export function scanSemMeasurementTables(
     /\b(?:correlated\s+(?:residual|error)s?|error\s+covariances?|residual\s+covariances?|raykov|green\s*(?:&|and)\s*yang|categorical\s+omega|ordinal\s+omega)\b/i.test(
       docText,
     );
+  const isPlsDoc = /\b(?:smartpls|pls[- ]?sem|warppls|adanco|seminr)\b/i.test(
+    docText,
+  );
 
   for (const tbl of tables) {
     const headerCandidates: Array<{ headers: string[]; startRow: number }> = [
@@ -3071,6 +3074,8 @@ export function scanSemMeasurementTables(
     let aveCol = -1;
     let itemCol = -1;
     let startRow = 0;
+    let headerLen = 0;
+    let crExplicitRhoC = false;
 
     for (const cand of headerCandidates) {
       const loadingCols: number[] = [];
@@ -3112,14 +3117,52 @@ export function scanSemMeasurementTables(
       crCol = candCr;
       itemCol = foundItem !== -1 ? foundItem : loadingCol >= 2 ? loadingCol - 1 : 0;
       startRow = cand.startRow;
+      headerLen = cand.headers.length;
+      crExplicitRhoC = /rho[_\s-]*c|ρ[_\s-]*c/i.test(crHeader);
       break;
     }
 
     if (loadingCol === -1) continue;
 
     const dataRows = tbl.rows.slice(startRow);
+    const fullSummaryRows = dataRows.filter(
+      (row) =>
+        row.length >= headerLen &&
+        parseStrictNumber(row[loadingCol] ?? "") !== null &&
+        ((crCol >= 0 && parseSemUnitValue(row[crCol] ?? "") !== null) ||
+          (aveCol >= 0 && parseSemUnitValue(row[aveCol] ?? "") !== null)),
+    );
+    const hasLeadingTextBeforeLoading =
+      loadingCol >= 2 &&
+      fullSummaryRows.length >= 1 &&
+      fullSummaryRows.every(
+        (row) =>
+          (row[0] ?? "").trim().length > 0 &&
+          parseStrictNumber(row[0] ?? "") === null &&
+          parseStrictNumber(row[loadingCol - 1] ?? "") === null,
+      );
+
     const parsed = dataRows.map((row, idx) => {
-      const loadRaw = row[loadingCol] ?? "";
+      const shiftedLeftByOne =
+        hasLeadingTextBeforeLoading &&
+        row.length < headerLen &&
+        (row[0] ?? "").trim().length > 0 &&
+        parseStrictNumber(row[0] ?? "") === null &&
+        parseStrictNumber(row[loadingCol - 1] ?? "") !== null;
+      const effLoadingCol = shiftedLeftByOne ? loadingCol - 1 : loadingCol;
+      const effItemCol = shiftedLeftByOne ? Math.max(0, itemCol - 1) : itemCol;
+      const effCrCol = shiftedLeftByOne
+        ? crCol >= 1 && row.length === headerLen - 1
+          ? crCol - 1
+          : -1
+        : crCol;
+      const effAveCol = shiftedLeftByOne
+        ? aveCol >= 1 && row.length === headerLen - 1
+          ? aveCol - 1
+          : -1
+        : aveCol;
+
+      const loadRaw = row[effLoadingCol] ?? "";
       const loadUnit = parseSemUnitValue(loadRaw);
       const loadNum = parseStrictNumber(loadRaw);
       const invalidLoading =
@@ -3128,14 +3171,14 @@ export function scanSemMeasurementTables(
         !invalidLoading && loadUnit && loadUnit.value >= 0.2 && loadUnit.value <= 1.0
           ? loadUnit
           : null;
-      const crRaw = crCol >= 0 ? (row[crCol] ?? "") : "";
+      const crRaw = effCrCol >= 0 ? (row[effCrCol] ?? "") : "";
       const crUnit = parseSemUnitValue(crRaw);
       const cr = crUnit && crUnit.value > 0.3 && crUnit.value <= 1.0 ? crUnit : null;
-      const aveRaw = aveCol >= 0 ? (row[aveCol] ?? "") : "";
+      const aveRaw = effAveCol >= 0 ? (row[effAveCol] ?? "") : "";
       const aveUnit = parseSemUnitValue(aveRaw);
       const ave = aveUnit && aveUnit.value > 0.1 && aveUnit.value <= 1.0 ? aveUnit : null;
-      const labelCell = (row[0] ?? "").trim();
-      const itemCell = (row[itemCol] ?? "").trim();
+      const labelCell = shiftedLeftByOne ? "" : (row[0] ?? "").trim();
+      const itemCell = (row[effItemCol] ?? "").trim();
       return {
         idx,
         labelCell,
@@ -3266,19 +3309,20 @@ export function scanSemMeasurementTables(
       const aveCalc = semAve(ls);
       const crCalc = semCr(ls);
 
+      let aveGap = 0;
       if (b.ave !== null) {
         const aveLo = semAve(lo);
         const aveHi = semAve(hi);
         const lowBound = aveLo - b.ave.halfStep;
         const highBound = aveHi + b.ave.halfStep;
-        const gap =
+        aveGap =
           b.ave.value < lowBound
             ? lowBound - b.ave.value
             : b.ave.value > highBound
               ? b.ave.value - highBound
               : 0;
-        if (gap >= MATERIAL_GAP) {
-          maxGap = Math.max(maxGap, gap);
+        if (aveGap >= MATERIAL_GAP) {
+          maxGap = Math.max(maxGap, aveGap);
           issues.push(
             `AVE printed ${b.ave.raw} vs ${aveCalc.toFixed(4)} [${aveLo.toFixed(4)}, ${aveHi.toFixed(4)}]`,
           );
@@ -3294,7 +3338,15 @@ export function scanSemMeasurementTables(
         const crHi = semCr(hi);
         const lowBound = crLo - b.cr.halfStep;
         const highBound = crHi + b.cr.halfStep;
-        const lowerAllowed = hasCorrResidOrOrdinalOmega && b.cr.value < lowBound;
+        const plsRhoALikely =
+          isPlsDoc &&
+          !crExplicitRhoC &&
+          b.ave !== null &&
+          aveGap < 0.01 &&
+          b.cr.value < lowBound &&
+          lowBound - b.cr.value <= 0.05;
+        const lowerAllowed =
+          (hasCorrResidOrOrdinalOmega && b.cr.value < lowBound) || plsRhoALikely;
         const gap =
           b.cr.value < lowBound
             ? lowerAllowed
