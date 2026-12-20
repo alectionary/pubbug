@@ -49,6 +49,8 @@ const questions: Partial<Record<Proof["method"], string>> = {
   fisher2x2: "Did the analysis use a different test or account for time to the event?",
   ppv: "Did the calculation use a different prevalence from the one in the sample?",
   npv: "Did the calculation use a different prevalence from the one in the sample?",
+  closureFeasibility:
+    "Were these scores averaged across multiple items, adjusted for covariates, or missing responses from some participants?",
 };
 
 export function interpretation(c: UnifiedCase) {
