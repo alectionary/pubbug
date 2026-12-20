@@ -1,4 +1,6 @@
 "use client";
+import { paperCompleted, recordEvent } from "@/lib/participation";
+import { statConsequence, scanReading } from "@/lib/domain/scan-reading";
 import { paperLink } from "@/lib/community";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -224,11 +226,12 @@ export type PriorCaseSummary = Pick<
   UnifiedCase,
   "canonicalPath" | "question" | "location" | "status" | "response" | "title" | "slug" | "doi" | "pmid" | "pmcid"
 > & {
+  review?: string;
   works: PaperIdentifierCarrier[];
 };
 
 function PriorCases({ rows }: {
-  rows: Pick<UnifiedCase, "canonicalPath" | "question" | "location" | "status" | "response" | "title">[];
+  rows: Array<Pick<UnifiedCase, "canonicalPath" | "question" | "location" | "status" | "response" | "title"> & {review?:string}>;
 }) {
   if (!rows.length) return null;
   return (
@@ -240,6 +243,7 @@ function PriorCases({ rows }: {
             <div className="meta">
               <span className="pill">{STATUS_LABELS[row.status]}</span>
               <span>{row.location}</span>
+              {row.review && <span>{row.review}</span>}
             </div>
             <strong><a href={row.canonicalPath}>{row.question || row.title}</a></strong>
             {row.response && <p><b>Author response</b> · {row.response}</p>}
@@ -279,6 +283,7 @@ export function SuperValidator({
   const [extraText, setExtraText] = useState("");
   const [text, paste] = useState("");
   const [error, warn] = useState("");
+  const [decision, setDecision] = useState("");
   const [busy, wait] = useState(false);
   const [statusLine, setStatusLine] = useState("");
   const [quickResults, showQuick] = useState<ReturnType<typeof checkNumbers>>();
@@ -297,6 +302,12 @@ export function SuperValidator({
   const [draftDragging, setDraftDragging] = useState(false);
 
   useEffect(() => {
+    try {
+      if (initialQuery && sessionStorage.getItem("pubbug-scan-once") === initialQuery) {
+        sessionStorage.removeItem("pubbug-scan-once");
+        queueMicrotask(()=>void runPaperSuperValidate(initialQuery));
+      }
+    } catch {}
     const saved = readDraftSnapshot();
     if (saved) queueMicrotask(() => setDraftSnapshot(saved));
   }, []);
@@ -400,6 +411,10 @@ export function SuperValidator({
         throw new Error(auditData.error || "Could not check this paper.");
       }
       setPaperReport(auditData);
+      setDecision("");
+      if (auditData.scannedCharCount > 0 && auditData.coverage.scope !== "metadata_only" && auditData.paper.source !== "raw" && (overrideId || !extraText.trim())) {
+        void paperCompleted(auditData.paper.doi || auditData.paper.identifier);
+      }
       if (repoTrim && !codeRes?.ok) {
         warn("The paper scan finished, but the code repository could not be checked.");
       }
@@ -1146,7 +1161,7 @@ export function SuperValidator({
                   </div>
                 </div>
 
-                {flags > 0 && <p className={styles.guidance}>Check each flag against the paper. Rounding, different groups or missing context can explain a mismatch.</p>}
+                {flags > 0 && <p className={styles.guidance}>We recalculated the printed values where possible. A mismatch alone cannot establish that the study’s conclusion changes. Check the original groups, rounding and methods.</p>}
                 {!activeAudit.scannedCharCount && (
                   <p className="notice">No readable text was available. Choose PDF or Paste text to check the results.</p>
                 )}
@@ -1171,6 +1186,14 @@ export function SuperValidator({
                 {activeAudit.coverage.detectorErrors.length > 0 && (
                   <p className="notice">The scan was incomplete. These checks failed to run ({activeAudit.coverage.detectorErrors.join(", ")}).</p>
                 )}
+                {paperReport && paperReport.scannedCharCount > 0 && <div className={styles.next}>
+                  <a href="/second-reading">Verify a finding independently</a>
+                  {decision ? <span role="status">{decision}</span> : <button type="button" onClick={async()=>{
+                    setDecision("Recording your answer…");
+                    const ok = await recordEvent("decision_changed");
+                    setDecision(ok ? "Thank you. We recorded your answer anonymously." : "We couldn’t record your answer.");
+                  }}>This check changed my decision</button>}
+                </div>}
                 <PriorCases rows={activeAudit.existingFindings} />
                 {activeAudit.paper.doi && activeAudit.paper.source !== "raw" && (
                   <div className={styles.next}>
@@ -1224,11 +1247,9 @@ export function SuperValidator({
                         <article key={f.id} className="sv-finding-card">
                           <div className="meta">
                             <span
-                              className={
-                                f.severity === "CRITICAL" ? "pill pill-challenge" : "pill"
-                              }
+                              className="pill"
                             >
-                              {f.severity}
+                              Check the source
                             </span>
                             <span>{f.label}</span>
                           </div>
@@ -1276,17 +1297,18 @@ export function SuperValidator({
                             <span
                               className={s.isDecisionError ? "pill pill-challenge" : "pill"}
                             >
-                              {s.isDecisionError ? "Decision error" : "StatCheck mismatch"}
+                              Recalculated p-value
                             </span>
                             <span>{s.rawMatch}</span>
                           </div>
                           <p>{s.explanation}</p>
+                          <p>{statConsequence(s)}</p>
                         </article>
                       ))}
                       {activeAudit.grimChecks.map((g) => (
                         <article key={g.id} className="sv-finding-card">
                           <div className="meta">
-                            <span className="pill pill-challenge">GRIM impossibility</span>
+                            <span className="pill pill-challenge">Check the sample size</span>
                             <span>{g.rawMatch}</span>
                           </div>
                           <p>{g.explanation}</p>
@@ -1296,16 +1318,15 @@ export function SuperValidator({
                         <article key={a.id} className="sv-finding-card">
                           <div className="meta">
                             <span
-                              className={
-                                a.severity === "CRITICAL" ? "pill pill-challenge" : "pill"
-                              }
+                              className="pill"
                             >
-                              {a.severity}
+                              {a.proof ? "Depends on the stated assumptions" : "Needs source review"}
                             </span>
                             <span>{a.label}</span>
                           </div>
                           <blockquote>{a.excerpt}</blockquote>
                           <p>{a.explanation}</p>
+                          <p>{scanReading(a)}</p>
                           <small className="sv-muted">{a.assumption}</small>
                         </article>
                       ))}
@@ -1484,7 +1505,7 @@ export function SuperValidator({
                           <ul className="sv-mini-leads">
                             {w.automatedLeads.map((l) => (
                               <li key={`${l.detector}:${l.label}:${l.excerpt}`}>
-                                <strong>[{l.severity}] {l.label}:</strong> {l.detail}
+                                <strong>{l.label}:</strong> {l.detail}
                               </li>
                             ))}
                           </ul>

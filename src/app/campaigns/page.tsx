@@ -76,6 +76,15 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
                 concerns PubBug’s own work. It cannot measure errors across science.
               </p>
             </details>
+            {c.id === sample.id && <section id="accuracy">
+              <h3>Which parts stood up to review?</h3>
+              <p>We score the original observation, proposed explanation and claimed consequence separately. A reviewer can confirm the numbers and reject the interpretation. Missing assessments stay unscored.</p>
+              {(["observation","explanation","consequence"] as const).map(part => {
+                const scores = c.results.flatMap(r=>r.assessment ? [r.assessment[part]] : []);
+                return <p key={part}><strong>{{observation:"Observation",explanation:"Explanation",consequence:"Consequence"}[part]}</strong> · {scores.length ? (["supported","unsupported","uncertain","not claimed"] as const).map(value=>scores.filter(s=>s===value).length+" "+value).join(" · ") : "No assessments yet"} · {c.sample.length-scores.length} unscored</p>;
+              })}
+              <a href="/second-reading?study=1">Review a source without seeing our answer</a>
+            </section>}
             <p>{rows.length} matching records</p>
             {rows.map(({ s, item, result, reading }) => (
               <article key={s.caseId} className="card">
@@ -83,6 +92,7 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
                   {s.caseId} · {result?.outcome || "Awaiting review"}
                 </small>
                 <h3>{s.title}</h3>
+                {result?.assessment && <p>Observation {result.assessment.observation} · Explanation {result.assessment.explanation} · Consequence {result.assessment.consequence}</p>}
                 {item && (
                   <p>
                     {item.doi} · <a href={item.canonicalPath}>Current finding</a> ·{" "}

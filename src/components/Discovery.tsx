@@ -59,7 +59,11 @@ const filters = {
   "Run calculations": (item:Finding) => Boolean(item.proof && item.eligible),
   "Open questions": (item:Finding) => item.open,
   "Responses & revisions": (item:Finding) => hasActivity(item),
-  "Reader reviews": (item:Finding) => Boolean(item.challenges || item.reviews),
+  "Agent reports": (item:Finding) => Boolean(item.standing?.agentReports),
+  "Human-reviewed reports": (item:Finding) => Boolean(item.standing?.human),
+  "Independent human reproductions": (item:Finding) => Boolean(item.standing?.independent),
+  "Author responses": (item:Finding) => Boolean(item.authorReply || item.response),
+  "Challenges": (item:Finding) => Boolean(item.challenges),
 };
 
 export function useDiscovery(items:Finding[]) {

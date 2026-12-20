@@ -94,6 +94,10 @@ export default async function Page() {
     follow: "Followed updates",
     follow_topic: "Followed a topic",
     following_unread_click: "Opened unread followed updates",
+    paper_completed: "Checked a paper with readable text",
+    paper_new: "Distinct papers per browser session",
+    paper_return: "Checked a paper again on a later day",
+    decision_changed: "Said a result changed a decision",
     random_click: "Shuffled to a random finding",
     home_checker_paste: "Pasted text into homepage checker",
     home_checker_fix: "Applied homepage checker fix",
@@ -244,6 +248,11 @@ export default async function Page() {
         </> : <p>Review activity is temporarily unavailable.</p>}
         <h2>Checks and challenges</h2>
         {snapshot && <p>Across current revisions, {independentlyChecked} findings have a match independently reproduced by humans. {cases.filter(c=>c.challenges).length} have a challenge. <a href="/outcomes">Read revisions and journal updates</a>.</p>}
+        {live && <>
+          <h2>Did a paper check help?</h2>
+          <p>Over 30 days, browsers recorded {total("paper_completed")} sessions with a completed paper check, {total("paper_new")} distinct papers within sessions and {total("paper_return")} returns to check a paper on a later day. Readers reported a changed decision in {total("decision_changed")} sessions.</p>
+          <p>These counts start on 20 December 2026. We exclude the scanner’s built-in example, empty scans and private drafts. We count each paper once per tab session and other events once per session, UTC day and referral source. The same paper can count again in another session. The browser keeps the last check date and compares paper IDs locally. Activity reports contain only the event and referral category. We cannot identify individual researchers or verify decisions.</p>
+        </>}
         <p>In the last 30 days, browsers recorded {total("finish")} tool results, {total("replay")} starts of the trace comparison tool and {total("return_day")} later-day visits. Opening an example can count as a result. The trace count excludes private worksheets and readers who checked the original paper elsewhere.</p>
         <h2>First reports on a case this week</h2>
         {coverage ? <p><strong>{coverage.first}</strong> cases got a verification or challenge as a named account’s first public note on that revision in the past seven days. <strong>{coverage.reviewed}</strong> of those have a human-reviewed note from that group. We skip anonymous posts, declared author replies and the original reporter. Account names alone cannot prove independence.</p> : <p>Review coverage is temporarily unavailable.</p>}

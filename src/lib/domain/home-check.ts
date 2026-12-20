@@ -2,7 +2,7 @@ import { calculate } from "../proof";
 import { pFromChi2, pFromF, pFromR, pFromT, pFromZ, runStatCheckSummary } from "../forensics/statcheck";
 import { checkPercentage, percentagePattern } from "./home-percentage";
 
-export const sampleParagraph = "For English achievement, the analysis showed effects of group, F(1, 58) = 94.35, p < 0.001, and time, F(1, 58) = 10.89, p < 0.001. The group × time interaction was also significant, F(1, 58) = 8.37, p < 0.001.";
+export const sampleParagraph = "For self-regulated learning, the authors reported a group effect of F(1, 58) = 11.36, p < 0.001.";
 
 type Check = {
   state: "empty" | "flag" | "match";

@@ -23,6 +23,7 @@ export default function Outcomes(){
   return <div className={styles.page}>
     <JsonLd data={collectionListJsonLd({name:"Research outcomes",description,path:"/outcomes",items:updates.map(c=>({name:c.title,path:c.canonicalPath,description:c.location}))})}/>
     <h1>What changed after publication?</h1>
+    <p>A correction to our explanation can leave the original observation intact. <a href="/campaigns#accuracy">See how independent reviewers assess observations, explanations and conclusions separately</a>.</p>
     {STATIC_CASES.filter(c=>c.answer).map(c=><article key={c.caseId} className="card">
       <small>Challenge answered · {c.answer?.date}</small>
       <h2><a href={c.canonicalPath+"#answer"}>{caseReading(c).title}</a></h2>

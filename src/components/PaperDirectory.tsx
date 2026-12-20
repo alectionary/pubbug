@@ -98,7 +98,8 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
   const trimmedQuery = query.trim();
   const isReport = publicSource(query) || (!id && (/^https?:\/\//i.test(trimmedQuery) || /[.!?]\s+[A-Z]/.test(trimmedQuery) || /\d+\s+(?:of|out of)\s+\d+\s*\(/i.test(trimmedQuery) || trimmedQuery.length>180) && !results.length);
   const searching = browse || Boolean(query.trim());
-  const action = blind && results.length ? "Show papers" : isReport ? "Check claim" : open ? "Open paper" : query.trim() ? "Show results" : "Find a paper";
+  const scan = id && !browse && !blind && !following && !isReport && !/^PMC/i.test(id);
+  const action = scan ? "Check paper" : blind && results.length ? "Show papers" : isReport ? "Check claim" : open ? "Open paper" : query.trim() ? "Show results" : "Check paper";
   return (
     <div className={styles.directory}>
       {draft !== null && <div hidden={!audit}><AuditDesk key={draft} initial={draft} items={findings} close={back}/></div>}
@@ -106,26 +107,32 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
       <section className={styles.finder}>
         <h1>{following && !browse ? "Following" : browse ? "Find a paper" : "Does the result hold up?"}</h1>
         {following && !browse && <p>Track new findings, corrections and replies in this browser.</p>}
-        {!following && !browse && <p>Find a paper, check a claim or try to catch a mistake in our work.</p>}
+        {!following && !browse && <p>Enter a DOI to check the numbers and see earlier findings. Search by title to find a paper.</p>}
         <form role="search" onSubmit={event => {
           event.preventDefault();
           if (isReport) {review(query);return;}
           if (query.trim()) count(results.length ? "paper_search" : "no_match");
+          if (scan) {
+            try { sessionStorage.setItem("pubbug-scan-once", id); } catch {}
+            window.location.assign("/validate?q="+encodeURIComponent(id));
+            return;
+          }
           if (open && direct && !(blind && results.length)) window.location.assign(paperLink(direct));
           else browseResults();
         }}>
           <Search size={21} aria-hidden="true"/>
-          <input ref={input} aria-keyshortcuts="/" onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !searchIdentifier(value)) {e.preventDefault();review(value);}}} type="search" aria-label="Find a paper" placeholder="Title, topic, DOI or citation" autoComplete="off" value={query} onChange={event => { if (event.target.value.trim()) count("searching"); setQuery(event.target.value); setLimit(12); }} />
+          <input ref={input} aria-keyshortcuts="/" onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !searchIdentifier(value)) {e.preventDefault();review(value);}}} type="search" aria-label="Find a paper" placeholder="DOI, PubMed ID, title or citation" autoComplete="off" value={query} onChange={event => { if (event.target.value.trim()) count("searching"); setQuery(event.target.value); setLimit(12); }} />
           {query && <button type="button" className={styles.clear} aria-label="Clear search" onClick={()=>{clearSearch(); input.current?.focus();}}><X size={17}/></button>}
           <button className={styles.searchAction} type="submit">{action}</button>
         </form>
         {!searching && !following && <div className={styles.tools}>
+          <a href="/author-review">Check my manuscript</a>
           <button type="button" onClick={browseResults}>All papers</button>
-          <button type="button" onClick={()=>review(draft || "")}>{draft !== null ? "Resume review" : "Check a claim"}</button>
           <a href="/second-reading">Check PubBug’s work</a>
           <details>
             <summary>More tools</summary>
             <div>
+              <button type="button" onClick={()=>review(draft || "")}>{draft !== null ? "Resume review" : "Check a claim"}</button>
               <a href="/validate?mode=pdf">Check a PDF</a>
               <a href="/screen">Check references</a>
               <a href="/context">Check an AI audit you saw online</a>

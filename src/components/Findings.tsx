@@ -1,4 +1,5 @@
 "use client";
+import { reviewLine, type reviewStanding } from "@/lib/domain/result-check";
 import { Evidence, SizeComparison, useDiscovery } from "./Discovery";
 import { QuickFollowButton, useList } from "./Following";
 import { Follow, ShareFinding } from "./Investigation";
@@ -10,6 +11,7 @@ import { paperLink } from "@/lib/community";
 import styles from "./Directory.module.css";
 
 export type Finding = {
+  standing?: ReturnType<typeof reviewStanding>;
   change?: string; authorReply?: boolean;
   boundary?: string | undefined; invitation?: string;
   aspect?:string | undefined; walkthrough?:boolean; caption?: string | undefined; assumption?: string; film?: string | undefined; title: string; lead: string; path: string; paper: string; doi: string;
@@ -79,8 +81,7 @@ function activityCues(item: Finding, live: boolean) {
   if (item.proof && item.eligible) cues.push("Interactive check");
   else if (item.walkthrough && !item.film) cues.push("Walkthrough");
   if (item.authorReply || item.response) cues.push("Author replied");
-  const totalChecks = item.reviews + item.challenges;
-  if (live && totalChecks > 0) cues.push(totalChecks + (totalChecks === 1 ? " check" : " checks"));
+  if (live && item.standing) cues.push(reviewLine(item.standing));
   return cues;
 }
 
@@ -91,6 +92,7 @@ export function Findings({items, live, weekly}: {weekly:{slug:string;question:st
   const [expanded,expand] = useState<string[]>([]);
   return <section className={styles.stream} aria-label="Findings">
     {controls}
+    <p className={styles.limit}>Bunsen and PubBug share an editor. {items.filter(i=>i.standing?.independent).length || (live ? "0" : "Unknown number")} of {items.length} findings have an independent human reproduction on record. <a href="/participation">Who checked them?</a> · <a href="/outcomes">What we revised</a></p>
     {!live && <p role="status">Community reviews are unavailable. Showing saved findings only.</p>}
     {following.failed && <p role="alert">Browser storage is unavailable.</p>}
     {!visible.length && <p>No findings match these filters.</p>}

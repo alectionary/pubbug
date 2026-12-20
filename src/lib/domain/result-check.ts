@@ -34,6 +34,15 @@ export function reviewStanding(c: UnifiedCase, data?: CommunitySnapshot | null) 
   return { human, automated, independent, agentReports };
 }
 
+export function reviewLine(standing: ReturnType<typeof reviewStanding>) {
+  if (!standing) return "Review data unavailable";
+  return [
+    standing.agentReports + (standing.agentReports === 1 ? " agent report" : " agent reports"),
+    standing.human + " human-reviewed",
+    standing.independent + " independently reproduced by humans",
+  ].join(" · ");
+}
+
 export function resultNote(c: UnifiedCase, lead: string, limit: string, status: string, accessed: string) {
   const links = sourceLinks(c);
   const update = c.journalEvents?.filter(e => e.revision === c.claimRevisionHash && e.kind === "Claim updated").map(e=>e.date).toSorted().at(-1);

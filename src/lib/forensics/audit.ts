@@ -1,3 +1,4 @@
+import { reviewLine, reviewStanding } from "../domain/result-check";
 import { matchPaperCases } from "../domain/paper-id";
 import { unifiedCases, type CommunitySnapshot, type CaseStatus } from "../ledger";
 import { scanNumbers } from "./numbers";
@@ -29,6 +30,7 @@ export interface AuditCoverage {
 }
 
 export interface ExistingFindingRef {
+  review?: string;
   id: string;
   title: string;
   doi: string;
@@ -164,6 +166,7 @@ export async function runDeterministicAudit(
     unifiedCases(snapshot), paper.doi, paper,
   )
     .map((c) => ({
+      review: reviewLine(reviewStanding(c,snapshot)),
       id: c.pbId || c.caseId,
       title: c.title,
       doi: c.doi,

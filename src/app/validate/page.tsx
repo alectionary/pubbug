@@ -1,3 +1,4 @@
+import { reviewLine, reviewStanding } from "@/lib/domain/result-check";
 import { PaperContext } from "@/components/PaperContext";
 import { community } from "@/lib/store";
 import { unifiedCases } from "@/lib/ledger";
@@ -31,6 +32,7 @@ export default async function Page({
   const { mode, q } = await searchParams;
   const snapshot = await community().catch(() => null);
   const cases: PriorCaseSummary[] = unifiedCases(snapshot).map((c) => ({
+    review: reviewLine(reviewStanding(c,snapshot)),
     canonicalPath: c.canonicalPath,
     question: c.question,
     location: c.location,

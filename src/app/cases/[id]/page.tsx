@@ -1,7 +1,8 @@
 import { interpretation, journalLabel, revisionLabel, sourceLinks } from "@/lib/domain/finding-context";
 import { EvidenceRecord, RevisionNotice } from "@/components/EvidenceRecord";
 import { scopeOfFinding } from "@/lib/domain/accountability";
-import { reviewStanding, resultNote } from "@/lib/domain/result-check";
+import { hasAuthorReply } from "@/lib/domain/accountability";
+import { reviewLine, reviewStanding, resultNote } from "@/lib/domain/result-check";
 import { literatureFor } from "@/lib/domain/literature";
 import { Dispute } from "@/components/Dispute";
 import { creditedChallenge, impactTarget } from "@/lib/domain/disputes";
@@ -377,6 +378,9 @@ export default async function Page({ params }: Props) {
           </section>}
           <RevisionNotice item={c}/>
           <h1 id="case-title">{reading.title}</h1>
+          <p className="meta"><a href="#discussion">{reviewLine(standing)}</a>
+            {c.response ? <a href="#investigation">Author response</a> : hasAuthorReply(c,data) ? <a href="#author-replies">Self-declared author response</a> : data && <span>No author response recorded</span>}
+          </p>
           {(bounds.inactive || bounds.impactWithdrawn) && <p className="case-lead">{bounds.caution}</p>}
           {!bounds.inactive && !bounds.impactWithdrawn && reading.lead && reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
 

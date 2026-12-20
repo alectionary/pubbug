@@ -51,8 +51,8 @@ export default async function Page({ searchParams }: {
     };
   }
   const findings = cases.map(c => ({
-    ...caseReading(c), ...sharing(c), walkthrough: !filmFor(c) && Boolean(findingVisual(c) || (traceFor(c) && !["withdrawn","overturned","retracted"].includes(c.baseStatus))), film: filmFor(c)?.slug, caption: filmFor(c)?.caption, aspect:filmFor(c)?.aspect, assumption: c.proof ? c.assumption : "", ...subscription(c), paper: c.paperTitle,
-    year: c.year, status: snapshot && c.status==="reproduced" ? reviewStanding(c,snapshot)?.independent ? "Human reproduction recorded" : "Match reported · independent human check pending" : !snapshot && c.status === "open" ? "Review unavailable" : journalLabel(c) || STATUS_LABELS[c.status],
+    ...caseReading(c), ...sharing(c), standing: reviewStanding(c,snapshot), walkthrough: !filmFor(c) && Boolean(findingVisual(c) || (traceFor(c) && !["withdrawn","overturned","retracted"].includes(c.baseStatus))), film: filmFor(c)?.slug, caption: filmFor(c)?.caption, aspect:filmFor(c)?.aspect, assumption: c.proof ? c.assumption : "", ...subscription(c), paper: c.paperTitle,
+    year: c.year, status: !snapshot && c.status === "open" ? "Review unavailable" : journalLabel(c) || STATUS_LABELS[c.status],
     caseId: c.caseId, hash: c.claimRevisionHash, community: c.origin==="community",
     id: c.pbId || c.caseId, response: c.response, revision: c.revisionNote,
     eligible: ["open","reproduced","disputed"].includes(c.status) && !c.corrected, impact:impactTarget(c),

@@ -1,3 +1,4 @@
+import { reviewCoverage } from "@/lib/domain/review-coverage";
 import { buildMetadata } from "@/lib/seo";
 import { community } from "@/lib/store";
 import { unifiedCases } from "@/lib/ledger";
@@ -18,6 +19,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{q?:stri
   const {q, study} = await searchParams;
   const snapshot = await community().catch(() => null);
   const cases = unifiedCases(snapshot);
+  const coverage = snapshot && reviewCoverage(cases,snapshot,Date.now());
   const items = cases.map(readingFor);
   const starter = items.find(item => item.id === pilot && item.inSample && !item.reviewed);
   const example = cases.find(c => c.pbId === "PB-021")?.answer;
@@ -33,8 +35,11 @@ export default async function Page({searchParams}:{searchParams:Promise<{q?:stri
     <p className={s.lead}>Read the evidence first. Then compare your answer with our AI-assisted review.</p>
     {practice && <FirstCheck source={practice.source.url}/>}
     <section className={s.directory}>
-      <h2 id="questions">Audit the Great AI Audit</h2>
+      <h2 id="questions">Can you reproduce our findings?</h2>
+      <p>Our first goal is an outside human review on 20 findings. {coverage ? `${coverage.human} findings have a human-reviewed report from outside the reporting account.` : "Review counts are unavailable."} A challenge counts as much as a match. We check independence separately.</p>
+      <p>Read the source before seeing our answer. Tell us what you observed, which explanations fit and whether it changes the conclusion. If you helped produce the finding or used an AI assistant, say so.</p>
       <p>We picked {sample.sample.length} findings in advance to check our own accuracy. {sample.results.length ? `${sample.results.length} have a recorded decision.` : "All are awaiting review."}</p>
+      <a href="/second-reading?study=1#questions">Show only the registered sample</a>
       {!query && starter && <a className="cta" href={starter.path}>Start with one table about swallowing tests →</a>}
       <div className={s.line}>
         <span>Private until you share. No account needed to start.</span>

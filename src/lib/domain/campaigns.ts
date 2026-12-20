@@ -33,6 +33,11 @@ const campaign = z
         reason: text,
         source: z.string().url().startsWith("https://"),
         reviewer: text,
+        assessment: z.object({
+          observation: z.enum(["supported","unsupported","uncertain","not claimed"]),
+          explanation: z.enum(["supported","unsupported","uncertain","not claimed"]),
+          consequence: z.enum(["supported","unsupported","uncertain","not claimed"]),
+        }).optional(),
         conflictFree: z.literal(true),
         date: z.string().date(),
       }),

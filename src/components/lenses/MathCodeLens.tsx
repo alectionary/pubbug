@@ -249,7 +249,7 @@ export function MathCodeLens({
                   <article key={s.id} className="card compact-card">
                     <div className="meta">
                       <span className="pill pill-challenge">Statcheck</span>
-                      <span>{s.severity}</span>
+                      <span>{s.isDecisionError ? "Crosses the 0.05 threshold" : "No reversal at 0.05 established"}</span>
                     </div>
                     <code>{s.rawMatch}</code>
                     <p>{s.explanation}</p>

@@ -1,3 +1,4 @@
+import { statConsequence, scanReading } from "@/lib/domain/scan-reading";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -70,7 +71,12 @@ export async function POST(request: NextRequest) {
     const questions = leads
       .filter((c) => c.doi.toLowerCase() === report.paper.doi.toLowerCase())
       .map(({ slug, question }) => ({ slug, question }));
-    return NextResponse.json({ ...report, questions });
+    return NextResponse.json({
+      ...report, questions,
+      interpretation: "Severity is a legacy detector priority. Scientific impact requires a separate assessment.",
+      statChecks: report.statChecks.map(row=>({...row, confidence:"Recomputed from printed statistics", consequence:statConsequence(row)})),
+      advancedChecks: report.advancedChecks.map(row=>({...row, confidence:row.proof ? "Conditional on the reported inputs and method" : "Needs source review", consequence:"Effect on conclusions unknown", nextCheck:scanReading(row)})),
+    });
   } catch (err: unknown) {
     return NextResponse.json(
       { error: getErrorMessage(err, "Audit failed") },

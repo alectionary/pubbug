@@ -5,7 +5,9 @@ const { checkResults, sampleParagraph } = require("../src/lib/domain/home-check.
 const one = text => checkResults(text)[0];
 
 test("Wei 2023 section 4.1 compares the three achievement tests without changing published values", () => {
-  const rows = checkResults(sampleParagraph);
+  assert.equal(one(sampleParagraph).comparison.label,"F(1, 58) = 11.36");
+  assert.equal(one(sampleParagraph).state,"flag");
+  const rows = checkResults("F(1, 58) = 94.35, p < 0.001, F(1, 58) = 10.89, p < 0.001. F(1, 58) = 8.37, p < 0.001.");
   assert.deepEqual(rows.map(row=>row.state),["match","flag","flag"]);
   assert.deepEqual(rows.map(row=>row.comparison.label),["F(1, 58) = 94.35","F(1, 58) = 10.89","F(1, 58) = 8.37"]);
   assert.ok(rows.every(row=>row.comparison.reported==="p < 0.001" && !row.edit));

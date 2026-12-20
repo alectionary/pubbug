@@ -11,10 +11,10 @@ const examples = [
     id: "wei-2023",
     label: "F-test p-value",
     text: sampleParagraph,
-    source: "Wei (2023), §4.1",
+    source: "Wei (2023), Table 2 and accompanying text",
     doiUrl: "https://doi.org/10.3389/fpsyg.2023.1261955",
     casePath: "/cases/PB-002",
-    note: "The time and interaction effects still meet the 0.05 threshold. Neither meets the reported 0.001 threshold.",
+    note: "The group difference still meets the 0.05 threshold. The printed test gives p ≈ 0.00134, above the reported cutoff of 0.001.",
   },
   {
     id: "pb-001",
