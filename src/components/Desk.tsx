@@ -9,11 +9,11 @@ import {
   type ReviewData,
   type CommentData,
 } from "@/lib/community";
-import { findCase } from "@/lib/registry";
+import type { moderationTarget } from "@/lib/moderation-desk";
 import type { Draft } from "@/lib/proof";
 import { Replay } from "./Replay";
 
-type Job = { number: number; parent?: Draft } & (
+type Job = { number: number; parent?: Draft; original?: ReturnType<typeof moderationTarget> } & (
   | { draft: Draft; finding?: never; comment?: never }
   | (ReviewData & { draft?: never; comment?: never })
   | { comment: CommentData; draft?: never; finding?: never }
@@ -102,8 +102,9 @@ export function Desk() {
   }
 
   const item = data?.work?.[index];
-  const original = item?.finding ? findCase(item.finding) : undefined;
+  const original = item?.original;
   const draft = item?.draft || item?.parent || original;
+  const unavailable = !!item && !draft && !item.comment;
   const currentOffset = data?.offset || 0;
 
   function skip() {
@@ -187,7 +188,7 @@ export function Desk() {
           <label className="attest"><input required type="checkbox" name="scope"/>I will check primary sources, disclose conflicts by stepping aside and stay within my expertise.</label>
           <button disabled={busy}>Open moderation queue</button>
         </form>
-      ) : item && (draft || item.comment) ? (
+      ) : item ? (
         <article key={item.number} className="card">
           <div className="meta">
             <span className="pill">
@@ -252,6 +253,7 @@ export function Desk() {
               <p>{draft.location}</p>
               <blockquote>{draft.excerpt}</blockquote>
               <p>{draft.assumption}</p>
+              {original?.revisionNote && <p>Revision · {original.revisionNote}</p>}
               {original?.question && (
                 <p className="question">{original.question}</p>
               )}
@@ -267,7 +269,7 @@ export function Desk() {
                 >
                   Read original ↗
                 </a>
-                <Replay key={item.number} proof={draft.proof} defaultOpen />
+                {draft.proof && <Replay key={item.number} proof={draft.proof} defaultOpen />}
               </div>
               {item.finding && (
                 <>
@@ -283,8 +285,10 @@ export function Desk() {
                 </small>
               )}
             </>
-          ) : null}
-          <form
+          ) : (
+            <p role="status">The original version of {item.finding} is unavailable. Skip this submission until the source can be checked.</p>
+          )}
+          {unavailable ? <button type="button" disabled={busy || data?.available === 1} onClick={skip}>Skip</button> : <form
             onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
@@ -332,7 +336,7 @@ export function Desk() {
                 <a href="/community">Skip</a>
               )}
             </div>
-          </form>
+          </form>}
         </article>
       ) : data ? (
         <section className="panel">

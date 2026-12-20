@@ -68,7 +68,7 @@ export default async function Page() {
               state={data ? "live" : "static-ledger"}
               label={
                 data
-                  ? `${pendingCount} pending in moderation queue`
+                  ? `${pendingCount} public submissions open for human review`
                   : "Synced cases · live replies offline"
               }
             />
@@ -155,7 +155,7 @@ export default async function Page() {
             <h3 style={{ marginTop: 0, fontSize: 16 }}>Quick links</h3>
             <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 14 }}>
               <a href="/review">
-                Moderation queue{data ? ` (${pendingCount} pending)` : ""}
+                Moderation queue{data ? ` (${pendingCount} open)` : ""}
               </a>
               <a href="/missions">Blind review queue</a>
               <a href="/ideas">Ideas &amp; roadmap</a>

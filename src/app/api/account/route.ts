@@ -1,3 +1,4 @@
+import { blindJob } from "@/lib/moderation-desk";
 import { overall } from "@/lib/positions";
 import { impactTarget } from "@/lib/domain/disputes";
 import { readingCase } from "@/lib/reading-case";
@@ -350,6 +351,7 @@ async function request(req: NextRequest) {
   const res = await store({ ...data, ip, token, source: req.headers.get("x-pubbug-source") });
   const responseBody = (await res.json()) as { token?: string; handle?: string | null; [key: string]: unknown };
   const { token: fresh, ...result } = responseBody;
+  if (data.op === "desk" && Array.isArray(result.work)) result.work = result.work.map(blindJob);
   const reply = NextResponse.json(result, { status: res.status, headers });
   const secure = req.nextUrl.protocol === "https:";
   if (fresh || (req.method === "POST" && result.handle === null)) {
