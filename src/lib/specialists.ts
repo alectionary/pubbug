@@ -1,3 +1,4 @@
+import { wilsonLimits } from "./author-inference";
 import { reanalyze } from "./author-reanalysis";
 
 type Finding = {
@@ -131,6 +132,98 @@ function predictiveValue(text: string, add: (f: Finding) => void) {
   }
 }
 
+const numberCell = /^[+−-]?(?:\d{1,10}(?:\.\d{1,10})?|\.\d{1,10})$/;
+const cellNumber = (cell: string) => numberCell.test(cell) ? Number(cell.replace("−", "-")) : NaN;
+
+function difference(evidence: string, cells: string[], add: (f: Finding) => void) {
+  const percent = cells.every(cell => cell.endsWith("%"));
+  const values = cells.map(cell => cellNumber(percent ? cell.slice(0, -1) : cell));
+  if (!values.every(Number.isFinite) || (percent && values.some(v => v < 0 || v > 100))) return;
+  const [a = 0, b = 0, c = 0, d = 0] = values;
+  const units = percent ? "percentage points" : "outcome units";
+  const expected = a + (d - c);
+  const contrast = (b - a) - (d - c);
+  add({
+    kind: "calculation",
+    title: "How much of the change also occurred in controls?",
+    evidence,
+    detail: `The treated group changed by ${show(b - a)} and controls by ${show(d - c)}. If both would have changed equally without treatment, the treated group would have reached ${show(expected)}${percent ? "%" : ""} instead of ${b}${percent ? "%" : ""}. The unadjusted difference in differences is ${show(contrast)} ${units}.`,
+    action: "Check earlier trends, timing and changes in group composition. Two periods cannot establish parallel trends. Compare on the same scale before interpreting any difference from an adjusted model.",
+  });
+}
+
+function pool(evidence: string, rows: string[][], add: (f: Finding) => void) {
+  const names = new Set<string>();
+  const studies: { estimate: number; weight: number }[] = [];
+  for (const [studyName = "", effect = "", error = ""] of rows) {
+    const key = studyName.toLowerCase();
+    const estimate = cellNumber(effect), se = cellNumber(error);
+    if (!key || /\b(?:total|overall|combined|pooled|summary|subtotal|subgroup)\b/.test(key) ||
+        names.has(key) || !Number.isFinite(estimate) || !(se > 0)) return;
+    names.add(key);
+    studies.push({ estimate, weight: 1 / (se * se) });
+  }
+  const weights = studies.reduce((acc, s) => acc + s.weight, 0);
+  const mean = studies.reduce((acc, s) => acc + s.weight * s.estimate, 0) / weights;
+  const half = 1.959963984540054 / Math.sqrt(weights);
+  const omitted = studies.map(omittedStudy => {
+    const rest = studies.filter(study => study !== omittedStudy);
+    return rest.reduce((acc, s) => acc + s.weight * s.estimate, 0) /
+      rest.reduce((acc, s) => acc + s.weight, 0);
+  });
+  const min = Math.min(...omitted), max = Math.max(...omitted);
+  add({
+    kind: "calculation",
+    title: "How much does one study change the pooled mean difference?",
+    evidence,
+    detail: `Weighting these ${studies.length} rows by 1/SE² gives a common-effect estimate of ${show(mean)} (normal 95% interval ${show(mean - half)} to ${show(mean + half)}). Leaving out one row at a time gives estimates from ${show(min)} to ${show(max)}. This assumes independent studies, a shared effect and the same units and direction.`,
+    action: "Verify the study list, overlapping samples, outcome direction and standard errors. Compare with the planned pooling method. A random-effects analysis can legitimately differ.",
+  });
+}
+
+function studyTables(text: string, economics: (f: Finding) => void, synthesis: (f: Finding) => void) {
+  for (const block of text.split(/\r?\n[ \t]*\r?\n/)) {
+    if (block.length > 5000 || !/\b(?:study|group)\s*[,|\t]/i.test(block)) continue;
+    const lines = block.trim().split(/\r?\n/);
+    const start = lines.findIndex(line => /^\s*\|?\s*(study|group)\s*[,|\t]/i.test(line));
+    if (start < 0) continue;
+    const header = lines[start] ?? "";
+    const delimiter = header.includes("|") ? "|" : header.includes("\t") ? "\t" : ",";
+    const table = lines.slice(start).map(line => {
+      const row = delimiter === "|" ? line.trim().replace(/^\||\|$/g, "") : line.trim();
+      return row.split(delimiter).map(cell => cell.trim());
+    });
+    if (table.some(row => row.length !== 3)) continue;
+    const columns = table.shift()?.join("|").toLowerCase();
+    if (delimiter === "|" && table[0]?.every(cell => /^:?-{3,}:?$/.test(cell))) table.shift();
+    if (table.length < 2 || table.length > 100) continue;
+    const evidence = block.slice(block.indexOf(header)).trim();
+    if (/^study\|(?:mean difference|md)\|(?:standard error|se)$/.test(columns ?? "")) {
+      pool(evidence, table, synthesis);
+    } else if (table.length === 2 && (columns === "group|before|after" || columns === "group|pre|post")) {
+      const treated = table.find(row => /^(?:treatment|treated|intervention)$/i.test(row[0] ?? ""));
+      const control = table.find(row => /^(?:control|untreated|comparison)$/i.test(row[0] ?? ""));
+      if (treated && control) difference(evidence, [...treated.slice(1), ...control.slice(1)], economics);
+    }
+  }
+}
+
+function simulation(text: string, add: (f: Finding) => void) {
+  for (const match of text.matchAll(/\b(?:in|of|across) (\d{1,9}) independent (?:Monte Carlo )?(?:simulations|replications|runs|replicates),\s*(\d{1,9}) (?:rejected (?:the )?null(?: hypothesis)?|converged|failed|succeeded|were significant|covered the true (?:value|parameter))(?=[.,;\n]|$)/gi)) {
+    const [evidence, runs, events] = match;
+    const n = Number(runs), x = Number(events);
+    if (n < 2 || x > n) continue;
+    const [lo, hi] = wilsonLimits(x, n);
+    add({
+      kind: "calculation",
+      title: "How precise is the simulated event rate?",
+      evidence,
+      detail: `${x} of ${n} runs gives ${show(100 * x / n)}%. With independent runs at the same event probability, the Wilson 95% interval is ${show(100 * lo)}% to ${show(100 * hi)}%. This describes simulation uncertainty only.`,
+      action: "Check that runs used independent random streams and identical conditions. Compare the interval with the precision needed for your conclusion.",
+    });
+  }
+}
+
 const questions = [
   {
     design: "Machine learning",
@@ -178,6 +271,8 @@ export function investigate(files: { name: string; text: string }[]) {
     }
     if (/\b(?:psycholog(?:y|ical)|psychometric|behavio[u]?ral experiment)\b/i.test(text)) designs.add("Psychology");
     if (/\b(?:machine learning|training set|cross-validation|neural network)\b/i.test(text)) designs.add("Machine learning");
+    studyTables(text, run("Difference in differences"), run("Meta-analysis"));
+    simulation(text, run("Computational simulation"));
     nonresponse(text, run("Survey"));
     predictiveValue(text, run("Diagnostic accuracy"));
     multiplicity(text, run("Multiple testing"));

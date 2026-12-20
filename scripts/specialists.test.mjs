@@ -89,3 +89,34 @@ test("positive predictive value transports the printed sensitivity and specifici
   assert.deepEqual(check(text.replace("95%", "105%")), []);
   assert.deepEqual(check(text.replace("90%", "0%").replace("95%", "100%")), []);
 });
+
+test("economic contrasts reconstruct the untreated trajectory from labelled groups", () => {
+  const table = "Group,Before,After\nControl,25%,35%\nTreated,40%,47%";
+  const [result] = check("Difference in differences\n" + table);
+  assert.equal(result.evidence, table);
+  assert.match(result.detail, /50% instead of 47%.*-3 percentage points/);
+  const numbers = "| Group | Pre | Post |\n| --- | --- | --- |\n| Intervention | -2 | 4 |\n| Comparison | -1 | 1 |";
+  assert.match(check(numbers)[0].detail, /4 outcome units/);
+  for (const bad of [table.replace("40%", "40"), table.replace("Control", "Treated"), table.replace("Before", "After"), table + "\nOther,20%,30%", table.replace("47%", "104%")]) {
+    assert.deepEqual(check(bad), []);
+  }
+});
+
+test("common-effect pooling uses inverse variance and recomputes when a study leaves", () => {
+  const table = "Study\tMean difference\tSE\nAlpha\t2\t1\nBeta\t-3\t2\nGamma\t1\t1";
+  const [result] = check(table);
+  assert.equal(result.evidence, table);
+  assert.match(result.detail, /estimate of 1 .*from 0.2 to 1.5/);
+  for (const bad of [table.replace("SE", "SD"), table.replace("Gamma", "Alpha"), table.replace("Beta", "Overall"), table.replace("-3\t2", "-3\t0"), table.replace("Mean difference", "Odds ratio"), table + "\nDelta\t4\tNA"]) {
+    assert.deepEqual(check(bad), []);
+  }
+});
+
+test("independent simulation counts give Wilson uncertainty even at a boundary", () => {
+  const text = "Of 100 independent Monte Carlo simulations, 0 failed.";
+  assert.match(check(text)[0].detail, /0% to 3.699%/);
+  assert.match(check(text.replace("0 failed", "100 failed"))[0].detail, /96.3% to 100%/);
+  assert.deepEqual(check(text.replace("independent", "correlated")), []);
+  assert.deepEqual(check(text.replace("0 failed", "101 failed")), []);
+  assert.deepEqual(check(text.replace("failed.", "failed to reject the null.")), []);
+});
