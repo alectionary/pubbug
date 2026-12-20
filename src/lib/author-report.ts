@@ -1,3 +1,4 @@
+import { mapText } from "./evidence-map";
 import { derive } from "./author-derivation";
 import { replay } from "./author-arithmetic";
 import {
@@ -272,6 +273,7 @@ export function formattedReview(v: Version, previous: Issue[], draft: number) {
   const files = v.files.map((f) => detail(f.name, f.coverage)).join("");
   const nav = [
     index.length ? link("contents", "Findings") : "",
+    v.map?.entries.length ? link("claims", "Claims") : "",
     questions ? link("questions", "Questions") : "",
     changes ? link("changes", "Changes") : "",
     calculations ? link("math", "Calculations") : "",
@@ -317,6 +319,11 @@ export function formattedReview(v: Version, previous: Issue[], draft: number) {
       index.length ? '<ol class="index">' + index.join("") + "</ol>" : "",
     ),
     findings.join(""),
+    section(
+      "claims",
+      "Claims and supporting passages",
+      paragraph(mapText(v.map)),
+    ),
     section("questions", "Prepare for peer review", questions),
     section("changes", "Changes since the previous draft", changes),
     section(

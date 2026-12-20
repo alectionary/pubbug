@@ -1,0 +1,23 @@
+[
+  {
+    "notice": "PMC13552397",
+    "location": "Table 1, teachers with over 20 years of experience",
+    "basis": "The five experience groups contain 447, 110, 17, 5 and 2 teachers. The denominator is their sum, assuming exclusive and exhaustive groups.",
+    "before": "2 of 581 (2.3%)",
+    "after": "2 of 581 (0.3%)"
+  },
+  {
+    "notice": "PMC12673807",
+    "location": "Participants, section 3.1, third grade",
+    "basis": "The notice reproduces a sentence marked for removal giving 515 students. This reconstruction assumes that count and Table 1 N = 1653 apply.",
+    "before": "515 of 1653 (31.1%)",
+    "after": "515 of 1653 (31.2%)"
+  },
+  {
+    "notice": "PMC13777352",
+    "location": "Table 1, participants with at least one additional deficiency",
+    "basis": "The notice gives 259 participants and 13 with the index deficiency alone. The discrepancy is the complement count. Both printed percentages agree with their respective numerators.",
+    "before": "Of 259 participants, 13 had the index deficiency alone. The remaining 244 of 259 (94.2%) had at least one additional deficiency.",
+    "after": "Of 259 participants, 13 had the index deficiency alone. The remaining 246 of 259 (95.0%) had at least one additional deficiency."
+  }
+]

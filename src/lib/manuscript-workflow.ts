@@ -53,3 +53,30 @@ jobs:
         run: node ../checker/bin/revision.mjs "$DRAFT" "$BASE"
 `;
 }
+
+export function gitlabWorkflow(revision: string, draftPath = "manuscript.md") {
+  const ref = /^[a-f0-9]{40}$/.test(revision) ? revision : "main";
+  return `pubbug:
+  image: node:22-bookworm
+  timeout: 5m
+  variables:
+    GIT_DEPTH: "0"
+    DRAFT: ${JSON.stringify(sanitizeDraftPath(draftPath))}
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+  script:
+    - |
+      set -eu
+      checker="$(mktemp -d)"
+      trap 'rm -rf "$checker"' EXIT
+      git -C "$checker" init -q
+      git -C "$checker" fetch -q --depth=1 https://github.com/dnncha/pubbug.git ${ref}
+      git -C "$checker" checkout -q FETCH_HEAD -- bin scripts src/lib
+      npm install --prefix "$checker" --ignore-scripts --no-audit --no-fund typescript@5.9.3 zod@4.6.6
+      base="\${CI_MERGE_REQUEST_DIFF_BASE_SHA:-\${CI_COMMIT_BEFORE_SHA:-}}"
+      node "$checker/bin/revision.mjs" "$DRAFT" "$base"
+`;
+}

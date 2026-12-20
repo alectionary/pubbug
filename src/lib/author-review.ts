@@ -1,3 +1,13 @@
+import {
+  evidenceMap,
+  collect,
+  grounded,
+  adjudicate,
+  mapTask,
+  testTask,
+  mapText,
+  type EvidenceMap,
+} from "./evidence-map";
 import { z } from "zod";
 import { freshEvidence } from "./author-citations";
 
@@ -75,6 +85,7 @@ const concern = z.object({
       "Missing evidence",
       "Design limit",
       "Reporting",
+      "Sensitivity analysis",
     ])
     .optional()
     .catch(undefined),
@@ -109,6 +120,7 @@ const review = z.object({
   retain: z.array(z.number().int().positive()).optional().catch(undefined),
 });
 const version = z.object({
+  map: evidenceMap.optional(),
   files: z.array(source).min(1),
   journal: string,
   focus: string,
@@ -215,6 +227,10 @@ export function restore(raw: string) {
   for (const v of history) {
     if (v.issues.some((i) => i.evidence.some((e) => !locate(v.files, e))))
       throw Error("A passage does not match the saved draft.");
+    if (v.map?.entries.some((e) => !grounded(v.files, e)))
+      throw Error(
+        "A claim or linked passage does not match the saved draft uniquely.",
+      );
     v.comparisons = verifyComparisons(v.files, v.comparisons);
     if (v.calculations?.some((c) => !replay(v.files, c)))
       throw Error("A calculation does not match the saved sources.");
@@ -294,6 +310,7 @@ export async function referee(
   ask: Ask,
   progress: (label: string) => void,
   checks: unknown,
+  deep = false,
 ) {
   const readings: Version["readings"] = [];
   const calculations: z.infer<typeof calculation>[] = [];
@@ -411,6 +428,29 @@ export async function referee(
       } else readings.push({ role, report: reading });
     }
   }
+  let map: EvidenceMap | undefined;
+  let editorSawMap = false;
+  if (deep) {
+    progress("Tracing claims to source passages");
+    try {
+      map = collect(
+        packet.files,
+        json(await ask(request(mapTask, packet)), packet.files),
+      );
+      if (map.entries.length) {
+        progress("Testing each link against the original files");
+        map = adjudicate(
+          map,
+          json(
+            await ask(request(testTask, { ...packet, entries: map.entries })),
+            packet.files,
+          ),
+        );
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") throw error;
+    }
+  }
   progress("Checking objections against the sources");
   const task =
     'Adjudicate the independent reports against original texts. For every central claim distinguish what can be reconstructed now, what would require another record and which conclusion would survive. For each consequential concern include a discriminating calculation or a reproducible reanalysis with named inputs, comparison and interpretation, using scientific units. Reject requests for unspecified more data. Include well-supported nonnumerical design and measurement issues. Keep every distinct high-impact finding even if only one reader caught it. Challenge has examined both rounds of arithmetic. Recheck the study for yourself. Give a list retain of the original positive check numbers to share with the author. Include only sound, informative calculations supported by the correct population and assumptions. Drop irrelevant or misleading comparisons even when their arithmetic is correct. If none qualify use an empty list. Use these same check numbers in an issue’s checks array for directly relevant retained calculations. Use at most three per issue and an empty array if none apply. Do not reference the numbers in prose. Never cite discarded values as evidence. Use the author challenge to remove defeated objections. Re-evaluate the calculation labels and assumptions against the original passages. The arithmetic is machine computed, the interpretation is not. Preserve the best supported, specific concerns from EACH reading including non-numeric and ethical issues. Bring consequential estimates and uncertainty into the relevant impact. Do not infer errors from simple calculations that ignore design or adjustment. State the defensible scope of the primary claim. Prioritize tests of the conclusion over an inventory of defects. Preserve informative worked counterexamples, numerical bounds, sensitivity analyses and decision rules from the reports, including quantitative exonerations. Where a decisive example can be computed now, include the actual values, units and what they imply. Do not dilute it into a request that the author do the work. Label each scenario. Distinguish a result implied by the supplied values from an AI approximation. Do not use any arithmetic check the challenge refuted unless the original text directly resolves the objection. Distinguish assumptions for a hypothetical scenario from observed inputs. Give the narrowest defensible alternative conclusion, including what would reverse it. Rank validity above cosmetics. For each note name the basis, decisive next test or record and how its result would change the conclusion. Group repeated symptoms of the same error. Distinguish protocols from results. Do not assume missing material is absent from the study. Drop unsupported or duplicate criticisms. Retain distinct, verifiable table-versus-text discrepancies, including secondary results. Do not truncate enumeration after the first example. Prioritize concrete and distinct issues. No quota. Use at most 20. Write an editorial letter in two plain sentences, at most 55 words, leading with what holds up and what could change the conclusion. State actual coverage gaps in limitations. Omit boilerplate and any mention of prior issues on a first draft. Rank issues by consequence. Titles should be specific and under 12 words. Use no Markdown markup. Use plain text in each string. Keep each explanation succinct. Test inferences against contradictory counts and plausible exceptions. Cross-tabulations, identical group membership and missing outcomes cannot be inferred from marginal totals alone without explicit assumptions. Label inferred quantities as conditional, including in titles. Check the direction of changes before saying a conclusion could reverse. Distinguish odds from probability, missing information from error, and design limitations from misreporting. Never propose wording that presumes a correction the author must first verify. For each, copy verbatim contiguous text including punctuation (prefer short, unique excerpts with intact signs, labels and values. For long tables quote distinct short ranges exactly, never retype a whole row from memory or stitch cells together), first the manuscript passage to edit, then corroborating sources. edit replaces exactly the first quote, or empty when analysis is needed. Compare each prior issue by zero-based index to this draft, even if no longer raised. Never assume disappearance resolves it. For Resolved or Partly addressed, include evidence from the revised files using an exact passage. Return only JSON shaped {"letter":"...","limitations":"...","retain":[1,2],"issues":[{"title":"...","checks":[1],"priority":"Conclusion|Analysis|Clarity","evidence":[{"file":0,"quote":"..."}],"basis":"Contradiction|Inference|Missing evidence|Design limit|Reporting","test":"...","impact":"...","defense":"...","action":"...","edit":""}],"comparisons":[{"index":0,"status":"Resolved|Partly addressed|Still open|Cannot tell","reason":"...","evidence":{"file":0,"quote":"exact revised passage"}}]}. Choose one value per enum. Empty arrays allowed.';
@@ -423,14 +463,19 @@ export async function referee(
       replies,
     }),
   );
+  const input = { ...packet, readings, prior, checks };
+  let prompt = request(task, input);
+  if (map?.entries.length) {
+    try {
+      prompt = request(task, { ...input, claimReview: map.entries });
+      editorSawMap = true;
+    } catch {
+      prompt = request(task, input);
+    }
+  }
   const result = review
     .extend({ comparisons: version.shape.comparisons })
-    .parse(
-      json(
-        await ask(request(task, { ...packet, readings, prior, checks })),
-        packet.files,
-      ),
-    );
+    .parse(json(await ask(prompt), packet.files));
   if (
     result.comparisons.length !== prior.length ||
     new Set(result.comparisons.map((c) => c.index)).size !== prior.length ||
@@ -472,6 +517,7 @@ export async function referee(
   }
   return {
     ...evaluation,
+    ...(map ? { map } : {}),
     letter: excluded
       ? lead
         ? lead.title + ". " + lead.action
@@ -493,6 +539,12 @@ export async function referee(
         ? "No calculation selection was returned. "
         : "") +
       (questions === undefined ? "Follow-up questions unavailable. " : "") +
+      (deep && !map?.entries.length
+        ? "No claim links could be verified. "
+        : "") +
+      (map?.entries.length && !editorSawMap
+        ? "The claim map exceeded the final reviewer’s input limit and was assessed separately. "
+        : "") +
       result.limitations,
   };
 }
@@ -580,6 +632,7 @@ export function report(v: Version, previous: Issue[]) {
       (r) => "Reassessment · " + r.title + " · " + r.decision + "\n" + r.answer,
     ),
     v.limitations,
+    mapText(v.map),
     ...Object.entries(fields).map(
       ([k, label]) => label + "\n" + v.study[k as keyof Brief],
     ),
