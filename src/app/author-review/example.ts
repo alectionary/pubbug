@@ -63,3 +63,35 @@ export const example: Version = {
   readings: [],
   engine: "Fictional example",
 };
+
+export const mappedExample: Version = {
+  ...example,
+  map: {
+    omitted: 0,
+    entries: [
+      {
+        claim: { file: 0, quote: claim },
+        links: [
+          { role: "Result", file: 0, quote: counts },
+          {
+            role: "Population",
+            file: 1,
+            quote:
+              "All 20 pupils who missed the final test were assigned tutoring.",
+          },
+        ],
+        assumption:
+          "Pupils who missed the test would have done as well as those who took it.",
+        review: {
+          status: "Tension",
+          reason:
+            "The reported difference uses only the pupils who took the test.",
+          defense: "The observed rates are correct among those tested.",
+          test: "Count none of the 20 missing pupils as reaching the target. Both groups then have 84 successes among 120 pupils.",
+          survives:
+            "Among pupils with scores, 84% reached the target with tutoring compared with 70% in the control group.",
+        },
+      },
+    ],
+  },
+};

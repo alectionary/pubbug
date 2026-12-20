@@ -1,5 +1,10 @@
 "use client";
 
+import { investigate } from "@/lib/specialists";
+import Requests from "./Requests";
+import Handoff from "./Handoff";
+import { inspectScripts } from "@/lib/project-review";
+import ClaimMap from "./ClaimMap";
 import { rows } from "./rows";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -42,7 +47,7 @@ import {
   approveCompanion,
   activeCompanion,
 } from "./connection";
-import { example } from "./example";
+import { mappedExample as example } from "./example";
 import { Recovery, type RecoveryMode } from "./Recovery";
 import Summary from "./Summary";
 import Arithmetic from "./Arithmetic";
@@ -60,27 +65,47 @@ function download(name: string, text: string, mime = "text/plain") {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 function local(files: Source[]) {
-  return inspect([(files[0] ?? empty).text], false);
+  return {
+    ...inspect([(files[0] ?? empty).text], false),
+    scripts: inspectScripts(files),
+    specialist: investigate(files.slice(0, 1)),
+  };
 }
 function localIssues(files: Source[], checks: ReturnType<typeof local>) {
-  return checks.flags
-    .filter(
-      (f) =>
-        f.quote.trim().length >= 5 &&
-        (files[0] ?? empty).text.includes(f.quote.trim()),
-    )
-    .map((f) =>
-      track({
-        title: f.label + " · " + f.where,
-        priority: "Analysis",
-        impact: f.reason,
-        action: f.advice,
-        defense:
-          "A local rule raised this question. Check the original context and assumptions before changing anything.",
-        edit: "",
-        evidence: [{ file: 0, quote: f.quote.trim() }],
-      }),
-    );
+  const findings = checks.specialist.findings.map((f) =>
+    track({
+      title: f.title,
+      priority: f.kind === "question" ? "Clarity" : "Analysis",
+      basis: f.kind === "question" ? "Missing evidence" : "Design limit",
+      impact: f.detail,
+      action: f.action,
+      edit: "",
+      evidence: [{ file: 0, quote: f.evidence }],
+      defense:
+        "Check that the quoted passage describes this analysis and that the assumptions apply. A scenario alone cannot show what actually happened.",
+    }),
+  );
+  return findings.concat(
+    checks.scripts.issues,
+    checks.flags
+      .filter(
+        (f) =>
+          f.quote.trim().length >= 5 &&
+          (files[0] ?? empty).text.includes(f.quote.trim()),
+      )
+      .map((f) =>
+        track({
+          title: f.label + " · " + f.where,
+          priority: "Analysis",
+          impact: f.reason,
+          action: f.advice,
+          defense:
+            "A local rule raised this question. Check the original context and assumptions before changing anything.",
+          edit: "",
+          evidence: [{ file: 0, quote: f.quote.trim() }],
+        }),
+      ),
+  );
 }
 function extractReferenceIds(sources: Source[]): string[] {
   const seen = new Set<string>();
@@ -113,6 +138,7 @@ export default function AuthorReview() {
   const [study, describe] = useState<Brief>(blank);
   const [focus, ask] = useState("");
   const [journal, target] = useState("");
+  const [deep, setDeep] = useState(false);
   const [prepared, confirmStudy] = useState(false);
   const [api, switchApi] = useState(false);
   const [model, choose] = useState(meta.defaultModel);
@@ -299,6 +325,7 @@ export default function AuthorReview() {
         ...files.slice(1),
       ];
       const result = local(sources);
+      const localFindings = localIssues(sources, result);
       const previous = last?.issues || [];
       const reading = ai
         ? await referee(
@@ -323,22 +350,29 @@ export default function AuthorReview() {
             },
             progress,
             {
+              scripts: result.scripts.issues.slice(0, 8),
+              specialist: result.specialist.findings.slice(0, 10),
               flags: result.flags.slice(0, 20),
               matches: result.matches.slice(0, 20),
             },
+            deep,
           )
         : {
-            letter: result.flags.length
-              ? result.flags.length === 1
+            letter: localFindings.length
+              ? localFindings.length === 1
                 ? "1 local check needs a closer look."
-                : result.flags.length + " local checks need a closer look."
+                : localFindings.length + " local checks need a closer look."
               : result.matches.length
                 ? "No flags among the calculations that matched."
                 : "No calculations matched the local checks.",
             limitations:
-              "Only the manuscript text was scanned. These checks cover selected numbers and phrases. They cannot establish that the study is sound. Review all matches below.",
+              "The manuscript was scanned for selected numerical and study design patterns. " +
+              result.scripts.inspected.length +
+              " scripts inspected as text. " +
+              result.scripts.skipped +
+              " code leads lacked a unique quotation. Other supplements were excluded. These checks cannot establish that the study is sound.",
             readings: [],
-            issues: localIssues(sources, result),
+            issues: localFindings,
             comparisons: previous.map((i, n) => ({
               index: n,
               status: "Cannot tell" as const,
@@ -546,7 +580,9 @@ export default function AuthorReview() {
                 placeholder="Six-digit code"
                 inputMode="numeric"
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                onChange={(e) =>
+                  setCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                }
               />
               <button
                 disabled={!/^\d{6}$/.test(code)}
@@ -571,7 +607,7 @@ export default function AuthorReview() {
           : "Codex uses your connected account."}{" "}
         {v
           ? "One request per challenge."
-          : "Eleven requests cover the study summary, six readings, reanalysis, a challenge, an assessment and follow-up questions."}{" "}
+          : "Eleven requests cover the study summary, six readings, reanalysis, a challenge, an assessment and follow-up questions. Deep investigation adds up to two requests."}{" "}
         Provider limits and retention policies apply. Remove personal data and
         secrets first.
       </p>
@@ -709,7 +745,7 @@ export default function AuthorReview() {
                 )}
               </section>
             )}
-            {onDevice && noChecks ? (
+            {onDevice && noChecks && !v.issues.length ? (
               <div className={s.coverage}>
                 <h2>No calculations matched the local checks</h2>
                 <p>
@@ -736,86 +772,96 @@ export default function AuthorReview() {
                 ) : (
                   <p className={s.lead}>{v.letter}</p>
                 )}
-                {v.issues.length > 0 && (() => {
-                  const currentIssues = evaluation?.current ?? v.issues;
-                  const addressed = currentIssues.filter(
-                    (i) =>
-                      i.state === "Addressed by author" ||
-                      i.state === "Withdrawn by reviewer",
-                  ).length;
-                  const disputed = currentIssues.filter(
-                    (i) => i.state === "Disagree",
-                  ).length;
-                  const open = currentIssues.length - addressed - disputed;
-                  return (
-                    <>
-                      <div className={s.breakdown}>
-                        {["Conclusion", "Analysis", "Clarity"].map((kind) => {
-                          const count = currentIssues.filter(
-                            (i) => i.priority === kind,
-                          ).length;
-                          return (
-                            count > 0 && (
-                              <span key={kind}>
-                                <b>{count}</b>{" "}
-                                {kind === "Conclusion"
-                                  ? "Conclusion"
-                                  : kind === "Analysis"
-                                    ? "Analysis"
-                                    : "Clarity"}
-                              </span>
-                            )
-                          );
-                        })}
-                      </div>
-                      <div
-                        className={s.box}
-                        role="status"
-                        aria-live="polite"
-                        style={{ padding: "12px 16px" }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            gap: 12,
-                            flexWrap: "wrap",
-                            fontSize: 14,
-                            marginBottom: 8,
-                          }}
-                        >
-                          <strong>
-                            {currentIssues.length > 0 && addressed === currentIssues.length
-                              ? "All concerns addressed"
-                              : `${addressed} of ${currentIssues.length} ${currentIssues.length === 1 ? "concern" : "concerns"} addressed · ${open} open${disputed > 0 ? ` · ${disputed} disputed` : ""}`}
-                          </strong>
-                          <span>
-                            {currentIssues.length > 0
-                              ? Math.round((addressed / currentIssues.length) * 100)
-                              : 0}
-                            %
-                          </span>
+                {v.issues.length > 0 &&
+                  (() => {
+                    const currentIssues = evaluation?.current ?? v.issues;
+                    const addressed = currentIssues.filter(
+                      (i) =>
+                        i.state === "Addressed by author" ||
+                        i.state === "Withdrawn by reviewer",
+                    ).length;
+                    const disputed = currentIssues.filter(
+                      (i) => i.state === "Disagree",
+                    ).length;
+                    const open = currentIssues.length - addressed - disputed;
+                    return (
+                      <>
+                        <div className={s.breakdown}>
+                          {["Conclusion", "Analysis", "Clarity"].map((kind) => {
+                            const count = currentIssues.filter(
+                              (i) => i.priority === kind,
+                            ).length;
+                            return (
+                              count > 0 && (
+                                <span key={kind}>
+                                  <b>{count}</b>{" "}
+                                  {kind === "Conclusion"
+                                    ? "Conclusion"
+                                    : kind === "Analysis"
+                                      ? "Analysis"
+                                      : "Clarity"}
+                                </span>
+                              )
+                            );
+                          })}
                         </div>
-                        <progress
-                          aria-label="Issue resolution progress"
-                          max={currentIssues.length}
-                          value={addressed}
-                          style={{
-                            width: "100%",
-                            height: 6,
-                            accentColor: "var(--green)",
-                          }}
-                        />
-                        {currentIssues.length > 0 && addressed === currentIssues.length && (
-                          <div className={s.actions} style={{ marginBottom: 0 }}>
-                            <a href="/lab?lens=sheet">Check figures &amp; source data</a>
-                            <a href="/screen">Screen references</a>
+                        <div
+                          className={s.box}
+                          role="status"
+                          aria-live="polite"
+                          style={{ padding: "12px 16px" }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              gap: 12,
+                              flexWrap: "wrap",
+                              fontSize: 14,
+                              marginBottom: 8,
+                            }}
+                          >
+                            <strong>
+                              {currentIssues.length > 0 &&
+                              addressed === currentIssues.length
+                                ? "All concerns addressed"
+                                : `${addressed} of ${currentIssues.length} ${currentIssues.length === 1 ? "concern" : "concerns"} addressed · ${open} open${disputed > 0 ? ` · ${disputed} disputed` : ""}`}
+                            </strong>
+                            <span>
+                              {currentIssues.length > 0
+                                ? Math.round(
+                                    (addressed / currentIssues.length) * 100,
+                                  )
+                                : 0}
+                              %
+                            </span>
                           </div>
-                        )}
-                      </div>
-                    </>
-                  );
-                })()}
+                          <progress
+                            aria-label="Issue resolution progress"
+                            max={currentIssues.length}
+                            value={addressed}
+                            style={{
+                              width: "100%",
+                              height: 6,
+                              accentColor: "var(--green)",
+                            }}
+                          />
+                          {currentIssues.length > 0 &&
+                            addressed === currentIssues.length && (
+                              <div
+                                className={s.actions}
+                                style={{ marginBottom: 0 }}
+                              >
+                                <a href="/lab?lens=sheet">
+                                  Check figures &amp; source data
+                                </a>
+                                <a href="/screen">Screen references</a>
+                              </div>
+                            )}
+                        </div>
+                      </>
+                    );
+                  })()}
               </>
             )}
             {recoveryMode === "off" && (
@@ -860,6 +906,7 @@ export default function AuthorReview() {
                 Continue to AI review <ArrowRight size={16} />
               </button>
             )}
+            <ClaimMap v={v} />
             <Arithmetic v={v} />
             {!!v.questions?.length && (
               <details className={s.changes}>
@@ -926,6 +973,12 @@ export default function AuthorReview() {
             />
             <div className={s.resources}>
               <h2>Review record</h2>
+              <Handoff
+                key={index}
+                v={v}
+                draft={index + 1}
+                download={download}
+              />
               {reviewRefIds.length > 0 && (
                 <div className={s.actions}>
                   <button
@@ -941,15 +994,45 @@ export default function AuthorReview() {
               )}
               <details className={s.box}>
                 <summary>
-                  Local checks · {checks.flags.length} flags,{" "}
-                  {checks.matches.length} matches
+                  Local checks ·{" "}
+                  {checks.flags.length +
+                    checks.specialist.findings.length +
+                    checks.scripts.issues.length}{" "}
+                  flags, {checks.matches.length} matches
                 </summary>
                 <p>
+                  {checks.specialist.designs.length > 0 && (
+                    <>
+                      Study design signals in the manuscript ·{" "}
+                      {checks.specialist.designs.join(", ")}.{" "}
+                    </>
+                  )}
                   {checks.coverage}{" "}
                   {noChecks
                     ? "No calculations matched. This does not confirm the numbers."
                     : "Confirm each assumption before revising."}
                 </p>
+                {rows(checks.scripts.issues, (i) => "code" + i.title).map(
+                  ({ value: item, key }) => (
+                    <details key={key}>
+                      <summary>{item.title}</summary>
+                      <blockquote>{item.evidence[0]?.quote}</blockquote>
+                      <p>{item.impact}</p>
+                      <p>{item.action}</p>
+                    </details>
+                  ),
+                )}
+                {rows(
+                  checks.specialist.findings,
+                  (i) => "design" + i.title,
+                ).map(({ value: item, key }) => (
+                  <details key={key}>
+                    <summary>{item.title}</summary>
+                    <blockquote>{item.evidence}</blockquote>
+                    <p>{item.detail}</p>
+                    <p>{item.action}</p>
+                  </details>
+                ))}
                 {rows(
                   [...checks.flags, ...checks.matches],
                   (f) => f.where + f.label,
@@ -1066,6 +1149,9 @@ export default function AuthorReview() {
               <a href="/lab?lens=sheet">Check figures &amp; source data</a>
               <a href="/screen">Screen references</a>
               <a href="/ci">Using GitHub? Check every push automatically</a>
+              <a href="/author-review/benchmark">
+                See which mistakes the scanner missed
+              </a>
             </div>
           </div>
         ) : (
@@ -1129,8 +1215,8 @@ export default function AuthorReview() {
                       </button>
                     </div>
                     <small>
-                      Drop a PDF, Word, LaTeX or text file here. If you include
-                      supporting files, put the manuscript first.
+                      Drop a PDF, Word, LaTeX, Quarto or text file here. If you
+                      include supporting files, put the manuscript first.
                     </small>
                   </div>
                   <button
@@ -1206,6 +1292,14 @@ export default function AuthorReview() {
             {manuscript.text && (
               <>
                 {!prepared && (
+                  <Requests
+                    append={(added) => {
+                      replace([...files, ...added]);
+                      setDeep(true);
+                    }}
+                  />
+                )}
+                {!prepared && (
                   <Summary
                     append={(text) =>
                       replace([
@@ -1275,9 +1369,15 @@ export default function AuthorReview() {
                 )}
                 <p>
                   <small>
-                    Preview the extracted text. Images are excluded. Scripts are
-                    read as text and never executed. Literature and journal
-                    checks use only supplied material.
+                    Add a protocol, cited paper, reviewer comments or journal
+                    instructions to compare them with your draft in a deep
+                    investigation. Preview the extracted text. Images are
+                    excluded. Scripts are read as text and never executed.
+                    Literature and journal checks use only supplied material.{" "}
+                    <a href="https://github.com/dnncha/pubbug/blob/main/docs/reproduce.md">
+                      Run your analysis separately and attach the report
+                    </a>
+                    .
                   </small>
                 </p>
                 {size > 160000 && (
@@ -1381,9 +1481,23 @@ export default function AuthorReview() {
                         />
                       </label>
                     ))}
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={deep}
+                        onChange={(e) => setDeep(e.target.checked)}
+                      />{" "}
+                      Deep investigation
+                    </label>
                     <p>
-                      Ten more requests will check the paper and prepare
-                      follow-up questions using {engine}. Allow a few minutes.
+                      Trace up to 16 claims to the methods, results and
+                      supporting files. A second reading tests each link and
+                      explains what could change the conclusion.
+                    </p>
+                    <p>
+                      {deep ? "Up to twelve" : "Ten"} more requests will check
+                      the paper and prepare follow-up questions using {engine}.
+                      Allow a few minutes.
                     </p>
                     <button
                       className={s.textButton}

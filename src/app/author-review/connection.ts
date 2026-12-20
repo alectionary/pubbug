@@ -3,7 +3,7 @@ import { readPages } from "../notebook/check";
 import type { Source } from "@/lib/author-review";
 
 export const accepted =
-  ".pdf,.docx,.txt,.md,.tex,.xml,.csv,.tsv,.xlsx,.r,.py,.ipynb,.bib,.ris,.json,.jl,.do,.sas";
+  ".pdf,.docx,.txt,.md,.qmd,.rmd,.tex,.xml,.csv,.tsv,.xlsx,.r,.py,.ipynb,.bib,.ris,.json,.jl,.do,.sas,.inp,.out";
 export async function read(
   file: File,
   progress: (s: string) => void,

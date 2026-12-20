@@ -1,0 +1,118 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { require } from "./load-engine.mjs";
+const { collect, adjudicate } = require("@/lib/evidence-map");
+const { restore, report, referee } = require("@/lib/author-review");
+const { mappedExample: v } = require("@/app/author-review/example");
+const { files, map } = v;
+const [entry] = map.entries;
+const archive = (version) =>
+  JSON.stringify({ format: "pubbug.author.v1", history: [version] });
+test("reject made up, duplicated and ambiguous links and refuse changed archives", () => {
+  const result = collect(files, {
+    entries: [
+      entry,
+      entry,
+      {
+        ...entry,
+        links: [{ role: "Result", file: 1, quote: "not in the log" }],
+      },
+    ],
+  });
+  assert.equal(result.omitted, 2);
+  assert.equal(result.entries.length, 1);
+  assert.equal(result.entries[0].review, undefined);
+  assert.equal(
+    collect([...files.slice(0, 1), { text: files[1].text.repeat(2) }], map)
+      .entries.length,
+    0,
+  );
+  assert.throws(
+    () => restore(archive({ ...v, issues: [], files: files.slice(0, 1) })),
+    /linked passage/,
+  );
+  assert.match(report(restore(archive(v))[0], []), /Both groups then/);
+  const review = { ...entry.review, index: 0 };
+  assert.equal(
+    adjudicate(result, { reviews: [review, review] }).entries[0].review,
+    undefined,
+  );
+});
+test("deep review tests grounded links before adjudication, then survives a missing second reading", async () => {
+  for (const fail of [true, false]) {
+    let editor = false;
+    const result = await referee(
+      { files, study: v.study, journal: "", focus: "" },
+      [],
+      async (prompt) => {
+        if (prompt.includes("Build a map of")) return JSON.stringify(map);
+        if (prompt.includes("Independently challenge each")) {
+          assert.match(prompt, /Attendance log/);
+          if (fail) return "bad";
+          return JSON.stringify({ reviews: [{ ...entry.review, index: 0 }] });
+        }
+        if (prompt.includes("Adjudicate the independent")) {
+          editor = prompt.includes('"claimReview"');
+          return JSON.stringify({ ...v, comparisons: [] });
+        }
+        return "No new issues";
+      },
+      () => {},
+      [],
+      true,
+    );
+    assert.ok(editor);
+    assert.equal(
+      result.map.entries[0].review?.status,
+      fail ? undefined : "Tension",
+    );
+  }
+});
+const { inspectScripts, handoff, record } = require("@/lib/project-review");
+test("a private handoff accounts for disputed, changed and incomplete drafts", async () => {
+  const edited = {
+    ...v,
+    issues: [{ ...v.issues[0], state: "Disagree", draftReply: "unsent text" }],
+  };
+  assert.ok(handoff(edited, true, true).some((s) => s.includes("Disagree")));
+  const first = await record(edited, 1, true, true);
+  assert.doesNotMatch(first, /unsent text/);
+  const next = await record(
+    { ...edited, files: files.slice(0, 1) },
+    2,
+    true,
+    true,
+  );
+  assert.notEqual(first.split("\n")[1], next.split("\n")[1]);
+});
+test("code leads point to their own source and preserve uncertainty", () => {
+  const text = "X = StandardScaler().fit_transform(X)\na,b=train_test_split(X)";
+  const result = inspectScripts([...files, { text, name: "analysis.py" }]);
+  assert.equal(result.issues.length, 1);
+  assert.equal(result.issues[0].evidence[0].file, 2);
+  assert.match(result.issues[0].defense, /cannot establish/);
+  assert.equal(inspectScripts([{ text, name: "draft.md" }]).issues.length, 0);
+});
+test("an unmatched reviewer request stays open even without AI", () => {
+  const request = {
+    name: "Reviewer request 1",
+    coverage: "Author-supplied reviewer request",
+    text: "Please explain the missing scores.",
+  };
+  const version = { ...v, files: [...files, request] };
+  assert.ok(
+    handoff(version, false, false).some((x) => x.includes(request.text)),
+  );
+  const linked = {
+    ...entry,
+    links: [{ role: "Reviewer", file: 2, quote: request.text }],
+    review: { ...entry.review, status: "Consistent" },
+  };
+  assert.ok(
+    !handoff(
+      { ...version, map: { entries: [linked], omitted: 0 } },
+      false,
+      false,
+    ).some((x) => x.includes(request.text)),
+  );
+});
