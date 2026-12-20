@@ -1,0 +1,27 @@
+[package]
+name = "pubbug-closure-wasm"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Clean-room, zero-dependency Rust->WASM bounded discrete-scale feasibility (CLOSURE) engine for PubBug"
+publish = false
+
+[lib]
+name = "pubbug_closure_wasm"
+crate-type = ["cdylib", "rlib"]
+
+# Zero external dependencies: MIT-only shipped WASM footprint (REQ-CL-09).
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

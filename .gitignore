@@ -13,3 +13,4 @@ community.sqlite*
 
 /pubbug.json
 .vercel
+wasm/closure/target/
