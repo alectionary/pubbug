@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { pFromChi2 } from "./stat-table";
 
 export type MomentConvention = "lavaan" | "offdiag";
 
@@ -2009,6 +2010,318 @@ function scanCrossBlockSemFitAndBaselineSwap(text: string): AdvancedFinding[] {
   return findings;
 }
 
+const FACTOR_WORD_MAP: Record<string, number> = {
+  one: 1,
+  single: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+};
+
+const FACTOR_LABEL_EXCLUDE_RE =
+  /\b(?:second[- ]?order|higher[- ]?order|hierarchical|bi[- ]?factor|method\s+factor|common\s+(?:latent|method)|marker|correlated\s+(?:error|residual)|error\s+cov|modif(?:ied|ication)|respecif|trimmed|reduced|parcel|dropped|removed|invariance|configural|metric|scalar|strict|male|female|men|women|sample\s*[12]|study\s*[12]|wave\s*[12]|time\s*[12]|orthogonal|uncorrelated|constrained|structural|hypothesized|mediation|baseline|null|independence|with\s+(?:gender|sex|age|covariate|control|association)|a\s*,?\s*c\s*,?\s*and\s+e|twin|heritabilit|genetic)\b/i;
+
+const FACTOR_CTX_EXCLUDE_RE =
+  /\b(?:correlated\s+(?:error|residual)|error\s+covariances?|drop(?:ped|ping)\s+\d*\s*items?|remov(?:ed|ing)\s+\d*\s*items?|delet(?:ed|ing)\s+\d*\s*items?|parcels?|parceling|orthogonal\s+factors?|uncorrelated\s+factors?|second[- ]?order|bi[- ]?factor|method\s+factor|twin\s+model|ace\s+model|heritabilit)\b/i;
+
+function parseFactorCountFromLabel(raw: string): number | null {
+  if (FACTOR_LABEL_EXCLUDE_RE.test(raw)) return null;
+  const digitM = raw.match(/\b(\d{1,2})\s*[-– ]?\s*factors?\b/i);
+  if (digitM?.[1]) {
+    const n = Number(digitM[1]);
+    return n >= 1 && n <= 15 ? n : null;
+  }
+  const wordM = raw.match(
+    /\b(one|single|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*[-– ]?\s*factors?\b/i,
+  );
+  if (wordM?.[1]) {
+    return FACTOR_WORD_MAP[wordM[1].toLowerCase()] ?? null;
+  }
+  return null;
+}
+
+function scanNestedCfaLadder(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    const chi2Col = hdr.findIndex((h) => /^(?:χ²|χ2|chi2|chi-?square|cmin|s-?b\s*χ²?)$/i.test(h));
+    const dfCol = hdr.findIndex((h) => /^d\.?f\.?$/i.test(h));
+    const dChi2Col = hdr.findIndex((h) => /^(?:Δχ²|Δχ2|δχ²|delta\s*χ²?|Δcmin)$/i.test(h));
+    const dDfCol = hdr.findIndex((h) => /^(?:Δdf|δdf|delta\s*df)$/i.test(h));
+    if (chi2Col === -1 || dfCol === -1) continue;
+
+    const tableCtx = lines.slice(Math.max(0, i - 10), Math.min(lines.length, i + 25)).join(" ");
+    const hasScalingCol = hdr.some((h) => /^(?:scaling(?:\s+factor)?|scf|correction|c)$/i.test(h));
+    const isRobust =
+      hasScalingCol ||
+      ROBUST_OR_MULTIGROUP_CUE.test(tableCtx) ||
+      /\b(?:satorra|bentler|yuan|scaled|difftest|mlr|wlsmv|ulsmv|mlm|robust)\b/i.test(tableCtx);
+    const hasCtxExclude = FACTOR_CTX_EXCLUDE_RE.test(tableCtx);
+
+    const rows: Array<{
+      label: string;
+      k: number | null;
+      chi2: number;
+      chi2Raw: string;
+      df: number;
+      dfRaw: string;
+      dChi2: { val: number; raw: string; stars: number } | null;
+      dDf: { val: number; raw: string } | null;
+      line: string;
+    }> = [];
+
+    for (let r = i + 1; r < Math.min(lines.length, i + 25); r++) {
+      const rowLine = lines[r] ?? "";
+      if (!rowLine.includes("\t")) break;
+      const cells = rowLine.split("\t").map((c) => c.trim());
+      if (cells.length !== hdr.length) continue;
+      if (CUTOFF_ROW_CUE.test(rowLine)) continue;
+      const chi2 = parseNumericCell(cells[chi2Col] ?? "");
+      const df = parseNumericCell(cells[dfCol] ?? "");
+      if (!chi2 || !df || !Number.isInteger(df.value) || df.value < 0) continue;
+
+      let dChi2: { val: number; raw: string; stars: number } | null = null;
+      if (dChi2Col >= 0) {
+        const rawCell = (cells[dChi2Col] ?? "").trim();
+        const starMatch = rawCell.match(/(\*{1,3})\s*$/);
+        const p = parseNumericCell(rawCell.replace(/\*+$/g, ""));
+        if (p) {
+          dChi2 = { val: p.value, raw: p.rawNum, stars: starMatch?.[1]?.length ?? 0 };
+        }
+      }
+      let dDf: { val: number; raw: string } | null = null;
+      if (dDfCol >= 0) {
+        const p = parseNumericCell(cells[dDfCol] ?? "");
+        if (p && Number.isInteger(p.value)) dDf = { val: p.value, raw: p.rawNum };
+      }
+
+      const label = cells[0] ?? "";
+      rows.push({
+        label,
+        k: parseFactorCountFromLabel(label),
+        chi2: chi2.value,
+        chi2Raw: chi2.rawNum,
+        df: df.value,
+        dfRaw: df.rawNum,
+        dChi2,
+        dDf,
+        line: rowLine,
+      });
+    }
+
+    if (!hasCtxExclude && rows.length >= 2) {
+      const kRows = rows.filter((x) => x.k !== null);
+      if (kRows.length >= 2) {
+        const maxK = Math.max(...kRows.map((x) => x.k as number));
+        const baseCandidates = kRows.filter((x) => x.k === maxK);
+        if (baseCandidates.length === 1 && baseCandidates[0]) {
+          const base = baseCandidates[0];
+          for (const alt of kRows) {
+            if (alt === base || alt.k === null || alt.k >= maxK) continue;
+            const expDelta = (maxK * (maxK - 1) - alt.k * (alt.k - 1)) / 2;
+            const obsDelta = alt.df - base.df;
+            if (obsDelta < 0 || Math.abs(obsDelta - expDelta) >= 2) {
+              const key = `tbl-kdf:${maxK}:${base.df}:${alt.k}:${alt.df}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                findings.push({
+                  id: `sem-nested-df-${findings.length + 1}`,
+                  detector: "sem_nested_ladder",
+                  label: `Nested CFA factor-merge Δdf contradicts ${maxK}-factor → ${alt.k}-factor algebra`,
+                  severity: obsDelta < 0 ? "CRITICAL" : "HIGH",
+                  excerpt: `${base.label} (df=${base.dfRaw}) vs ${alt.label} (df=${alt.dfRaw})`,
+                  reported: `${maxK}-factor df = ${base.dfRaw}, ${alt.k}-factor df = ${alt.dfRaw} (Δdf = ${obsDelta})`,
+                  computed: `Expected Δdf = (${maxK}×${maxK - 1} − ${alt.k}×${alt.k - 1})/2 = ${expDelta} (expected df = ${base.df + expDelta})`,
+                  explanation: `Merging ${maxK} correlated factors down to ${alt.k} factors on the same observed indicators adds exactly Δdf = ${expDelta} (any shared error covariances cancel out). Reported Δdf = ${obsDelta} (${alt.dfRaw} − ${base.dfRaw}).`,
+                  assumption:
+                    "Applies to nested correlated-factor CFA models fitted to the exact same observed items without changing item counts or error-covariance specifications.",
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (!isRobust && dChi2Col >= 0 && dDfCol >= 0 && rows.length >= 2) {
+      const ref0 = rows[0];
+      for (let idx = 1; idx < rows.length; idx++) {
+        const cur = rows[idx];
+        const prev = rows[idx - 1];
+        if (!cur || !prev || !ref0 || !cur.dChi2 || !cur.dDf) continue;
+        if (cur.dDf.val <= 0) continue;
+
+        const matchesRef0Df = Math.abs(Math.abs(cur.df - ref0.df) - cur.dDf.val) === 0;
+        const matchesPrevDf = Math.abs(Math.abs(cur.df - prev.df) - cur.dDf.val) === 0;
+        if (!matchesRef0Df && !matchesPrevDf) {
+          const anyRowMatches = rows.some(
+            (other) => other !== cur && Math.abs(cur.df - other.df) === cur.dDf?.val,
+          );
+          if (!anyRowMatches) {
+            const key = `tbl-ddf:${cur.label}:${cur.dfRaw}:${cur.dDf.raw}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-nested-ddf-${findings.length + 1}`,
+                detector: "sem_nested_ladder",
+                label: `Reported Δdf does not match df subtraction against any model in table (${cur.label})`,
+                severity: "HIGH",
+                excerpt: cur.line.replace(/\s+/g, " ").trim().slice(0, 180),
+                reported: `df = ${cur.dfRaw}, Δdf = ${cur.dDf.raw} (baseline df = ${ref0.dfRaw}, prior df = ${prev.dfRaw})`,
+                computed: `|df − df_baseline| = ${Math.abs(cur.df - ref0.df)}, |df − df_prior| = ${Math.abs(cur.df - prev.df)}`,
+                explanation: `Reported Δdf = ${cur.dDf.raw} for ${cur.label} (df = ${cur.dfRaw}) does not equal the df difference against the baseline row (${Math.abs(cur.df - ref0.df)}), the prior row (${Math.abs(cur.df - prev.df)}), or any other row in the table.`,
+                assumption: "Applies to nested model comparison tables reporting df and Δdf on the same models.",
+              });
+            }
+          }
+        } else {
+          const ref = matchesRef0Df ? ref0 : prev;
+          const expDChi2 = Math.abs(cur.chi2 - ref.chi2);
+          const tol = Math.max(0.5, 0.015 * Math.max(expDChi2, cur.dChi2.val));
+          if (Math.abs(cur.dChi2.val - expDChi2) > tol) {
+            const altMatches = rows.some(
+              (other) =>
+                other !== cur &&
+                Math.abs(cur.df - other.df) === cur.dDf?.val &&
+                Math.abs(Math.abs(cur.chi2 - other.chi2) - (cur.dChi2?.val ?? 0)) <= tol,
+            );
+            if (!altMatches) {
+              const key = `tbl-dchi2:${cur.label}:${cur.chi2Raw}:${cur.dChi2.raw}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                findings.push({
+                  id: `sem-nested-dchi2-${findings.length + 1}`,
+                  detector: "sem_nested_ladder",
+                  label: `Reported Δχ² contradicts ML χ² subtraction (${cur.label})`,
+                  severity: "HIGH",
+                  excerpt: cur.line.replace(/\s+/g, " ").trim().slice(0, 180),
+                  reported: `χ² = ${cur.chi2Raw} vs ${ref.chi2Raw}, Δχ² = ${cur.dChi2.raw}`,
+                  computed: `|χ² − χ²_ref| = ${expDChi2.toFixed(2)}`,
+                  explanation: `Under unscaled ML, subtracting ${ref.label} (χ² = ${ref.chi2Raw}) from ${cur.label} (χ² = ${cur.chi2Raw}) gives Δχ² = ${expDChi2.toFixed(2)}, contradicting reported Δχ² = ${cur.dChi2.raw}.`,
+                  assumption: "Applies to unscaled ML χ² difference tests (skipped for MLR/WLSMV scaled tables).",
+                });
+              }
+            }
+          }
+        }
+
+        if (cur.dChi2.stars >= 1 && cur.dChi2.val >= 0 && cur.dDf.val >= 1) {
+          const p = pFromChi2(cur.dChi2.val, cur.dDf.val);
+          if (p > 0.06) {
+            const key = `tbl-dchi2-p:${cur.dChi2.raw}:${cur.dDf.raw}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-nested-dchi2-p-${findings.length + 1}`,
+                detector: "sem_nested_ladder",
+                label: `Marked-significant Δχ²(${cur.dDf.raw}) = ${cur.dChi2.raw} is non-significant (p = ${p.toFixed(4)})`,
+                severity: "HIGH",
+                excerpt: cur.line.replace(/\s+/g, " ").trim().slice(0, 180),
+                reported: `Δχ²(${cur.dDf.raw}) = ${cur.dChi2.raw}${"*".repeat(cur.dChi2.stars)}`,
+                computed: `Exact χ² p = ${p.toFixed(4)} (> 0.05)`,
+                explanation: `A χ² difference of ${cur.dChi2.raw} on ${cur.dDf.raw} df yields p = ${p.toFixed(4)}, contradicting the printed significance asterisk(s).`,
+                assumption: "Applies to standard χ² difference tests at α = 0.05.",
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const paragraphs = text.split(/\n{2,}/);
+  const proseModelRe =
+    /\b((?:one|single|two|three|four|five|six|seven|eight|nine|ten|\d{1,2})\s*[-– ]?\s*factors?)\s+(?:model|solution|cfa|structure)\b[^.!?\n]{0,220}?(?:χ²|χ2|chi-?square|S-?B\s*χ²?|c2)\s*(?:[[(]\s*(\d{1,5})\s*[\])]\s*=\s*([\d,]+(?:\.\d+)?)|=\s*([\d,]+(?:\.\d+)?)\s*,\s*d\.?f\.?\s*=\s*([\d,]+))/gi;
+
+  for (const para of paragraphs) {
+    if (para.length < 60 || para.length > 4000) continue;
+    if (para.includes("\t")) continue;
+    if (FACTOR_CTX_EXCLUDE_RE.test(para)) continue;
+    const isRobustPara = ROBUST_OR_MULTIGROUP_CUE.test(para);
+
+    const models: Array<{ label: string; k: number; chi2: number; df: number; snippet: string }> = [];
+    for (const m of para.matchAll(proseModelRe)) {
+      const kLabel = m[1] ?? "";
+      const k = parseFactorCountFromLabel(kLabel);
+      if (k === null) continue;
+      const startIdx = m.index ?? 0;
+      const preText = para.slice(Math.max(0, startIdx - 45), startIdx);
+      if (k === 1 && /\b(?:into|combin(?:ed|ing)|collaps(?:ed|ing)|merg(?:ed|ing))\b[^.;]{0,35}$/i.test(preText)) {
+        continue;
+      }
+      const dfRaw = (m[2] ?? m[5] ?? "").replace(/,/g, "");
+      const chi2Raw = (m[3] ?? m[4] ?? "").replace(/,/g, "");
+      const df = Number(dfRaw);
+      const chi2 = Number(chi2Raw);
+      if (!Number.isInteger(df) || df <= 0 || !Number.isFinite(chi2) || chi2 < 0) continue;
+      if (FACTOR_LABEL_EXCLUDE_RE.test(m[0].slice(0, 80))) continue;
+      models.push({ label: kLabel, k, chi2, df, snippet: m[0].replace(/\s+/g, " ").trim() });
+    }
+
+    if (models.length < 2) continue;
+    const maxK = Math.max(...models.map((x) => x.k));
+    const bases = models.filter((x) => x.k === maxK);
+    if (bases.length === 1 && bases[0]) {
+      const base = bases[0];
+      for (const alt of models) {
+        if (alt === base || alt.k >= maxK) continue;
+        const expDelta = (maxK * (maxK - 1) - alt.k * (alt.k - 1)) / 2;
+        const obsDelta = alt.df - base.df;
+        if (obsDelta < 0 || Math.abs(obsDelta - expDelta) >= 2) {
+          const key = `prose-kdf:${maxK}:${base.df}:${alt.k}:${alt.df}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-nested-prose-df-${findings.length + 1}`,
+              detector: "sem_nested_ladder",
+              label: `Prose nested CFA factor-merge Δdf contradicts ${maxK}-factor → ${alt.k}-factor algebra`,
+              severity: obsDelta < 0 ? "CRITICAL" : "HIGH",
+              excerpt: `${base.snippet.slice(0, 90)} ... ${alt.snippet.slice(0, 90)}`,
+              reported: `${maxK}-factor df = ${base.df}, ${alt.k}-factor df = ${alt.df} (Δdf = ${obsDelta})`,
+              computed: `Expected Δdf = (${maxK}×${maxK - 1} − ${alt.k}×${alt.k - 1})/2 = ${expDelta} (expected df = ${base.df + expDelta})`,
+              explanation: `Merging ${maxK} correlated factors into ${alt.k} factor(s) on the same observed items adds exactly Δdf = ${expDelta}. Reported df values (${base.df} and ${alt.df}) differ by ${obsDelta}.`,
+              assumption:
+                "Applies when the compared k-factor CFA models share the exact same observed indicators and error-covariance structure.",
+            });
+          }
+        }
+        if (!isRobustPara && alt.df > base.df && alt.chi2 < base.chi2 - 1.0) {
+          const key = `prose-kchi2:${maxK}:${base.chi2}:${alt.k}:${alt.chi2}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            findings.push({
+              id: `sem-nested-prose-chi2-${findings.length + 1}`,
+              detector: "sem_nested_ladder",
+              label: `Non-monotone ML χ² in prose nested CFA comparison (${maxK}-factor vs ${alt.k}-factor)`,
+              severity: "HIGH",
+              excerpt: `${base.snippet.slice(0, 90)} ... ${alt.snippet.slice(0, 90)}`,
+              reported: `${alt.k}-factor (df=${alt.df}) χ² = ${alt.chi2} < ${maxK}-factor (df=${base.df}) χ² = ${base.chi2}`,
+              computed: "χ²(restricted) ≥ χ²(general) always under unscaled ML",
+              explanation: `Under unscaled ML on the same data, merging ${maxK} factors to ${alt.k} (increasing df from ${base.df} to ${alt.df}) cannot reduce χ² from ${base.chi2} to ${alt.chi2}.`,
+              assumption: "Applies to nested k-factor CFA models fitted via unscaled ML on the same data.",
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
 export function scanSemFitIndices(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 10) return [];
   return [
@@ -2019,6 +2332,7 @@ export function scanSemFitIndices(text: string): AdvancedFinding[] {
     ...scanSatorraBentlerScaledDiff(text),
     ...scanBartlettSphericityDf(text),
     ...scanSemFitTables(text),
+    ...scanNestedCfaLadder(text),
     ...scanFornellLarckerMsvAsv(text),
     ...scanRobustNaiveChi2Diff(text),
     ...scanIcConsistency(text),

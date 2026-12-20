@@ -21,6 +21,7 @@ export interface CodeAuditFinding {
     | "mplus_or_lavaan_estimator_pitfall"
     | "lavaan_bare_no_autovar"
     | "lavaan_naive_fit_under_robust"
+    | "lavaan_total_self_add"
     | "sem_duplicate_path_or_var";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   title: string;
