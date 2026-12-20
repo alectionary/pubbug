@@ -589,6 +589,25 @@ function auditMplusOrLavaanEstimatorPitfalls(
         }
       }
     }
+
+    for (let i = 0; i < lines.length; i++) {
+      const l = (lines[i] ?? "").replace(/#.*$/, "").trim();
+      const totalMatch = l.match(
+        /^(total[A-Za-z0-9_.]*)\s*:=\s*([A-Za-z0-9_.*]+)\s*\+\s*([A-Za-z0-9_.*]+)\s*$/i,
+      );
+      if (totalMatch?.[1] && totalMatch[2] && totalMatch[3] && totalMatch[2] === totalMatch[3]) {
+        findings.push({
+          id: `lavaan-total-self-add-${file.name}-${i + 1}`,
+          file: file.name,
+          line: i + 1,
+          rule: "lavaan_total_self_add",
+          severity: "HIGH",
+          title: `lavaan defined total effect adds identical term to itself (${totalMatch[1]} := ${totalMatch[2]} + ${totalMatch[3]})`,
+          snippet: l.slice(0, 160),
+          explanation: `Defined parameter ${totalMatch[1]} adds ${totalMatch[2]} to itself rather than combining distinct direct and indirect paths.`,
+        });
+      }
+    }
   }
 
   return findings;

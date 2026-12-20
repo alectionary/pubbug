@@ -1580,25 +1580,81 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
-    const hdr = line.split("\t").map((c) => c.trim());
-    const minCol = hdr.findIndex((h) => /^min(?:imum)?$/i.test(h));
-    const maxCol = hdr.findIndex((h) => /^max(?:imum)?$/i.test(h));
-    const meanCol = hdr.findIndex((h) => /^(?:mean|m)$/i.test(h));
-    const sdCol = hdr.findIndex((h) => /^(?:s\.?d\.?|std\.?\s*dev(?:iation)?)$/i.test(h));
-    if (minCol === -1 || maxCol === -1 || meanCol === -1 || sdCol === -1) continue;
-    const nCol = hdr.findIndex((h) => /^n$/i.test(h));
+    const rawCells = line.split("\t").map((c) => c.trim());
+    let hdr = rawCells;
+    let isSpaceMerged = false;
+    let minCol = hdr.findIndex((h) => /^min(?:imum)?$/i.test(h));
+    let maxCol = hdr.findIndex((h) => /^max(?:imum)?$/i.test(h));
+    let meanCol = hdr.findIndex((h) => /^(?:mean|m|x̄|x̅|x)$/i.test(h));
+    let sdCol = hdr.findIndex((h) => /^(?:s\.?d\.?|std\.?\s*dev(?:iation)?|σ)$/i.test(h));
 
-    for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
+    if (
+      (minCol === -1 || maxCol === -1 || meanCol === -1) &&
+      /\bmin(?:imum)?\b/i.test(line) &&
+      /\bmax(?:imum)?\b/i.test(line) &&
+      /\b(?:mean|x̄|x̅|x)\b/i.test(line) &&
+      !/\b(?:iqr|interquartile|ci|confidence|range)\b/i.test(line)
+    ) {
+      const tokens = line
+        .replace(/\t+/g, " ")
+        .trim()
+        .split(/\s+/);
+      const tMin = tokens.findIndex((h) => /^min(?:imum)?$/i.test(h));
+      const tMax = tokens.findIndex((h) => /^max(?:imum)?$/i.test(h));
+      const tMean = tokens.findIndex((h) => /^(?:mean|m|x̄|x̅|x)$/i.test(h));
+      const tSd = tokens.findIndex((h) => /^(?:s\.?d\.?|std\.?\s*dev(?:iation)?|σ)$/i.test(h));
+      if (tMin >= 0 && tMax >= 0 && tMean >= 0 && tMax === tMin + 1) {
+        hdr = tokens;
+        minCol = tMin;
+        maxCol = tMax;
+        meanCol = tMean;
+        sdCol = tSd;
+        isSpaceMerged = true;
+      }
+    }
+
+    if (minCol === -1 || maxCol === -1 || meanCol === -1) continue;
+    if (/\b(?:iqr|interquartile|ci|confidence|quartile)\b/i.test(hdr.join(" "))) continue;
+    const nCol = hdr.findIndex((h) => /^n$/i.test(h));
+    const firstIsMetric =
+      minCol === 0 || maxCol === 0 || meanCol === 0 || sdCol === 0;
+    const secondIsLabel = /^(?:item|question|statement|indicator|variable|subscale)/i.test(
+      hdr[1] ?? "",
+    );
+
+    let blankStreak = 0;
+    const maxBlank = isSpaceMerged ? 6 : 2;
+    for (let r = i + 1; r < Math.min(lines.length, i + 140); r++) {
       const rowLine = lines[r] ?? "";
-      if (!rowLine.includes("\t")) break;
-      const cells = rowLine.split("\t").map((c) => c.trim());
-      const mn = parseNumInterval(cells[minCol] ?? "");
-      const mx = parseNumInterval(cells[maxCol] ?? "");
-      const mu = parseNumInterval(cells[meanCol] ?? "");
-      const sd = parseNumInterval(cells[sdCol] ?? "");
-      if (!mn || !mx || !mu || !sd || sd.val <= 0) continue;
+      if (!rowLine.includes("\t")) {
+        blankStreak++;
+        if (blankStreak > maxBlank) break;
+        continue;
+      }
+      blankStreak = 0;
+      let cells: string[];
+      let off = 0;
+      if (isSpaceMerged) {
+        const toks = rowLine
+          .replace(/[−–]/g, "-")
+          .replace(/\t+/g, " ")
+          .trim()
+          .split(/\s+/);
+        if (toks.length < hdr.length) continue;
+        cells = toks.slice(0, hdr.length);
+      } else {
+        cells = rowLine.split("\t").map((c) => c.trim());
+        const resolved = resolveRowOffset(hdr, cells, firstIsMetric, secondIsLabel);
+        if (resolved === null) continue;
+        off = resolved;
+      }
+      const mn = parseNumInterval(cells[minCol + off] ?? "");
+      const mx = parseNumInterval(cells[maxCol + off] ?? "");
+      const mu = parseNumInterval(cells[meanCol + off] ?? "");
+      const sd = sdCol >= 0 ? parseNumInterval(cells[sdCol + off] ?? "") : null;
+      if (!mn || !mx || !mu) continue;
       if (mx.val <= mn.val) continue;
-      const nRow = nCol >= 0 ? parseNumInterval(cells[nCol] ?? "") : null;
+      const nRow = nCol >= 0 ? parseNumInterval(cells[nCol + off] ?? "") : null;
       const besselFactor = nRow && nRow.val >= 2 ? nRow.val / (nRow.val - 1) : 1.05;
 
       const minBound = mn.decimals === 0 ? mn.val : mn.lo;
@@ -1623,6 +1679,7 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
         continue;
       }
 
+      if (!sd || sd.val <= 0) continue;
       const maxProd = Math.max(0, (mu.hi - minBound) * (maxBound - mu.lo));
       const maxSd = Math.sqrt(maxProd * besselFactor);
       if (sd.lo > maxSd * 1.05 + 0.02) {
@@ -2890,6 +2947,62 @@ export function scanSemSmallIdentities(text: string): AdvancedFinding[] {
   return findings;
 }
 
+export function scanPlsBlindfoldingQ2(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t")) continue;
+    const hdr = line.split("\t").map((c) => c.trim());
+    const ssoCol = hdr.findIndex((h) => /^sso$/i.test(h));
+    const sseCol = hdr.findIndex((h) => /^sse$/i.test(h));
+    const q2Col = hdr.findIndex((h) =>
+      /^q[²2^](?:2)?(?:\s*\(\s*=?\s*1\s*[-−–]\s*sse\s*\/\s*sso\s*\))?$/i.test(h),
+    );
+    if (ssoCol === -1 || sseCol === -1 || q2Col === -1) continue;
+
+    const firstIsMetric = ssoCol === 0 || sseCol === 0 || q2Col === 0;
+    const secondIsLabel = /^(?:construct|variable|latent|factor|dimension)/i.test(hdr[1] ?? "");
+
+    for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
+      const rowLine = lines[r] ?? "";
+      if (!rowLine.includes("\t")) break;
+      const cells = rowLine.split("\t").map((c) => c.trim());
+      const off = resolveRowOffset(hdr, cells, firstIsMetric, secondIsLabel);
+      if (off === null) continue;
+      const sso = parseNumInterval(cells[ssoCol + off] ?? "");
+      const sse = parseNumInterval(cells[sseCol + off] ?? "");
+      const q2 = parseNumInterval(cells[q2Col + off] ?? "");
+      if (!sso || !sse || !q2 || sso.lo <= 0) continue;
+      const qLo = 1 - sse.hi / sso.lo;
+      const qHi = 1 - sse.lo / sso.hi;
+      if (!intervalsOverlap([qLo, qHi], [q2.lo, q2.hi], 0.015)) {
+        const calc = 1 - sse.val / sso.val;
+        const label = off > 0 ? cells[0] || `Row ${r - i}` : cells[0] || `Row ${r - i}`;
+        const key = `pls-q2:${sso.raw}:${sse.raw}:${q2.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-pls-q2-${findings.length + 1}`,
+            detector: "sem_pls_q2",
+            label: `PLS-SEM blindfolding Q² contradicts 1 − SSE/SSO (${label})`,
+            severity: Math.abs(q2.val - calc) > 0.05 ? "CRITICAL" : "HIGH",
+            excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `SSO = ${sso.raw}, SSE = ${sse.raw}, Q² = ${q2.raw}`,
+            computed: `1 − SSE/SSO = ${calc.toFixed(3)}`,
+            explanation: `In SmartPLS blindfolding, Stone–Geisser Q² = 1 − SSE/SSO. From SSO = ${sso.raw} and SSE = ${sse.raw}, 1 − SSE/SSO = ${calc.toFixed(3)}, contradicting reported Q² = ${q2.raw}.`,
+            assumption: "Applies to construct cross-validated redundancy/communality tables printing SSO, SSE, and Q².",
+          });
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
 export function scanSemAdvanced(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 20) return [];
   return [
@@ -2897,6 +3010,7 @@ export function scanSemAdvanced(text: string): AdvancedFinding[] {
     ...scanSemIndirectEffects(text),
     ...scanSemReliabilityBounds(text),
     ...scanPlsSemIdentities(text),
+    ...scanPlsBlindfoldingQ2(text),
     ...scanEfaVarianceAlgebra(text),
     ...scanNormalityMomentBounds(text),
     ...scanCorrMatrixToPathReplay(text),

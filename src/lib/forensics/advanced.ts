@@ -31,7 +31,12 @@ export interface AdvancedFinding {
     | "sem_contingency_replay"
     | "sem_mixture_enumeration"
     | "sem_harman_bound"
-    | "sem_small_identities";
+    | "sem_small_identities"
+    | "sem_pls_q2"
+    | "sem_nested_ladder"
+    | "logistic_table"
+    | "one_sample_t_table"
+    | "nested_ll_monotonicity";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
