@@ -1,6 +1,6 @@
 "use client";
 import { Evidence, SizeComparison, useDiscovery } from "./Discovery";
-import { useList } from "./Following";
+import { QuickFollowButton, useList } from "./Following";
 import { Follow, ShareFinding } from "./Investigation";
 import type { Proof } from "@/lib/proof";
 import { useEffect, useState } from "react";
@@ -85,25 +85,28 @@ function activityCues(item: Finding, live: boolean) {
 }
 
 export function Findings({items, live, weekly}: {weekly:{slug:string;question:string}|null; items: Finding[]; live: boolean}) {
-  const {view,controls,visible,limit,setLimit} = useDiscovery(items);
-  const {list,save,failed} = useList();
+  const {view,controls,visible,limit,setLimit,opened} = useDiscovery(items);
+  const following = useList();
   useEffect(() => { count("feed"); }, []);
   const [expanded,expand] = useState<string[]>([]);
   return <section className={styles.stream} aria-label="Findings">
     {controls}
     {!live && <p role="status">Community reviews are unavailable. Showing saved findings only.</p>}
-    {failed && <p role="alert">Browser storage is unavailable.</p>}
+    {following.failed && <p role="alert">Browser storage is unavailable.</p>}
     {!visible.length && <p>No findings match these filters.</p>}
     <div className={styles.reading}>
     <div>
     {visible.slice(0,limit).map(item => {
-      const following = Boolean(list[item.path]);
+      const isFollowing = Boolean(following.list[item.path]);
+      const topicName = item.group ? "Topic · " + item.group : "";
+      const isFollowingTopic = Boolean(topicName && following.list[topicName]);
       const cues = activityCues(item, live);
       return <article key={item.path} className={styles.story}>
       <div className={styles.byline}>
         <span>{[item.journal,item.year || null].filter(Boolean).join(" · ")}</span>
         <span>{item.status}</span>
         {cues.length > 0 && <span>{cues.join(" · ")}</span>}
+        {opened.has(item.path) && <span style={{color:"var(--dim)",fontWeight:400}}>Read</span>}
       </div>
       {item.change && <a href={item.path+"#revision"}><strong>{item.change}</strong></a>}
       <h3><a href={item.path}>{item.title}</a></h3>
@@ -115,10 +118,14 @@ export function Findings({items, live, weekly}: {weekly:{slug:string;question:st
       <SizeComparison item={item}/>
       <div className={styles.evidenceRow}>
       <a className={styles.read} href={item.path}>Read the finding</a>
-      <button type="button" className={following ? "run watched" : "run"} aria-pressed={following} aria-label={(following ? "Unfollow " : "Follow ") + item.title} onClick={() => {
-        if (following) save(item.path);
-        else if (save(item.path, items.filter(x => x.path === item.path).map(x => x.version))) count("follow");
-      }}>{following ? <Check size={14} aria-hidden="true"/> : <Plus size={14} aria-hidden="true"/>}{following ? "Following" : "Follow"}</button>
+      <QuickFollowButton item={item} items={items} state={following} className={isFollowing ? "run watched" : "run"}/>
+      {item.group && <button type="button" className={isFollowingTopic ? "run watched" : "run"} aria-pressed={isFollowingTopic} aria-label={(isFollowingTopic ? "Unfollow topic " : "Follow topic ") + item.group} onClick={() => {
+        if (isFollowingTopic) following.save(topicName);
+        else if (following.save(topicName, items.filter(x => x.group === item.group).map(x => x.version))) {
+          count("follow");
+          count("follow_topic");
+        }
+      }}>{isFollowingTopic ? <Check size={14} aria-hidden="true"/> : <Plus size={14} aria-hidden="true"/>}{item.group}</button>}
       <Evidence key={view} item={item} math={view==="Run calculations"}/>
       <details className={styles.more} onToggle={event=>{const open=event.currentTarget.open; expand(old=>open ? [...old,item.path] : old.filter(path=>path!==item.path));}}>
         <summary>Source and reviews{live && item.reviews+item.challenges>0 ? " ("+(item.reviews+item.challenges)+")" : ""}</summary>

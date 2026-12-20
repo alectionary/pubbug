@@ -234,6 +234,22 @@ export default async function Page({ params }: Props) {
   const investigation = caseResolution(c, data, allCases, await literatureFor(c));
   const debate = investigation.discussion;
   const target = impactTarget(c);
+  const receiptContext = {
+    ...(debate
+      ? {
+          priorChecks: debate.reports.length,
+          priorMatches: debate.reports.filter((r) => r.action === "Verify").length,
+          priorChallenges: debate.reports.filter((r) => r.action === "Challenge").length,
+        }
+      : {}),
+    ...(comments ? { priorNotes: comments.length } : {}),
+    ...(next
+      ? {
+          nextHref: next.canonicalPath,
+          nextLabel: `${next.status === "open" ? "Next open check" : "Next case"}: ${truncateText(next.title, 48)}`,
+        }
+      : {}),
+  };
   const packet = {...toInvestigationPacket(c), discussion:debate};
   const packetJson = JSON.stringify(packet, null, 2);
 
@@ -866,25 +882,8 @@ export default async function Page({ params }: Props) {
         </div>
 
         <aside className="case-rail" aria-label="Verification and paper tools">
-          <section id="repeat" className="card case-rail-card">
-            <h2>Repeat the check</h2>
-            <p><a href={guidedSource} target="_blank" rel="noreferrer">Open the source</a> and find <strong>{c.location}</strong>.</p>
-            {c.steps && <details>
-              <summary>Show the original method</summary>
-              <p>{c.steps}</p>
-            </details>}
-            <p>Compare your result with the paper. Include any assumption that could change the answer.</p>
-            <a className="cta" href="#verify">Share what you found</a>
-            <details>
-              <summary>Work with an AI assistant</summary>
-              <p>Open the same question in Studio. Review the evidence yourself before sharing it.</p>
-              <div className="actions">
-                <a href={studioLink(c.slug) + "&agent=codex#load"}>Use Codex</a>
-                <a href={studioLink(c.slug) + "&agent=claude#load"}>Use Claude Code</a>
-              </div>
-            </details>
-          </section>
           <section id="verify" className="card case-verify-card">
+            <span id="repeat" aria-hidden="true" />
             <p><a href={guidedSource} target="_blank" rel="noreferrer">Open the source ↗</a> · {c.location}</p>
             <h2 id="review">Did you get the same answer?</h2>
             <p>Show your calculation or explain what you think happened. You can draft here and sign in to publish anonymously or under your name.</p>
@@ -905,6 +904,7 @@ export default async function Page({ params }: Props) {
                 id={c.pbId}
                 source={c.source}
                 location={c.location}
+                receiptContext={receiptContext}
               />
             ) : (
               comments && (
@@ -915,9 +915,22 @@ export default async function Page({ params }: Props) {
                   location={c.location}
                   source={guidedSource}
                   kind={commentKindFor(c.group)}
+                  receiptContext={receiptContext}
                 />
               )
             )}
+            {c.steps && <details>
+              <summary>Show the original method</summary>
+              <p>{c.steps}</p>
+            </details>}
+            <details>
+              <summary>Work with an AI assistant</summary>
+              <p>Open the same question in Studio. Review the evidence yourself before sharing it.</p>
+              <div className="actions">
+                <a href={studioLink(c.slug) + "&agent=codex#load"}>Use Codex</a>
+                <a href={studioLink(c.slug) + "&agent=claude#load"}>Use Claude Code</a>
+              </div>
+            </details>
           </section>
 
           <div className="card case-rail-card">

@@ -30,7 +30,15 @@ export default async function Page() {
   const people = data?.people || [];
   const order = currentReviewQueue(data);
   const pendingCount = data?.pendingCount || 0;
-  const curated = order.filter((c) => c.id.startsWith("PB-"));
+  const rawCurated = order.filter((c) => c.id.startsWith("PB-"));
+  const curated = data
+    ? rawCurated.toSorted(
+        (a, b) => Number(a.publishedReviews > 0) - Number(b.publishedReviews > 0),
+      )
+    : rawCurated;
+  const awaitingCount = data
+    ? curated.filter((c) => c.publishedReviews === 0).length
+    : 0;
 
   return (
     <div className="narrow-wide">
@@ -86,7 +94,14 @@ export default async function Page() {
             <Queue queue={data?.queue} reviews={data?.reviews} />
           )}
           <div className="page-head" style={{ marginBottom: 12 }}>
-            <h2 style={{ margin: 0 }}>Ready for a second look ({curated.length})</h2>
+            <div>
+              <h2 style={{ margin: 0 }}>Ready for a second look ({curated.length})</h2>
+              {data && awaitingCount > 0 && (
+                <p style={{ margin: "4px 0 0", fontSize: 13.5 }}>
+                  {awaitingCount} {awaitingCount === 1 ? "case" : "cases"} awaiting first independent check
+                </p>
+              )}
+            </div>
             <a className="run compact-btn" href="/checks#first=1">
               Browse open checks
             </a>
@@ -118,7 +133,9 @@ export default async function Page() {
                         )}
                       </div>
                     </div>
-                    <span className="pill tracker-status">Verify</span>
+                    <span className="pill tracker-status">
+                      {data && c.publishedReviews === 0 ? "First check" : "Verify"}
+                    </span>
                   </article>
                 );
               })}

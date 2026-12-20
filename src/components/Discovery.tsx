@@ -3,11 +3,12 @@ import { useEffect, useState } from "react";
 import { Shuffle, SlidersHorizontal } from "lucide-react";
 import type { Finding } from "./Findings";
 import { Replay } from "./Replay";
+import { followingKey, syncFollowingUnread } from "./Following";
 import { count } from "@/lib/participation";
 import s from "./Discovery.module.css";
 
 const key = "pubbug:opened:";
-const openedEvent = "pubbug:opened:changed";
+export const openedEvent = "pubbug:opened:changed";
 const defaultLimit = 6;
 
 export function MarkOpened({path, hash}: {path:string; hash:string}) {
@@ -20,7 +21,7 @@ export function MarkOpened({path, hash}: {path:string; hash:string}) {
   return null;
 }
 
-function readOpened(items: Finding[]) {
+export function readOpened(items: Array<{ path: string; hash?: string | null | undefined; title: string }>) {
   const seen = new Set<string>();
   try {
     for (const item of items) {
@@ -67,6 +68,7 @@ export function useDiscovery(items:Finding[]) {
   const [limit,setLimit] = useState(defaultLimit);
   const [caughtUp,setCaughtUp] = useState(false);
   const [opened,setOpened] = useState<Set<string>>(() => new Set());
+  const [followingUnread,setFollowingUnread] = useState(0);
   useEffect(() => {
     const sync = () => setOpened(readOpened(items));
     sync();
@@ -75,6 +77,16 @@ export function useDiscovery(items:Finding[]) {
     return () => {
       window.removeEventListener("storage", sync);
       window.removeEventListener(openedEvent, sync);
+    };
+  }, [items]);
+  useEffect(() => {
+    const sync = () => setFollowingUnread(syncFollowingUnread(items, true));
+    sync();
+    window.addEventListener("storage", sync);
+    window.addEventListener(followingKey, sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener(followingKey, sync);
     };
   }, [items]);
   const filtered = items.filter(filters[view]);
@@ -107,7 +119,7 @@ export function useDiscovery(items:Finding[]) {
       <button type="button" aria-expanded={expanded} aria-controls="finding-filters" onClick={()=>setExpanded(!expanded)}>
         <SlidersHorizontal size={16} aria-hidden="true"/>Filter
       </button>
-      <a href="/?following=1">Following</a>
+      <a href="/?following=1">{followingUnread > 0 ? `Following (${followingUnread})` : "Following"}</a>
     </div>
     <div className={s.options} id="finding-filters" hidden={!expanded}>
       <label>Show
@@ -132,11 +144,11 @@ export function useDiscovery(items:Finding[]) {
       <button type="button" onClick={()=>{setView("Featured");setTopic("");reset();}}>Clear filters</button>
     </div>}
     {(caughtUp || hasOpened) && <div className={s.history}>
-      <span role="status">{caughtUp ? "You’ve opened all of these findings." : topOpened ? "Showing unread and updated findings first (" + opened.size + " opened)." : opened.size + (opened.size === 1 ? " finding opened." : " findings opened.")}</span>
+      <span role="status">{caughtUp ? <>You’ve opened all of these findings. <a href="/cases">Browse all cases</a></> : topOpened ? "Showing unread and updated findings first (" + opened.size + " opened)." : opened.size + (opened.size === 1 ? " finding opened." : " findings opened.")}</span>
       <button type="button" onClick={clearHistory}>Reset read history</button>
     </div>}
   </>;
-  return {view,controls,visible,limit,setLimit};
+  return {view,controls,visible,limit,setLimit,opened};
 }
 
 export function SizeComparison({item}:{item:Finding}) {

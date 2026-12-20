@@ -1,5 +1,4 @@
 const el = (id) => document.getElementById(id);
-let acknowledgedUpdates = null;
 
 function norm(value) {
   return typeof value === "string" ? value.trim().toLowerCase() : "";
@@ -8,9 +7,23 @@ function norm(value) {
 function renderWatched(watched, updates) {
   const list = el("watched-list");
   const counter = el("watched-count");
+  const markReadBtn = el("watch-mark-read");
   list.replaceChildren();
   const byDoi = new Map((updates || []).map((u) => [norm(u.doi), u]));
-  counter.textContent = watched.length ? watched.length + " local" : "";
+  const ordered = watched.toSorted((a, b) => {
+    const ua = byDoi.get(norm(a.doi))?.updatedAt || 0;
+    const ub = byDoi.get(norm(b.doi))?.updatedAt || 0;
+    return ub - ua || (b.addedAt || 0) - (a.addedAt || 0);
+  });
+  const unreadItems = ordered.filter((item) => byDoi.has(norm(item.doi)));
+  const readItems = ordered.filter((item) => !byDoi.has(norm(item.doi)));
+  const shown = [...unreadItems, ...readItems.slice(0, Math.max(0, 6 - unreadItems.length))];
+  counter.textContent = watched.length
+    ? unreadItems.length
+      ? unreadItems.length + " unread · " + watched.length + " local"
+      : watched.length + " local"
+    : "";
+  markReadBtn.hidden = unreadItems.length === 0;
   if (!watched.length) {
     const empty = document.createElement("p");
     empty.className = "watched-empty";
@@ -18,14 +31,10 @@ function renderWatched(watched, updates) {
     list.append(empty);
     return;
   }
-  const ordered = watched.toSorted((a, b) => {
-    const ua = byDoi.get(norm(a.doi))?.updatedAt || 0;
-    const ub = byDoi.get(norm(b.doi))?.updatedAt || 0;
-    return ub - ua || (b.addedAt || 0) - (a.addedAt || 0);
-  });
-  for (const item of ordered.slice(0, 6)) {
+  for (const item of shown) {
+    const update = byDoi.get(norm(item.doi));
     const row = document.createElement("div");
-    row.className = "watched-item";
+    row.className = update ? "watched-item has-update" : "watched-item";
     const info = document.createElement("div");
     info.className = "watched-info";
     const a = document.createElement("a");
@@ -34,7 +43,6 @@ function renderWatched(watched, updates) {
     a.rel = "noreferrer";
     a.textContent = item.title || item.doi;
     info.append(a);
-    const update = byDoi.get(norm(item.doi));
     if (update) {
       const note = document.createElement("span");
       note.className = "watched-update";
@@ -106,17 +114,19 @@ async function show() {
     rows[0]?.keys.find((k) => k.startsWith("10."));
   const watchState = await chrome.runtime.sendMessage("watch-state").catch(() => ({ watched: [], watchUpdates: [] }));
   const watched = Array.isArray(watchState?.watched) ? watchState.watched : [];
-  if (acknowledgedUpdates === null) {
-    acknowledgedUpdates = Array.isArray(watchState?.watchUpdates) ? watchState.watchUpdates : [];
-    if (acknowledgedUpdates.length) {
-      await chrome.runtime.sendMessage("watch-ack").catch(() => null);
-      if (tab?.id) {
-        chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: "#006553" }).catch(() => {});
-        chrome.action.setBadgeText({ tabId: tab.id, text: state?.count ? String(state.count) : "" }).catch(() => {});
-      }
+  const watchUpdates = Array.isArray(watchState?.watchUpdates) ? watchState.watchUpdates : [];
+  const markReadBtn = el("watch-mark-read");
+  markReadBtn.onclick = async () => {
+    markReadBtn.disabled = true;
+    await chrome.runtime.sendMessage("watch-ack").catch(() => null);
+    if (tab?.id) {
+      chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: "#006553" }).catch(() => {});
+      chrome.action.setBadgeText({ tabId: tab.id, text: state?.count ? String(state.count) : "" }).catch(() => {});
     }
-  }
-  renderWatched(watched, acknowledgedUpdates);
+    await show();
+    markReadBtn.disabled = false;
+  };
+  renderWatched(watched, watchUpdates);
   const watchBtn = el("watch-btn");
   if (id) {
     el("audit").href =
@@ -166,7 +176,6 @@ async function show() {
 el("refresh").onclick = async () => {
   el("refresh").disabled = true;
   const ok = await chrome.runtime.sendMessage("refresh").catch(() => false);
-  acknowledgedUpdates = null;
   await show();
   if (!ok) el("status").textContent = "Offline · keeping saved findings";
   el("refresh").disabled = false;

@@ -27,6 +27,20 @@ export function readFollowingUnread(): number {
     return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
   } catch { return 0; }
 }
+export function syncFollowingUnread(items: Array<Subject & { version: string }>, live: boolean, currentList?: List): number {
+  const list = currentList ?? read();
+  const unreadCount = !live || !Object.keys(list).length
+    ? 0
+    : items.filter(x => subjects(x).some(n => list[n] && !list[n].includes(x.version))).length;
+  const next = String(unreadCount);
+  try {
+    if (localStorage.getItem(followingUnreadKey) !== next) {
+      localStorage.setItem(followingUnreadKey, next);
+      window.dispatchEvent(new Event(key));
+    }
+  } catch {}
+  return unreadCount;
+}
 export function useList() {
   const [list,set] = useState<List>({});
   const [failed,error] = useState(false);
@@ -135,7 +149,10 @@ export function FollowOptions({item,items,state}:{item:Subject;items:(Subject & 
     {names.map(n=><button type="button" aria-pressed={!!list[n]} key={n} onClick={()=>{
       if (list[n]) save(n);
       else {
-        if (save(n,items.filter(x=>subjects(x).includes(n)).map(x=>x.version))) count("follow");
+        if (save(n,items.filter(x=>subjects(x).includes(n)).map(x=>x.version))) {
+          count("follow");
+          if (n.startsWith("Topic · ")) count("follow_topic");
+        }
       }
     }}>{list[n] ? "✓ " : "+ "}{n===item.path ? "This case" : n}</button>)}
     {failed && <p role="alert">Browser storage is unavailable.</p>}
@@ -169,7 +186,6 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
   const names = Object.keys(list);
   const related = items.filter(x=>subjects(x).some(n=>list[n]));
   const changed = (x: Finding) => live && subjects(x).some(n=>list[n] && !list[n].includes(x.version));
-  const totalUnread = related.filter(changed).length;
   const [unreadOnly,filter] = useState(false);
   const [subject,select] = useState("");
   const [copied,setCopied] = useState(false);
@@ -180,14 +196,8 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
   const rssUrl = personalRssUrl(names, selected, items, related);
   useEffect(() => {
     if (!live) return;
-    const next = String(names.length ? totalUnread : 0);
-    try {
-      if (localStorage.getItem(followingUnreadKey) !== next) {
-        localStorage.setItem(followingUnreadKey, next);
-        window.dispatchEvent(new Event(key));
-      }
-    } catch {}
-  }, [live, totalUnread, names.length]);
+    syncFollowingUnread(items, live, list);
+  }, [items, live, list]);
   async function copyRss() {
     if (!rssUrl) return;
     try {
@@ -227,7 +237,10 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
           return <button key={topic} type="button" aria-pressed={active} onClick={()=>{
             if (save(name, active ? undefined : versions)) {
               setChoosing(true);
-              if (!active) count("follow");
+              if (!active) {
+                count("follow");
+                count("follow_topic");
+              }
             }
           }}>
             {active ? <Check size={16} aria-hidden="true"/> : <Plus size={16} aria-hidden="true"/>}
@@ -270,7 +283,7 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
     {failed && <p role="alert">Browser storage is unavailable.</p>}
     {visible.map(x=><article key={x.path}>
       <small>{changed(x) && <b>New activity · </b>}{x.status} · {x.group}</small>
-      <h3><a href={x.path}>{x.title}</a></h3>
+      <h3><a href={x.path} onClick={() => { if (changed(x)) { count("following_unread_click"); mark([x]); } }}>{x.title}</a></h3>
       <p>{x.journal} {x.year>0 && "· "+x.year}</p>
       {x.lead && <p>{x.lead}</p>}
       {x.boundary && <p>{x.boundary}</p>}

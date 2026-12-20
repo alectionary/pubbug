@@ -17,6 +17,15 @@ export function checkDraftKey(doi: string, location: string) {
     if (passage.trim().length >= 4 && reasoning.trim().length >= 40) progress("ready");
   }
 
+type ReceiptContext = {
+  priorChecks?: number | undefined;
+  priorMatches?: number | undefined;
+  priorChallenges?: number | undefined;
+  priorNotes?: number | undefined;
+  nextHref?: string | undefined;
+  nextLabel?: string | undefined;
+};
+
 export function Guided({
   target = "",
   scope,
@@ -26,6 +35,7 @@ export function Guided({
   source,
   sample,
   initialReasoning = "",
+  receiptContext,
 }: {
   target?: string;
   scope?: { caseId: string; claimRevisionHash: string | undefined };
@@ -35,6 +45,7 @@ export function Guided({
   source: string;
   sample?: string | undefined;
   initialReasoning?: string | undefined;
+  receiptContext?: ReceiptContext | undefined;
 }) {
   const router = useRouter();
   const [impact, choose] = useState<Stance>();
@@ -220,7 +231,7 @@ export function Guided({
       )}
       </>}
       {outcome && comment.excerpt.length >= 4 && comment.body.length >= 40 &&
-        <Account body={{ comment }} submitted={() => { if (scope) router.refresh(); if (window.location.pathname.startsWith("/cases/")) progress("published_review"); submitted(true); persist({ outcome, excerpt, body, agent, sent: true }); }} />}
+        <Account body={{ comment }} receiptContext={receiptContext} submitted={() => { if (scope) router.refresh(); if (window.location.pathname.startsWith("/cases/")) progress("published_review"); submitted(true); persist({ outcome, excerpt, body, agent, sent: true }); }} />}
     </article>
   );
 }

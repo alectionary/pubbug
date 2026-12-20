@@ -5,7 +5,7 @@ import { commentDraftKeys } from "@/lib/domain/comment-drafts";
 import { CornerDownRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ReaderVote } from "./ReaderVote";
-import { Account } from "./Account";
+import { Account, api } from "./Account";
 import { Copy } from "./Submit";
 import { Assessment } from "./Assessment";
 import { byline, contributionLabels, commentKinds, type CommentKind, type publicData } from "@/lib/community";
@@ -157,6 +157,8 @@ export function PaperThread(thread: Thread) {
   const [folded, fold] = useState<number[]>([]);
   const [authors, showAuthors] = useState(false);
   const [watching, setWatching] = useState(false);
+  const [watchHandle, setWatchHandle] = useState("");
+  const [watchTitle, setWatchTitle] = useState("");
   const saved = new Set(thread.initialComments.map(c => c.number));
   const comments = [...thread.initialComments, ...added.filter(c => !saved.has(c.number))];
   useEffect(() => {
@@ -172,18 +174,27 @@ export function PaperThread(thread: Thread) {
   }, [thread.doi]);
   function toggleWatch() {
     if (!thread.doi) return;
-    try {
-      const list = readWatches();
-      if (watching) {
-        storeWatches(list.filter(x => !samePaper(x.doi, thread.doi)));
-        setWatching(false);
-      } else {
-        if (!list.some(x => samePaper(x.doi, thread.doi))) {
-          storeWatches([{ doi: thread.doi, title: thread.doi, created: Date.now() }, ...list]);
-        }
-        setWatching(true);
+    const title = watchTitle || thread.doi;
+    if (watching) {
+      try {
+        storeWatches(readWatches().filter(x => !samePaper(x.doi, thread.doi)));
+      } catch {}
+      setWatching(false);
+      if (watchHandle) {
+        void api({ op: "unwatch", as: watchHandle, doi: thread.doi }).catch(() => {});
       }
-    } catch {}
+    } else {
+      try {
+        const list = readWatches();
+        if (!list.some(x => samePaper(x.doi, thread.doi))) {
+          storeWatches([{ doi: thread.doi, title, created: Date.now() }, ...list]);
+        }
+      } catch {}
+      setWatching(true);
+      if (watchHandle) {
+        void api({ op: "watch", as: watchHandle, doi: thread.doi, title }).catch(() => {});
+      }
+    }
   }
   const author = (c: PublishedComment) => c.comment.kind === "author-response" || c.comment.authorDeclared;
   const visible = authors ? comments.filter(author) : comments;
@@ -200,13 +211,19 @@ export function PaperThread(thread: Thread) {
   }
   function posted(item: PublishedComment) {
     if (thread.doi) {
+      const title = item.comment.meta?.paperTitle || thread.doi;
       try {
         const list = readWatches();
         if (!list.some(x => samePaper(x.doi, thread.doi))) {
-          storeWatches([{ doi: thread.doi, title: item.comment.meta?.paperTitle || thread.doi, created: Date.now() }, ...list]);
+          storeWatches([{ doi: thread.doi, title, created: Date.now() }, ...list]);
         }
         setWatching(true);
       } catch {}
+      setWatchTitle(title);
+      if (item.handle) {
+        setWatchHandle(item.handle);
+        void api({ op: "watch", as: item.handle, doi: thread.doi, title }).catch(() => {});
+      }
     }
     setAdded(prev => [...prev,item]);
     setReply(undefined);

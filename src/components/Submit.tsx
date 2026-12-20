@@ -191,6 +191,11 @@ export function Submit({
     setPreflightBusy(true);
     setPreflightError("");
     try {
+      const summaryText = (normalizedDraft.assumption || normalizedDraft.excerpt).trim();
+      const hasValidProof =
+        calcMismatch &&
+        normalizedDraft.proof.inputs.every((v) => Number.isFinite(v)) &&
+        Boolean(normalizedDraft.proof.reported);
       const res = await fetch("/api/preflight", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -198,12 +203,22 @@ export function Submit({
           doi: normalizedDraft.doi,
           lens: "Math / Tables",
           location: normalizedDraft.location || "Reported calculation",
-          summary: normalizedDraft.assumption || normalizedDraft.excerpt,
+          summary:
+            summaryText.length >= 5
+              ? summaryText
+              : `DOI duplicate and errata check for ${normalizedDraft.doi}`,
           excerpt: normalizedDraft.excerpt,
           competingExplanationsTested: normalizedDraft.assumption
             ? [normalizedDraft.assumption]
             : [],
-          proof: normalizedDraft.proof,
+          ...(hasValidProof
+            ? {
+                proof: {
+                  ...normalizedDraft.proof,
+                  claim: "arithmetic_mismatch" as const,
+                },
+              }
+            : {}),
         }),
       });
       const json = (await res.json()) as PreflightResult & { error?: string };
@@ -506,7 +521,7 @@ export function Submit({
           </button>
         </div>
       )}
-      {ready && (
+      {normalizedDraft.doi.trim().length >= 6 && (
         <div className="preflight-box">
           <div className="actions">
             <button

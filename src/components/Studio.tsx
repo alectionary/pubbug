@@ -2433,10 +2433,17 @@ export function Studio({
                 </button>
                 <a
                   className="studio-lab-bridge"
-                  href={session.doi ? "/lab?q=" + encodeURIComponent(session.doi) : "/lab"}
+                  href={
+                    session.doi && (!session.workflow || session.workflow === "audit")
+                      ? "/lab?q=" + encodeURIComponent(session.doi)
+                      : "/lab"
+                  }
                 >
                   Forensic Lab
                 </a>
+                {countDossierAttachments(dossierBySession[session.id]) > 0 && (
+                  <small>Attached files stay in memory until reload; export session JSON to save the summary</small>
+                )}
               </div>}
             </div>
           )}

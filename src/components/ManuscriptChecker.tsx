@@ -712,6 +712,15 @@ export function ManuscriptChecker() {
             <button type="button" className="run" onClick={() => saveBaselineForNextDraft(result)}>
               {baseline ? "Update baseline for next draft" : "Save baseline for next draft"}
             </button>
+            <a className="run" href="/author-review">
+              Review full manuscript
+            </a>
+            <a className="run" href="/screen">
+              Screen references
+            </a>
+            <a className="run" href="/lab?lens=sheet">
+              Check spreadsheets &amp; figures
+            </a>
           </div>
           <Findings items={result.flags} added={delta?.added} />
           {Boolean(result.matches.length) && (
@@ -1023,6 +1032,12 @@ export function ManuscriptChecker() {
               </button>
               <a className="cta" href="/studio?mode=presubmit">
                 Open Pre-submission Studio
+              </a>
+              <a className="run" href="/author-review">
+                Review full manuscript
+              </a>
+              <a className="run" href="/screen">
+                Screen references
               </a>
             </div>
             {companionState === "online" && (

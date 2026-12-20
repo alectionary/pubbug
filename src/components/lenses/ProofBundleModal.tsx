@@ -316,6 +316,9 @@ export function ProofBundleModal({
             Check PubPeer ↗
           </a>
         )}
+        <a className="run" href="/author-review">
+          Checking your own draft? Open Author Review
+        </a>
       </div>
     </section>
   );

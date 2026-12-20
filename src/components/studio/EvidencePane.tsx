@@ -247,12 +247,22 @@ export function EvidencePane({
                     Identifiers extracted locally. Open the reference screener to check them against OpenAlex retractions and PubBug findings.
                   </p>
                   <div className="forensic-actions">
-                    <a
+                    <button
+                      type="button"
                       className="chip-btn active"
-                      href={`/screen?ids=${encodeURIComponent(assets.bibResult.identifiers.slice(0, 60).join("\n"))}`}
+                      onClick={() => {
+                        const ids = assets.bibResult?.identifiers;
+                        if (!ids?.length) return;
+                        try {
+                          sessionStorage.setItem("pubbug_screen_handoff", ids.join("\n"));
+                          window.location.assign("/screen");
+                        } catch {
+                          setError("Browser storage is unavailable. Copy the identifiers manually into /screen.");
+                        }
+                      }}
                     >
-                      Screen {Math.min(60, assets.bibResult.identifiers.length)} IDs
-                    </a>
+                      Screen {assets.bibResult.identifiers.length} IDs
+                    </button>
                   </div>
                   <ul className="evidence-ref-list">
                     {assets.bibResult.references.slice(0, 12).map((ref) => (

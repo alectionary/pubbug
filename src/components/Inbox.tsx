@@ -1,12 +1,68 @@
 "use client";
 import { count as track } from "@/lib/participation";
 import { fetchAccountSnapshot, fetchCommunity, hasSessionHint, type AccountMe } from "@/lib/client-cache";
+import type { Entry } from "@/lib/community";
+import { readWatch, watchKey as referenceWatchKey } from "@/lib/domain/reference-watch";
 import { useEffect, useState } from "react";
 import { mergeWatches, readWatches, watchKey } from "@/lib/watchlist";
 import { followingKey, readFollowingUnread } from "./Following";
 
+function modToken(entry: Entry): string {
+  return entry.status + ":" + (entry.moderation?.state || "");
+}
+
+function isSettledEntry(entry: Entry): boolean {
+  return (
+    entry.status === "published" ||
+    entry.status === "declined" ||
+    entry.moderation?.state === "auto" ||
+    entry.moderation?.state === "human"
+  );
+}
+
+function wasPendingToken(token: string): boolean {
+  const parts = token.split(":");
+  return parts[0] === "pending" || parts[1] === "queued" || parts[1] === "running";
+}
+
+function countModerationTransitions(handle: string, entries: Entry[]): number {
+  const modKey = "pubbug_seen_mod_" + handle;
+  try {
+    const raw = localStorage.getItem(modKey);
+    if (!raw) {
+      const seeded: Record<string, string> = {};
+      for (const e of entries) {
+        seeded[String(e.number)] = modToken(e);
+      }
+      localStorage.setItem(modKey, JSON.stringify(seeded));
+      return 0;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      const seeded: Record<string, string> = {};
+      for (const e of entries) {
+        seeded[String(e.number)] = modToken(e);
+      }
+      localStorage.setItem(modKey, JSON.stringify(seeded));
+      return 0;
+    }
+    const prev = parsed as Record<string, string>;
+    let count = 0;
+    for (const e of entries) {
+      const prior = prev[String(e.number)];
+      if (prior && wasPendingToken(prior) && isSettledEntry(e)) {
+        count += 1;
+      }
+    }
+    return count;
+  } catch {
+    return 0;
+  }
+}
+
 export function Inbox() {
   const [accountUnread, setAccountUnread] = useState<number | null>(null);
+  const [screenedUnread, setScreenedUnread] = useState(0);
   const [followingUnread, setFollowingUnread] = useState(0);
 
   useEffect(() => {
@@ -45,27 +101,32 @@ export function Inbox() {
     async function load() {
       syncFollowing();
       const localWatchlist = readWatches();
+      let savedRefs: ReturnType<typeof readWatch> = null;
+      try {
+        savedRefs = readWatch(localStorage.getItem(referenceWatchKey));
+      } catch {}
       let me: AccountMe = { handle: null, entries: [], watchlist: localWatchlist };
       if (hasSessionHint()) {
-        const res = await fetchAccountSnapshot();
-        if (!res.ok) {
-          if (active) setAccountUnread(0);
-          return;
+        const res = await fetchAccountSnapshot().catch(() => null);
+        if (res && res.ok) {
+          const account = res.data as AccountMe;
+          if (account.handle) {
+            me = { ...account, watchlist: mergeWatches(account.watchlist ?? [], localWatchlist) };
+          }
         }
-        const account = res.data as AccountMe;
-        if (account.handle) {
-          me = { ...account, watchlist: mergeWatches(account.watchlist ?? [], localWatchlist) };
-        } else if (!localWatchlist.length) {
-          if (active) setAccountUnread(0);
-          return;
+      }
+      const hasAnyWatch = Boolean(me.handle || localWatchlist.length);
+      if (!hasAnyWatch && !savedRefs) {
+        if (active) {
+          setAccountUnread(0);
+          setScreenedUnread(0);
         }
-      } else if (!localWatchlist.length) {
-        if (active) setAccountUnread(0);
         return;
       }
       const unread = (me as AccountMe & { library?: { alerts?: unknown[] } }).library?.alerts?.length || 0;
       if (active && unread && location.pathname !== "/me") setAccountUnread(unread);
       const mine = new Set(me.entries.map((e) => e.number));
+      const modUnread = me.handle ? countModerationTransitions(me.handle, me.entries) : 0;
       const data = await fetchCommunity();
       if (!data || !active) return;
       const key = me.handle ? "pubbug_seen_" + me.handle : "pubbug_seen:browser";
@@ -86,16 +147,55 @@ export function Inbox() {
             (w) => w.doi.toLowerCase() === r.doi.toLowerCase() && r.date > w.created,
           ),
       );
-      const dates = [
-        ...new Map(
-          [
-            ...events,
-            ...watched.map((r) => ({ number: r.number, publishedAt: r.date, created: r.date })),
-          ].map((e) => [e.number, e.publishedAt || e.created]),
-        ).values(),
-      ];
+      const curatedHits = (data.curatedUpdates || []).filter((r) =>
+        me.watchlist?.some(
+          (w) => w.doi.toLowerCase() === r.doi.toLowerCase() && r.date > w.created - 86400000,
+        ),
+      );
+      const accountItems = new Map<string, number>();
+      for (const e of events) {
+        accountItems.set("u:" + e.number, e.publishedAt || e.created);
+      }
+      for (const r of watched) {
+        accountItems.set("u:" + r.number, r.date);
+      }
+      for (const r of curatedHits) {
+        accountItems.set("c:" + r.id, r.date);
+      }
+      const unreadAccountEvents = [...accountItems.values()].filter((d) => d > seen).length;
+      const nextAccountUnread =
+        location.pathname === "/me" ? 0 : unread + unreadAccountEvents + modUnread;
+      let nextScreenedUnread = 0;
+      if (savedRefs && location.pathname !== "/screen") {
+        const savedMs = Date.parse(savedRefs.date);
+        const refDois = new Set(savedRefs.rows.map((row) => row.query.toLowerCase()));
+        const refSeen = new Set<string>();
+        for (const r of data.updates || []) {
+          if (
+            !mine.has(r.number) &&
+            refDois.has(r.doi.toLowerCase()) &&
+            r.date > savedMs &&
+            r.date > seen
+          ) {
+            const itemKey = "u:" + r.number;
+            if (!accountItems.has(itemKey) || location.pathname === "/me") {
+              refSeen.add(itemKey);
+            }
+          }
+        }
+        for (const r of data.curatedUpdates || []) {
+          if (refDois.has(r.doi.toLowerCase()) && r.date > savedMs && r.date > seen) {
+            const itemKey = "c:" + r.id;
+            if (!accountItems.has(itemKey) || location.pathname === "/me") {
+              refSeen.add(itemKey);
+            }
+          }
+        }
+        nextScreenedUnread = refSeen.size;
+      }
       if (!active) return;
-      setAccountUnread(location.pathname === "/me" ? 0 : unread + dates.filter((d) => d > seen).length);
+      setAccountUnread(nextAccountUnread);
+      setScreenedUnread(nextScreenedUnread);
     }
 
     const onChange = () => {
@@ -119,8 +219,8 @@ export function Inbox() {
   }, []);
 
   const mineCount = accountUnread ?? 0;
-  const total = mineCount + followingUnread;
-  if (accountUnread === null && followingUnread === 0) return null;
+  const total = mineCount + screenedUnread + followingUnread;
+  if (accountUnread === null && screenedUnread === 0 && followingUnread === 0) return null;
   if (!total) return <output hidden aria-label="Unread updates">0</output>;
   if (mineCount > 0 && followingUnread > 0) {
     return (
@@ -130,9 +230,17 @@ export function Inbox() {
     );
   }
   if (mineCount > 0) {
+    const combined = mineCount + screenedUnread;
     return (
       <a className="inbox-alert" href="/me">
-        {mineCount} new {mineCount === 1 ? "update" : "updates"} on your work or watched papers
+        {combined} new {combined === 1 ? "update" : "updates"} on your work or watched papers
+      </a>
+    );
+  }
+  if (screenedUnread > 0) {
+    return (
+      <a className="inbox-alert" href="/screen">
+        {screenedUnread} new {screenedUnread === 1 ? "update" : "updates"} on your screened references
       </a>
     );
   }

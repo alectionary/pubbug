@@ -19,6 +19,15 @@ import {
 } from "@/lib/community";
 import type { Draft } from "@/lib/proof";
 
+export type ReceiptContext = {
+  priorChecks?: number | undefined;
+  priorMatches?: number | undefined;
+  priorChallenges?: number | undefined;
+  priorNotes?: number | undefined;
+  nextHref?: string | undefined;
+  nextLabel?: string | undefined;
+};
+
 type AccountState = {
   qualified?: boolean;
   orcid?: string;
@@ -26,6 +35,60 @@ type AccountState = {
   entries: Entry[];
   watchlist?: WatchItem[];
 };
+
+type WatchedUpdateItem = {
+  key: string;
+  label: string;
+  url: string;
+  date: number;
+  metaText: string;
+  number?: number | undefined;
+};
+
+function modToken(entry: Entry): string {
+  return entry.status + ":" + (entry.moderation?.state || "");
+}
+
+function isSettledEntry(entry: Entry): boolean {
+  return (
+    entry.status === "published" ||
+    entry.status === "declined" ||
+    entry.moderation?.state === "auto" ||
+    entry.moderation?.state === "human"
+  );
+}
+
+function wasPendingToken(token: string): boolean {
+  const parts = token.split(":");
+  return parts[0] === "pending" || parts[1] === "queued" || parts[1] === "running";
+}
+
+function modKeyFor(handle: string): string {
+  return "pubbug_seen_mod_" + handle;
+}
+
+function readModSnapshot(handle: string): Record<string, string> | null {
+  try {
+    const raw = localStorage.getItem(modKeyFor(handle));
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    return parsed as Record<string, string>;
+  } catch {
+    return null;
+  }
+}
+
+function writeModSnapshot(handle: string, entries: Entry[]): Record<string, string> {
+  const snap: Record<string, string> = {};
+  for (const e of entries) {
+    snap[String(e.number)] = modToken(e);
+  }
+  try {
+    localStorage.setItem(modKeyFor(handle), JSON.stringify(snap));
+  } catch {}
+  return snap;
+}
 
 const RESUBMIT_DRAFT_KEY = "pubbug_resubmit_draft";
 const RESUBMIT_REVIEW_KEY = "pubbug_resubmit_review";
@@ -165,6 +228,7 @@ export function Account({
   body, numeric=false, quick,
   joined,
   submitted,
+  receiptContext,
 }: {
   quick?: {
     label: string;
@@ -174,6 +238,7 @@ export function Account({
   numeric?: boolean | undefined;
   joined?: ((handle: string) => void) | undefined;
   submitted?: (() => void) | undefined;
+  receiptContext?: ReceiptContext | undefined;
   body?: ({ draft: Draft } | ReviewData | { comment: CommentData }) | undefined;
 }) {
   const [anonymous, setAnonymous] = useState(false);
@@ -183,6 +248,7 @@ export function Account({
     [localWatch, setLocalWatch] = useState<WatchItem[]>([]),
     [localDrafts, setLocalDrafts] = useState<LocalDraftSummary[]>([]),
     [seenBefore, setSeenBefore] = useState(0),
+    [modSnap, setModSnap] = useState<Record<string, string> | null>(null),
     [unreadOnly, setUnreadOnly] = useState(false),
     [receiptWatching, setReceiptWatching] = useState(false),
     [error, warn] = useState(""),
@@ -215,8 +281,19 @@ export function Account({
     try {
       setAnonymous(sessionStorage.getItem("pubbug_anonymous_"+result.handle)==="yes");
     } catch {}
-    set(result);
-    if (result.handle) joinedRef.current?.(result.handle);
+    const account = result as AccountState;
+    if (account.handle) {
+      const existingSnap = readModSnapshot(account.handle);
+      if (existingSnap) {
+        setModSnap(existingSnap);
+      } else {
+        setModSnap(writeModSnapshot(account.handle, account.entries ?? []));
+      }
+    } else {
+      setModSnap(null);
+    }
+    set(account);
+    if (account.handle) joinedRef.current?.(account.handle);
     else if (hasBodyRef.current) count("signup");
   }, []);
   const standalone = !body;
@@ -244,15 +321,21 @@ export function Account({
   }, [refresh, standalone]);
   useEffect(() => {
     if (!standalone) return;
-    const syncSeen = () => setSeenBefore(readSeen(seenKey));
-    syncSeen();
+    const syncSeen = () => {
+      setSeenBefore(readSeen(seenKey));
+      if (user?.handle) {
+        setModSnap(readModSnapshot(user.handle));
+      }
+    };
+    const timer = setTimeout(syncSeen, 0);
     window.addEventListener("storage", syncSeen);
     window.addEventListener("pubbug_seen_updated", syncSeen);
     return () => {
+      clearTimeout(timer);
       window.removeEventListener("storage", syncSeen);
       window.removeEventListener("pubbug_seen_updated", syncSeen);
     };
-  }, [standalone, seenKey]);
+  }, [standalone, seenKey, user?.handle]);
   async function perform(data: { op: string; [key: string]: unknown }) {
     wait(true);
     quick?.pending(true);
@@ -277,6 +360,9 @@ export function Account({
             }
             setReceiptWatching(true);
           } catch {}
+          if (user?.handle) {
+            void api({ op: "watch", as: user.handle, doi: paper.doi, title: paper.title }).catch(() => {});
+          }
         }
         record({ number: result.number, sent: JSON.stringify(data.body) });
         submitted?.();
@@ -293,13 +379,84 @@ export function Account({
   }
   if (receipt && receipt.sent === JSON.stringify(body)) {
     const paper = submittedPaper(body);
+    const bylineText = anonymous ? "Anonymous" : byline(user?.handle || "");
+    const isDraft = Boolean(body && "draft" in body);
+    const isReview = Boolean(body && !("draft" in body) && !("comment" in body));
+    const priorChecks = receiptContext?.priorChecks;
+    const priorMatches = receiptContext?.priorMatches;
+    const priorNotes = receiptContext?.priorNotes;
+    let receiptNote =
+      "Published as " +
+      bylineText +
+      " with an Open · Unverified label. Peers can reproduce or challenge it.";
+    if (isReview && body && !("draft" in body) && !("comment" in body)) {
+      if (priorChecks === 0) {
+        receiptNote =
+          "1st independent check on this case — moved off the unreviewed queue. Published as " +
+          bylineText +
+          ".";
+      } else if (body.action === "Verify" && priorMatches !== undefined && priorMatches > 0) {
+        receiptNote =
+          "Corroborates " +
+          priorMatches +
+          " prior " +
+          (priorMatches === 1 ? "check" : "checks") +
+          ". Published as " +
+          bylineText +
+          ".";
+      } else if (body.action === "Challenge" && priorMatches !== undefined && priorMatches > 0) {
+        receiptNote =
+          "Diverges from " +
+          priorMatches +
+          " prior " +
+          (priorMatches === 1 ? "match" : "matches") +
+          " — flags an open disagreement for peers. Published as " +
+          bylineText +
+          ".";
+      } else if (priorChecks !== undefined && priorChecks > 0) {
+        receiptNote =
+          "Joins " +
+          priorChecks +
+          " prior " +
+          (priorChecks === 1 ? "check" : "checks") +
+          " on this case. Published as " +
+          bylineText +
+          ".";
+      }
+    } else if (isDraft) {
+      const existingCount =
+        priorNotes !== undefined || priorChecks !== undefined
+          ? (priorNotes ?? 0) + (priorChecks ?? 0)
+          : undefined;
+      if (existingCount === 0) {
+        receiptNote =
+          "First report on this paper. Published as " +
+          bylineText +
+          " (Open · Unverified).";
+      } else if (existingCount !== undefined && existingCount > 0) {
+        receiptNote =
+          "Joins " +
+          existingCount +
+          " existing " +
+          (existingCount === 1 ? "record" : "records") +
+          " on this DOI. Published as " +
+          bylineText +
+          " (Open · Unverified).";
+      }
+    }
     return (
       <div className="output" role="status">
         <b>Published #{receipt.number} · Open for peer verification</b>
-        {(assist || numeric) && <p><a href="/me">Follow your AI review and see feedback</a></p>}
-        <p>
-          Your contribution is live now as {anonymous ? "Anonymous" : byline(user?.handle || "")} with an <b>Open · Unverified</b> label. Independent peers can reproduce, challenge, or flag unsupported claims.
-        </p>
+        {(assist || numeric) && (
+          <p>
+            <a href="/me">
+              {isDraft
+                ? "Queued for 3-model check — follow the verdict in /me"
+                : "Follow your AI review and see feedback"}
+            </a>
+          </p>
+        )}
+        <p>{receiptNote}</p>
         {paper && (
           <p>
             {receiptWatching ? "Watching this paper for replies · " : "Not watching this paper · "}
@@ -312,11 +469,17 @@ export function Account({
                   if (receiptWatching) {
                     storeWatches(list.filter((x) => !samePaper(x.doi, paper.doi)));
                     setReceiptWatching(false);
+                    if (user?.handle) {
+                      void api({ op: "unwatch", as: user.handle, doi: paper.doi }).catch(() => {});
+                    }
                   } else {
                     if (!list.some((x) => samePaper(x.doi, paper.doi))) {
                       storeWatches([{ doi: paper.doi, title: paper.title, created: Date.now() }, ...list]);
                     }
                     setReceiptWatching(true);
+                    if (user?.handle) {
+                      void api({ op: "watch", as: user.handle, doi: paper.doi, title: paper.title }).catch(() => {});
+                    }
                   }
                 } catch {}
               }}
@@ -328,7 +491,11 @@ export function Account({
         <div className="actions">
           <a className="cta" href={"/records/" + receipt.number}>View live record</a>
           <a className="run" href="/me">See replies & watched papers</a>
-          <a href="/checks">Next open check</a>
+          {receiptContext?.nextHref ? (
+            <a href={receiptContext.nextHref}>{receiptContext.nextLabel || "Next open check"}</a>
+          ) : (
+            <a href="/checks#first=1">Next unreviewed check</a>
+          )}
           {paper && <a href={"/feed.xml?doi=" + encodeURIComponent(paper.doi)}>Paper RSS</a>}
           <a href={"/records/" + receipt.number + "/citation"}>Save citation</a>
           {body && !("draft" in body) && (
@@ -352,32 +519,68 @@ export function Account({
   }
   const handle = user?.handle;
   const publications = activity?.updates || [];
+  const curatedPublications = activity?.curatedUpdates || [];
   const saved = user?.watchlist ?? [];
   const missingWatches = handle ? localWatch.filter(lw => !saved.some(sw => samePaper(sw.doi, lw.doi))) : [];
+  const mine = new Set((user?.entries ?? []).map(e => e.number));
   const papers = mergeWatches(saved,localWatch).map(w=>{
     const account = saved.some(row=>samePaper(row.doi,w.doi));
     const local = localWatch.some(row=>samePaper(row.doi,w.doi));
-    const updates = publications.filter(r=>samePaper(r.doi,w.doi) && r.date>w.created).toSorted((a,b)=>b.date-a.date);
+    const communityUpdates: WatchedUpdateItem[] = publications
+      .filter(r => samePaper(r.doi, w.doi) && r.date > w.created)
+      .map(r => ({
+        key: "u:" + r.number,
+        label: r.label,
+        url: r.url,
+        date: r.date,
+        metaText: r.label + " by " + byline(r.handle),
+        number: r.number,
+      }));
+    const curatedUpdates: WatchedUpdateItem[] = curatedPublications
+      .filter(r => samePaper(r.doi, w.doi) && r.date > w.created - 86400000)
+      .map(r => ({
+        key: "c:" + r.id,
+        label: r.label,
+        url: r.url,
+        date: r.date,
+        metaText: r.label + " · " + r.sourceLabel,
+      }));
+    const updates = [...communityUpdates, ...curatedUpdates].toSorted((a,b)=>b.date-a.date);
     return {title:w.title,doi:w.doi,created:w.created,account,local,updates};
   }).toSorted((a,b)=>(b.updates[0]?.date || 0)-(a.updates[0]?.date || 0) || b.created-a.created);
-  const mine = new Set((user?.entries ?? []).map(e => e.number));
+  const unreadModSet = new Set<number>();
+  if (handle && modSnap && user?.entries) {
+    for (const e of user.entries) {
+      const prior = modSnap[String(e.number)];
+      if (prior && wasPendingToken(prior) && isSettledEntry(e)) {
+        unreadModSet.add(e.number);
+      }
+    }
+  }
   const responseDates = activity && handle ? [
     ...activity.comments
       .filter(e => e.comment.replyTo && mine.has(e.comment.replyTo))
-      .map(e => ({ number: e.number, date: e.publishedAt || e.created })),
+      .map(e => ({ key: "u:" + e.number, date: e.publishedAt || e.created })),
     ...activity.reviews
       .filter(e => e.finding.startsWith("C-") && mine.has(Number(e.finding.slice(2))))
-      .map(e => ({ number: e.number, date: e.publishedAt || e.created })),
-  ].filter(e => !mine.has(e.number)) : [];
-  const watchedDates = papers.flatMap(w => w.updates.filter(r => !mine.has(r.number)).map(r => ({ number: r.number, date: r.date })));
-  const allUpdateDates = [...new Map([...responseDates, ...watchedDates].map(item => [item.number, item.date])).values()];
-  const unreadCount = allUpdateDates.filter(d => d > seenBefore).length;
+      .map(e => ({ key: "u:" + e.number, date: e.publishedAt || e.created })),
+  ].filter(e => !mine.has(Number(e.key.slice(2)))) : [];
+  const watchedDates = papers.flatMap(w =>
+    w.updates
+      .filter(r => r.number === undefined || !mine.has(r.number))
+      .map(r => ({ key: r.key, date: r.date })),
+  );
+  const allUpdateDates = [...new Map([...responseDates, ...watchedDates].map(item => [item.key, item.date])).values()];
+  const unreadCount = allUpdateDates.filter(d => d > seenBefore).length + unreadModSet.size;
   const visiblePapers = unreadOnly ? papers.filter(w => w.updates.some(r => r.date > seenBefore)) : papers;
   function markAllRead() {
     const latest = Math.max(seenBefore, ...allUpdateDates);
     try {
       localStorage.setItem(seenKey, String(latest));
     } catch {}
+    if (handle && user?.entries) {
+      setModSnap(writeModSnapshot(handle, user.entries));
+    }
     setSeenBefore(latest);
     setUnreadOnly(false);
     window.dispatchEvent(new Event("pubbug_seen_updated"));
@@ -479,9 +682,9 @@ export function Account({
                 </h3>
                 <div className="actions">
                   {shownUpdates.map(r => (
-                    <a key={r.number} href={r.url}>
+                    <a key={r.key} href={r.url}>
                       {r.date > seenBefore && <><span className="pill pill-verified">New</span>{" "}</>}
-                      {new Date(r.date).toLocaleDateString()} · {r.label} by {byline(r.handle)}
+                      {new Date(r.date).toLocaleDateString()} · {r.metaText}
                     </a>
                   ))}
                   <a href={paperLink(w.doi)}>View paper</a>
@@ -521,6 +724,7 @@ export function Account({
         !error && <p>Loading account…</p>
       ) : !handle ? (
         <form
+          id="account-signin"
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
@@ -683,7 +887,91 @@ export function Account({
                   onMarkRead={markAllRead}
                 />
               )}
-              <h2>Submission history</h2>
+              {(() => {
+                const entries = user.entries;
+                if (!entries.length) return null;
+                let reportCount = 0;
+                let verifyCount = 0;
+                let challengeCount = 0;
+                let noteCount = 0;
+                let awaitingSecond = 0;
+                let splitCount = 0;
+                let assessedCount = 0;
+                let declinedCount = 0;
+                const firstDeclined = entries.find(e => e.status === "declined");
+                for (const e of entries) {
+                  if (e.draft) {
+                    reportCount += 1;
+                    if (e.status === "published") {
+                      const hasExternalReview = activity
+                        ? activity.reviews.some(r => r.finding === "C-" + e.number && !mine.has(r.number))
+                        : (e.votes || 0) > 0;
+                      if (!hasExternalReview) awaitingSecond += 1;
+                    }
+                  } else if (e.comment) {
+                    if (e.comment.outcome === "Verify") verifyCount += 1;
+                    else if (e.comment.outcome === "Challenge") challengeCount += 1;
+                    else noteCount += 1;
+                  } else if (e.action === "Verify") {
+                    verifyCount += 1;
+                  } else {
+                    challengeCount += 1;
+                  }
+                  if (e.split) splitCount += 1;
+                  if (
+                    e.reviewLabel === "Human reviewed" ||
+                    e.reviewLabel === "AI reviewed" ||
+                    e.reviewLabel === "Independently reproduced by humans"
+                  ) {
+                    assessedCount += 1;
+                  }
+                  if (e.status === "declined") {
+                    declinedCount += 1;
+                  }
+                }
+                const mixParts = [
+                  reportCount ? `${reportCount} ${reportCount === 1 ? "report" : "reports"}` : "",
+                  verifyCount ? `${verifyCount} ${verifyCount === 1 ? "reproduction" : "reproductions"}` : "",
+                  challengeCount ? `${challengeCount} ${challengeCount === 1 ? "challenge" : "challenges"}` : "",
+                  noteCount ? `${noteCount} ${noteCount === 1 ? "note" : "notes"}` : "",
+                ].filter(Boolean);
+                const stateParts = [
+                  awaitingSecond ? `${awaitingSecond} awaiting 2nd check` : "",
+                  splitCount ? `${splitCount} split peer review` : "",
+                  assessedCount ? `${assessedCount} assessed` : "",
+                  declinedCount ? `${declinedCount} declined` : "",
+                ].filter(Boolean);
+                return (
+                  <section className="card" aria-label="Your calibration summary">
+                    <h2 style={{ marginTop: 0, fontSize: 18 }}>Your calibration summary</h2>
+                    <p style={{ marginBottom: 6 }}>
+                      Private to your account. {mixParts.join(" · ") || "No contributions yet."}
+                    </p>
+                    <p style={{ marginTop: 0 }}>
+                      {stateParts.length ? stateParts.join(" · ") : "No pending checks or disagreements."}
+                      {unreadModSet.size > 0 && ` · ${unreadModSet.size} new ${unreadModSet.size === 1 ? "verdict" : "verdicts"}`}
+                    </p>
+                    <div className="actions">
+                      {responseDates.length > 0 ? (
+                        <a href="#responses">Review replies →</a>
+                      ) : (
+                        <a href="/checks#first=1">Next unreviewed check →</a>
+                      )}
+                      {unreadModSet.size > 0 && papers.length === 0 && responseDates.length === 0 && (
+                        <button type="button" className="run" onClick={markAllRead}>
+                          Mark verdicts as read
+                        </button>
+                      )}
+                      {firstDeclined && (
+                        <button type="button" className="run" onClick={() => editAndResubmit(firstDeclined)}>
+                          Edit & resubmit declined item
+                        </button>
+                      )}
+                    </div>
+                  </section>
+                );
+              })()}
+              <h2 id="submission-history">Submission history</h2>
               {!user.entries.length && (
                 <p>
                   Your reports, comments, verifications and challenges will
@@ -693,6 +981,7 @@ export function Account({
               {user.entries.map((e) => (
                 <article key={e.number} className="card">
                   <div className="meta">
+                    {unreadModSet.has(e.number) && <><span className="pill pill-verified">New</span>{" "}</>}
                     #{e.number} · {e.anonymous && "Anonymous · "}{new Date(e.created).toLocaleDateString()} ·{" "}
                     {e.status === "declined"
                       ? "Declined"

@@ -141,11 +141,17 @@ export function HomeChecker() {
           </button>
           {(open || change || !comparison) && <div className={styles.detail}>
             {(open || !comparison) && <span>{detail ?? message}</span>}
-            {change && <button type="button" onClick={() => { count("home_checker_fix"); replace(change.corrected,text); }}>Use {change.suggestion}</button>}
+            {change && <button type="button" onClick={() => { if (!example) count("home_checker_fix"); replace(change.corrected,text); }}>Use {change.suggestion}</button>}
           </div>}
         </div>;
       })}
-      {matchedExample && <p className={styles.note}>{matchedExample.note}</p>}
+      {matchedExample && <>
+        <p className={styles.note}>{matchedExample.note}</p>
+        <div className={styles.nextRow}>
+          <span>Paste your own paragraph above to check locally</span>
+          <a href="/notebook">Private draft checker</a>
+        </div>
+      </>}
       {!example && checked > 0 && <div className={styles.nextRow}>
         <a href="/notebook">Continue in private draft checker</a>
         <button type="button" onClick={() => void copySummary()}>{copied ? "Copied" : "Copy check summary"}</button>

@@ -102,6 +102,20 @@ button {
   font-size: 11px;
   color: #57564f;
 }
+.watch-mark-read {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 8px;
+  padding: 5px 8px;
+  font-size: 12px;
+  background: #e5ecff;
+  border-color: #2f5cf0;
+  color: #294fd1;
+}
+.watched-item.has-update {
+  border-left: 3px solid #2f5cf0;
+  padding-left: 8px;
+}
 .watched-empty {
   font-size: 12px;
   margin: 4px 0 8px;

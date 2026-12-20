@@ -32,6 +32,7 @@ import {
 } from "@/lib/author-review";
 import { formattedReview, manuscriptTitle } from "@/lib/author-report";
 import { getByokMeta } from "@/lib/byok";
+import { parseReferenceFile } from "@/lib/forensics/bibtex";
 import { inspect } from "../notebook/check";
 import {
   read,
@@ -80,6 +81,21 @@ function localIssues(files: Source[], checks: ReturnType<typeof local>) {
         evidence: [{ file: 0, quote: f.quote.trim() }],
       }),
     );
+}
+function extractReferenceIds(sources: Source[]): string[] {
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  for (const file of sources) {
+    if (!/\.(bib|ris)$/i.test(file.name)) continue;
+    const parsed = parseReferenceFile(file.text);
+    for (const id of parsed.identifiers) {
+      const key = id.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      ids.push(id);
+    }
+  }
+  return ids;
 }
 const empty = { name: "Pasted manuscript", text: "", coverage: "Plain text" };
 const meta = getByokMeta("openai");
@@ -403,6 +419,16 @@ export default function AuthorReview() {
   const noChecks = !checks?.matches.length && !checks?.flags.length;
   const onDevice = v?.engine === "On-device checks";
   const evaluation = v ? assessment(v) : undefined;
+  const setupRefIds = extractReferenceIds(files);
+  const reviewRefIds = v ? extractReferenceIds(v.files) : [];
+  function openScreener(ids: string[]) {
+    try {
+      sessionStorage.setItem("pubbug_screen_handoff", ids.join("\n"));
+      window.location.assign("/screen");
+    } catch {
+      warn("Browser storage is unavailable. Copy the references into /screen.");
+    }
+  }
   const command = "npx -y https://pubbug.org/companion.tgz";
   const connection = (
     <div className={s.box}>
@@ -691,6 +717,10 @@ export default function AuthorReview() {
                   number formats and phrases. An AI review can compare your
                   tables with the claims in the text.
                 </p>
+                <div className={s.actions}>
+                  <a href="/lab?lens=sheet">Check figures &amp; source data</a>
+                  <a href="/screen">Screen references</a>
+                </div>
               </div>
             ) : (
               <>
@@ -755,15 +785,14 @@ export default function AuthorReview() {
                           }}
                         >
                           <strong>
-                            {addressed} of {currentIssues.length}{" "}
-                            {currentIssues.length === 1 ? "concern" : "concerns"}{" "}
-                            addressed · {open} open
-                            {disputed > 0 ? ` · ${disputed} disputed` : ""}
+                            {currentIssues.length > 0 && addressed === currentIssues.length
+                              ? "All concerns addressed"
+                              : `${addressed} of ${currentIssues.length} ${currentIssues.length === 1 ? "concern" : "concerns"} addressed · ${open} open${disputed > 0 ? ` · ${disputed} disputed` : ""}`}
                           </strong>
                           <span>
-                            {Math.round(
-                              (addressed / currentIssues.length) * 100,
-                            )}
+                            {currentIssues.length > 0
+                              ? Math.round((addressed / currentIssues.length) * 100)
+                              : 0}
                             %
                           </span>
                         </div>
@@ -777,6 +806,12 @@ export default function AuthorReview() {
                             accentColor: "var(--green)",
                           }}
                         />
+                        {currentIssues.length > 0 && addressed === currentIssues.length && (
+                          <div className={s.actions} style={{ marginBottom: 0 }}>
+                            <a href="/lab?lens=sheet">Check figures &amp; source data</a>
+                            <a href="/screen">Screen references</a>
+                          </div>
+                        )}
                       </div>
                     </>
                   );
@@ -891,6 +926,19 @@ export default function AuthorReview() {
             />
             <div className={s.resources}>
               <h2>Review record</h2>
+              {reviewRefIds.length > 0 && (
+                <div className={s.actions}>
+                  <button
+                    type="button"
+                    className={s.soft}
+                    onClick={() => openScreener(reviewRefIds)}
+                  >
+                    {reviewRefIds.length}{" "}
+                    {reviewRefIds.length === 1 ? "reference" : "references"}{" "}
+                    found · Screen for retractions
+                  </button>
+                </div>
+              )}
               <details className={s.box}>
                 <summary>
                   Local checks · {checks.flags.length} flags,{" "}
@@ -1015,6 +1063,8 @@ export default function AuthorReview() {
               <button className={s.textButton} onClick={abandon}>
                 Clear review
               </button>
+              <a href="/lab?lens=sheet">Check figures &amp; source data</a>
+              <a href="/screen">Screen references</a>
               <a href="/ci">Using GitHub? Check every push automatically</a>
             </div>
           </div>
@@ -1210,6 +1260,19 @@ export default function AuthorReview() {
                     e.target.value = "";
                   }}
                 />
+                {setupRefIds.length > 0 && (
+                  <div className={s.actions}>
+                    <button
+                      type="button"
+                      className={s.soft}
+                      onClick={() => openScreener(setupRefIds)}
+                    >
+                      {setupRefIds.length}{" "}
+                      {setupRefIds.length === 1 ? "reference" : "references"}{" "}
+                      found · Screen for retractions
+                    </button>
+                  </div>
+                )}
                 <p>
                   <small>
                     Preview the extracted text. Images are excluded. Scripts are

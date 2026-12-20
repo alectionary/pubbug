@@ -9,17 +9,36 @@ import {
   FileSpreadsheet,
   FolderOpen,
   Image as ImageIcon,
+  Play,
   Search,
   Upload,
   X,
 } from "lucide-react";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
+import { scanNumbers } from "@/lib/forensics/numbers";
+import { runStatCheck } from "@/lib/forensics/statcheck";
+import { runGrimScan } from "@/lib/forensics/grim";
+import { runPhraseScan } from "@/lib/forensics/phrases";
+import {
+  scanAnovaEta,
+  scanCarlisleBaseline,
+  scanContextGuardrails,
+  scanMlMetrics,
+  scanRegressionCi,
+} from "@/lib/forensics/advanced";
+import { scanClinicalAndMatrixTables } from "@/lib/forensics/clinical-tables";
+import { scanRegressionTables } from "@/lib/forensics/stat-table";
+import { scanSemFitIndices } from "@/lib/forensics/sem-fit";
+import { scanSemAdvanced } from "@/lib/forensics/sem-advanced";
+import { runLogicChecks } from "@/lib/forensics/logic-checks";
 import {
   analyzeCsvText,
   analyzeXlsxBuffer,
+  createSampleSourceDataCsv,
   type SpreadsheetReport,
 } from "@/lib/forensics/xray-sheet";
 import {
+  buildSampleSpectraCurves,
   parseCsvCurves,
   type SpectrumCurve,
 } from "@/lib/forensics/spectra";
@@ -66,6 +85,237 @@ function isDriveLink(raw: string): boolean {
 }
 
 const LENS_TABS: readonly LensTab[] = ["images", "spectra", "sheet", "math"];
+const LAB_TAB_KEY = "pubbug.lab.tab.v1";
+
+function readStoredLabTab(): LensTab | null {
+  try {
+    const raw = localStorage.getItem(LAB_TAB_KEY);
+    if (raw && (LENS_TABS as readonly string[]).includes(raw)) {
+      return raw as LensTab;
+    }
+  } catch {}
+  return null;
+}
+
+function writeStoredLabTab(tab: LensTab) {
+  try {
+    localStorage.setItem(LAB_TAB_KEY, tab);
+  } catch {}
+}
+
+function isPublicIdentifier(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (
+    /^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)?10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+$/i.test(
+      trimmed,
+    )
+  ) {
+    return true;
+  }
+  if (
+    /^https?:\/\/arxiv\.org\/(?:abs|pdf|html)\/\d{4}\.\d{4,5}(?:v\d+)?/i.test(
+      trimmed,
+    )
+  ) {
+    return true;
+  }
+  if (/^(?:arxiv:)?\d{4}\.\d{4,5}(?:v\d+)?$/i.test(trimmed)) return true;
+  if (
+    /^(?:pmid[:\s]*|https?:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/)?\d{5,9}\/?$/i.test(
+      trimmed,
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function buildLocalTextAudit(
+  title: string,
+  text: string,
+  sourceLabel: string,
+): PaperAuditReport {
+  const detectorErrors: string[] = [];
+  let detectorsRun = 0;
+
+  const runIsolated = <T,>(name: string, fn: () => T, fallback: T): T => {
+    detectorsRun++;
+    try {
+      return fn();
+    } catch {
+      detectorErrors.push(name);
+      return fallback;
+    }
+  };
+
+  const numberChecks = runIsolated("numbers", () => scanNumbers(text), []);
+  const statChecks = runIsolated("statcheck", () => runStatCheck(text), []);
+  const grimChecks = runIsolated("grim", () => runGrimScan(text), []);
+  const phraseChecks = runIsolated("phrases", () => runPhraseScan(text), []);
+  const mlChecks = runIsolated("ml_metrics", () => scanMlMetrics(text), []);
+  const anovaChecks = runIsolated("anova_eta", () => scanAnovaEta(text), []);
+  const regChecks = runIsolated(
+    "regression_ci",
+    () => scanRegressionCi(text),
+    [],
+  );
+  const carlisleChecks = runIsolated(
+    "carlisle_rct",
+    () => scanCarlisleBaseline(text),
+    [],
+  );
+  const clinicalResult = runIsolated(
+    "clinical_tables",
+    () => scanClinicalAndMatrixTables(text),
+    { tablesParsed: 0, findings: [] },
+  );
+  const regTableResult = runIsolated(
+    "regression_tables",
+    () => scanRegressionTables(text),
+    { tablesParsed: 0, findings: [] },
+  );
+  const semFitChecks = runIsolated(
+    "sem_fit",
+    () => scanSemFitIndices(text),
+    [],
+  );
+  const semAdvancedChecks = runIsolated(
+    "sem_advanced",
+    () => scanSemAdvanced(text),
+    [],
+  );
+  const advancedChecks = [
+    ...mlChecks,
+    ...anovaChecks,
+    ...regChecks,
+    ...carlisleChecks,
+    ...clinicalResult.findings,
+    ...regTableResult.findings,
+    ...semFitChecks,
+    ...semAdvancedChecks,
+  ];
+  const logicChecks = runIsolated("logic_checks", () => runLogicChecks(text), []);
+  const contextGuardrails = runIsolated(
+    "context_guardrails",
+    () => scanContextGuardrails(text),
+    [],
+  );
+
+  return {
+    paper: {
+      source: "raw",
+      identifier: title,
+      title,
+      authors: [],
+      journal: sourceLabel,
+      publishedYear: new Date().getUTCFullYear(),
+      doi: "",
+      abstract: text.slice(0, 800),
+      fullTextExcerpt: text,
+      fullTextSource: sourceLabel,
+      citedByCount: 0,
+      isRetracted: false,
+      updates: [],
+      retractedReferences: [],
+      totalReferencesChecked: 0,
+    },
+    existingFindings: [],
+    numberChecks,
+    statChecks,
+    grimChecks,
+    phraseChecks,
+    advancedChecks,
+    logicChecks,
+    contextGuardrails,
+    coverage: {
+      scope: "pasted_text",
+      tablesParsed: Math.max(
+        clinicalResult.tablesParsed,
+        regTableResult.tablesParsed,
+      ),
+      detectorsRun,
+      detectorErrors,
+    },
+    totalFlags:
+      numberChecks.length +
+      statChecks.length +
+      grimChecks.length +
+      phraseChecks.length +
+      advancedChecks.length +
+      logicChecks.length,
+    adversarialPrompt: "",
+    scannedCharCount: text.length,
+    auditedAt: new Date().toISOString(),
+  };
+}
+
+function makeSampleBlotDataUrl(): string {
+  const c = document.createElement("canvas");
+  c.width = 640;
+  c.height = 360;
+  const ctx = c.getContext("2d");
+  if (!ctx) return "";
+  ctx.fillStyle = "#e6e8ec";
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  let seed = 4242;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967295;
+  };
+  for (let i = 0; i < 4500; i++) {
+    const v = Math.floor(215 + rand() * 32);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(rand() * c.width, rand() * c.height, 2, 2);
+  }
+
+  ctx.fillStyle = "#1f2430";
+  ctx.font = "600 16px monospace";
+  ctx.fillText("Panel A · Control (GAPDH)", 24, 34);
+  ctx.fillText("Panel B · Treated 24h (β-actin)", 344, 34);
+
+  const drawPanel = (ox: number, oy: number, laneIntensities: number[]) => {
+    ctx.fillStyle = "#dcdfe6";
+    ctx.fillRect(ox, oy, 268, 250);
+    for (let i = 0; i < 6; i++) {
+      const bx = ox + 16 + i * 41;
+      const by = oy + 85 + (i % 3) * 14;
+      const w = 28;
+      const intensity = laneIntensities[i] ?? 0;
+      const h = 14 + intensity * 6;
+      const grad = ctx.createRadialGradient(
+        bx + w / 2,
+        by + h / 2,
+        2,
+        bx + w / 2,
+        by + h / 2,
+        w * 0.72,
+      );
+      const dark = Math.max(15, Math.floor(80 - intensity * 55));
+      grad.addColorStop(0, `rgba(${dark},${dark},${dark + 5},0.94)`);
+      grad.addColorStop(0.65, `rgba(${dark + 40},${dark + 40},${dark + 45},0.6)`);
+      grad.addColorStop(1, "rgba(220,223,230,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(bx - 6, by - 6, w + 12, h + 12);
+
+      ctx.fillStyle = `rgba(${dark + 25},${dark + 25},${dark + 30},0.45)`;
+      ctx.fillRect(bx + 2, by + 68, w - 4, 7);
+    }
+    ctx.fillStyle = "#565d6d";
+    ctx.font = "12px monospace";
+    for (let i = 0; i < 6; i++) {
+      ctx.fillText(`L${i + 1}`, ox + 22 + i * 41, oy + 236);
+    }
+  };
+
+  drawPanel(24, 54, [0.9, 0.55, 0.78, 0.35, 0.85, 0.62]);
+  drawPanel(344, 54, [0.4, 0.82, 0.5, 0.91, 0.33, 0.74]);
+
+  const patch = ctx.getImageData(36, 118, 128, 86);
+  ctx.putImageData(patch, 452, 122);
+
+  return c.toDataURL("image/png");
+}
 
 function parseInitialLens(raw?: string, initialQuery?: string): LensTab {
   if (raw && (LENS_TABS as readonly string[]).includes(raw)) return raw as LensTab;
@@ -90,9 +340,13 @@ export function ForensicLab({
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<LensTab>(() =>
+  const [activeTab, setActiveTabState] = useState<LensTab>(() =>
     parseInitialLens(initialLens, initialQuery),
   );
+  const setActiveTab = useCallback((next: LensTab) => {
+    setActiveTabState(next);
+    writeStoredLabTab(next);
+  }, []);
   const [auditReport, setAuditReport] = useState<PaperAuditReport | null>(null);
   const [pdfPages, setPdfPages] = useState<ExtractedPdfPage[]>([]);
   const [images, setImages] = useState<LabImageAsset[]>([]);
@@ -137,6 +391,56 @@ export function ForensicLab({
     }
   }, []);
 
+  const runLocalTextScan = useCallback(
+    async (rawText: string, title: string, sourceLabel: string) => {
+      const report = buildLocalTextAudit(title, rawText, sourceLabel);
+      setAuditReport(report);
+      setErrorMsg("");
+      const digest = await sha256Hex(rawText);
+      setSourceMeta({ name: title, hash: digest });
+      setStatusMsg(
+        `Scanned ${report.scannedCharCount.toLocaleString()} characters on your device · ${report.totalFlags} automated lead(s).`,
+      );
+      return report;
+    },
+    [],
+  );
+
+  const loadActiveSample = useCallback(() => {
+    setErrorMsg("");
+    if (activeTab === "images") {
+      const url = makeSampleBlotDataUrl();
+      if (!url) return;
+      const sample: LabImageAsset = {
+        id: "sample-blot-demo",
+        name: "Sample Western Blot (Panel A & Panel B)",
+        url,
+        source: "Built-in demo with planted duplicated region",
+      };
+      setImages((prev) => [sample, ...prev.filter((p) => p.id !== sample.id)]);
+      setStatusMsg("Loaded sample Western blot with a planted duplicated region.");
+      return;
+    }
+    if (activeTab === "spectra") {
+      const sample = buildSampleSpectraCurves();
+      const ids = new Set(sample.map((s) => s.id));
+      setCurves((prev) => [...sample, ...prev.filter((p) => !ids.has(p.id))]);
+      setStatusMsg("Loaded sample Raman/XRD spectra pair.");
+      return;
+    }
+    if (activeTab === "sheet") {
+      const csv = createSampleSourceDataCsv();
+      const parsed = analyzeCsvText(csv, "Sample_Source_Data_Fig2c.csv");
+      setSheetReport(parsed);
+      setStatusMsg(
+        `Loaded sample workbook: ${parsed.summary.sheetCount} sheet(s), ${parsed.summary.anomalyCount} flag(s).`,
+      );
+      return;
+    }
+    setIntakeInput(SAMPLE_MATH_TEXT);
+    void runLocalTextScan(SAMPLE_MATH_TEXT, "Sample stats text", "Local sample");
+  }, [activeTab, runLocalTextScan]);
+
   const ingestFileBytes = useCallback(
     async (buffer: ArrayBuffer, filename: string, mime = "") => {
       const kind = classifyFileName(filename);
@@ -152,7 +456,12 @@ export function ForensicLab({
         }
         let report: PaperAuditReport | null = null;
         if (unpacked.text.trim().length > 20) {
-          report = await scanIdentifierOrText(unpacked.text.slice(0, 79000));
+          report = buildLocalTextAudit(
+            filename,
+            unpacked.text.slice(0, 79000),
+            "Local PDF (browser only)",
+          );
+          setAuditReport(report);
         }
         if (unpacked.pages.length > 0) {
           setActiveTab("images");
@@ -162,7 +471,7 @@ export function ForensicLab({
           setActiveTab("math");
         }
         setStatusMsg(
-          `Unpacked ${filename}: ${unpacked.pages.length} figure page(s), ${unpacked.curves.length} vector curve(s)${report ? `, ${report.totalFlags} text/math lead(s)` : ""}.`,
+          `Unpacked ${filename} on your device: ${unpacked.pages.length} figure page(s), ${unpacked.curves.length} vector curve(s)${report ? `, ${report.totalFlags} text/math lead(s)` : ""}.`,
         );
         return;
       }
@@ -220,7 +529,7 @@ export function ForensicLab({
         setStatusMsg(`Loaded ${filename} into Images & Blots.`);
       }
     },
-    [scanIdentifierOrText],
+    [setActiveTab],
   );
 
   async function handleDroppedFiles(fileList: FileList | File[]) {
@@ -384,8 +693,26 @@ export function ForensicLab({
       return;
     }
     setActiveTab("math");
-    await scanIdentifierOrText(q);
+    if (isPublicIdentifier(q)) {
+      await scanIdentifierOrText(q);
+    } else {
+      await runLocalTextScan(q, "Pasted text", "Local browser scan");
+    }
   }
+
+  useEffect(() => {
+    if (initialLens || initialQuery) return;
+    const timer = setTimeout(() => {
+      const urlLens = new URLSearchParams(window.location.search).get("lens");
+      if (urlLens && (LENS_TABS as readonly string[]).includes(urlLens)) {
+        setActiveTabState(urlLens as LensTab);
+        return;
+      }
+      const stored = readStoredLabTab();
+      if (stored) setActiveTabState(stored);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [initialLens, initialQuery]);
 
   useEffect(() => {
     if (!initialQuery) return;
@@ -399,11 +726,19 @@ export function ForensicLab({
         setActiveTab("math");
       } else {
         setActiveTab("math");
-        void scanIdentifierOrText(initialQuery);
+        if (isPublicIdentifier(initialQuery)) {
+          void scanIdentifierOrText(initialQuery);
+        } else {
+          void runLocalTextScan(
+            initialQuery,
+            "Pasted text",
+            "Local browser scan",
+          );
+        }
       }
     }, 0);
     return () => clearTimeout(timer);
-  }, [initialQuery, pullGoogleDrive, scanIdentifierOrText]);
+  }, [initialQuery, pullGoogleDrive, scanIdentifierOrText, runLocalTextScan, setActiveTab]);
 
   useEffect(() => {
     if (fileQueue.length === 0) return;
@@ -597,6 +932,14 @@ export function ForensicLab({
             <FolderOpen size={14} aria-hidden="true" />
             Folder
           </button>
+          <button
+            type="button"
+            className="run"
+            onClick={loadActiveSample}
+          >
+            <Play size={14} aria-hidden="true" />
+            Try sample
+          </button>
           <input
             ref={folderInputRef}
             type="file"
@@ -755,7 +1098,11 @@ export function ForensicLab({
               initialRepoUrl={pendingRepoUrl}
               onRunSampleText={() => {
                 setIntakeInput(SAMPLE_MATH_TEXT);
-                void scanIdentifierOrText(SAMPLE_MATH_TEXT);
+                void runLocalTextScan(
+                  SAMPLE_MATH_TEXT,
+                  "Sample stats text",
+                  "Local sample",
+                );
               }}
               onPackageProof={openProof}
             />

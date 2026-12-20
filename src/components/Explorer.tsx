@@ -1,6 +1,8 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
-import { FollowOptions, useList } from "./Following";
+import { FollowOptions, followingKey, QuickFollowButton, syncFollowingUnread, useList } from "./Following";
+import { openedEvent, readOpened } from "./Discovery";
+import { count as recordCount } from "@/lib/participation";
 import { ReaderVote } from "./ReaderVote";
 import {
   compareImpact,
@@ -130,6 +132,7 @@ type StatusFilter = "all" | "unresolved" | CaseStatus;
 
 type SortMode =
   | "impact"
+  | "unread"
   | "citations"
   | "velocity"
   | "newest"
@@ -209,6 +212,32 @@ export function Explorer({
   comments: ExplorerComment[];
 }) {
   const following = useList();
+  const [followingUnread, setFollowingUnread] = useState(0);
+  const openedTargets = useMemo(
+    () => allCases.map((c) => ({ path: c.canonicalPath, hash: c.revisionHash, title: c.readingTitle })),
+    [allCases],
+  );
+  const [opened, setOpened] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    const sync = () => setFollowingUnread(syncFollowingUnread(allCases, true));
+    sync();
+    window.addEventListener("storage", sync);
+    window.addEventListener(followingKey, sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener(followingKey, sync);
+    };
+  }, [allCases]);
+  useEffect(() => {
+    const sync = () => setOpened(readOpened(openedTargets));
+    sync();
+    window.addEventListener("storage", sync);
+    window.addEventListener(openedEvent, sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener(openedEvent, sync);
+    };
+  }, [openedTargets]);
   const [copy,setCopy] = useState({key:"",message:""});
   const [expanded, setExpanded] = useState(false);
   const [ready, setReady] = useState(false);
@@ -261,6 +290,7 @@ export function Explorer({
       }
       if (
         sort === "impact" ||
+        sort === "unread" ||
         sort === "citations" ||
         sort === "velocity" ||
         sort === "newest" ||
@@ -380,6 +410,13 @@ export function Explorer({
       if (sortBy === "impact") {
         return compareImpact(a.impact, b.impact) || orderScore(b) - orderScore(a);
       }
+      if (sortBy === "unread") {
+        return (
+          Number(opened.has(a.canonicalPath)) - Number(opened.has(b.canonicalPath)) ||
+          compareImpact(a.impact, b.impact) ||
+          orderScore(b) - orderScore(a)
+        );
+      }
       if (sortBy === "citations") {
         return (
           (b.impact.totalCitations ?? -1) - (a.impact.totalCitations ?? -1) ||
@@ -405,7 +442,7 @@ export function Explorer({
       }
       return orderScore(b) - orderScore(a);
     });
-  }, [allCases, method, review, kind, group, preset, impactFilter, journalFilter, statusFilter, q, sortBy, directId]);
+  }, [allCases, method, review, kind, group, preset, impactFilter, journalFilter, statusFilter, q, sortBy, directId, opened]);
 
   const matchingComments = useMemo(() => {
     if (group !== "comments") return [];
@@ -441,6 +478,8 @@ export function Explorer({
   const visibleCases =
     matchingCases.slice(0, limit);
   const totalMatches = matchingCases.length + matchingComments.length;
+  const journalKey = journalFilter ? "Journal · " + journalFilter : "";
+  const journalFollowed = Boolean(journalKey && following.list[journalKey]);
 
   function download() {
     const rows = matchingCases.map(c=>({
@@ -642,6 +681,7 @@ export function Explorer({
                   onChange={(e) => setSortBy(e.target.value as SortMode)}
                 >
                   <option value="impact">Estimated impact</option>
+                  <option value="unread">Unread first</option>
                   <option value="citations">Most cited</option>
                   <option value="velocity">Citations / year</option>
                   <option value="open">Awaiting review first</option>
@@ -673,7 +713,19 @@ export function Explorer({
               } catch { setCopy({key:searchKey,message:"Copy the address from your browser."}); }
             }}>Copy search link</button>
             {matchingCases.length>0 && <button type="button" onClick={download}>Download {matchingCases.length} {matchingCases.length===1 ? "finding" : "findings"} (JSON)</button>}
-            <a href="/?following=1">Following</a>
+            {matchingCases.length>0 && <button type="button" onClick={()=>{
+              recordCount("random_click");
+              const seen = readOpened(matchingCases.map(c=>({path:c.canonicalPath,hash:c.revisionHash,title:c.readingTitle})));
+              const pool = matchingCases.filter(c=>!seen.has(c.canonicalPath));
+              const pick = pool[Math.floor(Math.random()*pool.length)];
+              if (pick) window.location.assign(pick.canonicalPath);
+              else setCopy({key:searchKey,message:"You’ve opened all matching cases."});
+            }}>Random unread</button>}
+            {journalFilter && <button type="button" aria-pressed={journalFollowed} onClick={()=>{
+              if (journalFollowed) following.save(journalKey);
+              else if (following.save(journalKey, allCases.filter(x=>x.journal===journalFilter).map(x=>x.version))) recordCount("follow");
+            }}>{journalFollowed ? `Following ${journalFilter}` : `Follow ${journalFilter}`}</button>}
+            <a href="/?following=1">{followingUnread > 0 ? `Following (${followingUnread})` : "Following"}</a>
             <span role="status">{copy.key===searchKey && copy.message}</span>
           </div>
           {directId && (
@@ -709,6 +761,7 @@ export function Explorer({
                     <h3>
                       <a href={c.canonicalPath}>{c.readingTitle}</a>
                     </h3>
+                    {c.lead && <p className="tracker-snippet">{c.lead.split("\n")[0]}</p>}
                     {c.change && <a href={c.canonicalPath+"#revision"}><strong>{c.change}</strong></a>}
                     {c.doi && <a className="case-source-link" href={paperLink(c.doi)}>{c.paperTitle || c.doi}</a>}
                     <div className="tracker-meta">
@@ -746,6 +799,12 @@ export function Explorer({
                           </span>
                         </>
                       )}
+                      {opened.has(c.canonicalPath) && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>Read</span>
+                        </>
+                      )}
                     </div>
                     <div className="tracker-control result-actions">
                       <details>
@@ -760,6 +819,12 @@ export function Explorer({
                           {c.eligible && <a href={c.path+"#verify"}>Verify or challenge</a>}
                         </div>
                       </details>
+                      <QuickFollowButton
+                        state={following}
+                        item={c}
+                        items={allCases}
+                        className={following.list[c.path] ? "run watched" : "run"}
+                      />
                       <FollowOptions state={following} item={c} items={allCases}/>
                     <details className="tracker-control">
                       <summary>Impact and citations</summary>

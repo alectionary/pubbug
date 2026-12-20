@@ -97,7 +97,20 @@ export type ReviewData = {
   agent: string;
 };
 
-export type CommunityFeed = ReturnType<typeof publicData> & { updates?: {number:number; handle:string; doi:string; label:string; url:string; date:number}[] };
+export type CuratedUpdate = {
+  id: string;
+  doi: string;
+  label: string;
+  kind: "status" | "editorial" | "correspondence" | "journal";
+  url: string;
+  date: number;
+  sourceLabel: string;
+};
+
+export type CommunityFeed = ReturnType<typeof publicData> & {
+  updates?: { number: number; handle: string; doi: string; label: string; url: string; date: number }[];
+  curatedUpdates?: CuratedUpdate[];
+};
 
 export type WatchItem = {
   doi: string;
