@@ -24,13 +24,14 @@
   list-style: none;
   display: grid;
   grid-template-columns: 19px minmax(0, 1fr) minmax(0, 1fr);
-  align-items: baseline;
+  align-items: center;
   padding: 6px 0;
   gap: 0 8px;
   border-top: 1px solid color-mix(in srgb, var(--ok) 19%, transparent);
 }
 .pass li:last-child {padding-bottom: 0}
 .pass li span:first-of-type {color: var(--ink); font-weight: 550}
+.pass li small {display: block; font-size: 13px; font-weight: 400; color: var(--pass-ink)}
 .pass li svg {align-self: start; margin-top: 2px}
 .pass summary, .results .coverage summary {padding-top: 9px; font-size: 14px; font-weight: 550}
 .pass summary {color: var(--pass-ink)}

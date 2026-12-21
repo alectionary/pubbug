@@ -9,7 +9,7 @@ export function SavedPaperChecks({ row, expanded = false }: { row: CheckedPaper;
   const list = row.matches.map(match => (
     <li key={match.quote}>
       <Check size={17} strokeWidth={2.5} aria-hidden="true"/>
-      <span>{match.quote}</span>
+      <span><small>{match.label}</small>{match.quote}</span>
       <span>{match.reason}</span>
     </li>
   ));
@@ -17,7 +17,7 @@ export function SavedPaperChecks({ row, expanded = false }: { row: CheckedPaper;
     <summary>{row.tables ? "Text and " + row.tables + (row.tables === 1 ? " table" : " tables") : "Text only"} · {screens.length} {screens.length === 1 ? "screen" : "screens"} ran</summary>
     <p>{row.source === "panel" ? "Cross-journal sample" : "Bunsen literature scan"} · {row.date}</p>
     <p>{screens.join(" · ")}</p>
-    <p>These rules raised no flag. Some may have found no numbers they could test.</p>
+    <p>These rules raised no flag. A rule can run without finding any numbers to test.</p>
   </details>;
 
   return <div className={s.results}>

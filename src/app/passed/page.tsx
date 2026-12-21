@@ -36,6 +36,7 @@ export default async function Page({searchParams}: {
   const screens = results.filter(r => !r.matches.length);
   const onlyScreens = params.show === "screens" || (!params.show && !passed.length && screens.length > 0);
   const rows = onlyScreens ? screens : passed;
+  const other = onlyScreens ? passed : screens;
   const pages = Math.ceil(rows.length / size);
   const count = passed.reduce((n, r) => n + r.matches.length, 0);
   const page = Math.max(1, Math.min(Number.parseInt(String(params.page), 10) || 1, pages));
@@ -52,8 +53,9 @@ export default async function Page({searchParams}: {
     <h1>{onlyScreens ? "Screens with no flags" : "Papers that passed a check"}</h1>
     <p className={s.lead}>{onlyScreens
       ? "The rules ran without raising a flag. We have no confirmed calculation for these papers, so they get no green ticks."
-      : "Each tick shows one calculation that checked out in a published abstract. Open questions about the rest of the study appear alongside it."}</p>
+      : "Each tick marks one numerical check in an abstract. It tells you which numbers agree, without judging the study as a whole."}</p>
     <form role="search" className={s.search} action="/passed">
+      {onlyScreens && <input type="hidden" name="show" value="screens"/>}
       <input type="search" name="q" maxLength={250} aria-label="Search checked papers" placeholder="Title, DOI, PubMed ID or journal" defaultValue={query}/>
       <select aria-label="Outstanding check" name="task" defaultValue={task}>
         <option value="">All outstanding checks</option>
@@ -62,8 +64,8 @@ export default async function Page({searchParams}: {
       <button className="run">Search</button>
     </form>
     <div className={s.tabs} id="results">
-      <a aria-current={!onlyScreens ? "page" : undefined} href={url(false)}>Passed checks <b>{number(passed.length)}</b></a>
-      <a aria-current={onlyScreens ? "page" : undefined} href={url(true)}>Screens only <b>{number(screens.length)}</b></a>
+      <a aria-current={!onlyScreens ? "page" : undefined} href={url(false)}>Passed a check <b>{number(passed.length)} {passed.length === 1 ? "paper" : "papers"}</b></a>
+      <a aria-current={onlyScreens ? "page" : undefined} href={url(true)}>Screened only <b>{number(screens.length)} {screens.length === 1 ? "paper" : "papers"}</b></a>
       {(query || task) && <a href="/passed">Clear filters</a>}
     </div>
     {!snapshot && <p>Live community findings are unavailable. These results use saved records.</p>}
@@ -92,7 +94,10 @@ export default async function Page({searchParams}: {
         <span>Page {page} of {pages}</span>
         {page < pages && <a href={url(onlyScreens, page + 1)}>Next →</a>}
       </div>}
-    </> : <p className={s.empty}>No papers match these filters. <a href="/passed">Clear filters</a> or <a href="/validate">check a paper</a>.</p>}
+    </> : other.length ? <p className={s.empty}>
+      {onlyScreens ? "No papers match under “Screened only”." : "No papers match under “Passed a check”."}{" "}
+      <a href={url(!onlyScreens)}>View {number(other.length)} {other.length === 1 ? "paper" : "papers"} {onlyScreens ? "with passed checks" : "with screening results only"}</a>
+    </p> : <p className={s.empty}>No papers match these filters. <a href="/passed">Clear filters</a> or <a href="/validate">check a paper</a>.</p>}
     <section className={s.method} id="method">
       <h2>How we checked</h2>
       <p>On 20 December 2026 we checked one percentage per abstract in our <a href="/reports/percentages">PLOS One sample</a>. We also ran PubBug on abstracts from Europe PMC for papers in two earlier Bunsen scans. We kept results with a matching paper ID and set aside unresolved flags and inconclusive calculations.</p>

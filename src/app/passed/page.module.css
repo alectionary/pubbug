@@ -75,7 +75,9 @@
   .search {grid-template-columns: minmax(0, 1fr) auto; font-size: 16px}
   .search input {grid-column: 1/-1}
   .search button {padding-inline: 14px}
-  .tabs {column-gap: 16px; font-size: 13px}
+  .tabs {column-gap: 20px; font-size: 14px}
+  .tabs a:nth-child(-n+2) {flex-direction: column; align-items: flex-start; gap: 0; padding-block: 6px}
+  .tabs b {font-size: 13px; font-weight: 400}
   .tabs a:nth-child(3) {margin-left: 0}
   .page .lead {font-size: 15px; margin-bottom: 16px}
   .links span {width: 100%; margin: 0}
