@@ -61,7 +61,11 @@ export interface AdvancedFinding {
     | "psych_meta_heterogeneity"
     | "psych_bland_altman_srm"
     | "psych_multilevel_icc"
-    | "psych_mokken_network";
+    | "psych_mokken_network"
+    | "psych_moderated_mediation"
+    | "psych_lgm_covariance"
+    | "psych_mlm_variance_r2"
+    | "psych_ml_ic_replay";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
