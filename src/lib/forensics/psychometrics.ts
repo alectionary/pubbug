@@ -988,7 +988,12 @@ export function scanCttErrorIdentities(text: string): AdvancedFinding[] {
           /^(?:mdc|sdc)(?:\s*[-_]?\s*9[05])?(?:\s*\([^%)]*\))?$/i.test(h) &&
           !/%|group|grp|mean/i.test(h),
       );
-      const sdCol = hdr.findIndex((h) => /^s\.?d\.?$/i.test(h));
+      const sdCols = hdr
+        .map((h, idx) => (/^s\.?d\.?$/i.test(h) ? idx : -1))
+        .filter((idx) => idx >= 0);
+      const hasTScoreCol = hdr.some((h) => /^(?:m\s*t|sd\s*t|t[- ]?score)$/i.test(h));
+      const sdCol = sdCols.length === 1 && !hasTScoreCol ? (sdCols[0] ?? -1) : -1;
+      const hasTeCol = hdr.some((h) => /^t\.?e\.?(?:\s*\([^)]*\))?$/i.test(h));
       const relCols: number[] = [];
       for (let c = 0; c < hdr.length; c++) {
         if (/^(?:icc(?:\s*\([^)]*\))?|cronbach['’]?s?\s*(?:α|alpha)|α|alpha|r\s*tt)$/i.test(hdr[c] ?? "")) {
@@ -1024,7 +1029,9 @@ export function scanCttErrorIdentities(text: string): AdvancedFinding[] {
             const allowedMults = isExplicit90
               ? [1.6448536 * Math.SQRT2]
               : isExplicit95
-                ? [1.959964 * Math.SQRT2]
+                ? hasTeCol
+                  ? [1.959964 * Math.SQRT2, 1.959964]
+                  : [1.959964 * Math.SQRT2]
                 : [1.959964 * Math.SQRT2, 1.6448536 * Math.SQRT2, 1.959964];
 
             const matchesAny = allowedMults.some((k) => {

@@ -8,7 +8,7 @@ const { scanSemAdvanced } = tsReq("../src/lib/forensics/sem-advanced.ts");
 const { scanSemFitIndices } = tsReq("../src/lib/forensics/sem-fit.ts");
 const { scanPsychometrics } = tsReq("../src/lib/forensics/psychometrics.ts");
 const { scanPsychometricsWave2 } = tsReq("../src/lib/forensics/psychometrics-wave2.ts");
-const { scanSymmetricCiMidpoint } = tsReq("../src/lib/forensics/advanced.ts");
+const { scanSymmetricCiMidpoint, scanRegressionCi } = tsReq("../src/lib/forensics/advanced.ts");
 
 test("logic-checks: skips scientific-notation and percentage p-values while keeping impossible p-values", () => {
   const valid = [
@@ -174,4 +174,71 @@ test("sem-advanced, sem-fit, psychometrics, and symmetric-ci: eliminate structur
   const bootMedProse =
     "Using Hayes PROCESS macro with 5,000 bootstrap samples, the moderated mediation conditional indirect effect was b = −0.059, 95% CI [−0.177, 0.003].";
   assert.equal(scanSymmetricCiMidpoint(bootMedProse).length, 0);
+});
+
+test("pass-2 FP fixes: weighted kappa, meta I²=0, linear β+OR, verified SMD, nearest RMSEA χ², rounding-box OR CI, CTT multi-SD/TE, and attrition/duprow guards", () => {
+  const validClin = [
+    "Table 1. Three-Class Triage Performance by LLM",
+    "Model\tAccuracy\t95% CI\tMacro F1\tWeighted Kappa\t95% CI",
+    "Kimi\t88.67%\t81.33–95.33\t85.27%\t0.912\t0.849–0.960",
+    "",
+    "Table 2. Meta-analysis for determinants of poor sleep quality",
+    "Determinants\tNumber of studies\tOR (95% CI)\tHeterogeneity I² (%)\tp value",
+    "Sex\t4\t2.95 (2.21, 3.93)\t0\t0.881",
+    "",
+    "Table 3. Univariate linear regression analysis for the AHI (dependent variable).",
+    "Independent Variable\tβ Coefficient\tOR (95% CI)\tp Value",
+    "NC\t2.312\t1.67 (1.55–1.81)\t<0.001",
+    "",
+    "Table 4. Pre/post intervention health behavior",
+    "Group\tPre-intervention\tPost-intervention\tCohen’s d\t95% CI",
+    "Intervention (n = 244)\t57.86 ± 11.72\t123.01 ± 9.90\t6.01\t[5.59, 6.42]",
+    "",
+    "Table 5. Mean Difference Test Result",
+    "Variable\tMean±Sd\tNormality p\tTest p",
+    "Diff PEF (mL/s)\t−915.00±1,084.55\t0.024\t0.000*",
+    "Diff FVC (mL)\t−88.96±260.48\t0.002\t0.047*",
+    "Diff FEV1 (mL)\t−119.31±265.98\t0.001\t0.002*",
+    "",
+    "Table 6. Agreement and kappa",
+    "Outcome\tMethod\tSymmetry Test, P Value\tAgreement\tκ (95% CI)",
+    "LCS eligibility\tStructured vs manual\t<.0001\t45.8%\t0.008 (−0.02, 0.04)",
+    "",
+    "Table 7. Build-up scoring",
+    "Scale\tPoints taken due to starting item (range)",
+    "Cognitive\t6 (1-5)",
+  ].join("\n");
+  assert.equal(scanClinicalAndMatrixTables(validClin).findings.length, 0);
+
+  const validProse = [
+    "Model 1 fit well [chi-square(269) = 735.1, RMSEA = 0.058], Model 2 had [chi-square(272) = 1195.8, CFI = 0.815, TLI = 0.796, RMSEA = 0.082] with N = 512.",
+  ].join("\n");
+  assert.equal(scanSemFitIndices(validProse).length, 0);
+
+  assert.equal(scanRegressionCi("Risk was lower (OR 0.9, 95% CI 0.87 to 1.05).").length, 0);
+  assert.ok(scanRegressionCi("Risk was higher (OR 4.74, 95% CI 1.03–6.67).").length > 0);
+
+  const validCtt = [
+    "Standard error of measurement (SEM) and MDC.",
+    "Scale\tM\tSD\tα\tM\tSD\tω\tα\tSEm\tM T\tSD T",
+    "INF\t2.84\t2.04\t0.22\t2.91\t1.99\t0.02\t0.08\t9.60\t50.76\t7.79",
+    "",
+    "Sprint\tMean ± SD\tICC\tTE (90% CI)\tSEM\tMDC 95",
+    "0–20 m\t3.09 ± 0.13\t0.95\t0.016\t0.029\t0.057",
+  ].join("\n");
+  assert.equal(scanPsychometrics(validCtt).length, 0);
+
+  const validLogic = [
+    "The numbers of participants from T1 to T5 were 850, 824, 791, 755, and 718, with retention rates of 100.0% to 84.5% and cumulative attrition of 15.53%.",
+    "Sample-size planning considered 30–40 classes and 25–35% attrition.",
+    "Neoadjuvant\t4\t645\t0.379\t0.001\t48.9%",
+    "Stratified MPR: Neoadjuvant\t4\t645\t0.379\t0.001\t48.9%",
+    "Marketing, PR\t4 (2.30%)\t1 (1.12%)\t3 (3.57%)",
+    "No qualification\t4 (2.30%)\t1 (1.12%)\t3 (3.57%)",
+    "ICC, absolute agreement\t0.79\t(0.75, 0.83)\t< 0.001",
+    "ICC, consistency\t0.79\t(0.75, 0.83)\t< 0.001",
+    "Teeth, n\t43\t35\t26\t104",
+    "Outcome\tNon-restored (n = 43)\tComposite (n = 35)\tRMGIC (n = 26)\tTotal (n = 104)",
+  ].join("\n");
+  assert.equal(runLogicChecks(validLogic).length, 0);
 });

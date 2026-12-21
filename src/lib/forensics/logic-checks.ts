@@ -312,6 +312,7 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       !hasInterleavedProse(raw);
     if (!hasExplicitDelim && !hasMultiSpaceCols) continue;
     if (DUP_NONDATA_LINE_RE.test(raw)) continue;
+    if ((raw.match(/\(\s*n\s*=\s*\d+/gi)?.length ?? 0) >= 2) continue;
     const nums = raw.match(/(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
     if (!nums || nums.length < 4) continue;
     const nonYearNums = nums.filter((n) => !/^(?:19|20)\d{2}$/.test(n));
@@ -324,6 +325,14 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
     const withoutParenPcts = raw.replace(/\(\s*\d+(?:\.\d+)?\s*%?\s*\)/g, " ");
     const bareNums =
       withoutParenPcts.match(/(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g) ?? [];
+    const hadParenPcts = withoutParenPcts !== raw;
+    if (
+      hadParenPcts &&
+      bareNums.length <= 3 &&
+      bareNums.every((n) => !n.includes(".") && Number(n) >= 0 && Number(n) <= 50)
+    ) {
+      continue;
+    }
     const smallInts = bareNums.filter(
       (n) => !n.includes(".") && Number(n) >= 0 && Number(n) <= 3,
     );
@@ -343,10 +352,22 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
     if (prev && prev.raw !== raw && i - prev.lineNo >= 1) {
       const prevLabel = normalizeRowLabelForDup(prev.raw);
       const currLabel = normalizeRowLabelForDup(raw);
-      if (prevLabel.length >= 6 && prevLabel === currLabel) continue;
+      if (
+        prevLabel.length >= 6 &&
+        currLabel.length >= 6 &&
+        (prevLabel === currLabel || prevLabel.includes(currLabel) || currLabel.includes(prevLabel))
+      ) {
+        continue;
+      }
       const prevLead = (prev.raw.split(/[\t|]/)[0] ?? "").trim();
       const currLead = (raw.split(/[\t|]/)[0] ?? "").trim();
       if (DUP_EQUIV_ROW_RE.test(prevLead) || DUP_EQUIV_ROW_RE.test(currLead)) continue;
+      if (
+        (/\babsolute\s+agreement\b/i.test(prevLead) && /\bconsistency\b/i.test(currLead)) ||
+        (/\bconsistency\b/i.test(prevLead) && /\babsolute\s+agreement\b/i.test(currLead))
+      ) {
+        continue;
+      }
 
       if (i - prev.lineNo <= 35) {
         if (
@@ -590,6 +611,11 @@ function scanAttritionInflation(text: string): LogicFinding[] {
     /\b(?:attrition|drop[- ]?out|loss\s+to\s+follow[- ]?up|lost\s+to\s+follow[- ]?up|non[- ]?response|withdraw(?:al|n)?|incomplete\s+data)\b/i;
   if (!attritionCue.test(norm)) return findings;
 
+  const planningCue =
+    /\b(?:sample[- ]?size|power\s+analysis|g\*?power|minimum\s+(?:required\s+)?sample|target\s+sample|required\s+sample|calculat(?:ed|ing)\s+(?:a\s+)?(?:minimum\s+)?sample|necessary|needed|adjusted\s+to|final\s+target|enrolled\s+target|to\s+recruit|plan(?:ned|ning)\s+to)\b/i;
+  const observedRetentionCue =
+    /\b(?:retention\s+rates?|cumulative\s+attrition|from\s+t1\s+to\s+t\d|completed\s+all|simulation|stratified\s+random\s+sampling)\b/i;
+
   const sentences = norm.split(/(?<=[.!?])\s+|\n+/);
   for (let i = 0; i < sentences.length; i++) {
     const sent = sentences[i] ?? "";
@@ -597,6 +623,7 @@ function scanAttritionInflation(text: string): LogicFinding[] {
     const prevSent = i > 0 ? (sentences[i - 1] ?? "") : "";
     const nextSent = sentences[i + 1] ?? "";
     const chunk = [prevSent, sent, nextSent].filter(Boolean).join(" ").slice(0, 520);
+    if (!planningCue.test(chunk) || observedRetentionCue.test(chunk)) continue;
 
     const rateMatch = chunk.match(
       /\b(\d{1,2}(?:\.\d+)?)\s*%\s*(?:expected\s+|anticipated\s+|estimated\s+)?(?:attrition|drop[- ]?out|loss\s+to\s+follow[- ]?up|lost\s+to\s+follow[- ]?up|non[- ]?response|withdraw(?:al)?)|\b(?:attrition|drop[- ]?out|loss\s+to\s+follow[- ]?up|non[- ]?response)(?:\s+rate)?\s+(?:of\s+)?(\d{1,2}(?:\.\d+)?)\s*%|\b(?:add(?:ing|ed)?|inflat(?:e|ed|ing)|increas(?:e|ed|ing))\s+(?:by\s+)?(\d{1,2}(?:\.\d+)?)\s*%/i,
@@ -608,7 +635,9 @@ function scanAttritionInflation(text: string): LogicFinding[] {
     const r = ratePct / 100;
 
     const stripped = chunk
+      .replace(/\b\d+(?:\.\d+)?\s*[–—-]\s*\d+(?:\.\d+)?\b/g, " ")
       .replace(/\b\d+(?:\.\d+)?\s*%/g, " ")
+      .replace(/\b\d+\s+(?:core\s+)?(?:nodes?|items?|parameters?|thresholds?|pairs?|classes?|clusters?|schools?|waves?|studies?|variables?)\b/gi, " ")
       .replace(/\b(?:19|20)\d{2}\b/g, " ");
     const intMatches = [...stripped.matchAll(/\b(\d{2,6})\b/g)]
       .map((m) => Number(m[1]))
@@ -616,8 +645,7 @@ function scanAttritionInflation(text: string): LogicFinding[] {
     if (intMatches.length < 2) continue;
 
     for (let a = 0; a < intMatches.length; a++) {
-      for (let b = 0; b < intMatches.length; b++) {
-        if (a === b) continue;
+      for (let b = a + 1; b < intMatches.length; b++) {
         const nTarget = intMatches[a];
         const nEnroll = intMatches[b];
         if (nTarget === undefined || nEnroll === undefined || nEnroll <= nTarget) continue;

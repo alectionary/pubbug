@@ -751,10 +751,19 @@ export function scanCiPContradictions(tables: ParsedTextTable[]): AdvancedFindin
           continue;
         }
 
-        const hasZeroArm = row.some((c, ciIdx) => {
-          if (ciIdx === 0 || ciIdx === estCol || ciIdx === ciCol || ciIdx === pCol) return false;
-          return /^0(?:\s*\(\s*0(?:\.0+)?%?\s*\))?$/.test(c.trim());
-        });
+        const isMetaOrHetTbl =
+          /\b(?:meta[- ]?analys\w*|heterogeneity|number\s+of\s+studies)\b/i.test(
+            `${tbl.caption} ${tbl.headers.join(" ")}`,
+          );
+        const NON_ARM_ZERO_HEAD_RE =
+          /\b(?:heterogeneity|i\s*[²2]|p[- ]?val|studies|study|df|rank|score|stage|grade|model)\b/i;
+        const hasZeroArm =
+          !isMetaOrHetTbl &&
+          row.some((c, ciIdx) => {
+            if (ciIdx === 0 || ciIdx === estCol || ciIdx === ciCol || ciIdx === pCol) return false;
+            if (NON_ARM_ZERO_HEAD_RE.test(tbl.headers[ciIdx] ?? "")) return false;
+            return /^0(?:\s*\(\s*0(?:\.0+)?%?\s*\))?$/.test(c.trim());
+          });
         const hasPosArm = row.some((c, ciIdx) => {
           if (ciIdx === 0 || ciIdx === estCol || ciIdx === ciCol || ciIdx === pCol) return false;
           const cm = c.trim().match(/^(\d+)(?:\s*\(\s*\d+(?:\.\d+)?%?\s*\))?$/);
@@ -1105,6 +1114,12 @@ export function scanRct2x2Tables(tables: ParsedTextTable[]): AdvancedFinding[] {
 export function scanBetaRatioTables(tables: ParsedTextTable[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   for (const tbl of tables) {
+    if (
+      /\blinear\s+regression\b/i.test(tbl.caption) &&
+      !/\b(?:logistic|cox|poisson|log[- ]?linear|negative\s+binomial)\b/i.test(tbl.caption)
+    ) {
+      continue;
+    }
     const betaCols = tbl.headers
       .map((h, i) => (BETA_HEAD_RE.test(h) && !RATIO_HEAD_RE.test(h) ? i : -1))
       .filter((i) => i >= 0);
@@ -1165,6 +1180,37 @@ export function scanExtremeSmdTables(tables: ParsedTextTable[]): AdvancedFinding
         const cell = row[c] ?? "";
         const val = parseStrictNumber(cellPrefix(cell, ["(", "["]));
         if (val !== null && Math.abs(val) >= 5 && Math.abs(val) <= 200) {
+          const rowMeans: Array<{ m: number; sd: number }> = [];
+          for (let ci = 1; ci < row.length; ci++) {
+            if (ci === c) continue;
+            const rawC = (row[ci] ?? "").trim().replace(/[−–—]/g, "-");
+            const mp =
+              rawC.match(/^([+-]?\d+(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:\.\d+)?)$/) ??
+              rawC.match(/^([+-]?\d+(?:\.\d+)?)\s*\(\s*(\d+(?:\.\d+)?)\s*\)/);
+            if (mp?.[1] && mp[2]) {
+              const mv = Number(mp[1]);
+              const sv = Number(mp[2]);
+              if (Number.isFinite(mv) && Number.isFinite(sv) && sv > 0) {
+                rowMeans.push({ m: mv, sd: sv });
+              }
+            }
+          }
+          let verifiedFromRowSds = false;
+          for (let a = 0; a < rowMeans.length && !verifiedFromRowSds; a++) {
+            for (let b = a + 1; b < rowMeans.length; b++) {
+              const g1 = rowMeans[a];
+              const g2 = rowMeans[b];
+              if (!g1 || !g2) continue;
+              const sdPool = Math.sqrt((g1.sd * g1.sd + g2.sd * g2.sd) / 2);
+              if (sdPool <= 0) continue;
+              const dCalc = Math.abs(g1.m - g2.m) / sdPool;
+              if (Math.abs(dCalc - Math.abs(val)) <= Math.max(0.5, 0.15 * Math.abs(val))) {
+                verifiedFromRowSds = true;
+                break;
+              }
+            }
+          }
+          if (verifiedFromRowSds) continue;
           const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 60);
           findings.push({
             id: `meta-smd-${tbl.id}-${c}-${rIdx}`,
@@ -1496,7 +1542,13 @@ export function scanMlClassificationTables(
       else if (colMap.prec === undefined && PREC_COL_RE.test(h)) colMap.prec = i;
       else if (colMap.rec === undefined && REC_COL_RE.test(h)) colMap.rec = i;
       else if (colMap.f1 === undefined && F1_COL_RE.test(h)) colMap.f1 = i;
-      else if (colMap.kappa === undefined && KAPPA_COL_RE.test(h)) colMap.kappa = i;
+      else if (
+        colMap.kappa === undefined &&
+        KAPPA_COL_RE.test(h) &&
+        !/\b(?:weighted|quadratic|linear|fleiss|krippendorff|gwet|kw|κw|κ_w)\b/i.test(h)
+      ) {
+        colMap.kappa = i;
+      }
     });
     const hasF1Triplet =
       colMap.prec !== undefined &&
@@ -1592,7 +1644,7 @@ export function scanMlClassificationTables(
 
 const PRE_POST_DIFF_RE = /\b(?:mean\s+diff\w*|diff(?:erence)?|change|delta|Δ)\b/i;
 const MEAN_SD_CELL_RE =
-  /([−+-]?\d+(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:\.\d+)?)/;
+  /([−+-]?\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:,\d{3})*(?:\.\d+)?)/;
 const INLINE_CI_CELL_RE =
   /([−+-]?\d+\.\d+)\s*[([]\s*(?:95%\s*CI\s*[:=]?\s*)?([−+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([−+-]?\d+(?:\.\d+)?)\s*[)\]]/i;
 const TABLE_CI_CONTEXT_RE =
@@ -1626,16 +1678,20 @@ export function scanPrePostTriangleInequality(
       const r2 = tbl.rows[r + 2];
       if (!r0 || !r1 || !r2) continue;
       if (r0.length !== r1.length || r1.length !== r2.length || r0.length < 2) continue;
+      const lbl0 = (r0[0] ?? "").trim();
+      const lbl1 = (r1[0] ?? "").trim();
       const lbl2 = (r2[0] ?? "").trim();
-      if (!PRE_POST_DIFF_RE.test(lbl2)) continue;
+      if (!PRE_POST_DIFF_RE.test(lbl2) || PRE_POST_DIFF_RE.test(lbl0) || PRE_POST_DIFF_RE.test(lbl1)) {
+        continue;
+      }
       for (let c = 1; c < r0.length; c++) {
         const m0 = (r0[c] ?? "").match(MEAN_SD_CELL_RE);
         const m1 = (r1[c] ?? "").match(MEAN_SD_CELL_RE);
         const m2 = (r2[c] ?? "").match(MEAN_SD_CELL_RE);
         if (!m0?.[2] || !m1?.[2] || !m2?.[2]) continue;
-        const s0 = Number(m0[2]);
-        const s1 = Number(m1[2]);
-        const s2 = Number(m2[2]);
+        const s0 = Number(m0[2].replace(/,/g, ""));
+        const s1 = Number(m1[2].replace(/,/g, ""));
+        const s2 = Number(m2[2].replace(/,/g, ""));
         if (!(s0 > 0 && s1 > 0 && s2 > 0)) continue;
         const impliedR = (s0 * s0 + s1 * s1 - s2 * s2) / (2 * s0 * s1);
         if (Math.abs(impliedR) <= 1.02) continue;
@@ -2419,7 +2475,7 @@ export function scanMeanDiffCiPContradictions(
 ): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const SKIP_P_HEAD_RE =
-    /\b(?:overall|trend|global|interaction|heterogeneity|adjusted|fdr|bonferroni|holm|q-?value)\b/i;
+    /\b(?:overall|trend|global|interaction|heterogeneity|adjusted|fdr|bonferroni|holm|q-?value|symmetry|mcnemar|bowker|homogeneity|equivalence|tost)\b/i;
 
   for (const tbl of tables) {
     const headerBlob = tbl.headers.join(" ");
@@ -2441,7 +2497,8 @@ export function scanMeanDiffCiPContradictions(
       } else if (
         CI_HEAD_RE.test(h) &&
         !RATIO_HEAD_RE.test(h) &&
-        !/90\s*%|99\s*%|97\.5\s*%/i.test(h)
+        !/90\s*%|99\s*%|97\.5\s*%/i.test(h) &&
+        !/\b(?:kappa|icc|agreement)\b|κ/i.test(h)
       ) {
         ciCols.push(i);
       }
@@ -2819,7 +2876,7 @@ export function pctFitsAnySubDenominator(
   return a <= b;
 }
 const SUMMARY_ORDER_LABEL_RE =
-  /\b(?:median|iqr|interquartile|range|min\s*[-–—]\s*max|q1|q3)\b/i;
+  /\b(?:median|iqr|interquartile|min\s*[-–—]\s*max|q1|q3)\b/i;
 const SUMMARY_ORDER_SKIP_RE = /\b(?:mean|sd|se|ci|95%|or|hr|rr)\b|±/i;
 const SUMMARY_ORDER_CELL_RE =
   /^([+-]?\d+(?:\.\d+)?)\s*[[(]\s*([+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([+-]?\d+(?:\.\d+)?)\s*[\])]$/;

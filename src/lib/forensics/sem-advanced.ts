@@ -2047,10 +2047,12 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
     for (let r = i + 1; r < Math.min(lines.length, i + 140); r++) {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) {
+        if (/\btable\s+\d+\b/i.test(rowLine)) break;
         blankStreak++;
         if (blankStreak > maxBlank) break;
         continue;
       }
+      if (/\*\*/.test(rowLine)) break;
       blankStreak = 0;
       let cells: string[];
       let off = 0;
