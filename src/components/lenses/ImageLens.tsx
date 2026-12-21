@@ -1,4 +1,5 @@
 "use client";
+import { PanelMatch } from "./PanelMatch";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Download,
@@ -807,6 +808,8 @@ export function ImageLens({
               </label>
             </div>
           )}
+
+          {assetB && allAssets.length > 1 && <PanelMatch key={JSON.stringify([assetA.id, assetB.id])} a={assetA} b={assetB} />}
 
           <div className="filter-pills" role="group" aria-label="Inspection mode">
             {(
