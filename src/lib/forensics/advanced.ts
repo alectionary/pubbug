@@ -57,7 +57,11 @@ export interface AdvancedFinding {
     | "psych_g_theory"
     | "psych_irt_bounds"
     | "psych_ctt_item_analysis"
-    | "psych_norm_scales";
+    | "psych_norm_scales"
+    | "psych_meta_heterogeneity"
+    | "psych_bland_altman_srm"
+    | "psych_multilevel_icc"
+    | "psych_mokken_network";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
