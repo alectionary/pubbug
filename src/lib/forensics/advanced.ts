@@ -85,7 +85,11 @@ export interface AdvancedFinding {
     | "psych_irt_slope_intercept"
     | "psych_irt_loading_a"
     | "psych_irt_marginal_rel"
-    | "psych_irt_dif_lr";
+    | "psych_irt_dif_lr"
+    | "psych_rubin_variance"
+    | "psych_rubin_riv_fmi"
+    | "psych_rubin_re"
+    | "psych_little_mcar_replay";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
