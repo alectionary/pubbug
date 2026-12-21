@@ -45,7 +45,11 @@ export interface AdvancedFinding {
     | "nested_ll_monotonicity"
     | "psych_cvi_cvr"
     | "psych_invariance_ladder"
-    | "psych_ctt_error";
+    | "psych_ctt_error"
+    | "psych_youden_cutscore"
+    | "psych_hierarchical_regression"
+    | "psych_rasch_separation"
+    | "psych_interrater_kr";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
