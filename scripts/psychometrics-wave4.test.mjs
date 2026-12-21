@@ -113,6 +113,36 @@ test("psych_g_theory: flags G-study variance % sum != 100% and VC/sum(VC) mismat
     "Total\t194\t1.435\t100.00",
   ].join("\n");
   assert.equal(scanGTheory(validMultiPanel).length, 0);
+
+  const mixedAndNegVc = [
+    "Table 4. Generalizability Theory G-study",
+    "Effects\tVariance\t%VC",
+    "i/individual\tMixed\t33.9",
+    "r/rater\t0.090\t0.3",
+    "i/item\t0.001\t3.0",
+    "Residual, e\t0.180\t62.8",
+    "",
+    "Table 5. Generalizability Theory G-study negative VC clamp",
+    "Effects\tVariance component (SE)\t%VC",
+    "EPA (e)\t−0.002 (0.090)\t0.0",
+    "Rater (r)\t0.044 (4.763)\t15.4",
+    "Item (i)\t0.008 (0.308)\t2.8",
+    "e × r\t0.011 (0.087)\t3.8",
+    "e × i\t−0.006 (0.024)\t0.0",
+    "r × i\t0.021 (0.083)\t7.3",
+    "e × r × i, error\t0.210 (0.014)\t73.4",
+  ].join("\n");
+  assert.equal(scanGTheory(mixedAndNegVc).length, 0);
+
+  const dStudyReplay = [
+    "Table 6. p x i Generalizability Theory D-study results",
+    "Domain\tItems\tσ 2 ( P )\tσ 2 (δ)\tσ 2 (Δ)\tEρ 2\tΦ",
+    "Physical domain\t7\t0.218\t0.130\t0.182\t0.626\t0.545",
+    "Psychological domain\t6\t0.431\t0.148\t0158\t0.744\t0.731",
+  ].join("\n");
+  const hitsReplay = scanGTheory(dStudyReplay);
+  assert.equal(hitsReplay.length, 1);
+  assert.ok(hitsReplay[0]?.label.includes("Psychological domain"));
 });
 
 test("psych_irt_bounds: flags GRM threshold inversions, out-of-range 3PL c, 2PL I_max, and SE(theta) (positive)", () => {
@@ -180,6 +210,24 @@ test("psych_irt_bounds: skips PCM/RSM disordered thresholds, mirt intercepts, an
     "H\t-0.68\t-0.67\t-0.70\t-0.68\t-0.72",
   ].join("\n");
   assert.equal(scanIrtBounds(corrMatrix).length, 0);
+
+  const sideBySideGrm = [
+    "Graded Response Model (GRM) item parameters across two scales.",
+    "\tb 1\tb 2\tb 3\tb 4\tα\t\tb 1\tb 2\tb 3\tb 4\tα",
+    "Item 1\t−2.25\t−0.78\t−0.06\t0.85\t2.19\tItem 1\t−2.25\t−1.01\t0.43\t1.55\t1.70",
+    "Item 5\t−1.84\t−0.94\t−0.05\t0.91\t2.43\tItem 5\t−1.87\t−0.94\t−0.05\t−0.95\t2.99",
+  ].join("\n");
+  const hitsSide = scanIrtBounds(sideBySideGrm);
+  assert.equal(hitsSide.length, 1);
+  assert.ok(hitsSide[0]?.reported.includes("-0.95"));
+
+  const regressionStepTable = [
+    "Samejima Graded Response Model was estimated in supplement. Table 8. Predictive (criterion-related) validity; outcome: attitudes.",
+    "\tStep 1\tStep 2\tStep 1\tStep 2",
+    "Gender\t0.002\t−0.011\t−0.081\t−0.095*",
+    "F\t29.164**\t34.300**\t9.837**\t8.810**",
+  ].join("\n");
+  assert.equal(scanIrtBounds(regressionStepTable).length, 0);
 });
 
 test("psych_ctt_item_analysis: flags D != P_upper - P_lower and biserial vs point-biserial contradictions (positive & negative)", () => {
@@ -254,6 +302,13 @@ test("psych_norm_scales: flags T-score/z-score/IQ contradictions while skipping 
     "A\t2.00\t132",
   ].join("\n");
   assert.equal(scanNormScales(cattellIq).length, 0);
+
+  const tStatDf = [
+    "Table 3. Group comparison T-score and z-score statistics.",
+    "Domain\tZ Score (Standard Deviation)\tT Score (degrees of freedom)\tProbability",
+    "Emotion\t-1.20\t12.5 (45)\t0.001",
+  ].join("\n");
+  assert.equal(scanNormScales(tStatDf).length, 0);
 });
 
 test("scanPsychometricsWave4 orchestrator and pure-MIT zero-dep source check", () => {

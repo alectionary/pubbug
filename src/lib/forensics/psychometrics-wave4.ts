@@ -56,6 +56,26 @@ function stripTrailingEmpty(cells: string[]): string[] {
   return cells.slice(0, end);
 }
 
+function cleanHeader(raw: string): string {
+  return raw
+    .replace(/\\documentclass[\s\S]*?\\begin\{document\}/g, "")
+    .replace(/\\end\{document\}/g, "")
+    .replace(/\\boldsymbol\b|\\mathbf\b|\\mathrm\b|\\text\b|\\mathit\b/g, "")
+    .replace(/\\sigma/g, "σ")
+    .replace(/\\rho/g, "ρ")
+    .replace(/\\delta/g, "δ")
+    .replace(/\\Delta/g, "Δ")
+    .replace(/\\Phi/g, "Φ")
+    .replace(/\\phi|\\varphi/g, "φ")
+    .replace(/\\alpha/g, "α")
+    .replace(/\\beta/g, "β")
+    .replace(/\\tau/g, "τ")
+    .replace(/\\theta/g, "θ")
+    .replace(/[$^{}]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function snippetAt(text: string, idx: number, len: number): string {
   const start = Math.max(0, idx - 60);
   const end = Math.min(text.length, idx + len + 90);
@@ -225,35 +245,124 @@ export function scanGTheory(text: string): AdvancedFinding[] {
     const hdr = stripTrailingEmpty(line.split("\t").map((c) => c.trim()));
     if (hdr.length < 2) continue;
 
-    const gCol = hdr.findIndex((h) =>
-      /^(?:g[\s-]*coef(?:ficient)?|e\s*ρ\s*[2²]|e\s*rho\s*[2²]|generalizability(?:\s*coef(?:ficient)?)?)(?:\s*\([^)]*\))?$/i.test(
+    const cleanHdr = hdr.map((h) => cleanHeader(h));
+    const gCol = cleanHdr.findIndex((h) =>
+      /^(?:g[\s-]*coef(?:ficient)?(?:\s+[a-z])?|e\s*ρ(?:\s*rel)?\s*[2²]|e\s*rho\s*[2²]|generalizability(?:\s*coef(?:ficient)?)?)(?:\s*\([^)]*\))?$/i.test(
         h,
       ),
     );
-    const phiCol = hdr.findIndex((h) =>
-      /^(?:phi[\s-]*coef(?:ficient)?|φ|ϕ|dependability(?:\s*coef(?:ficient)?)?|d[\s-]*coef(?:ficient)?)(?:\s*\([^)]*\))?$/i.test(
+    const phiCol = cleanHdr.findIndex((h) =>
+      /^(?:phi[\s-]*coef(?:ficient)?(?:\s+[a-z])?|[φϕΦФ](?:[\s-]*coef(?:ficient)?)?|dependability(?:\s*coef(?:ficient)?)?|index\s*of\s*dependability\s*\([φϕΦФ]\)|d[\s-]*coef(?:ficient)?)(?:\s*\([^)]*\))?$/i.test(
         h,
       ),
     );
+    const varPCol = cleanHdr.findIndex((h) =>
+      /^σ\s*[2²]\s*\(\s*p\s*\)|^σ\s*p\s*[2²]|^σ\s*[2²]\s*p$/i.test(h),
+    );
+    const varRelCol = cleanHdr.findIndex(
+      (h) => /^σ\s*[2²]\s*\(\s*δ\s*\)|^σ\s*δ\s*[2²]/.test(h) || /^relative\s*error\s*var/i.test(h),
+    );
+    const varAbsCol = cleanHdr.findIndex(
+      (h) => /^σ\s*[2²]\s*\(\s*Δ\s*\)|^σ\s*Δ\s*[2²]/.test(h) || /^absolute\s*error\s*var/i.test(h),
+    );
+
     if (gCol !== -1 && phiCol !== -1) {
       for (let r = i + 1; r < Math.min(lines.length, i + 100); r++) {
         const rl = lines[r] ?? "";
         if (!rl.includes("\t")) break;
         const cells = stripTrailingEmpty(rl.split("\t").map((c) => c.trim()));
+        const rowLbl = cells[0] || `Row ${r - i}`;
         const gNum = parseLeadingNum(cells[gCol] ?? "");
         const phiNum = parseLeadingNum(cells[phiCol] ?? "");
-        if (!gNum || !phiNum) continue;
-        checkPhiVsG(gNum, phiNum, rl.replace(/\s+/g, " ").trim(), cells[0] || `Row ${r - i}`);
+        if (gNum && phiNum) {
+          checkPhiVsG(gNum, phiNum, rl.replace(/\s+/g, " ").trim(), rowLbl);
+        }
+        if (varPCol !== -1) {
+          const vp = parseLeadingNum(cells[varPCol] ?? "");
+          const vRel = varRelCol !== -1 ? parseLeadingNum(cells[varRelCol] ?? "") : null;
+          const vAbs = varAbsCol !== -1 ? parseLeadingNum(cells[varAbsCol] ?? "") : null;
+          if (vRel && vAbs && vRel.val >= 0 && vAbs.val >= 0) {
+            if (vAbs.val + vAbs.halfUlp < vRel.val - vRel.halfUlp - 0.005) {
+              const key = `g-vabs-lt-vrel:${i}:${rowLbl}:${vRel.raw}:${vAbs.raw}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                findings.push({
+                  id: `psych-gt-err-${findings.length + 1}`,
+                  detector: "psych_g_theory",
+                  label: `Impossible G-theory error variance: σ²(Δ) < σ²(δ) (${rowLbl})`,
+                  severity: "CRITICAL",
+                  excerpt: rl.replace(/\s+/g, " ").trim().slice(0, 180),
+                  reported: `σ²(δ) = ${vRel.raw}, σ²(Δ) = ${vAbs.raw}`,
+                  computed: "σ²(Δ) ≥ σ²(δ) always",
+                  explanation: `Absolute error variance σ²(Δ) (${vAbs.raw}) includes all relative error terms plus facet main effects, so it cannot be smaller than relative error variance σ²(δ) (${vRel.raw}).`,
+                  assumption: "Applies to D-study relative and absolute error variances for the same design.",
+                });
+              }
+            }
+          }
+          if (vp && vp.val > 0 && vRel && vRel.val >= 0 && gNum && gNum.val >= 0 && gNum.val <= 1.05) {
+            const expG = vp.val / (vp.val + vRel.val);
+            const gLo =
+              Math.max(0, vp.val - vp.halfUlp) /
+              (Math.max(0, vp.val - vp.halfUlp) + vRel.val + vRel.halfUlp);
+            const gHi =
+              (vp.val + vp.halfUlp) /
+              (vp.val + vp.halfUlp + Math.max(0, vRel.val - vRel.halfUlp));
+            if (gNum.val + gNum.halfUlp < gLo - 0.02 || gNum.val - gNum.halfUlp > gHi + 0.02) {
+              const key = `g-replay-erho:${i}:${rowLbl}:${vp.raw}:${vRel.raw}:${gNum.raw}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                findings.push({
+                  id: `psych-gt-erho-${findings.length + 1}`,
+                  detector: "psych_g_theory",
+                  label: `D-study G-coefficient contradicts σ²(P) / [σ²(P) + σ²(δ)] (${rowLbl})`,
+                  severity: Math.abs(gNum.val - expG) > 0.05 ? "CRITICAL" : "HIGH",
+                  excerpt: rl.replace(/\s+/g, " ").trim().slice(0, 180),
+                  reported: `σ²(P) = ${vp.raw}, σ²(δ) = ${vRel.raw}, Eρ² = ${gNum.raw}`,
+                  computed: `Eρ² = ${vp.raw} / (${vp.raw} + ${vRel.raw}) = ${expG.toFixed(3)}`,
+                  explanation: `From universe-score variance σ²(P) = ${vp.raw} and relative error variance σ²(δ) = ${vRel.raw}, Eρ² = ${expG.toFixed(3)}, contradicting printed ${gNum.raw}.`,
+                  assumption: "Applies when σ²(P), σ²(δ), and Eρ² correspond to the same D-study row.",
+                });
+              }
+            }
+          }
+          if (vp && vp.val > 0 && vAbs && vAbs.val >= 0 && phiNum && phiNum.val >= 0 && phiNum.val <= 1.05) {
+            const expPhi = vp.val / (vp.val + vAbs.val);
+            const pLo =
+              Math.max(0, vp.val - vp.halfUlp) /
+              (Math.max(0, vp.val - vp.halfUlp) + vAbs.val + vAbs.halfUlp);
+            const pHi =
+              (vp.val + vp.halfUlp) /
+              (vp.val + vp.halfUlp + Math.max(0, vAbs.val - vAbs.halfUlp));
+            if (phiNum.val + phiNum.halfUlp < pLo - 0.02 || phiNum.val - phiNum.halfUlp > pHi + 0.02) {
+              const key = `g-replay-phi:${i}:${rowLbl}:${vp.raw}:${vAbs.raw}:${phiNum.raw}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                findings.push({
+                  id: `psych-gt-dphi-${findings.length + 1}`,
+                  detector: "psych_g_theory",
+                  label: `D-study Φ-coefficient contradicts σ²(P) / [σ²(P) + σ²(Δ)] (${rowLbl})`,
+                  severity: Math.abs(phiNum.val - expPhi) > 0.05 ? "CRITICAL" : "HIGH",
+                  excerpt: rl.replace(/\s+/g, " ").trim().slice(0, 180),
+                  reported: `σ²(P) = ${vp.raw}, σ²(Δ) = ${vAbs.raw}, Φ = ${phiNum.raw}`,
+                  computed: `Φ = ${vp.raw} / (${vp.raw} + ${vAbs.raw}) = ${expPhi.toFixed(3)}`,
+                  explanation: `From universe-score variance σ²(P) = ${vp.raw} and absolute error variance σ²(Δ) = ${vAbs.raw}, Φ = ${expPhi.toFixed(3)}, contradicting printed ${phiNum.raw}.`,
+                  assumption: "Applies when σ²(P), σ²(Δ), and Φ correspond to the same D-study row.",
+                });
+              }
+            }
+          }
+        }
       }
     }
 
     const vcPctPairs: Array<{ vcCol: number; pctCol: number }> = [];
-    for (let c = 0; c < hdr.length - 1; c++) {
-      const h1 = hdr[c] ?? "";
-      const h2 = hdr[c + 1] ?? "";
+    for (let c = 0; c < cleanHdr.length - 1; c++) {
+      const h1 = cleanHdr[c] ?? "";
+      const h2 = cleanHdr[c + 1] ?? "";
       if (
         /(?:estimated\s*)?variance\s*component|\bvc\b|^variance(?:\s*\([^)]*\))?$/i.test(h1) &&
-        /percent|%\s*(?:of\s*total)?\s*variance|total\s*variance\s*\(%\)|^%$/i.test(h2)
+        /percent|%\s*(?:of\s*total)?\s*variance|total\s*variance\s*\(%\)|^%\s*vc$|^%$/i.test(h2)
       ) {
         vcPctPairs.push({ vcCol: c, pctCol: c + 1 });
       }
@@ -261,19 +370,26 @@ export function scanGTheory(text: string): AdvancedFinding[] {
     for (const pair of vcPctPairs) {
       type VcRow = {
         label: string;
-        vc: NumVal;
+        vc: NumVal | null;
         pct: NumVal;
         line: string;
       };
       let rows: VcRow[] = [];
       let hasTotalRow = false;
       let hasResidualRow = false;
+      let hasNonNumericVc = false;
+      let negVcAbsSum = 0;
       let panelIdx = 0;
 
       const flushPanel = (): void => {
         if (rows.length >= 3 && (hasTotalRow || hasResidualRow)) {
           const pctSum = rows.reduce((acc, row) => acc + row.pct.val, 0);
-          const sumTol = rows.reduce((acc, row) => acc + row.pct.halfUlp, 0) + 1.5;
+          const posVcSum = rows.reduce((acc, row) => acc + (row.vc ? row.vc.val : 0), 0);
+          const negClampSlack =
+            negVcAbsSum > 0 && posVcSum > negVcAbsSum
+              ? (100 * negVcAbsSum) / (posVcSum - negVcAbsSum) + 0.5
+              : 0;
+          const sumTol = rows.reduce((acc, row) => acc + row.pct.halfUlp, 0) + 1.5 + negClampSlack;
           if (Math.abs(pctSum - 100) > sumTol && pctSum > 20 && pctSum < 180) {
             const key = `g-pct-sum:${i}:${pair.pctCol}:${panelIdx}:${pctSum.toFixed(1)}`;
             if (!seen.has(key)) {
@@ -295,27 +411,30 @@ export function scanGTheory(text: string): AdvancedFinding[] {
               });
             }
           }
-          const vcSum = rows.reduce((acc, row) => acc + row.vc.val, 0);
-          if (vcSum > 0 && Math.abs(pctSum - 100) <= sumTol) {
-            for (const row of rows) {
-              const expPct = (100 * row.vc.val) / vcSum;
-              const pctTol = row.pct.halfUlp + (100 * row.vc.halfUlp) / vcSum + 1.5;
-              if (Math.abs(row.pct.val - expPct) > pctTol) {
-                const key = `g-vc-pct:${i}:${pair.vcCol}:${panelIdx}:${row.label}:${row.vc.raw}:${row.pct.raw}`;
-                if (!seen.has(key)) {
-                  seen.add(key);
-                  findings.push({
-                    id: `psych-gt-vc-${findings.length + 1}`,
-                    detector: "psych_g_theory",
-                    label: `G-study variance % contradicts variance component ratio (${row.label})`,
-                    severity: Math.abs(row.pct.val - expPct) > 5 ? "CRITICAL" : "HIGH",
-                    excerpt: row.line.replace(/\s+/g, " ").trim().slice(0, 180),
-                    reported: `VC = ${row.vc.raw}, Percent = ${row.pct.raw}% (ΣVC = ${vcSum.toFixed(4)})`,
-                    computed: `100 × VC / ΣVC = ${expPct.toFixed(2)}%`,
-                    explanation: `Dividing variance component ${row.vc.raw} by the column total ${vcSum.toFixed(4)} yields ${expPct.toFixed(2)}%, contradicting printed ${row.pct.raw}%.`,
-                    assumption:
-                      "Applies when all variance components for the G-study design appear in the same column.",
-                  });
+          if (!hasNonNumericVc && negVcAbsSum === 0) {
+            const vcSum = posVcSum;
+            if (vcSum > 0 && Math.abs(pctSum - 100) <= sumTol) {
+              for (const row of rows) {
+                if (!row.vc) continue;
+                const expPct = (100 * row.vc.val) / vcSum;
+                const pctTol = row.pct.halfUlp + (100 * row.vc.halfUlp) / vcSum + 1.5;
+                if (Math.abs(row.pct.val - expPct) > pctTol) {
+                  const key = `g-vc-pct:${i}:${pair.vcCol}:${panelIdx}:${row.label}:${row.vc.raw}:${row.pct.raw}`;
+                  if (!seen.has(key)) {
+                    seen.add(key);
+                    findings.push({
+                      id: `psych-gt-vc-${findings.length + 1}`,
+                      detector: "psych_g_theory",
+                      label: `G-study variance % contradicts variance component ratio (${row.label})`,
+                      severity: Math.abs(row.pct.val - expPct) > 5 ? "CRITICAL" : "HIGH",
+                      excerpt: row.line.replace(/\s+/g, " ").trim().slice(0, 180),
+                      reported: `VC = ${row.vc.raw}, Percent = ${row.pct.raw}% (ΣVC = ${vcSum.toFixed(4)})`,
+                      computed: `100 × VC / ΣVC = ${expPct.toFixed(2)}%`,
+                      explanation: `Dividing variance component ${row.vc.raw} by the column total ${vcSum.toFixed(4)} yields ${expPct.toFixed(2)}%, contradicting printed ${row.pct.raw}%.`,
+                      assumption:
+                        "Applies when all variance components for the G-study design appear in the same column.",
+                    });
+                  }
                 }
               }
             }
@@ -324,6 +443,8 @@ export function scanGTheory(text: string): AdvancedFinding[] {
         rows = [];
         hasTotalRow = false;
         hasResidualRow = false;
+        hasNonNumericVc = false;
+        negVcAbsSum = 0;
         panelIdx++;
       };
 
@@ -339,22 +460,29 @@ export function scanGTheory(text: string): AdvancedFinding[] {
         }
         const vc = parseLeadingNum(cells[pair.vcCol] ?? "");
         const pct = parseLeadingNum(cells[pair.pctCol] ?? "");
-        if (!vc || !pct) {
+        if (!pct) {
           if (lbl && rows.length >= 3 && hasResidualRow) {
             flushPanel();
           }
           continue;
         }
         if (/resid|error|\be\b|,e\b/i.test(lbl)) hasResidualRow = true;
-        if (vc.val < 0 || pct.val < 0 || pct.val > 100.5) continue;
+        if (pct.val < 0 || pct.val > 100.5) continue;
+        if (vc && vc.val < 0) {
+          negVcAbsSum += Math.abs(vc.val);
+          continue;
+        }
+        if (!vc) hasNonNumericVc = true;
         rows.push({ label: lbl || `Row ${r - i}`, vc, pct, line: rl });
       }
       flushPanel();
     }
   }
 
-  const gRowRe = /^(?:g[\s-]*coef(?:ficient)?|e\s*ρ\s*[2²]|generalizability(?:\s*coef(?:ficient)?)?)$/i;
-  const phiRowRe = /^(?:phi[\s-]*coef(?:ficient)?|φ|ϕ|dependability(?:\s*coef(?:ficient)?)?)$/i;
+  const gRowRe =
+    /^(?:g[\s-]*coef(?:ficient)?(?:\s+[a-z])?|e\s*ρ\s*[2²]|generalizability(?:\s*coef(?:ficient)?)?(?:\s*\([^)]*\))?)$/i;
+  const phiRowRe =
+    /^(?:phi[\s-]*coef(?:ficient)?(?:\s+[a-z])?|[φϕΦФ](?:[\s-]*coef(?:ficient)?)?(?:\s+[a-z])?|dependability(?:\s*coef(?:ficient)?)?|index\s*of\s*dependability\s*\([φϕΦФ]\))$/i;
   for (let i = 0; i < lines.length; i++) {
     const l1 = lines[i] ?? "";
     if (!l1.includes("\t")) continue;
@@ -433,67 +561,74 @@ export function scanIrtBounds(text: string): AdvancedFinding[] {
     const hdr = stripTrailingEmpty(line.split("\t").map((c) => c.trim()));
     if (hdr.length < 3) continue;
 
-    const threshCols: Array<{ idx: number; ord: number; label: string }> = [];
-    for (let c = 0; c < hdr.length; c++) {
-      const hRaw = hdr[c] ?? "";
-      const h = hRaw.replace(/\\documentclass[\s\S]*?\\end\{document\}\s*/g, "").trim();
+    const cleanHdr = hdr.map((h) => cleanHeader(h));
+    const threshGroups: Array<Array<{ idx: number; ord: number; label: string }>> = [];
+    for (let c = 0; c < cleanHdr.length; c++) {
+      const h = cleanHdr[c] ?? "";
       const m = h.match(
-        /^(?:b\s*_?\s*(\d)|(?:difficulty|threshold|step|boundary)\s*(?:(\d)\s*(?:\(\s*b\s*_?\s*\d\s*\))?|\(\s*b\s*_?\s*(\d)\s*\))|[τβ]\u0302?\s*_?\s*(\d))(?:\s*\(\s*se\s*\))?$/i,
+        /^(?:b\s*_?\s*(\d)|(?:difficulty|threshold|boundary)\s*(?:(\d)\s*(?:\(\s*b\s*_?\s*\d\s*\))?|\(\s*b\s*_?\s*(\d)\s*\))|[τβ]\u0302?\s*_?\s*(\d))(?:\s*\(\s*se\s*\))?$/i,
       );
       if (m) {
         const ordStr = m[1] ?? m[2] ?? m[3] ?? m[4];
         const ord = Number(ordStr);
         if (Number.isInteger(ord) && ord >= 1 && ord <= 9) {
-          threshCols.push({ idx: c, ord, label: h });
+          const curGroup = threshGroups[threshGroups.length - 1];
+          const prev = curGroup?.[curGroup.length - 1];
+          if (curGroup && prev && ord > prev.ord && c - prev.idx <= 2) {
+            curGroup.push({ idx: c, ord, label: h });
+          } else {
+            threshGroups.push([{ idx: c, ord, label: h }]);
+          }
         }
       }
     }
-    threshCols.sort((x, y) => x.ord - y.ord);
+    const validThreshGroups = threshGroups.filter((g) => g.length >= 2);
+    const totalThreshCols = validThreshGroups.reduce((s, g) => s + g.length, 0);
 
-    const aCol = hdr.findIndex((h) =>
-      /^(?:a|slope|discrimination(?:\s*\(\s*a\s*\d?\s*\))?|a\s*\(\s*se\s*\))$/i.test(
-        h.replace(/\\documentclass[\s\S]*?\\end\{document\}\s*/g, "").trim(),
-      ),
+    const aCol = cleanHdr.findIndex((h) =>
+      /^(?:a|α|slope|discrimination(?:\s*\(\s*[aα]\s*\d?\s*\))?|[aα]\s*\(\s*se\s*\))$/i.test(h),
     );
     const hasBParamCol =
-      threshCols.length > 0 ||
-      hdr.some((h) =>
-        /^(?:b|difficulty(?:\s*\(\s*b\s*\))?|b\s*\(\s*se\s*\))$/i.test(
-          h.replace(/\\documentclass[\s\S]*?\\end\{document\}\s*/g, "").trim(),
-        ),
+      totalThreshCols > 0 ||
+      cleanHdr.some((h) =>
+        /^(?:b|difficulty(?:\s*\(\s*b\s*\))?|b\s*\(\s*se\s*\))$/i.test(h),
       );
     const isAlphaMatrix =
-      hdr.some((h) => /^d$/i.test(h)) && hdr.some((h) => /^e$/i.test(h));
+      cleanHdr.some((h) => /^d$/i.test(h)) && cleanHdr.some((h) => /^e$/i.test(h));
     const tblCtx = lines.slice(Math.max(0, i - 4), i + 1).join(" ");
+    const isRegressionTable =
+      /hierarchical\s*regression|linear\s*regression|logistic\s*regression|predictive\s*(?:\([^)]*\)\s*)?validity|outcome:/i.test(
+        tblCtx,
+      );
     const has3PlContext = /\b3pl\b|three[\s-]*parameter|guessing|lower\s*asymptote/i.test(
       `${tblCtx} ${norm.slice(0, 6000)}`,
     );
-    const cCol = hdr.findIndex((h) => {
-      const clean = h.replace(/\\documentclass[\s\S]*?\\end\{document\}\s*/g, "").trim();
+    const cCol = cleanHdr.findIndex((h) => {
       if (
         /^(?:guessing(?:\s*\(\s*c\s*\))?|lower\s*asymptote(?:\s*\(\s*c\s*\))?|pseudo-?guessing(?:\s*\(\s*c\s*\))?|c\s*\(\s*(?:se|guessing|asymptote)\s*\))$/i.test(
-          clean,
+          h,
         )
       ) {
         return true;
       }
-      return /^c$/i.test(clean) && !isAlphaMatrix && (aCol !== -1 || hasBParamCol) && has3PlContext;
+      return /^c$/i.test(h) && !isAlphaMatrix && (aCol !== -1 || hasBParamCol) && has3PlContext;
     });
-    const infoCol = hdr.findIndex((h) =>
+    const infoCol = cleanHdr.findIndex((h) =>
       /^(?:max(?:imum)?\s*info(?:rmation)?|i\s*_?\s*max|peak\s*info(?:rmation)?|test\s*information|tif|i\s*\(\s*[θΘ]\s*\))$/i.test(
         h,
       ),
     );
-    const seCol = hdr.findIndex((h) =>
+    const seCol = cleanHdr.findIndex((h) =>
       /^(?:se\s*\(\s*[θΘ]\s*\)|standard\s*error\s*\(\s*[θΘ]\s*\)|sem\s*\(\s*[θΘ]\s*\))$/i.test(h),
     );
 
     const tableIsGrm =
-      (docHasGrm && !docHasUnorderedIrt) ||
-      (/graded\s*response|\bgrm\b|samejima/i.test(tblCtx) &&
-        !/partial\s*credit|\bpcm\b|\bgpcm\b|rating\s*scale|\brsm\b|andrich|intercept|\bd\s*1\b/i.test(
-          tblCtx,
-        ));
+      !isRegressionTable &&
+      ((docHasGrm && !docHasUnorderedIrt) ||
+        (/graded\s*response|\bgrm\b|samejima/i.test(tblCtx) &&
+          !/partial\s*credit|\bpcm\b|\bgpcm\b|rating\s*scale|\brsm\b|andrich|intercept|\bd\s*1\b/i.test(
+            tblCtx,
+          )));
     const isSlopeIntercept = /intercept|\bd\s*_?\s*1\b|\bmdirt\b|mirt.*intercept/i.test(tblCtx);
 
     for (let r = i + 1; r < Math.min(lines.length, i + 120); r++) {
@@ -502,37 +637,40 @@ export function scanIrtBounds(text: string): AdvancedFinding[] {
       const cells = stripTrailingEmpty(rl.split("\t").map((c) => c.trim()));
       const rowLabel = cells[0] || cells[1] || `Row ${r - i}`;
 
-      if (tableIsGrm && !isSlopeIntercept && threshCols.length >= 2) {
-        const vals: Array<{ ord: number; num: NumVal }> = [];
-        for (const tc of threshCols) {
-          const n = parseLeadingNum(cells[tc.idx] ?? "");
-          if (n && Math.abs(n.val) <= 20) vals.push({ ord: tc.ord, num: n });
-        }
-        if (vals.length >= 2) {
-          const strictlyDesc = vals.every(
-            (v, idx) => idx === 0 || v.num.val < (vals[idx - 1]?.num.val ?? 0) - 0.05,
-          );
-          if (!strictlyDesc) {
-            for (let k = 1; k < vals.length; k++) {
-              const prev = vals[k - 1];
-              const cur = vals[k];
-              if (!prev || !cur) continue;
-              if (cur.num.val < prev.num.val - prev.num.halfUlp - cur.num.halfUlp - 0.02) {
-                const key = `grm-order:${i}:${rowLabel}:${prev.ord}:${cur.ord}:${prev.num.raw}:${cur.num.raw}`;
-                if (!seen.has(key)) {
-                  seen.add(key);
-                  findings.push({
-                    id: `psych-irt-grm-${findings.length + 1}`,
-                    detector: "psych_irt_bounds",
-                    label: `Impossible GRM threshold inversion: b${cur.ord} < b${prev.ord} (${rowLabel})`,
-                    severity: "CRITICAL",
-                    excerpt: rl.replace(/\s+/g, " ").trim().slice(0, 180),
-                    reported: `b${prev.ord} = ${prev.num.raw}, b${cur.ord} = ${cur.num.raw}`,
-                    computed: `b${prev.ord} ≤ b${cur.ord} required in Samejima's Graded Response Model`,
-                    explanation: `In Samejima's Graded Response Model (GRM), cumulative category boundary parameters must be monotonically non-decreasing (b${prev.ord} ≤ b${cur.ord}); reported b${cur.ord} (${cur.num.raw}) is strictly below b${prev.ord} (${prev.num.raw}).`,
-                    assumption:
-                      "Applies to Samejima GRM difficulty thresholds b_k (not PCM/GPCM/RSM Andrich thresholds or decreasing mirt d_k intercepts).",
-                  });
+      if (tableIsGrm && !isSlopeIntercept && validThreshGroups.length > 0) {
+        for (let gIdx = 0; gIdx < validThreshGroups.length; gIdx++) {
+          const group = validThreshGroups[gIdx] ?? [];
+          const vals: Array<{ ord: number; num: NumVal }> = [];
+          for (const tc of group) {
+            const n = parseLeadingNum(cells[tc.idx] ?? "");
+            if (n && Math.abs(n.val) <= 20) vals.push({ ord: tc.ord, num: n });
+          }
+          if (vals.length >= 2) {
+            const strictlyDesc = vals.every(
+              (v, idx) => idx === 0 || v.num.val < (vals[idx - 1]?.num.val ?? 0) - 0.05,
+            );
+            if (!strictlyDesc) {
+              for (let k = 1; k < vals.length; k++) {
+                const prev = vals[k - 1];
+                const cur = vals[k];
+                if (!prev || !cur) continue;
+                if (cur.num.val < prev.num.val - prev.num.halfUlp - cur.num.halfUlp - 0.02) {
+                  const key = `grm-order:${i}:${gIdx}:${rowLabel}:${prev.ord}:${cur.ord}:${prev.num.raw}:${cur.num.raw}`;
+                  if (!seen.has(key)) {
+                    seen.add(key);
+                    findings.push({
+                      id: `psych-irt-grm-${findings.length + 1}`,
+                      detector: "psych_irt_bounds",
+                      label: `Impossible GRM threshold inversion: b${cur.ord} < b${prev.ord} (${rowLabel})`,
+                      severity: "CRITICAL",
+                      excerpt: rl.replace(/\s+/g, " ").trim().slice(0, 180),
+                      reported: `b${prev.ord} = ${prev.num.raw}, b${cur.ord} = ${cur.num.raw}`,
+                      computed: `b${prev.ord} ≤ b${cur.ord} required in Samejima's Graded Response Model`,
+                      explanation: `In Samejima's Graded Response Model (GRM), cumulative category boundary parameters must be monotonically non-decreasing (b${prev.ord} ≤ b${cur.ord}); reported b${cur.ord} (${cur.num.raw}) is strictly below b${prev.ord} (${prev.num.raw}).`,
+                      assumption:
+                        "Applies to Samejima GRM difficulty thresholds b_k (not PCM/GPCM/RSM Andrich thresholds or decreasing mirt d_k intercepts).",
+                    });
+                  }
                 }
               }
             }
@@ -561,7 +699,7 @@ export function scanIrtBounds(text: string): AdvancedFinding[] {
         }
       }
 
-      if (aCol !== -1 && infoCol !== -1 && cCol === -1 && threshCols.length <= 1) {
+      if (aCol !== -1 && infoCol !== -1 && cCol === -1 && totalThreshCols <= 1) {
         const aNum = parseLeadingNum(cells[aCol] ?? "");
         const iNum = parseLeadingNum(cells[infoCol] ?? "");
         if (aNum && iNum && aNum.val > 0.1 && aNum.val < 15 && iNum.val > 0) {
@@ -831,8 +969,10 @@ export function scanNormScales(text: string): AdvancedFinding[] {
     const zCol = hdr.findIndex((h) =>
       /^(?:z[\s-]*score(?:s)?|mean\s*z[\s-]*score)(?:\s*\([^)]*\))?$/i.test(h),
     );
-    const tCol = hdr.findIndex((h) =>
-      /^(?:t[\s-]*score(?:s)?|mean\s*t[\s-]*score)(?:\s*\([^)]*\))?$/i.test(h),
+    const tCol = hdr.findIndex(
+      (h) =>
+        /^(?:t[\s-]*score(?:s)?|mean\s*t[\s-]*score)(?:\s*\([^)]*\))?$/i.test(h) &&
+        !/degrees\s*of\s*freedom|\bdf\b/i.test(h),
     );
     const iqCol = hdr.findIndex((h) =>
       /^(?:iq(?:\s*score)?|fsiq|standard\s*score\s*\(\s*m\s*=\s*100[^)]*\))$/i.test(h),
