@@ -563,7 +563,7 @@ export function SuperValidator({
           sheets.push(analyzeCsvText(await f.text(), f.name));
         } else if (lower.endsWith(".xml") || lower.endsWith(".nxml")) {
           const res = screenJatsXml(await f.text(), f.name);
-          xmlChecks.push({ file: f.name, tables: res.tablesExtracted, consistent: res.consistent, findings: res.findings });
+          xmlChecks.push({ file: f.name, tables: res.tablesExtracted, review: res.review, limit: res.limit, consistent: res.consistent, findings: res.findings });
         } else if (lower.endsWith(".py") || lower.endsWith(".ipynb")) {
           codeFiles.push({ name: f.name, content: await f.text() });
         } else if (lower.endsWith(".bib") || lower.endsWith(".ris")) {

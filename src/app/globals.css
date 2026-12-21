@@ -4791,6 +4791,8 @@ nav .studio-link[aria-current="page"] {
 }
 .lab-intake-buttons {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
@@ -8868,6 +8870,7 @@ button.idea-tag.active {
 
 .tool-tile-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -9383,3 +9386,17 @@ button.idea-tag.active {
 .case-story .story-next {display:grid;gap:6px;margin:24px 0;padding:16px 0;border-block:1px solid var(--line)}
 .case-story .story-next span {font:500 14px/1.4 var(--sans);color:var(--dim)}
 .case-story .story-next a {font:500 23px/1.2 var(--serif);text-wrap:pretty}
+
+.nav-finder {display:none}
+.dropzone-box:focus-within, .file-btn:focus-within {outline:2px solid var(--green); outline-offset:3px}
+.file-btn:has(.overlay-file-input) {position:relative}
+.overlay-file-input {position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+@media (max-width:760px) {
+  .nav-finder {display:block;padding:6px;min-width:0}
+  .nav-finder input {display:block;width:100%;font-size:16px;padding:10px 12px;color:var(--ink);background:var(--surface);border:1px solid var(--control);border-radius:8px}
+  .nav-finder [role=status] {display:block;color:var(--dim);font-size:14px;padding:10px 6px}
+  .nav-finder .nav-menu-item {padding-left:6px}
+  .nav-finder:has([role=status]) ~ .nav-section {display:none}
+  .footer-col a {min-height:36px}
+  .footer-col {gap:3px}
+}

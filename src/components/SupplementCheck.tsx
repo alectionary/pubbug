@@ -231,7 +231,6 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
           </nav>
           <div className="eyebrow-row">
             <PrivacyBadge boundary="local-browser" />
-            <span className="pill">Safe for unpublished lab data</span>
           </div>
           <h1>Check spreadsheets and PRNG seeds</h1>
           <p className="page-lead">

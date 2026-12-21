@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Download, MessageSquare, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import {
   buildBundleJson,
@@ -42,60 +42,56 @@ export function ProofBundleModal({
   const [preflightState, setPreflightState] = useState<{
     key: string;
     data: PreflightResult | null;
+    pending: boolean;
   } | null>(null);
 
   const normalizedDoi = doiInput.trim() ? normalizeIdentifier(doiInput) : "";
   const validDoi = isValidTargetId(normalizedDoi);
-  const requestKey = `${validDoi ? normalizedDoi : ""}|${bundle.lens}|${bundle.location}|${bundle.summary}|${bundle.observations.length}`;
-  const checking = preflightState?.key !== requestKey;
-  const preflight =
-    preflightState?.key === requestKey ? preflightState.data : null;
+  const [draftError, setDraftError] = useState("");
+  const requestKey = JSON.stringify({
+    doi: validDoi ? normalizedDoi : undefined,
+    lens: bundle.lens,
+    location: bundle.location,
+    summary: bundle.summary,
+    excerpt: bundle.observations.join(" ").slice(0, 3900),
+    paperText: bundle.paperText
+      ? bundle.paperText.slice(0, 58000)
+      : undefined,
+    competingExplanationsTested: bundle.caveats,
+    secondDiffR: bundle.secondDiffR,
+    controlSecondDiffR: bundle.controlSecondDiffR,
+    relResidual: bundle.relResidual,
+    controlRelResidual: bundle.controlRelResidual,
+    pixelChallenge: bundle.pixelChallenge,
+    spreadsheetEvidence: bundle.spreadsheetEvidence,
+    sourceSha256:
+      bundle.sourceHash && /^[a-f0-9]{64}$/i.test(bundle.sourceHash)
+        ? bundle.sourceHash
+        : undefined,
+    proof: bundle.proof
+      ? { ...bundle.proof, claim: "arithmetic_mismatch" }
+      : undefined,
+  });
+  const result = preflightState?.key === requestKey ? preflightState : null;
+  const checking = result?.pending;
+  const preflight = result?.data;
 
-  useEffect(() => {
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      void (async () => {
-        try {
-          const r = await fetch("/api/preflight", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              doi: validDoi ? normalizedDoi : undefined,
-              lens: bundle.lens,
-              location: bundle.location,
-              summary: bundle.summary,
-              excerpt: bundle.observations.join(" ").slice(0, 3900),
-              paperText: bundle.paperText
-                ? bundle.paperText.slice(0, 58000)
-                : undefined,
-              competingExplanationsTested: bundle.caveats,
-              secondDiffR: bundle.secondDiffR,
-              controlSecondDiffR: bundle.controlSecondDiffR,
-              relResidual: bundle.relResidual,
-              controlRelResidual: bundle.controlRelResidual,
-              pixelChallenge: bundle.pixelChallenge,
-              spreadsheetEvidence: bundle.spreadsheetEvidence,
-              sourceSha256:
-                bundle.sourceHash && /^[a-f0-9]{64}$/i.test(bundle.sourceHash)
-                  ? bundle.sourceHash
-                  : undefined,
-              proof: bundle.proof
-                ? { ...bundle.proof, claim: "arithmetic_mismatch" }
-                : undefined,
-            }),
-          });
-          const data = r.ok ? ((await r.json()) as PreflightResult) : null;
-          if (!cancelled) setPreflightState({ key: requestKey, data });
-        } catch {
-          if (!cancelled) setPreflightState({ key: requestKey, data: null });
-        }
-      })();
-    }, 180);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [bundle, normalizedDoi, validDoi, requestKey]);
+  async function checkEvidence() {
+    setPreflightState({ key: requestKey, data: null, pending: true });
+    let data: PreflightResult | null = null;
+    try {
+      const response = await fetch("/api/preflight", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: requestKey,
+        signal: AbortSignal.timeout(30000),
+      });
+      if (response.ok) data = await response.json() as PreflightResult;
+    } catch {
+      data = null;
+    }
+    setPreflightState(current => current?.key === requestKey ? { key: requestKey, data, pending: false } : current);
+  }
 
   const nextDoi = validDoi ? normalizedDoi : bundle.doi;
   const effectiveBundle: ProofBundleInput = {
@@ -149,7 +145,10 @@ export function ProofBundleModal({
           agent: "PubBug Forensic Lab",
         }),
       );
-    } catch {}
+    } catch {
+      setDraftError("This browser could not save the draft. Copy it here before leaving.");
+      return;
+    }
     window.location.href = paperLink(normalizedDoi) + "#compose-comment";
   }
 
@@ -169,7 +168,10 @@ export function ProofBundleModal({
       };
       try {
         sessionStorage.setItem(RESUBMIT_DRAFT_KEY, JSON.stringify(draft));
-      } catch {}
+      } catch {
+        setDraftError("This browser could not save the draft. Copy it here before leaving.");
+        return;
+      }
       window.location.href = "/contribute";
       return;
     }
@@ -182,7 +184,7 @@ export function ProofBundleModal({
     <section className="card proof-drawer" aria-label="Evidence proof bundle">
       <div className="page-head">
         <div>
-          <span className="pill pill-verified">Reproducible Proof Bundle</span>
+          <span className="pill">Evidence draft</span>
           <h2 style={{ marginTop: 8 }}>
             {bundle.lens} · {bundle.location}
           </h2>
@@ -193,7 +195,7 @@ export function ProofBundleModal({
       </div>
 
       <label style={{ marginBottom: 12 }}>
-        Paper DOI, PMID, or arXiv ID (for preflight errata check &amp; PubBug submission)
+        Paper DOI, PMID or arXiv ID (optional)
         <input
           type="text"
           value={doiInput}
@@ -205,7 +207,7 @@ export function ProofBundleModal({
       <div className="notice" style={{ marginBottom: 12 }}>
         <div className="meta" style={{ marginBottom: 6 }}>
           {checking ? (
-            <span className="pill pill-muted">Running anti-false-flag preflight…</span>
+            <span className="pill pill-muted">Checking the evidence…</span>
           ) : preflight ? (
             <>
               <span
@@ -222,7 +224,7 @@ export function ProofBundleModal({
                 ) : (
                   <ShieldAlert size={13} />
                 )}
-                Preflight: {preflight.status} ({preflight.readinessScore}/100)
+                {preflight.status === "PASS" ? "Evidence checks passed" : preflight.status === "BLOCK_LIKELY_FP" ? "Possible false alarm" : "Check the context"} ({preflight.readinessScore}/100)
               </span>
               <span>
                 {preflight.blockers.length} blocker(s) · {preflight.warnings.length}{" "}
@@ -230,9 +232,17 @@ export function ProofBundleModal({
               </span>
             </>
           ) : (
-            <span className="pill pill-muted">Preflight check offline</span>
+            <span role="status">{result ? "The check failed. Your draft is still here." : "Evidence check not run"}</span>
           )}
         </div>
+        {!checking && !preflight && <>
+          <p>To check for other explanations, send the ID, observations, excerpts and supporting details to PubBug. These can include paper text or code. Nothing is posted publicly.</p>
+          <button type="button" className="run" onClick={checkEvidence}>{result ? "Retry evidence check" : "Send to PubBug for checks"}</button>
+        </>}
+        {preflight?.passed.length ? <details>
+          <summary>Show the checks that passed</summary>
+          <ul>{preflight.passed.map(item => <li key={item.id}><ShieldCheck size={14} aria-hidden="true"/> <strong>{item.label}</strong> {item.detail}</li>)}</ul>
+        </details> : null}
         {preflight?.blockers.map((b) => (
           <div key={b.id} style={{ color: "var(--red)", marginTop: 4 }}>
             <strong>Blocker ({b.label}):</strong> {b.detail}
@@ -278,6 +288,7 @@ export function ProofBundleModal({
           Evidence JSON
         </button>
       </div>
+      {draftError && <p role="alert">{draftError}</p>}
       <pre className="proof-pre">{activeText}</pre>
       <div className="actions">
         <Copy label="Copy draft" value={activeText} />
@@ -301,7 +312,7 @@ export function ProofBundleModal({
             className="run"
             onClick={openMathProofSubmit}
           >
-            Submit executable math proof
+            Draft a calculation report
           </button>
         )}
         {validDoi && (

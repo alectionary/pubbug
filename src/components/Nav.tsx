@@ -35,6 +35,11 @@ function Navigation({search}: {search: string}) {
   }
   const currentGroup = NAV_MENU_GROUPS.find(group => group.items.some(item => isActive(item.href)));
   const [expanded, setExpanded] = useState<SurfacePillar | null>(currentGroup?.pillar ?? "workbench");
+  const [filter, setFilter] = useState("");
+  const terms = filter.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const links = NAV_MENU_GROUPS.flatMap(group => group.items).filter(item =>
+    terms.every(term => (item.label + " " + item.hint + " " + item.href).toLowerCase().includes(term))
+  );
   const [followingUnread, setFollowingUnread] = useState(0);
 
   useEffect(() => {
@@ -105,13 +110,24 @@ function Navigation({search}: {search: string}) {
         <span>PubBug</span>
       </a>
       {primary.map(([href,label]) => navLink(href,label))}
-      <details className="nav-more" ref={menuRef}>
+      <details className="nav-more" ref={menuRef} onToggle={event => { if (!event.currentTarget.open) setFilter(""); }}>
         <summary>
           <span>Menu</span>
           <ChevronDown size={14} className="nav-chevron" aria-hidden="true" />
         </summary>
         <div className="nav-menu-panel">
           <div className="nav-shortcuts">{primary.map(([href,label]) => navLink(href,label))}</div>
+          <div className="nav-finder">
+            <input type="search" aria-label="Filter menu links" placeholder="Find a tool or page" value={filter}
+              onChange={event => setFilter(event.target.value)} />
+            {terms.length > 0 && <div>
+              <span role="status">{links.length ? links.length + (links.length === 1 ? " link" : " links") : "No matching links. Try PDF, review or references."}</span>
+              {links.map(item => <a key={item.href} href={item.href} className="nav-menu-item" onClick={closeMenu}>
+                <span className="nav-item-label">{item.label}</span>
+                <span className="nav-item-hint">{item.hint}</span>
+              </a>)}
+            </div>}
+          </div>
           {NAV_MENU_GROUPS.map(({title,pillar,items}) => {
             const Icon = icons[pillar];
             const active = expanded === pillar;

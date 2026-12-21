@@ -1,5 +1,4 @@
 import { Download } from "lucide-react";
-import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { repo } from "@/lib/proof";
 import manifest from "../../../extension/manifest.json";
 import { JsonLd } from "@/components/JsonLd";
@@ -53,12 +52,12 @@ export default function Page() {
       <div className="page-head">
         <div>
           <div className="eyebrow-row">
-            <PrivacyBadge boundary="local-browser" />
+            <a href="#privacy">How local matching works</a>
             <span className="pill">Chrome v{manifest.version}</span>
           </div>
           <h1>See research checks while you read</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            See questions, corrections and replies on Google Scholar, PubMed, arXiv and journal pages. Watch any paper locally with an ambient unread badge in the toolbar — stored only in your browser.
+            See questions, corrections and replies on Google Scholar, PubMed, arXiv and journal pages. Your watchlist stays in this browser. Choosing “Check this paper” sends the paper ID to PubBug.
           </p>
         </div>
         <div className="actions">

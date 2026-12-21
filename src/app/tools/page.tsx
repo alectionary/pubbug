@@ -59,7 +59,7 @@ export default function Tools() {
         <div>
           <h1>What do you want to check?</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Each tool’s badge tells you whether your files stay in this browser or leave it. Or{" "}
+            Choose a check below or{" "}
             <a href="#calculators">skip to the calculators</a>.
           </p>
         </div>
@@ -74,6 +74,7 @@ export default function Tools() {
       </div>
 
       <h2>Check a specific result</h2>
+      <p>Have a paper instead? <a href="/validate">Look up its ID</a>, <a href="/validate?mode=pdf">open a PDF</a> or <a href="/validate?mode=text">paste a result</a>.</p>
       <div className="tools-grid-polished">
         {researchTools.map(t=><a key={t.slug} className="tool-tile" href={"/tools/"+t.slug}><h3>{t.title}</h3><p>{t.description}</p></a>)}
       </div>

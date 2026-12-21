@@ -116,9 +116,7 @@ if ((cmd === "verify" || cmd === "preflight") && input) {
     const sup = require("../src/lib/forensics/supplement.ts");
     const { auditMlCodeFiles } = require("../src/lib/forensics/code-audit.ts");
     const { parseReferenceFile } = require("../src/lib/forensics/bibtex.ts");
-    const { checkNumbers } = require("../src/lib/forensics/numbers.ts");
-    const { runStatCheckSummary } = require("../src/lib/forensics/statcheck.ts");
-    const { runGrimSummary } = require("../src/lib/forensics/grim.ts");
+    const { reviewCalculations } = require("../src/lib/domain/calculation-review.ts");
     const {
       buildPreflightReceipt,
       screenJatsXml,
@@ -148,6 +146,7 @@ if ((cmd === "verify" || cmd === "preflight") && input) {
     }
 
     let consistent = 0;
+    let inconclusive = 0;
     const findings = [];
     const bibIdentifiers = [];
     const fileHashes = [];
@@ -183,6 +182,7 @@ if ((cmd === "verify" || cmd === "preflight") && input) {
         const xmlText = rawBuf.toString("utf8");
         const xmlResult = screenJatsXml(xmlText, filePath);
         consistent += xmlResult.consistent;
+        inconclusive += xmlResult.review.inconclusive;
         findings.push(...xmlResult.findings);
       } else if (ext === ".py" || ext === ".ipynb") {
         const content = rawBuf.toString("utf8");
@@ -195,20 +195,16 @@ if ((cmd === "verify" || cmd === "preflight") && input) {
         bibIdentifiers.push(...parsed.identifiers);
       } else if (ext === ".tex" || ext === ".md" || ext === ".txt") {
         const content = rawBuf.toString("utf8").slice(0, 200000);
-        for (const c of checkNumbers(content)) {
-          if (c.mismatch) {
-            findings.push({ file: filePath, kind: "arithmetic", severity: "HIGH", location: c.excerpt, detail: `${c.proof.method}: computed ${c.result} vs printed ${c.proof.reported}` });
-          } else {
-            consistent += 1;
-          }
+        const { numberChecks, statChecks, grimChecks, calculationReview } = reviewCalculations(content);
+        consistent += calculationReview.matches.length;
+        inconclusive += calculationReview.inconclusive;
+        for (const c of numberChecks) {
+          findings.push({ file: filePath, kind: "arithmetic", severity: "HIGH", location: c.excerpt, detail: `${c.proof.method}: computed ${c.result} vs printed ${c.proof.reported}` });
         }
-        const statSummary = runStatCheckSummary(content);
-        const grimSummary = runGrimSummary(content);
-        consistent += statSummary.consistent + grimSummary.consistent;
-        for (const s of statSummary.findings) {
+        for (const s of statChecks) {
           findings.push({ file: filePath, kind: "statcheck", severity: s.severity, location: s.rawMatch, detail: s.explanation });
         }
-        for (const g of grimSummary.findings) {
+        for (const g of grimChecks) {
           findings.push({ file: filePath, kind: "grim", severity: g.severity, location: g.rawMatch, detail: g.explanation });
         }
       }
@@ -219,6 +215,7 @@ if ((cmd === "verify" || cmd === "preflight") && input) {
       files: fileHashes,
       findings,
       consistent,
+      inconclusive,
       bibIdentifierCount: new Set(bibIdentifiers).size,
       privacyMode: ciMode ? "journal-ci" : "local-cli",
     });

@@ -1,7 +1,4 @@
-import { checkNumbers } from "../forensics/numbers";
-import { runGrimSummary } from "../forensics/grim";
-import { runStatCheckSummary } from "../forensics/statcheck";
-
+import { reviewCalculations, type CalculationReview } from "./calculation-review";
 export const PREFLIGHT_SCHEMA = "pubbug.preflight.v1" as const;
 export const PREFLIGHT_RULE_PACK_VERSION = "1.0.0" as const;
 export const PREFLIGHT_ISOLATION_GUARANTEE =
@@ -34,6 +31,8 @@ export type PreflightReceipt = {
   filesScanned: number;
   files: PreflightFileHash[];
   consistent: number;
+  inconclusive: number;
+  numericalChecks: "matches_found" | "inconclusive" | "none_confirmed";
   flagged: number;
   status: "clean" | "needs_review";
   bibIdentifierCount: number;
@@ -78,14 +77,17 @@ export function extractJatsTextSegments(xml: string): Array<{ location: string; 
 export function screenJatsXml(
   xml: string,
   filename: string,
-): { consistent: number; findings: PreflightFinding[]; tablesExtracted: number } {
+) {
   const segments = extractJatsTextSegments(xml);
-  let consistent = 0;
+  const review: CalculationReview = { matches: [], inconclusive: 0 };
   const findings: PreflightFinding[] = [];
   const tablesExtracted = segments.filter((s) => s.location !== "Article body").length;
 
   for (const seg of segments) {
-    for (const c of checkNumbers(seg.text)) {
+    const { numbers, statChecks, grimChecks, calculationReview } = reviewCalculations(seg.text);
+    review.inconclusive += calculationReview.inconclusive;
+    for (const match of calculationReview.matches) review.matches.push({ ...match, where: seg.location });
+    for (const c of numbers) {
       if (c.mismatch) {
         findings.push({
           file: filename,
@@ -95,14 +97,9 @@ export function screenJatsXml(
           detail: `${c.proof.method}: computed ${c.result} vs printed ${c.proof.reported}`,
           ruleId: `jats.${c.proof.method}`,
         });
-      } else {
-        consistent += 1;
       }
     }
-    const statSummary = runStatCheckSummary(seg.text);
-    const grimSummary = runGrimSummary(seg.text);
-    consistent += statSummary.consistent + grimSummary.consistent;
-    for (const s of statSummary.findings) {
+    for (const s of statChecks) {
       findings.push({
         file: filename,
         kind: "jats-xml",
@@ -112,7 +109,7 @@ export function screenJatsXml(
         ruleId: "jats.statcheck",
       });
     }
-    for (const g of grimSummary.findings) {
+    for (const g of grimChecks) {
       findings.push({
         file: filename,
         kind: "jats-xml",
@@ -124,7 +121,10 @@ export function screenJatsXml(
     }
   }
 
-  return { consistent, findings, tablesExtracted };
+  const limit = segments.some(segment => segment.location === "Article body" && segment.text.length >= 200000)
+    ? "This check covers the first 200,000 characters of the article body and the extracted tables."
+    : undefined;
+  return { consistent: review.matches.length, review, findings, tablesExtracted, limit };
 }
 
 export function buildPreflightReceipt(input: {
@@ -132,6 +132,7 @@ export function buildPreflightReceipt(input: {
   files: PreflightFileHash[];
   findings: PreflightFinding[];
   consistent: number;
+  inconclusive?: number;
   bibIdentifierCount?: number;
   privacyMode: PreflightPrivacyMode;
   checkedAtUtc?: string;
@@ -147,6 +148,8 @@ export function buildPreflightReceipt(input: {
     filesScanned: input.files.length,
     files: input.files,
     consistent: input.consistent,
+    inconclusive: input.inconclusive ?? 0,
+    numericalChecks: input.inconclusive ? "inconclusive" : input.consistent ? "matches_found" : "none_confirmed",
     flagged,
     status: flagged === 0 ? "clean" : "needs_review",
     bibIdentifierCount: input.bibIdentifierCount ?? 0,

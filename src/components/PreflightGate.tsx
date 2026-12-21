@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Download, FileCode2, History, Sheet, Upload } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Download, FileCode2, History, Sheet, Upload } from "lucide-react";
+import { PassedChecks } from "./PassedChecks";
 import { SupplementCheck } from "@/components/SupplementCheck";
 import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { compareFlags } from "@/lib/domain/revision-check";
@@ -113,9 +114,12 @@ async function sha256Hex(buffer: ArrayBuffer): Promise<string> {
 
 export function PreflightGate() {
   const [tab, setTab] = useState<"xml" | "spreadsheet">("xml");
-  const [xmlReceipt, setXmlReceipt] = useState<PreflightReceipt | null>(null);
+  const [result, setResult] = useState<{receipt: PreflightReceipt; scan: ReturnType<typeof screenJatsXml>} | null>(null);
+  const xmlReceipt = result?.receipt;
+  const xmlRun = useRef(0);
+  const priorRun = useRef(0);
+  const [busy, setBusy] = useState(false);
   const [xmlError, setXmlError] = useState<string | null>(null);
-  const [tablesChecked, setTablesChecked] = useState(0);
   const [savedLocal, setSavedLocal] = useState<SavedPreflightFingerprint | null>(null);
   const [uploadedPrev, setUploadedPrev] = useState<SavedPreflightFingerprint | null>(null);
   const [prevError, setPrevError] = useState<string | null>(null);
@@ -144,32 +148,47 @@ export function PreflightGate() {
 
   async function onXmlFile(file: File | null) {
     if (!file) return;
+    const run = ++xmlRun.current;
+    setResult(null);
+    setBusy(true);
     setXmlError(null);
     try {
       const buf = await file.arrayBuffer();
       const hash = await sha256Hex(buf);
+      if (run !== xmlRun.current) return;
       const text = new TextDecoder("utf-8").decode(buf);
+      const doc = new DOMParser().parseFromString(text, "application/xml");
+      if (doc.querySelector("parsererror") || doc.documentElement.localName !== "article") {
+        throw new Error("Choose a JATS XML article with a valid <article> root element.");
+      }
       const res = screenJatsXml(text, file.name);
-      setTablesChecked(res.tablesExtracted);
-      setXmlReceipt(
-        buildPreflightReceipt({
+      setResult({
+        scan: res,
+        receipt: buildPreflightReceipt({
           targetPath: file.name,
           files: [{ file: file.name, sha256: hash, bytes: buf.byteLength }],
           findings: res.findings,
           consistent: res.consistent,
+          inconclusive: res.review.inconclusive,
           privacyMode: "local-browser",
         }),
-      );
+      });
     } catch (err) {
+      if (run !== xmlRun.current) return;
       setXmlError(err instanceof Error ? err.message : "Could not parse XML file");
+    } finally {
+      if (run === xmlRun.current) setBusy(false);
     }
   }
 
   async function onPreviousReceiptFile(file: File | null) {
     if (!file) return;
+    const run = ++priorRun.current;
+    setUploadedPrev(null);
     setPrevError(null);
     try {
       const text = await file.text();
+      if (run !== priorRun.current) return;
       const parsed = parsePreviousReceipt(text);
       if (!parsed) {
         setPrevError("Expected a valid pubbug.preflight.v1 JSON receipt file.");
@@ -177,6 +196,7 @@ export function PreflightGate() {
       }
       setUploadedPrev(parsed);
     } catch {
+      if (run !== priorRun.current) return;
       setPrevError("Could not read previous receipt file.");
     }
   }
@@ -184,7 +204,6 @@ export function PreflightGate() {
   function rememberFingerprint() {
     if (!xmlReceipt) return;
     const fp = toFingerprint(xmlReceipt, "local");
-    setSavedLocal(fp);
     try {
       localStorage.setItem(
         PREFLIGHT_LAST_KEY,
@@ -196,6 +215,7 @@ export function PreflightGate() {
           consistent: fp.consistent,
         }),
       );
+      setSavedLocal(fp);
       setStorageError(null);
     } catch {
       setStorageError("Could not save fingerprint in this browser.");
@@ -203,11 +223,13 @@ export function PreflightGate() {
   }
 
   function forgetFingerprint() {
-    setSavedLocal(null);
-    setStorageError(null);
     try {
       localStorage.removeItem(PREFLIGHT_LAST_KEY);
-    } catch {}
+      setSavedLocal(null);
+      setStorageError(null);
+    } catch {
+      setStorageError("This browser could not remove the saved fingerprint. Try again or clear site data.");
+    }
   }
 
   function downloadReceipt() {
@@ -240,7 +262,7 @@ export function PreflightGate() {
 
       <h1>Pre-submission check</h1>
       <p className="page-lead">
-        Check JATS XML, Excel, CSV, and PRNG sequences in your browser before you submit. Nothing is uploaded, and you can download a JSON receipt with SHA-256 file hashes.
+        Check JATS XML, Excel, CSV, and PRNG sequences in your browser before you submit. Your files stay here. You can download a receipt or save file hashes and check summaries in this browser to compare revisions.
       </p>
 
       <div className="segmented-tabs" role="tablist" aria-label="Preflight mode" style={{ marginBottom: 18 }}>
@@ -276,11 +298,11 @@ export function PreflightGate() {
           <label className="dropzone-box">
             <Upload size={20} aria-hidden="true" />
             <span className="dropzone-title">Drop a .xml or .nxml file, or click to pick one</span>
-            <span className="dropzone-sub">Stays in this tab · saves a pubbug.preflight.v1 JSON receipt</span>
+            <span className="dropzone-sub">Choose a file to see its numerical checks</span>
             <input
               type="file"
               accept=".xml,.nxml,application/xml,text/xml"
-              onChange={(e) => void onXmlFile(e.target.files?.[0] || null)}
+              onChange={(e) => { void onXmlFile(e.target.files?.[0] || null); e.target.value = ""; }}
             />
           </label>
 
@@ -310,7 +332,7 @@ export function PreflightGate() {
                 <input
                   type="file"
                   accept=".json,application/json"
-                  hidden
+                  className="overlay-file-input"
                   onChange={(e) => {
                     void onPreviousReceiptFile(e.target.files?.[0] || null);
                     e.target.value = "";
@@ -324,7 +346,7 @@ export function PreflightGate() {
               )}
               {!uploadedPrev && savedLocal && (
                 <span style={{ fontSize: 13 }}>
-                  Comparing against remembered fingerprint from {savedLocal.savedAt.slice(0, 10)}{" "}
+                  Fingerprint saved in this browser on {savedLocal.savedAt.slice(0, 10)}{" "}
                   <button type="button" className="run" onClick={forgetFingerprint}>
                     Forget saved fingerprint
                   </button>
@@ -338,22 +360,20 @@ export function PreflightGate() {
             )}
           </div>
 
+          {busy && <p role="status">Reading the manuscript…</p>}
+          {storageError && <p role="alert">{storageError}</p>}
           {xmlError && (
             <p className="notice" role="alert" style={{ marginTop: 14 }}>
               {xmlError}
             </p>
           )}
 
-          {xmlReceipt && (
+          {xmlReceipt && result && (
             <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--line)" }}>
               <div className="page-head" style={{ marginBottom: 12 }}>
                 <div className="meta" style={{ marginBottom: 0 }}>
-                  <span className={xmlReceipt.status === "clean" ? "pill pill-verified" : "pill pill-challenge"}>
-                    {xmlReceipt.status === "clean"
-                      ? "Clean · 0 flags"
-                      : `${xmlReceipt.flagged} flag${xmlReceipt.flagged === 1 ? "" : "s"} to review`}
-                  </span>
-                  <span>{xmlReceipt.isolationGuarantee}</span>
+                  <strong>{xmlReceipt.targetPath}</strong>
+                  {xmlReceipt.flagged > 0 && <span className="pill pill-challenge">{xmlReceipt.flagged} {xmlReceipt.flagged === 1 ? "flag" : "flags"} to review</span>}
                 </div>
                 <div className="actions">
                   <button type="button" className="run" onClick={rememberFingerprint}>
@@ -365,39 +385,12 @@ export function PreflightGate() {
                 </div>
               </div>
 
-              {storageError && (
-                <p className="notice" role="alert" style={{ marginBottom: 12 }}>
-                  {storageError}
-                </p>
-              )}
-
-              <div className="stats-strip" role="list" aria-label="Verification checklist" style={{ marginBottom: 14 }}>
-                <div className="stat-box" role="listitem">
-                  <strong>{tablesChecked}</strong>
-                  <span>Tables parsed</span>
-                </div>
-                <div className="stat-box stat-ok" role="listitem">
-                  <strong>{xmlReceipt.consistent}</strong>
-                  <span>Consistent calculations</span>
-                </div>
-                <div className="stat-box stat-ok" role="listitem">
-                  <strong style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                    <CheckCircle2 size={15} aria-hidden="true" /> Run
-                  </strong>
-                  <span>Statcheck / GRIM / arithmetic</span>
-                </div>
-                <div className="stat-box" role="listitem">
-                  <strong style={{ fontFamily: "var(--mono)", fontSize: 13 }}>
-                    {primaryHash ? `${primaryHash.slice(0, 10)}…` : "Recorded"}
-                  </strong>
-                  <span>SHA-256 recorded</span>
-                </div>
-              </div>
-
+              <p>{result.scan.tablesExtracted} {result.scan.tablesExtracted === 1 ? "table" : "tables"} parsed · File SHA-256 {primaryHash.slice(0, 10)}…</p>
+              <PassedChecks review={result.scan.review} flags={xmlReceipt.flagged} limit={result.scan.limit} />
               {receiptDiff && (
                 <div className="notice" role="status" style={{ marginBottom: 14 }}>
                   <strong>
-                    {receiptDiff.missing} resolved · {receiptDiff.repeated} repeated · {receiptDiff.fresh} new
+                    {receiptDiff.missing} no longer detected · {receiptDiff.repeated} repeated · {receiptDiff.fresh} new
                   </strong>{" "}
                   since {receiptDiff.source === "file" ? "uploaded receipt" : "saved fingerprint"} ({receiptDiff.savedAt.slice(0, 10)}) ·{" "}
                   <span>{receiptDiff.hashChanged ? "File SHA-256 changed" : "File SHA-256 unchanged"}</span>
@@ -432,7 +425,7 @@ export function PreflightGate() {
       )}
 
       <div className="tracker-footer-tools">
-        <span className="tracker-footer-label">More browser-only checks</span>
+        <span className="tracker-footer-label">Other ways to check a paper</span>
         <a href="/notebook">Manuscript PDF check</a>
         <a href="/studio?mode=presubmit">Pre-submission Studio</a>
         <a href="/screen">Reference &amp; BibTeX screener</a>

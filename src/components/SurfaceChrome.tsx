@@ -18,7 +18,7 @@ export function PrivacyBadge({
       ? Lock
       : boundary === "isolated-preflight" || boundary === "private-manuscript"
         ? ShieldCheck
-        : boundary === "identifier-lookup"
+        : meta.tone === "info"
           ? Globe
           : Server;
   return (

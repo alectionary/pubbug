@@ -927,7 +927,8 @@ export function Explorer({
             {!matchingCases.length && !matchingComments.length && (
               <div className="tracker-empty">
                 <p>
-                  No results match. Try fewer words or clear the filters.
+                  {group === "comments" ? "No discussion posts match." : "No findings match."}{" "}
+                  {query.trim() && <a href={"/passed?q=" + encodeURIComponent(query.trim())}>Search papers with passed checks</a>}
                   {directId && (
                     <>
                       {" "}
@@ -939,7 +940,7 @@ export function Explorer({
                       >
                         load this paper in Studio
                       </a>{" "}
-                      or <a href={paperLink(directId)}>start a discussion</a>.
+                      or <a href={paperLink(directId)}>open the paper record</a>.
                     </>
                   )}
                 </p>

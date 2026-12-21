@@ -1,0 +1,67 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const base = process.env.PUBBUG_API_URL;
+assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const p = await browser.newPage({viewport:{width:320,height:844}});
+    p.setDefaultTimeout(15000);
+    const visit = route => p.goto(base + route, {waitUntil:"networkidle"});
+    const button = name => p.getByRole("button", {name}).first();
+    await visit("/preflight");
+    const file = p.locator('input[accept*="nxml"]');
+    const load = body => file.setInputFiles({name:"sample.xml",mimeType:"application/xml",buffer:Buffer.from("<article><body><p>" + body + "</p></body></article>")});
+    await load("No numbers here.");
+    await p.getByText("No calculations to verify").waitFor();
+    assert.equal(await p.locator('[data-outcome="passed"]').count(), 0);
+    await load("3 of 8 (37.5%)");
+    await p.locator('[data-outcome="passed"]').getByText("37.5% from the counts").waitFor();
+    await p.evaluate(() => { Storage.prototype.setItem = () => { throw Error("Storage blocked"); }; });
+    await button(/Remember last receipt/).click();
+    await p.getByText(/Could not save fingerprint/).waitFor();
+    assert.equal(await button(/Forget saved fingerprint/).count(),0);
+    await p.reload({waitUntil:"networkidle"});
+    await load("3 of 8 (37.5%)");
+    await button(/Remember last receipt/).click();
+    await p.reload({waitUntil:"networkidle"});
+    await button(/Forget saved fingerprint/).click();
+    await p.reload({waitUntil:"networkidle"});
+    assert.equal(await button(/Forget saved fingerprint/).count(),0);
+    await load("3 of 8 (75%)");
+    await p.getByText("1 flag to review").waitFor();
+    await file.setInputFiles({name:"bad.xml",mimeType:"application/xml",buffer:Buffer.from("<article>")});
+    await p.getByText(/Choose a JATS XML article/).waitFor();
+    assert.equal(await button(/Download receipt JSON/).count(),0);
+    console.log("Preflight no match, replay, blocked storage, persistence, invalid replacement passed");
+    await p.locator("nav .nav-more summary").click();
+    const finder = p.getByLabel("Filter menu links");
+    await finder.fill("references");
+    await p.locator(".nav-finder a[href='/screen']").waitFor();
+    await finder.fill("zznothing");
+    await p.getByText(/No matching links/).waitFor();
+    await finder.press("Escape");
+    await p.locator("nav .nav-more summary").click();
+    await p.getByRole("searchbox",{name:"Filter menu links"}).waitFor();
+    assert.equal(await finder.inputValue(),"");
+    await visit("/cases?q=22232535");
+    await p.locator('.tracker-empty a[href="/passed?q=22232535"]').waitFor();
+    await visit("/lab");
+    const sent = [];
+    await p.route("**/api/{preflight,code-audit}", route => {
+      sent.push(new URL(route.request().url()).pathname);
+      return route.fulfill({status:503, json:{}});
+    });
+    await p.getByRole("tab",{name:"Math & Code"}).click();
+    await button(/Try sample leaky ML script/).click();
+    await p.locator(".lens-hits").getByRole("button",{name:"Package proof"}).last().click();
+    await p.getByText("Evidence check not run").waitFor();
+    await p.waitForLoadState("networkidle");
+    assert.deepEqual(sent,[]);
+    await button(/Send to PubBug for checks/).click();
+    await button(/Retry evidence check/).waitFor();
+    assert.deepEqual(sent,["/api/preflight"]);
+    console.log("Mobile menu, case recovery, local code, explicit evidence request and retry passed");
+  } finally { await browser.close(); }
+})().catch(error=>{console.error(error);process.exitCode=1;});

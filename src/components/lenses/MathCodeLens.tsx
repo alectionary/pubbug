@@ -9,6 +9,7 @@ import {
   scanClinicalAndMatrixTables,
 } from "@/lib/forensics/clinical-tables";
 import {
+  auditMlCodeFiles,
   SAMPLE_LEAKY_PYTHON,
   type CodeAuditReport,
 } from "@/lib/forensics/code-audit";
@@ -41,6 +42,13 @@ export function MathCodeLens({
       setBusy(true);
       setError("");
       try {
+        setCodeReport(null);
+        if ("code" in payload) {
+          if (payload.code.length > 150000) throw new Error("Choose up to 150,000 characters of code.");
+          const name = payload.code.trimStart().startsWith("{") ? "notebook.ipynb" : payload.filename;
+          setCodeReport(auditMlCodeFiles([{ name, content: payload.code }], name));
+          return;
+        }
         const res = await fetch("/api/code-audit", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -313,7 +321,7 @@ export function MathCodeLens({
         <textarea
           rows={5}
           value={tableText}
-          onChange={(e) => setTableText(e.target.value)}
+          onChange={(e) => { setTableText(e.target.value); setTableResult(null); }}
           placeholder="Paste a clinical table or correlation matrix (tab-, pipe-, or space-separated)…"
           aria-label="Clinical table or correlation matrix text"
           style={{ marginTop: 8 }}
@@ -381,10 +389,10 @@ export function MathCodeLens({
       <section className="card">
         <h2>
           <Code2 size={18} />
-          GitHub ML Code &amp; Notebook Leakage Auditor
+          Check code for data leakage
         </h2>
         <p>
-          Checks linked Python scripts and Jupyter <code>.ipynb</code> notebooks
+          PubBug looks up public GitHub repositories on its server. Pasted code stays in this browser. Check Python scripts and Jupyter <code>.ipynb</code> notebooks
           for pre-split oversampling (<code>SMOTE</code>), pre-split scaling/PCA,
           pre-split supervised feature selection, training-set scoring, and
           test-set early stopping.
@@ -412,7 +420,8 @@ export function MathCodeLens({
           <textarea
             rows={7}
             value={codeText}
-            onChange={(e) => setCodeText(e.target.value)}
+            aria-label="Python or notebook code"
+            onChange={(e) => { setCodeText(e.target.value); setCodeReport(null); }}
             placeholder="Paste Python training pipeline or Jupyter notebook JSON…"
             style={{ marginTop: 8 }}
           />

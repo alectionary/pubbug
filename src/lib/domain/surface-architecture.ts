@@ -5,6 +5,8 @@ export type SurfacePillar =
   | "infrastructure";
 
 export type PrivacyBoundary =
+  | "studio-review"
+  | "lab-review"
   | "local-browser"
   | "private-manuscript"
   | "isolated-preflight"
@@ -22,38 +24,52 @@ export interface PrivacyBoundaryMeta {
 }
 
 export const PRIVACY_BOUNDARIES: Record<PrivacyBoundary, PrivacyBoundaryMeta> = {
+  "studio-review": {
+    id: "studio-review",
+    label: "Optional AI review",
+    shortLabel: "Optional AI",
+    detail: "Studio saves work in this browser. ID lookups use public indexes. A cloud AI review sends selected material to your provider.",
+    tone: "info",
+  },
+  "lab-review": {
+    id: "lab-review",
+    label: "Local checks and online lookups",
+    shortLabel: "Local and online",
+    detail: "Pasted code runs here. Repository scans and optional evidence checks use PubBug’s server.",
+    tone: "info",
+  },
   "local-browser": {
     id: "local-browser",
-    label: "100% browser-local",
+    label: "Checked in this browser",
     shortLabel: "Local only",
-    detail: "Files and text stay on your device. Nothing is uploaded, stored, or sent to AI.",
+    detail: "This calculation runs in your browser.",
     tone: "ok",
   },
   "private-manuscript": {
     id: "private-manuscript",
     label: "Private manuscript",
-    shortLabel: "Never published",
+    shortLabel: "Optional AI",
     detail: "The free scan stays in your browser. You choose whether to send text to an AI provider. Nothing is published.",
     tone: "ok",
   },
   "isolated-preflight": {
     id: "isolated-preflight",
-    label: "Zero-retention preflight",
-    shortLabel: "Zero retention",
-    detail: "Private pre-publication gate. Runs locally with no write path to the public ledger.",
+    label: "Files stay in this browser",
+    shortLabel: "Local files",
+    detail: "Save a fingerprint in this browser if you want to compare revisions.",
     tone: "ok",
   },
   "identifier-lookup": {
     id: "identifier-lookup",
     label: "Local files · Public DOI lookup",
     shortLabel: "Local + DOI lookup",
-    detail: "Uploaded PDFs and tables stay in your browser; paper IDs query public scholarly indexes.",
+    detail: "PubBug looks up the paper IDs you submit. Your reference file stays in this browser.",
     tone: "info",
   },
   "server-analyzed": {
     id: "server-analyzed",
-    label: "Public text scan",
-    shortLabel: "Public scan",
+    label: "Sent to PubBug",
+    shortLabel: "Sent to PubBug",
     detail: "Sends submitted text to PubBug for automated checks. Use only published material.",
     tone: "warn",
   },
@@ -76,10 +92,10 @@ export const WORKBENCH_TOOLS: readonly WorkbenchToolSpec[] = [
     id: "studio",
     href: "/studio",
     title: "Audit Studio",
-    summary: "Open a PDF or look up a DOI. Save quotes from the paper alongside your notes and test other explanations.",
+    summary: "Read a PDF here or look up an ID online. Studio saves notes in this browser. Cloud AI reviews send material to your provider.",
     inputs: "DOI, PMID, arXiv, PDF, .xlsx, .bib",
     pillar: "workbench",
-    privacy: "identifier-lookup",
+    privacy: "studio-review",
     icon: "studio",
     featured: true,
   },
@@ -87,17 +103,17 @@ export const WORKBENCH_TOOLS: readonly WorkbenchToolSpec[] = [
     id: "lab",
     href: "/lab",
     title: "Forensic Lab",
-    summary: "Compare two figures, trace a curve or inspect the spreadsheet or code behind a result.",
+    summary: "Compare figures or check pasted code in your browser. Repository scans and optional evidence checks use PubBug’s server.",
     inputs: "Images, spectra, .xlsx, GitHub",
     pillar: "workbench",
-    privacy: "identifier-lookup",
+    privacy: "lab-review",
     icon: "lab",
     featured: true,
   },
   {
     id: "preflight",
     href: "/preflight",
-    title: "Pre-publication gate",
+    title: "Check submission files",
     summary: "Check Excel, CSV, and JATS XML files before peer review for errors and random-number patterns.",
     inputs: ".xlsx, .csv, .xml, .nxml",
     pillar: "workbench",
@@ -205,6 +221,7 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
       { href: "/validate?mode=text", label: "Paste a result", hint: "Check a passage or table" },
       { href: "/author-review", label: "Review my manuscript", hint: "Test conclusions and compare drafts" },
       { href: "/notebook", label: "Check a private draft", hint: "Review draft text with optional AI" },
+      { href: "/screen", label: "Screen references", hint: "Look up corrections and retractions" },
       { href: "/preflight", label: "Check submission files", hint: "Inspect data before peer review" },
       { href: "/tools", label: "All tools", hint: "Data, images and references" },
     ],

@@ -1,5 +1,7 @@
 "use client";
 
+import { PassedChecks } from "./PassedChecks";
+import type { CalculationReview } from "@/lib/domain/calculation-review";
 import { useState } from "react";
 import type { SpreadsheetReport } from "@/lib/forensics/xray-sheet";
 import type { CodeAuditReport } from "@/lib/forensics/code-audit";
@@ -13,6 +15,8 @@ export interface DraftFiles {
     file: string;
     tables: number;
     consistent: number;
+    review: CalculationReview;
+    limit: string | undefined;
     findings: { location: string; detail: string; severity: string }[];
   }[];
   bibliography: string[] | null;
@@ -166,7 +170,8 @@ export function CheckReport({
       {draftResult?.xmlChecks.map((xml) => (
         <div className="sv-group" key={xml.file}>
           <h3>JATS XML checks for {xml.file}</h3>
-          <p>Found {xml.tables} {xml.tables === 1 ? "table" : "tables"}. {xml.consistent} matching calculations. Flagged {xml.findings.length} for review.</p>
+          <p>Found {xml.tables} {xml.tables === 1 ? "table" : "tables"}. {xml.findings.length} flagged for review.</p>
+          <PassedChecks review={xml.review} flags={xml.findings.length} limit={xml.limit} />
           {xml.findings.map((x) => (
             <article key={x.location + x.detail} className="sv-finding-card">
               <span className="pill pill-challenge">{x.severity}</span>{" "}<strong>{x.location}</strong>

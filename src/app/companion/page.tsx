@@ -53,14 +53,14 @@ export default function Page() {
         <span className="breadcrumb-id">Desktop Companion</span>
       </nav>
       <div className="eyebrow-row">
-        <PrivacyBadge boundary="local-browser" />
+        <PrivacyBadge boundary="studio-review" />
       </div>
       <h1>PubBug desktop and companion</h1>
       <p className="page-lead">
-        Check full papers locally with your signed-in{" "}
+        Connect Studio to your signed-in{" "}
         <strong>Codex</strong>, <strong>Claude Code</strong>,{" "}
         <strong>Gemini CLI</strong>, <strong>OpenCode</strong> or{" "}
-        <strong>Antigravity</strong> account. No PubBug login needed; the app pairs automatically on launch.
+        <strong>Antigravity</strong> account. The companion runs on your computer. When you request a cloud review, your AI provider receives the paper text and any reviews you include. <a href="#privacy">What gets shared?</a>
       </p>
 
       <section className="card">

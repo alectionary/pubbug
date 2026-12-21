@@ -1,6 +1,5 @@
 import { ReferenceMonitor } from "@/components/ReferenceMonitor";
 import { Account } from "@/components/Account";
-import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
@@ -15,12 +14,11 @@ export default function Page() {
   return (
     <div className="narrow">
       <nav className="breadcrumb-bar" aria-label="Breadcrumb">
-        <a href="/">Papers</a>
+        <a href="/?papers=1">Papers</a>
         <span aria-hidden="true">/</span>
         <span className="breadcrumb-id">My papers</span>
       </nav>
       <div className="eyebrow-row">
-        <PrivacyBadge boundary="local-browser" compact />
         <span className="pill">No account needed for local tools</span>
       </div>
       <h1>My papers and contributions</h1>

@@ -143,7 +143,10 @@ export default async function Page() {
           {Object.entries(counts).filter(([status, total]) => status !== "outstanding" && total > 0).map(([status,total]) =>
             <a key={status} href={"/cases?status="+status}>{total} {status}</a>)}
         </div>
-        <Suspense fallback={null}>
+        <Suspense fallback={<div role="status">
+          <p>Loading the filterable list…</p>
+          <a href="/?papers=1">Find a paper by title or DOI</a>
+        </div>}>
           <Explorer cases={explorerCases} comments={explorerComments} />
         </Suspense>
         <div className={styles.links}>

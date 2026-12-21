@@ -928,14 +928,14 @@ export function ForensicLab({
         </form>
 
         <div className="lab-intake-buttons">
-          <label className="run">
+          <label className="run file-btn">
             <Upload size={14} aria-hidden="true" />
             Open files
             <input
               type="file"
               multiple
               accept=".pdf,.xlsx,.csv,.tsv,.txt,image/*"
-              hidden
+              className="overlay-file-input"
               onChange={(e) => {
                 if (e.target.files) void handleDroppedFiles(e.target.files);
                 e.target.value = "";
