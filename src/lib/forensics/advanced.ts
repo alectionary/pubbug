@@ -77,7 +77,11 @@ export interface AdvancedFinding {
     | "psych_bifactor_puc"
     | "psych_bifactor_ecv_replay"
     | "psych_hancock_h_replay"
-    | "psych_bifactor_omega_replay";
+    | "psych_bifactor_omega_replay"
+    | "psych_network_density"
+    | "psych_network_edge_centrality"
+    | "psych_network_bridge_bound"
+    | "psych_network_cs_grid";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
