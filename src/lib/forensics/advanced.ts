@@ -73,7 +73,11 @@ export interface AdvancedFinding {
     | "psych_parallel_mediation_sum"
     | "psych_mediation_product"
     | "psych_sobel_replay"
-    | "psych_jn_boundary";
+    | "psych_jn_boundary"
+    | "psych_bifactor_puc"
+    | "psych_bifactor_ecv_replay"
+    | "psych_hancock_h_replay"
+    | "psych_bifactor_omega_replay";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
