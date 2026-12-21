@@ -534,15 +534,18 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
 
       const lim = Math.min(c1.length, dCells.length);
       let prevR2: NumVal | null = null;
+      let blockR2s: NumVal[] = [];
       for (let col = 1; col < lim; col++) {
         const hdrCell = stepHeaders?.[col + headerOffset] ?? "";
         if (hdrCell && /\b(?:step|model|block)\s*1\b/i.test(hdrCell)) {
           prevR2 = null;
+          blockR2s = [];
         }
         const curR2 = parseNum(c1[col] ?? "");
         const dR2 = parseNum(dCells[col] ?? "");
         if (!curR2 || curR2.val < 0 || curR2.val > 1) {
           prevR2 = null;
+          blockR2s = [];
           continue;
         }
         if (dR2 && dR2.val > curR2.val + curR2.halfUlp + dR2.halfUlp + 0.005 && dR2.val <= 1.05) {
@@ -563,7 +566,28 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
           }
         } else if (prevR2 && dR2 && dR2.val >= -0.05 && dR2.val <= 1) {
           const exp = curR2.val - prevR2.val;
+          let isParallelModel = false;
+          for (let pr = i - 1; pr >= Math.max(0, i - 25); pr--) {
+            const pl = lines[pr] ?? "";
+            if (!pl.includes("\t")) break;
+            const pc = pl.split("\t").map((c) => c.trim());
+            const prevCell = pc[col - 1] ?? "";
+            const curCell = pc[col] ?? "";
+            if (parseNum(prevCell) !== null && (!curCell || /^[-—–]+$/.test(curCell))) {
+              isParallelModel = true;
+              break;
+            }
+          }
+          const matchesEarlierModel =
+            isParallelModel &&
+            blockR2s.some(
+              (base) =>
+                curR2.val - base.val >= -0.005 &&
+                Math.abs(dR2.val - (curR2.val - base.val)) <=
+                  curR2.halfUlp + base.halfUlp + dR2.halfUlp + 0.015,
+            );
           if (
+            !matchesEarlierModel &&
             exp >= -0.005 &&
             Math.abs(dR2.val - exp) > curR2.halfUlp + prevR2.halfUlp + dR2.halfUlp + 0.015
           ) {
@@ -585,6 +609,7 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
           }
         }
         prevR2 = curR2;
+        blockR2s.push(curR2);
       }
     }
   }

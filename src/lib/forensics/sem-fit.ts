@@ -235,20 +235,34 @@ function scanRmseaReplay(text: string): AdvancedFinding[] {
 
     let chi2: number | undefined;
     let df: number | undefined;
-
-    const parenMatch = window.match(
-      /(?:χ²|χ2|chi-?square|chi2)\s*\(\s*(\d+(?:\.\d+)?)\s*(?:,\s*N\s*=\s*(\d+))?\s*\)\s*=\s*(\d+(?:\.\d+)?)/i,
-    );
     let localN: number | undefined;
-    if (parenMatch?.[1] && parenMatch[3]) {
-      df = Number(parenMatch[1]);
-      chi2 = Number(parenMatch[3]);
-      if (parenMatch[2]) localN = Number(parenMatch[2]);
+    const rmseaRelIdx = idx - winStart;
+
+    const parenMatches = [
+      ...window.matchAll(
+        /(?:χ²|χ2|chi-?square|chi2)\s*\(\s*(\d+(?:\.\d+)?)\s*(?:,\s*N\s*=\s*(\d+))?\s*\)\s*=\s*(\d+(?:\.\d+)?)/gi,
+      ),
+    ];
+    if (parenMatches.length > 0) {
+      const beforeMatches = parenMatches.filter((pm) => (pm.index ?? 0) <= rmseaRelIdx);
+      const chosen =
+        beforeMatches.length > 0
+          ? beforeMatches[beforeMatches.length - 1]
+          : parenMatches[0];
+      if (chosen?.[1] && chosen[3]) {
+        df = Number(chosen[1]);
+        chi2 = Number(chosen[3]);
+        if (chosen[2]) localN = Number(chosen[2]);
+      }
     } else {
-      const chiMatch = window.match(
-        /(?:χ²|χ2|chi-?square|chi2)(?!\s*\/\s*df)\s*[:=]\s*(\d+(?:\.\d+)?)/i,
-      );
-      const dfMatch = window.match(/(?<![A-Za-z/])df\s*[:=]\s*(\d+)(?!\.\d)\b/i);
+      const chiMatches = [
+        ...window.matchAll(/(?:χ²|χ2|chi-?square|chi2)(?!\s*\/\s*df)\s*[:=]\s*(\d+(?:\.\d+)?)/gi),
+      ];
+      const dfMatches = [...window.matchAll(/(?<![A-Za-z/])df\s*[:=]\s*(\d+)(?!\.\d)\b/gi)];
+      const chiBefore = chiMatches.filter((cm) => (cm.index ?? 0) <= rmseaRelIdx);
+      const dfBefore = dfMatches.filter((dm) => (dm.index ?? 0) <= rmseaRelIdx);
+      const chiMatch = chiBefore.length > 0 ? chiBefore[chiBefore.length - 1] : chiMatches[0];
+      const dfMatch = dfBefore.length > 0 ? dfBefore[dfBefore.length - 1] : dfMatches[0];
       if (chiMatch?.[1] && dfMatch?.[1]) {
         chi2 = Number(chiMatch[1]);
         df = Number(dfMatch[1]);
@@ -723,6 +737,9 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       const srmr = getVal("srmr");
 
       const rowLabel = offset === 0 ? (cells[0] ?? "") : "";
+      if (/^(?:diff(?:erence)?|change|delta|[Δ∆]|model\s+comparison)\b|\b(?:vs\.?|versus|against)\b/i.test(rowLabel.trim())) {
+        continue;
+      }
       const isSubgroupRow =
         SUBGROUP_ROW_CUE.test(rowLabel) || SUBGROUP_ROW_CUE.test(headerCells[0] ?? "");
 

@@ -68,6 +68,7 @@ function resolveRowOffset(
     return 1;
   }
   if (
+    cells.length < hdr.length &&
     c.length === h.length - 1 &&
     !firstIsMetric &&
     secondIsLabel &&
@@ -186,6 +187,15 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) break;
       const cells = rowLine.split("\t").map((c) => c.trim());
+      if (
+        cells.some((c) =>
+          /^(?:boot\s*s\.?e\.?|boot\s*llci|boot\s*ulci|llci|ulci|lower\s*ci|upper\s*ci|95%\s*ci|bootstrap)$/i.test(
+            c,
+          ),
+        )
+      ) {
+        break;
+      }
       if (cells.length <= Math.max(estCol, seCol, crCol)) continue;
       const est = parseNumInterval(cells[estCol] ?? "");
       const se = parseNumInterval(cells[seCol] ?? "");
@@ -260,9 +270,17 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
 
     const isCoherentRow = (row: PathRow): boolean => {
       if (row.se.lo <= 0) return true;
-      const ratioLo = Math.min(Math.abs(row.est.lo), Math.abs(row.est.hi)) / row.se.hi;
-      const ratioHi = Math.max(Math.abs(row.est.lo), Math.abs(row.est.hi)) / Math.max(1e-6, row.se.lo);
-      const crLo = Math.min(Math.abs(row.cr.lo), Math.abs(row.cr.hi));
+      const absEstLo =
+        row.est.lo <= 0 && row.est.hi >= 0
+          ? 0
+          : Math.min(Math.abs(row.est.lo), Math.abs(row.est.hi));
+      const absEstHi = Math.max(Math.abs(row.est.lo), Math.abs(row.est.hi));
+      const ratioLo = absEstLo / row.se.hi;
+      const ratioHi = absEstHi / Math.max(1e-6, row.se.lo);
+      const crLo =
+        row.cr.lo <= 0 && row.cr.hi >= 0
+          ? 0
+          : Math.min(Math.abs(row.cr.lo), Math.abs(row.cr.hi));
       const crHi = Math.max(Math.abs(row.cr.lo), Math.abs(row.cr.hi));
       if (intervalsOverlap([ratioLo, ratioHi], [crLo, crHi], 0.05)) return true;
       if (intervalsOverlap([ratioLo * ratioLo, ratioHi * ratioHi], [crLo, crHi], 0.05)) return true;
@@ -469,11 +487,21 @@ export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
     );
     let loCol = hdr.findIndex((h) => /^(?:lower|llci|ci\s*95%\s*llci|bootllci|ll)$/i.test(h));
     let hiCol = hdr.findIndex((h) => /^(?:upper|ulci|bootulci|ul)$/i.test(h));
+    let expectedLen = hdr.length;
     if ((loCol === -1 || hiCol === -1) && hasSubRow) {
-      const ciHdrIdx = hdr.findIndex((h) => /ci/i.test(h));
-      if (ciHdrIdx >= 0) {
-        loCol = ciHdrIdx;
-        hiCol = ciHdrIdx + 1;
+      const subLo = subHdr.findIndex((h) => /^(?:lower|llci|bootllci|ll)$/i.test(h));
+      const subHi = subHdr.findIndex((h) => /^(?:upper|ulci|bootulci|ul)$/i.test(h));
+      if (subLo >= 2 && subHi === subLo + 1 && subHdr.length >= hdr.length) {
+        loCol = subLo;
+        hiCol = subHi;
+        expectedLen = subHdr.length;
+      } else {
+        const ciHdrIdx = hdr.findIndex((h) => /ci/i.test(h));
+        if (ciHdrIdx >= 0) {
+          loCol = ciHdrIdx;
+          hiCol = ciHdrIdx + 1;
+          expectedLen = hdr.length + 1;
+        }
       }
     }
     if (estCol === -1 || seCol === -1 || loCol === -1 || hiCol === -1) continue;
@@ -489,7 +517,9 @@ export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) break;
       const cells = rowLine.split("\t").map((c) => c.trim());
-      if (cells.length <= Math.max(estCol, seCol, loCol, hiCol)) continue;
+      if (cells.length !== expectedLen || cells.length <= Math.max(estCol, seCol, loCol, hiCol)) {
+        continue;
+      }
 
       const estRaw = cells[estCol] ?? "";
       const est = parseNumInterval(estRaw);
@@ -689,6 +719,7 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
     if (ave.val <= 0 || ave.val >= 1 || cr.val <= 0 || cr.val >= 1) return;
 
     if (ave.lo > cr.hi + 0.005) {
+      if (/\b(?:specific|bifactor|cfa_bif)\b/i.test(`${label} ${excerpt}`)) return;
       const key = `ave-gt-cr:${label}:${ave.raw}:${cr.raw}`;
       if (!seen.has(key)) {
         seen.add(key);
@@ -825,7 +856,9 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
       aveCol === 0 ||
       alphaCol === 0 ||
       /^(?:cronbach|alpha|α|composite|c\.?r\.?|ave|rho)/i.test(hdr[0] ?? "");
-    const secondIsLabel = /^(?:abb|item|indicator|code|subscale)/i.test(hdr[1] ?? "");
+    const secondIsLabel =
+      /^(?:abb|indicator|code|subscale)/i.test(hdr[1] ?? "") ||
+      (/^item\b/i.test(hdr[1] ?? "") && !/^items$/i.test(hdr[1] ?? ""));
 
     for (let r = i + 1; r < Math.min(lines.length, i + 30); r++) {
       const rowLine = lines[r] ?? "";
@@ -1978,7 +2011,8 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
       /\bmin(?:imum)?\b/i.test(line) &&
       /\bmax(?:imum)?\b/i.test(line) &&
       /\b(?:mean|x̄|x̅|x)\b/i.test(line) &&
-      !/\b(?:iqr|interquartile|ci|confidence|range)\b/i.test(line)
+      !/\b(?:iqr|interquartile|ci|confidence|range)\b/i.test(line) &&
+      !/[±·]|\bmin\s*[−–-]1\b/i.test(line)
     ) {
       const tokens = line
         .replace(/\t+/g, " ")
@@ -2000,6 +2034,7 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
 
     if (minCol === -1 || maxCol === -1 || meanCol === -1) continue;
     if (/\b(?:iqr|interquartile|ci|confidence|quartile)\b/i.test(hdr.join(" "))) continue;
+    if (hdr.filter((h) => /^\(?[1-9]\d?\)?\.?$/.test(h)).length >= 4) continue;
     const nCol = hdr.findIndex((h) => /^n$/i.test(h));
     const firstIsMetric =
       minCol === 0 || maxCol === 0 || meanCol === 0 || sdCol === 0;
@@ -2012,21 +2047,24 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
     for (let r = i + 1; r < Math.min(lines.length, i + 140); r++) {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) {
+        if (/\btable\s+\d+\b/i.test(rowLine)) break;
         blankStreak++;
         if (blankStreak > maxBlank) break;
         continue;
       }
+      if (/\*\*/.test(rowLine)) break;
       blankStreak = 0;
       let cells: string[];
       let off = 0;
       if (isSpaceMerged) {
+        if (/±/.test(rowLine)) continue;
         const toks = rowLine
           .replace(/[−–]/g, "-")
           .replace(/\t+/g, " ")
           .trim()
           .split(/\s+/);
-        if (toks.length < hdr.length) continue;
-        cells = toks.slice(0, hdr.length);
+        if (toks.length !== hdr.length) continue;
+        cells = toks;
       } else {
         cells = rowLine.split("\t").map((c) => c.trim());
         const resolved = resolveRowOffset(hdr, cells, firstIsMetric, secondIsLabel);
@@ -2162,6 +2200,11 @@ function maxVifOf(Rxx: number[][]): number {
   return maxVif;
 }
 
+function extractWaveTag(s: string): string | null {
+  const m = s.match(/\b([tw]\s*[1-9]|wave\s*[1-9]|time\s*[1-9])\b/i);
+  return m?.[1] ? m[1].replace(/\s+/g, "").toLowerCase() : null;
+}
+
 export function scanCorrMatrixToPathReplay(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
@@ -2227,6 +2270,7 @@ export function scanCorrMatrixToPathReplay(text: string): AdvancedFinding[] {
 
   const matchVarIdx = (label: string): number => {
     const k = normVarKey(label);
+    const qWave = extractWaveTag(k);
     const exact = varNames.findIndex((v) => v === k);
     if (exact >= 0) return exact;
     const tokens = k.split(" ").filter((w) => w.length > 2);
@@ -2234,7 +2278,10 @@ export function scanCorrMatrixToPathReplay(text: string): AdvancedFinding[] {
     let best = -1;
     let bestScore = 0;
     for (let idx = 0; idx < varNames.length; idx++) {
-      const vt = (varNames[idx] ?? "").split(" ").filter((w) => w.length > 2);
+      const vName = varNames[idx] ?? "";
+      const vWave = extractWaveTag(vName);
+      if (qWave && vWave && qWave !== vWave) continue;
+      const vt = vName.split(" ").filter((w) => w.length > 2);
       const hits = vt.filter((w) => tokens.includes(w)).length;
       const score = vt.length > 0 ? hits / Math.min(vt.length, tokens.length) : 0;
       if (score >= 0.65 && score > bestScore) {
@@ -2267,6 +2314,7 @@ export function scanCorrMatrixToPathReplay(text: string): AdvancedFinding[] {
       const arrow = parseArrowPath(cells[0] ?? "");
       const est = parseNumInterval(cells[estCol] ?? "");
       if (!arrow || !est || Math.abs(est.val) > 1.2) continue;
+      if (/[×∗*]|\binteraction\b/i.test(cells[0] ?? "")) continue;
       const pIdx = matchVarIdx(arrow.src);
       const yIdx = matchVarIdx(arrow.dst);
       if (pIdx === -1 || yIdx === -1 || pIdx === yIdx) continue;
@@ -3376,26 +3424,45 @@ export function scanSemSmallIdentities(text: string): AdvancedFinding[] {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] ?? "";
       if (!line.includes("\t")) continue;
-      const ctx = lines.slice(Math.max(0, i - 3), i + 1).join(" ");
-      if (!/\b(?:htmt|heterotrait[- ]monotrait)\b/i.test(ctx)) continue;
-      if (/\b(?:rmsea|cfi|tli|chi|vif|p[- ]?value)\b/i.test(line)) continue;
+      const prev1 = lines[i - 1] ?? "";
+      const prev2 = lines[i - 2] ?? "";
+      const tableCap = `${prev2} ${prev1} ${line}`;
+      if (!/\b(?:htmt|heterotrait[- ]monotrait)\b/i.test(tableCap)) continue;
+      if (
+        /\b(?:rmsea|cfi|tli|chi|vif|p[- ]?value|ave|fornell|larcker|cronbach|alpha|composite|sd|mean)\b/i.test(
+          `${prev1} ${line}`,
+        )
+      ) {
+        continue;
+      }
 
       let reportedViolation: { val: string; row: string } | null = null;
+      let tableHasNonHtmtCue = false;
       for (let r = i + 1; r < Math.min(lines.length, i + 20); r++) {
         const rl = lines[r] ?? "";
         if (!rl.includes("\t")) break;
+        if (/\*|\b(?:block\s+sd|mean|sd|ave|cr)\b/i.test(rl)) {
+          tableHasNonHtmtCue = true;
+          break;
+        }
         const cells = rl.split("\t").map((c) => c.trim());
-        for (const cell of cells.slice(1)) {
-          const v = parseNumInterval(cell);
+        const rowNum = r - i;
+        for (let c = 1; c < cells.length; c++) {
+          if (c === rowNum) continue;
+          const v = parseNumInterval(cells[c] ?? "");
           if (!v) continue;
+          if (v.val < 0) {
+            tableHasNonHtmtCue = true;
+            break;
+          }
           if (Math.abs(v.val - 1) < 0.001) continue;
           if (v.lo > htmtCutoff + 0.005 && v.val < 1.5) {
             reportedViolation = { val: v.raw, row: rl };
-            break;
           }
         }
-        if (reportedViolation) break;
+        if (tableHasNonHtmtCue) break;
       }
+      if (tableHasNonHtmtCue) reportedViolation = null;
       if (reportedViolation) {
         const key = `htmt-claim:${htmtCutoff}:${reportedViolation.val}`;
         if (!seen.has(key)) {

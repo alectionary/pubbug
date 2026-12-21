@@ -573,8 +573,20 @@ export function scanSymmetricCiMidpoint(text: string): AdvancedFinding[] {
     const hiRaw = m[4];
     if (!lbl || !estRaw || !loRaw || !hiRaw) continue;
     const idx = m.index ?? 0;
-    const ctx = norm.slice(Math.max(0, idx - 180), Math.min(norm.length, idx + m[0].length + 120));
-    if (NON_SYMMETRIC_CI_CUE.test(ctx)) continue;
+    const radius = /^(?:b|slope)$/i.test(lbl) ? 450 : 180;
+    const ctx = norm.slice(
+      Math.max(0, idx - radius),
+      Math.min(norm.length, idx + m[0].length + radius),
+    );
+    if (
+      NON_SYMMETRIC_CI_CUE.test(ctx) ||
+      (/^(?:b|slope)$/i.test(lbl) &&
+        /\b(?:indirect|mediat\w*|moderat\w*|conditional|process\s+macro|hayes|bootstrapp?\w*|simple\s+slope)\b/i.test(
+          ctx,
+        ))
+    ) {
+      continue;
+    }
     checkMidpoint(estRaw, loRaw, hiRaw, false, m[0], `linear ${lbl} CI`);
   }
 
@@ -612,15 +624,34 @@ export function scanRegressionCi(text: string): AdvancedFinding[] {
   const pattern =
     /\b(relative\s+risk|odds\s+ratio|hazard\s+ratio|risk\s+ratio|rate\s+ratio|OR|aOR|HR|aHR|RR|aRR|IRR)\s*(?:=|:)?\s*(\d+(?:\.\d+)?)\s*(?:\(\s*(?:95%\s*(?:CI|confidence\s+interval(?:\s*\[CI\])?)\s*[:=]?\s*)?(\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*(\d+(?:\.\d+)?)\s*\)|,\s*95%\s*(?:CI|confidence\s+interval(?:\s*\[CI\])?)\s*[:=]?\s*[[(]?\s*(\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*(\d+(?:\.\d+)?)\s*[\])]?)(?:\s*[,;]\s*[pP]\s*=\s*(\d+(?:\.\d+)?))?/gi;
 
+  const nonWaldRatioCue =
+    /\b(?:profile[- ]?likelihood|exact\s+(?:ci|confidence|logistic|method)|bootstrap(?:ped)?|bca|bias[- ]?corrected|percentile|credible|cri|hdi|hpd|bayesian|posterior|firth|penalized|monte\s+carlo)\b/i;
+
   for (const m of text.matchAll(pattern)) {
     const label = m[1];
     if (!label) continue;
-    const est = Number(m[2]);
-    const lo = Number(m[3] ?? m[5]);
-    const hi = Number(m[4] ?? m[6]);
+    const estRaw = m[2] ?? "";
+    const loRaw = m[3] ?? m[5] ?? "";
+    const hiRaw = m[4] ?? m[6] ?? "";
+    const est = Number(estRaw);
+    const lo = Number(loRaw);
+    const hi = Number(hiRaw);
     const repP = m[7] !== undefined ? Number(m[7]) : null;
     if (est <= 0 || lo <= 0 || hi <= 0 || lo >= hi) continue;
     if (est < lo || est > hi) continue;
+
+    const idx = m.index ?? 0;
+    const ctx = text.slice(Math.max(0, idx - 220), Math.min(text.length, idx + m[0].length + 220));
+    if (nonWaldRatioCue.test(ctx)) continue;
+
+    const hEst = 0.5 * 10 ** -decimalsOf(estRaw);
+    const hLo = 0.5 * 10 ** -decimalsOf(loRaw);
+    const hHi = 0.5 * 10 ** -decimalsOf(hiRaw);
+    const logEstLo = Math.log(Math.max(1e-6, est - hEst));
+    const logEstHi = Math.log(est + hEst);
+    const midLo = 0.5 * (Math.log(Math.max(1e-6, lo - hLo)) + Math.log(Math.max(1e-6, hi - hHi)));
+    const midHi = 0.5 * (Math.log(lo + hLo) + Math.log(hi + hHi));
+    if (logEstLo <= midHi + 1e-6 && logEstHi >= midLo - 1e-6) continue;
 
     const dLo = Math.log(est) - Math.log(lo);
     const dHi = Math.log(hi) - Math.log(est);
@@ -628,9 +659,9 @@ export function scanRegressionCi(text: string): AdvancedFinding[] {
     const minSide = Math.min(dLo, dHi);
     const relAsym = maxSide > 0 ? (maxSide - minSide) / maxSide : 0;
     const roundingSlack =
-      0.01 / Math.min(lo, est) + 0.01 / Math.min(est, hi);
+      (hEst + hLo) / Math.min(lo, est) + (hEst + hHi) / Math.min(est, hi);
 
-    if (relAsym > 0.28 && Math.abs(dHi - dLo) > Math.max(0.08, roundingSlack * 3)) {
+    if (relAsym > 0.28 && Math.abs(dHi - dLo) > Math.max(0.08, roundingSlack * 2.5)) {
       const key = `logci:${label.toLowerCase()}:${est}:${lo}:${hi}`;
       if (seen.has(key)) continue;
       seen.add(key);
