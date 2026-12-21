@@ -82,3 +82,6 @@
   .page .lead {font-size: 15px; margin-bottom: 16px}
   .links span {width: 100%; margin: 0}
 }
+@media (max-width: 360px) {
+  .search {grid-template-columns: minmax(0, 1fr)}
+}
