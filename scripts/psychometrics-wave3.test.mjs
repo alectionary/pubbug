@@ -19,26 +19,21 @@ const {
 } = tsReq("../src/lib/forensics/psychometrics-wave3.ts");
 
 test("Pure psychometric wave-3 math helpers satisfy textbook identities", () => {
-  // Holland & Thayer (1988) ETS Δ_MH = -2.35 ln(α_MH)
   const dMh = computeEtsDeltaMh(2.0);
   assert.ok(Math.abs(dMh - -2.35 * Math.log(2.0)) < 1e-9);
   assert.ok(Math.abs(computeAlphaMhFromDelta(dMh) - 2.0) < 1e-9);
   assert.ok(Number.isNaN(computeEtsDeltaMh(0)));
 
-  // Spearman-Brown prophecy r_SB = 2 r / (1 + r)
   assert.ok(Math.abs(computeSpearmanBrown(0.769, 2) - 0.86941775) < 1e-6);
   assert.ok(Math.abs(computeSpearmanBrown(0.815, 2) - 0.89807163) < 1e-6);
   assert.ok(Number.isNaN(computeSpearmanBrown(0.5, 0)));
 
-  // Spearman (1904) attenuation correction
   assert.ok(Math.abs(computeDisattenuatedR(0.4, 0.8, 0.8) - 0.5) < 1e-9);
   assert.ok(Number.isNaN(computeDisattenuatedR(0.4, 1.2, 0.8)));
 
-  // Thorndike (1949) Case II range restriction (u = 0.5 -> U = 2)
   const rUnrest = computeThorndikeCase2(0.3, 0.5);
   assert.ok(rUnrest > 0.5 && rUnrest < 0.6);
 
-  // Bifactor Relative Omega = ω_H / ω
   assert.ok(Math.abs(computeRelativeOmega(0.85, 0.93) - 0.91397849) < 1e-6);
   assert.ok(Number.isNaN(computeRelativeOmega(0.5, 0)));
 });
@@ -53,7 +48,6 @@ test("psych_dif_mantel_haenszel: flags α_MH <-> Δ_MH contradictions and ETS A/
     "Item 4\t1.20\t-0.43\tB",
   ].join("\n");
   const hits = scanDifMantelHaenszel(badTable);
-  // Item 2: wrong base-10 log (-2.35*log10(2)=-0.71 instead of -1.63); Item 3: C with |Δ|=0.71; Item 4: B with |Δ|=0.43
   assert.equal(hits.length, 3);
   assert.ok(hits.every((h) => h.detector === "psych_dif_mantel_haenszel"));
   assert.ok(hits.some((h) => /Item 2/.test(h.label) && /1\.629/.test(h.computed)));
@@ -117,7 +111,6 @@ test("psych_split_half_sb: 0 FPs on valid SPSS Reliability Statistics outputs an
 });
 
 test("psych_bifactor_omega: flags ω_H > ω and Relative Omega contradictions (positive)", () => {
-  // Modeled on PMC13582241 (PUC accidentally pasted into General Relative ω)
   const badDueberRows = [
     "Table 4. Bifactor psychometric indices",
     "Index\tGeneral\tVC\tVS",

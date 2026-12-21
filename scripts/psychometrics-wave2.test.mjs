@@ -22,20 +22,16 @@ test("Pure psychometric wave-2 math helpers satisfy textbook identities", () => 
   assert.ok(Math.abs(computeYoudenJ(0.72, 0.73) - 0.45) < 1e-9);
   assert.ok(Number.isNaN(computeYoudenJ(1.2, 0.5)));
 
-  // Adjusted R² for R² = 0.073, N = 323 (df1=5, df2=317) -> 0.05838
   assert.ok(Math.abs(computeAdjustedR2(0.073, 323, 5) - 0.0583785489) < 1e-6);
   assert.ok(Number.isNaN(computeAdjustedR2(0.5, 6, 5)));
 
-  // Hierarchical ΔF
   const fFull = computeDeltaF(0.512, 0.512, 8, 8, 125);
   assert.ok(Math.abs(fFull - 15.21311475) < 1e-5);
 
-  // Rasch R = G²/(1+G²) and Strata = (4G+1)/3
   assert.ok(Math.abs(computeRaschReliability(1.59) - 0.71656132) < 1e-6);
   assert.ok(Math.abs(computeRaschStrata(1.59) - 2.45333333) < 1e-6);
   assert.ok(Number.isNaN(computeRaschReliability(-0.5)));
 
-  // KR-21
   const kr21 = computeKr21(20, 14, 3.5);
   assert.ok(kr21 > 0.6 && kr21 < 0.8);
   assert.ok(Number.isNaN(computeKr21(1, 0.5, 0.5)));
@@ -89,7 +85,6 @@ test("psych_hierarchical_regression: flags Adj R² > R², non-monotonic R², ΔR
   assert.ok(colHits.some((f) => /decreases across steps/i.test(f.label)));
   assert.ok(colHits.some((f) => /ΔR² contradicts R² subtraction/i.test(f.label)));
 
-  // Row-oriented multi-panel table modeled on PMC11521349
   const badRowTable = [
     "Table 4. Hierarchical regression",
     "β Step 1\tβ Step 2\tβ Step 3\tβ Step 1\tβ Step 2\tβ Step 3",
@@ -100,7 +95,6 @@ test("psych_hierarchical_regression: flags Adj R² > R², non-monotonic R², ΔR
   assert.ok(rowHits.some((f) => f.severity === "CRITICAL" && /ΔR² exceeds cumulative R²/i.test(f.label)));
   assert.ok(rowHits.some((f) => /ΔR² contradicts R² subtraction/i.test(f.label)));
 
-  // Prose R² vs F(df1, df2) modeled on PMC13427252
   const badProse =
     "Final model (Step 3): Total R 2 =0.512, Adjusted R 2 =0.484, F(8, 116)=18.45, p<0.001.";
   const proseHits = scanHierarchicalRegression(badProse);
@@ -120,7 +114,6 @@ test("psych_hierarchical_regression: 0 FPs on valid OLS prose, multi-panel reset
   ].join("\n");
   assert.equal(scanHierarchicalRegression(validProse).length, 0);
 
-  // Side-by-side clean 2-panel row table where Panel 2 Step 1 > Panel 1 Step 3
   const cleanMultiPanel = [
     "Variable\tStep 1\tStep 2\tStep 1\tStep 2",
     "R²\t0.100\t0.150\t0.250\t0.310",
@@ -131,7 +124,6 @@ test("psych_hierarchical_regression: 0 FPs on valid OLS prose, multi-panel reset
 });
 
 test("psych_rasch_separation: flags column, row-oriented Winsteps, and prose G <-> R contradictions (positive)", () => {
-  // Modeled on PMC13789624 Table 6 Safety row
   const badColTable = [
     "Rasch reliability indices for DOHM2.0.",
     "\tPerson reliability index\tItem reliability index\tPerson separation statistic (Strata)\tItem separation statistic (Strata)\tCronbach alpha",
@@ -195,7 +187,6 @@ test("psych_interrater_kr: flags unweighted κ > P_o and KR-21 > KR-20, skips we
   const proseHits = scanInterraterAndKr(badProse);
   assert.equal(proseHits.length, 2);
 
-  // Negative controls: weighted quadratic kappa (PMC13880932) and valid KR-21 <= KR-20
   const cleanWeighted = [
     "The 2 annotators showed substantial agreement. Cohen κ with quadratic weighting was 0.69 and observed agreement was 62.0%.",
     "Internal consistency was acceptable with KR-21 = 0.72 and KR-20 = 0.81.",

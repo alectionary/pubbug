@@ -58,21 +58,16 @@ function snippetAt(text: string, idx: number, len: number): string {
   return text.slice(start, end).replace(/\s+/g, " ").trim();
 }
 
-// --- Pure Psychometric Wave-3 Helpers (exported for unit tests) ---
-
-/** Holland & Thayer (1988) ETS Mantel-Haenszel DIF Delta: Δ_MH = -2.35 * ln(α_MH). */
 export function computeEtsDeltaMh(alphaMh: number): number {
   if (!Number.isFinite(alphaMh) || alphaMh <= 0) return Number.NaN;
   return -2.35 * Math.log(alphaMh);
 }
 
-/** Inverse ETS Mantel-Haenszel DIF: α_MH = exp(-Δ_MH / 2.35). */
 export function computeAlphaMhFromDelta(deltaMh: number): number {
   if (!Number.isFinite(deltaMh)) return Number.NaN;
   return Math.exp(-deltaMh / 2.35);
 }
 
-/** Spearman-Brown prophecy formula: r_kk = k * r_11 / (1 + (k - 1) * r_11). */
 export function computeSpearmanBrown(rHalf: number, k = 2): number {
   if (!Number.isFinite(rHalf) || !Number.isFinite(k) || k <= 0) return Number.NaN;
   const denom = 1 + (k - 1) * rHalf;
@@ -80,7 +75,6 @@ export function computeSpearmanBrown(rHalf: number, k = 2): number {
   return (k * rHalf) / denom;
 }
 
-/** Spearman (1904) disattenuated correlation: r_true = r_xy / sqrt(r_xx * r_yy). */
 export function computeDisattenuatedR(rObs: number, rxx: number, ryy = 1): number {
   if (
     !Number.isFinite(rObs) ||
@@ -96,7 +90,6 @@ export function computeDisattenuatedR(rObs: number, rxx: number, ryy = 1): numbe
   return rObs / Math.sqrt(rxx * ryy);
 }
 
-/** Thorndike (1949) Case II restriction-of-range correction (u = s_x / S_X, 0 < u < 1). */
 export function computeThorndikeCase2(rRestricted: number, uRatio: number): number {
   if (
     !Number.isFinite(rRestricted) ||
@@ -112,7 +105,6 @@ export function computeThorndikeCase2(rRestricted: number, uRatio: number): numb
   return num / den;
 }
 
-/** Rodriguez, Reise & Haviland (2016) Bifactor Relative Omega (PRV = ω_H / ω). */
 export function computeRelativeOmega(omegaH: number, omegaTotal: number): number {
   if (
     !Number.isFinite(omegaH) ||
@@ -125,8 +117,6 @@ export function computeRelativeOmega(omegaH: number, omegaTotal: number): number
   return omegaH / omegaTotal;
 }
 
-// --- 1. Mantel-Haenszel DIF (ETS Δ_MH = -2.35 ln(α_MH) & ETS A/B/C Bounds) ---
-
 export function scanDifMantelHaenszel(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
@@ -137,7 +127,6 @@ export function scanDifMantelHaenszel(text: string): AdvancedFinding[] {
 
   const lines = norm.split(/\r?\n/);
 
-  // 1a. Tabular Mantel-Haenszel DIF checks
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
@@ -160,7 +149,6 @@ export function scanDifMantelHaenszel(text: string): AdvancedFinding[] {
       ),
     );
 
-    // Collect all adjacent (|ΔMH|, ETS) column pairs for multi-dataset tables (e.g., PMC12842562)
     const etsPairs: Array<{ dCol: number; eCol: number }> = [];
     for (let c = 0; c < hdr.length; c++) {
       const h = hdr[c] ?? "";
@@ -188,7 +176,6 @@ export function scanDifMantelHaenszel(text: string): AdvancedFinding[] {
     if (deltaCol === -1) continue;
     if (alphaCol === -1 && etsCol === -1) continue;
 
-    // Require DIF context near table when generic "ES" header is matched
     if (alphaCol === -1) {
       const ctx = lines.slice(Math.max(0, i - 4), i + 1).join(" ");
       if (!/mantel|mh|dif|ets/i.test(ctx)) continue;
@@ -203,7 +190,6 @@ export function scanDifMantelHaenszel(text: string): AdvancedFinding[] {
       if (!delta || Math.abs(delta.val) > 25) continue;
       const rowLabel = cells[0] || cells[1] || `Row ${r - i}`;
 
-      // Check |Δ_MH| = 2.35 * |ln(α_MH)| (convention-invariant magnitude identity)
       if (alphaCol !== -1) {
         const alpha = parseLeadingNum(cells[alphaCol] ?? "");
         if (alpha && alpha.val > 0.01 && alpha.val < 100) {
@@ -219,7 +205,6 @@ export function scanDifMantelHaenszel(text: string): AdvancedFinding[] {
           );
           const dMid = Math.abs(computeEtsDeltaMh(alpha.val));
           const repMag = Math.abs(delta.val);
-          // Account for sign change when interval crosses 1.0
           const effectiveLo = aLo <= 1 && aHi >= 1 ? 0 : dMagLo;
           if (
             repMag + delta.halfUlp < effectiveLo - 0.12 ||
@@ -246,7 +231,6 @@ export function scanDifMantelHaenszel(text: string): AdvancedFinding[] {
         }
       }
 
-      // Check ETS A/B/C classification minimum magnitude bounds across all (ΔMH, ETS) pairs
       for (const pair of etsPairs) {
         const pairDelta = parseLeadingNum(cells[pair.dCol] ?? "");
         if (!pairDelta || Math.abs(pairDelta.val) > 25) continue;
@@ -279,7 +263,6 @@ export function scanDifMantelHaenszel(text: string): AdvancedFinding[] {
     }
   }
 
-  // 1b. Prose α_MH <-> Δ_MH pairing in a single sentence
   const proseMhRe =
     /(?:α\s*_?\s*mh|mh\s*alpha|mantel[\s-]*haenszel\s*(?:odds\s*ratio|α|alpha))\s*(?:=|was|of|:)\s*(\d+(?:\.\d+)?)\b(?:[^.;\n]|\.(?=\d)){0,75}?(?:[Δ∆△]\s*_?\s*mh|mh[\s_-]*d[\s_-]*dif|ets\s*delta)\s*(?:=|was|of|:)\s*([−–—-]?\d+(?:\.\d+)?)/gi;
   for (const m of norm.matchAll(proseMhRe)) {
@@ -316,8 +299,6 @@ export function scanDifMantelHaenszel(text: string): AdvancedFinding[] {
   return findings;
 }
 
-// --- 2. Split-Half Spearman-Brown Prophecy Identity (r_SB = 2 r_hh / (1 + r_hh)) ---
-
 export function scanSplitHalfSpearmanBrown(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
@@ -332,7 +313,6 @@ export function scanSplitHalfSpearmanBrown(text: string): AdvancedFinding[] {
     isUnequal: boolean,
   ): void => {
     if (rHalf.val <= 0.02 || rHalf.val >= 0.995 || rSb.val <= -0.5 || rSb.val > 1.05) return;
-    // Always impossible: for positive r_hh in (0, 1), Spearman-Brown cannot be smaller than r_hh
     if (rSb.val < rHalf.val - rHalf.halfUlp - rSb.halfUlp - 0.015) {
       const key = `sb-lt-r:${labelCtx}:${rHalf.raw}:${rSb.raw}`;
       if (!seen.has(key)) {
@@ -354,7 +334,6 @@ export function scanSplitHalfSpearmanBrown(text: string): AdvancedFinding[] {
       return;
     }
 
-    // Exact equal-length formula check (skip if explicitly unequal-length or non-2x length multiplier)
     if (isUnequal) return;
     const rLo = Math.max(0.001, rHalf.val - rHalf.halfUlp);
     const rHi = Math.min(0.999, rHalf.val + rHalf.halfUlp);
@@ -383,7 +362,6 @@ export function scanSplitHalfSpearmanBrown(text: string): AdvancedFinding[] {
 
   const lines = norm.split(/\r?\n/);
 
-  // 2a. Column-oriented split-half tables
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
@@ -411,7 +389,6 @@ export function scanSplitHalfSpearmanBrown(text: string): AdvancedFinding[] {
     }
   }
 
-  // 2b. Row-oriented SPSS Reliability Statistics tables ("Correlation Between Forms" followed by "Spearman-Brown ... Equal Length")
   for (let i = 0; i < lines.length; i++) {
     const l1 = lines[i] ?? "";
     if (!l1.includes("\t")) continue;
@@ -441,7 +418,6 @@ export function scanSplitHalfSpearmanBrown(text: string): AdvancedFinding[] {
     }
   }
 
-  // 2c. Prose single-sentence split-half r <-> Spearman-Brown pairing
   const sentences = norm.split(/(?<=[.!?])\s+|\n+/);
   for (const sent of sentences) {
     if (!/spearman[\s-]*brown/i.test(sent)) continue;
@@ -465,8 +441,6 @@ export function scanSplitHalfSpearmanBrown(text: string): AdvancedFinding[] {
 
   return findings;
 }
-
-// --- 3. Bifactor Psychometric Indices (ω_H <= ω, ω_HS <= ω_S, PRV = ω_H / ω, Bounds) ---
 
 export function scanBifactorIndices(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
@@ -546,7 +520,6 @@ export function scanBifactorIndices(text: string): AdvancedFinding[] {
 
   const lines = norm.split(/\r?\n/);
 
-  // 3a. Column-oriented bifactor tables (e.g., PMC13653943: Scale | ... | Omega total | Omega_H | ECV)
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
@@ -589,7 +562,6 @@ export function scanBifactorIndices(text: string): AdvancedFinding[] {
     }
   }
 
-  // 3b. Row-oriented bifactor tables (e.g., PMC13481498 & Dueber Bifactor Indices Calculator: Omega/OmegaS, OmegaH/OmegaHS, Relative Omega)
   const omegaRowRe =
     /^(?:ω|omega)(?:\s*(?:total|t|s))?(?:\s*\/\s*(?:ω|omega)\s*_?\s*s)?$/i;
   const omegaHRowRe =
@@ -617,7 +589,6 @@ export function scanBifactorIndices(text: string): AdvancedFinding[] {
 
       const totCells = isOmegaRow ? c1 : ck;
       const hierCells = isOmegaRow ? ck : c1;
-      // Optional Relative Omega row within 3 lines after the pair
       let prvCells: string[] | null = null;
       for (let p = 1; p <= 4 && i + k + p < lines.length; p++) {
         const lp = lines[i + k + p] ?? "";
@@ -629,7 +600,6 @@ export function scanBifactorIndices(text: string): AdvancedFinding[] {
         }
       }
 
-      // Locate nearest table header row above to skip Difference/Delta/SE/Cutoff columns (e.g., PMC13653943)
       let colHeaders: string[] | null = null;
       for (let h = i - 1; h >= Math.max(0, i - 12); h--) {
         const hl = lines[h] ?? "";
@@ -653,7 +623,6 @@ export function scanBifactorIndices(text: string): AdvancedFinding[] {
         const wTot = parseLeadingNum(totCells[col] ?? "");
         const wHier = parseLeadingNum(hierCells[col] ?? "");
         if (!wTot || !wHier) continue;
-        // Skip unlabeled difference columns where ω_total is tiny and equals |col_a - col_b|
         if (col >= 3 && wTot.val < 0.2) {
           const tPrev1 = parseLeadingNum(totCells[col - 1] ?? "");
           const tPrev2 = parseLeadingNum(totCells[col - 2] ?? "");
@@ -687,11 +656,9 @@ export function scanBifactorIndices(text: string): AdvancedFinding[] {
     }
   }
 
-  // 3c. Prose ω_H > ω in the same sentence
   const sentences = norm.split(/(?<=[.!?])\s+|\n+/);
   for (const sent of sentences) {
     if (!/omega|ω/i.test(sent)) continue;
-    // Require exactly one ω_H and one ω total mention to avoid comparing different scales/models
     const hMatches = [
       ...sent.matchAll(/\b(?:ω\s*_?\s*h|omega\s*_?\s*h|omega\s+hierarchical)\s*(?:=|was|of|:)\s*(\d?\.\d+)/gi),
     ];
@@ -709,8 +676,6 @@ export function scanBifactorIndices(text: string): AdvancedFinding[] {
 
   return findings;
 }
-
-// --- 4. Spearman Disattenuation & Thorndike Range-Restriction Monotonicity/Replay ---
 
 export function scanDisattenuationAndRange(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
@@ -731,7 +696,6 @@ export function scanDisattenuationAndRange(text: string): AdvancedFinding[] {
     if (Math.abs(rObs.val) < 0.03 || Math.abs(rObs.val) >= 1.0) return;
     if (Math.abs(rDis.val) > 1.5) return;
 
-    // 1. Opposite sign impossibility
     if (
       Math.abs(rObs.val) > 0.08 &&
       Math.abs(rDis.val) > 0.08 &&
@@ -756,7 +720,6 @@ export function scanDisattenuationAndRange(text: string): AdvancedFinding[] {
       return;
     }
 
-    // 2. Monotonicity: |r_disattenuated| >= |r_observed| always
     const absObs = Math.abs(rObs.val);
     const absDis = Math.abs(rDis.val);
     if (absDis + rDis.halfUlp < absObs - rObs.halfUlp - 0.015) {
@@ -779,7 +742,6 @@ export function scanDisattenuationAndRange(text: string): AdvancedFinding[] {
       return;
     }
 
-    // 3. Exact formula replay when both reliabilities are supplied
     if (rxx && ryy && rxx.val > 0.1 && rxx.val <= 1 && ryy.val > 0.1 && ryy.val <= 1) {
       const fullLo =
         Math.max(0, absObs - rObs.halfUlp) /
@@ -818,7 +780,6 @@ export function scanDisattenuationAndRange(text: string): AdvancedFinding[] {
 
   const lines = norm.split(/\r?\n/);
 
-  // 4a. Tabular observed r vs disattenuated r (excluding combined range-restriction shrinkage or partial/adjusted columns)
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
@@ -850,7 +811,6 @@ export function scanDisattenuationAndRange(text: string): AdvancedFinding[] {
     }
   }
 
-  // 4b. Inline parenthetical prose pairs: "r = 0.18 (disattenuated r = 0.21)" or "ρ = 0.06 (disattenuated ρ = 0.08)"
   const parenDisRe =
     /(?:^|[\s,;])(?:r|ρ)\s*=\s*([−–—-]?\d?\.\d+)\s*\(\s*(?:disattenuated|attenuation[\s-]*corrected)\s*(?:r|ρ|correlation)?\s*(?:=|of)?\s*([−–—-]?\d?\.\d+)/gi;
   for (const m of norm.matchAll(parenDisRe)) {

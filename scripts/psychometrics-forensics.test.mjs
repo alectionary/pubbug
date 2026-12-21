@@ -23,7 +23,7 @@ test("psychometrics pure helpers compute exact CVI/CVR granularity and CTT error
   assert.equal(isValidICvi(0.75, 2, 10), false);
   assert.equal(isValidICvi(0.81, 2, 10), false);
   assert.equal(isValidAnySmallDenomICvi(0.81, 2, 10), false);
-  assert.equal(isValidAnySmallDenomICvi(0.86, 2, 10), true); // 6/7 = 0.857
+  assert.equal(isValidAnySmallDenomICvi(0.86, 2, 10), true);
   assert.equal(isValidLawsheCvr(0.8, 2, 10), true);
   assert.equal(isValidLawsheCvr(0.73, 2, 10), false);
   assert.ok(Math.abs(computeCttSem(10, 0.75) - 5) < 1e-9);
@@ -34,7 +34,6 @@ test("psychometrics pure helpers compute exact CVI/CVR granularity and CTT error
 });
 
 test("psych_cvi_cvr catches impossible I-CVI granularity (Wahi et al. 2026), S-CVI/UA > S-CVI/Ave, and CVR granularity while passing clean panels", () => {
-  // Exact Table 2 from 10.1186/s12912-026-05372-7 (PMC13779660, n = 10 experts):
   const wahiTable2 = [
     "Table 2. Summary content validity findings (n = 10 experts)",
     "Domain\tItem Range\tI-CVI Range\tS-CVI/Ave\tInterpretation",
@@ -47,7 +46,6 @@ test("psych_cvi_cvr catches impossible I-CVI granularity (Wahi et al. 2026), S-C
   assert.ok(hits.some((h) => h.reported.includes("0.75") && h.severity === "HIGH"));
   assert.ok(hits.some((h) => h.reported.includes("0.81") && h.severity === "CRITICAL"));
 
-  // S-CVI/UA > S-CVI/Ave and S-CVI/Ave outside I-CVI range
   const badScvi = [
     "Table 1. Content validity (n = 8 experts)",
     "Domain\tI-CVI Range\tS-CVI/Ave\tS-CVI/UA",
@@ -57,7 +55,6 @@ test("psych_cvi_cvr catches impossible I-CVI granularity (Wahi et al. 2026), S-C
   assert.ok(scviHits.some((h) => /S-CVI\/UA exceeds S-CVI\/Ave/i.test(h.label)));
   assert.ok(scviHits.some((h) => /outside printed I-CVI range/i.test(h.label)));
 
-  // Impossible Lawshe CVR granularity for N = 10 experts (steps of 0.20)
   const badCvr = [
     "Table 2. Lawshe CVR results from 10 experts",
     "Item\tCVR",
@@ -65,7 +62,6 @@ test("psych_cvi_cvr catches impossible I-CVI granularity (Wahi et al. 2026), S-C
   ].join("\n");
   assert.equal(scanCviCvr(badCvr).length, 1);
 
-  // Negative controls: valid N=7 fractions (6/7=0.86), threshold prose, modified kappa, multi-round ambiguous N
   const cleanCvi = [
     "Content validity was evaluated by seven experts. Items with I-CVI >= 0.78 were retained.",
     "Table 2. Content validity (n = 7 experts)",
@@ -78,7 +74,6 @@ test("psych_cvi_cvr catches impossible I-CVI granularity (Wahi et al. 2026), S-C
 });
 
 test("psych_invariance_ladder catches flat df (PMC11276598), RMSEA-pasted-in-CFI (PMC11515111), Δdf/ΔCFI errors, and ML χ² inversion while passing WLSMV/partial ladders", () => {
-  // PMC11276598 layout (Spanish gl = df, trailing blank Δ columns on Configural)
   const flatDf = [
     "Model\tX 2\tgl\tRMSEA\tCFI\tSRMR\tΔRMSEA\tΔCFI\tΔSRMR",
     "Configural Invariance\t3314.33\t30\t0.05\t0.99\t0.02\t\t\t",
@@ -89,7 +84,6 @@ test("psych_invariance_ladder catches flat df (PMC11276598), RMSEA-pasted-in-CFI
   assert.equal(flatHits.length, 2);
   assert.ok(flatHits.every((h) => /df fails to increase/i.test(h.label)));
 
-  // PMC11515111 layout (1-col subheader + packed chi2(df) + RMSEA pasted into CFI)
   const pastedCfi = [
     "Table 4. Measurement invariance using MLR.",
     "Model\tX 2 (df)\tRMSEA (90%CI)*\tCFI\tSRMR\tAIC",
@@ -102,7 +96,6 @@ test("psych_invariance_ladder catches flat df (PMC11276598), RMSEA-pasted-in-CFI
   assert.equal(pasteHits.length, 1);
   assert.match(pasteHits[0].label, /CFI collapses to RMSEA/i);
 
-  // Unscaled ML non-monotone χ² + Δdf/ΔCFI errors
   const badMl = [
     "Model\tχ²\tdf\tΔdf\tCFI\tΔCFI\tRMSEA",
     "Configural\t120.5\t40\t-\t0.960\t-\t0.050",
@@ -113,7 +106,6 @@ test("psych_invariance_ladder catches flat df (PMC11276598), RMSEA-pasted-in-CFI
   assert.ok(mlHits.some((h) => /ΔCFI contradicts/i.test(h.label)));
   assert.ok(mlHits.some((h) => /Non-monotone ML χ²/i.test(h.label)));
 
-  // Negative controls: WLSMV non-monotone χ² (PMC11300701) + partial scalar + stacked Sex/Age blocks
   const cleanWlsmv = [
     "We fitted multi-group CFA using WLSMV estimation.",
     "Variable\tInvariance\tX 2\tdf\tp-value\tCFI\tΔ CFI\tRMSEA\tΔ RMSEA",
@@ -128,11 +120,6 @@ test("psych_invariance_ladder catches flat df (PMC11276598), RMSEA-pasted-in-CFI
   ].join("\n");
   assert.equal(scanInvarianceLadder(cleanWlsmv).length, 0);
 
-  // Additional real-world calibration guardrails:
-  // (a) Wu & Estabrook ordinal Configural -> Threshold -> Metric -> Scalar
-  // (b) Comparison-only "vs." table directly below fit table
-  // (c) Partial MI intermediate row referenced by Scalar Δdf
-  // (d) Categorical WLSMV delta parameterization Scalar -> Strict (Δdf = 0)
   const cleanOrdinalAndPartial = [
     "Multi-group CFA used WLSMV estimation with delta parameterization for ordinal items.",
     "Model\tχ²\tdf\tCFI\tRMSEA\tSRMR\tΔCFI\tΔRMSEA",
@@ -167,7 +154,6 @@ test("psych_ctt_error catches MDC95/SEM mismatch, SEM > SD, and Spearman-Brown e
   assert.ok(hits.some((h) => /SEM exceeds SD/i.test(h.label)));
   assert.ok(hits.some((h) => /Spearman–Brown/i.test(h.label)));
 
-  // Negative controls: valid SEM/MDC95 (PMC11657515), valid MDC90, Mean±SEM (not measurement error), MDC%
   const cleanCtt = [
     "Standard Error of Measurement (SEM) and MDC95 = 1.96 × √2 × SEM were computed.",
     "Subscale\tSD\tICC\tSEM\tMDC95\tMDC%",

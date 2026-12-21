@@ -64,8 +64,6 @@ function normalizeUnitProb(
   return { val: n.val, halfUlp: n.halfUlp, raw: n.raw };
 }
 
-// --- Pure Psychometric Helpers (exported for unit tests) ---
-
 export function computeYoudenJ(sensitivity: number, specificity: number): number {
   if (
     !Number.isFinite(sensitivity) ||
@@ -139,15 +137,12 @@ export function computeKr21(k: number, mean: number, sd: number): number {
   return (k / (k - 1)) * (1 - (mean * (k - mean)) / (k * sd * sd));
 }
 
-// --- 1. Cut-Score Youden's J Identity (J = Sensitivity + Specificity - 1) ---
-
 export function scanYoudenCutScore(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
   const norm = text.replace(/[\u00a0\u2009\u202f]/g, " ");
   if (!/youden/i.test(norm)) return findings;
 
-  // 1a. Tabular Youden's J check
   const lines = norm.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
@@ -186,7 +181,6 @@ export function scanYoudenCutScore(text: string): AdvancedFinding[] {
       const spec = normalizeUnitProb(spRaw, specHdrPct);
       if (!sens || !spec) continue;
 
-      // Normalize J (can be in [-1, 1] or [-100%, 100%])
       const jScale =
         jRaw.isPercent || jHdrPct || (Math.abs(jRaw.val) > 1.005 && Math.abs(jRaw.val) <= 100.5)
           ? 100
@@ -222,7 +216,6 @@ export function scanYoudenCutScore(text: string): AdvancedFinding[] {
     }
   }
 
-  // 1b. Prose Youden's J check (same sentence)
   const sentences = norm.split(/(?<=[.!?])\s+|\n+/);
   for (const sent of sentences) {
     if (!/youden/i.test(sent)) continue;
@@ -237,7 +230,6 @@ export function scanYoudenCutScore(text: string): AdvancedFinding[] {
     );
     if (!jM?.[1] || !sM?.[1] || !spM?.[1]) continue;
 
-    // Ensure single-cutpoint sentence (skip multi-model comparison sentences with >=2 sensitivities)
     if ([...sent.matchAll(/\bsensitivity\b/gi)].length > 1) continue;
     if ([...sent.matchAll(/\bspecificity\b/gi)].length > 1) continue;
 
@@ -280,8 +272,6 @@ export function scanYoudenCutScore(text: string): AdvancedFinding[] {
   return findings;
 }
 
-// --- 2. Hierarchical Regression / Incremental Validity (R², Adj R², ΔR²) ---
-
 type HRegCol = "r2" | "adj_r2" | "delta_r2";
 
 function classifyHRegHeader(raw: string): HRegCol | null {
@@ -311,7 +301,6 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
 
   const lines = norm.split(/\r?\n/);
 
-  // 2a. Tabular R² / Adjusted R² / ΔR² checks
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
@@ -341,7 +330,6 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) break;
       const cells = stripTrailingEmpty(rowLine.split("\t").map((c) => c.trim()));
-      // Skip sub-header rows (e.g., "Model | β | SE | Beta")
       if (
         cells.filter((c) => classifyHRegHeader(c) !== null).length >= 2 ||
         /^(?:model|step|block|variable)\b/i.test(cells[0] ?? "") &&
@@ -356,7 +344,6 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
       const dR2Raw = dR2Col >= 0 ? parseNum(cells[dR2Col] ?? "") : null;
       if (!r2Raw) continue;
 
-      // Ignore percentage-scaled > 1 unless explicitly %
       const r2Scale = r2Raw.isPercent ? 100 : 1;
       const r2Val = r2Raw.val / r2Scale;
       const r2Half = r2Raw.halfUlp / r2Scale;
@@ -381,7 +368,6 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
         continue;
       }
 
-      // Check Adjusted R² <= R²
       if (adjRaw) {
         const adjScale = adjRaw.isPercent ? 100 : r2Scale;
         const adjVal = adjRaw.val / adjScale;
@@ -409,7 +395,6 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
         }
       }
 
-      // Check ΔR² consistency on explicit Step/Model/Block rows
       const isStepRow = /^(?:step|model|block|stage)\s*[1-9]\b/i.test(rowLabel);
       if (isStepRow) {
         const isStep1 = /^(?:step|model|block|stage)\s*1\b/i.test(rowLabel);
@@ -487,14 +472,12 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
     }
   }
 
-  // 2a-bis. Row-oriented R² / Adjusted R² / ΔR² summary blocks (e.g., columns = Model 1, Model 2, ...)
   for (let i = 0; i < lines.length; i++) {
     const l1 = lines[i] ?? "";
     if (!l1.includes("\t")) continue;
     const c1 = stripTrailingEmpty(l1.split("\t").map((c) => c.trim()));
     if (!/^r\s*[2²]$/i.test(c1[0] ?? "") || c1.length < 2) continue;
 
-    // Look ahead up to 3 lines for Adjusted R² and ΔR²
     let adjCells: string[] | null = null;
     let dCells: string[] | null = null;
     for (let k = 1; k <= 3 && i + k < lines.length; k++) {
@@ -536,7 +519,6 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
     }
 
     if (dCells && c1.length >= 2) {
-      // Find nearest step/model header row above to detect multi-panel resets (e.g. Step 1..3 | Step 1..3)
       let stepHeaders: string[] | null = null;
       for (let h = i - 1; h >= Math.max(0, i - 35); h--) {
         const hl = lines[h] ?? "";
@@ -607,7 +589,6 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
     }
   }
 
-  // 2b. Prose Adjusted R² > R² and exact R² <-> F(df1, df2) replay
   const nonPlainR2PrefixRe =
     /(?:adjusted|adj\.?|nagelkerke|cox|snell|mcfadden|pseudo|marginal|conditional|semi-?partial|partial|delta|change|[Δ∆△δ])\s*$/i;
 
@@ -647,7 +628,6 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
     const between = m[2] ?? "";
     const pre = norm.slice(Math.max(0, idx - 25), idx);
     if (nonPlainR2PrefixRe.test(pre)) continue;
-    // Skip if another unadjusted R² or separate model/step starts between R² and F
     if (
       /(?:^|[,;(]\s*)(?:model|step|block)\s*\d/i.test(between) ||
       /(?:Δ|∆|△|delta|change)\s*R\s*[2²]/i.test(between) ||
@@ -702,8 +682,6 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
   return findings;
 }
 
-// --- 3. Rasch / IRT Separation Index G <-> Reliability R = G² / (1 + G²) ---
-
 export function scanRaschSeparation(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
@@ -744,12 +722,9 @@ export function scanRaschSeparation(text: string): AdvancedFinding[] {
     }
   };
 
-  // Check whether a paper mistakenly prints Strata H in place of G (guardrail: note if R matches H->G conversion? No, check standard G!)
-  // 3a. Prose pairs for Person and Item separation + reliability
   const sentences = norm.split(/(?<=[.!?])\s+|\n+/);
   for (const sent of sentences) {
     if (!/separation/i.test(sent) || !/reliability/i.test(sent)) continue;
-    // Skip if sentence explicitly contrasts Real vs Model or gives ranges ("ranged from X to Y")
     if (/\b(?:ranged?\s+from|ranging\s+from|between\s+\d|threshold|criterion|acceptable|recommended|≥|>=|>)\b/i.test(sent)) {
       continue;
     }
@@ -774,7 +749,6 @@ export function scanRaschSeparation(text: string): AdvancedFinding[] {
     }
   }
 
-  // 3b. Tabular Rasch summary rows (column-oriented & row-oriented Winsteps tables)
   const RASCH_NON_SUBSCALE_ROW_RE =
     /^(?:prop\.?\s*(?:var|explained)|variance|eigenvalue|ss\s+loadings|cumulative|factor\s+\d|component\s+\d|contrast)/i;
   const lines = norm.split(/\r?\n/);
@@ -815,7 +789,6 @@ export function scanRaschSeparation(text: string): AdvancedFinding[] {
       continue;
     }
 
-    // Row-oriented Winsteps table: adjacent rows "Person/Item reliability" & "Person/Item separation"
     const row0 = hdr[0] ?? "";
     const rowKind: "Person" | "Item" | null = /^(?:rasch\s+)?person\s+(?:reliability|separation)/i.test(row0)
       ? "Person"
@@ -846,14 +819,11 @@ export function scanRaschSeparation(text: string): AdvancedFinding[] {
   return findings;
 }
 
-// --- 4. Interrater Unweighted κ <= Observed % Agreement & KR-21 <= KR-20 ---
-
 export function scanInterraterAndKr(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
   const norm = text.replace(/[\u00a0\u2009\u202f]/g, " ");
 
-  // 4a. Unweighted Cohen's kappa <= observed % agreement (tables & prose)
   if (/(?:kappa|κ)/i.test(norm) && /agreement/i.test(norm)) {
     const lines = norm.split(/\r?\n/);
     for (let i = 0; i < lines.length; i++) {
@@ -910,7 +880,6 @@ export function scanInterraterAndKr(text: string): AdvancedFinding[] {
       }
     }
 
-    // Prose unweighted kappa > observed agreement
     const sentences = norm.split(/(?<=[.!?])\s+|\n+/);
     for (const sent of sentences) {
       if (!/(?:kappa|κ)/i.test(sent) || !/agreement/i.test(sent)) continue;
@@ -951,7 +920,6 @@ export function scanInterraterAndKr(text: string): AdvancedFinding[] {
     }
   }
 
-  // 4b. Kuder-Richardson KR-21 <= KR-20 inequality
   if (/\bKR-?20\b/i.test(norm) && /\bKR-?21\b/i.test(norm)) {
     const sentences = norm.split(/(?<=[.!?])\s+|\n+/);
     for (const sent of sentences) {

@@ -84,8 +84,6 @@ const NUMBER_WORDS: Record<string, number> = {
   twenty: 20,
 };
 
-// --- Pure Psychometric Helpers (exported for unit tests) ---
-
 export function isValidICvi(
   val: number,
   decimals: number,
@@ -175,8 +173,6 @@ export function computeDisattenuatedR(
   return rObs / Math.sqrt(rxx * ryy);
 }
 
-// --- 1. Content Validity Index (I-CVI / S-CVI) & Lawshe CVR ---
-
 const THRESHOLD_CUE_RE =
   /(?:threshold|cut[- ]?off|minimum|recommended|criterion|criteria|acceptable|at\s+least|should\s+be|must\s+be|required|retain(?:ed)?|deleted?|removed?|below|above|exceed(?:ing|ed)?|greater\s+than|higher\s+than|more\s+than|less\s+than|lawshe(?:'s|’s)?\s+(?:table|value|critical)|critical\s+value|[≥≤<>])\s*$/i;
 
@@ -219,7 +215,6 @@ export function scanCviCvr(text: string): AdvancedFinding[] {
     return findings;
   }
 
-  // 1a. Tabular I-CVI / S-CVI / CVR checks
   const lines = norm.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
@@ -245,7 +240,6 @@ export function scanCviCvr(text: string): AdvancedFinding[] {
 
       const rowLabel = cells[0] || `Row ${r - i}`;
 
-      // Check S-CVI/UA <= S-CVI/Ave
       if (scviAveCol >= 0 && scviUaCol >= 0) {
         const ave = parseNum(cells[scviAveCol] ?? "");
         const ua = parseNum(cells[scviUaCol] ?? "");
@@ -277,7 +271,6 @@ export function scanCviCvr(text: string): AdvancedFinding[] {
         }
       }
 
-      // Check I-CVI range vs S-CVI/Ave containment + I-CVI granularity
       if (icviCol >= 0) {
         const rawCell = (cells[icviCol] ?? "").trim();
         const rangeM = rawCell.match(
@@ -377,7 +370,6 @@ export function scanCviCvr(text: string): AdvancedFinding[] {
         }
       }
 
-      // Check tabular CVR granularity
       if (cvrCol >= 0) {
         const cvr = parseNum(cells[cvrCol] ?? "");
         if (cvr) {
@@ -428,14 +420,12 @@ export function scanCviCvr(text: string): AdvancedFinding[] {
     }
   }
 
-  // 1b. Prose S-CVI/UA > S-CVI/Ave and S-CVI/Ave outside I-CVI range + I-CVI granularity
   const sentences = norm.split(/(?<=[.!?])\s+|\n+/);
   for (let sIdx = 0; sIdx < sentences.length; sIdx++) {
     const sent = sentences[sIdx] ?? "";
     if (!/\b(?:I-?CVI|S-?CVI)\b/i.test(sent)) continue;
     if (MODIFIED_KAPPA_CUE_RE.test(sent)) continue;
 
-    // Prose S-CVI/UA vs S-CVI/Ave in same sentence
     const uaM = sent.match(
       /\bS-?CVI\s*\/\s*UA\s*(?:=|was|of|:)\s*(\d?\.\d+)/i,
     );
@@ -471,7 +461,6 @@ export function scanCviCvr(text: string): AdvancedFinding[] {
       }
     }
 
-    // Prose I-CVI range granularity when expert panel N is explicitly in same or prior sentence
     const paraWin = [sentences[sIdx - 1], sent].filter(Boolean).join(" ");
     const nExperts = extractLocalExpertCount(paraWin);
     if (nExperts === null) continue;
@@ -527,8 +516,6 @@ export function scanCviCvr(text: string): AdvancedFinding[] {
 
   return findings;
 }
-
-// --- 2. Multi-Group CFA Measurement Invariance Ladder ---
 
 const INVARIANCE_ROBUST_CUE =
   /\b(?:wlsmv|wls|dwls|uls|gls|mlr|mlm|mlmv|satorra[- ]?bentler|yuan[- ]?bentler|s-?b\s*χ|sbχ|scaled|robust|difftest|weighted\s+least\s+squares)\b/i;
@@ -814,8 +801,6 @@ export function scanInvarianceLadder(text: string): AdvancedFinding[] {
         const blkPos = blk.indexOf(cur);
         const priorAll = blk.slice(0, blkPos >= 0 ? blkPos : idx);
 
-        // Check 2a: df must strictly increase across nested invariance steps
-        // (exception: categorical WLSMV/DWLS delta parameterization where Scalar -> Strict fixes no extra df)
         const isDeltaScalarStrict =
           isCategoricalDelta &&
           prev.level === 4 &&
@@ -842,7 +827,6 @@ export function scanInvarianceLadder(text: string): AdvancedFinding[] {
           }
         }
 
-        // Check 2b: Pasted RMSEA into CFI column (sudden CFI collapse matching RMSEA)
         if (
           prev.cfi &&
           cur.cfi &&
@@ -869,7 +853,6 @@ export function scanInvarianceLadder(text: string): AdvancedFinding[] {
           }
         }
 
-        // Check 2c: Exact Δdf subtraction against prev or baseline
         if (cur.dDf && Number.isInteger(cur.dDf.val) && cur.df && prev.df) {
           const curDfVal = cur.df.val;
           const curDDfVal = Math.abs(cur.dDf.val);
@@ -898,7 +881,6 @@ export function scanInvarianceLadder(text: string): AdvancedFinding[] {
           }
         }
 
-        // Check 2d: ΔCFI / ΔRMSEA / ΔSRMR exact row-subtraction replay
         for (const [name, curV, getRefV, dV] of [
           ["ΔCFI", cur.cfi, (r: InvRow) => r.cfi, cur.dCfi],
           ["ΔRMSEA", cur.rmsea, (r: InvRow) => r.rmsea, cur.dRmsea],
@@ -943,7 +925,6 @@ export function scanInvarianceLadder(text: string): AdvancedFinding[] {
           }
         }
 
-        // Check 2e: Unscaled ML χ² non-decreasing monotonicity
         if (
           !isRobust &&
           cur.chi2 &&
@@ -977,8 +958,6 @@ export function scanInvarianceLadder(text: string): AdvancedFinding[] {
   return findings;
 }
 
-// --- 3. Classical Test Theory (CTT) Error & Attenuation Identities ---
-
 const CTT_MEASUREMENT_ERROR_CUE =
   /\b(?:standard\s+error\s+of\s+measurement|minimal\s+detectable\s+change|smallest\s+detectable\s+change|mdc\s*9[05]?|sdc\s*9[05]?|intraclass\s+correlation|test[- ]retest)\b/i;
 
@@ -989,7 +968,6 @@ export function scanCttErrorIdentities(text: string): AdvancedFinding[] {
 
   const hasCttContext = CTT_MEASUREMENT_ERROR_CUE.test(norm);
 
-  // 3a. Tabular SEM / MDC / SD / Reliability checks
   if (hasCttContext) {
     const lines = norm.split(/\r?\n/);
     for (let i = 0; i < lines.length; i++) {
@@ -1014,7 +992,6 @@ export function scanCttErrorIdentities(text: string): AdvancedFinding[] {
       }
 
       if (semCol === -1 || (mdcCol === -1 && sdCol === -1)) continue;
-      // Require either MDC column or ICC/reliability column in the table so SEM is Measurement Error, not Mean SE
       if (mdcCol === -1 && relCols.length === 0) continue;
 
       const mdcHdr = mdcCol >= 0 ? hdr[mdcCol] ?? "" : "";
@@ -1132,7 +1109,6 @@ export function scanCttErrorIdentities(text: string): AdvancedFinding[] {
       }
     }
 
-    // 3b. Prose SEM / MDC95 pairs (e.g. "SEM = 2.10, MDC95 = 9.50")
     const proseMdcRe =
       /\bSEM\s*(?:=|of|was|:)\s*(\d+(?:\.\d+)?)\b[^.;\n]{0,50}?\b(MDC\s*[-_]?\s*9[05]|SDC\s*[-_]?\s*9[05])\s*(?:=|of|was|:)\s*(\d+(?:\.\d+)?)(?!\s*%)/gi;
     for (const m of norm.matchAll(proseMdcRe)) {
@@ -1166,7 +1142,6 @@ export function scanCttErrorIdentities(text: string): AdvancedFinding[] {
     }
   }
 
-  // 3c. Spearman-Brown split-half exact replay
   if (/spearman[-–— ]?brown/i.test(norm)) {
     const sentences = norm.split(/(?<=[.!?])\s+|\n+/);
     for (const sent of sentences) {
