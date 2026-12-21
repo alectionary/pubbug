@@ -31,6 +31,23 @@ function parseNumInterval(raw: string): NumCell | null {
   return { val, raw: numStr, lo: val - half, hi: val + half, decimals };
 }
 
+function parsePackedLoadings(raw: string): NumCell[] {
+  const single = parseNumInterval(raw);
+  if (single) return single.val > 0.1 && single.val <= 1.0 ? [single] : [];
+  const parts = raw
+    .trim()
+    .split(/[\s,;]+/)
+    .filter(Boolean);
+  if (parts.length < 2 || parts.length > 10) return [];
+  const parsed: NumCell[] = [];
+  for (const p of parts) {
+    const num = parseNumInterval(p);
+    if (!num || num.val <= 0.1 || num.val > 1.0) return [];
+    parsed.push(num);
+  }
+  return parsed;
+}
+
 function stripTrailingEmpty(cells: string[]): string[] {
   let end = cells.length;
   while (end > 0 && cells[end - 1] === "") end--;
@@ -517,6 +534,15 @@ export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) break;
       const cells = rowLine.split("\t").map((c) => c.trim());
+      const isEmbeddedSubHdr =
+        cells.some((c) =>
+          /^(?:effect|index|boot\s*s\.?e\.?|s\.?e\.?|std\.?\s*err(?:or)?|boot\s*llci|boot\s*ulci|llci|ulci|lower|upper)$/i.test(
+            c,
+          ),
+        ) &&
+        parseNumInterval(cells[estCol] ?? "") === null &&
+        parseNumInterval(cells[loCol] ?? "") === null;
+      if (isEmbeddedSubHdr) break;
       if (cells.length !== expectedLen || cells.length <= Math.max(estCol, seCol, loCol, hiCol)) {
         continue;
       }
@@ -527,6 +553,24 @@ export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
       const lo = parseNumInterval(cells[loCol] ?? "");
       const hi = parseNumInterval(cells[hiCol] ?? "");
       if (!est || !se || !lo || !hi) continue;
+      if (
+        estCol >= 2 &&
+        seCol === estCol + 1 &&
+        /^(?:direct|total)\s+effect$/i.test(cells[0] ?? "")
+      ) {
+        const altEst = parseNumInterval(cells[1] ?? "");
+        const altSe = parseNumInterval(cells[2] ?? "");
+        if (
+          altEst &&
+          altSe &&
+          altSe.val > 0 &&
+          altEst.val >= lo.val - 0.01 &&
+          altEst.val <= hi.val + 0.01 &&
+          Math.abs(est.val - altEst.val / altSe.val) <= 0.35
+        ) {
+          break;
+        }
+      }
 
       const tol = 0.002 + (est.hi - est.lo);
       if (lo.val > hi.val + tol || est.val < lo.val - tol || est.val > hi.val + tol) {
@@ -1029,7 +1073,6 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
           const aveV = parseNumInterval(cells[aveCol] ?? "");
           const crV = parseNumInterval(cells[crCol] ?? "");
           const alphaV = alphaCol >= 0 ? parseNumInterval(cells[alphaCol] ?? "") : null;
-          const lV = parseNumInterval(cells[loadCol] ?? "");
           if ((aveV && aveV.val > 0 && aveV.val <= 1) || (crV && crV.val > 0 && crV.val <= 1)) {
             flushConstruct();
             curName = cells[0] || `Row ${r - i}`;
@@ -1038,7 +1081,9 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
             curAlpha = alphaV && alphaV.val > 0 && alphaV.val <= 1 ? alphaV : null;
             curExcerpt = rowLine.replace(/\s+/g, " ").trim();
           }
-          if (lV && lV.val > 0.1 && lV.val <= 1.0) loadings.push(lV);
+          for (const lV of parsePackedLoadings(cells[loadCol] ?? "")) {
+            loadings.push(lV);
+          }
         } else if (curName && cells.length >= 2 && cells.length < hdr.length) {
           if (
             parseNumInterval(cells[0] ?? "") === null &&
@@ -1048,8 +1093,9 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
             continue;
           }
           const candIdx = loadCol === hdr.length - 1 ? cells.length - 1 : loadCol - 1;
-          const lV = parseNumInterval(cells[candIdx] ?? cells[1] ?? "");
-          if (lV && lV.val > 0.1 && lV.val <= 1.0) loadings.push(lV);
+          for (const lV of parsePackedLoadings(cells[candIdx] ?? cells[1] ?? "")) {
+            loadings.push(lV);
+          }
         }
       }
       flushConstruct();

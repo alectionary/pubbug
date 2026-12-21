@@ -123,9 +123,10 @@ test("psych_bland_altman_srm: flags LoA asymmetry, SD width errors, and SRM mism
   assert.equal(scanBlandAltmanAndSrm(ergometer).length, 0);
 });
 
-test("psych_multilevel_icc: flags ICC(1)/ICC(2)/DEFF triangle impossibility, ICC(2)<ICC(1), and variance decomposition mismatch", () => {
+test("psych_multilevel_icc: flags ICC(1)/ICC(2)/DEFF triangle impossibility, ICC(2)<ICC(1), and variance decomposition mismatch while respecting DEFT=sqrt(DEFF)", () => {
   const badMl = [
     "Table 5. Multilevel aggregation statistics",
+    "Note: Design effect was calculated as 1 + (average cluster size - 1) × ICC(1).",
     "Variable\tICC(1)\tICC(2)\tDesign effect",
     "Teacher display\t0.29\t0.72\t2.50",
     "Classroom climate\t0.18\t0.78\t1.95",
@@ -137,6 +138,13 @@ test("psych_multilevel_icc: flags ICC(1)/ICC(2)/DEFF triangle impossibility, ICC
   assert.ok(hits.some((f) => f.label.includes("Classroom climate")));
   assert.ok(hits.some((f) => f.label.includes("Need satisfaction")));
   assert.ok(hits.some((f) => f.label.includes("Reversed") && f.label.includes("ICC(2) < ICC(1)")));
+
+  const deftConsistent = [
+    "Table 2. Aggregation statistics and multilevel justification",
+    "Classroom-level construct\tICC(1)\tICC(2)\tDesign effect",
+    "Reflective-dialogic classroom climate\t0.18\t0.78\t1.95",
+  ].join("\n");
+  assert.equal(scanMultilevelIcc(deftConsistent).length, 0);
 
   const badVar = [
     "Table 2. Multilevel null model variance components",

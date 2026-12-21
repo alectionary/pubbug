@@ -915,6 +915,11 @@ export function scanMultilevelIcc(text: string): AdvancedFinding[] {
   }
 
   const lines = norm.split(/\r?\n/);
+  const hasLinearDeffFormula =
+    /1\s*\+\s*\([^)]*[-−–]\s*1\)\s*[×x*·]?\s*icc/i.test(norm) ||
+    /design\s*effect\s*(?:=|was\s+calculated\s+as|is\s+defined\s+as|calculated\s+as)\s*1\s*\+/i.test(
+      norm,
+    );
 
   const checkTriangle = (
     icc1: NumVal,
@@ -932,6 +937,24 @@ export function scanMultilevelIcc(text: string): AdvancedFinding[] {
       deff.val <= 1.01
     ) {
       return;
+    }
+    if (!hasLinearDeffFormula && deff.val <= 5) {
+      const deftSqLo = Math.max(1.0001, (deff.val - deff.halfUlp) ** 2);
+      const deftSqHi = (deff.val + deff.halfUlp) ** 2;
+      const icc2FromDeftLo = computeIcc2FromIcc1AndDeff(
+        Math.max(0.005, icc1.val - icc1.halfUlp),
+        deftSqLo,
+      );
+      const icc2FromDeftHi = computeIcc2FromIcc1AndDeff(
+        Math.min(0.99, icc1.val + icc1.halfUlp),
+        deftSqHi,
+      );
+      if (
+        icc2.val + icc2.halfUlp >= icc2FromDeftLo - 0.045 &&
+        icc2.val - icc2.halfUlp <= icc2FromDeftHi + 0.045
+      ) {
+        return;
+      }
     }
     const icc2MaxHi = computeIcc2FromIcc1AndDeff(
       Math.min(0.99, icc1.val + icc1.halfUlp),

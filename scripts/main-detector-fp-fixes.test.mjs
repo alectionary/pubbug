@@ -4,10 +4,13 @@ import { require as tsReq } from "./load-engine.mjs";
 
 const { runLogicChecks } = tsReq("../src/lib/forensics/logic-checks.ts");
 const { scanClinicalAndMatrixTables } = tsReq("../src/lib/forensics/clinical-tables.ts");
-const { scanSemAdvanced } = tsReq("../src/lib/forensics/sem-advanced.ts");
+const { scanSemAdvanced, scanSemIndirectEffects, scanSemReliabilityBounds } = tsReq(
+  "../src/lib/forensics/sem-advanced.ts",
+);
 const { scanSemFitIndices } = tsReq("../src/lib/forensics/sem-fit.ts");
 const { scanPsychometrics } = tsReq("../src/lib/forensics/psychometrics.ts");
 const { scanPsychometricsWave2 } = tsReq("../src/lib/forensics/psychometrics-wave2.ts");
+const { scanMultilevelIcc } = tsReq("../src/lib/forensics/psychometrics-wave5.ts");
 const { scanSymmetricCiMidpoint, scanRegressionCi } = tsReq("../src/lib/forensics/advanced.ts");
 
 test("logic-checks: skips scientific-notation and percentage p-values while keeping impossible p-values", () => {
@@ -241,4 +244,63 @@ test("pass-2 FP fixes: weighted kappa, meta I²=0, linear β+OR, verified SMD, n
     "Outcome\tNon-restored (n = 43)\tComposite (n = 35)\tRMGIC (n = 26)\tTotal (n = 104)",
   ].join("\n");
   assert.equal(runLogicChecks(validLogic).length, 0);
+});
+
+test("Pass 3 triage edge cases: DEFT=sqrt(DEFF), packed multi-<p> loadings, and stacked indirect sub-headers with zero TP loss", () => {
+  const deftConsistent = [
+    "Table 2. Aggregation statistics and multilevel justification",
+    "Classroom-level construct\tICC(1)\tICC(2)\trwg\tDesign effect\tAggregation decision",
+    "Reflective-dialogic classroom climate\t0.18\t0.78\t0.91\t1.95\tSupported",
+  ].join("\n");
+  assert.equal(scanMultilevelIcc(deftConsistent).length, 0);
+
+  const explicitLinearDeffViolation = [
+    "Table 5. Interclass correlation coefficients",
+    "Variable\tICC(1)\tICC(2)\tDesign effect",
+    "Psychological need satisfaction\t0.12\t0.73\t2.10",
+    "Autonomous motivation\t0.10\t0.71\t1.96",
+    "Student wellness (T2)\t0.09\t0.69\t1.84",
+    "Note: Design effect was calculated as 1 + (average cluster size - 1) × ICC(1).",
+  ].join("\n");
+  assert.equal(scanMultilevelIcc(explicitLinearDeffViolation).length, 3);
+
+  const packedValidAve = [
+    "Table 2. Overall reliability of the constructs and factor loadings",
+    "Construct\tItems\tFactor loading\tSMC\tCronbach's alpha\tCR\tAVE",
+    "Team creativity\tTC1\t0.910\t0.828\t0.926\t0.942\t0.731",
+    "[36]\tTC2\t0.879\t0.773\t\t\t",
+    "\tTC3\t0.876\t0.767\t\t\t",
+    "\tTC4\t0.875\t0.766\t\t\t",
+    "\tTC5 TC6\t0.802 0.782\t0.643 0.612\t\t\t",
+  ].join("\n");
+  assert.equal(scanSemReliabilityBounds(packedValidAve).length, 0);
+
+  const packedCorruptedAve = packedValidAve.replace("\t0.731", "\t0.610");
+  const packedHits = scanSemReliabilityBounds(packedCorruptedAve);
+  assert.equal(packedHits.length, 1);
+  assert.ok(packedHits[0]?.label.includes("k=6"));
+
+  const stackedIndirectValid = [
+    "Table 5. Results of the moderated mediation effect analysis.",
+    "IC\tEffect\tSE\tt\tp\tLLCI\tULCI",
+    "Direct effect\t0.22\t0.05\t4.41\t0.00\t0.12\t0.32",
+    "Conditional indirect effects\tIFC\t\tEffect\tBootSE\tBootLLCI\tBootULCI",
+    "VE1\tMEAN-SD\t\t0.12\t0.03\t0.06\t0.17",
+    "VE2\tMEAN\t\t0.14\t0.03\t0.08\t0.20",
+    "VE3\tMEAN+SD\t\t0.16\t0.04\t0.09\t0.24",
+    "\t\t\tIndex\tBootSE\tBootLLCI\tBootULCI",
+    "Index of moderated mediation\t\t\t0.02\t0.01\t0.01\t0.06",
+    "Direct effect\t0.22\t0.05\t4.41\t0.00\t0.12\t0.32",
+    "Conditional indirect effects\tFC\t\tEffect\tBootSE\tBootLLCI\tBootULCI",
+    "VE1\tMEAN-SD\t\t0.10\t0.03\t0.04\t0.16",
+  ].join("\n");
+  assert.equal(scanSemIndirectEffects(stackedIndirectValid).length, 0);
+
+  const realOutsideCi = [
+    "Table 3. Conditional indirect effect analysis",
+    "Level\tEffect\tBootSE\tBootLLCI\tBootULCI",
+    "M - 1 SD\t-0.05\t0.03\t-0.11\t-0.08",
+  ].join("\n");
+  const indirectHits = scanSemIndirectEffects(realOutsideCi);
+  assert.ok(indirectHits.some((f) => f.label.includes("outside its own confidence interval")));
 });
