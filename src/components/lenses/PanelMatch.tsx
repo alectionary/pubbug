@@ -34,15 +34,16 @@ export function PanelMatch({ a, b }: { a: LabImageAsset; b: LabImageAsset }) {
   }
   async function compare() {
     setState("running");
+    let job: Worker | undefined;
     try {
-      const job = new Worker("/panel-match.js");
+      job = new Worker("/panel-match.js");
       worker.current = job;
-      job.onerror = () => stop("failed");
-      job.onmessage = (event: MessageEvent<Match | null>) => stop(event.data ?? "failed");
+      job.addEventListener("error", () => { if (worker.current === job) stop("failed"); });
+      job.addEventListener("message", (event: MessageEvent<Match | null>) => { if (worker.current === job) stop(event.data ?? "failed"); });
       const data = await Promise.all([pixels(a.url), pixels(b.url)]);
-      if (worker.current === job) job.postMessage(data);
+      if (worker.current === job) job.postMessage(data, data.map(item => item.buffer));
     } catch {
-      stop("failed");
+      if (!job || worker.current === job) stop("failed");
     }
   }
   return (
