@@ -26,6 +26,7 @@ import { scanSemAdvanced } from "./sem-advanced";
 import { scanClosureFeasibility } from "./closure";
 import { scanPsychometrics } from "./psychometrics";
 import { scanPsychometricsWave2 } from "./psychometrics-wave2";
+import { scanPsychometricsWave3 } from "./psychometrics-wave3";
 import { runLogicChecks, type LogicFinding } from "./logic-checks";
 
 export interface AuditCoverage {
@@ -155,6 +156,11 @@ export async function runDeterministicAudit(
     () => scanPsychometricsWave2(scanBody),
     [],
   );
+  const psychWave3Checks = runIsolated(
+    "psychometrics_wave3",
+    () => scanPsychometricsWave3(scanBody),
+    [],
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
@@ -170,6 +176,7 @@ export async function runDeterministicAudit(
     ...closureChecks,
     ...psychometricChecks,
     ...psychometricWave2Checks,
+    ...psychWave3Checks,
   ];
   const logicChecks = runIsolated(
     "logic_checks",

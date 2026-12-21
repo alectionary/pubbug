@@ -49,7 +49,11 @@ export interface AdvancedFinding {
     | "psych_youden_cutscore"
     | "psych_hierarchical_regression"
     | "psych_rasch_separation"
-    | "psych_interrater_kr";
+    | "psych_interrater_kr"
+    | "psych_dif_mantel_haenszel"
+    | "psych_split_half_sb"
+    | "psych_bifactor_omega"
+    | "psych_disattenuation";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
