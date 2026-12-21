@@ -29,7 +29,7 @@ export function ReadingList({ label, terms, children }: {
       <div role="status">{results.length ? `${results.length} of ${items.length} ${label}` : "No matches. Try fewer words or clear the search."}</div>
       {results.slice(0, 8)}
       {results.length > 8 && <details key={query} className="reading-more">
-        <summary>Show {results.length - 8} more {label}</summary>
+        <summary><span>Show {results.length - 8} more {label}</span><span>Show fewer {label}</span></summary>
         {results.slice(8)}
       </details>}
     </div>

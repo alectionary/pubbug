@@ -37,6 +37,7 @@ const { chromium } = require("playwright");
     assert.equal(await entries.count(), 8);
     await list.locator("summary").first().click();
     assert.ok(await entries.count() > 8);
+    await list.getByText("Show fewer findings").waitFor();
     const last = await entries.last().locator("h3 a").innerText();
     const search = list.getByRole("searchbox");
     await search.fill(last);

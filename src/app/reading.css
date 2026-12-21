@@ -95,3 +95,5 @@
   .check-list .tracker-toolbar-bottom { gap: 0 }
   .reading-jumps { gap: 0 16px }
 }
+.reading-more[open] > summary span:first-child,
+.reading-more:not([open]) > summary span:last-child { display: none }

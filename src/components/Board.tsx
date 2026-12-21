@@ -161,7 +161,7 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
               <input
                 type="search"
                 aria-label="Search checks"
-                placeholder="Search by topic, journal or DOI…"
+                placeholder="Topic, journal or DOI"
                 value={query}
                 onChange={(e) => {
                   search(e.target.value);

@@ -108,7 +108,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{case?:s
     </> : <>
       <form id="questions" className="mon-search" action="/monitoring">
         <input type="hidden" name="view" value={view}/>{id && <input type="hidden" name="case" value={id}/>}
-        <input aria-label="Search follow-up questions" name="q" defaultValue={term} placeholder="Find a paper, DOI or method"/>
+        <input aria-label="Search follow-up questions" name="q" defaultValue={term} placeholder="Paper, DOI or method"/>
         <button className="run">Search</button>
       </form>
       <p><strong>{matches.length ? `${(page-1)*10+1}–${Math.min(page*10,matches.length)} of ` : ""}{matches.length} questions</strong> {term && <a href={link(view,1,"")}>Clear search</a>} · {view==="later"?"A citation alone doesn’t establish reliance.":"Priority goes to changed methods and possible uses of corrected results."}</p>
