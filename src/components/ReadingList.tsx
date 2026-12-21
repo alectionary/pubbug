@@ -13,7 +13,7 @@ export function ReadingList({ label, terms, children }: {
   if (items.length <= 8 || items.length !== terms.length) return children;
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const results = items.filter((_, index) => {
-    const text = terms[index].toLowerCase();
+    const text = (terms[index] ?? "").toLowerCase();
     return words.every(word => text.includes(word));
   });
   return (

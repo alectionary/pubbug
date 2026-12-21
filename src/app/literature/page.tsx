@@ -19,7 +19,10 @@ export default async function Page() {
   const cases = unifiedCases(data);
   const rows = await literatureIndex(cases);
   const picks = nextInvestigations(rows ?? [], cases);
-  const leads = rows?.filter(row => row.scan.candidates>0 && row.scan.examples[0] && row.scan.examples[0].kind!=="citation") ?? [];
+  const leads = rows?.flatMap(({scan,c}) => {
+    const first = scan.examples.find(example => example.kind !== "citation");
+    return scan.candidates > 0 && first ? [{scan,c,first}] : [];
+  }) ?? [];
   const sources = [...new Map(rows?.map(({scan}) => [scan.doi,scan])).values()];
   const checked = sources.reduce((n,s) => n+s.checked,0);
   const indexed = sources.reduce((n,s) => n+s.indexed,0);
@@ -46,10 +49,8 @@ export default async function Page() {
       </section>}
       <h2 id="leads">{leads.length} cases with possible uses</h2>
       <p>Each excerpt marks the reference to the original paper with [source]. Open the case to check the passage and add evidence.</p>
-      <ReadingList label="citation leads" terms={leads.map(({scan,c}) => [caseReading(c).title,c.doi,scan.examples[0]?.title,scan.examples[0]?.pmc,scan.examples[0]?.excerpt].join(" "))}>
-      {leads.map(({scan,c}) => {
-        const first=scan.examples[0];
-        if (!first || first.kind==="citation") return null;
+      <ReadingList label="citation leads" terms={leads.map(({first,c}) => [caseReading(c).title,c.doi,first.title,first.pmc,first.excerpt].join(" "))}>
+      {leads.map(({scan,c,first}) => {
         return <article key={c.caseId}>
           <div className="scan-meta">{first.kind==="result_candidate" ? "Possible result match" : "Possible study use"} · {scan.candidates} {scan.candidates===1?"passage":"passages"} to check</div>
           <h3><a href={c.canonicalPath+"#citing-papers"}>{caseReading(c).title}</a></h3>
