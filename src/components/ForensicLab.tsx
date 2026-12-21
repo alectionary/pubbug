@@ -38,6 +38,7 @@ import { scanPsychometricsWave7Revelle } from "@/lib/forensics/psychometrics-wav
 import { scanPsychometricsWave8Preacher } from "@/lib/forensics/psychometrics-wave8-preacher";
 import { scanPsychometricsWave9Reise } from "@/lib/forensics/psychometrics-wave9-reise";
 import { scanPsychometricsWave10Borsboom } from "@/lib/forensics/psychometrics-wave10-borsboom";
+import { scanPsychometricsWave11Thissen } from "@/lib/forensics/psychometrics-wave11-thissen";
 import { runLogicChecks } from "@/lib/forensics/logic-checks";
 import {
   analyzeCsvText,
@@ -226,6 +227,9 @@ function buildLocalTextAudit(
   const psychWave10BorsboomChecks = runIsolated(
     "psychometrics_wave10_borsboom",
     () => scanPsychometricsWave10Borsboom(text),
+  const psychWave11ThissenChecks = runIsolated(
+    "psychometrics_wave11_thissen",
+    () => scanPsychometricsWave11Thissen(text),
     [],
   );
   const advancedChecks = [
@@ -247,6 +251,7 @@ function buildLocalTextAudit(
     ...psychWave8PreacherChecks,
     ...psychWave9ReiseChecks,
     ...psychWave10BorsboomChecks,
+    ...psychWave11ThissenChecks,
   ];
   const logicChecks = runIsolated("logic_checks", () => runLogicChecks(text), []);
   const contextGuardrails = runIsolated(

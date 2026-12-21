@@ -81,7 +81,11 @@ export interface AdvancedFinding {
     | "psych_network_density"
     | "psych_network_edge_centrality"
     | "psych_network_bridge_bound"
-    | "psych_network_cs_grid";
+    | "psych_network_cs_grid"
+    | "psych_irt_slope_intercept"
+    | "psych_irt_loading_a"
+    | "psych_irt_marginal_rel"
+    | "psych_irt_dif_lr";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
