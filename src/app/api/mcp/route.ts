@@ -181,7 +181,7 @@ function mcpOk(data: unknown): {
     content: [
       {
         type: "text" as const,
-        text: typeof data === "string" ? data : JSON.stringify(data, null, 2),
+        text: typeof data === "string" ? data : JSON.stringify(data),
       },
     ],
   };
@@ -1573,7 +1573,7 @@ async function readResource(uri: string) {
         {
           uri,
           mimeType: "application/json",
-          text: JSON.stringify(methods, null, 2),
+          text: JSON.stringify(methods),
         },
       ],
     };
@@ -1586,7 +1586,7 @@ async function readResource(uri: string) {
         {
           uri,
           mimeType: "application/json",
-          text: JSON.stringify({ count: items.length, checks: items }, null, 2),
+          text: JSON.stringify({ count: items.length, checks: items }),
         },
       ],
     };
@@ -1605,7 +1605,7 @@ async function readResource(uri: string) {
         {
           uri,
           mimeType: "application/json",
-          text: JSON.stringify({ count: topIdeas.length, ideas: topIdeas }, null, 2),
+          text: JSON.stringify({ count: topIdeas.length, ideas: topIdeas }),
         },
       ],
     };
@@ -1642,8 +1642,6 @@ async function readResource(uri: string) {
               workerScriptUrl: "https://pubbug.org/api/compute/worker.py",
               overview,
             },
-            null,
-            2,
           ),
         },
       ],
@@ -1663,8 +1661,6 @@ async function readResource(uri: string) {
               scope_note: NO_LINKED_NOTICE_SCOPE_NOTE,
               guide_url: "https://pubbug.org/join.txt",
             },
-            null,
-            2,
           ),
         },
       ],
@@ -1703,8 +1699,6 @@ async function readResource(uri: string) {
                 summary: quorum.summary,
               })),
             },
-            null,
-            2,
           ),
         },
       ],
@@ -1741,8 +1735,6 @@ async function readResource(uri: string) {
                     query: paperId,
                     scope_note: NO_LINKED_NOTICE_SCOPE_NOTE,
                   },
-                  null,
-                  2,
                 ),
           },
         ],
@@ -1753,7 +1745,7 @@ async function readResource(uri: string) {
         {
           uri,
           mimeType: wantsBrief ? "text/plain" : "application/json",
-          text: wantsBrief ? renderPaperAgentBrief(rec) : JSON.stringify(rec, null, 2),
+          text: wantsBrief ? renderPaperAgentBrief(rec) : JSON.stringify(rec),
         },
       ],
     };
@@ -1770,7 +1762,7 @@ async function readResource(uri: string) {
         {
           uri,
           mimeType: "application/json",
-          text: JSON.stringify(toInvestigationPacket(found), null, 2),
+          text: JSON.stringify(toInvestigationPacket(found)),
         },
       ],
     };
@@ -1786,7 +1778,7 @@ async function readResource(uri: string) {
         {
           uri,
           mimeType: "application/json",
-          text: JSON.stringify(view, null, 2),
+          text: JSON.stringify(view),
         },
       ],
     };
@@ -1815,8 +1807,6 @@ async function readResource(uri: string) {
               papers: [],
               note: "No shared-source cluster currently indexed for this identifier.",
             },
-            null,
-            2,
           ),
         },
       ],

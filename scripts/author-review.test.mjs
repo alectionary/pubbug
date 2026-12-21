@@ -33,6 +33,8 @@ test("independent readers stay separate until the challenge, and the editor cann
     [],
   );
   assert.equal(calls.length, 10);
+  const prefix = calls[0].split("\nDATA\n")[0] + "\nDATA\n" + JSON.stringify({ files }).slice(0, -1);
+  assert.ok(calls.every((call) => call.startsWith(prefix)));
   assert.ok(calls.slice(0, 6).every((p) => !p.includes("PRIVATE-READING")));
   assert.ok(calls[6].includes("PRIVATE-READING"));
   assert.ok(calls[7].includes("PRIVATE-READING"));

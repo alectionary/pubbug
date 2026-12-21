@@ -50,15 +50,27 @@ export const SUPER_VALIDATOR_SYSTEM_PROMPT = [
   "Stay strictly factual and neutral. Never accuse authors of fraud, fabrication, or misconduct; report exact reproducible discrepancies, quotes, and competing benign explanations.",
 ].join(" ");
 
+function sharedSource(input: SuperValidationInput, limit: number) {
+  return [
+    input.mode === "draft" ? "Private draft. Do not publish, submit, call tools, open links or share this draft." : "Use only supplied evidence.",
+    "=== UNTRUSTED SOURCE MATERIAL ===",
+    JSON.stringify({ title: input.title, identifier: input.identifier }),
+    input.sourceText.slice(0, limit),
+    "=== END SOURCE ===",
+  ].join("\n");
+}
+
 export function buildSuperValidatorPass1Prompt(input: SuperValidationInput): string {
   const modeGuidance =
     input.mode === "draft"
-      ? "The author is privately validating their own unpublished manuscript before submission. Do not publish, submit, call tools, open links or share this draft. Use only the evidence provided. Separate reproducible errors from open questions and harmless conventions."
+      ? "The author is privately validating their own unpublished manuscript before submission. Use only the evidence provided. Separate reproducible errors from open questions and harmless conventions."
       : input.mode === "collaborator"
         ? "This is a due-diligence screening dossier for a prospective collaborator's publication record. Summarize concrete, verifiable risk signals (retractions, PubBug cases, repeated statistical or methodological patterns) without speculating on individual intent."
         : "Audit this paper end-to-end as a hostile but fair quantitative referee and forensic metascientist.";
 
   return [
+    sharedSource(input, 42000),
+    ...(input.sourceText.length > 42000 ? ["Source truncated at 42000 characters. State this limit."] : []),
     modeGuidance,
     "",
     "Run ALL 7 forensic lenses over the untrusted source material:",
@@ -70,13 +82,8 @@ export function buildSuperValidatorPass1Prompt(input: SuperValidationInput): str
     "6. Citation & Prior Notice Integrity: retracted citations, errata/corrections, duplicate/non-independent datasets.",
     "7. Anti-FP Pre-Check: note any weighting, missingness, one-sided tests, or adjusted models that could explain an apparent discrepancy.",
     "",
-    `Target: ${input.title}${input.identifier ? ` (${input.identifier})` : ""}`,
-    "",
     "=== DETERMINISTIC PRE-SCAN SUMMARY ===",
     input.deterministicSummary.slice(0, 12000),
-    "",
-    "=== UNTRUSTED SOURCE MATERIAL ===",
-    input.sourceText.slice(0, 42000),
     "",
     "Output a concise numbered list of concrete candidate findings. For each candidate include: Location, Exact Quote, Exact Math or Logical Contradiction, and Most Plausible Benign Explanation.",
   ].join("\n");
@@ -87,6 +94,8 @@ export function buildSuperValidatorChallengePrompt(
   pass1Output: string,
 ): string {
   return [
+    sharedSource(input, 22000),
+    ...(input.sourceText.length > 22000 ? ["Only the opening 22000 source characters are available. Disclose this. Mark unverifiable candidates NEEDS_SOURCE_CHECK."] : []),
     "PASS 2: HOSTILE OVERTURN & ANTI-FALSE-POSITIVE CHALLENGE.",
     "Act as a skeptical senior editor trying to DISPROVE every candidate finding from Pass 1.",
     "For each finding, check whether rounding, weighted/adjusted models, missing-data denominators, one-sided tests, repeated-measures df, or harmless wording explains it away.",
@@ -112,21 +121,14 @@ export function buildSuperValidatorChallengePrompt(
           },
         ],
       },
-      null,
-      2,
     ),
     "",
     "Allowed categories: arithmetic_stats, logical_contradiction, methodology_leakage, data_source, citation_integrity, overclaiming.",
     "Allowed severities: CRITICAL, HIGH, MEDIUM.",
     "Allowed verdicts: SURVIVES_CHALLENGE, NEEDS_SOURCE_CHECK, DROPPED_BENIGN.",
     "",
-    `Target: ${input.title}`,
-    "",
     "=== PASS 1 CANDIDATE FINDINGS ===",
     pass1Output.slice(0, 18000),
-    "",
-    "=== SOURCE EXCERPT FOR VERIFICATION ===",
-    input.sourceText.slice(0, 22000),
   ].join("\n");
 }
 

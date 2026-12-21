@@ -651,8 +651,6 @@ export function SuperValidator({
             automatedLeads: w.automatedLeads,
           })),
         },
-        null,
-        2,
       ),
       deterministicSummary: summarizeDeterministicSignals({
         collaborator: collabReport,
