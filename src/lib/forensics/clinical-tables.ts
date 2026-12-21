@@ -2678,6 +2678,57 @@ const PCT_CONTEXT_RE =
   /(?:\bn\s*\(\s*%\s*\)|no\.?\s*\(\s*%\s*\)|\(\s*%\s*\)|%|number\s*\(\s*%\s*\))/i;
 const PROSE_RATIO_CI_RE =
   /\b(aOR|AOR|OR|aHR|AHR|HR|aRR|ARR|RR|IRR|SHR)\b\s*(?:[=:,]|of|was|were)?\s*(\d+(?:\.\d+)?)\s*[,;]?\s*(?:\(|\[)?\s*(?:95%\s*)?CI\s*[:=,]?\s*([+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([+-]?\d+(?:\.\d+)?)\s*(?:\)|\])?/g;
+const PROSE_DIFF_CI_RE =
+  /\b(SMD|WMD|standard(?:ized|ised)?\s+mean\s+difference|mean\s+difference)\b\s*(?:[=:,]|of|was|were)?\s*([+-]?\d+(?:\.\d+)?)(?!\s*±)\s*[,;]?\s*(?:\(|\[)\s*(?:95%\s*)?CI\s*[:=,]?\s*([+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([+-]?\d+(?:\.\d+)?)\s*(?:\)|\])/gi;
+const ROW_PCT_SKIP_RE =
+  /\b(?:row\s*%|row\s+percent|%\s*of\s+(?:all|total|the\s+total|patients|cases)|percent(?:age)?s?\s+of\s+(?:all|total|the\s+total))\b/i;
+
+function decimalPlacesOf(s: string): number {
+  const trimmed = s.trim();
+  const dot = trimmed.indexOf(".");
+  return dot >= 0 ? trimmed.length - dot - 1 : 0;
+}
+
+function effectiveDecimals(s: string): number {
+  const trimmed = s.trim();
+  const d = decimalPlacesOf(trimmed);
+  return d >= 1 && trimmed.endsWith("0") ? d - 1 : d;
+}
+
+export function pctFitsAnySubDenominator(
+  k: number,
+  nMax: number,
+  pStr: string,
+  allowTruncation = true,
+): boolean {
+  if (!Number.isInteger(k) || !Number.isInteger(nMax) || k < 0 || k > nMax || nMax <= 0) {
+    return false;
+  }
+  const clean = pStr.trim();
+  if (!/^\d+(?:\.\d+)?$/.test(clean)) return false;
+  const d = effectiveDecimals(clean);
+  const scale = 10n ** BigInt(d);
+  const parts = clean.split(".");
+  const whole = BigInt(parts[0] ?? "0");
+  const fracRaw = (parts[1] ?? "").slice(0, d).padEnd(d, "0");
+  const frac = fracRaw ? BigInt(fracRaw) : 0n;
+  const xScaled = whole * scale + frac;
+  const twoScale = 2n * scale;
+  const loNum = 2n * xScaled - 1n;
+  const hiNum = allowTruncation ? 2n * xScaled + 2n : 2n * xScaled + 1n;
+  if (k === 0) return loNum <= 0n && hiNum >= 0n;
+  const numer = 100n * BigInt(k) * twoScale;
+  const minN =
+    hiNum <= 0n
+      ? BigInt(nMax + 1)
+      : allowTruncation
+        ? numer / hiNum + 1n
+        : (numer + hiNum - 1n) / hiNum;
+  const maxN = loNum > 0n ? numer / loNum : BigInt(nMax);
+  const a = minN > BigInt(k) ? minN : BigInt(k);
+  const b = maxN < BigInt(nMax) ? maxN : BigInt(nMax);
+  return a <= b;
+}
 const SUMMARY_ORDER_LABEL_RE =
   /\b(?:median|iqr|interquartile|range|min\s*[-–—]\s*max|q1|q3)\b/i;
 const SUMMARY_ORDER_SKIP_RE = /\b(?:mean|sd|se|ci|95%|or|hr|rr)\b|±/i;
@@ -2822,27 +2873,41 @@ export function scanTableCountPercentAndArmSums(
         const m = rawCell.match(SIMPLE_COUNT_PCT_RE);
         if (!m?.[1] || !m[2]) continue;
         const k = Number(m[1]);
-        const p = Number(m[2]);
+        const pStr = m[2];
+        const p = Number(pStr);
         if (k <= 0 || k > nc.n || p <= 0 || p > 100) continue;
+        if (ROW_PCT_SKIP_RE.test(rLbl) || ROW_PCT_SKIP_RE.test(nc.h) || ROW_PCT_SKIP_RE.test(tbl.caption)) {
+          continue;
+        }
         const exactPct = (100 * k) / nc.n;
-        if (exactPct - p < 5.0) continue;
         if (rowCountSum > nc.n && Math.abs(p - (100 * k) / rowCountSum) <= 1.5) {
           continue;
         }
         if (totalN > nc.n && Math.abs(p - (100 * k) / totalN) <= 1.5) continue;
         const impliedN = (100 * k) / p;
-        if (impliedN <= nc.n * 1.12) continue;
+        const largeDeficit = exactPct - p >= 5.0 && impliedN > nc.n * 1.12;
+        const exactT2Impossible =
+          !largeDeficit &&
+          nc.n >= 15 &&
+          decimalPlacesOf(pStr) >= 1 &&
+          Math.abs(exactPct - p) >= 0.25 &&
+          !pctFitsAnySubDenominator(k, nc.n, pStr, true);
+        if (!largeDeficit && !exactT2Impossible) continue;
         findings.push({
           id: `clin-cntpct-${tbl.id}-${rIdx}-${nc.i}`,
           detector: "clinical_rct_2x2",
-          label: `Printed percentage implies denominator exceeding column N (${tbl.id})`,
-          severity: "CRITICAL",
+          label: largeDeficit
+            ? `Printed percentage implies denominator exceeding column N (${tbl.id})`
+            : `Printed percentage is arithmetically impossible for any sub-denominator N' ≤ ${nc.n} (${tbl.id})`,
+          severity: largeDeficit ? "CRITICAL" : "HIGH",
           excerpt: `${tbl.id} · ${rLbl.slice(0, 50)} (${nc.h.slice(0, 35)}): ${rawCell}`,
           reported: rawCell,
-          computed: `${k}/${nc.n} = ${exactPct.toFixed(1)}% (printed ${p}% implies N ≈ ${impliedN.toFixed(1)} > ${nc.n})`,
-          explanation: `In ${tbl.id} (${rLbl || `Row ${rIdx + 1}`}), ${k} out of n = ${nc.n} equals ${exactPct.toFixed(1)}%; printed ${p}% implies a denominator of ≈ ${impliedN.toFixed(1)} > ${nc.n}, which cannot be explained by missing observations (missingness only shrinks the denominator and raises the percentage).`,
+          computed: `${k}/${nc.n} = ${exactPct.toFixed(1)}% (printed ${pStr}% implies N ≈ ${impliedN.toFixed(1)}${impliedN > nc.n ? ` > ${nc.n}` : `, impossible for all integer N' ≤ ${nc.n}`})`,
+          explanation: largeDeficit
+            ? `In ${tbl.id} (${rLbl || `Row ${rIdx + 1}`}), ${k} out of n = ${nc.n} equals ${exactPct.toFixed(1)}%; printed ${pStr}% implies a denominator of ≈ ${impliedN.toFixed(1)} > ${nc.n}, which cannot be explained by missing observations (missingness only shrinks the denominator and raises the percentage).`
+            : `In ${tbl.id} (${rLbl || `Row ${rIdx + 1}`}), ${k} out of n = ${nc.n} equals ${exactPct.toFixed(2)}%; no integer sub-denominator N' in [${k}, ${nc.n}] rounds or truncates to ${pStr}% (even allowing trailing-zero padding).`,
           assumption:
-            "Assumes the percentage uses column subjects (denominator ≤ header N) rather than multi-event episode counts.",
+            "Assumes the percentage uses column subjects (denominator ≤ header N) rather than multi-event episode counts or weighted estimates.",
         });
       }
     }
@@ -2940,6 +3005,49 @@ export function scanProseRatioCiBounds(text: string): AdvancedFinding[] {
         : `In manuscript prose, ${metric} = ${est} lies strictly outside its printed 95% confidence interval [${lo}, ${hi}].`,
       assumption:
         "Confirm the cited prose confidence interval belongs to the immediately preceding ratio estimate.",
+      proof: reversed
+        ? undefined
+        : {
+            method: "ciBound",
+            inputs: [lo, hi],
+            reported: String(est),
+            operator: "=",
+          },
+    });
+  }
+  for (const m of prose.matchAll(PROSE_DIFF_CI_RE)) {
+    const full = m[0];
+    const metric = m[1] ?? "Effect";
+    const est = Number(m[2]);
+    const lo = Number(m[3]);
+    const hi = Number(m[4]);
+    if (!Number.isFinite(est) || !Number.isFinite(lo) || !Number.isFinite(hi)) {
+      continue;
+    }
+    const tol = Math.max(0.015, 0.01 * Math.abs(hi - lo));
+    const reversed = lo > hi + 0.01;
+    const outside = !reversed && (est < lo - tol || est > hi + tol);
+    if (!reversed && !outside) continue;
+    const key = `prose-diff-ci:${metric.toLowerCase()}:${est}:${lo}:${hi}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    findings.push({
+      id: `clin-prose-diff-ci-${findings.length + 1}`,
+      detector: "clinical_ci_p",
+      label: reversed
+        ? "Prose effect-size 95% CI has reversed bounds (lower > upper)"
+        : "Prose effect-size estimate sits outside its own 95% CI",
+      severity: "CRITICAL",
+      excerpt: full.trim().slice(0, 120),
+      reported: full.trim().slice(0, 120),
+      computed: reversed
+        ? `Lower bound (${lo}) must be ≤ upper bound (${hi})`
+        : `Must sit in [${lo}, ${hi}]`,
+      explanation: reversed
+        ? `In manuscript prose, ${metric} = ${est} is paired with a reversed 95% confidence interval [${lo}, ${hi}] where lower > upper.`
+        : `In manuscript prose, ${metric} = ${est} lies strictly outside its printed 95% confidence interval [${lo}, ${hi}] (verify whether a sign was dropped or the bounds belong to another estimate).`,
+      assumption:
+        "Confirm the cited prose confidence interval belongs to the immediately preceding effect-size estimate.",
       proof: reversed
         ? undefined
         : {

@@ -69,6 +69,99 @@ export function minSampleSdForIntegerSum(L: number, n: number): number {
   return Math.sqrt((r * (n - r)) / (n * (n - 1)));
 }
 
+function parseDecimalScaled(raw: string): { scaled: bigint; decimals: number } | null {
+  const s = raw.trim();
+  if (!/^-?\d+(?:\.\d+)?$/.test(s)) return null;
+  const neg = s.startsWith("-");
+  const body = neg ? s.slice(1) : s;
+  const parts = body.split(".");
+  const d = parts[1]?.length ?? 0;
+  const effD = d >= 1 && body.endsWith("0") ? d - 1 : d;
+  const scale = 10n ** BigInt(effD);
+  const whole = BigInt(parts[0] ?? "0");
+  const fracStr = (parts[1] ?? "").slice(0, effD).padEnd(effD, "0");
+  const frac = fracStr ? BigInt(fracStr) : 0n;
+  const mag = whole * scale + frac;
+  return { scaled: neg ? -mag : mag, decimals: effD };
+}
+
+function exactBounds(
+  raw: string,
+  allowTruncation: boolean,
+): { loNum: bigint; hiNum: bigint; den: bigint; hiOpen: boolean } | null {
+  const parsed = parseDecimalScaled(raw);
+  if (!parsed) return null;
+  const den = 2n * 10n ** BigInt(parsed.decimals);
+  const center = 2n * parsed.scaled;
+  if (!allowTruncation) {
+    return { loNum: center - 1n, hiNum: center + 1n, den, hiOpen: false };
+  }
+  if (parsed.scaled >= 0n) {
+    return { loNum: center - 1n, hiNum: center + 2n, den, hiOpen: true };
+  }
+  return { loNum: center - 2n, hiNum: center + 1n, den, hiOpen: false };
+}
+
+function ceilDivBig(a: bigint, b: bigint): bigint {
+  if (a >= 0n) return (a + b - 1n) / b;
+  return a / b;
+}
+
+function floorDivBig(a: bigint, b: bigint): bigint {
+  if (a >= 0n) return a / b;
+  return (a - b + 1n) / b;
+}
+
+export function checkGrimmerExact(
+  meanStr: string,
+  sdStr: string,
+  n: number,
+  options: { allowTruncation?: boolean; testPopulationSd?: boolean } = {},
+): { possible: boolean; feasibleSums: number[] } {
+  if (!Number.isInteger(n) || n < 2) {
+    return { possible: true, feasibleSums: [] };
+  }
+  const allowTrunc = options.allowTruncation ?? true;
+  const testPop = options.testPopulationSd ?? true;
+  const mB = exactBounds(meanStr, allowTrunc);
+  const sB = exactBounds(sdStr, allowTrunc);
+  if (!mB || !sB) return { possible: true, feasibleSums: [] };
+  const bn = BigInt(n);
+  const aT = ceilDivBig(mB.loNum * bn, mB.den);
+  const bT = mB.hiOpen
+    ? ceilDivBig(mB.hiNum * bn, mB.den) - 1n
+    : floorDivBig(mB.hiNum * bn, mB.den);
+  const sums: number[] = [];
+  for (let T = aT; T <= bT && sums.length < 100; T++) {
+    sums.push(Number(T));
+  }
+  if (sums.length === 0) return { possible: false, feasibleSums: [] };
+
+  const sloNum = sB.loNum > 0n ? sB.loNum : 0n;
+  const shiNum = sB.hiNum > 0n ? sB.hiNum : 0n;
+  const sDen2 = sB.den * sB.den;
+  const divisors = testPop ? [bn - 1n, bn] : [bn - 1n];
+
+  for (const TNum of sums) {
+    const T = BigInt(TNum);
+    const t2 = T * T;
+    for (const dv of divisors) {
+      const commonDen = sDen2 * bn;
+      const qLoNum = sloNum * sloNum * dv * bn + t2 * sDen2;
+      const qHiNum = shiNum * shiNum * dv * bn + t2 * sDen2;
+      let q = ceilDivBig(qLoNum, commonDen);
+      const qParity = ((q % 2n) + 2n) % 2n;
+      const tParity = ((T % 2n) + 2n) % 2n;
+      if (qParity !== tParity) q += 1n;
+      const fits = sB.hiOpen ? q * commonDen < qHiNum : q * commonDen <= qHiNum;
+      if (fits) {
+        return { possible: true, feasibleSums: sums };
+      }
+    }
+  }
+  return { possible: false, feasibleSums: sums };
+}
+
 export function checkGrimmerMinSd(
   mean: number,
   sd: number,
@@ -145,7 +238,20 @@ export function runGrimSummary(
 }
 
 const INTEGER_COUNT_OR_SCALE_CUE =
-  /\b(?:(?:total\s+)?number\s+of\s+(?:[a-z-]+\s+){0,4}(?:words?|turns?|trials?|items?|errors?|matches?|responses?|questions?|attempts?|hits?|misses?|events?)|(?:words?|items?|trials?)\s+(?:matched|solved|recalled|recognized|selected|completed|answered)|(?:total|raw|sum)\s+scores?|\b(?:BDI(?:-?II)?|PANAS|PHQ-?9|GAD-?7|CES-?D|STAI|MMSE|HAM-?D|HADS|SCL-?90|BAI|PSS|RSES|SWLS)\b(?:\s+scores?)?|integer\s+(?:score|count|scale))\b/i;
+  /\b(?:(?:total\s+)?number\s+of\s+(?:[a-z-]+\s+){0,4}(?:words?|turns?|trials?|items?|errors?|matches?|responses?|questions?|attempts?|hits?|misses?|events?|children|pregnancies|births|episodes|teeth|lesions|relapses|exacerbations|admissions|hospitali[sz]ations|falls|comorbidities|medications|drugs|attacks|seizures|cigarettes|siblings)|(?:words?|items?|trials?)\s+(?:matched|solved|recalled|recognized|selected|completed|answered)|(?:total|raw|sum)\s+scores?|\b(?:BDI(?:-?II)?|PANAS|PHQ-?\s?[289]|GAD-?\s?7|CES-?D|STAI|MMSE|MoCA|HAM-?[DA]|HAMD(?:-?17|-?21)?|HDRS|HARS|MADRS|HADS|SCL-?90|BAI|PSS(?:-?10)?|RSES|SWLS|NIHSS|GCS|Glasgow\s+Coma|APGAR|Barthel|PSQI|ISI|Insomnia\s+Severity\s+Index|ESS|Epworth|K-?(?:6|10)|DASS-?21|PCL-?5|EPDS|Edinburgh\s+Postnatal|AUDIT-?C?|Fagerstr[oö]m|FTND|Charlson|CCI|PANSS|YMRS|MDS-?UPDRS|UPDRS|mRS|Modified\s+Rankin|SPPB|Katz|Lawton|GDS(?:-?15)?|IPSS|IIEF|mMRC|DMFT|DMFS)\b(?:\s+scores?)?|integer\s+(?:score|count|scale))\b/i;
+
+const AMBIG_SCALE_ACRONYM_RE = /\b(?:mrs|ess|isi|cci|gds|pss|audit)\b/i;
+const SCALE_CONTEXT_WORD_RE =
+  /\b(?:score|scale|total|questionnaire|index|inventory|rankin|epworth|insomnia|charlson|depression|stress|alcohol)\b/i;
+
+export function hasUnambiguousIntegerScaleCue(ctx: string): boolean {
+  if (!INTEGER_COUNT_OR_SCALE_CUE.test(ctx)) return false;
+  const stripped = ctx.replace(AMBIG_SCALE_ACRONYM_RE, "");
+  if (!INTEGER_COUNT_OR_SCALE_CUE.test(stripped) && !SCALE_CONTEXT_WORD_RE.test(ctx)) {
+    return false;
+  }
+  return true;
+}
 
 const CONTINUOUS_OR_NONINTEGER_CUE =
   /\b(?:minutes?|mins?|seconds|secs?|msec|ms\b|hours?|hrs?|days?|weeks?|months?|years?|yrs?|age\b|ages\b|ratio|ratios|proportion|percent(?:age)?|%|rate|rates|latency|duration|reaction\s+time|\bRT\b|mg\b|kg\b|cm\b|mm\b|ml\b|mmol|μm|um\b|Hz\b|BMI|GPA|IQ\b|z[- ]?scores?|t[- ]?scores?|standardized|normali[sz]ed|weighted|adjusted|imputed|prorated|estimated\s+marginal|averaged?\s+(?:across|over)|mean\s+(?:item|rating|likert)|subscale\s+mean|per\s+(?:item|trial|minute|hour|day|second)|mid[- ]?point\s+cut[- ]?off|turns\s+prior\s+to\s+the\s+mid[- ]?point|half\s+of\s+the\s+turns)\b/i;
@@ -171,7 +277,7 @@ function runDocumentScopedGrimAndGrimmer(
     if (!meanStr || !sdStr || !nStr) continue;
     const idx = m.index ?? 0;
     const ctx = norm.slice(Math.max(0, idx - 120), Math.min(norm.length, idx + m[0].length + 60));
-    if (!INTEGER_COUNT_OR_SCALE_CUE.test(ctx) || CONTINUOUS_OR_NONINTEGER_CUE.test(ctx)) {
+    if (!hasUnambiguousIntegerScaleCue(ctx) || CONTINUOUS_OR_NONINTEGER_CUE.test(ctx)) {
       continue;
     }
     const mean = Number(meanStr);
@@ -182,7 +288,11 @@ function runDocumentScopedGrimAndGrimmer(
     const grimRes = checkGrimSingle(mean, n, 2);
     if (grimRes.possible) {
       const grimmer = checkGrimmerMinSd(mean, sd, n, 2, sdDec);
-      if (!grimmer.possible) {
+      const exactGrimmer =
+        grimmer.possible && n <= 40 && sdDec >= 2
+          ? checkGrimmerExact(meanStr, sdStr, n, { allowTruncation: true, testPopulationSd: true })
+          : { possible: true, feasibleSums: grimmer.feasibleSums };
+      if (!grimmer.possible || !exactGrimmer.possible) {
         const key = `grimmer:${meanStr}:${sdStr}:${n}`;
         if (!alreadySeenKeys.has(key)) {
           alreadySeenKeys.add(key);
@@ -195,7 +305,9 @@ function runDocumentScopedGrimAndGrimmer(
             nearestPossibleLow: grimmer.minSd,
             nearestPossibleHigh: grimmer.minSd,
             severity: "HIGH",
-            explanation: `GRIMMER minimum-SD violation: for an integer-valued variable with n = ${n} and M = ${meanStr} (feasible integer sums L ∈ {${grimmer.feasibleSums.join(", ")}}), the smallest mathematically attainable sample SD is ${grimmer.minSd.toFixed(4)}, contradicting reported SD = ${sdStr}.`,
+            explanation: !grimmer.possible
+              ? `GRIMMER minimum-SD violation: for an integer-valued variable with n = ${n} and M = ${meanStr} (feasible integer sums L ∈ {${grimmer.feasibleSums.join(", ")}}), the smallest mathematically attainable sample SD is ${grimmer.minSd.toFixed(4)}, contradicting reported SD = ${sdStr}.`
+              : `GRIMMER parity violation: for an integer-valued variable with n = ${n} and M = ${meanStr} (feasible integer sums T ∈ {${exactGrimmer.feasibleSums.join(", ")}}), no integer sum-of-squares Q ≡ T (mod 2) produces SD = ${sdStr} under either sample (n-1) or population (n) divisors.`,
           });
         }
       }
@@ -235,7 +347,7 @@ function runDocumentScopedGrimAndGrimmer(
 
   for (const sent of sentences) {
     if (sent.length < 20 || sent.length > 1500) continue;
-    if (!INTEGER_COUNT_OR_SCALE_CUE.test(sent)) continue;
+    if (!hasUnambiguousIntegerScaleCue(sent)) continue;
 
     const tDfMatches = [...sent.matchAll(/\bt\s*\(\s*(\d{1,3})\s*\)\s*=/g)].map((tm) =>
       parseInt(tm[1] ?? "0", 10),

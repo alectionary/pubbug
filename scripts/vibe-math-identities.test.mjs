@@ -246,7 +246,7 @@ test("Identity 3: Document-scoped GRIM catches Sorenson MDD M=2.45 (n=24) and GR
   assert.ok(grimmerHits[0]?.explanation.includes("GRIMMER"));
 
   const grimmerOk =
-    "Total BDI score for the sample was M = 2.50, SD = 0.55, n = 24.";
+    "Total BDI score for the sample was M = 2.50, SD = 0.59, n = 24.";
   assert.equal(runGrimScan(grimmerOk).length, 0);
   assert.equal(runGrimSummary("Mean = 2.23 (N = 3)").checked, 1);
 });

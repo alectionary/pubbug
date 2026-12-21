@@ -1081,6 +1081,105 @@ function isPowerOfTen(val: number): boolean {
   return Math.abs(log10 - Math.round(log10)) < 1e-9;
 }
 
+function countDirectionReversals(vals: number[]): number {
+  let prevSign = 0;
+  let reversals = 0;
+  for (let k = 1; k < vals.length; k++) {
+    const diff = (vals[k] ?? 0) - (vals[k - 1] ?? 0);
+    if (Math.abs(diff) <= 1e-12) continue;
+    const sign = diff > 0 ? 1 : -1;
+    if (prevSign !== 0 && sign !== prevSign) reversals++;
+    prevSign = sign;
+  }
+  return reversals;
+}
+
+const BENIGN_MODEL_FIT_HEADER_RE =
+  /(?:^|[\s_./()-])(?:fit|fitted|fitting|model|modeled|modelled|predicted|theoretical|simulated|simulation|calibrat(?:ed|ion))(?=$|[\s_./()-])/i;
+const SPIN_DOS_HEADER_RE = /\b(?:dos|pdos|tdos|ldos|density\s+of\s+states)\b/i;
+const SPIN_DIR_HEADER_RE = /\b(?:up|down|alpha|beta|majority|minority)\b/i;
+const CALORIE_ENERGY_HEADER_RE =
+  /\b(?:cal(?:orie)?s?|kcal|kj|joule|energy|carlorie)\b/i;
+const HORIZ_SKIP_ROW_LABEL_RE =
+  /\b(?:lloq|uloq|lod|limit\s+of\s+(?:quantif|detect)|lowest\s+quantifiable|control|ctrl|blank|background|reference|ref|mean|average|avg|median|std|stdev|sd|sem|se|min|max|iqr|sum|total|count|n\b|p[\s_-]?val|fdr|padj|pearson'?s?\s*r|overlap\s*r|k1|k2|r[\s_-]?squared|time|wavelength|wavenumber|energy|potential|voltage|temperature|frequency|index|rank|dose|concentration)\b/i;
+
+function isBenignModelFitOrPhysicalTransformPair(
+  headerA: string,
+  headerB: string,
+  slope: number,
+  intercept: number,
+  ySpan: number,
+): boolean {
+  if (
+    BENIGN_MODEL_FIT_HEADER_RE.test(headerA) ||
+    BENIGN_MODEL_FIT_HEADER_RE.test(headerB)
+  ) {
+    return true;
+  }
+  if (
+    (SPIN_DOS_HEADER_RE.test(headerA) || SPIN_DOS_HEADER_RE.test(headerB)) &&
+    SPIN_DIR_HEADER_RE.test(headerA) &&
+    SPIN_DIR_HEADER_RE.test(headerB) &&
+    Math.abs(slope + 1) < 0.02 &&
+    Math.abs(intercept) <= Math.max(0.05, ySpan * 0.01)
+  ) {
+    return true;
+  }
+  if (
+    (CALORIE_ENERGY_HEADER_RE.test(headerA) ||
+      CALORIE_ENERGY_HEADER_RE.test(headerB)) &&
+    (Math.abs(slope - 4.184) < 0.01 || Math.abs(slope - 1 / 4.184) < 0.002)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function findHorizontalAxisHeaderRows(sheet: ParsedSheet): Set<number> {
+  const axisRows = new Set<number>();
+  if (sheet.colCount < 7 || sheet.rowCount < 2) return axisRows;
+  const maxCols = Math.min(sheet.colCount, 120);
+  const rowNumericCounts = Array.from({ length: sheet.rowCount }, () => 0);
+  for (let r = 0; r < sheet.rowCount; r++) {
+    const row = sheet.rows[r];
+    if (!row) continue;
+    let cnt = 0;
+    for (let c = 0; c < maxCols; c++) {
+      if (row[c]?.num !== null && row[c]?.num !== undefined) cnt++;
+    }
+    rowNumericCounts[r] = cnt;
+  }
+  for (let r = 0; r < sheet.rowCount; r++) {
+    const row = sheet.rows[r];
+    if (!row || (rowNumericCounts[r] ?? 0) < 6) continue;
+    const prevSparse = r === 0 || (rowNumericCounts[r - 1] ?? 0) <= 2;
+    if (!prevSparse) continue;
+    const c0 = row[0];
+    const c0IsLabelOrEmpty = !c0 || c0.num === null;
+    if (!c0IsLabelOrEmpty) continue;
+    const vals: number[] = [];
+    for (let c = 1; c < maxCols; c++) {
+      const cell = row[c];
+      if (cell && cell.num !== null && !cell.formula) {
+        vals.push(cell.num);
+      }
+    }
+    if (vals.length < 6) continue;
+    let strictlyInc = true;
+    let strictlyDec = true;
+    for (let k = 1; k < vals.length; k++) {
+      const cur = vals[k] ?? 0;
+      const prev = vals[k - 1] ?? 0;
+      if (cur <= prev + 1e-12) strictlyInc = false;
+      if (cur >= prev - 1e-12) strictlyDec = false;
+    }
+    if (strictlyInc || strictlyDec) {
+      axisRows.add(r);
+    }
+  }
+  return axisRows;
+}
+
 function analyzeSheets(
   filename: string,
   format: "xlsx" | "xls" | "csv",
@@ -1281,6 +1380,8 @@ function analyzeSheets(
       monotonicTimeAxis: boolean;
     }> = [];
 
+    const horizontalAxisRows = findHorizontalAxisHeaderRows(sheet);
+
     for (let c = 0; c < sheet.colCount; c++) {
       if (isDescriptiveStatsColumn(sheet, c)) continue;
       const rIdx: number[] = [];
@@ -1302,7 +1403,7 @@ function analyzeSheets(
         runVals = [];
       };
       for (let r = 0; r < sheet.rowCount; r++) {
-        if (isMetadataFooterRow(sheet, r)) {
+        if (isMetadataFooterRow(sheet, r) || horizontalAxisRows.has(r)) {
           flushRun();
           continue;
         }
@@ -1698,12 +1799,27 @@ function analyzeSheets(
             flatCountY / d2y.length >= 0.9 &&
             distinctSmallX.size <= 5 &&
             distinctSmallY.size <= 5;
+          const revX = countDirectionReversals(xs);
+          const revY = countDirectionReversals(ys);
+          const hasOscillation = revX >= 3 && revY >= 3;
+          const exactMonotonicAffineLock =
+            !isPiecewiseLinearRamp &&
+            Math.abs(r) > 0.999999 &&
+            Math.abs(r2) > 0.9999 &&
+            relMaxResidual < 1e-5 &&
+            xs.length >= 20 &&
+            !a.monotonicTimeAxis &&
+            !b.monotonicTimeAxis &&
+            !isPhysicalAxisHeader(a.header) &&
+            !isPhysicalAxisHeader(b.header);
           const noisyMatch =
             !isPiecewiseLinearRamp &&
+            (hasOscillation || exactMonotonicAffineLock) &&
             signChanges >= Math.max(3, Math.floor(d2x.length * 0.25)) &&
             Math.abs(r2) > 0.9;
           const oversampledExactMatch =
             !isPiecewiseLinearRamp &&
+            hasOscillation &&
             !xNonDec &&
             !xNonInc &&
             signChanges >= Math.max(3, Math.floor(d2x.length * 0.05)) &&
@@ -1730,6 +1846,13 @@ function analyzeSheets(
                 ySpan,
               ) ||
               isBenignElectrochemMirrorOrPowerPair(
+                a.header,
+                b.header,
+                slope,
+                intercept,
+                ySpan,
+              ) ||
+              isBenignModelFitOrPhysicalTransformPair(
                 a.header,
                 b.header,
                 slope,
@@ -3350,6 +3473,115 @@ function analyzeSheets(
               }
             }
           }
+        }
+      }
+    }
+
+    const alreadyDupRowsSheet = anomalies.some(
+      (a) => a.kind === "duplicate_data_rows" && a.sheet === sheet.name,
+    );
+    if (!alreadyDupRowsSheet && sheet.rowCount >= 3 && sheet.rowCount <= 400 && sheet.colCount >= 9) {
+      const horizRows: Array<{
+        r: number;
+        label: string;
+        labelNorm: string;
+        vals: Map<number, number>;
+      }> = [];
+      const maxCols = Math.min(sheet.colCount, 80);
+      for (let r = 0; r < sheet.rowCount; r++) {
+        const row = sheet.rows[r];
+        if (!row) continue;
+        let label = "";
+        let labelCol = -1;
+        for (let c = 0; c < Math.min(3, maxCols); c++) {
+          const cell = row[c];
+          if (cell && cell.num === null && !cell.formula && cell.value.trim()) {
+            const raw = cell.value.trim();
+            if (raw.length >= 2 && /[A-Za-z]/.test(raw)) {
+              label = raw;
+              labelCol = c;
+              break;
+            }
+          }
+        }
+        if (!label || HORIZ_SKIP_ROW_LABEL_RE.test(label)) continue;
+        const vals = new Map<number, number>();
+        let rowFormulaCount = 0;
+        let literalNumCount = 0;
+        for (let c = labelCol + 1; c < maxCols; c++) {
+          const cell = row[c];
+          if (!cell || cell.num === null) continue;
+          if (cell.formula) {
+            rowFormulaCount++;
+            continue;
+          }
+          literalNumCount++;
+          if (Math.abs(cell.num) > 1e-12) {
+            vals.set(c, cell.num);
+          }
+        }
+        if (rowFormulaCount > 0 || literalNumCount < 8 || vals.size < 8) continue;
+        const distinct = new Set([...vals.values()].map((v) => v.toFixed(6))).size;
+        if (distinct < 6) continue;
+        const arr = [...vals.values()];
+        let nonDec = true;
+        let nonInc = true;
+        for (let k = 1; k < arr.length; k++) {
+          if ((arr[k] ?? 0) < (arr[k - 1] ?? 0) - 1e-9) nonDec = false;
+          if ((arr[k] ?? 0) > (arr[k - 1] ?? 0) + 1e-9) nonInc = false;
+        }
+        if (nonDec || nonInc) continue;
+        horizRows.push({
+          r,
+          label: label.slice(0, 80),
+          labelNorm: label.toLowerCase().replace(/[^a-z0-9]+/g, ""),
+          vals,
+        });
+      }
+
+      let horizHits = 0;
+      for (let i = 0; i < horizRows.length && horizHits < 12; i++) {
+        const a = horizRows[i];
+        if (!a) continue;
+        for (let j = i + 1; j < horizRows.length && horizHits < 12; j++) {
+          const b = horizRows[j];
+          if (!b || a.labelNorm === b.labelNorm) continue;
+          const commonCols: number[] = [];
+          const matchedVals: number[] = [];
+          let nonIntMatched = 0;
+          for (const [c, va] of a.vals.entries()) {
+            const vb = b.vals.get(c);
+            if (vb === undefined) continue;
+            commonCols.push(c);
+            if (Math.abs(va - vb) < 1e-9) {
+              matchedVals.push(va);
+              if (!Number.isInteger(va)) nonIntMatched++;
+            }
+          }
+          if (commonCols.length < 8 || matchedVals.length < 8) continue;
+          const overlapFrac = matchedVals.length / commonCols.length;
+          if (overlapFrac < 0.85) continue;
+          const uniqMatched = new Set(matchedVals.map((v) => v.toFixed(6))).size;
+          if (uniqMatched < 7 && uniqMatched / matchedVals.length < 0.7) continue;
+          if (nonIntMatched < 6) continue;
+          const flagged = commonCols
+            .slice(0, 20)
+            .flatMap((c) => [`${indexToCol(c)}${a.r + 1}`, `${indexToCol(c)}${b.r + 1}`]);
+          for (const ref of flagged) {
+            lookup?.get(ref)?.flags.push("duplicate_data_rows");
+          }
+          horizHits++;
+          anomalies.push({
+            id: `hdup-${sheet.name}-R${a.r + 1}-R${b.r + 1}`,
+            kind: "duplicate_data_rows",
+            severity: "CRITICAL",
+            sheet: sheet.name,
+            location: `${sheet.name}!R${a.r + 1} ↔ R${b.r + 1}`,
+            title: `Identical horizontal row series ("${a.label}" ≡ "${b.label}", ${matchedVals.length}/${commonCols.length} cells)`,
+            detail: `Rows ${a.r + 1} ("${a.label}") and ${b.r + 1} ("${b.label}") share ${matchedVals.length}/${commonCols.length} identical literal numeric values (${uniqMatched} distinct, ${nonIntMatched} non-integer floats, max diff < 1e-9). Verify whether distinct conditions or analytes were accidentally pasted from the same row.`,
+            cells: flagged,
+            meta: { literalOnly: true },
+          });
         }
       }
     }
