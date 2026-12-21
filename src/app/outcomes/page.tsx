@@ -8,6 +8,8 @@ import { caseReading } from "@/lib/domain/case-reading";
 import { checkedOn, workbookRecheck } from "@/lib/domain/workbook-rechecks";
 import { traceFor } from "@/lib/trace-index";
 
+export const dynamic = "force-dynamic";
+
 const description="Follow corrections, retractions, author responses and revisions to scientific investigations. Inspect the evidence and rerun published comparisons.";
 export const metadata=buildMetadata({title:"Research corrections, responses and retractions",description,path:"/outcomes"});
 
