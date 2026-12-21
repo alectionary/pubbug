@@ -65,7 +65,11 @@ export interface AdvancedFinding {
     | "psych_moderated_mediation"
     | "psych_lgm_covariance"
     | "psych_mlm_variance_r2"
-    | "psych_ml_ic_replay";
+    | "psych_ml_ic_replay"
+    | "psych_efa_communality"
+    | "psych_efa_ss_variance"
+    | "psych_alpha_mean_r"
+    | "psych_guttman_alpha_omega";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
