@@ -723,6 +723,9 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       const srmr = getVal("srmr");
 
       const rowLabel = offset === 0 ? (cells[0] ?? "") : "";
+      if (/^(?:diff(?:erence)?|change|delta|[Δ∆]|model\s+comparison)\b|\b(?:vs\.?|versus|against)\b/i.test(rowLabel.trim())) {
+        continue;
+      }
       const isSubgroupRow =
         SUBGROUP_ROW_CUE.test(rowLabel) || SUBGROUP_ROW_CUE.test(headerCells[0] ?? "");
 

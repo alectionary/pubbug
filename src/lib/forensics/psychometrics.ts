@@ -334,7 +334,12 @@ export function scanCviCvr(text: string): AdvancedFinding[] {
             continue;
           }
 
+          const isSummaryCviRow =
+            /\b(?:s[- ]?cvi|average|avg|mean|total|overall|scale|universal\s+agreement)\b/i.test(
+              rowLabel,
+            ) || /\bs[- ]?cvi\b/i.test(rowLine);
           if (
+            !isSummaryCviRow &&
             nExperts !== null &&
             v.decimals >= 2 &&
             !isValidICvi(v.val, v.decimals, nExperts)
@@ -545,7 +550,7 @@ function classifyInvarianceRow(label: string): {
   isPartial: boolean;
 } | null {
   const low = label.toLowerCase();
-  if (/\b(?:vs\.?|versus|diff(?:erence)?)\b/i.test(low)) {
+  if (/\b(?:vs\.?|versus|against|compared\s+(?:to|with)|diff(?:erence)?)\b/i.test(low)) {
     return null;
   }
   if (/\b(?:1|2|3|4|5|one|two|three|four|five)[- ]?factor\b/i.test(low)) {

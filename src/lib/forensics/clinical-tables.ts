@@ -21,7 +21,7 @@ const NPV_RE = /\b(npv|negative\s+predictive)\b/i;
 const ACC_RE = /\b(accuracy|acc\.?)\b/i;
 const LR_POS_RE = /(?:\blh?r\s*\+|\bpos(?:itive)?\s*lh?r\b|\bplr\b|\+\s*lh?r\b)/i;
 const SKIP_DIAG_COL_RE =
-  /(?:\/|\b(?:sd|std|se|sem|diff|gain|delta|change|rank|time|param|ratio|ap|auprc)\b)/i;
+  /(?:\/|[Δ∆]|\b(?:sd|std|se|sem|diff|gain|delta|change|rank|time|param|ratio|ap|auprc)\b)/i;
 const POOLED_DIAG_TABLE_RE =
   /\b(?:pooled|meta[\s-]?analys\w*|summary\s+(?:estimates|roc)|macro[\s-]?(?:avg|average)|micro[\s-]?(?:avg|average)|multi[\s-]?(?:class|label))\b/i;
 const CV_DIAG_TABLE_RE = /\b(?:cross[\s-]?validat\w*|\d+[\s-]?fold)\b/i;
@@ -884,6 +884,27 @@ export function scanRct2x2Tables(tables: ParsedTextTable[]): AdvancedFinding[] {
         const pv = parseTablePValue(row[pCol] ?? "");
         if (!m1?.[1] || !m1[2] || !m2?.[1] || !m2[2] || !pv) continue;
 
+        const prevRow = tbl.rows[rIdx - 1];
+        const nextRow = tbl.rows[rIdx + 1];
+        const isMultiCatSibling = (sib: string[] | undefined): boolean => {
+          if (!sib || Math.max(c1, c2, pCol) >= sib.length || isSpanningRow(sib)) return false;
+          const pTxt = (sib[pCol] ?? "").trim();
+          if (pTxt && !/^[-—–]+$/.test(pTxt)) return false;
+          return (
+            COUNT_PCT_CELL_RE.test((sib[c1] ?? "").trim()) &&
+            COUNT_PCT_CELL_RE.test((sib[c2] ?? "").trim())
+          );
+        };
+        if (isMultiCatSibling(prevRow) || isMultiCatSibling(nextRow)) continue;
+
+        const hasPairedMeanSd =
+          c1 + 1 < row.length &&
+          c2 + 1 < row.length &&
+          c1 + 1 !== c2 &&
+          MEAN_SPREAD_CELL_RE.test((row[c1 + 1] ?? "").trim()) &&
+          MEAN_SPREAD_CELL_RE.test((row[c2 + 1] ?? "").trim());
+        if (hasPairedMeanSd) continue;
+
         const a = Number(m1[1].replace(/,/g, ""));
         const b = Number(m2[1].replace(/,/g, ""));
         if (a < 0 || b < 0 || a > n1 || b > n2) continue;
@@ -1132,7 +1153,9 @@ export function scanExtremeSmdTables(tables: ParsedTextTable[]): AdvancedFinding
   const findings: AdvancedFinding[] = [];
   for (const tbl of tables) {
     const smdCols = tbl.headers
-      .map((h, i) => (SMD_HEAD_RE.test(h) ? i : -1))
+      .map((h, i) =>
+        SMD_HEAD_RE.test(h) && !/\/.*(?:χ|chi|df|p\b|t\b|f\b|z\b)/i.test(h) ? i : -1,
+      )
       .filter((i) => i >= 0);
     if (!smdCols.length) continue;
     for (const c of smdCols) {
@@ -1173,11 +1196,30 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
       tbl.headers.slice(1).filter((h) => /^\(?[1-9]\d?\)?\.?$/.test(h.trim())).length >= 4;
     if (!hasNumericMatrix) continue;
 
-    const nrows = tbl.rows.length;
+    const dataRows = tbl.rows.filter((r) => !isSpanningRow(r));
+    const nrows = dataRows.length;
     const ncols = tbl.headers.length;
+    if (nrows < 4) continue;
     let extracted: { mat: number[][]; labels: string[]; diag: Array<number | null> } | null = null;
 
-    for (let startCol = 1; startCol < Math.min(6, ncols - 3); startCol++) {
+    const CORR_SKIP_START_RE =
+      /^(?:m|mean|sd|s\.?d\.?|se|s\.?e\.?|med(?:ian)?|iqr|min|max|skew\w*|kurt\w*|ave|cr|c\.r\.|α|alpha|ω|omega|n|items?|vif|var(?:iable)?s?|constructs?|scale|factor)$/i;
+    const numberedStartIdx = tbl.headers.findIndex(
+      (h, idx) =>
+        idx >= 1 &&
+        /^\(?1\)?\.?$/.test(h.trim()) &&
+        /^\(?2\)?\.?$/.test((tbl.headers[idx + 1] ?? "").trim()) &&
+        /^\(?3\)?\.?$/.test((tbl.headers[idx + 2] ?? "").trim()),
+    );
+    const startCandidates =
+      numberedStartIdx >= 1
+        ? [numberedStartIdx]
+        : Array.from(
+            { length: Math.max(0, Math.min(6, ncols - 3) - 1) },
+            (_, idx) => idx + 1,
+          ).filter((c) => !CORR_SKIP_START_RE.test((tbl.headers[c] ?? "").trim()));
+
+    for (const startCol of startCandidates) {
       const k = Math.min(nrows, ncols - startCol);
       if (k < 4 || k > 24) continue;
       const raw: Array<Array<number | null>> = Array.from({ length: k }, () =>
@@ -1190,7 +1232,7 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
         const rawRow = raw[i];
         if (!rawRow) continue;
         for (let j = 0; j < k; j++) {
-          const cell = tbl.rows[i]?.[startCol + j] ?? "";
+          const cell = dataRows[i]?.[startCol + j] ?? "";
           const val = parseStrictNumber(cell);
           if (val === null) continue;
           if (i === j) {
@@ -1234,7 +1276,7 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
       if (missing === 0) {
         extracted = {
           mat: sym,
-          labels: tbl.rows.slice(0, k).map((r, idx) => (r[0] || `V${idx + 1}`).slice(0, 40)),
+          labels: dataRows.slice(0, k).map((r, idx) => (r[0] || `V${idx + 1}`).slice(0, 40)),
           diag,
         };
         break;
@@ -1292,7 +1334,7 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
     ) {
       const mismatches: string[] = [];
       for (let i = 0; i < k; i++) {
-        const ave = parseStrictNumber(tbl.rows[i]?.[aveCol] ?? "");
+        const ave = parseStrictNumber(dataRows[i]?.[aveCol] ?? "");
         const dv = diag[i] ?? null;
         if (ave === null || dv === null || ave <= 0 || ave > 1) continue;
         const req = Math.sqrt(ave);
@@ -1692,8 +1734,18 @@ export function scanTablePointOutsideCi(
     const headerBlob = tbl.headers.join(" ");
     const hasCiContext = TABLE_CI_CONTEXT_RE.test(tbl.caption + " " + headerBlob);
 
+    const UNSTD_EST_HEAD_RE =
+      /^(?:b|est(?:imate)?|est\.?|unstandardized\s+(?:b|est(?:imate)?|coeff\w*)|effect|β|beta|std\.?\s*β|standardized\s+β|coef(?:f(?:icient)?)?)$/i;
     const estCols = tbl.headers
       .map((h, i) => ((BETA_HEAD_RE.test(h) || RATIO_HEAD_RE.test(h)) && !CI_HEAD_RE.test(h) ? i : -1))
+      .filter((i) => i >= 0);
+    const allAltEstCols = tbl.headers
+      .map((h, i) =>
+        (UNSTD_EST_HEAD_RE.test(h.trim()) || BETA_HEAD_RE.test(h) || RATIO_HEAD_RE.test(h)) &&
+        !CI_HEAD_RE.test(h)
+          ? i
+          : -1,
+      )
       .filter((i) => i >= 0);
     const ciCols = tbl.headers
       .map((h, i) => (CI_HEAD_RE.test(h) && !/90%|99%|97\.5%/.test(h) ? i : -1))
@@ -1756,6 +1808,22 @@ export function scanTablePointOutsideCi(
         }
         const tol = Math.max(0.015, 0.01 * (hi - lo));
         if (est < lo - tol || est > hi + tol) {
+          if (lo > 0 && Math.abs(est) <= 10) {
+            const expEst = Math.exp(est);
+            if (expEst >= lo - tol && expEst <= hi + tol) continue;
+          }
+          const siblingFits = allAltEstCols.some((altIdx) => {
+            if (altIdx === estCol || altIdx >= row.length) return false;
+            const altVal = parseStrictNumber(row[altIdx] ?? "");
+            if (altVal === null) return false;
+            if (altVal >= lo - tol && altVal <= hi + tol) return true;
+            if (lo > 0 && Math.abs(altVal) <= 10) {
+              const expAlt = Math.exp(altVal);
+              if (expAlt >= lo - tol && expAlt <= hi + tol) return true;
+            }
+            return false;
+          });
+          if (siblingFits) continue;
           const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 60);
           const key = `sep:${tbl.id}:${rIdx}:${est}:${lo}:${hi}`;
           if (seen.has(key)) continue;
@@ -1814,7 +1882,11 @@ export function scanTablePointOutsideCi(
         const m = cell.match(INLINE_CI_CELL_RE);
         if (!m?.[1] || !m[2] || !m[3]) continue;
         if (!m[2].includes(".") && !m[3].includes(".")) continue;
-        const est = Number(m[1].replace("−", "-"));
+        const mIdx = m.index ?? 0;
+        const beforeMatch = cell.slice(0, mIdx).trimEnd();
+        const pmPrefix = beforeMatch.match(/([−+-]?\d+(?:\.\d+)?)\s*(?:±|\+\/-)$/);
+        const estRaw = pmPrefix?.[1] ?? m[1];
+        const est = Number(estRaw.replace("−", "-"));
         const lo = Number(m[2].replace("−", "-"));
         const hi = Number(m[3].replace("−", "-"));
         if (!Number.isFinite(est) || !Number.isFinite(lo) || !Number.isFinite(hi)) continue;
@@ -1842,7 +1914,10 @@ export function scanTablePointOutsideCi(
           continue;
         }
         if (hi <= lo) continue;
-        const tol = Math.max(0.002, 0.005 * (hi - lo));
+        const roundTol =
+          roundingHalfStep(estRaw) +
+          Math.max(roundingHalfStep(m[2]), roundingHalfStep(m[3]));
+        const tol = Math.max(0.002, 0.005 * (hi - lo), roundTol + 1e-6);
         if (est >= lo - tol && est <= hi + tol) continue;
         const key = `inl:${tbl.id}:${rIdx}:${cIdx}:${est}:${lo}:${hi}`;
         if (seen.has(key)) continue;
@@ -1945,7 +2020,9 @@ export function scanProbabilityCiBounds(tables: ParsedTextTable[]): AdvancedFind
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
 
+  const NON_UNIT_SCALE_CAP_RE = /\b(?:1\s*[-–—]\s*(?:5|7|10)\s*(?:point\s+)?scale|likert)\b/i;
   for (const tbl of tables) {
+    if (NON_UNIT_SCALE_CAP_RE.test(tbl.caption)) continue;
     const metricPairs: Array<{ metricCol: number; ciCol: number | null; name: string }> = [];
     for (let idx = 0; idx < tbl.headers.length; idx++) {
       const h = tbl.headers[idx] ?? "";
@@ -2148,6 +2225,14 @@ export function scanAnovaEtaSquaredTables(
   return findings;
 }
 
+function normDupHdr(h: string): string {
+  return h
+    .toLowerCase()
+    .replace(/\b(?:mean|sd|se|m)\s*\(\s*(?:sd|se)\s*\)/g, "")
+    .replace(/[^a-z0-9]+/g, "")
+    .trim();
+}
+
 export function scanCrossTableDuplicatedColumns(
   tables: ParsedTextTable[],
 ): AdvancedFinding[] {
@@ -2201,6 +2286,9 @@ export function scanCrossTableDuplicatedColumns(
     for (let j = i + 1; j < colProfiles.length; j++) {
       const b = colProfiles[j];
       if (!b || a.tblIdx === b.tblIdx) continue;
+      const ha = normDupHdr(a.header);
+      const hb = normDupHdr(b.header);
+      if (ha.length >= 3 && ha === hb && !/^col\d+$/.test(ha)) continue;
       const shared: string[] = [];
       for (const [k, raw] of a.tokens.entries()) {
         if (b.tokens.has(k)) shared.push(raw);
@@ -2433,11 +2521,12 @@ const ADJUSTED_R2_RE =
 const MEAN_PM_SD_RE = /^(-?\d+(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:\.\d+)?)$/;
 
 function parseLeadingTableNum(raw: string): number | null {
-  const m = raw
+  const cleaned = raw
     .trim()
     .replace(/[−–—]/g, "-")
     .replace(/[*†‡§⁎]+$/g, "")
-    .match(/^([+-]?\d+(?:\.\d+)?)/);
+    .replace(/(\d),(?=\d{3}(?:\b|\.))/g, "$1");
+  const m = cleaned.match(/^([+-]?\d+(?:\.\d+)?)/);
   if (!m?.[1]) return null;
   const v = Number(m[1]);
   return Number.isFinite(v) ? v : null;
@@ -2594,8 +2683,8 @@ export function scanPooledSdVarianceTables(
     const nCols: Array<{ i: number; n: number; h: string }> = [];
     for (let i = 0; i < tbl.headers.length; i++) {
       const h = tbl.headers[i] ?? "";
-      const m = h.match(/\bn\s*=\s*(\d+)/i);
-      if (m?.[1]) nCols.push({ i, n: Number(m[1]), h });
+      const m = h.match(/\bn\s*=\s*(\d[\d,]*)/i);
+      if (m?.[1]) nCols.push({ i, n: Number(m[1].replace(/,/g, "")), h });
     }
     if (nCols.length !== 3) continue;
     const sorted = nCols.toSorted((a, b) => b.n - a.n);
@@ -2778,8 +2867,8 @@ export function scanSummaryTableChiSquare(
     let chiCol = -1;
     for (let i = 0; i < tbl.headers.length; i++) {
       const h = tbl.headers[i] ?? "";
-      const mn = h.match(/\bn\s*=\s*(\d+)/i);
-      if (mn?.[1]) nCols.push({ i, n: Number(mn[1]), h });
+      const mn = h.match(/\bn\s*=\s*(\d[\d,]*)/i);
+      if (mn?.[1]) nCols.push({ i, n: Number(mn[1].replace(/,/g, "")), h });
       if (chiCol < 0 && SUMMARY_CHI2_HEAD_RE.test(h)) chiCol = i;
     }
     if (nCols.length !== 2 || chiCol < 0) continue;
@@ -2847,8 +2936,8 @@ export function scanTableCountPercentAndArmSums(
     const nCols: Array<{ i: number; n: number; h: string }> = [];
     for (let i = 0; i < tbl.headers.length; i++) {
       const h = tbl.headers[i] ?? "";
-      const mn = h.match(/\bn\s*=\s*(\d+)/i);
-      if (mn?.[1]) nCols.push({ i, n: Number(mn[1]), h });
+      const mn = h.match(/\bn\s*=\s*(\d[\d,]*)/i);
+      if (mn?.[1]) nCols.push({ i, n: Number(mn[1].replace(/,/g, "")), h });
     }
     if (!nCols.length) continue;
 

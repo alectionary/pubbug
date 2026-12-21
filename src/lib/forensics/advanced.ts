@@ -573,8 +573,20 @@ export function scanSymmetricCiMidpoint(text: string): AdvancedFinding[] {
     const hiRaw = m[4];
     if (!lbl || !estRaw || !loRaw || !hiRaw) continue;
     const idx = m.index ?? 0;
-    const ctx = norm.slice(Math.max(0, idx - 180), Math.min(norm.length, idx + m[0].length + 120));
-    if (NON_SYMMETRIC_CI_CUE.test(ctx)) continue;
+    const radius = /^(?:b|slope)$/i.test(lbl) ? 450 : 180;
+    const ctx = norm.slice(
+      Math.max(0, idx - radius),
+      Math.min(norm.length, idx + m[0].length + radius),
+    );
+    if (
+      NON_SYMMETRIC_CI_CUE.test(ctx) ||
+      (/^(?:b|slope)$/i.test(lbl) &&
+        /\b(?:indirect|mediat\w*|moderat\w*|conditional|process\s+macro|hayes|bootstrapp?\w*|simple\s+slope)\b/i.test(
+          ctx,
+        ))
+    ) {
+      continue;
+    }
     checkMidpoint(estRaw, loRaw, hiRaw, false, m[0], `linear ${lbl} CI`);
   }
 

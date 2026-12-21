@@ -37,7 +37,8 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
     /(?:\b[tFrzUWH]\s*\([^)]{0,24}\)\s*=|\b(?:chi[- ]?square|chi2|χ²|χ2)\s*(?:\([^)]{0,24}\))?\s*=|\b[rzZt]\s*=\s*-?\d|\b(?:OR|HR|RR|aOR|aHR|IRR)\s*=|\bp[- ]?value\b|\bstatistically\s+significant\b|\bsignificance\b)/i;
 
   const pPattern =
-    /(?:^|[\s(,;])p\s*=\s*(-?\d+(?:\.\d+)?)(?!\s*%)(?!\s*(?:mg|kg|mm|cm|ml|ms|hz|nm|um|μm|pa|kpa|mpa|w|mw|v|mv|a|ma|k|c|°))/gi;
+    /(?:^|[\s(,;])p\s*=\s*(-?\d+(?:\.\d+)?)(?!\d)(?!\.\d)(?!\s*%)(?!\s*(?:mg|kg|mm|cm|ml|ms|hz|nm|um|μm|pa|kpa|mpa|w|mw|v|mv|a|ma|k|c|°))/gi;
+  const pSciAfterRe = /^\s*(?:[×x*·]\s*10(?:\s*\^)?|e)\s*[−–—-]?\s*\d/i;
   for (const m of text.matchAll(pPattern)) {
     const raw = m[1];
     if (!raw) continue;
@@ -45,6 +46,8 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
     if (!Number.isFinite(val)) continue;
     if (val > 1.0001 || val < 0) {
       const idx = m.index ?? 0;
+      const after = text.slice(idx + m[0].length, Math.min(text.length, idx + m[0].length + 24));
+      if (pSciAfterRe.test(after) || /^\s*%/.test(after)) continue;
       const ctx = text.slice(
         Math.max(0, idx - 90),
         Math.min(text.length, idx + m[0].length + 90),
@@ -79,8 +82,17 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
     if (!raw) continue;
     const val = Number(raw);
     if (!Number.isFinite(val)) continue;
-    const snippet = snippetAt(text, m.index ?? 0, m[0].length);
-    if (Math.abs(val) > 1.001 && Math.abs(val) < 10 && !/\b(?:radius|resistance|ohm|ratio|rate|rank|molar|gas\s+constant)\b/i.test(snippet)) {
+    const idx = m.index ?? 0;
+    const beforeShort = text.slice(Math.max(0, idx - 6), idx + 2);
+    if (/[A-Z]\s+R$/i.test(beforeShort.trimEnd()) && /\bR\s*=/.test(m[0])) continue;
+    const snippet = snippetAt(text, idx, m[0].length);
+    if (
+      Math.abs(val) > 1.001 &&
+      Math.abs(val) < 10 &&
+      !/\b(?:radius|resistance|ohm|ratio|rate|rank|molar|gas\s+constant|bpm|mmhg|heywood|inadmissible|exceeded\s+1\.0)\b/i.test(
+        snippet,
+      )
+    ) {
       const key = `r:${raw}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -152,11 +164,21 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
   }
 
   const ciPattern =
-    /(?:95%|90%|99%)\s*(?:CI|confidence\s+interval)\s*(?:=|:|of)?\s*[[(]?\s*(-?\d+(?:\.\d+)?)\s*(?:to|,|;)\s*(-?\d+(?:\.\d+)?)\s*[\])]?/gi;
+    /(?:95%|90%|99%)\s*(?:CI|confidence\s+interval)\s*(?:=|:|of)?\s*[[(]?\s*(-?\d+(?:\.\d+)?)(?!\.\s*\d)\s*(to|,|;)\s*(-?\d+(?:\.\d+)?)(?!\.\s*\d)\s*[\])]?/gi;
   for (const m of text.matchAll(ciPattern)) {
     const loRaw = m[1];
-    const hiRaw = m[2];
+    const sep = m[2] ?? "";
+    const hiRaw = m[3];
     if (!loRaw || !hiRaw) continue;
+    if (
+      sep === "," &&
+      !loRaw.includes(".") &&
+      !hiRaw.includes(".") &&
+      /^\d{3}$/.test(hiRaw) &&
+      m[0].includes(`${loRaw},${hiRaw}`)
+    ) {
+      continue;
+    }
     const lo = Number(loRaw);
     const hi = Number(hiRaw);
     if (!Number.isFinite(lo) || !Number.isFinite(hi)) continue;
@@ -275,12 +297,21 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
   const seenRows = new Map<string, { lineNo: number; raw: string }>();
   const flaggedFingerprints = new Set<string>();
 
+  const DUP_NONDATA_LINE_RE =
+    /^(?:note\b|notes\b|table\s+\d|fig(?:ure)?\.?\s+\d|source\b|abbreviation|values\s+are\b|characteristics\s+of\b|prevalence\s+of\b|pooled\s+prevalence\b|proportion\s+of\b)|\*\s*p\s*[<≤]|0\.05.*0\.01.*0\.001/i;
+  const DUP_EQUIV_ROW_RE =
+    /^(?:mean|medium\s*\(\s*m\s*\)|moderate(?:\s+\w+)?|simple\s+slope\s+at\s+mean|conditional\s+indirect\b|indirect\s+association\s+at\s+mean|first[-‐‑ ]?order\b|second[-‐‑ ]?order\b|total\b|number\b|overall\b)/i;
+
   for (let i = 0; i < lines.length; i++) {
     const raw = (lines[i] ?? "").trim();
     if (raw.length < 16 || raw.length > 500) continue;
-    const hasTableDelim =
-      raw.includes("\t") || raw.includes("|") || /\S\s{2,}\S/.test(raw);
-    if (!hasTableDelim) continue;
+    const hasExplicitDelim = raw.includes("\t") || raw.includes("|");
+    const hasMultiSpaceCols =
+      !hasExplicitDelim &&
+      (raw.match(/\S\s{2,}(?=\S)/g)?.length ?? 0) >= 3 &&
+      !hasInterleavedProse(raw);
+    if (!hasExplicitDelim && !hasMultiSpaceCols) continue;
+    if (DUP_NONDATA_LINE_RE.test(raw)) continue;
     const nums = raw.match(/(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
     if (!nums || nums.length < 4) continue;
     const nonYearNums = nums.filter((n) => !/^(?:19|20)\d{2}$/.test(n));
@@ -313,6 +344,9 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       const prevLabel = normalizeRowLabelForDup(prev.raw);
       const currLabel = normalizeRowLabelForDup(raw);
       if (prevLabel.length >= 6 && prevLabel === currLabel) continue;
+      const prevLead = (prev.raw.split(/[\t|]/)[0] ?? "").trim();
+      const currLead = (raw.split(/[\t|]/)[0] ?? "").trim();
+      if (DUP_EQUIV_ROW_RE.test(prevLead) || DUP_EQUIV_ROW_RE.test(currLead)) continue;
 
       if (i - prev.lineNo <= 35) {
         if (
@@ -361,7 +395,7 @@ function scanPercentageSumOverflow(text: string): LogicFinding[] {
   const findings: LogicFinding[] = [];
   const seen = new Set<string>();
   const patterns = [
-    /\b(?:male|men|boys|female|women|girls)\b[^.;\n]{0,45}?(\d{1,3}(?:\.\d+)?)\s*%[^.;\n]{0,55}?\b(?:male|men|boys|female|women|girls)\b[^.;\n]{0,45}?(\d{1,3}(?:\.\d+)?)\s*%/gi,
+    /\b(?:male|men|boys|female|women|girls)\b(?![^.;\n]{0,45}?\b(?:male|men|boys|female|women|girls)\b)[^.;%\n]{0,45}?(\d{1,3}(?:\.\d+)?)\s*%(?!\s*(?:bootstrap\w*\s+)?(?:ci|confidence))[^.;\n]{0,55}?\b(?:male|men|boys|female|women|girls)\b(?![^.;\n]{0,45}?\b(?:male|men|boys|female|women|girls)\b)[^.;%\n]{0,45}?(\d{1,3}(?:\.\d+)?)\s*%(?!\s*(?:bootstrap\w*\s+)?(?:ci|confidence))/gi,
     /(\d{1,3}(?:\.\d+)?)\s*%\s*(?:were\s+)?\b(?:male|men|boys|female|women|girls)\b[^.;\n]{0,45}?(\d{1,3}(?:\.\d+)?)\s*%\s*(?:were\s+)?\b(?:male|men|boys|female|women|girls)\b/gi,
   ];
 
@@ -371,6 +405,23 @@ function scanPercentageSumOverflow(text: string): LogicFinding[] {
       const bRaw = m[2];
       if (!aRaw || !bRaw) continue;
       const matchText = m[0];
+      const idx = m.index ?? 0;
+      const wideCtx = text.slice(
+        Math.max(0, idx - 30),
+        Math.min(text.length, idx + matchText.length + 40),
+      );
+      if (
+        /\d+(?:\.\d+)?\s*%\s+of\s+(?:male|men|boys|female|women|girls)\b/i.test(wideCtx) ||
+        /\b(?:male|men|boys|female|women|girls)\s+\d+(?:\.\d+)?\s*%\s+(?:within|with|had|were|showed|met|achieved|reported)\b/i.test(
+          wideCtx,
+        ) ||
+        /\(\s*\d+(?:\.\d+)?\s*%\s*\)\s*(?:were\s+)?(?:male|men|boys|female|women|girls)\b/i.test(
+          wideCtx,
+        ) &&
+          !/^\d/.test(matchText)
+      ) {
+        continue;
+      }
       const hasMale = /\b(?:male|men|boys)\b/i.test(matchText);
       const hasFemale = /\b(?:female|women|girls)\b/i.test(matchText);
       if (!hasMale || !hasFemale) continue;
