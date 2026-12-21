@@ -249,3 +249,9 @@ test("psychometrics-wave11-thissen: pure MIT TypeScript with zero external packa
   assert.equal(/\/\*/.test(src), false, "Block /* */ comments are disallowed");
   assert.equal(scanPsychometricsWave11Thissen("").length, 0);
 });
+
+test("IRT reliability distinguishes decimal percentages, marginal summaries and conditional rows", () => {
+  assert.equal(scanIrtMarginalRel("The mirt model yielded a marginal reliability of 5.2%.").length, 0);
+  assert.equal(scanIrtMarginalRel("IRT test information\nTheta\tI(θ)\tSE(θ)\tMarginal reliability\n0\t10.00\t0.32\t0.67").length, 0);
+  assert.ok(scanIrtMarginalRel("Theta\tI(θ)\tConditional reliability\n0\t10.00\t0.61").length > 0);
+});

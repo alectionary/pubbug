@@ -953,7 +953,7 @@ export function scanIrtMarginalRel(text: string): AdvancedFinding[] {
   const seen = new Set<string>();
   const norm = normalizeText(text);
   if (
-    !/\b(?:marginal\s+reliab|empirical\s+reliab|conditional\s+reliab|IRT\s+reliab|test\s+information|TIF|mirt|item\s+response)\b/i.test(
+    !/\b(?:(?:marginal|empirical|conditional|IRT)\s+reliab(?:ility)?|test\s+information|TIF|mirt|item\s+response)\b/i.test(
       norm,
     )
   ) {
@@ -994,7 +994,8 @@ export function scanIrtMarginalRel(text: string): AdvancedFinding[] {
     if (!isIrtTable) continue;
 
     const seHdr = seCol !== -1 ? (hdr[seCol] ?? "") : "";
-    const isMeanSe = /\b(?:mean|average|avg)\b/i.test(seHdr) || /\bmarginal\b/i.test(relHdr);
+    const isMeanSe = /\b(?:mean|average|avg)\b/i.test(seHdr);
+    const isSummary = /marginal|empirical/i.test(relHdr);
     const isTscoreScale = /\bT-?score\b|\bSD\s*=\s*10\b|\bmean\s*=\s*50\b/i.test(ctx);
 
     for (let r = i + 1; r < Math.min(lines.length, i + 120); r++) {
@@ -1047,7 +1048,7 @@ export function scanIrtMarginalRel(text: string): AdvancedFinding[] {
 
       if (rel.isPercent || rel.val < 0 || rel.val > 1.005) continue;
 
-      if (infoCol !== -1) {
+      if (infoCol !== -1 && !isSummary && !isTscoreScale) {
         const info = parseLeadingNum(cells[infoCol] ?? "");
         if (info && info.val > 1.05 && info.val < 500) {
           const iLo = Math.max(1.0001, info.val - info.halfUlp);
@@ -1082,7 +1083,7 @@ export function scanIrtMarginalRel(text: string): AdvancedFinding[] {
         }
       }
 
-      if (seCol !== -1 && !isTscoreScale) {
+      if (seCol !== -1 && !isTscoreScale && (!isSummary || isMeanSe)) {
         const se = parseLeadingNum(cells[seCol] ?? "");
         if (se && se.val > 0.02 && se.val < 0.99) {
           const seLo = Math.max(0.0001, se.val - se.halfUlp);
@@ -1140,7 +1141,7 @@ export function scanIrtMarginalRel(text: string): AdvancedFinding[] {
   }
 
   const proseOobRe =
-    /\b(marginal|empirical)\s+reliability\s*(?:=|was|of|:)\s*([−–—-]?\d+(?:\.\d+)?)\b(?!\s*%)/gi;
+    /\b(marginal|empirical)\s+reliability\s*(?:=|was|of|:)\s*([−–—-]?\d+(?:\.\d+)?)\b(?!\.\d|\s*%)/gi;
   for (const m of norm.matchAll(proseOobRe)) {
     const kind = m[1] ?? "marginal";
     const num = parseNum(m[2] ?? "");
