@@ -69,7 +69,11 @@ export interface AdvancedFinding {
     | "psych_efa_communality"
     | "psych_efa_ss_variance"
     | "psych_alpha_mean_r"
-    | "psych_guttman_alpha_omega";
+    | "psych_guttman_alpha_omega"
+    | "psych_parallel_mediation_sum"
+    | "psych_mediation_product"
+    | "psych_sobel_replay"
+    | "psych_jn_boundary";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
