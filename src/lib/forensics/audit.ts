@@ -173,27 +173,43 @@ export async function runDeterministicAudit(
   const psychWave4Checks = runIsolated(
     "psychometrics_wave4",
     () => scanPsychometricsWave4(scanBody),
+    [],
+  );
   const psychWave5Checks = runIsolated(
     "psychometrics_wave5",
     () => scanPsychometricsWave5(scanBody),
+    [],
+  );
   const psychWave6Checks = runIsolated(
     "psychometrics_wave6",
     () => scanPsychometricsWave6(scanBody),
+    [],
+  );
   const psychWave7RevelleChecks = runIsolated(
     "psychometrics_wave7_revelle",
     () => scanPsychometricsWave7Revelle(scanBody),
+    [],
+  );
   const psychWave8PreacherChecks = runIsolated(
     "psychometrics_wave8_preacher",
     () => scanPsychometricsWave8Preacher(scanBody),
+    [],
+  );
   const psychWave9ReiseChecks = runIsolated(
     "psychometrics_wave9_reise",
     () => scanPsychometricsWave9Reise(scanBody),
+    [],
+  );
   const psychWave10BorsboomChecks = runIsolated(
     "psychometrics_wave10_borsboom",
     () => scanPsychometricsWave10Borsboom(scanBody),
+    [],
+  );
   const psychWave11ThissenChecks = runIsolated(
     "psychometrics_wave11_thissen",
     () => scanPsychometricsWave11Thissen(scanBody),
+    [],
+  );
   const psychWave12EndersChecks = runIsolated(
     "psychometrics_wave12_enders",
     () => scanPsychometricsWave12Enders(scanBody),

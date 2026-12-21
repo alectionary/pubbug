@@ -210,27 +210,43 @@ function buildLocalTextAudit(
   const psychWave4Checks = runIsolated(
     "psychometrics_wave4",
     () => scanPsychometricsWave4(text),
+    [],
+  );
   const psychWave5Checks = runIsolated(
     "psychometrics_wave5",
     () => scanPsychometricsWave5(text),
+    [],
+  );
   const psychWave6Checks = runIsolated(
     "psychometrics_wave6",
     () => scanPsychometricsWave6(text),
+    [],
+  );
   const psychWave7RevelleChecks = runIsolated(
     "psychometrics_wave7_revelle",
     () => scanPsychometricsWave7Revelle(text),
+    [],
+  );
   const psychWave8PreacherChecks = runIsolated(
     "psychometrics_wave8_preacher",
     () => scanPsychometricsWave8Preacher(text),
+    [],
+  );
   const psychWave9ReiseChecks = runIsolated(
     "psychometrics_wave9_reise",
     () => scanPsychometricsWave9Reise(text),
+    [],
+  );
   const psychWave10BorsboomChecks = runIsolated(
     "psychometrics_wave10_borsboom",
     () => scanPsychometricsWave10Borsboom(text),
+    [],
+  );
   const psychWave11ThissenChecks = runIsolated(
     "psychometrics_wave11_thissen",
     () => scanPsychometricsWave11Thissen(text),
+    [],
+  );
   const psychWave12EndersChecks = runIsolated(
     "psychometrics_wave12_enders",
     () => scanPsychometricsWave12Enders(text),
