@@ -8,6 +8,8 @@ import { evidenceRecord } from "@/lib/domain/accountability";
 import { decisions } from "@/lib/domain/decisions";
 import styles from "@/app/investigations/reading.module.css";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = buildMetadata({
   title: "Who checks PubBug?",
   description: "Read challenges, appeals, conflict disclosures, withdrawals and review decisions.",

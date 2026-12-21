@@ -28,9 +28,13 @@ const inbox = (...args) =>
       await page.locator('meta[property="og:description"]').getAttribute("content"),
       /^Both counts are for placebo groups/,
     );
-    for (const path of ["/accountability", "/campaigns?q=PB-001", "/cases/PB-001"]) {
+    for (const path of ["/accountability", "/methodology", "/investigations", "/campaigns?q=PB-001", "/cases/PB-001"]) {
       const response = await page.goto(base + path, { waitUntil: "networkidle" });
       assert.equal(response.status(), 200);
+      if (["/accountability", "/methodology", "/investigations"].includes(path)) {
+        assert.notEqual(response.headers()["x-nextjs-prerender"], "1", path);
+        assert.doesNotMatch(await page.locator("main").innerText(), /Live (reports|review counts) are unavailable|Reader activity is unavailable/, path);
+      }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), path);
       console.log(path, await page.locator("h1").first().innerText());
     }

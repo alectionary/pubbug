@@ -6,6 +6,8 @@ import { buildMetadata } from "@/lib/seo";
 import { WatchButton } from "@/components/WatchButton";
 import { caseParticipation } from "@/lib/review-scope";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = buildMetadata({title:"Open investigations",description:"Recheck a published criticism, test an explanation or find an author’s response.",path:"/investigations"});
 
 export default async function Desk(){

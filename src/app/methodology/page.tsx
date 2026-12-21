@@ -7,6 +7,8 @@ import {
 } from "@/lib/ledger";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = buildMetadata({
   title: "How PubBug checks a paper",
   description:
@@ -67,7 +69,7 @@ export default async function MethodologyPage() {
   const cases = unifiedCases(data);
   const totalCases = cases.length;
   const calibratedCount = DETECTOR_CALIBRATIONS.length;
-  const reproducedCount = data ? cases.filter(c => reviewStanding(c, data)?.independent).length : "Unavailable";
+  const reproducedCount = data ? cases.filter(c => reviewStanding(c, data)?.independent).length : "—";
 
   return (
     <div className="narrow-wide">
@@ -92,13 +94,14 @@ export default async function MethodologyPage() {
       </section>
 
       <section className="section-block" aria-label="Case and review counts">
+        {!data && <p role="status">Live review counts are unavailable. The dash marks a missing count.</p>}
         <div className="method-stats">
           <div className="card method-stat">
             <strong>{totalCases}</strong>
-            <span>Total cases</span>
+            <span>{data ? "Total cases" : "Saved cases"}</span>
           </div>
           <div className="card method-stat"><strong>{cases.filter(c=>c.revised).length}</strong><span>Cases revised by PubBug</span></div>
-          <div className="card method-stat"><strong>{data?cases.filter(c=>c.challenges).length:"Unavailable"}</strong><span>Cases with challenges on this version</span></div>
+          <div className="card method-stat"><strong>{data?cases.filter(c=>c.challenges).length:"—"}</strong><span>Cases with challenges on this version</span></div>
           <div className="card method-stat">
             <strong>{calibratedCount}</strong>
             <span>Calibrated detectors</span>
