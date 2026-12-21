@@ -434,6 +434,33 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
     for (let rIdx = startRow; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
       if (!row || isSpanningRow(row)) continue;
+      if (row.some((c) => SENS_RE.test(c)) && row.some((c) => SPEC_RE.test(c))) {
+        const subMap: Record<string, number> = {};
+        const subCounts: Record<string, number> = {};
+        for (let idx = 0; idx < row.length; idx++) {
+          const h = row[idx] ?? "";
+          if (SKIP_DIAG_COL_RE.test(h)) continue;
+          const matched = pats.filter(([, re]) => re.test(h)).map(([k]) => k);
+          if (matched.length === 1 && matched[0]) {
+            const k = matched[0];
+            subCounts[k] = (subCounts[k] ?? 0) + 1;
+            if (subMap[k] === undefined) subMap[k] = idx;
+          }
+        }
+        for (const k of Object.keys(subMap)) {
+          if (subCounts[k] !== 1) delete subMap[k];
+        }
+        if (subMap.sens !== undefined && subMap.spec !== undefined) {
+          colMap = subMap;
+          activeHeaders = row;
+          continue;
+        }
+      }
+      const curSensCol = colMap.sens;
+      const curSpecCol = colMap.spec;
+      if (curSensCol === undefined || curSpecCol === undefined) continue;
+      const curAccHeader = colMap.acc !== undefined ? (activeHeaders[colMap.acc] ?? "") : "";
+      const curIsBalancedAccCol = BALANCED_ACC_HEAD_RE.test(curAccHeader);
       const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 60);
 
       const rawProbs: Record<string, { value: number; isPct: boolean }> = {};
@@ -457,7 +484,7 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
       const spec = rawProbs.spec.value / scale;
       if (sens <= 0.05 || spec <= 0.05) continue;
 
-      if (isBalancedAccCol && rawProbs.acc) {
+      if (curIsBalancedAccCol && rawProbs.acc) {
         const acc = rawProbs.acc.value / scale;
         const expectedBal = (sens + spec) / 2;
         const balGap = Math.abs(acc - expectedBal);
@@ -533,7 +560,7 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
         }
       }
 
-      if (rawProbs.acc && !isBalancedAccCol) {
+      if (rawProbs.acc && !curIsBalancedAccCol) {
         const acc = rawProbs.acc.value / scale;
         const lo = Math.min(sens, spec);
         const hi = Math.max(sens, spec);
@@ -629,8 +656,8 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
         const lrParsed = parseFirstProbability(row[colMap.lr_pos] ?? "");
         if (lrParsed && lrParsed.value > 0.1) {
           const reqLr = sens / (1 - spec);
-          const sensRaw = cellPrefix(row[colMap.sens] ?? "", ["±", "(", "["]).replace(/%$/, "");
-          const specRaw = cellPrefix(row[colMap.spec] ?? "", ["±", "(", "["]).replace(/%$/, "");
+          const sensRaw = cellPrefix(row[curSensCol] ?? "", ["±", "(", "["]).replace(/%$/, "");
+          const specRaw = cellPrefix(row[curSpecCol] ?? "", ["±", "(", "["]).replace(/%$/, "");
           const hS = roundingHalfStep(sensRaw) / scale;
           const hP = roundingHalfStep(specRaw) / scale;
           const lrLo = Math.max(1e-6, sens - hS) / Math.max(1e-6, 1 - Math.max(0, spec - hP));
@@ -756,19 +783,25 @@ export function scanCiPContradictions(tables: ParsedTextTable[]): AdvancedFindin
             `${tbl.caption} ${tbl.headers.join(" ")}`,
           );
         const NON_ARM_ZERO_HEAD_RE =
-          /\b(?:heterogeneity|i\s*[²2]|p[- ]?val|studies|study|df|rank|score|stage|grade|model)\b/i;
+          /\b(?:heterogeneity|i\s*[²2]|p[- ]?val|studies|study|df|rank|score|stage|grade|model|fmi|riv|rvi|re|se|sd|beta|wald|vif|aic|bic|r[²2]|auc|icc|kappa|missing)\b|^[βztf]$/i;
+        const isContRow = /\b(?:median|iqr|mean|sd|age|bmi|score|rate)\b|±/i.test(rowLabel);
         const hasZeroArm =
           !isMetaOrHetTbl &&
+          !isContRow &&
           row.some((c, ciIdx) => {
             if (ciIdx === 0 || ciIdx === estCol || ciIdx === ciCol || ciIdx === pCol) return false;
-            if (NON_ARM_ZERO_HEAD_RE.test(tbl.headers[ciIdx] ?? "")) return false;
+            if (NON_ARM_ZERO_HEAD_RE.test((tbl.headers[ciIdx] ?? "").trim())) return false;
             return /^0(?:\s*\(\s*0(?:\.0+)?%?\s*\))?$/.test(c.trim());
           });
-        const hasPosArm = row.some((c, ciIdx) => {
-          if (ciIdx === 0 || ciIdx === estCol || ciIdx === ciCol || ciIdx === pCol) return false;
-          const cm = c.trim().match(/^(\d+)(?:\s*\(\s*\d+(?:\.\d+)?%?\s*\))?$/);
-          return Boolean(cm?.[1] && Number(cm[1]) >= 1);
-        });
+        const hasPosArm =
+          !isMetaOrHetTbl &&
+          !isContRow &&
+          row.some((c, ciIdx) => {
+            if (ciIdx === 0 || ciIdx === estCol || ciIdx === ciCol || ciIdx === pCol) return false;
+            if (NON_ARM_ZERO_HEAD_RE.test((tbl.headers[ciIdx] ?? "").trim())) return false;
+            const cm = c.trim().match(/^(\d+)(?:\s*\(\s*\d+(?:\.\d+)?%?\s*\))?$/);
+            return Boolean(cm?.[1] && Number(cm[1]) >= 1);
+          });
         if (hasZeroArm && hasPosArm && (lo > 1.02 || hi < 0.98) && hi / lo < 3.5) {
           findings.push({
             id: `clin-zero-arm-hr-${tbl.id}-${estCol}-${rIdx}`,
@@ -1111,6 +1144,18 @@ export function scanRct2x2Tables(tables: ParsedTextTable[]): AdvancedFinding[] {
   return findings;
 }
 
+function extractOutcomeStem(header: string): string {
+  return header
+    .toLowerCase()
+    .replace(
+      /\b(?:aor|ahr|arr|or|hr|rr|irr|sir|smr|odds\s+ratio|hazard\s+ratio|risk\s+ratio|relative\s+risk|rate\s+ratio|beta|coeff\w*|coef|log[\s-]?(?:or|hr|rr)|exp\s*\([^)]*\)|std\.?\s*err\w*|se|95\s*%\s*ci|ci|confidence\s+interval|adjusted|unadjusted|crude|multivari\w*|univari\w*|model\s*\d*|estimate|est\.?|p[\s-]?val\w*)\b/gi,
+      " ",
+    )
+    .replace(/β/g, " ")
+    .replace(/[^a-z0-9θ]+/g, " ")
+    .trim();
+}
+
 export function scanBetaRatioTables(tables: ParsedTextTable[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   for (const tbl of tables) {
@@ -1133,6 +1178,17 @@ export function scanBetaRatioTables(tables: ParsedTextTable[]): AdvancedFinding[
     for (const bc of betaCols) {
       const rc = ratioCols.find((cand) => cand > bc && cand - bc <= 3);
       if (rc === undefined) continue;
+      const betaStem = extractOutcomeStem(tbl.headers[bc] ?? "");
+      const ratioStem = extractOutcomeStem(tbl.headers[rc] ?? "");
+      if (
+        betaStem.length >= 1 &&
+        ratioStem.length >= 3 &&
+        betaStem !== ratioStem &&
+        !betaStem.includes(ratioStem) &&
+        !ratioStem.includes(betaStem)
+      ) {
+        continue;
+      }
       for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
         const row = tbl.rows[rIdx];
         if (!row || Math.max(bc, rc) >= row.length || isSpanningRow(row)) continue;
@@ -1651,7 +1707,9 @@ const TABLE_CI_CONTEXT_RE =
   /(?:95\s*%\s*ci|\bci\b|confidence\s+interval|\b(?:or|aor|hr|ahr|rr|irr|odds\s+ratio|hazard\s+ratio|sensitivity|specificity|ppv|npv|auc|cui)\b)/i;
 const MEDIAN_IQR_ROW_RE =
   /\b(?:median|iqr|interquartile|range|min[\s-]*max|percentile|quartile|25%|75%)\b/i;
-const THOUSANDS_PAREN_RE = /[([]\s*[−+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?\s*[)\]]/;
+const NON_CI_INLINE_COL_RE =
+  /(?:\b(?:f\s*(?:test|value|stat\w*)?\s*\(\s*df|welch['’´`]?s?\s*(?:f|anova)|df\s*1\s*[,;]\s*df\s*2|(?:t|z|χ\s*[²2]|chi\s*2?|h|u|w)\s*\(\s*df)\b|^(?:se|s\.?e\.?|std\.?\s*err(?:or)?|p[\s-]*val(?:ue)?|p)\s*[[(]\s*(?:95\s*%\s*)?(?:ci|confidence\s+interval)|(?:90|99|97\.5)\s*%)/i;
+const NON_CI_INLINE_ROW_RE = /\b(?:welch['’´`]?s?\s*f|f\s*\(\s*df|anova\s*f)\b/i;
 
 function roundingHalfStep(raw: string): number {
   const dot = raw.indexOf(".");
@@ -1929,17 +1987,20 @@ export function scanTablePointOutsideCi(
       const row = tbl.rows[rIdx];
       if (!row || F_TEST_ROW.test(row[0] ?? "") || isSpanningRow(row)) continue;
       const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 60);
-      if (MEDIAN_IQR_ROW_RE.test(rowLabel)) continue;
+      if (MEDIAN_IQR_ROW_RE.test(rowLabel) || NON_CI_INLINE_ROW_RE.test(rowLabel)) continue;
       for (let cIdx = 1; cIdx < row.length; cIdx++) {
-        const colHdr = tbl.headers[cIdx] ?? "";
-        if (MEDIAN_IQR_ROW_RE.test(colHdr) || /90%|99%|97\.5%/.test(colHdr)) continue;
+        const rawColHdr = (tbl.headers[cIdx] ?? "").trim();
+        const subColHdr = rIdx > 0 && !rawColHdr ? (tbl.rows[0]?.[cIdx] ?? "").trim() : "";
+        const colHdr = rawColHdr || subColHdr;
+        if (MEDIAN_IQR_ROW_RE.test(colHdr) || NON_CI_INLINE_COL_RE.test(colHdr)) continue;
         const cell = (row[cIdx] ?? "").trim();
-        if (THOUSANDS_PAREN_RE.test(cell)) continue;
+        if (/[([]\s*[−+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?\s*[)\]]/.test(cell)) continue;
         const m = cell.match(INLINE_CI_CELL_RE);
         if (!m?.[1] || !m[2] || !m[3]) continue;
         if (!m[2].includes(".") && !m[3].includes(".")) continue;
         const mIdx = m.index ?? 0;
         const beforeMatch = cell.slice(0, mIdx).trimEnd();
+        if (/(?:^|[\s;,])p\s*[=<>≤≥]\s*$/i.test(beforeMatch)) continue;
         const pmPrefix = beforeMatch.match(/([−+-]?\d+(?:\.\d+)?)\s*(?:±|\+\/-)$/);
         const estRaw = pmPrefix?.[1] ?? m[1];
         const est = Number(estRaw.replace("−", "-"));
@@ -2312,6 +2373,8 @@ export function scanCrossTableDuplicatedColumns(
     );
     for (let c = 0; c < maxCols; c++) {
       const tokens = new Map<string, string>();
+      let leadingDecimalCount = 0;
+      let allSecondPctLike = true;
       for (const row of tbl.rows) {
         if (isSpanningRow(row)) continue;
         const rowLbl = (row[0] ?? "").toLowerCase();
@@ -2320,10 +2383,13 @@ export function scanCrossTableDuplicatedColumns(
         const m = MEAN_SPREAD_CELL_RE.exec(raw);
         if (!m?.[1] || !m[2]) continue;
         if (!m[1].includes(".") && !m[2].includes(".")) continue;
-        const key = `${Number(m[1])}|${Number(m[2])}`;
+        if (m[1].includes(".")) leadingDecimalCount++;
+        const secondVal = Number(m[2]);
+        if (!Number.isFinite(secondVal) || secondVal > 100) allSecondPctLike = false;
+        const key = `${Number(m[1])}|${secondVal}`;
         if (!tokens.has(key)) tokens.set(key, raw);
       }
-      if (tokens.size >= 8) {
+      if (tokens.size >= 8 && !(leadingDecimalCount === 0 && allSecondPctLike)) {
         colProfiles.push({
           tblIdx: tIdx,
           tbl,
@@ -2877,7 +2943,8 @@ export function pctFitsAnySubDenominator(
 }
 const SUMMARY_ORDER_LABEL_RE =
   /\b(?:median|iqr|interquartile|min\s*[-–—]\s*max|q1|q3)\b/i;
-const SUMMARY_ORDER_SKIP_RE = /\b(?:mean|sd|se|ci|95%|or|hr|rr)\b|±/i;
+const SUMMARY_ORDER_SKIP_RE =
+  /\b(?:mean|sd|se|ci|95%|or|hr|rr)\b|±|\bM\s*[[(]\s*(?:iqr|q1|min)/i;
 const SUMMARY_ORDER_CELL_RE =
   /^([+-]?\d+(?:\.\d+)?)\s*[[(]\s*([+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([+-]?\d+(?:\.\d+)?)\s*[\])]$/;
 const ARM_SUM_NONCOUNT_RE =
@@ -2998,17 +3065,37 @@ export function scanTableCountPercentAndArmSums(
     }
     if (!nCols.length) continue;
 
-    const totalN = nCols.reduce((s, x) => s + x.n, 0);
+    const pooledNCols = nCols.filter((x) => POOLED_HEADER_RE.test(x.h));
+    const armNCols = nCols.filter((x) => !POOLED_HEADER_RE.test(x.h));
+    const maxArmN = armNCols.reduce((mx, x) => Math.max(mx, x.n), 0);
+    const totalN =
+      pooledNCols.length === 1 && pooledNCols[0] && pooledNCols[0].n >= maxArmN
+        ? pooledNCols[0].n
+        : armNCols.length > 0
+          ? armNCols.reduce((s, x) => s + x.n, 0)
+          : nCols.reduce((s, x) => s + x.n, 0);
+    const tblHasMeanSpread = /\b(?:mean\s*(?:\(\s*sd\s*\)|±|diff)|sd\b)/i.test(
+      `${tbl.caption} ${tbl.headers.join(" ")}`,
+    );
+    const ROW_COUNT_PCT_RE =
+      /(?:\bn\s*\(\s*%\s*\)|no\.?\s*\(\s*%\s*\)|number\s*\(\s*%\s*\)|count\s*\(\s*%\s*\)|freq\w*\s*\(\s*%\s*\)|,\s*%$|\(\s*%\s*\)$)/i;
     for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
       if (!row) continue;
       const rLbl = (row[0] ?? "").trim();
-      const rowIsCountPct = PCT_CONTEXT_RE.test(rLbl);
-      let rowCountSum = 0;
-      for (const nc of nCols) {
+      const rowIsCountPct = tblHasMeanSpread
+        ? ROW_COUNT_PCT_RE.test(rLbl)
+        : PCT_CONTEXT_RE.test(rLbl);
+      let rowArmSum = 0;
+      for (const nc of armNCols.length >= 2 ? armNCols : nCols) {
         const mc = (row[nc.i] ?? "").trim().match(SIMPLE_COUNT_PCT_RE);
-        if (mc?.[1]) rowCountSum += Number(mc[1]);
+        if (mc?.[1]) rowArmSum += Number(mc[1]);
       }
+      const pooledRowMatch =
+        pooledNCols.length === 1 && pooledNCols[0]
+          ? (row[pooledNCols[0].i] ?? "").trim().match(SIMPLE_COUNT_PCT_RE)
+          : null;
+      const rowPooledCount = pooledRowMatch?.[1] ? Number(pooledRowMatch[1]) : 0;
       for (const nc of nCols) {
         if (nc.n < 10) continue;
         const rawCell = (row[nc.i] ?? "").trim();
@@ -3026,7 +3113,10 @@ export function scanTableCountPercentAndArmSums(
           continue;
         }
         const exactPct = (100 * k) / nc.n;
-        if (rowCountSum > nc.n && Math.abs(p - (100 * k) / rowCountSum) <= 1.5) {
+        if (rowArmSum > nc.n && Math.abs(p - (100 * k) / rowArmSum) <= 1.5) {
+          continue;
+        }
+        if (rowPooledCount > nc.n && Math.abs(p - (100 * k) / rowPooledCount) <= 1.5) {
           continue;
         }
         if (totalN > nc.n && Math.abs(p - (100 * k) / totalN) <= 1.5) continue;
@@ -3077,14 +3167,31 @@ export function scanTableCountPercentAndArmSums(
           if (!row) continue;
           const rLbl = (row[0] ?? "").trim();
           if (ARM_SUM_NONCOUNT_RE.test(rLbl)) continue;
-          const mT = (row[tot.i] ?? "").trim().match(ARM_SUM_INT_CELL_RE);
-          const m1 = (row[a1.i] ?? "").trim().match(ARM_SUM_INT_CELL_RE);
-          const m2 = (row[a2.i] ?? "").trim().match(ARM_SUM_INT_CELL_RE);
+          const rawT = (row[tot.i] ?? "").trim();
+          const raw1 = (row[a1.i] ?? "").trim();
+          const raw2 = (row[a2.i] ?? "").trim();
+          const mT = rawT.match(ARM_SUM_INT_CELL_RE);
+          const m1 = raw1.match(ARM_SUM_INT_CELL_RE);
+          const m2 = raw2.match(ARM_SUM_INT_CELL_RE);
           if (!mT?.[1] || !m1?.[1] || !m2?.[1]) continue;
           const vT = Number(mT[1]);
           const v1 = Number(m1[1]);
           const v2 = Number(m2[1]);
           if (vT > tot.n || v1 > a1.n || v2 > a2.n) continue;
+          const allBareInts = !rawT.includes("(") && !raw1.includes("(") && !raw2.includes("(");
+          if (allBareInts) {
+            if (/%|\bpercent(?:age)?s?\b/i.test(rLbl)) continue;
+            if (vT <= 100 && v1 <= 100 && v2 <= 100) {
+              const weightedAvg = (a1.n * v1 + a2.n * v2) / tot.n;
+              if (
+                Math.abs(vT - weightedAvg) <= 1.5 &&
+                vT >= Math.min(v1, v2) - 1 &&
+                vT <= Math.max(v1, v2) + 1
+              ) {
+                continue;
+              }
+            }
+          }
           if (vT !== v1 + v2) {
             findings.push({
               id: `clin-armsum-${tbl.id}-${rIdx}`,
