@@ -89,7 +89,11 @@ export interface AdvancedFinding {
     | "psych_rubin_variance"
     | "psych_rubin_riv_fmi"
     | "psych_rubin_re"
-    | "psych_little_mcar_replay";
+    | "psych_little_mcar_replay"
+    | "psych_lca_avepp_matrix"
+    | "psych_gbtm_occ_replay"
+    | "psych_lca_class_partition"
+    | "psych_lca_entropy_df";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;

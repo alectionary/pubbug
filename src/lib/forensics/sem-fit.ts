@@ -200,36 +200,95 @@ function scanImpossibleSemBounds(text: string): AdvancedFinding[] {
   return findings;
 }
 
+function extractGlobalSampleSizes(text: string): {
+  singleGlobalN: number | undefined;
+  allNs: Set<number>;
+} {
+  const allNs = new Set<number>();
+  const clusterNounRe =
+    /^\s*(?:firms?|companies|organizations?|organisations?|teams?|schools?|classes|classrooms?|clusters?|groups?|subgroups?|hospitals?|clinics?|countries|nations?|dyads?|pairs?|items?|indicators?|studies|waves?|time\s*points?|datasets?|data\s*sets?|imputations?|variables?|factors?|scales?|subscales?|models?)\b/i;
+
+  for (const nm of text.matchAll(/\b[Nn]\s*=\s*(\d{1,3}(?:,\d{3})+|\d{2,6})(?!\d|,\d{3})\b/g)) {
+    const raw = nm[1];
+    if (!raw) continue;
+    const after = text.slice((nm.index ?? 0) + nm[0].length, (nm.index ?? 0) + nm[0].length + 32);
+    if (clusterNounRe.test(after)) continue;
+    const nVal = Number(raw.replace(/,/g, ""));
+    if (Number.isFinite(nVal) && nVal >= 20 && nVal <= 500000) {
+      allNs.add(nVal);
+    }
+  }
+  for (const pm of text.matchAll(
+    /\b(?:sample\s+of|final\s+sample\s+(?:of|comprised|consisted\s+of)|total\s+of)\s+(\d{1,3}(?:,\d{3})+|\d{2,6})\s+(?:participants?|respondents?|patients?|students?|employees?|individuals?|adolescents?|adults?|subjects?|cases?|valid\s+(?:responses?|samples?|questionnaires?))\b/gi,
+  )) {
+    const raw = pm[1];
+    if (!raw) continue;
+    const nVal = Number(raw.replace(/,/g, ""));
+    if (Number.isFinite(nVal) && nVal >= 20 && nVal <= 500000) {
+      allNs.add(nVal);
+    }
+  }
+  const singleGlobalN = allNs.size === 1 ? [...allNs][0] : undefined;
+  return { singleGlobalN, allNs };
+}
+
+function sameSentenceSlice(text: string, idx: number, maxBack: number, maxFwd: number): {
+  slice: string;
+  start: number;
+} {
+  const rawStart = Math.max(0, idx - maxBack);
+  const rawEnd = Math.min(text.length, idx + maxFwd);
+  const before = text.slice(rawStart, idx);
+  const after = text.slice(idx, rawEnd);
+
+  let start = rawStart;
+  const sentBreakBefore = [...before.matchAll(/(?:[.!?]\s+(?=[A-Z])|\n\s*\n)/g)];
+  if (sentBreakBefore.length > 0) {
+    const last = sentBreakBefore[sentBreakBefore.length - 1];
+    if (last && last.index !== undefined) {
+      start = rawStart + last.index + last[0].length;
+    }
+  }
+
+  let end = rawEnd;
+  const sentBreakAfter = after.match(/(?:[.!?]\s+(?=[A-Z])|\n\s*\n)/);
+  if (sentBreakAfter && sentBreakAfter.index !== undefined) {
+    end = idx + sentBreakAfter.index + 1;
+  }
+
+  return { slice: text.slice(start, end), start };
+}
+
+const DOC_ROBUST_ESTIMATOR_RE =
+  /\b(?:wlsmv|dwls|ulsmv|mlr|mlmv|satorra[- ]?bentler|yuan[- ]?bentler)\b/i;
+
+const EXPLICIT_UNSCALED_ML_RE =
+  /\b(?:unscaled\s+ml|ordinary\s+ml|standard\s+ml|ml\s+cfa|maximum\s+likelihood\s*\(\s*ml\s*\))\b/i;
+
 function scanRmseaReplay(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
 
   const rmseaRe = /(?<![Δδd])\bRMSEA\s*[:=]\s*(\d?\.\d+)/gi;
-
-  const globalNs = new Set<number>();
-  for (const nm of text.matchAll(/\bN\s*=\s*(\d{2,6})\b/g)) {
-    const nVal = Number(nm[1]);
-    if (Number.isFinite(nVal) && nVal >= 20 && nVal <= 500000) {
-      globalNs.add(nVal);
-    }
-  }
-  const singleGlobalN = globalNs.size === 1 ? [...globalNs][0] : undefined;
+  const { singleGlobalN } = extractGlobalSampleSizes(text);
+  const docHasRobustEst = DOC_ROBUST_ESTIMATOR_RE.test(text);
 
   for (const m of text.matchAll(rmseaRe)) {
     const rmseaRaw = m[1];
     if (!rmseaRaw) continue;
     const idx = m.index ?? 0;
-    const prefix = text.slice(Math.max(0, idx - 20), idx);
-    if (/(?:delta|change\s+in|[Δδ])\s*$/i.test(prefix)) continue;
+    const prefix = text.slice(Math.max(0, idx - 32), idx);
+    if (/(?:delta|change\s+in|[Δδ]|h\s*[0₀]\s*[:=]?|null|power|close[- ]?fit|poor[- ]?fit|cut[- ]?off|threshold|criteri(?:on|a))\s*$/i.test(prefix)) {
+      continue;
+    }
 
     const rmseaRep = Number(rmseaRaw);
     if (!Number.isFinite(rmseaRep) || rmseaRep < 0 || rmseaRep > 1.5) continue;
 
-    const winStart = Math.max(0, idx - 260);
-    const winEnd = Math.min(text.length, idx + 220);
-    const window = text.slice(winStart, winEnd);
+    const { slice: window, start: winStart } = sameSentenceSlice(text, idx, 260, 220);
 
     if (ROBUST_OR_MULTIGROUP_CUE.test(window)) continue;
+    if (docHasRobustEst && !EXPLICIT_UNSCALED_ML_RE.test(window)) continue;
     const wideWin = text.slice(Math.max(0, idx - 600), Math.min(text.length, idx + 450));
     if (WIDE_MULTIGROUP_CUE.test(wideWin)) continue;
 
@@ -240,9 +299,12 @@ function scanRmseaReplay(text: string): AdvancedFinding[] {
 
     const parenMatches = [
       ...window.matchAll(
-        /(?:χ²|χ2|chi-?square|chi2)\s*\(\s*(\d+(?:\.\d+)?)\s*(?:,\s*N\s*=\s*(\d+))?\s*\)\s*=\s*(\d+(?:\.\d+)?)/gi,
+        /(?<![Δδ∆])(?:χ²|χ2|chi-?square|chi2)\s*\(\s*(\d+(?:\.\d+)?)\s*(?:,\s*N\s*=\s*(\d{1,3}(?:,\d{3})+|\d+))?\s*\)\s*=\s*(\d+(?:\.\d+)?)/gi,
       ),
-    ];
+    ].filter((pm) => {
+      const pfx = window.slice(Math.max(0, (pm.index ?? 0) - 24), pm.index ?? 0);
+      return !/(?:diff(?:erence)?\s+in|change\s+in|delta)\s*$/i.test(pfx);
+    });
     if (parenMatches.length > 0) {
       const beforeMatches = parenMatches.filter((pm) => (pm.index ?? 0) <= rmseaRelIdx);
       const chosen =
@@ -252,13 +314,16 @@ function scanRmseaReplay(text: string): AdvancedFinding[] {
       if (chosen?.[1] && chosen[3]) {
         df = Number(chosen[1]);
         chi2 = Number(chosen[3]);
-        if (chosen[2]) localN = Number(chosen[2]);
+        if (chosen[2]) localN = Number(chosen[2].replace(/,/g, ""));
       }
     } else {
       const chiMatches = [
-        ...window.matchAll(/(?:χ²|χ2|chi-?square|chi2)(?!\s*\/\s*df)\s*[:=]\s*(\d+(?:\.\d+)?)/gi),
-      ];
-      const dfMatches = [...window.matchAll(/(?<![A-Za-z/])df\s*[:=]\s*(\d+)(?!\.\d)\b/gi)];
+        ...window.matchAll(/(?<![Δδ∆])(?:χ²|χ2|chi-?square|chi2)(?!\s*\/\s*df)\s*[:=]\s*(\d+(?:\.\d+)?)/gi),
+      ].filter((cm) => {
+        const pfx = window.slice(Math.max(0, (cm.index ?? 0) - 24), cm.index ?? 0);
+        return !/(?:diff(?:erence)?\s+in|change\s+in|delta)\s*$/i.test(pfx);
+      });
+      const dfMatches = [...window.matchAll(/(?<![A-Za-z/Δδ∆])df\s*[:=]\s*(\d+)(?!\.\d)\b/gi)];
       const chiBefore = chiMatches.filter((cm) => (cm.index ?? 0) <= rmseaRelIdx);
       const dfBefore = dfMatches.filter((dm) => (dm.index ?? 0) <= rmseaRelIdx);
       const chiMatch = chiBefore.length > 0 ? chiBefore[chiBefore.length - 1] : chiMatches[0];
@@ -272,11 +337,16 @@ function scanRmseaReplay(text: string): AdvancedFinding[] {
     if (chi2 === undefined || df === undefined || df <= 0 || chi2 < 0) continue;
 
     if (localN === undefined) {
-      const nMatch = window.match(/\b[Nn]\s*=\s*(\d{2,6})\b/);
+      const nMatch = window.match(/\b[Nn]\s*=\s*(\d{1,3}(?:,\d{3})+|\d{2,6})(?!\d|,\d{3})\b/);
       if (nMatch?.[1]) {
-        localN = Number(nMatch[1]);
+        localN = Number(nMatch[1].replace(/,/g, ""));
       } else {
-        localN = singleGlobalN;
+        const proseN = window.match(/\bsample\s+of\s+(\d{1,3}(?:,\d{3})+|\d{2,6})\b/i);
+        if (proseN?.[1]) {
+          localN = Number(proseN[1].replace(/,/g, ""));
+        } else {
+          localN = singleGlobalN;
+        }
       }
     }
 
@@ -555,6 +625,7 @@ function scanBartlettSphericityDf(text: string): AdvancedFinding[] {
 }
 
 type SemFitColKind =
+  | "n"
   | "chi2"
   | "df"
   | "cmin_df"
@@ -582,6 +653,7 @@ function classifySemFitHeader(raw: string): SemFitColKind | null {
     : raw;
   const h = cleanedLatex.replace(/\s+/g, " ").trim();
   if (!h) return null;
+  if (/^(?:n|sample\s*size)$/i.test(h)) return "n";
   if (
     /^(?:χ\s*2|χ²|x\s*2|chi\s*-?\s*sq(?:uare)?|cmin)\s*\/\s*df$/i.test(h) ||
     (/^\/\s*df$/i.test(h) && /(?:\\chi|χ|x)\s*\^?\s*\{?\s*2/i.test(raw))
@@ -606,25 +678,33 @@ function classifySemFitHeader(raw: string): SemFitColKind | null {
   return null;
 }
 
+const TLI_GT_CFI_TABLE_EXEMPT_CUE =
+  /\b(?:measurement\s+invariance|scalar\s+invariance|strict\s+invariance|strong\s+invariance|residual\s+invariance|configural\s+invariance|threshold\s+invariance|latent\s+mean|growth\s+curve|lgcm|lgm|multi[- ]?group|multigroup|mgcfa|mirt|graded\s+response|partial\s+credit|rating\s+scale\s+model|averaged\s+from|multiple\s+imputation|imput(?:ed|ation)\s+dataset|pooled\s+fit)\b/i;
+
+const TLI_GT_CFI_ROW_EXEMPT_CUE =
+  /\b(?:configural|metric|scalar|strong|strict|residual|error|threshold|invariance|pcm|gpcm|rsm|grm|1\s*pl|2\s*pl|3\s*pl|rasch)\b/i;
+
+const SUBHEADER_ROW_BREAK_RE =
+  /^(?:aic|bic|sabic|loglik|ll|npar|model|grouping|χ\s*2|χ²|df|cfi|tli|rmsea|srmr|Δcfi|Δrmsea)$/i;
+
+const IRT_ITEM_TABLE_HDR_RE =
+  /\b(?:s[- ]?x\s*2|s[- ]?x²|dif\b|adj_pvals?)\b/i;
+
 function scanSemFitTables(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
   const lines = text.split(/\r?\n/);
 
-  const globalNs = new Set<number>();
-  for (const nm of text.matchAll(/\bN\s*=\s*(\d{2,6})\b/g)) {
-    const nVal = Number(nm[1]);
-    if (Number.isFinite(nVal) && nVal >= 20 && nVal <= 500000) {
-      globalNs.add(nVal);
-    }
-  }
-  const singleGlobalN = globalNs.size === 1 ? [...globalNs][0] : undefined;
+  const { singleGlobalN } = extractGlobalSampleSizes(text);
+  const docHasRobustEst = DOC_ROBUST_ESTIMATOR_RE.test(text);
+  const docHasIrtMirt = /\b(?:mirt|graded\s+response\s+model|partial\s+credit\s+model|rating\s+scale\s+model)\b/i.test(text);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
 
-    const vCells = stripTrailingEmpty(line.split("\t").map((c) => c.trim()));
+    const rawHeaderCells = line.split("\t").map((c) => c.trim());
+    const vCells = stripTrailingEmpty(rawHeaderCells);
     if (
       vCells.length >= 3 &&
       /^rmsea$/i.test(vCells[0] ?? "") &&
@@ -656,6 +736,16 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
     }
 
     const headerCells = vCells;
+    const hdrJoined = headerCells.join(" ");
+    if (
+      IRT_ITEM_TABLE_HDR_RE.test(hdrJoined) ||
+      (/^(?:item(?:\s+no\.?)?|items?)$/i.test(headerCells[0] ?? "") &&
+        headerCells.some((h) => /^[bd]\s*1$/i.test(h)) &&
+        headerCells.some((h) => /^[bd]\s*2$/i.test(h)))
+    ) {
+      continue;
+    }
+
     const colMap = new Map<SemFitColKind, number>();
     for (let c = 0; c < headerCells.length; c++) {
       const kind = classifySemFitHeader(headerCells[c] ?? "");
@@ -663,29 +753,153 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
         colMap.set(kind, c);
       }
     }
-    if (colMap.size < 2) continue;
+    const semMetricCount = [...colMap.keys()].filter((k) => k !== "n").length;
+    if (semMetricCount < 2) continue;
 
     const ctxStart = Math.max(0, i - 15);
     const ctxEnd = Math.min(lines.length, i + 15);
     const tableCtx = lines.slice(ctxStart, ctxEnd).join("\n");
-    const isRobustTable = ROBUST_OR_MULTIGROUP_CUE.test(tableCtx);
+    const isRobustTable =
+      ROBUST_OR_MULTIGROUP_CUE.test(tableCtx) ||
+      (docHasRobustEst && !EXPLICIT_UNSCALED_ML_RE.test(tableCtx));
+    const isTliExemptTable = TLI_GT_CFI_TABLE_EXEMPT_CUE.test(tableCtx);
+    const isIrtTable =
+      /\b(?:mirt|pcm|gpcm|rsm|grm|1\s*pl|2\s*pl|3\s*pl|graded\s+response|partial\s+credit|irt)\b/i.test(tableCtx) ||
+      (docHasIrtMirt && /\b(?:2\s*pl|3\s*pl|pcm|gpcm|grm|rsm|m2)\b/i.test(tableCtx));
 
     let localN = singleGlobalN;
-    const localNs = [...tableCtx.matchAll(/\bN\s*=\s*(\d{2,6})\b/g)]
-      .map((nm) => Number(nm[1]))
+    const localNs = [...tableCtx.matchAll(/\bN\s*=\s*(\d{1,3}(?:,\d{3})+|\d{2,6})(?!\d|,\d{3})\b/g)]
+      .filter((nm) => {
+        const after = tableCtx.slice((nm.index ?? 0) + nm[0].length, (nm.index ?? 0) + nm[0].length + 28);
+        return !/^\s*(?:firms?|companies|organizations?|teams?|schools?|classes|clusters?|groups?|hospitals?|clinics?|countries|dyads?)\b/i.test(after);
+      })
+      .map((nm) => Number((nm[1] ?? "").replace(/,/g, "")))
       .filter((v) => Number.isFinite(v) && v >= 20 && v <= 500000);
     if (localNs.length === 1) {
       localN = localNs[0];
     }
 
-    const d0Intervals: Array<{ label: string; lo: number; hi: number; cfi: string; chi2: string; df: string }> = [];
-    const baseRmseaIntervals: Array<{ label: string; lo: number; hi: number; rmsea: string; tli: string }> = [];
-    const ladderRows: Array<{ label: string; chi2: number; df: number; rowLine: string }> = [];
+    let d0Intervals: Array<{ label: string; lo: number; hi: number; cfi: string; chi2: string; df: string }> = [];
+    let baseRmseaIntervals: Array<{ label: string; lo: number; hi: number; rmsea: string; tli: string }> = [];
+    let ladderRows: Array<{ label: string; k: number; chi2: number; df: number; rowLine: string }> = [];
+
+    const flushTableSections = () => {
+      if (d0Intervals.length >= 2) {
+        const dfVals = d0Intervals.map((x) => Number(x.df));
+        const dfRatio = Math.max(...dfVals) / Math.max(1, Math.min(...dfVals));
+        if (dfRatio <= 1.35) {
+          let maxLo = d0Intervals[0];
+          let minHi = d0Intervals[0];
+          for (const iv of d0Intervals) {
+            if (maxLo && iv.lo > maxLo.lo) maxLo = iv;
+            if (minHi && iv.hi < minHi.hi) minHi = iv;
+          }
+          if (maxLo && minHi && maxLo.lo > minHi.hi * 1.2) {
+            const key = `nested-d0:${minHi.label}:${maxLo.label}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-tbl-nested-cfi-${findings.length + 1}`,
+                detector: "sem_fit_algebra",
+                label: "Nested CFA comparison rows imply incompatible null-model baselines (χ²₀ − df₀)",
+                severity: "HIGH",
+                excerpt: `${minHi.label} (χ²=${minHi.chi2}, df=${minHi.df}, CFI=${minHi.cfi}) vs ${maxLo.label} (χ²=${maxLo.chi2}, df=${maxLo.df}, CFI=${maxLo.cfi})`,
+                reported: `${minHi.label} implies D₀ ∈ [${Math.round(minHi.lo)}, ${Math.round(minHi.hi)}]; ${maxLo.label} implies D₀ ∈ [${Math.round(maxLo.lo)}, ${Math.round(maxLo.hi)}]`,
+                computed: "All models on the same observed indicators share one identical null baseline D₀ = χ²₀ − df₀",
+                explanation: `Because CFI = 1 − (χ² − df) / D₀ uses the same independence baseline D₀ = χ²₀ − df₀ across all nested CFA models on the same items, the rounding intervals for D₀ must overlap. Here ${minHi.label} (upper bound ${Math.round(minHi.hi)}) and ${maxLo.label} (lower bound ${Math.round(maxLo.lo)}) are disjoint by >20%.`,
+                assumption:
+                  "Applies when all models in the table were fitted to the exact same observed indicators and sample using unscaled ML.",
+              });
+            }
+          }
+        }
+      }
+
+      if (baseRmseaIntervals.length >= 2 && d0Intervals.length >= 2) {
+        const dfVals = d0Intervals.map((x) => Number(x.df));
+        const dfRatio = Math.max(...dfVals) / Math.max(1, Math.min(...dfVals));
+        if (dfRatio <= 1.35) {
+          let maxLo = baseRmseaIntervals[0];
+          let minHi = baseRmseaIntervals[0];
+          for (const iv of baseRmseaIntervals) {
+            if (maxLo && iv.lo > maxLo.lo) maxLo = iv;
+            if (minHi && iv.hi < minHi.hi) minHi = iv;
+          }
+          if (maxLo && minHi && maxLo.lo > minHi.hi * 1.25) {
+            const key = `base-rmsea:${minHi.label}:${maxLo.label}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-tbl-base-rmsea-${findings.length + 1}`,
+                detector: "sem_fit_algebra",
+                label: "Nested CFA rows imply incompatible N-free baseline RMSEA (RMSEA / √(1 − TLI))",
+                severity: "HIGH",
+                excerpt: `${minHi.label} (RMSEA=${minHi.rmsea}, TLI=${minHi.tli}) vs ${maxLo.label} (RMSEA=${maxLo.rmsea}, TLI=${maxLo.tli})`,
+                reported: `Baseline RMSEA ∈ [${minHi.lo.toFixed(3)}, ${minHi.hi.toFixed(3)}] vs [${maxLo.lo.toFixed(3)}, ${maxLo.hi.toFixed(3)}]`,
+                computed: "RMSEA / √(1 − TLI) is a single dataset constant across all models on the same data (estimator-robust)",
+                explanation: `Because RMSEA / √(1 − TLI) equals the independence-model RMSEA (requiring neither χ² nor N), all models fitted to the same data must share one overlapping interval. Here ${minHi.label} and ${maxLo.label} are disjoint by >25%.`,
+                assumption: "Applies when all compared models were fitted to the same observed items and sample.",
+              });
+            }
+          }
+        }
+      }
+
+      if (ladderRows.length >= 2) {
+        const sorted = ladderRows.toSorted((a, b) => a.df - b.df);
+        for (let k = 0; k + 1 < sorted.length; k++) {
+          const lessConstrained = sorted[k];
+          const moreConstrained = sorted[k + 1];
+          if (!lessConstrained || !moreConstrained) continue;
+          if (
+            moreConstrained.k < lessConstrained.k &&
+            moreConstrained.df > lessConstrained.df &&
+            moreConstrained.chi2 < lessConstrained.chi2 - 1.0
+          ) {
+            const key = `ladder-mono:${lessConstrained.label}:${moreConstrained.label}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              findings.push({
+                id: `sem-tbl-ladder-${findings.length + 1}`,
+                detector: "sem_fit_algebra",
+                label: "Non-monotone ML χ² in nested factor-comparison ladder",
+                severity: "HIGH",
+                excerpt: `${lessConstrained.label} (df=${lessConstrained.df}, χ²=${lessConstrained.chi2}) vs ${moreConstrained.label} (df=${moreConstrained.df}, χ²=${moreConstrained.chi2})`,
+                reported: `More constrained model (${moreConstrained.label}, df=${moreConstrained.df}) has lower χ² (${moreConstrained.chi2}) than ${lessConstrained.label} (${lessConstrained.chi2})`,
+                computed: "χ²(restricted) ≥ χ²(general) always under unscaled ML",
+                explanation: `Under unscaled ML on the same data, adding factor-merge constraints (increasing df from ${lessConstrained.df} to ${moreConstrained.df}) cannot lower χ²; reported χ² dropped from ${lessConstrained.chi2} to ${moreConstrained.chi2}.`,
+                assumption: "Applies to nested k-factor models estimated via unscaled ML on the same indicators.",
+              });
+            }
+          }
+        }
+      }
+
+      d0Intervals = [];
+      baseRmseaIntervals = [];
+      ladderRows = [];
+    };
 
     for (let r = i + 1; r < Math.min(lines.length, i + 25); r++) {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) break;
-      const cells = stripTrailingEmpty(rowLine.split("\t").map((c) => c.trim()));
+      const rawCells = rowLine.split("\t").map((c) => c.trim());
+      const nonEmptyCells = rawCells.filter(Boolean);
+      const numericCells = nonEmptyCells.filter((c) => parseNumericCell(c) !== null).length;
+      if (
+        nonEmptyCells.length >= 2 &&
+        numericCells === 0 &&
+        nonEmptyCells.filter((c) => classifySemFitHeader(c) !== null || SUBHEADER_ROW_BREAK_RE.test(c)).length >= 2
+      ) {
+        break;
+      }
+      if (nonEmptyCells.length === 1 && parseNumericCell(nonEmptyCells[0] ?? "") === null) {
+        if (!/\b(?:blended|merged|combined|baseline\s+model)\b/i.test(nonEmptyCells[0] ?? "")) {
+          flushTableSections();
+        }
+        continue;
+      }
+      const cells = rawCells.length === rawHeaderCells.length ? rawCells : stripTrailingEmpty(rawCells);
       if (CUTOFF_ROW_CUE.test(rowLine)) continue;
 
       if (/\[\s*\d+(?:\s*[-–,]\s*\d+)*\s*\]\s*$/.test(cells[0] ?? "")) continue;
@@ -693,7 +907,7 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       const firstHeaderKind = classifySemFitHeader(headerCells[0] ?? "");
       const secondHeaderKind = classifySemFitHeader(headerCells[1] ?? "");
       let offset: number | null = null;
-      if (cells.length === headerCells.length) {
+      if (rawCells.length === rawHeaderCells.length || cells.length === headerCells.length) {
         offset = 0;
       } else if (
         firstHeaderKind === null &&
@@ -721,6 +935,7 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
         return parseNumericCell(cells[cellIdx] ?? "");
       };
 
+      const rowN = getVal("n");
       const chi2 = getVal("chi2");
       const df = getVal("df");
       const cminDf = getVal("cmin_df");
@@ -737,11 +952,12 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       const srmr = getVal("srmr");
 
       const rowLabel = offset === 0 ? (cells[0] ?? "") : "";
-      if (/^(?:diff(?:erence)?|change|delta|[Δ∆]|model\s+comparison)\b|\b(?:vs\.?|versus|against)\b/i.test(rowLabel.trim())) {
+      if (/^(?:diff(?:erence)?|change|delta|model\s+comparison)\b|^[Δ∆](?:\s|\(|$)|\b(?:vs\.?|versus|against)\b/i.test(rowLabel.trim())) {
         continue;
       }
       const isSubgroupRow =
         SUBGROUP_ROW_CUE.test(rowLabel) || SUBGROUP_ROW_CUE.test(headerCells[0] ?? "");
+      const isTliExemptRow = isTliExemptTable || TLI_GT_CFI_ROW_EXEMPT_CUE.test(rowLabel);
 
       const rmseaDecimals = rmsea?.rawNum.split(".")[1]?.length ?? 0;
       if (rmsea && cfi && rmsea.value === 0 && rmseaDecimals >= 3 && cfi.value < 0.992) {
@@ -761,7 +977,15 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
           });
         }
       }
-      if (chi2 && df && rmsea && df.value > 0 && chi2.value <= df.value - 0.5 && rmsea.value > 0.006) {
+      if (
+        !isRobustTable &&
+        chi2 &&
+        df &&
+        rmsea &&
+        df.value > 0 &&
+        chi2.value <= df.value - 0.5 &&
+        rmsea.value > 0.006
+      ) {
         const key = `zero-chi2-rmsea:${chi2.rawNum}:${df.rawNum}:${rmsea.rawNum}`;
         if (!seen.has(key)) {
           seen.add(key);
@@ -778,7 +1002,14 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
           });
         }
       }
-      if (tli && cfi && cfi.value > 0 && cfi.value < 0.992 && tli.value - cfi.value > Math.max(0.005, halfUlp(tli.rawNum) + halfUlp(cfi.rawNum) + 0.002)) {
+      if (
+        !isTliExemptRow &&
+        tli &&
+        cfi &&
+        cfi.value > 0 &&
+        cfi.value < 0.992 &&
+        tli.value - cfi.value > Math.max(0.005, halfUlp(tli.rawNum) + halfUlp(cfi.rawNum) + 0.002)
+      ) {
         const key = `tli-gt-cfi:${tli.rawNum}:${cfi.rawNum}`;
         if (!seen.has(key)) {
           seen.add(key);
@@ -879,17 +1110,23 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
         });
       }
 
-      if (!isRobustTable && !isSubgroupRow && chi2 && df && /\b\d+[- ]?factor\b/i.test(rowLabel)) {
-        ladderRows.push({
-          label: rowLabel,
-          chi2: chi2.value,
-          df: df.value,
-          rowLine,
-        });
+      if (!isRobustTable && !isSubgroupRow && chi2 && df) {
+        const kMatch = rowLabel.match(/\b(\d{1,2})[- ]?factor\b/i);
+        const kNum = kMatch?.[1] ? Number(kMatch[1]) : null;
+        if (kNum !== null && Number.isInteger(kNum) && kNum >= 1 && kNum <= 15) {
+          ladderRows.push({
+            label: rowLabel,
+            k: kNum,
+            chi2: chi2.value,
+            df: df.value,
+            rowLine,
+          });
+        }
       }
 
       if (
         !isRobustTable &&
+        !isIrtTable &&
         chi2 &&
         df &&
         cfi &&
@@ -1049,26 +1286,30 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
         }
       }
 
+      const effectiveN =
+        rowN && Number.isInteger(rowN.value) && rowN.value >= 20 && rowN.value <= 500000
+          ? rowN.value
+          : localN;
       if (
         !isRobustTable &&
         chi2 &&
         df &&
         rmsea &&
-        localN !== undefined &&
+        effectiveN !== undefined &&
         df.value > 0 &&
         chi2.value >= 0 &&
         !SUBGROUP_ROW_CUE.test(rowLabel) &&
         !SUBGROUP_ROW_CUE.test(headerCells[0] ?? "")
       ) {
-        const calc1 = computeRmsea(chi2.value, df.value, localN, true);
-        const calc2 = computeRmsea(chi2.value, df.value, localN, false);
+        const calc1 = computeRmsea(chi2.value, df.value, effectiveN, true);
+        const calc2 = computeRmsea(chi2.value, df.value, effectiveN, false);
         const minDiff = Math.min(
           Math.abs(rmsea.value - calc1),
           Math.abs(rmsea.value - calc2),
         );
         const tol = Math.max(0.02, halfUlp(rmsea.rawNum) + 0.003);
         if (Number.isFinite(minDiff) && minDiff > tol) {
-          const key = `tbl-rmsea:${chi2.rawNum}:${df.rawNum}:${localN}:${rmsea.rawNum}`;
+          const key = `tbl-rmsea:${chi2.rawNum}:${df.rawNum}:${effectiveN}:${rmsea.rawNum}`;
           if (!seen.has(key)) {
             seen.add(key);
             findings.push({
@@ -1077,9 +1318,9 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
               label: "Tabular RMSEA inconsistent with χ², df, and N",
               severity: minDiff > 0.04 ? "CRITICAL" : "HIGH",
               excerpt: rowLine.replace(/\s+/g, " ").trim().slice(0, 180),
-              reported: `RMSEA = ${rmsea.rawNum} (χ² = ${chi2.rawNum}, df = ${df.rawNum}, N = ${localN})`,
+              reported: `RMSEA = ${rmsea.rawNum} (χ² = ${chi2.rawNum}, df = ${df.rawNum}, N = ${effectiveN})`,
               computed: `RMSEA = ${calc1.toFixed(4)} (N-1) / ${calc2.toFixed(4)} (N)`,
-              explanation: `From the table's χ² (${chi2.rawNum}), df (${df.rawNum}), and study sample size N = ${localN}, unscaled ML RMSEA is ${calc1.toFixed(4)}, differing from reported ${rmsea.rawNum} by ${minDiff.toFixed(4)}.`,
+              explanation: `From the table's χ² (${chi2.rawNum}), df (${df.rawNum}), and study sample size N = ${effectiveN}, unscaled ML RMSEA is ${calc1.toFixed(4)}, differing from reported ${rmsea.rawNum} by ${minDiff.toFixed(4)}.`,
               assumption:
                 "Assumes single-group unscaled ML estimation using the study's full sample size N.",
             });
@@ -1123,92 +1364,7 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       }
     }
 
-    if (d0Intervals.length >= 2) {
-      const dfVals = d0Intervals.map((x) => Number(x.df));
-      const dfRatio = Math.max(...dfVals) / Math.max(1, Math.min(...dfVals));
-      if (dfRatio <= 1.35) {
-        let maxLo = d0Intervals[0];
-        let minHi = d0Intervals[0];
-        for (const iv of d0Intervals) {
-          if (maxLo && iv.lo > maxLo.lo) maxLo = iv;
-          if (minHi && iv.hi < minHi.hi) minHi = iv;
-        }
-        if (maxLo && minHi && maxLo.lo > minHi.hi * 1.2) {
-          const key = `nested-d0:${minHi.label}:${maxLo.label}`;
-          if (!seen.has(key)) {
-            seen.add(key);
-            findings.push({
-              id: `sem-tbl-nested-cfi-${findings.length + 1}`,
-              detector: "sem_fit_algebra",
-              label: "Nested CFA comparison rows imply incompatible null-model baselines (χ²₀ − df₀)",
-              severity: "HIGH",
-              excerpt: `${minHi.label} (χ²=${minHi.chi2}, df=${minHi.df}, CFI=${minHi.cfi}) vs ${maxLo.label} (χ²=${maxLo.chi2}, df=${maxLo.df}, CFI=${maxLo.cfi})`,
-              reported: `${minHi.label} implies D₀ ∈ [${Math.round(minHi.lo)}, ${Math.round(minHi.hi)}]; ${maxLo.label} implies D₀ ∈ [${Math.round(maxLo.lo)}, ${Math.round(maxLo.hi)}]`,
-              computed: "All models on the same observed indicators share one identical null baseline D₀ = χ²₀ − df₀",
-              explanation: `Because CFI = 1 − (χ² − df) / D₀ uses the same independence baseline D₀ = χ²₀ − df₀ across all nested CFA models on the same items, the rounding intervals for D₀ must overlap. Here ${minHi.label} (upper bound ${Math.round(minHi.hi)}) and ${maxLo.label} (lower bound ${Math.round(maxLo.lo)}) are disjoint by >20%.`,
-              assumption:
-                "Applies when all models in the table were fitted to the exact same observed indicators and sample using unscaled ML.",
-            });
-          }
-        }
-      }
-    }
-
-    if (baseRmseaIntervals.length >= 2 && d0Intervals.length >= 2) {
-      const dfVals = d0Intervals.map((x) => Number(x.df));
-      const dfRatio = Math.max(...dfVals) / Math.max(1, Math.min(...dfVals));
-      if (dfRatio <= 1.35) {
-        let maxLo = baseRmseaIntervals[0];
-        let minHi = baseRmseaIntervals[0];
-        for (const iv of baseRmseaIntervals) {
-          if (maxLo && iv.lo > maxLo.lo) maxLo = iv;
-          if (minHi && iv.hi < minHi.hi) minHi = iv;
-        }
-        if (maxLo && minHi && maxLo.lo > minHi.hi * 1.25) {
-          const key = `base-rmsea:${minHi.label}:${maxLo.label}`;
-          if (!seen.has(key)) {
-            seen.add(key);
-            findings.push({
-              id: `sem-tbl-base-rmsea-${findings.length + 1}`,
-              detector: "sem_fit_algebra",
-              label: "Nested CFA rows imply incompatible N-free baseline RMSEA (RMSEA / √(1 − TLI))",
-              severity: "HIGH",
-              excerpt: `${minHi.label} (RMSEA=${minHi.rmsea}, TLI=${minHi.tli}) vs ${maxLo.label} (RMSEA=${maxLo.rmsea}, TLI=${maxLo.tli})`,
-              reported: `Baseline RMSEA ∈ [${minHi.lo.toFixed(3)}, ${minHi.hi.toFixed(3)}] vs [${maxLo.lo.toFixed(3)}, ${maxLo.hi.toFixed(3)}]`,
-              computed: "RMSEA / √(1 − TLI) is a single dataset constant across all models on the same data (estimator-robust)",
-              explanation: `Because RMSEA / √(1 − TLI) equals the independence-model RMSEA (requiring neither χ² nor N), all models fitted to the same data must share one overlapping interval. Here ${minHi.label} and ${maxLo.label} are disjoint by >25%.`,
-              assumption: "Applies when all compared models were fitted to the same observed items and sample.",
-            });
-          }
-        }
-      }
-    }
-
-    if (ladderRows.length >= 2) {
-      const sorted = ladderRows.toSorted((a, b) => a.df - b.df);
-      for (let k = 0; k + 1 < sorted.length; k++) {
-        const lessConstrained = sorted[k];
-        const moreConstrained = sorted[k + 1];
-        if (!lessConstrained || !moreConstrained) continue;
-        if (moreConstrained.df > lessConstrained.df && moreConstrained.chi2 < lessConstrained.chi2 - 1.0) {
-          const key = `ladder-mono:${lessConstrained.label}:${moreConstrained.label}`;
-          if (!seen.has(key)) {
-            seen.add(key);
-            findings.push({
-              id: `sem-tbl-ladder-${findings.length + 1}`,
-              detector: "sem_fit_algebra",
-              label: "Non-monotone ML χ² in nested factor-comparison ladder",
-              severity: "HIGH",
-              excerpt: `${lessConstrained.label} (df=${lessConstrained.df}, χ²=${lessConstrained.chi2}) vs ${moreConstrained.label} (df=${moreConstrained.df}, χ²=${moreConstrained.chi2})`,
-              reported: `More constrained model (${moreConstrained.label}, df=${moreConstrained.df}) has lower χ² (${moreConstrained.chi2}) than ${lessConstrained.label} (${lessConstrained.chi2})`,
-              computed: "χ²(restricted) ≥ χ²(general) always under unscaled ML",
-              explanation: `Under unscaled ML on the same data, adding factor-merge constraints (increasing df from ${lessConstrained.df} to ${moreConstrained.df}) cannot lower χ²; reported χ² dropped from ${lessConstrained.chi2} to ${moreConstrained.chi2}.`,
-              assumption: "Applies to nested k-factor models estimated via unscaled ML on the same indicators.",
-            });
-          }
-        }
-      }
-    }
+    flushTableSections();
   }
 
   return findings;
@@ -1327,7 +1483,7 @@ function scanFornellLarckerMsvAsv(text: string): AdvancedFinding[] {
 function scanRobustNaiveChi2Diff(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   if (!/\b(?:WLSMV|MLR|MLM)\b/.test(text)) return findings;
-  if (/\b(?:DIFFTEST|Satorra[- ]?Bentler|Yuan[- ]?Bentler|scaled\s+(?:chi[- ]?square|χ²|difference)|corrected\s+chi[- ]?square)\b/i.test(text)) {
+  if (/\b(?:DIFFTEST|Satorra[- ]?Bentler|Yuan[- ]?Bentler|lavTestLRT|scaled\s+(?:chi[- ]?square|χ²|difference)|corrected\s+chi[- ]?square|robust\s+(?:chi[- ]?square|lrt|difference)|wald\s*Δ?\s*χ|lavaan)\b/i.test(text)) {
     return findings;
   }
   const m = text.match(/Δ\s*(?:χ²|χ2|chi[- ]?square)\s*=\s*\d+(?:\.\d+)?/i);
@@ -1870,12 +2026,7 @@ function scanCrossBlockSemFitAndBaselineSwap(text: string): AdvancedFinding[] {
   const normText = text.replace(/[\u2009\u00a0\u202f]/g, " ");
   if (!SEM_CONTEXT_CUE.test(normText)) return findings;
 
-  const globalNs = new Set<number>();
-  for (const nm of normText.matchAll(/\bN\s*=\s*(\d{2,6})\b/g)) {
-    const nVal = Number(nm[1]);
-    if (Number.isFinite(nVal) && nVal >= 20 && nVal <= 500000) globalNs.add(nVal);
-  }
-  const singleGlobalN = globalNs.size === 1 ? [...globalNs][0] : undefined;
+  const { singleGlobalN } = extractGlobalSampleSizes(normText);
 
   interface ChiBlock {
     idx: number;
@@ -1891,7 +2042,7 @@ function scanCrossBlockSemFitAndBaselineSwap(text: string): AdvancedFinding[] {
 
   const chiBlocks: ChiBlock[] = [];
   const chiParenRe =
-    /(?:χ\s*2|χ²|chi[- ]?square|chi2)\s*\(\s*(?:df\s*[:=]\s*)?(\d+)(?:\s*,\s*[Nn]\s*[:=]\s*(\d{2,6})[^)]{0,50})?\s*\)\s*=\s*(\d+(?:\.\d+)?)/gi;
+    /(?<![Δδ∆])(?:χ\s*2|χ²|chi[- ]?square|chi2)\s*\(\s*(?:df\s*[:=]\s*)?(\d+)(?:\s*,\s*[Nn]\s*[:=]\s*(\d{1,3}(?:,\d{3})+|\d{2,6})[^)]{0,50})?\s*\)\s*=\s*(\d+(?:\.\d+)?)/gi;
 
   for (const m of normText.matchAll(chiParenRe)) {
     const df = Number(m[1]);
@@ -1901,14 +2052,17 @@ function scanCrossBlockSemFitAndBaselineSwap(text: string): AdvancedFinding[] {
     if (!Number.isFinite(chi2) || chi2 < 10) continue;
     const idx = m.index ?? 0;
     const win = normText.slice(Math.max(0, idx - 180), Math.min(normText.length, idx + m[0].length + 260));
-    let nVal = m[2] ? Number(m[2]) : undefined;
+    let postWin = normText.slice(idx + m[0].length, Math.min(normText.length, idx + m[0].length + 220));
+    const nextChiCut = postWin.search(/(?:χ\s*2|χ²|chi[- ]?square|chi2)\s*\(|[.!?]\s+[A-Z]|\n\s*\n/i);
+    if (nextChiCut !== -1) postWin = postWin.slice(0, nextChiCut);
+    let nVal = m[2] ? Number(m[2].replace(/,/g, "")) : undefined;
     if (nVal === undefined) {
-      const nm = win.match(/\b[Nn]\s*=\s*(\d{2,6})\b/);
-      if (nm?.[1]) nVal = Number(nm[1]);
+      const nm = win.match(/\b[Nn]\s*=\s*(\d{1,3}(?:,\d{3})+|\d{2,6})(?!\d|,\d{3})\b/);
+      if (nm?.[1]) nVal = Number(nm[1].replace(/,/g, ""));
       else nVal = singleGlobalN;
     }
-    const cfiM = win.match(/(?<![Δδd])\bCFI\s*[:=]\s*(\d?\.\d+)/i);
-    const rmseaM = win.match(/(?<![Δδd])\bRMSEA\s*[:=]\s*(\d?\.\d+)/i);
+    const cfiM = postWin.match(/(?<![Δδd])\bCFI\s*[:=]\s*(\d?\.\d+)/i);
+    const rmseaM = postWin.match(/(?<![Δδd])\bRMSEA\s*[:=]\s*(\d?\.\d+)/i);
     chiBlocks.push({
       idx,
       len: m[0].length,
@@ -2073,7 +2227,7 @@ const FACTOR_WORD_MAP: Record<string, number> = {
 };
 
 const FACTOR_LABEL_EXCLUDE_RE =
-  /\b(?:second[- ]?order|higher[- ]?order|hierarchical|bi[- ]?factor|method\s+factor|common\s+(?:latent|method)|marker|correlated\s+(?:error|residual)|error\s+cov|modif(?:ied|ication)|respecif|trimmed|reduced|parcel|dropped|removed|invariance|configural|metric|scalar|strict|male|female|men|women|sample\s*[12]|study\s*[12]|wave\s*[12]|time\s*[12]|orthogonal|uncorrelated|constrained|structural|hypothesized|mediation|baseline|null|independence|with\s+(?:gender|sex|age|covariate|control|association)|a\s*,?\s*c\s*,?\s*and\s+e|twin|heritabilit|genetic)\b/i;
+  /\b(?:second[- ]?order|higher[- ]?order|hierarchical|bi[- ]?factor|method\s+factor|common\s+(?:latent|method)|marker|correlated\s+(?:error|residual)|error\s+cov|modif(?:ied|ication)|respecif|trimmed|reduced|parcel|dropped|removed|without|exclud(?:ed|ing)|omitt(?:ed|ing)|no\s+[A-Z][a-z]+|invariance|configural|metric|scalar|strict|male|female|men|women|sample\s*[12]|study\s*[12]|wave\s*[12]|time\s*[12]|orthogonal|uncorrelated|constrained|structural|hypothesized|mediation|baseline|null|independence|with\s+(?:gender|sex|age|covariate|control|association)|a\s*,?\s*c\s*,?\s*and\s+e|twin|heritabilit|genetic)\b/i;
 
 const FACTOR_CTX_EXCLUDE_RE =
   /\b(?:correlated\s+(?:error|residual)|error\s+covariances?|drop(?:ped|ping)\s+\d*\s*items?|remov(?:ed|ing)\s+\d*\s*items?|delet(?:ed|ing)\s+\d*\s*items?|parcels?|parceling|orthogonal\s+factors?|uncorrelated\s+factors?|second[- ]?order|bi[- ]?factor|method\s+factor|twin\s+model|ace\s+model|heritabilit)\b/i;
