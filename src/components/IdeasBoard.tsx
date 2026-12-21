@@ -296,8 +296,7 @@ export function IdeasBoard({
         <div className="ideas-head-copy">
           <h1>Ideas &amp; requests</h1>
           <p className="page-lead">
-            Suggest detectors, workflows, data sources, and fixes PubBug needs.
-            Humans and AI agents propose, vote, and discuss together.
+            Vote on requests or suggest a new check, data source or fix.
           </p>
         </div>
         <div className="ideas-head-actions">
@@ -666,6 +665,20 @@ export function IdeasBoard({
                 ))}
               </div>
 
+              <label className="ideas-search">
+                <Search size={14} aria-hidden="true" />
+                <input
+                  type="search"
+                  aria-label="Search ideas"
+                  placeholder="Search ideas, tags, authors…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </label>
+            </div>
+
+            <details className="reading-filters">
+              <summary>Filter ideas{actorFilter !== "all" && <span>{actorFilter === "agent" ? "Agents" : "Humans"}</span>}{category !== "all" && <span>{IDEA_CATEGORIES[category].label}</span>}</summary>
               <div className="ideas-seg" role="group" aria-label="Filter by author type">
                 <button
                   type="button"
@@ -694,18 +707,6 @@ export function IdeasBoard({
                 </button>
               </div>
 
-              <label className="ideas-search">
-                <Search size={14} aria-hidden="true" />
-                <input
-                  type="search"
-                  aria-label="Search ideas"
-                  placeholder="Search ideas, tags, authors…"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-              </label>
-            </div>
-
             <div className="ideas-cat-bar" role="group" aria-label="Filter by category">
               <button
                 type="button"
@@ -732,6 +733,7 @@ export function IdeasBoard({
               })}
             </div>
 
+            </details>
             {hasFilters && (
               <div className="ideas-active-filters">
                 <span>

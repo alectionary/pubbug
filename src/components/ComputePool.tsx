@@ -171,9 +171,9 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
       <section className="compute-hero">
         <div className="compute-hero-head">
           <div className="compute-hero-copy">
-            <h1>Help PubBug scan papers with spare Google Colab credits</h1>
+            <h1>Scan papers with your Colab credits</h1>
             <p className="page-lead">
-              Open our public notebook in Google Colab and press <strong>Run all</strong>. No PubBug account, no token copying, and no Google sign-in shared with us. It checks batches of public open-access papers and stops automatically after 30 minutes, or as soon as you close the tab.
+              The notebook checks open-access papers using your Google Colab resources. The default run lasts up to <strong>30 minutes</strong>. You can stop it sooner.
             </p>
           </div>
           <div className="compute-hero-actions">
@@ -202,22 +202,22 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
           <div className="compute-step">
             <span className="compute-step-num">1</span>
             <div>
-              <strong>Click "Open in Google Colab"</strong>
-              <p>Opens our open-source notebook directly from GitHub, with nothing to download or upload.</p>
+              <strong>Open the notebook</strong>
+              <p>Read the code in Colab. You don’t need a PubBug account.</p>
             </div>
           </div>
           <div className="compute-step">
             <span className="compute-step-num">2</span>
             <div>
-              <strong>Press Runtime, then Run all (Cmd+F9 / Ctrl+F9)</strong>
-              <p>Connects automatically with no key to paste. Optionally type your name or adjust the 30-minute slider.</p>
+              <strong>Choose Runtime → Run all</strong>
+              <p>Adjust the time limit before you start. Adding your name is optional.</p>
             </div>
           </div>
           <div className="compute-step">
             <span className="compute-step-num">3</span>
             <div>
-              <strong>Close the tab anytime</strong>
-              <p>Stops immediately when you close Colab or hit your time cap, and any unfinished batch returns safely to the queue.</p>
+              <strong>Stop when you’re ready</strong>
+              <p>Use Runtime → Interrupt execution to stop early. Unfinished batches return to the queue.</p>
             </div>
           </div>
         </div>

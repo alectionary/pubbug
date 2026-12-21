@@ -118,7 +118,7 @@ export default async function Page() {
     ["ready","published_review","Ready → published"],
   ] as const;
   return (
-    <div className="narrow-wide">
+    <div className="narrow-wide reader-metrics">
       <JsonLd
         data={breadcrumbJsonLd([
           { name: "PubBug", path: "/" },
@@ -143,9 +143,9 @@ export default async function Page() {
               }
             />
           </div>
-          <h1>Participation &amp; ledger metrics</h1>
+          <h1>Who checks PubBug’s findings?</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Case counts across PubBug alongside private, anonymous 30-day review activity.
+            Case totals cover the full catalogue. Activity counts cover the last 30 days unless a shorter period is shown.
           </p>
         </div>
         <div className="actions">
@@ -158,6 +158,11 @@ export default async function Page() {
         </div>
       </div>
 
+      <nav className="reading-jumps" aria-label="Participation sections">
+        <a href="#coverage-title">What readers can verify</a>
+        <a href="#breakdown">Evidence and status</a>
+        {live && <><a href="#journey">Reviewers</a><a href="#activity">30-day activity</a></>}
+      </nav>
       <div className="metrics-grid" aria-label="Verification ledger overview">
         <div className="metric-card">
           <span className="metric-card-label">Indexed cases</span>
@@ -199,7 +204,7 @@ export default async function Page() {
         </div>
         <a href="/second-reading">Read a source before seeing PubBug’s answer →</a>
       </section>
-      <div className="comparison-grid">
+      <div className="comparison-grid" id="breakdown">
         <section className="card" style={{ marginBottom: 0 }}>
           <h2 style={{ marginTop: 0 }}>By evidence type</h2>
           <table className="kv-table">
@@ -271,7 +276,7 @@ export default async function Page() {
       </section>}
       {live ? (
         <section className="card">
-          <h2 style={{ marginTop: 0 }}>Last 30 UTC days · Community activity</h2>
+          <h2 id="activity" style={{ marginTop: 0 }}>Last 30 UTC days · Community activity</h2>
           <p>
             <strong>{live.registrations}</strong> registrations ·{" "}
             <strong>{live.submissions}</strong> submissions ·{" "}

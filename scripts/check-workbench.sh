@@ -16,3 +16,4 @@ node -e 'require("node:assert/strict").deepEqual(require("./.browsertest/results
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/workbench.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/reader-score.cjs
 NODE_PATH="$PWD/.browsertest/node_modules" node scripts/reader-boundaries.cjs
+NODE_PATH="$PWD/.browsertest/node_modules" node scripts/reading-lists.cjs

@@ -1,3 +1,4 @@
+import { ReadingList } from "@/components/ReadingList";
 import styles from "@/app/investigations/reading.module.css";
 import { Accountability } from "@/components/Accountability";
 import { STATIC_CASES, STATUS_LABELS } from "@/lib/ledger";
@@ -23,6 +24,11 @@ export default function Outcomes(){
   return <div className={styles.page}>
     <JsonLd data={collectionListJsonLd({name:"Research outcomes",description,path:"/outcomes",items:updates.map(c=>({name:c.title,path:c.canonicalPath,description:c.location}))})}/>
     <h1>What changed after publication?</h1>
+    <nav className="reading-jumps" aria-label="Outcome sections">
+      <a href="#updates">Responses and decisions ({updates.length})</a>
+      <a href="#workbooks">Source files ({replays.length})</a>
+      <a href="/participation">Participation</a>
+    </nav>
     <p>A correction to our explanation can leave the original observation intact. <a href="/campaigns#accuracy">See how independent reviewers assess observations, explanations and conclusions separately</a>.</p>
     {STATIC_CASES.filter(c=>c.answer).map(c=><article key={c.caseId} className="card">
       <small>Challenge answered · {c.answer?.date}</small>
@@ -31,10 +37,11 @@ export default function Outcomes(){
       <a href={c.answer?.source.url}>See the source</a>
     </article>)}
     <p className="page-lead">Authors can reply, journals can correct a paper and PubBug can revise a finding. Each decision has its own record.</p>
-    <p><a href="#updates">{updates.length} records with updates</a> · <a href="#workbooks">{replays.length} files to compare</a> · <a href="/participation">Participation</a></p>
+
     <p><a href="/accountability">Read challenges, appeals and conflict disclosures</a></p>
     <Accountability/>
     <h2 id="updates">Responses and decisions</h2>
+    <ReadingList label="updates" terms={updates.map(c => [c.title,c.journal,c.doi,c.year,STATUS_LABELS[c.status],c.response].join(" "))}>
     {updates.map(c=><article className="card" key={c.caseId}>
       <small>{c.journal} · {c.year} · {c.doi}</small>
       <h3><a href={c.canonicalPath}>{c.title}</a></h3>
@@ -43,6 +50,7 @@ export default function Outcomes(){
       {c.revisionNote && <details><summary>How the investigation changed</summary><p>{c.revisionNote}</p></details>}
       {c.publicUpdates?.map((link,i)=><p key={link}><a href={link}>Public update {i+1} ↗</a></p>)}
     </article>)}
+    </ReadingList>
     <h2 id="workbooks">Recheck the source data</h2>
     <p>Run the selected rows, change the alignment and compare the result with your own reading of the source file. Running the same calculation does not count as an independent review.</p>
     {reports.length>0 && <section id="rechecked" className="card">

@@ -37,10 +37,10 @@ export default async function Page({searchParams}:{searchParams:Promise<{case?:s
     .toSorted((a,b)=>a.task.priority-b.task.priority || a.task.reports.length-b.task.reports.length || a.c.id.localeCompare(b.c.id));
   const history=log?.events ?? [];
   const page=Math.min(Math.max(1,Math.ceil(matches.length/10)),Math.max(1,Math.floor(Number(params.page)||1)));
-  function link(next:string, index=1) {
+  function link(next:string, index=1, search=term) {
     const query=new URLSearchParams({view:next});
     if (id && !["mine","health"].includes(next)) query.set("case",id);
-    if (term && ["all","later","method"].includes(next)) query.set("q",term);
+    if (search && ["all","later","method"].includes(next)) query.set("q",search);
     if (index>1) query.set("page",String(index));
     return "/monitoring?"+query;
   }
@@ -70,7 +70,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{case?:s
       <div><dt>Full texts checked¹</dt><dd>{scans.length?count(scans.reduce((n,c)=>n+(c.checked??0),0)):"—"}</dd></div>
       <div><dt>Later-paper checks</dt><dd>{scans.length?checks.length:"—"}</dd></div>
     </dl>}
-    <div className="mon-tabs" aria-label="Monitoring views">{Object.entries(tabs).map(([key,title])=><a key={key} href={link(key)} aria-current={key===view?"page":undefined}>{title}</a>)}</div>
+    <nav className="mon-tabs" aria-label="Monitoring views">{Object.entries(tabs).map(([key,title])=><a key={key} href={link(key)} aria-current={key===view?"page":undefined}>{title}</a>)}</nav>
     {view==="mine" ? <ReferenceMonitor/> : view==="health" ? <>
       <h2>What ran</h2>
       <p>Every 30 minutes the worker compares case revisions, decisions, reviews, methods and available citation passages. It reruns supported calculations on published inputs. It cannot verify the underlying data.</p>
@@ -106,12 +106,12 @@ export default async function Page({searchParams}:{searchParams:Promise<{case?:s
         {["status","decision","replay","detector"].includes(event.kind) && <p>{event.before} → {event.after}</p>}
       </article>)}
     </> : <>
-      <form className="mon-search" action="/monitoring">
+      <form id="questions" className="mon-search" action="/monitoring">
         <input type="hidden" name="view" value={view}/>{id && <input type="hidden" name="case" value={id}/>}
         <input aria-label="Search follow-up questions" name="q" defaultValue={term} placeholder="Find a paper, DOI or method"/>
         <button className="run">Search</button>
       </form>
-      <p>{matches.length} questions {term && <a href={id?caseLink(id):"/monitoring"}>Clear search</a>} · {view==="later"?"A citation alone doesn’t establish reliance.":"Priority goes to changed methods and possible uses of corrected results."}</p>
+      <p><strong>{matches.length ? `${(page-1)*10+1}–${Math.min(page*10,matches.length)} of ` : ""}{matches.length} questions</strong> {term && <a href={link(view,1,"")}>Clear search</a>} · {view==="later"?"A citation alone doesn’t establish reliance.":"Priority goes to changed methods and possible uses of corrected results."}</p>
       {!matches.length && <p>No matching questions. {item && <a href={item.path+"#investigation"}>See the case history.</a>}</p>}
       {matches.slice((page-1)*10,page*10).map(({c,task})=><article key={task.key} id={task.key}>
         <small>{kinds[task.kind]} · {c.location}</small>
@@ -128,7 +128,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{case?:s
         {task.reports.map(r=><p key={r.number}><a href={"/records/"+r.number}>Reported · {r.outcome}</a> · Check this account against the source</p>)}
         {task.kind!=="review" && available && <FollowUp range={c.range} task={task} doi={c.doi} id={c.id} path={c.path} revision={c.state.revision}/>}
       </article>)}
-      <div className="mon-actions">{page>1 && <a href={link(view,page-1)}>← Previous</a>}{matches.length>10 && <span>Page {page} of {Math.ceil(matches.length/10)}</span>}{page*10<matches.length && <a href={link(view,page+1)}>Next →</a>}</div>
+      <div className="mon-actions">{page>1 && <a href={link(view,page-1)+"#questions"}>← Previous</a>}{matches.length>10 && <span>Page {page} of {Math.ceil(matches.length/10)}</span>}{page*10<matches.length && <a href={link(view,page+1)+"#questions"}>Next →</a>}</div>
     </>}
     <div className="mon-foot">¹ Counts checks of citing texts per source paper. A text can cite several sources. Passages are leads, limited to 30 per case. <a href="/literature">Coverage and sources</a> · <a href={"/api/monitoring"+(id?"?case="+encodeURIComponent(id):"")}>Download data</a></div>
   </div>;

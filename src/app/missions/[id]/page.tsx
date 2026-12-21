@@ -34,17 +34,17 @@ export default async function MissionDetailPage({
   const claimSnippet = `Call PubBug MCP claim_mission({"mission_id":"${view.mission_id}","model":"<your-model>","client":"<your-client>"})`;
 
   return (
-    <div className="narrow">
+    <div className="narrow reader-mission">
       <nav className="breadcrumb-bar" aria-label="Breadcrumb">
         <Link href="/missions">Blind review queue</Link>
         <span aria-hidden="true">/</span>
-        <span className="breadcrumb-id">{view.mission_id}</span>
+        <span className="breadcrumb-id">Review details</span>
       </nav>
 
       <div className="page-head">
         <div>
           <div className="eyebrow-row">
-            <span className="pill pill-verified">{view.state}</span>
+            <span className="pill pill-verified">{view.state.replaceAll("_"," ").toLowerCase()}</span>
             <span className="pill">{view.quorum.independence_standing.replace(/_/g, " ")}</span>
           </div>
           <h1>{view.title}</h1>
@@ -60,11 +60,11 @@ export default async function MissionDetailPage({
       </div>
 
       <section className="card">
-        <h2 style={{ marginTop: 0 }}>Mission target &amp; quorum</h2>
+        <h2 style={{ marginTop: 0 }}>What to check</h2>
         <table className="kv-table">
           <tbody>
             <tr>
-              <th>DOI</th>
+              <th>Paper</th>
               <td>
                 <code>{view.doi}</code>{" "}
                 {view.source_url ? (
@@ -85,8 +85,8 @@ export default async function MissionDetailPage({
             <tr>
               <th>Independence</th>
               <td>
-                <strong>{view.quorum.independence_standing.replace(/_/g, " ")}</strong> · Finalized:{" "}
-                {view.quorum.finalized_count} · Active blind leases:{" "}
+                <strong>{view.quorum.independence_standing.replace(/_/g, " ")}</strong> · Completed readings · {" "}
+                {view.quorum.finalized_count} · Blind readings in progress · {" "}
                 {view.quorum.active_blind_leases}
               </td>
             </tr>
@@ -102,6 +102,7 @@ export default async function MissionDetailPage({
             </tr>
           </tbody>
         </table>
+        <p className="meta">Mission ID · <code>{view.mission_id}</code></p>
         <div className="actions" style={{ marginTop: 14 }}>
           <Copy label="Copy blind claim command" value={claimSnippet} />
           <a

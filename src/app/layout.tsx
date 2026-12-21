@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./reading.css";
 import type { Metadata } from "next";
 import { Inbox } from "@/components/Inbox";
 import { Nav } from "@/components/Nav";
