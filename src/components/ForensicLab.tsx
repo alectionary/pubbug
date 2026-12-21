@@ -31,6 +31,7 @@ import { scanSemAdvanced } from "@/lib/forensics/sem-advanced";
 import { scanPsychometrics } from "@/lib/forensics/psychometrics";
 import { scanPsychometricsWave2 } from "@/lib/forensics/psychometrics-wave2";
 import { scanPsychometricsWave3 } from "@/lib/forensics/psychometrics-wave3";
+import { scanPsychometricsWave5 } from "@/lib/forensics/psychometrics-wave5";
 import { runLogicChecks } from "@/lib/forensics/logic-checks";
 import {
   analyzeCsvText,
@@ -198,6 +199,11 @@ function buildLocalTextAudit(
     () => scanPsychometricsWave3(text),
     [],
   );
+  const psychWave5Checks = runIsolated(
+    "psychometrics_wave5",
+    () => scanPsychometricsWave5(text),
+    [],
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
@@ -210,6 +216,7 @@ function buildLocalTextAudit(
     ...psychometricChecks,
     ...psychometricWave2Checks,
     ...psychWave3Checks,
+    ...psychWave5Checks,
   ];
   const logicChecks = runIsolated("logic_checks", () => runLogicChecks(text), []);
   const contextGuardrails = runIsolated(
