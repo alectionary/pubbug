@@ -20,14 +20,14 @@
     "check": "oxlint --type-aware --type-check --deny-warnings src scripts bin store extension formal next.config.ts postcss.config.mjs"
   },
   "dependencies": {
-    "fflate": "0.8.3",
-    "geist": "1.4.2",
+    "fflate": "0.8.4",
+    "geist": "1.10.0",
     "lucide-react": "^0.468.0",
     "next": "15.5.29",
     "pdfjs-dist": "5.4.624",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "zod": "4.6.6"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",
