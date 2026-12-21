@@ -53,7 +53,11 @@ export interface AdvancedFinding {
     | "psych_dif_mantel_haenszel"
     | "psych_split_half_sb"
     | "psych_bifactor_omega"
-    | "psych_disattenuation";
+    | "psych_disattenuation"
+    | "psych_bifactor_puc"
+    | "psych_bifactor_ecv_replay"
+    | "psych_hancock_h_replay"
+    | "psych_bifactor_omega_replay";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
