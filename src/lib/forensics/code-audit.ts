@@ -10,6 +10,22 @@ export interface CodeAuditFinding {
     | "presplit_feature_selection"
     | "train_set_eval"
     | "test_leakage_early_stop"
+    | "preprocess_outside_cv"
+    | "resample_outside_cv"
+    | "fit_on_eval_data"
+    | "tuning_on_test_data"
+    | "tuning_before_split"
+    | "target_encode_before_split"
+    | "fillna_before_split"
+    | "manual_scale_before_split"
+    | "future_target_shift"
+    | "temporal_split_shuffle"
+    | "group_cv_missing_groups"
+    | "notebook_out_of_order_execution"
+    | "cif_atomic_overlap"
+    | "cif_overcoordinated_hydrogen"
+    | "cif_overcoordinated_carbon"
+    | "cif_floating_atom"
     | "r_rnorm_variance_as_sd"
     | "sas_fiml_bic_varset_compare"
     | "mplus_out_diagnostic_warning"
@@ -53,6 +69,42 @@ export function extractNotebookCode(raw: string): string {
   }
 }
 
+function checkNotebookExecutionOrder(fileName: string, raw: string): CodeAuditFinding | null {
+  try {
+    const nb = JSON.parse(raw) as {
+      cells?: Array<{ cell_type?: string; execution_count?: number | null }>;
+    };
+    if (!Array.isArray(nb.cells)) return null;
+    const counts: number[] = [];
+    for (const cell of nb.cells) {
+      if (cell.cell_type === "code" && typeof cell.execution_count === "number") {
+        counts.push(cell.execution_count);
+      }
+    }
+    if (counts.length < 3) return null;
+    for (let i = 1; i < counts.length; i++) {
+      const prev = counts[i - 1] ?? 0;
+      const curr = counts[i] ?? 0;
+      if (curr < prev) {
+        return {
+          id: `nb-order-${fileName}`,
+          file: fileName,
+          line: 1,
+          rule: "notebook_out_of_order_execution",
+          severity: "MEDIUM",
+          title: "Notebook cells executed out of order",
+          snippet: `execution_count sequence: [${counts.slice(0, 12).join(", ")}${counts.length > 12 ? ", ..." : ""}] (cell ${i + 1}: ${curr} < ${prev})`,
+          explanation:
+            "Code cells were executed non-monotonically (eyadstein/leaklens rule). Out-of-order execution can leave stale in-memory state, hidden leakage, or irreproducible figures.",
+        };
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function indentOf(s: string): number {
   return s.length - s.trimStart().length;
 }
@@ -64,6 +116,10 @@ export function auditMlCodeFiles(
   const findings: CodeAuditFinding[] = [];
 
   for (const file of files) {
+    if (file.name.endsWith(".ipynb")) {
+      const nbOrder = checkNotebookExecutionOrder(file.name, file.content);
+      if (nbOrder) findings.push(nbOrder);
+    }
     const text = file.name.endsWith(".ipynb")
       ? extractNotebookCode(file.content)
       : file.content;
@@ -71,6 +127,7 @@ export function auditMlCodeFiles(
     const lines = text.split(/\r?\n/);
 
     const splitLines: number[] = [];
+    const cvLines: number[] = [];
     const defScopes: Array<{ start: number; end: number }> = [];
     for (let i = 0; i < lines.length; i++) {
       const currentLine = lines[i] ?? "";
@@ -88,11 +145,14 @@ export function auditMlCodeFiles(
         defScopes.push({ start: i, end });
       }
       if (
-        /\b(?:train_test_split|StratifiedKFold|KFold|GroupKFold|TimeSeriesSplit)\s*\(/.test(
+        /\b(?:train_test_split|StratifiedKFold|KFold|GroupKFold|StratifiedGroupKFold|GroupShuffleSplit|TimeSeriesSplit)\s*\(/.test(
           currentLine,
         )
       ) {
         splitLines.push(i);
+      }
+      if (/\b(?:cross_val_score|cross_validate|cross_val_predict)\s*\(/.test(currentLine)) {
+        cvLines.push(i);
       }
     }
 
@@ -108,34 +168,73 @@ export function auditMlCodeFiles(
       return -1;
     };
 
+    const nextCvInSameScope = (lineIdx: number): number => {
+      const sc = scopeOf(lineIdx);
+      for (const cLine of cvLines) {
+        if (cLine <= lineIdx) continue;
+        if (scopeOf(cLine) === sc) return cLine;
+      }
+      return -1;
+    };
+
     const oversamplers = new Set<string>();
     const scalers = new Set<string>();
     const selectors = new Set<string>();
+    const tuners = new Set<string>();
+    const targetEncoders = new Set<string>();
+    const groupSplitters = new Set<string>();
+    const timeSortedVars = new Set<string>();
+    const groupbyTargetMaps = new Set<string>();
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] ?? "";
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith("#")) continue;
 
+      // Track estimators & data lineage (rules adapted from eyadstein/leaklens @ 15dac7e, MIT).
       const overInit = trimmed.match(
         /^(\w+)\s*=\s*(?:SMOTE|ADASYN|BorderlineSMOTE|SVMSMOTE|RandomOverSampler|SMOTETomek|SMOTEENN)\s*\(/,
       );
-      const overVar = overInit?.[1];
-      if (overVar) oversamplers.add(overVar);
+      if (overInit?.[1]) oversamplers.add(overInit[1]);
 
       const scaleInit = trimmed.match(
         /^(\w+)\s*=\s*(?:StandardScaler|MinMaxScaler|RobustScaler|MaxAbsScaler|QuantileTransformer|PowerTransformer|Normalizer|TfidfVectorizer|CountVectorizer|SimpleImputer|KNNImputer|PCA)\s*\(/,
       );
-      const scaleVar = scaleInit?.[1];
-      if (scaleVar) scalers.add(scaleVar);
+      if (scaleInit?.[1]) scalers.add(scaleInit[1]);
 
       const selInit = trimmed.match(
         /^(\w+)\s*=\s*(?:SelectKBest|SelectFromModel|RFE|RFECV|VarianceThreshold)\s*\(/,
       );
-      const selVar = selInit?.[1];
-      if (selVar) selectors.add(selVar);
+      if (selInit?.[1]) selectors.add(selInit[1]);
+
+      const tunerInit = trimmed.match(
+        /^(\w+)\s*=\s*(?:GridSearchCV|RandomizedSearchCV|HalvingGridSearchCV|HalvingRandomSearchCV|BayesSearchCV)\s*\(/,
+      );
+      if (tunerInit?.[1]) tuners.add(tunerInit[1]);
+
+      const teInit = trimmed.match(
+        /^(\w+)\s*=\s*(?:TargetEncoder|WOEEncoder|CatBoostEncoder|LeaveOneOutEncoder|MEstimateEncoder)\s*\(/,
+      );
+      if (teInit?.[1]) targetEncoders.add(teInit[1]);
+
+      const grpInit = trimmed.match(
+        /^(\w+)\s*=\s*(?:GroupKFold|StratifiedGroupKFold|GroupShuffleSplit|LeaveOneGroupOut)\s*\(/,
+      );
+      if (grpInit?.[1]) groupSplitters.add(grpInit[1]);
+
+      const sortMatch = trimmed.match(
+        /^(\w+)\s*=\s*\w+\.sort_values\s*\([^)]*(?:date|time|timestamp|year|month|day|created|event)/i,
+      );
+      if (sortMatch?.[1]) timeSortedVars.add(sortMatch[1]);
+
+      const grpMapMatch = trimmed.match(
+        /^(\w+)\s*=\s*\w+\.groupby\s*\([^)]+\)\s*\[[^\]]+\]\s*\.\s*(?:mean|median|sum)\s*\(/,
+      );
+      if (grpMapMatch?.[1]) groupbyTargetMaps.add(grpMapMatch[1]);
 
       const upcomingSplit = nextSplitInSameScope(i);
+      const upcomingCv = nextCvInSameScope(i);
+
       if (upcomingSplit > i) {
         const directOver =
           /(?:SMOTE|ADASYN|BorderlineSMOTE|RandomOverSampler|SMOTETomek)\s*\([^)]*\)\.fit_resample\s*\(/.test(
@@ -199,6 +298,223 @@ export function auditMlCodeFiles(
             snippet: trimmed.slice(0, 160),
             explanation: `Feature selection uses full-dataset labels at line ${i + 1} before splitting at line ${upcomingSplit + 1}, leaking test-set targets into feature choice.`,
           });
+        }
+
+        const directTuner =
+          /(?:GridSearchCV|RandomizedSearchCV|HalvingGridSearchCV|BayesSearchCV)\s*\([^)]*\)\.fit\s*\(/.test(
+            trimmed,
+          );
+        const varTuner = [...tuners].some((v) =>
+          new RegExp(`\\b${v}\\.fit\\s*\\(`).test(trimmed),
+        );
+        if ((directTuner || varTuner) && !/X_train|X_test|X_val/i.test(trimmed)) {
+          findings.push({
+            id: `tune-pre-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "tuning_before_split",
+            severity: "HIGH",
+            title: "Hyperparameter search fitted before train/test split",
+            snippet: trimmed.slice(0, 160),
+            explanation: `Hyperparameter tuning runs on full data at line ${i + 1} before splitting at line ${upcomingSplit + 1} (eyadstein/leaklens rule), leaking held-out test performance into model selection.`,
+          });
+        }
+
+        const directTe =
+          /(?:TargetEncoder|WOEEncoder|CatBoostEncoder|LeaveOneOutEncoder)\s*\([^)]*\)\.fit(?:_transform)?\s*\(/.test(
+            trimmed,
+          );
+        const varTe = [...targetEncoders].some((v) =>
+          new RegExp(`\\b${v}\\.fit(?:_transform)?\\s*\\(`).test(trimmed),
+        );
+        const manualTe =
+          /\.groupby\s*\([^)]+\)\s*\[[^\]]+\]\s*\.transform\s*\(\s*['"](?:mean|median|sum)['"]\s*\)/.test(
+            trimmed,
+          ) ||
+          [...groupbyTargetMaps].some((v) => new RegExp(`\\.map\\s*\\(\\s*${v}\\b`).test(trimmed));
+        if ((directTe || varTe || manualTe) && !/X_train/i.test(trimmed)) {
+          findings.push({
+            id: `te-pre-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "target_encode_before_split",
+            severity: "CRITICAL",
+            title: "Target or group-mean encoding computed before split",
+            snippet: trimmed.slice(0, 160),
+            explanation: `Target/group aggregate encoding at line ${i + 1} uses full-dataset outcomes before splitting at line ${upcomingSplit + 1} (eyadstein/leaklens rule).`,
+          });
+        }
+
+        if (
+          /\.fillna\s*\([^)]*\.(?:mean|median)\s*\(\s*\)/.test(trimmed) &&
+          !/X_train|train_df/i.test(trimmed)
+        ) {
+          findings.push({
+            id: `fillna-pre-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "fillna_before_split",
+            severity: "MEDIUM",
+            title: "Full-dataset mean/median imputation before split",
+            snippet: trimmed.slice(0, 160),
+            explanation: `Imputation via full-frame mean/median at line ${i + 1} occurs before the split at line ${upcomingSplit + 1} (eyadstein/leaklens rule).`,
+          });
+        }
+
+        if (
+          /\(\s*([A-Za-z_]\w*(?:\[[^\]]+\])?)\s*-\s*\1\.mean\s*\(\s*\)\s*\)\s*\/\s*\1\.std\s*\(\s*\)/.test(
+            trimmed,
+          ) &&
+          !/X_train|train_df/i.test(trimmed)
+        ) {
+          findings.push({
+            id: `manscale-pre-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "manual_scale_before_split",
+            severity: "HIGH",
+            title: "Manual z-score scaling on full dataset before split",
+            snippet: trimmed.slice(0, 160),
+            explanation: `Manual standardization (x - x.mean()) / x.std() at line ${i + 1} uses test-set moments before the split at line ${upcomingSplit + 1} (eyadstein/leaklens rule).`,
+          });
+        }
+
+        if (/\.shift\s*\(\s*-\s*[1-9]\d*\s*\)/.test(trimmed) && !/target|label|y_/i.test(trimmed.split("=")[0] ?? "")) {
+          findings.push({
+            id: `shift-fut-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "future_target_shift",
+            severity: "HIGH",
+            title: "Negative shift(.shift(-k)) creates future-looking feature",
+            snippet: trimmed.slice(0, 160),
+            explanation: `A negative .shift(-k) at line ${i + 1} pulls future observations backward into the feature row before splitting at line ${upcomingSplit + 1} (eyadstein/leaklens rule).`,
+          });
+        }
+      } else if (upcomingCv > i) {
+        const directOverCv =
+          /(?:SMOTE|ADASYN|BorderlineSMOTE|RandomOverSampler|SMOTETomek)\s*\([^)]*\)\.fit_resample\s*\(/.test(
+            trimmed,
+          );
+        const varOverCv = [...oversamplers].some((v) =>
+          new RegExp(`\\b${v}\\.fit_resample\\s*\\(`).test(trimmed),
+        );
+        if ((directOverCv || varOverCv) && !/Pipeline\s*\(/.test(trimmed) && !/X_train/i.test(trimmed)) {
+          findings.push({
+            id: `over-cv-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "resample_outside_cv",
+            severity: "CRITICAL",
+            title: "Oversampling fitted outside cross-validation",
+            snippet: trimmed.slice(0, 160),
+            explanation: `Resampling at line ${i + 1} precedes cross-validation at line ${upcomingCv + 1} without an imblearn Pipeline (eyadstein/leaklens rule), leaking synthetic minority copies across CV folds.`,
+          });
+        }
+
+        const directScaleCv =
+          /(?:StandardScaler|MinMaxScaler|RobustScaler|PCA|TfidfVectorizer|KNNImputer)\s*\([^)]*\)\.fit_transform\s*\(/.test(
+            trimmed,
+          );
+        const varScaleCv = [...scalers].some((v) =>
+          new RegExp(`\\b${v}\\.fit(?:_transform)?\\s*\\(`).test(trimmed),
+        );
+        if ((directScaleCv || varScaleCv) && !/Pipeline\s*\(/.test(trimmed) && !/X_train/i.test(trimmed)) {
+          findings.push({
+            id: `scale-cv-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "preprocess_outside_cv",
+            severity: "HIGH",
+            title: "Preprocessing fitted outside cross-validation",
+            snippet: trimmed.slice(0, 160),
+            explanation: `Preprocessing at line ${i + 1} is fitted on the entire dataset before cross-validation at line ${upcomingCv + 1} without wrapping inside Pipeline (eyadstein/leaklens rule).`,
+          });
+        }
+      }
+
+      // Eval/test-partition leakage checks (fire regardless of split order).
+      const fitOnTest =
+        [...scalers, ...selectors, ...targetEncoders].some((v) =>
+          new RegExp(`\\b${v}\\.fit(?:_transform)?\\s*\\(\\s*(?:X_test|X_val|test_df)\\b`).test(
+            trimmed,
+          ),
+        ) ||
+        /(?:StandardScaler|MinMaxScaler|RobustScaler|PCA|TfidfVectorizer|SimpleImputer|KNNImputer|TargetEncoder)\s*\([^)]*\)\.fit(?:_transform)?\s*\(\s*(?:X_test|X_val|test_df)\b/.test(
+          trimmed,
+        );
+      if (fitOnTest) {
+        findings.push({
+          id: `fit-eval-${file.name}-${i + 1}`,
+          file: file.name,
+          line: i + 1,
+          rule: "fit_on_eval_data",
+          severity: "CRITICAL",
+          title: "Preprocessor fitted on test/validation split",
+          snippet: trimmed.slice(0, 160),
+          explanation: `A transformer calls .fit() or .fit_transform() on held-out test/validation data at line ${i + 1} instead of .transform() (eyadstein/leaklens rule).`,
+        });
+      }
+
+      const tuneOnTest =
+        [...tuners].some((v) =>
+          new RegExp(`\\b${v}\\.fit\\s*\\(\\s*(?:X_test|X_val)\\b`).test(trimmed),
+        ) ||
+        /(?:GridSearchCV|RandomizedSearchCV|HalvingGridSearchCV|BayesSearchCV)\s*\([^)]*\)\.fit\s*\(\s*(?:X_test|X_val)\b/.test(
+          trimmed,
+        );
+      if (tuneOnTest) {
+        findings.push({
+          id: `tune-test-${file.name}-${i + 1}`,
+          file: file.name,
+          line: i + 1,
+          rule: "tuning_on_test_data",
+          severity: "CRITICAL",
+          title: "Hyperparameter search fitted directly on test split",
+          snippet: trimmed.slice(0, 160),
+          explanation: `Hyperparameter search calls .fit() on X_test/X_val at line ${i + 1} (eyadstein/leaklens rule), invalidating the held-out evaluation.`,
+        });
+      }
+
+      if (/\btrain_test_split\s*\(/.test(trimmed)) {
+        const splitBlock = lines.slice(i, Math.min(lines.length, i + 4)).join(" ");
+        const usesSorted = [...timeSortedVars].some((v) =>
+          new RegExp(`\\b${v}\\b`).test(splitBlock),
+        );
+        if (usesSorted && !/\bshuffle\s*=\s*False\b/.test(splitBlock)) {
+          findings.push({
+            id: `temp-shuf-${file.name}-${i + 1}`,
+            file: file.name,
+            line: i + 1,
+            rule: "temporal_split_shuffle",
+            severity: "HIGH",
+            title: "Time-ordered data passed to train_test_split without shuffle=False",
+            snippet: trimmed.slice(0, 160),
+            explanation: `A chronologically sorted DataFrame is split via train_test_split() without shuffle=False at line ${i + 1} (eyadstein/leaklens rule), leaking future timestamps into the training split.`,
+          });
+        }
+      }
+
+      for (const gv of groupSplitters) {
+        const grpCall = trimmed.match(new RegExp(`\\b${gv}\\.split\\s*\\(([^)]*)\\)`));
+        if (grpCall?.[1] !== undefined) {
+          const args = grpCall[1]
+            .split(",")
+            .map((a) => a.trim())
+            .filter(Boolean);
+          const hasGroupsKw = /\bgroups\s*=/.test(grpCall[1]);
+          if (!hasGroupsKw && args.length < 3) {
+            findings.push({
+              id: `grp-cv-${file.name}-${i + 1}`,
+              file: file.name,
+              line: i + 1,
+              rule: "group_cv_missing_groups",
+              severity: "HIGH",
+              title: "Group-aware CV splitter called without groups argument",
+              snippet: trimmed.slice(0, 160),
+              explanation: `${gv}.split() at line ${i + 1} omits the groups argument (eyadstein/leaklens rule), failing to keep repeated entities/patients separated across folds.`,
+            });
+          }
         }
       }
 

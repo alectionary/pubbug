@@ -1,4 +1,5 @@
 import { auditMlCodeFiles, type CodeAuditReport } from "./code-audit";
+import { auditCifFile } from "./cif-audit";
 
 export interface ParsedGithubTarget {
   owner: string;
@@ -29,7 +30,7 @@ export function parseGithubRepo(
   return { owner: parsed.owner, repo: parsed.repo };
 }
 
-const AUDITABLE_CODE_EXT_RE = /\.(?:py|ipynb|r|rmd|sas|inp|out)$/i;
+const AUDITABLE_CODE_EXT_RE = /\.(?:py|ipynb|r|rmd|sas|inp|out|cif)$/i;
 
 function filePriority(path: string): number {
   const lower = path.toLowerCase();
@@ -160,8 +161,14 @@ export async function auditGithubRepository(
   const sourceLabel = gh.subdir
     ? `${gh.owner}/${gh.repo}@${branch}/${gh.subdir}`
     : `${gh.owner}/${gh.repo}@${branch}`;
+  const report = auditMlCodeFiles(sortedFiles, sourceLabel);
+  for (const f of sortedFiles) {
+    if (f.name.toLowerCase().endsWith(".cif")) {
+      report.findings.push(...auditCifFile(f));
+    }
+  }
   return {
     status: 200,
-    report: auditMlCodeFiles(sortedFiles, sourceLabel),
+    report,
   };
 }
