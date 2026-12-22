@@ -123,7 +123,13 @@ export interface AdvancedFinding {
     | "pers_facet_domain_composite"
     | "pers_likert_range_bounds"
     | "pers_profile_agreement_bounds"
-    | "pers_change_d_bounds";
+    | "pers_change_d_bounds"
+    | "psych_cdm_dina_bounds"
+    | "psych_riclpm_within_between"
+    | "psych_mokken_hij_replay"
+    | "psych_lavaan_scaling_replay"
+    | "psych_rasch_fit_bounds"
+    | "psych_cat_classification_bounds";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
