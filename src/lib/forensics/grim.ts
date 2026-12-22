@@ -223,6 +223,8 @@ export function runGrimSummary(
       }
     }
     const mIdx = m.index ?? 0;
+    const key = `${meanStr}:${n}`;
+    visit?.(m[0], meanStr, n, m.index);
     const localCtx = text.slice(Math.max(0, mIdx - 90), Math.min(text.length, mIdx + matchText.length + 60));
     if (CONTINUOUS_OR_NONINTEGER_CUE.test(localCtx)) continue;
     if (
@@ -233,8 +235,6 @@ export function runGrimSummary(
     ) {
       continue;
     }
-    const key = `${meanStr}:${n}`;
-    visit?.(m[0], meanStr, n, m.index);
     if (seen.has(key)) continue;
     seen.add(key);
     const result = checkGrimSingle(mean, n, 2);
