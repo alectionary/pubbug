@@ -1,0 +1,27 @@
+{
+  "caseId": "BSN-S-2EF1CA4C",
+  "slug": "bcftools-prob1-indel-prior",
+  "package": "bcftools",
+  "repository": "samtools/bcftools",
+  "testedCommit": "2018f6665066",
+  "publishedAt": "2026-12-22",
+  "discoveredAtUtc": "2026-12-22T12:00:00Z",
+  "doi": "10.1093/bioinformatics/btr509",
+  "headline": "bcftools call -c uses an unnormalized indel prior that down-weights the reference state by 15%",
+  "prUrls": [],
+  "relatedLinks": [
+    {
+      "label": "samtools/bcftools Issue #2635",
+      "url": "https://github.com/samtools/bcftools/issues/2635"
+    },
+    {
+      "label": "prob1.c:44 at tested commit",
+      "url": "https://github.com/samtools/bcftools/blob/2018f66650663e861f722b99f04e481b4176b199/prob1.c#L44"
+    },
+    {
+      "label": "Staged patch branch",
+      "url": "https://github.com/dnncha/bcftools/tree/fix/prob1-indel-prior-normalization"
+    }
+  ],
+  "claimRevisionHash": "cfbddffd70df60995fb47357b6447e92bb22e26254f08ee3f2dde756feb85ada"
+}

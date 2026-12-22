@@ -30,7 +30,7 @@ for (const item of read("editorial-answers")) {
 const paragraphs = new Map();
 const errors = [];
 for (const c of cases) {
-  if (c.type !== "paper") continue;
+  if (c.type !== "paper" && c.type !== "software") continue;
   const id = c.caseId;
   if (c.triage?.structuralSeverity === "synthetic-artifact") {
     throw Error(id + " unsupported allegation in triage.structuralSeverity. Classify the observed discrepancy.");

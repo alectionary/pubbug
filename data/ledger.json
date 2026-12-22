@@ -39314,6 +39314,2724 @@
           "date": "2026-12-19T01:21:06.587601+00:00"
         }
       ]
+    },
+    {
+      "caseId": "BSN-S-8168AC78",
+      "type": "software",
+      "slug": "bcftools-mpileup-info-fs-pmf",
+      "publicSlug": "bcftools-mpileup-info-fs-pmf",
+      "canonicalUrl": "https://bunsen.science/audits/software/bcftools-mpileup-info-fs-pmf/",
+      "aliases": [
+        "/audits/software/bcftools-mpileup-info-fs-pmf/"
+      ],
+      "package": "bcftools",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "open",
+      "headline": "bcftools mpileup -a INFO/FS outputs a point probability instead of Fisher's exact p-value",
+      "doi": "10.1093/gigascience/giab008",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1093/gigascience/giab008",
+          "title": "Twelve years of SAMtools and BCFtools",
+          "journal": "GigaScience",
+          "year": 2021,
+          "openAccessUrls": [
+            "https://doi.org/10.1093/gigascience/giab008"
+          ]
+        }
+      ],
+      "summary": "In bcftools bam2bcf.c:1165, INFO/FS discards the two-sided p-value output pointer from kt_fisher_exact() and stores the single-table point mass. Balanced 500x sites print FS = 0.0357 despite FORMAT/SP = 0.",
+      "investigationPacket": {
+        "question": "Why does bcftools mpileup -a INFO/FS report 0.0357 for a perfectly balanced 500/500/500/500 strand table?",
+        "location": "bam2bcf.c:1165 in samtools/bcftools@2018f666",
+        "whatStillStands": "FORMAT/SP (Phred-scaled strand bias) and PV4 already use the two-sided p-value output *two correctly. Only the optional INFO/FS annotation added in commit 83dba37e is affected.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1093/gigascience/giab008",
+          "https://github.com/samtools/bcftools/issues/2634",
+          "https://github.com/samtools/bcftools/blob/2018f66650663e861f722b99f04e481b4176b199/bam2bcf.c#L1165",
+          "https://github.com/dnncha/bcftools/tree/fix/mpileup-info-fs-fisher-pval"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-8168AC78/a03ef898f153e8c8d8950105eafaed414620384a62918b8fe7bcb9b8fb57e37a/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-8168AC78/a03ef898f153e8c8d8950105eafaed414620384a62918b8fe7bcb9b8fb57e37a/evidence.json"
+      },
+      "claimRevisionHash": "a03ef898f153e8c8d8950105eafaed414620384a62918b8fe7bcb9b8fb57e37a",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "Balanced 50/50 sites get INFO/FS = 0.0357 instead of 1.0",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/bcftools-mpileup-info-fs-pmf/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "bcftools",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "bcftools@develop",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-8168AC78/a03ef898f153e8c8d8950105eafaed414620384a62918b8fe7bcb9b8fb57e37a/proof.zip",
+        "sha256": "c4dd4806869e6d8056c920866a2e2877c0ef544a873f20318ca0a6f7a09a04b2"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "bcftools mpileup -a INFO/FS outputs a point probability instead of Fisher's exact p-value",
+          "revision": "a03ef898f153e8c8d8950105eafaed414620384a62918b8fe7bcb9b8fb57e37a",
+          "date": "2026-12-22T13:30:33.438554+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "a03ef898f153e8c8d8950105eafaed414620384a62918b8fe7bcb9b8fb57e37a",
+          "date": "2026-12-22T13:30:33.438554+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-2EF1CA4C",
+      "type": "software",
+      "slug": "bcftools-prob1-indel-prior",
+      "publicSlug": "bcftools-prob1-indel-prior",
+      "canonicalUrl": "https://bunsen.science/audits/software/bcftools-prob1-indel-prior/",
+      "aliases": [
+        "/audits/software/bcftools-prob1-indel-prior/"
+      ],
+      "package": "bcftools",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "open",
+      "headline": "bcftools call -c uses an unnormalized indel prior that down-weights the reference state by 15%",
+      "doi": "10.1093/bioinformatics/btr509",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1093/bioinformatics/btr509",
+          "title": "A statistical framework for SNP calling, mutation discovery, association mapping and population genetical parameter estimation from sequencing data",
+          "journal": "Bioinformatics",
+          "year": 2011,
+          "openAccessUrls": [
+            "https://doi.org/10.1093/bioinformatics/btr509"
+          ]
+        }
+      ],
+      "summary": "In bcftools prob1.c:44, bcf_p1_indel_prior() subtracts phi[M]*x instead of (1 - phi[M])*x from 1, leaving the indel prior summing to 0.8505 and shifting borderline call -cv indel classifications.",
+      "investigationPacket": {
+        "question": "Why does the indel allele-frequency prior in bcftools call -c sum to 0.8505 instead of 1.0?",
+        "location": "prob1.c:44 (bcf_p1_indel_prior) in samtools/bcftools@2018f666",
+        "whatStillStands": "This affects only indels in the legacy consensus caller (bcftools call -c). SNP sites and the default multiallelic caller (bcftools call -m) are unaffected.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1093/bioinformatics/btr509",
+          "https://github.com/samtools/bcftools/issues/2635",
+          "https://github.com/samtools/bcftools/blob/2018f66650663e861f722b99f04e481b4176b199/prob1.c#L44",
+          "https://github.com/dnncha/bcftools/tree/fix/prob1-indel-prior-normalization"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-2EF1CA4C/cfbddffd70df60995fb47357b6447e92bb22e26254f08ee3f2dde756feb85ada/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-2EF1CA4C/cfbddffd70df60995fb47357b6447e92bb22e26254f08ee3f2dde756feb85ada/evidence.json"
+      },
+      "claimRevisionHash": "cfbddffd70df60995fb47357b6447e92bb22e26254f08ee3f2dde756feb85ada",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "Indel prior sums to 0.8505 instead of 1.0 in prob1.c",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/bcftools-prob1-indel-prior/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "bcftools",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "bcftools@develop",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-2EF1CA4C/cfbddffd70df60995fb47357b6447e92bb22e26254f08ee3f2dde756feb85ada/proof.zip",
+        "sha256": "69c938dca5b63b0115049dd80ecd145bbedfae1968bc59d60fa020ce77cbde1e"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "bcftools call -c uses an unnormalized indel prior that down-weights the reference state by 15%",
+          "revision": "cfbddffd70df60995fb47357b6447e92bb22e26254f08ee3f2dde756feb85ada",
+          "date": "2026-12-22T13:30:33.440344+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "cfbddffd70df60995fb47357b6447e92bb22e26254f08ee3f2dde756feb85ada",
+          "date": "2026-12-22T13:30:33.440344+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-616E304D",
+      "type": "software",
+      "slug": "biopython-pssm-dist-pearson",
+      "publicSlug": "biopython-pssm-dist-pearson",
+      "canonicalUrl": "https://bunsen.science/audits/software/biopython-pssm-dist-pearson/",
+      "aliases": [
+        "/audits/software/biopython-pssm-dist-pearson/"
+      ],
+      "package": "Biopython",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "open",
+      "headline": "Biopython PSSM.dist_pearson() drops non-overlapping columns and scores unrelated motifs as identical",
+      "doi": "10.1093/bioinformatics/btp163",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1093/bioinformatics/btp163",
+          "title": "Biopython: freely available Python tools for computational molecular biology and bioinformatics",
+          "journal": "Bioinformatics",
+          "year": 2009,
+          "openAccessUrls": [
+            "https://doi.org/10.1093/bioinformatics/btp163"
+          ]
+        }
+      ],
+      "summary": "In Biopython Bio/motifs/matrix.py:594-610, dist_pearson_at() omits overhanging motif columns from the sums while normalizing by union length. Unrelated motifs sharing 1 boundary base get dist = 0.0; even the REB1 tutorial shifts from 0.239 to 0.363.",
+      "investigationPacket": {
+        "question": "Why does Biopython's PSSM.dist_pearson() assign distance 0.0 (r = 1.0) to two unrelated 6-base motifs CCCCCA and AGGGGG?",
+        "location": "Bio/motifs/matrix.py:586-610 in biopython/biopython@9692b81e",
+        "whatStillStands": "Full-length alignments with offset = 0 and equal motif lengths have no overhanging columns and give exact Pearson correlation.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1093/bioinformatics/btp163",
+          "https://github.com/biopython/biopython/issues/5482",
+          "https://github.com/biopython/biopython/blob/9692b81eb38688ac3f2ec6bbe02f39e090d95132/Bio/motifs/matrix.py#L586-L610",
+          "https://github.com/dnncha/biopython/tree/fix/pssm-dist-pearson-overhang-moments"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-616E304D/6b8d2a20c48719a53c713f2273ecd54180248f314a1414c157666ea7416d838f/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-616E304D/6b8d2a20c48719a53c713f2273ecd54180248f314a1414c157666ea7416d838f/evidence.json"
+      },
+      "claimRevisionHash": "6b8d2a20c48719a53c713f2273ecd54180248f314a1414c157666ea7416d838f",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "CCCCCA vs AGGGGG gets distance 0.0 (r = 1.0)",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/biopython-pssm-dist-pearson/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "Biopython",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "Biopython@master (1.87-dev)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-616E304D/6b8d2a20c48719a53c713f2273ecd54180248f314a1414c157666ea7416d838f/proof.zip",
+        "sha256": "c1f82875b5f536269686df194308765e56f96e01be8d9f92b511cb7ff3433392"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Biopython PSSM.dist_pearson() drops non-overlapping columns and scores unrelated motifs as identical",
+          "revision": "6b8d2a20c48719a53c713f2273ecd54180248f314a1414c157666ea7416d838f",
+          "date": "2026-12-22T13:30:33.441169+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "6b8d2a20c48719a53c713f2273ecd54180248f314a1414c157666ea7416d838f",
+          "date": "2026-12-22T13:30:33.441169+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-2351D880",
+      "type": "software",
+      "slug": "bwa-mem-pair-zero-std-nan",
+      "publicSlug": "bwa-mem-pair-zero-std-nan",
+      "canonicalUrl": "https://bunsen.science/audits/software/bwa-mem-pair-zero-std-nan/",
+      "aliases": [
+        "/audits/software/bwa-mem-pair-zero-std-nan/"
+      ],
+      "package": "BWA / BWA-MEM2",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "open",
+      "headline": "Zero insert-size variance triggers 0/0 NaN in BWA-MEM and BWA-MEM2 paired-hit scoring",
+      "doi": "10.1093/bioinformatics/btp324",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1093/bioinformatics/btp324",
+          "title": "Fast and accurate short read alignment with Burrows-Wheeler transform",
+          "journal": "Bioinformatics",
+          "year": 2009,
+          "openAccessUrls": [
+            "https://doi.org/10.1093/bioinformatics/btp324"
+          ]
+        }
+      ],
+      "summary": "When insert-size IQR is 0 (or -I sets std = 0), BWA-MEM and BWA-MEM2 divide 0.0 / 0.0 in mem_pair(), collapsing paired-end disambiguation and dropping repeat-mate MAPQ from 40 to 0.",
+      "investigationPacket": {
+        "question": "Why does BWA-MEM misplace 6 of 10 repeat-anchored mates at MAPQ 0 when the insert-size IQR is zero?",
+        "location": "bwamem_pair.c:241 (lh3/bwa@d82444c1) and src/bwamem_pair.cpp:320 (bwa-mem2@97978f95)",
+        "whatStillStands": "Mate rescue runs before mem_pair() and unique non-repetitive pairs remain properly mapped. The defect triggers only when inferred or user-supplied insert-size standard deviation is exactly zero.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1093/bioinformatics/btp324",
+          "https://github.com/lh3/bwa/pull/464",
+          "https://github.com/bwa-mem2/bwa-mem2/pull/301",
+          "https://github.com/lh3/bwa/blob/d82444c17edc2384420409f85557c6ae84019732/bwamem_pair.c#L241",
+          "https://github.com/bwa-mem2/bwa-mem2/blob/97978f950c3aa240a168bb688908b6a3e1e7644e/src/bwamem_pair.cpp#L320"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-2351D880/7cd2a335a5bdeec55b978576fba38e40af69d0db7646a7e9bf527104d62fe2b9/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-2351D880/7cd2a335a5bdeec55b978576fba38e40af69d0db7646a7e9bf527104d62fe2b9/evidence.json"
+      },
+      "postCorrections": [
+        "https://github.com/lh3/bwa/pull/464",
+        "https://github.com/bwa-mem2/bwa-mem2/pull/301"
+      ],
+      "claimRevisionHash": "7cd2a335a5bdeec55b978576fba38e40af69d0db7646a7e9bf527104d62fe2b9",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "0/0 NaN disables paired-end disambiguation at IQR = 0",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/bwa-mem-pair-zero-std-nan/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "BWA / BWA-MEM2",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "BWA / BWA-MEM2@master (0.7.19)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-2351D880/7cd2a335a5bdeec55b978576fba38e40af69d0db7646a7e9bf527104d62fe2b9/proof.zip",
+        "sha256": "576bdc06b0904974366d87ac3ed85c8e5c44ae60d4cb10868f4b6b8c599b436d"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Zero insert-size variance triggers 0/0 NaN in BWA-MEM and BWA-MEM2 paired-hit scoring",
+          "revision": "7cd2a335a5bdeec55b978576fba38e40af69d0db7646a7e9bf527104d62fe2b9",
+          "date": "2026-12-22T13:30:33.441926+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "7cd2a335a5bdeec55b978576fba38e40af69d0db7646a7e9bf527104d62fe2b9",
+          "date": "2026-12-22T13:30:33.441926+00:00"
+        },
+        {
+          "kind": "Public update",
+          "detail": "https://github.com/lh3/bwa/pull/464",
+          "revision": "7cd2a335a5bdeec55b978576fba38e40af69d0db7646a7e9bf527104d62fe2b9",
+          "date": "2026-12-22T13:30:33.441926+00:00"
+        },
+        {
+          "kind": "Public update",
+          "detail": "https://github.com/bwa-mem2/bwa-mem2/pull/301",
+          "revision": "7cd2a335a5bdeec55b978576fba38e40af69d0db7646a7e9bf527104d62fe2b9",
+          "date": "2026-12-22T13:30:33.441926+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-83D0A422",
+      "type": "software",
+      "slug": "deseq2-genewise-disp-weights-subset",
+      "publicSlug": "deseq2-genewise-disp-weights-subset",
+      "canonicalUrl": "https://bunsen.science/audits/software/deseq2-genewise-disp-weights-subset/",
+      "aliases": [
+        "/audits/software/deseq2-genewise-disp-weights-subset/"
+      ],
+      "package": "DESeq2",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "reproduced",
+      "headline": "DESeq2 iterative dispersion estimation misaligns observation weights across genes when niter > 1",
+      "doi": "10.1186/s13059-014-0550-8",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s13059-014-0550-8",
+          "title": "Moderated estimation of fold change and dispersion for RNA-seq data with DESeq2",
+          "journal": "Genome Biology",
+          "year": 2014,
+          "openAccessUrls": [
+            "https://doi.org/10.1186/s13059-014-0550-8"
+          ]
+        }
+      ],
+      "summary": "In DESeq2 R/core.R:1049, iterations >= 2 of estimateDispersionsGeneEst() subset counts and mu by fitidx but pass full unsubsetted weights, shifting a gene's dispersion from 0.5455 to 0.0570 solely by reversing row order.",
+      "investigationPacket": {
+        "question": "Why does reversing two rows in a weighted DESeq2 dataset with niter > 1 change a gene's dispersion almost 10-fold?",
+        "location": "R/core.R:1049 (estimateDispersionsGeneEst) in thelovelab/DESeq2@4a39c016",
+        "whatStillStands": "Unweighted DESeq2 runs (no assays(dds)[['weights']]) and weighted runs with default niter = 1 are unaffected.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1186/s13059-014-0550-8",
+          "https://github.com/thelovelab/DESeq2/compare/devel...dnncha:DESeq2:fix/genewise-disp-niter-weights-subset",
+          "https://github.com/thelovelab/DESeq2/blob/4a39c0169c773fc13ea8796236e6238807983629/R/core.R#L1049"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-83D0A422/fe98dc6d3a8f1512da1129b6c9f586964cd0939652772406ccabe9da0ef9d26e/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-83D0A422/fe98dc6d3a8f1512da1129b6c9f586964cd0939652772406ccabe9da0ef9d26e/evidence.json"
+      },
+      "claimRevisionHash": "fe98dc6d3a8f1512da1129b6c9f586964cd0939652772406ccabe9da0ef9d26e",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "Reversing two genes flips dispersion 0.545 to 0.057",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/deseq2-genewise-disp-weights-subset/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "DESeq2",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "DESeq2@devel (Bioconductor)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-83D0A422/fe98dc6d3a8f1512da1129b6c9f586964cd0939652772406ccabe9da0ef9d26e/proof.zip",
+        "sha256": "196d6e0fb8988db40ab16e5de248a8a993faf757b7326b6fe4d64a8291b6fb23"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "DESeq2 iterative dispersion estimation misaligns observation weights across genes when niter > 1",
+          "revision": "fe98dc6d3a8f1512da1129b6c9f586964cd0939652772406ccabe9da0ef9d26e",
+          "date": "2026-12-22T13:30:33.442605+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "fe98dc6d3a8f1512da1129b6c9f586964cd0939652772406ccabe9da0ef9d26e",
+          "date": "2026-12-22T13:30:33.442605+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-3CFC9C91",
+      "type": "software",
+      "slug": "deseq2-optim-fallback-lrt-leverage",
+      "publicSlug": "deseq2-optim-fallback-lrt-leverage",
+      "canonicalUrl": "https://bunsen.science/audits/software/deseq2-optim-fallback-lrt-leverage/",
+      "aliases": [
+        "/audits/software/deseq2-optim-fallback-lrt-leverage/"
+      ],
+      "package": "DESeq2",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "reproduced",
+      "headline": "DESeq2's optim fallback clamps mu before computing log-likelihood and leaves stale Cook's leverage",
+      "doi": "10.1186/s13059-014-0550-8",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s13059-014-0550-8",
+          "title": "Moderated estimation of fold change and dispersion for RNA-seq data with DESeq2",
+          "journal": "Genome Biology",
+          "year": 2014,
+          "openAccessUrls": [
+            "https://doi.org/10.1186/s13059-014-0550-8"
+          ]
+        }
+      ],
+      "summary": "In DESeq2 R/fitNbinomGLMs.R:390-400, fallback genes have logLike evaluated at minmu-clamped mu (81x–269x LRT p-value errors in both directions) and retain diverged-IRLS hat_diagonals for Cook's distance.",
+      "investigationPacket": {
+        "question": "Why does DESeq2's L-BFGS-B fallback alter likelihood-ratio test statistics by -8.78 to +11.19 and keep diverged IRLS hat diagonals?",
+        "location": "R/fitNbinomGLMs.R:215-231, 387-408 in thelovelab/DESeq2@4a39c016",
+        "whatStillStands": "Genes that converge inside C++ IRLS (fitBeta) without hitting maxit or |beta| > 30 evaluate logLike at unclamped mu and compute fresh hat diagonals directly.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1186/s13059-014-0550-8",
+          "https://github.com/thelovelab/DESeq2/compare/devel...dnncha:DESeq2:fix/fitnbinomglmsoptim-loglike-hat-diagonals",
+          "https://github.com/thelovelab/DESeq2/blob/4a39c0169c773fc13ea8796236e6238807983629/R/fitNbinomGLMs.R#L387-L408"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-3CFC9C91/59376536f061a6cb87306e1d25815d581371988fd0f6a94758f544999b9d88fd/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-3CFC9C91/59376536f061a6cb87306e1d25815d581371988fd0f6a94758f544999b9d88fd/evidence.json"
+      },
+      "claimRevisionHash": "59376536f061a6cb87306e1d25815d581371988fd0f6a94758f544999b9d88fd",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "LRT biased both ways (-8.78 / +11.19); stale hat diagonals",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/deseq2-optim-fallback-lrt-leverage/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "DESeq2",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "DESeq2@devel (Bioconductor)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-3CFC9C91/59376536f061a6cb87306e1d25815d581371988fd0f6a94758f544999b9d88fd/proof.zip",
+        "sha256": "bf16b8eec8ac4df820a65bb66cf3f634416590d66ec1ebc3171b8d20e3bed1a2"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "DESeq2's optim fallback clamps mu before computing log-likelihood and leaves stale Cook's leverage",
+          "revision": "59376536f061a6cb87306e1d25815d581371988fd0f6a94758f544999b9d88fd",
+          "date": "2026-12-22T13:30:33.443263+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "59376536f061a6cb87306e1d25815d581371988fd0f6a94758f544999b9d88fd",
+          "date": "2026-12-22T13:30:33.443263+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-0A667284",
+      "type": "software",
+      "slug": "fgsea-geseca-bh-before-merge",
+      "publicSlug": "fgsea-geseca-bh-before-merge",
+      "canonicalUrl": "https://bunsen.science/audits/software/fgsea-geseca-bh-before-merge/",
+      "aliases": [
+        "/audits/software/fgsea-geseca-bh-before-merge/"
+      ],
+      "package": "fgsea",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "open",
+      "headline": "fgsea::geseca() computes Benjamini-Hochberg padj before merging simple-permutation pathways",
+      "doi": "10.1101/060012",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1101/060012",
+          "title": "Fast gene set enrichment analysis",
+          "journal": "bioRxiv",
+          "year": 2021,
+          "openAccessUrls": [
+            "https://doi.org/10.1101/060012"
+          ]
+        }
+      ],
+      "summary": "In alserglab/fgsea R/geseca-multilevel.R:162, BH adjustment runs before merging dtGrSimple, turning a pure random noise pathway (true BH padj = 0.986) into padj = 0.0164 < 0.05. Fixed in PR #185.",
+      "investigationPacket": {
+        "question": "Why does fgsea::geseca() report padj = 0.0164 for a random noise pathway out of 200 tested when exact BH gives 0.9859?",
+        "location": "R/geseca-multilevel.R:156-164 in alserglab/fgsea@6c186050",
+        "whatStillStands": "Raw p-values (pval) and fgseaMultilevel() (which already calls p.adjust after rbindlist at R/fgseaMultilevel.R:254) are unaffected.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1101/060012",
+          "https://github.com/alserglab/fgsea/pull/185",
+          "https://github.com/alserglab/fgsea/blob/6c18605014b18e3504ea3a56f29d7765befefb52/R/geseca-multilevel.R#L156-L164",
+          "https://github.com/alserglab/fgsea/commit/564c1bf1f2ae9c4c5c42315570127395afcf4c62"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-0A667284/dd834d37ce290d628f191351f1a8aba76c152a773e5be05387f48823d593cb01/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-0A667284/dd834d37ce290d628f191351f1a8aba76c152a773e5be05387f48823d593cb01/evidence.json"
+      },
+      "postCorrections": [
+        "https://github.com/alserglab/fgsea/pull/185"
+      ],
+      "claimRevisionHash": "dd834d37ce290d628f191351f1a8aba76c152a773e5be05387f48823d593cb01",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "Noise pathway gets padj = 0.016 instead of 0.986 (60x low)",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/fgsea-geseca-bh-before-merge/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "fgsea",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "fgsea@master",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-0A667284/dd834d37ce290d628f191351f1a8aba76c152a773e5be05387f48823d593cb01/proof.zip",
+        "sha256": "765edb5ea71ca74394e2a00203d599de34be35d97a9926842a985ff713fb5ac5"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "fgsea::geseca() computes Benjamini-Hochberg padj before merging simple-permutation pathways",
+          "revision": "dd834d37ce290d628f191351f1a8aba76c152a773e5be05387f48823d593cb01",
+          "date": "2026-12-22T13:30:33.443850+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "dd834d37ce290d628f191351f1a8aba76c152a773e5be05387f48823d593cb01",
+          "date": "2026-12-22T13:30:33.443850+00:00"
+        },
+        {
+          "kind": "Public update",
+          "detail": "https://github.com/alserglab/fgsea/pull/185",
+          "revision": "dd834d37ce290d628f191351f1a8aba76c152a773e5be05387f48823d593cb01",
+          "date": "2026-12-22T13:30:33.443850+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-515BE41C",
+      "type": "software",
+      "slug": "gseapy-fwer-sign-asymmetry",
+      "publicSlug": "gseapy-fwer-sign-asymmetry",
+      "canonicalUrl": "https://bunsen.science/audits/software/gseapy-fwer-sign-asymmetry/",
+      "aliases": [
+        "/audits/software/gseapy-fwer-sign-asymmetry/"
+      ],
+      "package": "GSEApy",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "open",
+      "headline": "GSEApy's FWER mixes incompatible denominators and comparators across positive and negative NES",
+      "doi": "10.1093/bioinformatics/btac757",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1093/bioinformatics/btac757",
+          "title": "GSEApy: a comprehensive package for performing gene set enrichment analysis in Python",
+          "journal": "Bioinformatics",
+          "year": 2023,
+          "openAccessUrls": [
+            "https://doi.org/10.1093/bioinformatics/btac757"
+          ]
+        }
+      ],
+      "summary": "In GSEApy src/stats.rs:495-524, positive and negative tails use different denominators and tie comparators, causing a single pathway's FWER (0.0195) to nearly double (0.0373) when phenotype signs are flipped. Fixed in PR #389.",
+      "investigationPacket": {
+        "question": "Why does negating the gene-ranking vector almost double GSEApy's FWER p-value from 0.0195 to 0.0373?",
+        "location": "src/stats.rs:495-524 in zqfang/GSEApy@b24c6a5d",
+        "whatStillStands": "Nominal p-values, ES, NES, and FDR q-values are unaffected by fwer_pval(). Note that Broad's R and Java GSEA implementations differ on full vs sign-restricted FWER denominators, but each is symmetric across signs whereas GSEApy mixes the two.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1093/bioinformatics/btac757",
+          "https://github.com/zqfang/GSEApy/pull/389",
+          "https://github.com/zqfang/GSEApy/blob/b24c6a5df9a362b14b3697e28a9444af851577a0/src/stats.rs#L495-L524"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-515BE41C/ee0d8ce8b8e2003e829c4605c530b3930fd080c7274f006fe0998424cd2594ce/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-515BE41C/ee0d8ce8b8e2003e829c4605c530b3930fd080c7274f006fe0998424cd2594ce/evidence.json"
+      },
+      "postCorrections": [
+        "https://github.com/zqfang/GSEApy/pull/389"
+      ],
+      "claimRevisionHash": "ee0d8ce8b8e2003e829c4605c530b3930fd080c7274f006fe0998424cd2594ce",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "Sign-flipping ranks changes FWER ~2x (0.0195 vs 0.0373)",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/gseapy-fwer-sign-asymmetry/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "GSEApy",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "GSEApy@main (Rust backend)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-515BE41C/ee0d8ce8b8e2003e829c4605c530b3930fd080c7274f006fe0998424cd2594ce/proof.zip",
+        "sha256": "2540bb9a0574268178c28c27f88ff01b919577ad7d163e2cab3057c25d029cc3"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "GSEApy's FWER mixes incompatible denominators and comparators across positive and negative NES",
+          "revision": "ee0d8ce8b8e2003e829c4605c530b3930fd080c7274f006fe0998424cd2594ce",
+          "date": "2026-12-22T13:30:33.444490+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "ee0d8ce8b8e2003e829c4605c530b3930fd080c7274f006fe0998424cd2594ce",
+          "date": "2026-12-22T13:30:33.444490+00:00"
+        },
+        {
+          "kind": "Public update",
+          "detail": "https://github.com/zqfang/GSEApy/pull/389",
+          "revision": "ee0d8ce8b8e2003e829c4605c530b3930fd080c7274f006fe0998424cd2594ce",
+          "date": "2026-12-22T13:30:33.444490+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-F406C50F",
+      "type": "software",
+      "slug": "gseapy-multilevel-scale-ranks",
+      "publicSlug": "gseapy-multilevel-scale-ranks",
+      "canonicalUrl": "https://bunsen.science/audits/software/gseapy-multilevel-scale-ranks/",
+      "aliases": [
+        "/audits/software/gseapy-multilevel-scale-ranks/"
+      ],
+      "package": "GSEApy",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "open",
+      "headline": "GSEApy's inverted rank-scaling clamp causes silent i32 wraparound in multilevel prerank",
+      "doi": "10.1093/bioinformatics/btac757",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1093/bioinformatics/btac757",
+          "title": "GSEApy: a comprehensive package for performing gene set enrichment analysis in Python",
+          "journal": "Bioinformatics",
+          "year": 2023,
+          "openAccessUrls": [
+            "https://doi.org/10.1093/bioinformatics/btac757"
+          ]
+        }
+      ],
+      "summary": "In GSEApy src/fgsea/mod.rs:58-61, scale_ranks() disables downscaling when sum(|r|^p) > 2^30 so r as i32 silently wraps modulo 2^32, breaking GSEA scale invariance by 205x to 270,993x. Fixed in PR #390.",
+      "investigationPacket": {
+        "question": "Why does multiplying a ranking metric by a positive constant change GSEApy's multilevel p-value by 205x to 270,993x while ES and NES stay identical?",
+        "location": "src/fgsea/mod.rs:52-63, 109 in zqfang/GSEApy@b24c6a5d",
+        "whatStillStands": "Ranking metrics whose sum of |r|^weight stays below 2^30 (such as standard log2 fold-changes or t-statistics at weight = 1) and simple-permutation prerank are unaffected.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1093/bioinformatics/btac757",
+          "https://github.com/zqfang/GSEApy/pull/390",
+          "https://github.com/zqfang/GSEApy/blob/b24c6a5df9a362b14b3697e28a9444af851577a0/src/fgsea/mod.rs#L52-L63"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-F406C50F/3d0076bf0139dc529394798fe0c1dba59fc4f9ee3cd5c24edf4b368e0e41ee21/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-F406C50F/3d0076bf0139dc529394798fe0c1dba59fc4f9ee3cd5c24edf4b368e0e41ee21/evidence.json"
+      },
+      "postCorrections": [
+        "https://github.com/zqfang/GSEApy/pull/390"
+      ],
+      "claimRevisionHash": "3d0076bf0139dc529394798fe0c1dba59fc4f9ee3cd5c24edf4b368e0e41ee21",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "Positive rescaling shifts multilevel p-values 205x to 270,993x",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/gseapy-multilevel-scale-ranks/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "GSEApy",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "GSEApy@main (Rust backend)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-F406C50F/3d0076bf0139dc529394798fe0c1dba59fc4f9ee3cd5c24edf4b368e0e41ee21/proof.zip",
+        "sha256": "24ef33d29b6926c84132078b81e7e45016b7964a2ff8b1c3bc734112504c2a28"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "GSEApy's inverted rank-scaling clamp causes silent i32 wraparound in multilevel prerank",
+          "revision": "3d0076bf0139dc529394798fe0c1dba59fc4f9ee3cd5c24edf4b368e0e41ee21",
+          "date": "2026-12-22T13:30:33.445085+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "3d0076bf0139dc529394798fe0c1dba59fc4f9ee3cd5c24edf4b368e0e41ee21",
+          "date": "2026-12-22T13:30:33.445085+00:00"
+        },
+        {
+          "kind": "Public update",
+          "detail": "https://github.com/zqfang/GSEApy/pull/390",
+          "revision": "3d0076bf0139dc529394798fe0c1dba59fc4f9ee3cd5c24edf4b368e0e41ee21",
+          "date": "2026-12-22T13:30:33.445085+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-94CBDFC6",
+      "type": "software",
+      "slug": "macs3-bh-qvalue-monotonicity",
+      "publicSlug": "macs3-bh-qvalue-monotonicity",
+      "canonicalUrl": "https://bunsen.science/audits/software/macs3-bh-qvalue-monotonicity/",
+      "aliases": [
+        "/audits/software/macs3-bh-qvalue-monotonicity/"
+      ],
+      "package": "MACS3",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "open",
+      "headline": "MACS3 inverts Benjamini-Hochberg monotonicity and comments out rank accumulation in bdgopt p2q",
+      "doi": "10.1186/gb-2008-9-9-r137",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/gb-2008-9-9-r137",
+          "title": "Model-based Analysis of ChIP-Seq (MACS)",
+          "journal": "Genome Biology",
+          "year": 2008,
+          "openAccessUrls": [
+            "https://doi.org/10.1186/gb-2008-9-9-r137"
+          ]
+        }
+      ],
+      "summary": "MACS3 sweeps p-values top-down taking prefix-max q instead of bottom-up suffix-min q, calling 0 of 500 true peaks at -q 0.05 when exact BH q = 2.74e-5. In bdgopt -m p2q, k += l is commented out.",
+      "investigationPacket": {
+        "question": "Why does macs3 callpeak -q 0.05 call 0 of 500 enriched peaks whose exact Benjamini-Hochberg q-value is 2.74e-5?",
+        "location": "CallPeakUnit.py:2234-2258, ScoreTrack.py:541-565, BedGraph.py:953-972 in macs3-project/MACS@dcb8b8ad",
+        "whatStillStands": "Libraries containing at least one ultra-extreme peak passing single-base Bonferroni still call peaks, though their q-values remain biased upward relative to standard BH. The p2q regression in PR #854 fixes bdgopt cleanly without altering pinned callpeak golden fixtures.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1186/gb-2008-9-9-r137",
+          "https://github.com/macs3-project/MACS/pull/854",
+          "https://github.com/macs3-project/MACS/issues/852",
+          "https://github.com/macs3-project/MACS/blob/dcb8b8ad0420c84a2cd6ec34cb26dfacfd42149f/MACS3/Signal/CallPeakUnit.py#L2234-L2258",
+          "https://github.com/macs3-project/MACS/blob/dcb8b8ad0420c84a2cd6ec34cb26dfacfd42149f/MACS3/Signal/BedGraph.py#L953-L972"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-94CBDFC6/6366cd7ab0a62d4a01cd1f4cfb5e53bcb87cb2d75026e154186175b9d8c99476/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-94CBDFC6/6366cd7ab0a62d4a01cd1f4cfb5e53bcb87cb2d75026e154186175b9d8c99476/evidence.json"
+      },
+      "postCorrections": [
+        "https://github.com/macs3-project/MACS/pull/854"
+      ],
+      "claimRevisionHash": "6366cd7ab0a62d4a01cd1f4cfb5e53bcb87cb2d75026e154186175b9d8c99476",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "0 of 500 BH-significant peaks called under -q 0.05",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/macs3-bh-qvalue-monotonicity/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "MACS3",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "MACS3@3.1.0-dev",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-94CBDFC6/6366cd7ab0a62d4a01cd1f4cfb5e53bcb87cb2d75026e154186175b9d8c99476/proof.zip",
+        "sha256": "0a4ec22e0d42bcec86b9ab670c6fad9f58fb1d325bc102f4a187a9f1f8e5cfba"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "MACS3 inverts Benjamini-Hochberg monotonicity and comments out rank accumulation in bdgopt p2q",
+          "revision": "6366cd7ab0a62d4a01cd1f4cfb5e53bcb87cb2d75026e154186175b9d8c99476",
+          "date": "2026-12-22T13:30:33.445827+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "6366cd7ab0a62d4a01cd1f4cfb5e53bcb87cb2d75026e154186175b9d8c99476",
+          "date": "2026-12-22T13:30:33.445827+00:00"
+        },
+        {
+          "kind": "Public update",
+          "detail": "https://github.com/macs3-project/MACS/pull/854",
+          "revision": "6366cd7ab0a62d4a01cd1f4cfb5e53bcb87cb2d75026e154186175b9d8c99476",
+          "date": "2026-12-22T13:30:33.445827+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-6C3074A2",
+      "type": "software",
+      "slug": "macs3-log10-poisson-lower-tail",
+      "publicSlug": "macs3-log10-poisson-lower-tail",
+      "canonicalUrl": "https://bunsen.science/audits/software/macs3-log10-poisson-lower-tail/",
+      "aliases": [
+        "/audits/software/macs3-log10-poisson-lower-tail/"
+      ],
+      "package": "MACS3",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "open",
+      "headline": "MACS3's log10 lower-tail Poisson CDF converges to 0 as k grows large",
+      "doi": "10.1186/gb-2008-9-9-r137",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/gb-2008-9-9-r137",
+          "title": "Model-based Analysis of ChIP-Seq (MACS)",
+          "journal": "Genome Biology",
+          "year": 2008,
+          "openAccessUrls": [
+            "https://doi.org/10.1186/gb-2008-9-9-r137"
+          ]
+        }
+      ],
+      "summary": "In MACS3 Prob.py:539-541, log10_poisson_cdf_P_large_lambda decrements m before log(m) and stops at m > 1, computing (lambda/k)*P(X <= k-1) instead of P(X <= k). Fixed in PR #851.",
+      "investigationPacket": {
+        "question": "Why does MACS3.Signal.Prob.poisson_cdf(10000, 10.0, lower=True, log10=True) return -3.0 (P = 0.001) instead of 0.0 (P = 1.0)?",
+        "location": "MACS3/Signal/Prob.py:539-541 in macs3-project/MACS@dcb8b8ad",
+        "whatStillStands": "Standard MACS3 peak calling uses the upper-tail Poisson survival function (lower=False) and does not call log10_poisson_cdf_P_large_lambda. The defect affects callers of the public lower-tail log10 API.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1186/gb-2008-9-9-r137",
+          "https://github.com/macs3-project/MACS/pull/851",
+          "https://github.com/macs3-project/MACS/blob/dcb8b8ad0420c84a2cd6ec34cb26dfacfd42149f/MACS3/Signal/Prob.py#L539-L541"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-6C3074A2/2077a32f933370c2de5b638d5abc9c6e526ef164c2e7de8fd7b65331f01be192/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-6C3074A2/2077a32f933370c2de5b638d5abc9c6e526ef164c2e7de8fd7b65331f01be192/evidence.json"
+      },
+      "postCorrections": [
+        "https://github.com/macs3-project/MACS/pull/851"
+      ],
+      "claimRevisionHash": "2077a32f933370c2de5b638d5abc9c6e526ef164c2e7de8fd7b65331f01be192",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "P(X <= 10,000 | lam=10) returns 0.001 instead of 1.0",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/macs3-log10-poisson-lower-tail/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "MACS3",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "MACS3@3.1.0-dev",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-6C3074A2/2077a32f933370c2de5b638d5abc9c6e526ef164c2e7de8fd7b65331f01be192/proof.zip",
+        "sha256": "b4efd151b5fc2d20e1c9a3452472e0b3122f0a882ae16ac146b0995c457cf80e"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "MACS3's log10 lower-tail Poisson CDF converges to 0 as k grows large",
+          "revision": "2077a32f933370c2de5b638d5abc9c6e526ef164c2e7de8fd7b65331f01be192",
+          "date": "2026-12-22T13:30:33.446400+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "2077a32f933370c2de5b638d5abc9c6e526ef164c2e7de8fd7b65331f01be192",
+          "date": "2026-12-22T13:30:33.446400+00:00"
+        },
+        {
+          "kind": "Public update",
+          "detail": "https://github.com/macs3-project/MACS/pull/851",
+          "revision": "2077a32f933370c2de5b638d5abc9c6e526ef164c2e7de8fd7b65331f01be192",
+          "date": "2026-12-22T13:30:33.446400+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-7C41BFA1",
+      "type": "software",
+      "slug": "macs3-pe-control-accounting",
+      "publicSlug": "macs3-pe-control-accounting",
+      "canonicalUrl": "https://bunsen.science/audits/software/macs3-pe-control-accounting/",
+      "aliases": [
+        "/audits/software/macs3-pe-control-accounting/"
+      ],
+      "package": "MACS3",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "open",
+      "headline": "MACS3 paired-end --down-sample injects phantom (0,0) control fragments and --SPMR jumps 2x",
+      "doi": "10.1186/gb-2008-9-9-r137",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/gb-2008-9-9-r137",
+          "title": "Model-based Analysis of ChIP-Seq (MACS)",
+          "journal": "Genome Biology",
+          "year": 2008,
+          "openAccessUrls": [
+            "https://doi.org/10.1186/gb-2008-9-9-r137"
+          ]
+        }
+      ],
+      "summary": "In MACS3 BAMPE/BEDPE mode, control_total = 2 * ctrl.total breaks --down-sample (injecting phantom (0,0) fragments at coordinate 0) and --SPMR (2.0000x bedGraph jump when treatment scales to control).",
+      "investigationPacket": {
+        "question": "Why does macs3 callpeak -f BEDPE --down-sample keep 1,500 fragments from a 1,000-fragment control and double SPMR output above 2x control depth?",
+        "location": "callpeak_cmd.py:230-251, PairedEndTrack.py:1344-1350, CallPeakUnit.py:3313-3320 in macs3-project/MACS@dcb8b8ad",
+        "whatStillStands": "Single-end BAM/BED workflows and paired-end runs without a control library are unaffected. FRAG mode (PETrackII) already clamps sampling percentages at 1.0.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1186/gb-2008-9-9-r137",
+          "https://github.com/macs3-project/MACS/pull/853",
+          "https://github.com/macs3-project/MACS/blob/dcb8b8ad0420c84a2cd6ec34cb26dfacfd42149f/MACS3/Commands/callpeak_cmd.py#L230-L251",
+          "https://github.com/macs3-project/MACS/blob/dcb8b8ad0420c84a2cd6ec34cb26dfacfd42149f/MACS3/Signal/CallPeakUnit.py#L3313-L3320"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-7C41BFA1/5a894a793138b77ae66c898bcc8637fae45eb065e6bb37f77e2b188b6f9c8e36/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-7C41BFA1/5a894a793138b77ae66c898bcc8637fae45eb065e6bb37f77e2b188b6f9c8e36/evidence.json"
+      },
+      "postCorrections": [
+        "https://github.com/macs3-project/MACS/pull/853"
+      ],
+      "claimRevisionHash": "5a894a793138b77ae66c898bcc8637fae45eb065e6bb37f77e2b188b6f9c8e36",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "500 phantom (0,0) fragments and 2.00x SPMR jump",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/macs3-pe-control-accounting/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "MACS3",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "MACS3@3.1.0-dev",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-7C41BFA1/5a894a793138b77ae66c898bcc8637fae45eb065e6bb37f77e2b188b6f9c8e36/proof.zip",
+        "sha256": "8333a4c351f5176f2e8b4080aad829ded2a51a718f1f6ab3bf70b7d8b2282811"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "MACS3 paired-end --down-sample injects phantom (0,0) control fragments and --SPMR jumps 2x",
+          "revision": "5a894a793138b77ae66c898bcc8637fae45eb065e6bb37f77e2b188b6f9c8e36",
+          "date": "2026-12-22T13:30:33.447059+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "5a894a793138b77ae66c898bcc8637fae45eb065e6bb37f77e2b188b6f9c8e36",
+          "date": "2026-12-22T13:30:33.447059+00:00"
+        },
+        {
+          "kind": "Public update",
+          "detail": "https://github.com/macs3-project/MACS/pull/853",
+          "revision": "5a894a793138b77ae66c898bcc8637fae45eb065e6bb37f77e2b188b6f9c8e36",
+          "date": "2026-12-22T13:30:33.447059+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-B78928BB",
+      "type": "software",
+      "slug": "minimap2-dp-max-mismatch-floor",
+      "publicSlug": "minimap2-dp-max-mismatch-floor",
+      "canonicalUrl": "https://bunsen.science/audits/software/minimap2-dp-max-mismatch-floor/",
+      "aliases": [
+        "/audits/software/minimap2-dp-max-mismatch-floor/"
+      ],
+      "package": "minimap2",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "open",
+      "headline": "minimap2's mismatch-penalty floor uses the reciprocal a/b and flips primary alignments",
+      "doi": "10.1093/bioinformatics/btab705",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1093/bioinformatics/btab705",
+          "title": "New strategies to improve minimap2 alignment accuracy",
+          "journal": "Bioinformatics",
+          "year": 2021,
+          "openAccessUrls": [
+            "https://doi.org/10.1093/bioinformatics/btab705"
+          ]
+        }
+      ],
+      "summary": "In minimap2 align.c:1039, the mismatch-penalty floor assigns (double)a/b instead of (double)b/a, cutting the rescaled mismatch penalty 361x under -x asm5 and promoting a worse paralog to primary.",
+      "investigationPacket": {
+        "question": "Why does minimap2 promote an alignment with AS=756 over one with AS=799 under -x asm5?",
+        "location": "align.c:1039 (mm_update_dp_max) in lh3/minimap2@9bbf994c",
+        "whatStillStands": "The bug affects competitive rescoring in mm_update_dp_max() when at least two alignments score within 10% and divergence exceeds 0.5 * a / b. Raw alignment scores (AS) and single-hit alignments are unchanged.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1093/bioinformatics/btab705",
+          "https://github.com/lh3/minimap2/pull/1382",
+          "https://github.com/lh3/minimap2/commit/161ae7ff73f57bda5c91e1b65fd7ebdf0ce7baef",
+          "https://github.com/lh3/minimap2/blob/9bbf994c25831ff695311eef91ea9c4f73dff214/align.c#L1039"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-B78928BB/55d4d8a02c9026186cf4fc08dc8c4205bbb36e91ff36f2c7eb354067cf18c971/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-B78928BB/55d4d8a02c9026186cf4fc08dc8c4205bbb36e91ff36f2c7eb354067cf18c971/evidence.json"
+      },
+      "postCorrections": [
+        "https://github.com/lh3/minimap2/pull/1382"
+      ],
+      "claimRevisionHash": "55d4d8a02c9026186cf4fc08dc8c4205bbb36e91ff36f2c7eb354067cf18c971",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "Reciprocal floor cuts mismatch penalty 361x in asm5",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/minimap2-dp-max-mismatch-floor/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "minimap2",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "minimap2@master (2.31-r1302)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-B78928BB/55d4d8a02c9026186cf4fc08dc8c4205bbb36e91ff36f2c7eb354067cf18c971/proof.zip",
+        "sha256": "3619ed407fc4063233eff27a183f96b85eeadff04ee78d5ef6f7a7340868432c"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "minimap2's mismatch-penalty floor uses the reciprocal a/b and flips primary alignments",
+          "revision": "55d4d8a02c9026186cf4fc08dc8c4205bbb36e91ff36f2c7eb354067cf18c971",
+          "date": "2026-12-22T13:30:33.447812+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "55d4d8a02c9026186cf4fc08dc8c4205bbb36e91ff36f2c7eb354067cf18c971",
+          "date": "2026-12-22T13:30:33.447812+00:00"
+        },
+        {
+          "kind": "Public update",
+          "detail": "https://github.com/lh3/minimap2/pull/1382",
+          "revision": "55d4d8a02c9026186cf4fc08dc8c4205bbb36e91ff36f2c7eb354067cf18c971",
+          "date": "2026-12-22T13:30:33.447812+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-A7A440ED",
+      "type": "software",
+      "slug": "scanpy-combat-eb-convergence",
+      "publicSlug": "scanpy-combat-eb-convergence",
+      "canonicalUrl": "https://bunsen.science/audits/software/scanpy-combat-eb-convergence/",
+      "aliases": [
+        "/audits/software/scanpy-combat-eb-convergence/"
+      ],
+      "package": "Scanpy",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "reproduced",
+      "headline": "A single zero-variance gene aborts Scanpy pp.combat's Empirical Bayes loop after one step",
+      "doi": "10.1186/s13059-017-1382-0",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s13059-017-1382-0",
+          "title": "SCANPY: large-scale single-cell gene expression data analysis",
+          "journal": "Genome Biology",
+          "year": 2018,
+          "openAccessUrls": [
+            "https://doi.org/10.1186/s13059-017-1382-0"
+          ]
+        }
+      ],
+      "summary": "Scanpy pp.combat keeps zero-variance genes, triggering 0/0 = NaN in _it_sol()'s convergence check and aborting Empirical Bayes after 1 iteration for every gene; missing abs() on g_old also ignores negative-shift genes.",
+      "investigationPacket": {
+        "question": "Why does adding one all-zero gene stop Scanpy pp.combat's Empirical Bayes solver after a single iteration for every expressed gene?",
+        "location": "src/scanpy/preprocessing/_combat.py:412-424 in scverse/scanpy@ae75be71",
+        "whatStillStands": "Datasets filtered to remove all zero-variance genes before calling sc.pp.combat avoid the NaN abort, though the missing abs() on g_old still suppresses relative-change checks for negatively shifted genes.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1186/s13059-017-1382-0",
+          "https://github.com/scverse/scanpy/compare/main...dnncha:fix/combat-eb-convergence-zero-var?expand=1",
+          "https://github.com/scverse/scanpy/blob/ae75be718cf30d69d6a1cef0090098c28f53fb9c/src/scanpy/preprocessing/_combat.py#L412-L424"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-A7A440ED/ffc895595a142da1dcb8d2ff4ac86a07c860718339317095dde737a48053eac0/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-A7A440ED/ffc895595a142da1dcb8d2ff4ac86a07c860718339317095dde737a48053eac0/evidence.json"
+      },
+      "claimRevisionHash": "ffc895595a142da1dcb8d2ff4ac86a07c860718339317095dde737a48053eac0",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "0/0 NaN stops ComBat EB solver at iteration 1",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/scanpy-combat-eb-convergence/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "Scanpy",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "Scanpy@main (1.12.x dev)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-A7A440ED/ffc895595a142da1dcb8d2ff4ac86a07c860718339317095dde737a48053eac0/proof.zip",
+        "sha256": "c7a544896e2e051953d80d803ad99969244b4c67106f1aa5746664f43c178d55"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "A single zero-variance gene aborts Scanpy pp.combat's Empirical Bayes loop after one step",
+          "revision": "ffc895595a142da1dcb8d2ff4ac86a07c860718339317095dde737a48053eac0",
+          "date": "2026-12-22T13:30:33.448592+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "ffc895595a142da1dcb8d2ff4ac86a07c860718339317095dde737a48053eac0",
+          "date": "2026-12-22T13:30:33.448592+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-90B93567",
+      "type": "software",
+      "slug": "scanpy-dpt-eigenvalue-cutoff",
+      "publicSlug": "scanpy-dpt-eigenvalue-cutoff",
+      "canonicalUrl": "https://bunsen.science/audits/software/scanpy-dpt-eigenvalue-cutoff/",
+      "aliases": [
+        "/audits/software/scanpy-dpt-eigenvalue-cutoff/"
+      ],
+      "package": "Scanpy",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "reproduced",
+      "headline": "Scanpy tl.dpt's hardcoded 0.9994 eigenvalue cutoff suppresses slow diffusion modes",
+      "doi": "10.1186/s13059-017-1382-0",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s13059-017-1382-0",
+          "title": "SCANPY: large-scale single-cell gene expression data analysis",
+          "journal": "Genome Biology",
+          "year": 2018,
+          "openAccessUrls": [
+            "https://doi.org/10.1186/s13059-017-1382-0"
+          ]
+        }
+      ],
+      "summary": "Scanpy's Neighbors._get_dpt_row() ignores _number_connected_components and treats every eigenvalue >= 0.9994 as stationary, collapsing leading diffusion weights from >10^7 to 1.0 on connected trajectories.",
+      "investigationPacket": {
+        "question": "Why does Scanpy tl.dpt fold a connected 600-cell trajectory and place the terminal state at cell 178 of 599?",
+        "location": "src/scanpy/neighbors/__init__.py:907-927 in scverse/scanpy@ae75be71",
+        "whatStillStands": "Graphs with wider spectral gaps (for example, dense kNN graphs with large n_neighbors or small cell counts where lambda_1 < 0.9994) do not hit the threshold. Disconnected-component infinite distances also remain intact.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1186/s13059-017-1382-0",
+          "https://github.com/scverse/scanpy/compare/main...dnncha:fix/dpt-eigenvalue-cutoff-slow-modes?expand=1",
+          "https://github.com/scverse/scanpy/blob/ae75be718cf30d69d6a1cef0090098c28f53fb9c/src/scanpy/neighbors/__init__.py#L907-L927"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-90B93567/2c624fb46342ac18bc7ca2faeec24d1989c02a4c3489b63810a6bb2d61855470/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-90B93567/2c624fb46342ac18bc7ca2faeec24d1989c02a4c3489b63810a6bb2d61855470/evidence.json"
+      },
+      "claimRevisionHash": "2c624fb46342ac18bc7ca2faeec24d1989c02a4c3489b63810a6bb2d61855470",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "Pseudotime correlation drops from 0.9995 to 0.1258",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/scanpy-dpt-eigenvalue-cutoff/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "Scanpy",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "Scanpy@main (1.12.x dev)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-90B93567/2c624fb46342ac18bc7ca2faeec24d1989c02a4c3489b63810a6bb2d61855470/proof.zip",
+        "sha256": "ab766f825778fd536540ba98744150a648d35946520c0902442ba9044fa8853f"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Scanpy tl.dpt's hardcoded 0.9994 eigenvalue cutoff suppresses slow diffusion modes",
+          "revision": "2c624fb46342ac18bc7ca2faeec24d1989c02a4c3489b63810a6bb2d61855470",
+          "date": "2026-12-22T13:30:33.449188+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "2c624fb46342ac18bc7ca2faeec24d1989c02a4c3489b63810a6bb2d61855470",
+          "date": "2026-12-22T13:30:33.449188+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-00FF7B53",
+      "type": "software",
+      "slug": "scanpy-hashsolo-negative-noise",
+      "publicSlug": "scanpy-hashsolo-negative-noise",
+      "canonicalUrl": "https://bunsen.science/audits/software/scanpy-hashsolo-negative-noise/",
+      "aliases": [
+        "/audits/software/scanpy-hashsolo-negative-noise/"
+      ],
+      "package": "Scanpy / HashSolo",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "reproduced",
+      "headline": "HashSolo scores the top barcode under the wrong barcode's noise model in the Negative hypothesis",
+      "doi": "10.1016/j.cels.2020.05.010",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1016/j.cels.2020.05.010",
+          "title": "Solo: Doublet Identification in Single-Cell RNA-Seq via Semi-Supervised Deep Learning",
+          "journal": "Cell Systems",
+          "year": 2020,
+          "openAccessUrls": [
+            "https://doi.org/10.1016/j.cels.2020.05.010"
+          ]
+        }
+      ],
+      "summary": "In HashSolo (inherited from calico/solo into Scanpy pp.hashsolo), line 147 evaluates the top barcode under the runner-up barcode's noise distribution, dropping Negative recall from 98/100 to 0/100 under unequal ambient HTO levels.",
+      "investigationPacket": {
+        "question": "Why does HashSolo misclassify 100 of 100 Negative droplets as Singlets when one hashtag oligo has higher ambient background?",
+        "location": "src/scanpy/preprocessing/_hashsolo.py:147 (and calico/solo/hashsolo.py)",
+        "whatStillStands": "When all hashtag oligos share identical ambient background distributions, p_noise[i_noise] and p_noise[i_sig] coincide. Singlet and Doublet log-likelihoods are unaffected.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1016/j.cels.2020.05.010",
+          "https://github.com/scverse/scanpy/compare/main...dnncha:fix/hashsolo-negative-hypothesis-noise?expand=1",
+          "https://github.com/scverse/scanpy/blob/ae75be718cf30d69d6a1cef0090098c28f53fb9c/src/scanpy/preprocessing/_hashsolo.py#L147",
+          "https://github.com/calico/solo/blob/1684d6726b916eaa70d7d593d1352cfb3672ccb5/solo/hashsolo.py#L136-L150"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-00FF7B53/4ec8685eaec19dee3ec2154a4f7a9b125d6a369098a4ded943cfff508137a069/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-00FF7B53/4ec8685eaec19dee3ec2154a4f7a9b125d6a369098a4ded943cfff508137a069/evidence.json"
+      },
+      "claimRevisionHash": "4ec8685eaec19dee3ec2154a4f7a9b125d6a369098a4ded943cfff508137a069",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "Negative droplet recall collapses from 98% to 0%",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/scanpy-hashsolo-negative-noise/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "Scanpy / HashSolo",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "Scanpy / HashSolo@main (1.12.x dev) & calico/solo",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-00FF7B53/4ec8685eaec19dee3ec2154a4f7a9b125d6a369098a4ded943cfff508137a069/proof.zip",
+        "sha256": "74db7b437640c35e8943c3795ea45775e05abcae32d6f6435d5830b3f30bfcdf"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "HashSolo scores the top barcode under the wrong barcode's noise model in the Negative hypothesis",
+          "revision": "4ec8685eaec19dee3ec2154a4f7a9b125d6a369098a4ded943cfff508137a069",
+          "date": "2026-12-22T13:30:33.449899+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "4ec8685eaec19dee3ec2154a4f7a9b125d6a369098a4ded943cfff508137a069",
+          "date": "2026-12-22T13:30:33.449899+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-E2EEC317",
+      "type": "software",
+      "slug": "scanpy-marker-overlap-adj-pval",
+      "publicSlug": "scanpy-marker-overlap-adj-pval",
+      "canonicalUrl": "https://bunsen.science/audits/software/scanpy-marker-overlap-adj-pval/",
+      "aliases": [
+        "/audits/software/scanpy-marker-overlap-adj-pval/"
+      ],
+      "package": "Scanpy",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "reproduced",
+      "headline": "Scanpy tl.marker_gene_overlap(adj_pval_threshold=...) slices score order and pulls in noise genes",
+      "doi": "10.1186/s13059-017-1382-0",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s13059-017-1382-0",
+          "title": "SCANPY: large-scale single-cell gene expression data analysis",
+          "journal": "Genome Biology",
+          "year": 2018,
+          "openAccessUrls": [
+            "https://doi.org/10.1186/s13059-017-1382-0"
+          ]
+        }
+      ],
+      "summary": "In Scanpy _marker_gene_overlap.py:118-119, adj_pval_threshold counts significant genes and slices [:n_genes], dropping downregulated significant genes at the bottom and pulling in non-significant noise genes.",
+      "investigationPacket": {
+        "question": "Why does Scanpy tl.marker_gene_overlap(adj_pval_threshold=0.05) select 30 noise genes with adjusted p-values up to 0.97?",
+        "location": "src/scanpy/tools/_marker_gene_overlap.py:117-120 in scverse/scanpy@ae75be71",
+        "whatStillStands": "Calls using top_n_markers without adj_pval_threshold are unaffected. If all significant genes happen to be upregulated and monotonically ordered at the top of scores, the slice coincides with the mask.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1186/s13059-017-1382-0",
+          "https://github.com/scverse/scanpy/compare/main...dnncha:fix/marker-gene-overlap-adj-pval?expand=1",
+          "https://github.com/scverse/scanpy/blob/ae75be718cf30d69d6a1cef0090098c28f53fb9c/src/scanpy/tools/_marker_gene_overlap.py#L117-L120"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-E2EEC317/b002cf4c65d98d8bb5c92345678e3dc09c22b05c348efcc88589018a4ab996b6/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-E2EEC317/b002cf4c65d98d8bb5c92345678e3dc09c22b05c348efcc88589018a4ab996b6/evidence.json"
+      },
+      "claimRevisionHash": "b002cf4c65d98d8bb5c92345678e3dc09c22b05c348efcc88589018a4ab996b6",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "Drops 30/30 downregulated markers, adds 30 noise genes",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/scanpy-marker-overlap-adj-pval/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "Scanpy",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "Scanpy@main (1.12.x dev)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-E2EEC317/b002cf4c65d98d8bb5c92345678e3dc09c22b05c348efcc88589018a4ab996b6/proof.zip",
+        "sha256": "f3eef3e2965c87a4753c38795864e67790fd6b86ab198a1a6979d28098812d31"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Scanpy tl.marker_gene_overlap(adj_pval_threshold=...) slices score order and pulls in noise genes",
+          "revision": "b002cf4c65d98d8bb5c92345678e3dc09c22b05c348efcc88589018a4ab996b6",
+          "date": "2026-12-22T13:30:33.450451+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "b002cf4c65d98d8bb5c92345678e3dc09c22b05c348efcc88589018a4ab996b6",
+          "date": "2026-12-22T13:30:33.450451+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-AC54A587",
+      "type": "software",
+      "slug": "scanpy-scrublet-self-neighbors",
+      "publicSlug": "scanpy-scrublet-self-neighbors",
+      "canonicalUrl": "https://bunsen.science/audits/software/scanpy-scrublet-self-neighbors/",
+      "aliases": [
+        "/audits/software/scanpy-scrublet-self-neighbors/"
+      ],
+      "package": "Scanpy",
+      "publishedAt": "2026-12-22",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "reproduced",
+      "headline": "Scanpy pp.scrublet counts each cell as its own neighbor in exact kNN and drops one neighbor in approximate mode",
+      "doi": "10.1186/s13059-017-1382-0",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s13059-017-1382-0",
+          "title": "SCANPY: large-scale single-cell gene expression data analysis",
+          "journal": "Genome Biology",
+          "year": 2018,
+          "openAccessUrls": [
+            "https://doi.org/10.1186/s13059-017-1382-0"
+          ]
+        }
+      ],
+      "summary": "Unlike original swolock/scrublet, Scanpy's _nearest_neighbor_classifier keeps column 0 (self) in exact kNN mode and drops one neighbor without requesting k_adj + 1 in approximate mode.",
+      "investigationPacket": {
+        "question": "Why does Scanpy pp.scrublet give simulated doublets higher scores than identical observed cells on null data?",
+        "location": "src/scanpy/preprocessing/_scrublet/core.py:354-377 in scverse/scanpy@ae75be71",
+        "whatStillStands": "Downstream automatic thresholding on bimodal real datasets may partially absorb a uniform shift, though borderline doublet calls and exact parity with original Scrublet are affected.",
+        "sourceArtifacts": [
+          "https://doi.org/10.1186/s13059-017-1382-0",
+          "https://github.com/scverse/scanpy/compare/main...dnncha:fix/scrublet-exclude-self-neighbors?expand=1",
+          "https://github.com/scverse/scanpy/blob/ae75be718cf30d69d6a1cef0090098c28f53fb9c/src/scanpy/preprocessing/_scrublet/core.py#L354-L377"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-AC54A587/69bc2580299fe867634a9663ed4a9443cfc6eda6e33ec08df4612bce3f5b5b2a/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-AC54A587/69bc2580299fe867634a9663ed4a9443cfc6eda6e33ec08df4612bce3f5b5b2a/evidence.json"
+      },
+      "claimRevisionHash": "69bc2580299fe867634a9663ed4a9443cfc6eda6e33ec08df4612bce3f5b5b2a",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "Self-neighbor bias inflates simulated doublet scores",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/scanpy-scrublet-self-neighbors/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "Scanpy",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "Scanpy@main (1.12.x dev)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": null,
+          "whatStillStands": null,
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-22T12:00:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-AC54A587/69bc2580299fe867634a9663ed4a9443cfc6eda6e33ec08df4612bce3f5b5b2a/proof.zip",
+        "sha256": "cd57f9064bfc2d6a8ac5ec6918aeb2b21745f677cc2e391801c194e4514fcb39"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Scanpy pp.scrublet counts each cell as its own neighbor in exact kNN and drops one neighbor in approximate mode",
+          "revision": "69bc2580299fe867634a9663ed4a9443cfc6eda6e33ec08df4612bce3f5b5b2a",
+          "date": "2026-12-22T13:30:33.451027+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "69bc2580299fe867634a9663ed4a9443cfc6eda6e33ec08df4612bce3f5b5b2a",
+          "date": "2026-12-22T13:30:33.451027+00:00"
+        }
+      ]
     }
   ]
 }

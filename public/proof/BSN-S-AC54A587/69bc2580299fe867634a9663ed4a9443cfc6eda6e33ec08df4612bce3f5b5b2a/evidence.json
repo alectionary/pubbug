@@ -1,0 +1,23 @@
+{
+  "caseId": "BSN-S-AC54A587",
+  "slug": "scanpy-scrublet-self-neighbors",
+  "package": "Scanpy",
+  "repository": "scverse/scanpy",
+  "testedCommit": "ae75be718cf3",
+  "publishedAt": "2026-12-22",
+  "discoveredAtUtc": "2026-12-22T12:00:00Z",
+  "doi": "10.1186/s13059-017-1382-0",
+  "headline": "Scanpy pp.scrublet counts each cell as its own neighbor in exact kNN and drops one neighbor in approximate mode",
+  "prUrls": [],
+  "relatedLinks": [
+    {
+      "label": "Compare diff on dnncha/scanpy",
+      "url": "https://github.com/scverse/scanpy/compare/main...dnncha:fix/scrublet-exclude-self-neighbors?expand=1"
+    },
+    {
+      "label": "_scrublet/core.py:354-377",
+      "url": "https://github.com/scverse/scanpy/blob/ae75be718cf30d69d6a1cef0090098c28f53fb9c/src/scanpy/preprocessing/_scrublet/core.py#L354-L377"
+    }
+  ],
+  "claimRevisionHash": "69bc2580299fe867634a9663ed4a9443cfc6eda6e33ec08df4612bce3f5b5b2a"
+}

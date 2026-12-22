@@ -1,0 +1,21 @@
+{
+  "caseId": "BSN-S-515BE41C",
+  "slug": "gseapy-fwer-sign-asymmetry",
+  "package": "GSEApy",
+  "repository": "zqfang/GSEApy",
+  "testedCommit": "b24c6a5df9a3",
+  "publishedAt": "2026-12-22",
+  "discoveredAtUtc": "2026-12-22T12:00:00Z",
+  "doi": "10.1093/bioinformatics/btac757",
+  "headline": "GSEApy's FWER mixes incompatible denominators and comparators across positive and negative NES",
+  "prUrls": [
+    "https://github.com/zqfang/GSEApy/pull/389"
+  ],
+  "relatedLinks": [
+    {
+      "label": "src/stats.rs:495-524",
+      "url": "https://github.com/zqfang/GSEApy/blob/b24c6a5df9a362b14b3697e28a9444af851577a0/src/stats.rs#L495-L524"
+    }
+  ],
+  "claimRevisionHash": "ee0d8ce8b8e2003e829c4605c530b3930fd080c7274f006fe0998424cd2594ce"
+}

@@ -1,0 +1,23 @@
+{
+  "caseId": "BSN-S-E2EEC317",
+  "slug": "scanpy-marker-overlap-adj-pval",
+  "package": "Scanpy",
+  "repository": "scverse/scanpy",
+  "testedCommit": "ae75be718cf3",
+  "publishedAt": "2026-12-22",
+  "discoveredAtUtc": "2026-12-22T12:00:00Z",
+  "doi": "10.1186/s13059-017-1382-0",
+  "headline": "Scanpy tl.marker_gene_overlap(adj_pval_threshold=...) slices score order and pulls in noise genes",
+  "prUrls": [],
+  "relatedLinks": [
+    {
+      "label": "Compare diff on dnncha/scanpy",
+      "url": "https://github.com/scverse/scanpy/compare/main...dnncha:fix/marker-gene-overlap-adj-pval?expand=1"
+    },
+    {
+      "label": "_marker_gene_overlap.py:117-120",
+      "url": "https://github.com/scverse/scanpy/blob/ae75be718cf30d69d6a1cef0090098c28f53fb9c/src/scanpy/tools/_marker_gene_overlap.py#L117-L120"
+    }
+  ],
+  "claimRevisionHash": "b002cf4c65d98d8bb5c92345678e3dc09c22b05c348efcc88589018a4ab996b6"
+}

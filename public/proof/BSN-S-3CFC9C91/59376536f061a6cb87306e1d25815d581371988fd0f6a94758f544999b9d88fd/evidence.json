@@ -1,0 +1,23 @@
+{
+  "caseId": "BSN-S-3CFC9C91",
+  "slug": "deseq2-optim-fallback-lrt-leverage",
+  "package": "DESeq2",
+  "repository": "thelovelab/DESeq2",
+  "testedCommit": "4a39c0169c77",
+  "publishedAt": "2026-12-22",
+  "discoveredAtUtc": "2026-12-22T12:00:00Z",
+  "doi": "10.1186/s13059-014-0550-8",
+  "headline": "DESeq2's optim fallback clamps mu before computing log-likelihood and leaves stale Cook's leverage",
+  "prUrls": [],
+  "relatedLinks": [
+    {
+      "label": "Compare diff vs thelovelab/DESeq2",
+      "url": "https://github.com/thelovelab/DESeq2/compare/devel...dnncha:DESeq2:fix/fitnbinomglmsoptim-loglike-hat-diagonals"
+    },
+    {
+      "label": "fitNbinomGLMs.R:387-408",
+      "url": "https://github.com/thelovelab/DESeq2/blob/4a39c0169c773fc13ea8796236e6238807983629/R/fitNbinomGLMs.R#L387-L408"
+    }
+  ],
+  "claimRevisionHash": "59376536f061a6cb87306e1d25815d581371988fd0f6a94758f544999b9d88fd"
+}

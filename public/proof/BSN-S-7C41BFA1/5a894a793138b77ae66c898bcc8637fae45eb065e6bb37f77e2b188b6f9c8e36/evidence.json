@@ -1,0 +1,25 @@
+{
+  "caseId": "BSN-S-7C41BFA1",
+  "slug": "macs3-pe-control-accounting",
+  "package": "MACS3",
+  "repository": "macs3-project/MACS",
+  "testedCommit": "dcb8b8ad0420",
+  "publishedAt": "2026-12-22",
+  "discoveredAtUtc": "2026-12-22T12:00:00Z",
+  "doi": "10.1186/gb-2008-9-9-r137",
+  "headline": "MACS3 paired-end --down-sample injects phantom (0,0) control fragments and --SPMR jumps 2x",
+  "prUrls": [
+    "https://github.com/macs3-project/MACS/pull/853"
+  ],
+  "relatedLinks": [
+    {
+      "label": "callpeak_cmd.py:230-251",
+      "url": "https://github.com/macs3-project/MACS/blob/dcb8b8ad0420c84a2cd6ec34cb26dfacfd42149f/MACS3/Commands/callpeak_cmd.py#L230-L251"
+    },
+    {
+      "label": "CallPeakUnit.py:3313-3320",
+      "url": "https://github.com/macs3-project/MACS/blob/dcb8b8ad0420c84a2cd6ec34cb26dfacfd42149f/MACS3/Signal/CallPeakUnit.py#L3313-L3320"
+    }
+  ],
+  "claimRevisionHash": "5a894a793138b77ae66c898bcc8637fae45eb065e6bb37f77e2b188b6f9c8e36"
+}

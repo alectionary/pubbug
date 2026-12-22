@@ -31,7 +31,7 @@ def add(identifier, doi, paper, title, works, corrected):
 
 
 for case in ledger:
-    if case["type"] != "paper":
+    if case["type"] not in ("paper", "software"):
         continue
     alias = next((s[6:] for s in case["aliases"] if s.startswith("/pcve/PB-")), None)
     identifier = alias or "CHK-" + case["slug"]

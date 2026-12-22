@@ -1,0 +1,23 @@
+{
+  "caseId": "BSN-S-90B93567",
+  "slug": "scanpy-dpt-eigenvalue-cutoff",
+  "package": "Scanpy",
+  "repository": "scverse/scanpy",
+  "testedCommit": "ae75be718cf3",
+  "publishedAt": "2026-12-22",
+  "discoveredAtUtc": "2026-12-22T12:00:00Z",
+  "doi": "10.1186/s13059-017-1382-0",
+  "headline": "Scanpy tl.dpt's hardcoded 0.9994 eigenvalue cutoff suppresses slow diffusion modes",
+  "prUrls": [],
+  "relatedLinks": [
+    {
+      "label": "Compare diff on dnncha/scanpy",
+      "url": "https://github.com/scverse/scanpy/compare/main...dnncha:fix/dpt-eigenvalue-cutoff-slow-modes?expand=1"
+    },
+    {
+      "label": "neighbors/__init__.py:907-927",
+      "url": "https://github.com/scverse/scanpy/blob/ae75be718cf30d69d6a1cef0090098c28f53fb9c/src/scanpy/neighbors/__init__.py#L907-L927"
+    }
+  ],
+  "claimRevisionHash": "2c624fb46342ac18bc7ca2faeec24d1989c02a4c3489b63810a6bb2d61855470"
+}

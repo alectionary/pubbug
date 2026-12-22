@@ -1,0 +1,21 @@
+{
+  "caseId": "BSN-S-F406C50F",
+  "slug": "gseapy-multilevel-scale-ranks",
+  "package": "GSEApy",
+  "repository": "zqfang/GSEApy",
+  "testedCommit": "b24c6a5df9a3",
+  "publishedAt": "2026-12-22",
+  "discoveredAtUtc": "2026-12-22T12:00:00Z",
+  "doi": "10.1093/bioinformatics/btac757",
+  "headline": "GSEApy's inverted rank-scaling clamp causes silent i32 wraparound in multilevel prerank",
+  "prUrls": [
+    "https://github.com/zqfang/GSEApy/pull/390"
+  ],
+  "relatedLinks": [
+    {
+      "label": "src/fgsea/mod.rs:52-63, 109",
+      "url": "https://github.com/zqfang/GSEApy/blob/b24c6a5df9a362b14b3697e28a9444af851577a0/src/fgsea/mod.rs#L52-L63"
+    }
+  ],
+  "claimRevisionHash": "3d0076bf0139dc529394798fe0c1dba59fc4f9ee3cd5c24edf4b368e0e41ee21"
+}

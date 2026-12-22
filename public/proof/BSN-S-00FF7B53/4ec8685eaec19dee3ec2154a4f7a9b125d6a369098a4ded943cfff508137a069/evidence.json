@@ -1,0 +1,27 @@
+{
+  "caseId": "BSN-S-00FF7B53",
+  "slug": "scanpy-hashsolo-negative-noise",
+  "package": "Scanpy / HashSolo",
+  "repository": "scverse/scanpy",
+  "testedCommit": "ae75be718cf3",
+  "publishedAt": "2026-12-22",
+  "discoveredAtUtc": "2026-12-22T12:00:00Z",
+  "doi": "10.1016/j.cels.2020.05.010",
+  "headline": "HashSolo scores the top barcode under the wrong barcode's noise model in the Negative hypothesis",
+  "prUrls": [],
+  "relatedLinks": [
+    {
+      "label": "Compare diff on dnncha/scanpy",
+      "url": "https://github.com/scverse/scanpy/compare/main...dnncha:fix/hashsolo-negative-hypothesis-noise?expand=1"
+    },
+    {
+      "label": "_hashsolo.py:147 in scverse/scanpy",
+      "url": "https://github.com/scverse/scanpy/blob/ae75be718cf30d69d6a1cef0090098c28f53fb9c/src/scanpy/preprocessing/_hashsolo.py#L147"
+    },
+    {
+      "label": "Original calico/solo hashsolo.py:136-150",
+      "url": "https://github.com/calico/solo/blob/1684d6726b916eaa70d7d593d1352cfb3672ccb5/solo/hashsolo.py#L136-L150"
+    }
+  ],
+  "claimRevisionHash": "4ec8685eaec19dee3ec2154a4f7a9b125d6a369098a4ded943cfff508137a069"
+}

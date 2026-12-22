@@ -898,5 +898,95 @@
     "revision": "ad5d71a63010ef28e6990fd4cc219ff3b1096c246808c1a4bb44a4bb0f883ebe",
     "title": "Four numbers in a microplastics study don’t add up",
     "lead": "When researchers stirred bits of polystyrene into yellow dye, the colour faded. To explain why, they turned to a computer model. Four results disagree with the energy pairs beside them. Recalculating them changes the shape of the graph but leaves the main finding intact."
+  },
+  "BSN-S-8168AC78": {
+    "revision": "a03ef898f153e8c8d8950105eafaed414620384a62918b8fe7bcb9b8fb57e37a",
+    "title": "bcftools INFO/FS prints a single-table probability instead of Fisher's p-value",
+    "lead": "On a perfectly balanced heterozygous site with 500 reads per allele on each strand, bcftools mpileup -a INFO/FS reports 0.0357 while FORMAT/SP on the same line reports 0 (p = 1.0)."
+  },
+  "BSN-S-2EF1CA4C": {
+    "revision": "cfbddffd70df60995fb47357b6447e92bb22e26254f08ee3f2dde756feb85ada",
+    "title": "An algebraic slip in bcftools call -c leaves its indel prior unnormalized",
+    "lead": "In prob1.c, bcf_p1_indel_prior() scales non-reference probabilities by 0.15 but sets the reference probability to 1 - phi[M]*0.15 instead of 1 - (1 - phi[M])*0.15, reducing reference odds by about 15%."
+  },
+  "BSN-S-616E304D": {
+    "revision": "6b8d2a20c48719a53c713f2273ecd54180248f314a1414c157666ea7416d838f",
+    "title": "Biopython calls two unrelated DNA motifs identical when one end base matches",
+    "lead": "PSSM.dist_pearson_at() divides sums by the full union length of two shifted motifs but only loops over their overlapping columns, dropping every overhang and padding both vectors with (0, 0). CCCCCA and AGGGGG get distance 0.0."
+  },
+  "BSN-S-2351D880": {
+    "revision": "7cd2a335a5bdeec55b978576fba38e40af69d0db7646a7e9bf527104d62fe2b9",
+    "title": "Zero insert-size variance turns BWA-MEM paired scoring into 0/0",
+    "lead": "When half or more of a batch shares one insert length, BWA-MEM infers a standard deviation of zero and then divides zero by zero in mem_pair(). Repeat-anchored mates lose paired disambiguation and fall to MAPQ 0."
+  },
+  "BSN-S-83D0A422": {
+    "revision": "fe98dc6d3a8f1512da1129b6c9f586964cd0939652772406ccabe9da0ef9d26e",
+    "title": "Reversing two genes in weighted DESeq2 shifts dispersion almost ten-fold",
+    "lead": "When estimateDispersionsGeneEst() runs more than one iteration with observation weights (such as ZINB-WaVE weights), line 1049 passes the full unsubsetted weights matrix while subsetting counts by fitidx, feeding each gene another gene's weights."
+  },
+  "BSN-S-3CFC9C91": {
+    "revision": "59376536f061a6cb87306e1d25815d581371988fd0f6a94758f544999b9d88fd",
+    "title": "DESeq2's optimizer fallback overwrites fitted means before scoring likelihood-ratio tests",
+    "lead": "When DESeq2 falls back from IRLS to L-BFGS-B, it floors mu_row at 0.5 for Fisher weights and then evaluates dnbinom() on that floored vector, biasing LRT statistics in both directions while keeping stale hat diagonals from the diverged IRLS run."
+  },
+  "BSN-S-0A667284": {
+    "revision": "dd834d37ce290d628f191351f1a8aba76c152a773e5be05387f48823d593cb01",
+    "title": "fgsea::geseca() adjusts false discovery rates on only a slice of the tested pathways",
+    "lead": "In R/geseca-multilevel.R, geseca() runs Benjamini-Hochberg adjustment on the small subset of multilevel pathways before merging the remaining pathways back in, turning a pure random noise pathway (true FDR 0.986) into padj = 0.0164."
+  },
+  "BSN-S-515BE41C": {
+    "revision": "ee0d8ce8b8e2003e829c4605c530b3930fd080c7274f006fe0998424cd2594ce",
+    "title": "Flipping phenotype signs nearly doubles GSEApy's FWER p-value",
+    "lead": "GSEApy's FWER routine cites Broad's GSEA.R, yet divides positive scores by all permutations (including zeros) with >= while dividing negative scores by negative-only permutations with strict <, producing 0.0195 on one sign and 0.0373 on its exact opposite."
+  },
+  "BSN-S-F406C50F": {
+    "revision": "3d0076bf0139dc529394798fe0c1dba59fc4f9ee3cd5c24edf4b368e0e41ee21",
+    "title": "An inverted clamp in GSEApy wraps large rank weights modulo 2^32",
+    "lead": "GSEA is mathematically invariant to multiplying gene ranks by a positive constant. In GSEApy's multilevel backend, an inverted floor disables downscaling above 2^30, wrapping individual weights through i32 truncation and shifting p-values by 205x to 270,993x."
+  },
+  "BSN-S-94CBDFC6": {
+    "revision": "6366cd7ab0a62d4a01cd1f4cfb5e53bcb87cb2d75026e154186175b9d8c99476",
+    "title": "MACS3 runs Benjamini-Hochberg backwards and drops rank counts in bdgopt",
+    "lead": "MACS3 clamps q-values from the most significant base downward instead of the least significant base upward, capping genome-wide q-scores at the single-base Bonferroni value. On 500 enriched peaks with exact BH q = 0.000027, callpeak -q 0.05 returns zero peaks."
+  },
+  "BSN-S-6C3074A2": {
+    "revision": "2077a32f933370c2de5b638d5abc9c6e526ef164c2e7de8fd7b65331f01be192",
+    "title": "MACS3's log-space lower-tail Poisson CDF shrinks toward zero as k increases",
+    "lead": "Because log10_poisson_cdf_P_large_lambda decrements the loop index before taking its logarithm and stops at m = 1, it computes (lambda / k) * P(X <= k - 1). At k = 10,000 and lambda = 10, it returns 0.001 instead of 1.0."
+  },
+  "BSN-S-7C41BFA1": {
+    "revision": "5a894a793138b77ae66c898bcc8637fae45eb065e6bb37f77e2b188b6f9c8e36",
+    "title": "MACS3 paired-end downsampling invents fragments at chromosome position zero",
+    "lead": "Because MACS3 doubles paired-end control counts internally but forgets to halve them back, --down-sample resizes a 1,000-fragment control up to 1,500 with 500 zero-padded (0,0) fragments, and --SPMR jumps 2-fold across treat = 2 * ctrl."
+  },
+  "BSN-S-B78928BB": {
+    "revision": "55d4d8a02c9026186cf4fc08dc8c4205bbb36e91ff36f2c7eb354067cf18c971",
+    "title": "A flipped fraction in minimap2 cuts its mismatch penalty 361-fold",
+    "lead": "When minimap2 re-ranks competing alignments, a floor check in align.c sets the penalty to a/b instead of b/a. Under -x asm5, a longer paralog with score 756 overtakes a better alignment with score 799."
+  },
+  "BSN-S-A7A440ED": {
+    "revision": "ffc895595a142da1dcb8d2ff4ac86a07c860718339317095dde737a48053eac0",
+    "title": "One unexpressed gene halts Scanpy ComBat after a single iteration",
+    "lead": "Scanpy's ComBat keeps zero-variance genes and divides by zero in its convergence test, turning change into NaN and exiting the Empirical Bayes loop after iteration 1 for every gene in the batch."
+  },
+  "BSN-S-90B93567": {
+    "revision": "2c624fb46342ac18bc7ca2faeec24d1989c02a4c3489b63810a6bb2d61855470",
+    "title": "A hardcoded 0.9994 cutoff in Scanpy folds smooth diffusion trajectories",
+    "lead": "Scanpy separates stationary from non-stationary diffusion modes with a fixed 0.9994 eigenvalue threshold instead of its own connected-component count. On a connected 600-cell trajectory, pseudotime correlation drops from 0.9995 to 0.1258."
+  },
+  "BSN-S-00FF7B53": {
+    "revision": "4ec8685eaec19dee3ec2154a4f7a9b125d6a369098a4ded943cfff508137a069",
+    "title": "HashSolo tests the top barcode against the wrong hashtag's noise curve",
+    "lead": "Under the Negative hypothesis, HashSolo evaluates both of a droplet's two highest hashtags with the second-highest barcode's noise distribution. With unequal ambient background, 100 of 100 Negative droplets get called Singlets."
+  },
+  "BSN-S-E2EEC317": {
+    "revision": "b002cf4c65d98d8bb5c92345678e3dc09c22b05c348efcc88589018a4ab996b6",
+    "title": "Scanpy's marker overlap threshold drops downregulated genes and grabs noise instead",
+    "lead": "When given adj_pval_threshold, Scanpy counts how many genes pass the cutoff and then slices the top of the list. Because rank_genes_groups sorts by signed score, significant downregulated genes sit at the bottom and get replaced by non-significant noise."
+  },
+  "BSN-S-AC54A587": {
+    "revision": "69bc2580299fe867634a9663ed4a9443cfc6eda6e33ec08df4612bce3f5b5b2a",
+    "title": "Scanpy's Scrublet counts each simulated doublet as its own neighbor",
+    "lead": "In default exact-neighbor mode, Scanpy pp.scrublet keeps column 0 (the point itself) in the kNN graph, adding +1 to every simulated doublet's neighbor count. In approximate mode, it drops column 0 without requesting an extra neighbor."
   }
 }

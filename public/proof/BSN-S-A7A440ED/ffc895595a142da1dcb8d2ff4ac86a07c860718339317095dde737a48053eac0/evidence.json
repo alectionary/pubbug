@@ -1,0 +1,23 @@
+{
+  "caseId": "BSN-S-A7A440ED",
+  "slug": "scanpy-combat-eb-convergence",
+  "package": "Scanpy",
+  "repository": "scverse/scanpy",
+  "testedCommit": "ae75be718cf3",
+  "publishedAt": "2026-12-22",
+  "discoveredAtUtc": "2026-12-22T12:00:00Z",
+  "doi": "10.1186/s13059-017-1382-0",
+  "headline": "A single zero-variance gene aborts Scanpy pp.combat's Empirical Bayes loop after one step",
+  "prUrls": [],
+  "relatedLinks": [
+    {
+      "label": "Compare diff on dnncha/scanpy",
+      "url": "https://github.com/scverse/scanpy/compare/main...dnncha:fix/combat-eb-convergence-zero-var?expand=1"
+    },
+    {
+      "label": "_combat.py:412-424",
+      "url": "https://github.com/scverse/scanpy/blob/ae75be718cf30d69d6a1cef0090098c28f53fb9c/src/scanpy/preprocessing/_combat.py#L412-L424"
+    }
+  ],
+  "claimRevisionHash": "ffc895595a142da1dcb8d2ff4ac86a07c860718339317095dde737a48053eac0"
+}

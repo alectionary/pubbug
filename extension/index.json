@@ -2149,6 +2149,204 @@
     "kind": "check"
   },
   {
+    "id": "CHK-bcftools-mpileup-info-fs-pmf",
+    "doi": "10.1093/gigascience/giab008",
+    "paperTitle": "Twelve years of SAMtools and BCFtools",
+    "keys": [
+      "10.1093/gigascience/giab008"
+    ],
+    "title": "bcftools INFO/FS prints a single-table probability instead of Fisher's p-value",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-bcftools-prob1-indel-prior",
+    "doi": "10.1093/bioinformatics/btr509",
+    "paperTitle": "A statistical framework for SNP calling, mutation discovery, association mapping and population genetical parameter estimation from sequencing data",
+    "keys": [
+      "10.1093/bioinformatics/btr509"
+    ],
+    "title": "An algebraic slip in bcftools call -c leaves its indel prior unnormalized",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-biopython-pssm-dist-pearson",
+    "doi": "10.1093/bioinformatics/btp163",
+    "paperTitle": "Biopython: freely available Python tools for computational molecular biology and bioinformatics",
+    "keys": [
+      "10.1093/bioinformatics/btp163"
+    ],
+    "title": "Biopython calls two unrelated DNA motifs identical when one end base matches",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-bwa-mem-pair-zero-std-nan",
+    "doi": "10.1093/bioinformatics/btp324",
+    "paperTitle": "Fast and accurate short read alignment with Burrows-Wheeler transform",
+    "keys": [
+      "10.1093/bioinformatics/btp324"
+    ],
+    "title": "Zero insert-size variance turns BWA-MEM paired scoring into 0/0",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-deseq2-genewise-disp-weights-subset",
+    "doi": "10.1186/s13059-014-0550-8",
+    "paperTitle": "Moderated estimation of fold change and dispersion for RNA-seq data with DESeq2",
+    "keys": [
+      "10.1186/s13059-014-0550-8"
+    ],
+    "title": "Reversing two genes in weighted DESeq2 shifts dispersion almost ten-fold",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-deseq2-optim-fallback-lrt-leverage",
+    "doi": "10.1186/s13059-014-0550-8",
+    "paperTitle": "Moderated estimation of fold change and dispersion for RNA-seq data with DESeq2",
+    "keys": [
+      "10.1186/s13059-014-0550-8"
+    ],
+    "title": "DESeq2's optimizer fallback overwrites fitted means before scoring likelihood-ratio tests",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-fgsea-geseca-bh-before-merge",
+    "doi": "10.1101/060012",
+    "paperTitle": "Fast gene set enrichment analysis",
+    "keys": [
+      "10.1101/060012"
+    ],
+    "title": "fgsea::geseca() adjusts false discovery rates on only a slice of the tested pathways",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-gseapy-fwer-sign-asymmetry",
+    "doi": "10.1093/bioinformatics/btac757",
+    "paperTitle": "GSEApy: a comprehensive package for performing gene set enrichment analysis in Python",
+    "keys": [
+      "10.1093/bioinformatics/btac757"
+    ],
+    "title": "Flipping phenotype signs nearly doubles GSEApy's FWER p-value",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-gseapy-multilevel-scale-ranks",
+    "doi": "10.1093/bioinformatics/btac757",
+    "paperTitle": "GSEApy: a comprehensive package for performing gene set enrichment analysis in Python",
+    "keys": [
+      "10.1093/bioinformatics/btac757"
+    ],
+    "title": "An inverted clamp in GSEApy wraps large rank weights modulo 2^32",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-macs3-bh-qvalue-monotonicity",
+    "doi": "10.1186/gb-2008-9-9-r137",
+    "paperTitle": "Model-based Analysis of ChIP-Seq (MACS)",
+    "keys": [
+      "10.1186/gb-2008-9-9-r137"
+    ],
+    "title": "MACS3 runs Benjamini-Hochberg backwards and drops rank counts in bdgopt",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-macs3-log10-poisson-lower-tail",
+    "doi": "10.1186/gb-2008-9-9-r137",
+    "paperTitle": "Model-based Analysis of ChIP-Seq (MACS)",
+    "keys": [
+      "10.1186/gb-2008-9-9-r137"
+    ],
+    "title": "MACS3's log-space lower-tail Poisson CDF shrinks toward zero as k increases",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-macs3-pe-control-accounting",
+    "doi": "10.1186/gb-2008-9-9-r137",
+    "paperTitle": "Model-based Analysis of ChIP-Seq (MACS)",
+    "keys": [
+      "10.1186/gb-2008-9-9-r137"
+    ],
+    "title": "MACS3 paired-end downsampling invents fragments at chromosome position zero",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-minimap2-dp-max-mismatch-floor",
+    "doi": "10.1093/bioinformatics/btab705",
+    "paperTitle": "New strategies to improve minimap2 alignment accuracy",
+    "keys": [
+      "10.1093/bioinformatics/btab705"
+    ],
+    "title": "A flipped fraction in minimap2 cuts its mismatch penalty 361-fold",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-scanpy-combat-eb-convergence",
+    "doi": "10.1186/s13059-017-1382-0",
+    "paperTitle": "SCANPY: large-scale single-cell gene expression data analysis",
+    "keys": [
+      "10.1186/s13059-017-1382-0"
+    ],
+    "title": "One unexpressed gene halts Scanpy ComBat after a single iteration",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-scanpy-dpt-eigenvalue-cutoff",
+    "doi": "10.1186/s13059-017-1382-0",
+    "paperTitle": "SCANPY: large-scale single-cell gene expression data analysis",
+    "keys": [
+      "10.1186/s13059-017-1382-0"
+    ],
+    "title": "A hardcoded 0.9994 cutoff in Scanpy folds smooth diffusion trajectories",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-scanpy-hashsolo-negative-noise",
+    "doi": "10.1016/j.cels.2020.05.010",
+    "paperTitle": "Solo: Doublet Identification in Single-Cell RNA-Seq via Semi-Supervised Deep Learning",
+    "keys": [
+      "10.1016/j.cels.2020.05.010"
+    ],
+    "title": "HashSolo tests the top barcode against the wrong hashtag's noise curve",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-scanpy-marker-overlap-adj-pval",
+    "doi": "10.1186/s13059-017-1382-0",
+    "paperTitle": "SCANPY: large-scale single-cell gene expression data analysis",
+    "keys": [
+      "10.1186/s13059-017-1382-0"
+    ],
+    "title": "Scanpy's marker overlap threshold drops downregulated genes and grabs noise instead",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-scanpy-scrublet-self-neighbors",
+    "doi": "10.1186/s13059-017-1382-0",
+    "paperTitle": "SCANPY: large-scale single-cell gene expression data analysis",
+    "keys": [
+      "10.1186/s13059-017-1382-0"
+    ],
+    "title": "Scanpy's Scrublet counts each simulated doublet as its own neighbor",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
     "id": "PB-001",
     "doi": "10.1016/j.chemosphere.2024.143319",
     "paperTitle": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling",

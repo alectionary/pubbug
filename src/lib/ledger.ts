@@ -369,7 +369,7 @@ function buildStaticCases(): UnifiedCase[] {
   const consumedChecks = new Set<string>();
 
   for (const entry of ledgerList) {
-    if (entry.type !== "paper") continue;
+    if (entry.type !== "paper" && entry.type !== "software") continue;
     const pb = pbBySlug.get(entry.slug) || pbBySlug.get(entry.publicSlug);
     const check = checkBySlug.get(entry.slug) || checkBySlug.get(entry.publicSlug);
     if (pb) consumedPb.add(pb.id);
