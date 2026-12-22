@@ -4,9 +4,12 @@ import { statConsequence, scanReading } from "@/lib/domain/scan-reading";
 import { paperLink } from "@/lib/community";
 import { useEffect, useMemo, useState } from "react";
 import {
+  ArrowRight,
   FileSpreadsheet,
   FileText,
+  Info,
   LockKeyhole,
+  Sparkles,
 } from "lucide-react";
 import { paperMatcher, type PaperIdentifierCarrier } from "@/lib/domain/paper-id";
 import { STATUS_LABELS } from "@/lib/ledger-labels";
@@ -699,14 +702,65 @@ export function SuperValidator({
         <div className={styles.entry}>
           <div>
             <h1>{target === "paper" ? "Check a research paper" : target === "draft" ? "Check your draft" : "Look up a researcher"}</h1>
-            {target === "paper" && <p className={styles.lead}>{mode === "Paper ID"
-              ? "Find earlier checks and scan the available text for numbers that don’t add up."
-              : mode === "PDF"
-                ? "Check the text in a PDF. Scanned images and figures need a separate review."
-                : "Paste the sentence or table with its counts, units and percentages."}</p>}
+            <p className={styles.lead}>
+              {target === "paper"
+                ? "Look up published checks or scan numbers in a paper, draft, or author record."
+                : target === "draft"
+                  ? "Scan unpublished manuscripts, tables, spreadsheets, or code privately in this browser tab."
+                  : "Find retractions, PubBug cases, and abstract leads linked to a researcher’s published record."}
+            </p>
+
+            <div className={styles.targetWrap}>
+              <div className={styles.targetSwitch} role="group" aria-label="Choose what to check">
+                <button
+                  type="button"
+                  className={styles.targetBtn}
+                  disabled={busy}
+                  aria-pressed={target === "paper"}
+                  onClick={() => {
+                    if (target !== "paper") {
+                      clearResults();
+                      setTarget("paper");
+                    }
+                  }}
+                >
+                  Published paper
+                </button>
+                <button
+                  type="button"
+                  className={styles.targetBtn}
+                  disabled={busy}
+                  aria-pressed={target === "draft"}
+                  onClick={() => {
+                    if (target !== "draft") {
+                      clearResults();
+                      setTarget("draft");
+                    }
+                  }}
+                >
+                  <span>Private draft · Local</span>
+                  <span className={styles.localDot} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className={styles.targetBtn}
+                  disabled={busy}
+                  aria-pressed={target === "collaborator"}
+                  onClick={() => {
+                    if (target !== "collaborator") {
+                      clearResults();
+                      setTarget("collaborator");
+                    }
+                  }}
+                >
+                  Researcher
+                </button>
+              </div>
+            </div>
+
             {target === "paper" && (
-              <>
-                <div className={styles.controls}>
+              <div className={styles.commandCard}>
+                <div className={styles.commandBar}>
                   <div className="source-switch" role="group" aria-label="Choose a source">
                     {(["Paper ID", "PDF", "Paste text"] as const).map((label) => (
                       <button
@@ -725,350 +779,407 @@ export function SuperValidator({
                     ))}
                   </div>
                   <details className={styles.picker}>
-                    <summary>{agent === "local" ? "Use an AI assistant" : "Change assistant"}</summary>
-                    <label className={styles.agent}>
-                      Review with
-                    <select value={agent} disabled={busy} onChange={(e) => {clearResults(); selectAgent(e.target.value);}}>
-                      <option value="local">PubBug · free</option>
-                      <option value="codex">Codex</option>
-                      <option value="claude">Claude Code</option>
-                      <option value="gemini">Gemini CLI</option>
-                      <option value="opencode">OpenCode</option>
-                      <option value="agy">Antigravity</option>
-                      <option value="openai">OpenAI API key</option>
-                      <option value="anthropic">Anthropic API key</option>
-                      <option value="gemini-api">Gemini API key</option>
-                      <option value="openrouter">OpenRouter API key</option>
-                    </select>
-                    </label>
+                    <summary>
+                      <Sparkles size={14} aria-hidden="true" />
+                      <span>{agent === "local" ? "Use an AI assistant" : "Change assistant"}</span>
+                    </summary>
+                    <div className={styles.pickerPanel}>
+                      <label className={styles.agent}>
+                        Review with
+                        <select value={agent} disabled={busy} onChange={(e) => {clearResults(); selectAgent(e.target.value);}}>
+                          <option value="local">PubBug · free</option>
+                          <option value="codex">Codex</option>
+                          <option value="claude">Claude Code</option>
+                          <option value="gemini">Gemini CLI</option>
+                          <option value="opencode">OpenCode</option>
+                          <option value="agy">Antigravity</option>
+                          <option value="openai">OpenAI API key</option>
+                          <option value="anthropic">Anthropic API key</option>
+                          <option value="gemini-api">Gemini API key</option>
+                          <option value="openrouter">OpenRouter API key</option>
+                        </select>
+                      </label>
+                    </div>
                   </details>
                 </div>
 
-                {mode === "Paper ID" ? (
+                <div className={styles.commandBody}>
+                  {mode === "Paper ID" ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (agent === "local") {
+                          void runPaperSuperValidate();
+                        } else {
+                          openPaperInStudio();
+                        }
+                      }}
+                    >
+                      <label htmlFor="paper-id" className={styles.fieldLabel}>DOI, PubMed ID or arXiv ID</label>
+                      <div className={styles.search}>
+                        <input
+                          disabled={busy}
+                          id="paper-id"
+                          required
+                          placeholder="10.1038/s41467-024-52161-4"
+                          aria-describedby="paper-id-help"
+                          autoComplete="off"
+                          spellCheck={false}
+                          value={id}
+                          onChange={(e) => {
+                            changePaper(e.target.value);
+                          }}
+                        />
+                        <button type="submit" disabled={busy || !id.trim()}>
+                          {busy ? "Checking…" : agent === "local" ? "Check paper" : "Load paper"}
+                          {!busy && <ArrowRight size={15} aria-hidden="true" />}
+                        </button>
+                      </div>
+                      <div aria-live="polite">
+                        <PriorCases rows={preview} />
+                      </div>
+                      {agent === "local" && id.trim() && <details className="sv-extra-attach">
+                        <summary>{extraText.trim() || githubUrl.trim() ? "Additional material included in this check" : "Include a published table or GitHub repository"}</summary>
+                        <div className="sv-extra-fields">
+                          <p className={styles.hint}>PubBug receives the link and text below when you check the paper. For unpublished work, <a href="/notebook">check a private draft</a>.</p>
+                          <label htmlFor="paper-repo">Public GitHub repository</label>
+                          <input
+                            id="paper-repo"
+                            type="url"
+                            placeholder="https://github.com/owner/repo"
+                            value={githubUrl}
+                            disabled={busy}
+                            onChange={(e) => { clearResults(); setGithubUrl(e.target.value); }}
+                          />
+                          <label htmlFor="paper-excerpt">Published table or passage</label>
+                          <textarea
+                            id="paper-excerpt"
+                            rows={3}
+                            maxLength={40000}
+                            placeholder="Include column headings and units"
+                            value={extraText}
+                            disabled={busy}
+                            onChange={(e) => { clearResults(); setExtraText(e.target.value); }}
+                          />
+                        </div>
+                      </details>}
+                    </form>
+                  ) : mode === "PDF" ? (
+                    <div
+                      onDragEnter={(e) => {
+                        e.preventDefault();
+                        if (!busy) setPdfDragging(true);
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (!busy) setPdfDragging(true);
+                      }}
+                      onDragLeave={() => setPdfDragging(false)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setPdfDragging(false);
+                        if (busy) return;
+                        const file = e.dataTransfer.files?.[0];
+                        if (file) void openPDF(file);
+                      }}
+                    >
+                      <label
+                        className={pdfDragging ? "studio-drop drop-active" : "studio-drop"}
+                      >
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                          <FileText size={18} />
+                          <span>{busy ? "Reading PDF…" : "Drop or choose a PDF up to 30 MB"}</span>
+                        </span>
+                        <span className="run">Select PDF</span>
+                        <input
+                          type="file"
+                          accept=".pdf,application/pdf"
+                          disabled={busy}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) void openPDF(file);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                      <small role="status">
+                        {busy
+                          ? statusLine || "Reading PDF…"
+                          : local ? "Scanned images and figures need a separate review." : "Studio opens the extracted text. You choose when to run your assistant."}
+                      </small>
+                    </div>
+                  ) : (
+                    <div>
+                      <label className={styles.fieldLabel}>
+                        Paste a result or table
+                        <textarea
+                          rows={4}
+                          value={text}
+                          placeholder="For example, 3 of 8 participants (75%) responded."
+                          onKeyDown={(e) => {
+                            if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && text.trim()) {
+                              e.preventDefault();
+                              if (agent === "local") runPastedTextSuperValidate();
+                              else transferToStudio("passage", text);
+                            }
+                          }}
+                          onChange={(e) => {
+                            clearResults();
+                            paste(e.target.value);
+                          }}
+                        />
+                      </label>
+                      <div className={styles.cardActions}>
+                        <button type="button" disabled={!text.trim()}
+                          onClick={() => agent === "local" ? runPastedTextSuperValidate() : transferToStudio("passage", text)}>
+                          {agent === "local" ? "Check text" : "Load text"}
+                        </button>
+                        <button
+                          type="button"
+                          className="run"
+                          onClick={() => {
+                            paste(EXAMPLE_RESULT);
+                            runPastedTextSuperValidate(EXAMPLE_RESULT);
+                          }}
+                        >
+                          Try a mismatch
+                        </button>
+                        {local && <button type="button" className="run" onClick={() => {
+                          paste(PASSING_RESULT);
+                          runPastedTextSuperValidate(PASSING_RESULT);
+                        }}>
+                          Try a passing example
+                        </button>}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className={styles.commandFooter}>
+                  <span className={styles.footerNote} id={mode === "Paper ID" ? "paper-id-help" : undefined}>
+                    {mode === "Paper ID" ? (
+                      <>
+                        <Info size={14} aria-hidden="true" />
+                        <span>{local ? "Public DOI lookup · OpenAlex & Crossref" : "Opens in Studio before running your assistant"}</span>
+                      </>
+                    ) : (
+                      <>
+                        <LockKeyhole size={14} aria-hidden="true" />
+                        <span>{local ? "Stays in your browser · Nothing is published" : "Studio opens your source before running your assistant"}</span>
+                      </>
+                    )}
+                  </span>
+                  <div className={styles.footerLinks}>
+                    {mode === "Paper ID" && !id.trim() && (
+                      <>
+                        <button
+                          type="button"
+                          className={styles.footerSample}
+                          disabled={busy}
+                          onClick={() => changePaper("10.1038/s41467-024-52161-4")}
+                        >
+                          Try a published example
+                        </button>
+                        <span className={styles.footerSep} aria-hidden="true">·</span>
+                      </>
+                    )}
+                    <a href="/?papers=1">Find the paper</a>
+                    <span className={styles.footerSep} aria-hidden="true">·</span>
+                    <a href="/passed">Passed checks</a>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {target === "collaborator" && (
+              <div className={styles.commandCard}>
+                <div className={styles.commandBar}>
+                  <span className={styles.modeBadge}>
+                    <Info size={14} aria-hidden="true" />
+                    <span>Public author record</span>
+                    <span className={styles.modeBadgeSub}>· OpenAlex &amp; PubBug</span>
+                  </span>
+                </div>
+                <div className={styles.commandBody}>
                   <form
+                    className="sv-mode-body"
                     onSubmit={(e) => {
                       e.preventDefault();
-                      if (agent === "local") {
-                        void runPaperSuperValidate();
-                      } else {
-                        openPaperInStudio();
-                      }
+                      void runCollaboratorScreen();
                     }}
                   >
-                    <label htmlFor="paper-id">DOI, PubMed ID or arXiv ID</label>
+                    <label htmlFor="collab-query" className={styles.fieldLabel}>
+                      Researcher name, ORCID iD, or OpenAlex author URL
+                    </label>
                     <div className={styles.search}>
                       <input
-                        disabled={busy}
-                        id="paper-id"
+                        id="collab-query"
                         required
-                        placeholder="10.1038/s41467-024-52161-4"
-                        aria-describedby="paper-id-help"
-                        autoComplete="off"
-                        spellCheck={false}
-                        value={id}
+                        placeholder="e.g. 0000-0002-1825-0097 or researcher full name"
+                        value={collabQuery}
                         onChange={(e) => {
-                          changePaper(e.target.value);
+                          setCollabQuery(e.target.value);
+                          warn("");
                         }}
                       />
-                      <button type="submit" disabled={busy || !id.trim()}>
-                        {busy ? "Checking…" : agent === "local" ? "Check paper" : "Load paper"}
+                      <button type="submit" disabled={busy || collabQuery.trim().length < 2}>
+                        {busy ? "Screening…" : "Find papers"}
+                        {!busy && <ArrowRight size={15} aria-hidden="true" />}
                       </button>
                     </div>
-                    <p className={styles.hint} id="paper-id-help">
-                      {local ? "PubBug looks up this ID in public research databases." : "Open the paper in Studio to review the source before running your assistant."}
-                      {" "}Have a title? <a href="/?papers=1">Find the paper</a> · <a href="/passed">Browse passed checks</a>
-                    </p>
-                    <div aria-live="polite">
-                      <PriorCases rows={preview} />
-                    </div>
-                    {agent === "local" && id.trim() && <details className="sv-extra-attach">
-                      <summary>{extraText.trim() || githubUrl.trim() ? "Additional material included in this check" : "Include a published table or GitHub repository"}</summary>
-                      <div className="sv-extra-fields">
-                        <p className={styles.hint}>PubBug receives the link and text below when you check the paper. For unpublished work, <a href="/notebook">check a private draft</a>.</p>
-                        <label htmlFor="paper-repo">Public GitHub repository</label>
-                        <input
-                          id="paper-repo"
-                          type="url"
-                          placeholder="https://github.com/owner/repo"
-                          value={githubUrl}
-                          disabled={busy}
-                          onChange={(e) => { clearResults(); setGithubUrl(e.target.value); }}
-                        />
-                        <label htmlFor="paper-excerpt">Published table or passage</label>
-                        <textarea
-                          id="paper-excerpt"
-                          rows={3}
-                          maxLength={40000}
-                          placeholder="Include column headings and units"
-                          value={extraText}
-                          disabled={busy}
-                          onChange={(e) => { clearResults(); setExtraText(e.target.value); }}
-                        />
-                      </div>
-                    </details>}
-                    {!id.trim() && <div className={styles.sample}>
-                      <button type="button" disabled={busy} onClick={() => changePaper("10.1038/s41467-024-52161-4")}>Try a published example</button>
-                    </div>}
                   </form>
-                ) : mode === "PDF" ? (
-                  <div
-                    onDragEnter={(e) => {
-                      e.preventDefault();
-                      if (!busy) setPdfDragging(true);
-                    }}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      if (!busy) setPdfDragging(true);
-                    }}
-                    onDragLeave={() => setPdfDragging(false)}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      setPdfDragging(false);
-                      if (busy) return;
-                      const file = e.dataTransfer.files?.[0];
-                      if (file) void openPDF(file);
-                    }}
-                  >
-                    <label
-                      className={pdfDragging ? "studio-drop drop-active" : "studio-drop"}
-                    >
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                        <FileText size={18} />
-                        <span>{busy ? "Reading PDF…" : "Drop or choose a PDF up to 30 MB"}</span>
-                      </span>
-                      <span className="run">Select PDF</span>
-                      <input
-                        type="file"
-                        accept=".pdf,application/pdf"
-                        disabled={busy}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) void openPDF(file);
-                          e.target.value = "";
-                        }}
-                      />
-                    </label>
-                    <small role="status">
-                      {busy
-                        ? statusLine || "Reading PDF…"
-                        : local ? "The PDF stays in your browser." : "Studio opens the extracted text. You choose when to run your assistant."}
-                    </small>
+                </div>
+                <div className={styles.commandFooter}>
+                  <span className={styles.footerNote}>
+                    <Info size={14} aria-hidden="true" />
+                    <span>Check the author match before interpreting results.</span>
+                  </span>
+                  <div className={styles.footerLinks}>
+                    <a href="/cases">Browse cases</a>
                   </div>
-                ) : (
-                  <div>
-                    <label>
-                      Paste a result or table
+                </div>
+              </div>
+            )}
+
+            {target === "draft" && (
+              <div className={styles.commandCard}>
+                <div className={styles.commandBar}>
+                  <span className={styles.modeBadgeLocal}>
+                    <LockKeyhole size={14} aria-hidden="true" />
+                    <span>100% local in this browser · Nothing is published</span>
+                  </span>
+                </div>
+                <div className={styles.commandBody}>
+                  <div className="sv-mode-body">
+                    <div
+                      onDragEnter={(e) => {
+                        e.preventDefault();
+                        if (!busy) setDraftDragging(true);
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (!busy) setDraftDragging(true);
+                      }}
+                      onDragLeave={() => setDraftDragging(false)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setDraftDragging(false);
+                        if (busy) return;
+                        if (e.dataTransfer.files?.length) {
+                          void runPrivateDraftFiles(e.dataTransfer.files);
+                        }
+                      }}
+                    >
+                      <label
+                        className={draftDragging ? "studio-drop drop-active" : "studio-drop"}
+                      >
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                          <FileSpreadsheet size={18} />
+                          <span>
+                            {busy
+                              ? statusLine || "Scanning draft files locally…"
+                              : "Drop a PDF, spreadsheet, code, JATS XML or reference file here"}
+                          </span>
+                        </span>
+                        <span className="run">Select draft files</span>
+                        <input
+                          type="file"
+                          multiple
+                          accept=".pdf,.xlsx,.csv,.tsv,.xml,.nxml,.py,.ipynb,.bib,.ris,.txt"
+                          disabled={busy}
+                          onChange={(e) => {
+                            if (e.target.files?.length) void runPrivateDraftFiles(e.target.files);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <label className={styles.fieldLabel}>
+                      Or paste draft results or tables to check in this browser
                       <textarea
-                        rows={4}
-                        value={text}
-                        placeholder="For example, 3 of 8 participants (75%) responded."
+                        rows={3}
+                        spellCheck={false}
+                        autoComplete="off"
+                        disabled={busy}
+                        value={draftText}
+                        placeholder="Paste manuscript sections, tables, or stats…"
                         onKeyDown={(e) => {
-                          if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && text.trim()) {
+                          if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !busy && draftText.trim()) {
                             e.preventDefault();
-                            if (agent === "local") runPastedTextSuperValidate();
-                            else transferToStudio("passage", text);
+                            void runPrivateDraftFiles([]);
                           }
                         }}
-                        onChange={(e) => {
-                          clearResults();
-                          paste(e.target.value);
-                        }}
+                        onChange={(e) => { clearResults(); setDraftText(e.target.value); }}
                       />
                     </label>
-                    <div className="actions">
-                      <button type="button" disabled={!text.trim()}
-                        onClick={() => agent === "local" ? runPastedTextSuperValidate() : transferToStudio("passage", text)}>
-                        {agent === "local" ? "Check text" : "Load text"}
+                    <div className={styles.cardActions}>
+                      <button
+                        type="button"
+                        disabled={busy || !draftText.trim()}
+                        onClick={() => void runPrivateDraftFiles([])}
+                      >
+                        Check my draft
                       </button>
                       <button
                         type="button"
                         className="run"
+                        disabled={busy}
                         onClick={() => {
-                          paste(EXAMPLE_RESULT);
-                          runPastedTextSuperValidate(EXAMPLE_RESULT);
+                          clearResults();
+                          setDraftText(DEMO_PASSAGE);
+                          const report = buildLocalTextAudit(
+                            "Sample unpublished draft",
+                            DEMO_PASSAGE,
+                            "Private draft",
+                          );
+                          setDraftResult({
+                            filesProcessed: ["Sample unpublished draft"],
+                            textReport: report,
+                            sheets: [],
+                            codeReport: null,
+                            xmlChecks: [],
+                            bibliography: null,
+                            totalFlags: report.totalFlags,
+                          });
                         }}
                       >
-                        Try a mismatch
+                        Try sample draft
                       </button>
-                      {local && <button type="button" className="run" onClick={() => {
-                        paste(PASSING_RESULT);
-                        runPastedTextSuperValidate(PASSING_RESULT);
-                      }}>
-                        Try a passing example
-                      </button>}
+                      <a className="run" href="/lab">
+                        Inspect figures &amp; blots in Lab
+                      </a>
                     </div>
-                    <p className={styles.hint}>{local ? "This check runs in your browser. Nothing is published." : "Studio opens your text. You choose when to run your assistant."}</p>
+                    {draftSnapshot && !draftResult && (
+                      <p className="notice" role="status" style={{ marginTop: 4 }}>
+                        Saved snapshot from {draftSnapshot.savedAt.slice(0, 10)} · {draftSnapshot.flagCount} {draftSnapshot.flagCount === 1 ? "flag" : "flags"} (fingerprints only). Check your next draft to compare.{" "}
+                        <button type="button" className="run" onClick={forgetDraftSnapshot}>
+                          Forget snapshot
+                        </button>
+                      </p>
+                    )}
                   </div>
-                )}
-              </>
-            )}
-
-            {target === "collaborator" && (
-              <form
-                className="sv-mode-body"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void runCollaboratorScreen();
-                }}
-              >
-                <label htmlFor="collab-query">
-                  Researcher name, ORCID iD, or OpenAlex author URL
-                </label>
-                <div className="search">
-                  <input
-                    id="collab-query"
-                    required
-                    placeholder="e.g. 0000-0002-1825-0097 or researcher full name"
-                    value={collabQuery}
-                    onChange={(e) => {
-                      setCollabQuery(e.target.value);
-                      warn("");
-                    }}
-                  />
-                  <button type="submit" disabled={busy || collabQuery.trim().length < 2}>
-                    {busy ? "Screening…" : "Find papers"}
-                  </button>
                 </div>
-                <p className="entry-note">
-                  Find published cases and retraction notices linked to this researcher’s papers. Check the author match before interpreting results.
-                </p>
-              </form>
-            )}
-
-            {target === "draft" && (
-              <div className="sv-mode-body">
-                <div className="sv-privacy-banner">
-                  <LockKeyhole size={15} />
-                  <span>
-                    <strong>Your local check stays in this tab.</strong> Nothing is published. Only share text with your own agent or model if you have permission.
+                <div className={styles.commandFooter}>
+                  <span className={styles.footerNote}>
+                    <LockKeyhole size={14} aria-hidden="true" />
+                    <span>Only share text with your own agent or model if you have permission.</span>
                   </span>
+                  <div className={styles.footerLinks}>
+                    <a href="/notebook">Manuscript checker</a>
+                  </div>
                 </div>
-                <div
-                  onDragEnter={(e) => {
-                    e.preventDefault();
-                    if (!busy) setDraftDragging(true);
-                  }}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    if (!busy) setDraftDragging(true);
-                  }}
-                  onDragLeave={() => setDraftDragging(false)}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setDraftDragging(false);
-                    if (busy) return;
-                    if (e.dataTransfer.files?.length) {
-                      void runPrivateDraftFiles(e.dataTransfer.files);
-                    }
-                  }}
-                >
-                  <label
-                    className={draftDragging ? "studio-drop drop-active" : "studio-drop"}
-                  >
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                      <FileSpreadsheet size={18} />
-                      <span>
-                        {busy
-                          ? statusLine || "Scanning draft files locally…"
-                          : "Drop a PDF, spreadsheet, code, JATS XML or reference file here"}
-                      </span>
-                    </span>
-                    <span className="run">Select draft files</span>
-                    <input
-                      type="file"
-                      multiple
-                      accept=".pdf,.xlsx,.csv,.tsv,.xml,.nxml,.py,.ipynb,.bib,.ris,.txt"
-                      disabled={busy}
-                      onChange={(e) => {
-                        if (e.target.files?.length) void runPrivateDraftFiles(e.target.files);
-                        e.target.value = "";
-                      }}
-                    />
-                  </label>
-                </div>
-                <label>
-                  Or paste draft results or tables to check in this browser
-                  <textarea
-                    rows={3}
-                    spellCheck={false}
-                    autoComplete="off"
-                    disabled={busy}
-                    value={draftText}
-                    placeholder="Paste manuscript sections, tables, or stats…"
-                    onKeyDown={(e) => {
-                      if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !busy && draftText.trim()) {
-                        e.preventDefault();
-                        void runPrivateDraftFiles([]);
-                      }
-                    }}
-                    onChange={(e) => { clearResults(); setDraftText(e.target.value); }}
-                  />
-                </label>
-                <div className="actions">
-                  <button
-                    type="button"
-                    disabled={busy || !draftText.trim()}
-                    onClick={() => void runPrivateDraftFiles([])}
-                  >
-                    Check my draft
-                  </button>
-                  <button
-                    type="button"
-                    className="run"
-                    disabled={busy}
-                    onClick={() => {
-                      clearResults();
-                      setDraftText(DEMO_PASSAGE);
-                      const report = buildLocalTextAudit(
-                        "Sample unpublished draft",
-                        DEMO_PASSAGE,
-                        "Private draft",
-                      );
-                      setDraftResult({
-                        filesProcessed: ["Sample unpublished draft"],
-                        textReport: report,
-                        sheets: [],
-                        codeReport: null,
-                        xmlChecks: [],
-                        bibliography: null,
-                        totalFlags: report.totalFlags,
-                      });
-                    }}
-                  >
-                    Try sample draft
-                  </button>
-                  <a className="run" href="/lab">
-                    Inspect figures &amp; blots in Lab
-                  </a>
-                </div>
-                {draftSnapshot && !draftResult && (
-                  <p className="notice" role="status" style={{ marginTop: 12 }}>
-                    Saved snapshot from {draftSnapshot.savedAt.slice(0, 10)} · {draftSnapshot.flagCount} {draftSnapshot.flagCount === 1 ? "flag" : "flags"} (fingerprints only). Check your next draft to compare.{" "}
-                    <button type="button" className="run" onClick={forgetDraftSnapshot}>
-                      Forget snapshot
-                    </button>
-                  </p>
-                )}
               </div>
             )}
 
             {statusLine && !error && (
-              <p className="sv-status-line" role="status">
+              <p className={styles.statusBar} role="status">
                 {statusLine}
               </p>
             )}
             {error && (
-              <p role="alert">
+              <p className={styles.errorBar} role="alert">
                 {error} <a href="/studio">Open Studio</a>
               </p>
-            )}
-
-            {!busy && !activeAudit && !collabReport && !draftResult && (
-              <div className={styles.other}>
-                {target !== "paper" && <button type="button" onClick={() => { clearResults(); setTarget("paper"); }}>Check a paper</button>}
-                {target !== "draft" && <button type="button" onClick={() => { clearResults(); setTarget("draft"); }}>Check a private draft</button>}
-                {target !== "collaborator" && <button type="button" onClick={() => { clearResults(); setTarget("collaborator"); }}>Look up a researcher</button>}
-              </div>
             )}
           </div>
         </div>

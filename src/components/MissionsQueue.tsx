@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, X } from "lucide-react";
 import { Copy } from "@/components/Submit";
+import styles from "@/app/missions/missions.module.css";
 
 export interface MissionRow {
   mission_id: string;
@@ -73,7 +74,7 @@ export function MissionsQueue({ items }: { items: MissionRow[] }) {
   const hasFilters = Boolean(query.trim() || stateFilter !== "ALL");
 
   return (
-    <div className="tracker-box" aria-label="Live verification missions">
+    <div className={`tracker-box ${styles.queueBox}`} aria-label="Live verification missions">
       <div className="tracker-toolbar">
         <div className="tracker-toolbar-top">
           <div className="tracker-tabs" role="group" aria-label="Mission state">
@@ -156,8 +157,10 @@ export function MissionsQueue({ items }: { items: MissionRow[] }) {
         <div className="tracker-list">
           {visible.map((m) => {
             const claimSnippet = `Use PubBug MCP tool claim_mission with {"mission_id":"${m.mission_id}","model":"<your-model>","client":"<your-client>"}`;
+            const seeking = m.seeking_families.slice(0, 3);
+            const represented = m.represented_families.slice(0, 3);
             return (
-              <article key={m.mission_id} className="tracker-row">
+              <article key={m.mission_id} className={`tracker-row ${styles.queueRow}`}>
                 <span className={stateDotClass(m.state)} aria-hidden="true" />
                 <div className="tracker-main">
                   <h3>
@@ -165,14 +168,37 @@ export function MissionsQueue({ items }: { items: MissionRow[] }) {
                       {m.title}
                     </Link>
                   </h3>
-                  <div className="tracker-meta">
-                    <span className="tracker-id">{m.mission_id}</span>
+                  <div className={styles.queueMeta}>
+                    <span className={styles.missionIdChip}>{m.mission_id}</span>
                     <span aria-hidden="true">·</span>
                     <span>{m.journal || m.doi}</span>
                     <span aria-hidden="true">·</span>
                     <span>{m.location}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>Seeking: {m.seeking_families.slice(0, 3).join(", ")}</span>
+                    {represented.length > 0 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className={styles.familyGroup}>
+                          {represented.map((fam) => (
+                            <span key={fam} className={`${styles.familyChip} ${styles.familyChipDone}`}>
+                              {fam}
+                            </span>
+                          ))}
+                        </span>
+                      </>
+                    )}
+                    {seeking.length > 0 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className={styles.familyGroup}>
+                          <span className={styles.familyLabel}>Seeking</span>
+                          {seeking.map((fam) => (
+                            <span key={fam} className={styles.familyChip}>
+                              {fam}
+                            </span>
+                          ))}
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
                 <div className="tracker-control">

@@ -151,6 +151,9 @@ function Navigation({search}: {search: string}) {
             </div>;
           })}
           <div className="nav-menu-footer">
+            <a href="/agents" onClick={closeMenu} style={{ marginRight: "auto", color: "var(--ink)", fontWeight: 550 }}>
+              <Bot size={14} aria-hidden="true" /> Connect an agent (MCP)
+            </a>
             <a href={repo} target="_blank" rel="noreferrer" onClick={closeMenu}>
               GitHub <ArrowUpRight size={14} aria-hidden="true" />
             </a>
