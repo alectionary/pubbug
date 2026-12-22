@@ -224,7 +224,21 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
     : 0;
 
   return (
-    <div className={embedded ? undefined : "narrow"}>
+    <div
+      className={embedded ? undefined : "narrow"}
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={(event) => {
+        event.preventDefault()
+        if (busy) return
+        const files = event.dataTransfer.files
+        if (files.length !== 1) {
+          setReport(null)
+          setError("Choose one spreadsheet at a time. For two SPSS files, use the local comparison instructions.")
+          return
+        }
+        void handleFile(files[0])
+      }}
+    >
       {!embedded && (
         <>
           <nav className="breadcrumb-bar" aria-label="Breadcrumb">
