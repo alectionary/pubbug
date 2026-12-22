@@ -253,7 +253,7 @@ function scanSampleSizeDrift(text: string): LogicFinding[] {
 
   const totalNPatterns = [
     /\b(?:total\s+of|enrolled|recruited|included|analyzed|sample\s+of|cohort\s+of)\s+(\d{1,3}(?:,\d{3})+|\d{1,5})\s+(?:patients|participants|subjects|individuals|volunteers|adults|children|mice|rats|animals|samples|respondents|students)\b/gi,
-    /\b(\d{1,3}(?:,\d{3})+|\d{2,5})\s+(?:patients|participants|subjects|individuals|volunteers|adults|children|respondents|students|undergraduates|employees|workers)\b/gi,
+    /\b(\d{1,3}(?:,\d{3})+|\d{3,5})\s+(?:patients|participants|subjects|individuals|volunteers|adults|children|respondents|students|undergraduates|employees|workers)\b/gi,
     /(?:^|[\s(,;])N\s*=\s*(\d{1,3}(?:,\d{3})+|\d{1,5})(?:\s*(?:patients|participants|subjects|individuals|total))?(?=[),.;\s]|$)/g,
   ];
 
