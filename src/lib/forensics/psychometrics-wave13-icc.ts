@@ -691,11 +691,27 @@ export function scanIccSingleAverage(text: string): AdvancedFinding[] {
           const aVal = parseLeadingNum(aCell);
           if (!sVal || !aVal) continue;
           const rowLabel = (row.cells[0] || `Row ${row.lineIdx - tbl.headerIdx}`).slice(0, 50);
+          const c0 = (row.cells[0] ?? "").trim();
+          const c1 = (row.cells[1] ?? "").trim();
+          const isPairwiseRaterRow =
+            (sc >= 2 &&
+              /^(?:(?:rater|observer|reader|expert|judge|session|trial|ai)\s*)?(?:[1-9]|1[0-2]|[A-F])$/i.test(
+                c0,
+              ) &&
+              /^(?:(?:rater|observer|reader|expert|judge|session|trial|ai)\s*)?(?:[1-9]|1[0-2]|[A-F])$/i.test(
+                c1,
+              ) &&
+              c0.toLowerCase() !== c1.toLowerCase()) ||
+            /\bvs\.?\b|\bv\.\b|(?:rater|observer|reader|expert|judge)\s*\d+\s*[-–—/&]\s*(?:(?:rater|observer|reader|expert|judge)\s*)?\d+/i.test(
+              `${c0} ${c1}`,
+            );
+          const rowKCands =
+            isPairwiseRaterRow && !kCands.includes(2) ? [...kCands, 2] : kCands;
           checkPair(
             rowLabel,
             sVal,
             aVal,
-            kCands,
+            rowKCands,
             row.line.replace(/\s+/g, " ").trim(),
             isOneWay,
           );
@@ -1477,20 +1493,26 @@ export function scanKappaPoPe(text: string): AdvancedFinding[] {
               });
             }
           } else if (hi.val > 1.005) {
-            const key = `k-ci-gt1:${rowLabel}:${kRaw.raw}:${hi.raw}`;
-            if (!seen.has(key)) {
-              seen.add(key);
-              findings.push({
-                id: `psych-kappa-${findings.length + 1}`,
-                detector: "psych_kappa_po_pe",
-                label: `Kappa 95% CI upper bound exceeds 1.0 (${rowLabel})`,
-                severity: "HIGH",
-                excerpt: row.line.replace(/\s+/g, " ").trim().slice(0, 190),
-                reported: `κ = ${kRaw.raw} (95% CI ${lo.raw}–${hi.raw})`,
-                computed: "Upper 95% CI bound must be ≤ 1.000",
-                explanation: `Cohen's / Fleiss' κ is bounded above by 1.000, yet the printed 95% CI upper bound (${hi.raw}) exceeds 1.000 (untruncated Wald CI or transcription error).`,
-                assumption: "Applies to kappa coefficients on the [−1, 1] scale.",
-              });
+            const waldSymHi = 2 * kRaw.val - lo.val;
+            const waldSlack = Math.max(0.02, 2 * kRaw.halfUlp + lo.halfUlp + hi.halfUlp);
+            const isUntruncatedSymWald =
+              kRaw.val <= 1.005 && hi.val <= 1.25 && Math.abs(hi.val - waldSymHi) <= waldSlack;
+            if (!isUntruncatedSymWald) {
+              const key = `k-ci-gt1:${rowLabel}:${kRaw.raw}:${hi.raw}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                findings.push({
+                  id: `psych-kappa-${findings.length + 1}`,
+                  detector: "psych_kappa_po_pe",
+                  label: `Kappa 95% CI upper bound exceeds 1.0 (${rowLabel})`,
+                  severity: "HIGH",
+                  excerpt: row.line.replace(/\s+/g, " ").trim().slice(0, 190),
+                  reported: `κ = ${kRaw.raw} (95% CI ${lo.raw}–${hi.raw})`,
+                  computed: "Upper 95% CI bound must be ≤ 1.000",
+                  explanation: `Cohen's / Fleiss' κ is bounded above by 1.000, yet the printed 95% CI upper bound (${hi.raw}) exceeds 1.000 and is not consistent with an untruncated symmetric Wald interval (${waldSymHi.toFixed(3)}).`,
+                  assumption: "Applies to kappa coefficients on the [−1, 1] scale (skipping exact untruncated symmetric Wald κ ± 1.96·SE up to 1.25).",
+                });
+              }
             }
           }
         }
