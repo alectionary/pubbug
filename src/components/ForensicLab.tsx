@@ -48,6 +48,7 @@ import { scanIndustrialEngineering } from "@/lib/forensics/field-industrial-eng"
 import { scanFieldSociology } from "@/lib/forensics/field-sociology";
 import { scanFieldPersonalityPsych } from "@/lib/forensics/field-personality-psych";
 import { scanFieldPsychometricsCapstone } from "@/lib/forensics/field-psychometrics-capstone";
+import { scanFieldOrgPsych } from "@/lib/forensics/field-org-psych";
 import { runLogicChecks } from "@/lib/forensics/logic-checks";
 import {
   analyzeCsvText,
@@ -364,6 +365,11 @@ function buildLocalTextAudit(
     () => scanFieldPsychometricsCapstone(text),
     [],
   );
+  const fieldOrgPsychChecks = runIsolated(
+    "field_org_psych",
+    () => scanFieldOrgPsych(text),
+    [],
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
@@ -393,6 +399,7 @@ function buildLocalTextAudit(
     ...fieldSociologyChecks,
     ...fieldPersonalityPsychChecks,
     ...fieldPsychCapstoneChecks,
+    ...fieldOrgPsychChecks,
   ];
   const logicChecks = runIsolated("logic_checks", () => runLogicChecks(text), []);
   const contextGuardrails = runIsolated(

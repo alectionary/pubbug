@@ -129,7 +129,13 @@ export interface AdvancedFinding {
     | "psych_mokken_hij_replay"
     | "psych_lavaan_scaling_replay"
     | "psych_rasch_fit_bounds"
-    | "psych_cat_classification_bounds";
+    | "psych_cat_classification_bounds"
+    | "org_rsa_polynomial"
+    | "org_relative_weights"
+    | "org_hunter_schmidt_vg"
+    | "org_rwg_agreement_bounds"
+    | "org_mediation_vaf_indirect"
+    | "org_selection_adverse_impact";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
@@ -577,10 +583,14 @@ export function scanAnovaOmega(text: string): AdvancedFinding[] {
 const NON_SYMMETRIC_CI_CUE =
   /\b(?:odds\s+ratio|hazard\s+ratio|relative\s+risk|risk\s+ratio|rate\s+ratio|incidence\s+rate|\bOR\b|\baOR\b|\bHR\b|\baHR\b|\bRR\b|\baRR\b|\bIRR\b|fold[- ]?change|bootstrap(?:ped)?|BCa|bias[- ]?corrected|percentile\s+(?:CI|interval)|Monte\s+Carlo|credible|CrI|HDI|HPD|Bayesian|posterior|profile[- ]?likelihood|exact\s+(?:CI|interval)|Clopper[- ]?Pearson|Wilson|Agresti|Jeffreys|Fisher|RMSEA|ICC|Cronbach|McDonald|AUC|AUROC|C[- ]?index|log[- ]?transform|back[- ]?transform|geometric|median|IQR|interquartile|quantile|indirect\s+effect|mediation|proportion|prevalence|percentage|%)\b/i;
 
+const DOC_BAYESIAN_MODEL_CUE =
+  /\b(?:bayesian\s+(?:inference|model|models|regression|multilevel|hierarchical|logistic|mixed|analysis|meta-?analysis|approach|framework)|hamiltonian\s+(?:monte\s+carlo|mcmc)|\b(?:brms|rstan|rstanarm|cmdstan|stan\s+inference|jags|winbugs|openbugs)\b)/i;
+
 export function scanSymmetricCiMidpoint(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
   const norm = text.replace(/[\u2009\u00a0\u202f]/g, " ");
+  const docIsBayesianModel = DOC_BAYESIAN_MODEL_CUE.test(norm);
 
   const checkMidpoint = (
     estRaw: string,
@@ -664,6 +674,7 @@ export function scanSymmetricCiMidpoint(text: string): AdvancedFinding[] {
       Math.min(norm.length, idx + m[0].length + radius),
     );
     if (
+      docIsBayesianModel ||
       NON_SYMMETRIC_CI_CUE.test(ctx) ||
       (/^(?:b|slope)$/i.test(lbl) &&
         /\b(?:indirect|mediat\w*|moderat\w*|conditional|process\s+macro|hayes|bootstrapp?\w*|simple\s+slope)\b/i.test(
@@ -714,7 +725,15 @@ export function scanRegressionCi(text: string): AdvancedFinding[] {
     /\b(relative\s+risk|odds\s+ratio|hazard\s+ratio|risk\s+ratio|rate\s+ratio|OR|aOR|HR|aHR|RR|aRR|IRR)\s*(?:=|:)?\s*(\d+(?:\.\d+)?)\s*(?:\(\s*(?:95%\s*(?:CI|confidence\s+interval(?:\s*\[CI\])?)\s*[:=]?\s*)?(\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*(\d+(?:\.\d+)?)\s*\)|,\s*95%\s*(?:CI|confidence\s+interval(?:\s*\[CI\])?)\s*[:=]?\s*[[(]?\s*(\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*(\d+(?:\.\d+)?)\s*[\])]?)(?:\s*[,;]\s*[pP]\s*=\s*(\d+(?:\.\d+)?))?/gi;
 
   const nonWaldRatioCue =
-    /\b(?:profile[- ]?likelihood|exact\s+(?:ci|confidence|logistic|method)|bootstrap(?:ped)?|bca|bias[- ]?corrected|percentile|credible|cri|hdi|hpd|bayesian|posterior|firth|penalized|monte\s+carlo)\b/i;
+    /\b(?:profile[- ]?likelihood|exact\s+(?:ci|confidence|logistic|method)|bootstrap(?:ped)?|bca|bias[- ]?corrected|percentile|credible|cri|hdi|hpd|bayesian|posterior|firth|penalized|monte\s+carlo|delta[- ]?method|on\s+the\s+(?:or|odds\s+ratio|rr|hr|irr)\s+scale)\b/i;
+
+  const docNonWaldRatio =
+    /\b(?:firth['’]?s?\s+(?:penalized|bias[- ]?reduced|logistic|regression|method)|penalized\s+(?:maximum\s+)?likelihood|profile[- ]likelihood\s+(?:ci|confidence|interval|method)|exact\s+(?:logistic|conditional|poisson)\s+regression|bayesian\s+(?:inference|model|models|regression|multilevel|hierarchical|logistic|mixed|analysis|meta-?analysis|approach|framework|credible)|credible\s+interval|hamiltonian\s+monte\s+carlo|\b(?:brms|rstan|rstanarm|cmdstan|jags|winbugs|openbugs|logistf|elrm)\b)\b/i.test(
+      text,
+    );
+  const docHasHeartRateNoHazard =
+    /\b(?:heart\s+rate|beats\s*[·/]?\s*min|bpm)\b/i.test(text) &&
+    !/\b(?:hazard\s+ratio|cox\s+(?:regression|proportional|model)|survival\s+analysis)\b/i.test(text);
 
   for (const m of text.matchAll(pattern)) {
     const label = m[1];
@@ -728,6 +747,8 @@ export function scanRegressionCi(text: string): AdvancedFinding[] {
     const repP = m[7] !== undefined ? Number(m[7]) : null;
     if (est <= 0 || lo <= 0 || hi <= 0 || lo >= hi) continue;
     if (est < lo || est > hi) continue;
+    if (docNonWaldRatio) continue;
+    if (label.toUpperCase() === "HR" && docHasHeartRateNoHazard) continue;
 
     const idx = m.index ?? 0;
     const before18 = text.slice(Math.max(0, idx - 18), idx);
@@ -736,6 +757,16 @@ export function scanRegressionCi(text: string): AdvancedFinding[] {
     if (/\bstandardized\s+mean\s+difference\b/i.test(before90)) continue;
     const ctx = text.slice(Math.max(0, idx - 220), Math.min(text.length, idx + m[0].length + 220));
     if (nonWaldRatioCue.test(ctx)) continue;
+
+    const wideCtx = text.slice(Math.max(0, idx - 800), Math.min(text.length, idx + m[0].length + 800));
+    const linMid = 0.5 * (lo + hi);
+    const isLinearlySymmetric = Math.abs(est - linMid) <= Math.max(0.02, 0.04 * (hi - lo));
+    if (
+      isLinearlySymmetric &&
+      /\b(?:OR|aOR|HR|aHR|RR|aRR|IRR)\s*[:=]\s*[−–—-]\s*\d/i.test(wideCtx)
+    ) {
+      continue;
+    }
 
     const hEst = 0.5 * 10 ** -decimalsOf(estRaw);
     const hLo = 0.5 * 10 ** -decimalsOf(loRaw);
@@ -748,6 +779,9 @@ export function scanRegressionCi(text: string): AdvancedFinding[] {
 
     const dLo = Math.log(est) - Math.log(lo);
     const dHi = Math.log(hi) - Math.log(est);
+    if ((est >= 10 && hi >= 100 && dHi > dLo) || (est <= 0.15 && lo <= 0.015 && dLo > dHi)) {
+      continue;
+    }
     const maxSide = Math.max(dLo, dHi);
     const minSide = Math.min(dLo, dHi);
     const relAsym = maxSide > 0 ? (maxSide - minSide) / maxSide : 0;
