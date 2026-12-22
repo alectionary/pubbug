@@ -210,8 +210,31 @@ export function runGrimSummary(
     const mean = parseFloat(meanStr);
     const n = parseInt(nStr, 10);
     if (n < 2 || n > 99) continue;
+    const matchText = m[0];
+    if (/\)[^()]*\(/.test(matchText)) {
+      const mIdx = m.index ?? 0;
+      const tail = text.slice(mIdx + matchText.length, Math.min(text.length, mIdx + matchText.length + 50));
+      if (
+        m[3] !== undefined &&
+        (/^\s*[,;]?\s*(?:SD\s*[:=]?\s*\d+(?:\.\d+)?\s*[,;]?\s*)?n\s*=\s*\d+/i.test(tail) ||
+          /\b(?:than|followed\s+by|versus|vs\.?|compared\s+with|and\s+the|or\s+(?:the\s+)?[a-z]|with\s+ages)\b/i.test(matchText))
+      ) {
+        continue;
+      }
+    }
+    const mIdx = m.index ?? 0;
     const key = `${meanStr}:${n}`;
     visit?.(m[0], meanStr, n, m.index);
+    const localCtx = text.slice(Math.max(0, mIdx - 90), Math.min(text.length, mIdx + matchText.length + 60));
+    if (CONTINUOUS_OR_NONINTEGER_CUE.test(localCtx)) continue;
+    if (
+      /\b(?:at\s+least\s+\d+\s+of\s+\d+\s+(?:components|items|dimensions)|prorated\s+(?:score|composite))\b/i.test(
+        text,
+      ) &&
+      /\b(?:sleep\s+health|composite)\b/i.test(localCtx)
+    ) {
+      continue;
+    }
     if (seen.has(key)) continue;
     seen.add(key);
     const result = checkGrimSingle(mean, n, 2);
@@ -254,7 +277,10 @@ export function hasUnambiguousIntegerScaleCue(ctx: string): boolean {
 }
 
 const CONTINUOUS_OR_NONINTEGER_CUE =
-  /\b(?:minutes?|mins?|seconds|secs?|msec|ms\b|hours?|hrs?|days?|weeks?|months?|years?|yrs?|age\b|ages\b|ratio|ratios|proportion|percent(?:age)?|%|rate|rates|latency|duration|reaction\s+time|\bRT\b|mg\b|kg\b|cm\b|mm\b|ml\b|mmol|μm|um\b|Hz\b|BMI|GPA|IQ\b|z[- ]?scores?|t[- ]?scores?|standardized|normali[sz]ed|weighted|adjusted|imputed|prorated|estimated\s+marginal|averaged?\s+(?:across|over)|mean\s+(?:item|rating|likert)|subscale\s+mean|per\s+(?:item|trial|minute|hour|day|second)|mid[- ]?point\s+cut[- ]?off|turns\s+prior\s+to\s+the\s+mid[- ]?point|half\s+of\s+the\s+turns)\b/i;
+  /\b(?:minutes?|mins?|seconds|secs?|msec|ms\b|hours?|hrs?|days?|weeks?|months?|years?|yrs?|aged?\b|ages\b|ratio|ratios|proportion|percent(?:age)?|%|rate|rates|latency|duration|reaction\s+time|\bRT\b|mg\b|kg\b|cm\b|mm\b|ml\b|mmol|μm|um\b|Hz\b|BMI|GPA|IQs?\b|z[- ]?scores?|t[- ]?scores?|standardized|normali[sz]ed|weighted|adjusted|imputed|prorated|estimated\s+marginal|averaged?\s+(?:across|over)|mean\s+(?:item|rating|likert)|subscale\s+mean|per\s+(?:item|trial|minute|hour|day|second)|mid[- ]?point\s+cut[- ]?off|turns\s+prior\s+to\s+the\s+mid[- ]?point|half\s+of\s+the\s+turns)\b/i;
+
+const PRIOR_STUDY_OR_POWER_CUE =
+  /\b(?:sample\s+size\s+(?:was\s+)?(?:calculat|estimat|determin)|power\s+(?:analysis|calculation)|a\s+priori\s+power|G\*?Power|et\s+al\.?)\b/i;
 
 const DOC_WEIGHTING_OR_IMPUTATION_CUE =
   /\b(?:survey[- ]?weighted|inverse\s+probability\s+weight|multiple\s+imputation|prorated\s+scores?|item[- ]level\s+mean)\b/i;
@@ -318,7 +344,12 @@ function runDocumentScopedGrimAndGrimmer(
   const addGroupN = (rawLabel: string, nVal: number) => {
     if (!Number.isInteger(nVal) || nVal < 2 || nVal > 99) return;
     const key = rawLabel.trim().toLowerCase();
-    if (key.length < 2 || /^(?:of|in|to|at|by|or|an|as|on|no|vs|df|sd|se|ci|ms|kg|mg)$/i.test(key)) {
+    if (
+      key.length < 2 ||
+      /^(?:of|in|to|at|by|or|an|as|on|no|vs|df|sd|se|ci|ms|kg|mg|group|groups|sample|cohort|total|all|overall|combined|participants?|patients?|subjects?)$/i.test(
+        key,
+      )
+    ) {
       return;
     }
     const set = groupNs.get(key) ?? new Set<number>();
@@ -341,13 +372,14 @@ function runDocumentScopedGrimAndGrimmer(
 
   if (groupNs.size === 0) return findings;
 
-  const sentences = norm.split(/(?<=[.!?])\s+|\n+/);
+  const sentences = norm.split(/(?<!\b(?:et\s+al|e\.g|i\.e|vs|fig|no|dr|st)\.)(?<=[.!?])\s+|\n+/i);
   const labeledMeanRe =
-    /\b([A-Za-z][A-Za-z0-9-]{1,14})\s*:\s*M\s*=\s*(\d+\.\d{2})(?:\s*,\s*SD\s*=\s*(\d+\.\d{1,3}))?/g;
+    /\b([A-Za-z][A-Za-z0-9-]{1,14})\s*:\s*M\s*=\s*(\d+\.\d{2})(?!\d)(?:\s*,\s*SD\s*=\s*(\d+\.\d{1,3}))?/g;
 
   for (const sent of sentences) {
     if (sent.length < 20 || sent.length > 1500) continue;
     if (!hasUnambiguousIntegerScaleCue(sent)) continue;
+    if (PRIOR_STUDY_OR_POWER_CUE.test(sent)) continue;
 
     const tDfMatches = [...sent.matchAll(/\bt\s*\(\s*(\d{1,3})\s*\)\s*=/g)].map((tm) =>
       parseInt(tm[1] ?? "0", 10),

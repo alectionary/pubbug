@@ -105,7 +105,13 @@ export interface AdvancedFinding {
     | "psych_fisher_r_diff"
     | "psych_fisher_r_ci"
     | "psych_steiger_dep_corr"
-    | "psych_corr_r_to_r2";
+    | "psych_corr_r_to_r2"
+    | "ie_process_capability"
+    | "ie_doe_rsm_anova"
+    | "ie_reliability_availability"
+    | "ie_dea_efficiency"
+    | "ie_malmquist_index"
+    | "ie_oee_six_sigma";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;

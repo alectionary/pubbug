@@ -297,7 +297,7 @@ function extractEnclosingSentence(normText: string, idx: number, matchLen: numbe
 }
 
 const EXCLUDE_TWO_SAMPLE_CUE =
-  /\b(?:paired[- ]samples?|paired\s+t|within[- ]subjects?|repeated[- ]measures|dependent[- ]samples?|ANCOVA|MANCOVA|covariate|adjusted\s+for|controlling\s+for|mixed[- ]effects|multilevel|GEE\b|bootstrap(?:ped)?|permutation|Mann[- ]?Whitney|Wilcoxon|log[- ]?transform|SE\s*=|SEM\s*=|standard\s+error|median|IQR)\b/i;
+  /\b(?:paired[- ]samples?|paired\s+t|within[- ]subjects?|repeated[- ]measures|dependent[- ]samples?|cross[- ]?over|treatment\s+periods?|wash[- ]?out|ANCOVA|MANCOVA|covariate|adjusted\s+for|controlling\s+for|mixed[- ]effects|multilevel|GEE\b|bootstrap(?:ped)?|permutation|Mann[- ]?Whitney|Wilcoxon|log[- ]?transform|SE\s*=|SEM\s*=|standard\s+error|median|IQR)\b/i;
 
 const PAIRED_CUE =
   /\b(?:paired[- ]samples?|paired\s+t(?:-?test)?s?|within[- ]subjects?|repeated[- ]measures|dependent[- ]samples?|follow-?up\s+paired)\b/i;
@@ -500,6 +500,27 @@ export function scanInlineStats(text: string): AdvancedFinding[] {
             nPairs.push([n1, n2]);
           }
         }
+      }
+    }
+    if (nPairs.length === 0) {
+      const wideCtx = normText.slice(
+        Math.max(0, item.idx - 320),
+        Math.min(normText.length, item.idx + item.raw.length + 240),
+      );
+      if (
+        /\b(?:cross[- ]?over|treatment\s+periods?|wash[- ]?out|period\s+1\b[\s\S]{0,80}\bperiod\s+2\b|within[- ]subjects?|repeated[- ]measures|paired[- ]samples?)\b/i.test(
+          wideCtx,
+        )
+      ) {
+        continue;
+      }
+      if (Number.isInteger(df)) {
+        const singleN = df + 1;
+        const singleNRe = new RegExp(
+          `\\b(?:of\\s+the\\s+${singleN}\\s+(?:participants?|patients?|subjects?|individuals?)|(?:n|N)\\s*=\\s*${singleN}\\b)`,
+          "i",
+        );
+        if (singleNRe.test(wideCtx)) continue;
       }
     }
     if (nPairs.length === 0 && Number.isInteger(df)) {
