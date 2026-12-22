@@ -231,7 +231,7 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
         event.preventDefault()
         if (busy) return
         const files = event.dataTransfer.files
-        if (files.length !== 1) {
+        if (files.length !== 1 || !files[0]) {
           setReport(null)
           setError("Choose one spreadsheet at a time. For two SPSS files, use the local comparison instructions.")
           return
