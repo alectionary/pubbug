@@ -971,7 +971,9 @@ function evaluateCorrelationCi(
       fisherAtanh(rNum.val) -
         0.5 * (fisherAtanh(loNum.val) + fisherAtanh(hiNum.val)),
     );
-    if (zErr > 0.05) {
+    const plausibleSpearmanBootstrap =
+      isSpearman && !isExplicitFisher && loNum.val * hiNum.val > 0 && zErr < 0.45;
+    if (zErr > 0.05 && !plausibleSpearmanBootstrap) {
       const key = `fci-mid:${rNum.raw}:${loNum.raw}:${hiNum.raw}`;
       if (!seen.has(key)) {
         seen.add(key);

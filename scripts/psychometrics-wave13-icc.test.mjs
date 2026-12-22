@@ -50,9 +50,9 @@ test("psych_icc_single_avg: flags Average < Single, Spearman–Brown mismatch, I
     "Single Measures\t0.850\t0.750\t0.910\t12.333\t29\t29\t0.000",
     "Average Measures\t0.720\t0.600\t0.820\t12.333\t29\t29\t0.000",
     "",
-    "Table 2. Pairwise AI ratings labeled ICC(2,5)",
+    "Table 2. Pairwise AI ratings with true Spearman-Brown mismatch",
     "AI\tPair\tIndividual ICC (2, 1), 95% CI\tAverage ICC (2, 5), 95% CI",
-    "1\t2\t0.528 (0.234, 0.735)\t0.691 (0.380, 0.847)",
+    "1\t2\t0.528 (0.234, 0.735)\t0.600 (0.310, 0.790)",
     "",
     "Table 3. One-way random-effects ICC (k = 3)",
     "Item\tICC(1,1)\tICC(1,3)",
@@ -289,6 +289,38 @@ test("clinical-tables FP hardening: eliminates F(df1,df2), SE/p (95% CI), row-pc
   assert.ok(tpHits.some((f) => f.id.startsWith("clin-cntpct-")));
   assert.ok(tpHits.some((f) => f.id.startsWith("clin-armsum-")));
   assert.ok(tpHits.some((f) => f.detector === "clinical_ci_p"));
+});
+
+test("Wave 13 triage logic hardening: pairwise 2-rater ICC rows and exact symmetric untruncated Wald kappa CIs while preserving real violations", () => {
+  const pairwiseIccValid = [
+    "Table 1. Inter-rater reliability among five AI evaluations",
+    "AI\t\tIndividual ICC (2, 1), 95% CI\tAverage ICC (2, 5), 95% CI",
+    "1\t2\t0.865 (0.746, 0.931)\t0.927 (0.854, 0.964)",
+    "1\t3\t0.891 (0.791, 0.945)\t0.943 (0.883, 0.972)",
+  ].join("\n");
+  assert.equal(scanPsychometricsWave13Icc(pairwiseIccValid).length, 0);
+
+  const pairwiseIccBroken = [
+    "Table 1. Inter-rater reliability among five AI evaluations",
+    "AI\t\tIndividual ICC (2, 1), 95% CI\tAverage ICC (2, 5), 95% CI",
+    "1\t2\t0.865 (0.746, 0.931)\t0.700 (0.550, 0.850)",
+  ].join("\n");
+  assert.ok(scanPsychometricsWave13Icc(pairwiseIccBroken).length >= 1);
+
+  const symWaldKappa = [
+    "Table 2. Inter-rater Cohen's kappa",
+    "Rater pair\tCohen's kappa\t95% CI",
+    "Rater 1 vs 2\t0.759\t0.453–1.06",
+    "Rater 2 vs 3\t0.91\t0.66–1.17",
+  ].join("\n");
+  assert.equal(scanPsychometricsWave13Icc(symWaldKappa).length, 0);
+
+  const asymBadKappaCi = [
+    "Table 2. Inter-rater Cohen's kappa",
+    "Rater pair\tCohen's kappa\t95% CI",
+    "Rater 1 vs 2\t0.75\t0.65–1.35",
+  ].join("\n");
+  assert.ok(scanPsychometricsWave13Icc(asymBadKappaCi).some((f) => f.detector === "psych_kappa_po_pe"));
 });
 
 test("psychometrics-wave13-icc: pure MIT TypeScript with zero external imports and zero inline comments", () => {

@@ -122,7 +122,7 @@ test("psych_fisher_r_ci: flags out-of-bounds, non-containment, off-center Fisher
     "Table 5. Day-pair correlations\nPair\tn\tr\t95% CI\tp\nW1 D5/W2 D1\t5\t+0.59\t0.61 to +0.97\t0.290",
     "At Day 42, correlations were r = −0.81 (95% CI [−0.87, 0.72]) for the APPLY sample.",
     "Diagnostic delay correlated with a lower communication score (r = 0.28, 95% CI −0.42 to −0.13, p < 0.001).",
-    "Table 2. Concurrent validity\nMeasure\tSpearman's Rho (ρ, p) [95%CI]\nNOD (n = 40)\t0.900 *** (<0.001) [0.887, 0.965]",
+    "Table 2. Concurrent validity\nMeasure\tPearson's r (r, p) [95%CI]\nNOD (n = 40)\t0.900 *** (<0.001) [0.887, 0.965]",
     "The Pearson correlation was r(98) = 0.40, 95% CI [0.37, 0.43], p < 0.001.",
     "The correlation was r = 0.55, 95% CI [0.20, 1.25].",
   ];
@@ -329,6 +329,26 @@ test("Wave 16 mutation recall: 0% FP on clean baselines and 100% recall across a
     detected++;
   }
   assert.equal(detected, mutations.length);
+});
+
+test("Wave 16 triage logic hardening: skips unspecified-CI Spearman right-skewed CI while keeping dropped-minus-sign and explicit Fisher-z violations", () => {
+  const spearmanUnspecified =
+    "Table 2. Correlation analysis (n = 40)\nMetric\tSpearman's ρ\t95% CI\nPressure\t0.900\t[0.887, 0.965]";
+  assert.equal(scanPsychometricsWave16Corr(spearmanUnspecified).length, 0);
+
+  const droppedMinusSign =
+    "Results showed strong negative correlation (r = -0.81, 95% CI [-0.87, 0.72]).";
+  assert.ok(
+    scanPsychometricsWave16Corr(droppedMinusSign).some((f) => f.detector === "psych_fisher_r_ci"),
+  );
+
+  const explicitFisherSpearmanBad =
+    "Using Fisher r-to-z transformation, Spearman's ρ = 0.900, 95% CI [0.887, 0.965].";
+  assert.ok(
+    scanPsychometricsWave16Corr(explicitFisherSpearmanBad).some(
+      (f) => f.detector === "psych_fisher_r_ci",
+    ),
+  );
 });
 
 test("logic-checks FP hardening: eliminates Unicode sci-p, -log10 p, partial eta2_p, Heywood r, PK AUC, sex-pct cross-pair, attrition citations, and duprow FPs with 0 TP loss", () => {
