@@ -44,6 +44,7 @@ import { scanPsychometricsWave13Icc } from "@/lib/forensics/psychometrics-wave13
 import { scanPsychometricsWave14Effects } from "@/lib/forensics/psychometrics-wave14-effects";
 import { scanPsychometricsWave15Mixture } from "@/lib/forensics/psychometrics-wave15-mixture";
 import { scanPsychometricsWave16Corr } from "@/lib/forensics/psychometrics-wave16-corr";
+import { scanFieldPsychometricsCapstone } from "@/lib/forensics/field-psychometrics-capstone";
 import { runLogicChecks } from "@/lib/forensics/logic-checks";
 import {
   analyzeCsvText,
@@ -276,6 +277,11 @@ function buildLocalTextAudit(
     () => scanPsychometricsWave16Corr(text),
     [],
   );
+  const fieldPsychCapstoneChecks = runIsolated(
+    "field_psychometrics_capstone",
+    () => scanFieldPsychometricsCapstone(text),
+    [],
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
@@ -301,6 +307,7 @@ function buildLocalTextAudit(
     ...psychWave14EffectsChecks,
     ...psychWave15MixtureChecks,
     ...psychWave16CorrChecks,
+    ...fieldPsychCapstoneChecks,
   ];
   const logicChecks = runIsolated("logic_checks", () => runLogicChecks(text), []);
   const contextGuardrails = runIsolated(

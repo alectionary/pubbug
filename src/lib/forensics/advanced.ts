@@ -105,7 +105,13 @@ export interface AdvancedFinding {
     | "psych_fisher_r_diff"
     | "psych_fisher_r_ci"
     | "psych_steiger_dep_corr"
-    | "psych_corr_r_to_r2";
+    | "psych_corr_r_to_r2"
+    | "psych_cdm_dina_bounds"
+    | "psych_riclpm_within_between"
+    | "psych_mokken_hij_replay"
+    | "psych_lavaan_scaling_replay"
+    | "psych_rasch_fit_bounds"
+    | "psych_cat_classification_bounds";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;

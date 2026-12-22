@@ -170,9 +170,14 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
     const hdr = line.split("\t").map((c) => c.trim());
     if (hdr.length < 4) continue;
 
-    if (hdr.some((h) => /\b(?:OR|HR|Exp\s*\(B\)|AVE|posterior|HDI)\b/i.test(h))) {
+    if (hdr.some((h) => /\b(?:OR|HR|Exp\s*\(B\)|AVE|posterior|HDI|SS|MS|df1|df2|sum\s+of\s+squares)\b/i.test(h))) {
       continue;
     }
+    const hdrCtxBefore = lines.slice(Math.max(0, i - 4), i + 1).join(" ");
+    const isPairwisePostHocTable =
+      /\b(?:pairwise\s+comparisons?|post[- ]?hoc|tukey|hsd|bonferroni|holm|sidak|scheff[eé]|games[- ]?howell|dunnett|dunn['’]?s|emmeans|adjusted\s+p|multiple\s+comparisons?)\b/i.test(
+        hdrCtxBefore + " " + hdr.join(" "),
+      );
 
     const estCol = hdr.findIndex((h) =>
       /^(?:path\s+coeff(?:icient)?|est(?:imate)?|β|beta|b|std\.?\s*est(?:imate)?|coeff(?:icient)?|original\s+sample(?:\s*\(o\))?)$/i.test(
@@ -206,12 +211,26 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
       const cells = rowLine.split("\t").map((c) => c.trim());
       if (
         cells.some((c) =>
-          /^(?:boot\s*s\.?e\.?|boot\s*llci|boot\s*ulci|llci|ulci|lower\s*ci|upper\s*ci|95%\s*ci|bootstrap)$/i.test(
+          /^(?:boot\s*s\.?e\.?|boot\s*llci|boot\s*ulci|llci|ulci|lower\s*ci|upper\s*ci|95%\s*ci|bootstrap|ll\s*\d+%\s*ci|ul\s*\d+%\s*ci|indirect\s+effect|pairwise\s+comparisons?)$/i.test(
             c,
           ),
-        )
+        ) ||
+        (cells.filter((c) =>
+          /^(?:model(?:\s*\d+)?|r|r\s*2|r²|adjusted\s+r\s*2|adjusted\s+r²|f|df|df1|df2|ss|ms|value)$/i.test(
+            c,
+          ),
+        ).length >= 2 &&
+          parseNumInterval(cells[estCol] ?? "") === null)
       ) {
         break;
+      }
+      if (
+        (cells[0] ?? "") === "" &&
+        pCol >= 0 &&
+        /^[1-9]\d{0,2}$/.test(cells[pCol] ?? "") &&
+        /^[1-9]\d{1,5}$/.test(cells[pCol + 1] ?? "")
+      ) {
+        continue;
       }
       if (cells.length <= Math.max(estCol, seCol, crCol)) continue;
       const est = parseNumInterval(cells[estCol] ?? "");
@@ -231,10 +250,28 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
     }
     if (rows.length < 2) continue;
 
+    const allCrNonNeg = rows.every((r) => r.cr.val >= 0);
+    const negEstRows = rows.filter((r) => r.est.hi < 0);
+    const hasUnsignedCue =
+      /\b(?:smartpls|pls[- ]?sem|original\s+sample|stdev|\|o\/stdev\||\|t\|)\b/i.test(
+        ctx + " " + hdr.join(" ") + " " + text.slice(0, 6000),
+      );
+    const negRowsMatchAbsRatio =
+      negEstRows.length > 0 &&
+      negEstRows.every((r) => {
+        const expected = Math.abs(r.est.val) / r.se.val;
+        return Math.abs(expected - r.cr.val) <= Math.max(0.25, 0.25 * Math.max(expected, r.cr.val));
+      });
+    const isUnsignedAbsTTable =
+      allCrNonNeg &&
+      negEstRows.length > 0 &&
+      ((hasUnsignedCue && negRowsMatchAbsRatio) ||
+        (negEstRows.length >= 2 && negRowsMatchAbsRatio && !/^c\.?r\.?$/i.test(hdr[crCol] ?? "")));
+
     for (const row of rows) {
       if (
         (row.est.lo > 0 && row.cr.hi < 0) ||
-        (row.est.hi < 0 && row.cr.lo > 0)
+        (!isUnsignedAbsTTable && row.est.hi < 0 && row.cr.lo > 0)
       ) {
         const key = `path-sign:${row.est.raw}:${row.cr.raw}`;
         if (!seen.has(key)) {
@@ -253,7 +290,7 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
         }
       }
 
-      if (row.pRaw && !/^[<>≤≥]/.test(row.pRaw.trim())) {
+      if (!isPairwisePostHocTable && row.pRaw && !/^[<>≤≥]/.test(row.pRaw.trim())) {
         const pCell = parseNumInterval(row.pRaw);
         if (pCell && pCell.val >= 0 && pCell.val <= 1) {
           const zLo = Math.max(0, Math.min(Math.abs(row.cr.lo), Math.abs(row.cr.hi)));
@@ -495,10 +532,20 @@ export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
       subHdr.some((h) => /^(?:upper|ulci|ul)$/i.test(h));
 
     const estCol = hdr.findIndex((h) =>
-      /^(?:path\s+indirect|indirect(?:\s+effect)?|est(?:imate)?|effect|β|b)$/i.test(
+      /^(?:path\s+indirect|indirect(?:\s+effect)?|est(?:imate)?(?:\s*\(\s*[bβ]\s*\))?|effect|β|b)$/i.test(
         h,
       ),
     );
+    const altEstCols = hdr
+      .map((h, idx) => ({ h, idx }))
+      .filter(
+        ({ h, idx }) =>
+          idx !== estCol &&
+          /^(?:path\s+indirect|indirect(?:\s+effect)?|est(?:imate)?(?:\s*\(\s*[bβ]\s*\))?|effect|β|b|std\.?\s*est(?:imate)?)$/i.test(
+            h,
+          ),
+      )
+      .map((x) => x.idx);
     const seCol = hdr.findIndex((h) =>
       /^(?:s\.?e\.?|std\.?\s*err(?:or)?|boot\s*s\.?e\.?)$/i.test(h),
     );
@@ -573,7 +620,11 @@ export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
       }
 
       const tol = 0.002 + (est.hi - est.lo);
-      if (lo.val > hi.val + tol || est.val < lo.val - tol || est.val > hi.val + tol) {
+      const altFitsCi = altEstCols.some((cIdx) => {
+        const alt = parseNumInterval(cells[cIdx] ?? "");
+        return alt !== null && alt.val >= lo.val - tol && alt.val <= hi.val + tol;
+      });
+      if (!altFitsCi && (lo.val > hi.val + tol || est.val < lo.val - tol || est.val > hi.val + tol)) {
         const key = `ind-ci-ord:${est.raw}:${lo.raw}:${hi.raw}`;
         if (!seen.has(key)) {
           seen.add(key);
@@ -1944,6 +1995,14 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) break;
       const cells = rowLine.split("\t").map((c) => c.trim());
+      if (
+        cells.filter((c) => /^(?:n|%|f|p|df|mean|sd|median|iqr|z|t|valid|missing)$/i.test(c))
+          .length >= 2 &&
+        parseNumInterval(cells[skewCol] ?? "") === null &&
+        parseNumInterval(cells[kurtCol] ?? "") === null
+      ) {
+        break;
+      }
       const off = resolveRowOffset(hdr, cells, firstIsMetric, secondIsLabel);
       if (off === null) continue;
       const sk = parseNumInterval(cells[skewCol + off] ?? "");
@@ -2871,12 +2930,12 @@ export function scanContingencySubBlockChi2(text: string): AdvancedFinding[] {
 
 function extractCandidateSampleSizes(text: string): number[] {
   const ns = new Set<number>();
-  for (const m of text.matchAll(/\b[Nn]\s*=\s*(\d{2,6}(?:,\d{3})?)\b/g)) {
+  for (const m of text.matchAll(/\b[Nn]\s*=\s*(\d{1,3}(?:,\d{3})+|\d{2,6})\b/g)) {
     const v = Number((m[1] ?? "").replace(/,/g, ""));
     if (Number.isFinite(v) && v >= 20 && v <= 500_000) ns.add(v);
   }
   for (const m of text.matchAll(
-    /\b(\d{2,6}(?:,\d{3})?)\s+(?:participants|patients|students|adults|respondents|individuals|adolescents|children|employees|nurses|teachers|workers|subjects|cases|older\s+adults)\b/gi,
+    /\b(\d{1,3}(?:,\d{3})+|\d{2,6})\s+(?:participants|patients|students|adults|respondents|individuals|adolescents|children|employees|nurses|teachers|workers|subjects|cases|observations|older\s+adults)\b/gi,
   )) {
     const v = Number((m[1] ?? "").replace(/,/g, ""));
     if (Number.isFinite(v) && v >= 20 && v <= 500_000) ns.add(v);
@@ -2982,6 +3041,19 @@ export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
         if (/^\d{2,5}(?:\/\d{1,5})+$/.test(cell)) {
           const sum = cell.split("/").reduce((acc, s) => acc + Number(s), 0);
           if (sum >= 20 && sum <= 500_000) tableNs.add(sum);
+        }
+        const totOneClassM = cell.match(/^(\d{1,3}(?:,\d{3})+|\d{2,6})\s*\(\s*100(?:\.0+)?\s*%\s*\)$/);
+        if (totOneClassM?.[1]) {
+          const v = Number(totOneClassM[1].replace(/,/g, ""));
+          if (v >= 20 && v <= 500_000) tableNs.add(v);
+        }
+      }
+      if (parseClassIndex(lbl) === 1) {
+        for (const cell of cells) {
+          if (/^\d{1,3}(?:,\d{3})+$/.test(cell)) {
+            const v = Number(cell.replace(/,/g, ""));
+            if (v >= 20 && v <= 500_000) tableNs.add(v);
+          }
         }
       }
       const solvedN =
@@ -3258,35 +3330,43 @@ export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
     }
 
     const allNs = [...tableNs];
+    const aicIntRounded =
+      rows.filter((r) => r.aic && r.aic.raw.endsWith(".00")).length >= 3;
     if (allNs.length > 0 && allNs.length <= 12) {
       for (const row of rows) {
         if (!row.aic || !row.bic) continue;
         if (row.aic.decimals < 1 || row.bic.decimals < 1) continue;
         if (Math.sign(row.aic.val) !== Math.sign(row.bic.val)) continue;
         const diff = Math.abs(row.bic.val - row.aic.val);
-        const diffEps = (row.bic.hi - row.bic.lo) / 2 + (row.aic.hi - row.aic.lo) / 2;
+        const baseEps = (row.bic.hi - row.bic.lo) / 2 + (row.aic.hi - row.aic.lo) / 2;
+        const diffEps = aicIntRounded && row.aic.raw.endsWith(".00") ? Math.max(baseEps, 0.5) : baseEps;
         if (diff < 5) continue;
+        const isHalfScaleNeg = row.aic.val < 0 && row.bic.val < 0;
+        const scales = isHalfScaleNeg ? [1, 0.5] : [1];
         let anyInteger = false;
         let bestN = allNs[0] ?? 100;
         let bestQ = 0;
         let bestDist = Infinity;
         for (const n of allNs) {
-          const denom = Math.log(n) - 2;
-          if (denom <= 0.5) continue;
-          const qLo = (diff - diffEps) / denom;
-          const qHi = (diff + diffEps) / denom;
-          const qMid = diff / denom;
-          const nearest = Math.round(qMid);
-          const dist = qLo <= nearest && nearest <= qHi ? 0 : Math.min(Math.abs(qLo - nearest), Math.abs(qHi - nearest));
-          if (dist < bestDist) {
-            bestDist = dist;
-            bestN = n;
-            bestQ = qMid;
+          for (const sc of scales) {
+            const denom = sc * (Math.log(n) - 2);
+            if (denom <= 0.5) continue;
+            const qLo = (diff - diffEps) / denom;
+            const qHi = (diff + diffEps) / denom;
+            const qMid = diff / denom;
+            const nearest = Math.round(qMid);
+            const dist = qLo <= nearest && nearest <= qHi ? 0 : Math.min(Math.abs(qLo - nearest), Math.abs(qHi - nearest));
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestN = n;
+              bestQ = qMid;
+            }
+            if (dist <= 0.08 || qHi - qLo >= 0.25) {
+              anyInteger = true;
+              break;
+            }
           }
-          if (dist <= 0.08 || qHi - qLo >= 0.25) {
-            anyInteger = true;
-            break;
-          }
+          if (anyInteger) break;
         }
         if (!anyInteger && bestDist > 0.09 && bestQ >= 2 && bestQ <= 500) {
           const key = `mix-q:${row.aic.raw}:${row.bic.raw}`;

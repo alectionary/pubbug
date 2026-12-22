@@ -759,6 +759,14 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
     const ctxStart = Math.max(0, i - 15);
     const ctxEnd = Math.min(lines.length, i + 15);
     const tableCtx = lines.slice(ctxStart, ctxEnd).join("\n");
+    const captionCtx = lines.slice(Math.max(0, i - 5), i + 1).join(" ");
+    if (
+      /\b(?:means?\s+and\s+standard\s+deviations?\s+(?:of|for)\s+(?:fit|model[- ]?fit)|mean\s+model[- ]?fit\s+results?|average\s+fit\s+(?:indices|estimates)|simulated\s+data|monte\s+carlo\s+(?:simulation|study|replications?))\b/i.test(
+        captionCtx,
+      )
+    ) {
+      continue;
+    }
     const isRobustTable =
       ROBUST_OR_MULTIGROUP_CUE.test(tableCtx) ||
       (docHasRobustEst && !EXPLICIT_UNSCALED_ML_RE.test(tableCtx));
@@ -768,7 +776,9 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       (docHasIrtMirt && /\b(?:2\s*pl|3\s*pl|pcm|gpcm|grm|rsm|m2)\b/i.test(tableCtx));
 
     let localN = singleGlobalN;
-    const localNs = [...tableCtx.matchAll(/\bN\s*=\s*(\d{1,3}(?:,\d{3})+|\d{2,6})(?!\d|,\d{3})\b/g)]
+    const localNs = [
+      ...tableCtx.matchAll(/\b(?:N|[Nn]\s*[12ab])\s*=\s*(\d{1,3}(?:,\d{3})+|\d{2,6})(?!\d|,\d{3})\b/g),
+    ]
       .filter((nm) => {
         const after = tableCtx.slice((nm.index ?? 0) + nm[0].length, (nm.index ?? 0) + nm[0].length + 28);
         return !/^\s*(?:firms?|companies|organizations?|teams?|schools?|classes|clusters?|groups?|hospitals?|clinics?|countries|dyads?)\b/i.test(after);
@@ -777,6 +787,15 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       .filter((v) => Number.isFinite(v) && v >= 20 && v <= 500000);
     if (localNs.length === 1) {
       localN = localNs[0];
+    } else if (localNs.length > 1) {
+      const capNs = [
+        ...captionCtx.matchAll(/\b(?:N|[Nn]\s*[12ab]?)\s*=\s*(\d{1,3}(?:,\d{3})+|\d{2,6})(?!\d|,\d{3})\b/g),
+      ]
+        .map((nm) => Number((nm[1] ?? "").replace(/,/g, "")))
+        .filter((v) => Number.isFinite(v) && v >= 20 && v <= 500000);
+      if (capNs.length === 1) {
+        localN = capNs[0];
+      }
     }
 
     let d0Intervals: Array<{ label: string; lo: number; hi: number; cfi: string; chi2: string; df: string }> = [];
@@ -952,7 +971,12 @@ function scanSemFitTables(text: string): AdvancedFinding[] {
       const srmr = getVal("srmr");
 
       const rowLabel = offset === 0 ? (cells[0] ?? "") : "";
-      if (/^(?:diff(?:erence)?|change|delta|model\s+comparison)\b|^[Δ∆](?:\s|\(|$)|\b(?:vs\.?|versus|against)\b/i.test(rowLabel.trim())) {
+      if (
+        /^(?:diff(?:erence)?|change|delta|model\s+comparison|sd|s\.?d\.?)\b|^[Δ∆](?:\s|\(|$)|\b(?:vs\.?|versus|against)\b|^[A-Za-z]{1,6}\s*[—–]\s*[A-Za-z]{1,6}$/i.test(
+          rowLabel.trim(),
+        ) ||
+        cells.slice(0, 3).some((c) => /^(?:sd|s\.?d\.?)$/i.test(c.trim()))
+      ) {
         continue;
       }
       const isSubgroupRow =
