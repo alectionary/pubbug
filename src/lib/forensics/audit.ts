@@ -42,6 +42,7 @@ import { scanPsychometricsWave15Mixture } from "./psychometrics-wave15-mixture";
 import { scanPsychometricsWave16Corr } from "./psychometrics-wave16-corr";
 import { scanIndustrialEngineering } from "./field-industrial-eng";
 import { scanFieldSociology } from "./field-sociology";
+import { scanFieldPersonalityPsych } from "./field-personality-psych";
 import { runLogicChecks, type LogicFinding } from "./logic-checks";
 
 export interface AuditCoverage {
@@ -251,6 +252,11 @@ export async function runDeterministicAudit(
     () => scanFieldSociology(scanBody),
     [],
   );
+  const fieldPersonalityPsychChecks = runIsolated(
+    "field_personality_psych",
+    () => scanFieldPersonalityPsych(scanBody),
+    [],
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
@@ -282,6 +288,7 @@ export async function runDeterministicAudit(
     ...psychWave16CorrChecks,
     ...industrialEngChecks,
     ...fieldSociologyChecks,
+    ...fieldPersonalityPsychChecks,
   ];
   const logicChecks = runIsolated(
     "logic_checks",

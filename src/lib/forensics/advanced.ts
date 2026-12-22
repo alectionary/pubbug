@@ -117,7 +117,13 @@ export interface AdvancedFinding {
     | "soc_contingency_or"
     | "soc_inequality_bounds"
     | "soc_panel_r2_bounds"
-    | "soc_propensity_balance";
+    | "soc_propensity_balance"
+    | "pers_circumplex_ssm"
+    | "pers_twin_ace_bounds"
+    | "pers_facet_domain_composite"
+    | "pers_likert_range_bounds"
+    | "pers_profile_agreement_bounds"
+    | "pers_change_d_bounds";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
