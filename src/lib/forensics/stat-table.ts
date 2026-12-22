@@ -591,7 +591,7 @@ function isTCellHeader(raw: string): boolean {
 }
 
 function extractDfFromHeaderContext(context: string): { df: number; known: boolean } {
-  const dfMatch = /\bdf\s*=\s*(\d{1,6})\b/i.exec(context);
+  const dfMatch = /(?<![/\\])\bdf\s*=\s*(\d{1,6})(?!\.\d)\b/i.exec(context);
   if (dfMatch?.[1]) {
     const v = Number(dfMatch[1]);
     if (Number.isFinite(v) && v >= 1) return { df: v, known: true };
@@ -713,6 +713,7 @@ export function scanRegressionTables(text: string): {
         .map((c) => ({ b: parseStatCell(c.bRaw), t: parseStatCell(c.tRaw) }))
         .filter((x): x is { b: ParsedStatCell; t: ParsedStatCell } => Boolean(x.b && x.t));
       const hasAnyStarsOnT = parsedForGuards.some((x) => x.t.stars > 0);
+      const hasAnyStarsOnB = parsedForGuards.some((x) => x.b.stars > 0);
       const hasExplicitPCol = cells.some((h) => /^(?:p|p[- ]?value|sig\.?)$/i.test(h));
       const hasNegativeT = parsedForGuards.some((x) => x.t.value < 0);
       const negBWithPosTCount = parsedForGuards.filter(
@@ -723,16 +724,13 @@ export function scanRegressionTables(text: string): {
       for (let fi = 0; fi < report.findings.length; fi++) {
         const f = report.findings[fi];
         if (!f) continue;
-        // Surface high-signal defects in audit_paper: sign mismatches, alpha flips, overstated stars, and SE outliers matching p-values
-        // Undetermined star verdicts (df unreported and the verdict depends on
-        // df) stay in the table report and are not surfaced as audit findings.
         const include =
           !(f.classification === "undetermined" && f.kind !== "se_ratio_outlier") &&
           ((f.kind === "sign_mismatch" && !isUnsignedAbsTTable) ||
           f.kind === "overstated_star" ||
           (f.kind === "understated_star" &&
             f.alphaDecisionFlip === true &&
-            (hasAnyStarsOnT || !hasExplicitPCol)) ||
+            (hasAnyStarsOnT || (!hasExplicitPCol && !hasAnyStarsOnB))) ||
           (f.kind === "se_ratio_outlier" && f.matchesPredictedPValue === true));
         if (!include) continue;
 
@@ -928,13 +926,22 @@ function scanLogisticRegressionTables(text: string): AdvancedFinding[] {
       if (wRows.length >= 2) {
         let zCount = 0;
         let chi2Count = 0;
+        let signedNegZMatch = false;
         for (const row of wRows) {
-          const z = Math.abs(row.b.value / (row.se?.value ?? 1));
+          const signedZ = row.b.value / (row.se?.value ?? 1);
+          const z = Math.abs(signedZ);
           const w = row.wald?.value ?? 0;
-          if (Math.abs(w - z) <= Math.max(0.15, 0.1 * z)) zCount++;
-          if (Math.abs(w - z * z) <= Math.max(0.25, 0.1 * z * z)) chi2Count++;
+          if (
+            Math.abs(w - signedZ) <= Math.max(0.15, 0.1 * z) ||
+            Math.abs(Math.abs(w) - z) <= Math.max(0.15, 0.1 * z)
+          ) {
+            zCount++;
+            if (w < -0.1) signedNegZMatch = true;
+          }
+          if (w >= 0 && Math.abs(w - z * z) <= Math.max(0.25, 0.1 * z * z)) chi2Count++;
         }
-        const isLinearZCol = zCount > chi2Count && zCount >= Math.ceil(wRows.length * 0.6);
+        const isLinearZCol =
+          signedNegZMatch || (zCount > chi2Count && zCount >= Math.ceil(wRows.length * 0.6));
 
         if (!isLinearZCol) {
           for (const row of wRows) {
