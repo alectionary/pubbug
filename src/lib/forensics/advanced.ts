@@ -105,7 +105,13 @@ export interface AdvancedFinding {
     | "psych_fisher_r_diff"
     | "psych_fisher_r_ci"
     | "psych_steiger_dep_corr"
-    | "psych_corr_r_to_r2";
+    | "psych_corr_r_to_r2"
+    | "soc_survival_py_rate"
+    | "soc_bic_ll_replay"
+    | "soc_contingency_or"
+    | "soc_inequality_bounds"
+    | "soc_panel_r2_bounds"
+    | "soc_propensity_balance";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
