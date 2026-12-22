@@ -97,7 +97,11 @@ export interface AdvancedFinding {
     | "psych_effect_d_hedges_g"
     | "psych_effect_t_to_d_r"
     | "psych_effect_f2_r2"
-    | "psych_anova_effect_order";
+    | "psych_anova_effect_order"
+    | "psych_lca_avepp_matrix"
+    | "psych_gbtm_occ_replay"
+    | "psych_lca_class_partition"
+    | "psych_lca_entropy_df";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
