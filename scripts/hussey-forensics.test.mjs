@@ -177,8 +177,10 @@ test("strait: sharp Structure-S ceiling, two-pin/one-pin floors, feasible mean b
   assert.ok((sdMinInteger(3.5, 30) ?? 0) > 0.5);
   assert.ok((sdMinQuasiInteger(3.51, 30) ?? 0) > 0.4);
   const onePin = sdMinOnePin(7, 30, 3, "max", "continuous");
+  const onePinMin = sdMinOnePin(1, 30, 5, "min", "continuous");
   const twoPin = sdMinTwoPin(1, 7, 30, 3, "continuous");
-  assert.ok(onePin !== null && twoPin !== null && twoPin > onePin);
+  assert.ok(onePin !== null && onePinMin !== null && Math.abs(onePin - onePinMin) < 1e-12);
+  assert.ok(twoPin !== null && twoPin > onePin);
   const band = feasibleMeanBand(1, 7, true, true, 10);
   assert.deepEqual(band, [1.6, 6.4]);
 
