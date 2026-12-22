@@ -36,7 +36,7 @@ const MEAN_SPREAD_CELL_RE =
 const N_GROUP_RE = /\bn\s*=\s*(\d[\d, ]*)/gi;
 const POOLED_HEADER_RE = /\b(?:overall|pooled|total|all|combined)\b/i;
 const SMD_HEAD_RE =
-  /\b(smd|hedges|cohen|std\.?\s*mean\s*diff|standardized\s*mean\s*diff)\b/i;
+  /\b(smd|hedges|cohen(?:'s|’s)?\s*d\b|std\.?\s*mean\s*diff|standardized\s*mean\s*diff)\b/i;
 const COUNT_PCT_CELL_RE =
   /^(\d+(?:,\d{3})*)\s*\(\s*(\d+(?:\.\d+)?)\s*%?\s*\)$/;
 const VE_HINT_RE =
@@ -195,7 +195,7 @@ function parseStrictNumber(raw: string): number | null {
     .replace(/[*†‡§¶]+$/g, "")
     .trim();
   if (!cleaned || /^[.\-—–]+$/.test(cleaned)) return null;
-  if (/^-?\d+,\d{1,2}$/.test(cleaned)) return null;
+  if (/^-?(?:\d+,\d{1,2}|0,\d{3})$/.test(cleaned)) return null;
   const noThousands = cleaned.replace(/(\d),(?=\d{3}(?:\b|\.))/g, "$1");
   if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(noThousands)) return null;
   const val = Number(noThousands);
@@ -698,9 +698,13 @@ export function scanCiPContradictions(tables: ParsedTextTable[]): AdvancedFindin
     if (VE_HINT_RE.test(tbl.caption) || tbl.headers.some((h) => VE_HINT_RE.test(h))) {
       continue;
     }
+    const SKIP_RATIO_P_HEAD_RE =
+      /\b(?:overall|trend|global|interaction|heterogeneity|adjusted|fdr|bonferroni|holm|q-?value)\b/i;
     const pCols = new Set(
       tbl.headers
-        .map((h, i) => (P_HEAD_RE.test(h) && !CI_HEAD_RE.test(h) ? i : -1))
+        .map((h, i) =>
+          P_HEAD_RE.test(h) && !CI_HEAD_RE.test(h) && !SKIP_RATIO_P_HEAD_RE.test(h) ? i : -1,
+        )
         .filter((i) => i >= 0),
     );
 
@@ -1225,7 +1229,11 @@ export function scanExtremeSmdTables(tables: ParsedTextTable[]): AdvancedFinding
   for (const tbl of tables) {
     const smdCols = tbl.headers
       .map((h, i) =>
-        SMD_HEAD_RE.test(h) && !/\/.*(?:χ|chi|df|p\b|t\b|f\b|z\b)/i.test(h) ? i : -1,
+        SMD_HEAD_RE.test(h) &&
+        !/\/.*(?:χ|chi|df|p\b|t\b|f\b|z\b)/i.test(h) &&
+        !/%|percent|0\s*[-–—]\s*100/i.test(h)
+          ? i
+          : -1,
       )
       .filter((i) => i >= 0);
     if (!smdCols.length) continue;
@@ -2138,12 +2146,17 @@ export function scanProbabilityCiBounds(tables: ParsedTextTable[]): AdvancedFind
   const seen = new Set<string>();
 
   const NON_UNIT_SCALE_CAP_RE = /\b(?:1\s*[-–—]\s*(?:5|7|10)\s*(?:point\s+)?scale|likert)\b/i;
+  const NON_DIAG_PROB_HEAD_RE =
+    /(?:\bsensitivity\s+(?:analys\w*|model\w*|test\w*|check\w*|cohort|set|result\w*)\b|[-‐‑]sensitive\b|\bspecific\s+(?:ige|igg|igm|antibod\w*|antigen\w*|protein\w*|milk|binding|mortality|survival|risk|rate)\b|\b(?:aor|or|ahr|hr|arr|rr|irr|odds\s+ratio|hazard\s+ratio|risk\s+ratio)\b)/i;
+  const NON_DIAG_PROB_ROW_RE = /^(?:lr\s*[+-]|a?or|a?hr|a?rr|irr)\b/i;
   for (const tbl of tables) {
     if (NON_UNIT_SCALE_CAP_RE.test(tbl.caption)) continue;
     const metricPairs: Array<{ metricCol: number; ciCol: number | null; name: string }> = [];
     for (let idx = 0; idx < tbl.headers.length; idx++) {
       const h = tbl.headers[idx] ?? "";
-      if (!PROB_METRIC_HEAD_RE.test(h) || SKIP_DIAG_COL_RE.test(h)) continue;
+      if (!PROB_METRIC_HEAD_RE.test(h) || SKIP_DIAG_COL_RE.test(h) || NON_DIAG_PROB_HEAD_RE.test(h)) {
+        continue;
+      }
       const nextH = tbl.headers[idx + 1] ?? "";
       metricPairs.push({
         metricCol: idx,
@@ -2156,6 +2169,7 @@ export function scanProbabilityCiBounds(tables: ParsedTextTable[]): AdvancedFind
     for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
       if (!row || isSpanningRow(row)) continue;
+      if (NON_DIAG_PROB_ROW_RE.test((row[0] ?? "").trim())) continue;
       const rowLabel = row
         .slice(0, 2)
         .map((c) => c.trim())
@@ -2481,6 +2495,35 @@ export function scanRegressionSignConflicts(tables: ParsedTextTable[]): Advanced
           ? tbl.headers
           : null;
 
+    const unsignedTCols = new Set<number>();
+    for (const [bCol, tCol] of pairs) {
+      let negBPosT = 0;
+      let negTCount = 0;
+      for (let rIdx = startDataRow; rIdx < tbl.rows.length; rIdx++) {
+        const row = tbl.rows[rIdx];
+        if (!row?.length || isSpanningRow(row)) continue;
+        const shift =
+          row.length === subHeader.length
+            ? 0
+            : row.length === subHeader.length + 1
+              ? 1
+              : row.length === subHeader.length - 1
+                ? -1
+                : 0;
+        const bIdx = bCol + shift;
+        const tIdx = tCol + shift;
+        if (bIdx < 0 || tIdx < 0 || bIdx >= row.length || tIdx >= row.length) continue;
+        const bVal = parseStrictNumber(row[bIdx] ?? "");
+        const tVal = parseStrictNumber(row[tIdx] ?? "");
+        if (bVal === null || tVal === null) continue;
+        if (tVal < -0.05) negTCount++;
+        if (bVal < -0.05 && tVal >= 0.5) negBPosT++;
+      }
+      if (negTCount === 0 && negBPosT >= 2) {
+        unsignedTCols.add(tCol);
+      }
+    }
+
     let currentGroup = "";
     for (let rIdx = startDataRow; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
@@ -2502,6 +2545,7 @@ export function scanRegressionSignConflicts(tables: ParsedTextTable[]): Advanced
       const rowLabel = currentGroup ? `${currentGroup} / ${baseLabel}` : baseLabel;
 
       for (const [bCol, tCol] of pairs) {
+        if (unsignedTCols.has(tCol)) continue;
         const bIdx = bCol + shift;
         const tIdx = tCol + shift;
         if (bIdx < 0 || tIdx < 0 || bIdx >= row.length || tIdx >= row.length) continue;
@@ -2893,7 +2937,7 @@ const PROSE_RATIO_CI_RE =
 const PROSE_DIFF_CI_RE =
   /\b(SMD|WMD|standard(?:ized|ised)?\s+mean\s+difference|mean\s+difference)\b\s*(?:[=:,]|of|was|were)?\s*([+-]?\d+(?:\.\d+)?)(?!\s*±)\s*[,;]?\s*(?:\(|\[)\s*(?:95%\s*)?CI\s*[:=,]?\s*([+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([+-]?\d+(?:\.\d+)?)\s*(?:\)|\])/gi;
 const ROW_PCT_SKIP_RE =
-  /\b(?:row\s*%|row\s+percent|%\s*of\s+(?:all|total|the\s+total|patients|cases)|percent(?:age)?s?\s+of\s+(?:all|total|the\s+total))\b/i;
+  /\b(?:row\s*%|row\s+percent|%\s*of\s+(?:all|total|the\s+total|patients|cases)|percent(?:age)?s?\s+of\s+(?:all|total|the\s+total)|weighted|nhanes|bdhs|dhs|brfss|complex\s+survey|sampling\s+weights?|svy)\b/i;
 
 function decimalPlacesOf(s: string): number {
   const trimmed = s.trim();

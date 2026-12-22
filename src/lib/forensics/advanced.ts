@@ -111,7 +111,13 @@ export interface AdvancedFinding {
     | "ie_reliability_availability"
     | "ie_dea_efficiency"
     | "ie_malmquist_index"
-    | "ie_oee_six_sigma";
+    | "ie_oee_six_sigma"
+    | "soc_survival_py_rate"
+    | "soc_bic_ll_replay"
+    | "soc_contingency_or"
+    | "soc_inequality_bounds"
+    | "soc_panel_r2_bounds"
+    | "soc_propensity_balance";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
