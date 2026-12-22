@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { ArrowRight, Download } from "lucide-react";
 import { repo } from "@/lib/proof";
 import manifest from "../../../extension/manifest.json";
 import { JsonLd } from "@/components/JsonLd";
@@ -8,6 +8,7 @@ import {
   webApplicationJsonLd,
 } from "@/lib/seo";
 import { CopyUrlButton } from "./CopyUrlButton";
+import styles from "./extension.module.css";
 
 export const metadata = buildMetadata({
   title: "Chrome extension for PubMed and Google Scholar",
@@ -25,7 +26,7 @@ export const metadata = buildMetadata({
 
 export default function Page() {
   return (
-    <div className="narrow">
+    <div className={styles.page}>
       <JsonLd
         data={[
           webApplicationJsonLd({
@@ -44,111 +45,173 @@ export default function Page() {
           ]),
         ]}
       />
-      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+      <nav className={styles.breadcrumb} aria-label="Breadcrumb">
         <a href="/tools">Tools</a>
         <span aria-hidden="true">/</span>
-        <span className="breadcrumb-id">Browser extension</span>
+        <span>Browser extension</span>
       </nav>
-      <div className="page-head">
-        <div>
-          <div className="eyebrow-row">
-            <a href="#privacy">How local matching works</a>
-            <span className="pill">Chrome v{manifest.version}</span>
-          </div>
-          <h1>See research checks while you read</h1>
-          <p className="page-lead" style={{ marginBottom: 0 }}>
-            See questions, corrections and replies on Google Scholar, PubMed, arXiv and journal pages. Your watchlist stays in this browser. Choosing “Check this paper” sends the paper ID to PubBug.
-          </p>
+      <header className={styles.hero}>
+        <div className={styles.eyebrowRow}>
+          <span className={styles.eyebrowPill}>Chrome v{manifest.version}</span>
+          <a className={styles.eyebrowPillMuted} href="#privacy">
+            Local matching · Private watchlist
+          </a>
         </div>
-        <div className="actions">
-          <a href="/screen">Check a Zotero library without installing anything</a>
+        <h1 className={styles.title}>See research checks while you read</h1>
+        <p className={styles.lead}>
+          See questions, corrections and replies on Google Scholar, PubMed, arXiv and journal pages. Your watchlist stays in this browser. Choosing “Check this paper” sends the paper ID to PubBug.
+        </p>
+        <div className={styles.actionBar}>
+          <a className="cta" href="/pubbug-extension.zip" download>
+            <Download size={15} aria-hidden="true" />
+            Download for Chrome
+          </a>
           <a className="run" href="#install">
             Install steps
           </a>
-          <a className="cta" href="/pubbug-extension.zip" download>
-            <Download size={16} aria-hidden="true" />
-            Download for Chrome
+          <a className={styles.subtleLink} href="/screen">
+            <span>Screen Zotero without installing</span>
+            <ArrowRight size={14} aria-hidden="true" />
           </a>
         </div>
-      </div>
+      </header>
 
-      <div className="comparison-grid">
-        <div className="card" style={{ marginBottom: 0 }}>
-          <div className="ext-preview" style={{ marginBottom: 0, width: "100%" }}>
-            <div className="ext-preview-head">
-              <b>PubBug · 1 case</b>
-              <span>PB-003 · 1 unread</span>
+      <div className={styles.showcaseGrid}>
+        <div className={styles.showcaseCard} aria-label="Extension popup preview">
+          <div className={styles.browserFrame}>
+            <div className={styles.browserBar}>
+              <span className={styles.windowDots} aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              <span className={styles.urlBar}>pubmed.ncbi.nlm.nih.gov/42344379/</span>
             </div>
-            <p className="ext-preview-title">
-              99.7% cannot be a whole-patient count out of 52
-            </p>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-              <a href="/cases/PB-003">Inspect calculation ↗</a>
-              <span className="pill">Watch paper</span>
+            <div className={styles.browserBody}>
+              <div className={styles.mockArticleLines} aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+              <div className={styles.popupCard}>
+                <div className={styles.popupHead}>
+                  <span className={styles.popupBrand}>
+                    <span className={styles.popupDot} aria-hidden="true" />
+                    PubBug · 1 case
+                  </span>
+                  <span className={styles.popupUnread}>PB-003 · 1 unread</span>
+                </div>
+                <p className={styles.popupTitle}>
+                  99.7% cannot be a whole-patient count out of 52
+                </p>
+                <div className={styles.popupFooter}>
+                  <a className={styles.popupLink} href="/cases/PB-003">
+                    Inspect calculation ↗
+                  </a>
+                  <span className={styles.watchPill}>Watch paper</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-        <div className="card" style={{ marginBottom: 0 }} id="install">
-          <h2 style={{ marginTop: 0, fontSize: 18 }}>Install on desktop Chrome</h2>
-          <ol style={{ lineHeight: 1.65, paddingLeft: 20, margin: "8px 0 0", fontSize: 14 }}>
-            <li>Unzip the download into a folder you can keep.</li>
-            <li>
-              Open <code>chrome://extensions</code>{" "}
-              <CopyUrlButton value="chrome://extensions" label="Copy URL" /> and turn on{" "}
-              <b>Developer mode</b>.
+
+        <section className={styles.installCard} id="install" aria-labelledby="install-heading">
+          <h2 id="install-heading" className={styles.cardTitle}>
+            Install on desktop Chrome
+          </h2>
+          <ol className={styles.stepList}>
+            <li className={styles.stepItem}>
+              <span className={styles.stepNumber} aria-hidden="true">1</span>
+              <span>Unzip the download into a folder you can keep.</span>
             </li>
-            <li>
-              Choose <b>Load unpacked</b> and pick the folder with <code>manifest.json</code>.
+            <li className={styles.stepItem}>
+              <span className={styles.stepNumber} aria-hidden="true">2</span>
+              <span>
+                Open{" "}
+                <span className={styles.inlineChip}>
+                  <code>chrome://extensions</code>
+                  <CopyUrlButton value="chrome://extensions" label="Copy URL" />
+                </span>{" "}
+                and turn on <b>Developer mode</b>.
+              </span>
             </li>
-            <li>
-              Reload an article tab, e.g.{" "}
-              <a
-                href="https://pubmed.ncbi.nlm.nih.gov/42344379/"
-                target="_blank"
-                rel="noreferrer"
-              >
-                this PubMed paper ↗
-              </a>. Click <b>Watch paper</b> in the popup to track updates locally.
+            <li className={styles.stepItem}>
+              <span className={styles.stepNumber} aria-hidden="true">3</span>
+              <span>
+                Choose <b>Load unpacked</b> and pick the folder with{" "}
+                <code>manifest.json</code>.
+              </span>
+            </li>
+            <li className={styles.stepItem}>
+              <span className={styles.stepNumber} aria-hidden="true">4</span>
+              <span>
+                Reload an article tab, e.g.{" "}
+                <a
+                  href="https://pubmed.ncbi.nlm.nih.gov/42344379/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  this PubMed paper ↗
+                </a>
+                . Click <b>Watch paper</b> in the popup to track updates locally.
+              </span>
             </li>
           </ol>
-        </div>
+        </section>
       </div>
-      <p>
+
+      <p className={styles.pinNote}>
         Pin PubBug in Chrome’s Extensions menu to spot the ambient unread badge when a watched paper changes and to check any paper even without an alert. To update, overwrite the files in that folder and click Reload on{" "}
         <code>chrome://extensions</code>.
       </p>
-      <h2>Which papers are covered?</h2>
-      <p>
-        Works on Google Scholar, PubMed, Europe PMC, Semantic Scholar, PMC,
-        arXiv, bioRxiv, medRxiv and major publishers including Nature, Science,
-        Cell, The Lancet, NEJM, JAMA, BMJ, Circulation, JACC, PLOS, Springer,
-        Elsevier/ScienceDirect, Oxford, Wiley, Cambridge, Taylor &amp; Francis,
-        SAGE, IEEE, ACS, MDPI and eLife. Missing metadata or index gaps can hide
-        a match. An alert flags one claim or discussion, not the whole paper.
-      </p>
-      <a href={repo + "/blob/main/extension/manifest.json"}>
-        See all supported sites
-      </a>
-      <h2 id="privacy">Privacy and permissions</h2>
-      <p>
-        Matching stays in your browser. PubBug reads article IDs on supported
-        sites and adds links to matching findings. It keeps no browsing history
-        and sends no paper IDs during automatic checks.
-      </p>
-      <p>
-        Your <b>Watch paper</b> list, snapshots, and unread badge updates stay strictly in{" "}
-        <code>chrome.storage.local</code> inside your browser. Watched DOIs are never uploaded to PubBug servers; each 12-hour refresh downloads the public index and compares it locally on your device.
-      </p>
-      <p>
-        Chrome stores the public index and its update time. It refreshes every
-        12 hours, plus on install, browser startup and manual refresh. Those
-        downloads reveal your IP address to PubBug and its host.
-      </p>
-      <p>
-        Clicking a finding opens its page on PubBug. Clicking “Check this paper”
-        sends that paper’s ID to the <a href="/audit">paper checker</a>.
-      </p>
-      <a href={repo + "/tree/main/extension"}>Read the extension source</a>
+
+      <div className={styles.infoGrid}>
+        <section className={styles.infoCard} aria-labelledby="coverage-heading">
+          <h2 id="coverage-heading">Which papers are covered?</h2>
+          <p>
+            Works on Google Scholar, PubMed, Europe PMC, Semantic Scholar, PMC,
+            arXiv, bioRxiv, medRxiv and major publishers including Nature, Science,
+            Cell, The Lancet, NEJM, JAMA, BMJ, Circulation, JACC, PLOS, Springer,
+            Elsevier/ScienceDirect, Oxford, Wiley, Cambridge, Taylor &amp; Francis,
+            SAGE, IEEE, ACS, MDPI and eLife. Missing metadata or index gaps can hide
+            a match. An alert flags one claim or discussion, not the whole paper.
+          </p>
+          <div className={styles.infoFooter}>
+            <a className={styles.infoLink} href={repo + "/blob/main/extension/manifest.json"}>
+              See all supported sites
+              <ArrowRight size={14} aria-hidden="true" />
+            </a>
+          </div>
+        </section>
+
+        <section className={styles.infoCard} id="privacy" aria-labelledby="privacy-heading">
+          <h2 id="privacy-heading">Privacy and permissions</h2>
+          <p>
+            Matching stays in your browser. PubBug reads article IDs on supported
+            sites and adds links to matching findings. It keeps no browsing history
+            and sends no paper IDs during automatic checks.
+          </p>
+          <p>
+            Your <b>Watch paper</b> list, snapshots, and unread badge updates stay strictly in{" "}
+            <code>chrome.storage.local</code> inside your browser. Watched DOIs are never uploaded to PubBug servers; each 12-hour refresh downloads the public index and compares it locally on your device.
+          </p>
+          <p>
+            Chrome stores the public index and its update time. It refreshes every
+            12 hours, plus on install, browser startup and manual refresh. Those
+            downloads reveal your IP address to PubBug and its host.
+          </p>
+          <p>
+            Clicking a finding opens its page on PubBug. Clicking “Check this paper”
+            sends that paper’s ID to the <a href="/audit">paper checker</a>.
+          </p>
+          <div className={styles.infoFooter}>
+            <a className={styles.infoLink} href={repo + "/tree/main/extension"}>
+              Read the extension source
+              <ArrowRight size={14} aria-hidden="true" />
+            </a>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

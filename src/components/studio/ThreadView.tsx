@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
+  Bot,
   Check,
   ChevronDown,
   Copy as CopyIcon,
@@ -43,6 +44,7 @@ import {
   type Review,
   type Session,
 } from "@/lib/studio";
+import styles from "./ThreadView.module.css";
 
 export type ActiveRun = AuditRequest & {
   log: string[];
@@ -341,7 +343,7 @@ export function ThreadView({
       {copyError && <p className="notice" role="alert">{copyError}</p>}
       <div className="studio-timeline" id="thread-transcript" role="tabpanel" aria-labelledby={"thread-tab-"+activeThreadId} tabIndex={0}>
         {threadReviews.length === 0 && threadRuns.length === 0 && (
-          <div className="thread-context">
+          <div className={`thread-context ${styles.contextWrap}`}>
             {session.text && <>
               <div className="thread-context-title"><FileText size={16}/> {table ? "Source table" : "Source text"}</div>
               {table ? <SourceGrid table={table}/> : <div className="thread-source" key={contextReading?.id}>
@@ -355,13 +357,56 @@ export function ThreadView({
               </div>}
               <button type="button" className="chip-btn context-checks" onClick={onOpenForensics}>View local checks</button>
             </>}
-            <div className="thread-options">
-              {!session.text ? "Load a paper before requesting a review." :
-                connected ? "Choose a check or write a question below." : <>
-                  <span>Optional AI review</span>
-                  <button type="button" className="run" onClick={onSetup}>Set up an agent</button>
-                </>}
-            </div>
+            {!session.text ? (
+              <div className={styles.agentCard}>
+                <p className={styles.agentSub}>Load a paper before requesting a review.</p>
+              </div>
+            ) : connected ? (
+              <div className={styles.agentCard}>
+                <div className={styles.agentHead}>
+                  <span className={styles.agentTitle}>
+                    <Bot size={16} aria-hidden="true" className={styles.agentIcon} />
+                    Run an optional AI review
+                  </span>
+                  <span className={`${styles.statusBadge} ${styles.connectedBadge}`}>
+                    <span className={styles.connectedDot} aria-hidden="true" />
+                    {connectedProviders.length === 1
+                      ? `${PROVIDER_NAMES[connectedProviders[0] as Provider]} ready`
+                      : `${connectedProviders.length} agents ready`}
+                  </span>
+                </div>
+                <p className={styles.agentSub}>Choose a check or write a question below.</p>
+              </div>
+            ) : (
+              <section className={styles.agentCard} aria-label="Optional AI review setup">
+                <div className={styles.agentHead}>
+                  <span className={styles.agentTitle}>
+                    <Bot size={16} aria-hidden="true" className={styles.agentIcon} />
+                    Run an optional AI review
+                  </span>
+                  <span className={styles.statusBadge}>No agent connected</span>
+                </div>
+                <p className={styles.agentSub}>
+                  Compare findings independently with your local CLI, browser API key, or MCP agent.
+                </p>
+                <div className={styles.agentActions}>
+                  <button type="button" className={styles.btnPrimary} onClick={onSetup}>
+                    Connect local CLI
+                  </button>
+                  <button type="button" className={styles.btnSecondary} onClick={onSetup}>
+                    Add API key
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.btnSecondary}
+                    disabled={!session.text.trim()}
+                    onClick={copyManualPrompt}
+                  >
+                    {copiedPrompt ? "Prompt copied" : "Copy MCP prompt"}
+                  </button>
+                </div>
+              </section>
+            )}
           </div>
         )}
 

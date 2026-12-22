@@ -2,6 +2,7 @@ import { board } from "@/lib/checks";
 import { unifiedCases } from "@/lib/ledger";
 import { community } from "@/lib/store";
 import { Board } from "@/components/Board";
+import styles from "@/components/Explorer.module.css";
 import { JsonLd } from "@/components/JsonLd";
 import { SyncStatus } from "@/components/SurfaceChrome";
 import {
@@ -28,7 +29,7 @@ export const metadata = buildMetadata({
 export default async function Page() {
   const data = await community().catch(() => null);
   return (
-    <div className="narrow-wide">
+    <div className={`narrow-wide ${styles.checksPage}`}>
       <JsonLd
         data={[
           collectionListJsonLd({
@@ -48,20 +49,20 @@ export default async function Page() {
           ]),
         ]}
       />
-      <div className="page-head">
+      <div className={styles.checksHead}>
         <div>
-          <div className="eyebrow-row">
-            <a className="kicker" href="/start" style={{ marginBottom: 0 }}>
+          <div className={styles.checksEyebrow}>
+            <a className={styles.guidedPill} href="/start">
               Try a 2-minute guided check
             </a>
             {!data && <SyncStatus state="static-ledger" />}
           </div>
           <h1>Find a case to review</h1>
-          <p className="page-lead" style={{ marginBottom: 0 }}>
+          <p className={styles.checksLead}>
             Pick a question, inspect the original table, figure or file, then post a reproduction or challenge.
           </p>
         </div>
-        <div className="actions">
+        <div className={styles.checksActions}>
           <a className="run" href="/cases">
             Browse all cases
           </a>
@@ -71,8 +72,8 @@ export default async function Page() {
         </div>
       </div>
       <Board rows={board(data)} />
-      <div className="tracker-footer-tools">
-        <span className="tracker-footer-label">Related</span>
+      <div className={styles.checksFooter}>
+        <span className={styles.checksFooterLabel}>Related</span>
         <a href="/cases">All cases</a>
         <a href="/missions">Review missions</a>
         <a href="/review">Moderation queue</a>

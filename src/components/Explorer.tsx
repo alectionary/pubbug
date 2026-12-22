@@ -30,7 +30,8 @@ import {
   matchesTriagePreset,
   type TriagePresetId,
 } from "@/lib/domain/finding-brief";
-import { Search, X } from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
+import styles from "./Explorer.module.css";
 import {
   commentKinds,
   paperLink,
@@ -501,7 +502,7 @@ export function Explorer({
 
   return (
     <>
-      <section id="findings" className="tracker-section">
+      <section id="findings" className={`tracker-section ${styles.explorerWrap}`}>
         <div className="tracker-box" aria-label="Public cases">
           <div className="tracker-toolbar">
             <div className="tracker-toolbar-top">
@@ -593,8 +594,9 @@ export function Explorer({
                   </button>
                 )}
               </div>
-              <button type="button" className="run" aria-controls="case-filters" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-                {expanded ? "Hide filters" : "Filter and sort"}
+              <button type="button" className={styles.filterBtn} aria-controls="case-filters" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                <span>{expanded ? "Hide filters" : "Filter and sort"}</span>
+                <ChevronDown size={14} aria-hidden="true" className={styles.filterChevron} data-open={expanded ? "true" : "false"} />
               </button>
             </div>
             <div id="case-filters" hidden={!expanded}>

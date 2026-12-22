@@ -1,0 +1,230 @@
+.board {
+  min-width: 0;
+}
+
+.board :global(.ideas-head) {
+  align-items: flex-end;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.board :global(.ideas-head-copy h1) {
+  margin: 0 0 8px;
+  font: 500 clamp(32px, 4.2vw, 44px)/1.08 var(--serif);
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.board :global(.ideas-head-copy .page-lead) {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--dim);
+  max-width: 58ch;
+}
+
+.board :global(.ideas-toolbar) {
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.board :global(.ideas-toolbar-top) {
+  gap: 10px;
+}
+
+.board :global(.ideas-seg) {
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--well) 72%, var(--surface));
+  padding: 3px;
+}
+
+.board :global(.ideas-search) {
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  height: 36px;
+}
+
+.board .filterDetails {
+  min-width: 0;
+  max-width: 100%;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.filterSummary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 11px;
+  min-height: 32px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: 550 13px/1.2 var(--sans);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
+}
+
+.filterSummary::-webkit-details-marker {
+  display: none;
+}
+
+.filterSummary:hover {
+  background: var(--well);
+  border-color: var(--control);
+  color: var(--ink);
+}
+
+.filterDetails[open] .filterSummary {
+  background: var(--well);
+  border-color: var(--control);
+}
+
+.filterChevron {
+  color: var(--dim);
+  transition: transform 150ms var(--ease);
+  flex-shrink: 0;
+}
+
+.filterDetails[open] .filterChevron {
+  transform: rotate(180deg);
+  color: var(--ink);
+}
+
+.filterBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--wash);
+  color: var(--green);
+  font: 550 11.5px/1.2 var(--sans);
+}
+
+.filterPanel {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--well) 45%, var(--surface));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.board :global(.ideas-cat-bar) {
+  margin-top: 0;
+}
+
+.board :global(.idea-card) {
+  padding: 16px 18px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .board :global(.idea-card:hover) {
+    border-color: var(--control);
+    background: color-mix(in srgb, var(--well) 28%, var(--surface));
+  }
+}
+
+.board :global(.idea-title) {
+  margin: 4px 0 6px;
+  font: 550 16.5px/1.35 var(--sans);
+  letter-spacing: -0.015em;
+}
+
+.board :global(.idea-vote-score) {
+  font-variant-numeric: tabular-nums;
+}
+
+.board :global(.ideas-aside) {
+  gap: 12px;
+}
+
+.board :global(.ideas-aside .aside-card) {
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 16px;
+}
+
+.board :global(.ideas-aside .aside-card h3) {
+  font: 600 13px/1.3 var(--sans);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin: 0 0 10px;
+}
+
+.board :global(.ideas-stat-num) {
+  font-variant-numeric: tabular-nums;
+}
+
+.board :global(.ideas-split-pills button) {
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  padding: 10px 11px;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
+}
+
+.board :global(.ideas-split-pills button:hover) {
+  border-color: var(--control);
+  background: var(--well);
+}
+
+.board :global(.ideas-split-pills button.active) {
+  border-color: var(--ink);
+  background: var(--well);
+}
+
+.board :global(.ideas-empty) {
+  border-radius: 12px;
+  border: 1px dashed var(--control);
+  background: color-mix(in srgb, var(--well) 35%, var(--surface));
+  padding: 48px 24px;
+}
+
+.board :global(.ideas-empty h2) {
+  font: 500 22px/1.25 var(--serif);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+@media (max-width: 720px) {
+  .board :global(.ideas-head) {
+    align-items: flex-start;
+    padding-bottom: 16px;
+  }
+
+  .board :global(.ideas-head-actions) {
+    width: 100%;
+  }
+
+  .board :global(.ideas-head-actions button) {
+    flex: 1 1 auto;
+  }
+
+  .board :global(.idea-card) {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .filterPanel {
+    padding: 10px;
+  }
+}

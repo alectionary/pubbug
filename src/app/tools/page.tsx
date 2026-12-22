@@ -1,14 +1,34 @@
-import { ArrowUpRight } from "lucide-react";
+import {
+  Activity,
+  ArrowUpRight,
+  BookOpen,
+  Calculator,
+  FileSearch,
+  FileSpreadsheet,
+  FlaskConical,
+  Hash,
+  Percent,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Table2,
+  Target,
+} from "lucide-react";
 import { researchTools } from "@/lib/research-tools";
 import { calculators } from "@/lib/tools";
-import { WORKBENCH_TOOLS } from "@/lib/domain/surface-architecture";
+import {
+  WORKBENCH_TOOLS,
+  type WorkbenchToolSpec,
+} from "@/lib/domain/surface-architecture";
 import { PrivacyBadge } from "@/components/SurfaceChrome";
+import { ToolsCatalog } from "@/components/ToolsCatalog";
 import { JsonLd } from "@/components/JsonLd";
 import {
   breadcrumbJsonLd,
   buildMetadata,
   collectionListJsonLd,
 } from "@/lib/seo";
+import styles from "@/app/tools/tools.module.css";
 
 export const metadata = buildMetadata({
   title: "Paper-checking tools and statistical calculators",
@@ -24,9 +44,66 @@ export const metadata = buildMetadata({
   },
 });
 
+function WorkbenchIcon({ icon }: { icon: WorkbenchToolSpec["icon"] }) {
+  const props = { size: 16, strokeWidth: 1.75, "aria-hidden": true as const };
+  switch (icon) {
+    case "studio":
+      return <Sparkles {...props} />;
+    case "lab":
+      return <FlaskConical {...props} />;
+    case "preflight":
+      return <ShieldCheck {...props} />;
+    case "spreadsheet":
+      return <FileSpreadsheet {...props} />;
+    case "references":
+      return <BookOpen {...props} />;
+    case "workbench":
+      return <SlidersHorizontal {...props} />;
+    case "scan":
+      return <FileSearch {...props} />;
+    case "notebook":
+      return <Calculator {...props} />;
+  }
+}
+
+function CalculatorIcon({ slug }: { slug: string }) {
+  const props = {
+    size: 15,
+    strokeWidth: 1.75,
+    className: styles.calcIcon,
+    "aria-hidden": true as const,
+  };
+  switch (slug) {
+    case "percentage-checker":
+      return <Percent {...props} />;
+    case "grim-test":
+      return <Hash {...props} />;
+    case "p-value-checker":
+      return <Activity {...props} />;
+    case "f1-score-checker":
+      return <Target {...props} />;
+    case "accuracy-checker":
+      return <ShieldCheck {...props} />;
+    case "ci-checker":
+      return <SlidersHorizontal {...props} />;
+    case "table-2x2-checker":
+      return <Table2 {...props} />;
+    case "predictive-value-checker":
+      return <Calculator {...props} />;
+    default:
+      return <Calculator {...props} />;
+  }
+}
+
 export default function Tools() {
+  const catalogItems = researchTools.map((tool) => ({
+    slug: tool.slug,
+    title: tool.title,
+    description: tool.description,
+  }));
+
   return (
-    <div className="narrow-wide">
+    <div className={styles.page}>
       <JsonLd
         data={[
           collectionListJsonLd({
@@ -40,7 +117,11 @@ export default function Tools() {
                 path: t.href,
                 description: t.summary,
               })),
-              ...researchTools.map(t=>({name:t.title,path:"/tools/"+t.slug,description:t.description})),
+              ...researchTools.map((t) => ({
+                name: t.title,
+                path: "/tools/" + t.slug,
+                description: t.description,
+              })),
               ...calculators.map((t) => ({
                 name: t.title,
                 path: "/tools/" + t.slug,
@@ -55,56 +136,105 @@ export default function Tools() {
         ]}
       />
 
-      <div className="page-head">
-        <div>
-          <h1>What do you want to check?</h1>
-          <p className="page-lead" style={{ marginBottom: 0 }}>
-            Choose a check below or{" "}
-            <a href="#calculators">skip to the calculators</a>.
+      <div className={styles.hero}>
+        <div className={styles.heroCopy}>
+          <h1 className={styles.heroTitle}>What do you want to check?</h1>
+          <p className={styles.heroLead}>
+            Run deterministic checks in your browser, or open a full manuscript
+            workspace.{" "}
+            <a href="#calculators">Skip to the calculators</a> or{" "}
+            <a href="/validate">look up a paper by ID</a>.
           </p>
         </div>
-        <div className="actions">
-          <a className="run" href="/preflight">
+        <div className={styles.heroActions}>
+          <a className={styles.btnSecondary} href="/preflight">
             Check submission files
           </a>
-          <a className="cta" href="/studio">
+          <a className={styles.btnPrimary} href="/studio">
             Open Audit Studio
           </a>
         </div>
       </div>
 
-      <h2>Check a specific result</h2>
-      <p>Have a paper instead? <a href="/validate">Look up its ID</a>, <a href="/validate?mode=pdf">open a PDF</a> or <a href="/validate?mode=text">paste a result</a>.</p>
-      <div className="tools-grid-polished">
-        {researchTools.map(t=><a key={t.slug} className="tool-tile" href={"/tools/"+t.slug}><h3>{t.title}</h3><p>{t.description}</p></a>)}
-      </div>
-      <h2>Review a paper or file</h2>
-      <div className="tools-grid-polished">
-        {WORKBENCH_TOOLS.map((t) => (
-          <a href={t.href} key={t.id} className="tool-tile">
-            <div className="tool-tile-head">
-              <h3>{t.title}</h3>
-              <PrivacyBadge boundary={t.privacy} compact />
-            </div>
-            <p>{t.summary}</p>
-            <span className="tool-tile-inputs">{t.inputs}</span>
-          </a>
-        ))}
-      </div>
+      <ToolsCatalog tools={catalogItems} />
 
-      <h2 id="calculators">Statistical calculators</h2>
-      <p>
-        Each calculator runs in your browser and opens with a worked example. Change any number to see the result update.
-      </p>
-      <div className="calc-directory">
-        {calculators.map((t) => (
-          <a href={"/tools/" + t.slug} key={t.slug}>
-            <strong>{t.label}</strong>
-            <span>{t.summary}</span>
-            <ArrowUpRight size={17} aria-hidden="true" />
-          </a>
-        ))}
-      </div>
+      <section
+        className={styles.section}
+        aria-labelledby="workspaces-heading"
+      >
+        <div className={styles.sectionHead}>
+          <div>
+            <h2 id="workspaces-heading" className={styles.sectionTitle}>
+              Full workspaces &amp; file review
+            </h2>
+            <p className={styles.sectionMeta}>
+              Inspect manuscripts, spreadsheets, figures, and reference lists end
+              to end.
+            </p>
+          </div>
+        </div>
+
+        <div className={`tools-grid-polished ${styles.grid}`}>
+          {WORKBENCH_TOOLS.map((t) => (
+            <a href={t.href} key={t.id} className={styles.card}>
+              <div className={`tool-tile-head ${styles.workbenchHead}`}>
+                <span className={styles.iconTile}>
+                  <WorkbenchIcon icon={t.icon} />
+                </span>
+                <PrivacyBadge boundary={t.privacy} compact />
+              </div>
+              <div className={styles.cardBody}>
+                <h3 className={styles.cardTitle}>{t.title}</h3>
+                <p className={styles.cardDesc}>{t.summary}</p>
+              </div>
+              <span className={`tool-tile-inputs ${styles.cardInputs}`}>
+                {t.inputs}
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section
+        className={styles.section}
+        aria-labelledby="calculators"
+      >
+        <div className={styles.sectionHead}>
+          <div>
+            <h2 id="calculators" className={styles.sectionTitle}>
+              Statistical calculators
+            </h2>
+            <p className={styles.sectionMeta}>
+              Each calculator runs in your browser and opens with a worked
+              example. Change any number to see the result update.
+            </p>
+          </div>
+        </div>
+
+        <div className={`calc-directory ${styles.calcGrid}`}>
+          {calculators.map((t) => (
+            <a
+              href={"/tools/" + t.slug}
+              key={t.slug}
+              className={styles.calcCard}
+            >
+              <span className={styles.iconTile}>
+                <CalculatorIcon slug={t.slug} />
+              </span>
+              <div className={styles.calcCopy}>
+                <strong className={styles.calcLabel}>{t.label}</strong>
+                <span className={styles.calcSummary}>{t.summary}</span>
+              </div>
+              <ArrowUpRight
+                size={16}
+                strokeWidth={1.75}
+                className={styles.calcArrow}
+                aria-hidden="true"
+              />
+            </a>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

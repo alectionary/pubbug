@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
+  ChevronDown,
   FileText,
   KeyRound,
   Plug,
@@ -38,6 +39,7 @@ import {
 import { PassedChecks } from "./PassedChecks";
 import { Replay } from "@/components/Replay";
 import { Copy } from "@/components/Submit";
+import s from "./ManuscriptChecker.module.css";
 
 const NOTE_FIELDS = [
   "Claim and source location",
@@ -109,13 +111,25 @@ function readSavedBaseline(): SavedBaseline | undefined {
   }
 }
 
-function Findings({ items, added }: { added?: boolean[] | undefined; items: DeterministicResult["flags"] }) {
+function Findings({
+  added,
+  items,
+  isMatch = false,
+}: {
+  added?: boolean[] | undefined;
+  items: DeterministicResult["flags"];
+  isMatch?: boolean;
+}) {
   return items.map(({ label, quote, reason, advice, where }, index) => (
-    <article className="card" key={JSON.stringify([where, label, quote, reason])}>
-      <strong>
-        {where} · {label}{added && (added[index] ? " · New" : " · Repeated")}
+    <article
+      className={isMatch ? `${s.findingCard} ${s.findingMatch}` : s.findingCard}
+      key={JSON.stringify([where, label, quote, reason])}
+    >
+      <strong className={s.findingHeader}>
+        {where} · {label}
+        {added && (added[index] ? " · New" : " · Repeated")}
       </strong>
-      <blockquote>{quote}</blockquote>
+      <blockquote className={s.findingQuote}>{quote}</blockquote>
       <p>{reason}</p>
       <small>{advice}</small>
     </article>
@@ -146,6 +160,7 @@ export function ManuscriptChecker() {
   const delta = baseline && result ? compareFlags(baseline.keys, flagKeys(result)) : undefined;
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [lane, setLane] = useState<ExecutionLane>("companion");
@@ -165,6 +180,7 @@ export function ManuscriptChecker() {
     setReply("");
     setReviewId("");
   }
+
   const [focus, setFocus] = useState<AuditFocusId>("presubmit");
   const [customQuestion, setCustomQuestion] = useState("");
 
@@ -489,80 +505,141 @@ export function ManuscriptChecker() {
   }
 
   const tooLong = manuscriptSourceText.length > PRIVATE_MANUSCRIPT_AI_CHAR_LIMIT;
+  const canClear = Boolean(
+    text || pdfPages || result || aiAudit || customQuestion || reply || notes.some(Boolean) || apiKey,
+  );
+
   return (
-    <div className="narrow manuscript">
-      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+    <div className={`manuscript ${s.page}`}>
+      <nav className={s.breadcrumb} aria-label="Breadcrumb">
         <a href="/tools">Tools</a>
         <span aria-hidden="true">/</span>
-        <span className="breadcrumb-id">Private AI manuscript check</span>
+        <span className={s.breadcrumbCurrent}>Private manuscript check</span>
       </nav>
-      <h1>Catch mistakes before you publish</h1>
-      <p className="page-lead">Check a PDF or paste a passage. Keep the results in this tab to see what changes in your next draft. <a href="/ci">Using GitHub? Check every revision automatically.</a></p>
-      <aside className="custody-banner" aria-label="Manuscript privacy">
-        <ShieldCheck size={22} aria-hidden="true" />
-        <div>
-          <strong>Nothing you check here is published.</strong>
-          <p>Your draft, notes and results stay out of public searches, paper records and community discussions. PubBug won’t notify authors, journals or reviewers.</p>
-          <details>
-            <summary>Who can see my draft?</summary>
-            <p><b>Local check.</b> This browser reads the PDF or pasted text. The scan sends nothing to PubBug or an AI provider.</p>
-            <p><b>Your agent.</b> Copying puts draft text on your clipboard. When you paste it into a chat, that service’s data policies apply. PubBug checks the reply in this tab.</p>
-            <p><b>Optional AI review.</b> Your browser sends text directly to the provider or local model you choose, only with your consent. Your provider’s prices and data policy apply. Only send material you have permission to share.</p>
-            <p><b>When you finish.</b> Clear all removes the draft, question, results, notes and unsaved key from this tab. Remove saved keys separately in the model settings. It cannot erase downloads, clipboard contents or copies you shared elsewhere.</p>
-          </details>
-        </div>
-      </aside>
 
-      <article className="card">
-        <div
-          onDragEnter={(e) => {
-            e.preventDefault();
-            if (!busy && !aiRunning) setDragging(true);
-          }}
-          onDragOver={(e) => {
-            e.preventDefault();
-            if (!busy && !aiRunning) setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragging(false);
-            if (busy || aiRunning) return;
-            const file = e.dataTransfer.files?.[0];
-            if (file) void openPdf(file);
-          }}
-        >
-          <label
-            className={dragging ? "dropzone-box drop-active" : "dropzone-box"}
-            style={{ marginBottom: 16 }}
+      <div className={s.header}>
+        <div className={s.privacyRow}>
+          <div className={s.privacyPill}>
+            <ShieldCheck size={14} aria-hidden="true" />
+            <span>Nothing you check here is published.</span>
+            <span className={s.privacySep}>· Local in this tab</span>
+          </div>
+          <button
+            type="button"
+            className={s.privacyToggle}
+            aria-expanded={privacyOpen}
+            aria-controls="manuscript-privacy-panel"
+            onClick={() => setPrivacyOpen((open) => !open)}
           >
-            <FileText size={20} aria-hidden="true" />
-            <span className="dropzone-title">
-              {pdfName
-                ? `Loaded PDF: ${pdfName} (${pdfPages?.length ?? 0} pages) · drop or choose another`
-                : "Drop or choose a manuscript PDF · up to 30 MB"}
-            </span>
-            <span className="dropzone-sub">
-              Read in this browser · No file upload
-            </span>
-            <input
-              type="file"
-              accept=".pdf,application/pdf"
-              disabled={Boolean(busy) || aiRunning}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (file) void openPdf(file);
-              }}
+            <span>Who can see my draft?</span>
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className={privacyOpen ? s.chevronOpen : s.chevron}
             />
-          </label>
+          </button>
         </div>
-        <label>
-          Or paste your manuscript or results
+
+        {privacyOpen && (
+          <aside
+            id="manuscript-privacy-panel"
+            className={s.privacyPanel}
+            aria-label="Manuscript privacy"
+          >
+            <div className={s.privacyPanelItem}>
+              <strong>Local check</strong>
+              <p>This browser reads the PDF or pasted text. The scan sends nothing to PubBug or an AI provider.</p>
+            </div>
+            <div className={s.privacyPanelItem}>
+              <strong>Your agent</strong>
+              <p>Copying puts draft text on your clipboard. When you paste it into a chat, that service’s data policies apply. PubBug checks the reply in this tab.</p>
+            </div>
+            <div className={s.privacyPanelItem}>
+              <strong>Optional AI review</strong>
+              <p>Your browser sends text directly to the provider or local model you choose, only with your consent. Only send material you have permission to share.</p>
+            </div>
+            <div className={s.privacyPanelItem}>
+              <strong>When you finish</strong>
+              <p>Clear all removes the draft, question, results, notes and unsaved key from this tab. Remove saved keys separately in the model settings.</p>
+            </div>
+          </aside>
+        )}
+
+        <h1 className={s.title}>Catch mistakes before you publish</h1>
+        <p className={s.lead}>
+          Check a PDF or paste results locally. Keep the results in this tab to see what changes in your next draft.
+        </p>
+      </div>
+
+      <article className={s.commandCard}>
+        <div className={s.commandBody}>
+          <div
+            onDragEnter={(e) => {
+              e.preventDefault();
+              if (!busy && !aiRunning) setDragging(true);
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (!busy && !aiRunning) setDragging(true);
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              if (busy || aiRunning) return;
+              const file = e.dataTransfer.files?.[0];
+              if (file) void openPdf(file);
+            }}
+          >
+            <label className={dragging ? `${s.dropzone} ${s.dropActive}` : s.dropzone}>
+              <input
+                className={s.dropzoneInput}
+                type="file"
+                accept=".pdf,application/pdf"
+                disabled={Boolean(busy) || aiRunning}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void openPdf(file);
+                }}
+              />
+              <span className={s.dropzoneMain}>
+                <span className={pdfName ? `${s.dropzoneIcon} ${s.dropzoneIconLoaded}` : s.dropzoneIcon}>
+                  <FileText size={18} aria-hidden="true" />
+                </span>
+                <span className={s.dropzoneCopy}>
+                  <span className={s.dropzoneTitle}>
+                    {pdfName
+                      ? `${pdfName} (${pdfPages?.length ?? 0} ${pdfPages?.length === 1 ? "page" : "pages"})`
+                      : "Drop or choose a manuscript PDF · up to 30 MB"}
+                  </span>
+                  <span className={s.dropzoneSub}>
+                    {pdfName
+                      ? "Loaded in this browser · Drop or select another PDF"
+                      : "Read in this browser · No file upload"}
+                  </span>
+                </span>
+              </span>
+              <span className={s.selectPdfPill} aria-hidden="true">
+                {pdfName ? "Replace PDF" : "Select PDF"}
+              </span>
+            </label>
+          </div>
+
+          <div className={s.divider} aria-hidden="true">
+            <span>or paste manuscript text or tables</span>
+          </div>
+
+          <label htmlFor="manuscript-excerpt" className={s.srOnly}>
+            Results excerpt
+          </label>
           <textarea
+            id="manuscript-excerpt"
             ref={textareaRef}
+            className={s.textarea}
             rows={5}
-            aria-label="Results excerpt or manuscript"
             disabled={Boolean(busy) || aiRunning}
             spellCheck={false}
             autoComplete="off"
@@ -587,144 +664,191 @@ export function ManuscriptChecker() {
               changeText(e.target.value);
             }}
           />
-        </label>
-        <div className="actions">
-          <button
-            type="button"
-            disabled={
-              Boolean(busy) || aiRunning || !hasManuscript || text.length > limit
-            }
-            onClick={() =>
-              setResult(
-                pdfPages ? inspect(pdfPages, true) : inspect([text], false),
-              )
-            }
-          >
-            Check locally
-          </button>
-          {!baseline && !text && !pdfPages && !result && (
+
+          {baseline && (
+            <div className={s.baselineBanner} role="status">
+              <strong>
+                Comparing against baseline saved {baseline.savedAt.slice(0, 10)} · {baseline.flagCount}{" "}
+                {baseline.flagCount === 1 ? "flag" : "flags"} · {baseline.matches}{" "}
+                {baseline.matches === 1 ? "calculation" : "calculations"} matched
+              </strong>
+              <p>Only flag fingerprints and counts are stored in this browser. Zero manuscript text is saved.</p>
+              <div className={s.baselineActions}>
+                <button
+                  type="button"
+                  className={s.secondaryBtn}
+                  onClick={() => {
+                    textareaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    textareaRef.current?.focus();
+                  }}
+                >
+                  Check next draft
+                </button>
+                <button type="button" className={s.secondaryBtn} onClick={forgetBaseline}>
+                  Forget baseline
+                </button>
+              </div>
+            </div>
+          )}
+
+          {baselineError && (
+            <p className={s.errorRow} role="alert">
+              {baselineError}
+            </p>
+          )}
+          {busy && (
+            <p className={s.statusRow} role="status">
+              {busy}
+            </p>
+          )}
+          {error && (
+            <p className={s.errorRow} role="alert">
+              {error}
+            </p>
+          )}
+          {text.length > limit && (
+            <p className={s.errorRow} role="alert">
+              Paste up to 500,000 characters at a time.
+            </p>
+          )}
+        </div>
+
+        <div className={s.commandFooter}>
+          <div className={s.footerLeft}>
             <button
               type="button"
-              className="run"
-              disabled={Boolean(busy) || aiRunning}
-              onClick={() => {
-                setText(SAMPLE);
-                setResult(inspect([SAMPLE], false));
-              }}
+              className={s.primaryBtn}
+              disabled={Boolean(busy) || aiRunning || !hasManuscript || text.length > limit}
+              onClick={() =>
+                setResult(
+                  pdfPages ? inspect(pdfPages, true) : inspect([text], false),
+                )
+              }
             >
-              Try an example
+              Check locally
             </button>
-          )}
-          <button
-            type="button"
-            className="run"
-            disabled={
-              Boolean(busy) ||
-              aiRunning ||
-              !(text || pdfPages || result || aiAudit || customQuestion || reply || notes.some(Boolean) || apiKey)
-            }
-            onClick={() => {
-              setCustomQuestion("");
-              changeText("");
-              selectApiProvider(apiProvider);
-              setLane("companion");
-              setNotes(NOTE_FIELDS.map(() => ""));
-            }}
-          >
-            Clear all
-          </button>
-        </div>
-        {baseline && (
-          <div className="notice" role="status">
-            <strong>
-              Comparing against baseline saved {baseline.savedAt.slice(0, 10)} · {baseline.flagCount} {baseline.flagCount === 1 ? "flag" : "flags"} · {baseline.matches} {baseline.matches === 1 ? "calculation" : "calculations"} matched
-            </strong>
-            <p>Only flag fingerprints and counts are stored in this browser. Zero manuscript text is saved.</p>
-            <div className="actions">
+            {!baseline && !text && !pdfPages && !result && (
               <button
                 type="button"
-                className="run"
+                className={s.secondaryBtn}
+                disabled={Boolean(busy) || aiRunning}
                 onClick={() => {
-                  textareaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-                  textareaRef.current?.focus();
+                  setText(SAMPLE);
+                  setResult(inspect([SAMPLE], false));
                 }}
               >
-                Check next draft
+                Try an example
               </button>
-              <button type="button" className="run" onClick={forgetBaseline}>
-                Forget baseline
-              </button>
-            </div>
+            )}
+            <button
+              type="button"
+              className={s.ghostBtn}
+              disabled={Boolean(busy) || aiRunning || !canClear}
+              onClick={() => {
+                setCustomQuestion("");
+                changeText("");
+                selectApiProvider(apiProvider);
+                setLane("companion");
+                setNotes(NOTE_FIELDS.map(() => ""));
+              }}
+            >
+              Clear all
+            </button>
           </div>
-        )}
-        {baselineError && <p role="alert">{baselineError}</p>}
-        {busy && <p role="status">{busy}</p>}
-        {error && <p role="alert">{error}</p>}
-        {text.length > limit && (
-          <p role="alert">Paste up to 500,000 characters at a time.</p>
-        )}
-        <small>
-          The local scan checks counts, percentages, confidence intervals, p-values, means, model metrics and wording. Have spreadsheets or figures too?{" "}
-          <a href="/lab?lens=sheet">
-            Open them in Forensic Lab
-          </a>
-        </small>
+          <div className={s.footerLinks}>
+            <a className={s.footerLink} href="/author-review">
+              Full manuscript review <span aria-hidden="true">→</span>
+            </a>
+            <a className={s.footerLink} href="/ci">
+              GitHub Actions CI <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
       </article>
 
+      <p className={s.cardFootnote}>
+        Local checks cover counts, percentages, confidence intervals, p-values, means, model metrics and wording. Have spreadsheets or figures too?{" "}
+        <a href="/lab?lens=sheet">Open them in Forensic Lab</a>.
+      </p>
+
       {result && (
-        <section aria-label="Private results">
+        <section className={s.resultsSection} aria-label="Private results">
           {result.flags.length > 0 ? (
-            <h2 role="status">{result.flags.length} {result.flags.length === 1 ? "flag" : "flags"} to review</h2>
+            <h2 className={s.resultsHeading} role="status">
+              {result.flags.length} {result.flags.length === 1 ? "flag" : "flags"} to review
+            </h2>
           ) : (
-            <PassedChecks review={result} flags={0} heading="h2"
-              limit={result.missingPages ? "Some PDF pages had no readable text." : result.context.length ? "Check the assumptions below before relying on these matches." : undefined} />
+            <PassedChecks
+              review={result}
+              flags={0}
+              heading="h2"
+              limit={
+                result.missingPages
+                  ? "Some PDF pages had no readable text."
+                  : result.context.length
+                    ? "Check the assumptions below before relying on these matches."
+                    : undefined
+              }
+            />
           )}
-          <p>{result.coverage} {result.flags.length > 0 && LIMITS_NOTE}</p>
+          <p className={s.resultsLead}>
+            {result.coverage} {result.flags.length > 0 && LIMITS_NOTE}
+          </p>
           {result.context.map((c) => (
             <p className="notice" key={c.id}>
               {c.advice}
             </p>
           ))}
-          {delta && baseline && <div className="notice" role="status">
-            <strong>{delta.fresh} new · {delta.repeated} repeated · {delta.missing} no longer detected</strong>
-            <p>Matching calculations went from {baseline.matches} to {result.matches.length}. A flag can disappear when you remove or reword a passage. Check the original numbers before you count it as fixed.</p>
-          </div>}
-          <div className="actions">
-            <button type="button" className="run" onClick={() => saveBaselineForNextDraft(result)}>
+          {delta && baseline && (
+            <div className="notice" role="status">
+              <strong>
+                {delta.fresh} new · {delta.repeated} repeated · {delta.missing} no longer detected
+              </strong>
+              <p>
+                Matching calculations went from {baseline.matches} to {result.matches.length}. A flag can disappear when you remove or reword a passage. Check the original numbers before you count it as fixed.
+              </p>
+            </div>
+          )}
+          <div className={s.actionRow}>
+            <button
+              type="button"
+              className={s.secondaryBtn}
+              onClick={() => saveBaselineForNextDraft(result)}
+            >
               {baseline ? "Update baseline for next draft" : "Save baseline for next draft"}
             </button>
-            <a className="run" href="/author-review">
+            <a className={s.secondaryBtn} href="/author-review">
               Review full manuscript
             </a>
-            <a className="run" href="/screen">
+            <a className={s.secondaryBtn} href="/screen">
               Screen references
             </a>
-            <a className="run" href="/lab?lens=sheet">
+            <a className={s.secondaryBtn} href="/lab?lens=sheet">
               Check spreadsheets &amp; figures
             </a>
           </div>
           <Findings items={result.flags} added={delta?.added} />
           {Boolean(result.matches.length) && (
-            <details>
+            <details className={s.disclosure}>
               <summary>Matching calculations ({result.matches.length})</summary>
-              <Findings items={result.matches} />
+              <div className={s.disclosureBody}>
+                <Findings items={result.matches} isMatch />
+              </div>
             </details>
           )}
         </section>
       )}
 
-      <section className="card private-ai-card" aria-label="AI manuscript review">
-        <div className="private-ai-head">
-          <div>
-            <h2>Optional AI review</h2>
-            <p className="private-ai-sub">
-              PubBug recalculates supported arithmetic. Check the inputs and assumptions against your source data.
-            </p>
-          </div>
+      <section className={s.aiCard} aria-label="AI manuscript review">
+        <div className={s.aiHead}>
+          <h2>Optional AI review</h2>
+          <p>
+            PubBug recalculates supported arithmetic. Check the inputs and assumptions against your source data.
+          </p>
         </div>
 
         <div
-          className="custody-lane-grid"
+          className={`custody-lane-grid ${s.laneGrid}`}
           role="tablist"
           aria-label="Choose how to review your draft"
         >
@@ -732,13 +856,11 @@ export function ManuscriptChecker() {
             type="button"
             role="tab"
             aria-selected={lane === "companion"}
-            className={
-              lane === "companion" ? "custody-lane active" : "custody-lane"
-            }
+            className={lane === "companion" ? `${s.laneBtn} ${s.laneBtnActive}` : s.laneBtn}
             onClick={() => switchLane("companion")}
           >
-            <span className="custody-lane-title">
-              <Plug size={14} /> Use your agent
+            <span className={s.laneTitle}>
+              <Plug size={14} aria-hidden="true" /> Use your agent
             </span>
             <small>Copy a review request · No API key needed</small>
           </button>
@@ -747,34 +869,38 @@ export function ManuscriptChecker() {
             type="button"
             role="tab"
             aria-selected={lane === "byok"}
-            className={lane === "byok" ? "custody-lane active" : "custody-lane"}
+            className={lane === "byok" ? `${s.laneBtn} ${s.laneBtnActive}` : s.laneBtn}
             onClick={() => switchLane("byok")}
           >
-            <span className="custody-lane-title">
-              <KeyRound size={14} /> Your own AI key or local model
+            <span className={s.laneTitle}>
+              <KeyRound size={14} aria-hidden="true" /> Your own AI key or local model
             </span>
             <small>Connect directly · Local models need no key</small>
           </button>
         </div>
 
-        <div className="private-focus-bar">
-          <span className="private-focus-label">Review focus</span>
-          <div className="byok-provider-grid" style={{ margin: "6px 0 10px" }}>
+        <div className={s.focusBar}>
+          <span className={s.focusLabel}>Review focus</span>
+          <div className={s.chipRow}>
             {AUDIT_FOCUSES.map((item) => (
               <button
                 key={item.id}
                 disabled={aiRunning}
                 type="button"
                 className={focus === item.id ? "chip-btn active" : "chip-btn"}
-                onClick={() => { resetAgent(); setFocus(item.id); }}
+                onClick={() => {
+                  resetAgent();
+                  setFocus(item.id);
+                }}
               >
                 {item.shortLabel}
               </button>
             ))}
           </div>
-          <label className="private-question-label">
+          <label className={s.questionLabel}>
             Optional focus question for the AI
             <input
+              className={s.questionInput}
               type="text"
               disabled={aiRunning}
               value={customQuestion}
@@ -782,34 +908,40 @@ export function ManuscriptChecker() {
               autoComplete="off"
               maxLength={500}
               placeholder="e.g. Check whether Table 2 denominators match the Abstract and CONSORT flow"
-              onChange={(e) => { resetAgent(); setCustomQuestion(e.target.value); }}
+              onChange={(e) => {
+                resetAgent();
+                setCustomQuestion(e.target.value);
+              }}
             />
           </label>
         </div>
 
-        {tooLong && <p role="alert">AI reviews cover up to 200,000 characters. Paste a shorter section to review.</p>}
+        {tooLong && (
+          <p className={s.errorRow} role="alert">
+            AI reviews cover up to 200,000 characters. Paste a shorter section to review.
+          </p>
+        )}
+
         {lane === "byok" && (
-          <div className="private-lane-body">
-            <p className="custody-banner">
-              <ShieldCheck size={15} />{" "}
+          <div className={s.laneBody}>
+            <p className={s.inlineNotice}>
+              <ShieldCheck size={15} aria-hidden="true" />
               <span>
                 <b>Direct from your browser.</b> PubBug receives neither your draft nor your key. Run once without saving, or save your settings on this device. Your provider may charge for use.
               </span>
             </p>
 
-            <div className="byok-provider-grid">
+            <div className={s.chipRow}>
               {BYOK_PROVIDERS.map((p) => {
                 const configured = Boolean(byokConfigs[p.id]);
                 return (
                   <button
                     key={p.id}
                     type="button"
-                    className={
-                      apiProvider === p.id ? "chip-btn active" : "chip-btn"
-                    }
+                    className={apiProvider === p.id ? "chip-btn active" : "chip-btn"}
                     onClick={() => selectApiProvider(p.id)}
                   >
-                    {configured && <Check size={12} />}
+                    {configured && <Check size={12} aria-hidden="true" />}
                     {p.shortLabel}
                   </button>
                 );
@@ -821,13 +953,14 @@ export function ManuscriptChecker() {
                 <span className="pill pill-verified">
                   {activeMeta.shortLabel} · {activeByok.model}
                 </span>
-                <small>
-                  {activeByok.persist ? "Saved on device" : "This tab only"}
-                </small>
+                <small>{activeByok.persist ? "Saved on device" : "This tab only"}</small>
                 <button
                   type="button"
                   className="chip-btn"
-                  onClick={() => { setConfirmed(false); setShowKeyEditor(true); }}
+                  onClick={() => {
+                    setConfirmed(false);
+                    setShowKeyEditor(true);
+                  }}
                 >
                   Edit key / model
                 </button>
@@ -836,18 +969,21 @@ export function ManuscriptChecker() {
                   className="chip-btn danger-chip"
                   onClick={() => handleRemoveByok(apiProvider)}
                 >
-                  <Trash2 size={11} /> Remove
+                  <Trash2 size={11} aria-hidden="true" /> Remove
                 </button>
               </div>
             ) : (
-              <div className="byok-form">
+              <div className={`byok-form ${s.byokForm}`}>
                 {apiProvider === "custom" && (
                   <label>
                     OpenAI-compatible base URL
                     <input
                       type="url"
                       value={apiBaseUrl}
-                      onChange={(e) => { setConfirmed(false); setApiBaseUrl(e.target.value); }}
+                      onChange={(e) => {
+                        setConfirmed(false);
+                        setApiBaseUrl(e.target.value);
+                      }}
                       placeholder="http://127.0.0.1:11434/v1"
                     />
                   </label>
@@ -860,7 +996,10 @@ export function ManuscriptChecker() {
                     type="password"
                     autoComplete="off"
                     value={apiKey}
-                    onChange={(e) => { setConfirmed(false); setApiKey(e.target.value); }}
+                    onChange={(e) => {
+                      setConfirmed(false);
+                      setApiKey(e.target.value);
+                    }}
                     placeholder={activeMeta.keyPlaceholder}
                   />
                   <small>{activeMeta.keyHint}</small>
@@ -870,7 +1009,10 @@ export function ManuscriptChecker() {
                   <input
                     list={`private-byok-models-${apiProvider}`}
                     value={apiModel}
-                    onChange={(e) => { setConfirmed(false); setApiModel(e.target.value); }}
+                    onChange={(e) => {
+                      setConfirmed(false);
+                      setApiModel(e.target.value);
+                    }}
                     placeholder={activeMeta.defaultModel}
                   />
                   <datalist id={`private-byok-models-${apiProvider}`}>
@@ -887,24 +1029,20 @@ export function ManuscriptChecker() {
                     checked={apiPersist}
                     onChange={(e) => setApiPersist(e.target.checked)}
                   />
-                  <span>
-                    Keep saved settings on this device after closing the tab
-                  </span>
+                  <span>Keep saved settings on this device after closing the tab</span>
                 </label>
-                <div className="actions">
+                <div className={s.actionRow}>
                   <button
                     type="button"
-                    className="run"
+                    className={s.secondaryBtn}
                     disabled={apiTesting}
                     onClick={() => void handleSaveByok(true)}
                   >
-                    {apiTesting
-                      ? "Testing…"
-                      : `Test & save ${activeMeta.shortLabel}`}
+                    {apiTesting ? "Testing…" : `Test & save ${activeMeta.shortLabel}`}
                   </button>
                   <button
                     type="button"
-                    className="run"
+                    className={s.secondaryBtn}
                     disabled={apiTesting}
                     onClick={() => void handleSaveByok(false)}
                   >
@@ -914,9 +1052,7 @@ export function ManuscriptChecker() {
                 {apiStatus && (
                   <p
                     role="status"
-                    className={
-                      apiStatus.kind === "err" ? "notice" : "byok-ok-note"
-                    }
+                    className={apiStatus.kind === "err" ? "notice" : "byok-ok-note"}
                   >
                     {apiStatus.text}
                   </p>
@@ -924,26 +1060,42 @@ export function ManuscriptChecker() {
               </div>
             )}
 
-            {hasManuscript && <label className="custody-banner">
-              <input type="checkbox" checked={confirmed} disabled={aiRunning} onChange={e => setConfirmed(e.target.checked)} />
-              <span>I agree to send draft text, scan findings and my question to <strong>{apiProvider === "custom" ? apiBaseUrl.trim() || activeMeta.defaultBaseUrl : activeMeta.label}</strong> ({apiModel.trim() || activeMeta.defaultModel}) for this review. The PDF and my notes stay in this tab.</span>
-            </label>}
-            <div className="actions">
+            {hasManuscript && (
+              <label className={s.consentRow}>
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  disabled={aiRunning}
+                  onChange={(e) => setConfirmed(e.target.checked)}
+                />
+                <span>
+                  I agree to send draft text, scan findings and my question to{" "}
+                  <strong>
+                    {apiProvider === "custom"
+                      ? apiBaseUrl.trim() || activeMeta.defaultBaseUrl
+                      : activeMeta.label}
+                  </strong>{" "}
+                  ({apiModel.trim() || activeMeta.defaultModel}) for this review. The PDF and my notes stay in this tab.
+                </span>
+              </label>
+            )}
+
+            <div className={s.actionRow}>
               <button
                 type="button"
+                className={s.primaryBtn}
                 disabled={!confirmed || tooLong || aiRunning || Boolean(busy) || !hasManuscript}
                 onClick={() => void runByokAudit()}
               >
-                Run private AI review with{" "}
-                {activeMeta.shortLabel}
+                Run private AI review with {activeMeta.shortLabel}
               </button>
               {aiRunning && (
                 <button
                   type="button"
-                  className="run"
+                  className={s.secondaryBtn}
                   onClick={() => abortRef.current?.abort()}
                 >
-                  <Square size={13} /> Stop
+                  <Square size={13} aria-hidden="true" /> Stop
                 </button>
               )}
             </div>
@@ -951,101 +1103,162 @@ export function ManuscriptChecker() {
         )}
 
         {lane === "companion" && (
-          <div className="private-lane-body">
-            <p>Copy your draft, local findings and question into a new chat with your agent. Only share text your provider is allowed to process. Paste the JSON reply here to check the calculations in this browser.</p>
-            {!hasManuscript ? <p>Add a PDF or paste text above to start.</p> : !tooLong && !aiRunning && !busy && (
-              <>
-                <Copy
-                  key={manuscriptSourceText + focus + customQuestion}
-                  label="Copy draft and review instructions"
-                  value={() => {
-                    const id = reviewId || crypto.randomUUID();
-                    setReviewId(id);
-                    const scan = ensureDeterministicScan();
-                    return buildPrivateManuscriptPrompt({
-                      reviewId: id, manuscriptText: manuscriptSourceText, focus, customQuestion,
-                      preScanFlags: scan?.flags.map(({ where, label, quote, reason }) => ({ where, label, quote, reason })),
-                      contextGuardrails: scan?.context.map(c => c.advice),
-                    });
-                  }}
-                />
-                {reviewId && <>
-                  <label>Agent’s JSON reply
-                    <textarea rows={4} spellCheck={false} autoComplete="off" maxLength={150000} value={reply} onChange={e => setReply(e.target.value)} />
-                  </label>
-                  <button type="button" disabled={!reply.trim()} onClick={() => {
-                    setAiError("");
-                    try {
-                      const audit = parsePrivateAiAudit(reply, {
-                        strict: true, manuscriptText: manuscriptSourceText, reviewId,
-                        custodyClass: "user-managed-ai", providerLabel: "Your agent",
-                        modelsUsed: ["Imported review"], focus, durationMs: 0,
-                      });
-                      setAiAudit(audit);
-                      setReply("");
-                    } catch (importError) {
-                      setAiError(importError instanceof Error ? importError.message : "Check the JSON reply.");
-                    }
-                  }}>Check agent reply</button>
-                </>}
-              </>
-            )}
-            <p>Prefer to work in your own tools? <a href="/agents#private-review" target="_blank" rel="noopener noreferrer">Set up the private review skill</a> or use the <a href="/agents#offline" target="_blank" rel="noopener noreferrer">local tools</a>. Keep unpublished text out of public submission tools.</p>
-            <details>
-              <summary>Connect an installed agent with Companion</summary>
-            <p className="custody-banner">
-              <ShieldCheck size={15} />{" "}
-              <span>
-                <b>Runs on your computer:</b> PubBug Companion connects this tab on <code>127.0.0.1:3976</code> to your installed Claude Code, Codex, Gemini CLI, OpenCode, or Antigravity account. Your AI tool may send the draft to its provider.
-              </span>
+          <div className={s.laneBody}>
+            <p>
+              Copy your draft, local findings and question into a new chat with your agent. Only share text your provider is allowed to process. Paste the JSON reply here to check the calculations in this browser.
             </p>
-            <div className="actions">
-              <button
-                type="button"
-                className="run"
-                disabled={companionState === "checking"}
-                onClick={() => void detectLocalCompanion()}
-              >
-                <RefreshCw size={14} />{" "}
-                {companionState === "checking"
-                  ? "Checking 127.0.0.1:3976…"
-                  : "Detect local companion"}
-              </button>
-              <a className="cta" href="/studio?mode=presubmit">
-                Open Pre-submission Studio
-              </a>
-              <a className="run" href="/author-review">
-                Review full manuscript
-              </a>
-              <a className="run" href="/screen">
-                Screen references
-              </a>
-            </div>
-            {companionState === "online" && (
-              <p className="byok-ok-note" role="status">
-                Local Companion is running
-                {companionVersion ? ` (v${companionVersion})` : ""}. Open
-                Pre-submission Studio to stream CLI reviews and compare models side by side.
-              </p>
+            {!hasManuscript ? (
+              <p className={s.statusRow}>Add a PDF or paste text above to start.</p>
+            ) : (
+              !tooLong &&
+              !aiRunning &&
+              !busy && (
+                <>
+                  <div className={s.actionRow}>
+                    <Copy
+                      key={manuscriptSourceText + focus + customQuestion}
+                      label="Copy draft and review instructions"
+                      value={() => {
+                        const id = reviewId || crypto.randomUUID();
+                        setReviewId(id);
+                        const scan = ensureDeterministicScan();
+                        return buildPrivateManuscriptPrompt({
+                          reviewId: id,
+                          manuscriptText: manuscriptSourceText,
+                          focus,
+                          customQuestion,
+                          preScanFlags: scan?.flags.map(({ where, label, quote, reason }) => ({
+                            where,
+                            label,
+                            quote,
+                            reason,
+                          })),
+                          contextGuardrails: scan?.context.map((c) => c.advice),
+                        });
+                      }}
+                    />
+                  </div>
+                  {reviewId && (
+                    <>
+                      <label className={s.questionLabel}>
+                        Agent’s JSON reply
+                        <textarea
+                          className={s.textarea}
+                          rows={4}
+                          spellCheck={false}
+                          autoComplete="off"
+                          maxLength={150000}
+                          value={reply}
+                          onChange={(e) => setReply(e.target.value)}
+                        />
+                      </label>
+                      <div className={s.actionRow}>
+                        <button
+                          type="button"
+                          className={s.primaryBtn}
+                          disabled={!reply.trim()}
+                          onClick={() => {
+                            setAiError("");
+                            try {
+                              const audit = parsePrivateAiAudit(reply, {
+                                strict: true,
+                                manuscriptText: manuscriptSourceText,
+                                reviewId,
+                                custodyClass: "user-managed-ai",
+                                providerLabel: "Your agent",
+                                modelsUsed: ["Imported review"],
+                                focus,
+                                durationMs: 0,
+                              });
+                              setAiAudit(audit);
+                              setReply("");
+                            } catch (importError) {
+                              setAiError(
+                                importError instanceof Error
+                                  ? importError.message
+                                  : "Check the JSON reply.",
+                              );
+                            }
+                          }}
+                        >
+                          Check agent reply
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </>
+              )
             )}
-            {companionState === "offline" && (
-              <p className="notice" role="status">
-                Local Companion isn&apos;t running on port 3976 yet. Start it with the command below, or switch to{" "}
-                <button
-                  type="button"
-                  className="journal-link"
-                  onClick={() => switchLane("byok")}
-                >
-                  Your own API key
-                </button>{" "}
-                with no install.
-              </p>
-            )}
-            <pre>npx -y https://pubbug.org/companion.tgz --open</pre>
-            <Copy
-              label="Copy command"
-              value="npx -y https://pubbug.org/companion.tgz --open"
-            />
+            <p>
+              Prefer to work in your own tools?{" "}
+              <a href="/agents#private-review" target="_blank" rel="noopener noreferrer">
+                Set up the private review skill
+              </a>{" "}
+              or use the{" "}
+              <a href="/agents#offline" target="_blank" rel="noopener noreferrer">
+                local tools
+              </a>
+              . Keep unpublished text out of public submission tools.
+            </p>
+            <details className={s.disclosure} style={{ marginTop: 4 }}>
+              <summary>Connect an installed agent with Companion</summary>
+              <div className={s.disclosureBody}>
+                <p className={s.inlineNotice}>
+                  <ShieldCheck size={15} aria-hidden="true" />
+                  <span>
+                    <b>Runs on your computer:</b> PubBug Companion connects this tab on{" "}
+                    <code>127.0.0.1:3976</code> to your installed Claude Code, Codex, Gemini CLI, OpenCode, or Antigravity account. Your AI tool may send the draft to its provider.
+                  </span>
+                </p>
+                <div className={s.actionRow}>
+                  <button
+                    type="button"
+                    className={s.secondaryBtn}
+                    disabled={companionState === "checking"}
+                    onClick={() => void detectLocalCompanion()}
+                  >
+                    <RefreshCw size={14} aria-hidden="true" />{" "}
+                    {companionState === "checking"
+                      ? "Checking 127.0.0.1:3976…"
+                      : "Detect local companion"}
+                  </button>
+                  <a className={s.primaryBtn} href="/studio?mode=presubmit">
+                    Open Pre-submission Studio
+                  </a>
+                  <a className={s.secondaryBtn} href="/author-review">
+                    Review full manuscript
+                  </a>
+                  <a className={s.secondaryBtn} href="/screen">
+                    Screen references
+                  </a>
+                </div>
+                {companionState === "online" && (
+                  <p className="byok-ok-note" role="status">
+                    Local Companion is running
+                    {companionVersion ? ` (v${companionVersion})` : ""}. Open Pre-submission Studio to stream CLI reviews and compare models side by side.
+                  </p>
+                )}
+                {companionState === "offline" && (
+                  <p className="notice" role="status">
+                    Local Companion isn&apos;t running on port 3976 yet. Start it with the command below, or switch to{" "}
+                    <button
+                      type="button"
+                      className="journal-link"
+                      onClick={() => switchLane("byok")}
+                    >
+                      Your own API key
+                    </button>{" "}
+                    with no install.
+                  </p>
+                )}
+                <pre className={s.codeBlock}>npx -y https://pubbug.org/companion.tgz --open</pre>
+                <div className={s.actionRow}>
+                  <Copy
+                    label="Copy command"
+                    value="npx -y https://pubbug.org/companion.tgz --open"
+                  />
+                </div>
+              </div>
             </details>
           </div>
         )}
@@ -1055,16 +1268,17 @@ export function ManuscriptChecker() {
             {aiProgress}
           </p>
         )}
-        {aiError && <p role="alert">{aiError}</p>}
+        {aiError && (
+          <p className={s.errorRow} role="alert">
+            {aiError}
+          </p>
+        )}
       </section>
 
       {aiAudit && (
-        <section
-          aria-label="Private AI audit results"
-          className="private-ai-results"
-        >
-          <article className="card">
-            <div className="private-ai-result-meta">
+        <section aria-label="Private AI audit results" className={s.aiResults}>
+          <article className={s.aiResultCard}>
+            <div className={s.metaRow}>
               <span className={verdictBadge(aiAudit.verdict).className}>
                 {verdictBadge(aiAudit.verdict).label}
               </span>
@@ -1072,7 +1286,8 @@ export function ManuscriptChecker() {
                 {CUSTODY_DESCRIPTIONS[aiAudit.custodyClass].badge}
               </span>
               <small>
-                {aiAudit.modelsUsed.join(" + ")}{aiAudit.durationMs > 0 && ` · ${(aiAudit.durationMs / 1000).toFixed(1)}s`}
+                {aiAudit.modelsUsed.join(" + ")}
+                {aiAudit.durationMs > 0 && ` · ${(aiAudit.durationMs / 1000).toFixed(1)}s`}
               </small>
             </div>
             <h2>AI summary</h2>
@@ -1087,23 +1302,22 @@ export function ManuscriptChecker() {
           </article>
 
           {aiAudit.verifiedMathFindings.length > 0 && (
-            <section>
-              <h3>
-                Reproduced math issues (
-                {aiAudit.verifiedMathFindings.length})
+            <section className={s.aiResults}>
+              <h3 className={s.resultsHeading}>
+                Reproduced math issues ({aiAudit.verifiedMathFindings.length})
               </h3>
               {aiAudit.verifiedMathFindings.map((item) => (
                 <article
-                  className="card"
+                  className={s.aiResultCard}
                   key={`${item.location}|${item.formula}|${item.reported}`}
                 >
-                  <div className="private-ai-result-meta">
+                  <div className={s.metaRow}>
                     <span className="pill pill-verified">Math verified</span>
                     <strong>
                       {item.location} · {item.proof.method}
                     </strong>
                   </div>
-                  <blockquote>{item.excerpt}</blockquote>
+                  <blockquote className={s.findingQuote}>{item.excerpt}</blockquote>
                   <Replay proof={item.proof} defaultOpen />
                   <p>
                     <b>Suggested fix:</b> {item.suggestedFix}
@@ -1115,32 +1329,29 @@ export function ManuscriptChecker() {
           )}
 
           {aiAudit.qualitativeFindings.length > 0 && (
-            <section>
-              <h3>
-                Methods, tables &amp; claim consistency (
-                {aiAudit.qualitativeFindings.length})
+            <section className={s.aiResults}>
+              <h3 className={s.resultsHeading}>
+                Methods, tables &amp; claim consistency ({aiAudit.qualitativeFindings.length})
               </h3>
               {aiAudit.qualitativeFindings.map((item) => (
                 <article
-                  className="card"
+                  className={s.aiResultCard}
                   key={`${item.location}|${item.category}|${item.issue}`}
                 >
-                  <div className="private-ai-result-meta">
+                  <div className={s.metaRow}>
                     <span
                       className={
-                        item.severity === "high"
-                          ? "pill pill-warn"
-                          : "pill pill-muted"
+                        item.severity === "high" ? "pill pill-warn" : "pill pill-muted"
                       }
                     >
                       {item.severity.toUpperCase()} · {item.category}
                     </span>
                     <strong>{item.location}</strong>
                   </div>
-                  {item.quote && <blockquote>{item.quote}</blockquote>}
+                  {item.quote && <blockquote className={s.findingQuote}>{item.quote}</blockquote>}
                   <p>{item.issue}</p>
                   {item.benignCheck && (
-                    <small style={{ display: "block", marginBottom: 6 }}>
+                    <small>
                       <b>Other explanation tested:</b> {item.benignCheck}
                     </small>
                   )}
@@ -1155,26 +1366,27 @@ export function ManuscriptChecker() {
           )}
 
           {aiAudit.preScanTriage.length > 0 && (
-            <details open>
+            <details className={s.disclosure} open>
               <summary>
-                AI notes on the offline scan flags (
-                {aiAudit.preScanTriage.length})
+                AI notes on the offline scan flags ({aiAudit.preScanTriage.length})
               </summary>
-              {aiAudit.preScanTriage.map((item) => (
-                <article
-                  className="card"
-                  key={`${item.flagQuote}|${item.assessment}|${item.explanation}`}
-                >
-                  <strong>{item.assessment.replaceAll("_", " ")}</strong>
-                  <blockquote>{item.flagQuote}</blockquote>
-                  <p>{item.explanation}</p>
-                </article>
-              ))}
+              <div className={s.disclosureBody}>
+                {aiAudit.preScanTriage.map((item) => (
+                  <article
+                    className={s.aiResultCard}
+                    key={`${item.flagQuote}|${item.assessment}|${item.explanation}`}
+                  >
+                    <strong>{item.assessment.replaceAll("_", " ")}</strong>
+                    <blockquote className={s.findingQuote}>{item.flagQuote}</blockquote>
+                    <p>{item.explanation}</p>
+                  </article>
+                ))}
+              </div>
             </details>
           )}
 
           {aiAudit.reviewerQuestions.length > 0 && (
-            <article className="card">
+            <article className={s.aiResultCard}>
               <h3>Likely Reviewer #2 questions</h3>
               <ol className="private-reviewer-list">
                 {aiAudit.reviewerQuestions.map((q) => (
@@ -1185,59 +1397,59 @@ export function ManuscriptChecker() {
           )}
 
           {aiAudit.rejectedMathClaims.length > 0 && (
-            <details>
+            <details className={s.disclosure}>
               <summary>
-                AI math claims that didn&apos;t reproduce (
-                {aiAudit.rejectedMathClaims.length})
+                AI math claims that didn&apos;t reproduce ({aiAudit.rejectedMathClaims.length})
               </summary>
-              <p>
-                PubBug replayed these AI-suggested calculations and left them out of the verified list:
-              </p>
-              {aiAudit.rejectedMathClaims.map((item) => (
-                <article
-                  className="card"
-                  key={`${item.location}|${item.method}|${item.excerpt}|${item.reason}`}
-                >
-                  <strong>
-                    {item.location} · {item.method}
-                  </strong>
-                  {item.excerpt && <blockquote>{item.excerpt}</blockquote>}
-                  <small>{item.reason}</small>
-                </article>
-              ))}
+              <div className={s.disclosureBody}>
+                <p>
+                  PubBug replayed these AI-suggested calculations and left them out of the verified list:
+                </p>
+                {aiAudit.rejectedMathClaims.map((item) => (
+                  <article
+                    className={s.aiResultCard}
+                    key={`${item.location}|${item.method}|${item.excerpt}|${item.reason}`}
+                  >
+                    <strong>
+                      {item.location} · {item.method}
+                    </strong>
+                    {item.excerpt && <blockquote className={s.findingQuote}>{item.excerpt}</blockquote>}
+                    <small>{item.reason}</small>
+                  </article>
+                ))}
+              </div>
             </details>
           )}
         </section>
       )}
 
-      <details>
+      <details className={s.disclosure}>
         <summary>Review notes and manual checks</summary>
-        <p>
-          Compare sample sizes across the abstract, tables, and participant flow. Check figure labels against your source files, and make sure exclusions and primary outcomes match the protocol.
-        </p>
-        {NOTE_FIELDS.map((f, i) => (
-          <label key={f}>
-            {f}
-            <textarea
-              spellCheck={false}
-              autoComplete="off"
-              value={notes[i]}
-              onChange={(e) =>
-                setNotes(notes.map((v, j) => (j === i ? e.target.value : v)))
-              }
-            />
-          </label>
-        ))}
+        <div className={s.disclosureBody}>
+          <p>
+            Compare sample sizes across the abstract, tables, and participant flow. Check figure labels against your source files, and make sure exclusions and primary outcomes match the protocol.
+          </p>
+          {NOTE_FIELDS.map((f, i) => (
+            <label key={f}>
+              {f}
+              <textarea
+                spellCheck={false}
+                autoComplete="off"
+                value={notes[i]}
+                onChange={(e) =>
+                  setNotes(notes.map((v, j) => (j === i ? e.target.value : v)))
+                }
+              />
+            </label>
+          ))}
+        </div>
       </details>
 
-      <div className="actions">
+      <div className={s.exportBar}>
         <button
           type="button"
-          disabled={
-            Boolean(busy) ||
-            aiRunning ||
-            !(result || aiAudit || notes.some(Boolean))
-          }
+          className={s.primaryBtn}
+          disabled={Boolean(busy) || aiRunning || !(result || aiAudit || notes.some(Boolean))}
           onClick={downloadReview}
         >
           Download review

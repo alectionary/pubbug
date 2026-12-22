@@ -1,4 +1,5 @@
 "use client";
+
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ReferenceMonitor } from "./ReferenceMonitor";
 import { Download, FileUp, ListChecks, ShieldAlert } from "lucide-react";
@@ -6,6 +7,7 @@ import { paperLink } from "@/lib/community";
 import { compareWatch, readWatch, snapshot, watchKey, type ReferenceWatch } from "@/lib/domain/reference-watch";
 import { referenceIds as extractIdentifiers } from "@/lib/domain/reference-input";
 import { PrivacyBadge } from "./SurfaceChrome";
+import s from "./Screener.module.css";
 
 type LookupFinding = {
   id: string;
@@ -57,12 +59,12 @@ const SAMPLE_LIST = [
   "10.1038/nature12373",
 ].join("\n");
 
-function complete(row:LookupRow) {
+function complete(row: LookupRow) {
   return row.communityChecked && (row.retractionChecked || row.retracted);
 }
 
-function flagged(row:LookupRow) {
-  return row.findingsCount>0 || row.commentsCount>0 || row.retracted;
+function flagged(row: LookupRow) {
+  return row.findingsCount > 0 || row.commentsCount > 0 || row.retracted;
 }
 
 function downloadBlob(content: string, filename: string, mime: string) {
@@ -87,12 +89,12 @@ function readSavedList() {
   }
 }
 
-function listenForChanges(refresh:()=>void) {
-  window.addEventListener("storage",refresh);
-  window.addEventListener(watchKey,refresh);
-  return ()=>{
-    window.removeEventListener("storage",refresh);
-    window.removeEventListener(watchKey,refresh);
+function listenForChanges(refresh: () => void) {
+  window.addEventListener("storage", refresh);
+  window.addEventListener(watchKey, refresh);
+  return () => {
+    window.removeEventListener("storage", refresh);
+    window.removeEventListener(watchKey, refresh);
   };
 }
 
@@ -114,16 +116,16 @@ export function Screener({
   const [filter, setFilter] = useState<"all" | "flagged" | "retracted" | "clean" | "incomplete">(
     "all",
   );
-  const [preview,setPreview] = useState(false);
+  const [preview, setPreview] = useState(false);
   const [dragging, setDragging] = useState(false);
   const ranInitial = useRef(false);
-  const watch = readWatch(useSyncExternalStore(listenForChanges, readSavedList, ()=>null));
-  const [storageError,storageFailed] = useState(false);
-  const delta = watch && data ? compareWatch(watch,data.results) : null;
+  const watch = readWatch(useSyncExternalStore(listenForChanges, readSavedList, () => null));
+  const [storageError, storageFailed] = useState(false);
+  const delta = watch && data ? compareWatch(watch, data.results) : null;
 
   function remember(next: ReferenceWatch | null) {
     try {
-      if (next) localStorage.setItem(watchKey,JSON.stringify(next));
+      if (next) localStorage.setItem(watchKey, JSON.stringify(next));
       else localStorage.removeItem(watchKey);
       window.dispatchEvent(new Event(watchKey));
       storageFailed(false);
@@ -131,6 +133,7 @@ export function Screener({
       storageFailed(true);
     }
   }
+
   const detectedIds = mode === "list" ? extractIdentifiers(text) : [];
 
   const executeScreen = useCallback(
@@ -262,9 +265,9 @@ export function Screener({
   }
 
   const allRows = data?.results || [];
-  const incomplete = allRows.filter(row=>!complete(row));
-  const clear = allRows.filter(row=>complete(row) && !flagged(row));
-  const rows = allRows.filter(row => {
+  const incomplete = allRows.filter((row) => !complete(row));
+  const clear = allRows.filter((row) => complete(row) && !flagged(row));
+  const rows = allRows.filter((row) => {
     if (filter === "flagged") return flagged(row);
     if (filter === "retracted") return row.retracted;
     if (filter === "clean") return complete(row) && !flagged(row);
@@ -274,11 +277,11 @@ export function Screener({
 
   function recheck() {
     if (!watch) return;
-    const savedIds = watch.rows.map(r=>r.query);
+    const savedIds = watch.rows.map((r) => r.query);
     const listText = savedIds.join("\n");
     setMode("list");
     setText(listText);
-    void executeScreen({activeMode:"list",refDoi:"",listText,savedIds});
+    void executeScreen({ activeMode: "list", refDoi: "", listText, savedIds });
   }
 
   function exportCsv() {
@@ -324,54 +327,48 @@ export function Screener({
   }
 
   return (
-    <div className="narrow">
-      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+    <div className={s.page}>
+      <nav className={s.breadcrumb} aria-label="Breadcrumb">
         <a href="/tools">Tools</a>
         <span aria-hidden="true">/</span>
-        <span className="breadcrumb-id">Reference screener</span>
+        <span className={s.breadcrumbCurrent}>Reference screener</span>
       </nav>
-      <div className="intro-compact">
-        <div className="eyebrow-row">
+
+      <div className={s.header}>
+        <div className={s.eyebrowRow}>
           <PrivacyBadge boundary="identifier-lookup" />
-          <span className="pill">Up to 100 papers at a time</span>
+          <span className={s.metaPill}>Up to 100 papers at a time</span>
         </div>
-        <h1>Screen a reference list</h1>
-        <p className="page-lead">
+        <h1 className={s.title}>Screen a reference list</h1>
+        <p className={s.lead}>
           Paste citations or drop a reference file. Your browser extracts the identifiers. When you select Screen papers, PubBug receives the IDs and checks OpenAlex for retractions.
         </p>
       </div>
 
-      {storageError && <p role="alert">This browser could not access the saved list. You can still screen references and export a copy.</p>}
-      {watch && <section className="card">
-        <h2>Saved references</h2>
-        <p>{watch.rows.length} saved here on {watch.date.slice(0,10)}. Recheck before you submit or cite. This local copy is separate from daily account checks.</p>
-        <div className="actions">
-          <button type="button" className="cta" disabled={busy} onClick={recheck}>Recheck saved list</button>
-          <button type="button" className="run" disabled={busy} onClick={()=>remember(null)}>Forget saved list</button>
-        </div>
-      </section>}
+      {storageError && (
+        <p className={s.alert} role="alert">
+          This browser could not access the saved list. You can still screen references and export a copy.
+        </p>
+      )}
 
-      {watch && !data && <ReferenceMonitor ids={watch.rows.map(r=>r.query)}/>}
-      <div className="segmented-tabs" role="tablist" aria-label="Screening mode" style={{ marginBottom: 16 }}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "list"}
-          disabled={busy}
-          onClick={() => {setMode("list"); setData(null); setError("");}}
-        >
-          <ListChecks size={14} aria-hidden="true" /> Paste DOIs / Upload BibTeX or RIS
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "references"}
-          disabled={busy}
-          onClick={() => {setMode("references"); setData(null); setError("");}}
-        >
-          Screen a paper's references
-        </button>
-      </div>
+      {watch && (
+        <section className={s.savedCard}>
+          <h2>Saved references</h2>
+          <p>
+            {watch.rows.length} saved here on {watch.date.slice(0, 10)}. Recheck before you submit or cite. This local copy is separate from daily account checks.
+          </p>
+          <div className={s.actionRow}>
+            <button type="button" className={s.primaryBtn} disabled={busy} onClick={recheck}>
+              Recheck saved list
+            </button>
+            <button type="button" className="run" disabled={busy} onClick={() => remember(null)}>
+              Forget saved list
+            </button>
+          </div>
+        </section>
+      )}
+
+      {watch && !data && <ReferenceMonitor ids={watch.rows.map((r) => r.query)} />}
 
       <div
         onDragEnter={(e) => {
@@ -392,140 +389,255 @@ export function Screener({
         }}
       >
         <form
-          className={dragging ? "card screen-form drop-active" : "card screen-form"}
+          className={dragging ? `${s.commandCard} ${s.dropActive}` : s.commandCard}
           onSubmit={(e) => {
             e.preventDefault();
             void runScreen();
           }}
         >
-        {mode === "list" ? (
-          <>
-            <label>
-              DOIs, PMIDs, arXiv IDs, or drop a .bib / .ris file (up to 100)
-              <textarea
-                rows={6}
-                value={text}
-                disabled={busy}
-                onKeyDown={(e) => {
-                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !busy && text.trim()) {
-                    e.preventDefault();
-                    void runScreen();
-                  }
-                }}
-                onChange={(e) => {setText(e.target.value); setData(null); setError("");}}
-                placeholder={"10.1055/a-2870-7457\n10.1038/s41591-020-1124-9\nPMID:32972554"}
-              />
-            </label>
-            {preview && <p className="notice" role="status">Review the identifiers above. Nothing has been sent. Remove any you want to keep private.</p>}
-            {text.trim() && (
-              <small>
-                {detectedIds.length === 0
-                  ? "No DOIs, PMIDs or arXiv IDs detected yet."
-                  : detectedIds.length > 100
-                    ? `${detectedIds.length} distinct identifiers detected · split into groups of 100 or fewer.`
-                    : `${detectedIds.length} identifier${detectedIds.length === 1 ? "" : "s"} ready to screen.`}
-              </small>
-            )}
-            <div className="actions">
-              <button disabled={busy || !text.trim()}>
-                {busy ? "Screening…" : "Screen papers"}
-              </button>
-              <label className="run file-btn">
-                <FileUp size={15} /> Upload .bib / .ris / .txt
-                <input
-                  type="file"
-                  accept=".bib,.ris,.txt,.csv"
-                  hidden
-                  disabled={busy}
-                  onChange={(e) => {handleFile(e.target.files?.[0]); e.target.value = "";}}
-                />
-              </label>
+          <div className={s.commandBar}>
+            <div className={s.modeSwitch} role="tablist" aria-label="Screening mode">
               <button
                 type="button"
-                className="run"
+                role="tab"
+                className={s.modeBtn}
+                aria-selected={mode === "list"}
                 disabled={busy}
                 onClick={() => {
-                  setText(SAMPLE_LIST);
-                  void runScreen({ listText: SAMPLE_LIST, nextMode: "list" });
+                  setMode("list");
+                  setData(null);
+                  setError("");
                 }}
               >
-                Try sample library
+                <ListChecks size={14} aria-hidden="true" /> Paste DOIs / Upload BibTeX or RIS
               </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <label>
-              Paper DOI or PMID to check its references
-              <input
-                value={sourceDoi}
+              <button
+                type="button"
+                role="tab"
+                className={s.modeBtn}
+                aria-selected={mode === "references"}
                 disabled={busy}
-                onChange={(e) => {setSourceDoi(e.target.value); setData(null); setError("");}}
-                placeholder="e.g. 10.1038/s41591-020-1124-9"
-              />
-            </label>
-            <div className="actions">
-              <button disabled={busy || !sourceDoi.trim()}>
-                {busy ? "Fetching references…" : "Screen reference list"}
+                onClick={() => {
+                  setMode("references");
+                  setData(null);
+                  setError("");
+                }}
+              >
+                Screen a paper&apos;s references
               </button>
             </div>
-          </>
-        )}
+          </div>
+
+          {mode === "list" ? (
+            <>
+              <div className={s.commandBody}>
+                <div className={s.fieldLabelRow}>
+                  <label htmlFor="screener-list-input" className={s.fieldLabel}>
+                    DOIs, PMIDs, arXiv IDs, or drop a .bib / .ris file (up to 100)
+                  </label>
+                  {text.trim() && (
+                    <span
+                      className={
+                        detectedIds.length > 100
+                          ? `${s.countPill} ${s.countPillOver}`
+                          : s.countPill
+                      }
+                    >
+                      {detectedIds.length === 0
+                        ? "0 IDs detected"
+                        : detectedIds.length > 100
+                          ? `${detectedIds.length} / 100 max`
+                          : `${detectedIds.length} ready`}
+                    </span>
+                  )}
+                </div>
+                <textarea
+                  id="screener-list-input"
+                  className={s.textarea}
+                  rows={6}
+                  value={text}
+                  disabled={busy}
+                  onKeyDown={(e) => {
+                    if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !busy && text.trim()) {
+                      e.preventDefault();
+                      void runScreen();
+                    }
+                  }}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    setData(null);
+                    setError("");
+                  }}
+                  placeholder={"10.1055/a-2870-7457\n10.1038/s41591-020-1124-9\nPMID:32972554"}
+                />
+                {preview && (
+                  <p className={s.previewNotice} role="status">
+                    Review the identifiers above. Nothing has been sent. Remove any you want to keep private.
+                  </p>
+                )}
+              </div>
+
+              <div className={s.commandFooter}>
+                <div className={s.footerLeft}>
+                  <button
+                    type="submit"
+                    className={s.primaryBtn}
+                    disabled={busy || !text.trim()}
+                  >
+                    {busy ? "Screening…" : "Screen papers"}
+                  </button>
+                  <label className={s.uploadBtn}>
+                    <FileUp size={14} aria-hidden="true" /> Upload .bib / .ris / .txt
+                    <input
+                      type="file"
+                      accept=".bib,.ris,.txt,.csv"
+                      hidden
+                      disabled={busy}
+                      onChange={(e) => {
+                        handleFile(e.target.files?.[0]);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  className={s.sampleBtn}
+                  disabled={busy}
+                  onClick={() => {
+                    setText(SAMPLE_LIST);
+                    void runScreen({ listText: SAMPLE_LIST, nextMode: "list" });
+                  }}
+                >
+                  Try sample library
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className={s.commandBody}>
+                <label htmlFor="screener-source-doi" className={s.fieldLabel}>
+                  Paper DOI or PMID to check its references
+                </label>
+                <input
+                  id="screener-source-doi"
+                  className={s.input}
+                  value={sourceDoi}
+                  disabled={busy}
+                  onChange={(e) => {
+                    setSourceDoi(e.target.value);
+                    setData(null);
+                    setError("");
+                  }}
+                  placeholder="e.g. 10.1038/s41591-020-1124-9"
+                />
+              </div>
+
+              <div className={s.commandFooter}>
+                <div className={s.footerLeft}>
+                  <button
+                    type="submit"
+                    className={s.primaryBtn}
+                    disabled={busy || !sourceDoi.trim()}
+                  >
+                    {busy ? "Fetching references…" : "Screen reference list"}
+                  </button>
+                </div>
+                <span className={s.footerHint}>Checks up to the first 100 indexed references</span>
+              </div>
+            </>
+          )}
         </form>
       </div>
 
       {busy && (
-        <div className="loading-card" role="status" aria-live="polite">
+        <div className={s.loadingCard} role="status" aria-live="polite">
           <span className="pulse-dot" aria-hidden="true" />
           <span>Checking PubBug and OpenAlex for retractions…</span>
         </div>
       )}
 
-      {error && <p role="alert" className="alert-text">{error}</p>}
+      {error && (
+        <p role="alert" className={s.alert}>
+          {error}
+        </p>
+      )}
 
       {data && (
-        <section className="section-block">
+        <section className={s.resultsSection}>
           {data.sourcePaper && (
-            <p>
+            <p className={s.sourceNote}>
               References cited by{" "}
               <a href={paperLink(data.sourcePaper.doi)}>
                 <b>{data.sourcePaper.title}</b>
               </a>
             </p>
           )}
-          {data.sourcePaper && data.sourcePaper.total > data.count && <p className="notice">Found {data.count} IDs out of {data.sourcePaper.total} indexed references. Only the first 100 are checked.</p>}
-          <h2>Screening results</h2>
-          <p role="status">{data.count-incomplete.length} of {data.count} papers have both community and retraction results. No alerts means neither source returned a record or warning. Other issues may still exist.</p>
-          {incomplete.length>0 && <div className="notice">
-            <p>{incomplete.length} {incomplete.length===1 ? "paper needs" : "papers need"} another check. Alerts can still appear when one source is unavailable.</p>
-            <button type="button" className="run" onClick={()=>setFilter("incomplete")}>Show missing checks</button>{" "}
-            <button type="button" className="run" onClick={()=>void executeScreen({activeMode:"list",listText:"",refDoi:"",savedIds:allRows.map(row=>row.query)})}>Retry this list</button>
-          </div>}
-          {data.results.some(r => !r.communityChecked) && <p className="notice">Community records are missing for some papers.</p>}
-          <div className="stats-strip">
-            <div className="stat-box">
+          {data.sourcePaper && data.sourcePaper.total > data.count && (
+            <p className="notice">
+              Found {data.count} IDs out of {data.sourcePaper.total} indexed references. Only the first 100 are checked.
+            </p>
+          )}
+          <h2 className={s.resultsHeading}>Screening results</h2>
+          <p className={s.coverageLine} role="status">
+            {data.count - incomplete.length} of {data.count} papers have both community and retraction results. No alerts means neither source returned a record or warning. Other issues may still exist.
+          </p>
+
+          {incomplete.length > 0 && (
+            <div className={s.incompleteBanner}>
+              <p>
+                {incomplete.length} {incomplete.length === 1 ? "paper needs" : "papers need"} another check. Alerts can still appear when one source is unavailable.
+              </p>
+              <div className={s.actionRow}>
+                <button type="button" className="run" onClick={() => setFilter("incomplete")}>
+                  Show missing checks
+                </button>
+                <button
+                  type="button"
+                  className="run"
+                  onClick={() =>
+                    void executeScreen({
+                      activeMode: "list",
+                      listText: "",
+                      refDoi: "",
+                      savedIds: allRows.map((row) => row.query),
+                    })
+                  }
+                >
+                  Retry this list
+                </button>
+              </div>
+            </div>
+          )}
+
+          {data.results.some((r) => !r.communityChecked) && (
+            <p className="notice">Community records are missing for some papers.</p>
+          )}
+
+          <div className={s.statsStrip}>
+            <div className={s.statCell}>
               <strong>{data.count}</strong>
               <span>Papers screened</span>
             </div>
-            <div className="stat-box stat-warn">
+            <div className={`${s.statCell} ${s.statWarn}`}>
               <strong>{data.flaggedCount}</strong>
               <span>With records or alerts</span>
             </div>
-            <div className="stat-box stat-danger">
+            <div className={`${s.statCell} ${s.statDanger}`}>
               <strong>{data.retractedCount}</strong>
               <span>Marked retracted</span>
             </div>
-            <div className="stat-box stat-ok">
+            <div className={`${s.statCell} ${s.statOk}`}>
               <strong>{clear.length}</strong>
               <span>No alerts returned</span>
             </div>
           </div>
 
-          <div className="section-head">
-            <div className="filter-pills">
+          <div className={s.toolbar}>
+            <div className={s.filterPills}>
               <button
                 type="button"
-                aria-pressed={filter==="all"}
+                aria-pressed={filter === "all"}
                 className={filter === "all" ? "pill-btn active" : "pill-btn"}
                 onClick={() => setFilter("all")}
               >
@@ -533,7 +645,7 @@ export function Screener({
               </button>
               <button
                 type="button"
-                aria-pressed={filter==="flagged"}
+                aria-pressed={filter === "flagged"}
                 className={filter === "flagged" ? "pill-btn active" : "pill-btn"}
                 onClick={() => setFilter("flagged")}
               >
@@ -541,27 +653,32 @@ export function Screener({
               </button>
               <button
                 type="button"
-                aria-pressed={filter==="retracted"}
+                aria-pressed={filter === "retracted"}
                 className={filter === "retracted" ? "pill-btn active" : "pill-btn"}
                 onClick={() => setFilter("retracted")}
               >
                 Retracted ({data.retractedCount})
               </button>
-              <button type="button" className={filter==="incomplete" ? "pill-btn active" : "pill-btn"} aria-pressed={filter==="incomplete"} onClick={()=>setFilter("incomplete")}>
+              <button
+                type="button"
+                className={filter === "incomplete" ? "pill-btn active" : "pill-btn"}
+                aria-pressed={filter === "incomplete"}
+                onClick={() => setFilter("incomplete")}
+              >
                 Incomplete ({incomplete.length})
               </button>
               <button
                 type="button"
-                aria-pressed={filter==="clean"}
+                aria-pressed={filter === "clean"}
                 className={filter === "clean" ? "pill-btn active" : "pill-btn"}
                 onClick={() => setFilter("clean")}
               >
                 No alerts ({clear.length})
               </button>
             </div>
-            <div className="actions">
+            <div className={s.exportActions}>
               <button type="button" className="run" onClick={exportCsv}>
-                <Download size={14} /> Export CSV
+                <Download size={14} aria-hidden="true" /> Export CSV
               </button>
               <button
                 type="button"
@@ -574,102 +691,156 @@ export function Screener({
                   )
                 }
               >
-                <Download size={14} /> JSON
+                <Download size={14} aria-hidden="true" /> JSON
               </button>
             </div>
           </div>
 
-          <p role="status">Showing {rows.length} of {data.count} papers. Both downloads include the full list.</p>
-          {!rows.length && <p role="status">No papers match this filter. <button className="run" onClick={() => setFilter("all")}>Show all papers</button></p>}
-          {rows.map((r) => (
-            <article
-              key={r.doi + r.query}
-              className={
-                r.retracted
-                  ? "card screen-row row-retracted"
-                  : r.findingsCount > 0 || r.commentsCount > 0
-                    ? "card screen-row row-flagged"
-                    : "card screen-row"
-              }
-            >
-              <div className="meta">
-                {r.retracted && (
-                  <b className="pill pill-retracted">
-                    <ShieldAlert size={13} /> Retracted
-                  </b>
+          <p className={s.showingNote} role="status">
+            Showing {rows.length} of {data.count} papers. Both downloads include the full list.
+          </p>
+
+          {!rows.length && (
+            <p className={s.showingNote} role="status">
+              No papers match this filter.{" "}
+              <button type="button" className="run" onClick={() => setFilter("all")}>
+                Show all papers
+              </button>
+            </p>
+          )}
+
+          <div className={s.resultList}>
+            {rows.map((r) => (
+              <article
+                key={r.doi + r.query}
+                className={
+                  r.retracted
+                    ? `screen-row ${s.rowCard} ${s.rowRetracted}`
+                    : r.findingsCount > 0 || r.commentsCount > 0
+                      ? `screen-row ${s.rowCard} ${s.rowFlagged}`
+                      : `screen-row ${s.rowCard}`
+                }
+              >
+                <div className={s.rowMeta}>
+                  {r.retracted && (
+                    <b className="pill pill-retracted">
+                      <ShieldAlert size={13} aria-hidden="true" /> Retracted
+                    </b>
+                  )}
+                  {!r.communityChecked && (
+                    <span className="pill pill-challenge">Community records unavailable</span>
+                  )}
+                  {!r.retractionChecked && !r.retracted && (
+                    <span className="pill pill-challenge">Retraction status unknown</span>
+                  )}
+                  {r.openCheckCount > 0 && (
+                    <span className="pill">
+                      {r.openCheckCount} open question{r.openCheckCount === 1 ? "" : "s"}
+                    </span>
+                  )}
+                  {r.findingsCount > r.openCheckCount && (
+                    <b className="pill pill-challenge">
+                      {r.findingsCount - r.openCheckCount} finding
+                      {r.findingsCount - r.openCheckCount === 1 ? "" : "s"}
+                    </b>
+                  )}
+                  {r.commentsCount > 0 && (
+                    <b className="pill">
+                      {r.commentsCount} comment{r.commentsCount === 1 ? "" : "s"}
+                    </b>
+                  )}
+                  {r.corrected && <b className="pill pill-corrected">Corrected</b>}
+                  {r.communityChecked &&
+                    !r.retracted &&
+                    r.findingsCount === 0 &&
+                    r.commentsCount === 0 && (
+                      <span className="pill pill-muted">No PubBug reports</span>
+                    )}
+                  {r.journal && <span>{r.journal}</span>}
+                  {r.year && <span>{r.year}</span>}
+                </div>
+                <h3 className={s.rowTitle}>
+                  <a href={paperLink(r.doi)}>{r.title}</a>
+                </h3>
+                <small className={s.rowDoi}>{r.doi}</small>
+                {r.findings.length > 0 && (
+                  <ul className={s.findingList}>
+                    {r.findings.map((f) => (
+                      <li key={f.id}>
+                        <a href={f.url.replace("https://pubbug.org", "")}>
+                          <b>{f.id.startsWith("CHK-") ? "Finding" : f.id}</b> · {f.title}
+                        </a>
+                        {["withdrawn", "overturned", "retracted"].includes(f.status) && (
+                          <strong> · {f.status}</strong>
+                        )}
+                        {f.explanation && <p>{f.explanation}</p>}
+                      </li>
+                    ))}
+                  </ul>
                 )}
-                {!r.communityChecked && <span className="pill pill-challenge">Community records unavailable</span>}
-                {!r.retractionChecked && !r.retracted && <span className="pill pill-challenge">Retraction status unknown</span>}
-                {r.openCheckCount > 0 && <span className="pill">{r.openCheckCount} open question{r.openCheckCount === 1 ? "" : "s"}</span>}
-                {r.findingsCount > r.openCheckCount && (
-                  <b className="pill pill-challenge">
-                    {r.findingsCount - r.openCheckCount} finding{r.findingsCount - r.openCheckCount === 1 ? "" : "s"}
-                  </b>
-                )}
-                {r.commentsCount > 0 && (
-                  <b className="pill">
-                    {r.commentsCount} comment{r.commentsCount === 1 ? "" : "s"}
-                  </b>
-                )}
-                {r.corrected && <b className="pill pill-corrected">Corrected</b>}
-                {r.communityChecked && !r.retracted && r.findingsCount === 0 && r.commentsCount === 0 && (
-                  <span className="pill pill-muted">No PubBug reports</span>
-                )}
-                {r.journal && <span>{r.journal}</span>}
-                {r.year && <span>{r.year}</span>}
-              </div>
-              <h3>
-                <a href={paperLink(r.doi)}>{r.title}</a>
-              </h3>
-              <small>{r.doi}</small>
-              {r.findings.length > 0 && (
-                <ul className="finding-mini-list">
-                  {r.findings.map((f) => (
-                    <li key={f.id}>
-                      <a href={f.url.replace("https://pubbug.org", "")}>
-                        <b>{f.id.startsWith("CHK-") ? "Finding" : f.id}</b> · {f.title}
-                      </a>
-                      {["withdrawn","overturned","retracted"].includes(f.status) && <strong> · {f.status}</strong>}
-                      {f.explanation && <p>{f.explanation}</p>}
-                    </li>
-                  ))}
-                </ul>
+                <div className={s.rowActions}>
+                  <a href={paperLink(r.doi)}>Open paper record</a>
+                  <a href={"/audit?q=" + encodeURIComponent(r.doi)}>Scan this paper</a>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {data.count > 0 && (
+            <section className={s.watchCard}>
+              {delta && watch && (
+                <>
+                  <h2>Since {watch.date.slice(0, 10)}</h2>
+                  <p role="status">
+                    {delta.changes.size
+                      ? "Updates found for " + delta.changes.size + " of " + data.count + "."
+                      : "No changes found in the records we could compare."}
+                  </p>
+                  {delta.incomplete && (
+                    <p>Some checks were unavailable. Recheck later to compare the missing records.</p>
+                  )}
+                  {data.results
+                    .filter((r) => delta.changes.has(r.query))
+                    .map((r) => (
+                      <p key={r.query}>
+                        <a href={paperLink(r.doi)}>{r.title}</a> ·{" "}
+                        {delta.changes.get(r.query)?.join(" · ")}
+                      </p>
+                    ))}
+                </>
               )}
-              <div className="actions">
-                <a href={paperLink(r.doi)}>Open paper record</a>
-                <a href={"/audit?q=" + encodeURIComponent(r.doi)}>
-                  Scan this paper
-                </a>
-              </div>
-            </article>
-          ))}
-          {data.count>0 && <section className="card">
-            {delta && watch && <>
-              <h2>Since {watch.date.slice(0,10)}</h2>
-              <p role="status">{delta.changes.size ? "Updates found for " + delta.changes.size + " of " + data.count + "." : "No changes found in the records we could compare."}</p>
-              {delta.incomplete && <p>Some checks were unavailable. Recheck later to compare the missing records.</p>}
-              {data.results.filter(r=>delta.changes.has(r.query)).map(r=><p key={r.query}>
-                <a href={paperLink(r.doi)}>{r.title}</a> · {delta.changes.get(r.query)?.join(" · ")}
-              </p>)}
-            </>}
-            {!watch && <h2>Check again before you cite</h2>}
-            <p>Save one list of identifiers and result summaries in this browser. The original file stays private. Saving locally won’t start daily checks.</p>
-            {!watch || delta ? <button className="run" type="button" disabled={Boolean(delta?.incomplete)}
-              onClick={()=>remember(snapshot(data.results,new Date().toISOString()))}>
-              {watch ? "Use these results for future comparisons" : "Save reference list"}
-            </button> : <p>Forget your saved list first to store a different set of references.</p>}
-          </section>}
-          {data.count>0 && <ReferenceMonitor ids={data.results.map(r=>r.query)}/>}
+              {!watch && <h2>Check again before you cite</h2>}
+              <p>
+                Save one list of identifiers and result summaries in this browser. The original file stays private. Saving locally won’t start daily checks.
+              </p>
+              {!watch || delta ? (
+                <div className={s.actionRow}>
+                  <button
+                    className="run"
+                    type="button"
+                    disabled={Boolean(delta?.incomplete)}
+                    onClick={() => remember(snapshot(data.results, new Date().toISOString()))}
+                  >
+                    {watch ? "Use these results for future comparisons" : "Save reference list"}
+                  </button>
+                </div>
+              ) : (
+                <p>Forget your saved list first to store a different set of references.</p>
+              )}
+            </section>
+          )}
+
+          {data.count > 0 && <ReferenceMonitor ids={data.results.map((r) => r.query)} />}
         </section>
       )}
 
-      <details className="disclosure-clean">
+      <details className={s.disclosure}>
         <summary>Batch API for Zotero, publishers &amp; CI</summary>
-        <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
+        <div className={s.disclosureBody}>
           <p>
             Check up to 100 DOIs, PMIDs, or arXiv IDs in one CORS request. No API key needed:
           </p>
-        <pre>{`curl -X POST https://pubbug.org/api/lookup \\
+          <pre className={s.codeBlock}>{`curl -X POST https://pubbug.org/api/lookup \\
   -H 'Content-Type: application/json' \\
   -d '{"identifiers":["10.1055/a-2870-7457","10.1161/CIR.0000000000001193"],"checkRetractions":true}'`}</pre>
         </div>

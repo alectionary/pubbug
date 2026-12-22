@@ -69,8 +69,72 @@ import { SpectraLens } from "./lenses/SpectraLens";
 import { SpreadsheetLens } from "./lenses/SpreadsheetLens";
 import { MathCodeLens } from "./lenses/MathCodeLens";
 import { ProofBundleModal } from "./lenses/ProofBundleModal";
+import styles from "./ForensicLab.module.css";
 
 type LensTab = "images" | "spectra" | "sheet" | "math";
+
+const LENS_META: Record<
+  LensTab,
+  {
+    formatHint: string;
+    title: string;
+    capabilities: readonly string[];
+    caption: string;
+  }
+> = {
+  images: {
+    formatHint: "PNG, JPEG, TIFF, or PDF",
+    title: "Compare Western blots, gels, and micrographs",
+    capabilities: [
+      "Side-by-side",
+      "Blink",
+      "Overlay",
+      "Pixel diff",
+      "Gamma & Copy-Move",
+    ],
+    caption:
+      "Drop image or PDF files anywhere on this stage. Processing runs locally in your browser.",
+  },
+  spectra: {
+    formatHint: "CSV, TSV, XLSX, or PDF",
+    title: "Compare spectra and extract vector curves",
+    capabilities: [
+      "Affine align",
+      "2nd-diff noise r²",
+      "Residuals",
+      "Vector PDF extract",
+      "SVG proof",
+    ],
+    caption:
+      "Drop CSV, TSV, XLSX, or vector PDF files anywhere on this stage. Processing runs locally in your browser.",
+  },
+  sheet: {
+    formatHint: "XLSX, CSV, or TSV",
+    title: "X-ray Source Data workbooks",
+    capabilities: [
+      "Hidden tabs",
+      "RAND() formulas",
+      "Duplicate columns",
+      "Cross-sheet splices",
+      "PRNG seeds",
+    ],
+    caption:
+      "Drop spreadsheets anywhere on this stage. Unpublished workbooks never leave your device.",
+  },
+  math: {
+    formatHint: "DOI, arXiv, GitHub, or text",
+    title: "Audit statistics, tables, and ML code",
+    capabilities: [
+      "GRIM & Statcheck",
+      "ML metric bounds",
+      "ANOVA η²",
+      "OR/HR CI symmetry",
+      "Data leakage",
+    ],
+    caption:
+      "Paste a DOI, arXiv ID, GitHub repo, or text above, or drop a PDF anywhere on this stage.",
+  },
+};
 
 interface QueuedFile {
   id: string;
@@ -931,9 +995,14 @@ export function ForensicLab({
     }
   }
 
+  const activeMeta = LENS_META[activeTab];
+  const isImagesEmpty = activeTab === "images" && images.length === 0 && pdfPages.length === 0;
+  const isSpectraEmpty = activeTab === "spectra" && curves.length === 0;
+  const isSheetEmpty = activeTab === "sheet" && !sheetReport;
+
   return (
     <div
-      className={"lab-root" + (dragging ? " lab-dragging" : "")}
+      className={`lab-root ${styles.root}${dragging ? ` lab-dragging ${styles.dragging}` : ""}`}
       onDragOver={(e) => {
         e.preventDefault();
         setDragging(true);
@@ -949,38 +1018,44 @@ export function ForensicLab({
         void handleDroppedFiles(e.dataTransfer.files);
       }}
     >
-      <div className="lab-header">
-        <div className="lab-header-copy">
-          <h1>Forensic Lab</h1>
-          <p className="lab-header-sub">
-            Inspect raw evidence by eye, or let your AI agent run the same checks over MCP.
+      <div className={styles.header}>
+        <div className={styles.headerCopy}>
+          <div className={styles.titleRow}>
+            <h1 className={styles.title}>Forensic Lab</h1>
+            <span className={styles.statusPill}>
+              <span className={styles.statusDot} aria-hidden="true" />
+              Files stay local · Online ID lookup
+            </span>
+          </div>
+          <p className={styles.subtitle}>
+            Inspect figures, spectra, spreadsheets, and code directly in your browser.
           </p>
         </div>
         <button
           type="button"
-          className={showAgentPanel ? "cta lab-agent-toggle" : "run lab-agent-toggle"}
+          className={`${styles.agentBtn}${showAgentPanel ? ` ${styles.agentBtnActive}` : ""}`}
           aria-expanded={showAgentPanel}
           onClick={() => setShowAgentPanel((v) => !v)}
         >
-          <Bot size={14} aria-hidden="true" />
-          Run with AI agent
+          <Bot size={15} aria-hidden="true" />
+          Run with AI agent (MCP)
         </button>
       </div>
 
       {showAgentPanel && (
-        <section className="card lab-agent-panel" aria-label="AI agent forensic MCP tools">
-          <div className="lab-agent-panel-head">
+        <section className={styles.agentPanel} aria-label="AI agent forensic MCP tools">
+          <div className={styles.agentPanelHead}>
             <div>
               <strong>Run these checks with your AI agent</strong>
               <p>
                 Each check here runs fixed rules through MCP. Claude Code, Codex, Cursor, Gemini CLI, or Antigravity can scan whole papers and folders.
               </p>
             </div>
-            <a className="run" href="/agents">
+            <a className={styles.secondaryBtn} href="/agents">
               MCP setup →
             </a>
           </div>
-          <div className="lab-agent-tools">
+          <div className={styles.agentTools}>
             <code>audit_paper</code>
             <code>xray_spreadsheet</code>
             <code>compare_spectra</code>
@@ -990,9 +1065,9 @@ export function ForensicLab({
             <code>audit_local_dossier</code>
             <code>preflight_anti_fp</code>
           </div>
-          <pre className="lab-agent-prompt">{agentPrompt}</pre>
-          <div className="lab-agent-actions">
-            <button type="button" className="run" onClick={() => void copyAgentPrompt()}>
+          <pre className={styles.agentPrompt}>{agentPrompt}</pre>
+          <div className={styles.agentActions}>
+            <button type="button" className={styles.secondaryBtn} onClick={() => void copyAgentPrompt()}>
               {copiedPrompt ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
               {copiedPrompt ? "Copied prompt" : "Copy agent prompt"}
             </button>
@@ -1003,30 +1078,33 @@ export function ForensicLab({
         </section>
       )}
 
-      <div className="lab-intake-bar">
-        <form onSubmit={(e) => void handleUniversalSubmit(e)} className="search">
-          <Search size={15} aria-hidden="true" />
+      <div className={styles.intakeBar}>
+        <form onSubmit={(e) => void handleUniversalSubmit(e)} className={styles.searchForm}>
+          <Search size={16} aria-hidden="true" className={styles.searchIcon} />
           <input
             type="text"
+            className={styles.searchInput}
             value={intakeInput}
             onChange={(e) => setIntakeInput(e.target.value)}
             placeholder="Paste a DOI, arXiv ID, GitHub repo, or public Drive link…"
             aria-label="Paper identifier, GitHub repository, or Google Drive URL"
           />
-          <button type="submit" disabled={busy || !intakeInput.trim()}>
+          <button type="submit" className={styles.scanBtn} disabled={busy || !intakeInput.trim()}>
             {busy ? "Loading…" : "Scan"}
           </button>
         </form>
 
-        <div className="lab-intake-buttons">
-          <label className="run file-btn">
+        <span className={styles.intakeDivider} aria-hidden="true" />
+
+        <div className={styles.intakeActions}>
+          <label className={styles.actionBtn}>
             <Upload size={14} aria-hidden="true" />
             Open files
             <input
               type="file"
               multiple
               accept=".pdf,.xlsx,.csv,.tsv,.txt,image/*"
-              className="overlay-file-input"
+              className={styles.hiddenFileInput}
               onChange={(e) => {
                 if (e.target.files) void handleDroppedFiles(e.target.files);
                 e.target.value = "";
@@ -1035,7 +1113,7 @@ export function ForensicLab({
           </label>
           <button
             type="button"
-            className="run"
+            className={styles.actionBtn}
             onClick={() => folderInputRef.current?.click()}
           >
             <FolderOpen size={14} aria-hidden="true" />
@@ -1043,7 +1121,7 @@ export function ForensicLab({
           </button>
           <button
             type="button"
-            className="run"
+            className={styles.actionBtn}
             onClick={loadActiveSample}
           >
             <Play size={14} aria-hidden="true" />
@@ -1064,62 +1142,15 @@ export function ForensicLab({
       </div>
 
       {statusMsg && (
-        <p className="lab-status" role="status">
+        <p className={styles.statusMsg} role="status">
           {statusMsg}
         </p>
       )}
       {errorMsg && (
-        <p className="lab-error" role="alert">
+        <p className={styles.errorMsg} role="alert">
           {errorMsg}
         </p>
       )}
-
-      <div className="lab-tabs" role="tablist" aria-label="Forensic lenses">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "images"}
-          className={activeTab === "images" ? "active" : ""}
-          onClick={() => setActiveTab("images")}
-        >
-          <ImageIcon size={15} aria-hidden="true" />
-          Images &amp; Blots
-          {imageCount > 0 && <span className="tab-count">{imageCount}</span>}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "spectra"}
-          className={activeTab === "spectra" ? "active" : ""}
-          onClick={() => setActiveTab("spectra")}
-        >
-          <Activity size={15} aria-hidden="true" />
-          Spectra
-          {curves.length > 0 && <span className="tab-count">{curves.length}</span>}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "sheet"}
-          className={activeTab === "sheet" ? "active" : ""}
-          onClick={() => setActiveTab("sheet")}
-        >
-          <FileSpreadsheet size={15} aria-hidden="true" />
-          Source Data
-          {sheetFlagCount > 0 && <span className="tab-count">{sheetFlagCount}</span>}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "math"}
-          className={activeTab === "math" ? "active" : ""}
-          onClick={() => setActiveTab("math")}
-        >
-          <Code2 size={15} aria-hidden="true" />
-          Math &amp; Code
-          {mathFlagCount > 0 && <span className="tab-count">{mathFlagCount}</span>}
-        </button>
-      </div>
 
       {proofBundle && (
         <ProofBundleModal
@@ -1128,96 +1159,269 @@ export function ForensicLab({
         />
       )}
 
-      <div className={"lab-workspace" + (hasFolderTray ? " has-folder" : "")}>
-        {hasFolderTray && (
-          <aside className="card lab-folder-tray" aria-label="Loaded folder">
-            <div className="lab-folder-head">
-              <strong>Folder ({fileQueue.length})</strong>
-              <button
-                type="button"
-                className="lab-folder-close"
-                aria-label="Clear loaded folder"
-                onClick={() => {
-                  setFileQueue([]);
-                  setActiveFileId("");
-                }}
-              >
-                <X size={14} aria-hidden="true" />
-              </button>
-            </div>
-            <small className="lab-folder-hint">Use J / K to step through files</small>
-            <div className="lab-queue-list">
-              {fileQueue.map((item) => {
-                const active = item.id === activeFileId;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={"lab-queue-item" + (active ? " active" : "")}
-                    onClick={() => void openQueuedFile(item)}
-                  >
-                    <span className="pill pill-muted">{item.kind.toUpperCase()}</span>
-                    <strong>{item.name}</strong>
-                  </button>
-                );
-              })}
-            </div>
-          </aside>
-        )}
-
-        <div className="lab-stage">
-          {activeTab === "images" && (
-            <ImageLens
-              images={images}
-              pdfPages={pdfPages}
-              onAddImages={(added) =>
-                setImages((prev) => {
-                  const ids = new Set(added.map((a) => a.id));
-                  return [...added, ...prev.filter((p) => !ids.has(p.id))];
-                })
-              }
-              onPackageProof={openProof}
-            />
-          )}
-
-          {activeTab === "spectra" && (
-            <SpectraLens
-              curves={curves}
-              onAddCurves={(added) =>
-                setCurves((prev) => {
-                  const ids = new Set(added.map((a) => a.id));
-                  return [...added, ...prev.filter((p) => !ids.has(p.id))];
-                })
-              }
-              onPackageProof={openProof}
-            />
-          )}
-
-          {activeTab === "sheet" && (
-            <SpreadsheetLens
-              report={sheetReport}
-              onReport={setSheetReport}
-              onPackageProof={openProof}
-            />
-          )}
-
-          {activeTab === "math" && (
-            <MathCodeLens
-              auditReport={auditReport}
-              initialRepoUrl={pendingRepoUrl}
-              onRunSampleText={() => {
-                setIntakeInput(SAMPLE_MATH_TEXT);
-                void runLocalTextScan(
-                  SAMPLE_MATH_TEXT,
-                  "Sample stats text",
-                  "Local sample",
-                );
-              }}
-              onPackageProof={openProof}
-            />
-          )}
+      <section className={styles.stageCard} aria-label="Forensic inspection workbench">
+        <div className={styles.stageBar}>
+          <div className={styles.tablist} role="tablist" aria-label="Forensic lenses">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "images"}
+              className={`${styles.tabBtn}${activeTab === "images" ? ` ${styles.tabBtnActive}` : ""}`}
+              onClick={() => setActiveTab("images")}
+            >
+              <ImageIcon size={14} aria-hidden="true" />
+              Images &amp; Blots
+              {imageCount > 0 && <span className={styles.tabCount}>{imageCount}</span>}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "spectra"}
+              className={`${styles.tabBtn}${activeTab === "spectra" ? ` ${styles.tabBtnActive}` : ""}`}
+              onClick={() => setActiveTab("spectra")}
+            >
+              <Activity size={14} aria-hidden="true" />
+              Spectra
+              {curves.length > 0 && <span className={styles.tabCount}>{curves.length}</span>}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "sheet"}
+              className={`${styles.tabBtn}${activeTab === "sheet" ? ` ${styles.tabBtnActive}` : ""}`}
+              onClick={() => setActiveTab("sheet")}
+            >
+              <FileSpreadsheet size={14} aria-hidden="true" />
+              Source Data
+              {sheetFlagCount > 0 && <span className={styles.tabCount}>{sheetFlagCount}</span>}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "math"}
+              className={`${styles.tabBtn}${activeTab === "math" ? ` ${styles.tabBtnActive}` : ""}`}
+              onClick={() => setActiveTab("math")}
+            >
+              <Code2 size={14} aria-hidden="true" />
+              Math &amp; Code
+              {mathFlagCount > 0 && <span className={styles.tabCount}>{mathFlagCount}</span>}
+            </button>
+          </div>
+          <span className={styles.formatHint}>{activeMeta.formatHint}</span>
         </div>
-      </div>
+
+        <div className={styles.stageBody}>
+          <div className={hasFolderTray ? styles.workspaceWithFolder : styles.workspace}>
+            {hasFolderTray && (
+              <aside className={styles.folderTray} aria-label="Loaded folder">
+                <div className={styles.folderHead}>
+                  <strong>Folder ({fileQueue.length})</strong>
+                  <button
+                    type="button"
+                    className={styles.folderClose}
+                    aria-label="Clear loaded folder"
+                    onClick={() => {
+                      setFileQueue([]);
+                      setActiveFileId("");
+                    }}
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </div>
+                <small className={styles.folderHint}>Use J / K to step through files</small>
+                <div className="lab-queue-list">
+                  {fileQueue.map((item) => {
+                    const active = item.id === activeFileId;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={"lab-queue-item" + (active ? " active" : "")}
+                        onClick={() => void openQueuedFile(item)}
+                      >
+                        <span className="pill pill-muted">{item.kind.toUpperCase()}</span>
+                        <strong>{item.name}</strong>
+                      </button>
+                    );
+                  })}
+                </div>
+              </aside>
+            )}
+
+            <div className={styles.stageMain}>
+              {isImagesEmpty && (
+                <div className={styles.dropStage}>
+                  <div className={styles.dropIconTile}>
+                    <ImageIcon size={24} aria-hidden="true" />
+                  </div>
+                  <h2 className={styles.dropTitle}>{activeMeta.title}</h2>
+                  <div className={styles.capPills} aria-label="Available inspection tools">
+                    {activeMeta.capabilities.map((cap) => (
+                      <span key={cap} className={styles.capPill}>
+                        {cap}
+                      </span>
+                    ))}
+                  </div>
+                  <div className={styles.dropActions}>
+                    <label className={styles.primaryBtn}>
+                      <Upload size={14} aria-hidden="true" />
+                      Upload figures
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/*,.pdf"
+                        className={styles.hiddenFileInput}
+                        onChange={(e) => {
+                          if (e.target.files) void handleDroppedFiles(e.target.files);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className={styles.secondaryBtn}
+                      onClick={loadActiveSample}
+                    >
+                      Try sample Western blot
+                    </button>
+                  </div>
+                  <p className={styles.dropCaption}>{activeMeta.caption}</p>
+                </div>
+              )}
+
+              {activeTab === "images" && !isImagesEmpty && (
+                <ImageLens
+                  images={images}
+                  pdfPages={pdfPages}
+                  onAddImages={(added) =>
+                    setImages((prev) => {
+                      const ids = new Set(added.map((a) => a.id));
+                      return [...added, ...prev.filter((p) => !ids.has(p.id))];
+                    })
+                  }
+                  onPackageProof={openProof}
+                />
+              )}
+
+              {isSpectraEmpty && (
+                <div className={styles.dropStage}>
+                  <div className={styles.dropIconTile}>
+                    <Activity size={24} aria-hidden="true" />
+                  </div>
+                  <h2 className={styles.dropTitle}>{activeMeta.title}</h2>
+                  <div className={styles.capPills} aria-label="Available inspection tools">
+                    {activeMeta.capabilities.map((cap) => (
+                      <span key={cap} className={styles.capPill}>
+                        {cap}
+                      </span>
+                    ))}
+                  </div>
+                  <div className={styles.dropActions}>
+                    <label className={styles.primaryBtn}>
+                      <Upload size={14} aria-hidden="true" />
+                      Upload CSV / TSV
+                      <input
+                        type="file"
+                        multiple
+                        accept=".csv,.tsv,.txt,.xlsx,.pdf"
+                        className={styles.hiddenFileInput}
+                        onChange={(e) => {
+                          if (e.target.files) void handleDroppedFiles(e.target.files);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className={styles.secondaryBtn}
+                      onClick={loadActiveSample}
+                    >
+                      Try sample Raman/XRD pair
+                    </button>
+                  </div>
+                  <p className={styles.dropCaption}>{activeMeta.caption}</p>
+                </div>
+              )}
+
+              {activeTab === "spectra" && !isSpectraEmpty && (
+                <SpectraLens
+                  curves={curves}
+                  onAddCurves={(added) =>
+                    setCurves((prev) => {
+                      const ids = new Set(added.map((a) => a.id));
+                      return [...added, ...prev.filter((p) => !ids.has(p.id))];
+                    })
+                  }
+                  onPackageProof={openProof}
+                />
+              )}
+
+              {isSheetEmpty && (
+                <div className={styles.dropStage}>
+                  <div className={styles.dropIconTile}>
+                    <FileSpreadsheet size={24} aria-hidden="true" />
+                  </div>
+                  <h2 className={styles.dropTitle}>{activeMeta.title}</h2>
+                  <div className={styles.capPills} aria-label="Available inspection tools">
+                    {activeMeta.capabilities.map((cap) => (
+                      <span key={cap} className={styles.capPill}>
+                        {cap}
+                      </span>
+                    ))}
+                  </div>
+                  <div className={styles.dropActions}>
+                    <label className={styles.primaryBtn}>
+                      <Upload size={14} aria-hidden="true" />
+                      Open .xlsx or .csv
+                      <input
+                        type="file"
+                        accept=".xlsx,.csv,.tsv,.txt"
+                        className={styles.hiddenFileInput}
+                        onChange={(e) => {
+                          if (e.target.files) void handleDroppedFiles(e.target.files);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className={styles.secondaryBtn}
+                      onClick={loadActiveSample}
+                    >
+                      Try sample workbook
+                    </button>
+                  </div>
+                  <p className={styles.dropCaption}>{activeMeta.caption}</p>
+                </div>
+              )}
+
+              {activeTab === "sheet" && !isSheetEmpty && (
+                <SpreadsheetLens
+                  report={sheetReport}
+                  onReport={setSheetReport}
+                  onPackageProof={openProof}
+                />
+              )}
+
+              {activeTab === "math" && (
+                <MathCodeLens
+                  auditReport={auditReport}
+                  initialRepoUrl={pendingRepoUrl}
+                  onRunSampleText={() => {
+                    setIntakeInput(SAMPLE_MATH_TEXT);
+                    void runLocalTextScan(
+                      SAMPLE_MATH_TEXT,
+                      "Sample stats text",
+                      "Local sample",
+                    );
+                  }}
+                  onPackageProof={openProof}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
