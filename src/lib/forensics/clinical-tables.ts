@@ -1,6 +1,14 @@
 import { pFromFisher2x2, type Proof } from "../proof";
 import { pFromChi2, pFromZ } from "./statcheck";
 import type { AdvancedFinding } from "./advanced";
+import {
+  checkCorrelationBoxPsd,
+  checkDisattenuatedCorrelationBoxPsd,
+  halfUlpOf,
+  scanAttainedExtremeSdBounds,
+  scanMannWhitneyGrimu,
+  scanMissingSubgroupVariance,
+} from "./hussey-forensics";
 
 export interface ParsedTextTable {
   id: string;
@@ -305,66 +313,6 @@ function matGet(m: number[][], r: number, c: number): number {
 function matSet(m: number[][], r: number, c: number, v: number): void {
   const row = m[r];
   if (row) row[c] = v;
-}
-
-function jacobiMinEigenvalue(symmetric: number[][]): {
-  minEig: number;
-  negativeEigs: number[];
-} {
-  const n = symmetric.length;
-  const a = symmetric.map((row) => [...row]);
-  const maxIter = Math.min(200, n * n * 6);
-
-  for (let iter = 0; iter < maxIter; iter++) {
-    let p = 0;
-    let q = 1;
-    let maxOff = 0;
-    for (let i = 0; i < n; i++) {
-      for (let j = i + 1; j < n; j++) {
-        const v = Math.abs(matGet(a, i, j));
-        if (v > maxOff) {
-          maxOff = v;
-          p = i;
-          q = j;
-        }
-      }
-    }
-    if (maxOff < 1e-10) break;
-
-    const app = matGet(a, p, p);
-    const aqq = matGet(a, q, q);
-    const apq = matGet(a, p, q);
-    const tau = (aqq - app) / (2 * apq);
-    const t =
-      tau >= 0
-        ? 1 / (tau + Math.sqrt(1 + tau * tau))
-        : -1 / (-tau + Math.sqrt(1 + tau * tau));
-    const c = 1 / Math.sqrt(1 + t * t);
-    const s = t * c;
-
-    matSet(a, p, p, app - t * apq);
-    matSet(a, q, q, aqq + t * apq);
-    matSet(a, p, q, 0);
-    matSet(a, q, p, 0);
-
-    for (let k = 0; k < n; k++) {
-      if (k === p || k === q) continue;
-      const akp = matGet(a, k, p);
-      const akq = matGet(a, k, q);
-      const nextP = c * akp - s * akq;
-      const nextQ = s * akp + c * akq;
-      matSet(a, k, p, nextP);
-      matSet(a, p, k, nextP);
-      matSet(a, k, q, nextQ);
-      matSet(a, q, k, nextQ);
-    }
-  }
-
-  const eigs = a.map((row, idx) => row[idx] ?? 0).toSorted((x, y) => x - y);
-  return {
-    minEig: eigs[0] ?? 0,
-    negativeEigs: eigs.filter((e) => e < -0.02),
-  };
 }
 
 export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFinding[] {
@@ -1302,7 +1250,13 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
     const nrows = dataRows.length;
     const ncols = tbl.headers.length;
     if (nrows < 4) continue;
-    let extracted: { mat: number[][]; labels: string[]; diag: Array<number | null> } | null = null;
+    let extracted: {
+      mat: number[][];
+      deltaMat: number[][];
+      labels: string[];
+      diag: Array<number | null>;
+      diagDelta: number[];
+    } | null = null;
 
     const CORR_SKIP_START_RE =
       /^(?:m|mean|sd|s\.?d\.?|se|s\.?e\.?|med(?:ian)?|iqr|min|max|skew\w*|kurt\w*|ave|cr|c\.r\.|α|alpha|ω|omega|n|items?|vif|var(?:iable)?s?|constructs?|scale|factor)$/i;
@@ -1327,20 +1281,28 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
       const raw: Array<Array<number | null>> = Array.from({ length: k }, () =>
         Array.from({ length: k }, () => null),
       );
+      const rawDelta: Array<Array<number | null>> = Array.from({ length: k }, () =>
+        Array.from({ length: k }, () => null),
+      );
       const diag: Array<number | null> = Array.from({ length: k }, () => null);
+      const diagDelta: number[] = Array.from({ length: k }, () => 0.005);
       let validOff = 0;
       let outOfRange = 0;
       for (let i = 0; i < k; i++) {
         const rawRow = raw[i];
-        if (!rawRow) continue;
+        const rawDeltaRow = rawDelta[i];
+        if (!rawRow || !rawDeltaRow) continue;
         for (let j = 0; j < k; j++) {
           const cell = dataRows[i]?.[startCol + j] ?? "";
           const val = parseStrictNumber(cell);
           if (val === null) continue;
+          const dVal = halfUlpOf(cell);
           if (i === j) {
             diag[i] = val;
+            diagDelta[i] = dVal;
           } else if (Math.abs(val) <= 1) {
             rawRow[j] = val;
+            rawDeltaRow[j] = dVal;
             validOff++;
           } else {
             outOfRange++;
@@ -1352,23 +1314,35 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
       const sym: number[][] = Array.from({ length: k }, (_, i) =>
         Array.from({ length: k }, (__, j) => (i === j ? 1 : 0)),
       );
+      const deltaMat: number[][] = Array.from({ length: k }, () =>
+        Array.from({ length: k }, () => 0),
+      );
       let missing = 0;
       for (let i = 0; i < k; i++) {
         for (let j = i + 1; j < k; j++) {
           const lo = raw[j]?.[i] ?? null;
           const hi = raw[i]?.[j] ?? null;
+          const dLo = rawDelta[j]?.[i] ?? 0.005;
+          const dHi = rawDelta[i]?.[j] ?? 0.005;
           if (lo !== null && hi === null) {
             matSet(sym, i, j, lo);
             matSet(sym, j, i, lo);
+            matSet(deltaMat, i, j, dLo);
+            matSet(deltaMat, j, i, dLo);
           } else if (lo === null && hi !== null) {
             matSet(sym, i, j, hi);
             matSet(sym, j, i, hi);
+            matSet(deltaMat, i, j, dHi);
+            matSet(deltaMat, j, i, dHi);
           } else if (lo !== null && hi !== null) {
             if (Math.abs(lo - hi) > 0.05) missing++;
             else {
               const avg = 0.5 * (lo + hi);
+              const dBoth = Math.max(dLo, dHi) + 0.5 * Math.abs(lo - hi);
               matSet(sym, i, j, avg);
               matSet(sym, j, i, avg);
+              matSet(deltaMat, i, j, dBoth);
+              matSet(deltaMat, j, i, dBoth);
             }
           } else {
             missing++;
@@ -1378,55 +1352,93 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
       if (missing === 0) {
         extracted = {
           mat: sym,
+          deltaMat,
           labels: dataRows.slice(0, k).map((r, idx) => (r[0] || `V${idx + 1}`).slice(0, 40)),
           diag,
+          diagDelta,
         };
         break;
       }
     }
 
     if (!extracted) continue;
-    const { mat, labels, diag } = extracted;
+    const { mat, deltaMat, labels, diag, diagDelta } = extracted;
     const k = mat.length;
-    const { minEig, negativeEigs } = jacobiMinEigenvalue(mat);
+    // Certified rounding-box PSD witness bound and sound interval 3x3 triple
+    // scan adapted from ianhussey/port @ d36a487 (MIT).
+    const boxPsd = checkCorrelationBoxPsd(mat, deltaMat);
+    const { minEig, negativeEigs, bUpper, soundTriples, singleSignFlipFix } = boxPsd;
+    const nonPearsonCue =
+      /\b(?:spearman|kendall|polychoric|tetrachoric|pairwise\s+deletion|partial\s+correlat|meta[\s-]?analytic|above\s+the\s+diagonal.*below\s+the\s+diagonal|below\s+the\s+diagonal.*above\s+the\s+diagonal)\b/i.test(
+        hint,
+      );
 
-    const triViolations: string[] = [];
-    for (let i = 0; i < k; i++) {
-      for (let j = i + 1; j < k; j++) {
-        for (let m = j + 1; m < k; m++) {
-          const r12 = matGet(mat, i, j);
-          const r13 = matGet(mat, i, m);
-          const r23 = matGet(mat, j, m);
-          const span = Math.sqrt(Math.max(0, (1 - r12 * r12) * (1 - r23 * r23)));
-          const lo = r12 * r23 - span;
-          const hi = r12 * r23 + span;
-          if (r13 < lo - 0.03 || r13 > hi + 0.03) {
-            triViolations.push(
-              `(${labels[i] ?? i}, ${labels[j] ?? j}, ${labels[m] ?? m}): r12=${r12}, r23=${r23} forces r13 ∈ [${lo.toFixed(3)}, ${hi.toFixed(3)}], printed ${r13}`,
-            );
-          }
-        }
-      }
-    }
+    const triViolations = soundTriples.map((tr) => {
+      const r12 = matGet(mat, tr.i, tr.j);
+      const r13 = matGet(mat, tr.i, tr.k);
+      const r23 = matGet(mat, tr.j, tr.k);
+      const span = Math.sqrt(Math.max(0, (1 - r12 * r12) * (1 - r23 * r23)));
+      const lo = r12 * r23 - span;
+      const hi = r12 * r23 + span;
+      return `(${labels[tr.i] ?? tr.i}, ${labels[tr.j] ?? tr.j}, ${labels[tr.k] ?? tr.k}): r12=${r12}, r23=${r23} forces r13 ∈ [${lo.toFixed(3)}, ${hi.toFixed(3)}], printed ${r13} (box max det=${tr.boxMaxDet.toFixed(4)})`;
+    });
 
-    if (minEig < -0.15 || triViolations.length >= 1) {
+    const certifiedFailure =
+      soundTriples.length >= 1 ||
+      (!nonPearsonCue && bUpper < -0.02) ||
+      (nonPearsonCue && minEig < -0.15 && bUpper < -0.05);
+
+    if (certifiedFailure) {
+      const signHint = singleSignFlipFix
+        ? ` Flipping the sign of a single entry (${labels[singleSignFlipFix.i] ?? singleSignFlipFix.i} × ${labels[singleSignFlipFix.j] ?? singleSignFlipFix.j}, printed ${singleSignFlipFix.reportedR}) restores positive semidefiniteness (min eig ${singleSignFlipFix.flippedMinEig.toFixed(3)}), consistent with a dropped or flipped minus sign.`
+        : "";
       findings.push({
         id: `corr-psd-${tbl.id}`,
         detector: "corr_matrix",
-        label: "Non-positive-semidefinite correlation matrix",
+        label: "Non-positive-semidefinite correlation matrix (certified beyond rounding)",
         severity: "CRITICAL",
         excerpt:
           triViolations[0] ||
-          `${k}×${k} correlation matrix (${labels.slice(0, 3).join(", ")}…): min eigenvalue = ${minEig.toFixed(4)}`,
-        reported: `Min eigenvalue = ${minEig.toFixed(4)} (${negativeEigs.length} negative)`,
-        computed: "Valid correlation matrix requires all eigenvalues ≥ 0",
+          `${k}×${k} correlation matrix (${labels.slice(0, 3).join(", ")}…): min eigenvalue = ${minEig.toFixed(4)}, box witness B_upper = ${bUpper.toFixed(4)}`,
+        reported: `Min eigenvalue = ${minEig.toFixed(4)} (${negativeEigs.length} negative), rounding-box B_upper = ${bUpper.toFixed(4)}`,
+        computed: "Valid rounded correlation matrix requires box-witness B_upper ≥ 0",
         explanation:
-          triViolations.length > 0
-            ? `This ${k}×${k} correlation matrix violates the 3-variable correlation triangle inequality (${triViolations.length} impossible triple(s)) and has minimum eigenvalue ${minEig.toFixed(4)}. No complete dataset can produce these pairwise correlations simultaneously.`
-            : `This ${k}×${k} correlation matrix has minimum eigenvalue ${minEig.toFixed(4)} (< −0.15), which is mathematically impossible for a complete-case Pearson correlation matrix.`,
+          (triViolations.length > 0
+            ? `This ${k}×${k} correlation matrix violates the rounding-aware 3-variable correlation determinant bound (${triViolations.length} certified impossible triple(s)) with minimum eigenvalue ${minEig.toFixed(4)} and box-witness upper bound B_upper = ${bUpper.toFixed(4)} < 0 (Hussey port). No complete-case Pearson dataset can round to these entries.`
+            : `This ${k}×${k} correlation matrix has minimum eigenvalue ${minEig.toFixed(4)} and certified rounding-box witness upper bound B_upper = ${bUpper.toFixed(4)} < 0 (Hussey port), proving no PSD matrix exists within the reported rounding box.`) +
+          signHint,
         assumption:
-          "Pairwise deletion of heavy missing data or mixed Pearson/Spearman triangles can slightly perturb eigenvalues; verify missing-data handling and whether upper/lower triangles report different subsamples.",
+          "Pairwise deletion of heavy missing data, polychoric/tetrachoric matrices, or mixed upper/lower triangles can leave the PSD cone; verify complete-case single-sample Pearson correlations.",
       });
+    } else if (
+      !nonPearsonCue &&
+      /\b(?:cronbach|alpha|α|reliabilit|composite\s+reliab|\bcr\b)\b/i.test(hint) &&
+      !AVE_RE.test(hint) &&
+      diag.every((d) => d !== null && d >= 0.3 && d <= 0.99)
+    ) {
+      const relVals = diag.map((d) => d ?? 1);
+      const disatt = checkDisattenuatedCorrelationBoxPsd(mat, deltaMat, relVals, diagDelta);
+      if (
+        disatt &&
+        disatt.verdict === "inconsistent" &&
+        (disatt.maxMinAbsDisattenuated > 1.02 || disatt.bUpper < -0.05)
+      ) {
+        const pairDesc = disatt.offendingPair
+          ? ` (${labels[disatt.offendingPair[0]] ?? disatt.offendingPair[0]} × ${labels[disatt.offendingPair[1]] ?? disatt.offendingPair[1]}: |D_ij| ≥ ${disatt.maxMinAbsDisattenuated.toFixed(3)})`
+          : "";
+        findings.push({
+          id: `corr-disatt-psd-${tbl.id}`,
+          detector: "corr_matrix",
+          label: "Reliability-disattenuated correlation matrix is non-PSD",
+          severity: "HIGH",
+          excerpt: `${k}×${k} matrix with diagonal reliabilities: disattenuated min eig = ${disatt.minEig.toFixed(4)}, B_upper = ${disatt.bUpper.toFixed(4)}${pairDesc}`,
+          reported: `Observed matrix PSD, but disattenuated box B_upper = ${disatt.bUpper.toFixed(4)}, max |D_ij| ≥ ${disatt.maxMinAbsDisattenuated.toFixed(3)}`,
+          computed: "Disattenuated construct correlations require |D_ij| ≤ 1 and B_upper ≥ 0",
+          explanation: `Applying Spearman's reliability disattenuation D_ij = R_ij / sqrt(ρ_i ρ_j) at the conservative upper rounding edges of the diagonal reliabilities (Hussey port) yields an impossible construct correlation matrix${pairDesc}.`,
+          assumption:
+            "Applies when the diagonal reports internal consistency reliabilities (Cronbach's α / CR) rather than √AVE; small samples with highly correlated constructs can also produce disattenuated values above 1 from sampling error.",
+        });
+      }
     }
 
     const aveCol = tbl.headers.findIndex((h) => AVE_RE.test(h));
@@ -4178,11 +4190,14 @@ export function scanClinicalAndMatrixTables(text: string): {
           ...scanCorrelationMatrices(tables),
           ...scanSemMeasurementTables(tables, text),
           ...scanGranthamZeroScoreTables(tables),
+          ...scanAttainedExtremeSdBounds(tables),
+          ...scanMissingSubgroupVariance(tables),
         ]
       : []),
     ...scanProseRatioCiBounds(text),
     ...scanEstimateSeZMismatch(text),
     ...scanProseTwoArmPValue(text),
+    ...scanMannWhitneyGrimu(text),
   ];
   const dedup = new Set<string>();
   const findings = rawFindings.filter((f) => {

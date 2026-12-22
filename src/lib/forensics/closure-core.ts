@@ -494,8 +494,18 @@ function runClosure(
       return;
     }
 
-    if (minSumSq(r, remL) > qMax) return;
-    if (maxSumSq(r, remL, a, b) < qMin) return;
+    const qMinBound = minSumSq(r, remL);
+    const qMaxBound = maxSumSq(r, remL, a, b);
+    // Parity + Structure-S sandwich tightening (adapted from ianhussey/strait
+    // 11616a7, R/certify-sandwich.R, MIT): since y^2 === y (mod 2), Q === remL (mod 2).
+    let qLo = qMin > qMinBound ? qMin : qMinBound;
+    let qHi = qMax < qMaxBound ? qMax : qMaxBound;
+    const parity = remL & 1;
+    if ((qLo & 1) !== parity) qLo += 1;
+    if ((qHi & 1) !== parity) qHi -= 1;
+    if (qLo > qHi) return;
+    qMin = qLo;
+    qMax = qHi;
 
     const w = b - a;
     const caMin = Math.max(0, r * (a + 1) - remL);
