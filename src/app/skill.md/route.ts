@@ -40,6 +40,12 @@ Connect to \`https://pubbug.org/api/mcp\` (Streamable HTTP JSON-RPC 2.0):
 7. **Strictly factual language.** Never infer intent, misconduct, or fraud. Report verifiable arithmetic, pixel, curve, cell, or code observations only.
 8. **Human-in-the-loop.** Never sign in or submit publicly without explicit human review.
 
+## Comparing two public SPSS deposits
+
+Use https://pubbug.org/supplements#spss for the local script and commands (https://pubbug.org/compare-sav.py). Inspect the script before running it. Keep participant rows private. Record both paper DOIs, repository versions, file hashes and column mappings. Compare in stored order before sorting. Report exact counts, missing pairs, differences and matches separately for controls and treatment groups when possible.
+
+Rebuild each paper’s unadjusted group means from its own file. If they disagree, say which file and table differ. Check for shared controls, secondary analyses, anonymisation and an incorrect deposit. Matching values alone cannot identify people or scans. For timing, retrieve the earliest version and verify its actual bytes against the current file. Distinguish public release, file header time, registration and first enrolment.
+
 ## Fast Agent Workflow
 
 1. **Pull targets & screen citations fast:**

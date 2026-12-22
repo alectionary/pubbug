@@ -123,6 +123,9 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
     try {
       const extraSeeds = parseSeeds(seedInput);
       const lower = file.name.toLowerCase();
+      if (!/\.(xlsx|csv|tsv|txt)$/.test(lower)) {
+        throw new Error("Choose a spreadsheet or text file. For SPSS files, use the local comparison instructions under “Compare two SPSS files”.")
+      }
       if (lower.endsWith(".xlsx")) {
         const buffer = await file.arrayBuffer();
         const parsed = await parseXlsxBuffer(buffer);
@@ -238,6 +241,14 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
           </p>
         </>
       )}
+
+      <details className="card" id="spss">
+        <summary>Compare two SPSS (.sav) files on your computer</summary>
+        <p>Download <a href="/compare-sav.py" download>compare-sav.py</a> into the folder with both files. With uv installed, open a terminal there and list the column names first. Replace the example filenames and column names with yours.</p>
+        <pre style={{ overflowX: "auto" }}>{`uv run --with pyreadstat compare-sav.py first.sav second.sav --columns
+uv run --with pyreadstat compare-sav.py first.sav second.sav height=height HU_pre=HU1 HU_post=HU2`}</pre>
+        <p>uv may download the Python package. The script reads both files locally and prints counts and file hashes. It skips missing pairs and compares exact numbers in the original row order. Check units, group labels and sorting first. A shared control group or a mistaken upload could explain a match.</p>
+      </details>
 
       <div className="card">
         <div className="meta">
