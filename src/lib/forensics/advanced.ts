@@ -101,7 +101,11 @@ export interface AdvancedFinding {
     | "psych_lca_avepp_matrix"
     | "psych_gbtm_occ_replay"
     | "psych_lca_class_partition"
-    | "psych_lca_entropy_df";
+    | "psych_lca_entropy_df"
+    | "psych_fisher_r_diff"
+    | "psych_fisher_r_ci"
+    | "psych_steiger_dep_corr"
+    | "psych_corr_r_to_r2";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;

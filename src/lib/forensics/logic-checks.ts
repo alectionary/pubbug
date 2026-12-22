@@ -38,7 +38,11 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
 
   const pPattern =
     /(?:^|[\s(,;])p\s*=\s*(-?\d+(?:\.\d+)?)(?!\d)(?!\.\d)(?!\s*%)(?!\s*(?:mg|kg|mm|cm|ml|ms|hz|nm|um|μm|pa|kpa|mpa|w|mw|v|mv|a|ma|k|c|°))/gi;
-  const pSciAfterRe = /^\s*(?:[×x*·]\s*10(?:\s*\^)?|e)\s*[−–—-]?\s*\d/i;
+  const pSciAfterRe =
+    /^\s*(?:[×x*·]\s*10(?:\s*\^)?|e)\s*[−–—‐‑⁻+-]?\s*[\d⁰¹²³⁴⁵⁶⁷⁸⁹]/i;
+  const pBareTenExpAfterRe = /^\s*(?:\^\s*)?[−–—‐‑⁻-]\s*[\d⁰¹²³⁴⁵⁶⁷⁸⁹]/;
+  const pLogOrEffectBeforeRe =
+    /(?:[-−–—]?\s*log\s*10(?:\s*\(\s*)?(?:\s*(?:adjusted|adj\.?))?|(?:[ηƞω]\s*2|[ηƞω]²|eta\s*2|omega\s*2))$/i;
   for (const m of text.matchAll(pPattern)) {
     const raw = m[1];
     if (!raw) continue;
@@ -47,7 +51,15 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
     if (val > 1.0001 || val < 0) {
       const idx = m.index ?? 0;
       const after = text.slice(idx + m[0].length, Math.min(text.length, idx + m[0].length + 24));
-      if (pSciAfterRe.test(after) || /^\s*%/.test(after)) continue;
+      if (
+        pSciAfterRe.test(after) ||
+        (raw === "10" && pBareTenExpAfterRe.test(after)) ||
+        /^\s*%/.test(after)
+      ) {
+        continue;
+      }
+      const beforeShort = text.slice(Math.max(0, idx - 40), idx);
+      if (pLogOrEffectBeforeRe.test(beforeShort.trimEnd())) continue;
       const ctx = text.slice(
         Math.max(0, idx - 90),
         Math.min(text.length, idx + m[0].length + 90),
@@ -86,11 +98,15 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
     const beforeShort = text.slice(Math.max(0, idx - 6), idx + 2);
     if (/[A-Z]\s+R$/i.test(beforeShort.trimEnd()) && /\bR\s*=/.test(m[0])) continue;
     const snippet = snippetAt(text, idx, m[0].length);
+    const wideR = text.slice(
+      Math.max(0, idx - 120),
+      Math.min(text.length, idx + m[0].length + 120),
+    );
     if (
       Math.abs(val) > 1.001 &&
       Math.abs(val) < 10 &&
-      !/\b(?:radius|resistance|ohm|ratio|rate|rank|molar|gas\s+constant|bpm|mmhg|heywood|inadmissible|exceeded\s+1\.0)\b/i.test(
-        snippet,
+      !/\b(?:radius|resistance|ohm|ratio|rate|rank|molar|gas\s+constant|bpm|mmhg|heywood|inadmissible|exceeded\s+1\.0|exceeded\s+unity|excessively\s+high|greater\s+than\s+1(?:\.00?)?|above\s+1(?:\.00?)?|bound\s+of\s+1(?:\.00?)?|non[- ]?distinguishab\w*|negative\s+(?:minimum\s+)?eigenvalue|improper\s+solution|latent\s+variable\s+correlation)\b/i.test(
+        wideR,
       )
     ) {
       const key = `r:${raw}`;
@@ -121,6 +137,18 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
     if (!Number.isFinite(val)) continue;
     const maxVal = isPct ? 100 : 1;
     if (val > maxVal + 0.001 || (val < 0 && /AUC/i.test(m[0]))) {
+      const snippet = snippetAt(text, m.index ?? 0, m[0].length);
+      if (
+        /^AUC\b/i.test(m[0].trim()) &&
+        !/\b(?:AUROC|ROC|receiver\s+operating|discrimination|sensitivity|specificity|classifier|C[- ]?statistic|Youden)\b/i.test(
+          snippet,
+        ) &&
+        /\b(?:symptom\s+burden|timepoint|pharmacokinetic|plasma|serum|concentration|glucose|insulin|cortisol|dose|infusion|arm|versus|mg\/|ng\/|μg\/|pg\/|mmol)\b/i.test(
+          snippet,
+        )
+      ) {
+        continue;
+      }
       const key = `r2:${m[0]}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -129,7 +157,7 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
         detector: "impossible_metric_bound",
         label: "Metric exceeds theoretical upper bound",
         severity: "CRITICAL",
-        excerpt: snippetAt(text, m.index ?? 0, m[0].length),
+        excerpt: snippet,
         reported: m[0].trim(),
         expected: isPct ? "0% to 100%" : "0 to 1",
         explanation: `Reported ${m[0].trim()} exceeds the mathematical ceiling of ${maxVal}${isPct ? "%" : ""}.`,
@@ -298,9 +326,9 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
   const flaggedFingerprints = new Set<string>();
 
   const DUP_NONDATA_LINE_RE =
-    /^(?:note\b|notes\b|table\s+\d|fig(?:ure)?\.?\s+\d|source\b|abbreviation|values\s+are\b|characteristics\s+of\b|prevalence\s+of\b|pooled\s+prevalence\b|proportion\s+of\b)|\*\s*p\s*[<≤]|0\.05.*0\.01.*0\.001/i;
+    /^(?:note\b|notes\b|table\s+\d|fig(?:ure)?\.?\s+\d|source\b|abbreviation|values\s+are\b|characteristics\s+of\b|prevalence\s+of\b|pooled\s+prevalence\b|proportion\s+of\b)|\*\s*p\s*[<≤]|0\.05.*0\.01.*0\.001|[≤≥]\s*(?:CFI|TLI|NNFI|RMSEA|SRMR|GFI|AGFI|NFI)\s*[≤≥]/i;
   const DUP_EQUIV_ROW_RE =
-    /^(?:mean|medium\s*\(\s*m\s*\)|moderate(?:\s+\w+)?|simple\s+slope\s+at\s+mean|conditional\s+indirect\b|indirect\s+association\s+at\s+mean|first[-‐‑ ]?order\b|second[-‐‑ ]?order\b|total\b|number\b|overall\b)/i;
+    /^(?:mean|medium\s*\(\s*m\s*\)|moderate(?:\s+\w+)?|simple\s+slope\b|conditional\s+indirect\b|indirect\s+association\s+at\s+mean|index\s+of\s+moderated\s+mediation|first[-‐‑ ]?order\b|second[-‐‑ ]?order\b|total\b|number\b|over\s*all\b|all\s+studies\b|pooled\b|full\s+analytic\b|adjusted\s+model\b|structural\s+model\b)/i;
 
   for (let i = 0; i < lines.length; i++) {
     const raw = (lines[i] ?? "").trim();
@@ -312,8 +340,24 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       !hasInterleavedProse(raw);
     if (!hasExplicitDelim && !hasMultiSpaceCols) continue;
     if (DUP_NONDATA_LINE_RE.test(raw)) continue;
-    if ((raw.match(/\(\s*n\s*=\s*\d+/gi)?.length ?? 0) >= 2) continue;
-    const nums = raw.match(/(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
+    if ((raw.match(/\b[nN]\s*=\s*\d+/g)?.length ?? 0) >= 2) continue;
+    const cells = hasExplicitDelim
+      ? raw.split(/[\t|]/).map((c) => c.trim())
+      : raw.split(/\s{2,}/).map((c) => c.trim());
+    const numericDataCells = cells.filter(
+      (c) =>
+        c.length > 0 &&
+        /^(?:[<>≤≥~≈]\s*)?[−–—-]?(?:\d|\.\d|\[\s*[−–—-]?\d|\(\s*[−–—-]?\d)/.test(c) &&
+        !/^(?:90|95|99)%\s*(?:CI|LoA|PI|CrI|confidence)\b/i.test(c) &&
+        c.split(/\s+/).length <= 7,
+    );
+    if (numericDataCells.length < 2) continue;
+    if (cells.some((c) => c.split(/\s+/).length >= 12 && /\d/.test(c))) continue;
+    const singleDigitRatings = cells.filter((c) => /^[1-4]$/.test(c));
+    if (singleDigitRatings.length >= 5) continue;
+
+    const normRaw = raw.replace(/(?<![A-Za-z0-9_])[−–](?=\d|\.\d)/g, "-");
+    const nums = normRaw.match(/(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
     if (!nums || nums.length < 4) continue;
     const nonYearNums = nums.filter((n) => !/^(?:19|20)\d{2}$/.test(n));
     const decimalOrLarge = nonYearNums.filter(
@@ -322,14 +366,26 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
     if (decimalOrLarge.length < 3) continue;
     const uniqueNums = new Set(nums);
     if (uniqueNums.size < 3) continue;
-    const withoutParenPcts = raw.replace(/\(\s*\d+(?:\.\d+)?\s*%?\s*\)/g, " ");
+    const withoutParenPcts = normRaw.replace(/\(\s*\d+(?:\.\d+)?\s*%?\s*\)/g, " ");
     const bareNums =
       withoutParenPcts.match(/(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g) ?? [];
-    const hadParenPcts = withoutParenPcts !== raw;
+    const hadParenPcts = withoutParenPcts !== normRaw;
     if (
       hadParenPcts &&
-      bareNums.length <= 3 &&
-      bareNums.every((n) => !n.includes(".") && Number(n) >= 0 && Number(n) <= 50)
+      bareNums.length <= 4 &&
+      bareNums.every(
+        (n) =>
+          (!n.includes(".") && Number(n) >= 0 && Number(n) <= 50) ||
+          /^0?\.(?:999|000|001|05|01)$/.test(n),
+      )
+    ) {
+      continue;
+    }
+    if (
+      hadParenPcts &&
+      bareNums.length === 2 &&
+      bareNums.includes("0") &&
+      /(?:100(?:\.0+)?%?)/.test(normRaw)
     ) {
       continue;
     }
@@ -346,6 +402,17 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
     ) {
       continue;
     }
+    const hasPThreshold = /[<>≤≥]\s*0?\.0(?:01|1|5)\b/.test(normRaw);
+    const nonThresholdNums = hasPThreshold
+      ? nums.filter((n) => !/^0?\.0(?:01|1|5)$/.test(n))
+      : nums;
+    const coarseDecimals = nonThresholdNums.every((n) => {
+      const dot = n.indexOf(".");
+      return dot === -1 ? Math.abs(Number(n)) < 20 : n.length - dot - 1 <= 2 && Math.abs(Number(n)) < 10;
+    });
+    if (hasPThreshold && nonThresholdNums.length <= 3 && coarseDecimals) {
+      continue;
+    }
 
     const fingerprint = nums.join("|");
     const prev = seenRows.get(fingerprint);
@@ -359,9 +426,56 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       ) {
         continue;
       }
-      const prevLead = (prev.raw.split(/[\t|]/)[0] ?? "").trim();
-      const currLead = (raw.split(/[\t|]/)[0] ?? "").trim();
-      if (DUP_EQUIV_ROW_RE.test(prevLead) || DUP_EQUIV_ROW_RE.test(currLead)) continue;
+      const prevCells = prev.raw.split(/[\t|]/).map((c) => c.trim());
+      const currCells = raw.split(/[\t|]/).map((c) => c.trim());
+      const prevLead = prevCells[0] ?? "";
+      const currLead = currCells[0] ?? "";
+      const prevLead2 = prevCells[1] ?? "";
+      const currLead2 = currCells[1] ?? "";
+      if (
+        DUP_EQUIV_ROW_RE.test(prevLead) ||
+        DUP_EQUIV_ROW_RE.test(currLead) ||
+        DUP_EQUIV_ROW_RE.test(prevLead2) ||
+        DUP_EQUIV_ROW_RE.test(currLead2)
+      ) {
+        continue;
+      }
+      if (/\(see\s+h\d|\(same\s+as\b/i.test(prevLead) || /\(see\s+h\d|\(same\s+as\b/i.test(currLead)) {
+        continue;
+      }
+      const prevNorm2 = prevLead2.replace(/[^a-z]+/gi, "").toLowerCase();
+      const currNorm2 = currLead2.replace(/[^a-z]+/gi, "").toLowerCase();
+      if (
+        (prevNorm2.length >= 6 && currLabel.length >= 6 && (prevNorm2 === currLabel || prevNorm2.includes(currLabel) || currLabel.includes(prevNorm2))) ||
+        (currNorm2.length >= 6 && prevLabel.length >= 6 && (currNorm2 === prevLabel || currNorm2.includes(prevLabel) || prevLabel.includes(currNorm2)))
+      ) {
+        continue;
+      }
+      const prevTextTokens = prevCells.filter((c) => /^[A-Za-z][A-Za-z0-9_-]{1,20}$/.test(c));
+      const currTextTokens = currCells.filter((c) => /^[A-Za-z][A-Za-z0-9_-]{1,20}$/.test(c));
+      if (
+        prevTextTokens.length === 2 &&
+        currTextTokens.length === 2 &&
+        prevTextTokens[0] === currTextTokens[1] &&
+        prevTextTokens[1] === currTextTokens[0]
+      ) {
+        continue;
+      }
+      if (
+        /^(?:n|participants.*\(\s*n\s*\)|sample\s+size)$/i.test(prevLead) &&
+        /^(?:n|participants.*\(\s*n\s*\)|sample\s+size)$/i.test(currLead)
+      ) {
+        continue;
+      }
+      const firstNumInt = Number(nums[0]);
+      if (
+        !nums[0]?.includes(".") &&
+        firstNumInt >= 1 &&
+        firstNumInt <= 4 &&
+        /\(\s*-?\d+\.\d+\s*(?:to|–|—|-|,)\s*-?\d+\.\d+\s*\)/.test(normRaw)
+      ) {
+        continue;
+      }
       if (
         (/\babsolute\s+agreement\b/i.test(prevLead) && /\bconsistency\b/i.test(currLead)) ||
         (/\bconsistency\b/i.test(prevLead) && /\babsolute\s+agreement\b/i.test(currLead))
@@ -428,11 +542,26 @@ function scanPercentageSumOverflow(text: string): LogicFinding[] {
       const matchText = m[0];
       const idx = m.index ?? 0;
       const wideCtx = text.slice(
-        Math.max(0, idx - 30),
-        Math.min(text.length, idx + matchText.length + 40),
+        Math.max(0, idx - 35),
+        Math.min(text.length, idx + matchText.length + 45),
       );
+      const beforeMatch = text.slice(Math.max(0, idx - 45), idx);
+      if (
+        !/^\d/.test(matchText) &&
+        /\d+(?:\.\d+)?\s*%\s*(?:\([^)]{0,28}\)\s*)?(?:of\s+(?:the\s+)?(?:patients|participants|subjects|sample|respondents|children|adults)\s+)?(?:are\s+|were\s+)?$/i.test(
+          beforeMatch,
+        )
+      ) {
+        continue;
+      }
       if (
         /\d+(?:\.\d+)?\s*%\s+of\s+(?:male|men|boys|female|women|girls)\b/i.test(wideCtx) ||
+        /\b(?:in|for|among|than|compared\s+to|whereas\s+in)\s+(?:the\s+)?(?:(?:semi[- ]?professional|elite|young|older)\s+)?(?:male|men|boys|female|women|girls)(?:['’]s)?\b/i.test(
+          wideCtx,
+        ) ||
+        /\b(?:higher|lower|greater|more|less)\s+(?:in|among|proportion\s+of)\s+(?:male|men|boys|female|women|girls)\b/i.test(
+          wideCtx,
+        ) ||
         /\b(?:male|men|boys|female|women|girls)\s+\d+(?:\.\d+)?\s*%\s+(?:within|with|had|were|showed|met|achieved|reported)\b/i.test(
           wideCtx,
         ) ||
@@ -635,6 +764,7 @@ function scanAttritionInflation(text: string): LogicFinding[] {
     const r = ratePct / 100;
 
     const stripped = chunk
+      .replace(/\[\s*\d+(?:\s*[,–—-]\s*\d+)*\s*\]/g, " ")
       .replace(/\b\d+(?:\.\d+)?\s*[–—-]\s*\d+(?:\.\d+)?\b/g, " ")
       .replace(/\b\d+(?:\.\d+)?\s*%/g, " ")
       .replace(/\b\d+\s+(?:core\s+)?(?:nodes?|items?|parameters?|thresholds?|pairs?|classes?|clusters?|schools?|waves?|studies?|variables?)\b/gi, " ")
@@ -650,7 +780,7 @@ function scanAttritionInflation(text: string): LogicFinding[] {
         const nEnroll = intMatches[b];
         if (nTarget === undefined || nEnroll === undefined || nEnroll <= nTarget) continue;
         const wrongFormula = nTarget * (1 + r);
-        if (Math.abs(nEnroll - wrongFormula) > Math.max(1.5, 0.008 * nTarget)) continue;
+        if (Math.abs(nEnroll - wrongFormula) > Math.max(1.0, 0.008 * nTarget)) continue;
 
         const expectedCompleters = nEnroll * (1 - r);
         const shortfall = nTarget - expectedCompleters;
