@@ -37,6 +37,7 @@ import { scanPsychometricsWave10Borsboom } from "./psychometrics-wave10-borsboom
 import { scanPsychometricsWave11Thissen } from "./psychometrics-wave11-thissen";
 import { scanPsychometricsWave12Enders } from "./psychometrics-wave12-enders";
 import { scanPsychometricsWave13Icc } from "./psychometrics-wave13-icc";
+import { scanPsychometricsWave14Effects } from "./psychometrics-wave14-effects";
 import { runLogicChecks, type LogicFinding } from "./logic-checks";
 
 export interface AuditCoverage {
@@ -221,6 +222,11 @@ export async function runDeterministicAudit(
     () => scanPsychometricsWave13Icc(scanBody),
     [],
   );
+  const psychWave14EffectsChecks = runIsolated(
+    "psychometrics_wave14_effects",
+    () => scanPsychometricsWave14Effects(scanBody),
+    [],
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
@@ -247,6 +253,7 @@ export async function runDeterministicAudit(
     ...psychWave11ThissenChecks,
     ...psychWave12EndersChecks,
     ...psychWave13IccChecks,
+    ...psychWave14EffectsChecks,
   ];
   const logicChecks = runIsolated(
     "logic_checks",

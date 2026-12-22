@@ -561,10 +561,13 @@ export function auditRegressionTable(
 }
 
 function splitTableCells(line: string): string[] {
-  const trimmed = line.trim();
-  if (trimmed.includes("\t")) {
-    return trimmed.split("\t").map((c) => c.trim());
+  if (line.includes("\t")) {
+    return line
+      .replace(/\r$/, "")
+      .split("\t")
+      .map((c) => c.trim());
   }
+  const trimmed = line.trim();
   if (trimmed.includes("|")) {
     return trimmed
       .replace(/^\|/, "")
@@ -656,8 +659,21 @@ export function scanRegressionTables(text: string): {
         j += 1;
         continue;
       }
+      const nonEmptyRowCells = rowCells.filter(Boolean);
+      const hasSubHeaderKw =
+        nonEmptyRowCells.length >= 3 &&
+        nonEmptyRowCells.filter((c) => parseStatCell(c) !== null).length === 0 &&
+        nonEmptyRowCells.filter((c) =>
+          /^(?:effect|predictor|variable|b|β|beta|se|s\.?e\.?|t|p|p[- ]?value|llci|ulci|95%\s*ci|or|wald)$/i.test(
+            c,
+          ),
+        ).length >= 2;
+      if (hasSubHeaderKw) break;
       const offset = rowCells.length - cells.length;
-      const rowLabel = rowCells[0]?.trim() || `Row ${bodyRows + 1}`;
+      const rowLabel = rowCells[0]?.trim() || rowCells[1]?.trim() || `Row ${bodyRows + 1}`;
+      const isInterceptRow =
+        /^\(?(?:intercept|constant)\)?$/i.test(rowCells[0]?.trim() ?? "") ||
+        /^\(?(?:intercept|constant)\)?$/i.test(rowCells[1]?.trim() ?? "");
       let rowHadPair = false;
       for (let pi = 0; pi < btPairs.length; pi++) {
         const pair = btPairs[pi];
@@ -668,6 +684,13 @@ export function scanRegressionTables(text: string): {
         const tRaw = rowCells[tPos];
         if (!bRaw || !tRaw) continue;
         if (!parseStatCell(bRaw) || !parseStatCell(tRaw)) continue;
+        if (
+          isInterceptRow &&
+          /^(?:β|beta)$/i.test(cells[pair.bIdx] ?? "") &&
+          cells.some((h, idx) => idx < pair.bIdx && /^b$/i.test(h))
+        ) {
+          continue;
+        }
         const outcomeLabel =
           prevRowCells[pair.bIdx] || prevRowCells[pi + 1] || `Outcome ${pi + 1}`;
         regCells.push({
@@ -686,6 +709,16 @@ export function scanRegressionTables(text: string): {
 
     if (regCells.length >= 2) {
       tablesParsed += 1;
+      const parsedForGuards = regCells
+        .map((c) => ({ b: parseStatCell(c.bRaw), t: parseStatCell(c.tRaw) }))
+        .filter((x): x is { b: ParsedStatCell; t: ParsedStatCell } => Boolean(x.b && x.t));
+      const hasAnyStarsOnT = parsedForGuards.some((x) => x.t.stars > 0);
+      const hasExplicitPCol = cells.some((h) => /^(?:p|p[- ]?value|sig\.?)$/i.test(h));
+      const hasNegativeT = parsedForGuards.some((x) => x.t.value < 0);
+      const negBWithPosTCount = parsedForGuards.filter(
+        (x) => x.b.value < 0 && x.t.value > 0,
+      ).length;
+      const isUnsignedAbsTTable = !hasNegativeT && negBWithPosTCount >= 2;
       const report = auditRegressionTable(regCells);
       for (let fi = 0; fi < report.findings.length; fi++) {
         const f = report.findings[fi];
@@ -695,9 +728,11 @@ export function scanRegressionTables(text: string): {
         // df) stay in the table report and are not surfaced as audit findings.
         const include =
           !(f.classification === "undetermined" && f.kind !== "se_ratio_outlier") &&
-          (f.kind === "sign_mismatch" ||
+          ((f.kind === "sign_mismatch" && !isUnsignedAbsTTable) ||
           f.kind === "overstated_star" ||
-          (f.kind === "understated_star" && f.alphaDecisionFlip === true) ||
+          (f.kind === "understated_star" &&
+            f.alphaDecisionFlip === true &&
+            (hasAnyStarsOnT || !hasExplicitPCol)) ||
           (f.kind === "se_ratio_outlier" && f.matchesPredictedPValue === true));
         if (!include) continue;
 
@@ -761,15 +796,25 @@ function scanLogisticRegressionTables(text: string): AdvancedFinding[] {
     const hdr = rawLine.split("\t").map((c) => c.trim());
     if (hdr.length < 3) continue;
 
-    const bCol = hdr.findIndex((h) => /^(?:b|β|beta|coef(?:ficient)?|estimate|log[- ]?odds)$/i.test(h));
+    const bCols: number[] = [];
+    for (let c = 0; c < hdr.length; c++) {
+      if (/^(?:b|β|beta|coef(?:ficient)?|estimate|log[- ]?odds)$/i.test(hdr[c] ?? "")) {
+        bCols.push(c);
+      }
+    }
     const seCol = hdr.findIndex((h) => /^(?:s\.?e\.?|std\.?\s*err(?:or)?)$/i.test(h));
     const waldCol = hdr.findIndex((h) => /^wald(?:\s*(?:χ²|χ2|chi2|stat(?:istic)?|test))?$/i.test(h));
     const orCol = hdr.findIndex((h) => /^(?:or|aor|exp\s*\(\s*[bβ]\s*\)|odds\s+ratio)$/i.test(h));
     const pCol = hdr.findIndex((h) => /^(?:p|p[- ]?value|sig\.?)$/i.test(h));
     const dfCol = hdr.findIndex((h) => /^d\.?f\.?$/i.test(h));
 
-    if (bCol === -1) continue;
+    if (bCols.length === 0) continue;
     if (orCol === -1 && (waldCol === -1 || seCol === -1)) continue;
+
+    const anchorCol = orCol >= 0 ? orCol : waldCol;
+    const nearestPriorB = bCols.findLast((c) => c < anchorCol);
+    const bCol = nearestPriorB ?? bCols[0] ?? -1;
+    if (bCol === -1) continue;
 
     const ctx = lines.slice(Math.max(0, i - 5), i + 1).join(" ");
     if (/\b(?:standardized|std\.?\s*beta|per\s+(?:sd|\d+\s+units?)|unadjusted.*adjusted|crude.*adjusted)\b/i.test(ctx)) {
@@ -792,8 +837,25 @@ function scanLogisticRegressionTables(text: string): AdvancedFinding[] {
       if (!rowLine.includes("\t")) break;
       const cells = rowLine.split("\t").map((c) => c.trim());
       if (cells.length !== hdr.length) continue;
+      const firstCell = cells[0] ?? "";
+      if (
+        /^(?:panel\s+[a-z]\b|conditional\s+indirect|indirect\s+effects?\b|direct\s+effects?\b|total\s+effects?\b|index\s+of\s+moderated|bootstrap\s+9[059]%)/i.test(
+          firstCell,
+        )
+      ) {
+        break;
+      }
       const b = parseStatCell(cells[bCol] ?? "");
-      if (!b || Math.abs(b.value) > 25) continue;
+      if (!b) {
+        const hdrKeywordCells = cells.filter((c) =>
+          /^(?:coefficient|estimate|se|s\.?e\.?|or|aor|p[- ]?value|sig\.?|significant\??|wald|95%\s*ci|llci|ulci)$/i.test(
+            c,
+          ),
+        ).length;
+        if (hdrKeywordCells >= 2) break;
+        continue;
+      }
+      if (Math.abs(b.value) > 25) continue;
       const se = seCol >= 0 ? parseStatCell(cells[seCol] ?? "") : null;
       const wald = waldCol >= 0 ? parseStatCell(cells[waldCol] ?? "") : null;
       const or = orCol >= 0 ? parseStatCell(cells[orCol] ?? "") : null;

@@ -93,7 +93,11 @@ export interface AdvancedFinding {
     | "psych_icc_single_avg"
     | "psych_icc_consistency_agreement"
     | "psych_icc_f_replay"
-    | "psych_kappa_po_pe";
+    | "psych_kappa_po_pe"
+    | "psych_effect_d_hedges_g"
+    | "psych_effect_t_to_d_r"
+    | "psych_effect_f2_r2"
+    | "psych_anova_effect_order";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
@@ -299,14 +303,23 @@ export function scanAnovaEta(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
   const pattern =
-    /F\s*\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;](?:\.\d|[^.;\n]){0,90}?(?:partial\s*(?:η²|η2|eta-?squared|eta\s*2)|ηp²|η_p\^2|η²p)\s*=\s*(\.?\d+(?:\.\d+)?)/gi;
+    /F\s*\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*[,;](?:\.\d|[^.;\n]){0,90}?(?:partial\s*(?:η²|η2|eta-?squared|eta\s*2)|ηp²|η_p\^2|η²p)\s*=\s*(\.?\d+(?:\.\d+)?)/gi;
 
   for (const m of text.matchAll(pattern)) {
     const etaRaw = m[4];
     if (etaRaw === undefined) continue;
+    const idx = m.index ?? 0;
+    const ctx = text.slice(Math.max(0, idx - 180), Math.min(text.length, idx + m[0].length + 80));
+    if (
+      /\b(?:manova|pillai['’]?s?|wilks['’]?|hotelling['’]?s?|roy['’]?s|welch['’]?s?|brown[- ]?forsythe)\b/i.test(
+        ctx,
+      )
+    ) {
+      continue;
+    }
     const df1 = Number(m[1]);
     const df2 = Number(m[2]);
-    const fVal = Number(m[3]);
+    const fVal = Number((m[3] ?? "").replace(/,/g, ""));
     const etaRep = Number(etaRaw);
     if (
       !Number.isFinite(df1) ||
@@ -623,6 +636,10 @@ export function scanSymmetricCiMidpoint(text: string): AdvancedFinding[] {
       (/^(?:b|slope)$/i.test(lbl) &&
         /\b(?:indirect|mediat\w*|moderat\w*|conditional|process\s+macro|hayes|bootstrapp?\w*|simple\s+slope)\b/i.test(
           ctx,
+        )) ||
+      (lbl === "M" &&
+        /\b(?:network\s+(?:structure|invariance|comparison)|global\s+strength|nct|edge\s+(?:weight|difference)|ΔS\s*=)\b/i.test(
+          ctx,
         ))
     ) {
       continue;
@@ -681,6 +698,10 @@ export function scanRegressionCi(text: string): AdvancedFinding[] {
     if (est < lo || est > hi) continue;
 
     const idx = m.index ?? 0;
+    const before18 = text.slice(Math.max(0, idx - 18), idx);
+    if (/\b(?:log(?:arithm|ged)?|ln)\s*[-/(]?\s*$/i.test(before18)) continue;
+    const before90 = text.slice(Math.max(0, idx - 90), idx);
+    if (/\bstandardized\s+mean\s+difference\b/i.test(before90)) continue;
     const ctx = text.slice(Math.max(0, idx - 220), Math.min(text.length, idx + m[0].length + 220));
     if (nonWaldRatioCue.test(ctx)) continue;
 
