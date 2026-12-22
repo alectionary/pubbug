@@ -19,7 +19,7 @@ export interface LogicFinding {
 }
 
 const REPEATED_MEASURES_CUE =
-  /\b(?:repeated[- ]measures|longitudinal|mixed[- ]effects|hierarchical|multilevel|observations|trials|epochs|person[- ]years|measurements|within[- ]subject|clustered|pooled|meta[- ]analysis|intraclass\s+correlation|\bicc\b|inter[- ]?rater|test[- ]?retest|both\s+samples|two\s+samples|study\s+2|sample\s+2)\b/i;
+  /\b(?:repeated[- ]measures|longitudinal|mixed[- ]effects|hierarchical|multilevel|observations|trials|epochs|person[- ]years|measurements|within[- ]subject|clustered|pooled|meta[- ]analysis|intraclass\s+correlation|\bicc\b|inter[- ]?rater|test[- ]?retest)\b/i;
 
 function snippetAt(text: string, idx: number, len: number): string {
   const start = Math.max(0, idx - 55);
@@ -253,6 +253,7 @@ function scanSampleSizeDrift(text: string): LogicFinding[] {
 
   const totalNPatterns = [
     /\b(?:total\s+of|enrolled|recruited|included|analyzed|sample\s+of|cohort\s+of)\s+(\d{1,3}(?:,\d{3})+|\d{1,5})\s+(?:patients|participants|subjects|individuals|volunteers|adults|children|mice|rats|animals|samples|respondents|students)\b/gi,
+    /\b(\d{1,3}(?:,\d{3})+|\d{2,5})\s+(?:patients|participants|subjects|individuals|volunteers|adults|children|respondents|students|undergraduates|employees|workers)\b/gi,
     /(?:^|[\s(,;])N\s*=\s*(\d{1,3}(?:,\d{3})+|\d{1,5})(?:\s*(?:patients|participants|subjects|individuals|total))?(?=[),.;\s]|$)/g,
   ];
 
@@ -269,6 +270,15 @@ function scanSampleSizeDrift(text: string): LogicFinding[] {
 
   if (declaredNs.length === 0) return [];
   const maxDeclaredN = Math.max(...declaredNs);
+  const isMultiStudy =
+    /\b(?:both\s+samples|two\s+samples|combined\s+sample|across\s+(?:both|all)\s+(?:studies|samples)|study\s+[2-9]|sample\s+[2-9])\b/i.test(
+      text,
+    );
+  const uniqueNs = [...new Set(declaredNs)];
+  const effectiveMaxN =
+    isMultiStudy && uniqueNs.length >= 2
+      ? Math.min(maxDeclaredN * 4, uniqueNs.reduce((a, b) => a + b, 0))
+      : maxDeclaredN;
   const seen = new Set<string>();
 
   const dfPattern =
@@ -279,8 +289,8 @@ function scanSampleSizeDrift(text: string): LogicFinding[] {
     const df = Number(dfRaw);
     if (!Number.isFinite(df)) continue;
     if (dfRaw.includes(".")) continue;
-    if (df > maxDeclaredN + 2 && df < maxDeclaredN * 40) {
-      const key = `df:${dfRaw}:${maxDeclaredN}`;
+    if (df > effectiveMaxN + 2 && df < effectiveMaxN * 40) {
+      const key = `df:${dfRaw}:${effectiveMaxN}`;
       if (seen.has(key)) continue;
       seen.add(key);
       findings.push({
@@ -290,8 +300,8 @@ function scanSampleSizeDrift(text: string): LogicFinding[] {
         severity: "HIGH",
         excerpt: snippetAt(text, m.index ?? 0, m[0].length),
         reported: `df = ${dfRaw}`,
-        expected: `df ≤ ${maxDeclaredN - 1} (for max declared N = ${maxDeclaredN})`,
-        explanation: `Reported degrees of freedom (${dfRaw}) exceed the largest declared sample size in the text (N = ${maxDeclaredN}), suggesting sample-size drift, unstated repeated measures, or a misreported statistic.`,
+        expected: `df ≤ ${effectiveMaxN - 1} (for max declared N = ${effectiveMaxN})`,
+        explanation: `Reported degrees of freedom (${dfRaw}) exceed the largest declared sample size in the text (N = ${effectiveMaxN}), suggesting sample-size drift, unstated repeated measures, or a misreported statistic.`,
         assumption:
           "Applies to single-observation-per-participant designs; repeated-measures, clustered, or Satterthwaite/pooled analyses can legitimately yield df > N.",
       });

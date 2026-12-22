@@ -448,6 +448,7 @@ test("logic-checks FP hardening: eliminates 126 verified FPs across 8 sub-detect
     "Consumer emotions [F(1,113) = 1.80, p = 1.18].",
     "Main effect of session was not significant (p = 4.14).",
     "Effect sizes were similar for students (r = 1.31, p < 0.01).",
+    "Study 1 recruited N = 200 adults and Study 2 recruited N = 250 adults. Across both samples, t(950) = 2.41, p = 0.016.",
     "The scale demonstrated significant discrimination (AUC = 85, p < .001, 95% CI: .77, .93).",
     "The cohort was 64.0% male and 48.0% female.",
     "A minimum sample size of 100 participants is required for EFA. Considering an anticipated attrition rate of 20.00%, at least 120 participants were necessary.",
@@ -458,6 +459,7 @@ test("logic-checks FP hardening: eliminates 126 verified FPs across 8 sub-detect
   assert.ok(tpHits.some((h) => h.reported === "p = 1.18"));
   assert.ok(tpHits.some((h) => h.reported === "p = 4.14"));
   assert.ok(tpHits.some((h) => h.reported === "r = 1.31"));
+  assert.ok(tpHits.some((h) => h.detector === "sample_size_drift"));
   assert.ok(tpHits.some((h) => h.reported === "AUC = 85"));
   assert.ok(tpHits.some((h) => h.detector === "percentage_sum_overflow"));
   assert.ok(tpHits.some((h) => h.detector === "attrition_inflation"));
