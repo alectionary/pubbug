@@ -982,6 +982,8 @@ const TOC_ELLIPSIS_PAGE_RE = /(?:…|·\s*·\s*·)\s*(?:\d+|[ivxlcdm]+)\s*$/i;
 const TOC_SPACED_PAGE_RE = /(?:\t|[ ]{2,})(?:\d{1,4}|[ivxlcdm]{1,6})\s*$/i;
 const TOC_BARE_SECTION_PAGE_RE =
   /^(?:Abstract|Executive\s+Summary|Introduction|Background|Literature\s+Review|Methods?|Materials\s+and\s+Methods|Methodology|Participants|Results|Discussion|Limitations|Conclusions?|References|Bibliography|List\s+of\s+(?:Tables|Figures))\s+(?:\d{1,4}|[ivxlcdm]{1,6})$/i;
+const LISTING_HEADING_RE =
+  /^(?:(?:[IVXLCDM]{1,5}\.?\s+)?(?:Table\s+of\s+Contents|Contents|List\s+of\s+(?:Figures|Tables|Illustrations|Abbreviations|Symbols)))\.?$/i;
 const PROSE_VERB_PREP_RE =
   /\b(?:were|was|are|is|in|of|for|with|that|which|have|had|showed|reviews|focuses|presents|examines)\b/;
 const FLOAT_PROSE_START_RE =
@@ -989,11 +991,13 @@ const FLOAT_PROSE_START_RE =
 const MAJOR_UNIT_RE =
   /^((?:Chapter|CHAPTER)\s+(?:\d+|[IVXLCDM]+)|(?:Appendix|APPENDIX)\s+[A-Z0-9]+|(?:Part|PART)\s+(?:\d+|[IVXLCDM]+)|(?:Paper|PAPER|Study|STUDY|Manuscript|MANUSCRIPT)\s+(?:\d+|[IVXLCDM]+))\b(.*)$/;
 const NUMBERED_SECTION_RE =
-  /^((?:\d{1,2}|[IVXLCDM]{1,5})\.\s+(?:ABSTRACT|Abstract|EXECUTIVE\s+SUMMARY|Executive\s+Summary|INTRODUCTION|Introduction|BACKGROUND|Background|LITERATURE\s+REVIEW|Literature\s+Review|METHODS?|Methods?|MATERIALS\s+AND\s+METHODS|Materials\s+and\s+Methods|METHODOLOGY|Methodology|PARTICIPANTS|Participants|RESULTS|Results|DISCUSSION|Discussion|LIMITATIONS|Limitations|CONCLUSIONS?|Conclusions?|REFERENCES|References|BIBLIOGRAPHY|Bibliography))\b(.*)$/;
+  /^((?:\d{1,2}|[IVXLCDM]{1,5})\.?\s+(?:ABSTRACT|Abstract|EXECUTIVE\s+SUMMARY|Executive\s+Summary|INTRODUCTION|Introduction|BACKGROUND|Background|LITERATURE\s+REVIEW|Literature\s+Review|METHODS?|Methods?|MATERIALS\s+AND\s+METHODS|Materials\s+and\s+Methods|METHODOLOGY|Methodology|PARTICIPANTS|Participants|RESULTS|Results|DISCUSSION|Discussion|LIMITATIONS|Limitations|CONCLUSIONS?|Conclusions?|REFERENCES|References|BIBLIOGRAPHY|Bibliography))\b\.?(.*)$/;
+const ALLCAPS_NUMBERED_SECTION_RE =
+  /^(\d{1,2}\.\s+[A-Z][A-Z0-9 ,/&()'’-]{2,60})\.?$/;
 const STANDALONE_SECTION_RE =
-  /^((?:Abstract|ABSTRACT|Executive\s+Summary|EXECUTIVE\s+SUMMARY|Introduction|INTRODUCTION|Background|BACKGROUND|Literature\s+Review|LITERATURE\s+REVIEW|Methods?|METHODS?|Materials\s+and\s+Methods|MATERIALS\s+AND\s+METHODS|Methodology|METHODOLOGY|Participants|PARTICIPANTS|Results|RESULTS|Discussion|DISCUSSION|Limitations|LIMITATIONS|Conclusions?|CONCLUSIONS?|References|REFERENCES|Bibliography|BIBLIOGRAPHY))\b(.*)$/;
+  /^((?:Abstract|ABSTRACT|Executive\s+Summary|EXECUTIVE\s+SUMMARY|Introduction|INTRODUCTION|Background|BACKGROUND|Literature\s+Review|LITERATURE\s+REVIEW|Methods?|METHODS?|Materials\s+and\s+Methods|MATERIALS\s+AND\s+METHODS|Methodology|METHODOLOGY|Participants|PARTICIPANTS|Results|RESULTS|Discussion|DISCUSSION|Limitations|LIMITATIONS|Conclusions?|CONCLUSIONS?|References|REFERENCES|Bibliography|BIBLIOGRAPHY))\b\.?(.*)$/;
 const FLOAT_CAPTION_RE =
-  /^((?:Table|TABLE|Figure|FIGURE)\s+\d+(?:\.\d+)?)\b(.*)$/;
+  /^((?:Table|TABLE|Figure|FIGURE)\s+(?:[A-Z]\.?)?\d+(?:\.\d+)*)(?!\.\d|[\dA-Za-z])(.*)$/;
 
 function isTocLine(rawTrimmed: string): boolean {
   return (
@@ -1001,6 +1005,13 @@ function isTocLine(rawTrimmed: string): boolean {
     TOC_ELLIPSIS_PAGE_RE.test(rawTrimmed) ||
     TOC_SPACED_PAGE_RE.test(rawTrimmed) ||
     TOC_BARE_SECTION_PAGE_RE.test(rawTrimmed)
+  );
+}
+
+function isDotLeaderLine(rawTrimmed: string): boolean {
+  return (
+    TOC_DOT_LEADER_RE.test(rawTrimmed) ||
+    TOC_ELLIPSIS_PAGE_RE.test(rawTrimmed)
   );
 }
 
@@ -1013,12 +1024,27 @@ function sampleEvenly<T>(items: readonly T[], count: number): T[] {
   }).filter((entry): entry is T => entry !== undefined);
 }
 
-export function extractSections(text: string): PaperSection[] {
-  const structural: PaperSection[] = [];
-  const floats: PaperSection[] = [];
-  const pages: PaperSection[] = [];
-  const seen = new Set<string>();
+type SectionLine = {
+  trimmed: string;
+  offset: number;
+  page: number;
+  isPageMarker: boolean;
+  pageNumber?: number | undefined;
+};
 
+type UnitOccurrence = {
+  label: string;
+  key: string;
+  unitKind: string;
+  offset: number;
+  page: number;
+  standalone: boolean;
+};
+
+export function extractSections(text: string): PaperSection[] {
+  const lines: SectionLine[] = [];
+  let currentPage = 0;
+  let hasPageMarkers = false;
   let offset = 0;
   while (offset <= text.length) {
     const nl = text.indexOf("\n", offset);
@@ -1026,86 +1052,270 @@ export function extractSections(text: string): PaperSection[] {
     const rawLine = text.slice(offset, end);
     const trimmed = rawLine.trim();
     const lineStart = offset + (rawLine.length - rawLine.trimStart().length);
+    const pageMatch = trimmed ? /^\[Page (\d+)\]$/.exec(trimmed) : null;
+    if (pageMatch) {
+      currentPage = Number(pageMatch[1]);
+      hasPageMarkers = true;
+      lines.push({
+        trimmed,
+        offset: lineStart,
+        page: currentPage,
+        isPageMarker: true,
+        pageNumber: currentPage,
+      });
+    } else {
+      lines.push({
+        trimmed,
+        offset: lineStart,
+        page: currentPage,
+        isPageMarker: false,
+      });
+    }
+    if (nl < 0) break;
+    offset = nl + 1;
+  }
 
-    if (trimmed) {
-      const pageMatch = /^\[Page (\d+)\]$/.exec(trimmed);
-      if (pageMatch) {
-        const label = `Page ${pageMatch[1]}`;
+  const pageDotLeaderCounts = new Map<number, number>();
+  const pageSpacedTocCounts = new Map<number, number>();
+  for (const line of lines) {
+    if (!line.trimmed || line.isPageMarker) continue;
+    if (isDotLeaderLine(line.trimmed)) {
+      pageDotLeaderCounts.set(
+        line.page,
+        (pageDotLeaderCounts.get(line.page) ?? 0) + 1,
+      );
+    } else if (TOC_SPACED_PAGE_RE.test(line.trimmed)) {
+      pageSpacedTocCounts.set(
+        line.page,
+        (pageSpacedTocCounts.get(line.page) ?? 0) + 1,
+      );
+    }
+  }
+  const pageHasListingEntries = (page: number) =>
+    (pageDotLeaderCounts.get(page) ?? 0) > 0 ||
+    (pageSpacedTocCounts.get(page) ?? 0) >= 2;
+
+  const nextNonEmptyOnPage = (index: number): SectionLine | undefined => {
+    const page = lines[index]?.page ?? 0;
+    for (let j = index + 1; j < lines.length; j += 1) {
+      const candidate = lines[j];
+      if (!candidate || candidate.isPageMarker || candidate.page !== page) {
+        return undefined;
+      }
+      if (candidate.trimmed) return candidate;
+    }
+    return undefined;
+  };
+
+  const wrappedTocEntry = (index: number): boolean => {
+    const page = lines[index]?.page ?? 0;
+    let inspected = 0;
+    for (let j = index + 1; j < lines.length && inspected < 2; j += 1) {
+      const candidate = lines[j];
+      if (!candidate || candidate.isPageMarker || candidate.page !== page) {
+        return false;
+      }
+      if (!candidate.trimmed) continue;
+      if (isTocLine(candidate.trimmed)) return true;
+      if (
+        FLOAT_CAPTION_RE.test(candidate.trimmed) ||
+        MAJOR_UNIT_RE.test(candidate.trimmed)
+      ) {
+        return false;
+      }
+      inspected += 1;
+    }
+    return false;
+  };
+
+  const structuralByKey = new Map<string, PaperSection>();
+  const unitOccurrences: UnitOccurrence[] = [];
+  const floats: PaperSection[] = [];
+  const pages: PaperSection[] = [];
+  const seenPages = new Set<string>();
+  const seenFloats = new Set<string>();
+  let inListingBlock = false;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (!line || !line.trimmed) continue;
+
+    if (line.isPageMarker && line.pageNumber !== undefined) {
+      const label = `Page ${line.pageNumber}`;
+      const key = label.toLowerCase();
+      if (!seenPages.has(key)) {
+        seenPages.add(key);
+        pages.push({ label, offset: line.offset });
+      }
+      if (inListingBlock && !pageHasListingEntries(line.pageNumber)) {
+        inListingBlock = false;
+      }
+      continue;
+    }
+
+    if (LISTING_HEADING_RE.test(line.trimmed)) {
+      inListingBlock = true;
+      continue;
+    }
+
+    if (isTocLine(line.trimmed) || wrappedTocEntry(i)) {
+      continue;
+    }
+
+    const normalized = line.trimmed.replace(/\s+/g, " ");
+    const unitMatch =
+      normalized.length <= 80 ? MAJOR_UNIT_RE.exec(normalized) : null;
+    if (unitMatch?.[1]) {
+      if (inListingBlock) continue;
+      const remainder = unitMatch[2] ?? "";
+      const startsLowercaseProse = /^\s+[a-z]/.test(remainder);
+      const hasSeparator = /^\s*[:—–.-]/.test(remainder);
+      const hasProseVerb =
+        !hasSeparator && PROSE_VERB_PREP_RE.test(remainder);
+      if (!startsLowercaseProse && !hasProseVerb) {
+        const label = unitMatch[1].trim().replace(/\.+$/, "").slice(0, 34);
         const key = label.toLowerCase();
-        if (!seen.has(key)) {
-          seen.add(key);
-          pages.push({ label, offset: lineStart });
+        const unitKind = (unitMatch[1].split(/\s+/)[0] ?? "").toLowerCase();
+        if (key) {
+          unitOccurrences.push({
+            label,
+            key,
+            unitKind,
+            offset: line.offset,
+            page: line.page,
+            standalone: remainder.trim().length === 0,
+          });
         }
-      } else if (!isTocLine(trimmed)) {
-        const normalized = trimmed.replace(/\s+/g, " ");
-        const unitMatch =
-          normalized.length <= 80 ? MAJOR_UNIT_RE.exec(normalized) : null;
-        if (unitMatch?.[1]) {
-          const remainder = unitMatch[2] ?? "";
-          const startsLowercaseProse = /^\s+[a-z]/.test(remainder);
-          const hasSeparator = /^\s*[:—–.-]/.test(remainder);
-          const hasProseVerb =
-            !hasSeparator && PROSE_VERB_PREP_RE.test(remainder);
-          if (!startsLowercaseProse && !hasProseVerb) {
-            const label = unitMatch[1].trim().slice(0, 34);
-            const key = label.toLowerCase();
-            if (key && !seen.has(key)) {
-              seen.add(key);
-              structural.push({ label, offset: lineStart });
-            }
+      }
+      continue;
+    }
+
+    const numberedMatch =
+      normalized.length <= 80 ? NUMBERED_SECTION_RE.exec(normalized) : null;
+    const allCapsNumberedMatch =
+      !numberedMatch &&
+      normalized.length <= 80 &&
+      /[A-Z]{3}/.test(normalized)
+        ? ALLCAPS_NUMBERED_SECTION_RE.exec(normalized)
+        : null;
+    const standaloneMatch =
+      !numberedMatch && !allCapsNumberedMatch && normalized.length <= 80
+        ? STANDALONE_SECTION_RE.exec(normalized)
+        : null;
+    const secMatch = numberedMatch ?? allCapsNumberedMatch ?? standaloneMatch;
+    if (secMatch?.[1]) {
+      const remainder = allCapsNumberedMatch ? "" : (secMatch[2] ?? "");
+      const badRemainder =
+        remainder.length > 0 &&
+        (PROSE_VERB_PREP_RE.test(remainder) ||
+          /^\s+[a-z]/.test(remainder.replace(/^\s+and\s+[A-Z]/, " ")));
+      if (!badRemainder) {
+        if (inListingBlock && pageHasListingEntries(line.page)) continue;
+        inListingBlock = false;
+        const rawLabel =
+          (allCapsNumberedMatch
+            ? allCapsNumberedMatch[1]
+            : normalized.split(/[:—–-]|\.\s+(?![A-Z])/)[0]) ?? secMatch[1];
+        const label = rawLabel.trim().replace(/\.+$/, "").trim().slice(0, 34);
+        const key = label.toLowerCase();
+        if (key && !structuralByKey.has(key)) {
+          structuralByKey.set(key, { label, offset: line.offset });
+        }
+      }
+      continue;
+    }
+
+    if (inListingBlock) continue;
+
+    if (normalized.length <= 110) {
+      const floatMatch = FLOAT_CAPTION_RE.exec(normalized);
+      if (floatMatch?.[1]) {
+        const remainder = floatMatch[2] ?? "";
+        if (!FLOAT_PROSE_START_RE.test(remainder)) {
+          const hasCaptionSeparator = /^\s*[:.—–-]/.test(remainder);
+          const hasUpperTitle = /^\s+[A-Z]/.test(remainder);
+          let bareStandaloneCaption = false;
+          if (remainder.trim() === "") {
+            const prevLine = i > 0 ? lines[i - 1] : undefined;
+            const prevIsBreak =
+              !prevLine || !prevLine.trimmed || prevLine.isPageMarker;
+            const nextLine = nextNonEmptyOnPage(i);
+            bareStandaloneCaption =
+              prevIsBreak &&
+              Boolean(nextLine) &&
+              /^[A-Z]/.test(nextLine?.trimmed ?? "") &&
+              !FLOAT_PROSE_START_RE.test(" " + (nextLine?.trimmed ?? "")) &&
+              !isTocLine(nextLine?.trimmed ?? "");
           }
-        } else {
-          const numberedMatch =
-            normalized.length <= 80
-              ? NUMBERED_SECTION_RE.exec(normalized)
-              : null;
-          const standaloneMatch =
-            !numberedMatch && normalized.length <= 80
-              ? STANDALONE_SECTION_RE.exec(normalized)
-              : null;
-          const secMatch = numberedMatch ?? standaloneMatch;
-          if (secMatch?.[1]) {
-            const remainder = secMatch[2] ?? "";
-            const badRemainder =
-              remainder.length > 0 &&
-              (PROSE_VERB_PREP_RE.test(remainder) ||
-                /^\s+[a-z]/.test(
-                  remainder.replace(/^\s+and\s+[A-Z]/, " "),
-                ));
-            if (!badRemainder) {
-              const label = (
-                normalized.split(/[:—–-]|\.\s+(?![A-Z])/)[0] ?? secMatch[1]
-              )
-                .trim()
-                .slice(0, 34);
-              const key = label.toLowerCase();
-              if (key && !seen.has(key)) {
-                seen.add(key);
-                structural.push({ label, offset: lineStart });
-              }
-            }
-          } else if (normalized.length <= 110) {
-            const floatMatch = FLOAT_CAPTION_RE.exec(normalized);
-            if (floatMatch?.[1]) {
-              const remainder = floatMatch[2] ?? "";
-              if (!FLOAT_PROSE_START_RE.test(remainder)) {
-                const label = floatMatch[1].trim().slice(0, 34);
-                const key = label.toLowerCase();
-                if (key && !seen.has(key)) {
-                  seen.add(key);
-                  floats.push({ label, offset: lineStart });
-                }
-              }
+          if (hasCaptionSeparator || hasUpperTitle || bareStandaloneCaption) {
+            const label = floatMatch[1].trim().slice(0, 34);
+            const key = label.toLowerCase();
+            if (key && !seenFloats.has(key)) {
+              seenFloats.add(key);
+              floats.push({ label, offset: line.offset });
             }
           }
         }
       }
     }
-
-    if (nl < 0) break;
-    offset = nl + 1;
   }
 
+  const outlineUnitKinds = new Set(["chapter", "paper", "study", "part", "manuscript"]);
+  const isOutlinedOccurrence = (occ: UnitOccurrence): boolean => {
+    if (occ.standalone || !outlineUnitKinds.has(occ.unitKind)) return false;
+    return unitOccurrences.some((other) => {
+      if (other.key === occ.key || other.unitKind !== occ.unitKind) return false;
+      if (other.standalone) return false;
+      if (hasPageMarkers) return other.page === occ.page;
+      return Math.abs(other.offset - occ.offset) <= 2000;
+    });
+  };
+
+  const unitResolved = new Map<
+    string,
+    { label: string; offset: number; standalone: boolean; outlined: boolean }
+  >();
+  for (const occ of unitOccurrences) {
+    const outlined = isOutlinedOccurrence(occ);
+    const existing = unitResolved.get(occ.key);
+    if (!existing) {
+      unitResolved.set(occ.key, {
+        label: occ.label,
+        offset: occ.offset,
+        standalone: occ.standalone,
+        outlined,
+      });
+      continue;
+    }
+    if (occ.standalone && !existing.standalone) {
+      unitResolved.set(occ.key, {
+        label: occ.label,
+        offset: occ.offset,
+        standalone: true,
+        outlined: false,
+      });
+    } else if (existing.outlined && !outlined) {
+      unitResolved.set(occ.key, {
+        label: occ.label,
+        offset: occ.offset,
+        standalone: occ.standalone,
+        outlined: false,
+      });
+    }
+  }
+  for (const [key, resolved] of unitResolved) {
+    if (resolved.outlined) continue;
+    if (!structuralByKey.has(key)) {
+      structuralByKey.set(key, {
+        label: resolved.label,
+        offset: resolved.offset,
+      });
+    }
+  }
+
+  const structural = [...structuralByKey.values()].toSorted(
+    (a, b) => a.offset - b.offset,
+  );
   const chosenStructural = structural.slice(0, MAX_STUDIO_SECTIONS);
   const afterStructural = MAX_STUDIO_SECTIONS - chosenStructural.length;
   const chosenFloats = floats.slice(0, afterStructural);

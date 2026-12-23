@@ -642,6 +642,109 @@ test("Studio preserves PDF X-gap table columns, multi-chapter sections (>25), no
   assert.match(dossierMd, /\*\*Identifier\*\*: Unpublished draft \(no DOI\)/);
 });
 
+test("extractSections avoids multi-line LoF/LoT hijacks, upgrades outline chapters to standalone openings, and handles numbered ALL-CAPS headings", () => {
+  const dissertation = [
+    "[Page 7]",
+    "LIST OF FIGURES",
+    "Figure 1. Schematic of a single trial of the encoding phase of the in-scanner",
+    "task....................................................................... 54",
+    "Figure 2. Neural activation map across frontal and parietal regions of the",
+    "brain...................................................................... 61",
+    "[Page 8]",
+    "LIST OF TABLES",
+    "Table 1. Demographic and baseline clinical variables across all enrolled",
+    "cohorts.................................................................... 58",
+    "Chapter 0 : Preliminaries and notation used throughout this manuscript.",
+    "[Page 9]",
+    "1. INTRODUCTION.",
+    "This dissertation is organized as follows:",
+    "Chapter 1 : Continuous-variable quantum error correction codes.",
+    "Chapter 2 : Bosonic code fault-tolerance thresholds and decoders.",
+    "Chapter 3 : Hardware-efficient stabilizer implementations.",
+    "[Page 24]",
+    "2 METHODS",
+    "2 participants were excluded due to motion artifacts.",
+    "[Page 29]",
+    "3. ANALYSES",
+    "Statistical models were fit in R.",
+    "[Page 31]",
+    "Chapter 0",
+    "Formal preliminaries begin here. As shown in the comparison plotted in",
+    "Figure 2",
+    "the error decreases monotonically across code distances.",
+    "Figure 2.10b. Z logical operators are made of 2D membranes.",
+    "[Page 54]",
+    "6. TABLES AND FIGURES",
+    "Figure 1. Schematic of a single trial of the encoding phase.",
+    "[Page 58]",
+    "Table 1. Demographic and baseline clinical variables.",
+    "[Page 61]",
+    "Figure 2.1: Neural activation map across frontal regions.",
+    "[Page 87]",
+    "Chapter 1",
+    "Continuous-variable code constructions.",
+    "[Page 115]",
+    "Chapter 2",
+    "Fault-tolerance thresholds.",
+    "[Page 139]",
+    "Chapter 3",
+    "Stabilizer implementations.",
+  ].join("\n");
+
+  const sections = studio.extractSections(dissertation);
+  const byLabel = new Map(sections.map((s) => [s.label, s.offset]));
+
+  const page54 = dissertation.indexOf("[Page 54]");
+  const page58 = dissertation.indexOf("[Page 58]");
+  const page31 = dissertation.indexOf("[Page 31]");
+  const page87 = dissertation.indexOf("[Page 87]");
+  const page115 = dissertation.indexOf("[Page 115]");
+  const page139 = dissertation.indexOf("[Page 139]");
+
+  assert.ok(byLabel.has("Figure 1"));
+  assert.ok(
+    byLabel.get("Figure 1") > page54,
+    "Figure 1 must point to actual Page 54 caption, not Page 7 LIST OF FIGURES",
+  );
+  assert.ok(byLabel.has("Table 1"));
+  assert.ok(
+    byLabel.get("Table 1") > page58,
+    "Table 1 must point to actual Page 58 caption, not Page 8 LIST OF TABLES",
+  );
+
+  assert.ok(byLabel.has("Chapter 0"));
+  assert.ok(
+    byLabel.get("Chapter 0") > page31,
+    "Chapter 0 must upgrade from Page 8 outline to Page 31 standalone opening",
+  );
+  assert.ok(byLabel.has("Chapter 1"));
+  assert.ok(
+    byLabel.get("Chapter 1") > page87,
+    "Chapter 1 must point to Page 87 standalone opening, not Page 9 outline",
+  );
+  assert.ok(byLabel.has("Chapter 2"));
+  assert.ok(
+    byLabel.get("Chapter 2") > page115,
+    "Chapter 2 must point to Page 115 standalone opening, not Page 9 outline",
+  );
+  assert.ok(byLabel.has("Chapter 3"));
+  assert.ok(
+    byLabel.get("Chapter 3") > page139,
+    "Chapter 3 must point to Page 139 standalone opening, not Page 9 outline",
+  );
+
+  assert.ok(byLabel.has("1. INTRODUCTION"));
+  assert.ok(byLabel.has("2 METHODS"));
+  assert.ok(byLabel.has("3. ANALYSES"));
+  assert.ok(byLabel.has("6. TABLES AND FIGURES"));
+  assert.equal(
+    byLabel.has("Figure 2"),
+    false,
+    "Mid-paragraph wrapped 'Figure 2' and sub-panel 'Figure 2.10b.' must not backtrack to 'Figure 2'",
+  );
+  assert.ok(byLabel.has("Figure 2.1"));
+});
+
 test("Studio readCalculations surfaces deterministic SEM fit and CLOSURE findings alongside standard checks", () => {
   const semText = [
     "3 of 8 (75.0%) responded.",
