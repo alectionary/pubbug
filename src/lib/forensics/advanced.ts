@@ -690,13 +690,6 @@ export function scanSymmetricCiMidpoint(text: string): AdvancedFinding[] {
     if (!Number.isFinite(est) || !Number.isFinite(lo) || !Number.isFinite(hi)) return;
     if (lo >= hi || est < lo || est > hi) return;
 
-    if (explicitSym && est > 0 && lo > 0 && hi > 0) {
-      const logMid = 0.5 * (Math.log(lo) + Math.log(hi));
-      if (Math.abs(Math.log(est) - logMid) <= 0.015) return;
-    }
-
-    if (!explicitSym && lo >= 0 && hi <= 1 && (lo < 0.15 || hi > 0.85)) return;
-
     const mid = (lo + hi) / 2;
     const width = hi - lo;
     if (width <= 0) return;
@@ -704,6 +697,18 @@ export function scanSymmetricCiMidpoint(text: string): AdvancedFinding[] {
     const hEst = 0.5 * Math.pow(10, -decimalsOf(estClean));
     const hLo = 0.5 * Math.pow(10, -decimalsOf(loClean));
     const hHi = 0.5 * Math.pow(10, -decimalsOf(hiClean));
+
+    if (explicitSym && est > 0 && lo > 0 && hi > 0 && hi / lo >= 1.3) {
+      const geoMid = Math.sqrt(lo * hi);
+      if (
+        Math.abs(est - geoMid) <= Math.max(hEst + 0.003 * geoMid, 0.002) &&
+        Math.abs(est - geoMid) < 0.2 * Math.abs(est - mid)
+      ) {
+        return;
+      }
+    }
+
+    if (!explicitSym && lo >= 0 && hi <= 1 && (lo < 0.15 || hi > 0.85)) return;
     const roundingSlack = hEst + 0.5 * (hLo + hHi);
     const tol = explicitSym
       ? roundingSlack + Math.max(1e-5, 0.005 * width)
