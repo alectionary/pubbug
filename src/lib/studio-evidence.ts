@@ -3,6 +3,17 @@ import { calculate, methods, type Proof, type ProofResult } from "./proof";
 import { runStatCheckSummary, type StatisticReading } from "./forensics/statcheck";
 import { checkNumbers } from "./forensics/numbers";
 import { runGrimSummary } from "./forensics/grim";
+import {
+  scanAnovaEta,
+  scanAnovaOmega,
+  scanRegressionCi,
+  type AdvancedFinding,
+} from "./forensics/advanced";
+import { scanClosureFeasibility } from "./forensics/closure";
+import { scanInlineStats } from "./forensics/inline-stats";
+import { scanPsychometrics } from "./forensics/psychometrics";
+import { scanSemFitIndices } from "./forensics/sem-fit";
+import { scanRegressionTables } from "./forensics/stat-table";
 import { tableF1, tablePercentages, type SourceTable } from "./studio-tables";
 import type { ForensicHit, Paper } from "./studio";
 
@@ -161,6 +172,31 @@ export function proofProblem(excerpt: string, proof: Proof, source = excerpt, of
     (!(proof.method === "percent" || proof.method === "frequency") || n.percent));
   if (printed < 0) return "The quote needs the reported value, sign and printed decimal places.";
   numbers.splice(printed,1);
+  if (proof.method === "closureFeasibility") {
+    const [meanVal, meanDecimals, nVal, minVal, maxVal] = proof.inputs;
+    const meanFound = numbers.findIndex(
+      (n) =>
+        Number(n.raw) === meanVal &&
+        n.operator === "=" &&
+        (n.raw.split(".")[1]?.length ?? 0) === meanDecimals,
+    );
+    if (meanFound < 0)
+      return "Include the exact reported mean (" + meanVal + ") in the source quote.";
+    numbers.splice(meanFound, 1);
+    for (const [label, expected] of [
+      ["sample size", nVal],
+      ["scale minimum", minVal],
+      ["scale maximum", maxVal],
+    ] as const) {
+      const idx = numbers.findIndex(
+        (n) => Number(n.raw) === expected && n.operator === "=",
+      );
+      if (idx < 0)
+        return "Include the exact " + label + " (" + expected + ") in the source quote.";
+      numbers.splice(idx, 1);
+    }
+    return "";
+  }
   const precision = proof.method === "accuracyRange" || proof.method === "f1Bound" ? proof.inputs[2] : undefined;
   const inputs = precision === undefined ? proof.inputs : proof.inputs.slice(0,2);
   for (const [index,input] of inputs.entries()) {
@@ -178,6 +214,36 @@ export type CalculationReading = ForensicHit & {
   position: number;
   table?: SourceTable | undefined;
 };
+
+function locateAdvancedExcerpt(
+  text: string,
+  excerpt: string,
+): { position: number; matched: string } {
+  const exact = text.indexOf(excerpt);
+  if (exact >= 0) return { position: exact, matched: excerpt };
+  const tokens = excerpt.trim().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return { position: -1, matched: excerpt };
+  try {
+    const pattern = new RegExp(
+      tokens
+        .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+        .join("\\s+"),
+    );
+    const hit = pattern.exec(text);
+    if (hit && hit.index !== undefined) {
+      return { position: hit.index, matched: hit[0] };
+    }
+  } catch {}
+  return { position: -1, matched: excerpt };
+}
+
+function runDetector(scan: () => AdvancedFinding[]): AdvancedFinding[] {
+  try {
+    return scan();
+  } catch {
+    return [];
+  }
+}
 
 export function readCalculations(paper: Pick<Paper, "text" | "doi">) {
   const { text, doi } = paper;
@@ -274,5 +340,66 @@ export function readCalculations(paper: Pick<Paper, "text" | "doi">) {
     const proof: Proof = {method:"grim",inputs:[n],reported,operator:"="};
     record("grim",position,excerpt,proof,"This check only applies if each participant contributed one whole-number score and nobody was excluded.");
   });
+  const advanced = [
+    ...runDetector(() => scanSemFitIndices(text)),
+    ...runDetector(() => scanClosureFeasibility(text)),
+    ...runDetector(() => scanRegressionTables(text).findings),
+    ...runDetector(() => scanPsychometrics(text)),
+    ...runDetector(() => scanAnovaEta(text)),
+    ...runDetector(() => scanAnovaOmega(text)),
+    ...runDetector(() => scanRegressionCi(text)),
+    ...runDetector(() => scanInlineStats(text)),
+  ];
+  const coveredExcerpts = new Set(readings.map((row) => row.excerpt.trim()));
+  for (const finding of advanced) {
+    const rawExcerpt = finding.excerpt.trim();
+    if (!rawExcerpt) continue;
+    const { position, matched } = locateAdvancedExcerpt(text, rawExcerpt);
+    const excerpt = matched.trim();
+    if (!excerpt || coveredExcerpts.has(excerpt)) continue;
+    if (
+      finding.detector !== "closure_feasibility" &&
+      position >= 0 &&
+      readings.some(
+        (row) =>
+          row.position >= 0 &&
+          Math.abs(row.position - position) <= 4 &&
+          (row.excerpt.includes(excerpt) || excerpt.includes(row.excerpt)),
+      )
+    ) {
+      continue;
+    }
+    coveredExcerpts.add(excerpt);
+    if (finding.proof) {
+      record(
+        "arithmetic",
+        position,
+        excerpt,
+        finding.proof,
+        finding.assumption,
+      );
+      continue;
+    }
+    readings.push({
+      id: "adv-" + readings.length,
+      kind: "arithmetic",
+      position: position >= 0 ? position : 0,
+      label: finding.label,
+      excerpt,
+      outcome: position >= 0 ? "flagged" : "inconclusive",
+      severity:
+        finding.severity === "CRITICAL"
+          ? "critical"
+          : finding.severity === "HIGH"
+            ? "high"
+            : "medium",
+      reported: finding.reported,
+      computed: finding.computed,
+      formula: finding.detector,
+      detail: [finding.explanation, finding.assumption]
+        .filter(Boolean)
+        .join(" "),
+    });
+  }
   return readings.toSorted((a,b) => a.position - b.position);
 }

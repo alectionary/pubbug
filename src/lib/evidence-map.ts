@@ -31,11 +31,12 @@ const verdict = z.object({
   test: z.string().trim().min(1),
   survives: z.string().trim().min(1),
 });
+export const MAX_EVIDENCE_CLAIMS = 48;
 export const evidenceMap = z.object({
   omitted: z.number().int().nonnegative(),
   entries: z
     .array(entry.extend({ review: verdict.omit({ index: true }).optional() }))
-    .max(16),
+    .max(MAX_EVIDENCE_CLAIMS),
 });
 type Files = { text: string }[];
 type Entry = z.infer<typeof entry>;
@@ -71,7 +72,7 @@ export function collect(files: Files, raw: unknown): EvidenceMap {
       continue;
     claims.add(parsed.data.claim.quote);
     accepted.push(parsed.data);
-    if (accepted.length === 16) break;
+    if (accepted.length === MAX_EVIDENCE_CLAIMS) break;
   }
   return { entries: accepted, omitted: entries.length - accepted.length };
 }
@@ -91,7 +92,7 @@ export function adjudicate(map: EvidenceMap, raw: unknown): EvidenceMap {
   };
 }
 export const mapTask =
-  'Build a map of up to 16 distinct substantive claims from file 0. Start with the headline conclusion. For each trace the population, outcome, assumptions, time window, exclusions, method, table, supplement, code and data that determine it. Reuse identical passages for shared dependencies. Trace citations to supplied full texts, compare registered with reported endpoints, and match supplied reviewer comments and journal requirements individually to revised passages where present. Prioritize every Author-supplied reviewer request using a Reviewer link to that file and the exact passage in file 0 that best answers it. Use Unclear in the second reading if the answer is incomplete. Include contrary evidence. Use unique contiguous verbatim quotes 8 to 900 characters, no ellipses or repeated links. Never treat a reference list as full text. Return only JSON {"entries":[{"claim":{"file":0,"quote":"..."},"links":[{"role":"Population|Method|Result|Protocol|Citation|Reviewer|Journal|Code|Data|Alternative","file":0,"quote":"..."}],"assumption":"what must be true"}]}. Use one role per passage and zero-based file numbers. Omit links you cannot locate.';
+  'Build a map of up to 48 distinct substantive claims from file 0. Start with the headline conclusion. For each trace the population, outcome, assumptions, time window, exclusions, method, table, supplement, code and data that determine it. Reuse identical passages for shared dependencies. Trace citations to supplied full texts, compare registered with reported endpoints, and match supplied reviewer comments and journal requirements individually to revised passages where present. Prioritize every Author-supplied reviewer request using a Reviewer link to that file and the exact passage in file 0 that best answers it. Use Unclear in the second reading if the answer is incomplete. Include contrary evidence. Use unique contiguous verbatim quotes 8 to 900 characters, no ellipses or repeated links. Never treat a reference list as full text. Return only JSON {"entries":[{"claim":{"file":0,"quote":"..."},"links":[{"role":"Population|Method|Result|Protocol|Citation|Reviewer|Journal|Code|Data|Alternative","file":0,"quote":"..."}],"assumption":"what must be true"}]}. Use one role per passage and zero-based file numbers. Omit links you cannot locate.';
 export const testTask =
   'Independently challenge each proposed link by reading its source in context. Try to refute the claim and then defend it. Check population, units, time, selection, causal alternatives and established exceptions. Test whether cited material supports the specific assertion, reviewer requests were answered and supplied journal or protocol requirements are met. Never infer support from a citation alone. Treat missing data as Unclear. Give a decisive counterexample or sensitivity test where possible. Do not claim to have executed code. Return only JSON {"reviews":[{"index":0,"status":"Consistent|Tension|Unclear","reason":"what agrees or differs","defense":"strongest alternative explanation","test":"decisive check with named inputs","survives":"narrowest defensible conclusion"}]}. One short sentence per field. Use one status per zero-based entry.';
 export function mapText(map?: EvidenceMap) {

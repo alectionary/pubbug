@@ -35,7 +35,16 @@ import {
   type Brief,
 } from "@/lib/author-review";
 import { formattedReview, manuscriptTitle } from "@/lib/author-report";
-import { getByokMeta } from "@/lib/byok";
+import {
+  BYOK_PROVIDERS,
+  getByokMeta,
+  type ByokProvider,
+} from "@/lib/byok";
+import {
+  MODEL_OPTIONS,
+  PROVIDER_NAMES,
+  type CliProvider,
+} from "@/lib/studio";
 import { parseReferenceFile } from "@/lib/forensics/bibtex";
 import { inspect } from "../notebook/check";
 import { PassedChecks } from "@/components/PassedChecks";
@@ -46,6 +55,8 @@ import {
   accepted,
   approveCompanion,
   activeCompanion,
+  defaultCompanionProvider,
+  type CompanionSession,
 } from "./connection";
 import { mappedExample as example } from "./example";
 import { Recovery, type RecoveryMode } from "./Recovery";
@@ -113,8 +124,17 @@ function extractReferenceIds(sources: Source[]): string[] {
   }
   return ids;
 }
+const MAX_AUTHOR_REVIEW_CHARS = 600000;
 const empty = { name: "Pasted manuscript", text: "", coverage: "Plain text" };
-const meta = getByokMeta("openai");
+const defaultByokMeta = getByokMeta("openai");
+const defaultCustomUrl =
+  getByokMeta("custom").defaultBaseUrl ?? "http://127.0.0.1:11434/v1";
+function byokButtonLabel(provider: ByokProvider): string {
+  if (provider === "openai") return "OpenAI API";
+  if (provider === "gemini-api") return "Gemini API";
+  if (provider === "custom") return "Local / Custom";
+  return getByokMeta(provider).label;
+}
 export default function AuthorReview() {
   const [history, save] = useState<Version[]>([]);
   const [clearId, cleared] = useState(0);
@@ -132,21 +152,42 @@ export default function AuthorReview() {
   const [deep, setDeep] = useState(false);
   const [prepared, confirmStudy] = useState(false);
   const [api, switchApi] = useState(false);
-  const [model, choose] = useState(meta.defaultModel);
+  const [byokProvider, setByokProvider] = useState<ByokProvider>("openai");
+  const [model, choose] = useState(defaultByokMeta.defaultModel);
+  const [baseUrl, setBaseUrl] = useState(defaultCustomUrl);
   const [apiKey, setKey] = useState("");
   const [code, setCode] = useState("");
   const [token, connect] = useState("");
+  const [companionProviders, setCompanionProviders] = useState<CliProvider[]>(
+    [],
+  );
+  const [companionProvider, setCompanionProvider] =
+    useState<CliProvider>("codex");
+  const [companionModel, setCompanionModel] = useState("");
   const [consent, allow] = useState(false);
   const [busy, progress] = useState("");
   const [error, warn] = useState("");
   const [checks, checked] = useState<ReturnType<typeof local>>();
   const controller = useRef<AbortController | null>(null);
   const [cache, setCache] = useState(new Map<string, string>());
-  function session(value: string) {
+  function applySession(next: CompanionSession | null) {
     pairingEpoch.current++;
-    connect(value);
+    if (next) {
+      connect(next.token);
+      setCompanionProviders(next.providers);
+      setCompanionProvider((current) => {
+        const picked =
+          defaultCompanionProvider(next.providers, current) ?? next.provider;
+        if (picked !== current) setCompanionModel("");
+        return picked;
+      });
+    } else {
+      connect("");
+      setCompanionProviders([]);
+      setCompanionModel("");
+    }
     try {
-      if (value) sessionStorage.setItem("pubbug-companion-session", value);
+      if (next) sessionStorage.setItem("pubbug-companion-session", next.token);
       else sessionStorage.removeItem("pubbug-companion-session");
     } catch {}
   }
@@ -156,21 +197,41 @@ export default function AuthorReview() {
   const [drag, dragging] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const manuscript = files[0] ?? empty;
-  const connected = consent && Boolean(api ? apiKey.trim() : token);
+  const byokMeta = getByokMeta(byokProvider);
+  const companionModels = MODEL_OPTIONS[companionProvider] ?? [];
+  const hasProviderAuth = api
+    ? byokMeta.requiresKey
+      ? Boolean(apiKey.trim())
+      : Boolean(baseUrl.trim())
+    : Boolean(token && companionProviders.includes(companionProvider));
+  const connected = consent && hasProviderAuth;
   const packet = { files, journal, focus, study };
   const size = files.reduce((n, f) => n + f.text.length, 0);
-  const engine = api ? "OpenAI · " + model : "Companion · Codex";
-  const ready = !!manuscript.text.trim() && size <= 160000;
+  const activeModel = model.trim() || byokMeta.defaultModel;
+  const engine = api
+    ? byokMeta.shortLabel + " · " + activeModel
+    : "Companion · " +
+      PROVIDER_NAMES[companionProvider] +
+      (companionModel ? " · " + companionModel : "");
+  const ready = !!manuscript.text.trim() && size <= MAX_AUTHOR_REVIEW_CHARS;
   useEffect(() => {
     const check = new AbortController();
     const epoch = pairingEpoch.current;
     try {
       const saved = sessionStorage.getItem("pubbug-companion-session");
       if (saved)
-        void activeCompanion(saved, check.signal).then((valid) => {
-          if (valid && !check.signal.aborted && epoch === pairingEpoch.current)
+        void activeCompanion(saved, check.signal).then((providers) => {
+          const picked = defaultCompanionProvider(providers);
+          if (
+            picked &&
+            !check.signal.aborted &&
+            epoch === pairingEpoch.current
+          ) {
             connect(saved);
-          return valid;
+            setCompanionProviders(providers);
+            setCompanionProvider(picked);
+          }
+          return providers;
         });
     } catch {}
     return () => {
@@ -257,7 +318,9 @@ export default function AuthorReview() {
           : e instanceof ZodError
             ? "Unexpected review format. Check the file or retry the AI step."
             : e instanceof TypeError
-              ? "Connection failed. Check Companion or your OpenAI connection."
+              ? "Connection failed. Check Companion or your " +
+                byokMeta.shortLabel +
+                " connection."
               : (e as Error).message,
       );
       return false;
@@ -271,20 +334,30 @@ export default function AuthorReview() {
       signal.throwIfAborted();
       if (!connected) throw Error("Allow sharing first.");
       const text = await send(
-        api,
-        api ? apiKey : token,
-        model,
+        api
+          ? {
+              mode: "byok",
+              provider: byokProvider,
+              apiKey,
+              model: activeModel,
+              ...(byokProvider === "custom" ? { baseUrl } : {}),
+            }
+          : {
+              mode: "companion",
+              token,
+              provider: companionProvider,
+              ...(companionModel ? { model: companionModel } : {}),
+            },
         prompt,
         signal,
       ).catch(async (err: unknown) => {
-        if (
-          !api &&
-          !signal.aborted &&
-          !(await activeCompanion(token, signal))
-        ) {
-          session("");
-          allow(false);
-          confirmStudy(false);
+        if (!api && !signal.aborted) {
+          const active = await activeCompanion(token, signal);
+          if (!active.includes(companionProvider)) {
+            applySession(null);
+            allow(false);
+            confirmStudy(false);
+          }
         }
         throw err;
       });
@@ -301,9 +374,14 @@ export default function AuthorReview() {
       for (const file of incoming) {
         added.push(await read(file, progress));
         signal.throwIfAborted();
-        if ([...added, ...next].reduce((n, f) => n + f.text.length, 0) > 160000)
+        if (
+          [...added, ...next].reduce((n, f) => n + f.text.length, 0) >
+          MAX_AUTHOR_REVIEW_CHARS
+        )
           throw Error(
-            "Choose shorter extracts. Combined limit is 160,000 characters.",
+            "Choose shorter extracts. Combined limit is " +
+              MAX_AUTHOR_REVIEW_CHARS.toLocaleString() +
+              " characters.",
           );
       }
       replace([...next, ...added]);
@@ -440,7 +518,10 @@ export default function AuthorReview() {
     target("");
     setKey("");
     setCode("");
-    session("");
+    applySession(null);
+    setByokProvider("openai");
+    choose(defaultByokMeta.defaultModel);
+    setBaseUrl(defaultCustomUrl);
     switchApi(false);
     cleared((n) => n + 1);
     checked(undefined);
@@ -466,27 +547,62 @@ export default function AuthorReview() {
     <div className={s.box}>
       <h3>Choose a connection</h3>
       <div className={s.actions}>
-        {["Codex via Companion", "OpenAI API"].map((label, n) => (
-          <button
-            key={label}
-            aria-pressed={api === !!n}
-            className={api === !!n ? "" : s.soft}
-            onClick={() => {
-              switchApi(!!n);
-              reset(false);
-            }}
-          >
-            {label}
-          </button>
-        ))}
+        <button
+          aria-pressed={!api}
+          className={!api ? "" : s.soft}
+          onClick={() => {
+            switchApi(false);
+            reset(false);
+          }}
+        >
+          Local agent via Companion
+        </button>
+        {BYOK_PROVIDERS.map((entry) => {
+          const active = api && byokProvider === entry.id;
+          return (
+            <button
+              key={entry.id}
+              aria-pressed={active}
+              className={active ? "" : s.soft}
+              onClick={() => {
+                if (byokProvider !== entry.id) {
+                  setByokProvider(entry.id);
+                  choose(entry.defaultModel);
+                  setKey("");
+                }
+                switchApi(true);
+                reset(false);
+              }}
+            >
+              {byokButtonLabel(entry.id)}
+            </button>
+          );
+        })}
       </div>
       {api ? (
         <div className={s.grid}>
+          {byokProvider === "custom" && (
+            <label>
+              Endpoint URL
+              <input
+                type="url"
+                autoComplete="off"
+                value={baseUrl}
+                onChange={(e) => {
+                  setBaseUrl(e.target.value);
+                  reset(false);
+                }}
+              />
+            </label>
+          )}
           <label>
-            API key · held in this page only
+            {byokMeta.requiresKey
+              ? "API key · held in this page only"
+              : "API key (optional) · held in this page only"}
             <input
               type="password"
               autoComplete="off"
+              placeholder={byokMeta.keyPlaceholder}
               value={apiKey}
               onChange={(e) => {
                 setKey(e.target.value);
@@ -496,47 +612,110 @@ export default function AuthorReview() {
           </label>
           <label>
             Model
-            <select
-              value={model}
-              onChange={(e) => {
-                choose(e.target.value);
+            {byokProvider === "custom" ? (
+              <>
+                <input
+                  list="author-review-custom-models"
+                  value={model}
+                  onChange={(e) => {
+                    choose(e.target.value);
+                    reset(false);
+                  }}
+                />
+                <datalist id="author-review-custom-models">
+                  {byokMeta.models.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.label}
+                    </option>
+                  ))}
+                </datalist>
+              </>
+            ) : (
+              <select
+                value={model}
+                onChange={(e) => {
+                  choose(e.target.value);
+                  reset(false);
+                }}
+              >
+                {byokMeta.models.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </label>
+          <small>{byokMeta.keyHint}</small>
+        </div>
+      ) : token ? (
+        <>
+          <p>
+            Companion paired ({companionProviders.map((p) => PROVIDER_NAMES[p]).join(", ")}).{" "}
+            <button
+              className={s.soft}
+              onClick={() => {
+                applySession(null);
                 reset(false);
               }}
             >
-              {meta.models.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      ) : token ? (
-        <p>
-          Companion paired.{" "}
-          <button
-            className={s.soft}
-            onClick={() => {
-              session("");
-              reset(false);
-            }}
-          >
-            Pair again
-          </button>
-        </p>
+              Pair again
+            </button>
+          </p>
+          <div className={s.grid}>
+            <label>
+              Local agent
+              <select
+                aria-label="Companion agent"
+                value={companionProvider}
+                onChange={(e) => {
+                  setCompanionProvider(e.target.value as CliProvider);
+                  setCompanionModel("");
+                  reset(false);
+                }}
+              >
+                {companionProviders.map((p) => (
+                  <option key={p} value={p}>
+                    {PROVIDER_NAMES[p]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {companionModels.length > 0 && (
+              <label>
+                Model
+                <select
+                  aria-label="Companion model"
+                  value={companionModel}
+                  onChange={(e) => {
+                    setCompanionModel(e.target.value);
+                    reset(false);
+                  }}
+                >
+                  {companionModels.map((m) => (
+                    <option key={m.value || "default"} value={m.value}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        </>
       ) : (
         <>
           <p>
-            Use your signed-in Codex account on this computer. Approve the
-            connection in the Companion window. Your manuscript stays here until
-            you allow sharing.
+            Use a signed-in local agent (Codex, Claude Code, Antigravity, Gemini
+            CLI, or OpenCode) on this computer. Approve the connection in the
+            Companion window. Your manuscript stays here until you allow
+            sharing.
           </p>
           <button
             onClick={() =>
               run("Approve the connection in Companion", async (signal) => {
                 const value = await approveCompanion(signal);
                 signal.throwIfAborted();
-                session(value);
+                applySession(value);
                 setCode("");
               })
             }
@@ -546,8 +725,9 @@ export default function AuthorReview() {
           <details className={s.setup}>
             <summary>First time here or can’t connect?</summary>
             <p>
-              Start Companion in a terminal with Node 22.13 or later and Codex
-              signed in. Leave it running while you review.
+              Start Companion in a terminal with Node 22.13 or later and at
+              least one local agent CLI signed in. Leave it running while you
+              review.
             </p>
             <code>{command}</code>
             <div className={s.actions}>
@@ -588,7 +768,7 @@ export default function AuthorReview() {
                   run("Pairing", async (signal) => {
                     const value = await pair(code);
                     signal.throwIfAborted();
-                    session(value);
+                    applySession(value);
                     setCode("");
                   })
                 }
@@ -601,8 +781,11 @@ export default function AuthorReview() {
       )}
       <p>
         {api
-          ? "OpenAI bills your API account directly."
-          : "Codex uses your connected account."}{" "}
+          ? byokProvider === "custom"
+            ? "Requests go directly to your configured endpoint."
+            : byokMeta.label + " bills your API account directly."
+          : PROVIDER_NAMES[companionProvider] +
+            " uses your connected local CLI account."}{" "}
         {v
           ? "One request per challenge."
           : "Eleven requests cover the study summary, six readings, reanalysis, a challenge, an assessment and follow-up questions. Deep investigation adds up to two requests."}{" "}
@@ -616,7 +799,9 @@ export default function AuthorReview() {
           onChange={(e) => allow(e.target.checked)}
         />
         I can share these files’ extracted text, filenames, study notes, review
-        history and replies with OpenAI for this review.
+        history and replies with{" "}
+        {api ? byokMeta.label : PROVIDER_NAMES[companionProvider]} for this
+        review.
       </label>
     </div>
   );
@@ -1332,8 +1517,9 @@ export default function AuthorReview() {
                   />
                 )}
                 <small>
-                  {manuscript.coverage} · {size.toLocaleString()} / 160,000
-                  characters across all files
+                  {manuscript.coverage} · {size.toLocaleString()} /{" "}
+                  {MAX_AUTHOR_REVIEW_CHARS.toLocaleString()} characters across
+                  all files
                 </small>
                 {rows(files.slice(1), (f) => f.name).map(
                   ({ value: f, key }, n) => (
@@ -1397,10 +1583,11 @@ export default function AuthorReview() {
                     .
                   </small>
                 </p>
-                {size > 160000 && (
+                {size > MAX_AUTHOR_REVIEW_CHARS && (
                   <p role="alert">
-                    Remove {(size - 160000).toLocaleString()} characters to fit
-                    this review.
+                    Remove{" "}
+                    {(size - MAX_AUTHOR_REVIEW_CHARS).toLocaleString()}{" "}
+                    characters to fit this review.
                   </p>
                 )}
                 {!prepared && (
@@ -1470,12 +1657,18 @@ export default function AuthorReview() {
                       <small role="status">
                         {!manuscript.text.trim()
                           ? "Add or paste manuscript text above to begin."
-                          : size > 160000
-                            ? "Trim the uploaded files below 160,000 characters to continue."
+                          : size > MAX_AUTHOR_REVIEW_CHARS
+                            ? "Trim the uploaded files below " +
+                              MAX_AUTHOR_REVIEW_CHARS.toLocaleString() +
+                              " characters to continue."
                             : !consent
                               ? "Check the sharing confirmation box above to enable AI review."
                               : api
-                                ? "Enter an OpenAI API key above to enable AI review."
+                                ? byokMeta.requiresKey
+                                  ? "Enter a " +
+                                    byokMeta.label +
+                                    " key above to enable AI review."
+                                  : "Enter a local endpoint URL above to enable AI review."
                                 : "Connect or pair Companion above to enable AI review."}
                       </small>
                     )}
@@ -1507,7 +1700,7 @@ export default function AuthorReview() {
                       Deep investigation
                     </label>
                     <p>
-                      Trace up to 16 claims to the methods, results and
+                      Trace up to 48 claims to the methods, results and
                       supporting files. A second reading tests each link and
                       explains what could change the conclusion.
                     </p>

@@ -587,6 +587,18 @@ export function buildPortableHandoff(
   return entries;
 }
 
+export const MAX_STUDIO_TEXT_CHARS = 600000;
+export const MAX_STUDIO_PROMPT_TEXT_CHARS = 150000;
+export const MAX_STUDIO_SECTIONS = 64;
+
+export function draftIdentifierLabel(
+  paper: Pick<Paper, "doi" | "title">,
+): string {
+  const doi = paper.doi.trim();
+  if (doi) return doi;
+  return "Unpublished draft (no DOI)";
+}
+
 export function prompt(
   paper: Paper & { workflow?: WorkflowMode | undefined; dossierSummary?: string | undefined },
   mode: Review["mode"],
@@ -610,11 +622,17 @@ export function prompt(
           ? playbook.instruction
           : "Independently audit the evidence. Check printed statistics, counts, rounding, sample definitions, uncertainty and alternative interpretations. Identify all reproducible discrepancies supported by the text (up to 8 in drafts, with the strongest in draft). Never invent missing context.";
 
+  const promptClipped = paper.text.length > MAX_STUDIO_PROMPT_TEXT_CHARS;
   const payload: Record<string, unknown> = {
     title: paper.title,
     doi: paper.doi,
-    coverage: paper.coverage,
-    text: paper.text,
+    coverage: promptClipped
+      ? paper.coverage +
+        " Prompt excerpt capped at 150,000 characters; select a specific passage to inspect later sections."
+      : paper.coverage,
+    text: promptClipped
+      ? paper.text.slice(0, MAX_STUDIO_PROMPT_TEXT_CHARS)
+      : paper.text,
     directive,
     question,
     prior:
@@ -845,31 +863,46 @@ export function runAllForensics(paper: Paper): ForensicHit[] {
 }
 
 export function extractSections(text: string): PaperSection[] {
-  const sections: PaperSection[] = [];
+  const headings: PaperSection[] = [];
   const seen = new Set<string>();
-  const pageRe = /\[Page (\d+)\]/g;
-  for (const m of text.matchAll(pageRe)) {
-    const label = `Page ${m[1]}`;
-    if (!seen.has(label) && m.index !== undefined) {
-      seen.add(label);
-      sections.push({ label, offset: m.index });
-    }
-  }
   const headingRe =
-    /(?:^|\n)\s*((?:Abstract|Introduction|Background|Methods|Materials and Methods|Participants|Results|Table\s+\d+|Figure\s+\d+|Discussion|Limitations|Conclusions?|References)\b[^\n]{0,36})/gi;
+    /(?:^|\n)\s*((?:Chapter\s+\d+|Appendix\s+[A-Z0-9]+|Part\s+(?:\d+|[IVX]+)|Abstract|Executive\s+Summary|Introduction|Background|Literature\s+Review|Methods|Materials\s+and\s+Methods|Methodology|Participants|Results|Table\s+\d+(?:\.\d+)?|Figure\s+\d+(?:\.\d+)?|Discussion|Limitations|Conclusions?|References|Bibliography)\b[^\n]{0,42})/gi;
   for (const m of text.matchAll(headingRe)) {
     const matched = m[1];
     if (!matched) continue;
     const raw = matched.trim().replace(/\s+/g, " ");
-    const short = (raw.split(/[:.—–-]/)[0] ?? "").trim().slice(0, 26);
+    const short = (raw.split(/[:—–-]|\.\s+/)[0] ?? "").trim().slice(0, 34);
     const key = short.toLowerCase();
-    if (!seen.has(key) && m.index !== undefined) {
-      seen.add(key);
-      sections.push({ label: short, offset: m.index });
-    }
-    if (sections.length >= 24) break;
+    if (!key || seen.has(key) || m.index === undefined) continue;
+    seen.add(key);
+    headings.push({ label: short, offset: m.index });
+    if (headings.length >= MAX_STUDIO_SECTIONS) break;
   }
-  return sections.toSorted((a, b) => a.offset - b.offset).slice(0, 24);
+
+  const remaining = MAX_STUDIO_SECTIONS - headings.length;
+  const pages: PaperSection[] = [];
+  if (remaining > 0) {
+    const pageRe = /\[Page (\d+)\]/g;
+    for (const m of text.matchAll(pageRe)) {
+      const label = `Page ${m[1]}`;
+      const key = label.toLowerCase();
+      if (!seen.has(key) && m.index !== undefined) {
+        seen.add(key);
+        pages.push({ label, offset: m.index });
+      }
+    }
+  }
+  const selectedPages =
+    pages.length <= remaining
+      ? pages
+      : Array.from({ length: remaining }, (_, idx) => {
+          const pick = Math.floor((idx * pages.length) / remaining);
+          return pages[pick];
+        }).filter((entry): entry is PaperSection => entry !== undefined);
+
+  return [...headings, ...selectedPages]
+    .toSorted((a, b) => a.offset - b.offset)
+    .slice(0, MAX_STUDIO_SECTIONS);
 }
 
 const QUOTE_LIGATURES: Record<string, string> = {
@@ -1078,7 +1111,7 @@ const providerSchema = z.enum([
   "custom",
 ]);
 const savedSession = z.object({
-  title: z.string().min(1), doi: z.string(), text: z.string().max(150000),
+  title: z.string().min(1), doi: z.string(), text: z.string().max(MAX_STUDIO_TEXT_CHARS),
   coverage: z.string(), practice: z.boolean().optional(), existing: z.array(z.string()).default([]),
   authors: z.array(z.string()).optional(), journal: z.string().optional(), year: z.number().optional(),
   pmid: z.string().optional(), pmcid: z.string().optional(), isRetracted: z.boolean().optional(),
@@ -1173,7 +1206,9 @@ export function exportWorkflowReport(
   if (format === "dossier") return exportDossierMarkdown(session, false, screen);
   const ledger = findings(session);
   const retained = ledger.filter(e => !e.problem && e.decision === "retain");
-  const title = session.title + (session.doi ? ` (${session.doi})` : "");
+  const title = session.doi.trim()
+    ? `${session.title} (${session.doi.trim()})`
+    : `${session.title} · ${draftIdentifierLabel(session)}`;
   const date = new Date().toISOString().slice(0, 10);
 
   function formatItem({draft,groupQuote}: (typeof ledger)[number], i: number) {
@@ -1257,7 +1292,7 @@ export function exportDossierMarkdown(session: Session, retainedOnly = false, sc
   const lines: string[] = [
     `# PubBug Audit Dossier: ${session.title}`,
     "",
-    `- **Identifier**: ${session.doi || "Local PDF / Excerpt"}`,
+    `- **Identifier**: ${draftIdentifierLabel(session)}`,
     ...(session.journal ? [`- **Journal**: ${session.journal}${session.year ? ` (${session.year})` : ""}`] : []),
     `- **Source coverage**: ${session.coverage}`,
     `- **Exported**: ${new Date().toISOString()}`,
@@ -1346,6 +1381,65 @@ export function sourcePaperDoi(source: string) {
   return candidates.size === 1 ? [...candidates][0] ?? "" : "";
 }
 
+export type PdfTextItem = {
+  str: string;
+  transform?: readonly number[] | undefined;
+  width?: number | undefined;
+};
+
+export function formatPdfPageItems(items: readonly PdfTextItem[]): string {
+  const parts: string[] = [];
+  let lastY: number | null = null;
+  let lastRightX: number | null = null;
+  let lastFontSize = 10;
+
+  for (const item of items) {
+    const str = item.str;
+    if (!str) continue;
+    const transform = item.transform;
+    const y =
+      Array.isArray(transform) && typeof transform[5] === "number"
+        ? Math.round(transform[5])
+        : null;
+    const x =
+      Array.isArray(transform) && typeof transform[4] === "number"
+        ? transform[4]
+        : null;
+    const scale =
+      Array.isArray(transform) &&
+      typeof transform[0] === "number" &&
+      Math.abs(transform[0]) > 0
+        ? Math.abs(transform[0])
+        : lastFontSize;
+    const width =
+      typeof item.width === "number" && item.width >= 0
+        ? item.width
+        : str.length * scale * 0.5;
+
+    if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+      parts.push("\n", str);
+    } else if (parts.length > 0) {
+      const gap = x !== null && lastRightX !== null ? x - lastRightX : 0;
+      const tabThreshold = Math.max(14, scale * 1.4);
+      parts.push(gap >= tabThreshold ? "\t" : " ", str);
+    } else {
+      parts.push(str);
+    }
+
+    lastY = y;
+    lastRightX = x !== null ? x + width : null;
+    lastFontSize = scale;
+  }
+
+  return parts
+    .join("")
+    .replace(/[ ]*\n[ ]*/g, "\n")
+    .replace(/[ ]*\t[ ]*/g, "\t")
+    .replace(/\t{2,}/g, "\t")
+    .replace(/[ ]{2,}/g, " ")
+    .trim();
+}
+
 export async function extract(file: File): Promise<Paper> {
   if (file.size > 30000000) throw Error("Choose a PDF under 30 MB.");
   const pdf = await loadPdfReader();
@@ -1362,30 +1456,25 @@ export async function extract(file: File): Promise<Paper> {
     for (let n = 1; n <= doc.numPages; n++) {
       const page = await doc.getPage(n);
       const content = await page.getTextContent();
-      const parts: string[] = [];
-      let lastY: number | null = null;
+      const pdfItems: PdfTextItem[] = [];
       for (const item of content.items) {
-        if (!("str" in item)) continue;
-        const str = item.str;
-        const y = Array.isArray(item.transform) ? Math.round(item.transform[5]) : null;
-        if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
-          parts.push("\n" + str);
-        } else {
-          parts.push(str);
+        if ("str" in item) {
+          pdfItems.push({
+            str: item.str,
+            transform: Array.isArray(item.transform)
+              ? (item.transform as number[])
+              : undefined,
+            width: typeof item.width === "number" ? item.width : undefined,
+          });
         }
-        lastY = y;
       }
-      const line = parts
-        .join(" ")
-        .replace(/ *\n */g, "\n")
-        .replace(/[ \t]{2,}/g, " ")
-        .trim();
+      const line = formatPdfPageItems(pdfItems);
       if (line) {
         text += "\n[Page " + n + "]\n" + line;
         pages++;
       }
       page.cleanup();
-      if (text.length > 150000) {
+      if (text.length > MAX_STUDIO_TEXT_CHARS) {
         clipped = true;
         break;
       }
@@ -1394,13 +1483,13 @@ export async function extract(file: File): Promise<Paper> {
     return {
       title: file.name,
       doi: sourcePaperDoi(text),
-      text: text.slice(0, 150000),
+      text: text.slice(0, MAX_STUDIO_TEXT_CHARS),
       coverage:
         pages +
         " of " +
         doc.numPages +
         " pages with extracted text. Images excluded. " +
-        (clipped ? "Truncated at 150,000 characters." : ""),
+        (clipped ? "Truncated at 600,000 characters." : ""),
       existing: [],
     };
   } finally {
