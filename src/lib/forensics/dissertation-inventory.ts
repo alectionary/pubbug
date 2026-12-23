@@ -259,11 +259,11 @@ const REVIEW_STATUS_DEFAULT =
 const LABEL_RE =
   /^\s*(?:Appendix\s+)?(Figure|Table)\s+((?:[A-Z]\.?)?\d+(?:\.\d+)*)(?=\b|[A-Z][a-z])\.?:?\s*(.*)$/;
 const PROSE_VERB_RE =
-  /^(?:\(?[a-z]\)?\s*)?(?:shows?|displays?|depicts?|presents?|illustrates?|gives?|summari[sz]es?|lists?|reports?|provides?|contains?|indicates?|demonstrates?|compares?|plots?|charts?|details?|outlines?|reveals?|highlights?|examines?|investigates?|evaluates?|tests?|explores?|enrolled|recruited|included|analyzed|consisted|used|is|are|was|were|has|have|had|can|may|will|would|and|or|to|in|of|for|with|as|from|on|at|by|that|which|also|below|above|,|;|\))(?:\b|$)/i;
+  /^(?:\(?[a-z]\)?\s*)?(?:shows?|displays?|depicts?|presents?|illustrates?|gives?|summari[sz]es?|lists?|reports?|provides?|contains?|indicates?|demonstrates?|compares?|plots?|charts?|details?|outlines?|reveals?|highlights?|examines?|investigates?|evaluates?|tests?|explores?|states?|holds?|implies?|proves?|establishes?|asserts?|guarantees?|follows?|requires?|assumes?|yields?|applies?|enrolled|recruited|included|analyzed|consisted|used|is|are|was|were|has|have|had|can|may|will|would|and|or|to|in|of|for|with|as|from|on|at|by|that|which|also|below|above|,|;|\))(?:\b|$)/i;
 const MOMENTS_RE =
   /correlation|covariance|\bmeans?\b|standard\s+deviation|\bSDs?\b|descriptive\s+statistics/i;
-const LISTING_HEADING_RE =
-  /^\s*(?:LIST OF (?:FIGURES|TABLES|ILLUSTRATIONS)|List of (?:Figures|Tables|Illustrations)|TABLE OF CONTENTS|Table of Contents|CONTENTS)\s*$/m;
+const STANDALONE_LISTING_HEADING_RE =
+  /^(?:LIST OF (?:FIGURES|TABLES|ILLUSTRATIONS)|TABLE OF CONTENTS|CONTENTS)$/i;
 const GLOBAL_LISTING_HEADER_RE =
   /^(?:(?:\d+|[ivxlc]+)\s+)?(?:LIST OF (?:FIGURES|TABLES|ILLUSTRATIONS)|TABLE OF CONTENTS|CONTENTS)(?:\s+(?:\d+|[ivxlc]+))?$/i;
 const DOTS_RE = /(?:\.\s?){6,}\s*[0-9ivxlc]+\s*$/gim;
@@ -274,7 +274,7 @@ const LEADING_PAGE_NUM_RE =
 const CITE_DOTTED_RE = /\b(Figure|Table)s?\s+([A-Z]?\.?\d+\.\d+(?:\.\d+)*)\b/g;
 
 const FORMAL_STATEMENT_RE =
-  /^\s*(?:#{1,4}\s+)?(?:\\begin\{(?:theorem|lemma|proposition|corollary|definition|conjecture|assumption|problem)\}\s*(?:\[([^\]]*)\])?\s*)?(Theorem|Lemma|Proposition|Corollary|Definition|Conjecture|Assumption|Open\s+Question|Problem)\s+([A-Z]?\.?\d+(?:\.\d+)*[a-z]?)(?=[.\s:([]|$)\s*(?:[.:–—-]\s*)?(.*)$/;
+  /^\s*(?:#{1,4}\s+)?(\\begin\{(?:theorem|lemma|proposition|corollary|definition|conjecture|assumption|problem)\}\s*(?:\[([^\]]*)\])?\s*)?(Theorem|Lemma|Proposition|Corollary|Definition|Conjecture|Assumption|Open\s+Question|Problem)\s+([A-Z]?\.?\d+(?:\.\d+)*[a-z]?)(?:(\s*[.:–—-]\s*|\s+(?=[([]))|\s+|$)(.*)$/;
 const HYPOTHESIS_RQ_RE =
   /^\s*(?:#{1,4}\s+)?(Hypothesis|Research\s+Question)\s+([A-Z]?\.?\d+(?:\.\d+)*[a-z]?)(?=[.\s:([]|$)\s*(?:[.:–—-]\s*)?(.*)$/i;
 const SHORTHAND_HYP_RQ_RE =
@@ -290,9 +290,20 @@ const STUDY_HEADING_RE =
 const APPENDIX_HEADING_RE =
   /^\s*(?:#{1,3}\s+)?Appendix(?:\s+([A-Z]|\d+))?\b(?:\s*([:.–—-])(.*))?$/i;
 const NUMBERED_SECTION_RE =
-  /^\s*(?:#{1,2}\s+|\\section\*?\{)?(\d{1,2}|[IVXLCM]+)[.:]\s+([A-Z][A-Za-z0-9 ,:()/'’–—-]{2,90})\}?\s*$/;
+  /^\s*(?:#{1,2}\s+|\\section\*?\{)?(\d{1,2}|[IVXLCM]+)([.:])?\s+([A-Z][A-Za-z0-9 ,:()/&'’–—-]{2,90}\.?)\s*\}?\s*$/;
+const ALL_CAPS_TITLE_RE = /^[A-Z][A-Z0-9 ,:()/&'’–—-]{2,80}$/;
 const REFERENCES_HEADING_RE =
   /^\s*(?:#{1,3}\s+)?(?:References|Bibliography|Works\s+Cited)\s*$/i;
+const RAW_TEX_SIGNAL_RE = /\\(?:begin\{|caption(?:\[|\{|of\{))/;
+const TEX_FLOAT_ENV_RE =
+  /\\begin\{(figure\*?|table\*?|longtable|sidewaystable\*?)\}([\s\S]*?)\\end\{\1\}/g;
+const TEX_CAPTION_OF_RE = /\\captionof\s*\{(figure|table)\}\s*(?:\[[^\]]*\]\s*)?\{/g;
+const TEX_STATEMENT_ENV_RE =
+  /\\begin\{(theorem|lemma|proposition|corollary|definition|conjecture|assumption|problem)\*?\}(?:\s*\[([^\]]*)\])?([\s\S]*?)\\end\{\1\*?\}/g;
+const TEX_INCLUDEGRAPHICS_RE = /\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}/g;
+const TEX_RASTER_EXT_RE = /\.(?:png|jpe?g|webp|bmp|tiff?|gif)$/i;
+const TEX_VECTOR_EXT_RE = /\.(?:pdf|eps|svg|ps)$/i;
+const TEX_TIKZ_RE = /\\begin\{tikz(?:picture|cd)\}/;
 
 const SEED_PATTERNS: ReadonlyArray<{
   language: SeedLanguage;
@@ -441,6 +452,7 @@ interface NormalizedLine {
   text: string;
   bold: boolean;
   fontSize?: number | undefined;
+  figureMode?: FigureMode | undefined;
 }
 
 interface NormalizedPage {
@@ -452,16 +464,276 @@ interface NormalizedPage {
   hasLargeRasterImage: boolean;
 }
 
+function stripTexCommentsPerLine(text: string): string {
+  return text
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => {
+      for (let i = 0; i < line.length; i++) {
+        if (line[i] !== "%") continue;
+        let backslashes = 0;
+        for (let j = i - 1; j >= 0 && line[j] === "\\"; j--) {
+          backslashes++;
+        }
+        if (backslashes % 2 === 0) {
+          return line.slice(0, i);
+        }
+      }
+      return line;
+    })
+    .join("\n");
+}
+
+function extractBalancedBraces(
+  text: string,
+  openBraceIdx: number,
+): { content: string; endIdx: number } | null {
+  if (text[openBraceIdx] !== "{") return null;
+  let depth = 0;
+  for (let i = openBraceIdx; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "\\") {
+      i++;
+      continue;
+    }
+    if (ch === "{") {
+      depth++;
+    } else if (ch === "}") {
+      depth--;
+      if (depth === 0) {
+        return {
+          content: text.slice(openBraceIdx + 1, i),
+          endIdx: i + 1,
+        };
+      }
+    }
+  }
+  return null;
+}
+
+function cleanTexInlineText(raw: string): string {
+  let out = raw;
+  let labelIdx = out.indexOf("\\label{");
+  while (labelIdx >= 0) {
+    const balanced = extractBalancedBraces(out, labelIdx + 6);
+    if (!balanced) break;
+    out = `${out.slice(0, labelIdx)} ${out.slice(balanced.endIdx)}`;
+    labelIdx = out.indexOf("\\label{");
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    out = out.replace(
+      /\\(?:emph|textbf|textit|text|mathrm|texttt|mbox|operatorname)\s*\{([^{}]*)\}/g,
+      "$1",
+    );
+  }
+  return out
+    .replace(/\\(?:ref|eqref|autoref|cref|cite[a-z]*)\s*\{[^}]*\}/g, " ")
+    .replace(/\\[a-zA-Z]+\*?(?:\[[^\]]*\])?/g, " ")
+    .replace(/[{}]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractTexCaptionFromBody(body: string): string | null {
+  const capRe = /\\caption(?:\s*\[[^\]]*\])?\s*\{/g;
+  const m = capRe.exec(body);
+  if (!m) return null;
+  const braceIdx = m.index + m[0].length - 1;
+  const balanced = extractBalancedBraces(body, braceIdx);
+  if (!balanced) return null;
+  const cleaned = cleanTexInlineText(balanced.content);
+  return cleaned || null;
+}
+
+function classifyTexFigureBody(body: string): FigureMode {
+  let hasRaster = false;
+  let hasVector = TEX_TIKZ_RE.test(body);
+  for (const m of body.matchAll(TEX_INCLUDEGRAPHICS_RE)) {
+    const target = (m[1] ?? "").trim();
+    if (!target) continue;
+    if (TEX_RASTER_EXT_RE.test(target)) {
+      hasRaster = true;
+    } else if (TEX_VECTOR_EXT_RE.test(target)) {
+      hasVector = true;
+    }
+  }
+  if (hasRaster) return "raster";
+  if (hasVector) return "vector";
+  return "none";
+}
+
+interface TexExtractionState {
+  inDocument: boolean;
+  ended: boolean;
+  figureCount: number;
+  tableCount: number;
+  statementCounts: Map<StatementKind, number>;
+}
+
+function buildTexNormalizedPages(rawInput: string): NormalizedPage[] {
+  const fullStripped = stripTexCommentsPerLine(rawInput);
+  const hasBeginDocument = /\\begin\{document\}/.test(fullStripped);
+  const chunks = rawInput.split("\f");
+  const state: TexExtractionState = {
+    inDocument: !hasBeginDocument,
+    ended: false,
+    figureCount: 0,
+    tableCount: 0,
+    statementCounts: new Map<StatementKind, number>(),
+  };
+
+  return chunks.map((chunk, idx) => {
+    const strippedChunk = stripTexCommentsPerLine(chunk);
+    let bodySlice = "";
+    if (!state.ended) {
+      let startPos = 0;
+      if (!state.inDocument) {
+        const beginMatch = /\\begin\{document\}/.exec(strippedChunk);
+        if (beginMatch) {
+          startPos = beginMatch.index + beginMatch[0].length;
+          state.inDocument = true;
+        }
+      }
+      if (state.inDocument) {
+        const afterStart = strippedChunk.slice(startPos);
+        const endMatch = /\\end\{document\}/.exec(afterStart);
+        if (endMatch) {
+          bodySlice = afterStart.slice(0, endMatch.index);
+          state.ended = true;
+        } else {
+          bodySlice = afterStart;
+        }
+      }
+    }
+
+    const baseLines: NormalizedLine[] = strippedChunk
+      .split("\n")
+      .map(parsePlainLine)
+      .filter((line) => line.text.length > 0);
+
+    const synthesized: Array<{ pos: number; line: NormalizedLine }> = [];
+    const floatRanges: Array<[number, number]> = [];
+    let drawingOpCount = 0;
+    let rasterImageCount = 0;
+    let hasLargeRasterImage = false;
+
+    if (bodySlice.length > 0) {
+      for (const m of bodySlice.matchAll(TEX_FLOAT_ENV_RE)) {
+        const envName = m[1] ?? "";
+        const envBody = m[2] ?? "";
+        const start = m.index ?? 0;
+        const end = start + m[0].length;
+        floatRanges.push([start, end]);
+
+        const caption = extractTexCaptionFromBody(envBody);
+        if (!caption) continue;
+        const isFigure = envName.startsWith("figure");
+        const mode: FigureMode | undefined = isFigure ? classifyTexFigureBody(envBody) : undefined;
+        if (mode === "raster") {
+          rasterImageCount++;
+          hasLargeRasterImage = true;
+        } else if (mode === "vector") {
+          drawingOpCount += VECTOR_DRAWING_THRESHOLD;
+        }
+
+        let lineText: string;
+        if (LABEL_RE.test(caption)) {
+          lineText = caption;
+        } else if (isFigure) {
+          state.figureCount++;
+          lineText = `Figure ${state.figureCount}: ${caption}`;
+        } else {
+          state.tableCount++;
+          lineText = `Table ${state.tableCount}: ${caption}`;
+        }
+        synthesized.push({
+          pos: start,
+          line: {
+            text: lineText,
+            bold: true,
+            ...(mode !== undefined ? { figureMode: mode } : {}),
+          },
+        });
+      }
+
+      for (const m of bodySlice.matchAll(TEX_CAPTION_OF_RE)) {
+        const pos = m.index ?? 0;
+        if (floatRanges.some(([lo, hi]) => pos >= lo && pos <= hi)) continue;
+        const kindWord = (m[1] ?? "").toLowerCase();
+        const braceIdx = pos + m[0].length - 1;
+        const balanced = extractBalancedBraces(bodySlice, braceIdx);
+        if (!balanced) continue;
+        const caption = cleanTexInlineText(balanced.content);
+        if (!caption) continue;
+        const isFigure = kindWord === "figure";
+        let lineText: string;
+        if (LABEL_RE.test(caption)) {
+          lineText = caption;
+        } else if (isFigure) {
+          state.figureCount++;
+          lineText = `Figure ${state.figureCount}: ${caption}`;
+        } else {
+          state.tableCount++;
+          lineText = `Table ${state.tableCount}: ${caption}`;
+        }
+        synthesized.push({
+          pos,
+          line: {
+            text: lineText,
+            bold: true,
+            ...(isFigure ? { figureMode: "none" as const } : {}),
+          },
+        });
+      }
+
+      for (const m of bodySlice.matchAll(TEX_STATEMENT_ENV_RE)) {
+        const rawKind = (m[1] ?? "").toLowerCase();
+        const optTitle = cleanTexInlineText(m[2] ?? "");
+        const stmtBody = cleanTexInlineText(m[3] ?? "");
+        const kind = (rawKind.slice(0, 1).toUpperCase() + rawKind.slice(1)) as StatementKind;
+        const alreadyNumbered = new RegExp(`^${kind}\\s+[A-Z]?\\.?\\d+`, "i").test(stmtBody);
+        if (alreadyNumbered) continue;
+        const nextNum = (state.statementCounts.get(kind) ?? 0) + 1;
+        state.statementCounts.set(kind, nextNum);
+        const title = (optTitle || stmtBody).slice(0, 140);
+        synthesized.push({
+          pos: m.index ?? 0,
+          line: {
+            text: title ? `${kind} ${nextNum}: ${title}` : `${kind} ${nextNum}.`,
+            bold: true,
+          },
+        });
+      }
+    }
+
+    synthesized.sort((left, right) => left.pos - right.pos);
+    const lines = [...baseLines, ...synthesized.map((entry) => entry.line)];
+
+    return {
+      pageNumber: idx + 1,
+      text: chunk,
+      lines,
+      drawingOpCount,
+      rasterImageCount,
+      hasLargeRasterImage,
+    };
+  });
+}
+
 function normalizePageMetrics(page: InventoryPageInput): NormalizedPage {
   const lines: NormalizedLine[] = page.lines
     ? page.lines
-        .map((line) => ({
-          text: line.text.trim(),
-          bold: Boolean(line.bold),
-          ...(typeof line.fontSize === "number" && Number.isFinite(line.fontSize)
-            ? { fontSize: line.fontSize }
-            : {}),
-        }))
+        .map((line) => {
+          const maybeMode = (line as NormalizedLine).figureMode;
+          return {
+            text: line.text.trim(),
+            bold: Boolean(line.bold),
+            ...(typeof line.fontSize === "number" && Number.isFinite(line.fontSize)
+              ? { fontSize: line.fontSize }
+              : {}),
+            ...(maybeMode !== undefined ? { figureMode: maybeMode } : {}),
+          };
+        })
         .filter((line) => line.text.length > 0)
     : page.text
         .replace(/\r\n?/g, "\n")
@@ -489,13 +761,14 @@ function normalizeDocumentInput(
   fullText: string;
 } {
   if (typeof input === "string") {
-    const chunks = input.split("\f");
-    const pages = chunks.map((chunk, idx) =>
-      normalizePageMetrics({
-        pageNumber: idx + 1,
-        text: chunk,
-      }),
-    );
+    const pages = RAW_TEX_SIGNAL_RE.test(input)
+      ? buildTexNormalizedPages(input)
+      : input.split("\f").map((chunk, idx) =>
+          normalizePageMetrics({
+            pageNumber: idx + 1,
+            text: chunk,
+          }),
+        );
     return {
       filename: options?.filename ?? "manuscript.txt",
       pageCount: options?.pageCount ?? pages.length,
@@ -543,10 +816,25 @@ function normalizeDocumentInput(
   };
 }
 
+function isStructuralOpeningLine(line: NormalizedLine): boolean {
+  if (line.text.includes("\t")) return false;
+  const trimmed = line.text.trim();
+  if (!trimmed || DOT_LEADER_LINE_RE.test(trimmed) || LEADING_PAGE_NUM_RE.test(trimmed)) {
+    return false;
+  }
+  if (TRAILING_PAGE_NUM_RE.test(trimmed) && !/^#{1,3}\s+/.test(trimmed)) {
+    return false;
+  }
+  return (
+    CHAPTER_HEADING_RE.test(trimmed) ||
+    LATEX_CHAPTER_ONLY_RE.test(trimmed) ||
+    PAPER_HEADING_RE.test(trimmed) ||
+    STUDY_HEADING_RE.test(trimmed) ||
+    APPENDIX_HEADING_RE.test(trimmed)
+  );
+}
+
 function isGlobalListingPage(page: NormalizedPage): boolean {
-  if (LISTING_HEADING_RE.test(page.text)) return true;
-  const firstLine = page.lines[0]?.text.trim() ?? "";
-  if (firstLine && GLOBAL_LISTING_HEADER_RE.test(firstLine)) return true;
   let labelsHere = 0;
   let leaderLines = 0;
   for (const line of page.lines) {
@@ -554,6 +842,23 @@ function isGlobalListingPage(page: NormalizedPage): boolean {
     if (TRAILING_PAGE_NUM_RE.test(line.text)) leaderLines++;
   }
   const dotLeaders = [...page.text.matchAll(DOTS_RE)].length;
+  const listingLineIdx = page.lines.findIndex(
+    (line) => !line.text.includes("\t") && STANDALONE_LISTING_HEADING_RE.test(line.text.trim()),
+  );
+  if (listingLineIdx >= 0) {
+    if (page.lines.slice(0, listingLineIdx).some(isStructuralOpeningLine)) {
+      return false;
+    }
+    return true;
+  }
+  const firstLine = page.lines[0]?.text.trim() ?? "";
+  if (
+    firstLine &&
+    GLOBAL_LISTING_HEADER_RE.test(firstLine) &&
+    (dotLeaders >= 2 || leaderLines >= 3)
+  ) {
+    return true;
+  }
   if (labelsHere >= 1 && dotLeaders >= 2) return true;
   if (
     labelsHere >= 4 &&
@@ -618,6 +923,14 @@ interface DetectedHeading {
 interface DetectHeadingOptions {
   allowNumberedSections: boolean;
   medianFontSize: number | undefined;
+  pageNumber?: number | undefined;
+}
+
+function isAllCapsSectionTitle(title: string): boolean {
+  if (!ALL_CAPS_TITLE_RE.test(title)) return false;
+  if (/[a-z]/.test(title)) return false;
+  const upperCount = title.match(/[A-Z]/g)?.length ?? 0;
+  return upperCount >= 3;
 }
 
 function detectChapterHeading(
@@ -737,30 +1050,54 @@ function detectChapterHeading(
     matchHeading(APPENDIX_HEADING_RE, "appendix", "A", true);
   if (explicit) return explicit;
 
-  if (opts.allowNumberedSections && (line.bold || isMarkdownOrTexHeading || isLargeFont)) {
+  if (opts.allowNumberedSections) {
     if (LABEL_RE.test(trimmed)) return null;
     const secMatch = NUMBERED_SECTION_RE.exec(trimmed);
-    if (secMatch?.[1] && secMatch[2]) {
+    if (secMatch?.[1] && secMatch[3]) {
       const rawNum = secMatch[1].toUpperCase();
+      const sep = secMatch[2] ?? "";
       if (/^\d+$/.test(rawNum)) {
         const parsed = Number(rawNum);
         if (!Number.isInteger(parsed) || parsed < 1 || parsed > 30) return null;
+        if (
+          sep === "" &&
+          opts.pageNumber !== undefined &&
+          opts.pageNumber > 1 &&
+          parsed === opts.pageNumber
+        ) {
+          return null;
+        }
       }
-      const secTitle = cleanHeadingTitle(secMatch[2]);
-      if (
-        !secTitle ||
-        PROSE_VERB_RE.test(secTitle) ||
-        /[.!?]\s+[A-Z]/.test(secTitle) ||
-        secTitle.endsWith(".")
-      ) {
+      const rawTitle = cleanHeadingTitle(secMatch[3]);
+      if (/[.!?]\s+[A-Z]/.test(rawTitle)) return null;
+      const secTitle = rawTitle.replace(/\.$/, "").trim();
+      if (!secTitle || PROSE_VERB_RE.test(secTitle)) {
         return null;
       }
+      const allCaps = isAllCapsSectionTitle(secTitle);
+      const hasEmphasis = line.bold || isMarkdownOrTexHeading || isLargeFont;
+      let accepted = false;
+      if (sep !== "" && hasEmphasis) {
+        accepted = true;
+      } else if (sep === "" && hasEmphasis && allCaps) {
+        accepted = true;
+      } else if (sep !== "" && allCaps) {
+        const nextText = nextLine?.text.trim() ?? "";
+        if (
+          !nextLine ||
+          (!DOT_LEADER_LINE_RE.test(nextText) &&
+            (nextText.startsWith(`${rawNum}.1`) || /^[A-Z]/.test(nextText)))
+        ) {
+          accepted = true;
+        }
+      }
+      if (!accepted) return null;
       return {
         kind: "chapter",
         number: rawNum,
         title: `${rawNum}. ${secTitle}`,
         skipProseAudit: false,
-        strongOpening: isLargeFont || isMarkdownOrTexHeading || line.bold,
+        strongOpening: isLargeFont || isMarkdownOrTexHeading || line.bold || allCaps,
         isNumberedSection: true,
       };
     }
@@ -778,10 +1115,11 @@ function getSuppressedOutlineKinds(
   if (!multiPageDoc) return suppressed;
 
   const byKind = new Map<ChapterSegmentKind, Set<string>>();
+  const pageOpts: DetectHeadingOptions = { ...opts, pageNumber: page.pageNumber };
   for (let i = 0; i < page.lines.length; i++) {
     const line = page.lines[i];
     if (!line || DOT_LEADER_LINE_RE.test(line.text)) continue;
-    const heading = detectChapterHeading(line, page.lines[i + 1], opts);
+    const heading = detectChapterHeading(line, page.lines[i + 1], pageOpts);
     if (!heading || heading.kind === "references") continue;
     const seen = byKind.get(heading.kind) ?? new Set<string>();
     seen.add(heading.number);
@@ -928,7 +1266,11 @@ export function segmentDissertationChapters(
     }
 
     const dotLeaderBlock = hasDotLeaderTocBlock(page);
-    const suppressedKinds = getSuppressedOutlineKinds(page, multiPageDoc, detectOpts);
+    const pageDetectOpts: DetectHeadingOptions = {
+      ...detectOpts,
+      pageNumber: page.pageNumber,
+    };
+    const suppressedKinds = getSuppressedOutlineKinds(page, multiPageDoc, pageDetectOpts);
 
     for (let i = 0; i < page.lines.length; i++) {
       const line = page.lines[i];
@@ -941,7 +1283,7 @@ export function segmentDissertationChapters(
       }
 
       const nextLine = page.lines[i + 1];
-      const heading = detectChapterHeading(line, nextLine, detectOpts);
+      const heading = detectChapterHeading(line, nextLine, pageDetectOpts);
       if (heading && !suppressedKinds.has(heading.kind)) {
         const isSameAsCurrent =
           current !== null &&
@@ -1125,15 +1467,27 @@ export function indexDissertationStatements(
       if (!text || DOT_LEADER_LINE_RE.test(text)) continue;
 
       const formalMatch = FORMAL_STATEMENT_RE.exec(text);
-      if (formalMatch?.[2] && formalMatch[3]) {
-        const rawKind = formalMatch[2].replace(/\s+/g, " ");
+      if (formalMatch?.[3] && formalMatch[4]) {
+        const hasBegin = Boolean(formalMatch[1]);
+        const optTitle = formalMatch[2] ?? "";
+        const rawKind = formalMatch[3].replace(/\s+/g, " ");
         const kind = (
           /^open\s+question$/i.test(rawKind) ? "Open Question" : rawKind
         ) as StatementKind;
-        const optTitle = formalMatch[1] ?? "";
-        const rest = formalMatch[4] ?? "";
+        const explicitSep = Boolean(formalMatch[5]);
+        const rest = (formalMatch[6] ?? "").trim();
+        if (
+          !hasBegin &&
+          !explicitSep &&
+          !line.bold &&
+          !/^#{1,4}\s+/.test(text) &&
+          rest &&
+          PROSE_VERB_RE.test(rest)
+        ) {
+          continue;
+        }
         const title = optTitle ? `${optTitle}${rest ? ` — ${rest}` : ""}` : rest;
-        recordStatement(kind, formalMatch[3], title, page.pageNumber);
+        recordStatement(kind, formalMatch[4], title, page.pageNumber);
         continue;
       }
 
@@ -1259,7 +1613,7 @@ export function buildSourceInventory(
         ...(chapterId ? { chapterId } : {}),
         title,
         ...(kind === "figure"
-          ? { mode: classifyFigureMode(page) }
+          ? { mode: entry.figureMode ?? classifyFigureMode(page) }
           : { moments: MOMENTS_RE.test(title) || MOMENTS_RE.test(page.text) }),
         score,
       };

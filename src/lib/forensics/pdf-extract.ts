@@ -57,6 +57,7 @@ const LARGE_RASTER_AREA_RATIO = 0.015;
 const RADICAL_SPAN_RE = /^[√∛∜]+$/;
 const BOLD_FONT_NAME_RE =
   /(?:bold|black|heavy|demi|semibold|medium|cmbx|sfbx|txb|ptmb|phvb|[-_+]b(?:d|x|f)?(?:\d|$))/i;
+const DINGBATS_FONT_NAME_RE = /dingbats|zapf/i;
 
 const DRAW_OP_MOVE_TO = 0;
 const DRAW_OP_LINE_TO = 1;
@@ -112,6 +113,57 @@ function detectBoldFont(
     }
   } catch {}
   return false;
+}
+
+function detectDingbatsFont(
+  page: PdfJsDist.PDFPageProxy,
+  fontName: string,
+  styles: Record<string, { fontFamily?: string }>,
+): boolean {
+  if (DINGBATS_FONT_NAME_RE.test(fontName)) return true;
+  const style = styles[fontName];
+  if (
+    style &&
+    typeof style.fontFamily === "string" &&
+    DINGBATS_FONT_NAME_RE.test(style.fontFamily)
+  ) {
+    return true;
+  }
+  try {
+    if (page.commonObjs.has(fontName)) {
+      const fontObj: unknown = page.commonObjs.get(fontName);
+      if (
+        isRecord(fontObj) &&
+        typeof fontObj.name === "string" &&
+        DINGBATS_FONT_NAME_RE.test(fontObj.name)
+      ) {
+        return true;
+      }
+    }
+  } catch {}
+  return false;
+}
+
+function countDingbatsGlyphs(
+  page: PdfJsDist.PDFPageProxy,
+  content: Awaited<ReturnType<PdfJsDist.PDFPageProxy["getTextContent"]>>,
+): number {
+  const fontCache = new Map<string, boolean>();
+  let glyphCount = 0;
+  for (const item of content.items) {
+    if (!("str" in item)) continue;
+    const stripped = item.str.replace(/\s+/g, "");
+    if (stripped.length === 0) continue;
+    let isDingbats = fontCache.get(item.fontName);
+    if (isDingbats === undefined) {
+      isDingbats = detectDingbatsFont(page, item.fontName, content.styles);
+      fontCache.set(item.fontName, isDingbats);
+    }
+    if (isDingbats) {
+      glyphCount += stripped.length;
+    }
+  }
+  return glyphCount;
 }
 
 function extractLayoutLines(
@@ -551,6 +603,7 @@ export async function unpackPdfFile(
       textParts.push(pageText);
 
       if (collectPageMetrics) {
+        drawingOpCount += countDingbatsGlyphs(page, content);
         pagesMeta.push({
           pageNumber: p,
           width: baseViewport.width,

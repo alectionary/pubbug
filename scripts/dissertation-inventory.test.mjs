@@ -44,7 +44,8 @@ function buildSyntheticPdf(pageSpecs) {
   const fontRegularObj = nextObjStart + totalPages * 2;
   const fontBoldObj = fontRegularObj + 1;
   const fontSymbolObj = fontBoldObj + 1;
-  const imageObj = fontSymbolObj + 1;
+  const fontDingbatsObj = fontSymbolObj + 1;
+  const imageObj = fontDingbatsObj + 1;
 
   objects.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
   objects.push(
@@ -56,7 +57,7 @@ function buildSyntheticPdf(pageSpecs) {
     const parts = [];
     let y = 740;
     for (const ln of spec.lines ?? []) {
-      const font = ln.symbol ? "/F3" : ln.bold ? "/F2" : "/F1";
+      const font = ln.dingbats ? "/F4" : ln.symbol ? "/F3" : ln.bold ? "/F2" : "/F1";
       const size = ln.fontSize ?? 11;
       const lineY = ln.y ?? y;
       if (Array.isArray(ln.cols) && ln.cols.length > 0) {
@@ -71,6 +72,14 @@ function buildSyntheticPdf(pageSpecs) {
         parts.push(`BT ${font} ${size} Tf ${x} ${lineY} Td (${encoded}) Tj ET`);
       }
       if (ln.y === undefined) y -= 18;
+    }
+
+    if (spec.dingbatsMarkers && spec.dingbatsMarkers > 0) {
+      for (let k = 0; k < spec.dingbatsMarkers; k++) {
+        const px = 90 + (k % 15) * 18;
+        const py = 320 + Math.floor(k / 15) * 20;
+        parts.push(`BT /F4 8 Tf ${px} ${py} Td (l) Tj ET`);
+      }
     }
 
     if (spec.vectorSegments && spec.vectorSegments > 0) {
@@ -91,7 +100,7 @@ function buildSyntheticPdf(pageSpecs) {
     const stream = `${parts.join("\n")}\n`;
     const xObjectRes = rasterDim ? ` /XObject << /Im1 ${imageObj} 0 R >>` : "";
     objects.push(
-      `${pageObjNums[i]} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${fontRegularObj} 0 R /F2 ${fontBoldObj} 0 R /F3 ${fontSymbolObj} 0 R >>${xObjectRes} >> /Contents ${contentObjNums[i]} 0 R >>\nendobj\n`,
+      `${pageObjNums[i]} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${fontRegularObj} 0 R /F2 ${fontBoldObj} 0 R /F3 ${fontSymbolObj} 0 R /F4 ${fontDingbatsObj} 0 R >>${xObjectRes} >> /Contents ${contentObjNums[i]} 0 R >>\nendobj\n`,
     );
     objects.push(
       `${contentObjNums[i]} 0 obj\n<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}endstream\nendobj\n`,
@@ -106,6 +115,9 @@ function buildSyntheticPdf(pageSpecs) {
   );
   objects.push(
     `${fontSymbolObj} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>\nendobj\n`,
+  );
+  objects.push(
+    `${fontDingbatsObj} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats >>\nendobj\n`,
   );
   const rawPixelBytes = Buffer.from([200, 100, 50, 200, 100, 50, 200, 100, 50, 200, 100, 50]);
   const imgHeader = `${imageObj} 0 obj\n<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ${rawPixelBytes.length} >>\nstream\n`;
@@ -854,13 +866,15 @@ test("Fix 1 (Denys 2024 Sorbonne pattern): per-chapter minitoc opens real chapte
       text: [
         "Chapter 0",
         "Preliminaries",
+        "Contents",
         "0.1 Notation . . . . . . . . . . . . . . 32",
         "0.2 Gaussian States . . . . . . . . . . . 40",
         "0.3 Relative Entropy . . . . . . . . . . 55",
       ].join("\n"),
       lines: [
-        { text: "Chapter 0", bold: true, fontSize: 20 },
+        { text: "Chapter 0", bold: true, fontSize: 20.66 },
         { text: "Preliminaries", bold: true, fontSize: 22 },
+        { text: "Contents", bold: true, fontSize: 12 },
         { text: "0.1 Notation . . . . . . . . . . . . . . 32", bold: false, fontSize: 10 },
         { text: "0.2 Gaussian States . . . . . . . . . . . 40", bold: false, fontSize: 10 },
         { text: "0.3 Relative Entropy . . . . . . . . . . 55", bold: false, fontSize: 10 },
@@ -883,13 +897,15 @@ test("Fix 1 (Denys 2024 Sorbonne pattern): per-chapter minitoc opens real chapte
       text: [
         "Chapter 1",
         "Asymptotic Secret Key Rates",
+        "Contents",
         "1.1 Semidefinite Relaxation . . . . . . . 88",
         "1.2 Dual Certificates . . . . . . . . . . 95",
         "1.3 Numerical Benchmarks . . . . . . . . 104",
       ].join("\n"),
       lines: [
-        { text: "Chapter 1", bold: true, fontSize: 20 },
+        { text: "Chapter 1", bold: true, fontSize: 20.66 },
         { text: "Asymptotic Secret Key Rates", bold: true, fontSize: 22 },
+        { text: "Contents", bold: true, fontSize: 12 },
         { text: "1.1 Semidefinite Relaxation . . . . . . . 88", bold: false, fontSize: 10 },
         { text: "1.2 Dual Certificates . . . . . . . . . . 95", bold: false, fontSize: 10 },
         { text: "1.3 Numerical Benchmarks . . . . . . . . 104", bold: false, fontSize: 10 },
@@ -1193,4 +1209,231 @@ test("Fix 4: CLI recursively expands local LaTeX \\input, \\include, and \\subfi
     fs.rmSync(tmpDir, { recursive: true, force: true });
     fs.rmSync(outsideFile, { force: true });
   }
+});
+
+test("Round-2 Fix 1 (Sorenson exact headings): trailing period, no-dot bold ALL-CAPS, and unbolded ALL-CAPS dotted sections", async () => {
+  const pages = [
+    {
+      pageNumber: 1,
+      text: "Stanford PhD Dissertation\nAbstract",
+      lines: [{ text: "Stanford PhD Dissertation", bold: true, fontSize: 10.8 }],
+    },
+    {
+      pageNumber: 9,
+      text: "1. INTRODUCTION.\nA total of 90 subjects (N = 90) showed t(88) = 4.40, p = .520.\n1. The model converged. Bias was small.",
+      lines: [
+        { text: "1. INTRODUCTION.", bold: true, fontSize: 10.8 },
+        { text: "A total of 90 subjects (N = 90) showed t(88) = 4.40, p = .520.", bold: false, fontSize: 10.8 },
+        { text: "1. The model converged. Bias was small.", bold: true, fontSize: 10.8 },
+      ],
+    },
+    {
+      pageNumber: 24,
+      text: "24 METHODS\n2 METHODS\n2 methods were compared across trials.",
+      lines: [
+        { text: "24 METHODS", bold: true, fontSize: 10.8 },
+        { text: "2 METHODS", bold: true, fontSize: 10.8 },
+        { text: "2 methods were compared across trials.", bold: false, fontSize: 10.8 },
+      ],
+    },
+    {
+      pageNumber: 29,
+      text: "3. ANALYSES\n3.1 Behavioral Analyses\nRegression diagnostics followed standard protocols.",
+      lines: [
+        { text: "3. ANALYSES", bold: false, fontSize: 10.8 },
+        { text: "3.1 Behavioral Analyses", bold: true, fontSize: 10.8 },
+        { text: "Regression diagnostics followed standard protocols.", bold: false, fontSize: 10.8 },
+      ],
+    },
+    {
+      pageNumber: 35,
+      text: "4. RESULTS\nPrimary findings are tabulated below.",
+      lines: [
+        { text: "4. RESULTS", bold: true, fontSize: 10.8 },
+        { text: "Primary findings are tabulated below.", bold: false, fontSize: 10.8 },
+      ],
+    },
+    {
+      pageNumber: 80,
+      text: "REFERENCES\nDoe, J. (2014). Cortical choice. Neuron, 81, 1-12.",
+      lines: [
+        { text: "REFERENCES", bold: true, fontSize: 10.8 },
+        { text: "Doe, J. (2014). Cortical choice. Neuron, 81, 1-12.", bold: false, fontSize: 10.8 },
+      ],
+    },
+  ];
+
+  const segs = segmentDissertationChapters(pages);
+  assert.deepEqual(
+    segs.map((s) => [s.id, s.title, s.startPage]),
+    [
+      ["front-matter", "Front Matter", 1],
+      ["section-1", "1. INTRODUCTION", 9],
+      ["section-2", "2. METHODS", 24],
+      ["section-3", "3. ANALYSES", 29],
+      ["section-4", "4. RESULTS", 35],
+      ["references", "REFERENCES", 80],
+    ],
+  );
+
+  const audit = await auditDissertationByChapter(pages, {
+    filename: "sorenson-2015.pdf",
+    auditFrontMatter: false,
+  });
+  const sec1 = audit.chapters.find((c) => c.chapter.id === "section-1");
+  assert.ok(sec1 && !sec1.skipped);
+  assert.ok(
+    sec1.findings.statChecks.length >= 1,
+    "Section 1 must be audited even when auditFrontMatter is false",
+  );
+});
+
+test("Round-2 Fix 2 (Denys stale CONTENTS running header): skips real ToC continuation pages while keeping Introduction/Resume figures", () => {
+  const pages = [
+    {
+      pageNumber: 3,
+      text: "Contents\nIntroduction . . . . . . . . . 7\nChapter 0 Preliminaries . . . . 31",
+      lines: [
+        { text: "Contents", bold: true, fontSize: 18 },
+        { text: "Introduction . . . . . . . . . 7", bold: false, fontSize: 10 },
+        { text: "Chapter 0 Preliminaries . . . . 31", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 4,
+      text: "4\tCONTENTS\n1.1 Semidefinite Bounds . . . . . 88\n1.2 Dual Certificates . . . . . . 95\nFigure 1 Schematic . . . . . . . 11",
+      lines: [
+        { text: "4\tCONTENTS", bold: false, fontSize: 9 },
+        { text: "1.1 Semidefinite Bounds . . . . . 88", bold: false, fontSize: 10 },
+        { text: "1.2 Dual Certificates . . . . . . 95", bold: false, fontSize: 10 },
+        { text: "Figure 1 Schematic . . . . . . . 11", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 17,
+      text: "CONTENTS\t17\nFigure 5: Prepare-and-measure CV-QKD protocol overview.\nBody text discussing modulation variance.",
+      lines: [
+        { text: "CONTENTS\t17", bold: false, fontSize: 9 },
+        { text: "Figure 5: Prepare-and-measure CV-QKD protocol overview.", bold: true, fontSize: 10 },
+        { text: "Body text discussing modulation variance.", bold: false, fontSize: 10 },
+      ],
+      drawingOpCount: 64,
+    },
+    {
+      pageNumber: 25,
+      text: "25\tCONTENTS\nFigure 12: Resume en francais architecture diagram.\nTexte explicatif en francais.",
+      lines: [
+        { text: "25\tCONTENTS", bold: false, fontSize: 9 },
+        { text: "Figure 12: Resume en francais architecture diagram.", bold: true, fontSize: 10 },
+        { text: "Texte explicatif en francais.", bold: false, fontSize: 10 },
+      ],
+      hasLargeRasterImage: true,
+    },
+  ];
+
+  const inv = buildSourceInventory(pages, { filename: "denys-intro-figures.pdf" });
+  const byLabel = new Map(inv.items.map((i) => [i.label, i]));
+  assert.equal(byLabel.has("Figure 1"), false, "ToC continuation page 4 must remain skipped");
+  assert.equal(byLabel.get("Figure 5")?.page, 17);
+  assert.equal(byLabel.get("Figure 5")?.mode, "vector");
+  assert.equal(byLabel.get("Figure 12")?.page, 25);
+  assert.equal(byLabel.get("Figure 12")?.mode, "raster");
+});
+
+test("Round-2 Fix 3: raw LaTeX floats/statements extraction (balanced braces, mixed vector/raster) and prose statement anti-FP guard", () => {
+  const texDoc = [
+    "\\documentclass{report}",
+    "\\newtheorem{theorem}{Theorem}",
+    "\\newtheorem{definition}{Definition}",
+    "\\newtheorem{proposition}{Proposition}",
+    "% \\begin{figure}\\caption{Commented Out Plot}\\includegraphics{commented.pdf}\\end{figure}",
+    "\\begin{document}",
+    "\\chapter{Theory and Simulation}",
+    "\\begin{definition}[One-Sided Step Function]",
+    "Let $g(x)$ denote the one-sided normal step density.",
+    "\\end{definition}",
+    "\\begin{theorem}",
+    "Under regular sampling, the likelihood ratio converges almost surely.",
+    "\\end{theorem}",
+    "\\begin{proposition}",
+    "The posterior mode is unique for all positive bandwidths.",
+    "\\end{proposition}",
+    "\\begin{figure}[htbp]",
+    "  \\includegraphics[width=0.8\\textwidth]{figures/bias_curve.pdf}",
+    "  \\caption[Bias curve]{\\label{fig:bias}Estimated \\emph{PNIE} bias across",
+    "  sample sizes and effect levels.}",
+    "\\end{figure}",
+    "\\begin{figure*}[t]",
+    "  \\includegraphics{figures/heatmap.png}",
+    "  \\caption{\\label{fig:heat}Empirical heatmap of residual correlations.}",
+    "\\end{figure*}",
+    "\\begin{figure}[h]",
+    "  \\begin{tikzpicture}\\draw (0,0) -- (1,1);\\end{tikzpicture}",
+    "  \\caption{Causal directed acyclic graph for mediation.}",
+    "\\end{figure}",
+    "\\begin{table}[htbp]",
+    "  \\caption{\\label{tab:desc}Descriptive Statistics and Correlation Matrix}",
+    "  \\begin{tabular}{lcc} Var & Mean & SD \\\\ X & 3.4 & 0.8 \\\\ \\end{tabular}",
+    "\\end{table}",
+    "\\captionof{table}{Summary of Simulation Design Factors}",
+    "\f",
+    "\\chapter{Discussion}",
+    "Proposition 1 shows the form of the one-sided normal step function in detail.",
+    "Theorem 1 states that the likelihood ratio converges almost surely.",
+    "Proposition 2 implies an auxiliary monotonicity property.",
+    "\\end{document}",
+  ].join("\n");
+
+  const inv = buildSourceInventory(texDoc, { filename: "moss-and-vibemath.tex" });
+  const byLabel = new Map(inv.items.map((i) => [i.label, i]));
+
+  assert.equal(inv.items.length, 5, `Expected 5 floats, got ${JSON.stringify(inv.items)}`);
+  assert.equal(byLabel.get("Figure 1")?.mode, "vector");
+  assert.match(byLabel.get("Figure 1")?.title ?? "", /Estimated PNIE bias across sample sizes/);
+  assert.equal(byLabel.get("Figure 2")?.mode, "raster");
+  assert.equal(byLabel.get("Figure 3")?.mode, "vector");
+  assert.equal(byLabel.get("Table 1")?.moments, true);
+  assert.equal(byLabel.get("Table 2")?.title, "Summary of Simulation Design Factors");
+
+  const stmtByLabel = new Map(inv.statements.map((s) => [s.label, s]));
+  assert.deepEqual(
+    [...stmtByLabel.keys()].toSorted(),
+    ["Definition 1", "Proposition 1", "Theorem 1"],
+  );
+  assert.equal(stmtByLabel.get("Definition 1")?.title, "One-Sided Step Function");
+  assert.deepEqual(
+    stmtByLabel.get("Theorem 1")?.pages,
+    [1],
+    "Prose mention 'Theorem 1 states that...' on page 2 must not pollute pages",
+  );
+  assert.deepEqual(
+    stmtByLabel.get("Proposition 1")?.pages,
+    [1],
+    "Prose mention 'Proposition 1 shows...' on page 2 must not pollute pages",
+  );
+});
+
+test("Round-2 Fix 4: R useDingbats = TRUE vector scatter plots count ZapfDingbats glyphs into drawingOpCount", async () => {
+  const pdfBuf = buildSyntheticPdf([
+    {
+      lines: [{ text: "Figure 1: R Scatter Plot With ZapfDingbats Markers", bold: true, fontSize: 11 }],
+      vectorSegments: 35,
+      dingbatsMarkers: 30,
+    },
+    {
+      lines: [{ text: "Figure 2: Sparse Axis Box Without Dingbats Markers", bold: true, fontSize: 11 }],
+      vectorSegments: 35,
+      dingbatsMarkers: 0,
+    },
+  ]);
+
+  const ab = pdfBuf.buffer.slice(pdfBuf.byteOffset, pdfBuf.byteOffset + pdfBuf.byteLength);
+  const unpacked = await unpackDissertationPdf(ab, "moss-paperI-dingbats.pdf");
+  const inv = buildSourceInventory(unpacked);
+  const byLabel = new Map(inv.items.map((i) => [i.label, i]));
+
+  assert.equal(unpacked.pagesMeta?.[0]?.drawingOpCount, 65);
+  assert.equal(unpacked.pagesMeta?.[1]?.drawingOpCount, 35);
+  assert.equal(byLabel.get("Figure 1")?.mode, "vector");
+  assert.equal(byLabel.get("Figure 2")?.mode, "none");
 });
