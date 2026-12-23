@@ -135,7 +135,13 @@ export interface AdvancedFinding {
     | "org_hunter_schmidt_vg"
     | "org_rwg_agreement_bounds"
     | "org_mediation_vaf_indirect"
-    | "org_selection_adverse_impact";
+    | "org_selection_adverse_impact"
+    | "ml_segmentation_overlap"
+    | "ml_mcc_gmean_fbeta"
+    | "ml_multiclass_averaging"
+    | "ml_regression_metrics"
+    | "ml_vision_lm_benchmarks"
+    | "ml_confusion_matrix";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
@@ -172,38 +178,75 @@ function normalizeUnit(val: number, other: number): number {
   return val;
 }
 
+const ML_PROSE_MULTI_ENTITY_CUE =
+  /\b(?:vs\.?|versus|whereas|while|compared\s+(?:to|with)|than\s+for|respectively|as\s+well\s+as|best\s+individual|highest\s+individual|maximum\s+(?:specificity|recall|sensitivity|precision|accuracy)|target\s+(?:sensitivity|specificity|recall)|ranging\s+from|ranged\s+from|prior\s+research|pooled\s+(?:sensitivity|specificity|accuracy|precision|recall|f1))\b|\(\s*(?:\d+|two|three|four|five|six|seven|eight|nine|ten)\s+studies\s*\)/i;
+
+const ML_PROSE_MULTICLASS_ACC_CUE =
+  /\b(?:multi-?class|macro[- ]?averag|average\s+accuracy|[3-9]-class|three-class|four-class|five-class)\b/i;
+
 export function scanMlMetrics(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const sentences = text.split(/(?<=[.;\n])\s+|\n{2,}/);
+  const sentences = text.split(/(?<=[.;])\s+|\r?\n+/);
 
   for (const rawBlock of sentences) {
     const block = rawBlock.trim();
-    if (block.length < 12 || block.length > 900) continue;
+    if (block.length < 12 || block.length > 900 || block.includes("\t")) continue;
+    if (ML_PROSE_MULTI_ENTITY_CUE.test(block)) continue;
 
-    const sensM = block.match(
-      /\b(?:sensitivity|recall|TPR)\s*(?:=|of|:|was|were)?\s*(\d{1,3}(?:\.\d+)?)\s*(%?)/i,
-    );
-    const specM = block.match(
-      /\b(?:specificity|TNR)\s*(?:=|of|:|was|were)?\s*(\d{1,3}(?:\.\d+)?)\s*(%?)/i,
-    );
-    const accM = block.match(
-      /\b(?:accuracy|ACC)\s*(?:=|of|:|was|were)?\s*(\d{1,3}(?:\.\d+)?)\s*(%?)/i,
-    );
+    const sensMatches = [
+      ...block.matchAll(
+        /\b(sensitivity|recall|TPR)\s*(?:=|of(?:\s+only)?|:|was|were)?\s*(\d{1,3}(?:\.\d+)?)\s*(%?)/gi,
+      ),
+    ];
+    const specMatches = [
+      ...block.matchAll(
+        /\b(?:specificity|TNR)\s*(?:=|of(?:\s+only)?|:|was|were)?\s*(\d{1,3}(?:\.\d+)?)\s*(%?)/gi,
+      ),
+    ];
+    const accMatches = [
+      ...block.matchAll(
+        /\b(?:accuracy|ACC)\s*(?:=|of(?:\s+only)?|:|was|were)?\s*(\d{1,3}(?:\.\d+)?)\s*(%?)/gi,
+      ),
+    ];
 
-    const sRaw = sensM?.[1];
+    const sensOnly = sensMatches.filter((m) => /^sensitivity$/i.test(m[1] ?? ""));
+    const sensM =
+      sensMatches.length === 1
+        ? sensMatches[0]
+        : sensOnly.length === 1 && sensMatches.length === 2
+          ? sensOnly[0]
+          : null;
+    const specM = specMatches.length === 1 ? specMatches[0] : null;
+    const accM = accMatches.length === 1 ? accMatches[0] : null;
+    const accSpanStart =
+      sensM && specM && accM
+        ? Math.min(sensM.index ?? 0, specM.index ?? 0, accM.index ?? 0)
+        : 0;
+    const accSpanEnd =
+      sensM && specM && accM
+        ? Math.max(sensM.index ?? 0, specM.index ?? 0, accM.index ?? 0)
+        : 0;
+    const accHasCrossCitation =
+      sensM && specM && accM
+        ? /\[\s*\d+\s*\]/.test(block.slice(accSpanStart, accSpanEnd))
+        : false;
+
+    const sRaw = sensM?.[2];
     const spRaw = specM?.[1];
     const aRaw = accM?.[1];
     if (
       sensM &&
       specM &&
       accM &&
+      !accHasCrossCitation &&
+      !ML_PROSE_MULTICLASS_ACC_CUE.test(block) &&
       sRaw !== undefined &&
       spRaw !== undefined &&
       aRaw !== undefined
     ) {
       const isPct =
-        Boolean(sensM[2] || specM[2] || accM[2]) ||
+        Boolean(sensM[3] || specM[2] || accM[2]) ||
         Number(sRaw) > 1 ||
         Number(spRaw) > 1 ||
         Number(aRaw) > 1;
@@ -267,23 +310,61 @@ export function scanMlMetrics(text: string): AdvancedFinding[] {
       }
     }
 
-    const precM = block.match(
-      /\b(?:precision|PPV)\s*(?:=|of|:|was|were)?\s*(\d{1,3}(?:\.\d+)?)\s*(%?)/i,
-    );
-    const recM = block.match(
-      /\b(?:recall|sensitivity)\s*(?:=|of|:|was|were)?\s*(\d{1,3}(?:\.\d+)?)\s*(%?)/i,
-    );
-    const f1M = block.match(
-      /\b(?:F1(?:-score|\s*score)?|F-measure)\s*(?:=|of|:|was|were)?\s*(\d{1,3}(?:\.\d+)?)\s*(%?)/i,
-    );
+    const precMatches = [
+      ...block.matchAll(
+        /\b(?:precision|PPV)\s*(?:=|of(?:\s+only)?|:|was|were)?\s*(\d{1,3}(?:\.\d+)?)\s*(%?)/gi,
+      ),
+    ];
+    const recMatches = [
+      ...block.matchAll(
+        /\b(recall|sensitivity)\s*(?:=|of(?:\s+only)?|:|was|were)?\s*(\d{1,3}(?:\.\d+)?)\s*(%?)/gi,
+      ),
+    ];
+    const f1Matches = [
+      ...block.matchAll(
+        /\b(?:F1(?:-score|\s*score)?|F-measure)\s*(?:=|of(?:\s+only)?|:|was|were)?\s*(\d{1,3}(?:\.\d+)?)\s*(%?)/gi,
+      ),
+    ];
+
+    const precM = precMatches.length === 1 ? precMatches[0] : null;
+    const recOnly = recMatches.filter((m) => /^recall$/i.test(m[1] ?? ""));
+    const recM =
+      recMatches.length === 1
+        ? recMatches[0]
+        : recOnly.length === 1 && recMatches.length === 2
+          ? recOnly[0]
+          : null;
+    const f1M = f1Matches.length === 1 ? f1Matches[0] : null;
+    const f1SpanStart =
+      precM && recM && f1M
+        ? Math.min(precM.index ?? 0, recM.index ?? 0, f1M.index ?? 0)
+        : 0;
+    const f1SpanEnd =
+      precM && recM && f1M
+        ? Math.max(precM.index ?? 0, recM.index ?? 0, f1M.index ?? 0)
+        : 0;
+    const f1HasCrossCitation =
+      precM && recM && f1M
+        ? /\[\s*\d+\s*\]/.test(block.slice(f1SpanStart, f1SpanEnd))
+        : false;
+    const mixedMacroClass =
+      /\b(?:macro[- ]?average|overall\s*\(\s*macro)\b/i.test(block) &&
+      !/\bmacro[- ]?(?:recall|sensitivity)\b/i.test(block);
+
+    const multiForClass =
+      /\bbut\b/i.test(block) &&
+      [...block.matchAll(/\bfor\s+[a-z][a-z0-9-]{2,}/gi)].length >= 2;
 
     const pRaw = precM?.[1];
-    const rRaw = recM?.[1];
+    const rRaw = recM?.[2];
     const fRaw = f1M?.[1];
     if (
       precM &&
       recM &&
       f1M &&
+      !f1HasCrossCitation &&
+      !mixedMacroClass &&
+      !multiForClass &&
       pRaw !== undefined &&
       rRaw !== undefined &&
       fRaw !== undefined
@@ -292,7 +373,7 @@ export function scanMlMetrics(text: string): AdvancedFinding[] {
       const rNum = Number(rRaw);
       const fNum = Number(fRaw);
       const isPct =
-        Boolean(precM[2] || recM[2] || f1M[2]) ||
+        Boolean(precM[2] || recM[3] || f1M[2]) ||
         pNum > 1 ||
         rNum > 1 ||
         fNum > 1;
@@ -609,6 +690,11 @@ export function scanSymmetricCiMidpoint(text: string): AdvancedFinding[] {
     if (!Number.isFinite(est) || !Number.isFinite(lo) || !Number.isFinite(hi)) return;
     if (lo >= hi || est < lo || est > hi) return;
 
+    if (explicitSym && est > 0 && lo > 0 && hi > 0) {
+      const logMid = 0.5 * (Math.log(lo) + Math.log(hi));
+      if (Math.abs(Math.log(est) - logMid) <= 0.015) return;
+    }
+
     if (!explicitSym && lo >= 0 && hi <= 1 && (lo < 0.15 || hi > 0.85)) return;
 
     const mid = (lo + hi) / 2;
@@ -761,6 +847,14 @@ export function scanRegressionCi(text: string): AdvancedFinding[] {
     const wideCtx = text.slice(Math.max(0, idx - 800), Math.min(text.length, idx + m[0].length + 800));
     const linMid = 0.5 * (lo + hi);
     const isLinearlySymmetric = Math.abs(est - linMid) <= Math.max(0.02, 0.04 * (hi - lo));
+    if (
+      label.toUpperCase() === "HR" &&
+      isLinearlySymmetric &&
+      /\bLR\b/.test(wideCtx) &&
+      /\bSR\b/.test(wideCtx)
+    ) {
+      continue;
+    }
     if (
       isLinearlySymmetric &&
       /\b(?:OR|aOR|HR|aHR|RR|aRR|IRR)\s*[:=]\s*[−–—-]\s*\d/i.test(wideCtx)
