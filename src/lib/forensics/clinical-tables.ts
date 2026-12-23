@@ -1649,21 +1649,35 @@ export function scanMlClassificationTables(
       if (!row) continue;
       const rowLabel = (row[0] ?? `Row ${rIdx + 1}`).slice(0, 60);
 
-      const getProb = (col: number | undefined): number | null => {
+      const getProbWithHalf = (col: number | undefined): { v: number; h: number } | null => {
         if (col === undefined || col >= row.length) return null;
-        const p = parseFirstProbability(row[col] ?? "");
+        const rawCell = row[col] ?? "";
+        const p = parseFirstProbability(rawCell);
         if (!p) return null;
-        const v = p.isPct || p.value > 1.05 ? p.value / 100 : p.value;
-        return v >= -1 && v <= 1.005 ? v : null;
+        const isPct = p.isPct || p.value > 1.05;
+        const scale = isPct ? 100 : 1;
+        const v = p.value / scale;
+        if (v < -1 || v > 1.005) return null;
+        const rawNum = cellPrefix(rawCell, ["±", "(", "["]).replace(/%$/, "").trim();
+        const h = roundingHalfStep(rawNum) / scale;
+        return { v, h };
       };
 
-      const acc = getProb(colMap.acc);
-      const prec = getProb(colMap.prec);
-      const rec = getProb(colMap.rec);
-      const f1 = getProb(colMap.f1);
-      const kappa = getProb(colMap.kappa);
+      const accP = getProbWithHalf(colMap.acc);
+      const precP = getProbWithHalf(colMap.prec);
+      const recP = getProbWithHalf(colMap.rec);
+      const f1P = getProbWithHalf(colMap.f1);
+      const kappaP = getProbWithHalf(colMap.kappa);
+      const acc = accP?.v ?? null;
+      const prec = precP?.v ?? null;
+      const rec = recP?.v ?? null;
+      const f1 = f1P?.v ?? null;
+      const kappa = kappaP?.v ?? null;
 
       if (
+        precP !== null &&
+        recP !== null &&
+        f1P !== null &&
         prec !== null &&
         rec !== null &&
         f1 !== null &&
@@ -1672,7 +1686,10 @@ export function scanMlClassificationTables(
         f1 > 0
       ) {
         const hm = (2 * prec * rec) / (prec + rec);
-        if (f1 > hm + 0.004) {
+        const pHi = Math.min(1, prec + precP.h);
+        const rHi = Math.min(1, rec + recP.h);
+        const hmMax = (2 * pHi * rHi) / (pHi + rHi);
+        if (f1 > hm + 0.004 && f1 - f1P.h > hmMax + 0.004) {
           const copiedAcc = acc !== null && Math.abs(f1 - acc) < 1e-6;
           findings.push({
             id: `ml-tbl-f1-${tbl.id}-${rIdx}`,
@@ -2013,7 +2030,10 @@ export function scanTablePointOutsideCi(
         const subColHdr = rIdx > 0 && !rawColHdr ? (tbl.rows[0]?.[cIdx] ?? "").trim() : "";
         const colHdr = rawColHdr || subColHdr;
         if (MEDIAN_IQR_ROW_RE.test(colHdr) || NON_CI_INLINE_COL_RE.test(colHdr)) continue;
-        const cell = (row[cIdx] ?? "").trim();
+        const cell = (row[cIdx] ?? "")
+          .trim()
+          .replace(/[\u2010\u2011\u2012\u2013\u2014\u2212]/g, "-")
+          .replace(/(^|[\s([,;:])-\s+(?=\d|\.\d)/g, "$1-");
         if (/[([]\s*[−+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?\s*[)\]]/.test(cell)) continue;
         const m = cell.match(INLINE_CI_CELL_RE);
         if (!m?.[1] || !m[2] || !m[3]) continue;
@@ -2159,8 +2179,10 @@ export function scanProbabilityCiBounds(tables: ParsedTextTable[]): AdvancedFind
 
   const NON_UNIT_SCALE_CAP_RE = /\b(?:1\s*[-–—]\s*(?:5|7|10)\s*(?:point\s+)?scale|likert)\b/i;
   const NON_DIAG_PROB_HEAD_RE =
-    /(?:\bsensitivity\s+(?:analys\w*|model\w*|test\w*|check\w*|cohort|set|result\w*)\b|[-‐‑]sensitive\b|\bspecific\s+(?:ige|igg|igm|antibod\w*|antigen\w*|protein\w*|milk|binding|mortality|survival|risk|rate)\b|\b(?:aor|or|ahr|hr|arr|rr|irr|odds\s+ratio|hazard\s+ratio|risk\s+ratio)\b)/i;
+    /(?:\bsensitivity\s+(?:analys\w*|model\w*|test\w*|check\w*|cohort|set|result\w*)\b|\brelative\s+(?:sens\w*|spec\w*|ppv|npv|acc\w*|auc)\b|\blogit\b|[-‐‑]sensitive\b|\bspecific\s+(?:ige|igg|igm|antibod\w*|antigen\w*|protein\w*|milk|binding|mortality|survival|risk|rate)\b|\b(?:aor|or|ahr|hr|arr|rr|irr|odds\s+ratio|hazard\s+ratio|risk\s+ratio)\b)/i;
   const NON_DIAG_PROB_ROW_RE = /^(?:lr\s*[+-]|a?or|a?hr|a?rr|irr)\b/i;
+  const PURE_ADJ_CI_HEAD_RE =
+    /^(?:95\s*%\s*ci|ci\s*\(?\s*95\s*%\s*\)?|95\s*%\s*confidence\s+interval|confidence\s+interval|\bci\b)$/i;
   for (const tbl of tables) {
     if (NON_UNIT_SCALE_CAP_RE.test(tbl.caption)) continue;
     const metricPairs: Array<{ metricCol: number; ciCol: number | null; name: string }> = [];
@@ -2169,10 +2191,11 @@ export function scanProbabilityCiBounds(tables: ParsedTextTable[]): AdvancedFind
       if (!PROB_METRIC_HEAD_RE.test(h) || SKIP_DIAG_COL_RE.test(h) || NON_DIAG_PROB_HEAD_RE.test(h)) {
         continue;
       }
-      const nextH = tbl.headers[idx + 1] ?? "";
+      const nextH = (tbl.headers[idx + 1] ?? "").trim();
+      const hasInlineCiHeader = CI_HEAD_RE.test(h);
       metricPairs.push({
         metricCol: idx,
-        ciCol: CI_HEAD_RE.test(nextH) ? idx + 1 : null,
+        ciCol: !hasInlineCiHeader && PURE_ADJ_CI_HEAD_RE.test(nextH) ? idx + 1 : null,
         name: h.trim(),
       });
     }
@@ -2197,8 +2220,13 @@ export function scanProbabilityCiBounds(tables: ParsedTextTable[]): AdvancedFind
         const est = estParsed.value;
         if (est <= 0 || est > 1.001) continue;
 
-        const ciCell =
-          ciCol !== null && ciCol < row.length ? (row[ciCol] ?? "").trim() : estCell;
+        const estHasInlineBracket = /[[(]/.test(estCell);
+        let ciCell = estCell;
+        if (!estHasInlineBracket && ciCol !== null && ciCol < row.length) {
+          const adjTxt = (row[ciCol] ?? "").trim();
+          if (/^[+-]?(?:\d|\.\d).*?[([]/.test(adjTxt)) continue;
+          ciCell = adjTxt;
+        }
         const bounds = parseCiBounds(ciCell);
         if (!bounds) continue;
         const [lo, hi] = bounds;
@@ -2998,7 +3026,7 @@ export function pctFitsAnySubDenominator(
   return a <= b;
 }
 const SUMMARY_ORDER_LABEL_RE =
-  /\b(?:median|iqr|interquartile|min\s*[-–—]\s*max|q1|q3)\b/i;
+  /\b(?:median|iqr|interquartile|min\s*[-–—]\s*max|q1\s*[-–—,;/]\s*q3)\b/i;
 const SUMMARY_ORDER_SKIP_RE =
   /\b(?:mean|sd|se|ci|95%|or|hr|rr)\b|±|\bM\s*[[(]\s*(?:iqr|q1|min)/i;
 const SUMMARY_ORDER_CELL_RE =
@@ -3134,7 +3162,9 @@ export function scanTableCountPercentAndArmSums(
       `${tbl.caption} ${tbl.headers.join(" ")}`,
     );
     const ROW_COUNT_PCT_RE =
-      /(?:\bn\s*\(\s*%\s*\)|no\.?\s*\(\s*%\s*\)|number\s*\(\s*%\s*\)|count\s*\(\s*%\s*\)|freq\w*\s*\(\s*%\s*\)|,\s*%$|\(\s*%\s*\)$)/i;
+      /(?:\bn\s*\(\s*%\s*\)|no\.?\s*\(\s*%\s*\)|number\s*\(\s*%\s*\)|count\s*\(\s*%\s*\)|freq\w*\s*\(\s*%\s*\)|,\s*%$)/i;
+    const CONT_UNIT_PCT_ROW_RE =
+      /\b(?:odi|lvef|ef|hba1c|fev1|fvc|spo2|sao2|bmi|vas|hematocrit|hct|ejection\s+fraction|stenosis|saturation|percent\s+predicted)\b/i;
     for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
       if (!row) continue;
@@ -3166,6 +3196,15 @@ export function scanTableCountPercentAndArmSums(
         const p = Number(pStr);
         if (k <= 0 || k > nc.n || p <= 0 || p > 100) continue;
         if (ROW_PCT_SKIP_RE.test(rLbl) || ROW_PCT_SKIP_RE.test(nc.h) || ROW_PCT_SKIP_RE.test(tbl.caption)) {
+          continue;
+        }
+        if (!hasExplicitPct && CONT_UNIT_PCT_ROW_RE.test(rLbl)) {
+          continue;
+        }
+        if (
+          /\b(?:alleles?|allelic|chromosomes?)\b/i.test(`${rLbl} ${tbl.caption}`) &&
+          Math.abs(p - (100 * k) / (2 * nc.n)) <= 1.5
+        ) {
           continue;
         }
         const exactPct = (100 * k) / nc.n;
@@ -3235,6 +3274,9 @@ export function scanTableCountPercentAndArmSums(
           const v2 = Number(m2[1]);
           if (vT > tot.n || v1 > a1.n || v2 > a2.n) continue;
           const allBareInts = !rawT.includes("(") && !raw1.includes("(") && !raw2.includes("(");
+          if (!rawT.includes("(") && raw1.includes("(") && raw2.includes("(")) {
+            continue;
+          }
           if (allBareInts) {
             if (/%|\bpercent(?:age)?s?\b/i.test(rLbl)) continue;
             if (vT <= 100 && v1 <= 100 && v2 <= 100) {
@@ -3249,6 +3291,17 @@ export function scanTableCountPercentAndArmSums(
             }
           }
           if (vT !== v1 + v2) {
+            let subColSum = 0;
+            let subColCount = 0;
+            for (let ci = 1; ci < row.length; ci++) {
+              if (ci === tot.i) continue;
+              const sm = (row[ci] ?? "").trim().match(ARM_SUM_INT_CELL_RE);
+              if (sm?.[1]) {
+                subColSum += Number(sm[1]);
+                subColCount++;
+              }
+            }
+            if (subColCount > 2 && subColSum === vT) continue;
             findings.push({
               id: `clin-armsum-${tbl.id}-${rIdx}`,
               detector: "clinical_rct_2x2",
@@ -3387,7 +3440,11 @@ export function scanSummaryOrderingTables(
           continue;
         }
         if (SUMMARY_ORDER_SKIP_RE.test(`${rLbl} ${cHdr}`)) continue;
-        const cell = (row[cIdx] ?? "").trim().replace(/[−–—]/g, "-");
+        const rawCell = (row[cIdx] ?? "").trim();
+        if (/\bn\s*\(\s*%\s*\)|%/i.test(`${rLbl} ${cHdr}`) && /^\d+\s*\(\s*\d{1,2},\d\s*\)$/.test(rawCell)) {
+          continue;
+        }
+        const cell = rawCell.replace(/[−–—]/g, "-");
         const m = cell.match(SUMMARY_ORDER_CELL_RE);
         if (!m?.[1] || !m[2] || !m[3]) continue;
         const med = Number(m[1]);
