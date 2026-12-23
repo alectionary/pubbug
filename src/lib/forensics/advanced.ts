@@ -135,7 +135,13 @@ export interface AdvancedFinding {
     | "org_hunter_schmidt_vg"
     | "org_rwg_agreement_bounds"
     | "org_mediation_vaf_indirect"
-    | "org_selection_adverse_impact";
+    | "org_selection_adverse_impact"
+    | "earth_hydro_nse_rsr"
+    | "earth_hydro_kge_replay"
+    | "earth_geochem_igeo_pli"
+    | "earth_ecorisk_hakanson"
+    | "earth_health_risk_closure"
+    | "earth_soil_lulc_balance";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
