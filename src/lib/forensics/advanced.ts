@@ -135,7 +135,13 @@ export interface AdvancedFinding {
     | "org_hunter_schmidt_vg"
     | "org_rwg_agreement_bounds"
     | "org_mediation_vaf_indirect"
-    | "org_selection_adverse_impact";
+    | "org_selection_adverse_impact"
+    | "chem_gibbs_vant_hoff"
+    | "chem_bet_porosity"
+    | "chem_adsorption_isotherm"
+    | "chem_electrochemistry_storage"
+    | "chem_composition_yield_ph"
+    | "chem_analytical_validation";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
