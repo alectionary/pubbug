@@ -1437,3 +1437,185 @@ test("Round-2 Fix 4: R useDingbats = TRUE vector scatter plots count ZapfDingbat
   assert.equal(byLabel.get("Figure 1")?.mode, "vector");
   assert.equal(byLabel.get("Figure 2")?.mode, "none");
 });
+
+test("Round-3 Fix 1 (Chumney CMEX10 radical product guard): suppresses false product flag under radical while catching true non-radical product errors", async () => {
+  const pages = [
+    {
+      pageNumber: 1,
+      text: [
+        "Chapter 1: Latent Reliability",
+        "The implied correlation equals √0.49 × 0.36 = 0.420 under tau-equivalence.",
+        "Equivalently, sqrt(0.49 × 0.36) = 0.420 confirms exact agreement.",
+      ].join("\n"),
+    },
+    {
+      pageNumber: 2,
+      text: [
+        "Chapter 2: Unrooted Product Error",
+        "The reported product is 0.49 × 0.36 = 0.420 in the table.",
+      ].join("\n"),
+    },
+  ];
+
+  const report = await auditDissertationByChapter(pages, {
+    filename: "chumney-radical-product.pdf",
+  });
+
+  const ch1 = report.chapters.find((c) => c.chapter.id === "chapter-1");
+  const ch2 = report.chapters.find((c) => c.chapter.id === "chapter-2");
+  assert.ok(ch1 && ch2);
+  assert.equal(
+    ch1.findings.numberChecks.filter((c) => c.proof.method === "product").length,
+    0,
+    "Radical-prefixed √0.49 × 0.36 = 0.420 must not trigger a false product flag",
+  );
+  assert.equal(
+    ch1.findingLocators.filter((loc) => loc.detector === "product").length,
+    0,
+  );
+  assert.equal(ch1.totalFlags, 0);
+
+  assert.equal(
+    ch2.findings.numberChecks.filter((c) => c.proof.method === "product").length,
+    1,
+    "Genuine non-radical 0.49 × 0.36 = 0.420 must still be flagged",
+  );
+  assert.ok(
+    ch2.findingLocators.some((loc) => loc.detector === "product" && loc.page === 2),
+  );
+});
+
+test("Round-3 Fix 2 (vibe-math snake_case interop & CLI validate): validates snake_case source-inventory.json and array source_items plans", () => {
+  const snakeInventory = {
+    source_sha256: "b64a3c3fdeb43040875b88560b69d3b9b4f23c1a45b05f0834204e624a56eece",
+    page_count: 222,
+    tool: "replication-paper/scripts/source_items.py",
+    items: [
+      {
+        label: "Table 3.1",
+        kind: "table",
+        page: 77,
+        title: "Simulation Settings",
+        moments: false,
+      },
+      {
+        label: "Table 3.2",
+        kind: "table",
+        page: 82,
+        title: "Superpopulation Generation Values",
+        moments: true,
+      },
+      {
+        label: "Figure 4.1",
+        kind: "figure",
+        page: 104,
+        title: "Box-and-whisker plot of bias across population models",
+        mode: "raster",
+      },
+    ],
+  };
+
+  const snakePlan = {
+    source_sha256: snakeInventory.source_sha256,
+    source_items: [
+      {
+        label: "Table 3.1",
+        use: "read",
+        data_file: "data/table-3-1.csv",
+        identity_checks: "none",
+        identity_reason: "Experimental design matrix listing simulation conditions only.",
+      },
+      {
+        label: "Table 3.2",
+        use: "read",
+        data_file: "data/table-3-2.csv",
+        identity_checks: [
+          {
+            identity: "Reported indirect path equals product a*b",
+            holds: false,
+            file: "checks/table-3-2.json",
+            disagreement_id: "DIS-03",
+          },
+        ],
+        sufficient_statistics: {
+          found: true,
+          what: "Superpopulation variance components and fixed effects",
+          sufficient: true,
+          why: "Parameters fully specify the data-generating multilevel model.",
+        },
+      },
+      {
+        label: "Figure 4.1",
+        use: "excluded",
+        reason: "Aggregated boxplot summary whose underlying quantiles are checked via simulation output.",
+        uses_considered: {
+          consistency: {
+            useful: false,
+            why: "No printed numeric totals exist in the boxplot to check algebraically.",
+          },
+          reconstruction: {
+            useful: true,
+            why: "Box whiskers could approximate quartiles if raw runs were unavailable.",
+            declined_by_person: {
+              date: "2026-12-20",
+              channel: "review",
+              summary: "User confirmed direct Monte Carlo re-estimation supersedes raster digitization.",
+            },
+          },
+          evidence: {
+            useful: false,
+            why: "No recorded disagreement hinges on the aggregated visual whisker span.",
+          },
+        },
+        reported_to_person: {
+          date: "2026-12-20",
+          channel: "review",
+          summary: "Confirmed Figure 4.1 exclusion after direct simulation comparison.",
+        },
+      },
+    ],
+  };
+
+  const directValidation = validateInventoryCoverage(snakeInventory, snakePlan);
+  assert.equal(directValidation.valid, true, directValidation.errors.join("\n"));
+  assert.equal(directValidation.totalExhibits, 3);
+  assert.equal(directValidation.accountedExhibits, 3);
+  assert.equal(directValidation.readCount, 2);
+  assert.equal(directValidation.excludedCount, 1);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pubbug-validate-"));
+  try {
+    const invPath = path.join(tmpDir, "source-inventory.json");
+    const planPath = path.join(tmpDir, "plan.json");
+    const badPlanPath = path.join(tmpDir, "bad-plan.json");
+    fs.writeFileSync(invPath, JSON.stringify(snakeInventory, null, 2));
+    fs.writeFileSync(planPath, JSON.stringify(snakePlan, null, 2));
+    fs.writeFileSync(
+      badPlanPath,
+      JSON.stringify({ source_sha256: snakeInventory.source_sha256, source_items: [] }, null, 2),
+    );
+
+    const cliOut = execFileSync(
+      process.execPath,
+      [CLI_PATH, "validate", invPath, "--plan", planPath],
+      { encoding: "utf8" },
+    );
+    const parsed = JSON.parse(cliOut);
+    assert.equal(parsed.valid, true);
+    assert.equal(parsed.accountedExhibits, 3);
+
+    let badExit = 0;
+    try {
+      execFileSync(
+        process.execPath,
+        [CLI_PATH, "validate", invPath, "--plan", badPlanPath],
+        { encoding: "utf8" },
+      );
+    } catch (err) {
+      badExit = err.status;
+    }
+    assert.equal(badExit, 2, "validate CLI returns exit code 2 when coverage fails");
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

@@ -128,11 +128,29 @@ export interface SourceInventory {
   summary: SourceInventorySummary;
 }
 
+export interface SnakeCaseSourceInventory {
+  tool?: string | undefined;
+  filename?: string | undefined;
+  source_sha256: string;
+  page_count?: number | undefined;
+  items: readonly SourceInventoryItem[];
+}
+
+export type SourceInventoryInput = SourceInventory | SnakeCaseSourceInventory;
+
 export interface IdentityCheckRecord {
   identity: string;
   holds: boolean;
   file?: string | undefined;
   disagreementId?: string | undefined;
+}
+
+export interface SnakeCaseIdentityCheckRecord {
+  identity: string;
+  holds: boolean;
+  file?: string | undefined;
+  disagreement_id?: string | undefined;
+  disagreement?: string | undefined;
 }
 
 export interface PersonDecisionRecord {
@@ -147,10 +165,22 @@ export interface UseConsiderationRecord {
   declinedByPerson?: PersonDecisionRecord | undefined;
 }
 
+export interface SnakeCaseUseConsiderationRecord {
+  useful: boolean;
+  why: string;
+  declined_by_person?: PersonDecisionRecord | undefined;
+}
+
 export interface UsesConsideredRecord {
   consistency: UseConsiderationRecord;
   reconstruction: UseConsiderationRecord;
   evidence: UseConsiderationRecord;
+}
+
+export interface SnakeCaseUsesConsideredRecord {
+  consistency: UseConsiderationRecord | SnakeCaseUseConsiderationRecord;
+  reconstruction: UseConsiderationRecord | SnakeCaseUseConsiderationRecord;
+  evidence: UseConsiderationRecord | SnakeCaseUseConsiderationRecord;
 }
 
 export interface SufficientStatisticsRecord {
@@ -171,10 +201,49 @@ export interface CoveragePlanEntry {
   sufficientStatistics?: SufficientStatisticsRecord | undefined;
 }
 
+export interface SnakeCaseCoveragePlanEntry {
+  label?: string | undefined;
+  use: "read" | "excluded";
+  data_file?: string | undefined;
+  dataFile?: string | undefined;
+  identity_checks?:
+    | readonly (IdentityCheckRecord | SnakeCaseIdentityCheckRecord)[]
+    | "none"
+    | undefined;
+  identityChecks?:
+    | readonly (IdentityCheckRecord | SnakeCaseIdentityCheckRecord)[]
+    | "none"
+    | undefined;
+  identity_reason?: string | undefined;
+  identityReason?: string | undefined;
+  reason?: string | undefined;
+  uses_considered?: UsesConsideredRecord | SnakeCaseUsesConsideredRecord | undefined;
+  usesConsidered?: UsesConsideredRecord | SnakeCaseUsesConsideredRecord | undefined;
+  reported_to_person?: PersonDecisionRecord | undefined;
+  reportedToPerson?: PersonDecisionRecord | undefined;
+  sufficient_statistics?: SufficientStatisticsRecord | undefined;
+  sufficientStatistics?: SufficientStatisticsRecord | undefined;
+}
+
 export interface InventoryCoveragePlan {
   sourceSha256?: string | undefined;
   items: Record<string, CoveragePlanEntry>;
 }
+
+export interface SnakeCaseInventoryCoveragePlan {
+  source_sha256?: string | undefined;
+  sourceSha256?: string | undefined;
+  source_items?:
+    | readonly SnakeCaseCoveragePlanEntry[]
+    | Record<string, CoveragePlanEntry | SnakeCaseCoveragePlanEntry>
+    | undefined;
+  items?:
+    | readonly SnakeCaseCoveragePlanEntry[]
+    | Record<string, CoveragePlanEntry | SnakeCaseCoveragePlanEntry>
+    | undefined;
+}
+
+export type CoveragePlanInput = InventoryCoveragePlan | SnakeCaseInventoryCoveragePlan;
 
 export interface InventoryCoverageValidation {
   valid: boolean;
@@ -222,7 +291,7 @@ export interface ChapterAuditResult {
 }
 
 export interface DissertationAuditOptions extends BuildInventoryOptions {
-  coveragePlan?: InventoryCoveragePlan | undefined;
+  coveragePlan?: CoveragePlanInput | undefined;
   snapshot?: CommunitySnapshot | null | undefined;
   auditFrontMatter?: boolean | undefined;
 }
@@ -1762,22 +1831,189 @@ function validateUsesConsidered(label: string, entry: CoveragePlanEntry): string
   return errors;
 }
 
+function normalizeSourceInventoryInput(input: SourceInventoryInput): {
+  sourceSha256: string;
+  items: readonly SourceInventoryItem[];
+} {
+  const sourceSha256 = "sourceSha256" in input ? input.sourceSha256 : input.source_sha256;
+  const items = Array.isArray(input.items) ? input.items : [];
+  return { sourceSha256, items };
+}
+
+function normalizeIdentityCheck(
+  raw: IdentityCheckRecord | SnakeCaseIdentityCheckRecord,
+): IdentityCheckRecord {
+  const disagreementId =
+    "disagreementId" in raw && raw.disagreementId !== undefined
+      ? raw.disagreementId
+      : "disagreement_id" in raw && raw.disagreement_id !== undefined
+        ? raw.disagreement_id
+        : "disagreement" in raw && raw.disagreement !== undefined
+          ? raw.disagreement
+          : undefined;
+  return {
+    identity: raw.identity,
+    holds: raw.holds,
+    ...(raw.file !== undefined ? { file: raw.file } : {}),
+    ...(disagreementId !== undefined ? { disagreementId } : {}),
+  };
+}
+
+function normalizeUseConsideration(
+  raw: UseConsiderationRecord | SnakeCaseUseConsiderationRecord | undefined,
+): UseConsiderationRecord | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const declinedByPerson =
+    "declinedByPerson" in raw && raw.declinedByPerson !== undefined
+      ? raw.declinedByPerson
+      : "declined_by_person" in raw && raw.declined_by_person !== undefined
+        ? raw.declined_by_person
+        : undefined;
+  return {
+    useful: raw.useful,
+    why: raw.why,
+    ...(declinedByPerson !== undefined ? { declinedByPerson } : {}),
+  };
+}
+
+function normalizeUsesConsidered(
+  raw: UsesConsideredRecord | SnakeCaseUsesConsideredRecord | undefined,
+): UsesConsideredRecord | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const consistency = normalizeUseConsideration(raw.consistency);
+  const reconstruction = normalizeUseConsideration(raw.reconstruction);
+  const evidence = normalizeUseConsideration(raw.evidence);
+  if (!consistency || !reconstruction || !evidence) {
+    return raw as UsesConsideredRecord;
+  }
+  return { consistency, reconstruction, evidence };
+}
+
+function normalizeCoveragePlanEntry(
+  raw: CoveragePlanEntry | SnakeCaseCoveragePlanEntry,
+): CoveragePlanEntry {
+  const dataFile =
+    "dataFile" in raw && raw.dataFile !== undefined
+      ? raw.dataFile
+      : "data_file" in raw && raw.data_file !== undefined
+        ? raw.data_file
+        : undefined;
+  const rawChecks =
+    "identityChecks" in raw && raw.identityChecks !== undefined
+      ? raw.identityChecks
+      : "identity_checks" in raw && raw.identity_checks !== undefined
+        ? raw.identity_checks
+        : undefined;
+  const identityChecks =
+    rawChecks === "none"
+      ? ("none" as const)
+      : Array.isArray(rawChecks)
+        ? rawChecks.map((check) =>
+            typeof check === "object" && check !== null ? normalizeIdentityCheck(check) : check,
+          )
+        : undefined;
+  const identityReason =
+    "identityReason" in raw && raw.identityReason !== undefined
+      ? raw.identityReason
+      : "identity_reason" in raw && raw.identity_reason !== undefined
+        ? raw.identity_reason
+        : undefined;
+  const rawUses =
+    "usesConsidered" in raw && raw.usesConsidered !== undefined
+      ? raw.usesConsidered
+      : "uses_considered" in raw && raw.uses_considered !== undefined
+        ? raw.uses_considered
+        : undefined;
+  const usesConsidered = normalizeUsesConsidered(rawUses);
+  const reportedToPerson =
+    "reportedToPerson" in raw && raw.reportedToPerson !== undefined
+      ? raw.reportedToPerson
+      : "reported_to_person" in raw && raw.reported_to_person !== undefined
+        ? raw.reported_to_person
+        : undefined;
+  const sufficientStatistics =
+    "sufficientStatistics" in raw && raw.sufficientStatistics !== undefined
+      ? raw.sufficientStatistics
+      : "sufficient_statistics" in raw && raw.sufficient_statistics !== undefined
+        ? raw.sufficient_statistics
+        : undefined;
+
+  return {
+    use: raw.use,
+    ...(dataFile !== undefined ? { dataFile } : {}),
+    ...(identityChecks !== undefined ? { identityChecks } : {}),
+    ...(identityReason !== undefined ? { identityReason } : {}),
+    ...(raw.reason !== undefined ? { reason: raw.reason } : {}),
+    ...(usesConsidered !== undefined ? { usesConsidered } : {}),
+    ...(reportedToPerson !== undefined ? { reportedToPerson } : {}),
+    ...(sufficientStatistics !== undefined ? { sufficientStatistics } : {}),
+  };
+}
+
+function normalizeCoveragePlanInput(plan: CoveragePlanInput): {
+  sourceSha256?: string | undefined;
+  items: Record<string, CoveragePlanEntry>;
+  parseErrors: string[];
+} {
+  const sourceSha256 =
+    plan.sourceSha256 ?? ("source_sha256" in plan ? plan.source_sha256 : undefined);
+  const rawItems =
+    "items" in plan && plan.items !== undefined
+      ? plan.items
+      : "source_items" in plan && plan.source_items !== undefined
+        ? plan.source_items
+        : undefined;
+  const items: Record<string, CoveragePlanEntry> = {};
+  const parseErrors: string[] = [];
+
+  if (Array.isArray(rawItems)) {
+    for (const entry of rawItems) {
+      if (typeof entry !== "object" || entry === null || !isNonEmptyString(entry.label)) {
+        parseErrors.push("source_items: each entry needs a non-empty label");
+        continue;
+      }
+      const label = entry.label.trim();
+      if (Object.hasOwn(items, label)) {
+        parseErrors.push(`source_items ${label}: listed twice`);
+      }
+      items[label] = normalizeCoveragePlanEntry(entry);
+    }
+  } else if (typeof rawItems === "object" && rawItems !== null) {
+    for (const [label, entry] of Object.entries(rawItems)) {
+      if (typeof entry !== "object" || entry === null) {
+        parseErrors.push(`source_items ${label}: entry must be an object`);
+        continue;
+      }
+      items[label] = normalizeCoveragePlanEntry(entry);
+    }
+  }
+
+  return {
+    ...(sourceSha256 !== undefined ? { sourceSha256 } : {}),
+    items,
+    parseErrors,
+  };
+}
+
 export function validateInventoryCoverage(
-  inventory: SourceInventory,
-  plan: InventoryCoveragePlan,
+  inventory: SourceInventoryInput,
+  plan: CoveragePlanInput,
 ): InventoryCoverageValidation {
-  const errors: string[] = [];
+  const normalizedInventory = normalizeSourceInventoryInput(inventory);
+  const normalizedPlan = normalizeCoveragePlanInput(plan);
+  const errors: string[] = [...normalizedPlan.parseErrors];
   if (
-    isNonEmptyString(plan.sourceSha256) &&
-    plan.sourceSha256.toLowerCase() !== inventory.sourceSha256.toLowerCase()
+    isNonEmptyString(normalizedPlan.sourceSha256) &&
+    isNonEmptyString(normalizedInventory.sourceSha256) &&
+    normalizedPlan.sourceSha256.toLowerCase() !== normalizedInventory.sourceSha256.toLowerCase()
   ) {
     errors.push(
-      `plan: sourceSha256 (${plan.sourceSha256}) does not match inventory sourceSha256 (${inventory.sourceSha256})`,
+      `plan: sourceSha256 (${normalizedPlan.sourceSha256}) does not match inventory sourceSha256 (${normalizedInventory.sourceSha256})`,
     );
   }
 
-  const known = new Map(inventory.items.map((item) => [item.label, item]));
-  const planEntries = plan.items ?? {};
+  const known = new Map(normalizedInventory.items.map((item) => [item.label, item]));
+  const planEntries = normalizedPlan.items;
   const unknownLabels: string[] = [];
   const missingLabels: string[] = [];
   let accountedExhibits = 0;
@@ -1791,7 +2027,7 @@ export function validateInventoryCoverage(
     }
   }
 
-  for (const item of inventory.items) {
+  for (const item of normalizedInventory.items) {
     const entry = planEntries[item.label];
     const where =
       `p. ${item.page}` +
@@ -1849,7 +2085,7 @@ export function validateInventoryCoverage(
 
   return {
     valid: errors.length === 0,
-    totalExhibits: inventory.items.length,
+    totalExhibits: normalizedInventory.items.length,
     accountedExhibits,
     readCount,
     excludedCount,
@@ -1920,6 +2156,35 @@ export function buildInventoryPlanStub(
     }
   }
   return `${lines.join("\n")}\n`;
+}
+
+const RADICAL_PREFIX_RE = /(?:[√∛∜]|sqrt\s*\()\s*\(?\s*$/i;
+
+function checkRadicalHaystack(haystack: string, needle: string): boolean | null {
+  if (!needle) return null;
+  let searchFrom = 0;
+  let foundAny = false;
+  while (searchFrom <= haystack.length) {
+    const idx = haystack.indexOf(needle, searchFrom);
+    if (idx < 0) break;
+    foundAny = true;
+    const prefix = haystack.slice(Math.max(0, idx - 6), idx);
+    if (!RADICAL_PREFIX_RE.test(prefix)) {
+      return false;
+    }
+    searchFrom = idx + needle.length;
+  }
+  return foundAny ? true : null;
+}
+
+function isRadicalProductInText(text: string, excerpt: string): boolean {
+  const direct = checkRadicalHaystack(text, excerpt.trim());
+  if (direct !== null) return direct;
+
+  const normText = text.replace(/\s+/g, " ");
+  const normExcerpt = excerpt.replace(/\s+/g, " ").trim();
+  const normalized = checkRadicalHaystack(normText, normExcerpt);
+  return normalized === true;
 }
 
 function locateFindingPage(
@@ -2029,8 +2294,12 @@ export async function auditDissertationByChapter(
       (p) => p.pageNumber >= segment.startPage && p.pageNumber <= segment.endPage,
     );
 
+    const filteredNumberChecks = report.numberChecks.filter(
+      (c) => !(c.proof.method === "product" && isRadicalProductInText(segment.text, c.excerpt)),
+    );
+
     const findingLocators: ChapterFindingLocator[] = [];
-    for (const c of report.numberChecks) {
+    for (const c of filteredNumberChecks) {
       const page = locateFindingPage(chapterPages, [c.excerpt, c.proof.reported]);
       findingLocators.push({
         detector: c.proof.method,
@@ -2098,7 +2367,7 @@ export async function auditDissertationByChapter(
     }
 
     const chapterFlags =
-      report.numberChecks.length +
+      filteredNumberChecks.length +
       report.statChecks.length +
       report.grimChecks.length +
       report.phraseChecks.length +
@@ -2120,7 +2389,7 @@ export async function auditDissertationByChapter(
       consistentChecks: chapterConsistent,
       inconclusiveChecks: chapterInconclusive,
       findings: {
-        numberChecks: report.numberChecks,
+        numberChecks: filteredNumberChecks,
         statChecks: report.statChecks,
         grimChecks: report.grimChecks,
         phraseChecks: report.phraseChecks,

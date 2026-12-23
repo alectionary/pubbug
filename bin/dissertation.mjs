@@ -3,10 +3,15 @@ import { createHash } from "node:crypto";
 import { readFile, realpath, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, relative, resolve } from "node:path";
 
+process.stdout.on("error", (err) => {
+  if (err && err.code === "EPIPE") process.exit(0);
+});
+
 const USAGE = [
   "Usage:",
   "  node bin/dissertation.mjs inventory <file.pdf|file.tex|file.md|file.txt> [--stub] [--stub-format yaml|json] [--out <file>]",
   "  node bin/dissertation.mjs audit <file.pdf|file.tex|file.md|file.txt> [--plan <coverage.json>] [--out <file>]",
+  "  node bin/dissertation.mjs validate <source-inventory.json> --plan <coverage.json> [--out <file>]",
 ].join("\n");
 
 const TEX_INCLUDE_RE = /\\(input|include|subfile)\s*\{([^}]+)\}/g;
@@ -159,7 +164,7 @@ async function loadInputDocument(filePath, pdfExtract) {
 async function main() {
   const argv = process.argv.slice(2);
   const [cmd, ...rest] = argv;
-  if (!cmd || (cmd !== "inventory" && cmd !== "audit")) {
+  if (!cmd || (cmd !== "inventory" && cmd !== "audit" && cmd !== "validate")) {
     console.error(USAGE);
     process.exitCode = 1;
     return;
@@ -176,9 +181,31 @@ async function main() {
   const targetPath = resolve(targetArg);
   const outPath = getFlagValue(rest, "--out");
   const { require } = await import("../scripts/load-engine.mjs");
-  const pdfExtract = require("../src/lib/forensics/pdf-extract.ts");
   const invMod = require("../src/lib/forensics/dissertation-inventory.ts");
 
+  if (cmd === "validate") {
+    const planPath = getFlagValue(rest, "--plan");
+    if (!planPath) {
+      console.error(USAGE);
+      process.exitCode = 1;
+      return;
+    }
+    const rawInventory = JSON.parse(await readFile(targetPath, "utf8"));
+    const rawPlan = JSON.parse(await readFile(resolve(planPath), "utf8"));
+    const validation = invMod.validateInventoryCoverage(rawInventory, rawPlan);
+    const output = `${JSON.stringify(validation, null, 2)}\n`;
+    if (outPath) {
+      await writeFile(resolve(outPath), output, "utf8");
+    } else {
+      process.stdout.write(output);
+    }
+    if (!validation.valid) {
+      process.exitCode = 2;
+    }
+    return;
+  }
+
+  const pdfExtract = require("../src/lib/forensics/pdf-extract.ts");
   const loaded = await loadInputDocument(targetPath, pdfExtract);
 
   if (cmd === "inventory") {
