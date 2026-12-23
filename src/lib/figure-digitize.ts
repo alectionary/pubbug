@@ -62,6 +62,7 @@ export interface VectorDigitizeOptions {
   yAxis?: CalibratedAxis;
   positionError?: number;
   minSubpathOps?: number;
+  maxMarkerSize?: number;
 }
 
 export interface VectorPageDigitization {
@@ -183,6 +184,8 @@ const ADAM7_Y0 = [0, 0, 4, 0, 2, 0, 1] as const;
 const ADAM7_DY = [8, 8, 8, 4, 4, 2, 2] as const;
 const MAX_RASTER_PIXELS = 25_000_000;
 const DEFAULT_VECTOR_POSITION_ERROR = 0.05;
+const DEFAULT_MAX_MARKER_SIZE = 24;
+const DEFAULT_MAX_STROKED_MARKER_SIZE = 18;
 const BEZIER_STEPS = 8;
 const EPSILON = 1e-12;
 const DINGBATS_FONT_RE = /dingbats|zapf/i;
@@ -720,6 +723,7 @@ function isCompactStrokedMarker(
   width: number,
   height: number,
   minSubpathOps: number,
+  maxStrokedMarkerSize: number,
 ): boolean {
   const closedOrMultiSegment = sub.closed || sub.segments.length >= 3;
   if (!closedOrMultiSegment) return false;
@@ -727,7 +731,14 @@ function isCompactStrokedMarker(
     sub.subpathOps >= Math.max(2, minSubpathOps) ||
     (sub.closed && sub.segments.length >= 3 && sub.subpathOps >= minSubpathOps);
   if (!meetsOps) return false;
-  if (width < 0.4 || height < 0.4 || width > 18 || height > 18) return false;
+  if (
+    width < 0.4 ||
+    height < 0.4 ||
+    width > maxStrokedMarkerSize ||
+    height > maxStrokedMarkerSize
+  ) {
+    return false;
+  }
   const maxDim = Math.max(width, height);
   const minDim = Math.min(width, height);
   return maxDim > 0 && minDim / maxDim >= 0.25;
@@ -781,6 +792,8 @@ function emitPaintedPath(
     yAxis?: CalibratedAxis;
     positionError: number;
     minSubpathOps: number;
+    maxMarkerSize: number;
+    maxStrokedMarkerSize: number;
   },
   markers: VectorMarker[],
   lines: VectorLine[],
@@ -801,6 +814,10 @@ function emitPaintedPath(
     paintOp === ops.closeFillStroke ||
     paintOp === ops.closeEOFillStroke;
 
+  if (!doesFill && !doesStroke) {
+    return;
+  }
+
   const doesClose =
     paintOp === ops.closeStroke ||
     paintOp === ops.closeFillStroke ||
@@ -818,29 +835,47 @@ function emitPaintedPath(
       doesFill &&
       state.fillRgb !== null &&
       bounds !== null &&
+      sub.points.length >= 3 &&
       sub.subpathOps >= options.minSubpathOps
     ) {
-      const cx = (bounds.minX + bounds.maxX) / 2;
-      const cy = (bounds.minY + bounds.maxY) / 2;
-      markers.push(
-        buildCalibratedMarker(
-          state.fillRgb,
-          "fill",
-          cx,
-          cy,
-          bounds.maxX - bounds.minX,
-          bounds.maxY - bounds.minY,
-          sub.subpathOps,
-          options,
-        ),
-      );
+      const w = bounds.maxX - bounds.minX;
+      const h = bounds.maxY - bounds.minY;
+      if (
+        w > 1e-3 &&
+        h > 1e-3 &&
+        w <= options.maxMarkerSize &&
+        h <= options.maxMarkerSize
+      ) {
+        const cx = (bounds.minX + bounds.maxX) / 2;
+        const cy = (bounds.minY + bounds.maxY) / 2;
+        markers.push(
+          buildCalibratedMarker(
+            state.fillRgb,
+            "fill",
+            cx,
+            cy,
+            w,
+            h,
+            sub.subpathOps,
+            options,
+          ),
+        );
+      }
     }
 
     if (doesStroke && state.strokeRgb !== null) {
       if (!doesFill && bounds !== null) {
         const w = bounds.maxX - bounds.minX;
         const h = bounds.maxY - bounds.minY;
-        if (isCompactStrokedMarker(sub, w, h, options.minSubpathOps)) {
+        if (
+          isCompactStrokedMarker(
+            sub,
+            w,
+            h,
+            options.minSubpathOps,
+            options.maxStrokedMarkerSize,
+          )
+        ) {
           const cx = (bounds.minX + bounds.maxX) / 2;
           const cy = (bounds.minY + bounds.maxY) / 2;
           markers.push(
@@ -901,6 +936,17 @@ export async function digitizePdfVectorPage(
   if (!Number.isFinite(positionError)) {
     throw new Error("positionError must be a finite number.");
   }
+  const maxMarkerSize =
+    options?.maxMarkerSize !== undefined
+      ? options.maxMarkerSize
+      : DEFAULT_MAX_MARKER_SIZE;
+  if (!Number.isFinite(maxMarkerSize) || maxMarkerSize <= 0) {
+    throw new Error("maxMarkerSize must be a positive finite number.");
+  }
+  const maxStrokedMarkerSize =
+    options?.maxMarkerSize !== undefined
+      ? options.maxMarkerSize
+      : DEFAULT_MAX_STROKED_MARKER_SIZE;
 
   const data =
     pdfBytes instanceof Uint8Array
@@ -948,9 +994,13 @@ export async function digitizePdfVectorPage(
       yAxis?: CalibratedAxis;
       positionError: number;
       minSubpathOps: number;
+      maxMarkerSize: number;
+      maxStrokedMarkerSize: number;
     } = {
       positionError,
       minSubpathOps,
+      maxMarkerSize,
+      maxStrokedMarkerSize,
       ...(options?.xAxis ? { xAxis: options.xAxis } : {}),
       ...(options?.yAxis ? { yAxis: options.yAxis } : {}),
     };
@@ -1003,23 +1053,29 @@ export async function digitizePdfVectorPage(
       } else if (fn === ops.constructPath && Array.isArray(args)) {
         if (typeof args[0] === "number") {
           const paintOp = args[0];
-          const pathHolder = args[1];
-          const localPath = createEmptyPath();
-          if (Array.isArray(pathHolder) && pathHolder.length > 0) {
-            const drawBuf = pathHolder[0];
-            if (isNumericArrayLike(drawBuf)) {
-              parseDrawOpsBuffer(localPath, drawBuf);
+          if (
+            paintOp !== ops.endPath &&
+            paintOp !== ops.clip &&
+            paintOp !== ops.eoClip
+          ) {
+            const pathHolder = args[1];
+            const localPath = createEmptyPath();
+            if (Array.isArray(pathHolder) && pathHolder.length > 0) {
+              const drawBuf = pathHolder[0];
+              if (isNumericArrayLike(drawBuf)) {
+                parseDrawOpsBuffer(localPath, drawBuf);
+              }
             }
+            emitPaintedPath(
+              localPath,
+              paintOp,
+              ops,
+              state,
+              emitOptions,
+              markers,
+              lines,
+            );
           }
-          emitPaintedPath(
-            localPath,
-            paintOp,
-            ops,
-            state,
-            emitOptions,
-            markers,
-            lines,
-          );
         } else if (Array.isArray(args[0]) && isNumericArrayLike(args[1])) {
           const subOps = args[0] as number[];
           const coords = args[1];

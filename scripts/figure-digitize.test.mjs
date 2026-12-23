@@ -1053,3 +1053,52 @@ test("decodeRasterImageRgb, digitizeRasterImage, and CLI raster mode digitize JP
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("digitizePdfVectorPage filters oversized filled panels, 1D hairlines, and clip paths while supporting maxMarkerSize opt-in", async () => {
+  const stream = [
+    "q",
+    "1 1 1 rg",
+    "20 20 80 60 re f",
+    "0.85 0.85 0.9 rg",
+    "110 20 42 12 re f",
+    "0 0 0 rg",
+    "50 100 m 50 106 l f",
+    "60 110 m 66 110 l f",
+    "10 10 300 250 re W n",
+    "0.12 0.47 0.71 rg",
+    circleBezierPath(120, 150, 0.8),
+    "f",
+    "0.84 0.15 0.16 rg",
+    "160 150 4 4 re f",
+    "0 0 0 RG",
+    circleBezierPath(200, 150, 2.5),
+    "S",
+    "Q",
+  ].join("\n");
+
+  const pdfBytes = buildMultiPageVectorPdf([`${stream}\n`]);
+  const defaultOut = await digitizePdfVectorPage(pdfBytes, 1);
+  assert.equal(defaultOut.markers.length, 3);
+  const defaultFilled = defaultOut.markers.filter((m) => m.paintMode === "fill");
+  const defaultStroked = defaultOut.markers.filter((m) => m.paintMode === "stroke");
+  assert.equal(defaultFilled.length, 2);
+  assert.equal(defaultStroked.length, 1);
+  for (const m of defaultOut.markers) {
+    assert.ok(m.width > 1e-3 && m.height > 1e-3);
+    assert.ok(m.width <= 24 && m.height <= 24);
+  }
+
+  const expandedOut = await digitizePdfVectorPage(pdfBytes, 1, { maxMarkerSize: 100 });
+  assert.equal(expandedOut.markers.length, 5);
+  assert.ok(expandedOut.markers.some((m) => Math.abs(m.width - 80) < 0.1 && Math.abs(m.height - 60) < 0.1));
+  assert.ok(expandedOut.markers.some((m) => Math.abs(m.width - 42) < 0.1 && Math.abs(m.height - 12) < 0.1));
+
+  await assert.rejects(
+    () => digitizePdfVectorPage(pdfBytes, 1, { maxMarkerSize: 0 }),
+    /maxMarkerSize must be a positive finite number/i,
+  );
+  await assert.rejects(
+    () => digitizePdfVectorPage(pdfBytes, 1, { maxMarkerSize: -5 }),
+    /maxMarkerSize must be a positive finite number/i,
+  );
+});
