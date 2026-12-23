@@ -1,19 +1,73 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { deflateSync } from "node:zlib";
 import { strToU8, zipSync } from "fflate";
 import { require } from "./load-engine.mjs";
 
 const {
   auditLocalManuscriptText,
   extractLocalDocxText,
+  extractLocalPdfPages,
   extractLocalPdfText,
+  formatPdfTextItems,
+  isBinaryTypesetDocumentImage,
+  normalizeLatexForAudit,
   runLocalDossierAudit,
+  shouldKeepCsvAnomaly,
+  shouldSweepCsvSpectra,
 } = require("../src/lib/local-dossier.ts");
+const { parseCsvCurves } = require("../src/lib/forensics/spectra.ts");
 const { inspect, limit, reconstructPdfPageText } = require("@/app/notebook/check");
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c ^= buf[i];
+    for (let k = 0; k < 8; k++) {
+      c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+    }
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const typeBytes = Buffer.from(type, "ascii");
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const body = Buffer.concat([typeBytes, data]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(body), 0);
+  return Buffer.concat([len, body, crc]);
+}
+
+function buildGrayscalePng(width, height, pixelFn) {
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 0;
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+  const raw = Buffer.alloc(height * (width + 1));
+  for (let y = 0; y < height; y++) {
+    raw[y * (width + 1)] = 0;
+    for (let x = 0; x < width; x++) {
+      raw[y * (width + 1) + 1 + x] = pixelFn(x, y);
+    }
+  }
+  return Buffer.concat([
+    sig,
+    pngChunk("IHDR", ihdr),
+    pngChunk("IDAT", deflateSync(raw)),
+    pngChunk("IEND", Buffer.alloc(0)),
+  ]);
+}
 
 function escPdfText(s) {
   return s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
@@ -525,6 +579,258 @@ test("clean negative-control multi-format dossier yields zero false positives", 
     assert.equal(receipt.flagged, 0);
     assert.equal(receipt.filesScanned, 6);
     assert.ok(receipt.consistent >= 2);
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
+test("extractLocalPdfPages and extractLocalPdfText accept Node Buffer inputs directly", async () => {
+  const pdfUint8 = buildMinimalPdf([
+    [{ x: 50, y: 720, text: "Buffer check: 3 of 8 (37.5%) completed." }],
+  ]);
+  const work = await mkdtemp(join(tmpdir(), "pubbug-pdf-buf-"));
+  try {
+    const pdfPath = join(work, "buf.pdf");
+    await writeFile(pdfPath, pdfUint8);
+    const nodeBuf = await readFile(pdfPath);
+    assert.equal(Buffer.isBuffer(nodeBuf), true);
+
+    const pages = await extractLocalPdfPages(nodeBuf);
+    assert.equal(pages.length, 1);
+    assert.match(pages[0], /3 of 8 \(37\.5%\)/);
+
+    const extracted = await extractLocalPdfText(Buffer.from(pdfUint8));
+    assert.equal(extracted.pageCount, 1);
+    assert.match(extracted.text, /\[Page 1\]/);
+    assert.match(extracted.text, /37\.5%/);
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
+test("CSV false-positive guards suppress simulation/comparison tables while retaining genuine spectral noise clones", async () => {
+  const work = await mkdtemp(join(tmpdir(), "pubbug-csv-guards-"));
+  try {
+    const simRows = ["cond,icc,J,n_sig,prop_sig,sd,mcse,ours,pub,diff"];
+    for (let i = 0; i < 60; i++) {
+      const cond = (i % 6) + 1;
+      const icc = (0.05 + (i % 5) * 0.05).toFixed(2);
+      const J = 20 + (i % 4) * 10;
+      const nSig = 400 + i * 37;
+      const propSig = (nSig * 0.0001).toFixed(4);
+      const sd = (1.15 + (i % 11) * 0.13).toFixed(4);
+      const mcse = (Number(sd) * 0.031623).toFixed(6);
+      const ours = (0.42 + i * 0.0041).toFixed(5);
+      const pub = (Number(ours) + 0.001).toFixed(5);
+      const diff = (Number(ours) - Number(pub)).toFixed(5);
+      simRows.push(`${cond},${icc},${J},${nSig},${propSig},${sd},${mcse},${ours},${pub},${diff}`);
+    }
+    const simCsvText = simRows.join("\n") + "\n";
+    const simPath = join(work, "simulation_results.csv");
+    await writeFile(simPath, simCsvText, "utf8");
+
+    const simCurves = parseCsvCurves(simCsvText, simPath);
+    assert.equal(shouldSweepCsvSpectra(simCsvText, simCurves), false);
+    assert.equal(
+      shouldKeepCsvAnomaly(simPath, {
+        id: "test-1",
+        kind: "constant_ratio",
+        severity: "HIGH",
+        sheet: "CSV",
+        location: "CSV!F:F -> G:G",
+        title: "Exact constant literal ratio",
+        detail: 'Every literal value in G ("mcse") equals 0.031623 x F ("sd") with 0 formulas.',
+        cells: [],
+        meta: { literalOnly: true },
+      }),
+      false,
+    );
+    assert.equal(
+      shouldKeepCsvAnomaly(simPath, {
+        id: "test-2",
+        kind: "partial_reuse",
+        severity: "HIGH",
+        sheet: "CSV",
+        location: "CSV!A1:A60",
+        title: "Partial reuse",
+        detail: "Repeated block across factorial rows.",
+        cells: [],
+      }),
+      false,
+    );
+
+    const simAudit = await runLocalDossierAudit({ targetPath: simPath });
+    assert.equal(simAudit.receipt.status, "clean");
+    assert.equal(simAudit.receipt.flagged, 0);
+
+    const specRows = ["wavenumber_cm-1,intensity_a,intensity_b,intensity_c"];
+    let s1 = 1337;
+    let s2 = 90210;
+    for (let i = 0; i < 64; i++) {
+      s1 = (s1 * 1664525 + 1013904223) >>> 0;
+      s2 = (s2 * 1664525 + 1013904223) >>> 0;
+      const n1 = (s1 / 4294967295 - 0.5) * 4.2;
+      const n2 = (s2 / 4294967295 - 0.5) * 4.2;
+      const wn = (400 + i * 12.5).toFixed(1);
+      const sig = 20 + 40 * Math.exp(-(((i - 28) / 8) ** 2));
+      const a = (sig + n1).toFixed(6);
+      const b = (sig * 1.15 + 18.0 + n1 * 1.15).toFixed(6);
+      const c = (sig * 1.1 + 35.0 + n2 * 1.1).toFixed(6);
+      specRows.push(`${wn},${a},${b},${c}`);
+    }
+    const specCsvText = specRows.join("\n") + "\n";
+    const specPath = join(work, "raman_spectra.csv");
+    await writeFile(specPath, specCsvText, "utf8");
+    const specCurves = parseCsvCurves(specCsvText, specPath);
+    assert.equal(shouldSweepCsvSpectra(specCsvText, specCurves), true);
+
+    const specAudit = await runLocalDossierAudit({ targetPath: specPath });
+    assert.ok(
+      specAudit.receipt.findings.some((f) => f.ruleId === "spectra.cloned_noise"),
+      "expected genuine spectral cloned-noise finding to remain active",
+    );
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
+test("LaTeX math/comment normalization and PDF CMEX10 radical baseline prevent false flags", async () => {
+  const texSource = [
+    "% Commented old draft with p = 9.3 and 1 of 5 (99.0%)",
+    "The Wald test yielded \\(p=9.3\\times 10^{-5}\\) with \\textbf{3 of 8 (37.5\\%)} completing.",
+    "We also verified $\\sqrt{0.49 \\times 0.36} = 0.420$ and $\\alpha \\le 0.05$.",
+    "However, Group B reported \\emph{3 of 8 (75.0\\%)} responders.",
+  ].join("\n");
+
+  const normalized = normalizeLatexForAudit(texSource);
+  assert.equal(normalized.split("\n").length, texSource.split("\n").length);
+  assert.doesNotMatch(normalized, /99\.0%/);
+  assert.match(normalized, /p=9\.3e-5/);
+  assert.match(normalized, /sqrt\(0\.49 × 0\.36\) = 0\.420/);
+
+  const work = await mkdtemp(join(tmpdir(), "pubbug-tex-rad-"));
+  try {
+    const texPath = join(work, "paper.tex");
+    await writeFile(texPath, texSource, "utf8");
+
+    const audit = await runLocalDossierAudit({ targetPath: texPath });
+    assert.ok(
+      !audit.receipt.findings.some((f) => f.ruleId === "logic.impossible_metric_bound"),
+      "scientific notation p=9.3\\times 10^{-5} must not trigger impossible p-value",
+    );
+    assert.ok(
+      !audit.receipt.findings.some((f) => f.ruleId === "arithmetic.product"),
+      "\\sqrt{0.49 \\times 0.36} = 0.420 must not trigger product mismatch",
+    );
+    assert.ok(
+      audit.receipt.findings.some((f) => f.ruleId === "arithmetic.percent"),
+      "real escaped-percent mismatch 3 of 8 (75.0\\%) should still be caught",
+    );
+
+    const rev = spawnSync(
+      process.execPath,
+      [resolve("bin/revision.mjs"), texPath],
+      { encoding: "utf8", env: { PATH: process.env.PATH } },
+    );
+    assert.equal(rev.status, 1);
+    assert.match(rev.stdout, /Flags: 1/);
+    assert.match(rev.stdout, /near line 4/);
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+
+  const radicalItems = [
+    { str: "The value is", transform: [1, 0, 0, 1, 50, 700], width: 55, height: 10 },
+    { str: "√", transform: [1, 0, 0, 1, 108, 707.8], width: 8, height: 10 },
+    { str: "0.49 × 0.36 = 0.420.", transform: [1, 0, 0, 1, 116, 700], width: 92, height: 10 },
+  ];
+  const fromDossier = formatPdfTextItems(radicalItems);
+  const fromNotebook = reconstructPdfPageText(radicalItems);
+  assert.equal(fromDossier, fromNotebook);
+  assert.equal(fromDossier.includes("\n"), false);
+  assert.match(fromDossier, /√\(0\.49 × 0\.36\) = 0\.420/);
+
+  const radAudit = await auditLocalManuscriptText(fromDossier);
+  assert.equal(radAudit.numberChecks.length, 0);
+  const radNb = inspect([fromNotebook], true);
+  assert.equal(radNb.flags.length, 0);
+});
+
+test("PNG table-crop guard skips binary white-background tables, maxFiles reports truncation, and revision supports PDF + absolute paths", async () => {
+  const tablePng = buildGrayscalePng(120, 120, (x, y) => {
+    const isHorizontalRule = y % 20 === 10 && x >= 12 && x <= 108;
+    const isGlyphBand = (y % 20 === 14 || y % 20 === 15) && x % 12 >= 2 && x % 12 <= 4 && x >= 16 && x <= 104;
+    return isHorizontalRule || isGlyphBand ? 0 : 255;
+  });
+  const grayData = new Float32Array(120 * 120);
+  for (let y = 0; y < 120; y++) {
+    for (let x = 0; x < 120; x++) {
+      const isHorizontalRule = y % 20 === 10 && x >= 12 && x <= 108;
+      const isGlyphBand = (y % 20 === 14 || y % 20 === 15) && x % 12 >= 2 && x % 12 <= 4 && x >= 16 && x <= 104;
+      grayData[y * 120 + x] = isHorizontalRule || isGlyphBand ? 0 : 255;
+    }
+  }
+  assert.equal(isBinaryTypesetDocumentImage({ width: 120, height: 120, data: grayData }), true);
+
+  const work = await mkdtemp(join(tmpdir(), "pubbug-png-trunc-rev-"));
+  try {
+    await writeFile(join(work, "table1.png"), tablePng);
+    const pngAudit = await runLocalDossierAudit({ targetPath: join(work, "table1.png") });
+    assert.equal(pngAudit.receipt.flagged, 0);
+
+    const truncDir = join(work, "many");
+    await writeFile(join(work, "a.txt"), "Clean 3 of 8 (37.5%).\n", "utf8");
+    await writeFile(join(work, "b.txt"), "Clean 4 of 16 (25.0%).\n", "utf8");
+    await writeFile(join(work, "c.txt"), "Clean 2 of 8 (25.0%).\n", "utf8");
+    const limited = await runLocalDossierAudit({ targetPath: work, maxFiles: 2 });
+    assert.equal(limited.summary.filesDiscovered, 2);
+    assert.equal(limited.summary.filesTruncated, true);
+    const full = await runLocalDossierAudit({ targetPath: work });
+    assert.equal(full.summary.filesDiscovered, 4);
+    assert.equal(full.summary.filesTruncated, false);
+    assert.ok(truncDir.length > 0);
+
+    const gitDir = join(work, "repo");
+    const git = (...args) =>
+      execFileSync("git", args, {
+        cwd: gitDir,
+        env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" },
+      })
+        .toString()
+        .trim();
+    execFileSync("git", ["init", "-q", gitDir], {
+      env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" },
+    });
+
+    const badPdf = buildMinimalPdf([
+      [{ x: 50, y: 720, text: "Draft result: 3 of 8 (75.0%) responded." }],
+    ]);
+    const pdfAbsPath = join(gitDir, "draft.pdf");
+    await writeFile(pdfAbsPath, badPdf);
+    git("add", "draft.pdf");
+    git("-c", "user.email=test@example.org", "-c", "user.name=Test", "commit", "-qm", "v1");
+    const baseSha = git("rev-parse", "HEAD");
+
+    const revBad = spawnSync(
+      process.execPath,
+      [resolve("bin/revision.mjs"), pdfAbsPath],
+      { encoding: "utf8", env: { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: "/dev/null" } },
+    );
+    assert.equal(revBad.status, 1);
+    assert.match(revBad.stdout, /Review needed/);
+    assert.match(revBad.stdout, /Flags: 1/);
+
+    const goodPdf = buildMinimalPdf([
+      [{ x: 50, y: 720, text: "Draft result: 3 of 8 (37.5%) responded." }],
+    ]);
+    await writeFile(pdfAbsPath, goodPdf);
+    const revFixed = spawnSync(
+      process.execPath,
+      [resolve("bin/revision.mjs"), pdfAbsPath, baseSha],
+      { encoding: "utf8", env: { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: "/dev/null" } },
+    );
+    assert.equal(revFixed.status, 0);
+    assert.match(revFixed.stdout, /No longer detected: 1/);
   } finally {
     await rm(work, { recursive: true, force: true });
   }

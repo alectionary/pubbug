@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, realpathSync } from "node:fs";
+import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { require } from "../scripts/load-engine.mjs";
 
 const { compareFlags } = require("../src/lib/domain/revision-check.ts");
@@ -9,6 +10,8 @@ const { runStatCheckSummary } = require("../src/lib/forensics/statcheck.ts");
 const { runGrimSummary } = require("../src/lib/forensics/grim.ts");
 const {
   extractLocalDocxText,
+  extractLocalPdfText,
+  normalizeLatexForAudit,
   scanAdvancedAndLogicText,
 } = require("../src/lib/local-dossier.ts");
 const { investigate } = require("../src/lib/specialists.ts");
@@ -29,6 +32,17 @@ function prose(source) {
     fence = new RegExp("^ {0,3}" + token[0] + "{" + token.length + ",}\\s*$");
     return "";
   }).join("\n");
+}
+
+function isRadicalProductInText(text, excerpt) {
+  let pos = text.indexOf(excerpt);
+  if (pos < 0) return false;
+  while (pos >= 0) {
+    const before = text.slice(Math.max(0, pos - 6), pos);
+    if (!/(?:[√∛∜]|sqrt\s*\()\s*$/i.test(before)) return false;
+    pos = text.indexOf(excerpt, pos + excerpt.length);
+  }
+  return true;
 }
 
 function splitLineChunks(text) {
@@ -85,8 +99,12 @@ function passage(text, fullMode) {
     }
 
     for (const n of checkNumbers(chunkText)) {
-      if (n.mismatch) flag(n.proof.method, n.excerpt, n.result);
-      else matches++;
+      if (n.mismatch) {
+        if (n.proof.method === "product" && isRadicalProductInText(chunkText, n.excerpt)) continue;
+        flag(n.proof.method, n.excerpt, n.result);
+      } else {
+        matches++;
+      }
     }
     for (const s of stats.findings) flag("p-value", s.rawMatch, s.explanation);
     for (const m of means.findings) flag("mean", m.rawMatch, m.explanation);
@@ -120,7 +138,13 @@ function passage(text, fullMode) {
   return { flags, matches, analyses };
 }
 
-function scan(file, buffer, fullMode) {
+async function scan(file, buffer, fullMode) {
+  if (/\.pdf$/i.test(file)) {
+    if (buffer.length > 50_000_000) throw Error();
+    const { text } = await extractLocalPdfText(buffer);
+    if (!text || text.includes("\0") || text.length > MAX_TEXT_CHARS) throw Error();
+    return passage(text, fullMode);
+  }
   if (/\.docx$/i.test(file)) {
     if (buffer.length > 30_000_000) throw Error();
     const { text } = extractLocalDocxText(buffer);
@@ -131,7 +155,12 @@ function scan(file, buffer, fullMode) {
   if (text.includes("\0")) throw Error();
   if (!/\.ipynb$/i.test(file)) {
     if (text.length > MAX_TEXT_CHARS) throw Error();
-    return passage(/\.(qmd|rmd)$/i.test(file) ? prose(text) : text, fullMode);
+    const prepared = /\.(qmd|rmd)$/i.test(file)
+      ? prose(text)
+      : /\.tex$/i.test(file)
+        ? normalizeLatexForAudit(text)
+        : text;
+    return passage(prepared, fullMode);
   }
   if (buffer.length > 25_000_000) throw Error();
   const { cells } = JSON.parse(text);
@@ -154,15 +183,35 @@ function scan(file, buffer, fullMode) {
   return combined;
 }
 
-const git = (...args) => execFileSync("git", args, { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 30_000_000 });
+const gitIn = (cwd, ...args) =>
+  execFileSync("git", args, {
+    cwd,
+    stdio: ["ignore", "pipe", "pipe"],
+    maxBuffer: 50_000_000,
+  });
+
+function resolveGitTarget(file) {
+  if (!isAbsolute(file)) {
+    return { repoRoot: process.cwd(), gitPath: file };
+  }
+  const resolvedFile = realpathSync(resolve(file));
+  const rawRoot = gitIn(dirname(resolvedFile), "rev-parse", "--show-toplevel")
+    .toString("utf8")
+    .trim();
+  const repoRoot = realpathSync(rawRoot);
+  const rel = relative(repoRoot, resolvedFile).replace(/\\/g, "/");
+  if (!rel || rel.startsWith("..") || isAbsolute(rel)) throw Error();
+  return { repoRoot, gitPath: rel };
+}
 
 const keys = r => r.flags.map(f => JSON.stringify([f.kind, f.quote, f.detail]));
 
-function previous(file, base, fullMode) {
+async function previous(file, base, fullMode) {
   if (!base || /^0+$/.test(base)) return;
   if (base !== "HEAD" && !/^[a-f0-9]{40}$/.test(base)) throw Error();
-  if (!git("ls-tree", "-z", base, "--", ":(literal)" + file).length) return;
-  return scan(file, git("show", base + ":" + file), fullMode);
+  const { repoRoot, gitPath } = resolveGitTarget(file);
+  if (!gitIn(repoRoot, "ls-tree", "-z", base, "--", ":(literal)" + gitPath).length) return;
+  return scan(file, gitIn(repoRoot, "show", base + ":" + gitPath), fullMode);
 }
 
 try {
@@ -172,14 +221,24 @@ try {
   const localMode = rest.includes("--local");
   const fullMode = rest.includes("--full");
   const base = rest.find(a => a !== "--local" && a !== "--full");
-  if (!file || !/\.(md|tex|txt|qmd|rmd|ipynb|docx)$/i.test(file) || file.startsWith("/") || file.split("/").includes("..")) throw Error();
+  const abs = Boolean(file && isAbsolute(file));
+  if (
+    !file ||
+    !/\.(md|tex|txt|qmd|rmd|ipynb|docx|pdf)$/i.test(file) ||
+    (!abs && file.split("/").includes(".."))
+  ) {
+    throw Error();
+  }
   const inRunner = process.env.GITHUB_ACTIONS || process.env.GITLAB_CI;
-  const current = scan(
-    file,
-    inRunner ? git("show", "HEAD:" + file) : readFileSync(file),
-    fullMode,
-  );
-  const prior = previous(file, base, fullMode);
+  let currentBuf;
+  if (inRunner) {
+    const { repoRoot, gitPath } = resolveGitTarget(file);
+    currentBuf = gitIn(repoRoot, "show", "HEAD:" + gitPath);
+  } else {
+    currentBuf = readFileSync(file);
+  }
+  const current = await scan(file, currentBuf, fullMode);
+  const prior = await previous(file, base, fullMode);
   const delta = prior && compareFlags(keys(prior), keys(current));
   const count = current.flags.length;
   const outcome = count ? "Review needed" : current.matches ? "No discrepancies found in the calculations checked" : "No calculations recognized";
@@ -198,6 +257,6 @@ try {
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
   process.exitCode = count ? 1 : current.matches ? 0 : 2;
 } catch {
-  console.error("Could not check the draft. Use .md, .tex, .txt, .qmd, .Rmd, .docx or .ipynb with up to 2,000,000 UTF-8 text characters and an available base commit. Notebooks must be at most 25 MB and 10,000 cells.");
+  console.error("Could not check the draft. Use .md, .tex, .txt, .qmd, .Rmd, .docx, .pdf or .ipynb with up to 2,000,000 UTF-8 text characters and an available base commit. Notebooks must be at most 25 MB and 10,000 cells.");
   process.exitCode = 3;
 }

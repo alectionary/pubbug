@@ -108,10 +108,16 @@ export function reconstructPdfPageText(items: ReadonlyArray<unknown>): string {
       continue;
     }
 
+    const isRadicalGlyph = /^[√∛∜]+$/.test(trimmed);
     const refH = Math.max(rowH, item.height);
     const yTol = Math.max(2.5, refH * 0.45);
+    const keepRadicalOnRow =
+      isRadicalGlyph &&
+      item.x >= prevEndX - 4 &&
+      Math.abs(item.y - rowY) <= refH * 1.15;
     const isNewRow =
-      Math.abs(item.y - rowY) > yTol || item.x < prevEndX - Math.max(6, refH * 0.8);
+      !keepRadicalOnRow &&
+      (Math.abs(item.y - rowY) > yTol || item.x < prevEndX - Math.max(6, refH * 0.8));
 
     if (isNewRow) {
       lines.push(currentLine.trimEnd());
@@ -139,7 +145,7 @@ export function reconstructPdfPageText(items: ReadonlyArray<unknown>): string {
       currentLine += trimmed;
     }
 
-    if (item.height >= rowH * 0.8) {
+    if (!keepRadicalOnRow && item.height >= rowH * 0.8) {
       rowY = item.y;
       rowH = item.height;
     }
@@ -153,7 +159,16 @@ export function reconstructPdfPageText(items: ReadonlyArray<unknown>): string {
   }
 
   return lines
-    .map((line) => line.replace(/ +\t/g, "\t").replace(/\t +/g, "\t").trimEnd())
+    .map((line) =>
+      line
+        .replace(/ +\t/g, "\t")
+        .replace(/\t +/g, "\t")
+        .replace(
+          /([√∛∜])\s*(\d+(?:\.\d+)?\s*[×*]\s*\d+(?:\.\d+)?)/g,
+          "$1($2)",
+        )
+        .trimEnd(),
+    )
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -226,6 +241,19 @@ function safeRun<T>(fn: () => T, fallback: T): T {
   }
 }
 
+function isRadicalProductInText(text: string, excerpt: string): boolean {
+  let pos = text.indexOf(excerpt);
+  if (pos < 0) return false;
+  while (pos >= 0) {
+    const before = text.slice(Math.max(0, pos - 6), pos);
+    if (!/(?:[√∛∜]|sqrt\s*\()\s*$/i.test(before)) {
+      return false;
+    }
+    pos = text.indexOf(excerpt, pos + excerpt.length);
+  }
+  return true;
+}
+
 export function inspect(pages: string[], pdf: boolean) {
   type Finding = { label: string; quote: string; reason: string; advice: string; where: string };
   const flags: Finding[] = [];
@@ -250,6 +278,12 @@ export function inspect(pages: string[], pdf: boolean) {
       matches.push(item(row.label, row.quote, row.reason, row.advice));
     }
     for (const n of numberChecks) {
+      if (
+        n.proof.method === "product" &&
+        isRadicalProductInText(text, n.excerpt)
+      ) {
+        continue;
+      }
       flags.push(item(methods[n.proof.method][0], n.excerpt, n.result, n.assumption));
     }
     for (const r of checkRemainders(text)) {

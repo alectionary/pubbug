@@ -51,6 +51,9 @@ import { scanFieldPsychometricsCapstone } from "./forensics/field-psychometrics-
 import { scanFieldOrgPsych } from "./forensics/field-org-psych";
 import { runLogicChecks, type LogicFinding } from "./forensics/logic-checks";
 import { runPhraseScan, type PhraseFinding } from "./forensics/phrases";
+import type { SpreadsheetAnomaly } from "./forensics/xray-sheet";
+import type { SpectrumCurve } from "./forensics/spectra";
+import type { GrayImage } from "./forensics/panel-challenge";
 import type { CalculationReview } from "./domain/calculation-review";
 
 export const LOCAL_DOSSIER_EXTENSIONS = new Set([
@@ -140,6 +143,7 @@ export interface LocalDossierAuditResult {
   receipt: PreflightReceipt;
   summary: {
     filesDiscovered: number;
+    filesTruncated: boolean;
     manuscriptsAudited: number;
     pagesExtracted: number;
     docxTablesExtracted: number;
@@ -218,10 +222,16 @@ export function formatPdfTextItems(items: ReadonlyArray<unknown>): string {
       continue;
     }
 
+    const isRadicalGlyph = /^[√∛∜]+$/.test(trimmed);
     const refH = Math.max(rowH, item.height);
     const yTol = Math.max(2.5, refH * 0.45);
+    const keepRadicalOnRow =
+      isRadicalGlyph &&
+      item.x >= prevEndX - 4 &&
+      Math.abs(item.y - rowY) <= refH * 1.15;
     const isNewRow =
-      Math.abs(item.y - rowY) > yTol || item.x < prevEndX - Math.max(6, refH * 0.8);
+      !keepRadicalOnRow &&
+      (Math.abs(item.y - rowY) > yTol || item.x < prevEndX - Math.max(6, refH * 0.8));
 
     if (isNewRow) {
       lines.push(currentLine.trimEnd());
@@ -249,7 +259,7 @@ export function formatPdfTextItems(items: ReadonlyArray<unknown>): string {
       currentLine += trimmed;
     }
 
-    if (item.height >= rowH * 0.8) {
+    if (!keepRadicalOnRow && item.height >= rowH * 0.8) {
       rowY = item.y;
       rowH = item.height;
     }
@@ -263,7 +273,16 @@ export function formatPdfTextItems(items: ReadonlyArray<unknown>): string {
   }
 
   return lines
-    .map((line) => line.replace(/ +\t/g, "\t").replace(/\t +/g, "\t").trimEnd())
+    .map((line) =>
+      line
+        .replace(/ +\t/g, "\t")
+        .replace(/\t +/g, "\t")
+        .replace(
+          /([√∛∜])\s*(\d+(?:\.\d+)?\s*[×*]\s*\d+(?:\.\d+)?)/g,
+          "$1($2)",
+        )
+        .trimEnd(),
+    )
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -276,15 +295,21 @@ async function loadPdfEngine(): Promise<typeof PdfJsDist> {
   return import("pdfjs-dist/legacy/build/pdf.mjs");
 }
 
-function toUint8Array(data: Uint8Array | ArrayBuffer): Uint8Array {
-  return data instanceof Uint8Array ? data : new Uint8Array(data);
+function toPureUint8Array(data: Uint8Array | ArrayBuffer): Uint8Array {
+  const view =
+    data instanceof Uint8Array
+      ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+      : new Uint8Array(data);
+  const out = new Uint8Array(view.byteLength);
+  out.set(view);
+  return out;
 }
 
 export async function extractLocalPdfPages(
   data: Uint8Array | ArrayBuffer,
   onProgress?: (page: number, total: number) => void,
 ): Promise<string[]> {
-  const bytes = toUint8Array(data).slice();
+  const bytes = toPureUint8Array(data);
   const pdf = await loadPdfEngine();
   const task = pdf.getDocument({
     data: bytes,
@@ -445,7 +470,7 @@ function extractWordTableLines(tableInnerXml: string): string[] {
 export function extractLocalDocxText(
   data: Uint8Array | ArrayBuffer,
 ): ExtractedDocxResult {
-  const bytes = toUint8Array(data);
+  const bytes = toPureUint8Array(data);
   const archive = unzipSync(bytes, {
     filter: (f) => f.name === "word/document.xml" && f.originalSize < 50_000_000,
   });
@@ -518,6 +543,55 @@ function extractJatsTableTabText(tableXml: string): string {
     }
   }
   return `\n${rows.join("\n")}\n`;
+}
+
+export function normalizeLatexForAudit(tex: string): string {
+  let out = tex
+    .replace(/^[ \t]*%[^\n]*/gm, "")
+    .replace(/(^|[^\d\\])((?:\\\\)*)%[^\n]*/g, "$1$2")
+    .replace(/\\%/g, "%")
+    .replace(/\\sqrt\{([^{}\n]*)\}/g, "sqrt($1)")
+    .replace(
+      /(\d+(?:\.\d+)?)\s*\\times\s*10\^\{\s*([+-]?\d+)\s*\}/g,
+      "$1e$2",
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*\\times\s*10\^\s*([+-]?\d)\b/g, "$1e$2")
+    .replace(
+      /(\d+(?:\.\d+)?)\s*\\cdot\s*10\^\{\s*([+-]?\d+)\s*\}/g,
+      "$1e$2",
+    )
+    .replace(/\\pm\b/g, "±")
+    .replace(/\\times\b/g, "×")
+    .replace(/\\leq?\b/g, "<=")
+    .replace(/\\geq?\b/g, ">=")
+    .replace(/\\neq?\b/g, "!=")
+    .replace(/\\approx\b/g, "≈")
+    .replace(/\\chi\s*\^\s*\{?\s*2\s*\}?/g, "χ²");
+
+  const inlineMacroRe =
+    /\\(?:textbf|textit|emph|texttt|textrm|mathrm|mathbf|mathit|text)\{([^{}\n]*)\}/g;
+  for (let pass = 0; pass < 3; pass++) {
+    const next = out.replace(inlineMacroRe, "$1");
+    if (next === out) break;
+    out = next;
+  }
+
+  return out
+    .replace(/\\\(|\\\)|\\\[|\\\]/g, " ")
+    .replace(/(^|[^\\])((?:\\\\)*)\$\$?/g, "$1$2 ");
+}
+
+function isRadicalProductInText(text: string, excerpt: string): boolean {
+  let pos = text.indexOf(excerpt);
+  if (pos < 0) return false;
+  while (pos >= 0) {
+    const before = text.slice(Math.max(0, pos - 6), pos);
+    if (!/(?:[√∛∜]|sqrt\s*\()\s*$/i.test(before)) {
+      return false;
+    }
+    pos = text.indexOf(excerpt, pos + excerpt.length);
+  }
+  return true;
 }
 
 export function extractJatsFullText(xml: string): string {
@@ -830,6 +904,12 @@ export async function auditLocalManuscriptText(
       }
     }
     for (const c of report.numberChecks) {
+      if (
+        c.proof.method === "product" &&
+        isRadicalProductInText(chunk.text, c.excerpt)
+      ) {
+        continue;
+      }
       const k = `${c.proof.method}|${c.excerpt}|${c.result}`;
       if (!seenNumber.has(k)) {
         seenNumber.add(k);
@@ -1096,15 +1176,128 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
     .join("");
 }
 
+const SPECTRAL_CSV_HEADER_RE =
+  /\b(?:wavelength|wavenumber|raman|ir|ftir|uv|vis|nm|cm-1|absorbance|transmittance|intensity|cps|spectrum|spectra|trace|mz|2theta|retention)\b/i;
+
+const STAT_SIM_CSV_HEADER_RE =
+  /\b(?:mean|sd|se|mcse|bias|rmse|mse|power|coverage|pval|p_val|aic|bic|df|chisq|ours|pub|published|diff|difference|gap|icc|quantile|cut_index|rep|cond|cell|n_sig|prop_sig|est|lower|upper|ci|seed|model|param)\b/i;
+
+const CSV_SIM_OUTPUT_PATH_RE =
+  /(?:^|[\\/._-])(?:sim|simulation|out|outputs|results|comparison|compare|crosscheck|replay|grid|fits|gaps|summary|cells|effects|residuals|sensitivity|sensitivities|targets)(?:[\\/._-]|$)/i;
+
+const CSV_COMPARISON_COL_RE =
+  /\b(?:ours|pub|published|recomputed|printed|diff|difference|gap|hand|closed|openmx|lavaan|mplus|sem|ls|raw|centered|lower|upper|ties|unconditional|threshold|latent|aic|bic|ll|loglik|deviance|df)\b/i;
+
+const CSV_FORMULA_DEPENDENT_KINDS = new Set<SpreadsheetAnomaly["kind"]>([
+  "constant_ratio",
+  "constant_row_shares",
+  "shared_decimal_tails",
+  "simplex_mixture",
+  "exact_sum_modulus",
+]);
+
+function extractCsvHeaderBlock(text: string): string {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  const headerLines: string[] = [];
+  for (const raw of lines) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    if (/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[,;\t]|$)/.test(trimmed)) break;
+    headerLines.push(trimmed);
+    if (headerLines.length >= 6) break;
+  }
+  return headerLines.join(" ");
+}
+
+export function shouldSweepCsvSpectra(
+  text: string,
+  curves: ReadonlyArray<SpectrumCurve>,
+): boolean {
+  if (curves.length < 2) return false;
+  const first = curves[0];
+  if (!first || first.points.length < 40) return false;
+
+  const headerBlock = extractCsvHeaderBlock(text);
+  const hasSpectralHeader = SPECTRAL_CSV_HEADER_RE.test(headerBlock);
+  if (STAT_SIM_CSV_HEADER_RE.test(headerBlock) && !hasSpectralHeader) {
+    return false;
+  }
+
+  let strictlyInc = true;
+  let strictlyDec = true;
+  for (let i = 1; i < first.points.length; i++) {
+    const prev = first.points[i - 1]?.x;
+    const curr = first.points[i]?.x;
+    if (prev === undefined || curr === undefined) return false;
+    if (curr <= prev) strictlyInc = false;
+    if (curr >= prev) strictlyDec = false;
+  }
+  if (!strictlyInc && !strictlyDec) return false;
+
+  const firstX = first.points[0]?.x ?? 0;
+  const isSequentialRowId =
+    (firstX === 0 || firstX === 1) &&
+    first.points.every(
+      (pt, idx) => Number.isInteger(pt.x) && pt.x === firstX + idx,
+    );
+  if (isSequentialRowId && !hasSpectralHeader) {
+    return false;
+  }
+
+  return true;
+}
+
+export function shouldKeepCsvAnomaly(
+  filePath: string,
+  anomaly: SpreadsheetAnomaly,
+): boolean {
+  if (anomaly.kind === "partial_reuse") return false;
+  if (CSV_FORMULA_DEPENDENT_KINDS.has(anomaly.kind)) {
+    const combined = `${anomaly.title} ${anomaly.detail}`;
+    if (
+      anomaly.meta?.literalOnly === true ||
+      /\b0\s+formulas?\b|\bliteral\b|\bfixed\s+proportions?\b|\bconstant\s+(?:dispersion\s+)?ratio\b|\bmultiples?\s+of\b|\bconvex\s+combinations?\b/i.test(
+        combined,
+      )
+    ) {
+      return false;
+    }
+  }
+  if (anomaly.kind === "shifted_column" || anomaly.kind === "cloned_column") {
+    const combined = `${anomaly.title} ${anomaly.location} ${anomaly.detail}`;
+    if (
+      CSV_SIM_OUTPUT_PATH_RE.test(filePath) ||
+      CSV_COMPARISON_COL_RE.test(combined)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function isBinaryTypesetDocumentImage(gray: GrayImage): boolean {
+  const total = gray.data.length;
+  if (total === 0) return false;
+  let whiteCount = 0;
+  let midToneCount = 0;
+  for (let i = 0; i < total; i++) {
+    const v = gray.data[i] ?? 0;
+    if (v >= 240) whiteCount++;
+    else if (v > 55) midToneCount++;
+  }
+  return whiteCount / total >= 0.88 && midToneCount / total <= 0.04;
+}
+
 async function discoverLocalFiles(
   targetPath: string,
   maxFiles: number,
-): Promise<LocalDossierInputFile[]> {
+): Promise<{ files: LocalDossierInputFile[]; truncated: boolean }> {
   const fs = await import("node:fs/promises");
   const path = await import("node:path");
   const resolvedTarget = path.resolve(targetPath);
   const st = await fs.stat(resolvedTarget);
   const paths: string[] = [];
+  let truncated = false;
 
   if (st.isDirectory()) {
     const queue = [resolvedTarget];
@@ -1116,7 +1309,7 @@ async function discoverLocalFiles(
       "dist",
       "build",
     ]);
-    while (queue.length > 0 && paths.length < maxFiles) {
+    while (queue.length > 0 && !truncated) {
       const dir = queue.shift();
       if (!dir) break;
       const entries = await fs
@@ -1129,8 +1322,11 @@ async function discoverLocalFiles(
         if (entry.isDirectory()) {
           if (!skipDirs.has(entry.name)) queue.push(full);
         } else if (LOCAL_DOSSIER_EXTENSIONS.has(extOf(entry.name))) {
+          if (paths.length >= maxFiles) {
+            truncated = true;
+            break;
+          }
           paths.push(full);
-          if (paths.length >= maxFiles) break;
         }
       }
     }
@@ -1143,25 +1339,26 @@ async function discoverLocalFiles(
     const buf = await fs.readFile(p);
     out.push({
       filePath: p,
-      bytes: new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength),
+      bytes: toPureUint8Array(buf),
     });
   }
-  return out;
+  return { files: out, truncated };
 }
 
 export async function runLocalDossierAudit(
   options: LocalDossierOptions,
 ): Promise<LocalDossierAuditResult> {
   const privacyMode: PreflightPrivacyMode = options.privacyMode ?? "local-cli";
-  const maxFiles = options.maxFiles ?? 250;
+  const maxFiles = options.maxFiles ?? 1000;
   const includeWording = options.includeWording ?? true;
   const targetLabel = options.targetPath ?? "in-memory-dossier";
 
-  const inputs =
-    options.files ??
-    (options.targetPath
+  const discovered = options.files
+    ? { files: options.files, truncated: false }
+    : options.targetPath
       ? await discoverLocalFiles(options.targetPath, maxFiles)
-      : []);
+      : { files: [], truncated: false };
+  const inputs = discovered.files;
 
   const fileHashes: PreflightFileHash[] = [];
   const findings: PreflightFinding[] = [];
@@ -1237,6 +1434,7 @@ export async function runLocalDossierAudit(
       const text = decoder.decode(bytes);
       const parsed = analyzeCsvText(text, filePath);
       for (const a of parsed.anomalies) {
+        if (!shouldKeepCsvAnomaly(filePath, a)) continue;
         findings.push({
           file: filePath,
           kind: "spreadsheet",
@@ -1261,7 +1459,7 @@ export async function runLocalDossierAudit(
         });
       }
       const curves = parseCsvCurves(text, filePath);
-      if (curves.length >= 2) {
+      if (shouldSweepCsvSpectra(text, curves)) {
         const sweep = sweepSpectraPairs(curves);
         for (const pair of sweep.flaggedPairs) {
           findings.push({
@@ -1436,7 +1634,8 @@ export async function runLocalDossierAudit(
       }
     } else if (ext === ".tex" || ext === ".md" || ext === ".txt") {
       manuscriptsAudited++;
-      const content = decoder.decode(bytes);
+      const rawContent = decoder.decode(bytes);
+      const content = ext === ".tex" ? normalizeLatexForAudit(rawContent) : rawContent;
       const audit = await auditLocalManuscriptText(content, {
         maxChunkChars: options.maxChunkChars,
       });
@@ -1457,17 +1656,19 @@ export async function runLocalDossierAudit(
         const { decodeImageBufferToGray } = await import("./forensics/image-decode");
         const { scanGrayCopyMove } = await import("./forensics/panel-challenge");
         const gray = await decodeImageBufferToGray(bytes);
-        const hits = scanGrayCopyMove(gray, { maxHits: 4 });
-        for (const hit of hits) {
-          if (hit.challenge.status !== "beats_displaced_controls") continue;
-          findings.push({
-            file: filePath,
-            kind: "arithmetic",
-            severity: "HIGH",
-            location: `(${Math.round(hit.x1)},${Math.round(hit.y1)}) vs (${Math.round(hit.x2)},${Math.round(hit.y2)}) ${Math.round(hit.w)}x${Math.round(hit.h)}`,
-            detail: `Copy-move duplication candidate (r=${hit.score.toFixed(4)}): ${hit.challenge.note}`,
-            ruleId: "image.copy_move",
-          });
+        if (!isBinaryTypesetDocumentImage(gray)) {
+          const hits = scanGrayCopyMove(gray, { maxHits: 4 });
+          for (const hit of hits) {
+            if (hit.challenge.status !== "beats_displaced_controls") continue;
+            findings.push({
+              file: filePath,
+              kind: "arithmetic",
+              severity: "HIGH",
+              location: `(${Math.round(hit.x1)},${Math.round(hit.y1)}) vs (${Math.round(hit.x2)},${Math.round(hit.y2)}) ${Math.round(hit.w)}x${Math.round(hit.h)}`,
+              detail: `Copy-move duplication candidate (r=${hit.score.toFixed(4)}): ${hit.challenge.note}`,
+              ruleId: "image.copy_move",
+            });
+          }
         }
       } catch {
       }
@@ -1489,6 +1690,7 @@ export async function runLocalDossierAudit(
     receipt,
     summary: {
       filesDiscovered: inputs.length,
+      filesTruncated: discovered.truncated,
       manuscriptsAudited,
       pagesExtracted,
       docxTablesExtracted,
