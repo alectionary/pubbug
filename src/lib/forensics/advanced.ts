@@ -135,7 +135,13 @@ export interface AdvancedFinding {
     | "org_hunter_schmidt_vg"
     | "org_rwg_agreement_bounds"
     | "org_mediation_vaf_indirect"
-    | "org_selection_adverse_impact";
+    | "org_selection_adverse_impact"
+    | "eng_concrete_mix_closure"
+    | "eng_thermal_energy_bounds"
+    | "eng_mechanical_lca_closure"
+    | "omics_deg_fdr_closure"
+    | "omics_gwas_z_p_replay"
+    | "omics_ora_enrichment";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
