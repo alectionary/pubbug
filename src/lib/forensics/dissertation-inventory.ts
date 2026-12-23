@@ -8,6 +8,7 @@ export type FigureMode = "vector" | "raster" | "none";
 export interface InventoryLineInput {
   text: string;
   bold?: boolean | undefined;
+  fontSize?: number | undefined;
 }
 
 export interface InventoryPageInput {
@@ -251,7 +252,7 @@ export interface DissertationAuditReport {
 }
 
 const INVENTORY_TOOL = "pubbug/src/lib/forensics/dissertation-inventory.ts";
-const VECTOR_DRAWING_THRESHOLD = 150;
+const VECTOR_DRAWING_THRESHOLD = 40;
 const REVIEW_STATUS_DEFAULT =
   "Automatically detected heading or mention; not individually verified";
 
@@ -263,9 +264,13 @@ const MOMENTS_RE =
   /correlation|covariance|\bmeans?\b|standard\s+deviation|\bSDs?\b|descriptive\s+statistics/i;
 const LISTING_HEADING_RE =
   /^\s*(?:LIST OF (?:FIGURES|TABLES|ILLUSTRATIONS)|List of (?:Figures|Tables|Illustrations)|TABLE OF CONTENTS|Table of Contents|CONTENTS)\s*$/m;
+const GLOBAL_LISTING_HEADER_RE =
+  /^(?:(?:\d+|[ivxlc]+)\s+)?(?:LIST OF (?:FIGURES|TABLES|ILLUSTRATIONS)|TABLE OF CONTENTS|CONTENTS)(?:\s+(?:\d+|[ivxlc]+))?$/i;
 const DOTS_RE = /(?:\.\s?){6,}\s*[0-9ivxlc]+\s*$/gim;
 const DOT_LEADER_LINE_RE = /(?:\.\s?){4,}\s*(?:\d+|[ivxlc]+)\s*$/i;
 const TRAILING_PAGE_NUM_RE = /(?:\.\s?){4,}\s*(?:\d+|[ivxlc]+)\s*$|\s{2,}\d+\s*$/i;
+const LEADING_PAGE_NUM_RE =
+  /^\s*\d+\s+(?:Chapter|Appendix|Paper|Manuscript|Study|Part)\b/i;
 const CITE_DOTTED_RE = /\b(Figure|Table)s?\s+([A-Z]?\.?\d+\.\d+(?:\.\d+)*)\b/g;
 
 const FORMAL_STATEMENT_RE =
@@ -276,14 +281,16 @@ const SHORTHAND_HYP_RQ_RE =
   /^\s*(?:#{1,4}\s+)?(H|RQ)\s*(\d+(?:\.\d+)*[a-z]?)\s*[:.)–—-]\s+(.+)$/;
 
 const CHAPTER_HEADING_RE =
-  /^\s*(?:#{1,3}\s+)?(?:\\chapter\*?\{)?Chapter\s+(\d+|[IVXLCM]+)\b(?:\s*([:.–—-])\s*(.*))?$/i;
+  /^\s*(?:#{1,3}\s+)?(?:\\chapter\*?\{)?Chapter\s+(\d+|[IVXLCM]+)\b(?:\s*([:.–—-])(.*))?$/i;
 const LATEX_CHAPTER_ONLY_RE = /^\s*\\chapter\*?\{([^}]+)\}\s*$/;
 const PAPER_HEADING_RE =
-  /^\s*(?:#{1,3}\s+)?(?:Paper|Manuscript)\s+(\d+|[IVXLCM]+)\b(?:\s*([:.–—-])\s*(.*))?$/i;
+  /^\s*(?:#{1,3}\s+)?(?:Paper|Manuscript)\s+(\d+|[IVXLCM]+)\b(?:\s*([:.–—-])(.*))?$/i;
 const STUDY_HEADING_RE =
-  /^\s*(?:#{1,3}\s+)?Study\s+(\d+|[IVXLCM]+)\b(?:\s*([:.–—-])\s*(.*))?$/i;
+  /^\s*(?:#{1,3}\s+)?Study\s+(\d+|[IVXLCM]+)\b(?:\s*([:.–—-])(.*))?$/i;
 const APPENDIX_HEADING_RE =
-  /^\s*(?:#{1,3}\s+)?Appendix(?:\s+([A-Z]|\d+))?\b(?:\s*([:.–—-])\s*(.*))?$/i;
+  /^\s*(?:#{1,3}\s+)?Appendix(?:\s+([A-Z]|\d+))?\b(?:\s*([:.–—-])(.*))?$/i;
+const NUMBERED_SECTION_RE =
+  /^\s*(?:#{1,2}\s+|\\section\*?\{)?(\d{1,2}|[IVXLCM]+)[.:]\s+([A-Z][A-Za-z0-9 ,:()/'’–—-]{2,90})\}?\s*$/;
 const REFERENCES_HEADING_RE =
   /^\s*(?:#{1,3}\s+)?(?:References|Bibliography|Works\s+Cited)\s*$/i;
 
@@ -430,21 +437,30 @@ function parsePlainLine(rawLine: string): { text: string; bold: boolean } {
   return { text: trimmed, bold: false };
 }
 
+interface NormalizedLine {
+  text: string;
+  bold: boolean;
+  fontSize?: number | undefined;
+}
+
 interface NormalizedPage {
   pageNumber: number;
   text: string;
-  lines: Array<{ text: string; bold: boolean }>;
+  lines: NormalizedLine[];
   drawingOpCount: number;
   rasterImageCount: number;
   hasLargeRasterImage: boolean;
 }
 
 function normalizePageMetrics(page: InventoryPageInput): NormalizedPage {
-  const lines = page.lines
+  const lines: NormalizedLine[] = page.lines
     ? page.lines
         .map((line) => ({
           text: line.text.trim(),
           bold: Boolean(line.bold),
+          ...(typeof line.fontSize === "number" && Number.isFinite(line.fontSize)
+            ? { fontSize: line.fontSize }
+            : {}),
         }))
         .filter((line) => line.text.length > 0)
     : page.text
@@ -527,8 +543,10 @@ function normalizeDocumentInput(
   };
 }
 
-function isListingPage(page: NormalizedPage): boolean {
+function isGlobalListingPage(page: NormalizedPage): boolean {
   if (LISTING_HEADING_RE.test(page.text)) return true;
+  const firstLine = page.lines[0]?.text.trim() ?? "";
+  if (firstLine && GLOBAL_LISTING_HEADER_RE.test(firstLine)) return true;
   let labelsHere = 0;
   let leaderLines = 0;
   for (const line of page.lines) {
@@ -536,7 +554,6 @@ function isListingPage(page: NormalizedPage): boolean {
     if (TRAILING_PAGE_NUM_RE.test(line.text)) leaderLines++;
   }
   const dotLeaders = [...page.text.matchAll(DOTS_RE)].length;
-  if (dotLeaders >= 3) return true;
   if (labelsHere >= 1 && dotLeaders >= 2) return true;
   if (
     labelsHere >= 4 &&
@@ -548,6 +565,10 @@ function isListingPage(page: NormalizedPage): boolean {
     return true;
   }
   return false;
+}
+
+function hasDotLeaderTocBlock(page: NormalizedPage): boolean {
+  return [...page.text.matchAll(DOTS_RE)].length >= 3;
 }
 
 function classifyFigureMode(page: NormalizedPage): FigureMode {
@@ -570,25 +591,59 @@ function cleanHeadingTitle(raw: string): string {
     .trim();
 }
 
+function computeMedianFontSize(pages: readonly NormalizedPage[]): number | undefined {
+  const sizes: number[] = [];
+  for (const page of pages) {
+    if (isGlobalListingPage(page)) continue;
+    for (const line of page.lines) {
+      if (typeof line.fontSize === "number" && line.fontSize > 0) {
+        sizes.push(line.fontSize);
+      }
+    }
+  }
+  if (sizes.length === 0) return undefined;
+  const sorted = sizes.toSorted((left, right) => left - right);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
 interface DetectedHeading {
   kind: ChapterSegmentKind;
   number: string;
   title: string;
   skipProseAudit: boolean;
+  strongOpening: boolean;
+  isNumberedSection: boolean;
+}
+
+interface DetectHeadingOptions {
+  allowNumberedSections: boolean;
+  medianFontSize: number | undefined;
 }
 
 function detectChapterHeading(
-  line: { text: string; bold: boolean },
-  nextLine: { text: string; bold: boolean } | undefined,
+  line: NormalizedLine,
+  nextLine: NormalizedLine | undefined,
+  opts: DetectHeadingOptions,
 ): DetectedHeading | null {
+  if (line.text.includes("\t")) return null;
   const trimmed = line.text.trim();
   if (!trimmed || trimmed.length > 140) return null;
   if (DOT_LEADER_LINE_RE.test(trimmed)) return null;
-  if (TRAILING_PAGE_NUM_RE.test(trimmed) && !line.bold && !/^#{1,3}\s+/.test(trimmed)) {
+  if (LEADING_PAGE_NUM_RE.test(trimmed)) return null;
+
+  const isMarkdownHeading = /^#{1,3}\s+/.test(trimmed);
+  const isTexChapter = /^\\chapter\*?\{/.test(trimmed);
+  const isTexSection = /^\\section\*?\{/.test(trimmed);
+  const isMarkdownOrTexHeading = isMarkdownHeading || isTexChapter || isTexSection;
+
+  if (TRAILING_PAGE_NUM_RE.test(trimmed) && !isMarkdownOrTexHeading) {
     return null;
   }
 
-  const isMarkdownOrTexHeading = /^#{1,3}\s+/.test(trimmed) || /^\\chapter\*?\{/.test(trimmed);
+  const isLargeFont =
+    typeof line.fontSize === "number" &&
+    opts.medianFontSize !== undefined &&
+    line.fontSize >= opts.medianFontSize * 1.25;
 
   if (REFERENCES_HEADING_RE.test(trimmed)) {
     return {
@@ -596,6 +651,8 @@ function detectChapterHeading(
       number: "ref",
       title: trimmed.replace(/^#{1,3}\s+/, "").trim(),
       skipProseAudit: true,
+      strongOpening: true,
+      isNumberedSection: false,
     };
   }
 
@@ -607,6 +664,8 @@ function detectChapterHeading(
       number: slugifyPart(title) || "x",
       title,
       skipProseAudit: false,
+      strongOpening: true,
+      isNumberedSection: false,
     };
   }
 
@@ -620,7 +679,11 @@ function detectChapterHeading(
     if (!m) return null;
     const number = (m[1] ?? defaultNumber).toUpperCase();
     const sep = m[2] ?? "";
-    const rest = cleanHeadingTitle(m[3] ?? "");
+    const rawTail = m[3] ?? "";
+    if (sep === "." && /^\d/.test(rawTail)) {
+      return null;
+    }
+    const rest = cleanHeadingTitle(rawTail);
     if (rest && PROSE_VERB_RE.test(rest) && !line.bold && !isMarkdownOrTexHeading && !sep) {
       return null;
     }
@@ -634,11 +697,13 @@ function detectChapterHeading(
       return null;
     }
     let title = rest;
+    const standalone = rest.length === 0;
     if (!title && nextLine) {
       const candidate = nextLine.text.trim();
       if (
         candidate.length > 0 &&
         candidate.length <= 100 &&
+        !candidate.includes("\t") &&
         !DOT_LEADER_LINE_RE.test(candidate) &&
         !LABEL_RE.test(candidate) &&
         !PROSE_VERB_RE.test(candidate) &&
@@ -660,15 +725,75 @@ function detectChapterHeading(
       number,
       title: title ? `${labelPrefix}: ${title}` : labelPrefix,
       skipProseAudit: false,
+      strongOpening: isLargeFont || standalone || isMarkdownOrTexHeading,
+      isNumberedSection: false,
     };
   };
 
-  return (
+  const explicit =
     matchHeading(CHAPTER_HEADING_RE, "chapter", "1", false) ??
     matchHeading(PAPER_HEADING_RE, "paper", "1", true) ??
     matchHeading(STUDY_HEADING_RE, "study", "1", true) ??
-    matchHeading(APPENDIX_HEADING_RE, "appendix", "A", true)
-  );
+    matchHeading(APPENDIX_HEADING_RE, "appendix", "A", true);
+  if (explicit) return explicit;
+
+  if (opts.allowNumberedSections && (line.bold || isMarkdownOrTexHeading || isLargeFont)) {
+    if (LABEL_RE.test(trimmed)) return null;
+    const secMatch = NUMBERED_SECTION_RE.exec(trimmed);
+    if (secMatch?.[1] && secMatch[2]) {
+      const rawNum = secMatch[1].toUpperCase();
+      if (/^\d+$/.test(rawNum)) {
+        const parsed = Number(rawNum);
+        if (!Number.isInteger(parsed) || parsed < 1 || parsed > 30) return null;
+      }
+      const secTitle = cleanHeadingTitle(secMatch[2]);
+      if (
+        !secTitle ||
+        PROSE_VERB_RE.test(secTitle) ||
+        /[.!?]\s+[A-Z]/.test(secTitle) ||
+        secTitle.endsWith(".")
+      ) {
+        return null;
+      }
+      return {
+        kind: "chapter",
+        number: rawNum,
+        title: `${rawNum}. ${secTitle}`,
+        skipProseAudit: false,
+        strongOpening: isLargeFont || isMarkdownOrTexHeading || line.bold,
+        isNumberedSection: true,
+      };
+    }
+  }
+
+  return null;
+}
+
+function getSuppressedOutlineKinds(
+  page: NormalizedPage,
+  multiPageDoc: boolean,
+  opts: DetectHeadingOptions,
+): Set<ChapterSegmentKind> {
+  const suppressed = new Set<ChapterSegmentKind>();
+  if (!multiPageDoc) return suppressed;
+
+  const byKind = new Map<ChapterSegmentKind, Set<string>>();
+  for (let i = 0; i < page.lines.length; i++) {
+    const line = page.lines[i];
+    if (!line || DOT_LEADER_LINE_RE.test(line.text)) continue;
+    const heading = detectChapterHeading(line, page.lines[i + 1], opts);
+    if (!heading || heading.kind === "references") continue;
+    const seen = byKind.get(heading.kind) ?? new Set<string>();
+    seen.add(heading.number);
+    byKind.set(heading.kind, seen);
+  }
+
+  for (const [kind, numbers] of byKind.entries()) {
+    if (numbers.size >= 2) {
+      suppressed.add(kind);
+    }
+  }
+  return suppressed;
 }
 
 export function segmentDissertationChapters(
@@ -677,8 +802,41 @@ export function segmentDissertationChapters(
   const { pages } = normalizeDocumentInput(input);
   if (pages.length === 0) return [];
 
+  const medianFontSize = computeMedianFontSize(pages);
+  const multiPageDoc = pages.length > 1;
+  const primaryDetectOpts: DetectHeadingOptions = {
+    allowNumberedSections: false,
+    medianFontSize,
+  };
+
+  let hasExplicitPrimaryHeading = false;
+  for (const page of pages) {
+    if (isGlobalListingPage(page)) continue;
+    const suppressed = getSuppressedOutlineKinds(page, multiPageDoc, primaryDetectOpts);
+    for (let i = 0; i < page.lines.length; i++) {
+      const line = page.lines[i];
+      if (!line || DOT_LEADER_LINE_RE.test(line.text)) continue;
+      const heading = detectChapterHeading(line, page.lines[i + 1], primaryDetectOpts);
+      if (
+        heading &&
+        (heading.kind === "chapter" || heading.kind === "paper" || heading.kind === "study") &&
+        !suppressed.has(heading.kind)
+      ) {
+        hasExplicitPrimaryHeading = true;
+        break;
+      }
+    }
+    if (hasExplicitPrimaryHeading) break;
+  }
+
+  const detectOpts: DetectHeadingOptions = {
+    allowNumberedSections: !hasExplicitPrimaryHeading,
+    medianFontSize,
+  };
+
   interface OpenSegment {
     id: string;
+    baseId: string;
     kind: ChapterSegmentKind;
     number: string;
     title: string;
@@ -686,6 +844,7 @@ export function segmentDissertationChapters(
     endPage: number;
     lines: string[];
     skipProseAudit: boolean;
+    strongOpening: boolean;
   }
 
   const segments: OpenSegment[] = [];
@@ -705,15 +864,20 @@ export function segmentDissertationChapters(
     title: string,
     pageNumber: number,
     skipProseAudit: boolean,
+    strongOpening: boolean,
+    isNumberedSection: boolean,
   ): OpenSegment => {
     const baseId =
       kind === "front_matter"
         ? "front-matter"
         : kind === "references"
           ? "references"
-          : `${kind}-${slugifyPart(number) || "1"}`;
+          : isNumberedSection
+            ? `section-${slugifyPart(number) || "1"}`
+            : `${kind}-${slugifyPart(number) || "1"}`;
     const seg: OpenSegment = {
       id: makeUniqueId(baseId),
+      baseId,
       kind,
       number,
       title,
@@ -721,32 +885,110 @@ export function segmentDissertationChapters(
       endPage: pageNumber,
       lines: [],
       skipProseAudit,
+      strongOpening,
     };
     segments.push(seg);
     return seg;
   };
 
+  const demoteSegmentIntoPrevious = (index: number): void => {
+    const target = segments[index];
+    if (!target) return;
+    const prevCount = usedIds.get(target.baseId) ?? 1;
+    if (prevCount <= 1) {
+      usedIds.delete(target.baseId);
+    } else {
+      usedIds.set(target.baseId, prevCount - 1);
+    }
+    if (index > 0) {
+      const prior = segments[index - 1];
+      if (prior) {
+        prior.lines.push(...target.lines);
+        prior.endPage = Math.max(prior.endPage, target.endPage);
+      }
+      segments.splice(index, 1);
+    } else {
+      target.id = "front-matter";
+      target.baseId = "front-matter";
+      target.kind = "front_matter";
+      target.number = "0";
+      target.title = "Front Matter";
+      target.skipProseAudit = false;
+      target.strongOpening = false;
+    }
+  };
+
   for (const page of pages) {
-    const listing = isListingPage(page);
-    if (listing) {
+    if (isGlobalListingPage(page)) {
       if (!current) {
-        current = pushSegment("front_matter", "0", "Front Matter", page.pageNumber, false);
+        current = pushSegment("front_matter", "0", "Front Matter", page.pageNumber, false, false, false);
       }
       current.endPage = page.pageNumber;
       continue;
     }
 
+    const dotLeaderBlock = hasDotLeaderTocBlock(page);
+    const suppressedKinds = getSuppressedOutlineKinds(page, multiPageDoc, detectOpts);
+
     for (let i = 0; i < page.lines.length; i++) {
       const line = page.lines[i];
       if (!line) continue;
+      if (dotLeaderBlock && DOT_LEADER_LINE_RE.test(line.text)) {
+        if (current) {
+          current.endPage = page.pageNumber;
+        }
+        continue;
+      }
+
       const nextLine = page.lines[i + 1];
-      const heading = detectChapterHeading(line, nextLine);
-      if (heading) {
-        const isRepeatedRunningHeader =
+      const heading = detectChapterHeading(line, nextLine, detectOpts);
+      if (heading && !suppressedKinds.has(heading.kind)) {
+        const isSameAsCurrent =
           current !== null &&
           current.kind === heading.kind &&
           current.number === heading.number;
-        if (!isRepeatedRunningHeader) {
+
+        if (isSameAsCurrent && current) {
+          const currentCharCount = current.lines.reduce((acc, s) => acc + s.length + 1, 0);
+          const isTinyOrWeakStub =
+            !current.strongOpening &&
+            (heading.strongOpening ||
+              currentCharCount < 1800 ||
+              current.endPage - current.startPage <= 1);
+          if (isTinyOrWeakStub && heading.strongOpening && page.pageNumber > current.startPage) {
+            const curIdx = segments.indexOf(current);
+            if (curIdx >= 0) {
+              demoteSegmentIntoPrevious(curIdx);
+            }
+            foundStructuralHeading = true;
+            current = pushSegment(
+              heading.kind,
+              heading.number,
+              heading.title,
+              page.pageNumber,
+              heading.skipProseAudit,
+              heading.strongOpening,
+              heading.isNumberedSection,
+            );
+          }
+        } else {
+          const earlierIdx = segments.findIndex(
+            (seg) => seg.kind === heading.kind && seg.number === heading.number,
+          );
+          if (earlierIdx >= 0) {
+            const earlier = segments[earlierIdx];
+            if (earlier) {
+              const earlierCharCount = earlier.lines.reduce((acc, s) => acc + s.length + 1, 0);
+              const isTinyEarlierStub =
+                !earlier.strongOpening &&
+                (heading.strongOpening ||
+                  earlierCharCount < 1800 ||
+                  earlier.endPage - earlier.startPage <= 1);
+              if (isTinyEarlierStub && (heading.strongOpening || page.pageNumber > earlier.endPage + 1)) {
+                demoteSegmentIntoPrevious(earlierIdx);
+              }
+            }
+          }
           foundStructuralHeading = true;
           current = pushSegment(
             heading.kind,
@@ -754,11 +996,14 @@ export function segmentDissertationChapters(
             heading.title,
             page.pageNumber,
             heading.skipProseAudit,
+            heading.strongOpening,
+            heading.isNumberedSection,
           );
         }
       }
+
       if (!current) {
-        current = pushSegment("front_matter", "0", "Front Matter", page.pageNumber, false);
+        current = pushSegment("front_matter", "0", "Front Matter", page.pageNumber, false, false, false);
       }
       current.endPage = page.pageNumber;
       current.lines.push(line.text);
@@ -782,6 +1027,22 @@ export function segmentDissertationChapters(
         skipProseAudit: false,
       },
     ];
+  }
+
+  const firstSeg = segments[0];
+  const secondSeg = segments[1];
+  if (
+    firstSeg &&
+    firstSeg.kind === "front_matter" &&
+    secondSeg &&
+    (secondSeg.kind === "references" || secondSeg.kind === "appendix")
+  ) {
+    firstSeg.id = "main-text";
+    firstSeg.baseId = "main-text";
+    firstSeg.kind = "document";
+    firstSeg.number = "1";
+    firstSeg.title = "Main Text";
+    firstSeg.skipProseAudit = false;
   }
 
   return segments.map((seg) => {
@@ -858,7 +1119,7 @@ export function indexDissertationStatements(
   };
 
   for (const page of pages) {
-    if (isListingPage(page)) continue;
+    if (isGlobalListingPage(page)) continue;
     for (const line of page.lines) {
       const text = line.text.trim();
       if (!text || DOT_LEADER_LINE_RE.test(text)) continue;
@@ -958,7 +1219,7 @@ export function buildSourceInventory(
   const found = new Map<string, ScoredItem>();
 
   for (const page of normalized.pages) {
-    if (isListingPage(page)) continue;
+    if (isGlobalListingPage(page)) continue;
     for (let k = 0; k < page.lines.length; k++) {
       const entry = page.lines[k];
       if (!entry) continue;

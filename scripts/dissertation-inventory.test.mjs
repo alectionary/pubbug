@@ -43,7 +43,8 @@ function buildSyntheticPdf(pageSpecs) {
   }
   const fontRegularObj = nextObjStart + totalPages * 2;
   const fontBoldObj = fontRegularObj + 1;
-  const imageObj = fontBoldObj + 1;
+  const fontSymbolObj = fontBoldObj + 1;
+  const imageObj = fontSymbolObj + 1;
 
   objects.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
   objects.push(
@@ -55,17 +56,21 @@ function buildSyntheticPdf(pageSpecs) {
     const parts = [];
     let y = 740;
     for (const ln of spec.lines ?? []) {
-      const font = ln.bold ? "/F2" : "/F1";
+      const font = ln.symbol ? "/F3" : ln.bold ? "/F2" : "/F1";
+      const size = ln.fontSize ?? 11;
+      const lineY = ln.y ?? y;
       if (Array.isArray(ln.cols) && ln.cols.length > 0) {
         let x = 72;
         for (const col of ln.cols) {
-          parts.push(`BT ${font} 11 Tf ${x} ${y} Td (${escapePdfString(col)}) Tj ET`);
+          parts.push(`BT ${font} ${size} Tf ${x} ${lineY} Td (${escapePdfString(col)}) Tj ET`);
           x += 130;
         }
       } else {
-        parts.push(`BT ${font} 11 Tf 72 ${y} Td (${escapePdfString(ln.text)}) Tj ET`);
+        const x = ln.x ?? 72;
+        const encoded = ln.rawText ?? escapePdfString(ln.text);
+        parts.push(`BT ${font} ${size} Tf ${x} ${lineY} Td (${encoded}) Tj ET`);
       }
-      y -= 18;
+      if (ln.y === undefined) y -= 18;
     }
 
     if (spec.vectorSegments && spec.vectorSegments > 0) {
@@ -78,14 +83,15 @@ function buildSyntheticPdf(pageSpecs) {
       parts.push("S Q");
     }
 
-    if (spec.largeRaster) {
-      parts.push("q 320 0 0 240 120 260 cm /Im1 Do Q");
+    const rasterDim = spec.rasterRect ?? (spec.largeRaster ? [320, 240] : null);
+    if (rasterDim) {
+      parts.push(`q ${rasterDim[0]} 0 0 ${rasterDim[1]} 120 260 cm /Im1 Do Q`);
     }
 
     const stream = `${parts.join("\n")}\n`;
-    const xObjectRes = spec.largeRaster ? ` /XObject << /Im1 ${imageObj} 0 R >>` : "";
+    const xObjectRes = rasterDim ? ` /XObject << /Im1 ${imageObj} 0 R >>` : "";
     objects.push(
-      `${pageObjNums[i]} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${fontRegularObj} 0 R /F2 ${fontBoldObj} 0 R >>${xObjectRes} >> /Contents ${contentObjNums[i]} 0 R >>\nendobj\n`,
+      `${pageObjNums[i]} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${fontRegularObj} 0 R /F2 ${fontBoldObj} 0 R /F3 ${fontSymbolObj} 0 R >>${xObjectRes} >> /Contents ${contentObjNums[i]} 0 R >>\nendobj\n`,
     );
     objects.push(
       `${contentObjNums[i]} 0 obj\n<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}endstream\nendobj\n`,
@@ -97,6 +103,9 @@ function buildSyntheticPdf(pageSpecs) {
   );
   objects.push(
     `${fontBoldObj} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n`,
+  );
+  objects.push(
+    `${fontSymbolObj} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>\nendobj\n`,
   );
   const rawPixelBytes = Buffer.from([200, 100, 50, 200, 100, 50, 200, 100, 50, 200, 100, 50]);
   const imgHeader = `${imageObj} 0 obj\n<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ${rawPixelBytes.length} >>\nstream\n`;
@@ -787,4 +796,401 @@ test("Pure-TS SHA-256 fallback matches node:crypto SHA-256 on plain-text manuscr
   const inv = buildSourceInventory(sample, { filename: "sample.md" });
   const expectedSha = createHash("sha256").update(sample, "utf8").digest("hex");
   assert.equal(inv.sourceSha256, expectedSha);
+});
+
+test("Fix 1 (Denys 2024 Sorbonne pattern): per-chapter minitoc opens real chapters, outline clusters and running headers do not split", () => {
+  const pages = [
+    {
+      pageNumber: 1,
+      text: "Sorbonne Universite PhD Thesis\nQuantum Key Distribution",
+      lines: [
+        { text: "Sorbonne Universite PhD Thesis", bold: true, fontSize: 16 },
+        { text: "Quantum Key Distribution", bold: true, fontSize: 18 },
+      ],
+    },
+    {
+      pageNumber: 4,
+      text: "CONTENTS\t4\nChapter 0 Preliminaries . . . . . . . . 31\nChapter 1 Asymptotic SKR . . . . . . . . 87",
+      lines: [
+        { text: "CONTENTS\t4", bold: false, fontSize: 10 },
+        { text: "Chapter 0 Preliminaries . . . . . . . . 31", bold: false, fontSize: 10 },
+        { text: "Chapter 1 Asymptotic SKR . . . . . . . . 87", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 8,
+      text: "Introduction overview.\nChapter 0: Preliminaries\nIn Chapter 0 we summarize the Hilbert-space conventions used throughout this thesis.",
+      lines: [
+        { text: "Introduction overview.", bold: false, fontSize: 10 },
+        { text: "Chapter 0: Preliminaries", bold: true, fontSize: 10 },
+        {
+          text: "In Chapter 0 we summarize the Hilbert-space conventions used throughout this thesis.",
+          bold: false,
+          fontSize: 10,
+        },
+      ],
+    },
+    {
+      pageNumber: 9,
+      text: [
+        "Chapter 1: Asymptotic Secret Key Rates",
+        "We derive tight bounds for discrete-modulated CV-QKD.",
+        "Chapter 2: Finite-Size Analysis",
+        "We extend the analysis using entropy accumulation.",
+        "Chapter 3: Experimental Calibration",
+        "We compare theoretical rates with laboratory traces.",
+      ].join("\n"),
+      lines: [
+        { text: "Chapter 1: Asymptotic Secret Key Rates", bold: true, fontSize: 10 },
+        { text: "We derive tight bounds for discrete-modulated CV-QKD.", bold: false, fontSize: 10 },
+        { text: "Chapter 2: Finite-Size Analysis", bold: true, fontSize: 10 },
+        { text: "We extend the analysis using entropy accumulation.", bold: false, fontSize: 10 },
+        { text: "Chapter 3: Experimental Calibration", bold: true, fontSize: 10 },
+        { text: "We compare theoretical rates with laboratory traces.", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 31,
+      text: [
+        "Chapter 0",
+        "Preliminaries",
+        "0.1 Notation . . . . . . . . . . . . . . 32",
+        "0.2 Gaussian States . . . . . . . . . . . 40",
+        "0.3 Relative Entropy . . . . . . . . . . 55",
+      ].join("\n"),
+      lines: [
+        { text: "Chapter 0", bold: true, fontSize: 20 },
+        { text: "Preliminaries", bold: true, fontSize: 22 },
+        { text: "0.1 Notation . . . . . . . . . . . . . . 32", bold: false, fontSize: 10 },
+        { text: "0.2 Gaussian States . . . . . . . . . . . 40", bold: false, fontSize: 10 },
+        { text: "0.3 Relative Entropy . . . . . . . . . . 55", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 32,
+      text: "32\tCHAPTER 0. PRELIMINARIES\nTheorem 0.1. Every finite-dimensional density operator has trace one.",
+      lines: [
+        { text: "32\tCHAPTER 0. PRELIMINARIES", bold: false, fontSize: 9 },
+        {
+          text: "Theorem 0.1. Every finite-dimensional density operator has trace one.",
+          bold: true,
+          fontSize: 10,
+        },
+      ],
+    },
+    {
+      pageNumber: 87,
+      text: [
+        "Chapter 1",
+        "Asymptotic Secret Key Rates",
+        "1.1 Semidefinite Relaxation . . . . . . . 88",
+        "1.2 Dual Certificates . . . . . . . . . . 95",
+        "1.3 Numerical Benchmarks . . . . . . . . 104",
+      ].join("\n"),
+      lines: [
+        { text: "Chapter 1", bold: true, fontSize: 20 },
+        { text: "Asymptotic Secret Key Rates", bold: true, fontSize: 22 },
+        { text: "1.1 Semidefinite Relaxation . . . . . . . 88", bold: false, fontSize: 10 },
+        { text: "1.2 Dual Certificates . . . . . . . . . . 95", bold: false, fontSize: 10 },
+        { text: "1.3 Numerical Benchmarks . . . . . . . . 104", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 88,
+      text: "88\tCHAPTER 1. ASYMPTOTIC SECRET KEY RATES\nFigure 1.1: Asymptotic key rate versus channel loss.",
+      lines: [
+        { text: "88\tCHAPTER 1. ASYMPTOTIC SECRET KEY RATES", bold: false, fontSize: 9 },
+        { text: "Figure 1.1: Asymptotic key rate versus channel loss.", bold: true, fontSize: 10 },
+      ],
+      drawingOpCount: 72,
+    },
+    {
+      pageNumber: 115,
+      text: [
+        "Chapter 2",
+        "Finite-Size Analysis",
+        "2.1 Min-Entropy Bounds . . . . . . . . . 116",
+        "2.2 Smoothing Parameters . . . . . . . . 122",
+        "2.3 Security Proofs . . . . . . . . . . . 130",
+      ].join("\n"),
+      lines: [
+        { text: "Chapter 2", bold: true, fontSize: 20 },
+        { text: "Finite-Size Analysis", bold: true, fontSize: 22 },
+        { text: "2.1 Min-Entropy Bounds . . . . . . . . . 116", bold: false, fontSize: 10 },
+        { text: "2.2 Smoothing Parameters . . . . . . . . 122", bold: false, fontSize: 10 },
+        { text: "2.3 Security Proofs . . . . . . . . . . . 130", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 139,
+      text: [
+        "Chapter 3",
+        "Experimental Calibration",
+        "3.1 Detector Noise . . . . . . . . . . . 140",
+        "3.2 Excess Noise Bounds . . . . . . . . . 150",
+        "3.3 Conclusion . . . . . . . . . . . . . 162",
+      ].join("\n"),
+      lines: [
+        { text: "Chapter 3", bold: true, fontSize: 20 },
+        { text: "Experimental Calibration", bold: true, fontSize: 22 },
+        { text: "3.1 Detector Noise . . . . . . . . . . . 140", bold: false, fontSize: 10 },
+        { text: "3.2 Excess Noise Bounds . . . . . . . . . 150", bold: false, fontSize: 10 },
+        { text: "3.3 Conclusion . . . . . . . . . . . . . 162", bold: false, fontSize: 10 },
+      ],
+    },
+  ];
+
+  const segments = segmentDissertationChapters(pages);
+  assert.deepEqual(
+    segments.map((s) => [s.id, s.startPage, s.endPage]),
+    [
+      ["front-matter", 1, 9],
+      ["chapter-0", 31, 32],
+      ["chapter-1", 87, 88],
+      ["chapter-2", 115, 115],
+      ["chapter-3", 139, 139],
+    ],
+  );
+  const inv = buildSourceInventory(pages, { filename: "denys-2024.pdf" });
+  const fig1 = inv.items.find((i) => i.label === "Figure 1.1");
+  assert.equal(fig1?.chapterId, "chapter-1");
+  assert.equal(fig1?.mode, "vector");
+  assert.ok(inv.statements.some((s) => s.label === "Theorem 0.1" && s.chapterId === "chapter-0"));
+});
+
+test("Fix 2: numbered dissertation sections (Sorenson), Appendix D.1 table-row anti-FP (Kupzyk), and main-text vs front-matter", async () => {
+  const sorensonPages = [
+    {
+      pageNumber: 1,
+      text: "Stanford University Dissertation\nNeural Signatures of Decision Dynamics",
+      lines: [{ text: "Stanford University Dissertation", bold: true, fontSize: 14 }],
+    },
+    {
+      pageNumber: 5,
+      text: "1. INTRODUCTION\nThis dissertation investigates cortical decision circuits.",
+      lines: [
+        { text: "1. INTRODUCTION", bold: true, fontSize: 13 },
+        { text: "This dissertation investigates cortical decision circuits.", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 22,
+      text: "2. METHODS\nAppendix D.1 baseline\tresults/full/kenward-roger-summary.csv\tR\nAppendix D.1 baseline summary row.\nChapter 2.1 Overview of estimation.",
+      lines: [
+        { text: "2. METHODS", bold: true, fontSize: 13 },
+        { text: "Appendix D.1 baseline\tresults/full/kenward-roger-summary.csv\tR", bold: false, fontSize: 10 },
+        { text: "Appendix D.1 baseline summary row.", bold: true, fontSize: 10 },
+        { text: "Chapter 2.1 Overview of estimation.", bold: true, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 45,
+      text: "3. RESULTS\n3.1 Primary Outcomes\nFigure 3.1: Reaction time distributions.",
+      lines: [
+        { text: "3. RESULTS", bold: true, fontSize: 13 },
+        { text: "3.1 Primary Outcomes", bold: true, fontSize: 11 },
+        { text: "Figure 3.1: Reaction time distributions.", bold: true, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 80,
+      text: "REFERENCES\nSmith, J. (2014). Decision theory. Nature, 500, 1-10.",
+      lines: [
+        { text: "REFERENCES", bold: true, fontSize: 13 },
+        { text: "Smith, J. (2014). Decision theory. Nature, 500, 1-10.", bold: false, fontSize: 10 },
+      ],
+    },
+  ];
+
+  const sorensonSegs = segmentDissertationChapters(sorensonPages);
+  assert.deepEqual(
+    sorensonSegs.map((s) => [s.id, s.kind, s.startPage]),
+    [
+      ["front-matter", "front_matter", 1],
+      ["section-1", "chapter", 5],
+      ["section-2", "chapter", 22],
+      ["section-3", "chapter", 45],
+      ["references", "references", 80],
+    ],
+  );
+  assert.equal(
+    sorensonSegs.some((s) => s.kind === "appendix"),
+    false,
+    "Appendix D.1 table row and dotted subsection must not open a false appendix",
+  );
+
+  const singlePartPages = [
+    {
+      pageNumber: 1,
+      text: "Replication of Multilevel Kenward-Roger Degrees of Freedom\nTable 1: Summary of Models\nA total of 120 subjects (N = 120) yielded t(118) = 4.20, p = .510.",
+      lines: [
+        { text: "Replication of Multilevel Kenward-Roger Degrees of Freedom", bold: true, fontSize: 14 },
+        { text: "Table 1: Summary of Models", bold: true, fontSize: 11 },
+        {
+          text: "A total of 120 subjects (N = 120) yielded t(118) = 4.20, p = .510.",
+          bold: false,
+          fontSize: 11,
+        },
+      ],
+    },
+    {
+      pageNumber: 12,
+      text: "References\nKenward, M. G., & Roger, J. H. (1997). Biometrics, 53, 983-997.",
+      lines: [
+        { text: "References", bold: true, fontSize: 12 },
+        { text: "Kenward, M. G., & Roger, J. H. (1997). Biometrics, 53, 983-997.", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 14,
+      text: "Appendix A: Auxiliary Code\nset.seed(42)",
+      lines: [
+        { text: "Appendix A: Auxiliary Code", bold: true, fontSize: 12 },
+        { text: "set.seed(42)", bold: false, fontSize: 10 },
+      ],
+    },
+  ];
+
+  const singleReport = await auditDissertationByChapter(singlePartPages, {
+    filename: "kupzyk-replication.pdf",
+    auditFrontMatter: false,
+  });
+  assert.equal(singleReport.chapters[0]?.chapter.id, "main-text");
+  assert.equal(singleReport.chapters[0]?.chapter.kind, "document");
+  assert.equal(singleReport.chapters[0]?.skipped, false);
+  assert.ok(
+    singleReport.chapters[0]?.findings.statChecks.length >= 1,
+    "auditFrontMatter: false must still audit main-text when only References/Appendix follow",
+  );
+  assert.equal(
+    singleReport.inventory.items.find((i) => i.label === "Table 1")?.chapterId,
+    "main-text",
+  );
+});
+
+test("Fix 3: 1.5% narrow raster threshold, 40-op TikZ vector threshold, fontSize metadata, and TeX CMEX10 radical Y-bucketing", async () => {
+  const pdfBuf = buildSyntheticPdf([
+    {
+      lines: [{ text: "Figure 1.1: Narrow Cropped Brain Slice Raster (5% area)", bold: true, fontSize: 11 }],
+      rasterRect: [220, 110],
+    },
+    {
+      lines: [{ text: "Figure 1.2: Text Diagram With Tiny 12x12 Icon (0.03% area)", bold: true, fontSize: 11 }],
+      rasterRect: [12, 12],
+    },
+    {
+      lines: [{ text: "Figure 2.5: Clean TikZ Vector Circuit (68 ops)", bold: true, fontSize: 11 }],
+      vectorSegments: 68,
+    },
+    {
+      lines: [
+        { text: "Chapter 1", bold: true, fontSize: 20, y: 740 },
+        { rawText: "\\326", symbol: true, fontSize: 11, x: 72, y: 708.6 },
+        { text: "(0.49 x 0.36) = 0.420", bold: false, fontSize: 11, x: 82, y: 700 },
+      ],
+    },
+  ]);
+
+  const ab = pdfBuf.buffer.slice(pdfBuf.byteOffset, pdfBuf.byteOffset + pdfBuf.byteLength);
+  const unpacked = await unpackDissertationPdf(ab, "geometry-checks.pdf");
+  const inv = buildSourceInventory(unpacked);
+  const byLabel = new Map(inv.items.map((i) => [i.label, i]));
+
+  assert.equal(byLabel.get("Figure 1.1")?.mode, "raster");
+  assert.equal(byLabel.get("Figure 1.2")?.mode, "none");
+  assert.equal(byLabel.get("Figure 2.5")?.mode, "vector");
+
+  const page4Meta = unpacked.pagesMeta?.[3];
+  assert.ok(page4Meta);
+  const chapterLine = page4Meta.lines.find((l) => l.text === "Chapter 1");
+  assert.equal(chapterLine?.fontSize, 20);
+  const radicalLine = page4Meta.lines.find((l) => l.text.includes("0.420"));
+  assert.ok(
+    radicalLine && radicalLine.text.includes("√"),
+    `Expected raised CMEX10 radical to stay on baseline line, got lines: ${JSON.stringify(page4Meta.lines)}`,
+  );
+});
+
+test("Fix 4: CLI recursively expands local LaTeX \\input, \\include, and \\subfile with containment and cycle guards", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pubbug-tex-"));
+  const outsideFile = path.join(os.tmpdir(), `pubbug-outside-${Date.now()}.tex`);
+  try {
+    fs.writeFileSync(outsideFile, "Table 9.9: Outside Secret Table\n", "utf8");
+    fs.mkdirSync(path.join(tmpDir, "introduction"), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, "papers"), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, "appendices"), { recursive: true });
+
+    const relEscape = path.relative(tmpDir, outsideFile).replace(/\\/g, "/");
+    fs.writeFileSync(
+      path.join(tmpDir, "main.tex"),
+      [
+        "\\documentclass{report}",
+        "\\begin{document}",
+        "% \\include{introduction/commented-out}",
+        "\\include{introduction/intro}",
+        "\\include{papers/paper1}",
+        "\\subfile{appendices/appendixA}",
+        `\\input{${relEscape}}`,
+        "\\input{missing/does-not-exist}",
+        "\\end{document}",
+      ].join("\n"),
+      "utf8",
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, "introduction", "commented-out.tex"),
+      "Table 8.8: Commented Out Table\n",
+      "utf8",
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, "introduction", "intro.tex"),
+      [
+        "\\chapter{Introduction}",
+        "Research Question 1: Does recursive LaTeX loading index multi-file theses?",
+        "\\input{introduction/cycle_a}",
+      ].join("\n"),
+      "utf8",
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, "introduction", "cycle_a.tex"),
+      "Theorem 1.1. Consistency of the estimator.\n\\input{introduction/intro}\n",
+      "utf8",
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, "papers", "paper1.tex"),
+      [
+        "Chapter 2: Empirical Evaluation",
+        "\\textbf{Table 2.1: Descriptive Statistics and Correlation Matrix}",
+        "Mean = 3.50, SD = 0.80, r = 0.45.",
+      ].join("\n"),
+      "utf8",
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, "appendices", "appendixA.tex"),
+      [
+        "Appendix A: Simulation Script",
+        "\\textbf{Table A.1: Parameter Grid}",
+        "set.seed(2020)",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const out = execFileSync(
+      process.execPath,
+      [CLI_PATH, "inventory", path.join(tmpDir, "main.tex")],
+      { encoding: "utf8" },
+    );
+    const inv = JSON.parse(out);
+    const labels = inv.items.map((i) => i.label);
+    assert.ok(labels.includes("Table 2.1"), `Expected Table 2.1 in ${JSON.stringify(labels)}`);
+    assert.ok(labels.includes("Table A.1"), `Expected Table A.1 in ${JSON.stringify(labels)}`);
+    assert.equal(labels.includes("Table 8.8"), false, "Commented-out \\include must be ignored");
+    assert.equal(labels.includes("Table 9.9"), false, "Path traversal outside thesis root must be blocked");
+    assert.ok(inv.statements.some((s) => s.label === "Theorem 1.1"));
+    assert.ok(inv.statements.some((s) => s.label === "Research Question 1"));
+    assert.ok(inv.seeds.some((s) => s.language === "R" && s.seedValue === "2020"));
+    assert.ok(inv.pageCount >= 3, `Expected \\include form feeds to split pages, got ${inv.pageCount}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(outsideFile, { force: true });
+  }
 });

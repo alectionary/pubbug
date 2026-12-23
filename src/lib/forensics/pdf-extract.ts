@@ -13,6 +13,7 @@ export interface PdfLineInfo {
   text: string;
   bold: boolean;
   y: number;
+  fontSize: number;
 }
 
 export interface ExtractedPdfPageMeta {
@@ -52,7 +53,8 @@ const DEFAULT_MAX_TEXT_CHARS = 180000;
 const DEFAULT_MAX_CURVE_PAGES = 15;
 const DEFAULT_MAX_CURVES = 36;
 const DISSERTATION_MAX_TEXT_CHARS = 2500000;
-const LARGE_RASTER_AREA_RATIO = 0.08;
+const LARGE_RASTER_AREA_RATIO = 0.015;
+const RADICAL_SPAN_RE = /^[√∛∜]+$/;
 const BOLD_FONT_NAME_RE =
   /(?:bold|black|heavy|demi|semibold|medium|cmbx|sfbx|txb|ptmb|phvb|[-_+]b(?:d|x|f)?(?:\d|$))/i;
 
@@ -153,7 +155,12 @@ function extractLayoutLines(
   if (spans.length === 0) return [];
 
   const buckets: Array<{ y: number; fontSize: number; items: PositionedSpan[] }> = [];
+  const radicalSpans: PositionedSpan[] = [];
   for (const span of spans) {
+    if (RADICAL_SPAN_RE.test(span.str.trim())) {
+      radicalSpans.push(span);
+      continue;
+    }
     let target: { y: number; fontSize: number; items: PositionedSpan[] } | undefined;
     let bestDist = Number.POSITIVE_INFINITY;
     for (const bucket of buckets) {
@@ -162,6 +169,32 @@ function extractLayoutLines(
       if (dist <= tol && dist < bestDist) {
         bestDist = dist;
         target = bucket;
+      }
+    }
+    if (target) {
+      target.items.push(span);
+      if (span.fontSize > target.fontSize) {
+        target.fontSize = span.fontSize;
+      }
+    } else {
+      buckets.push({ y: span.y, fontSize: span.fontSize, items: [span] });
+    }
+  }
+
+  for (const span of radicalSpans) {
+    let target: { y: number; fontSize: number; items: PositionedSpan[] } | undefined;
+    let bestDist = Number.POSITIVE_INFINITY;
+    for (const bucket of buckets) {
+      const refSize = Math.max(bucket.fontSize, span.fontSize);
+      const dy = span.y - bucket.y;
+      const lowerTol = Math.max(2.5, Math.min(bucket.fontSize, span.fontSize) * 0.45);
+      const upperTol = Math.max(2.5, refSize * 1.15);
+      if (dy >= -lowerTol && dy <= upperTol) {
+        const dist = Math.abs(dy);
+        if (dist < bestDist) {
+          bestDist = dist;
+          target = bucket;
+        }
       }
     }
     if (target) {
@@ -222,6 +255,7 @@ function extractLayoutLines(
       text: cleaned,
       bold: isBold,
       y: bucket.y,
+      fontSize: Math.round(bucket.fontSize * 100) / 100,
     });
   }
 
