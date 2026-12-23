@@ -38,7 +38,7 @@ import {
   compareClaimToDigitizedValue,
   computeAxisReadingError,
   digitizePdfVectorPage,
-  digitizeRasterColorBlobs,
+  digitizeRasterImage,
   mapAxisValue,
   type CalibratedAxis,
   type ClaimOperator,
@@ -173,6 +173,7 @@ const DigitizeFigureArgsSchema = z.object({
   pdfBase64: z.string().optional(),
   page: z.number().int().min(1).optional(),
   pngBase64: z.string().optional(),
+  imageBase64: z.string().optional(),
   url: z.string().optional(),
   targetRgb: z.tuple([z.number().finite(), z.number().finite(), z.number().finite()]).optional(),
   colorTolerance: z.number().finite().min(0).optional(),
@@ -1596,22 +1597,23 @@ async function runTool(
       if (!input.targetRgb) {
         return fail("raster_png mode requires targetRgb ([r, g, b]).");
       }
-      let pngBytes: Uint8Array | null = null;
-      if (input.pngBase64 && input.pngBase64.trim()) {
-        pngBytes = decodeBase64Input(input.pngBase64);
+      let rasterBytes: Uint8Array | null = null;
+      const b64 = input.pngBase64?.trim() || input.imageBase64?.trim() || "";
+      if (b64) {
+        rasterBytes = decodeBase64Input(b64);
       } else if (input.url && input.url.trim()) {
         const fetched = await fetchPublicBytes(input.url.trim(), 12 * 1024 * 1024);
-        pngBytes = fetched.bytes;
+        rasterBytes = fetched.bytes;
       }
-      if (!pngBytes || pngBytes.length === 0) {
-        return fail("raster_png mode requires pngBase64 or url.");
+      if (!rasterBytes || rasterBytes.length === 0) {
+        return fail("raster_png mode requires pngBase64, imageBase64, or url.");
       }
       const targetRgb: RgbTuple = [
         input.targetRgb[0],
         input.targetRgb[1],
         input.targetRgb[2],
       ];
-      const result = digitizeRasterColorBlobs(pngBytes, {
+      const result = await digitizeRasterImage(rasterBytes, {
         targetRgb,
         ...(input.colorTolerance !== undefined ? { tol: input.colorTolerance } : {}),
         ...(input.minPixels !== undefined ? { minPixels: input.minPixels } : {}),

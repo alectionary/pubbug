@@ -993,14 +993,14 @@ export const MCP_TOOLS = [
   {
     name: "digitize_figure",
     description:
-      "Axis-calibrated scientific figure digitizer for vector PDF pages and raster RGB PNG figures with propagated linear/log10 reading-error bounds and prose-vs-figure claim checks. Supports vector_pdf (any 1-based page number), raster_png (4-connected RGB color blobs from base64 or public HTTPS URL), and axis_only calibration + claim comparison.",
+      "Axis-calibrated scientific figure digitizer for vector PDF pages and raster RGB figures (PNG including 1/2/4-bit and Adam7 interlaced, JPEG, and WebP) with propagated linear/log10 reading-error bounds and prose-vs-figure claim checks. Supports vector_pdf (any 1-based page number; extracts filled/stroked/Dingbats glyph markers, linearized Bezier curves, and axis tick text labels), raster_png (4-connected RGB color blobs from base64 PNG/JPEG/WebP or public HTTPS URL), and axis_only calibration + claim comparison.",
     inputSchema: {
       type: "object",
       properties: {
         mode: {
           type: "string",
           enum: ["vector_pdf", "raster_png", "axis_only"],
-          description: "Digitization mode: vector_pdf, raster_png, or axis_only.",
+          description: "Digitization mode: vector_pdf, raster_png (supports PNG, JPEG, WebP), or axis_only.",
         },
         pdfBase64: {
           type: "string",
@@ -1012,11 +1012,15 @@ export const MCP_TOOLS = [
         },
         pngBase64: {
           type: "string",
-          description: "Base64-encoded PNG bytes for raster_png mode.",
+          description: "Base64-encoded PNG, JPEG, or WebP bytes for raster_png mode.",
+        },
+        imageBase64: {
+          type: "string",
+          description: "Alias for pngBase64: base64-encoded PNG, JPEG, or WebP bytes for raster_png mode.",
         },
         url: {
           type: "string",
-          description: "Public HTTPS URL to a PNG (raster_png) or PDF (vector_pdf) figure.",
+          description: "Public HTTPS URL to a PNG/JPEG/WebP (raster_png) or PDF (vector_pdf) figure.",
         },
         targetRgb: {
           type: "array",

@@ -17,8 +17,11 @@ export interface CalibratedAxis {
   referenceCount: number;
 }
 
+export type MarkerPaintMode = "fill" | "stroke" | "glyph";
+
 export interface VectorMarker {
   fillRgb: RgbTuple;
+  paintMode?: MarkerPaintMode;
   x: number;
   y: number;
   width: number;
@@ -46,6 +49,14 @@ export interface VectorLine {
   dataY1?: number;
 }
 
+export interface VectorTextLabel {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface VectorDigitizeOptions {
   xAxis?: CalibratedAxis;
   yAxis?: CalibratedAxis;
@@ -63,6 +74,7 @@ export interface VectorPageDigitization {
   yAxis?: CalibratedAxis;
   markers: VectorMarker[];
   lines: VectorLine[];
+  labels: VectorTextLabel[];
 }
 
 export interface RgbImage {
@@ -147,10 +159,11 @@ interface RawSegment {
   y1: number;
 }
 
-interface PathAccumulator {
+interface SubpathAccumulator {
   points: Array<[number, number]>;
   segments: RawSegment[];
   subpathOps: number;
+  closed: boolean;
   curX: number;
   curY: number;
   startX: number;
@@ -158,10 +171,22 @@ interface PathAccumulator {
   hasCurrent: boolean;
 }
 
+interface PathAccumulator {
+  subpaths: SubpathAccumulator[];
+  current: SubpathAccumulator | null;
+}
+
 const PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
+const ADAM7_X0 = [0, 4, 0, 2, 0, 1, 0] as const;
+const ADAM7_DX = [8, 8, 4, 4, 2, 2, 1] as const;
+const ADAM7_Y0 = [0, 0, 4, 0, 2, 0, 1] as const;
+const ADAM7_DY = [8, 8, 8, 4, 4, 2, 2] as const;
 const MAX_RASTER_PIXELS = 25_000_000;
 const DEFAULT_VECTOR_POSITION_ERROR = 0.05;
+const BEZIER_STEPS = 8;
 const EPSILON = 1e-12;
+const DINGBATS_FONT_RE = /dingbats|zapf/i;
+const GEOMETRIC_MARKER_RE = /^[\u25a0-\u25ff\u2605\u2606\u2022\u2219]$/;
 
 function round4(value: number): number {
   return Math.round(value * 10_000) / 10_000;
@@ -202,9 +227,10 @@ function parseHexRgb(hex: string): RgbTuple | null {
     const b = Number.parseInt((s[2] ?? "0") + (s[2] ?? "0"), 16);
     return [r, g, b];
   }
-  const rgbMatch = /^rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/i.exec(
-    cleaned,
-  );
+  const rgbMatch =
+    /^rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/i.exec(
+      cleaned,
+    );
   if (rgbMatch && rgbMatch[1] && rgbMatch[2] && rgbMatch[3]) {
     return [
       clampByte(Number(rgbMatch[1])),
@@ -264,11 +290,12 @@ function parseCmykArgs(args: unknown): RgbTuple | null {
   return [r, g, b];
 }
 
-function createEmptyPath(): PathAccumulator {
+function createEmptySubpath(): SubpathAccumulator {
   return {
     points: [],
     segments: [],
     subpathOps: 0,
+    closed: false,
     curX: 0,
     curY: 0,
     startX: 0,
@@ -277,25 +304,47 @@ function createEmptyPath(): PathAccumulator {
   };
 }
 
+function createEmptyPath(): PathAccumulator {
+  return {
+    subpaths: [],
+    current: null,
+  };
+}
+
+function ensureCurrentSubpath(path: PathAccumulator): SubpathAccumulator {
+  if (path.current) return path.current;
+  const sub = createEmptySubpath();
+  path.subpaths.push(sub);
+  path.current = sub;
+  return sub;
+}
+
 function addMoveTo(path: PathAccumulator, x: number, y: number): void {
-  path.curX = x;
-  path.curY = y;
-  path.startX = x;
-  path.startY = y;
-  path.hasCurrent = true;
-  path.points.push([x, y]);
-  path.subpathOps += 1;
+  const sub = createEmptySubpath();
+  sub.curX = x;
+  sub.curY = y;
+  sub.startX = x;
+  sub.startY = y;
+  sub.hasCurrent = true;
+  sub.points.push([x, y]);
+  sub.subpathOps = 1;
+  path.subpaths.push(sub);
+  path.current = sub;
 }
 
 function addLineTo(path: PathAccumulator, x: number, y: number): void {
-  if (path.hasCurrent) {
-    path.segments.push({ x0: path.curX, y0: path.curY, x1: x, y1: y });
+  const sub = ensureCurrentSubpath(path);
+  if (sub.hasCurrent) {
+    sub.segments.push({ x0: sub.curX, y0: sub.curY, x1: x, y1: y });
+  } else {
+    sub.startX = x;
+    sub.startY = y;
   }
-  path.curX = x;
-  path.curY = y;
-  path.hasCurrent = true;
-  path.points.push([x, y]);
-  path.subpathOps += 1;
+  sub.curX = x;
+  sub.curY = y;
+  sub.hasCurrent = true;
+  sub.points.push([x, y]);
+  sub.subpathOps += 1;
 }
 
 function addCubicCurveTo(
@@ -307,9 +356,18 @@ function addCubicCurveTo(
   x3: number,
   y3: number,
 ): void {
-  const x0 = path.hasCurrent ? path.curX : x1;
-  const y0 = path.hasCurrent ? path.curY : y1;
-  for (const t of [0.25, 0.5, 0.75, 1]) {
+  const sub = ensureCurrentSubpath(path);
+  const x0 = sub.hasCurrent ? sub.curX : x1;
+  const y0 = sub.hasCurrent ? sub.curY : y1;
+  if (!sub.hasCurrent) {
+    sub.startX = x0;
+    sub.startY = y0;
+    sub.points.push([x0, y0]);
+  }
+  let prevX = x0;
+  let prevY = y0;
+  for (let step = 1; step <= BEZIER_STEPS; step++) {
+    const t = step / BEZIER_STEPS;
     const mt = 1 - t;
     const bx =
       mt * mt * mt * x0 +
@@ -321,12 +379,15 @@ function addCubicCurveTo(
       3 * mt * mt * t * y1 +
       3 * mt * t * t * y2 +
       t * t * t * y3;
-    path.points.push([bx, by]);
+    sub.points.push([bx, by]);
+    sub.segments.push({ x0: prevX, y0: prevY, x1: bx, y1: by });
+    prevX = bx;
+    prevY = by;
   }
-  path.curX = x3;
-  path.curY = y3;
-  path.hasCurrent = true;
-  path.subpathOps += 1;
+  sub.curX = x3;
+  sub.curY = y3;
+  sub.hasCurrent = true;
+  sub.subpathOps += 1;
 }
 
 function addQuadCurveTo(
@@ -336,18 +397,30 @@ function addQuadCurveTo(
   x2: number,
   y2: number,
 ): void {
-  const x0 = path.hasCurrent ? path.curX : x1;
-  const y0 = path.hasCurrent ? path.curY : y1;
-  for (const t of [0.25, 0.5, 0.75, 1]) {
+  const sub = ensureCurrentSubpath(path);
+  const x0 = sub.hasCurrent ? sub.curX : x1;
+  const y0 = sub.hasCurrent ? sub.curY : y1;
+  if (!sub.hasCurrent) {
+    sub.startX = x0;
+    sub.startY = y0;
+    sub.points.push([x0, y0]);
+  }
+  let prevX = x0;
+  let prevY = y0;
+  for (let step = 1; step <= BEZIER_STEPS; step++) {
+    const t = step / BEZIER_STEPS;
     const mt = 1 - t;
     const bx = mt * mt * x0 + 2 * mt * t * x1 + t * t * x2;
     const by = mt * mt * y0 + 2 * mt * t * y1 + t * t * y2;
-    path.points.push([bx, by]);
+    sub.points.push([bx, by]);
+    sub.segments.push({ x0: prevX, y0: prevY, x1: bx, y1: by });
+    prevX = bx;
+    prevY = by;
   }
-  path.curX = x2;
-  path.curY = y2;
-  path.hasCurrent = true;
-  path.subpathOps += 1;
+  sub.curX = x2;
+  sub.curY = y2;
+  sub.hasCurrent = true;
+  sub.subpathOps += 1;
 }
 
 function addRectangle(
@@ -359,37 +432,48 @@ function addRectangle(
 ): void {
   const x2 = x + w;
   const y2 = y + h;
-  path.points.push([x, y], [x2, y], [x2, y2], [x, y2]);
-  path.segments.push(
+  const sub = createEmptySubpath();
+  sub.points.push([x, y], [x2, y], [x2, y2], [x, y2]);
+  sub.segments.push(
     { x0: x, y0: y, x1: x2, y1: y },
     { x0: x2, y0: y, x1: x2, y1: y2 },
     { x0: x2, y0: y2, x1: x, y1: y2 },
     { x0: x, y0: y2, x1: x, y1: y },
   );
-  path.curX = x;
-  path.curY = y;
-  path.startX = x;
-  path.startY = y;
-  path.hasCurrent = true;
-  path.subpathOps += 1;
+  sub.curX = x;
+  sub.curY = y;
+  sub.startX = x;
+  sub.startY = y;
+  sub.hasCurrent = true;
+  sub.closed = true;
+  sub.subpathOps = 1;
+  path.subpaths.push(sub);
+  path.current = null;
+}
+
+function closeSubpath(sub: SubpathAccumulator): void {
+  sub.closed = true;
+  if (
+    sub.hasCurrent &&
+    (Math.abs(sub.curX - sub.startX) > 1e-6 ||
+      Math.abs(sub.curY - sub.startY) > 1e-6)
+  ) {
+    sub.segments.push({
+      x0: sub.curX,
+      y0: sub.curY,
+      x1: sub.startX,
+      y1: sub.startY,
+    });
+    sub.curX = sub.startX;
+    sub.curY = sub.startY;
+  }
+  sub.subpathOps += 1;
 }
 
 function addClosePath(path: PathAccumulator): void {
-  if (
-    path.hasCurrent &&
-    (Math.abs(path.curX - path.startX) > 1e-6 ||
-      Math.abs(path.curY - path.startY) > 1e-6)
-  ) {
-    path.segments.push({
-      x0: path.curX,
-      y0: path.curY,
-      x1: path.startX,
-      y1: path.startY,
-    });
-    path.curX = path.startX;
-    path.curY = path.startY;
+  if (path.current) {
+    closeSubpath(path.current);
   }
-  path.subpathOps += 1;
 }
 
 function parseDrawOpsBuffer(
@@ -558,6 +642,135 @@ function classifyOrientation(
   return "diagonal";
 }
 
+function computeTransformedBounds(
+  points: readonly [number, number][],
+  ctm: Matrix6,
+): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+
+  for (const [lx, ly] of points) {
+    const [tx, ty] = applyMatrix(ctm, lx, ly);
+    if (tx < minX) minX = tx;
+    if (tx > maxX) maxX = tx;
+    if (ty < minY) minY = ty;
+    if (ty > maxY) maxY = ty;
+  }
+
+  if (
+    !Number.isFinite(minX) ||
+    !Number.isFinite(maxX) ||
+    !Number.isFinite(minY) ||
+    !Number.isFinite(maxY)
+  ) {
+    return null;
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+function buildCalibratedMarker(
+  rgb: RgbTuple,
+  paintMode: MarkerPaintMode,
+  cx: number,
+  cy: number,
+  width: number,
+  height: number,
+  subpathOps: number,
+  options: {
+    xAxis?: CalibratedAxis;
+    yAxis?: CalibratedAxis;
+    positionError: number;
+  },
+): VectorMarker {
+  return {
+    fillRgb: [rgb[0], rgb[1], rgb[2]],
+    paintMode,
+    x: round4(cx),
+    y: round4(cy),
+    width: round4(width),
+    height: round4(height),
+    subpathOps,
+    ...(options.xAxis
+      ? {
+          dataX: mapAxisValue(options.xAxis, cx),
+          xReadingError: computeAxisReadingError(
+            options.xAxis,
+            options.positionError,
+            cx,
+          ),
+        }
+      : {}),
+    ...(options.yAxis
+      ? {
+          dataY: mapAxisValue(options.yAxis, cy),
+          yReadingError: computeAxisReadingError(
+            options.yAxis,
+            options.positionError,
+            cy,
+          ),
+        }
+      : {}),
+  };
+}
+
+function isCompactStrokedMarker(
+  sub: SubpathAccumulator,
+  width: number,
+  height: number,
+  minSubpathOps: number,
+): boolean {
+  const closedOrMultiSegment = sub.closed || sub.segments.length >= 3;
+  if (!closedOrMultiSegment) return false;
+  const meetsOps =
+    sub.subpathOps >= Math.max(2, minSubpathOps) ||
+    (sub.closed && sub.segments.length >= 3 && sub.subpathOps >= minSubpathOps);
+  if (!meetsOps) return false;
+  if (width < 0.4 || height < 0.4 || width > 18 || height > 18) return false;
+  const maxDim = Math.max(width, height);
+  const minDim = Math.min(width, height);
+  return maxDim > 0 && minDim / maxDim >= 0.25;
+}
+
+function emitSubpathLines(
+  sub: SubpathAccumulator,
+  state: GraphicsState,
+  options: {
+    xAxis?: CalibratedAxis;
+    yAxis?: CalibratedAxis;
+  },
+  lines: VectorLine[],
+): void {
+  if (state.strokeRgb === null || sub.segments.length === 0) return;
+  for (const seg of sub.segments) {
+    const [tx0, ty0] = applyMatrix(state.ctm, seg.x0, seg.y0);
+    const [tx1, ty1] = applyMatrix(state.ctm, seg.x1, seg.y1);
+    if (Math.hypot(tx1 - tx0, ty1 - ty0) <= 1e-6) continue;
+    lines.push({
+      strokeRgb: [state.strokeRgb[0], state.strokeRgb[1], state.strokeRgb[2]],
+      dashed: state.dashed,
+      x0: round4(tx0),
+      y0: round4(ty0),
+      x1: round4(tx1),
+      y1: round4(ty1),
+      orientation: classifyOrientation(tx0, ty0, tx1, ty1),
+      ...(options.xAxis
+        ? {
+            dataX0: mapAxisValue(options.xAxis, tx0),
+            dataX1: mapAxisValue(options.xAxis, tx1),
+          }
+        : {}),
+      ...(options.yAxis
+        ? {
+            dataY0: mapAxisValue(options.yAxis, ty0),
+            dataY1: mapAxisValue(options.yAxis, ty1),
+          }
+        : {}),
+    });
+  }
+}
+
 function emitPaintedPath(
   path: PathAccumulator,
   paintOp: number,
@@ -593,98 +806,82 @@ function emitPaintedPath(
     paintOp === ops.closeFillStroke ||
     paintOp === ops.closeEOFillStroke;
 
-  if (doesClose) {
-    addClosePath(path);
-  }
-
-  if (
-    doesFill &&
-    state.fillRgb !== null &&
-    path.points.length > 0 &&
-    path.subpathOps >= options.minSubpathOps
-  ) {
-    let minX = Number.POSITIVE_INFINITY;
-    let minY = Number.POSITIVE_INFINITY;
-    let maxX = Number.NEGATIVE_INFINITY;
-    let maxY = Number.NEGATIVE_INFINITY;
-
-    for (const [lx, ly] of path.points) {
-      const [tx, ty] = applyMatrix(state.ctm, lx, ly);
-      if (tx < minX) minX = tx;
-      if (tx > maxX) maxX = tx;
-      if (ty < minY) minY = ty;
-      if (ty > maxY) maxY = ty;
+  for (const sub of path.subpaths) {
+    if (doesClose && !sub.closed) {
+      closeSubpath(sub);
     }
+
+    const bounds =
+      sub.points.length > 0 ? computeTransformedBounds(sub.points, state.ctm) : null;
 
     if (
-      Number.isFinite(minX) &&
-      Number.isFinite(maxX) &&
-      Number.isFinite(minY) &&
-      Number.isFinite(maxY)
+      doesFill &&
+      state.fillRgb !== null &&
+      bounds !== null &&
+      sub.subpathOps >= options.minSubpathOps
     ) {
-      const cx = (minX + maxX) / 2;
-      const cy = (minY + maxY) / 2;
-      const marker: VectorMarker = {
-        fillRgb: [state.fillRgb[0], state.fillRgb[1], state.fillRgb[2]],
-        x: round4(cx),
-        y: round4(cy),
-        width: round4(maxX - minX),
-        height: round4(maxY - minY),
-        subpathOps: path.subpathOps,
-        ...(options.xAxis
-          ? {
-              dataX: mapAxisValue(options.xAxis, cx),
-              xReadingError: computeAxisReadingError(
-                options.xAxis,
-                options.positionError,
-                cx,
-              ),
-            }
-          : {}),
-        ...(options.yAxis
-          ? {
-              dataY: mapAxisValue(options.yAxis, cy),
-              yReadingError: computeAxisReadingError(
-                options.yAxis,
-                options.positionError,
-                cy,
-              ),
-            }
-          : {}),
-      };
-      markers.push(marker);
+      const cx = (bounds.minX + bounds.maxX) / 2;
+      const cy = (bounds.minY + bounds.maxY) / 2;
+      markers.push(
+        buildCalibratedMarker(
+          state.fillRgb,
+          "fill",
+          cx,
+          cy,
+          bounds.maxX - bounds.minX,
+          bounds.maxY - bounds.minY,
+          sub.subpathOps,
+          options,
+        ),
+      );
     }
-  }
 
-  if (doesStroke && state.strokeRgb !== null && path.segments.length > 0) {
-    for (const seg of path.segments) {
-      const [tx0, ty0] = applyMatrix(state.ctm, seg.x0, seg.y0);
-      const [tx1, ty1] = applyMatrix(state.ctm, seg.x1, seg.y1);
-      if (Math.hypot(tx1 - tx0, ty1 - ty0) <= 1e-6) continue;
-      const line: VectorLine = {
-        strokeRgb: [state.strokeRgb[0], state.strokeRgb[1], state.strokeRgb[2]],
-        dashed: state.dashed,
-        x0: round4(tx0),
-        y0: round4(ty0),
-        x1: round4(tx1),
-        y1: round4(ty1),
-        orientation: classifyOrientation(tx0, ty0, tx1, ty1),
-        ...(options.xAxis
-          ? {
-              dataX0: mapAxisValue(options.xAxis, tx0),
-              dataX1: mapAxisValue(options.xAxis, tx1),
-            }
-          : {}),
-        ...(options.yAxis
-          ? {
-              dataY0: mapAxisValue(options.yAxis, ty0),
-              dataY1: mapAxisValue(options.yAxis, ty1),
-            }
-          : {}),
-      };
-      lines.push(line);
+    if (doesStroke && state.strokeRgb !== null) {
+      if (!doesFill && bounds !== null) {
+        const w = bounds.maxX - bounds.minX;
+        const h = bounds.maxY - bounds.minY;
+        if (isCompactStrokedMarker(sub, w, h, options.minSubpathOps)) {
+          const cx = (bounds.minX + bounds.maxX) / 2;
+          const cy = (bounds.minY + bounds.maxY) / 2;
+          markers.push(
+            buildCalibratedMarker(
+              state.strokeRgb,
+              "stroke",
+              cx,
+              cy,
+              w,
+              h,
+              sub.subpathOps,
+              options,
+            ),
+          );
+          continue;
+        }
+      }
+      emitSubpathLines(sub, state, options, lines);
     }
   }
+}
+
+function readLoadedFontName(
+  page: PdfJsDist.PDFPageProxy,
+  fontKey: string,
+): string {
+  if (!fontKey || !page.commonObjs.has(fontKey)) return "";
+  try {
+    const obj: unknown = page.commonObjs.get(fontKey);
+    if (
+      typeof obj === "object" &&
+      obj !== null &&
+      "name" in obj &&
+      typeof (obj as { name: unknown }).name === "string"
+    ) {
+      return (obj as { name: string }).name;
+    }
+  } catch {
+    return "";
+  }
+  return "";
 }
 
 export async function digitizePdfVectorPage(
@@ -735,6 +932,7 @@ export async function digitizePdfVectorPage(
 
     const markers: VectorMarker[] = [];
     const lines: VectorLine[] = [];
+    const labels: VectorTextLabel[] = [];
 
     let state: GraphicsState = {
       ctm: [1, 0, 0, 1, 0, 0],
@@ -931,6 +1129,73 @@ export async function digitizePdfVectorPage(
       }
     }
 
+    const textContent = await page.getTextContent();
+    for (const item of textContent.items) {
+      if (!("str" in item) || !Array.isArray(item.transform) || item.transform.length < 6) {
+        continue;
+      }
+      const trimmed = item.str.trim();
+      if (trimmed.length === 0) continue;
+
+      const a = Number(item.transform[0]);
+      const b = Number(item.transform[1]);
+      const c = Number(item.transform[2]);
+      const d = Number(item.transform[3]);
+      const tx = Number(item.transform[4]);
+      const ty = Number(item.transform[5]);
+      if (![a, b, c, d, tx, ty].every(Number.isFinite)) continue;
+
+      const rawW =
+        Number.isFinite(item.width) && item.width > 0
+          ? item.width
+          : Math.hypot(a, b);
+      const rawH =
+        Number.isFinite(item.height) && item.height > 0
+          ? item.height
+          : Math.hypot(c, d);
+
+      const scaleX = Math.hypot(a, b);
+      const ux = scaleX > 1e-6 ? a / scaleX : 1;
+      const uy = scaleX > 1e-6 ? b / scaleX : 0;
+      const cx = tx + ux * (rawW / 2) - uy * (rawH / 2);
+      const cy = ty + uy * (rawW / 2) + ux * (rawH / 2);
+
+      const fontKey = typeof item.fontName === "string" ? item.fontName : "";
+      const styleFamily =
+        fontKey && textContent.styles[fontKey]?.fontFamily
+          ? textContent.styles[fontKey].fontFamily
+          : "";
+      const loadedFontName = readLoadedFontName(page, fontKey);
+      const isDingbats =
+        DINGBATS_FONT_RE.test(fontKey) ||
+        DINGBATS_FONT_RE.test(styleFamily) ||
+        DINGBATS_FONT_RE.test(loadedFontName);
+      const isSingleChar = Array.from(trimmed).length === 1;
+
+      if (isSingleChar && (isDingbats || GEOMETRIC_MARKER_RE.test(trimmed))) {
+        markers.push(
+          buildCalibratedMarker(
+            [0, 0, 0],
+            "glyph",
+            cx,
+            cy,
+            rawW,
+            rawH,
+            1,
+            emitOptions,
+          ),
+        );
+      } else {
+        labels.push({
+          text: trimmed,
+          x: round4(cx),
+          y: round4(cy),
+          width: round4(rawW),
+          height: round4(rawH),
+        });
+      }
+    }
+
     return {
       pageNumber,
       pageCount,
@@ -941,6 +1206,7 @@ export async function digitizePdfVectorPage(
       ...(options?.yAxis ? { yAxis: options.yAxis } : {}),
       markers,
       lines,
+      labels,
     };
   } finally {
     await doc.destroy();
@@ -957,14 +1223,126 @@ function paethPredictor(a: number, b: number, c: number): number {
   return c;
 }
 
+function unfilterPngPass(
+  raw: Uint8Array,
+  rawOffset: number,
+  passH: number,
+  passStride: number,
+  filterBpp: number,
+): { recon: Uint8Array; nextOffset: number } {
+  const needed = passH * (passStride + 1);
+  if (rawOffset + needed > raw.length) {
+    throw new Error("Truncated PNG scanline data.");
+  }
+  const recon = new Uint8Array(passH * passStride);
+  for (let y = 0; y < passH; y++) {
+    const filter = raw[rawOffset + y * (passStride + 1)] ?? 0;
+    const rowIn = rawOffset + y * (passStride + 1) + 1;
+    const rowOut = y * passStride;
+    if (filter > 4) {
+      throw new Error(`Unsupported PNG scanline filter type: ${filter}.`);
+    }
+    for (let x = 0; x < passStride; x++) {
+      const val = raw[rowIn + x] ?? 0;
+      const a = x >= filterBpp ? (recon[rowOut + x - filterBpp] ?? 0) : 0;
+      const b = y > 0 ? (recon[rowOut - passStride + x] ?? 0) : 0;
+      const c =
+        x >= filterBpp && y > 0
+          ? (recon[rowOut - passStride + x - filterBpp] ?? 0)
+          : 0;
+      let out = val;
+      if (filter === 1) out = (val + a) & 0xff;
+      else if (filter === 2) out = (val + b) & 0xff;
+      else if (filter === 3) out = (val + ((a + b) >> 1)) & 0xff;
+      else if (filter === 4) out = (val + paethPredictor(a, b, c)) & 0xff;
+      recon[rowOut + x] = out;
+    }
+  }
+  return { recon, nextOffset: rawOffset + needed };
+}
+
+function scatterPngPassToRgb(
+  recon: Uint8Array,
+  passW: number,
+  passH: number,
+  passStride: number,
+  x0: number,
+  dx: number,
+  y0: number,
+  dy: number,
+  fullWidth: number,
+  colorType: number,
+  bitDepth: number,
+  channels: number,
+  palette: Uint8Array | null,
+  rgb: Uint8Array,
+): void {
+  const bytesPerSample = bitDepth >= 8 ? bitDepth / 8 : 1;
+  const pixelBytes = channels * bytesPerSample;
+  const subByteMask = bitDepth < 8 ? (1 << bitDepth) - 1 : 0xff;
+
+  for (let py = 0; py < passH; py++) {
+    const rowOut = py * passStride;
+    const dstY = y0 + py * dy;
+    for (let px = 0; px < passW; px++) {
+      const dstX = x0 + px * dx;
+      const dstIdx = (dstY * fullWidth + dstX) * 3;
+      if (bitDepth < 8) {
+        const bitOffset = px * bitDepth;
+        const byteVal = recon[rowOut + (bitOffset >> 3)] ?? 0;
+        const shift = 8 - bitDepth - (bitOffset & 7);
+        const sample = (byteVal >> shift) & subByteMask;
+        if (colorType === 0) {
+          const g = Math.round((sample * 255) / subByteMask);
+          rgb[dstIdx] = g;
+          rgb[dstIdx + 1] = g;
+          rgb[dstIdx + 2] = g;
+        } else if (colorType === 3 && palette) {
+          const pIdx = sample * 3;
+          rgb[dstIdx] = palette[pIdx] ?? 0;
+          rgb[dstIdx + 1] = palette[pIdx + 1] ?? 0;
+          rgb[dstIdx + 2] = palette[pIdx + 2] ?? 0;
+        }
+      } else {
+        const srcIdx = rowOut + px * pixelBytes;
+        if (colorType === 0 || colorType === 4) {
+          const g = recon[srcIdx] ?? 0;
+          rgb[dstIdx] = g;
+          rgb[dstIdx + 1] = g;
+          rgb[dstIdx + 2] = g;
+        } else if (colorType === 2 || colorType === 6) {
+          rgb[dstIdx] = recon[srcIdx] ?? 0;
+          rgb[dstIdx + 1] = recon[srcIdx + bytesPerSample] ?? 0;
+          rgb[dstIdx + 2] = recon[srcIdx + 2 * bytesPerSample] ?? 0;
+        } else if (colorType === 3 && palette) {
+          const pIdx = (recon[srcIdx] ?? 0) * 3;
+          rgb[dstIdx] = palette[pIdx] ?? 0;
+          rgb[dstIdx + 1] = palette[pIdx + 1] ?? 0;
+          rgb[dstIdx + 2] = palette[pIdx + 2] ?? 0;
+        }
+      }
+    }
+  }
+}
+
+function isPngBuffer(buf: Uint8Array): boolean {
+  if (buf.length < PNG_SIG.length) return false;
+  for (let i = 0; i < PNG_SIG.length; i++) {
+    if (buf[i] !== PNG_SIG[i]) return false;
+  }
+  return true;
+}
+
+function isJpegBuffer(buf: Uint8Array): boolean {
+  return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8;
+}
+
 export function decodePngRgb(buf: Uint8Array): RgbImage {
   if (buf.length < 33) {
     throw new Error("PNG buffer too short.");
   }
-  for (let i = 0; i < PNG_SIG.length; i++) {
-    if (buf[i] !== PNG_SIG[i]) {
-      throw new Error("Invalid PNG signature.");
-    }
+  if (!isPngBuffer(buf)) {
+    throw new Error("Invalid PNG signature.");
   }
 
   const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
@@ -1018,11 +1396,8 @@ export function decodePngRgb(buf: Uint8Array): RgbImage {
   if (compression !== 0 || filterMethod !== 0) {
     throw new Error("Unsupported PNG compression or filter method.");
   }
-  if (interlace !== 0) {
-    throw new Error("Interlaced PNG images are not supported by headless RGB decoder.");
-  }
-  if (bitDepth !== 8 && bitDepth !== 16) {
-    throw new Error(`Unsupported PNG bit depth: ${bitDepth}.`);
+  if (interlace !== 0 && interlace !== 1) {
+    throw new Error(`Unsupported PNG interlace method: ${interlace}.`);
   }
 
   const channels =
@@ -1040,8 +1415,18 @@ export function decodePngRgb(buf: Uint8Array): RgbImage {
   if (channels === 0) {
     throw new Error(`Unsupported PNG color type: ${colorType}.`);
   }
-  if (colorType === 3 && (!palette || bitDepth !== 8)) {
-    throw new Error("Indexed PNG requires 8-bit depth and a PLTE chunk.");
+
+  const validBitDepth =
+    colorType === 0
+      ? bitDepth === 1 || bitDepth === 2 || bitDepth === 4 || bitDepth === 8 || bitDepth === 16
+      : colorType === 3
+        ? bitDepth === 1 || bitDepth === 2 || bitDepth === 4 || bitDepth === 8
+        : bitDepth === 8 || bitDepth === 16;
+  if (!validBitDepth) {
+    throw new Error(`Unsupported PNG bit depth ${bitDepth} for color type ${colorType}.`);
+  }
+  if (colorType === 3 && !palette) {
+    throw new Error("Indexed PNG requires a PLTE chunk.");
   }
 
   let totalIdat = 0;
@@ -1057,61 +1442,158 @@ export function decodePngRgb(buf: Uint8Array): RgbImage {
   }
 
   const raw = unzlibSync(compressed);
-  const bytesPerSample = bitDepth / 8;
-  const bpp = channels * bytesPerSample;
-  const stride = width * bpp;
-  if (raw.length < height * (stride + 1)) {
-    throw new Error("Truncated PNG scanline data.");
-  }
-
-  const recon = new Uint8Array(height * stride);
-  for (let y = 0; y < height; y++) {
-    const filter = raw[y * (stride + 1)] ?? 0;
-    const rowIn = y * (stride + 1) + 1;
-    const rowOut = y * stride;
-    if (filter > 4) {
-      throw new Error(`Unsupported PNG scanline filter type: ${filter}.`);
-    }
-    for (let x = 0; x < stride; x++) {
-      const val = raw[rowIn + x] ?? 0;
-      const a = x >= bpp ? (recon[rowOut + x - bpp] ?? 0) : 0;
-      const b = y > 0 ? (recon[rowOut - stride + x] ?? 0) : 0;
-      const c =
-        x >= bpp && y > 0 ? (recon[rowOut - stride + x - bpp] ?? 0) : 0;
-      let out = val;
-      if (filter === 1) out = (val + a) & 0xff;
-      else if (filter === 2) out = (val + b) & 0xff;
-      else if (filter === 3) out = (val + ((a + b) >> 1)) & 0xff;
-      else if (filter === 4) out = (val + paethPredictor(a, b, c)) & 0xff;
-      recon[rowOut + x] = out;
-    }
-  }
-
+  const filterBpp = Math.max(1, Math.floor((channels * bitDepth) / 8));
   const rgb = new Uint8Array(width * height * 3);
-  for (let y = 0; y < height; y++) {
-    const rowOut = y * stride;
-    for (let x = 0; x < width; x++) {
-      const srcIdx = rowOut + x * bpp;
-      const dstIdx = (y * width + x) * 3;
-      if (colorType === 0 || colorType === 4) {
-        const g = recon[srcIdx] ?? 0;
-        rgb[dstIdx] = g;
-        rgb[dstIdx + 1] = g;
-        rgb[dstIdx + 2] = g;
-      } else if (colorType === 2 || colorType === 6) {
-        rgb[dstIdx] = recon[srcIdx] ?? 0;
-        rgb[dstIdx + 1] = recon[srcIdx + bytesPerSample] ?? 0;
-        rgb[dstIdx + 2] = recon[srcIdx + 2 * bytesPerSample] ?? 0;
-      } else if (colorType === 3 && palette) {
-        const pIdx = (recon[srcIdx] ?? 0) * 3;
-        rgb[dstIdx] = palette[pIdx] ?? 0;
-        rgb[dstIdx + 1] = palette[pIdx + 1] ?? 0;
-        rgb[dstIdx + 2] = palette[pIdx + 2] ?? 0;
-      }
+
+  if (interlace === 0) {
+    const stride = Math.ceil((width * channels * bitDepth) / 8);
+    const { recon } = unfilterPngPass(raw, 0, height, stride, filterBpp);
+    scatterPngPassToRgb(
+      recon,
+      width,
+      height,
+      stride,
+      0,
+      1,
+      0,
+      1,
+      width,
+      colorType,
+      bitDepth,
+      channels,
+      palette,
+      rgb,
+    );
+  } else {
+    let rawOffset = 0;
+    for (let pass = 0; pass < 7; pass++) {
+      const x0 = ADAM7_X0[pass] ?? 0;
+      const dx = ADAM7_DX[pass] ?? 1;
+      const y0 = ADAM7_Y0[pass] ?? 0;
+      const dy = ADAM7_DY[pass] ?? 1;
+      const passW = width > x0 ? Math.ceil((width - x0) / dx) : 0;
+      const passH = height > y0 ? Math.ceil((height - y0) / dy) : 0;
+      if (passW === 0 || passH === 0) continue;
+      const passStride = Math.ceil((passW * channels * bitDepth) / 8);
+      const { recon, nextOffset } = unfilterPngPass(
+        raw,
+        rawOffset,
+        passH,
+        passStride,
+        filterBpp,
+      );
+      rawOffset = nextOffset;
+      scatterPngPassToRgb(
+        recon,
+        passW,
+        passH,
+        passStride,
+        x0,
+        dx,
+        y0,
+        dy,
+        width,
+        colorType,
+        bitDepth,
+        channels,
+        palette,
+        rgb,
+      );
     }
   }
 
   return { width, height, data: rgb };
+}
+
+export async function decodeRasterImageRgb(buf: Uint8Array): Promise<RgbImage> {
+  if (isPngBuffer(buf)) {
+    return decodePngRgb(buf);
+  }
+
+  if (isJpegBuffer(buf)) {
+    try {
+      const jpegDecoderPkg = "pdfjs-dist/image_decoders/pdf.image_decoders.mjs";
+      const jpegMod = (await import(jpegDecoderPkg)) as {
+        JpegImage: new () => {
+          width: number;
+          height: number;
+          parse: (data: Uint8Array) => void;
+          getData: (opts: {
+            width: number;
+            height: number;
+            forceRGB: boolean;
+            isSourcePDF: boolean;
+          }) => Uint8Array;
+        };
+      };
+      const jpeg = new jpegMod.JpegImage();
+      jpeg.parse(buf);
+      if (jpeg.width <= 0 || jpeg.height <= 0) {
+        throw new Error("Invalid JPEG image dimensions.");
+      }
+      if (jpeg.width * jpeg.height > MAX_RASTER_PIXELS) {
+        throw new Error("JPEG image exceeds 25 megapixel safety limit.");
+      }
+      const rgb = jpeg.getData({
+        width: jpeg.width,
+        height: jpeg.height,
+        forceRGB: true,
+        isSourcePDF: false,
+      });
+      return {
+        width: jpeg.width,
+        height: jpeg.height,
+        data: new Uint8Array(rgb.buffer, rgb.byteOffset, rgb.byteLength),
+      };
+    } catch {
+      return decodeWithSharpRgb(buf);
+    }
+  }
+
+  return decodeWithSharpRgb(buf);
+}
+
+async function decodeWithSharpRgb(buf: Uint8Array): Promise<RgbImage> {
+  try {
+    const sharpPkg = "sharp";
+    const sharpMod = (await import(sharpPkg)) as {
+      default: (input: Uint8Array) => {
+        ensureAlpha: () => {
+          raw: () => {
+            toBuffer: (opts: { resolveWithObject: true }) => Promise<{
+              data: Uint8Array;
+              info: { width: number; height: number };
+            }>;
+          };
+        };
+      };
+    };
+    const sharpFn = sharpMod.default;
+    const { data, info } = await sharpFn(buf)
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    if (info.width <= 0 || info.height <= 0) {
+      throw new Error("Invalid raster image dimensions.");
+    }
+    if (info.width * info.height > MAX_RASTER_PIXELS) {
+      throw new Error("Raster image exceeds 25 megapixel safety limit.");
+    }
+    const pixelCount = info.width * info.height;
+    const rgb = new Uint8Array(pixelCount * 3);
+    for (let i = 0; i < pixelCount; i++) {
+      const src = i * 4;
+      const dst = i * 3;
+      rgb[dst] = data[src] ?? 0;
+      rgb[dst + 1] = data[src + 1] ?? 0;
+      rgb[dst + 2] = data[src + 2] ?? 0;
+    }
+    return { width: info.width, height: info.height, data: rgb };
+  } catch {
+    throw new Error(
+      "Unsupported image format in this runtime. Provide a PNG or JPEG image, or install sharp for WebP decoding.",
+    );
+  }
 }
 
 export function digitizeRasterColorBlobs(
@@ -1256,6 +1738,15 @@ export function digitizeRasterColorBlobs(
     ...(options.yAxis ? { yAxis: options.yAxis } : {}),
     blobs,
   };
+}
+
+export async function digitizeRasterImage(
+  input: RgbImage | Uint8Array,
+  options: RasterDigitizeOptions,
+): Promise<RasterDigitization> {
+  const image =
+    input instanceof Uint8Array ? await decodeRasterImageRgb(input) : input;
+  return digitizeRasterColorBlobs(image, options);
 }
 
 function parseReportedNumber(reported: string | number): {

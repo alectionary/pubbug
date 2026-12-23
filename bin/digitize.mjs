@@ -8,13 +8,13 @@ const {
   calibrateAxis,
   compareClaimToDigitizedValue,
   digitizePdfVectorPage,
-  digitizeRasterColorBlobs,
+  digitizeRasterImage,
 } = require("../src/lib/figure-digitize.ts");
 
 const USAGE = [
   "Usage:",
   "  node bin/digitize.mjs vector <file.pdf> <page> [--x-refs p1:v1,p2:v2] [--y-refs p1:v1,p2:v2] [--x-log] [--y-log] [--position-error 0.05]",
-  "  node bin/digitize.mjs raster <image.png> --rgb r,g,b [--tol 40] [--min-pixels 4] [--x-refs p1:v1,p2:v2] [--y-refs p1:v1,p2:v2] [--x-log] [--y-log]",
+  "  node bin/digitize.mjs raster <image.png|jpg|webp> --rgb r,g,b [--tol 40] [--min-pixels 4] [--x-refs p1:v1,p2:v2] [--y-refs p1:v1,p2:v2] [--x-log] [--y-log]",
   "  node bin/digitize.mjs compare --reported <val> --digitized <val> --reading-error <err> [--operator =|<|>|<=|>=] [--label <name>]",
 ].join("\n");
 
@@ -120,7 +120,7 @@ export async function runDigitizeCli(argv) {
 
   if (command === "raster") {
     if (positionals.length < 1) {
-      throw new Error("raster mode requires <image.png> and --rgb r,g,b.");
+      throw new Error("raster mode requires <image.png|jpg|webp> and --rgb r,g,b.");
     }
     const imagePath = resolve(positionals[0]);
     const targetRgb = parseRgbFlag(flags.get("--rgb"));
@@ -129,7 +129,7 @@ export async function runDigitizeCli(argv) {
       ? parseFiniteNumber(flags.get("--min-pixels"), "--min-pixels")
       : undefined;
     const bytes = new Uint8Array(await readFile(imagePath));
-    return digitizeRasterColorBlobs(bytes, {
+    return digitizeRasterImage(bytes, {
       targetRgb,
       ...(tol !== undefined ? { tol } : {}),
       ...(minPixels !== undefined ? { minPixels } : {}),

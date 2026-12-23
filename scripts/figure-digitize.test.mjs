@@ -13,8 +13,10 @@ const {
   compareClaimToDigitizedValue,
   computeAxisReadingError,
   decodePngRgb,
+  decodeRasterImageRgb,
   digitizePdfVectorPage,
   digitizeRasterColorBlobs,
+  digitizeRasterImage,
   mapAxisValue,
 } = require("../src/lib/figure-digitize.ts");
 const { MCP_TOOLS } = require("../src/lib/mcp-tools.ts");
@@ -140,6 +142,158 @@ function xToPt(v) {
 
 function yToPt(v) {
   return 50 + v * 35;
+}
+
+const SAMPLE_TWO_SERIES_JPEG_B64 =
+  "/9j/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAAgACADAREAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAAkI/8QAGBABAAMBAAAAAAAAAAAAAAAAAAhGhcT/xAAXAQEBAQEAAAAAAAAAAAAAAAAACAYH/8QAHBEBAAAHAQAAAAAAAAAAAAAAAAYHQ0SCg8LD/9oADAMBAAIRAxEAPwCqYAAAAJ7udKwUIdFSeAAAy7NumaPM18K1sek/z0sNvmQkued0kVUcuSRd/q9GomQUAAAA/9k=";
+
+function encodeAdam7RgbPng(width, height, rgb) {
+  const x0s = [0, 4, 0, 2, 0, 1, 0];
+  const dxs = [8, 8, 4, 4, 2, 2, 1];
+  const y0s = [0, 0, 4, 0, 2, 0, 1];
+  const dys = [8, 8, 8, 4, 4, 2, 2];
+  const passChunks = [];
+
+  for (let pass = 0; pass < 7; pass++) {
+    const x0 = x0s[pass];
+    const dx = dxs[pass];
+    const y0 = y0s[pass];
+    const dy = dys[pass];
+    const passW = width > x0 ? Math.ceil((width - x0) / dx) : 0;
+    const passH = height > y0 ? Math.ceil((height - y0) / dy) : 0;
+    if (passW === 0 || passH === 0) continue;
+
+    const stride = passW * 3;
+    const passPixels = new Uint8Array(passH * stride);
+    for (let py = 0; py < passH; py++) {
+      const sy = y0 + py * dy;
+      for (let px = 0; px < passW; px++) {
+        const sx = x0 + px * dx;
+        const sIdx = (sy * width + sx) * 3;
+        const dIdx = py * stride + px * 3;
+        passPixels[dIdx] = rgb[sIdx];
+        passPixels[dIdx + 1] = rgb[sIdx + 1];
+        passPixels[dIdx + 2] = rgb[sIdx + 2];
+      }
+    }
+
+    const scan = new Uint8Array(passH * (stride + 1));
+    for (let y = 0; y < passH; y++) {
+      const filter = (pass + y) % 5;
+      const rowOut = y * (stride + 1);
+      scan[rowOut] = filter;
+      const rowIn = y * stride;
+      for (let x = 0; x < stride; x++) {
+        const cur = passPixels[rowIn + x];
+        const a = x >= 3 ? passPixels[rowIn + x - 3] : 0;
+        const b = y > 0 ? passPixels[rowIn - stride + x] : 0;
+        const c = x >= 3 && y > 0 ? passPixels[rowIn - stride + x - 3] : 0;
+        let encoded = cur;
+        if (filter === 1) encoded = (cur - a) & 0xff;
+        else if (filter === 2) encoded = (cur - b) & 0xff;
+        else if (filter === 3) encoded = (cur - ((a + b) >> 1)) & 0xff;
+        else if (filter === 4) encoded = (cur - paeth(a, b, c)) & 0xff;
+        scan[rowOut + 1 + x] = encoded;
+      }
+    }
+    passChunks.push(scan);
+  }
+
+  const totalScan = passChunks.reduce((acc, s) => acc + s.length, 0);
+  const allScans = new Uint8Array(totalScan);
+  let offset = 0;
+  for (const s of passChunks) {
+    allScans.set(s, offset);
+    offset += s.length;
+  }
+
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 1;
+
+  return new Uint8Array(
+    Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      makePngChunk("IHDR", ihdr),
+      makePngChunk("IDAT", zlibSync(allScans)),
+      makePngChunk("IEND", Buffer.alloc(0)),
+    ]),
+  );
+}
+
+function encodeSubBytePng({ width, height, bitDepth, colorType, samples, palette = null }) {
+  const stride = Math.ceil((width * bitDepth) / 8);
+  const scanlines = new Uint8Array(height * (stride + 1));
+  const mask = (1 << bitDepth) - 1;
+  for (let y = 0; y < height; y++) {
+    const rowOut = y * (stride + 1);
+    scanlines[rowOut] = 0;
+    for (let x = 0; x < width; x++) {
+      const val = samples[y * width + x] & mask;
+      const bitOffset = x * bitDepth;
+      const byteIdx = rowOut + 1 + (bitOffset >> 3);
+      const shift = 8 - bitDepth - (bitOffset & 7);
+      scanlines[byteIdx] |= val << shift;
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = bitDepth;
+  ihdr[9] = colorType;
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+
+  const chunks = [
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    makePngChunk("IHDR", ihdr),
+  ];
+  if (palette) chunks.push(makePngChunk("PLTE", palette));
+  chunks.push(makePngChunk("IDAT", zlibSync(scanlines)));
+  chunks.push(makePngChunk("IEND", Buffer.alloc(0)));
+  return new Uint8Array(Buffer.concat(chunks));
+}
+
+function circleBezierPath(cx, cy, r) {
+  const k = r * 0.55228475;
+  return [
+    `${(cx + r).toFixed(3)} ${cy.toFixed(3)} m`,
+    `${(cx + r).toFixed(3)} ${(cy + k).toFixed(3)} ${(cx + k).toFixed(3)} ${(cy + r).toFixed(3)} ${cx.toFixed(3)} ${(cy + r).toFixed(3)} c`,
+    `${(cx - k).toFixed(3)} ${(cy + r).toFixed(3)} ${(cx - r).toFixed(3)} ${(cy + k).toFixed(3)} ${(cx - r).toFixed(3)} ${cy.toFixed(3)} c`,
+    `${(cx - r).toFixed(3)} ${(cy - k).toFixed(3)} ${(cx - k).toFixed(3)} ${(cy - r).toFixed(3)} ${cx.toFixed(3)} ${(cy - r).toFixed(3)} c`,
+    `${(cx + k).toFixed(3)} ${(cy - r).toFixed(3)} ${(cx + r).toFixed(3)} ${(cy - k).toFixed(3)} ${(cx + r).toFixed(3)} ${cy.toFixed(3)} c`,
+    "h",
+  ].join("\n");
+}
+
+function buildFontVectorPdf(stream, width = 400, height = 300) {
+  const objs = [
+    "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+    `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>\nendobj\n`,
+    `4 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}endstream\nendobj\n`,
+    "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+    "6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats >>\nendobj\n",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  for (const obj of objs) {
+    offsets.push(pdf.length);
+    pdf += obj;
+  }
+  const xrefPos = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i < offsets.length; i++) {
+    pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`;
+  return new Uint8Array(Buffer.from(pdf, "latin1"));
 }
 
 function jsonReq(body) {
@@ -653,4 +807,249 @@ test("MCP digitize_figure tool contract and POST /api/mcp execution across all m
   const ssrfJson = await ssrfRes.json();
   assert.equal(ssrfJson.result.isError, true);
   assert.match(ssrfJson.result.content[0].text, /Private or loopback URLs are not allowed/i);
+
+  const jpgMcpRes = await mcpRoute.POST(
+    jsonReq({
+      jsonrpc: "2.0",
+      id: 5,
+      method: "tools/call",
+      params: {
+        name: "digitize_figure",
+        arguments: {
+          mode: "raster_png",
+          imageBase64: SAMPLE_TWO_SERIES_JPEG_B64,
+          targetRgb: [248, 118, 109],
+          colorTolerance: 35,
+          xAxisRefs: [
+            { position: 0, value: 0 },
+            { position: 32, value: 3.2 },
+          ],
+          claims: [{ label: "JPEG coral", reported: "1.15", seriesIndex: 0, axis: "x" }],
+        },
+      },
+    }),
+  );
+  assert.equal(jpgMcpRes.status, 200);
+  const jpgMcpPayload = JSON.parse((await jpgMcpRes.json()).result.content[0].text);
+  assert.equal(jpgMcpPayload.blobs.length, 1);
+  assert.equal(jpgMcpPayload.claimChecks[0].status, "consistent");
+});
+
+test("digitizePdfVectorPage captures stroked open-circle Bezier markers, batched subpaths, and stroked curves", async () => {
+  const stream = [
+    "q",
+    "0.1 0.2 0.8 RG",
+    circleBezierPath(120, 140, 2.7),
+    "S",
+    circleBezierPath(180, 170, 2.7),
+    circleBezierPath(240, 210, 2.7),
+    "S",
+    "0.8 0.1 0.1 RG",
+    "97.5 97.5 m 102.5 97.5 l 102.5 102.5 l 97.5 102.5 l h S",
+    "147 100 m 153 100 l 150 105 l h S",
+    "0 0 0 RG",
+    "50 60 m 50 56 l S",
+    "46 80 m 50 80 l S",
+    "0 0.5 0 RG",
+    "60 70 m 100 190 160 190 220 90 c S",
+    "0.9 0.3 0.2 rg",
+    circleBezierPath(280, 120, 2.5),
+    circleBezierPath(310, 160, 2.5),
+    "f",
+    "Q",
+  ].join("\n");
+
+  const pdfBytes = buildMultiPageVectorPdf([`${stream}\n`]);
+  const res = await digitizePdfVectorPage(pdfBytes, 1);
+
+  const strokedMarkers = res.markers.filter((m) => m.paintMode === "stroke");
+  const filledMarkers = res.markers.filter((m) => m.paintMode === "fill");
+  assert.equal(strokedMarkers.length, 5);
+  assert.equal(filledMarkers.length, 2);
+
+  const circleXs = strokedMarkers
+    .filter((m) => m.fillRgb[2] > 180)
+    .map((m) => m.x)
+    .toSorted((a, b) => a - b);
+  assert.equal(circleXs.length, 3);
+  assert.ok(Math.abs(circleXs[0] - 120) < 0.1);
+  assert.ok(Math.abs(circleXs[1] - 180) < 0.1);
+  assert.ok(Math.abs(circleXs[2] - 240) < 0.1);
+
+  const filledXs = filledMarkers.map((m) => m.x).toSorted((a, b) => a - b);
+  assert.ok(Math.abs(filledXs[0] - 280) < 0.1);
+  assert.ok(Math.abs(filledXs[1] - 310) < 0.1);
+
+  const greenCurveLines = res.lines.filter((ln) => ln.strokeRgb[1] > 100 && ln.strokeRgb[0] < 20);
+  assert.equal(greenCurveLines.length, 8);
+  assert.ok(Math.abs(greenCurveLines[0].x0 - 60) < 0.1);
+  assert.ok(Math.abs(greenCurveLines[greenCurveLines.length - 1].x1 - 220) < 0.1);
+
+  const blackTicks = res.lines.filter(
+    (ln) => ln.strokeRgb[0] === 0 && ln.strokeRgb[1] === 0 && ln.strokeRgb[2] === 0,
+  );
+  assert.equal(blackTicks.length, 2);
+});
+
+test("digitizePdfVectorPage extracts ZapfDingbats glyph markers and axis tick text labels", async () => {
+  const stream = [
+    "BT /F1 8 Tf 95 40 Td (0.0) Tj ET",
+    "BT /F1 8 Tf 195 40 Td (0.5) Tj ET",
+    "BT /F1 8 Tf 295 40 Td (1.0) Tj ET",
+    "BT /F1 8 Tf 40 100 Td (10) Tj ET",
+    "BT /F1 8 Tf 40 200 Td (20) Tj ET",
+    "BT /F2 6 Tf 150 150 Td (l) Tj ET",
+    "BT /F2 6 Tf 250 180 Td (l) Tj ET",
+  ].join("\n");
+
+  const pdfBytes = buildFontVectorPdf(`${stream}\n`);
+  const uncalibrated = await digitizePdfVectorPage(pdfBytes, 1);
+
+  const labelTexts = new Set(uncalibrated.labels.map((l) => l.text));
+  assert.ok(labelTexts.has("0.0"));
+  assert.ok(labelTexts.has("0.5"));
+  assert.ok(labelTexts.has("1.0"));
+  assert.ok(labelTexts.has("10"));
+  assert.ok(labelTexts.has("20"));
+
+  const tick0 = uncalibrated.labels.find((l) => l.text === "0.0");
+  const tick1 = uncalibrated.labels.find((l) => l.text === "1.0");
+  const yTick10 = uncalibrated.labels.find((l) => l.text === "10");
+  const yTick20 = uncalibrated.labels.find((l) => l.text === "20");
+  assert.ok(tick0 && tick1 && yTick10 && yTick20);
+
+  const xAxis = calibrateAxis([
+    { position: tick0.x, value: 0.0 },
+    { position: tick1.x, value: 1.0 },
+  ]);
+  const yAxis = calibrateAxis([
+    { position: yTick10.y, value: 10 },
+    { position: yTick20.y, value: 20 },
+  ]);
+
+  const calibrated = await digitizePdfVectorPage(pdfBytes, 1, { xAxis, yAxis });
+  const glyphMarkers = calibrated.markers.filter((m) => m.paintMode === "glyph");
+  assert.equal(glyphMarkers.length, 2);
+  assert.deepEqual(glyphMarkers[0].fillRgb, [0, 0, 0]);
+  assert.ok(glyphMarkers[0].dataX !== undefined && glyphMarkers[0].xReadingError !== undefined);
+  assert.ok(glyphMarkers[0].dataY !== undefined && glyphMarkers[0].yReadingError !== undefined);
+  assert.ok(glyphMarkers[1].dataX > glyphMarkers[0].dataX);
+});
+
+test("decodePngRgb decodes Adam7 interlaced RGB, 4-bit indexed PLTE, and 1-bit grayscale PNGs", () => {
+  const width = 37;
+  const height = 29;
+  const rgb = new Uint8Array(width * height * 3).fill(255);
+  const coral = [248, 118, 109];
+  const teal = [0, 191, 196];
+  for (let y = 6; y <= 10; y++) {
+    for (let x = 8; x <= 12; x++) {
+      const idx = (y * width + x) * 3;
+      rgb[idx] = coral[0];
+      rgb[idx + 1] = coral[1];
+      rgb[idx + 2] = coral[2];
+    }
+  }
+  for (let y = 18; y <= 22; y++) {
+    for (let x = 24; x <= 28; x++) {
+      const idx = (y * width + x) * 3;
+      rgb[idx] = teal[0];
+      rgb[idx + 1] = teal[1];
+      rgb[idx + 2] = teal[2];
+    }
+  }
+
+  const adam7Png = encodeAdam7RgbPng(width, height, rgb);
+  const decodedAdam7 = decodePngRgb(adam7Png);
+  assert.equal(decodedAdam7.width, width);
+  assert.equal(decodedAdam7.height, height);
+  assert.deepEqual(Array.from(decodedAdam7.data), Array.from(rgb));
+
+  const adam7Coral = digitizeRasterColorBlobs(adam7Png, { targetRgb: coral, tol: 20 });
+  assert.equal(adam7Coral.blobs.length, 1);
+  assert.equal(adam7Coral.blobs[0].x, 10);
+  assert.equal(adam7Coral.blobs[0].y, 8);
+  assert.equal(adam7Coral.blobs[0].pixels, 25);
+
+  const samples4 = new Uint8Array(15 * 11).fill(0);
+  for (let y = 3; y <= 6; y++) {
+    for (let x = 5; x <= 8; x++) {
+      samples4[y * 15 + x] = 2;
+    }
+  }
+  const palette4 = new Uint8Array([255, 255, 255, 0, 0, 0, 248, 118, 109, 0, 191, 196]);
+  const png4 = encodeSubBytePng({
+    width: 15,
+    height: 11,
+    bitDepth: 4,
+    colorType: 3,
+    samples: samples4,
+    palette: palette4,
+  });
+  const blobs4 = digitizeRasterColorBlobs(png4, { targetRgb: coral, tol: 10 });
+  assert.equal(blobs4.blobs.length, 1);
+  assert.equal(blobs4.blobs[0].x, 6.5);
+  assert.equal(blobs4.blobs[0].y, 4.5);
+  assert.equal(blobs4.blobs[0].pixels, 16);
+
+  const samples1 = new Uint8Array([1, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0]);
+  const png1 = encodeSubBytePng({
+    width: 6,
+    height: 2,
+    bitDepth: 1,
+    colorType: 0,
+    samples: samples1,
+  });
+  const dec1 = decodePngRgb(png1);
+  assert.equal(dec1.data[0], 255);
+  assert.equal(dec1.data[3], 0);
+  assert.equal(dec1.data[(1 * 6 + 3) * 3], 255);
+});
+
+test("decodeRasterImageRgb, digitizeRasterImage, and CLI raster mode digitize JPEG figures", async () => {
+  const jpegBytes = new Uint8Array(Buffer.from(SAMPLE_TWO_SERIES_JPEG_B64, "base64"));
+  const decoded = await decodeRasterImageRgb(jpegBytes);
+  assert.equal(decoded.width, 32);
+  assert.equal(decoded.height, 32);
+
+  const xAxis = calibrateAxis([
+    { position: 0, value: 0 },
+    { position: 32, value: 3.2 },
+  ]);
+  const coralRes = await digitizeRasterImage(jpegBytes, {
+    targetRgb: [248, 118, 109],
+    tol: 35,
+    xAxis,
+  });
+  assert.equal(coralRes.blobs.length, 1);
+  assert.ok(Math.abs(coralRes.blobs[0].x - 11.5) <= 0.5);
+  assert.ok(Math.abs(coralRes.blobs[0].y - 11.5) <= 0.5);
+  assert.ok(Math.abs(coralRes.blobs[0].dataX - 1.15) <= coralRes.blobs[0].dataXError);
+
+  const tealRes = await digitizeRasterImage(jpegBytes, {
+    targetRgb: [0, 191, 196],
+    tol: 35,
+    xAxis,
+  });
+  assert.equal(tealRes.blobs.length, 1);
+  assert.ok(Math.abs(tealRes.blobs[0].x - 23.5) <= 0.5);
+  assert.ok(Math.abs(tealRes.blobs[0].y - 19.5) <= 0.5);
+
+  const dir = mkdtempSync(join(tmpdir(), "pubbug-digitize-jpg-"));
+  const cliPath = resolve(import.meta.dirname, "..", "bin", "digitize.mjs");
+  try {
+    const jpgPath = join(dir, "series.jpg");
+    writeFileSync(jpgPath, jpegBytes);
+    const cliOut = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [cliPath, "raster", jpgPath, "--rgb", "0,191,196", "--tol", "35"],
+        { encoding: "utf8" },
+      ),
+    );
+    assert.equal(cliOut.blobs.length, 1);
+    assert.ok(Math.abs(cliOut.blobs[0].x - 23.5) <= 0.5);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
