@@ -658,6 +658,71 @@ test("CSV false-positive guards suppress simulation/comparison tables while reta
       }),
       false,
     );
+    assert.equal(
+      shouldKeepCsvAnomaly("data/clinical_trial_subjects.csv", {
+        id: "test-3",
+        kind: "fixed_triplet_ratios",
+        severity: "HIGH",
+        sheet: "CSV",
+        location: "CSV!B:D",
+        title: "Fixed triplet ratios across 12 rows",
+        detail: "Columns exhibit fixed triplet ratios with 0 formulas.",
+        cells: [],
+      }),
+      false,
+    );
+    assert.equal(
+      shouldKeepCsvAnomaly("simulation/out/validate_personfit.csv", {
+        id: "test-4",
+        kind: "duplicate_data_rows",
+        severity: "HIGH",
+        sheet: "CSV",
+        location: "CSV!rows 4,9",
+        title: "Duplicate numeric data rows",
+        detail: "Repeated validation rows in parameter grid.",
+        cells: [],
+      }),
+      false,
+    );
+    assert.equal(
+      shouldKeepCsvAnomaly("simulation/out/validate_personfit.csv", {
+        id: "test-5",
+        kind: "constant_group_sd",
+        severity: "HIGH",
+        sheet: "CSV",
+        location: "CSV!E2:E25",
+        title: "Constant group SD across conditions",
+        detail: "Deterministic zero/constant SD across validation conditions.",
+        cells: [],
+      }),
+      false,
+    );
+    assert.equal(
+      shouldKeepCsvAnomaly("data/clinical_trial_subjects.csv", {
+        id: "test-6",
+        kind: "duplicate_data_rows",
+        severity: "HIGH",
+        sheet: "CSV",
+        location: "CSV!rows 4,9",
+        title: "Duplicate numeric data rows",
+        detail: "Identical empirical subject rows across 8 biomarkers.",
+        cells: [],
+      }),
+      true,
+    );
+    assert.equal(
+      shouldKeepCsvAnomaly("data/clinical_trial_subjects.csv", {
+        id: "test-7",
+        kind: "constant_group_sd",
+        severity: "HIGH",
+        sheet: "CSV",
+        location: "CSV!E2:E25",
+        title: "Constant group SD across arms",
+        detail: "Identical SD across independent empirical cohorts.",
+        cells: [],
+      }),
+      true,
+    );
 
     const simAudit = await runLocalDossierAudit({ targetPath: simPath });
     assert.equal(simAudit.receipt.status, "clean");

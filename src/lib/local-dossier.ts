@@ -1194,6 +1194,7 @@ const CSV_FORMULA_DEPENDENT_KINDS = new Set<SpreadsheetAnomaly["kind"]>([
   "shared_decimal_tails",
   "simplex_mixture",
   "exact_sum_modulus",
+  "fixed_triplet_ratios",
 ]);
 
 function extractCsvHeaderBlock(text: string): string {
@@ -1256,12 +1257,19 @@ export function shouldKeepCsvAnomaly(
     const combined = `${anomaly.title} ${anomaly.detail}`;
     if (
       anomaly.meta?.literalOnly === true ||
-      /\b0\s+formulas?\b|\bliteral\b|\bfixed\s+proportions?\b|\bconstant\s+(?:dispersion\s+)?ratio\b|\bmultiples?\s+of\b|\bconvex\s+combinations?\b/i.test(
+      /\b0\s+formulas?\b|\bliteral\b|\bfixed\s+proportions?\b|\bconstant\s+(?:dispersion\s+)?ratio\b|\btriplet\s+ratios?\b|\bmultiples?\s+of\b|\bconvex\s+combinations?\b/i.test(
         combined,
       )
     ) {
       return false;
     }
+  }
+  if (
+    (anomaly.kind === "duplicate_data_rows" ||
+      anomaly.kind === "constant_group_sd") &&
+    CSV_SIM_OUTPUT_PATH_RE.test(filePath)
+  ) {
+    return false;
   }
   if (anomaly.kind === "shifted_column" || anomaly.kind === "cloned_column") {
     const combined = `${anomaly.title} ${anomaly.location} ${anomaly.detail}`;
