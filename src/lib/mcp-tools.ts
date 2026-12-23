@@ -990,6 +990,121 @@ export const MCP_TOOLS = [
     },
     annotations: { readOnlyHint: true },
   },
+  {
+    name: "digitize_figure",
+    description:
+      "Axis-calibrated scientific figure digitizer for vector PDF pages and raster RGB PNG figures with propagated linear/log10 reading-error bounds and prose-vs-figure claim checks. Supports vector_pdf (any 1-based page number), raster_png (4-connected RGB color blobs from base64 or public HTTPS URL), and axis_only calibration + claim comparison.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: ["vector_pdf", "raster_png", "axis_only"],
+          description: "Digitization mode: vector_pdf, raster_png, or axis_only.",
+        },
+        pdfBase64: {
+          type: "string",
+          description: "Base64-encoded PDF bytes for vector_pdf mode.",
+        },
+        page: {
+          type: "number",
+          description: "1-based PDF page number for vector_pdf mode (default 1).",
+        },
+        pngBase64: {
+          type: "string",
+          description: "Base64-encoded PNG bytes for raster_png mode.",
+        },
+        url: {
+          type: "string",
+          description: "Public HTTPS URL to a PNG (raster_png) or PDF (vector_pdf) figure.",
+        },
+        targetRgb: {
+          type: "array",
+          items: { type: "number" },
+          minItems: 3,
+          maxItems: 3,
+          description: "Target [r, g, b] color in 0..255 for raster_png blob extraction.",
+        },
+        colorTolerance: {
+          type: "number",
+          description: "Euclidean RGB distance threshold for raster_png mode (default 40).",
+        },
+        minPixels: {
+          type: "number",
+          description: "Minimum connected pixels per raster blob (default 4).",
+        },
+        xAxisRefs: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              position: { type: "number" },
+              value: { type: "number" },
+            },
+            required: ["position", "value"],
+            additionalProperties: false,
+          },
+          description: "Two or more {position, value} tick/gridline coordinates to calibrate the X axis.",
+        },
+        yAxisRefs: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              position: { type: "number" },
+              value: { type: "number" },
+            },
+            required: ["position", "value"],
+            additionalProperties: false,
+          },
+          description: "Two or more {position, value} tick/gridline coordinates to calibrate the Y axis.",
+        },
+        xLog: {
+          type: "boolean",
+          description: "Treat X axis as base-10 logarithmic (requires strictly positive reference values).",
+        },
+        yLog: {
+          type: "boolean",
+          description: "Treat Y axis as base-10 logarithmic (requires strictly positive reference values).",
+        },
+        positionError: {
+          type: "number",
+          description: "Position uncertainty in PDF points (vector_pdf/axis_only, default 0.05).",
+        },
+        positions: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              x: { type: "number" },
+              y: { type: "number" },
+            },
+            additionalProperties: false,
+          },
+          description: "Optional coordinates to map through calibrated axes in axis_only mode.",
+        },
+        claims: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              label: { type: "string" },
+              reported: { type: "string" },
+              seriesIndex: { type: "number" },
+              axis: { type: "string", enum: ["x", "y"] },
+              operator: { type: "string", enum: ["=", "<", ">", "<=", ">="] },
+            },
+            required: ["reported", "seriesIndex"],
+            additionalProperties: false,
+          },
+          description: "Optional prose/table claims checked against digitized marker/blob values with reading-error bounds.",
+        },
+      },
+      required: ["mode"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
 ];
 
 export const MCP_PROMPTS = [

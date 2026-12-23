@@ -1,0 +1,656 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import test from "node:test";
+import { zlibSync } from "fflate";
+import { require } from "./load-engine.mjs";
+
+const { NextRequest } = require("next/server");
+const {
+  calibrateAxis,
+  compareClaimToDigitizedValue,
+  computeAxisReadingError,
+  decodePngRgb,
+  digitizePdfVectorPage,
+  digitizeRasterColorBlobs,
+  mapAxisValue,
+} = require("../src/lib/figure-digitize.ts");
+const { MCP_TOOLS } = require("../src/lib/mcp-tools.ts");
+const mcpRoute = require("../src/app/api/mcp/route.ts");
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c ^= buf[i];
+    for (let k = 0; k < 8; k++) {
+      c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+    }
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function makePngChunk(type, data) {
+  const out = Buffer.alloc(12 + data.length);
+  out.writeUInt32BE(data.length, 0);
+  out.write(type, 4, 4, "ascii");
+  Buffer.from(data).copy(out, 8);
+  out.writeUInt32BE(crc32(out.subarray(4, 8 + data.length)), 8 + data.length);
+  return out;
+}
+
+function paeth(a, b, c) {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  if (pb <= pc) return b;
+  return c;
+}
+
+function encodePng({ width, height, colorType = 2, rawPixels, palette = null, varyFilters = false }) {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = colorType;
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+
+  const bpp = colorType === 2 ? 3 : colorType === 6 ? 4 : colorType === 3 ? 1 : 1;
+  const stride = width * bpp;
+  const scanlines = new Uint8Array(height * (stride + 1));
+
+  for (let y = 0; y < height; y++) {
+    const filter = varyFilters ? y % 5 : 0;
+    const rowOut = y * (stride + 1);
+    scanlines[rowOut] = filter;
+    const rowIn = y * stride;
+    for (let x = 0; x < stride; x++) {
+      const cur = rawPixels[rowIn + x];
+      const a = x >= bpp ? rawPixels[rowIn + x - bpp] : 0;
+      const b = y > 0 ? rawPixels[rowIn - stride + x] : 0;
+      const c = x >= bpp && y > 0 ? rawPixels[rowIn - stride + x - bpp] : 0;
+      let encoded = cur;
+      if (filter === 1) encoded = (cur - a) & 0xff;
+      else if (filter === 2) encoded = (cur - b) & 0xff;
+      else if (filter === 3) encoded = (cur - ((a + b) >> 1)) & 0xff;
+      else if (filter === 4) encoded = (cur - paeth(a, b, c)) & 0xff;
+      scanlines[rowOut + 1 + x] = encoded;
+    }
+  }
+
+  const compressed = zlibSync(scanlines);
+  const chunks = [
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    makePngChunk("IHDR", ihdr),
+  ];
+  if (palette) {
+    chunks.push(makePngChunk("PLTE", palette));
+  }
+  chunks.push(makePngChunk("IDAT", compressed));
+  chunks.push(makePngChunk("IEND", Buffer.alloc(0)));
+  return new Uint8Array(Buffer.concat(chunks));
+}
+
+function buildMultiPageVectorPdf(pageStreams, width = 400, height = 300) {
+  const objs = [];
+  const pageObjNums = [];
+  let nextObj = 3;
+  for (let i = 0; i < pageStreams.length; i++) {
+    const pageNum = nextObj++;
+    const contentNum = nextObj++;
+    pageObjNums.push({ pageNum, contentNum, stream: pageStreams[i] });
+  }
+
+  const kids = pageObjNums.map((p) => `${p.pageNum} 0 R`).join(" ");
+  objs.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  objs.push(`2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${pageObjNums.length} >>\nendobj\n`);
+
+  for (const p of pageObjNums) {
+    objs.push(
+      `${p.pageNum} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Contents ${p.contentNum} 0 R >>\nendobj\n`,
+    );
+    objs.push(
+      `${p.contentNum} 0 obj\n<< /Length ${p.stream.length} >>\nstream\n${p.stream}endstream\nendobj\n`,
+    );
+  }
+
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  for (const obj of objs) {
+    offsets.push(pdf.length);
+    pdf += obj;
+  }
+  const xrefPos = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i < offsets.length; i++) {
+    pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`;
+  return new Uint8Array(Buffer.from(pdf, "latin1"));
+}
+
+function xToPt(v) {
+  return 200 + v * 300;
+}
+
+function yToPt(v) {
+  return 50 + v * 35;
+}
+
+function jsonReq(body) {
+  return new NextRequest("https://pubbug.org/api/mcp", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+test("calibrateAxis handles exact linear, 4-point OLS residual, log10, and rejects invalid refs", () => {
+  const linear = calibrateAxis([
+    { position: 100, value: -0.1 },
+    { position: 300, value: 0.1 },
+  ]);
+  assert.ok(Math.abs(mapAxisValue(linear, 200) - 0.0) < 1e-12);
+  assert.ok(Math.abs(mapAxisValue(linear, 400) - 0.2) < 1e-12);
+  assert.ok(Math.abs(linear.residual) < 1e-12);
+  assert.ok(Math.abs(computeAxisReadingError(linear, 1.0) - 0.001) < 1e-12);
+  assert.ok(Math.abs(computeAxisReadingError(linear, 0.05) - 0.00005) < 1e-12);
+
+  const ols = calibrateAxis([
+    { position: 0, value: 0.0 },
+    { position: 100, value: 1.0 },
+    { position: 200, value: 2.05 },
+    { position: 300, value: 2.98 },
+  ]);
+  assert.equal(ols.referenceCount, 4);
+  assert.ok(ols.residual > 0.01);
+  assert.ok(computeAxisReadingError(ols, 0.0) === ols.residual);
+  assert.ok(computeAxisReadingError(ols, 0.05) > ols.residual);
+
+  const logAxis = calibrateAxis(
+    [
+      { position: 0, value: 10 },
+      { position: 100, value: 1000 },
+    ],
+    { log: true },
+  );
+  assert.ok(Math.abs(mapAxisValue(logAxis, 50) - 100) < 1e-9);
+  const logErr = computeAxisReadingError(logAxis, 1.0, 50);
+  const expectedLogErr = Math.abs(mapAxisValue(logAxis, 51) - mapAxisValue(logAxis, 49)) / 2;
+  assert.ok(Math.abs(logErr - expectedLogErr) < 1e-9);
+
+  const noisyLog = calibrateAxis(
+    [
+      { position: 0, value: 10 },
+      { position: 50, value: 108 },
+      { position: 100, value: 1000 },
+    ],
+    { log: true },
+  );
+  assert.ok(noisyLog.residual > 0);
+  assert.ok(computeAxisReadingError(noisyLog, 0, 50) > 0);
+
+  assert.throws(() => calibrateAxis([{ position: 5, value: 1 }]), /at least two/i);
+  assert.throws(
+    () =>
+      calibrateAxis([
+        { position: 5, value: 1 },
+        { position: 5, value: 2 },
+      ]),
+    /distinct/i,
+  );
+  assert.throws(
+    () =>
+      calibrateAxis(
+        [
+          { position: 0, value: 0 },
+          { position: 100, value: 10 },
+        ],
+        { log: true },
+      ),
+    /strictly positive/i,
+  );
+  assert.throws(
+    () =>
+      calibrateAxis(
+        [
+          { position: 0, value: -5 },
+          { position: 100, value: 10 },
+        ],
+        { log: true },
+      ),
+    /strictly positive/i,
+  );
+});
+
+test("digitizePdfVectorPage extracts markers, gridlines, CTM transforms, and calibrated data on any page", async () => {
+  const truePoints = [
+    [-0.348, 1.0],
+    [-0.23, 2.0],
+    [-0.083, 3.0],
+    [0.004, 4.0],
+    [0.12, 5.0],
+  ];
+
+  const commands = ["q"];
+  commands.push("0 0 1 RG", "[2 2] 0 d");
+  for (const v of [-0.1, 0.1]) {
+    const px = xToPt(v).toFixed(3);
+    commands.push(`${px} 50 m ${px} 260 l S`);
+  }
+  commands.push("1 0 0 RG", "[1 2] 0 d");
+  for (const v of [-0.05, 0.05]) {
+    const px = xToPt(v).toFixed(3);
+    commands.push(`${px} 50 m ${px} 260 l S`);
+  }
+  commands.push("0.5 0.5 0.5 RG", "[] 0 d");
+  for (const yv of [1, 3, 5]) {
+    const py = yToPt(yv).toFixed(3);
+    commands.push(`50 ${py} m 350 ${py} l S`);
+  }
+  commands.push("q", "1 0 0 1 10 20 cm", "0.9725 0.4627 0.4275 rg");
+  for (const [xv, yv] of truePoints) {
+    const lx = (xToPt(xv) - 10 - 3).toFixed(3);
+    const ly = (yToPt(yv) - 20 - 3).toFixed(3);
+    commands.push(`${lx} ${ly} 6 6 re f`);
+  }
+  commands.push("Q", "Q");
+
+  const pdfBytes = buildMultiPageVectorPdf([
+    "0 0 0 rg 10 10 10 10 re f\n",
+    `${commands.join("\n")}\n`,
+    "0 0 0 rg 20 20 10 10 re f\n",
+  ]);
+
+  const raw = await digitizePdfVectorPage(pdfBytes, 2);
+  assert.equal(raw.pageNumber, 2);
+  assert.equal(raw.pageCount, 3);
+  assert.equal(raw.markers.length, 5);
+
+  const verticalRefs = raw.lines
+    .filter((ln) => ln.orientation === "vertical" && ln.dashed)
+    .toSorted((a, b) => a.x0 - b.x0);
+  assert.equal(verticalRefs.length, 4);
+
+  const horizRefs = raw.lines
+    .filter((ln) => ln.orientation === "horizontal" && !ln.dashed)
+    .toSorted((a, b) => a.y0 - b.y0);
+  assert.equal(horizRefs.length, 3);
+
+  const xAxis = calibrateAxis([
+    { position: verticalRefs[0].x0, value: -0.1 },
+    { position: verticalRefs[1].x0, value: -0.05 },
+    { position: verticalRefs[2].x0, value: 0.05 },
+    { position: verticalRefs[3].x0, value: 0.1 },
+  ]);
+  const yAxis = calibrateAxis([
+    { position: horizRefs[0].y0, value: 1 },
+    { position: horizRefs[1].y0, value: 3 },
+    { position: horizRefs[2].y0, value: 5 },
+  ]);
+
+  const calibrated = await digitizePdfVectorPage(pdfBytes, 2, { xAxis, yAxis });
+  assert.equal(calibrated.markers.length, truePoints.length);
+  for (let i = 0; i < truePoints.length; i++) {
+    const m = calibrated.markers[i];
+    const [wantX, wantY] = truePoints[i];
+    assert.ok(Math.abs(m.fillRgb[0] - 248) <= 2);
+    assert.ok(Math.abs(m.fillRgb[1] - 118) <= 2);
+    assert.ok(Math.abs(m.fillRgb[2] - 109) <= 2);
+    assert.ok(Math.abs(m.dataX - wantX) <= m.xReadingError + 1e-4);
+    assert.ok(Math.abs(m.dataY - wantY) <= m.yReadingError + 1e-4);
+  }
+
+  await assert.rejects(() => digitizePdfVectorPage(pdfBytes, 9), /exceeds PDF page count/i);
+  await assert.rejects(() => digitizePdfVectorPage(pdfBytes, 0), /1-based positive integer/i);
+});
+
+test("decodePngRgb and digitizeRasterColorBlobs decode filtered PNGs and separate two RGB series", () => {
+  const width = 200;
+  const height = 120;
+  const rgb = new Uint8Array(width * height * 3);
+  rgb.fill(255);
+
+  const coral = [248, 118, 109];
+  const teal = [0, 191, 196];
+
+  const paintSquare = (cx, cy, half, color) => {
+    for (let y = cy - half; y <= cy + half; y++) {
+      for (let x = cx - half; x <= cx + half; x++) {
+        const idx = (y * width + x) * 3;
+        rgb[idx] = color[0];
+        rgb[idx + 1] = color[1];
+        rgb[idx + 2] = color[2];
+      }
+    }
+  };
+
+  const coralCenters = [
+    [40, 90],
+    [100, 60],
+    [160, 30],
+  ];
+  const tealCenters = [
+    [50, 80],
+    [150, 40],
+  ];
+  for (const [cx, cy] of coralCenters) paintSquare(cx, cy, 3, coral);
+  for (const [cx, cy] of tealCenters) paintSquare(cx, cy, 2, teal);
+
+  rgb[(10 * width + 10) * 3] = coral[0];
+  rgb[(10 * width + 10) * 3 + 1] = coral[1];
+  rgb[(10 * width + 10) * 3 + 2] = coral[2];
+
+  const png = encodePng({ width, height, colorType: 2, rawPixels: rgb, varyFilters: true });
+  const decoded = decodePngRgb(png);
+  assert.equal(decoded.width, width);
+  assert.equal(decoded.height, height);
+  assert.equal(decoded.data[(90 * width + 40) * 3], coral[0]);
+  assert.equal(decoded.data[(80 * width + 50) * 3 + 2], teal[2]);
+
+  const xAxis = calibrateAxis([
+    { position: 40, value: 0.0 },
+    { position: 160, value: 1.2 },
+  ]);
+  const yAxis = calibrateAxis([
+    { position: 90, value: 0.2 },
+    { position: 30, value: 0.8 },
+  ]);
+
+  const coralOut = digitizeRasterColorBlobs(png, {
+    targetRgb: coral,
+    tol: 30,
+    minPixels: 4,
+    xAxis,
+    yAxis,
+  });
+  assert.equal(coralOut.blobs.length, 3);
+  const byX = coralOut.blobs.toSorted((a, b) => a.x - b.x);
+  assert.equal(byX[0].pixels, 49);
+  assert.equal(byX[0].xError, 3.5);
+  assert.equal(byX[0].yError, 3.5);
+  assert.ok(Math.abs(byX[0].dataX - 0.0) <= byX[0].dataXError);
+  assert.ok(Math.abs(byX[0].dataY - 0.2) <= byX[0].dataYError);
+  assert.ok(Math.abs(byX[1].dataX - 0.6) <= byX[1].dataXError);
+  assert.ok(Math.abs(byX[1].dataY - 0.5) <= byX[1].dataYError);
+  assert.ok(Math.abs(byX[2].dataX - 1.2) <= byX[2].dataXError);
+  assert.ok(Math.abs(byX[2].dataY - 0.8) <= byX[2].dataYError);
+
+  const tealOut = digitizeRasterColorBlobs(decoded, {
+    targetRgb: teal,
+    tol: 25,
+    minPixels: 4,
+    xAxis,
+    yAxis,
+  });
+  assert.equal(tealOut.blobs.length, 2);
+  const tealByX = tealOut.blobs.toSorted((a, b) => a.x - b.x);
+  assert.equal(tealByX[0].pixels, 25);
+  assert.equal(tealByX[0].xError, 2.5);
+  assert.ok(Math.abs(tealByX[0].dataX - 0.1) <= tealByX[0].dataXError);
+  assert.ok(Math.abs(tealByX[1].dataX - 1.1) <= tealByX[1].dataXError);
+
+  const palIdx = new Uint8Array([0, 1, 1, 0]);
+  const palette = new Uint8Array([255, 255, 255, 10, 200, 30]);
+  const indexedPng = encodePng({ width: 2, height: 2, colorType: 3, rawPixels: palIdx, palette });
+  const indexedDecoded = decodePngRgb(indexedPng);
+  assert.deepEqual(Array.from(indexedDecoded.data.slice(3, 6)), [10, 200, 30]);
+});
+
+test("compareClaimToDigitizedValue separates consistent, within_reading_error, and disagrees", () => {
+  const exact = compareClaimToDigitizedValue({
+    label: "Effect A",
+    reported: "0.42",
+    digitized: 0.423,
+    readingError: 0.01,
+  });
+  assert.equal(exact.status, "consistent");
+  assert.equal(exact.printedHalfStep, 0.005);
+  assert.ok(Math.abs(exact.combinedTolerance - 0.015) < 1e-12);
+
+  const within = compareClaimToDigitizedValue({
+    label: "Effect B",
+    reported: "0.42",
+    digitized: 0.431,
+    readingError: 0.01,
+  });
+  assert.equal(within.status, "within_reading_error");
+
+  const clash = compareClaimToDigitizedValue({
+    label: "Effect C",
+    reported: "0.42",
+    digitized: 0.51,
+    readingError: 0.01,
+  });
+  assert.equal(clash.status, "disagrees");
+
+  const belowConsistent = compareClaimToDigitizedValue({
+    reported: "0.80",
+    digitized: 0.72,
+    readingError: 0.01,
+    operator: "<",
+  });
+  assert.equal(belowConsistent.status, "consistent");
+
+  const belowBorder = compareClaimToDigitizedValue({
+    reported: "0.80",
+    digitized: 0.804,
+    readingError: 0.01,
+    operator: "<",
+  });
+  assert.equal(belowBorder.status, "within_reading_error");
+
+  const belowClash = compareClaimToDigitizedValue({
+    reported: "0.80",
+    digitized: 0.86,
+    readingError: 0.01,
+    operator: "<",
+  });
+  assert.equal(belowClash.status, "disagrees");
+});
+
+test("bin/digitize.mjs CLI runs vector, raster, compare, and rejects invalid arguments", () => {
+  const dir = mkdtempSync(join(tmpdir(), "pubbug-digitize-cli-"));
+  const cliPath = resolve(import.meta.dirname, "..", "bin", "digitize.mjs");
+  try {
+    const pdfPath = join(dir, "plot.pdf");
+    const pdfBytes = buildMultiPageVectorPdf([
+      "q\n0.97 0.46 0.43 rg\n147 197 6 6 re f\nQ\n",
+    ]);
+    writeFileSync(pdfPath, pdfBytes);
+
+    const vecOut = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [cliPath, "vector", pdfPath, "1", "--x-refs", "100:0,200:1", "--y-refs", "100:0,200:10"],
+        { encoding: "utf8" },
+      ),
+    );
+    assert.equal(vecOut.markers.length, 1);
+    assert.ok(Math.abs(vecOut.markers[0].dataX - 0.5) < 1e-6);
+    assert.ok(Math.abs(vecOut.markers[0].dataY - 10) < 1e-6);
+
+    const pngPath = join(dir, "plot.png");
+    const rawRgb = new Uint8Array(40 * 40 * 3).fill(255);
+    for (let y = 18; y <= 22; y++) {
+      for (let x = 8; x <= 12; x++) {
+        const idx = (y * 40 + x) * 3;
+        rawRgb[idx] = 0;
+        rawRgb[idx + 1] = 191;
+        rawRgb[idx + 2] = 196;
+      }
+    }
+    writeFileSync(pngPath, encodePng({ width: 40, height: 40, colorType: 2, rawPixels: rawRgb }));
+
+    const rasOut = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [
+          cliPath,
+          "raster",
+          pngPath,
+          "--rgb",
+          "0,191,196",
+          "--tol",
+          "20",
+          "--x-refs",
+          "0:0,20:100",
+        ],
+        { encoding: "utf8" },
+      ),
+    );
+    assert.equal(rasOut.blobs.length, 1);
+    assert.equal(rasOut.blobs[0].x, 10);
+    assert.ok(Math.abs(rasOut.blobs[0].dataX - 50) < 1e-6);
+
+    const cmpOut = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [
+          cliPath,
+          "compare",
+          "--reported",
+          "0.80",
+          "--digitized",
+          "0.91",
+          "--reading-error",
+          "0.02",
+          "--operator",
+          "<",
+        ],
+        { encoding: "utf8" },
+      ),
+    );
+    assert.equal(cmpOut.status, "disagrees");
+
+    assert.throws(
+      () => execFileSync(process.execPath, [cliPath, "unknown"], { stdio: "pipe" }),
+      (err) => err.status === 2,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("MCP digitize_figure tool contract and POST /api/mcp execution across all modes", async () => {
+  const tool = MCP_TOOLS.find((t) => t.name === "digitize_figure");
+  assert.ok(tool, "digitize_figure must be registered in MCP_TOOLS");
+  assert.equal(tool.inputSchema.type, "object");
+  assert.equal(tool.inputSchema.additionalProperties, false);
+  assert.equal(tool.annotations.readOnlyHint, true);
+
+  const axisRes = await mcpRoute.POST(
+    jsonReq({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: {
+        name: "digitize_figure",
+        arguments: {
+          mode: "axis_only",
+          yAxisRefs: [
+            { position: 0, value: 10 },
+            { position: 100, value: 1000 },
+          ],
+          yLog: true,
+          positions: [{ y: 50 }],
+          claims: [{ label: "Midpoint", reported: "100", seriesIndex: 0, axis: "y", operator: "=" }],
+        },
+      },
+    }),
+  );
+  assert.equal(axisRes.status, 200);
+  const axisPayload = JSON.parse((await axisRes.json()).result.content[0].text);
+  assert.ok(Math.abs(axisPayload.positions[0].dataY - 100) < 1e-6);
+  assert.equal(axisPayload.claimChecks[0].status, "consistent");
+
+  const pdfBytes = buildMultiPageVectorPdf([
+    "q\n0.97 0.46 0.43 rg\n197 197 6 6 re f\nQ\n",
+  ]);
+  const vecRes = await mcpRoute.POST(
+    jsonReq({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: {
+        name: "digitize_figure",
+        arguments: {
+          mode: "vector_pdf",
+          pdfBase64: Buffer.from(pdfBytes).toString("base64"),
+          page: 1,
+          yAxisRefs: [
+            { position: 100, value: 0 },
+            { position: 200, value: 1 },
+          ],
+          claims: [{ label: "Bar 1", reported: "0.40", seriesIndex: 0, axis: "y", operator: "=" }],
+        },
+      },
+    }),
+  );
+  assert.equal(vecRes.status, 200);
+  const vecPayload = JSON.parse((await vecRes.json()).result.content[0].text);
+  assert.equal(vecPayload.markers.length, 1);
+  assert.equal(vecPayload.disagreementCount, 1);
+  assert.equal(vecPayload.claimChecks[0].status, "disagrees");
+
+  const rawRgb = new Uint8Array(60 * 60 * 3).fill(255);
+  for (let y = 28; y <= 32; y++) {
+    for (let x = 28; x <= 32; x++) {
+      const idx = (y * 60 + x) * 3;
+      rawRgb[idx] = 248;
+      rawRgb[idx + 1] = 118;
+      rawRgb[idx + 2] = 109;
+    }
+  }
+  const pngBytes = encodePng({ width: 60, height: 60, colorType: 2, rawPixels: rawRgb });
+  const rasRes = await mcpRoute.POST(
+    jsonReq({
+      jsonrpc: "2.0",
+      id: 3,
+      method: "tools/call",
+      params: {
+        name: "digitize_figure",
+        arguments: {
+          mode: "raster_png",
+          pngBase64: Buffer.from(pngBytes).toString("base64"),
+          targetRgb: [248, 118, 109],
+          colorTolerance: 30,
+          yAxisRefs: [
+            { position: 50, value: 0 },
+            { position: 10, value: 1 },
+          ],
+          claims: [{ label: "Point 0", reported: "0.50", seriesIndex: 0, axis: "y" }],
+        },
+      },
+    }),
+  );
+  assert.equal(rasRes.status, 200);
+  const rasPayload = JSON.parse((await rasRes.json()).result.content[0].text);
+  assert.equal(rasPayload.blobs.length, 1);
+  assert.equal(rasPayload.claimChecks[0].status, "consistent");
+
+  const ssrfRes = await mcpRoute.POST(
+    jsonReq({
+      jsonrpc: "2.0",
+      id: 4,
+      method: "tools/call",
+      params: {
+        name: "digitize_figure",
+        arguments: {
+          mode: "raster_png",
+          url: "http://127.0.0.1/internal.png",
+          targetRgb: [248, 118, 109],
+        },
+      },
+    }),
+  );
+  assert.equal(ssrfRes.status, 200);
+  const ssrfJson = await ssrfRes.json();
+  assert.equal(ssrfJson.result.isError, true);
+  assert.match(ssrfJson.result.content[0].text, /Private or loopback URLs are not allowed/i);
+});
