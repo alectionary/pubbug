@@ -483,6 +483,51 @@ test("Author Review local inspection is PDF page-aware and scans prose supplemen
     false,
     "Pure code files should not be scanned as prose",
   );
+
+  const repeatedMeasuresPdf = [
+    "[Page 1]",
+    "We enrolled N = 39 participants in a 3-level within-subject repeated-measures Valence ANOVA.",
+    "[Page 2]",
+    "Participants completed all three emotional cueing blocks.",
+    "[Page 3]",
+    "In the complete-case subgroup (n = 37), the Valence main effect was F(2, 70) = 4.12, p = .020.",
+  ].join("\n");
+  const rmResult = connection.inspectLocalSources([
+    { name: "overgeneral-memory.pdf", text: repeatedMeasuresPdf, coverage: "PDF" },
+  ]);
+  assert.equal(
+    rmResult.flags.filter(
+      (f) => f.label === "Degrees of freedom exceed declared sample size N",
+    ).length,
+    0,
+    "Cross-page repeated-measures context must suppress false sample_size_drift on Page 3",
+  );
+
+  const crossPageDriftPdf = [
+    "[Page 1]",
+    "We recruited N = 40 adults for a single-session cross-sectional evaluation.",
+    "[Page 2]",
+    "The test gave t(85) = 2.20, p = .031.",
+  ].join("\n");
+  const driftResult = connection.inspectLocalSources([
+    { name: "drift.pdf", text: crossPageDriftPdf, coverage: "PDF" },
+  ]);
+  const driftFlags = driftResult.flags.filter(
+    (f) => f.label === "Degrees of freedom exceed declared sample size N",
+  );
+  assert.equal(driftFlags.length, 1);
+  assert.equal(driftFlags[0].where, "Page 2");
+  assert.ok(crossPageDriftPdf.includes(driftFlags[0].quote));
+
+  const radicalPdf = "[Page 1]\n√0.49 × 0.36 = 0.420";
+  const radicalResult = connection.inspectLocalSources([
+    { name: "radical.pdf", text: radicalPdf, coverage: "PDF" },
+  ]);
+  assert.equal(
+    radicalResult.flags.filter((f) => f.label === "Product").length,
+    0,
+    "Radical-preceded product √0.49 × 0.36 = 0.420 must not emit a false Product flag",
+  );
 });
 
 test("Studio preserves PDF X-gap table columns, multi-chapter sections (>25), non-DOI labels, and bounded prompts", () => {

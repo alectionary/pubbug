@@ -1,5 +1,9 @@
 import { runByokStream, type ByokProvider } from "@/lib/byok";
 import {
+  runLogicChecks,
+  type LogicFinding,
+} from "@/lib/forensics/logic-checks";
+import {
   CLI_PROVIDERS,
   PROVIDER_NAMES,
   type CliProvider,
@@ -334,6 +338,87 @@ export type LocalSourceFinding = ReturnType<typeof inspect>["flags"][number] & {
   fileIndex: number;
 };
 
+const SAMPLE_SIZE_DRIFT_LABEL =
+  "Degrees of freedom exceed declared sample size N";
+const RADICAL_BEFORE_RE = /(?:[√∛∜]|sqrt\s*\()\s*$/i;
+
+function isProductPrecededByRadical(text: string, quote: string): boolean {
+  const needle = quote.trim();
+  if (!needle) return false;
+  let pos = text.indexOf(needle);
+  if (pos < 0) return false;
+  while (pos >= 0) {
+    const before = text.slice(Math.max(0, pos - 6), pos);
+    if (!RADICAL_BEFORE_RE.test(before)) return false;
+    pos = text.indexOf(needle, pos + needle.length);
+  }
+  return true;
+}
+
+function locateDriftOnPages(
+  pages: readonly string[],
+  finding: LogicFinding,
+): { pageIndex: number; quote: string } {
+  const statToken =
+    finding.excerpt.match(
+      /\b(?:[tF]|chi2|χ²)\s*\([^)]+\)\s*(?:=\s*[-−]?\d+(?:\.\d+)?)?/i,
+    )?.[0] ?? "";
+  const dfNum = finding.reported.match(/df\s*=\s*(\d+)/i)?.[1] ?? "";
+  const dfStatRe = dfNum
+    ? new RegExp(
+        `\\b(?:[tF]|chi2|χ²)\\s*\\((?:\\d+\\s*,\\s*)?${dfNum}\\s*\\)`,
+        "i",
+      )
+    : null;
+
+  for (let i = 0; i < pages.length; i += 1) {
+    const pageText = pages[i] ?? "";
+    if (!pageText) continue;
+    if (pageText.includes(finding.excerpt)) {
+      return { pageIndex: i, quote: finding.excerpt };
+    }
+  }
+  if (statToken) {
+    for (let i = 0; i < pages.length; i += 1) {
+      const pageText = pages[i] ?? "";
+      const hit = pageText.indexOf(statToken);
+      if (hit >= 0) {
+        const lineStart = pageText.lastIndexOf("\n", hit) + 1;
+        const nextNl = pageText.indexOf("\n", hit + statToken.length);
+        const lineEnd = nextNl < 0 ? pageText.length : nextNl;
+        return {
+          pageIndex: i,
+          quote: pageText.slice(lineStart, lineEnd).trim(),
+        };
+      }
+    }
+  }
+  if (finding.reported) {
+    for (let i = 0; i < pages.length; i += 1) {
+      const pageText = pages[i] ?? "";
+      if (pageText.includes(finding.reported)) {
+        return { pageIndex: i, quote: finding.reported };
+      }
+    }
+  }
+  if (dfStatRe) {
+    for (let i = 0; i < pages.length; i += 1) {
+      const pageText = pages[i] ?? "";
+      const match = dfStatRe.exec(pageText);
+      if (match && match.index !== undefined) {
+        const lineStart = pageText.lastIndexOf("\n", match.index) + 1;
+        const nextNl = pageText.indexOf("\n", match.index + match[0].length);
+        const lineEnd = nextNl < 0 ? pageText.length : nextNl;
+        return {
+          pageIndex: i,
+          quote: pageText.slice(lineStart, lineEnd).trim(),
+        };
+      }
+    }
+  }
+  return { pageIndex: 0, quote: finding.excerpt };
+}
+
 export function inspectLocalSources(files: Source[]) {
   const allFlags: LocalSourceFinding[] = [];
   const allMatches: LocalSourceFinding[] = [];
@@ -353,12 +438,43 @@ export function inspectLocalSources(files: Source[]) {
     coverages.push(
       fileIndex === 0 ? result.coverage : file.name + ": " + result.coverage,
     );
+    const multiPage = paged && pages.length > 1;
+    const seenDrift = new Set<string>();
     for (const flag of result.flags) {
+      if (multiPage && flag.label === SAMPLE_SIZE_DRIFT_LABEL) continue;
+      if (
+        flag.label === "Product" &&
+        isProductPrecededByRadical(file.text, flag.quote)
+      ) {
+        continue;
+      }
       allFlags.push({
         ...flag,
         fileIndex,
         where: fileIndex === 0 ? flag.where : file.name + " · " + flag.where,
       });
+    }
+    if (multiPage) {
+      const fullDocDrift = runLogicChecks(file.text).filter(
+        (f) => f.detector === "sample_size_drift",
+      );
+      for (const drift of fullDocDrift) {
+        const { pageIndex, quote } = locateDriftOnPages(pages, drift);
+        const pageWhere = `Page ${pageIndex + 1}`;
+        const where =
+          fileIndex === 0 ? pageWhere : file.name + " · " + pageWhere;
+        const dedupeKey = `${where}\0${drift.reported}\0${quote}`;
+        if (seenDrift.has(dedupeKey)) continue;
+        seenDrift.add(dedupeKey);
+        allFlags.push({
+          label: drift.label,
+          quote,
+          reason: drift.explanation,
+          advice: drift.assumption,
+          where,
+          fileIndex,
+        });
+      }
     }
     for (const match of result.matches) {
       allMatches.push({
