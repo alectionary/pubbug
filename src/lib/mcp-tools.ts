@@ -1075,6 +1075,11 @@ export const MCP_TOOLS = [
           type: "number",
           description: "Position uncertainty in PDF points (vector_pdf/axis_only, default 0.05).",
         },
+        maxMarkerSize: {
+          type: "number",
+          description:
+            "Optional maximum bounding-box width/height ceiling in PDF points for filled/stroked vector markers (default 24 pt for filled, 18 pt for stroked; increase to include larger bar-chart rectangles).",
+        },
         positions: {
           type: "array",
           items: {

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import { zlibSync } from "fflate";
+import { runDigitizeCli } from "../bin/digitize.mjs";
 import { require } from "./load-engine.mjs";
 
 const { NextRequest } = require("next/server");
@@ -1101,4 +1102,107 @@ test("digitizePdfVectorPage filters oversized filled panels, 1D hairlines, and c
     () => digitizePdfVectorPage(pdfBytes, 1, { maxMarkerSize: -5 }),
     /maxMarkerSize must be a positive finite number/i,
   );
+});
+
+test("CLI --page / --max-marker-size / --min-subpath-ops and MCP digitize_figure maxMarkerSize parity", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pubbug-digitize-parity-"));
+  const stream = [
+    "q",
+    "1 1 1 rg",
+    "20 20 80 60 re f",
+    "0.97 0.46 0.43 rg",
+    "147 197 6 6 re f",
+    "Q",
+  ].join("\n");
+  const pdfBytes = buildMultiPageVectorPdf([`${stream}\n`]);
+  try {
+    const pdfPath = join(dir, "panel.pdf");
+    writeFileSync(pdfPath, pdfBytes);
+
+    const positionalOut = await runDigitizeCli(["vector", pdfPath, "1"]);
+    assert.equal(positionalOut.markers.length, 1);
+
+    const flagPageOut = await runDigitizeCli([
+      "vector",
+      pdfPath,
+      "--page",
+      "1",
+      "--max-marker-size",
+      "100",
+      "--min-subpath-ops",
+      "1",
+    ]);
+    assert.equal(flagPageOut.markers.length, 2);
+    assert.ok(flagPageOut.markers.some((m) => Math.abs(m.width - 80) < 0.1));
+
+    await assert.rejects(
+      () => runDigitizeCli(["vector", pdfPath]),
+      /requires <file\.pdf> and a 1-based <page>/i,
+    );
+    await assert.rejects(
+      () => runDigitizeCli(["vector", pdfPath, "--page", "0"]),
+      /Invalid 1-based page number/i,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+
+  const defaultMcp = await mcpRoute.POST(
+    jsonReq({
+      jsonrpc: "2.0",
+      id: 10,
+      method: "tools/call",
+      params: {
+        name: "digitize_figure",
+        arguments: {
+          mode: "vector_pdf",
+          pdfBase64: Buffer.from(pdfBytes).toString("base64"),
+          page: 1,
+        },
+      },
+    }),
+  );
+  assert.equal(defaultMcp.status, 200);
+  const defaultPayload = JSON.parse((await defaultMcp.json()).result.content[0].text);
+  assert.equal(defaultPayload.markers.length, 1);
+
+  const expandedMcp = await mcpRoute.POST(
+    jsonReq({
+      jsonrpc: "2.0",
+      id: 11,
+      method: "tools/call",
+      params: {
+        name: "digitize_figure",
+        arguments: {
+          mode: "vector_pdf",
+          pdfBase64: Buffer.from(pdfBytes).toString("base64"),
+          page: 1,
+          maxMarkerSize: 100,
+        },
+      },
+    }),
+  );
+  assert.equal(expandedMcp.status, 200);
+  const expandedPayload = JSON.parse((await expandedMcp.json()).result.content[0].text);
+  assert.equal(expandedPayload.markers.length, 2);
+
+  const invalidMcp = await mcpRoute.POST(
+    jsonReq({
+      jsonrpc: "2.0",
+      id: 12,
+      method: "tools/call",
+      params: {
+        name: "digitize_figure",
+        arguments: {
+          mode: "vector_pdf",
+          pdfBase64: Buffer.from(pdfBytes).toString("base64"),
+          page: 1,
+          maxMarkerSize: -10,
+        },
+      },
+    }),
+  );
+  assert.equal(invalidMcp.status, 200);
+  const invalidJson = await invalidMcp.json();
+  assert.equal(invalidJson.result.isError, true);
 });

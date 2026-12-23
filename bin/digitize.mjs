@@ -13,7 +13,7 @@ const {
 
 const USAGE = [
   "Usage:",
-  "  node bin/digitize.mjs vector <file.pdf> <page> [--x-refs p1:v1,p2:v2] [--y-refs p1:v1,p2:v2] [--x-log] [--y-log] [--position-error 0.05]",
+  "  node bin/digitize.mjs vector <file.pdf> [<page> | --page <n>] [--x-refs p1:v1,p2:v2] [--y-refs p1:v1,p2:v2] [--x-log] [--y-log] [--position-error 0.05] [--max-marker-size 24] [--min-subpath-ops 1]",
   "  node bin/digitize.mjs raster <image.png|jpg|webp> --rgb r,g,b [--tol 40] [--min-pixels 4] [--x-refs p1:v1,p2:v2] [--y-refs p1:v1,p2:v2] [--x-log] [--y-log]",
   "  node bin/digitize.mjs compare --reported <val> --digitized <val> --reading-error <err> [--operator =|<|>|<=|>=] [--label <name>]",
 ].join("\n");
@@ -99,22 +99,34 @@ export async function runDigitizeCli(argv) {
   const yAxis = yRefs ? calibrateAxis(yRefs, { log: flags.get("--y-log") === "true" }) : undefined;
 
   if (command === "vector") {
-    if (positionals.length < 2) {
-      throw new Error("vector mode requires <file.pdf> and 1-based <page>.");
+    if (positionals.length < 1) {
+      throw new Error("vector mode requires <file.pdf> and a 1-based <page> (positional or --page <n>).");
+    }
+    const rawPage = flags.has("--page") ? flags.get("--page") : positionals[1];
+    if (rawPage === undefined || rawPage.trim() === "") {
+      throw new Error("vector mode requires <file.pdf> and a 1-based <page> (positional or --page <n>).");
     }
     const pdfPath = resolve(positionals[0]);
-    const page = Number.parseInt(positionals[1], 10);
-    if (!Number.isInteger(page) || page < 1 || String(page) !== positionals[1].trim()) {
-      throw new Error(`Invalid 1-based page number "${positionals[1]}".`);
+    const page = Number.parseInt(rawPage, 10);
+    if (!Number.isInteger(page) || page < 1 || String(page) !== rawPage.trim()) {
+      throw new Error(`Invalid 1-based page number "${rawPage}".`);
     }
     const positionError = flags.has("--position-error")
       ? parseFiniteNumber(flags.get("--position-error"), "--position-error")
+      : undefined;
+    const maxMarkerSize = flags.has("--max-marker-size")
+      ? parseFiniteNumber(flags.get("--max-marker-size"), "--max-marker-size")
+      : undefined;
+    const minSubpathOps = flags.has("--min-subpath-ops")
+      ? parseFiniteNumber(flags.get("--min-subpath-ops"), "--min-subpath-ops")
       : undefined;
     const bytes = new Uint8Array(await readFile(pdfPath));
     return digitizePdfVectorPage(bytes, page, {
       ...(xAxis ? { xAxis } : {}),
       ...(yAxis ? { yAxis } : {}),
       ...(positionError !== undefined ? { positionError } : {}),
+      ...(maxMarkerSize !== undefined ? { maxMarkerSize } : {}),
+      ...(minSubpathOps !== undefined ? { minSubpathOps } : {}),
     });
   }
 
@@ -166,6 +178,9 @@ const isDirectRun =
   process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 
 if (isDirectRun) {
+  process.stdout.on("error", (err) => {
+    if (err && err.code === "EPIPE") process.exit(0);
+  });
   try {
     const result = await runDigitizeCli(process.argv.slice(2));
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);

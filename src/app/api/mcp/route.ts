@@ -183,6 +183,7 @@ const DigitizeFigureArgsSchema = z.object({
   xLog: z.boolean().optional(),
   yLog: z.boolean().optional(),
   positionError: z.number().finite().min(0).optional(),
+  maxMarkerSize: z.number().finite().positive().optional(),
   positions: z
     .array(
       z.object({
@@ -1569,6 +1570,9 @@ async function runTool(
           ...(yAxis ? { yAxis } : {}),
           ...(input.positionError !== undefined
             ? { positionError: input.positionError }
+            : {}),
+          ...(input.maxMarkerSize !== undefined
+            ? { maxMarkerSize: input.maxMarkerSize }
             : {}),
         });
         const claimChecks = evaluateClaims(
