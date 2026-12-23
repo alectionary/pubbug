@@ -7,9 +7,15 @@ const { compareFlags } = require("../src/lib/domain/revision-check.ts");
 const { checkNumbers } = require("../src/lib/forensics/numbers.ts");
 const { runStatCheckSummary } = require("../src/lib/forensics/statcheck.ts");
 const { runGrimSummary } = require("../src/lib/forensics/grim.ts");
-
+const {
+  extractLocalDocxText,
+  scanAdvancedAndLogicText,
+} = require("../src/lib/local-dossier.ts");
 const { investigate } = require("../src/lib/specialists.ts");
 const { checkRemainders } = require("../src/lib/remainder.ts");
+
+const MAX_TEXT_CHARS = 2_000_000;
+const CHUNK_CHAR_BUDGET = 160_000;
 
 function prose(source) {
   let fence;
@@ -25,14 +31,109 @@ function prose(source) {
   }).join("\n");
 }
 
-function scan(file, buffer) {
+function splitLineChunks(text) {
+  if (text.length <= CHUNK_CHAR_BUDGET) {
+    return [{ text, baseLine: 0 }];
+  }
+  const lines = text.split("\n");
+  const chunks = [];
+  let startLine = 0;
+  let accChars = 0;
+  let lastBlankLine = -1;
+
+  for (let i = 0; i < lines.length; i++) {
+    const lineLen = lines[i].length + 1;
+    if (lines[i].trim() === "" && accChars >= CHUNK_CHAR_BUDGET * 0.6) {
+      lastBlankLine = i;
+    }
+    if (accChars + lineLen > CHUNK_CHAR_BUDGET && i > startLine) {
+      const cut = lastBlankLine > startLine ? lastBlankLine + 1 : i;
+      chunks.push({ text: lines.slice(startLine, cut).join("\n"), baseLine: startLine });
+      startLine = cut;
+      accChars = lines.slice(startLine, i + 1).reduce((s, l) => s + l.length + 1, 0);
+      lastBlankLine = -1;
+    } else {
+      accChars += lineLen;
+    }
+  }
+  if (startLine < lines.length) {
+    chunks.push({ text: lines.slice(startLine).join("\n"), baseLine: startLine });
+  }
+  return chunks;
+}
+
+function passage(text, fullMode) {
+  const chunks = splitLineChunks(text);
+  const flags = [];
+  const analyses = [];
+  const seenFlags = new Set();
+  const seenAnalyses = new Set();
+  let matches = 0;
+
+  for (const { text: chunkText, baseLine } of chunks) {
+    const stats = runStatCheckSummary(chunkText);
+    const means = runGrimSummary(chunkText);
+    matches += stats.consistent + means.consistent;
+
+    function flag(kind, quote, detail) {
+      const offset = chunkText.indexOf(quote);
+      const line = offset < 0 ? null : baseLine + chunkText.slice(0, offset).split("\n").length;
+      const dedupeKey = JSON.stringify([kind, quote, detail, line]);
+      if (seenFlags.has(dedupeKey)) return;
+      seenFlags.add(dedupeKey);
+      flags.push({ kind, quote, detail, line });
+    }
+
+    for (const n of checkNumbers(chunkText)) {
+      if (n.mismatch) flag(n.proof.method, n.excerpt, n.result);
+      else matches++;
+    }
+    for (const s of stats.findings) flag("p-value", s.rawMatch, s.explanation);
+    for (const m of means.findings) flag("mean", m.rawMatch, m.explanation);
+    for (const r of checkRemainders(chunkText)) flag("remaining count", r.excerpt, r.explanation);
+    for (const f of investigate([{ name: "manuscript", text: chunkText }]).findings) {
+      if (f.kind === "calculation") {
+        const key = JSON.stringify([f.title, f.evidence, f.detail]);
+        if (!seenAnalyses.has(key)) {
+          seenAnalyses.add(key);
+          analyses.push(f);
+        }
+      } else {
+        flag("study design " + f.kind, f.evidence, f.title + " " + f.detail + " " + f.action);
+      }
+    }
+
+    const extra = scanAdvancedAndLogicText(chunkText);
+    for (const a of extra.advancedChecks) {
+      flag(a.label, a.excerpt, a.explanation);
+    }
+    for (const l of extra.logicChecks) {
+      flag(l.label, l.excerpt, l.explanation);
+    }
+    if (fullMode) {
+      for (const p of extra.phraseChecks) {
+        flag("wording", p.snippet, p.kind === "LLM_ARTIFACT" ? p.phrase : p.canonicalTerm);
+      }
+    }
+  }
+
+  return { flags, matches, analyses };
+}
+
+function scan(file, buffer, fullMode) {
+  if (/\.docx$/i.test(file)) {
+    if (buffer.length > 30_000_000) throw Error();
+    const { text } = extractLocalDocxText(buffer);
+    if (!text || text.includes("\0") || text.length > MAX_TEXT_CHARS) throw Error();
+    return passage(text, fullMode);
+  }
   const text = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
   if (text.includes("\0")) throw Error();
   if (!/\.ipynb$/i.test(file)) {
-    if (text.length > 200000) throw Error();
-    return passage(/\.(qmd|rmd)$/i.test(file) ? prose(text) : text);
+    if (text.length > MAX_TEXT_CHARS) throw Error();
+    return passage(/\.(qmd|rmd)$/i.test(file) ? prose(text) : text, fullMode);
   }
-  if (buffer.length > 10000000) throw Error();
+  if (buffer.length > 25_000_000) throw Error();
   const { cells } = JSON.parse(text);
   if (!Array.isArray(cells) || cells.length > 10000) throw Error();
   const combined = { flags: [], matches: 0, analyses: [] };
@@ -44,58 +145,41 @@ function scan(file, buffer) {
     if (!lines.every(s => typeof s === "string")) throw Error();
     const source = lines.join("");
     size += source.length;
-    if (size > 200000 || source.includes("\0")) throw Error();
-    const result = passage(prose(source));
-    combined.flags.push(...result.flags.map(f => ({...f, cell:index + 1})));
-    combined.analyses.push(...result.analyses.map(f => ({...f, cell:index + 1})));
+    if (size > MAX_TEXT_CHARS || source.includes("\0")) throw Error();
+    const result = passage(prose(source), fullMode);
+    combined.flags.push(...result.flags.map(f => ({ ...f, cell: index + 1 })));
+    combined.analyses.push(...result.analyses.map(f => ({ ...f, cell: index + 1 })));
     combined.matches += result.matches;
   }
   return combined;
 }
 
-function passage(text) {
-  const stats = runStatCheckSummary(text);
-  const means = runGrimSummary(text);
-  const flags = [];
-  let matches = stats.consistent + means.consistent;
-  function flag(kind, quote, detail) {
-    const offset = text.indexOf(quote);
-    flags.push({ kind, quote, detail, line: offset < 0 ? null : text.slice(0, offset).split("\n").length });
-  }
-  for (const n of checkNumbers(text)) {
-    if (n.mismatch) flag(n.proof.method, n.excerpt, n.result);
-    else matches++;
-  }
-  for (const s of stats.findings) flag("p-value", s.rawMatch, s.explanation);
-  for (const m of means.findings) flag("mean", m.rawMatch, m.explanation);
-  for (const r of checkRemainders(text)) flag("remaining count", r.excerpt, r.explanation);
-  const analyses = [];
-  for (const f of investigate([{name:"manuscript", text}]).findings) {
-    if (f.kind === "calculation") analyses.push(f);
-    else flag("study design " + f.kind, f.evidence, f.title + " " + f.detail + " " + f.action);
-  }
-  return { flags, matches, analyses };
-}
-
-const git = (...args) => execFileSync("git", args, { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 10000000 });
+const git = (...args) => execFileSync("git", args, { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 30_000_000 });
 
 const keys = r => r.flags.map(f => JSON.stringify([f.kind, f.quote, f.detail]));
 
-function previous(file, base) {
+function previous(file, base, fullMode) {
   if (!base || /^0+$/.test(base)) return;
   if (base !== "HEAD" && !/^[a-f0-9]{40}$/.test(base)) throw Error();
   if (!git("ls-tree", "-z", base, "--", ":(literal)" + file).length) return;
-  return scan(file, git("show", base + ":" + file));
+  return scan(file, git("show", base + ":" + file), fullMode);
 }
 
 try {
-  const [file, base, mode] = process.argv.slice(2);
-  if (!/\.(md|tex|txt|qmd|rmd|ipynb)$/i.test(file) || file.startsWith("/") || file.split("/").includes("..")) throw Error();
+  const argv = process.argv.slice(2);
+  const file = argv[0];
+  const rest = argv.slice(1);
+  const localMode = rest.includes("--local");
+  const fullMode = rest.includes("--full");
+  const base = rest.find(a => a !== "--local" && a !== "--full");
+  if (!file || !/\.(md|tex|txt|qmd|rmd|ipynb|docx)$/i.test(file) || file.startsWith("/") || file.split("/").includes("..")) throw Error();
   const inRunner = process.env.GITHUB_ACTIONS || process.env.GITLAB_CI;
-  const current = scan(file, inRunner
-    ? git("show", "HEAD:" + file)
-    : readFileSync(file));
-  const prior = previous(file, base);
+  const current = scan(
+    file,
+    inRunner ? git("show", "HEAD:" + file) : readFileSync(file),
+    fullMode,
+  );
+  const prior = previous(file, base, fullMode);
   const delta = prior && compareFlags(keys(prior), keys(current));
   const count = current.flags.length;
   const outcome = count ? "Review needed" : current.matches ? "No discrepancies found in the calculations checked" : "No calculations recognized";
@@ -109,11 +193,11 @@ try {
   }
   lines.push("Only recognized calculations and study designs were checked. A missing flag can mean the text changed or was removed.");
   const summary = lines.join("\n\n") + "\n";
-  if (mode === "--local" && !process.env.CI && !inRunner) console.log(JSON.stringify(current, null, 2));
+  if (localMode && !process.env.CI && !inRunner) console.log(JSON.stringify(current, null, 2));
   else console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
   process.exitCode = count ? 1 : current.matches ? 0 : 2;
 } catch {
-  console.error("Could not check the draft. Use .md, .tex, .txt, .qmd, .Rmd or .ipynb with up to 200,000 UTF-8 text characters and an available base commit. Notebooks must be at most 10 MB and 10,000 cells.");
+  console.error("Could not check the draft. Use .md, .tex, .txt, .qmd, .Rmd, .docx or .ipynb with up to 2,000,000 UTF-8 text characters and an available base commit. Notebooks must be at most 25 MB and 10,000 cells.");
   process.exitCode = 3;
 }

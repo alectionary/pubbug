@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { readdir, readFile, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { extname, join, resolve } from "node:path";
 
@@ -105,118 +104,18 @@ if (cmd === "screen-citations" && input) {
   }
 }
 
-if ((cmd === "verify" || cmd === "preflight") && input) {
+if ((cmd === "verify" || cmd === "preflight" || cmd === "dossier") && input) {
   try {
     const ciMode = args.includes("--ci");
     const sarifMode = args.includes("--sarif");
     const targetArg = args.find((a) => !a.startsWith("--")) || "";
     const targetPath = resolve(targetArg);
     const { require } = await import("../scripts/load-engine.mjs");
-    const xray = require("../src/lib/forensics/xray-sheet.ts");
-    const sup = require("../src/lib/forensics/supplement.ts");
-    const { auditMlCodeFiles } = require("../src/lib/forensics/code-audit.ts");
-    const { parseReferenceFile } = require("../src/lib/forensics/bibtex.ts");
-    const { reviewCalculations } = require("../src/lib/domain/calculation-review.ts");
-    const {
-      buildPreflightReceipt,
-      screenJatsXml,
-      toSarif,
-    } = require("../src/lib/domain/preflight-gate.ts");
+    const { runLocalDossierAudit } = require("../src/lib/local-dossier.ts");
+    const { toSarif } = require("../src/lib/domain/preflight-gate.ts");
 
-    const st = await stat(targetPath);
-    const files = [];
-    const allowed = new Set([".tex", ".md", ".txt", ".xml", ".nxml", ".xlsx", ".xls", ".csv", ".tsv", ".py", ".ipynb", ".bib", ".ris"]);
-    if (st.isDirectory()) {
-      const queue = [targetPath];
-      while (queue.length > 0 && files.length < 200) {
-        const dir = queue.shift();
-        const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
-        for (const entry of entries) {
-          if (entry.name.startsWith(".")) continue;
-          const full = join(dir, entry.name);
-          if (entry.isDirectory()) {
-            if (entry.name !== "node_modules" && entry.name !== ".venv") queue.push(full);
-          } else if (allowed.has(extname(entry.name).toLowerCase())) {
-            files.push(full);
-          }
-        }
-      }
-    } else {
-      files.push(targetPath);
-    }
-
-    let consistent = 0;
-    let inconclusive = 0;
-    const findings = [];
-    const bibIdentifiers = [];
-    const fileHashes = [];
-
-    for (const filePath of files) {
-      const ext = extname(filePath).toLowerCase();
-      const rawBuf = await readFile(filePath);
-      fileHashes.push({
-        file: filePath,
-        sha256: createHash("sha256").update(rawBuf).digest("hex"),
-        bytes: rawBuf.byteLength,
-      });
-      if (ext === ".xlsx" || ext === ".xls") {
-        const ab = rawBuf.buffer.slice(rawBuf.byteOffset, rawBuf.byteOffset + rawBuf.byteLength);
-        const parsed = await xray.analyzeXlsxBuffer(ab, filePath);
-        const supParsed = await sup.parseXlsxBuffer(ab).catch(() => null);
-        const prng = supParsed
-          ? sup.analyzeColumns(supParsed.columns, { fileName: filePath, sheetCount: supParsed.sheetCount })
-          : { prngHits: [], pairHits: [] };
-        for (const a of parsed.anomalies) {
-          findings.push({ file: filePath, kind: "spreadsheet", severity: a.severity, location: `${a.sheet} ${a.location}`, detail: a.detail });
-        }
-        for (const p of prng.prngHits) {
-          findings.push({ file: filePath, kind: "prng", severity: "HIGH", location: p.column || filePath, detail: `Matched seeded PRNG (${p.generator} seed ${p.seed})` });
-        }
-      } else if (ext === ".csv" || ext === ".tsv") {
-        const text = rawBuf.toString("utf8");
-        const parsed = xray.analyzeCsvText(text, filePath);
-        for (const a of parsed.anomalies) {
-          findings.push({ file: filePath, kind: "spreadsheet", severity: a.severity, location: a.location, detail: a.detail });
-        }
-      } else if (ext === ".xml" || ext === ".nxml") {
-        const xmlText = rawBuf.toString("utf8");
-        const xmlResult = screenJatsXml(xmlText, filePath);
-        consistent += xmlResult.consistent;
-        inconclusive += xmlResult.review.inconclusive;
-        findings.push(...xmlResult.findings);
-      } else if (ext === ".py" || ext === ".ipynb") {
-        const content = rawBuf.toString("utf8");
-        const rep = auditMlCodeFiles([{ name: filePath, content }], filePath);
-        for (const f of rep.findings) {
-          findings.push({ file: filePath, kind: "code", severity: f.severity, location: `${f.file}:${f.line}`, detail: `${f.rule}: ${f.explanation}` });
-        }
-      } else if (ext === ".bib" || ext === ".ris") {
-        const parsed = parseReferenceFile(rawBuf.toString("utf8"));
-        bibIdentifiers.push(...parsed.identifiers);
-      } else if (ext === ".tex" || ext === ".md" || ext === ".txt") {
-        const content = rawBuf.toString("utf8").slice(0, 200000);
-        const { numberChecks, statChecks, grimChecks, calculationReview } = reviewCalculations(content);
-        consistent += calculationReview.matches.length;
-        inconclusive += calculationReview.inconclusive;
-        for (const c of numberChecks) {
-          findings.push({ file: filePath, kind: "arithmetic", severity: "HIGH", location: c.excerpt, detail: `${c.proof.method}: computed ${c.result} vs printed ${c.proof.reported}` });
-        }
-        for (const s of statChecks) {
-          findings.push({ file: filePath, kind: "statcheck", severity: s.severity, location: s.rawMatch, detail: s.explanation });
-        }
-        for (const g of grimChecks) {
-          findings.push({ file: filePath, kind: "grim", severity: g.severity, location: g.rawMatch, detail: g.explanation });
-        }
-      }
-    }
-
-    const receipt = buildPreflightReceipt({
+    const { receipt } = await runLocalDossierAudit({
       targetPath,
-      files: fileHashes,
-      findings,
-      consistent,
-      inconclusive,
-      bibIdentifierCount: new Set(bibIdentifiers).size,
       privacyMode: ciMode ? "journal-ci" : "local-cli",
     });
     console.log(JSON.stringify(sarifMode ? toSarif(receipt) : receipt, null, 2));
@@ -224,6 +123,136 @@ if ((cmd === "verify" || cmd === "preflight") && input) {
   } catch (error) {
     console.error(error.message);
     await exitClean(1);
+  }
+}
+
+if (cmd === "reanalyze") {
+  try {
+    const { require } = await import("../scripts/load-engine.mjs");
+    const { reanalyze, reanalysisInputs } = require("../src/lib/author-reanalysis.ts");
+    const { derivation, derive } = require("../src/lib/author-derivation.ts");
+    const methodNames = [...Object.keys(reanalysisInputs), "derive"];
+
+    if (args.length === 0 || args[0] === "--list" || args[0] === "--help" || args[0] === "-h") {
+      console.log(
+        JSON.stringify(
+          {
+            methods: methodNames,
+            inputs: reanalysisInputs,
+            usage: {
+              reanalyze: "pubbug reanalyze <method> <v1> <v2> ...",
+              deriveFormula: 'pubbug reanalyze derive --formula "(x1-x2)/x3" [--label "Delta"] [--inputs "a,b,c"] <v1> <v2> <v3>',
+              deriveWork: 'pubbug reanalyze derive --work \'{"inputs":["a","b"],"steps":[{"label":"ratio","formula":"x1/x2"}]}\' <v1> <v2>',
+            },
+          },
+          null,
+          2,
+        ),
+      );
+      await exitClean(0);
+    }
+
+    const hasFormulaFlag = args.includes("--formula") || args.includes("--work");
+    const method = args[0] === "derive" || hasFormulaFlag ? "derive" : args[0];
+
+    if (method === "derive") {
+      const rest = args[0] === "derive" ? args.slice(1) : args.slice();
+      const formulas = [];
+      const labels = [];
+      let workJson = "";
+      let inputsCsv = "";
+      const rawValues = [];
+      for (let i = 0; i < rest.length; i++) {
+        const tok = rest[i];
+        if (tok === "--work" && i + 1 < rest.length) {
+          workJson = rest[++i];
+        } else if (tok === "--formula" && i + 1 < rest.length) {
+          formulas.push(rest[++i]);
+        } else if (tok === "--label" && i + 1 < rest.length) {
+          labels.push(rest[++i]);
+        } else if (tok === "--inputs" && i + 1 < rest.length) {
+          inputsCsv = rest[++i];
+        } else if (!tok.startsWith("--")) {
+          rawValues.push(tok);
+        }
+      }
+      const values = rawValues.map(Number);
+      if (values.length === 0 || !values.every(Number.isFinite)) {
+        throw Error("Provide finite numeric values for derive.");
+      }
+      let work;
+      if (workJson) {
+        work = derivation.parse(JSON.parse(workJson));
+      } else if (formulas.length > 0) {
+        const inputLabels = inputsCsv
+          ? inputsCsv.split(",").map((s) => s.trim()).filter(Boolean)
+          : values.map((_, idx) => `x${idx + 1}`);
+        work = derivation.parse({
+          inputs: inputLabels,
+          steps: formulas.map((formula, idx) => ({
+            label: labels[idx] || `Step ${idx + 1}`,
+            formula,
+          })),
+        });
+      } else {
+        throw Error('Specify --formula "<expr>" or --work \'<json>\' for derive.');
+      }
+      const derived = derive(values, work);
+      if (!derived) {
+        throw Error("Invalid derivation inputs or formula (every input x1..xN must be used with allowed operators/constants).");
+      }
+      console.log(JSON.stringify({ method: "derive", values, work, ...derived }, null, 2));
+      await exitClean(0);
+    }
+
+    if (!Object.hasOwn(reanalysisInputs, method)) {
+      throw Error(`Unknown reanalysis method "${method}". Supported methods: ${methodNames.join(", ")}`);
+    }
+    const rawValues = args.slice(1).filter((a) => !a.startsWith("--"));
+    const values = rawValues.map(Number);
+    const result = reanalyze(method, values);
+    if (!result) {
+      const expected = reanalysisInputs[method];
+      const hint = expected.length > 0 ? ` Expected inputs: ${expected.join(", ")}.` : "";
+      throw Error(`Invalid arguments for "${method}".${hint}`);
+    }
+    console.log(
+      JSON.stringify(
+        {
+          method,
+          values,
+          inputs: reanalysisInputs[method],
+          result,
+        },
+        null,
+        2,
+      ),
+    );
+    await exitClean(0);
+  } catch (error) {
+    console.error(error.message);
+    await exitClean(1);
+  }
+}
+
+if (cmd === "reproduce") {
+  const controller = new AbortController();
+  for (const sig of ["SIGINT", "SIGTERM"]) process.once(sig, () => controller.abort());
+  try {
+    if (args.length !== 1 || !args[0] || args[0].startsWith("--")) {
+      throw Error("Usage: pubbug reproduce <plan.json>");
+    }
+    const { reproduce } = await import("./reproduce.mjs");
+    const result = await reproduce(resolve(args[0]), undefined, controller.signal);
+    process.stdout.write(result.report);
+    await exitClean(result.matches ? 0 : 1);
+  } catch (error) {
+    console.error(
+      error.code || error instanceof SyntaxError
+        ? "Reproduction failed. Check local runtime, inputs, execution limits and output format."
+        : error.message,
+    );
+    await exitClean(2);
   }
 }
 
@@ -477,7 +506,7 @@ if (
   (["audit", "check", "preflight", "drive", "lookup"].includes(cmd) && !input)
 ) {
   console.error(
-    "pubbug connect [--json] | screen-citations <file|doi...> [--live] | missions [topic] | verify <file|folder> [--ci] | next [topic] | audit <doi|text> | preflight <finding.json> | xray <file.xlsx|csv> | code-audit <github-url|file.py> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | compute [status|register] | list | queue | task",
+    "pubbug connect [--json] | screen-citations <file|doi...> [--live] | missions [topic] | verify|dossier <file|folder> [--ci] [--sarif] | reanalyze <method|derive> <v...> | reproduce <plan.json> | next [topic] | audit <doi|text> | preflight <file|folder> [--ci] [--sarif] | xray <file.xlsx|csv> | code-audit <github-url|file> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | compute [status|register] | list | queue | task",
   );
   process.exit(1);
 }
