@@ -94,7 +94,7 @@ function parseSciOrDec(raw: string): NumVal | null {
       "⁸": "8",
       "⁹": "9",
     };
-    const expStr = [...sciSup[2]].map((ch) => supMap[ch] ?? ch).join("");
+    const expStr = sciSup[2].replace(/./g, (ch) => supMap[ch] ?? ch);
     const mantStr = sciSup[1].replace(/^\+/, "");
     const exp = Number(expStr);
     const mant = Number(mantStr);
