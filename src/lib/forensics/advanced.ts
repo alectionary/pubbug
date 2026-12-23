@@ -135,7 +135,13 @@ export interface AdvancedFinding {
     | "org_hunter_schmidt_vg"
     | "org_rwg_agreement_bounds"
     | "org_mediation_vaf_indirect"
-    | "org_selection_adverse_impact";
+    | "org_selection_adverse_impact"
+    | "pharma_nca_pk"
+    | "pharma_pd_si_fic"
+    | "pharma_amr_mic_bounds"
+    | "id_vaccine_efficacy"
+    | "id_epidem_growth_r0"
+    | "id_cfr_attack_rate";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
