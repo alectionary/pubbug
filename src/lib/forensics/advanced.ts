@@ -135,7 +135,13 @@ export interface AdvancedFinding {
     | "org_hunter_schmidt_vg"
     | "org_rwg_agreement_bounds"
     | "org_mediation_vaf_indirect"
-    | "org_selection_adverse_impact";
+    | "org_selection_adverse_impact"
+    | "econ_did_2x2_closure"
+    | "econ_iv_wald_closure"
+    | "econ_ols_fit_diagnostics"
+    | "econ_inequality_concentration"
+    | "econ_cea_icer_closure"
+    | "econ_oaxaca_decomposition";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
