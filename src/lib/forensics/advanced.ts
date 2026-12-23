@@ -135,7 +135,13 @@ export interface AdvancedFinding {
     | "org_hunter_schmidt_vg"
     | "org_rwg_agreement_bounds"
     | "org_mediation_vaf_indirect"
-    | "org_selection_adverse_impact";
+    | "org_selection_adverse_impact"
+    | "neuro_sdt_replay"
+    | "neuro_dti_tensor"
+    | "neuro_fmri_cluster"
+    | "neuro_eeg_spectral"
+    | "neuro_connectome_graph"
+    | "neuro_laterality_psychophysics";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
