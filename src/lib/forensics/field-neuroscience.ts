@@ -333,7 +333,7 @@ function getHeaderScaleFactor(header: string): number {
       "⁸": "8",
       "⁹": "9",
     };
-    const dec = [...supM[1]].map((ch) => map[ch] ?? ch).join("");
+    const dec = supM[1].replace(/[⁻⁺⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (ch) => map[ch] ?? ch);
     const exp = Number(dec);
     if (Number.isInteger(exp) && Math.abs(exp) <= 9) return Math.pow(10, exp);
   }
