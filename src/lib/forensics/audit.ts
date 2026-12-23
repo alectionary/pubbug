@@ -45,6 +45,7 @@ import { scanFieldSociology } from "./field-sociology";
 import { scanFieldPersonalityPsych } from "./field-personality-psych";
 import { scanFieldPsychometricsCapstone } from "./field-psychometrics-capstone";
 import { scanFieldOrgPsych } from "./field-org-psych";
+import { scanFieldEcologyGenetics } from "./field-ecology-genetics";
 import { runLogicChecks, type LogicFinding } from "./logic-checks";
 
 export interface AuditCoverage {
@@ -269,6 +270,11 @@ export async function runDeterministicAudit(
     () => scanFieldOrgPsych(scanBody),
     [],
   );
+  const fieldEcologyGeneticsChecks = runIsolated(
+    "field_ecology_genetics",
+    () => scanFieldEcologyGenetics(scanBody),
+    [],
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
@@ -303,6 +309,7 @@ export async function runDeterministicAudit(
     ...fieldPersonalityPsychChecks,
     ...fieldPsychCapstoneChecks,
     ...fieldOrgPsychChecks,
+    ...fieldEcologyGeneticsChecks,
   ];
   const logicChecks = runIsolated(
     "logic_checks",

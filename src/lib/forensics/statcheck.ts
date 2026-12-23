@@ -271,6 +271,34 @@ function parseReportedP(raw: string): { value: number; places: number } | null {
 
 export type StatisticReading = Omit<StatCheckFinding, "id" | "severity" | "explanation">;
 
+const PERMUTATION_F_CUE =
+  /\b(?:permanova|permdisp|adonis2?|anosim|amova|betadisper|pseudo[- ]?f|permut(?:ation|ational|ed)|distlm|db[- ]?rda|\brda\b|\bcca\b|canonical\s+correspondence|redundancy\s+analysis|capscale|procrustes\s+anova|rrpp|bray[- ]?curtis|jaccard|unifrac|s[øo]rensen|dissimilarity|multivariate\s+dispersion|beta\s+diversity|taxonomic\s+turnover|species\s+turnover|nestedness)\b/i;
+
+const RM_SPHERICITY_F_CUE =
+  /\b(?:repeated[- ]?measures?\s+anova|rm[- ]?anova|greenhouse[- ]?geisser|huynh[- ]?feldt|sphericity)\b/i;
+
+const NON_NORMAL_Z_CUE =
+  /\b(?:null\s+model|permut(?:ation|ational|ed)|nodf\b|rayleigh|standardized\s+effect\s+size|\bses\b|mantel|procrustes|rrpp|procD\.lm)\b/i;
+
+const MULTI_TEST_ADJ_CUE =
+  /\b(?:bonferroni|holm|benjamini|fdr|false\s+discovery|fwe[- ]?corrected|dunn'?s?\s+(?:post[- ]?hoc|test)|tukey|sidak|šidák|adjusted\s+p|p[- ]?adj(?:usted)?|padj|p_?adj|corrected\s+p|post[- ]?hoc)\b/i;
+
+const MNI_COORD_PREFIX_RE =
+  /\bx\s*=\s*-?\d+(?:\.\d+)?\s*[,;]\s*y\s*=\s*-?\d+(?:\.\d+)?\s*[,;]\s*$/i;
+
+function isIntegerBonferroniMultiple(
+  reportedP: number,
+  computedP: number,
+  places: number,
+): boolean {
+  if (computedP <= 0 || reportedP <= computedP) return false;
+  const ratio = reportedP / computedP;
+  if (ratio < 1.8 || ratio > 30.5) return false;
+  const k = Math.round(ratio);
+  const tol = 0.5 * 10 ** -places + 0.004;
+  return Math.abs(reportedP - Math.min(1, k * computedP)) <= tol;
+}
+
 export function runStatCheckSummary(
   text: string,
   visit?: (reading: StatisticReading, position: number) => void,
@@ -284,7 +312,9 @@ export function runStatCheckSummary(
   const normalized = text
     .replace(/−/g, "-")
     .replace(/–/g, "-")
-    .replace(/(?<![\p{L}\d])[\u2010\u2011\u2012\ufe63\uff0d](?=\.?\d)/gu, "-");
+    .replace(/(?<![\p{L}\d])[\u2010\u2011\u2012\ufe63\uff0d](?=\.?\d)/gu, "-")
+    .replace(/(?<=[eE])[\u2010\u2011\u2012\ufe63\uff0d](?=\d)/g, "-")
+    .replace(/(?<=10\s*)[\u2010\u2011\u2012\ufe63\uff0d](?=\d)/g, "-");
 
   const tRegex = new RegExp(
     String.raw`\bt\s*\(\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
@@ -380,11 +410,27 @@ export function runStatCheckSummary(
     const { value: repP, places } = parsedP;
     const key = `F:${df1}:${df2}:${statRaw}:${op}:${repP}:${places}`;
     if (df1 <= 0 || df2 <= 0 || !Number.isFinite(df1 + df2) || repP > 1) continue;
+    const fCtx = normalized.slice(
+      Math.max(0, m.index - 340),
+      Math.min(normalized.length, m.index + m[0].length + 180),
+    );
+    if (PERMUTATION_F_CUE.test(fCtx)) continue;
     const compP = pFromF(stat, df1, df2);
     const half = statHalfStep(statRaw);
     const pMin = pFromF(stat + half, df1, df2);
     const pMax = pFromF(Math.max(0, stat - half), df1, df2);
     if (![compP, pMin, pMax].every(Number.isFinite)) continue;
+    if (
+      df1 > 1 &&
+      op === "=" &&
+      RM_SPHERICITY_F_CUE.test(fCtx) &&
+      repP >= pMin - 0.5 * 10 ** -places - 1e-7
+    ) {
+      const pGgMax = pFromF(Math.max(0, stat - half), 1, Math.max(1, df2 / df1));
+      if (Number.isFinite(pGgMax) && repP <= pGgMax + 0.5 * 10 ** -places + 0.01) {
+        continue;
+      }
+    }
     const { isError, isDecisionError } = checkInconsistency(
       compP,
       pMin,
@@ -570,7 +616,28 @@ export function runStatCheckSummary(
     const { value: repP, places } = parsedP;
     const key = `z:${statRaw}:${op}:${repP}:${places}`;
     if (!Number.isFinite(stat) || repP > 1) continue;
+    const zPre = normalized.slice(Math.max(0, m.index - 60), m.index);
+    if (MNI_COORD_PREFIX_RE.test(zPre)) continue;
+    const zPost = normalized.slice(m.index + m[0].length, m.index + m[0].length + 30);
+    if (/^\s*[,;]\s*R\s*(?:2|²)\s*=/i.test(zPost)) continue;
+    const zCtx = normalized.slice(
+      Math.max(0, m.index - 260),
+      Math.min(normalized.length, m.index + m[0].length + 220),
+    );
+    if (NON_NORMAL_Z_CUE.test(zCtx)) continue;
     const compP = pFromZ(stat);
+    const zWideCtx = normalized.slice(
+      Math.max(0, m.index - 520),
+      Math.min(normalized.length, m.index + m[0].length + 520),
+    );
+    if (
+      op === "=" &&
+      repP > compP &&
+      (MULTI_TEST_ADJ_CUE.test(zCtx) ||
+        (/\bp\s*=\s*1(?:\.0+)?\b/i.test(zWideCtx) && isIntegerBonferroniMultiple(repP, compP, places)))
+    ) {
+      continue;
+    }
     const half = statHalfStep(statRaw);
     const absStat = Math.abs(stat);
     const pMin = pFromZ(absStat + half);

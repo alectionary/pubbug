@@ -135,7 +135,13 @@ export interface AdvancedFinding {
     | "org_hunter_schmidt_vg"
     | "org_rwg_agreement_bounds"
     | "org_mediation_vaf_indirect"
-    | "org_selection_adverse_impact";
+    | "org_selection_adverse_impact"
+    | "eco_alpha_diversity"
+    | "eco_beta_partition"
+    | "eco_popgen_fstats"
+    | "eco_hwe_genotypes"
+    | "eco_amova_closure"
+    | "eco_quantgen_heritability";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
