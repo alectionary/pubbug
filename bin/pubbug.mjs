@@ -11,9 +11,17 @@ const base =
   "https://pubbug.org";
 const input = args.join(" ");
 
+process.stdout.on("error", (err) => {
+  if (err && err.code === "EPIPE") process.exit(0);
+});
+
 async function exitClean(code = 0) {
   process.exitCode = code;
-  await new Promise((r) => process.stdout.write("", r));
+  if (!process.stdout.destroyed && process.stdout.writable) {
+    await new Promise((r) => {
+      process.stdout.write("", () => r());
+    });
+  }
   process.exit(code);
 }
 

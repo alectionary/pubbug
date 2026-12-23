@@ -307,6 +307,7 @@ export function inspect(pages: string[], pdf: boolean) {
       flags.push(item(f.label, f.excerpt, f.explanation, f.assumption));
     }
     for (const f of safeRun(() => runLogicChecks(text), [])) {
+      if (pages.length > 1 && f.detector === "sample_size_drift") continue;
       seenLogicKeys.add(`${f.detector}|${f.label}|${f.reported}`);
       flags.push(item(f.label, f.excerpt, f.explanation, f.assumption));
     }
@@ -323,9 +324,26 @@ export function inspect(pages: string[], pdf: boolean) {
       seenLogicKeys.add(key);
       let where = "Document";
       if (pdf) {
-        const hitPage = pages.findIndex(
-          (p) => p.includes(f.excerpt) || (f.reported.length >= 4 && p.includes(f.reported)),
-        );
+        let hitPage = pages.findIndex((p) => p.includes(f.excerpt));
+        if (hitPage < 0 && f.detector === "sample_size_drift") {
+          const dfMatch = /^df\s*=\s*(\d+(?:\.\d+)?)$/.exec(f.reported);
+          if (dfMatch?.[1]) {
+            const escapedDf = dfMatch[1].replace(/\./g, "\\.");
+            const dfRe = new RegExp(
+              `\\b(?:[tr]\\s*\\(\\s*${escapedDf}\\s*\\)|F\\s*\\([^,)]*,\\s*${escapedDf}\\s*\\))`,
+            );
+            hitPage = pages.findIndex((p) => dfRe.test(p));
+          }
+        }
+        if (hitPage < 0 && f.reported.length >= 4) {
+          hitPage = pages.findIndex((p) => p.includes(f.reported));
+        }
+        if (hitPage < 0 && f.excerpt.length >= 16) {
+          const tail = f.excerpt.slice(Math.floor(f.excerpt.length * 0.45)).trim();
+          if (tail.length >= 8) {
+            hitPage = pages.findIndex((p) => p.includes(tail));
+          }
+        }
         where = hitPage >= 0 ? `Page ${hitPage + 1}` : "Document";
       } else {
         const offset = joined.indexOf(f.excerpt);

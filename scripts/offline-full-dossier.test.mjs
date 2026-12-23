@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -896,6 +896,64 @@ test("PNG table-crop guard skips binary white-background tables, maxFiles report
     );
     assert.equal(revFixed.status, 0);
     assert.match(revFixed.stdout, /No longer detected: 1/);
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
+test("multi-page inspect suppresses single-page sample_size_drift context starvation while preserving genuine cross-page drift", () => {
+  const page1RepeatedMeasuresN39 =
+    "Participants were N = 39 adults (20 depressed and 19 nondepressed) tested in a 3-level within-subject repeated-measures Valence ANOVA.";
+  const page3SubgroupN37WithF2_70 =
+    "In the complete-case subgroup (n = 37), the Valence interaction was significant, F(2, 70) = 4.12, p = .020.";
+
+  const repeatedRes = inspect([page1RepeatedMeasuresN39, page3SubgroupN37WithF2_70], true);
+  assert.equal(
+    repeatedRes.flags.filter((f) => /Degrees of freedom exceed declared sample size/i.test(f.label)).length,
+    0,
+    "multi-page repeated-measures context on Page 1 must prevent false sample_size_drift on Page 3",
+  );
+
+  const genuineDrift = inspect(
+    [
+      "We recruited N = 40 participants.",
+      "The group comparison gave t(85) = 2.10, p = .039.",
+    ],
+    true,
+  );
+  const driftFlags = genuineDrift.flags.filter((f) =>
+    /Degrees of freedom exceed declared sample size/i.test(f.label),
+  );
+  assert.equal(driftFlags.length, 1);
+  assert.equal(driftFlags[0].where, "Page 2");
+});
+
+test("bin/pubbug.mjs exits cleanly without unhandled EPIPE when stdout closes early", async () => {
+  const work = await mkdtemp(join(tmpdir(), "pubbug-epipe-"));
+  try {
+    const lines = [];
+    for (let i = 1; i <= 150; i++) {
+      lines.push(`Row ${i}: 3 of 8 (75.${i % 9}%) reported in study arm ${i}.`);
+    }
+    const bigDraft = join(work, "many-flags.txt");
+    await writeFile(bigDraft, lines.join("\n") + "\n", "utf8");
+
+    const child = spawn(
+      process.execPath,
+      [resolve("bin/pubbug.mjs"), "dossier", bigDraft],
+      { stdio: ["ignore", "pipe", "pipe"] },
+    );
+    let stderr = "";
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    child.stdout.once("data", () => {
+      child.stdout.destroy();
+    });
+    const code = await new Promise((done) => child.once("close", done));
+    assert.equal(code, 0);
+    assert.doesNotMatch(stderr, /EPIPE|Unhandled|Error:/i);
   } finally {
     await rm(work, { recursive: true, force: true });
   }
