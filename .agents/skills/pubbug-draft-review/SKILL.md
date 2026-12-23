@@ -32,20 +32,21 @@ For long manuscripts and multi-chapter dissertations:
 Run deterministic checks locally before forming qualitative judgments:
 
 ### A. Offline CLI & Local Stdio MCP Checks
-- **Offline folder/file CLI check (zero network):**
+- **Offline multi-format CLI engine (zero network — preferred for full draft folders):**
   ```bash
   node bin/pubbug.mjs verify <path-to-draft-or-folder> --ci
   ```
+  Runs the full multi-format offline engine across `.pdf`, `.docx`, `.tex`, `.qmd`, `.rmd`, `.xml`, `.xlsx`, `.csv`, `.r`, `.sas`, `.inp`, `.out`, `.py`, `.ipynb`, `.bib`, and `.ris`.
 - **Local stdio MCP tools (only if installed locally with no remote fallback):**
-  - `audit_local_dossier` (`targetPath`): scans manuscript text, tables, code files, and BibTeX/RIS references offline.
+  - `audit_local_dossier` (`targetPath`): offline stdio MCP dossier check covering text manuscripts, spreadsheets, images, Python scripts, and BibTeX (prefer `node bin/pubbug.mjs verify` when inspecting `.pdf`, `.docx`, `.qmd`, `.rmd`, `.r`, `.sas`, or `.inp`/`.out` files).
   - `scan_local_folder` (`folderPath`): inventories draft files and supplements.
   - `xray_local_file` (`filePath`): audits `.csv`/`.tsv`/`.xlsx` spreadsheets for formula/value anomalies, duplicate rows, and rounding artifacts.
   - `audit_local_code` (`filePath`): statically flags data-leakage patterns (e.g., pre-split scaling), seed issues, and suspicious analysis patterns without executing code.
   - `check_local_bibtex` (`filePath`): verifies bibliography structure and extracts local citation keys (never upload unpublished titles to remote APIs).
 
 ### B. Browser-Side Private Workspaces (Zero Server Upload)
-- **`/author-review` (Private Manuscript Review):** Supports up to `600,000` characters across manuscript + supplements, up to `48` mapped claims in deep investigation, `.docx` tab-delimited table extraction, multi-agent local Companion (`Codex`, `Claude Code`, `Antigravity`, `Gemini CLI`, `OpenCode`, `ACP`), and multi-provider BYOK (`OpenAI`, `Anthropic`, `Gemini API`, `OpenRouter`, and local `Ollama / vLLM`).
-- **`/studio` (Pre-submission check & Peer review co-pilot):** Supports local PDFs up to `600,000` characters with X-gap column tab preservation, up to `64` section/chapter/appendix headings (`Chapter 1..N`, `Appendix A..Z`), deterministic Inspector checks (percentages, tables, F1 bounds, StatCheck, GRIM, SEM fit indices, CLOSURE feasibility, regression tables, psychometrics, ANOVA effect sizes, inline stats), and non-DOI `presubmit` / `peer-review` / `dossier` exports.
+- **`/author-review` (Private Manuscript Review):** Supports up to `600,000` raw source characters across manuscript + supplements (with a `900,000`-character / `2,600,000`-byte serialized request ceiling across specialist readings and claim maps), up to `48` mapped claims in deep investigation, page-aware multi-file local inspection, `.docx` tab-delimited table extraction (omitting `<w:del>` tracked deletions and `<w:instrText>` field codes), multi-agent local Companion (`Codex`, `Claude Code`, `Antigravity`, `Gemini CLI`, `OpenCode`, `ACP`), and multi-provider BYOK (`OpenAI`, `Anthropic`, `Gemini API`, `OpenRouter`, and local `Ollama / vLLM`). Note: local Companion automatically compacts prompts above `240,000` characters while preserving intact verbatim passages, whereas Direct API / Local Model sends all `600,000` characters in full.
+- **`/studio` (Pre-submission check & Peer review co-pilot):** Supports local PDFs up to `750,000` characters with X-gap column tab and TeX radical-baseline preservation, `220,000`-character selection-centered or multi-band AI prompt windowing, up to `64` prioritized structural/float/page headings (`Chapter 1..N` / Roman numerals, `Paper`/`Study`/`Manuscript`, `Appendix A..Z`, numbered sections, filtered against ToC dot leaders and wrapped prose), deterministic Inspector checks (percentages, tables, F1 bounds, StatCheck, GRIM, SEM fit indices, CLOSURE feasibility, regression tables, psychometrics, ANOVA effect sizes, inline stats), and non-DOI `presubmit` / `peer-review` / `dossier` exports.
 
 ## 4. Isolated Container Reproduction (`bin/reproduce.mjs`)
 

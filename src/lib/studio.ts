@@ -587,9 +587,120 @@ export function buildPortableHandoff(
   return entries;
 }
 
-export const MAX_STUDIO_TEXT_CHARS = 600000;
-export const MAX_STUDIO_PROMPT_TEXT_CHARS = 150000;
+export const MAX_STUDIO_TEXT_CHARS = 750000;
+export const MAX_STUDIO_PROMPT_TEXT_CHARS = 220000;
 export const MAX_STUDIO_SECTIONS = 64;
+
+const STUDIO_WINDOW_OMIT_MARKER =
+  "\n[... omitted section to fit 220,000-character prompt window ...]\n";
+const STUDIO_QUANT_CUE_RE =
+  /\b(?:Table|Figure|Chapter|Appendix|Results|RMSEA|CFI|TLI|SRMR|OR|HR|RR|CI|SD|SE|IQR|ANOVA|p\s*[=<>≤≥]|[Nn]\s*=)\b|%|\t|±|χ²|chi2/g;
+
+function snapLineStart(text: string, pos: number, minPos: number, maxPos: number): number {
+  if (pos <= minPos) return minPos;
+  const nextNl = text.indexOf("\n", pos);
+  if (nextNl >= 0 && nextNl + 1 <= maxPos) return nextNl + 1;
+  return pos;
+}
+
+function snapLineEnd(text: string, pos: number, minPos: number, maxPos: number): number {
+  if (pos >= maxPos) return maxPos;
+  const prevNl = text.lastIndexOf("\n", pos);
+  if (prevNl >= minPos) return prevNl;
+  return pos;
+}
+
+function selectPromptWindow(
+  text: string,
+  maxChars: number,
+  selection?: string,
+): { text: string; clipped: boolean; centered: boolean } {
+  if (text.length <= maxChars) {
+    return { text, clipped: false, centered: false };
+  }
+
+  const trimmedSelection = selection?.trim() ?? "";
+  if (trimmedSelection) {
+    const span =
+      findQuoteSpan(text, trimmedSelection) ??
+      (() => {
+        const idx = text.indexOf(trimmedSelection);
+        return idx >= 0
+          ? { start: idx, end: idx + trimmedSelection.length }
+          : null;
+      })();
+    if (span) {
+      const center = Math.floor((span.start + span.end) / 2);
+      let start = Math.max(0, center - Math.floor(maxChars / 2));
+      let end = Math.min(text.length, start + maxChars);
+      if (end - start < maxChars) start = Math.max(0, end - maxChars);
+      start = snapLineStart(text, start, 0, span.start);
+      end = snapLineEnd(text, end, span.end, text.length);
+      if (end - start > maxChars) end = start + maxChars;
+      return { text: text.slice(start, end), clipped: true, centered: true };
+    }
+  }
+
+  const markerLen = STUDIO_WINDOW_OMIT_MARKER.length;
+  const bodyBudget = Math.max(1024, maxChars - markerLen * 2);
+  const headTarget = Math.floor(bodyBudget * 0.4);
+  const midTarget = Math.floor(bodyBudget * 0.35);
+  const tailTarget = bodyBudget - headTarget - midTarget;
+
+  const headEnd = snapLineEnd(text, headTarget, 0, text.length);
+  const tailStart = snapLineStart(
+    text,
+    Math.max(headEnd, text.length - tailTarget),
+    headEnd,
+    text.length,
+  );
+
+  const midSpan = tailStart - headEnd;
+  if (midSpan <= midTarget) {
+    const combined =
+      text.slice(0, headEnd) +
+      STUDIO_WINDOW_OMIT_MARKER +
+      text.slice(headEnd, tailStart) +
+      STUDIO_WINDOW_OMIT_MARKER +
+      text.slice(tailStart);
+    return {
+      text: combined.length <= maxChars ? combined : text.slice(0, maxChars),
+      clipped: true,
+      centered: false,
+    };
+  }
+
+  const step = Math.max(2000, Math.floor(midTarget / 3));
+  let bestMidStart = headEnd + Math.floor((midSpan - midTarget) / 2);
+  let bestScore = -1;
+  for (let pos = headEnd; pos + midTarget <= tailStart; pos += step) {
+    const sample = text.slice(pos, pos + midTarget);
+    const quantScore = (sample.match(STUDIO_QUANT_CUE_RE) ?? []).length;
+    if (quantScore > bestScore) {
+      bestScore = quantScore;
+      bestMidStart = pos;
+    }
+  }
+  const midStart = snapLineStart(text, bestMidStart, headEnd, tailStart);
+  const midEnd = snapLineEnd(
+    text,
+    Math.min(tailStart, midStart + midTarget),
+    midStart,
+    tailStart,
+  );
+
+  const slices = [
+    text.slice(0, headEnd),
+    ...(midEnd > midStart ? [text.slice(midStart, midEnd)] : []),
+    text.slice(tailStart),
+  ];
+  const joined = slices.join(STUDIO_WINDOW_OMIT_MARKER);
+  return {
+    text: joined.length <= maxChars ? joined : joined.slice(0, maxChars),
+    clipped: true,
+    centered: false,
+  };
+}
 
 export function draftIdentifierLabel(
   paper: Pick<Paper, "doi" | "title">,
@@ -622,17 +733,21 @@ export function prompt(
           ? playbook.instruction
           : "Independently audit the evidence. Check printed statistics, counts, rounding, sample definitions, uncertainty and alternative interpretations. Identify all reproducible discrepancies supported by the text (up to 8 in drafts, with the strongest in draft). Never invent missing context.";
 
-  const promptClipped = paper.text.length > MAX_STUDIO_PROMPT_TEXT_CHARS;
+  const windowed = selectPromptWindow(
+    paper.text,
+    MAX_STUDIO_PROMPT_TEXT_CHARS,
+    options?.selection,
+  );
   const payload: Record<string, unknown> = {
     title: paper.title,
     doi: paper.doi,
-    coverage: promptClipped
+    coverage: windowed.clipped
       ? paper.coverage +
-        " Prompt excerpt capped at 150,000 characters; select a specific passage to inspect later sections."
+        (windowed.centered
+          ? " Prompt window centered on selected passage (220,000-character limit)."
+          : " Prompt excerpt windowed to 220,000 characters across opening, results/tables, and closing sections; select a specific passage to center on another chapter.")
       : paper.coverage,
-    text: promptClipped
-      ? paper.text.slice(0, MAX_STUDIO_PROMPT_TEXT_CHARS)
-      : paper.text,
+    text: windowed.text,
     directive,
     question,
     prior:
@@ -862,45 +977,142 @@ export function runAllForensics(paper: Paper): ForensicHit[] {
   return scanStudioSource(paper).hits;
 }
 
-export function extractSections(text: string): PaperSection[] {
-  const headings: PaperSection[] = [];
-  const seen = new Set<string>();
-  const headingRe =
-    /(?:^|\n)\s*((?:Chapter\s+\d+|Appendix\s+[A-Z0-9]+|Part\s+(?:\d+|[IVX]+)|Abstract|Executive\s+Summary|Introduction|Background|Literature\s+Review|Methods|Materials\s+and\s+Methods|Methodology|Participants|Results|Table\s+\d+(?:\.\d+)?|Figure\s+\d+(?:\.\d+)?|Discussion|Limitations|Conclusions?|References|Bibliography)\b[^\n]{0,42})/gi;
-  for (const m of text.matchAll(headingRe)) {
-    const matched = m[1];
-    if (!matched) continue;
-    const raw = matched.trim().replace(/\s+/g, " ");
-    const short = (raw.split(/[:—–-]|\.\s+/)[0] ?? "").trim().slice(0, 34);
-    const key = short.toLowerCase();
-    if (!key || seen.has(key) || m.index === undefined) continue;
-    seen.add(key);
-    headings.push({ label: short, offset: m.index });
-    if (headings.length >= MAX_STUDIO_SECTIONS) break;
-  }
+const TOC_DOT_LEADER_RE = /(?:\.\s?){4,}\s*(?:\d+|[ivxlcdm]+)\s*$/i;
+const TOC_ELLIPSIS_PAGE_RE = /(?:…|·\s*·\s*·)\s*(?:\d+|[ivxlcdm]+)\s*$/i;
+const TOC_SPACED_PAGE_RE = /(?:\t|[ ]{2,})(?:\d{1,4}|[ivxlcdm]{1,6})\s*$/i;
+const TOC_BARE_SECTION_PAGE_RE =
+  /^(?:Abstract|Executive\s+Summary|Introduction|Background|Literature\s+Review|Methods?|Materials\s+and\s+Methods|Methodology|Participants|Results|Discussion|Limitations|Conclusions?|References|Bibliography|List\s+of\s+(?:Tables|Figures))\s+(?:\d{1,4}|[ivxlcdm]{1,6})$/i;
+const PROSE_VERB_PREP_RE =
+  /\b(?:were|was|are|is|in|of|for|with|that|which|have|had|showed|reviews|focuses|presents|examines)\b/;
+const FLOAT_PROSE_START_RE =
+  /^\s+(?:shows|show|illustrates|illustrate|presents|present|summarizes|summarize|compares|compare|lists|list|displays|display|depicts|depict|reports|report|is|are|was|were|in|of|for|with|that|which)\b/;
+const MAJOR_UNIT_RE =
+  /^((?:Chapter|CHAPTER)\s+(?:\d+|[IVXLCDM]+)|(?:Appendix|APPENDIX)\s+[A-Z0-9]+|(?:Part|PART)\s+(?:\d+|[IVXLCDM]+)|(?:Paper|PAPER|Study|STUDY|Manuscript|MANUSCRIPT)\s+(?:\d+|[IVXLCDM]+))\b(.*)$/;
+const NUMBERED_SECTION_RE =
+  /^((?:\d{1,2}|[IVXLCDM]{1,5})\.\s+(?:ABSTRACT|Abstract|EXECUTIVE\s+SUMMARY|Executive\s+Summary|INTRODUCTION|Introduction|BACKGROUND|Background|LITERATURE\s+REVIEW|Literature\s+Review|METHODS?|Methods?|MATERIALS\s+AND\s+METHODS|Materials\s+and\s+Methods|METHODOLOGY|Methodology|PARTICIPANTS|Participants|RESULTS|Results|DISCUSSION|Discussion|LIMITATIONS|Limitations|CONCLUSIONS?|Conclusions?|REFERENCES|References|BIBLIOGRAPHY|Bibliography))\b(.*)$/;
+const STANDALONE_SECTION_RE =
+  /^((?:Abstract|ABSTRACT|Executive\s+Summary|EXECUTIVE\s+SUMMARY|Introduction|INTRODUCTION|Background|BACKGROUND|Literature\s+Review|LITERATURE\s+REVIEW|Methods?|METHODS?|Materials\s+and\s+Methods|MATERIALS\s+AND\s+METHODS|Methodology|METHODOLOGY|Participants|PARTICIPANTS|Results|RESULTS|Discussion|DISCUSSION|Limitations|LIMITATIONS|Conclusions?|CONCLUSIONS?|References|REFERENCES|Bibliography|BIBLIOGRAPHY))\b(.*)$/;
+const FLOAT_CAPTION_RE =
+  /^((?:Table|TABLE|Figure|FIGURE)\s+\d+(?:\.\d+)?)\b(.*)$/;
 
-  const remaining = MAX_STUDIO_SECTIONS - headings.length;
+function isTocLine(rawTrimmed: string): boolean {
+  return (
+    TOC_DOT_LEADER_RE.test(rawTrimmed) ||
+    TOC_ELLIPSIS_PAGE_RE.test(rawTrimmed) ||
+    TOC_SPACED_PAGE_RE.test(rawTrimmed) ||
+    TOC_BARE_SECTION_PAGE_RE.test(rawTrimmed)
+  );
+}
+
+function sampleEvenly<T>(items: readonly T[], count: number): T[] {
+  if (count <= 0) return [];
+  if (items.length <= count) return [...items];
+  return Array.from({ length: count }, (_, idx) => {
+    const pick = Math.floor((idx * items.length) / count);
+    return items[pick];
+  }).filter((entry): entry is T => entry !== undefined);
+}
+
+export function extractSections(text: string): PaperSection[] {
+  const structural: PaperSection[] = [];
+  const floats: PaperSection[] = [];
   const pages: PaperSection[] = [];
-  if (remaining > 0) {
-    const pageRe = /\[Page (\d+)\]/g;
-    for (const m of text.matchAll(pageRe)) {
-      const label = `Page ${m[1]}`;
-      const key = label.toLowerCase();
-      if (!seen.has(key) && m.index !== undefined) {
-        seen.add(key);
-        pages.push({ label, offset: m.index });
+  const seen = new Set<string>();
+
+  let offset = 0;
+  while (offset <= text.length) {
+    const nl = text.indexOf("\n", offset);
+    const end = nl < 0 ? text.length : nl;
+    const rawLine = text.slice(offset, end);
+    const trimmed = rawLine.trim();
+    const lineStart = offset + (rawLine.length - rawLine.trimStart().length);
+
+    if (trimmed) {
+      const pageMatch = /^\[Page (\d+)\]$/.exec(trimmed);
+      if (pageMatch) {
+        const label = `Page ${pageMatch[1]}`;
+        const key = label.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          pages.push({ label, offset: lineStart });
+        }
+      } else if (!isTocLine(trimmed)) {
+        const normalized = trimmed.replace(/\s+/g, " ");
+        const unitMatch =
+          normalized.length <= 80 ? MAJOR_UNIT_RE.exec(normalized) : null;
+        if (unitMatch?.[1]) {
+          const remainder = unitMatch[2] ?? "";
+          const startsLowercaseProse = /^\s+[a-z]/.test(remainder);
+          const hasSeparator = /^\s*[:—–.-]/.test(remainder);
+          const hasProseVerb =
+            !hasSeparator && PROSE_VERB_PREP_RE.test(remainder);
+          if (!startsLowercaseProse && !hasProseVerb) {
+            const label = unitMatch[1].trim().slice(0, 34);
+            const key = label.toLowerCase();
+            if (key && !seen.has(key)) {
+              seen.add(key);
+              structural.push({ label, offset: lineStart });
+            }
+          }
+        } else {
+          const numberedMatch =
+            normalized.length <= 80
+              ? NUMBERED_SECTION_RE.exec(normalized)
+              : null;
+          const standaloneMatch =
+            !numberedMatch && normalized.length <= 80
+              ? STANDALONE_SECTION_RE.exec(normalized)
+              : null;
+          const secMatch = numberedMatch ?? standaloneMatch;
+          if (secMatch?.[1]) {
+            const remainder = secMatch[2] ?? "";
+            const badRemainder =
+              remainder.length > 0 &&
+              (PROSE_VERB_PREP_RE.test(remainder) ||
+                /^\s+[a-z]/.test(
+                  remainder.replace(/^\s+and\s+[A-Z]/, " "),
+                ));
+            if (!badRemainder) {
+              const label = (
+                normalized.split(/[:—–-]|\.\s+(?![A-Z])/)[0] ?? secMatch[1]
+              )
+                .trim()
+                .slice(0, 34);
+              const key = label.toLowerCase();
+              if (key && !seen.has(key)) {
+                seen.add(key);
+                structural.push({ label, offset: lineStart });
+              }
+            }
+          } else if (normalized.length <= 110) {
+            const floatMatch = FLOAT_CAPTION_RE.exec(normalized);
+            if (floatMatch?.[1]) {
+              const remainder = floatMatch[2] ?? "";
+              if (!FLOAT_PROSE_START_RE.test(remainder)) {
+                const label = floatMatch[1].trim().slice(0, 34);
+                const key = label.toLowerCase();
+                if (key && !seen.has(key)) {
+                  seen.add(key);
+                  floats.push({ label, offset: lineStart });
+                }
+              }
+            }
+          }
+        }
       }
     }
-  }
-  const selectedPages =
-    pages.length <= remaining
-      ? pages
-      : Array.from({ length: remaining }, (_, idx) => {
-          const pick = Math.floor((idx * pages.length) / remaining);
-          return pages[pick];
-        }).filter((entry): entry is PaperSection => entry !== undefined);
 
-  return [...headings, ...selectedPages]
+    if (nl < 0) break;
+    offset = nl + 1;
+  }
+
+  const chosenStructural = structural.slice(0, MAX_STUDIO_SECTIONS);
+  const afterStructural = MAX_STUDIO_SECTIONS - chosenStructural.length;
+  const chosenFloats = floats.slice(0, afterStructural);
+  const afterFloats = afterStructural - chosenFloats.length;
+  const chosenPages = sampleEvenly(pages, afterFloats);
+
+  return [...chosenStructural, ...chosenFloats, ...chosenPages]
     .toSorted((a, b) => a.offset - b.offset)
     .slice(0, MAX_STUDIO_SECTIONS);
 }
@@ -1387,11 +1599,14 @@ export type PdfTextItem = {
   width?: number | undefined;
 };
 
+const RADICAL_GLYPH_RE = /^[√∛∜]+$/;
+
 export function formatPdfPageItems(items: readonly PdfTextItem[]): string {
   const parts: string[] = [];
   let lastY: number | null = null;
   let lastRightX: number | null = null;
   let lastFontSize = 10;
+  let lastWasLeadingRadical = false;
 
   for (const item of items) {
     const str = item.str;
@@ -1415,20 +1630,47 @@ export function formatPdfPageItems(items: readonly PdfTextItem[]): string {
       typeof item.width === "number" && item.width >= 0
         ? item.width
         : str.length * scale * 0.5;
+    const isRadical = RADICAL_GLYPH_RE.test(str.trim());
+    const radicalTolerance = Math.max(12, lastFontSize * 1.15);
+    const sameBaselineRadical =
+      isRadical &&
+      lastY !== null &&
+      y !== null &&
+      Math.abs(y - lastY) <= radicalTolerance;
+    const radicandAfterLeadingRadical =
+      lastWasLeadingRadical &&
+      !isRadical &&
+      lastY !== null &&
+      y !== null &&
+      lastY - y > 4 &&
+      lastY - y <= radicalTolerance;
 
-    if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+    if (
+      lastY !== null &&
+      y !== null &&
+      Math.abs(y - lastY) > 4 &&
+      !sameBaselineRadical &&
+      !radicandAfterLeadingRadical
+    ) {
       parts.push("\n", str);
+      lastWasLeadingRadical = isRadical;
+      lastY = y;
     } else if (parts.length > 0) {
       const gap = x !== null && lastRightX !== null ? x - lastRightX : 0;
       const tabThreshold = Math.max(14, scale * 1.4);
       parts.push(gap >= tabThreshold ? "\t" : " ", str);
+      if (!sameBaselineRadical) {
+        lastY = y;
+        lastWasLeadingRadical = false;
+      }
     } else {
       parts.push(str);
+      lastWasLeadingRadical = isRadical;
+      lastY = y;
     }
 
-    lastY = y;
     lastRightX = x !== null ? x + width : null;
-    lastFontSize = scale;
+    if (!sameBaselineRadical) lastFontSize = scale;
   }
 
   return parts
@@ -1489,7 +1731,7 @@ export async function extract(file: File): Promise<Paper> {
         " of " +
         doc.numPages +
         " pages with extracted text. Images excluded. " +
-        (clipped ? "Truncated at 600,000 characters." : ""),
+        (clipped ? "Truncated at 750,000 characters." : ""),
       existing: [],
     };
   } finally {

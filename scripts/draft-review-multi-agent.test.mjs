@@ -298,12 +298,16 @@ test("evidence-map and author-review scale to 48 claims and dissertation-length 
   assert.equal(collected.omitted, 4);
   assert.equal(evidenceMap.evidenceMap.parse(collected).entries.length, 48);
 
-  const longDraft = "Chapter 1 analysis text. ".repeat(11000);
-  assert.ok(longDraft.length > 250000);
+  const longDraft = "Chapter 1 analysis text. ".repeat(22000);
+  assert.ok(longDraft.length > 540000 && longDraft.length < 600000);
+  const quote = "Unique dissertation finding: 3 of 8 (75.0%) participants.";
+  const dissertationFiles = [
+    { name: "dissertation.tex", text: quote + "\n" + longDraft, coverage: "LaTeX" },
+  ];
   const brief = await authorReview.reconstruct(
-    [{ name: "dissertation.tex", text: longDraft, coverage: "LaTeX" }],
+    dissertationFiles,
     async (prompt) => {
-      assert.ok(prompt.length > 250000);
+      assert.ok(prompt.length > 540000);
       return JSON.stringify({
         question: "Does the intervention hold across 6 chapters?",
         design: "Multi-chapter dissertation",
@@ -315,13 +319,169 @@ test("evidence-map and author-review scale to 48 claims and dissertation-length 
   );
   assert.equal(brief.design, "Multi-chapter dissertation");
 
-  const oversized = "x".repeat(610000);
+  const adjudicated = await authorReview.referee(
+    { files: dissertationFiles, study: brief, journal: "", focus: "" },
+    [],
+    async (prompt) => {
+      if (prompt.includes("Design arithmetic checks")) {
+        return JSON.stringify({ calculations: [] });
+      }
+      if (prompt.includes("Adjudicate the independent reports")) {
+        assert.ok(prompt.length > 600000 && prompt.length < 900000);
+        return JSON.stringify({
+          letter: "Check the percentage in Chapter 1.",
+          limitations: "Text only.",
+          retain: [],
+          issues: [],
+          comparisons: [],
+        });
+      }
+      if (prompt.includes("Anticipate reviewer questions")) {
+        return JSON.stringify({ questions: [] });
+      }
+      return "Detailed specialist reading note. ".repeat(300);
+    },
+    () => {},
+    [],
+  );
+  assert.equal(adjudicated.letter, "Check the percentage in Chapter 1.");
+
+  const oversized = "x".repeat(920000);
   await assert.rejects(
     authorReview.reconstruct(
       [{ name: "too-big.txt", text: oversized, coverage: "Text" }],
       async () => "{}",
     ),
     /too large/i,
+  );
+});
+
+test("fitCompanionPrompt compacts oversized prompts <= 235k chars while keeping verbatim lines locatable", async (t) => {
+  const opening = "Abstract: Multi-chapter study of N = 400 participants.\n";
+  const fillerA = Array.from(
+    { length: 2600 },
+    (_, i) => `Background paragraph ${i}: qualitative context without statistics.`,
+  ).join("\n");
+  const quantBlock = [
+    "[Page 84]",
+    "Table 4.2\tCount\tTotal\tPercent",
+    "Treatment\t14\t40\t65.0%",
+    "RMSEA = 0.042, CFI = 0.94, p = 0.003, N = 400.",
+  ].join("\n");
+  const fillerB = Array.from(
+    { length: 2600 },
+    (_, i) => `Extended literature note ${i}: narrative discussion of prior theory.`,
+  ).join("\n");
+  const closing = "\nConclusions: Primary effect estimate was 0.42 (95% CI 0.18–0.66).";
+  const fullText = [opening, fillerA, quantBlock, fillerB, closing].join("\n");
+  assert.ok(fullText.length > 300000);
+
+  const rawPrompt =
+    "Private manuscript review.\nDATA\n" +
+    JSON.stringify({
+      files: [{ name: "thesis.pdf", text: fullText, coverage: "PDF" }],
+      focus: "Check Table 4.2",
+    }) +
+    "\nTASK\nReturn JSON.";
+  assert.ok(rawPrompt.length > 300000);
+
+  const compacted = connection.fitCompanionPrompt(rawPrompt);
+  assert.ok(compacted.length <= connection.COMPANION_PROMPT_LIMIT);
+  const dataJson = compacted.slice(
+    compacted.indexOf("\nDATA\n") + 6,
+    compacted.lastIndexOf("\nTASK\n"),
+  );
+  const parsed = JSON.parse(dataJson);
+  const compactedText = parsed.files[0].text;
+  assert.match(compactedText, /omitted middle passage to fit local Companion/);
+  assert.ok(compactedText.includes("Abstract: Multi-chapter study of N = 400 participants."));
+  assert.ok(compactedText.includes("Treatment\t14\t40\t65.0%"));
+  assert.ok(
+    compactedText.includes(
+      "Conclusions: Primary effect estimate was 0.42 (95% CI 0.18–0.66).",
+    ),
+  );
+  for (const line of compactedText.split("\n")) {
+    if (!line || line.includes("omitted middle passage")) continue;
+    assert.ok(
+      fullText.includes(line),
+      "Compacted line must remain a verbatim substring: " + line,
+    );
+  }
+  assert.ok(
+    authorReview.locate(
+      [{ name: "thesis.pdf", text: fullText, coverage: "PDF" }],
+      { file: 0, quote: "Treatment\t14\t40\t65.0%" },
+    ),
+  );
+
+  let sentPrompt = "";
+  t.mock.method(globalThis, "fetch", async (_url, opts) => {
+    sentPrompt = JSON.parse(opts.body).prompt;
+    return new Response(JSON.stringify({ kind: "result", text: "ok" }) + "\n", {
+      status: 200,
+      headers: { "Content-Type": "application/x-ndjson" },
+    });
+  });
+  const reply = await connection.send(
+    { mode: "companion", token: "tok", provider: "agy" },
+    rawPrompt,
+    new AbortController().signal,
+  );
+  assert.equal(reply, "ok");
+  assert.ok(sentPrompt.length <= connection.COMPANION_PROMPT_LIMIT);
+});
+
+test("Word .docx extraction omits <w:del> tracked deletions and <w:instrText> field codes", () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    <w:p>
+      <w:r><w:t>Observed rate was </w:t></w:r>
+      <w:del><w:r><w:delText>75.0%</w:delText></w:r></w:del>
+      <w:del><w:r><w:t>STALE</w:t></w:r></w:del>
+      <w:ins><w:r><w:t>37.5%</w:t></w:r></w:ins>
+      <w:r><w:instrText> REF _Ref999 \\h </w:instrText></w:r>
+      <w:r><w:t> in Table 1.</w:t></w:r>
+    </w:p>
+    <w:tbl>
+      <w:tr>
+        <w:tc><w:p><w:r><w:t>Group</w:t></w:r></w:p></w:tc>
+        <w:tc><w:p><w:del><w:r><w:delText>Old</w:delText></w:r></w:del><w:r><w:t>Percent</w:t></w:r></w:p></w:tc>
+      </w:tr>
+      <w:tr>
+        <w:tc><w:p><w:r><w:t>Arm A</w:t></w:r></w:p></w:tc>
+        <w:tc><w:p><w:r><w:instrText> =3/8*100 </w:instrText><w:t>37.5%</w:t></w:r></w:p></w:tc>
+      </w:tr>
+    </w:tbl>
+  </w:body>
+</w:document>`;
+  const text = connection.extractDocxXmlText(xml);
+  assert.match(text, /Observed rate was 37\.5% in Table 1\./);
+  assert.doesNotMatch(text, /75\.0%|STALE|_Ref999|Old|=3\/8/);
+  assert.match(text, /Group\tPercent\nArm A\t37\.5%/);
+});
+
+test("Author Review local inspection is PDF page-aware and scans prose supplements with fileIndex", () => {
+  const pdfText =
+    "[Page 1]\nIntroduction paragraph.\n[Page 38]\nResults showed 3 of 8 (75.0%) patients improved.";
+  const suppText = "Supplementary Table S1: Control arm had 2 of 8 (80.0%) responders.";
+  const codeText = "x = 3 / 8  # 75.0%";
+  const checked = connection.inspectLocalSources([
+    { name: "thesis.pdf", text: pdfText, coverage: "PDF" },
+    { name: "supplement.docx", text: suppText, coverage: "Word" },
+    { name: "analysis.py", text: codeText, coverage: "Python" },
+  ]);
+  const mainFlag = checked.flags.find((f) => f.fileIndex === 0);
+  assert.ok(mainFlag, "Expected flagged calculation in main PDF");
+  assert.equal(mainFlag.where, "Page 38");
+  const suppFlag = checked.flags.find((f) => f.fileIndex === 1);
+  assert.ok(suppFlag, "Expected flagged calculation in supplement file");
+  assert.match(suppFlag.where, /supplement\.docx/);
+  assert.equal(
+    checked.flags.some((f) => f.fileIndex === 2),
+    false,
+    "Pure code files should not be scanned as prose",
   );
 });
 
@@ -350,17 +510,40 @@ test("Studio preserves PDF X-gap table columns, multi-chapter sections (>25), no
   assert.equal(tableScan.calculations.length, 1);
   assert.equal(tableScan.calculations[0].outcome, "flagged");
 
-  const thesisParts = ["[Page 1]\nAbstract\nOverview of thesis."];
+  const radicalItems = [
+    { str: "σ =", transform: [10, 0, 0, 10, 50, 620], width: 18 },
+    { str: "√", transform: [10, 0, 0, 10, 70, 628.5], width: 8 },
+    { str: "0.49 × 0.36 = 0.420", transform: [10, 0, 0, 10, 79, 620], width: 88 },
+    { str: "√", transform: [10, 0, 0, 10, 50, 600], width: 8 },
+    { str: "0.49 = 0.70", transform: [10, 0, 0, 10, 59, 591.5], width: 52 },
+  ];
+  assert.equal(
+    studio.formatPdfPageItems(radicalItems),
+    "σ = √ 0.49 × 0.36 = 0.420\n√ 0.49 = 0.70",
+  );
+
+  const thesisParts = [
+    "[Page 1]\nTable of Contents\nChapter 1 Introduction . . . . . . . . 1\nList of Figures . . . . . . . . . . v\nBibliography 60\nMethods\t12",
+    "[Page 2]\nAbstract\nOverview of thesis.\nparticipants in neural activity in\nmethods were used to calculate a linear model\nMethods were used to calculate a linear model\nChapter 0 reviews the relevant background in detail.\nTable 1 shows the summary statistics for all groups.",
+    "[Page 3]\n1. INTRODUCTION\nThesis motivation.",
+  ];
   for (let ch = 1; ch <= 6; ch++) {
     thesisParts.push(`[Page ${ch * 10}]\nChapter ${ch}: Study ${ch}`);
     thesisParts.push(`Table ${ch}.1: Baseline characteristics`);
     thesisParts.push(`Table ${ch}.2: Primary outcomes`);
     thesisParts.push(`Figure ${ch}.1: Trajectory plot`);
   }
+  for (let fig = 2; fig <= 55; fig++) {
+    thesisParts.push(`Figure 1.${fig}: Extra diagnostic plot ${fig}`);
+  }
+  thesisParts.push("[Page 65]\nCHAPTER IV: EMPIRICAL ROBUSTNESS");
+  thesisParts.push("[Page 66]\nPaper 2: Replication Analysis");
+  thesisParts.push("[Page 67]\nStudy III: Follow-up Cohort");
   for (const app of ["A", "B", "C", "D"]) {
     thesisParts.push(`[Page 7${app.charCodeAt(0) - 64}]\nAppendix ${app}: Robustness checks`);
   }
-  for (let p = 2; p <= 40; p++) {
+  thesisParts.push("[Page 90]\nReferences\nSmith (2024).");
+  for (let p = 4; p <= 40; p++) {
     thesisParts.push(`[Page ${p}]\nBody paragraph on page ${p}.`);
   }
   const thesisText = thesisParts.join("\n\n");
@@ -369,17 +552,43 @@ test("Studio preserves PDF X-gap table columns, multi-chapter sections (>25), no
   const labels = new Set(sections.map((s) => s.label));
   for (let ch = 1; ch <= 6; ch++) {
     assert.ok(labels.has(`Chapter ${ch}`), `Missing Chapter ${ch}`);
-    assert.ok(labels.has(`Table ${ch}.1`), `Missing Table ${ch}.1`);
   }
+  assert.ok(labels.has("1. INTRODUCTION"));
+  assert.ok(labels.has("CHAPTER IV"));
+  assert.ok(labels.has("Paper 2"));
+  assert.ok(labels.has("Study III"));
   assert.ok(labels.has("Appendix A"));
   assert.ok(labels.has("Appendix D"));
+  assert.ok(labels.has("References"));
+  assert.equal(labels.has("Bibliography 60"), false);
+  assert.equal(labels.has("Chapter 0"), false);
+  assert.equal(labels.has("Methods"), false);
+  assert.equal(labels.has("Table 1"), false);
+  for (const label of labels) {
+    assert.doesNotMatch(label, /participants in|methods were/i);
+  }
+
+  const p140Marker = "Page 140 critical finding: 5 of 12 (71.4%) improved.";
+  const closingMarker = "Final dissertation conclusion: overall N = 680.";
+  const hugeBody =
+    "3 of 8 (75.0%).\n" +
+    "Opening dissertation prose.\n".repeat(13000) +
+    "\nTable 5.1\tCount\tTotal\tPercent\nArm A\t4\t10\t80.0%\n" +
+    "Middle chapter prose.\n".repeat(7000) +
+    "\n" +
+    p140Marker +
+    "\n" +
+    "Late discussion prose.\n".repeat(7000) +
+    "\n" +
+    closingMarker;
+  assert.ok(hugeBody.length > 620000 && hugeBody.length < 750000);
 
   const longSession = {
     id: "thesis-1",
     title: "Doctoral Thesis Draft",
     doi: "",
-    text: "3 of 8 (75.0%). " + "Body text. ".repeat(25000),
-    coverage: "120 of 120 pages with extracted text.",
+    text: hugeBody,
+    coverage: "169 of 169 pages with extracted text.",
     existing: [],
     workflow: "presubmit",
     reviews: [],
@@ -407,12 +616,23 @@ test("Studio preserves PDF X-gap table columns, multi-chapter sections (>25), no
   const restored = studio.restoreSession(longSession);
   assert.equal(restored.text.length, longSession.text.length);
 
+  const centeredPrompt = studio.prompt(longSession, "Audit", "", [], {
+    playbook: "presubmit",
+    selection: p140Marker,
+  });
+  const centeredPayload = JSON.parse(centeredPrompt.split("\n").at(-1));
+  assert.ok(centeredPayload.text.length <= studio.MAX_STUDIO_PROMPT_TEXT_CHARS);
+  assert.ok(centeredPayload.text.includes(p140Marker));
+  assert.match(centeredPayload.coverage, /centered on selected passage/i);
+
   const builtPrompt = studio.prompt(longSession, "Audit", "", [], {
     playbook: "presubmit",
   });
   const payloadJson = JSON.parse(builtPrompt.split("\n").at(-1));
-  assert.equal(payloadJson.text.length, studio.MAX_STUDIO_PROMPT_TEXT_CHARS);
-  assert.match(payloadJson.coverage, /capped at 150,000/i);
+  assert.ok(payloadJson.text.length <= studio.MAX_STUDIO_PROMPT_TEXT_CHARS);
+  assert.ok(payloadJson.text.includes("3 of 8 (75.0%)."));
+  assert.ok(payloadJson.text.includes(closingMarker));
+  assert.match(payloadJson.coverage, /windowed to 220,000/i);
 
   const presubmit = studio.exportWorkflowReport(longSession, "presubmit");
   assert.match(presubmit, /Unpublished draft \(no DOI\)/);
@@ -474,6 +694,9 @@ test("pubbug-draft-review skill and public/private-review.md preserve privacy an
   assert.match(skill, /diagnostic/);
   assert.match(skill, /author-derivation\.ts/);
   assert.match(skill, /48/);
+  assert.match(skill, /240,000/);
+  assert.match(skill, /750,000/);
+  assert.match(skill, /bin\/pubbug\.mjs verify/);
   assert.match(skill, /Unchecked Scope/i);
 
   const privateReview = readFileSync(

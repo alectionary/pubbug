@@ -46,7 +46,6 @@ import {
   type CliProvider,
 } from "@/lib/studio";
 import { parseReferenceFile } from "@/lib/forensics/bibtex";
-import { inspect } from "../notebook/check";
 import { PassedChecks } from "@/components/PassedChecks";
 import {
   read,
@@ -56,6 +55,7 @@ import {
   approveCompanion,
   activeCompanion,
   defaultCompanionProvider,
+  inspectLocalSources,
   type CompanionSession,
 } from "./connection";
 import { mappedExample as example } from "./example";
@@ -76,7 +76,7 @@ function download(name: string, text: string, mime = "text/plain") {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 function local(files: Source[]) {
-  const arithmetic = inspect([(files[0] ?? empty).text], false);
+  const arithmetic = inspectLocalSources(files);
   const specialist = projectChecks(files, arithmetic.flags);
 
   return {
@@ -93,7 +93,7 @@ function localIssues(files: Source[], checks: ReturnType<typeof local>) {
       .filter(
         (f) =>
           f.quote.trim().length >= 5 &&
-          (files[0] ?? empty).text.includes(f.quote.trim()),
+          (files[f.fileIndex] ?? empty).text.includes(f.quote.trim()),
       )
       .map((f) =>
         track({
@@ -104,7 +104,7 @@ function localIssues(files: Source[], checks: ReturnType<typeof local>) {
           defense:
             "A local rule raised this question. Check the original context and assumptions before changing anything.",
           edit: "",
-          evidence: [{ file: 0, quote: f.quote.trim() }],
+          evidence: [{ file: f.fileIndex, quote: f.quote.trim() }],
         }),
       ),
   );
@@ -1521,6 +1521,15 @@ export default function AuthorReview() {
                   {MAX_AUTHOR_REVIEW_CHARS.toLocaleString()} characters across
                   all files
                 </small>
+                {!api && size > 180000 && (
+                  <small role="status">
+                    Local Companion automatically compacts prompts above 240,000
+                    characters while preserving verbatim passages. Use a Direct
+                    API or Local / Custom model to send all{" "}
+                    {MAX_AUTHOR_REVIEW_CHARS.toLocaleString()} characters in
+                    full.
+                  </small>
+                )}
                 {rows(files.slice(1), (f) => f.name).map(
                   ({ value: f, key }, n) => (
                     <details className={s.box} key={key}>
