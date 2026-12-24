@@ -46,6 +46,7 @@ import { scanFieldPersonalityPsych } from "./field-personality-psych";
 import { scanFieldPsychometricsCapstone } from "./field-psychometrics-capstone";
 import { scanFieldOrgPsych } from "./field-org-psych";
 import { scanFieldClinicalEpi } from "./field-clinical-epi";
+import { scanFieldMlBenchmarks } from "./field-ml-benchmarks";
 import { runLogicChecks, type LogicFinding } from "./logic-checks";
 
 export interface AuditCoverage {
@@ -275,6 +276,11 @@ export async function runDeterministicAudit(
     () => scanFieldClinicalEpi(scanBody),
     [],
   );
+  const fieldMlBenchmarksChecks = runIsolated(
+    "field_ml_benchmarks",
+    () => scanFieldMlBenchmarks(scanBody),
+    [],
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
@@ -310,6 +316,7 @@ export async function runDeterministicAudit(
     ...fieldPsychCapstoneChecks,
     ...fieldOrgPsychChecks,
     ...fieldClinicalEpiChecks,
+    ...fieldMlBenchmarksChecks,
   ];
   const logicChecks = runIsolated(
     "logic_checks",
