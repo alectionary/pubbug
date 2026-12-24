@@ -1114,6 +1114,100 @@ export const MCP_TOOLS = [
     },
     annotations: { readOnlyHint: true },
   },
+  {
+    name: "inventory_dissertation",
+    description:
+      "Build a SHA-256-pinned chapter, exhibit (tables/figures, moment-matrix detection, vector vs raster figure mode), formal statement (theorems/lemmas/hypotheses), and RNG seed inventory for a dissertation, thesis, or long manuscript from text, pages, pdfBase64, or a public url, with optional coverage-plan stub generation (yaml or json) and optional chapter-segmented deterministic audit (runChapterAudit).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        text: {
+          type: "string",
+          description: "Manuscript or dissertation plain text, Markdown, or expanded LaTeX.",
+        },
+        pages: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              pageNumber: { type: "number" },
+              text: { type: "string" },
+              drawingOpCount: { type: "number" },
+              rasterImageCount: { type: "number" },
+              hasLargeRasterImage: { type: "boolean" },
+            },
+            required: ["pageNumber", "text"],
+            additionalProperties: false,
+          },
+          description:
+            "Pre-extracted page objects with 1-based pageNumber, text, and optional graphics metrics.",
+        },
+        pdfBase64: {
+          type: "string",
+          description: "Base64-encoded PDF bytes (up to 25 MB decoded).",
+        },
+        url: {
+          type: "string",
+          description: "Public http(s) URL to a PDF or text manuscript (up to 25 MB).",
+        },
+        filename: {
+          type: "string",
+          description:
+            "Optional display filename (defaults to manuscript.pdf for PDF or manuscript.txt for text).",
+        },
+        sourceSha256: {
+          type: "string",
+          description:
+            "Optional explicit 64-hex SHA-256 override; computed automatically over raw PDF or UTF-8 text bytes when omitted.",
+        },
+        includePlanStub: {
+          type: "boolean",
+          description: "When true, include a coverage-plan stub in planStub.",
+        },
+        stubFormat: {
+          type: "string",
+          enum: ["yaml", "json"],
+          description: "Format for planStub when includePlanStub is true (default yaml).",
+        },
+        runChapterAudit: {
+          type: "boolean",
+          description:
+            "When true, run chapter-segmented deterministic audit in addition to building the inventory.",
+        },
+        coveragePlan: {
+          type: "object",
+          description:
+            "Optional InventoryCoveragePlan (camelCase or snake_case) passed to auditDissertationByChapter or validated alongside inventory.",
+        },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "validate_dissertation_coverage",
+    description:
+      "Validate a dissertation or manuscript exhibit coverage plan against a SourceInventory, enforcing 100% exhibit accounting (read vs excluded), SHA-256 provenance match, identity checks, three-use consideration (consistency, reconstruction, evidence), and moment/sufficient-statistics declarations.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        inventory: {
+          type: "object",
+          description:
+            "SourceInventory or snake_case source inventory object produced by inventory_dissertation or pubbug dissertation inventory.",
+        },
+        plan: {
+          type: "object",
+          description:
+            "InventoryCoveragePlan or snake_case coverage plan object accounting for every inventoried exhibit label.",
+        },
+      },
+      required: ["inventory", "plan"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
 ];
 
 export const MCP_PROMPTS = [
