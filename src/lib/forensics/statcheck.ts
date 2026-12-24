@@ -283,6 +283,18 @@ const NON_NORMAL_Z_CUE =
 const MULTI_TEST_ADJ_CUE =
   /\b(?:bonferroni|holm|benjamini|fdr|false\s+discovery|fwe[- ]?corrected|dunn'?s?\s+(?:post[- ]?hoc|test)|tukey|sidak|šidák|adjusted\s+p|p[- ]?adj(?:usted)?|padj|p_?adj|corrected\s+p|post[- ]?hoc)\b/i;
 
+const ONE_TAILED_CUE =
+  /\b(?:one[- ]?(?:tailed|sided)|directional\s+(?:test|hypothesis)|1[- ]?tailed)\b/i;
+
+const EXACT_OR_PERM_CHI2_CUE =
+  /\b(?:monte\s+carlo|permut(?:ation|ational|ed)|exact\s+test|fisher'?s?\s+exact|yates'?s?\s+continuity|simulated\s+p|bootstrap(?:ped)?\s+p)\b/i;
+
+const NON_BIVARIATE_R2_PREFIX_RE =
+  /\b(?:adj(?:usted)?\.?|pseudo[- ]?|mcfadden'?s?|nagelkerke'?s?|cox[- ]?snell|marginal|conditional|partial|semi[- ]?partial|squared\s+multiple|incremental|cross[- ]?validated|out[- ]?of[- ]?sample|change\s+in)\s*$/i;
+
+const NON_BIVARIATE_R2_CTX_RE =
+  /\b(?:multiple\s+(?:linear\s+)?regression|multivariable|multivariate|mixed[- ]?(?:effects?|model)|lmm\b|glmm\b|lmer\b|glmer\b|\bgam\b|\bglm\b|generalized\s+(?:linear|additive)|polynomial|quadratic|cubic|phylogenetic|pgls\b|spatial\s+autocorrelation|\bgls\b|predictors?|covariates?|adjusted\s+for|controlling\s+for|partial\s+r|marginal\s+r|conditional\s+r|pseudo[- ]?r|nagelkerke|mcfadden|cox[- ]?snell|permut(?:ation|ed)|mantel|adonis|permanova|redundancy\s+analysis|random\s+forest|cross[- ]?validat|structural\s+equation|\bsem\b|path\s+model|r²[_ ]?[mc]\b|r2[_ ]?[mc]\b)/i;
+
 const MNI_COORD_PREFIX_RE =
   /\bx\s*=\s*-?\d+(?:\.\d+)?\s*[,;]\s*y\s*=\s*-?\d+(?:\.\d+)?\s*[,;]\s*$/i;
 
@@ -672,6 +684,327 @@ export function runStatCheckSummary(
         ...reading,
         severity: isDecisionError ? "CRITICAL" : "HIGH",
         explanation: `Reported p ${op} ${repP} contradicts z = ${stat}, which yields two-tailed p = ${compP.toPrecision(6)}.`,
+      });
+    }
+  }
+
+  // Non-APA clause-bounded notation (PNAS/Nature/Ecology/Medicine):
+  //   t = 1.96, df = 31, P < 0.05   or   df = 31, t = 1.96, P < 0.05
+  const nonApaTRegex = new RegExp(
+    String.raw`(?:\bt\s*=\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*d\.?f\.?\s*=\s*(\d+(?:\.\d+)?)|\bd\.?f\.?\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*t\s*=\s*(-?\d+(?:\.\d+)?))\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    "gi",
+  );
+  for (const m of normalized.matchAll(nonApaTRegex)) {
+    const statRaw = m[1] ?? m[4];
+    const dfRaw = m[2] ?? m[3];
+    const opRaw = m[5];
+    const repPRaw = m[6];
+    if (
+      dfRaw === undefined ||
+      statRaw === undefined ||
+      opRaw === undefined ||
+      repPRaw === undefined
+    ) {
+      continue;
+    }
+    const df = parseFloat(dfRaw);
+    const stat = parseFloat(statRaw);
+    const op = normalizeOp(opRaw);
+    const parsedP = parseReportedP(repPRaw);
+    if (!parsedP) continue;
+    const { value: repP, places } = parsedP;
+    const key = `t:${df}:${statRaw}:${op}:${repP}:${places}`;
+    if (df <= 0 || !Number.isFinite(df) || repP > 1) continue;
+    const tCtx = normalized.slice(
+      Math.max(0, m.index - 220),
+      Math.min(normalized.length, m.index + m[0].length + 180),
+    );
+    const compP = pFromT(stat, df);
+    const half = statHalfStep(statRaw);
+    const absStat = Math.abs(stat);
+    const pMin = pFromT(absStat + half, df);
+    const pMax = pFromT(Math.max(0, absStat - half), df);
+    if (![compP, pMin, pMax].every(Number.isFinite)) continue;
+    if (op === "=" && repP > compP && MULTI_TEST_ADJ_CUE.test(tCtx)) continue;
+    if (ONE_TAILED_CUE.test(tCtx)) {
+      const oneTail = checkInconsistency(
+        compP / 2,
+        pMin / 2,
+        pMax / 2,
+        repP,
+        op,
+        places,
+      );
+      if (!oneTail.isError) continue;
+    }
+    const { isError, isDecisionError } = checkInconsistency(
+      compP,
+      pMin,
+      pMax,
+      repP,
+      op,
+      places,
+    );
+    const reading: StatisticReading = {
+      rawMatch: text.slice(m.index, m.index + m[0].length),
+      testType: "t",
+      statistic: stat,
+      df1: df,
+      reportedOperator: op,
+      reportedP: repP,
+      reportedPlaces: places,
+      computedP: compP,
+      isError,
+      isDecisionError,
+    };
+    visit?.(reading, m.index);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (isError) {
+      findings.push({
+        id: `statcheck-${findings.length + 1}`,
+        ...reading,
+        severity: isDecisionError ? "CRITICAL" : "HIGH",
+        explanation: isDecisionError
+          ? `Decision error: paper reports p ${op} ${repP} but t = ${stat} (df = ${df}) yields two-tailed p = ${compP.toPrecision(6)} (crosses α = 0.05).`
+          : `Reported p ${op} ${repP} diverges from recomputed two-tailed p = ${compP.toPrecision(6)} for t = ${stat} (df = ${df}).`,
+      });
+    }
+  }
+
+  // Non-APA F notation: F = 4.81, df = 2, 18, P = 0.001  (or df = 2/18)
+  const nonApaFRegex = new RegExp(
+    String.raw`\bF\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*d\.?f\.?\s*=\s*(\d+(?:\.\d+)?)\s*[,;/]\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    "gi",
+  );
+  for (const m of normalized.matchAll(nonApaFRegex)) {
+    const statRaw = m[1];
+    const df1Raw = m[2];
+    const df2Raw = m[3];
+    const opRaw = m[4];
+    const repPRaw = m[5];
+    if (
+      df1Raw === undefined ||
+      df2Raw === undefined ||
+      statRaw === undefined ||
+      opRaw === undefined ||
+      repPRaw === undefined
+    ) {
+      continue;
+    }
+    const df1 = parseFloat(df1Raw);
+    const df2 = parseFloat(df2Raw);
+    const stat = parseFloat(statRaw);
+    const op = normalizeOp(opRaw);
+    const parsedP = parseReportedP(repPRaw);
+    if (!parsedP) continue;
+    const { value: repP, places } = parsedP;
+    const key = `F:${df1}:${df2}:${statRaw}:${op}:${repP}:${places}`;
+    if (df1 <= 0 || df2 <= 0 || !Number.isFinite(df1 + df2) || repP > 1) continue;
+    const fCtx = normalized.slice(
+      Math.max(0, m.index - 340),
+      Math.min(normalized.length, m.index + m[0].length + 180),
+    );
+    if (PERMUTATION_F_CUE.test(fCtx)) continue;
+    const compP = pFromF(stat, df1, df2);
+    const half = statHalfStep(statRaw);
+    const pMin = pFromF(stat + half, df1, df2);
+    const pMax = pFromF(Math.max(0, stat - half), df1, df2);
+    if (![compP, pMin, pMax].every(Number.isFinite)) continue;
+    if (op === "=" && repP > compP && MULTI_TEST_ADJ_CUE.test(fCtx)) continue;
+    if (
+      df1 > 1 &&
+      op === "=" &&
+      RM_SPHERICITY_F_CUE.test(fCtx) &&
+      repP >= pMin - 0.5 * 10 ** -places - 1e-7
+    ) {
+      const pGgMax = pFromF(Math.max(0, stat - half), 1, Math.max(1, df2 / df1));
+      if (Number.isFinite(pGgMax) && repP <= pGgMax + 0.5 * 10 ** -places + 0.01) {
+        continue;
+      }
+    }
+    const { isError, isDecisionError } = checkInconsistency(
+      compP,
+      pMin,
+      pMax,
+      repP,
+      op,
+      places,
+    );
+    const reading: StatisticReading = {
+      rawMatch: text.slice(m.index, m.index + m[0].length),
+      testType: "F",
+      statistic: stat,
+      df1,
+      df2,
+      reportedOperator: op,
+      reportedP: repP,
+      reportedPlaces: places,
+      computedP: compP,
+      isError,
+      isDecisionError,
+    };
+    visit?.(reading, m.index);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (isError) {
+      findings.push({
+        id: `statcheck-${findings.length + 1}`,
+        ...reading,
+        severity: isDecisionError ? "CRITICAL" : "HIGH",
+        explanation: isDecisionError
+          ? `Decision error: paper reports p ${op} ${repP} but F = ${stat} (df = ${df1}, ${df2}) yields p = ${compP.toPrecision(6)} (crosses α = 0.05).`
+          : `Reported p ${op} ${repP} diverges from recomputed p = ${compP.toPrecision(6)} for F = ${stat} (df = ${df1}, ${df2}).`,
+      });
+    }
+  }
+
+  // Non-APA χ² notation: χ² = 5.9, df = 2, P < 0.002  or  df = 2, χ² = 5.9, P < 0.002
+  const nonApaChiRegex = new RegExp(
+    String.raw`(?:(?:χ2|χ²|chi2|chi-square|chi-squared)\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*d\.?f\.?\s*=\s*(\d+)|\bd\.?f\.?\s*=\s*(\d+)\s*[,;]\s*(?:χ2|χ²|chi2|chi-square|chi-squared)\s*=\s*(\d+(?:\.\d+)?))(?:\s*[,;]\s*N\s*=\s*\d+)?\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    "gi",
+  );
+  for (const m of normalized.matchAll(nonApaChiRegex)) {
+    const statRaw = m[1] ?? m[4];
+    const dfRaw = m[2] ?? m[3];
+    const opRaw = m[5];
+    const repPRaw = m[6];
+    if (
+      dfRaw === undefined ||
+      statRaw === undefined ||
+      opRaw === undefined ||
+      repPRaw === undefined
+    ) {
+      continue;
+    }
+    const df = parseInt(dfRaw, 10);
+    const stat = parseFloat(statRaw);
+    const op = normalizeOp(opRaw);
+    const parsedP = parseReportedP(repPRaw);
+    if (!parsedP) continue;
+    const { value: repP, places } = parsedP;
+    const key = `chi2:${df}:${statRaw}:${op}:${repP}:${places}`;
+    if (df <= 0 || !Number.isFinite(df) || repP > 1) continue;
+    const chiCtx = normalized.slice(
+      Math.max(0, m.index - 220),
+      Math.min(normalized.length, m.index + m[0].length + 180),
+    );
+    if (EXACT_OR_PERM_CHI2_CUE.test(chiCtx)) continue;
+    const compP = pFromChi2(stat, df);
+    const half = statHalfStep(statRaw);
+    const pMin = pFromChi2(stat + half, df);
+    const pMax = pFromChi2(Math.max(0, stat - half), df);
+    if (![compP, pMin, pMax].every(Number.isFinite)) continue;
+    if (op === "=" && repP > compP && MULTI_TEST_ADJ_CUE.test(chiCtx)) continue;
+    const { isError, isDecisionError } = checkInconsistency(
+      compP,
+      pMin,
+      pMax,
+      repP,
+      op,
+      places,
+    );
+    const reading: StatisticReading = {
+      rawMatch: text.slice(m.index, m.index + m[0].length),
+      testType: "chi2",
+      statistic: stat,
+      df1: df,
+      reportedOperator: op,
+      reportedP: repP,
+      reportedPlaces: places,
+      computedP: compP,
+      isError,
+      isDecisionError,
+    };
+    visit?.(reading, m.index);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (isError) {
+      findings.push({
+        id: `statcheck-${findings.length + 1}`,
+        ...reading,
+        severity: isDecisionError ? "CRITICAL" : "HIGH",
+        explanation: `Reported p ${op} ${repP} contradicts χ² = ${stat} (df = ${df}), which yields p = ${compP.toPrecision(6)}.`,
+      });
+    }
+  }
+
+  // Guarded bivariate R² + n check (F(1, n-2) = R²*(n-2)/(1-R²)):
+  // Strictly excludes adjusted/pseudo/marginal/conditional R² and multivariable/mixed/GLM contexts.
+  const bivariateR2Regex = new RegExp(
+    String.raw`(?<![A-Za-z_])R\s*(?:2|²)\s*=\s*(0?\.\d+)\s*[,;]\s*(?:n\s*=\s*(\d+)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})|p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})\s*[,;]\s*n\s*=\s*(\d+))`,
+    "gi",
+  );
+  for (const m of normalized.matchAll(bivariateR2Regex)) {
+    const r2Raw = m[1];
+    const nRaw = m[2] ?? m[7];
+    const opRaw = m[3] ?? m[5];
+    const repPRaw = m[4] ?? m[6];
+    if (
+      r2Raw === undefined ||
+      nRaw === undefined ||
+      opRaw === undefined ||
+      repPRaw === undefined
+    ) {
+      continue;
+    }
+    const r2 = parseFloat(r2Raw);
+    const n = parseInt(nRaw, 10);
+    const op = normalizeOp(opRaw);
+    const parsedP = parseReportedP(repPRaw);
+    if (!parsedP) continue;
+    const { value: repP, places } = parsedP;
+    if (!Number.isFinite(r2) || r2 <= 0 || r2 >= 1 || !Number.isFinite(n) || n < 4 || n > 1_000_000 || repP > 1) {
+      continue;
+    }
+    const prefix = normalized.slice(Math.max(0, m.index - 40), m.index);
+    if (NON_BIVARIATE_R2_PREFIX_RE.test(prefix)) continue;
+    const r2Ctx = normalized.slice(
+      Math.max(0, m.index - 260),
+      Math.min(normalized.length, m.index + m[0].length + 220),
+    );
+    if (NON_BIVARIATE_R2_CTX_RE.test(r2Ctx)) continue;
+    const df = n - 2;
+    const rAbs = Math.sqrt(r2);
+    const fStat = (r2 * df) / (1 - r2);
+    const compP = pFromF(fStat, 1, df);
+    const half = statHalfStep(r2Raw);
+    const r2Min = Math.max(0, r2 - half);
+    const r2Max = Math.min(1 - 1e-12, r2 + half);
+    const pMin = pFromF((r2Max * df) / (1 - r2Max), 1, df);
+    const pMax = r2Min <= 0 ? 1 : pFromF((r2Min * df) / (1 - r2Min), 1, df);
+    if (![compP, pMin, pMax].every(Number.isFinite)) continue;
+    if (op === "=" && repP > compP && MULTI_TEST_ADJ_CUE.test(r2Ctx)) continue;
+    const key = `r2:${df}:${r2Raw}:${op}:${repP}:${places}`;
+    const { isError, isDecisionError } = checkInconsistency(
+      compP,
+      pMin,
+      pMax,
+      repP,
+      op,
+      places,
+    );
+    const reading: StatisticReading = {
+      rawMatch: text.slice(m.index, m.index + m[0].length),
+      testType: "r",
+      statistic: Number(rAbs.toFixed(4)),
+      df1: df,
+      reportedOperator: op,
+      reportedP: repP,
+      reportedPlaces: places,
+      computedP: compP,
+      isError,
+      isDecisionError,
+    };
+    visit?.(reading, m.index);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (isError) {
+      findings.push({
+        id: `statcheck-${findings.length + 1}`,
+        ...reading,
+        severity: isDecisionError ? "CRITICAL" : "HIGH",
+        explanation: `Reported p ${op} ${repP} contradicts bivariate R² = ${r2Raw} at n = ${n} (F(1, ${df}) = ${fStat.toFixed(3)}, |r| = ${rAbs.toFixed(4)}), which yields p = ${compP.toPrecision(6)}.`,
       });
     }
   }
