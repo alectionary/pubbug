@@ -10,6 +10,8 @@ import { require } from "./load-engine.mjs";
 const { GET } = require("../src/app/api/library/route.ts");
 const { libraryRequest } = require("../src/lib/mirror.ts");
 
+const cell = (value, rows = 1, heading = false) => ({ value, cols: 1, rows, heading });
+
 test("library rejects ambiguous requests before looking up an article", async () => {
   for (const args of [
     { id: "" }, { find: "value" }, { id: "123", find: "value", part: "all" },
@@ -25,7 +27,6 @@ test("library snippets resolve to exact, attributed paragraphs and merged rows",
   const oldDigest = review.sha256;
   const oldDir = process.env.PUBBUG_MIRROR_DIR;
   const dir = await mkdtemp(join(tmpdir(), "pubbug-library-read-"));
-  const cell = (value, rows = 1, heading = false) => ({ value, cols: 1, rows, heading });
   const paragraphs = Array.from({ length: 6 }, (_, index) => "A+B in sample " + index + ". " + "x".repeat(800));
   const table = { id: "table-1", originalId: "T1", label: "Table 1", caption: "Measurements", notes: "Unit ms",
     rows: [[cell("Group", 1, true), cell("Time", 1, true)], [cell("Study A", 2), cell("3.2")], [cell("4.1")]] };

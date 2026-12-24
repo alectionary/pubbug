@@ -87,11 +87,11 @@ export async function libraryPage(query: string, cursor: string) {
   const find = tokens.map(word => '"' + word + '"').join(" AND ");
   const rows = indexed(db => {
     if (query.trim() && !find) return [];
-    const filter = find ? "AND p.id IN (SELECT rowid FROM terms WHERE terms MATCH ? AND rowid > ? ORDER BY rowid LIMIT ?)" : "";
+    const filter = find ? "AND p.id IN (SELECT rowid FROM terms WHERE terms MATCH ? AND rowid > ?)" : "";
     const start = Number(cursor);
     const limit = pageSize + 1;
     return db.prepare("SELECT p.* FROM papers p WHERE " + active + " AND p.id > ? " + filter + " ORDER BY p.id LIMIT ?")
-      .all(policyName, start, ...(find ? [find, start, limit] : []), limit);
+      .all(policyName, start, ...(find ? [find, start] : []), limit);
   }, []);
   const papers = rows.slice(0, pageSize).map(automatic).filter(p => p !== null);
   return { papers: manual.concat(papers), next: rows.length > pageSize ? String(rows[pageSize - 1]?.id) : null };
@@ -183,8 +183,9 @@ function tableSlice(t: Table, rowNumber: number, cellNumber: number) {
     headers, inherited, rowNumber, row, ...(cellNumber ? { cellNumber, cell: row[cellNumber - 1] } : {}) };
 }
 
+const invalid = (error: string) => ({ status: 400, body: { error } });
+
 export async function libraryRequest(args: Record<string, unknown>) {
-  const invalid = (error: string) => ({ status: 400, body: { error } });
   for (const [key, value] of Object.entries(args)) {
     if (!["q", "id", "part", "find", "cursor"].includes(key))
       return invalid("Use only q, id, part, find or cursor.");
