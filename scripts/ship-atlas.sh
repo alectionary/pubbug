@@ -20,5 +20,5 @@ echo "$checksum  $work/release.tgz" | shasum -a 256 -c -
 ssh "$worker" "touch '$path/release.received'"
 wait "$job"
 release=$(ssh root@atlas "mktemp -d /opt/pubbug-web/$sha.XXXXXXXX")
-ssh root@atlas "tar -xzf - -C '$release' && chmod 755 '$release'" <"$work/release.tgz"
-ssh root@atlas "bash -s -- '$sha' '$release'" <scripts/activate-atlas.sh
+ssh root@atlas "tar --no-same-owner -xzf - -C '$release' && chmod 755 '$release'" <"$work/release.tgz"
+ssh root@atlas "python3 - '$sha' '$release'" <scripts/activate-atlas.py
