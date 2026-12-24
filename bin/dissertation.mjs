@@ -2,15 +2,12 @@
 import { createHash } from "node:crypto";
 import { readFile, realpath, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, relative, resolve } from "node:path";
-
-process.stdout.on("error", (err) => {
-  if (err && err.code === "EPIPE") process.exit(0);
-});
+import { pathToFileURL } from "node:url";
 
 const USAGE = [
   "Usage:",
   "  node bin/dissertation.mjs inventory <file.pdf|file.tex|file.md|file.txt> [--stub] [--stub-format yaml|json] [--out <file>]",
-  "  node bin/dissertation.mjs audit <file.pdf|file.tex|file.md|file.txt> [--plan <coverage.json>] [--out <file>]",
+  "  node bin/dissertation.mjs audit <file.pdf|file.tex|file.md|file.txt> [--chapter <id>] [--chapters <id1,id2>] [--plan <coverage.json>] [--out <file>]",
   "  node bin/dissertation.mjs validate <source-inventory.json> --plan <coverage.json> [--out <file>]",
 ].join("\n");
 
@@ -23,8 +20,27 @@ function getFlagValue(argv, flagName) {
   return argv[idx + 1];
 }
 
+function getChapterFilterArgs(argv) {
+  const ids = [];
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i];
+    if (token === "--chapter" && i + 1 < argv.length) {
+      const value = argv[++i];
+      if (value && value.trim()) ids.push(value.trim());
+    } else if (token === "--chapters" && i + 1 < argv.length) {
+      const value = argv[++i];
+      if (value) {
+        for (const part of value.split(",")) {
+          if (part.trim()) ids.push(part.trim());
+        }
+      }
+    }
+  }
+  return ids;
+}
+
 function getPositionalArgs(argv) {
-  const flagsWithValues = new Set(["--out", "--plan", "--stub-format"]);
+  const flagsWithValues = new Set(["--out", "--plan", "--stub-format", "--chapter", "--chapters"]);
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i];
@@ -161,21 +177,19 @@ async function loadInputDocument(filePath, pdfExtract) {
   return { input: text, filename, sourceSha256 };
 }
 
-async function main() {
-  const argv = process.argv.slice(2);
-  const [cmd, ...rest] = argv;
+export async function runDissertationCli(argv) {
+  const args = Array.isArray(argv) ? argv : [];
+  const [cmd, ...rest] = args;
   if (!cmd || (cmd !== "inventory" && cmd !== "audit" && cmd !== "validate")) {
     console.error(USAGE);
-    process.exitCode = 1;
-    return;
+    return 1;
   }
 
   const positional = getPositionalArgs(rest);
   const targetArg = positional[0];
   if (!targetArg) {
     console.error(USAGE);
-    process.exitCode = 1;
-    return;
+    return 1;
   }
 
   const targetPath = resolve(targetArg);
@@ -187,8 +201,7 @@ async function main() {
     const planPath = getFlagValue(rest, "--plan");
     if (!planPath) {
       console.error(USAGE);
-      process.exitCode = 1;
-      return;
+      return 1;
     }
     const rawInventory = JSON.parse(await readFile(targetPath, "utf8"));
     const rawPlan = JSON.parse(await readFile(resolve(planPath), "utf8"));
@@ -199,10 +212,7 @@ async function main() {
     } else {
       process.stdout.write(output);
     }
-    if (!validation.valid) {
-      process.exitCode = 2;
-    }
-    return;
+    return validation.valid ? 0 : 2;
   }
 
   const pdfExtract = require("../src/lib/forensics/pdf-extract.ts");
@@ -223,7 +233,7 @@ async function main() {
     } else {
       process.stdout.write(output);
     }
-    return;
+    return 0;
   }
 
   const planPath = getFlagValue(rest, "--plan");
@@ -232,11 +242,13 @@ async function main() {
     const rawPlan = await readFile(resolve(planPath), "utf8");
     coveragePlan = JSON.parse(rawPlan);
   }
+  const chapterIds = getChapterFilterArgs(rest);
 
   const report = await invMod.auditDissertationByChapter(loaded.input, {
     filename: loaded.filename,
     sourceSha256: loaded.sourceSha256,
     ...(coveragePlan ? { coveragePlan } : {}),
+    ...(chapterIds.length > 0 ? { chapterIds } : {}),
   });
   const output = `${JSON.stringify(report, null, 2)}\n`;
   if (outPath) {
@@ -244,12 +256,34 @@ async function main() {
   } else {
     process.stdout.write(output);
   }
-  if (report.coverageValidation && !report.coverageValidation.valid) {
-    process.exitCode = 2;
+  if (
+    chapterIds.length > 0 &&
+    report.totals.chaptersAudited === 0 &&
+    Array.isArray(report.unmatchedChapterIds) &&
+    report.unmatchedChapterIds.length > 0
+  ) {
+    console.error(
+      `No dissertation chapters matched requested filter: ${report.unmatchedChapterIds.join(", ")}`,
+    );
+    return 1;
   }
+  if (report.coverageValidation && !report.coverageValidation.valid) {
+    return 2;
+  }
+  return 0;
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-});
+const isDirectRun =
+  Boolean(process.argv[1]) && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+
+if (isDirectRun) {
+  process.stdout.on("error", (err) => {
+    if (err && err.code === "EPIPE") process.exit(0);
+  });
+  try {
+    process.exitCode = await runDissertationCli(process.argv.slice(2));
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
+}
