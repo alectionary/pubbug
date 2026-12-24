@@ -1,3 +1,4 @@
+import { observationsFor } from "@/lib/paper-observations";
 import { lookup } from "@/lib/mirror";
 import { Correspondence } from "@/components/Correspondence";
 import { journalLabel, revisionLabel } from "@/lib/domain/finding-context";
@@ -75,7 +76,7 @@ function decodePaperIdentifier(segments: string[]) {
   if (id) {
     const linked = STATIC_CASES.flatMap(c => c.works).find(w =>
       (w.pmid && id === "PMID:" + w.pmid) || (w.pmcid && id === w.pmcid.toUpperCase()));
-    return linked?.doi || id;
+    return observationsFor(id)?.doi || linked?.doi || id;
   }
   if (joined.includes("%")) notFound();
   const parsedSlug = parsePaperSlugId(joined);
@@ -122,7 +123,8 @@ function scopeBadge(scope: CorrectionScope): { label: string; className: string 
 export async function generateMetadata({ params }: Props) {
   const identifier = decodePaperIdentifier((await params).id);
   const [data, meta] = await Promise.all([loadCommunity(), dossier(identifier)]);
-  const canonicalDoi = meta?.doi || identifier;
+  const observed = observationsFor(identifier) ?? observationsFor(meta?.doi ?? "");
+  const canonicalDoi = observed?.doi || meta?.doi || identifier;
   const norm = normalizeIdentifier(canonicalDoi).toLowerCase();
   const inputNorm = normalizeIdentifier(identifier).toLowerCase();
   const casesForPaper = matchPaperCases(unifiedCases(data), identifier, meta).toSorted(compareCasesByImpact);
@@ -132,13 +134,13 @@ export async function generateMetadata({ params }: Props) {
 
   const saved = savedChecks(canonicalDoi) || savedChecks(identifier);
   const hasContent =
-    Boolean(meta || saved) || casesForPaper.length > 0 || commentCount > 0;
+    Boolean(meta || saved || observed) || casesForPaper.length > 0 || commentCount > 0;
 
   const firstCase = casesForPaper[0];
   const work = firstCase?.works.find(w => normalizeIdentifier(w.doi).toLowerCase() === norm);
-  const paperTitle = meta?.title || work?.title || firstCase?.paperTitle || saved?.title || canonicalDoi;
-  const journal = meta?.journal || work?.journal || firstCase?.journal;
-  const year = meta?.year || work?.year || firstCase?.year;
+  const paperTitle = observed?.title || meta?.title || work?.title || firstCase?.paperTitle || saved?.title || canonicalDoi;
+  const journal = observed?.journal || meta?.journal || work?.journal || firstCase?.journal;
+  const year = observed?.year || meta?.year || work?.year || firstCase?.year;
   const statusParts: string[] = [];
   if (meta?.isRetracted) statusParts.push("Retracted");
   const count = casesForPaper.length;
@@ -152,7 +154,8 @@ export async function generateMetadata({ params }: Props) {
     statusParts.push("Post-publication peer review and automated verification");
   }
 
-  const desc = [journal, year, canonicalDoi, statusParts.join(", "), firstCase?.location, firstCase?.question]
+  const observation = observed?.notes[0];
+  const desc = observation ? observation.location + ". " + observation.text : [journal, year, canonicalDoi, statusParts.join(", "), firstCase?.location, firstCase?.question]
     .filter(Boolean)
     .join(" · ");
 
@@ -160,7 +163,7 @@ export async function generateMetadata({ params }: Props) {
   const ogUrl = "/api/og/paper?doi=" + encodeURIComponent(canonicalDoi);
 
   return buildMetadata({
-    title: `${paperTitle} · Evidence and post-publication review`,
+    title: observed ? `${paperTitle} · Statistical observations` : `${paperTitle} · Evidence and post-publication review`,
     description: desc,
     path: canonicalPath,
     canonical: canonicalPath,
@@ -215,7 +218,8 @@ export default async function Page({ params }: Props) {
   const identifier = decodePaperIdentifier((await params).id);
   const [data, meta] = await Promise.all([loadCommunity(), dossier(identifier)]);
 
-  const canonicalDoi = meta?.doi || identifier;
+  const observed = observationsFor(identifier) ?? observationsFor(meta?.doi ?? "");
+  const canonicalDoi = observed?.doi || meta?.doi || identifier;
   const preserved = await lookup(canonicalDoi);
   const norm = normalizeIdentifier(canonicalDoi).toLowerCase();
   const inputNorm = normalizeIdentifier(identifier).toLowerCase();
@@ -246,23 +250,23 @@ export default async function Page({ params }: Props) {
   const firstCase = casesForPaper[0];
   const work = firstCase?.works.find(w => normalizeIdentifier(w.doi).toLowerCase() === norm);
   const saved = savedChecks(canonicalDoi) || savedChecks(identifier);
-  const showSaved = saved && !casesForPaper.length && !meta?.isRetracted;
+  const showSaved = !observed && saved && !casesForPaper.length && !meta?.isRetracted;
   const title =
-    meta?.title || work?.title ||
+    observed?.title || meta?.title || work?.title ||
     firstCase?.paperTitle ||
     paperComments[0]?.comment.meta?.paperTitle || saved?.title ||
     canonicalDoi;
   const journal =
-    meta?.journal || work?.journal ||
+    observed?.journal || meta?.journal || work?.journal ||
     firstCase?.journal ||
     paperComments[0]?.comment.meta?.journal || saved?.journal ||
     "";
   const year =
-    meta?.year || work?.year ||
+    observed?.year || meta?.year || work?.year ||
     (firstCase && firstCase.year > 0 ? firstCase.year : undefined) ||
     paperComments[0]?.comment.meta?.year || Number(saved?.year) || undefined;
-  const pmid = meta?.pmid || work?.pmid || firstCase?.pmid || saved?.pmid;
-  const pmcid = meta?.pmcid || work?.pmcid || firstCase?.pmcid || saved?.pmcid;
+  const pmid = observed?.pmid || meta?.pmid || work?.pmid || firstCase?.pmid || saved?.pmid;
+  const pmcid = observed?.pmcid || meta?.pmcid || work?.pmcid || firstCase?.pmcid || saved?.pmcid;
   const sourceUrl =
     meta?.sourceUrl || (/^PMC/i.test(canonicalDoi) ? "https://pmc.ncbi.nlm.nih.gov/articles/" + canonicalDoi + "/" : doiSource(canonicalDoi));
   const authorResponses = paperComments.filter(
@@ -415,6 +419,19 @@ export default async function Page({ params }: Props) {
         </div>
 
       </div>
+      {observed && <section id="observations" className={styles.observations}>
+        <div className={styles.byline}><a href="/observations">Statistical observations</a> · Checked by Bunsen</div>
+        {observed.notes.map(note => <article className={styles.case} key={note.location}>
+          <h2 className={styles.sectionTitle}>{note.location}</h2>
+          <p>{note.text}</p>
+          <div className={styles.math}>{note.calculation}</div>
+          <div className={styles.caseFoot}>
+            <a href={"https://pmc.ncbi.nlm.nih.gov/articles/" + observed.pmcid + "/#" + note.anchor}>View table ↗</a>
+            <a href={"https://pmc-oa-opendata.s3.amazonaws.com/" + observed.pmcid + ".1/" + observed.pmcid + ".1.pdf#page=" + note.page}>PDF p. {note.page} ↗</a>
+            <time dateTime={note.date}>{note.date}</time>
+          </div>
+        </article>)}
+      </section>}
       {!meta && <p role="status">Publisher details could not be retrieved. Check the original source for updates.</p>}
       {!data && <p role="status">Live reviews and discussion are unavailable. Only saved cases are shown.</p>}
       <PaperView/>
@@ -424,7 +441,8 @@ export default async function Page({ params }: Props) {
         <a href="/passed">Browse all passed checks →</a>
       </section>}
       <div className={styles.tabs} aria-label="On this paper">
-        <a href="#cases">Findings ({casesForPaper.length})</a>
+        {observed && <a href="#observations">Observations ({observed.notes.length})</a>}
+        {(!observed || casesForPaper.length > 0) && <a href="#cases">Findings ({casesForPaper.length})</a>}
         <a href="#updates">Updates</a>
         {data && <a href="#discussion">Discussion{paperComments.length > 0 && " (" + paperComments.length + ")"}</a>}
         <a href="#sources">Sources</a>
@@ -500,15 +518,16 @@ export default async function Page({ params }: Props) {
             <h2><a href={"/investigations/blacklight#"+r.id}>Blacklight replay · {r.name}</a></h2>
             <p>{r.result}. The cause remains open.</p><p>{r.question}</p>
           </aside>)}
-          <section id="cases">
+          {(!observed || casesForPaper.length > 0) && <section id="cases">
             <h2 className={styles.sectionTitle}>Findings on this paper</h2>
             {casesForPaper.length === 0 && <p>{data ? "We haven’t published a finding on this paper yet. Its results may still need checking." : "No saved cases are available."} <a href={"/validate?q=" + query}>Check a result</a> · <a href={"/studio?q=" + query}>Investigate with AI</a></p>}
             {casesForPaper.map(c => <PaperCase review={reviewLine(reviewStanding(c,data))} key={c.caseId} c={c} live={Boolean(data)} reply={hasAuthorReply(c,data)} />)}
-          </section>
+          </section>}
           <section id="updates">
+            {observed?.update && <p><a href={"https://doi.org/" + observed.update.doi}>{observed.update.text}</a></p>}
             <h2 className={styles.sectionTitle}>Journal updates</h2>
             {saved?.notice && <p><a href={original(saved)}>PubMed lists a correction for this paper.</a></p>}
-            {!saved?.notice && !crossrefUpdates.length && !meta?.isRetracted && <p>{meta ? "We found no publisher notices for this paper." : "Publisher notices could not be checked."}</p>}
+            {!observed?.update && !saved?.notice && !crossrefUpdates.length && !meta?.isRetracted && <p>{meta ? "We found no publisher notices for this paper." : "Publisher notices could not be checked."}</p>}
             {crossrefUpdates.length > 0 && <a href="#notices">View publisher notices ({crossrefUpdates.length})</a>}
             {meta?.isRetracted && <p>Retraction recorded. <a href={sourceUrl}>Check the publisher’s record</a></p>}
             {correspondence.map(c => <div key={c.caseId}>

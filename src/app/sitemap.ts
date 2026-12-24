@@ -1,3 +1,4 @@
+import { observedPapers } from "@/lib/paper-observations";
 import { library } from "@/lib/mirror";
 import type { MetadataRoute } from "next";
 import { researchTools } from "@/lib/research-tools";
@@ -130,6 +131,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
+  push("/observations", 0.8, "weekly");
+  for (const paper of observedPapers) addDoi(paper.doi);
   for (const doi of doiByKey.values()) {
     push(paperLink(doi), 0.75, "weekly");
   }

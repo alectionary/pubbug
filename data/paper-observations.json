@@ -1,0 +1,306 @@
+[
+  {
+    "doi": "10.3389/fpubh.2026.1958243",
+    "pmid": "42819995",
+    "pmcid": "PMC13625626",
+    "title": "Handwashing practices and associated factors among public primary schoolchildren in the Benadir Region, Somalia",
+    "journal": "Frontiers in Public Health",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 5 · Grade",
+        "anchor": "tab5",
+        "page": 7,
+        "text": "The grade 6 row reports a crude odds ratio of 1.25 for proper handwashing. With grade 5 as the marked reference, the counts give 1.67. Comparing grade 5 with grade 8 gives 1.25.",
+        "calculation": "(191 × 53) ÷ (45 × 135) ≈ 1.666",
+        "reported": "1.25",
+        "date": "2026-12-24",
+        "pdfHash": "a1fb74c6a48421c7f572a9cc90641343bd6d1da6ce53ae22413dbf63fe728e24"
+      },
+      {
+        "location": "Table 5 · Father’s occupation",
+        "anchor": "tab5",
+        "page": 7,
+        "text": "For unemployed versus employed fathers, the paper reports a crude odds ratio of 1.04 for proper handwashing. The counts give 0.722.",
+        "calculation": "(163 × 74) ÷ (64 × 261) ≈ 0.722",
+        "reported": "1.04",
+        "date": "2026-12-24",
+        "pdfHash": "a1fb74c6a48421c7f572a9cc90641343bd6d1da6ce53ae22413dbf63fe728e24"
+      },
+      {
+        "location": "Table 5 · Benefit of handwashing",
+        "anchor": "tab5",
+        "page": 7,
+        "text": "The row for cleaning hands reports a crude odds ratio of 0.83. Comparing it with the marked reference, preventing disease, gives 0.320 for proper handwashing.",
+        "calculation": "(187 × 51) ÷ (88 × 339) ≈ 0.320",
+        "reported": "0.83",
+        "date": "2026-12-24",
+        "pdfHash": "a1fb74c6a48421c7f572a9cc90641343bd6d1da6ce53ae22413dbf63fe728e24"
+      }
+    ]
+  },
+  {
+    "doi": "10.1186/s12866-026-05472-z",
+    "pmid": "42928105",
+    "pmcid": "PMC13700156",
+    "title": "Prevalence of pulmonary tuberculosis and associated factors among suspected tuberculosis patients attending Halaba Kulito General Hospital, Ethiopia: cross-sectional study",
+    "journal": "BMC Microbiology",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 3 · Marital status",
+        "anchor": "Tab3",
+        "page": 5,
+        "text": "The married group has 9 positive and 102 negative tests. The single group has 2 positive and 40 negative tests. That gives a crude odds ratio of 1.765 for a positive test. The paper reports 0.353.",
+        "calculation": "(9 × 40) ÷ (102 × 2) ≈ 1.765",
+        "reported": "0.353",
+        "date": "2026-12-24",
+        "pdfHash": "ef5bb46843bc6e93932d670f69925bcd34a1aded7f826c94ab0aa06b121a905d"
+      }
+    ]
+  },
+  {
+    "doi": "10.1002/hsr2.71889",
+    "pmid": "41737433",
+    "pmcid": "PMC12928085",
+    "title": "The Magnitude and Factors for Early Discontinuation of Intrauterine Contraceptive Device Use Among Clients at Marie Stopes Maternal and Child Health Center, Adama, Ethiopia: A Cross‐Sectional Study",
+    "journal": "Health Science Reports",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 3 · Education",
+        "anchor": "hsr271889-tbl-0003",
+        "page": 5,
+        "text": "For no formal education versus college and above, the crude odds ratio for discontinuation is 15.5 from the counts. The paper lists 4.3 here and 15.5 on the next row.",
+        "calculation": "(31 × 116) ÷ (29 × 8) ≈ 15.500",
+        "reported": "4.3",
+        "date": "2026-12-24",
+        "pdfHash": "39282f998e1e9562719a6e5b44a5f1613b3954964dcf597aa939ae2dea601d7a"
+      }
+    ]
+  },
+  {
+    "doi": "10.1136/bmjopen-2025-099482",
+    "pmid": "42580831",
+    "pmcid": "PMC13475133",
+    "title": "Risk factors for mortality in under-five children with complicated severe acute malnutrition at Woldia Comprehensive Specialized Hospital: an unmatched case–control study",
+    "journal": "BMJ Open",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 5 · Vaccination status",
+        "anchor": "T5",
+        "page": 11,
+        "text": "The paper reports a crude odds ratio of 1.357 for incomplete versus full vaccination. The counts give 2.308. The table prints 2.308 on the row for children who never started vaccination.",
+        "calculation": "(45 × 279) ÷ (80 × 68) ≈ 2.308",
+        "reported": "1.357",
+        "date": "2026-12-24",
+        "pdfHash": "502a8a02279962223d8168b8b50cf912afdbb974e636d75807ce6fb1e8547c5a"
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0359196",
+    "pmid": "42842595",
+    "pmcid": "PMC13645037",
+    "title": "Burden and determinants of hyperglycaemia and dyslipidaemia in Zimbabwean adults living with HIV on dolutegravir-based first-line antiretroviral therapy: A cross-sectional study",
+    "journal": "PLOS One",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 4 · Employment status",
+        "anchor": "pone.0359196.t004",
+        "page": 8,
+        "text": "The self-employed row lists 11 and 31 participants. They add to 42, while Table 1 lists 64. The printed counts give a crude odds ratio of 2.90 against the unemployed group. Using 53 in place of 31 would reproduce both percentages and the reported 1.69.",
+        "calculation": "(11 × 49) ÷ (31 × 6) ≈ 2.898",
+        "reported": "1.69",
+        "date": "2026-12-24",
+        "pdfHash": "182f48ea3fc57c338db0a62a9c7fc273e3304d7e48d0b84abba4dc699b78965a"
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0363983",
+    "pmid": "43118207",
+    "pmcid": "PMC13822988",
+    "title": "Incidence and associated factors of postoperative delirium among elderly elective surgical patients in Northwest Ethiopia: A multicenter study",
+    "journal": "PLOS One",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 4 · ASA status",
+        "anchor": "pone.0363983.t004",
+        "page": 9,
+        "text": "For ASA class II or higher versus class I, the paper gives a crude odds ratio of 1.193. That falls outside its own 95% confidence interval of 0.207–0.467. The counts give 0.311.",
+        "calculation": "(62 × 88) ÷ (167 × 105) ≈ 0.311",
+        "reported": "1.193",
+        "date": "2026-12-24",
+        "pdfHash": "dffd3bc2b086f2ded801a0fd358b0c59cd834fd37bf9f1f53d9a72afe8c61264"
+      },
+      {
+        "location": "Table 4 · Co-morbid disease",
+        "anchor": "pone.0363983.t004",
+        "page": 9,
+        "text": "The crude odds ratio of 1.341 exceeds the upper confidence limit of 0.621. The counts give 2.563 for delirium and 0.390 for its absence.",
+        "calculation": "(55 × 214) ÷ (41 × 112) ≈ 2.563",
+        "reported": "1.341",
+        "date": "2026-12-24",
+        "pdfHash": "dffd3bc2b086f2ded801a0fd358b0c59cd834fd37bf9f1f53d9a72afe8c61264"
+      }
+    ]
+  },
+  {
+    "doi": "10.1177/23779608261433768",
+    "pmid": "41884806",
+    "pmcid": "PMC13009614",
+    "title": "The Magnitude of Burnout Syndrome and Its Associated Factors among Health Extension Workers in South Gondar Zone, Northwest Ethiopia: A Cross-Sectional Study",
+    "journal": "SAGE Open Nursing",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 6 · Quality of life",
+        "anchor": "table6-23779608261433768",
+        "page": 11,
+        "text": "The fair versus poor comparison reports a crude odds ratio of 2.22 for burnout. The counts give 0.768. Comparing poor with good instead gives 2.22.",
+        "calculation": "(17 × 157) ÷ (61 × 57) ≈ 0.768",
+        "reported": "2.22",
+        "date": "2026-12-24",
+        "pdfHash": "f817631ca28578542cd13ed97ca108f4f0b26df6fcab9e15d1c28b42b0084e94"
+      }
+    ]
+  },
+  {
+    "doi": "10.3389/fpsyt.2025.1544252",
+    "pmid": "41089317",
+    "pmcid": "PMC12516819",
+    "title": "Prevalence and associated factors of mental distress among private college nursing students in Gondar town, Northwest Ethiopia, 2023",
+    "journal": "Frontiers in Psychiatry",
+    "year": 2025,
+    "notes": [
+      {
+        "location": "Table 5 · Social support",
+        "anchor": "T5",
+        "page": 6,
+        "text": "The crude odds ratio for mental distress with poor versus strong social support is printed as 1.97. The counts give 2.97 and reproduce both confidence limits, 1.85 and 4.76.",
+        "calculation": "(143 × 65) ÷ (58 × 54) ≈ 2.968",
+        "reported": "1.97",
+        "date": "2026-12-24",
+        "pdfHash": "e9ac9f3074bd38f73183f6432df25ad01b07155bb28248fb8693476f719dfc55"
+      }
+    ],
+    "update": {
+      "doi": "10.3389/fpsyt.2025.1752543",
+      "text": "The journal corrected the spelling of three author names."
+    }
+  },
+  {
+    "doi": "10.1371/journal.pone.0352894",
+    "pmid": "42391178",
+    "pmcid": "PMC13327240",
+    "title": "Growth monitoring and promotion uptake and its associated factors among mothers/ caregivers of children aged under two years in Wondo District, Ethiopia: Cross-sectional Study",
+    "journal": "PLOS One",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 4 · Caregiver education",
+        "anchor": "pone.0352894.t004",
+        "page": 10,
+        "text": "The paper lists a crude odds ratio of 6.196 for caregivers who can read and write versus those with no formal education. The counts give 1.287. The secondary education group gives 6.196 against that same reference.",
+        "calculation": "(14 × 57) ÷ (124 × 5) ≈ 1.287",
+        "reported": "6.196",
+        "date": "2026-12-24",
+        "pdfHash": "292aea550a25ea17791ef043d84a9f99c5fb3d619809469d26e79d5745dd5d51"
+      }
+    ]
+  },
+  {
+    "doi": "10.1136/bmjopen-2026-116681",
+    "pmid": "42379728",
+    "pmcid": "PMC13331099",
+    "title": "Ophthalmic self-medication among adult ophthalmic patients attending a tertiary eye care centre in Northwest Ethiopia: a mixed-methods study assessing prevalence, associated factors and lived experience",
+    "journal": "BMJ Open",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 5 · Educational level",
+        "anchor": "T5",
+        "page": 8,
+        "text": "For those who can only read and write versus those who cannot, the counts give a crude odds ratio of 1.110 for self-medication. The row reports 0.237. That value fits the comparison of the group unable to read and write with the tertiary education group.",
+        "calculation": "(12 × 110) ÷ (29 × 41) ≈ 1.110",
+        "reported": "0.237",
+        "date": "2026-12-24",
+        "pdfHash": "65ebf5eda40c1e693b926f82d5e47bf20fe607c101700e8890cf625c959195ad"
+      }
+    ]
+  },
+  {
+    "doi": "10.1186/s12887-025-05978-x",
+    "pmid": "40846954",
+    "pmcid": "PMC12372197",
+    "title": "Feeding practices during childhood illness and associated factors among mothers of children under 24 month olds in southwest Ethiopia: A Facility-based cross-sectional study design",
+    "journal": "BMC Pediatrics",
+    "year": 2025,
+    "notes": [
+      {
+        "location": "Table 6 · Breastfeeding information at postnatal care",
+        "anchor": "Tab6",
+        "page": 8,
+        "text": "The paper reports a crude odds ratio of 3.20 for good feeding practices. That exceeds the upper confidence limit of 2.88. The counts for the yes and no groups give 1.93.",
+        "calculation": "(105 × 132) ÷ (116 × 62) ≈ 1.927",
+        "reported": "3.20",
+        "date": "2026-12-24",
+        "pdfHash": "7a6c6fc51197b9e7e8de87eea1f97c3e5502387d0d2dd58a9d55a01be1b41daf"
+      }
+    ]
+  },
+  {
+    "doi": "10.1155/jnme/7001308",
+    "pmid": "40313886",
+    "pmcid": "PMC12045694",
+    "title": "Magnitude of Diabetes Mellitus and Associated Factors Among HIV-Infected Individuals on Follow-Up Care at Kuyu General Hospital, North Shoa, Oromia, Ethiopia",
+    "journal": "Journal of Nutrition and Metabolism",
+    "year": 2025,
+    "notes": [
+      {
+        "location": "Table 4 · Education",
+        "anchor": "tab4",
+        "page": 6,
+        "text": "For participants with no education versus those with a degree, the crude odds ratio for diabetes is printed as 0.46. The counts give 0.64.",
+        "calculation": "(7 × 14) ÷ (153 × 1) ≈ 0.641",
+        "reported": "0.46",
+        "date": "2026-12-24",
+        "pdfHash": "fc1a0e70f41098e8f11c992821efc2d1879c20851b2bd29370311941cf9e096f"
+      }
+    ]
+  },
+  {
+    "doi": "10.1177/27558428261494438",
+    "pmid": "43141010",
+    "pmcid": "PMC13834452",
+    "title": "Predictors of hypertension among diabetics patients in Hawassa, Sidama, Ethiopia: Unmatched case control study",
+    "journal": "Sage Open Chronic Disease",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 5 · Age",
+        "anchor": "table5-27558428261494438",
+        "page": 14,
+        "text": "The crude odds ratio for hypertension at ages 51–60 versus 40–50 is printed as 3.291. The counts give 0.709. The oldest group compared with ages 40–50 gives 3.291.",
+        "calculation": "(57 × 28) ÷ (125 × 18) ≈ 0.709",
+        "reported": "3.291",
+        "date": "2026-12-24",
+        "pdfHash": "610251697ba8ab65b2c84ebfe262877d9ac395fd15980b647291458ef3539260"
+      },
+      {
+        "location": "Table 5 · Body mass index",
+        "anchor": "table5-27558428261494438",
+        "page": 14,
+        "text": "The row for a BMI of 25–29.9 reports a crude odds ratio of 2.403 for hypertension compared with a BMI below 25. The counts give 1.233. The row above 30 gives 2.403 against the same reference.",
+        "calculation": "(81 × 50) ÷ (106 × 31) ≈ 1.233",
+        "reported": "2.403",
+        "date": "2026-12-24",
+        "pdfHash": "610251697ba8ab65b2c84ebfe262877d9ac395fd15980b647291458ef3539260"
+      }
+    ]
+  }
+]

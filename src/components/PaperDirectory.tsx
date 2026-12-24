@@ -57,7 +57,7 @@ export function PaperDirectory({ checkClaim, browsePapers, coverage, weekly, fol
     if (filter === "Several cases" && row.questions.length < 2) return false;
     if (filter === "Awaiting review" && !row.open) return false;
     if (filter === "Disputed" && !row.disputed) return false;
-    const text = [row.title,row.journal,row.year,...row.identifiers,...row.caseIds,...row.questions,...row.titles,...matches(row).map(item=>item.lead)].join(" ").toLowerCase();
+    const text = [row.title,row.journal,row.year,...row.identifiers,...row.caseIds,...row.questions,...row.titles,...(row.observations ?? []),...matches(row).map(item=>item.lead)].join(" ").toLowerCase();
     return terms.every(t => text.includes(t));
   });
   const direct = results[0]?.id || id;
@@ -146,6 +146,7 @@ export function PaperDirectory({ checkClaim, browsePapers, coverage, weekly, fol
           <button className={styles.searchAction} type="submit">{action}</button>
         </form>
         {!searching && !following && <div className={styles.tools}>
+          <a href="/observations">Statistical observations</a>
           <button type="button" onClick={()=>review(draft || "")}>{draft !== null ? "Resume review" : "Check a claim"}</button>
           <button type="button" onClick={browseResults}>All papers</button>
           <a className={styles.passed} href="/passed">Passed checks</a>
@@ -204,9 +205,11 @@ export function PaperDirectory({ checkClaim, browsePapers, coverage, weekly, fol
             <span className={styles.journal}>{row.journal || "Paper record"}{row.year > 0 && <small>{row.year}</small>}</span>
             <span>
               <strong>{row.title}</strong>
-              {!row.titles.length && <span className={styles.question}>Paper discussion</span>}
+              {row.observations?.length && !blind ? <span className={styles.question}>{row.observations[0]}</span> : !row.observations && !row.titles.length && <span className={styles.question}>Paper discussion</span>}
             </span>
-            <span className={styles.count}>{row.questions.length} {row.questions.length === 1 ? "case" : "cases"}
+            <span className={styles.count}>
+              {(!row.observations || row.questions.length > 0) && <>{row.questions.length} {row.questions.length === 1 ? "case" : "cases"}</>}
+              {row.observations && <small>{row.observations.length} {row.observations.length === 1 ? "observation" : "observations"}</small>}
               {row.comments > 0 && <small>{row.comments} {row.comments === 1 ? "comment" : "comments"}</small>}
             </span>
             <ChevronRight size={18} aria-hidden="true"/>
@@ -227,7 +230,7 @@ export function PaperDirectory({ checkClaim, browsePapers, coverage, weekly, fol
           {id ? <p>PubBug has no case or discussion for <strong>{id}</strong>. <a href={paperLink(id)}>Look up the paper</a> for publisher notices or to start a check.</p>
             : filter !== "All papers" ? <p>Try another filter or <button type="button" onClick={()=>setFilter("All papers")}>search all papers</button>.</p>
             : <>
-              <p>Try fewer words, a DOI or a PubMed ID. This search covers cases and discussions.</p>
+              <p>Try fewer words, a DOI or a PubMed ID. This search covers cases, observations and discussions.</p>
               {query.trim() && <button type="button" className="run" onClick={()=>review(query)}>Check this text as a claim</button>}
               {query.trim().length >= 4 && <TitleLookup key={query} query={query.trim()}/>}
             </>}
