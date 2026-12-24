@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 
 interface NumVal {
   val: number;
@@ -909,6 +910,7 @@ export function scanTwinAceBounds(text: string): AdvancedFinding[] {
                   explanation: `Falconer's formula yields h² = 2(${rmz.raw} − ${rdz.raw}) = ${rawFalc.toFixed(3)} (clamped ${clampedFalc.toFixed(3)}), contradicting printed h² = ${h2Val.raw}.`,
                   assumption:
                     "Applies to tables explicitly reporting Falconer's heritability from the printed r_MZ and r_DZ.",
+                  proof: buildVerifiedProof("product", [2, rmz.val - rdz.val], h2Scaled.toFixed(Math.max(h2Val.decimals, 3))),
                 });
               }
             }

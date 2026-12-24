@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 
 interface NumVal {
   val: number;
@@ -504,6 +505,7 @@ export function scanMlSegmentationOverlap(text: string): AdvancedFinding[] {
         explanation: `Because f(IoU) = 2·IoU/(1 + IoU) is strictly concave on [0, 1], Jensen's inequality guarantees Dice ≤ 2·IoU/(1 + IoU) even after averaging across classes or test images. From IoU = ${iouNum.raw}${unit}, Dice cannot exceed ${(computeDiceFromIou(Math.min(1, iou)) * scale).toFixed(2)}${unit}, contradicting printed ${diceNum.raw}${unit}.`,
         assumption:
           "Applies when Dice/DSC and IoU/Jaccard are evaluated on the same segmentation masks (same foreground/background class inclusion).",
+        proof: buildVerifiedProof("diceIou", [Math.min(1, iou)], dice.toFixed(Math.max(diceNum.decimals, 4))),
       });
     }
   };
@@ -1573,6 +1575,7 @@ export function scanMlRegressionMetrics(text: string): AdvancedFinding[] {
                 : `On a single evaluation set, MSE must equal RMSE² = ${expMid.toFixed(4)}, contradicting reported MSE = ${mNum.raw}.`,
               assumption:
                 "Applies when MSE and RMSE are computed on the same unscaled target variable in matching units.",
+              proof: buildVerifiedProof("product", [rNum.val, rNum.val], mNum.raw),
             });
           }
         }

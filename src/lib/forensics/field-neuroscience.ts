@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 import { pFromT, pFromZ } from "./statcheck";
 
 interface NumVal {
@@ -1963,6 +1964,7 @@ export function scanNeuroConnectomeGraph(text: string): AdvancedFinding[] {
             computed: `σ = γ / λ = ${expS.toFixed(3)} (band [${sLo.toFixed(3)}, ${sHi.toFixed(3)}])`,
             explanation: `Humphries & Gurney / Rubinov & Sporns small-worldness is defined as σ = γ / λ = ${g.raw} / ${l.raw} = ${expS.toFixed(3)}, contradicting reported σ = ${s.raw}.`,
             assumption: "Non-AUC raw small-worldness metrics σ = γ / λ.",
+            proof: buildVerifiedProof("ratio", [g.val, l.val], s.raw),
           });
         }
       }

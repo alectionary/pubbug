@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 import { parseTablesFromText, type ParsedTextTable } from "./clinical-tables";
 
 interface NumVal {
@@ -1106,6 +1107,7 @@ export function scanEconOlsFitDiagnostics(text: string): AdvancedFinding[] {
               explanation: `Because VIF = 1 / Tolerance identically in OLS regression, Tolerance = ${tolNum.raw} implies VIF = ${expVif.toFixed(3)} (interval [${expVifLo.toFixed(2)}, ${expVifHi.toFixed(2)}]), contradicting printed VIF = ${vifNum.raw}.`,
               assumption:
                 "Applies to standard OLS collinearity diagnostics where Tolerance = 1 − R²_j and VIF = 1 / Tolerance for the same predictor row.",
+              proof: buildVerifiedProof("reciprocal", [tolNum.val], vifNum.raw),
             });
           }
         }
@@ -1336,6 +1338,7 @@ export function scanEconOlsFitDiagnostics(text: string): AdvancedFinding[] {
             explanation: `From OLS R² = ${r2.raw}, N = ${nNum.val}, and k = ${kNum.val} regressors, exact Adjusted R² = ${expMid.toFixed(4)}, contradicting printed ${adj.raw} (discrepancy ${gap.toFixed(4)}).`,
             assumption:
               "Applies to standard OLS regression with intercept and exactly k regressors on N observations.",
+            proof: buildVerifiedProof("olsAdjR2", [r2Unit, nNum.val, kNum.val], adjUnit.toFixed(Math.max(adj.decimals, 4))),
           });
         }
       }
@@ -2051,6 +2054,7 @@ export function scanEconCeaIcerClosure(text: string): AdvancedFinding[] {
               computed: `ICER = ΔCost / ΔEffect = ${rawExp.toFixed(1)} > 0`,
               explanation: `Both incremental cost (${r.dCost.raw}) and incremental effectiveness (${r.dEff.raw}) are strictly positive, so ICER = ΔCost / ΔEffect must be positive (${rawExp.toFixed(1)}), contradicting printed ${r.icer.raw}.`,
               assumption: "Applies to cost-per-QALY/LYG tables where positive ΔEffect indicates health gain.",
+              proof: buildVerifiedProof("ratio", [dc * effScale, de], r.icer.raw),
             });
           }
           continue;

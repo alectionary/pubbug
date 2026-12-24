@@ -15,6 +15,7 @@ import {
 import { scanClinicalAndMatrixTables } from "./clinical-tables";
 import { scanRegressionTables } from "./stat-table";
 import { runRegisteredAdvancedScanners } from "./scanner-registry";
+import { buildCrossDomainGuardrails } from "./science-map";
 import { runLogicChecks, type LogicFinding } from "./logic-checks";
 
 export interface AuditCoverage {
@@ -114,11 +115,10 @@ export async function runDeterministicAudit(
     () => runLogicChecks(scanBody),
     [],
   );
-  const contextGuardrails = runIsolated(
-    "context_guardrails",
-    () => scanContextGuardrails(scanBody),
-    [],
-  );
+  const contextGuardrails = [
+    ...runIsolated("context_guardrails", () => scanContextGuardrails(scanBody), []),
+    ...runIsolated("cross_domain_guardrails", () => buildCrossDomainGuardrails(scanBody, advancedChecks), []),
+  ];
 
   const scope: AuditCoverage["scope"] =
     paper.source === "raw"

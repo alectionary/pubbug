@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 
 interface NumVal {
   val: number;
@@ -708,6 +709,7 @@ export function scanEarthHydroNseRsr(text: string): AdvancedFinding[] {
                 computed: `From NSE = ${nv.raw} → RSR = √(1 − NSE) = ${formatNum(expectedRsr)}; from RSR = ${rv.raw} → NSE = 1 − RSR² = ${formatNum(expectedNse)}`,
                 explanation: `By Moriasi et al. (2007), RSR = RMSE / STDEV_obs = √(1 − NSE), so NSE + RSR² = 1 identically. For ${rowLabel || `row ${r + 1}`}, reported NSE = ${nv.raw} and RSR = ${rv.raw} yield NSE + RSR² = ${formatNum(nv.val + rv.val * rv.val)} (discrepancy ${formatNum(gapNse)}).`,
                 assumption: "Applies when NSE and RSR are evaluated on the same observed and simulated series using identical sample/population variance denominators.",
+                proof: buildVerifiedProof("nseRsr", [rv.val], nv.raw),
               });
             }
           }
@@ -967,6 +969,7 @@ export function scanEarthHydroKge(text: string): AdvancedFinding[] {
                 computed: `KGE = 1 − √((r−1)² + (α−1)² + (β−1)²) = ${formatNum(exactKge)} (gap ${formatNum(gap)})`,
                 explanation: `Replaying the Gupta et al. (2009) / Kling et al. (2012) Euclidean formula from tabulated r = ${rv.raw}, α/γ = ${av.raw}, β = ${bv.raw} gives KGE = ${formatNum(exactKge)}, contradicting reported KGE = ${kv.raw}.`,
                 assumption: "Applies to unweighted standard KGE (2009) or KGE' (2012) with unit scaling weights s_r = s_α = s_β = 1.",
+                proof: buildVerifiedProof("kge", [rv.val, av.val, bv.val], kv.raw),
               });
             }
           }
