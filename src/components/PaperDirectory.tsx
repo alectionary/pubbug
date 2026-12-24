@@ -19,9 +19,9 @@ const AuthorReview = dynamic(() => import("@/app/author-review/AuthorReview"), {
   loading: () => <p role="status">Opening your private manuscript checker…</p>,
 });
 
-export function PaperDirectory({ browsePapers, coverage, weekly, following, findings, rows, initial, live }: { browsePapers:boolean; coverage:React.ReactNode; weekly:{slug:string;question:string}|null; following:boolean; findings: Finding[]; rows: PaperRow[]; initial: string; live: boolean }) {
+export function PaperDirectory({ checkClaim, browsePapers, coverage, weekly, following, findings, rows, initial, live }: { checkClaim:boolean; browsePapers:boolean; coverage:React.ReactNode; weekly:{slug:string;question:string}|null; following:boolean; findings: Finding[]; rows: PaperRow[]; initial: string; live: boolean }) {
   const [start, launch] = useState<Start>();
-  const [audit,show] = useState(false);
+  const [audit,show] = useState(checkClaim);
   const [query, setQuery] = useState(initial);
   const [blind,hideFindings] = useState(false);
   const [filter, setFilter] = useState("All papers");
@@ -89,7 +89,7 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
     }
     requestAnimationFrame(() => document.getElementById("papers")?.focus());
   }
-  const [draft,setDraft] = useState<string | null>(null);
+  const [draft,setDraft] = useState<string | null>(checkClaim ? "" : null);
   const [unsaved,protect] = useState(false);
   function review(value:string) {
     if (unsaved && draft!==value && !window.confirm("Replace your review? You’ll lose your notes. Cancel to resume and download them.")) return;
@@ -98,6 +98,11 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
     requestAnimationFrame(()=>document.getElementById("audit-input")?.focus());
   }
   function back(dirty:boolean){
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("claim")) {
+      url.searchParams.delete("claim");
+      history.replaceState(history.state, "", url);
+    }
     protect(dirty);
     reset();
     show(false);
@@ -112,13 +117,13 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
     <>
     {start && <AuthorReview start={start} close={() => launch(undefined)}/>}
     <div hidden={!!start} className={styles.directory}>
-      {draft !== null && <div hidden={!audit}><AuditDesk key={draft} initial={draft} items={findings} close={back}/></div>}
+      {draft !== null && <div hidden={!audit}><AuditDesk key={draft} initial={draft} rows={rows} items={findings} close={back}/></div>}
       <div hidden={audit}>
       {!following && !searching && <ManuscriptStart launch={launch}/>}
       <section className={styles.finder}>
         {following || browse ? <h1>{following && !browse ? "Following" : "Find a paper"}</h1> : <h2>Does the result hold up?</h2>}
         {following && !browse && <p>Track new findings, corrections and replies in this browser.</p>}
-        {!following && !browse && <p>Look up a published paper in public research databases.</p>}
+        {!following && !browse && <p>Find a paper or paste a public X post to check a claim.</p>}
         <form role="search" onSubmit={event => {
           event.preventDefault();
           if (isReport) {review(query);return;}
@@ -132,21 +137,21 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
           else browseResults();
         }}>
           <Search size={21} aria-hidden="true"/>
-          <input ref={input} aria-keyshortcuts="/" onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !searchIdentifier(value)) {e.preventDefault();review(value);}}} type="search" aria-label="Find a paper" placeholder="DOI, PubMed ID, title or citation" autoComplete="off" value={query} onChange={event => { if (event.target.value.trim()) count("searching"); setQuery(event.target.value); setLimit(12); }} />
+          <input ref={input} aria-keyshortcuts="/" onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !searchIdentifier(value)) {e.preventDefault();review(value);}}} type="search" aria-label="Find a paper" placeholder="Title, DOI, PubMed ID or X link" autoComplete="off" value={query} onChange={event => { if (event.target.value.trim()) count("searching"); setQuery(event.target.value); setLimit(12); }} />
           {query && <button type="button" className={styles.clear} aria-label="Clear search" onClick={()=>{clearSearch(); input.current?.focus();}}><X size={17}/></button>}
           <button className={styles.searchAction} type="submit">{action}</button>
         </form>
         {!searching && !following && <div className={styles.tools}>
+          <button type="button" onClick={()=>review(draft || "")}>{draft !== null ? "Resume review" : "Check a claim"}</button>
           <button type="button" onClick={browseResults}>All papers</button>
           <a className={styles.passed} href="/passed">Passed checks</a>
           <a href="/second-reading">Check PubBug’s work</a>
           <details>
             <summary>More tools</summary>
             <div>
-              <button type="button" onClick={()=>review(draft || "")}>{draft !== null ? "Resume review" : "Check a claim"}</button>
               <a href="/validate?mode=pdf">Check a PDF</a>
               <a href="/screen">Check references</a>
-              <a href="/context">Check an AI audit you saw online</a>
+              <a href="/context">How to read an AI audit</a>
               <a href="/agents">Connect my AI</a>
             </div>
           </details>
@@ -172,7 +177,7 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
           <ArrowLeft size={16} aria-hidden="true"/>{following ? "Back to Following" : "Back to findings"}
         </button>
         {isReport ? <div className={styles.empty}>
-          <p>Choose <strong>Check claim</strong> to compare the text with a paper and take notes in this tab. You decide whether to fetch a public link.</p>
+          <p>Choose <strong>Check claim</strong> to open a private review. You’ll decide whether to load the public link.</p>
           {!publicSource(query) && !/^https?:\/\//i.test(trimmedQuery) && trimmedQuery.length >= 4 && trimmedQuery.length <= 300 && !/\d+\s+(?:of|out of)\s+\d+\s*\(/i.test(trimmedQuery) && <TitleLookup key={query} query={trimmedQuery}/>}
         </div> : <>
         <div className={styles.bar}>
