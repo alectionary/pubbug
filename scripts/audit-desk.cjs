@@ -20,7 +20,7 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
         await page.route("**/spectra.csv.gz", route=>route.fulfill({body:"incomplete"}), {times:1});
         await replay.getByRole("button",{name:"Recheck 59,744 offsets"}).click();
         await replay.getByRole("alert").waitFor();
-        await replay.getByText("Try again").click();
+        await replay.getByRole("button",{name:"Try again"}).click();
       } else await replay.getByText("Recheck 59,744 offsets").click();
       await replay.getByText("0 of 59,744",{exact:true}).waitFor();
       await replay.getByText("Outside tolerance").waitFor();

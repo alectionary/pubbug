@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Reading, replay } from "@/lib/domain/spectra";
 import { Copy } from "./Submit";
 import s from "./Spectra.module.css";
@@ -12,6 +12,11 @@ const paper = "https://doi.org/10.1099/acmi.0.001097.v3";
 
 function Results({result}:{result:ReturnType<typeof replay>}) {
   const {total,misses,sample,shifted}=result;
+  const totals = useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    totals.current?.focus({preventScroll:true});
+    totals.current?.scrollIntoView({block:"start",behavior:"instant"});
+  },[]);
   const [picked,setPicked]=useState("Day 3 · C3");
   const choices = [...sample,...misses.filter(r=>!sample.includes(r))];
   const cell = choices.find(r=>coordinate(r)===picked) ?? choices[0];
@@ -27,7 +32,7 @@ function Results({result}:{result:ReturnType<typeof replay>}) {
     "https://pubbug.org/investigations/blacklight#PMC13166171"
   ].join("\n");
   return <>
-    <div role="status" className={s.totals}>
+    <div ref={totals} tabIndex={-1} role="status" className={s.totals}>
       <div><span>Blacklight’s sequence</span><strong>{hits} of {count}</strong></div>
       <div><span>One draw later</span><strong>{format(shifted)} of {count}</strong></div>
     </div>
