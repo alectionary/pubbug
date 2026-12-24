@@ -262,16 +262,155 @@ function extractDeclaredGroupSizes(normText: string): GroupSizeDecl {
   return { map, participantPairs, pairs };
 }
 
+function lineBoundsAt(text: string, pos: number): [number, number] {
+  const clamped = Math.max(0, Math.min(text.length, pos));
+  const start = clamped === 0 ? 0 : text.lastIndexOf("\n", clamped - 1) + 1;
+  const nextNl = text.indexOf("\n", clamped);
+  const end = nextNl === -1 ? text.length : nextNl;
+  return [start, end];
+}
+
+function isTabularLine(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed) return false;
+  if (trimmed.includes("\t") || trimmed.includes("|")) return true;
+  if (/\S {2,}\S/.test(trimmed)) {
+    const withoutSentenceDoubleSpace = trimmed.replace(/([.!?]) {2}(?=[A-Z])/g, "$1 ");
+    if (/\S {2,}\S/.test(withoutSentenceDoubleSpace)) return true;
+  }
+  return false;
+}
+
+function isListStartLine(line: string): boolean {
+  return /^\s*(?:[-*•–—▪◦]|\d+[.)]|[a-z][.)])\s+/.test(line);
+}
+
+const HEADING_MINOR_WORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "as",
+  "at",
+  "by",
+  "for",
+  "from",
+  "in",
+  "of",
+  "on",
+  "or",
+  "the",
+  "to",
+  "vs",
+  "with",
+]);
+
+function isStrongHeadingLine(trimmed: string): boolean {
+  if (!trimmed || trimmed.length > 80) return false;
+  if (/[,;:\-–—(=]$/.test(trimmed) || /[=<>]/.test(trimmed)) return false;
+  if (!/[A-Za-z]/.test(trimmed)) return false;
+  if (
+    trimmed.length >= 3 &&
+    trimmed === trimmed.toUpperCase() &&
+    trimmed !== trimmed.toLowerCase()
+  ) {
+    return true;
+  }
+  const words = trimmed.split(/\s+/);
+  if (words.length > 10) return false;
+  return /^(?:(?:Chapter|Section|Part|Study|Experiment|Table|Figure|Fig\.?|Appendix)\s+[A-Za-z0-9]+(?:[.:—–-]|\s+[A-Z])|[1-9]\d*(?:\.\d+)+\.?\s+[A-Z])/.test(
+    trimmed,
+  );
+}
+
+function isSoftHeadingLine(trimmed: string): boolean {
+  if (!trimmed || trimmed.length > 65) return false;
+  if (/[,;:\-–—(=]$/.test(trimmed) || /[=<>]/.test(trimmed)) return false;
+  if (/[.!?]["')\]”’]*$/.test(trimmed)) return false;
+  if (/[,;()]/.test(trimmed) || !/[A-Za-z]/.test(trimmed)) return false;
+
+  const words = trimmed.split(/\s+/);
+  if (words.length <= 3 && trimmed.length <= 32 && /^[A-Z]/.test(trimmed)) {
+    return true;
+  }
+  if (words.length >= 2 && words.length <= 8) {
+    let contentCount = 0;
+    let titledCount = 0;
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i] ?? "";
+      const clean = w.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, "");
+      if (!clean || !/[A-Za-z]/.test(clean)) continue;
+      if (i > 0 && HEADING_MINOR_WORDS.has(clean.toLowerCase())) continue;
+      contentCount++;
+      if (/^[A-Z]/.test(clean)) titledCount++;
+    }
+    if (contentCount >= 2 && titledCount / contentCount >= 0.75) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function endsWithTerminalPunctuation(line: string): boolean {
+  const trimmed = line.trimEnd();
+  const m = trimmed.match(/([.!?])["')\]”’]*$/);
+  if (!m) return false;
+  if (m[1] !== ".") return true;
+  const dotIdx = trimmed.lastIndexOf(".");
+  const before = trimmed.slice(Math.max(0, dotIdx - 8), dotIdx);
+  return !/\b(?:vs|et\s+al|Fig|Table|No|Dr|St|e\.g|i\.e|Eq|Ref|Ch|Sec)\s*$/i.test(before);
+}
+
+function isProseLineWrap(prevLine: string, nextLine: string): boolean {
+  const prev = prevLine.trim();
+  const next = nextLine.trim();
+  if (!prev || !next) return false;
+  if (isTabularLine(prev) || isTabularLine(next)) return false;
+  if (isListStartLine(next)) return false;
+  if (isStrongHeadingLine(prev) || isStrongHeadingLine(next)) return false;
+  if (isSoftHeadingLine(next)) return false;
+  if (isSoftHeadingLine(prev) && !/^[a-z]/.test(next)) return false;
+  if (endsWithTerminalPunctuation(prev)) return false;
+  return true;
+}
+
+function spansNonProseLineBreak(normText: string, idx: number, matchLen: number): boolean {
+  const matchEnd = idx + matchLen;
+  let nl = normText.indexOf("\n", idx);
+  while (nl !== -1 && nl < matchEnd) {
+    const [prevStart, prevEnd] = lineBoundsAt(normText, nl);
+    const [nextStart, nextEnd] = lineBoundsAt(normText, nl + 1);
+    const prevLine = normText.slice(prevStart, prevEnd);
+    const nextLine = normText.slice(nextStart, nextEnd);
+    if (!isProseLineWrap(prevLine, nextLine)) {
+      return true;
+    }
+    nl = normText.indexOf("\n", nl + 1);
+  }
+  return false;
+}
+
 function extractEnclosingSentence(normText: string, idx: number, matchLen: number): string {
-  let sStart = Math.max(0, idx - 420);
-  const paraBreak = normText.lastIndexOf("\n", idx);
-  if (paraBreak >= sStart) sStart = paraBreak + 1;
+  const minStart = Math.max(0, idx - 420);
+  let [currStart, currEnd] = lineBoundsAt(normText, idx);
+  let sStart = Math.max(minStart, currStart);
+
+  while (currStart > minStart) {
+    const prevNl = currStart - 1;
+    if (prevNl < 0 || normText[prevNl] !== "\n") break;
+    const [prevStart, prevEnd] = lineBoundsAt(normText, prevNl);
+    const prevLine = normText.slice(prevStart, prevEnd);
+    const currLine = normText.slice(currStart, currEnd);
+    if (!isProseLineWrap(prevLine, currLine)) break;
+    currStart = prevStart;
+    currEnd = prevEnd;
+    sStart = Math.max(minStart, currStart);
+  }
 
   for (let p = idx - 1; p >= sStart + 1; p--) {
     const ch = normText[p];
     if (ch !== "." && ch !== "!" && ch !== "?") continue;
     const next = normText[p + 1] ?? "";
-    const nextNonWs = normText.slice(p + 1, p + 8).match(/^\s+([A-Z])/);
+    const nextNonWs = normText.slice(p + 1, p + 10).match(/^["')\]”’]*\s+["'(“‘[]*([A-Z])/);
     if (!nextNonWs) continue;
     if (/\d/.test(next)) continue;
     const beforeWord = normText.slice(Math.max(0, p - 6), p);
@@ -280,9 +419,21 @@ function extractEnclosingSentence(normText: string, idx: number, matchLen: numbe
     break;
   }
 
-  let sEnd = Math.min(normText.length, idx + matchLen + 180);
-  const nextPara = normText.indexOf("\n", idx + matchLen);
-  if (nextPara !== -1 && nextPara < sEnd) sEnd = nextPara;
+  const maxEnd = Math.min(normText.length, idx + matchLen + 180);
+  let [fwdStart, fwdEnd] = lineBoundsAt(normText, idx + matchLen);
+  let sEnd = Math.min(maxEnd, fwdEnd);
+
+  while (fwdEnd < maxEnd) {
+    if (fwdEnd >= normText.length || normText[fwdEnd] !== "\n") break;
+    const [nextStart, nextEnd] = lineBoundsAt(normText, fwdEnd + 1);
+    const currLine = normText.slice(fwdStart, fwdEnd);
+    const nextLine = normText.slice(nextStart, nextEnd);
+    if (!isProseLineWrap(currLine, nextLine)) break;
+    fwdStart = nextStart;
+    fwdEnd = nextEnd;
+    sEnd = Math.min(maxEnd, fwdEnd);
+  }
+
   for (let p = idx + matchLen; p < sEnd; p++) {
     const ch = normText[p];
     if (ch !== "." && ch !== "!" && ch !== "?") continue;
@@ -313,7 +464,7 @@ export function scanInlineStats(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 20) return [];
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const normText = text.replace(/[\u2009\u00a0\u202f]/g, " ");
+  const normText = text.replace(/\r\n?/g, "\n").replace(/[\u2009\u00a0\u202f]/g, " ");
 
   const decl = extractDeclaredGroupSizes(normText);
 
@@ -336,6 +487,7 @@ export function scanInlineStats(text: string): AdvancedFinding[] {
   const matches: InlineTMatch[] = [];
   for (const m of normText.matchAll(TWO_GROUP_INLINE_RE)) {
     const idx = m.index ?? 0;
+    if (spansNonProseLineBreak(normText, idx, m[0].length)) continue;
     const lbl1 = m[1] ?? "";
     const m1Raw = cleanNumStr(m[2] ?? "");
     const s1Raw = cleanNumStr(m[3] ?? "");
