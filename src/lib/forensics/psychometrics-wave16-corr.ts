@@ -1050,6 +1050,11 @@ export function scanFisherRCi(text: string): AdvancedFinding[] {
   const seen = new Set<string>();
   const norm = normalizeText(text);
 
+  const docUsesBootstrapCi =
+    /\b(?:bias[- ]?corrected\s+and\s+accelerated|bca\s+bootstrap|bootstrap(?:ped|ping)?\s+(?:90|95|99)%?\s*(?:ci|confidence\s+interval)|confidence\s+intervals?\s+(?:were|are)\s+(?:computed|calculated|estimated|obtained|constructed)\s+(?:using\s+|via\s+|by\s+|with\s+)?(?:bias[- ]?corrected|percentile|non[- ]?parametric)?\s*bootstrap|robust\s+tests?\s*\(\s*bootstrapping)\b/i.test(
+      norm,
+    );
+
   const proseRe =
     /(?:^|[\s(,;])(?:(?:pearson['’]?s?|spearman['’]?s?)\s+)?(?:(r|ρ|rho)\s*(?:\(\s*(\d{1,5})\s*\))?)\s*=\s*([+-−–—‐‑]?(?:\d+\.\d+|\.\d+))\s*(?:[,;]?\s*(?:\(\s*)?(90|95|99)%\s*(?:CI|confidence\s+interval)\s*(?:=|:|of)?\s*[[(]?\s*([+-−–—‐‑]?(?:\d+\.\d+|\.\d+))\s*(?:,|;|\bto\b|–|—|\s-\s|(?<=\d)-(?=-?\d))\s*([+-−–—‐‑]?(?:\d+\.\d+|\.\d+))\s*[\])]?)/gi;
 
@@ -1077,7 +1082,8 @@ export function scanFisherRCi(text: string): AdvancedFinding[] {
       Math.min(norm.length, idx + m[0].length + 200),
     );
     if (/\bfisher['’]?s?\s*z\s*=/i.test(ctx) && Math.abs(rNum.val) > 1) continue;
-    const isParametric = !NON_PARAMETRIC_CI_CUE.test(ctx);
+    const localMetaStudies = /\bk\s*=\s*\d{1,4}\b/i.test(ctx) && /\b(?:meta[- ]?analy|random[- ]?effects|fixed[- ]?effects|forest\s+plot|heterogeneity|pooled|hunter[- ]?schmidt|studies)\b/i.test(norm);
+    const isParametric = !NON_PARAMETRIC_CI_CUE.test(ctx) && !localMetaStudies && !docUsesBootstrapCi;
     const isExplicitFisher = /\bfisher['’]?s?\s*(?:r[- ]?to[- ]?z|z)\b/i.test(ctx);
     const isSpearman = SPEARMAN_CUE.test(ctx) || sym === "ρ" || /^rho$/i.test(sym);
 
@@ -1177,7 +1183,20 @@ export function scanFisherRCi(text: string): AdvancedFinding[] {
       rows.push(rl.split("\t").map((c) => c.trim()));
     }
     const tblCtx = `${captionCtx} ${footLines.join(" ")}`;
-    const isParametric = !NON_PARAMETRIC_CI_CUE.test(tblCtx);
+    const hasMetaStudiesCol = hdr.some((h) =>
+      /^(?:k(?:\s*\([^)]*\))?|no\.?\s*of\s*studies|#\s*studies|studies|k\s*studies)$/i.test(h.trim()),
+    );
+    const hasBothRAndRhoCols =
+      hdr.some((h) => /^r$/i.test(h.replace(/\s*\([^)]*\)/g, "").trim())) &&
+      hdr.some((h) => /^(?:ρ|rho)$/i.test(h.replace(/\s*\([^)]*\)/g, "").trim()));
+    const docIsMetaAnalysis =
+      /\bmeta[- ]?analy(?:sis|tic|ses)\b/i.test(norm) &&
+      /\b(?:random[- ]?effects|fixed[- ]?effects|heterogeneity|forest\s+plot|tau[- ]?squared|trim[- ]?and[- ]?fill|hunter[- ]?schmidt|egger|i\s*[²2])\b/i.test(
+        norm,
+      );
+    const isMetaSummaryTable =
+      hasMetaStudiesCol || (hasBothRAndRhoCols && docIsMetaAnalysis);
+    const isParametric = !NON_PARAMETRIC_CI_CUE.test(tblCtx) && !isMetaSummaryTable && !docUsesBootstrapCi;
     const isExplicitFisher = /\bfisher['’]?s?\s*(?:r[- ]?to[- ]?z|z)\b/i.test(tblCtx);
     const tableNMatch = tblCtx.match(/\b[nN]\s*=\s*(\d{2,6})\b/);
     const tableN = tableNMatch?.[1] ? Number(tableNMatch[1]) : null;
@@ -1728,7 +1747,7 @@ export function scanSteigerDepCorr(text: string): AdvancedFinding[] {
 }
 
 const MULTI_REG_R2_CUE =
-  /\b(?:multiple\s+(?:linear\s+)?regression|multivariable|multivariate|hierarchical\s+regression|stepwise|adjusted\s+r\s*[²2]|adj\.?\s*r\s*[²2]|nagelkerke|cox[- ]?snell|mcfadden|pseudo[- ]?r|conditional\s+r|marginal\s+r|sem\b|cfa\b|structural\s+equation|path\s+model|mediation|predictors|covariates|block\s+\d|step\s+\d|model\s+\d|Δ\s*r\s*[²2]|delta\s+r\s*[²2]|change\s+in\s+r\s*[²2]|sr\s*[²2]|semi[- ]?partial|partial\s+r|incremental)\b/i;
+  /\b(?:multiple\s+(?:linear\s+)?regression|multivariable|multivariate|hierarchical\s+regression|stepwise|adjusted\s+r\s*[²2]|adj\.?\s*r\s*[²2]|nagelkerke|cox[- ]?snell|mcfadden|pseudo[- ]?r|conditional\s+r|marginal\s+r|sem\b|cfa\b|structural\s+equation|path\s+model|mediation|predictors|covariates|block\s+\d|step\s+\d|model\s+\d|Δ\s*r\s*[²2]|delta\s+r\s*[²2]|change\s+in\s+r\s*[²2]|sr\s*[²2]|semi[- ]?partial|partial\s+r|incremental|cross[- ]?validat|out[- ]?of[- ]?sample|predict(?:ive|ed|ion)\s+(?:model|accuracy|performance|power|score|r\s*[²2])|test[- ]?set|hold[- ]?out|stacked|ridge|lasso|elastic[- ]?net|random\s+forest|support\s+vector|machine\s+learning|brain[- ]?based\s+predictive|cv\s*r\s*[²2])\b/i;
 
 const TRIANGLE_SKIP_CUE =
   /\b(?:pairwise\s+deletion|missing\s+data|different\s+samples?|separate\s+samples?|subsamples?|subgroups?|meta[- ]?analy|pooled\s+correlation|partial\s+correlation|semi[- ]?partial|disattenuat|simulation|hypothetical|suppose|for\s+example|e\.g\.,|not\s+positive\s+(?:semi)?definite|inadmissible|heywood)\b/i;
@@ -1883,14 +1902,18 @@ export function scanCorrRToR2(text: string): AdvancedFinding[] {
     const captionCtx = lines.slice(Math.max(0, i - 5), i + 1).join(" ");
     if (MULTI_REG_R2_CUE.test(`${captionCtx} ${line}`)) continue;
 
-    const rCols: number[] = [];
+    const rCols: Array<{ idx: number; isSpearman: boolean }> = [];
     let r2Col = -1;
     let r2ColIsPct = false;
+    let hasSeparateSlopeCol = false;
     for (let c = 0; c < hdr.length; c++) {
       const h = hdr[c] ?? "";
       const hClean = h.replace(/\s*\([^)]*\)/g, "").trim();
       if (/^(?:pearson['’]?s?\s+r|spearman['’]?s?\s+(?:r|ρ|rho)|r|ρ|rho)$/i.test(hClean)) {
-        rCols.push(c);
+        rCols.push({
+          idx: c,
+          isSpearman: SPEARMAN_CUE.test(hClean) || hClean === "ρ" || /^rho$/i.test(hClean),
+        });
       } else if (
         /^(?:r\s*[²2]|shared\s+variance|variance\s+explained|coefficient\s+of\s+determination)$/i.test(
           hClean,
@@ -1899,10 +1922,16 @@ export function scanCorrRToR2(text: string): AdvancedFinding[] {
       ) {
         r2Col = c;
         r2ColIsPct = /%/.test(h);
+      } else if (/^(?:b|β|beta|slope|regression)$/i.test(hClean) || /\b(?:ci\s*lower|ci\s*upper)\b/i.test(h)) {
+        hasSeparateSlopeCol = true;
       }
     }
 
     if (rCols.length === 0 || r2Col === -1) continue;
+    const allSpearmanWithRegression =
+      rCols.every((rc) => rc.isSpearman) &&
+      (hasSeparateSlopeCol || /\bregression\b/i.test(`${captionCtx} ${line}`));
+    if (allSpearmanWithRegression) continue;
 
     const rows: string[][] = [];
     const footLines: string[] = [];
@@ -1928,7 +1957,7 @@ export function scanCorrRToR2(text: string): AdvancedFinding[] {
       }
       const rVals: NumVal[] = [];
       for (const rc of rCols) {
-        const rv = parseLeadingNum(cells[rc] ?? "");
+        const rv = parseLeadingNum(cells[rc.idx] ?? "");
         if (rv && Math.abs(rv.val) <= 1.005) rVals.push(rv);
       }
       if (rVals.length === 0) continue;
@@ -1942,12 +1971,15 @@ export function scanCorrRToR2(text: string): AdvancedFinding[] {
 
     if (!MULTI_REG_R2_CUE.test(sent)) {
       const directR2Re =
-        /(?:^|[\s(,;])(?:(?:pearson['’]?s?|spearman['’]?s?)\s+)?(?:r|ρ|rho)\s*(?:\(\s*\d{1,5}\s*\))?\s*=\s*([+-−–—]?0?\.\d+)\s*(?:[,;]\s*|\s*\(\s*|\s+and\s+)(?:(?:r\s*[²2]|R\s*[²2])\s*=\s*(\d+(?:\.\d+)?|\.\d+)\s*(%?)|(?:which\s+)?(?:explain(?:s|ing|ed)|account(?:s|ing|ed)\s+for|correspond(?:s|ing)\s+to)\s+(?:approximately\s+|about\s+|roughly\s+|~\s*)?(\d{1,3}(?:\.\d+)?)\s*%\s*(?:of\s+(?:the\s+)?)?(?:shared\s+|common\s+|total\s+)?variance)/gi;
+        /(?:^|[\s(,;])(?:(?:pearson['’]?s?|spearman['’]?s?)\s+)?(r|ρ|rho)\s*(?:\(\s*\d{1,5}\s*\))?\s*=\s*([+-−–—]?0?\.\d+)\s*(?:[,;]\s*|\s*\(\s*|\s+and\s+)(?:(r\s*[²2]|R\s*[²2])\s*=\s*(\d+(?:\.\d+)?|\.\d+)\s*(%?)|(?:which\s+)?(?:explain(?:s|ing|ed)|account(?:s|ing|ed)\s+for|correspond(?:s|ing)\s+to)\s+(?:approximately\s+|about\s+|roughly\s+|~\s*)?(\d{1,3}(?:\.\d+)?)\s*%\s*(?:of\s+(?:the\s+)?)?(?:shared\s+|common\s+|total\s+)?variance)/gi;
       for (const m of sent.matchAll(directR2Re)) {
-        const rRaw = m[1];
-        const r2Raw = m[2] ?? m[4];
-        const hasPct = Boolean(m[3] || m[4]);
+        const rSym = m[1] ?? "";
+        const rRaw = m[2];
+        const r2Sym = m[3] ?? "";
+        const r2Raw = m[4] ?? m[6];
+        const hasPct = Boolean(m[5] || m[6]);
         if (!rRaw || !r2Raw) continue;
+        if ((rSym === "ρ" || /^rho$/i.test(rSym)) && r2Sym.startsWith("R")) continue;
         const rNum = parseNum(rRaw);
         const r2Num = parseNum(`${r2Raw}${hasPct ? "%" : ""}`);
         if (!rNum || !r2Num) continue;

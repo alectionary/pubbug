@@ -183,7 +183,13 @@ export interface AdvancedFinding {
     | "pharma_amr_mic_bounds"
     | "id_vaccine_efficacy"
     | "id_epidem_growth_r0"
-    | "id_cfr_attack_rate";
+    | "id_cfr_attack_rate"
+    | "neuro_sdt_replay"
+    | "neuro_dti_tensor"
+    | "neuro_fmri_cluster"
+    | "neuro_eeg_spectral"
+    | "neuro_connectome_graph"
+    | "neuro_laterality_psychophysics";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;

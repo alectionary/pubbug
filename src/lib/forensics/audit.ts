@@ -53,6 +53,7 @@ import { scanFieldChemistryMaterials } from "./field-chemistry-materials";
 import { scanFieldEngOmics } from "./field-eng-omics";
 import { scanFieldEconometrics } from "./field-econometrics";
 import { scanFieldPharmaId } from "./field-pharma-id";
+import { scanFieldNeuroscience } from "./field-neuroscience";
 import { runLogicChecks, type LogicFinding } from "./logic-checks";
 
 export interface AuditCoverage {
@@ -317,6 +318,11 @@ export async function runDeterministicAudit(
     () => scanFieldPharmaId(scanBody),
     [],
   );
+  const fieldNeuroscienceChecks = runIsolated(
+    "field_neuroscience",
+    () => scanFieldNeuroscience(scanBody),
+    [],
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
@@ -359,6 +365,7 @@ export async function runDeterministicAudit(
     ...fieldEngOmicsChecks,
     ...fieldEconometricsChecks,
     ...fieldPharmaIdChecks,
+    ...fieldNeuroscienceChecks,
   ];
   const logicChecks = runIsolated(
     "logic_checks",
