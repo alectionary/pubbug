@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -162,6 +162,10 @@ export function ManuscriptChecker() {
   const [error, setError] = useState("");
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const connectExcerpt = useCallback((element: HTMLTextAreaElement | null) => {
+    textareaRef.current = element;
+    if (element?.value) setText(element.value);
+  }, []);
 
   const [lane, setLane] = useState<ExecutionLane>("companion");
   const [reviewId, setReviewId] = useState("");
@@ -637,7 +641,7 @@ export function ManuscriptChecker() {
           </label>
           <textarea
             id="manuscript-excerpt"
-            ref={textareaRef}
+            ref={connectExcerpt}
             className={s.textarea}
             rows={5}
             disabled={Boolean(busy) || aiRunning}

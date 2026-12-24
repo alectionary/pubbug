@@ -43,10 +43,31 @@ const slug = "williams-2019-cephalopod-pigment-ph-duplication";
         assert.equal((await api("participation",{stage:"draft",source:"club",text:"private"})).status(),400);
         assert.equal((await api("participation",{stage:"submitted",source:"club"})).status(),400);
       }
-      await visit("/notebook");
       const sent=[];
       page.on("request",r=>sent.push(r.url()+(r.postData()||"")));
-      await page.getByLabel("Results excerpt").fill("PRIVATE-TEST 3 of 8 (75.0%)");
+      const excerpt = "PRIVATE-TEST 3 of 8 (75.0%)";
+      const field = page.getByLabel("Results excerpt");
+      if (local && width===1280) {
+        let resume;
+        const ready = new Promise(resolve=>{resume=resolve});
+        const defer = async route=>{
+          if (route.request().resourceType()==="script") await ready;
+          await route.continue();
+        };
+        await page.route("**/*",defer);
+        try {
+          await page.goto(base+"/notebook",{waitUntil:"commit"});
+          await field.fill(excerpt);
+        } finally {
+          resume();
+        }
+        await page.waitForLoadState("networkidle");
+        await page.unroute("**/*",defer);
+        assert.equal(await field.inputValue(),excerpt);
+      } else {
+        await visit("/notebook");
+        await field.fill(excerpt);
+      }
       await page.getByText("Check locally").click();
       await page.getByText(/37\.5/).waitFor();
       await page.getByText("Review notes and manual checks").click();
