@@ -1315,9 +1315,9 @@ export function SuperValidator({
                   <div className={styles.next}>
                     <a href={paperLink(activeAudit.paper.doi)}>Open paper record</a>
                     <a href={"/contribute?doi=" + encodeURIComponent(activeAudit.paper.doi)}>Report a finding</a>
-                    {["codex", "claude"].map((provider) => (
+                    {([["codex", "Codex"], ["claude", "Claude Code"], ["gemini", "Gemini CLI"], ["grok", "Grok Build"], ["agy", "Antigravity"]] as const).map(([provider, label]) => (
                       <a key={provider} href={"/studio?agent=" + provider + "&q=" + encodeURIComponent(activeAudit.paper.doi) + "#load"}>
-                        Review with {provider === "codex" ? "Codex" : "Claude Code"}
+                        Review with {label}
                       </a>
                     ))}
                   </div>
