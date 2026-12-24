@@ -36,4 +36,3 @@ export function mapCases(cases: UnifiedCase[], data: CommunitySnapshot | null) {
 }
 
 export type MapCase = ReturnType<typeof mapCases>[number];
-

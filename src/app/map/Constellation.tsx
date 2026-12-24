@@ -80,7 +80,7 @@ export default function Constellation({items, active, select, focus, topic}: {
           const lit=active.topic===key;
           return <g key={key} opacity={points.length&&(!topic||topic===key)?1:.23}>
             <path d={`M370 300 Q${(370+x)/2+(300-y)*.16} ${(300+y)/2+(x-370)*.16} ${x} ${y}`}
-              fill="none" stroke={color} strokeWidth={lit?2:1.2} strokeOpacity={lit?.8:.45} />
+              fill="none" stroke={color} strokeWidth={lit?2:1.2} strokeOpacity={lit ? .8 : .45} />
             <circle cx={x} cy={y} r={133} fill={`url(#${key})`}/>
           </g>;
         })}
@@ -96,8 +96,8 @@ export default function Constellation({items, active, select, focus, topic}: {
             <ellipse rx="113" ry="107" fill="none" stroke={color} strokeOpacity=".24" strokeDasharray="1 5"/>
             <g stroke={color} strokeOpacity=".42" strokeWidth=".8">
               {points.map((p,i)=>{
-                const parent=i>7?points[i-(i>20?13:5)]:null;
-                return <path key={p.row.slug} d={`M${parent?.x||0} ${parent?.y||0}L${p.x} ${p.y}`}/>;
+                const parent=i>0 && points[i-1]?.row.doi===p.row.doi && p.row.doi ? points[i-1] : null;
+                return <path key={p.row.slug} fill="none" strokeOpacity={parent ? .85 : points.length>100 ? .52 : .9} d={`M${parent?.x||0} ${parent?.y||0}Q${p.x*.6-p.y*.16} ${p.y*.6+p.x*.16} ${p.x} ${p.y}`}/>;
               })}
             </g>
             {points.map(({row,x:cx,y:cy})=>{

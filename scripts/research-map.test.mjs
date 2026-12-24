@@ -20,8 +20,10 @@ test("the map offers source checks, preserves unavailable review counts and pins
     assert.ok(agentBrief(item).includes(item.path+"#verify"));
     assert.ok(agentBrief(item).includes("Do not sign in"));
   }
-  const bad = ["overturned","withdrawn","retracted","corrected"].map(status=>({...cases[0],status}));
-  assert.deepEqual(mapCases([...bad,{...cases[0],source:"javascript:void(0)"}],null),[]);
+  for (const status of ["overturned","withdrawn","retracted","corrected"]) {
+    assert.deepEqual(mapCases([{...cases[0],status}],null),[]);
+  }
+  assert.deepEqual(mapCases([{...cases[0],source:"file:///example"}],null),[]);
 });
 
 test("an existing report cannot supply a blind commitment, even from a legacy stored mission",()=>{
