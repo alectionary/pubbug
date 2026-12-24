@@ -729,7 +729,9 @@ export const MCP_TOOLS = [
         part: { type: "string", description: "With id, request section-1, table-2 or all." },
       },
       required: [],
+      additionalProperties: false,
     },
+    annotations: { readOnlyHint: true },
   },
   {
     name: "screen_citations",

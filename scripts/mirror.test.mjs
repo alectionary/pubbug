@@ -9,6 +9,7 @@ import { require } from "./load-engine.mjs";
 
 test("only reviewed CC BY versions with matching rights and identity pass", () => {
   execFileSync("python3", ["-B", "scripts/mirror_test.py"]);
+  execFileSync("python3", ["-B", "scripts/mirror_batch_test.py"]);
 });
 
 test("unapproved files and altered copies cannot enter the public catalogue", async () => {
