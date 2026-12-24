@@ -1,0 +1,99 @@
+.reading-jumps, .reading-search {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-block: 16px;
+}
+.reading-jumps {
+  border-block: 1px solid var(--line);
+  padding-block: 6px;
+}
+.reading-jumps a, .reading-more > summary, .reading-filters > summary {
+  font: 550 0.9375rem/1.45 var(--sans, sans-serif);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  padding-block: 10px;
+  cursor: pointer;
+}
+.reading-jumps a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--control);
+}
+.reading-jumps a:hover, .reading-more > summary:hover, .reading-filters > summary:hover {
+  color: var(--green);
+  text-decoration-color: currentColor;
+}
+.reading-search { gap: 8px; margin-bottom: 6px }
+.reading-search input {
+  flex: 1 1 180px;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--control);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 10px 12px;
+  font-size: 1rem;
+  border-radius: 8px;
+}
+.reading-more > summary {
+  margin-bottom: 14px;
+  border-block: 1px solid var(--line);
+}
+.reading-more[open] > summary { color: var(--dim) }
+.reading-list [role="status"], .reader-history .meta, .reader-mission .meta,
+.reader-metrics .metric-card-sub, .reader-metrics .metric-card-label, .reading-list small,
+.compute-page .compute-step p, .monitor .mon-totals dt, .monitor .mon-kicker span {
+  font-size: .9rem;
+  line-height: 1.55;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.reading-list [role="status"] { margin-bottom: 16px; font-variant-numeric: tabular-nums }
+.reader-history :is(h1,h2,h3,p,a), .reader-mission :is(h1,td,code), .reading-list { overflow-wrap: anywhere }
+.reader-history .finding-entry { padding-block: 18px; border-top: 1px solid var(--line) }
+.reader-history article h3 { font-size: 1.125rem; line-height: 1.35; margin: 6px 0 }
+.reader-history article p { margin: 6px 0; line-height: 1.55 }
+.reading-filters { min-width: 0; max-width: 100% }
+.reading-filters > summary span {
+  display: inline-block;
+  padding: 3px 8px;
+  margin: 2px 0 2px 6px;
+  border-radius: 6px;
+  background: var(--well);
+  font-size: .875rem;
+}
+.reading-filters[open] { width: 100%; padding-bottom: 8px }
+.reading-filters .ideas-cat-bar { margin-top: 10px }
+.ideas-toolbar .ideas-search { height: 42px }
+.ideas-toolbar .ideas-search input, .check-list .tracker-search input { font-size: 1rem }
+.check-list .tracker-summary, .ideas-toolbar .ideas-active-filters { flex-wrap: wrap; font-size: .875rem }
+.check-list .tracker-tab, .ideas-toolbar .ideas-seg button, .ideas-toolbar .pill-btn,
+.check-list .tracker-filters select, .check-list .tracker-clear {
+  font-size: .9rem;
+  min-height: 38px;
+  white-space: normal;
+}
+.check-list .tracker-summary { font-family: inherit }
+.ideas-toolbar .ideas-seg, .check-list .tracker-tabs { flex-wrap: wrap; max-width: 100% }
+.reader-metrics .metric-card-value { font-variant-numeric: tabular-nums }
+.reader-history [id], .reader-metrics [id], .monitor #questions, #updates, #workbooks, #leads { scroll-margin-top: 86px }
+@media (max-width: 720px) {
+  .reader-mission .kv-table :is(th,td) { display: block; width: auto; padding: 4px 0; border: 0; text-align: left }
+  .reader-mission .kv-table th { padding-top: 14px; color: var(--dim) }
+  .reader-mission .kv-table td { border-bottom: 1px solid var(--line); padding-bottom: 12px }
+  .reader-mission .page-head h1, .compute-page .compute-hero-copy h1 { font-size: clamp(1.55rem,6.6vw,2rem); line-height: 1.16 }
+  .reader-metrics .metrics-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px }
+  .reader-metrics .metric-card { min-width: 0; padding: 12px }
+  .reader-metrics .metric-card-value { font-size: 1.55rem; overflow-wrap: anywhere }
+  .monitor .mon-tabs { gap: 2px 14px; margin-block: 10px }
+  .monitor .mon-tabs a { white-space: normal; padding-block: 8px }
+  .ideas-toolbar .ideas-search { order: -1; flex-basis: 100% }
+  .ideas-toolbar .ideas-seg { background: transparent; gap: 4px; padding: 0 }
+  .check-list .reading-filters { width: 100% }
+  .check-list .tracker-toolbar-bottom { gap: 0 }
+  .reading-jumps { gap: 0 16px }
+}
+.reading-more[open] > summary span:first-child,
+.reading-more:not([open]) > summary span:last-child { display: none }

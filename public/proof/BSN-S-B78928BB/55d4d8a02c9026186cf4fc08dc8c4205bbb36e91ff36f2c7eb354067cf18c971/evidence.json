@@ -1,0 +1,25 @@
+{
+  "caseId": "BSN-S-B78928BB",
+  "slug": "minimap2-dp-max-mismatch-floor",
+  "package": "minimap2",
+  "repository": "lh3/minimap2",
+  "testedCommit": "9bbf994c2583",
+  "publishedAt": "2026-12-22",
+  "discoveredAtUtc": "2026-12-22T12:00:00Z",
+  "doi": "10.1093/bioinformatics/btab705",
+  "headline": "minimap2's mismatch-penalty floor uses the reciprocal a/b and flips primary alignments",
+  "prUrls": [
+    "https://github.com/lh3/minimap2/pull/1382"
+  ],
+  "relatedLinks": [
+    {
+      "label": "Introducing commit 161ae7ff",
+      "url": "https://github.com/lh3/minimap2/commit/161ae7ff73f57bda5c91e1b65fd7ebdf0ce7baef"
+    },
+    {
+      "label": "align.c:1039 at tested commit",
+      "url": "https://github.com/lh3/minimap2/blob/9bbf994c25831ff695311eef91ea9c4f73dff214/align.c#L1039"
+    }
+  ],
+  "claimRevisionHash": "55d4d8a02c9026186cf4fc08dc8c4205bbb36e91ff36f2c7eb354067cf18c971"
+}

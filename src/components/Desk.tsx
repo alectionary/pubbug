@@ -9,11 +9,11 @@ import {
   type ReviewData,
   type CommentData,
 } from "@/lib/community";
-import { findCase } from "@/lib/registry";
+import type { moderationTarget } from "@/lib/moderation-desk";
 import type { Draft } from "@/lib/proof";
 import { Replay } from "./Replay";
 
-type Job = { number: number; parent?: Draft } & (
+type Job = { number: number; parent?: Draft; original?: ReturnType<typeof moderationTarget> } & (
   | { draft: Draft; finding?: never; comment?: never }
   | (ReviewData & { draft?: never; comment?: never })
   | { comment: CommentData; draft?: never; finding?: never }
@@ -102,8 +102,9 @@ export function Desk() {
   }
 
   const item = data?.work?.[index];
-  const original = item?.finding ? findCase(item.finding) : undefined;
+  const original = item?.original;
   const draft = item?.draft || item?.parent || original;
+  const unavailable = !!item && !draft && !item.comment;
   const currentOffset = data?.offset || 0;
 
   function skip() {
@@ -179,15 +180,15 @@ export function Desk() {
         <form className="panel" onSubmit={e=>{
           e.preventDefault();
           const fields=new FormData(e.currentTarget);
-          run({op:"qualify",confidentiality:fields.has("confidentiality"),scope:fields.has("scope")});
+          void run({op:"qualify",confidentiality:fields.has("confidentiality"),scope:fields.has("scope")});
         }}>
-          <h2>Before viewing unpublished work</h2>
+          <h2>Before reviewing a report</h2>
           <p>Reviewers can see private submissions. Only review work you can assess independently. You can skip any submission.</p>
           <label className="attest"><input required type="checkbox" name="confidentiality"/>I will keep submissions private and won't paste them into external tools.</label>
           <label className="attest"><input required type="checkbox" name="scope"/>I will check primary sources, disclose conflicts by stepping aside and stay within my expertise.</label>
           <button disabled={busy}>Open moderation queue</button>
         </form>
-      ) : item && (draft || item.comment) ? (
+      ) : item ? (
         <article key={item.number} className="card">
           <div className="meta">
             <span className="pill">
@@ -240,18 +241,19 @@ export function Desk() {
                   Paper dossier ↗
                 </a>
               </div>
-              {item.comment.agent && <small>Agent · {item.comment.agent}</small>}
+              {item.comment.agent && <small>Tool used · {item.comment.agent}</small>}
             </>
           ) : draft ? (
             <>
               <h2>
                 {original?.title ||
-                  ("meta" in draft && draft.meta?.paperTitle) ||
+                  (item.draft || item.parent)?.meta?.paperTitle ||
                   draft.doi}
               </h2>
               <p>{draft.location}</p>
               <blockquote>{draft.excerpt}</blockquote>
               <p>{draft.assumption}</p>
+              {original?.revisionNote && <p>Revision · {original.revisionNote}</p>}
               {original?.question && (
                 <p className="question">{original.question}</p>
               )}
@@ -261,13 +263,13 @@ export function Desk() {
                   rel="noreferrer"
                   href={
                     original?.source ||
-                    ("meta" in draft && draft.meta?.source) ||
+                    (item.draft || item.parent)?.meta?.source ||
                     source(draft.doi)
                   }
                 >
                   Read original ↗
                 </a>
-                <Replay key={item.number} proof={draft.proof} defaultOpen />
+                {draft.proof && <Replay key={item.number} proof={draft.proof} defaultOpen />}
               </div>
               {item.finding && (
                 <>
@@ -279,16 +281,18 @@ export function Desk() {
               )}
               {(item.draft ? item.draft.agent : item.agent) && (
                 <small>
-                  Agent · {item.draft ? item.draft.agent : item.agent}
+                  Tool used · {item.draft ? item.draft.agent : item.agent}
                 </small>
               )}
             </>
-          ) : null}
-          <form
+          ) : (
+            <p role="status">The original version of {item.finding} is unavailable. Skip this submission until the source can be checked.</p>
+          )}
+          {unavailable ? <button type="button" disabled={busy || data?.available === 1} onClick={skip}>Skip</button> : <form
             onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
-              run({
+              void run({
                 op: "decide",
                 number: item.number,
                 independent: true, reproduced:f.get("reproduced")==="on",
@@ -332,7 +336,7 @@ export function Desk() {
                 <a href="/community">Skip</a>
               )}
             </div>
-          </form>
+          </form>}
         </article>
       ) : data ? (
         <section className="panel">

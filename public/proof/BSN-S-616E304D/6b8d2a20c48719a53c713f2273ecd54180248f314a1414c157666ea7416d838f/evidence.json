@@ -1,0 +1,27 @@
+{
+  "caseId": "BSN-S-616E304D",
+  "slug": "biopython-pssm-dist-pearson",
+  "package": "Biopython",
+  "repository": "biopython/biopython",
+  "testedCommit": "9692b81eb386",
+  "publishedAt": "2026-12-22",
+  "discoveredAtUtc": "2026-12-22T12:00:00Z",
+  "doi": "10.1093/bioinformatics/btp163",
+  "headline": "Biopython PSSM.dist_pearson() drops non-overlapping columns and scores unrelated motifs as identical",
+  "prUrls": [],
+  "relatedLinks": [
+    {
+      "label": "biopython/biopython Issue #5482",
+      "url": "https://github.com/biopython/biopython/issues/5482"
+    },
+    {
+      "label": "Bio/motifs/matrix.py:586-610",
+      "url": "https://github.com/biopython/biopython/blob/9692b81eb38688ac3f2ec6bbe02f39e090d95132/Bio/motifs/matrix.py#L586-L610"
+    },
+    {
+      "label": "Staged patch branch",
+      "url": "https://github.com/dnncha/biopython/tree/fix/pssm-dist-pearson-overhang-moments"
+    }
+  ],
+  "claimRevisionHash": "6b8d2a20c48719a53c713f2273ecd54180248f314a1414c157666ea7416d838f"
+}

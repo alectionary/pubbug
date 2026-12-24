@@ -57,6 +57,57 @@ export interface PreflightInput {
     | "code"
     | undefined;
   uninspectedSupplements?: string[] | undefined;
+  refereeRubric?: RefereeRubric | undefined;
+}
+
+export interface RefereeRubric {
+  controls?: string | undefined;
+  contradicting?: string | undefined;
+  labels?: string | undefined;
+  cleanRoom?: string | undefined;
+}
+
+export interface RefereeRubricResult {
+  passed: boolean;
+  missing: Array<keyof RefereeRubric>;
+  unsupported: Array<keyof RefereeRubric>;
+}
+
+const RUBRIC_EVIDENCE_RE =
+  /(?:[\w./~-]+\/[\w./~-]+)|(?:[\w-]+\.[A-Za-z]{2,6}\b)|(?:https?:\/\/|doi:|10\.\d{4,9}\/)|\d|`[^`]+`|"[^"]+"/;
+const RUBRIC_PLACEHOLDER_RE = /<[A-Za-z][^<>=]*>/;
+const RUBRIC_BARE_RE =
+  /^\s*(?:no|yes|none|n\/?a|ok|fine|checked|nothing|pass|verified)\s*[.!]?\s*$/i;
+
+export function validateRefereeRubric(rubric: RefereeRubric): RefereeRubricResult {
+  const keys: Array<keyof RefereeRubric> = [
+    "controls",
+    "contradicting",
+    "labels",
+    "cleanRoom",
+  ];
+  const missing: Array<keyof RefereeRubric> = [];
+  const unsupported: Array<keyof RefereeRubric> = [];
+  for (const key of keys) {
+    const raw = rubric[key];
+    if (typeof raw !== "string" || !raw.trim()) {
+      missing.push(key);
+      continue;
+    }
+    const answer = raw.trim();
+    if (
+      RUBRIC_BARE_RE.test(answer) ||
+      RUBRIC_PLACEHOLDER_RE.test(answer) ||
+      !RUBRIC_EVIDENCE_RE.test(answer)
+    ) {
+      unsupported.push(key);
+    }
+  }
+  return {
+    passed: missing.length === 0 && unsupported.length === 0,
+    missing,
+    unsupported,
+  };
 }
 export const PROOF_CLAIM = "arithmetic_mismatch" as const;
 export const PROOF_LENSES: ReadonlyArray<PreflightLens> = [
@@ -683,6 +734,35 @@ export async function runAntiFalsePositivePreflight(
       outcome: "pass",
       detail: "Alternative explanations were explicitly checked.",
     });
+  }
+
+  if (input.refereeRubric) {
+    const rubricRes = validateRefereeRubric(input.refereeRubric);
+    if (!rubricRes.passed) {
+      const parts: string[] = [];
+      if (rubricRes.missing.length > 0) {
+        parts.push(`missing [${rubricRes.missing.join(", ")}]`);
+      }
+      if (rubricRes.unsupported.length > 0) {
+        parts.push(
+          `unsupported bare/placeholder answer(s) [${rubricRes.unsupported.join(", ")}]`,
+        );
+      }
+      checks.push({
+        id: "referee-rubric",
+        label: "Clean-room referee rubric incomplete or lacks verifiable evidence",
+        outcome: "warn",
+        detail: `Referee rubric failed (${parts.join("; ")}). Answer CONTROLS, CONTRADICTING, LABELS, and CLEAN_ROOM with concrete verifiable evidence (file path, number, DOI/URL, quoted line, or command) rather than a bare yes/no.`,
+      });
+    } else {
+      checks.push({
+        id: "referee-rubric",
+        label: "Four-question clean-room referee rubric backed by evidence",
+        outcome: "pass",
+        detail:
+          "CONTROLS, CONTRADICTING, LABELS, and CLEAN_ROOM each cite concrete verifiable evidence.",
+      });
+    }
   }
 
   const blockers = checks.filter((c) => c.outcome === "block");

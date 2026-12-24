@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Check,
   Copy,
@@ -12,37 +12,19 @@ import {
   BYOK_PROVIDERS,
   loadByokConfigs,
   runByokStream,
-  saveByokConfig,
   type ByokConfig,
   type ByokProvider,
 } from "@/lib/byok";
 import {
-  CREDIT_PACKS,
   SUPER_VALIDATOR_SYSTEM_PROMPT,
   buildSinglePromptForExternalAgent,
   buildSuperValidatorChallengePrompt,
   buildSuperValidatorPass1Prompt,
   formatSuperValidationMarkdown,
   parseDeepAuditJson,
-  type CreditPackId,
   type DeepAuditResult,
   type SuperValidationInput,
 } from "@/lib/validator";
-
-interface CreditsSnapshot {
-  handle: string | null;
-  balance: number;
-  tokenBalance: number;
-  tokenValid: boolean;
-  capabilities: {
-    stripeEnabled: boolean;
-    hostedRunEnabled: boolean;
-    hostedModel: string | null;
-    voucherEnabled: boolean;
-  };
-}
-
-const SHOT_TOKEN_KEY = "pubbug-validator-shot-token";
 
 export function DeepAuditRunner({
   input,
@@ -51,20 +33,12 @@ export function DeepAuditRunner({
   input: SuperValidationInput;
   studioHref: string;
 }) {
-  const [credits, setCredits] = useState<CreditsSnapshot | null>(null);
-  const [shotToken, setShotToken] = useState("");
-  const [voucherCode, setVoucherCode] = useState("");
-  const [voucherMsg, setVoucherMsg] = useState("");
-  const [hostedBusy, setHostedBusy] = useState(false);
-  const [hostedError, setHostedError] = useState("");
-  const [checkoutBusy, setCheckoutBusy] = useState<CreditPackId | null>(null);
-  const [checkoutNotice, setCheckoutNotice] = useState("");
-
   const [byokConfigs, setByokConfigs] = useState<Partial<Record<ByokProvider, ByokConfig>>>({});
   const [byokProvider, setByokProvider] = useState<ByokProvider>("openai");
   const [byokKey, setByokKey] = useState("");
   const [byokModel, setByokModel] = useState("gpt-5.4");
   const [byokBaseUrl, setByokBaseUrl] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
   const [byokBusy, setByokBusy] = useState(false);
   const [byokStage, setByokStage] = useState("");
   const [byokError, setByokError] = useState("");
@@ -74,41 +48,24 @@ export function DeepAuditRunner({
   const [copiedMcp, setCopiedMcp] = useState(false);
   const [copiedMd, setCopiedMd] = useState(false);
 
-  const refreshCredits = useCallback(async (tokenOverride?: string) => {
-    const tok = tokenOverride !== undefined ? tokenOverride : shotToken;
-    try {
-      const qs = tok.trim() ? `?token=${encodeURIComponent(tok.trim())}` : "";
-      const res = await fetch(`/api/credits${qs}`, { cache: "no-store" });
-      if (!res.ok) return;
-      const data = (await res.json()) as CreditsSnapshot;
-      setCredits(data);
-    } catch {}
-  }, [shotToken]);
-
   useEffect(() => {
     const timer = setTimeout(() => {
       const savedConfigs = loadByokConfigs();
       setByokConfigs(savedConfigs);
       const activeProvider =
-        BYOK_PROVIDERS.find((p) => savedConfigs[p.id]?.apiKey)?.id || "openai";
+        BYOK_PROVIDERS.find((p) => savedConfigs[p.id])?.id || "openai";
       setByokProvider(activeProvider);
       const cfg = savedConfigs[activeProvider];
       const meta = BYOK_PROVIDERS.find((p) => p.id === activeProvider) ?? BYOK_PROVIDERS[0];
       setByokKey(cfg?.apiKey || "");
       setByokModel(cfg?.model || meta?.defaultModel || "gpt-5.4");
       setByokBaseUrl(cfg?.baseUrl || meta?.defaultBaseUrl || "");
-
-      let storedTok = "";
-      try {
-        storedTok = localStorage.getItem(SHOT_TOKEN_KEY) || "";
-      } catch {}
-      if (storedTok) setShotToken(storedTok);
-      void refreshCredits(storedTok);
     }, 0);
     return () => clearTimeout(timer);
-  }, [refreshCredits]);
+  }, []);
 
   function switchByokProvider(next: ByokProvider) {
+    setConfirmed(false);
     setByokProvider(next);
     const saved = byokConfigs[next];
     const meta = BYOK_PROVIDERS.find((p) => p.id === next) ?? BYOK_PROVIDERS[0];
@@ -118,109 +75,10 @@ export function DeepAuditRunner({
     setByokError("");
   }
 
-  async function startCheckout(packId: CreditPackId) {
-    setCheckoutBusy(packId);
-    setCheckoutNotice("");
-    setHostedError("");
-    try {
-      const res = await fetch("/api/credits/checkout", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ packId, returnPath: "/validate" }),
-      });
-      const data = (await res.json()) as { checkoutUrl?: string; error?: string };
-      if (!res.ok || !data.checkoutUrl) {
-        setCheckoutNotice(
-          data.error ||
-            "Hosted checkout is not enabled on this deployment yet. Connect your own agent or API key right beside this panel for free.",
-        );
-        return;
-      }
-      window.location.assign(data.checkoutUrl);
-    } catch {
-      setCheckoutNotice("Could not reach checkout endpoint. Try connecting your own agent for free.");
-    } finally {
-      setCheckoutBusy(null);
-    }
-  }
-
-  async function redeemVoucher() {
-    if (!voucherCode.trim()) return;
-    setVoucherMsg("");
-    setHostedError("");
-    try {
-      const res = await fetch("/api/credits", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ code: voucherCode.trim() }),
-      });
-      const data = (await res.json()) as {
-        redeemed?: boolean;
-        duplicate?: boolean;
-        creditsAdded?: number;
-        shotToken?: string;
-        error?: string;
-      };
-      if (!res.ok) {
-        setVoucherMsg(data.error || "Code not accepted.");
-        return;
-      }
-      if (data.shotToken) {
-        setShotToken(data.shotToken);
-        try {
-          localStorage.setItem(SHOT_TOKEN_KEY, data.shotToken);
-        } catch {}
-        setVoucherMsg(`Added ${data.creditsAdded || 1} credit(s) to a local shot token.`);
-        await refreshCredits(data.shotToken);
-      } else if (data.duplicate) {
-        setVoucherMsg("This credit code was already redeemed on your account.");
-      } else {
-        setVoucherMsg(`Added ${data.creditsAdded || 1} credit(s) to your account.`);
-        await refreshCredits();
-      }
-      setVoucherCode("");
-    } catch {
-      setVoucherMsg("Could not redeem code right now.");
-    }
-  }
-
-  async function runHostedDeepAudit() {
-    setHostedBusy(true);
-    setHostedError("");
-    try {
-      const res = await fetch("/api/validate/deep", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          mode: input.mode,
-          title: input.title,
-          ...(input.identifier ? { identifier: input.identifier } : {}),
-          sourceText: input.sourceText.slice(0, 58000),
-          deterministicSummary: input.deterministicSummary.slice(0, 14000),
-          ...(shotToken.trim() ? { shotToken: shotToken.trim() } : {}),
-        }),
-      });
-      const data = (await res.json()) as {
-        result?: DeepAuditResult;
-        error?: string;
-      };
-      if (!res.ok || !data.result) {
-        setHostedError(data.error || "Hosted deep audit failed.");
-        return;
-      }
-      setDeepResult(data.result);
-      await refreshCredits();
-    } catch {
-      setHostedError("Network error running hosted deep audit.");
-    } finally {
-      setHostedBusy(false);
-    }
-  }
-
   async function runByokDeepAudit() {
     const meta = BYOK_PROVIDERS.find((p) => p.id === byokProvider) ?? BYOK_PROVIDERS[0];
     if (meta?.requiresKey && !byokKey.trim()) {
-      setByokError(`Paste your ${meta.label} key first (stays strictly in your browser).`);
+      setByokError(`Enter your ${meta.label} key first.`);
       return;
     }
     const cfg: ByokConfig = {
@@ -230,12 +88,12 @@ export function DeepAuditRunner({
       ...(byokBaseUrl.trim() ? { baseUrl: byokBaseUrl.trim() } : {}),
       persist: false,
     };
-    saveByokConfig(cfg);
-    setByokConfigs((prev) => ({ ...prev, [byokProvider]: cfg }));
-
+    if (!confirmed || byokBusy) return;
+    setConfirmed(false);
+    setDeepResult(null);
     setByokBusy(true);
     setByokError("");
-    setByokStage("Pass 1/2: Running full forensic, statistical & logical audit…");
+    setByokStage("Pass 1/2: Looking for statistical and logical discrepancies…");
     try {
       const pass1Prompt = `${SUPER_VALIDATOR_SYSTEM_PROMPT}\n\n${buildSuperValidatorPass1Prompt(input)}`;
       const pass1Text = await runByokStream(cfg, pass1Prompt, {
@@ -313,7 +171,6 @@ export function DeepAuditRunner({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  const totalCredits = (credits?.balance || 0) + (credits?.tokenBalance || 0);
   const currentByokMeta =
     BYOK_PROVIDERS.find((p) => p.id === byokProvider) ?? BYOK_PROVIDERS[0];
 
@@ -323,7 +180,7 @@ export function DeepAuditRunner({
         <div>
           <h3>Review the evidence with AI</h3>
           <p>
-            The first review looks for discrepancies. A second review checks for other explanations.
+            The first review looks for discrepancies. The same model then checks for other explanations.
           </p>
         </div>
         <div className="actions">
@@ -338,112 +195,37 @@ export function DeepAuditRunner({
       </div>
 
       <div className="sv-exec-grid">
-        <section className="card sv-exec-card" aria-label="Managed hosted validation">
-          <div className="sv-exec-top">
-            <h4>Pay per run or use credits</h4>
-            <span className="sv-balance-badge">
-              {totalCredits} credit{totalCredits === 1 ? "" : "s"} available
-            </span>
-          </div>
-          <p className="sv-muted">
-            PubBug runs both reviews and refunds your credit if the provider fails.
-          </p>
-
-          <div className="sv-pack-grid">
-            {CREDIT_PACKS.map((pack) => (
-              <button
-                key={pack.id}
-                type="button"
-                disabled={checkoutBusy !== null}
-                className={pack.highlighted ? "sv-pack sv-pack-featured" : "sv-pack"}
-                onClick={() => void startCheckout(pack.id)}
-              >
-                <div className="sv-pack-row">
-                  <strong>{pack.name}</strong>
-                  <span className="sv-pack-price">${pack.priceUsd}</span>
-                </div>
-                <small>
-                  {pack.credits} credit{pack.credits === 1 ? "" : "s"} · {pack.perShotLabel}
-                </small>
-                <small className="sv-pack-desc">
-                  {checkoutBusy === pack.id ? "Opening checkout…" : pack.bestFor}
-                </small>
-              </button>
-            ))}
-          </div>
-
-          <div className="sv-hosted-actions">
-            <button
-              type="button"
-              disabled={hostedBusy || !credits?.capabilities.hostedRunEnabled || totalCredits < 1}
-              onClick={() => void runHostedDeepAudit()}
-            >
-              {hostedBusy
-                ? "Reviewing…"
-                : "Start review (1 credit)"}
-            </button>
-            {credits?.capabilities.hostedModel && (
-              <small>Model: {credits.capabilities.hostedModel}</small>
-            )}
-          </div>
-
-          <details className="sv-token-box">
-            <summary>Have a shot token or credit code?</summary>
-            <div className="sv-inline-row">
-              <input
-                type="text"
-                placeholder="Paste pb_shot_... token"
-                value={shotToken}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setShotToken(val);
-                  try {
-                    localStorage.setItem(SHOT_TOKEN_KEY, val);
-                  } catch {}
-                }}
-              />
-              <button type="button" className="run" onClick={() => void refreshCredits()}>
-                Check token
-              </button>
-            </div>
-            <div className="sv-inline-row">
-              <input
-                type="text"
-                placeholder="Redeem credit code"
-                value={voucherCode}
-                onChange={(e) => setVoucherCode(e.target.value)}
-              />
-              <button type="button" className="run" onClick={() => void redeemVoucher()}>
-                Redeem
-              </button>
-            </div>
-            {voucherMsg && <small role="status">{voucherMsg}</small>}
-          </details>
-
-          {checkoutNotice && <p className="notice">{checkoutNotice}</p>}
-          {hostedError && <p role="alert">{hostedError}</p>}
-          {credits && !credits.capabilities.hostedRunEnabled && (
-            <small className="sv-muted">
-              Hosted billing and server models are ready to activate. Use the free "Connect your own agent" panel on the right with zero markup.
-            </small>
-          )}
-        </section>
-
         <section className="card sv-exec-card" aria-label="Connect your own agent">
-          <div className="sv-exec-top">
-            <h4>Connect your own agent or key</h4>
-            <span className="sv-balance-badge">0 PubBug markup</span>
-          </div>
+          <h4>Use your own agent</h4>
           <p className="sv-muted">
-            Run the same 2-pass audit from your browser with your own API key (never sent to PubBug), MCP agent, or local CLI.
+            Copy the source and review instructions into your agent. Ask it to check the evidence and challenge each finding. Only share material you have permission to send.
           </p>
-
+          <div className="sv-agent-shortcuts">
+            <button type="button" className="run" onClick={copyExternalPrompt}>
+              {copiedPrompt ? <Check size={14} /> : <Copy size={14} />}
+              {copiedPrompt ? "Copied prompt" : "Copy source and review instructions"}
+            </button>
+            {input.mode !== "draft" && <button type="button" className="run" onClick={copyMcpCommand}>
+              {copiedMcp ? <Check size={14} /> : <Terminal size={14} />}
+              {copiedMcp ? "Copied MCP command" : "Copy MCP command"}
+            </button>}
+            <div className="sv-agent-links">
+              <a href={studioHref}>Open in Audit Studio</a>
+              <a href={input.mode === "draft" ? "/agents#private-review" : "/agents"}>Install the skill or connect an agent</a>
+            </div>
+          </div>
+        </section>
+        <section className="card sv-exec-card" aria-label="Use an API key or local model">
+          <h4>Use an API key or local model</h4>
+          <p className="sv-muted">
+            Your browser sends both requests directly to your provider. Its prices and privacy policy apply. PubBug does not receive your key or publish this review.
+          </p>
           <div className="sv-byok-box">
             <div className="sv-byok-row">
               <label>
                 Provider
                 <select
-                  value={byokProvider}
+                  disabled={byokBusy} value={byokProvider}
                   onChange={(e) => switchByokProvider(e.target.value as ByokProvider)}
                 >
                   {BYOK_PROVIDERS.map((p) => (
@@ -457,21 +239,21 @@ export function DeepAuditRunner({
                 Model
                 <input
                   type="text"
-                  value={byokModel}
-                  onChange={(e) => setByokModel(e.target.value)}
+                  disabled={byokBusy} value={byokModel}
+                  onChange={(e) => { setConfirmed(false); setByokModel(e.target.value); }}
                   placeholder={currentByokMeta?.defaultModel}
                 />
               </label>
             </div>
             <label>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <KeyRound size={13} /> {currentByokMeta?.label} key (browser-only)
+                <KeyRound size={13} /> {currentByokMeta?.requiresKey ? `${currentByokMeta.label} key` : "API key (optional for Ollama)"}
               </span>
               <input
                 type="password"
                 autoComplete="off"
-                value={byokKey}
-                onChange={(e) => setByokKey(e.target.value)}
+                disabled={byokBusy} value={byokKey}
+                onChange={(e) => { setConfirmed(false); setByokKey(e.target.value); }}
                 placeholder={currentByokMeta?.keyPlaceholder || "API key"}
               />
             </label>
@@ -480,38 +262,27 @@ export function DeepAuditRunner({
                 OpenAI-compatible base URL
                 <input
                   type="url"
-                  value={byokBaseUrl}
-                  onChange={(e) => setByokBaseUrl(e.target.value)}
+                  disabled={byokBusy} value={byokBaseUrl}
+                  onChange={(e) => { setConfirmed(false); setByokBaseUrl(e.target.value); }}
                   placeholder="http://127.0.0.1:11434/v1"
                 />
               </label>
             )}
+            <label className="byok-remember">
+              <input type="checkbox" checked={confirmed} disabled={byokBusy} onChange={(e) => setConfirmed(e.target.checked)} />
+              <span>I agree to send the source and findings to <strong>{byokProvider === "custom" ? byokBaseUrl.trim() || currentByokMeta?.defaultBaseUrl : currentByokMeta?.label}</strong> ({byokModel.trim() || currentByokMeta?.defaultModel}) for both passes.</span>
+            </label>
             <div className="actions">
               <button
                 type="button"
-                disabled={byokBusy}
+                disabled={!confirmed || byokBusy}
                 onClick={() => void runByokDeepAudit()}
               >
-                {byokBusy ? "Reviewing…" : "Review with my key"}
+                {byokBusy ? "Reviewing…" : "Run both reviews"}
               </button>
             </div>
             {byokStage && <small role="status">{byokStage}</small>}
             {byokError && <p role="alert">{byokError}</p>}
-          </div>
-
-          <div className="sv-agent-shortcuts">
-            <button type="button" className="run" onClick={copyExternalPrompt}>
-              {copiedPrompt ? <Check size={14} /> : <Copy size={14} />}
-              {copiedPrompt ? "Copied full prompt" : "Copy grounded prompt for ChatGPT / Claude"}
-            </button>
-            <button type="button" className="run" onClick={copyMcpCommand}>
-              {copiedMcp ? <Check size={14} /> : <Terminal size={14} />}
-              {copiedMcp ? "Copied MCP command" : "Copy Claude / Codex MCP command"}
-            </button>
-            <div className="sv-agent-links">
-              <a href={studioHref}>Open in Audit Studio</a>
-              <a href="/agents">All MCP &amp; CLI setups</a>
-            </div>
           </div>
         </section>
       </div>
@@ -527,7 +298,7 @@ export function DeepAuditRunner({
               {deepResult.droppedCount} benign dropped
             </small>
           </div>
-          <h4>Executive verdict</h4>
+          <h4>Summary</h4>
           <p>{deepResult.executiveSummary}</p>
 
           {deepResult.findings.filter((f) => f.verdict !== "DROPPED_BENIGN").length > 0 ? (
@@ -559,12 +330,12 @@ export function DeepAuditRunner({
                     {f.exactQuote && <blockquote>{f.exactQuote}</blockquote>}
                     {f.recomputation && (
                       <p>
-                        <strong>Recomputation / Logic:</strong> {f.recomputation}
+                        <strong>Math check:</strong> {f.recomputation}
                       </p>
                     )}
                     {f.benignAlternativeTested && (
                       <p>
-                        <strong>Benign alternative tested:</strong> {f.benignAlternativeTested}
+                        <strong>Other explanation tested:</strong> {f.benignAlternativeTested}
                       </p>
                     )}
                     {f.whyItMatters && (
@@ -577,7 +348,7 @@ export function DeepAuditRunner({
             </div>
           ) : (
             <p className="notice">
-              The second review found a possible explanation for each flagged result.
+              No unresolved findings were returned. Check the source and coverage limits before relying on this review.
             </p>
           )}
 
@@ -586,7 +357,7 @@ export function DeepAuditRunner({
           </small>
 
           <details className="sv-token-box">
-            <summary>Inspect raw Pass 1 &amp; Pass 2 transcripts</summary>
+            <summary>Show raw Pass 1 &amp; Pass 2 output</summary>
             <pre className="sv-pre">{deepResult.rawPass1}</pre>
             <pre className="sv-pre">{deepResult.rawPass2}</pre>
           </details>

@@ -13,9 +13,13 @@ test("article checks run before deposits and require the current claim", t => {
   const paper = { caseId: id, slug: "example", publicSlug: "example", type: "paper", claimRevisionHash: revision,
     publishedAt: "2026-01-01", status: "open", tiers: { stamped: true }, doi: "10.0000/example", investigationPacket: {}, summary: "Source summary" };
   for (const dir of ["scripts", "data", "public/audits/example"]) mkdirSync(join(root, dir), { recursive: true });
-  for (const script of ["publish-records.py", "check-articles.mjs"])
+  for (const script of ["publish-records.py", "check-articles.mjs", "evidence-language.mjs"])
     copyFileSync(new URL(script, import.meta.url), join(root, "scripts", script));
   const save = (path, data) => writeFileSync(join(root, path), JSON.stringify(data));
+  save("data/editorial-answers.json", []);
+  save("data/cases.json", []);
+  for (const name of ["claim-context", "films", "checks", "finding-comparisons", "replays"]) save("data/" + name + ".json", {});
+  writeFileSync(join(root, "public/audits/example/reproduce.txt"), "Initial instructions");
   save("data/ledger.json", { schema: 1, cases: [] });
   save("public/audits/ledger.json", { schema: 1, cases: [paper] });
   save("public/audits/example/evidence.json", {});
@@ -39,6 +43,26 @@ test("article checks run before deposits and require the current claim", t => {
   const first = current();
   assert.equal(publish().status,0);
   assert.deepEqual(current().journalEvents, first.journalEvents);
+  const archive = join(root, "public/proof", id, revision, "proof.zip");
+  const original = readFileSync(archive);
+  writeFileSync(join(root, "public/audits/example/reproduce.txt"), "Updated scope");
+  assert.match(publish().stderr, /Archive changed/);
+  const editorialUpdate = { date: "2026-03-01", clarification: "The count could include a repeat visit." };
+  const writeDetector = method => save("public/audits/ledger.json", {
+    schema: 1, cases: [{...paper, editorialUpdate}], calibrations: [{detectorId: "workbook_collapse", method}],
+  });
+  writeDetector("Keyboard digit runs");
+  assert.match(publish().stderr, /calibrations.workbook_collapse/);
+  assert.deepEqual(current(), first);
+  writeDetector("Consecutive digits and repeated rows.");
+  assert.equal(publish().status, 0);
+  assert.equal(JSON.parse(readFileSync(join(root, "data/ledger.json"), "utf8")).calibrations[0].method, "Consecutive digits and repeated rows.");
+  assert.deepEqual(readFileSync(archive), original);
+  assert.deepEqual(current().publication, first.publication);
+  save("public/audits/example/evidence.json", {changed: true});
+  assert.match(publish().stderr, /Revision collision/);
+  save("public/audits/example/evidence.json", {});
+  const clarified = current();
   const change = hash => {
     save("public/audits/ledger.json", { schema:1, cases:[{...paper,claimRevisionHash:hash,status:"corrected"}] });
     save("data/article-openings.json", { [id]: { revision:hash, title:"Two totals disagree", lead:"The counts differ by one." } });
@@ -49,5 +73,5 @@ test("article checks run before deposits and require the current claim", t => {
   assert.deepEqual(current().history,[revision]);
   assert.equal(current().journalEvents.at(-1).detail,"corrected");
   assert.notEqual(change(revision).status,0);
-  assert.deepEqual(JSON.parse(readFileSync(join(root,"public/proof",id,revision,"record.json"),"utf8")),first);
+  assert.deepEqual(JSON.parse(readFileSync(join(root,"public/proof",id,revision,"record.json"),"utf8")),clarified);
 });

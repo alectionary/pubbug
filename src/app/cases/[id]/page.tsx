@@ -1,6 +1,10 @@
+import { interpretation, journalLabel, revisionLabel, sourceLinks } from "@/lib/domain/finding-context";
+import { EvidenceRecord, RevisionNotice } from "@/components/EvidenceRecord";
+import { scopeOfFinding, hasAuthorReply } from "@/lib/domain/accountability";
+import { reviewLine, reviewStanding, resultNote } from "@/lib/domain/result-check";
 import { literatureFor } from "@/lib/domain/literature";
 import { Dispute } from "@/components/Dispute";
-import { impactTarget } from "@/lib/domain/disputes";
+import { creditedChallenge, impactTarget } from "@/lib/domain/disputes";
 import { CaseResolution } from "@/components/CaseResolution";
 import { caseResolution } from "@/lib/domain/case-resolution";
 import { articleBody } from "@/lib/domain/article-body";
@@ -12,6 +16,7 @@ import { IMPACT_OUTCOME_LABELS } from "@/lib/impact";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { notFound, permanentRedirect } from "next/navigation";
 import surveyNotes from "../../../../data/survey-notes.json";
+import { checkedOn, workbookRecheck } from "@/lib/domain/workbook-rechecks";
 import { traceFor } from "@/lib/trace-index";
 import { TraceReplay } from "@/components/TraceReplay";
 import replays from "../../../../data/workbook-replays.json";
@@ -26,6 +31,10 @@ import { NumericCheck } from "@/components/NumericCheck";
 import { PaperThread } from "@/components/PaperThread";
 import { ReaderVote } from "@/components/ReaderVote";
 import { Replay } from "@/components/Replay";
+import { findingVisual } from "@/lib/domain/finding-visual";
+import { traceScene } from "@/lib/domain/trace-scene";
+import { ComparisonStage, FindingStage, TraceStage } from "@/components/FindingStage";
+import { MarkOpened } from "@/components/Discovery";
 import { FindingView, Feedback } from "@/components/Findings";
 import { Review } from "@/components/Review";
 import { ShareNote } from "@/components/ShareNote";
@@ -42,8 +51,6 @@ import {
 } from "@/lib/community";
 import {
   buildFindingBrief,
-  PRIORITY_META,
-  SEVERITY_META,
 } from "@/lib/domain/finding-brief";
 import {
   EPISTEMIC_LABELS,
@@ -100,6 +107,7 @@ export async function generateMetadata({ params }: Props) {
   const c = findUnifiedCase(decodeURIComponent(id), data);
   if (!c) return {};
   const reading = caseReading(c);
+  const scope = scopeOfFinding(c);
   const citation = [c.journal, c.year > 0 ? String(c.year) : ""]
     .filter(Boolean)
     .join(", ");
@@ -107,21 +115,23 @@ export async function generateMetadata({ params }: Props) {
     citation && !reading.title.toLowerCase().includes(c.journal.toLowerCase())
       ? `${truncateText(reading.title, 54)} (${citation})`
       : truncateText(reading.title, 68);
-  const description = reading.lead ? truncateText(reading.lead, 160) : caseSeoDescription(c);
+  const notice = revisionLabel(c) || journalLabel(c);
+  const superseded = scope.inactive || scope.impactWithdrawn;
+  const description = superseded ? scope.caution : scope.context?.limit || (reading.lead ? truncateText(reading.lead, 160) : caseSeoDescription(c));
   return buildMetadata({
-    title: seoTitle,
+    title: superseded ? scope.caution : seoTitle,
     description,
     path: c.canonicalPath,
     canonical: c.canonicalUrl,
     ogType: "article",
-    ogTitle: reading.title,
-    ogDescription: description,
+    ogTitle: superseded ? scope.caution : [notice, reading.title].filter(Boolean).join(" · "),
+    ogDescription: superseded ? scope.caution : (scope.context?.limit || scope.caution)+" "+scope.limit,
     ogImage: {
-      url: "/api/og/" + c.slug,
+      url: "/api/og/" + c.slug+"?revision="+(c.claimRevisionHash || "original")+"&status="+c.status,
       width: 1200,
       height: 630,
       type: "image/png",
-      alt: reading.title,
+      alt: superseded ? scope.caution : [reading.title, scope.context?.limit || scope.caution].join(" "),
     },
   });
 }
@@ -137,20 +147,23 @@ export default async function Page({ params }: Props) {
   const brief = buildFindingBrief(c);
   const reading = caseReading(c);
   const film = filmFor(c);
+  const bounds = scopeOfFinding(c);
+  const fair = interpretation(c);
+  const links = sourceLinks(c);
+  const citation = resultNote(
+    c,
+    bounds.impactWithdrawn ? bounds.caution : bounds.observation,
+    [...new Set([bounds.context?.limit, fair?.stands || bounds.limit, bounds.caution])].filter(Boolean).join(" "),
+    journalLabel(c) || (data || c.status !== "open" ? STATUS_LABELS[c.status] : "Review unavailable"),
+    new Date().toISOString().slice(0, 10),
+  );
+
   const paragraphs = articleBody(reading.articleId, c.claimRevisionHash);
   const note = surveyNotes.find((item) => item.slug === c.slug);
-  const priorityMeta = brief.study.priorityTier
-    ? PRIORITY_META[brief.study.priorityTier]
-    : null;
-  const severityMeta = c.triage
-    ? SEVERITY_META[c.triage.structuralSeverity]
-    : null;
   const hasCitations =
     brief.study.citations !== null && brief.study.citations > 0;
   const hasTriagePills = Boolean(
-    priorityMeta ||
-      brief.study.severityShortLabel ||
-      hasCitations ||
+          hasCitations ||
       brief.study.domainRiskLabel,
   );
   const hasRichStudyContext = Boolean(
@@ -171,7 +184,10 @@ export default async function Page({ params }: Props) {
 
   const allCases = unifiedCases(data);
   const currentIdx = allCases.findIndex((item) => item.slug === c.slug);
-  const next = allCases[(currentIdx + 1) % allCases.length];
+  const next =
+    allCases.find((item, idx) => idx > currentIdx && item.status === "open") ??
+    allCases.find((item) => item.slug !== c.slug && item.status === "open") ??
+    allCases[(currentIdx + 1) % allCases.length];
   const normDoi = normalizeIdentifier(c.doi).toLowerCase();
   const samePaperCases = allCases.filter(
     (item) =>
@@ -195,11 +211,16 @@ export default async function Page({ params }: Props) {
 
   const scope = { caseId: c.caseId, claimRevisionHash: c.claimRevisionHash };
   const participation = data ? caseParticipation(c, data) : undefined;
+  const standing = reviewStanding(c, data);
+  const credit = creditedChallenge(c, participation?.assessments ?? []);
   const comments = participation?.comments;
   const responses = participation?.reviews;
 
-  const reviewers = [...new Set(participation?.assessments.map(({entry})=>entry).filter((row) => !row.anonymous).map((row) => row.handle).filter(Boolean))];
+
   const trace = traceFor(c);
+  const recheck = workbookRecheck(c);
+  const scene = trace && !film && !["overturned","withdrawn","retracted"].includes(c.baseStatus) ? traceScene(trace) : null;
+  const visual = film || scene ? null : findingVisual(c);
   const replayMatch =
     (replays as Record<string, string>)[c.slug] === c.doi ||
     (replays as Record<string, string>)[c.publicSlug] === c.doi;
@@ -213,6 +234,22 @@ export default async function Page({ params }: Props) {
   const investigation = caseResolution(c, data, allCases, await literatureFor(c));
   const debate = investigation.discussion;
   const target = impactTarget(c);
+  const receiptContext = {
+    ...(debate
+      ? {
+          priorChecks: debate.reports.length,
+          priorMatches: debate.reports.filter((r) => r.action === "Verify").length,
+          priorChallenges: debate.reports.filter((r) => r.action === "Challenge").length,
+        }
+      : {}),
+    ...(comments ? { priorNotes: comments.length } : {}),
+    ...(next
+      ? {
+          nextHref: next.canonicalPath,
+          nextLabel: `${next.status === "open" ? "Next open check" : "Next case"}: ${truncateText(next.title, 48)}`,
+        }
+      : {}),
+  };
   const packet = {...toInvestigationPacket(c), discussion:debate};
   const packetJson = JSON.stringify(packet, null, 2);
 
@@ -290,10 +327,10 @@ export default async function Page({ params }: Props) {
       });
 
   return (
-    <div className="case-shell">
+    <>
       <JsonLd
         data={[
-          primarySchema,
+          ...(bounds.inactive || bounds.impactWithdrawn ? [] : [primarySchema]),
           breadcrumbJsonLd([
             { name: "PubBug", path: "/" },
             { name: "Cases", path: "/cases" },
@@ -301,8 +338,10 @@ export default async function Page({ params }: Props) {
           ]),
         ]}
       />
+      <div className="case-shell">
 
       <FindingView/>
+      <MarkOpened path={c.canonicalPath} hash={c.claimRevisionHash || reading.title}/>
       <div className="case-header">
         <div className="case-top-bar">
           <div className="meta case-crumbs">
@@ -313,7 +352,7 @@ export default async function Page({ params }: Props) {
             <a href="/cases">All cases</a>
             <span aria-hidden="true">/</span>
             <span className={statusPillClass(c.status)}>
-              {data || c.corrected || c.status !== "open" ? c.status === "disputed" && debate?.label ? debate.label : STATUS_LABELS[c.status] : "Review unavailable"}
+              {data || c.corrected || c.status !== "open" ? c.status === "disputed" && debate?.label ? debate.label : journalLabel(c) || STATUS_LABELS[c.status] : "Review unavailable"}
             </span>
 
             {c.handle && (
@@ -323,22 +362,61 @@ export default async function Page({ params }: Props) {
               </>
             )}
           </div>
-
+          <div className="case-jumps">
+            <a href="#case-evidence">Evidence</a>
+            <a href="#citing-papers">Later papers</a>
+            {comments && <a href="#discussion">Discussion</a>}
+          </div>
         </div>
 
         <article className="case-story" aria-labelledby="case-title">
+          {c.answer && !bounds.inactive && !bounds.impactWithdrawn && <section id="answer" className="card">
+            <h2>What changed after the challenge</h2>
+            <p>{c.answer.answer}</p>
+            <p><a href={c.answer.source.url}>{c.answer.source.name}</a> · Checked {c.answer.date}</p>
+            {credit && <p><a href={"/records/" + credit.number}>Challenge #{credit.number}</a> by {credit.handle && !credit.anonymous ? <a href={"/people/" + credit.handle}>@{credit.handle}</a> : "an anonymous contributor"}{credit.agentMeta && " · Agent account"}</p>}
+          </section>}
+          <RevisionNotice item={c}/>
           <h1 id="case-title">{reading.title}</h1>
-          {["overturned","withdrawn"].includes(c.baseStatus) && <p role="status"><strong>{STATUS_LABELS[c.baseStatus]}</strong> · This earlier finding should no longer be relied on. {c.revisionNote}</p>}
-          {reading.lead && reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
+          <p className="meta"><a href="#discussion">{reviewLine(standing)}</a>
+            {c.response ? <a href="#investigation">Author response</a> : hasAuthorReply(c,data) ? <a href="#author-replies">Self-declared author response</a> : data && <span>No author response recorded</span>}
+          </p>
+          {(bounds.inactive || bounds.impactWithdrawn) && <p className="case-lead">{bounds.caution}</p>}
+          {!bounds.inactive && !bounds.impactWithdrawn && reading.lead && reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
 
-          {film && <ProofFilm film={film}/>}
-          {paragraphs.length > 0 && (
-            <div className="case-body">
-              {paragraphs.map(text => <p key={text}>{text}</p>)}
+          {c.editorialUpdate && <p><strong>Clarification · <time dateTime={c.editorialUpdate.date}>{c.editorialUpdate.date}</time></strong> {c.editorialUpdate.clarification} The original evidence download retains the earlier wording.</p>}
+          <EvidenceRecord item={c} data={data} fair={fair} citation={citation}>
+            {!bounds.inactive && !bounds.impactWithdrawn && <>
+              {scene && <TraceStage scene={scene}/>}
+              {visual?.kind==="worksheet" && <FindingStage {...visual}/>}
+              {visual?.kind==="comparison" && <ComparisonStage pair={visual.pair}/>}
+              {film && <ProofFilm film={film}/>}
+              {paragraphs.length > 0 && (
+                <div className="case-body">
+                  {paragraphs.map(text => <p key={text}>{text}</p>)}
+                </div>
+              )}
+            </>}
+          </EvidenceRecord>
+          <section className="result-check" aria-label="Check this result">
+            <div className="actions">
+              <a className="cta" href={trace ? "#replay" : c.proof ? "#calculation" : "#repeat"}>
+                {trace ? "Compare the source data" : c.proof ? "Run the calculation" : "Check the source step by step"}
+              </a>
+              <Copy label="Copy finding with evidence" value={citation}/>
             </div>
-          )}
-          <a href="#investigation">Review progress and case history ↓</a>
-          {comments && <> · <a href="#compose-comment">Respond as an author or reader</a></>}
+            {standing && <details>
+              <summary>{standing.independent ? "Independent human reproduction recorded" : "Independent reproduction unconfirmed"}</summary>
+              <p>{c.reproductions} reported {c.reproductions === 1 ? "match" : "matches"} · {c.challenges} {c.challenges === 1 ? "challenge" : "challenges"}. {standing.agentReports} reports identify an AI agent.</p>
+              <p>AI reviewed {standing.automated} reports. Human reviewers assessed {standing.human}. Of those, {standing.independent} matching reports also have independent human reproductions.</p>
+              <a href="#discussion">Read the reports</a>
+            </details>}
+          </section>
+          {related[0] && <aside className="story-next">
+            <span>Read next</span>
+            <a href={related[0].canonicalPath}>{caseReading(related[0]).title}</a>
+          </aside>}
+          <a href="#investigation">See review progress and earlier versions</a>
           <span aria-hidden="true" style={{display:"block",height:1}}/>
         </article>
           {debate?.label && <aside className="dispute-note">
@@ -350,20 +428,18 @@ export default async function Page({ params }: Props) {
             {comments && <a className="run" href="#discussion">Discussion ({comments.length + (responses?.length ?? 0)})</a>}
             <a
               className="run"
-              href={c.source}
+              href={links.paper}
               target="_blank"
               rel="noopener noreferrer"
             >
-              {c.corrected ? "Read correction" : "Read paper"}{" "}
+              Read paper{" "}
               <ExternalLink size={13} aria-hidden="true" />
             </a>
-            <a className="cta" href={trace ? "#replay" : c.proof ? "#calculation" : "#repeat"}>
-              See the evidence
-            </a>
+            {links.update && <a href={links.update.href}>{links.update.label}</a>}
             <a href="#verify">Share your review</a>
           </div>
         <Follow item={subscription(c)} items={allCases.filter(x=>x.group===c.group || x.journal===c.journal || x.doi===c.doi).map(subscription)}/>
-        <ShareFinding item={{path:c.canonicalPath,title:reading.title,slug:c.slug}}/>
+        <ShareFinding item={{path:c.canonicalPath,title:bounds.inactive || bounds.impactWithdrawn ? bounds.caution : [revisionLabel(c) || journalLabel(c), reading.title, bounds.context?.limit || bounds.caution].filter(Boolean).join(" · "),slug:c.slug}}/>
         <Feedback/>
         <div className="case-citation">
           <a className="case-paper-link" href={paperLink(c.doi)}>
@@ -394,16 +470,17 @@ export default async function Page({ params }: Props) {
         </div>
 
         {trace && <TraceReplay trace={trace} />}
+        {recheck && <p>PubBug rechecked these cells against the original workbook on {checkedOn}. <a href={"/outcomes#file-"+c.caseId}>Inspect the automated check and shifted rows</a>.</p>}
         {c.publication && (
           <section id="case-record" className="card publication-record" aria-label="Finding record">
             <div>Reported by <a href="/@bunsen">Bunsen</a> · <time>{c.publishedAt}</time> · {c.caseId}</div>
             <div>{debate ? <a href="#discussion">{debate.reports.length} {debate.reports.length === 1 ? "report" : "reports"}{debate.label && " · " + debate.label}</a> : "Community review unavailable"}</div>
-            <div>Journal action — {c.status === "corrected" ? "Correction" : c.status === "retracted" ? "Retraction" : "None recorded"}</div>
+            <div>Journal action — {bounds.sourceStatus === "corrected" ? "Correction" : bounds.sourceStatus === "retracted" ? "Retraction" : "None recorded"}</div>
             {!!c.correspondence?.eventCount && <div>Correspondence with {c.correspondence.office || "the journal"} · {c.correspondence.status.replaceAll("-", " ")} · {c.correspondence.lastEventDate}</div>}
             {c.publicUpdates?.map((link, index) => <a key={link} href={link}>Public update {index + 1}</a>)}
             <details>
               <summary>Publication history and downloads</summary>
-            <div>Bunsen’s impact assessment — {IMPACT_OUTCOME_LABELS[c.impact.impactOutcome]} {debate?.questions.some(q=>q.subject==="impact" && q.open) && <a href="#discussion">Impact disputed</a>}</div>
+            <div>Bunsen’s impact assessment — {bounds.impactWithdrawn ? "Impact statement withdrawn" : bounds.clinicalInterpretation ? "Clinical implications awaiting specialist review" : IMPACT_OUTCOME_LABELS[c.impact.impactOutcome]} {debate?.questions.some(q=>q.subject==="impact" && q.open) && <a href="#discussion">Impact disputed</a>}</div>
             <div><a href={c.publication.archive} download>Download proof and timestamp receipts</a> · <a href={"/api/v1/cases/" + c.caseId + "/packet"}>Case data</a></div>
             {c.history?.map(rev => <a key={rev} href={"/proof/" + c.caseId + "/" + rev + "/record.json"}>Earlier revision {rev.slice(0,10)}</a>)}
             </details>
@@ -428,7 +505,7 @@ export default async function Page({ params }: Props) {
         )}
       </div>
 
-      <div className="case-workspace">
+      <div className="case-workspace" id="case-evidence">
         <div className="case-canvas">
           <article className="card case-evidence-card">
             <section
@@ -459,21 +536,6 @@ export default async function Page({ params }: Props) {
                 </div>
               </div>
 
-              {c.response && (
-                <p className="notice">
-                  <strong>Author response</strong> · {c.response}{" "}
-                  {c.credit && (
-                    <a href={c.credit} target="_blank" rel="noreferrer">
-                      Read update on Bunsen ↗
-                    </a>
-                  )}
-                </p>
-              )}
-              {c.revised && c.revisionNote && (
-                <p className="notice">
-                  <strong>Updated finding</strong> · {c.revisionNote}
-                </p>
-              )}
               {brief.finding.excerpt && (
                 <blockquote>{brief.finding.excerpt}</blockquote>
               )}
@@ -571,15 +633,6 @@ export default async function Page({ params }: Props) {
               )}
 
               <div className="brief-scope-notes">
-                {brief.scope.alternativeExplanation && (
-                  <div className="brief-scope-note">
-                    <span className="brief-scope-note-title">
-                      What could explain the result
-                    </span>
-                    <p>{brief.scope.alternativeExplanation}</p>
-                  </div>
-                )}
-
                 {brief.scope.whatStillStands && (
                   <div className="brief-scope-note">
                     <span className="brief-scope-note-title">
@@ -649,26 +702,6 @@ export default async function Page({ params }: Props) {
               <div className="brief-technical-body">
         {hasTriagePills && (
           <div className="case-triage-strip">
-            {priorityMeta && (
-              <span
-                className={`pill brief-priority-${priorityMeta.tone}`}
-                title={priorityMeta.description}
-              >
-                {priorityMeta.shortLabel}
-              </span>
-            )}
-            {brief.study.severityShortLabel && (
-              <span
-                className={
-                  severityMeta?.isHeadline || brief.study.isHeadline
-                    ? "pill brief-severity-headline"
-                    : "pill brief-severity-standard"
-                }
-                title={severityMeta?.description}
-              >
-                {brief.study.severityShortLabel}
-              </span>
-            )}
             {hasCitations && brief.study.citations !== null && (
               <span className="pill brief-citation-pill">
                 {brief.study.citations.toLocaleString()} citations
@@ -688,7 +721,7 @@ export default async function Page({ params }: Props) {
                 aria-labelledby="act-study-heading"
               >
                 <span className="brief-act-kicker" id="act-study-heading">
-                  Study and review priority
+                  Study context
                 </span>
                 <div className="brief-study-facts">
                   <span className="brief-study-fact">
@@ -711,12 +744,6 @@ export default async function Page({ params }: Props) {
                     <span className="brief-study-fact">
                       <span>Field</span>
                       <strong>{brief.study.domainRiskLabel}</strong>
-                    </span>
-                  )}
-                  {brief.study.severityLabel && (
-                    <span className="brief-study-fact">
-                      <span>Type of finding</span>
-                      <strong>{brief.study.severityLabel}</strong>
                     </span>
                   )}
                 </div>
@@ -856,11 +883,153 @@ export default async function Page({ params }: Props) {
           {c.slug === first && <NumericCheck id="figure7a" />}
           {c.slug === feature && <NumericCheck id="figure1g" />}
 
+        </div>
+
+        <aside className="case-rail" aria-label="Verification and paper tools">
+          <section id="verify" className="card case-verify-card">
+            <span id="repeat" aria-hidden="true" />
+            <p><a href={guidedSource} target="_blank" rel="noreferrer">Open the source ↗</a> · {c.location}</p>
+            <h2 id="review">Did you get the same answer?</h2>
+            <p>Show your calculation or explain what you think happened. You can draft here and sign in to publish anonymously or under your name.</p>
+            <p className="question case-question">{c.question}</p>
+            <small className="case-tally">
+              {!debate ? "Community review unavailable." : debate.reports.length === 0
+                ? "No checks yet. Describe what you could reproduce or explain. Your response will be public."
+                : <><a href="#discussion">{debate.reports.length} {debate.reports.length === 1 ? "report" : "reports"}{debate.label && " · " + debate.label}</a> · Submissions publish immediately.</>}
+            </small>
+
+            {isProofCase && c.pbId ? (
+              <Review
+                target={target}
+                autoOpen
+              {...(c.origin === "community" ? {} : { scope })}
+                {...(responses ? { published: [] } : {})}
+                question={c.question}
+                id={c.pbId}
+                source={c.source}
+                location={c.location}
+                receiptContext={receiptContext}
+              />
+            ) : (
+              comments && (
+                <Guided
+                  target={target}
+              {...(c.origin === "community" ? {} : { scope })}
+                  doi={c.doi}
+                  location={c.location}
+                  source={guidedSource}
+                  kind={commentKindFor(c.group)}
+                  receiptContext={receiptContext}
+                />
+              )
+            )}
+            {c.steps && <details>
+              <summary>Show the original method</summary>
+              <p>{c.steps}</p>
+            </details>}
+            <details>
+              <summary>Work with an AI assistant</summary>
+              <p>Open the same question in Studio. Review the evidence yourself before sharing it.</p>
+              <div className="actions">
+                <a href={studioLink(c.slug) + "&agent=codex#load"}>Use Codex</a>
+                <a href={studioLink(c.slug) + "&agent=claude#load"}>Use Claude Code</a>
+              </div>
+            </details>
+          </section>
+
+          <div className="card case-rail-card">
+            <span className="case-section-label">Paper &amp; issues</span>
+            {samePaperCases.length > 0 && (
+              <div className="case-siblings">
+                <strong>
+                  Other issues on this paper ({samePaperCases.length})
+                </strong>
+                <ul>
+                  {samePaperCases.map((sibling) => (
+                    <li key={sibling.slug}>
+                      <a href={sibling.canonicalPath}>{sibling.title}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="case-rail-links">
+              <a href={paperLink(c.doi)}>
+                Paper record
+              </a>
+              {c.pbId && c.proof && !isCommunityProof && (
+                <a href={"/workbench#" + c.pbId}>
+                  Full math workbench
+                </a>
+              )}
+              {next && (
+                <a href={next.canonicalPath}>
+                  {next.status === "open" ? "Next open case" : "Next case"}: {next.pbId || next.journal}
+                </a>
+              )}
+            </div>
+          </div>
+
+          <div className="card case-rail-card">
+            <span className="case-section-label">Share &amp; records</span>
+            <div className="case-tool-buttons">
+              <Copy label="Copy journal club exercise" value={[
+                c.paperTitle, c.question, "Source: " + guidedSource, "Find: " + c.location,
+                "Work independently for ten minutes. Record the source values, your result and one explanation that might change it. Compare notes before reading the original method.",
+                "Discuss and respond: " + c.canonicalUrl + "#repeat",
+              ].join("\n")} />
+              <ShareNote
+                doi={c.doi}
+                location={c.location}
+                question={c.question}
+                details={[bounds.observation,bounds.context?.limit,bounds.limit,bounds.caution].filter(Boolean).join(" ")}
+                url={c.canonicalUrl}
+              />
+              <Copy label="Copy reply for X" value={[revisionLabel(c) || journalLabel(c),bounds.context?.limit || bounds.caution,c.canonicalUrl+"#evidence-record"].filter(Boolean).join("\n")} />
+              <a href={"/api/og/"+encodeURIComponent(c.slug)+"?v="+encodeURIComponent(c.claimRevisionHash || c.status)} download={c.slug+".png"}>Download evidence card</a>
+              <Copy label="Copy link" value={c.canonicalUrl} />
+              <WatchButton doi={c.doi} title={c.paperTitle} />
+            </div>
+            <div className="case-rail-meta-links">
+              {c.credit && (
+                <a href={c.credit} target="_blank" rel="noreferrer">
+                  Bunsen audit ↗
+                </a>
+              )}
+              {c.investigationPacket.evidenceUrl && (
+                <a
+                  href={c.investigationPacket.evidenceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Evidence JSON ↗
+                </a>
+              )}
+              <a href={"/feed.xml?doi=" + encodeURIComponent(c.doi)}>
+                Follow via RSS
+              </a>
+            </div>
+          </div>
+
+          <PrivateNotes taskKey={c.slug} />
+        </aside>
+      </div>
+      <div className="case-followup">
+        <nav aria-label="Case sections">
+          <strong>{c.pbId || "On this page"}</strong>
+          <a href="#case-title">Finding</a>
+          <a href="#case-evidence">Evidence</a>
+          <a href="#investigation">Case status</a>
+          <a href="#citing-papers">Later papers</a>
+          {comments && <a href="#discussion">Discussion</a>}
+          <a href="#verify">Share a check</a>
+        </nav>
+        <div className="case-reading">
           <CaseResolution record={investigation} />
 
           {comments ? (
             <PaperThread
-              introduction={debate && <Dispute debate={debate}/>}
+              introduction={debate && <Dispute debate={debate} reviews={responses ?? []}/>}
               {...(c.origin === "community" ? { recordNumber: Number(c.slug.slice(2)) } : { scope })}
               doi={c.doi}
               initialComments={comments}
@@ -904,144 +1073,8 @@ export default async function Page({ params }: Props) {
             </section>
           )}
         </div>
-
-        <aside className="case-rail" aria-label="Verification and paper tools">
-          <section id="repeat" className="card case-rail-card">
-            <h2>Repeat the check</h2>
-            <p><a href={guidedSource} target="_blank" rel="noreferrer">Open the source</a> and find <strong>{c.location}</strong>.</p>
-            {c.steps && <details>
-              <summary>Show the original method</summary>
-              <p>{c.steps}</p>
-            </details>}
-            <p>Compare your result with the paper. Include any assumption that could change the answer.</p>
-            <a className="cta" href="#verify">Share what you found</a>
-            <details>
-              <summary>Work with an AI assistant</summary>
-              <p>Open the same question in Studio. Review the evidence yourself before sharing it.</p>
-              <div className="actions">
-                <a href={studioLink(c.slug) + "&agent=codex#load"}>Use Codex</a>
-                <a href={studioLink(c.slug) + "&agent=claude#load"}>Use Claude Code</a>
-              </div>
-            </details>
-          </section>
-          <section id="verify" className="card case-verify-card">
-            <p><a href={guidedSource} target="_blank" rel="noreferrer">Open the source ↗</a> · {c.location}</p>
-            <h2 id="review">Share your review</h2>
-            <p>Draft here. You’ll need a PubBug account to publish. You can hide your name from readers.</p>
-            <p className="question case-question">{c.question}</p>
-            {reviewers.length > 0 && (
-              <div className="actions">Reviewed by {reviewers.map((handle) => (
-                <a key={handle} href={"/people/" + encodeURIComponent(handle)}>@{handle}</a>
-              ))}</div>
-            )}
-            <small className="case-tally">
-              {!debate ? "Community review unavailable." : debate.reports.length === 0
-                ? "No checks yet. Describe what you could reproduce or explain. Your response will be public."
-                : <><a href="#discussion">{debate.reports.length} {debate.reports.length === 1 ? "report" : "reports"}{debate.label && " · " + debate.label}</a> · Submissions publish immediately.</>}
-            </small>
-
-            {isProofCase && c.pbId ? (
-              <Review
-                target={target}
-                autoOpen
-              {...(c.origin === "community" ? {} : { scope })}
-                {...(responses ? { published: responses } : {})}
-                question={c.question}
-                id={c.pbId}
-                source={c.source}
-                location={c.location}
-              />
-            ) : (
-              comments && (
-                <Guided
-                  target={target}
-              {...(c.origin === "community" ? {} : { scope })}
-                  doi={c.doi}
-                  location={c.location}
-                  source={guidedSource}
-                  kind={commentKindFor(c.group)}
-                />
-              )
-            )}
-          </section>
-
-          <div className="card case-rail-card">
-            <span className="case-section-label">Paper &amp; issues</span>
-            {samePaperCases.length > 0 && (
-              <div className="case-siblings">
-                <strong>
-                  Other issues on this paper ({samePaperCases.length})
-                </strong>
-                <ul>
-                  {samePaperCases.map((sibling) => (
-                    <li key={sibling.slug}>
-                      <a href={sibling.canonicalPath}>{sibling.title}</a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <div className="case-rail-links">
-              <a href={paperLink(c.doi)}>
-                Paper record
-              </a>
-              {c.pbId && !isCommunityProof && (
-                <a href={"/workbench#" + c.pbId}>
-                  Full math workbench
-                </a>
-              )}
-              {next && (
-                <a href={next.canonicalPath}>
-                  Next open case: {next.pbId || next.journal}
-                </a>
-              )}
-            </div>
-          </div>
-
-          <div className="card case-rail-card">
-            <span className="case-section-label">Share &amp; records</span>
-            <div className="case-tool-buttons">
-              <Copy label="Copy journal club exercise" value={[
-                c.paperTitle, c.question, "Source: " + guidedSource, "Find: " + c.location,
-                "Work independently for ten minutes. Record the source values, your result and one explanation that might change it. Compare notes before reading the original method.",
-                "Discuss and respond: " + c.canonicalUrl + "#repeat",
-              ].join("\n")} />
-              <ShareNote
-                doi={c.doi}
-                location={c.location}
-                question={c.question}
-                details={c.summary || c.excerpt || c.steps}
-                url={c.canonicalUrl}
-              />
-              <Copy label="Copy reply for X" value={["Can anyone check this against the source?",STATUS_LABELS[c.status]+" · "+c.location.slice(0,80),c.canonicalUrl+"#investigation"].join("\n")} />
-              <a href={"/api/og/"+encodeURIComponent(c.slug)+"?v="+encodeURIComponent(c.claimRevisionHash || c.status)} download={c.slug+".png"}>Download evidence card</a>
-              <Copy label="Copy link" value={c.canonicalUrl} />
-              <WatchButton doi={c.doi} title={c.paperTitle} />
-            </div>
-            <div className="case-rail-meta-links">
-              {c.credit && (
-                <a href={c.credit} target="_blank" rel="noreferrer">
-                  Bunsen audit ↗
-                </a>
-              )}
-              {c.investigationPacket.evidenceUrl && (
-                <a
-                  href={c.investigationPacket.evidenceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Evidence JSON ↗
-                </a>
-              )}
-              <a href={"/feed.xml?doi=" + encodeURIComponent(c.doi)}>
-                Follow via RSS
-              </a>
-            </div>
-          </div>
-
-          <PrivateNotes taskKey={c.slug} />
-        </aside>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

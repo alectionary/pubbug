@@ -22,7 +22,9 @@ Module._resolveFilename = function resolveWithAlias(
 require.extensions[".ts"] = (m, file) =>
   m._compile(
     ts.transpileModule(fs.readFileSync(file, "utf8"), {
+      fileName: file,
       compilerOptions: {
+        jsx: ts.JsxEmit.ReactJSX,
         module: ts.ModuleKind.CommonJS,
         esModuleInterop: true,
         target: ts.ScriptTarget.ES2022,
@@ -30,5 +32,7 @@ require.extensions[".ts"] = (m, file) =>
     }).outputText,
     file,
   );
+
+require.extensions[".tsx"] = require.extensions[".ts"];
 
 export { require };

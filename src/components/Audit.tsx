@@ -5,6 +5,7 @@ import type { PaperAuditReport } from "@/lib/forensics/audit";
 import { blank, methods, type Proof, type Draft } from "@/lib/proof";
 import { paperLink, source } from "@/lib/community";
 import { Submit, Copy } from "./Submit";
+import { PaperChecks } from "./PassedChecks";
 import { PrivacyBadge } from "./SurfaceChrome";
 
 const EXAMPLE_TEXT =
@@ -86,10 +87,10 @@ export function Audit({ query }: { query: string }) {
       </nav>
       <div className="eyebrow-row">
         <PrivacyBadge boundary="server-analyzed" />
-        <a className="pill" href="/notebook">Unpublished manuscript? Check privately with AI</a>
+        <a className="pill" href="/notebook">Unpublished draft? Check it privately</a>
       </div>
-      <h1>Quick published paper scan</h1>
-      <p className="page-lead">Enter a public DOI, PubMed ID, or arXiv ID, or paste published results to screen p-values, GRIM means, percentages, and retraction alerts.</p>
+      <h1>Scan a published paper</h1>
+      <p className="page-lead">Paste a DOI, PubMed ID, arXiv ID, or published results to check p-values, GRIM means, percentages, and retractions.</p>
       <form
         className="card"
         onSubmit={(e) => {
@@ -119,8 +120,10 @@ export function Audit({ query }: { query: string }) {
         <details className="disclosure-clean">
           <summary>Add text from the paper or supplement</summary>
           <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
+            <label htmlFor="audit-extra">Additional results or table text</label>
             <textarea
-              aria-label="Supplement"
+              id="audit-extra"
+              placeholder="Paste paywalled results, later sections, or tables with column headings and units"
               value={extra}
               maxLength={40000}
               disabled={busy}
@@ -159,13 +162,12 @@ export function Audit({ query }: { query: string }) {
         </div>
       </form>
       <small>
-        Text goes to the PubBug server for analysis. Identifiers go to scholarly
-        indexes. Nothing is published automatically. Use public material only.
+        Your text goes to the PubBug server to run these checks, and paper IDs go to public research indexes. Nothing is published automatically. Use public text only.
       </small>
       {busy && (
         <div className="loading-card" role="status" aria-live="polite">
           <span className="pulse-dot" aria-hidden="true" />
-          <span>Fetching metadata and running statistical checks…</span>
+          <span>Fetching the paper and checking the numbers…</span>
         </div>
       )}
       {error && (
@@ -199,6 +201,8 @@ export function Audit({ query }: { query: string }) {
       {report && paper && (
         <section>
           <h2>{paper.title}</h2>
+          <PaperChecks report={report} />
+          {report.coverage.detectorErrors.length > 0 && <p className="notice">The scan was incomplete. These checks failed to run ({report.coverage.detectorErrors.join(", ")}).</p>}
           {paper.doi && paper.source !== "raw" && <>
             {report.questions?.map(q => <div key={q.slug} className="check-call">
               Open question · <a href={"/checks/" + q.slug}>{q.question}</a>
@@ -228,13 +232,14 @@ export function Audit({ query }: { query: string }) {
           {paper.fullTextTruncated && paper.fullTextOriginalLength && (
             <p className="notice">
               Scanned the first 180,000 of{" "}
-              {paper.fullTextOriginalLength.toLocaleString()} characters. Paste
-              later tables or results above to check them directly.
+              {paper.fullTextOriginalLength.toLocaleString()} characters (plus
+              later tab-delimited tables where available). Paste later results
+              text above to check them directly.
             </p>
           )}
           {paper.updates?.length > 0 && (
             <div className="notice">
-              <b>Publisher notices recorded in Crossref:</b>
+              <b>Publisher notices in Crossref:</b>
               {paper.updates.map((u) => (
                 <div key={u.doi}>
                   {u.label}
@@ -251,7 +256,21 @@ export function Audit({ query }: { query: string }) {
             </div>
           )}
           {paper.fullTextFallbackReason && (
-            <p className="notice">{paper.fullTextFallbackReason}</p>
+            paper.fullTextFallbackReason.startsWith("PMC full-text retrieval failed for ") ? (
+              <div className="notice">
+                <p>
+                  {report.scannedCharCount > 0
+                    ? "Could not load full text from PubMed Central, so only the abstract was scanned. Paste the results and tables above to check the whole paper."
+                    : "Could not load full text or abstract from PubMed Central. Paste the results text above to run checks."}
+                </p>
+                <details>
+                  <summary>Technical details</summary>
+                  <small>{paper.fullTextFallbackReason}</small>
+                </details>
+              </div>
+            ) : (
+              <p className="notice">{paper.fullTextFallbackReason}</p>
+            )
           )}
           {report.existingFindings.map((c) => (
             <p key={c.id}>
@@ -263,26 +282,20 @@ export function Audit({ query }: { query: string }) {
           ))}
           {!report.scannedCharCount && (
             <p>
-              No readable text retrieved. Add an excerpt above to scan the
-              actual results.
+              No readable text came back. Paste the results section above to check it directly.
             </p>
           )}
-          <h3 role="status">
-            {report.totalFlags
-              ? `${report.totalFlags} ${report.totalFlags === 1 ? "lead" : "leads"} to review`
-              : report.scannedCharCount ? "No automated flags in the text checked" : "Text checks unavailable"}
-          </h3>
+          {report.totalFlags > 0 && <h3 role="status">
+            {report.totalFlags} {report.totalFlags === 1 ? "lead" : "leads"} to review
+          </h3>}
           {report.existingFindings.length > 0 && (
             <p>
-              The registry findings above come from separate reviews. Automated
-              checks can miss discrepancies across tables or sections.
+              The existing cases above come from separate human and agent reviews. Automated checks can miss errors across tables or sections.
             </p>
           )}
-          <p>
-            These are screening signals. Check rounding, test direction,
-            weighting and the original source. A clear scan cannot establish
-            accuracy.
-          </p>
+          {report.totalFlags > 0 && <p>
+            Check the original paper for rounding, test direction and weighting before drawing conclusions.
+          </p>}
           {paper.isRetracted && (
             <div className="alert-retracted" role="alert">
               <div>
@@ -304,7 +317,7 @@ export function Audit({ query }: { query: string }) {
           ))}
           {(report.contextGuardrails || []).length > 0 && (
             <div className="notice">
-              <b>Context guardrails detected in text:</b>
+              <b>Things to check before flagging:</b>
               {report.contextGuardrails.map((g) => (
                 <div key={g.id} style={{ marginTop: 4 }}>
                   <strong>{g.label}:</strong> {g.advice}
@@ -421,14 +434,28 @@ export function Audit({ query }: { query: string }) {
             </article>
           ))}
           {report.phraseChecks.map((f) => (
-            <p key={f.id}>Language lead · {f.snippet}</p>
+            <article key={f.id} className="card">
+              <div className="meta">
+                <span className="pill pill-challenge">
+                  {f.kind === "TORTURED_PHRASE"
+                    ? "Tortured phrase"
+                    : f.kind === "LLM_ARTIFACT"
+                      ? "LLM artifact"
+                      : f.kind}
+                </span>
+                <span>
+                  &ldquo;{f.phrase}&rdquo; instead of &ldquo;{f.canonicalTerm}&rdquo;
+                </span>
+              </div>
+              <blockquote>{f.snippet}</blockquote>
+            </article>
           ))}
           <div className="actions">
             <button onClick={() => open()}>Build report</button>
             <Copy label="Copy agent task" value={report.adversarialPrompt} />
           </div>
           <details>
-            <summary>Inspect agent instructions and source text</summary>
+            <summary>See the agent prompt and source text</summary>
             <pre>{report.adversarialPrompt}</pre>
           </details>
           <div id="draft">

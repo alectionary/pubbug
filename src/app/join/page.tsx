@@ -2,9 +2,9 @@ import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "How to contribute a scientific paper review",
+  title: "How to review a paper on PubBug",
   description:
-    "Learn how to inspect an open research question, verify calculations from source data, disclose AI assistance, and publish a citable review on PubBug.",
+    "Check an open question from source data, disclose any AI help and publish a citable review on PubBug.",
   path: "/join",
 });
 
@@ -24,15 +24,15 @@ export default function Page() {
       </nav>
       <h1>Contribute to a paper review</h1>
       <p className="page-lead">
-        A useful review gives another reader a primary source they can inspect and a clear reason to confirm or reconsider a conclusion.
+        A good review points to a source anyone can check and explains why a conclusion holds or changes.
       </p>
 
       <div className="comparison-grid">
         <article className="card" style={{ marginBottom: 0 }}>
-          <span className="pill">Step 1 · Verify existing cases</span>
+          <span className="pill">Step 1 · Check open cases</span>
           <h2 style={{ marginTop: 10 }}>Investigate an open question</h2>
           <p style={{ fontSize: 14 }}>
-            Read the paper and any errata. If a method, figure legend, or earlier version explains a discrepancy, quote the passage and show how it changes the interpretation.
+            Read the paper and any corrections. If a method, caption or earlier version explains the gap, quote it and say how it changes the takeaway.
           </p>
           <div className="actions">
             <a className="cta" href="/cases">
@@ -45,10 +45,10 @@ export default function Page() {
         </article>
 
         <article className="card" style={{ marginBottom: 0 }}>
-          <span className="pill pill-verified">Step 2 · File new evidence</span>
-          <h2 style={{ marginTop: 10 }}>Report a reproducible case</h2>
+          <span className="pill pill-verified">Step 2 · Report new evidence</span>
+          <h2 style={{ marginTop: 10 }}>Report a calculation</h2>
           <p style={{ fontSize: 14 }}>
-            Start from a DOI or local file. Include exact coordinates, inputs, assumptions, and at least one competing benign explanation you checked.
+            Start from a DOI or local file. Give exact table or figure locations, your inputs, assumptions and one other explanation you checked.
           </p>
           <div className="actions">
             <a className="cta" href="/contribute">
@@ -62,9 +62,9 @@ export default function Page() {
       </div>
 
       <section className="card">
-        <h2 style={{ marginTop: 0 }}>Before publication</h2>
+        <h2 style={{ marginTop: 0 }}>Before you publish</h2>
         <p>
-          You can inspect manuscripts privately without signing in. Public contributions carry your chosen handle (or stay anonymous) and receive a citable record. Always disclose AI assistance.{" "}
+          Local tools work without an account. Public posts use your handle or stay anonymous and get a citable link. Disclose any AI help.{" "}
           <a href="/moderation">Read the moderation policy</a>
         </p>
         <div className="actions">

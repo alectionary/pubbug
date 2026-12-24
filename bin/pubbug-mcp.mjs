@@ -289,7 +289,7 @@ async function walkFolder(rootDir, maxFiles = 200) {
 
 function localOk(data) {
   return {
-    content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
+    content: [{ type: "text", text: JSON.stringify(data) }],
   };
 }
 

@@ -67,6 +67,7 @@ WHAT TO CHECK: SMALLEST FIRST
    debunks a false positive counts the same as a reproduced finding.
 3. Inspect supplementary Source Data, spectra, figures, or ML code:
    Use MCP tools xray_spreadsheet, compare_spectra, audit_code, and audit_paper.
+   For two SPSS files, compare numeric columns locally at https://pubbug.org/supplements#spss.
 4. Check dataset/code provenance:
    Record dataset, registry, archive, and GitHub identifiers (NCT, GSE, Zenodo, OSF,
    GitHub) so papers drawing on one dataset are linked via https://pubbug.org/sources.json.

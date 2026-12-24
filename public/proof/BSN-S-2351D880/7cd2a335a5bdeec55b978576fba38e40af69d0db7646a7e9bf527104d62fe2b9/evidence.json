@@ -1,0 +1,26 @@
+{
+  "caseId": "BSN-S-2351D880",
+  "slug": "bwa-mem-pair-zero-std-nan",
+  "package": "BWA / BWA-MEM2",
+  "repository": "lh3/bwa",
+  "testedCommit": "d82444c17edc",
+  "publishedAt": "2026-12-22",
+  "discoveredAtUtc": "2026-12-22T12:00:00Z",
+  "doi": "10.1093/bioinformatics/btp324",
+  "headline": "Zero insert-size variance triggers 0/0 NaN in BWA-MEM and BWA-MEM2 paired-hit scoring",
+  "prUrls": [
+    "https://github.com/lh3/bwa/pull/464",
+    "https://github.com/bwa-mem2/bwa-mem2/pull/301"
+  ],
+  "relatedLinks": [
+    {
+      "label": "bwamem_pair.c:241 in lh3/bwa",
+      "url": "https://github.com/lh3/bwa/blob/d82444c17edc2384420409f85557c6ae84019732/bwamem_pair.c#L241"
+    },
+    {
+      "label": "bwamem_pair.cpp:320 in bwa-mem2",
+      "url": "https://github.com/bwa-mem2/bwa-mem2/blob/97978f950c3aa240a168bb688908b6a3e1e7644e/src/bwamem_pair.cpp#L320"
+    }
+  ],
+  "claimRevisionHash": "7cd2a335a5bdeec55b978576fba38e40af69d0db7646a7e9bf527104d62fe2b9"
+}

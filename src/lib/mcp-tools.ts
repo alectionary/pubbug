@@ -153,7 +153,7 @@ export const MCP_TOOLS = [
   {
     name: "preflight_anti_fp",
     description:
-      "Mandatory anti-false-positive preflight gate. Call BEFORE finalizing or presenting any finding to a human. Checks existing PubBug records/challenges, retractions/errata, benign-explanation cues in text, independent replay of an arithmetic proof, spectra noise thresholds, neutral factual wording, and competing explanations tested. The optional proof field is ONLY for arithmetic-mismatch claims (a reported number that cannot follow from its inputs): it must carry claim \"arithmetic_mismatch\" and is accepted only with the Math / Tables or ML Code lens, because a replay that reproduces the reported number blocks the finding as a false positive. Do not put duplication, cloned-data or constant-offset evidence in proof; for spectra pass secondDiffR with the Spectra / Vector lens.",
+      "Mandatory anti-false-positive preflight gate. Call BEFORE finalizing or presenting any finding to a human. Checks existing PubBug records/challenges, retractions/errata, benign-explanation cues in text, independent replay of an arithmetic proof, spectra noise thresholds, neutral factual wording, and competing explanations tested. The optional proof field is ONLY for arithmetic-mismatch claims (a reported number that cannot follow from its inputs): it must carry claim \"arithmetic_mismatch\" and is accepted only with the Math / Tables or ML Code lens, because a replay that reproduces the reported number blocks the finding as a false positive. Do not put duplication, repeated-value or constant-offset evidence in proof; for spectra pass secondDiffR with the Spectra / Vector lens.",
     inputSchema: {
       type: "object",
       properties: {
@@ -182,7 +182,7 @@ export const MCP_TOOLS = [
         proof: {
           type: "object",
           description:
-            "Arithmetic-mismatch claims only (Math / Tables or ML Code lens). Not for duplication or cloned-data evidence.",
+            "Arithmetic-mismatch claims only (Math / Tables or ML Code lens). Not for duplication or repeated-value evidence.",
           properties: {
             method: { type: "string" },
             inputs: { type: "array", items: { type: "number" } },
@@ -282,7 +282,7 @@ export const MCP_TOOLS = [
   {
     name: "xray_spreadsheet",
     description:
-      "X-ray a Source Data .xlsx, .csv, or .tsv file from a public URL (e.g., publisher supplementary .xlsx), base64 .xlsx bytes, or raw CSV/TSV text. Detects hidden sheets, live RAND/RANDBETWEEN or scaled formulas, exact/shifted columns, cross-sheet literal splices, seeded PRNG sequences, and (optionally) sweeps numeric columns for cloned spectral noise.",
+      "X-ray a Source Data .xlsx, .csv, or .tsv file from a public URL (e.g., publisher supplementary .xlsx), base64 .xlsx bytes, or raw CSV/TSV text. Detects hidden sheets, live RAND/RANDBETWEEN or scaled formulas, exact/shifted columns, cross-sheet matching cell ranges, seeded PRNG sequences, and (optionally) sweeps numeric columns for matching spectral fluctuations.",
     inputSchema: {
       type: "object",
       properties: {
@@ -986,6 +986,130 @@ export const MCP_TOOLS = [
         },
       },
       required: ["query"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "digitize_figure",
+    description:
+      "Axis-calibrated scientific figure digitizer for vector PDF pages and raster RGB figures (PNG including 1/2/4-bit and Adam7 interlaced, JPEG, and WebP) with propagated linear/log10 reading-error bounds and prose-vs-figure claim checks. Supports vector_pdf (any 1-based page number; extracts filled/stroked/Dingbats glyph markers, linearized Bezier curves, and axis tick text labels), raster_png (4-connected RGB color blobs from base64 PNG/JPEG/WebP or public HTTPS URL), and axis_only calibration + claim comparison.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: ["vector_pdf", "raster_png", "axis_only"],
+          description: "Digitization mode: vector_pdf, raster_png (supports PNG, JPEG, WebP), or axis_only.",
+        },
+        pdfBase64: {
+          type: "string",
+          description: "Base64-encoded PDF bytes for vector_pdf mode.",
+        },
+        page: {
+          type: "number",
+          description: "1-based PDF page number for vector_pdf mode (default 1).",
+        },
+        pngBase64: {
+          type: "string",
+          description: "Base64-encoded PNG, JPEG, or WebP bytes for raster_png mode.",
+        },
+        imageBase64: {
+          type: "string",
+          description: "Alias for pngBase64: base64-encoded PNG, JPEG, or WebP bytes for raster_png mode.",
+        },
+        url: {
+          type: "string",
+          description: "Public HTTPS URL to a PNG/JPEG/WebP (raster_png) or PDF (vector_pdf) figure.",
+        },
+        targetRgb: {
+          type: "array",
+          items: { type: "number" },
+          minItems: 3,
+          maxItems: 3,
+          description: "Target [r, g, b] color in 0..255 for raster_png blob extraction.",
+        },
+        colorTolerance: {
+          type: "number",
+          description: "Euclidean RGB distance threshold for raster_png mode (default 40).",
+        },
+        minPixels: {
+          type: "number",
+          description: "Minimum connected pixels per raster blob (default 4).",
+        },
+        xAxisRefs: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              position: { type: "number" },
+              value: { type: "number" },
+            },
+            required: ["position", "value"],
+            additionalProperties: false,
+          },
+          description: "Two or more {position, value} tick/gridline coordinates to calibrate the X axis.",
+        },
+        yAxisRefs: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              position: { type: "number" },
+              value: { type: "number" },
+            },
+            required: ["position", "value"],
+            additionalProperties: false,
+          },
+          description: "Two or more {position, value} tick/gridline coordinates to calibrate the Y axis.",
+        },
+        xLog: {
+          type: "boolean",
+          description: "Treat X axis as base-10 logarithmic (requires strictly positive reference values).",
+        },
+        yLog: {
+          type: "boolean",
+          description: "Treat Y axis as base-10 logarithmic (requires strictly positive reference values).",
+        },
+        positionError: {
+          type: "number",
+          description: "Position uncertainty in PDF points (vector_pdf/axis_only, default 0.05).",
+        },
+        maxMarkerSize: {
+          type: "number",
+          description:
+            "Optional maximum bounding-box width/height ceiling in PDF points for filled/stroked vector markers (default 24 pt for filled, 18 pt for stroked; increase to include larger bar-chart rectangles).",
+        },
+        positions: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              x: { type: "number" },
+              y: { type: "number" },
+            },
+            additionalProperties: false,
+          },
+          description: "Optional coordinates to map through calibrated axes in axis_only mode.",
+        },
+        claims: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              label: { type: "string" },
+              reported: { type: "string" },
+              seriesIndex: { type: "number" },
+              axis: { type: "string", enum: ["x", "y"] },
+              operator: { type: "string", enum: ["=", "<", ">", "<=", ">="] },
+            },
+            required: ["reported", "seriesIndex"],
+            additionalProperties: false,
+          },
+          description: "Optional prose/table claims checked against digitized marker/blob values with reading-error bounds.",
+        },
+      },
+      required: ["mode"],
       additionalProperties: false,
     },
     annotations: { readOnlyHint: true },

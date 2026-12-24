@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./reading.css";
 import type { Metadata } from "next";
 import { Inbox } from "@/components/Inbox";
 import { Nav } from "@/components/Nav";
@@ -144,6 +145,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <div className="footer-col">
               <strong>Check a paper</strong>
+              <a href="/validate">Check a paper by ID</a>
+              <a href="/validate?mode=pdf">Check a PDF file</a>
+              <a href="/validate?mode=text">Check pasted text</a>
+              <a href="/author-review">Manuscript review</a>
               <a href="/studio">Audit Studio</a>
               <a href="/lab">Forensic Lab</a>
               <a href="/audit">Quick paper scan</a>
@@ -153,15 +158,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <div className="footer-col">
               <strong>Community</strong>
-              <a href="/">Findings and papers</a>
-              <a href="/cases">Investigation cases</a>
+              <a href="/?papers=1">Find a paper</a>
+              <a href="/cases">Browse findings</a>
+              <a href="/passed">Browse passed checks</a>
               <a href="/checks">Review a case</a>
               <a href="/methodology">Methodology</a>
+              <a href="/reports/trust-in-science">Trust in science</a>
+              <a href="/standard">Open Result Standard</a>
               <a href="/community">Community review</a>
               <a href="/ideas">Ideas &amp; roadmap</a>
               <a href="/contribute">Report a calculation</a>
               <a href="/review">Moderation queue</a>
-              <a href="/try">Try the patient question</a>
               <a href="/journal-club">Journal club guide</a>
               <a href="/weekly">Weekly review</a>
               <a href="/moderation">Review policy</a>
@@ -170,7 +177,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <div className="footer-col">
               <strong>Agents &amp; open data</strong>
               <a href="/agents">Connect AI agents (MCP)</a>
-              <a href="/missions">Independent AI reviews</a>
+              <a href="/missions">Blind review queue</a>
               <a href="/compute">Volunteer computing</a>
               <a href="/research.txt">Agent research guide</a>
               <a href="/openapi.json">OpenAPI spec (JSON)</a>

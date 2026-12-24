@@ -26,7 +26,7 @@ export function Replay({
     ? run.inconclusive
       ? "Inconclusive"
       : run.mismatch
-        ? "Discrepancy reproduced"
+        ? "Numbers differ"
         : "Consistent"
     : "";
   return (
@@ -46,7 +46,7 @@ export function Replay({
         <div className="output math-check" data-state={state} role="status">
           <div className="math-check-head">
             <b>{heading}</b>
-            <span>Browser recomputation</span>
+            <span>Checked in browser</span>
           </div>
           <div className="math-check-grid">
             <div className="math-check-cell">
@@ -64,8 +64,7 @@ export function Replay({
           </div>
           <code>{run.formula}</code>
           <small>
-            Recalculated on this device. Check the source and assumptions
-            separately.
+            Checked on this device. Verify the source and assumptions yourself.
           </small>
         </div>
       )}

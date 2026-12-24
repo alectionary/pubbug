@@ -1,0 +1,87 @@
+.page {
+  max-width: 930px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+  font: 400 15px/1.5 var(--sans);
+}
+.page h1, .paper h2, .method h2 {
+  font: 500 clamp(35px, 5vw, 54px)/1.07 var(--serif);
+  letter-spacing: -.025em;
+  text-wrap: pretty;
+  margin: 0;
+}
+.page .lead {max-width: 72ch; margin: 12px 0 24px; font-size: 17px; color: var(--dim); text-wrap: pretty}
+.search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 240px) auto;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.search input, .search select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--control);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font: inherit;
+  margin: 0;
+}
+.search button {min-height: 46px; padding-inline: 21px}
+.tabs, .count, .links, .paging {
+  display: flex;
+  align-items: center;
+  gap: 5px 22px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+.tabs, .method {scroll-margin-top: 85px}
+.tabs {border-bottom: 1px solid var(--line)}
+.tabs a {
+  display: inline-flex;
+  gap: 6px;
+  min-height: 44px;
+  align-items: center;
+  text-decoration: none;
+  color: var(--dim);
+  border-bottom: 2px solid transparent;
+  font-weight: 550;
+}
+.tabs a:hover {color: var(--ink)}
+.tabs a[aria-current] {color: var(--ink); border-color: currentColor}
+.tabs a:first-child[aria-current] {color: color-mix(in srgb, var(--ok) 76%, var(--ink))}
+.tabs b {font-weight: 500}
+.tabs a:nth-child(3) {color: var(--green-dark); margin-left: auto}
+.count {justify-content: space-between; padding-top: 12px; font-size: 13px}
+.page .applied {margin: 12px 0 0; color: var(--dim); font-size: 14px}
+.page article.paper {padding: 25px 0; border-top: 1px solid var(--line)}
+.count + article.paper {padding-top: 20px; border-top: none}
+.byline {font-size: 13px; font-weight: 500; color: var(--dim)}
+.paper h2, .method h2 {font-size: clamp(22px, 3vw, 28px); line-height: 1.16; margin: 6px 0 15px}
+.paper h2 a {color: var(--ink); text-decoration: none}
+.paper h2 a:hover {text-decoration: underline; text-decoration-thickness: 1px}
+.links {margin-top: 13px; font-size: 13px}
+.links span {margin-left: auto}
+.paging {justify-content: center; padding: 18px 0; border-top: 1px solid var(--line)}
+.paging a {display: inline-flex; align-items: center; min-height: 44px; font-weight: 550}
+.empty {margin: 28px 0}
+.method {border-top: 1px solid var(--line); padding-top: 22px; color: var(--dim)}
+.method h2 {color: var(--ink)}
+.method p {font: inherit; max-width: 76ch}
+@media (max-width: 660px) {
+  .search {grid-template-columns: minmax(0, 1fr) auto; font-size: 16px}
+  .search input {grid-column: 1/-1}
+  .search button {padding-inline: 14px}
+  .tabs {column-gap: 20px; font-size: 14px}
+  .tabs a:nth-child(-n+2) {flex-direction: column; align-items: flex-start; gap: 0; padding-block: 6px}
+  .tabs b {font-size: 13px; font-weight: 400}
+  .tabs a:nth-child(3) {margin-left: 0}
+  .page .lead {font-size: 15px; margin-bottom: 16px}
+  .links span {width: 100%; margin: 0}
+}
+@media (max-width: 360px) {
+  .search {grid-template-columns: minmax(0, 1fr)}
+}

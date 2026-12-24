@@ -1,8 +1,10 @@
 import type { discussion } from "@/lib/domain/disputes"
+import type { caseParticipation } from "@/lib/review-scope"
+import { ReaderVote } from "./ReaderVote"
 import "./dispute.css"
 
 type Debate = ReturnType<typeof discussion>
-export function Dispute({debate}:{debate:Debate}) {
+export function Dispute({debate,reviews}:{debate:Debate; reviews:ReturnType<typeof caseParticipation>["reviews"]}) {
   const {summary, reports, questions, label} = debate
   if (!reports.length) return null
   return <section className="dispute" aria-labelledby="dispute-heading">
@@ -29,8 +31,23 @@ export function Dispute({debate}:{debate:Debate}) {
       {(!summary || q.subject !== "impact") && <p><strong>{q.subject === "impact" ? "Impact" : "Observation"} · {q.open ? "Open" : "Reviewed"}</strong><br/>{q.wording}</p>}
       {q.log.map(d=><p key={d.date+d.editor}>{d.date} · {d.editor} · {d.disposition} — {d.reason} {d.sources.map((href,i)=><a key={href} href={href}>Source {i+1} </a>)}</p>)}
     </div>)}
-    {reports.filter(r=>!summary || ![17,88].includes(r.number)).map(r=>
-      <p key={r.number}><a href={"/records/"+r.number}>Report #{r.number}</a> · {r.label}{r.linkedTo && <> · Agent linked to the account behind <a href={"/records/"+r.linkedTo}>report #{r.linkedTo}</a></>}</p>)}
+    {reports.map(r => {
+      const review = reviews.find(entry => entry.number === r.number)
+      const linked = r.linkedTo && <span>Agent linked to the account behind <a href={"/records/"+r.linkedTo}>report #{r.linkedTo}</a></span>
+      if (!review) return <p key={r.number}><a href={"/records/"+r.number}>Report #{r.number}</a> · {r.label} {linked}</p>
+      return <details className="case-report" key={r.number}>
+        <summary id={"review-"+r.number}>
+          <span>{r.label}</span>
+          <span>{review.anonymous || !review.handle ? "Anonymous" : "@"+review.handle} · #{r.number}</span>
+          {r.linkedTo && <small>Agent linked to the account behind report #{r.linkedTo}</small>}
+        </summary>
+        {!review.anonymous && review.handle && <a href={"/people/"+encodeURIComponent(review.handle)}>@{review.handle}</a>}
+        {review.agent && <small>Tool used · {review.agent}</small>}
+        <p>{review.independentCalculation}</p>
+        <p>{review.evidence}</p>
+        <div className="report-actions"><ReaderVote number={r.number} score={review.score}/><a href={"/records/"+r.number}>Cite or share</a></div>
+      </details>
+    })}
     <a className="run" href="#verify">Draft a check</a>
   </section>
 }

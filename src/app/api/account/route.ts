@@ -1,5 +1,7 @@
+import { blindJob } from "@/lib/moderation-desk";
 import { overall } from "@/lib/positions";
 import { impactTarget } from "@/lib/domain/disputes";
+import { readingCase } from "@/lib/reading-case";
 import { pinReview } from "@/lib/pin-review";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -10,7 +12,7 @@ import { records } from "@/lib/challenge";
 import { community, store, type StorePayload } from "@/lib/store";
 import { leads } from "@/lib/checks";
 import { findUnifiedCase, STATIC_CASES } from "@/lib/ledger";
-import { findCase, items } from "@/lib/registry";
+import { items } from "@/lib/registry";
 import {
   normalizeIdentifier,
   ProofMethodSchema,
@@ -21,16 +23,20 @@ import { lookupPaperMetadata } from "@/lib/forensics/paper-fetch";
 
 const stance = z.enum(["Verify","Challenge","Unsure"]);
 const positions = z.object({ observation:stance, impact:stance.optional(), target:z.string().max(8000) }).strict().optional();
-function validPositions(p: z.infer<typeof positions>, id?: string, revision?: string, action?: string) {
+function validPositions(p: z.infer<typeof positions>, id?: string, revision?: string, action?: string, candidates = STATIC_CASES) {
   if (!p) return true;
-  const found = STATIC_CASES.find(c => c.caseId === id);
+  const found = candidates.find(c => c.caseId === id);
   return found && revision === found.claimRevisionHash && p.target === impactTarget(found) && (!p.impact || !!p.target) && overall(p) === action;
 }
 const name = "pubbug_session";
+const hintName = "pubbug_has_session";
 const text = z.string().trim();
 const review = text.min(8).max(500);
 const agent = text.max(60).default("");
 const command = z.union([
+  z.object({ op: z.literal("monitor_start"), as:text.max(24), value:z.array(text.max(200).regex(/^(10\.\d{4,9}\/[-._;()/:a-z0-9]+|pmid:\d{5,9})$/i)).min(1).max(100) }),
+  z.object({ op: z.literal("monitor_stop"), as:text.max(24), id:z.string().uuid() }),
+  z.object({ op: z.literal("monitor_read"), as:text.max(24), id:z.string().uuid(), value:z.number().int().nonnegative() }),
   z.object({ op: z.literal("ballot") }),
   z.object({ op: z.literal("rate"), as: text.max(24), number: z.number().int().positive(), value: z.number().int().min(-1).max(1) }),
   z.object({ op: z.literal("profile"), as: text.max(24), orcid: text.max(19).refine(value => {
@@ -122,7 +128,7 @@ const command = z.union([
             "correction",
             "general",
           ]),
-          location: text.min(2).max(120),
+          location: text.min(2),
           excerpt: text.max(500).default(""),
           body: text.min(1).max(2000),
           evidenceUrl: text.max(300).optional(),
@@ -228,7 +234,7 @@ async function request(req: NextRequest) {
               ". Open that finding to verify or challenge it.",
             409,
           );
-        const meta = await lookupPaperMetadata(d.doi).catch(() => undefined);
+        const meta = process.env.PUBBUG_LIVE === "0" ? undefined : await lookupPaperMetadata(d.doi).catch(() => undefined);
         forward = {
           ...input,
           body: { draft: meta ? { ...d, meta } : d },
@@ -243,19 +249,14 @@ async function request(req: NextRequest) {
           !/^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(cm.doi)
         )
           return fail("Provide a valid DOI, PMID or arXiv identifier.");
-        if (
-          cm.outcome &&
-          !leads.some(
-            (c) =>
-              c.doi.toLowerCase() === cm.doi.toLowerCase() &&
-              c.location === cm.location,
-          ) &&
-          !STATIC_CASES.some(
-            (c) =>
-              c.doi.toLowerCase() === cm.doi.toLowerCase() &&
-              c.location === cm.location,
-          )
-        )
+        const submitted = cm.caseId?.startsWith("C-") ? await readingCase(cm.caseId) : undefined;
+        const candidates = submitted ? [submitted] : STATIC_CASES;
+        const matchesLocation = (c: {doi: string; location: string}) =>
+          c.doi.toLowerCase() === cm.doi.toLowerCase() && c.location === cm.location;
+        if (cm.location.length > 120 && !(cm.outcome && cm.caseId && cm.claimRevisionHash &&
+          candidates.some(c => c.caseId === cm.caseId && c.claimRevisionHash === cm.claimRevisionHash && matchesLocation(c))))
+          return fail("Use the original source location or shorten it to 120 characters.");
+        if (cm.outcome && !leads.some(matchesLocation) && !candidates.some(matchesLocation))
           return fail("Choose an open check and its original source location.");
         if (
           cm.outcome &&
@@ -299,18 +300,25 @@ async function request(req: NextRequest) {
             return fail("Enter a valid evidence URL or leave it blank.");
           }
         }
-        if (!validPositions(cm.positions,cm.caseId,cm.claimRevisionHash,cm.outcome)) return fail("Check the current assessment and your selections before submitting.");
-        const scope = pinReview(cm);
+        if (!validPositions(cm.positions,cm.caseId,cm.claimRevisionHash,cm.outcome,candidates)) return fail("Check the current assessment and your selections before submitting.");
+        const scope = pinReview(cm, candidates);
         if (!scope) return fail("The finding changed or is ambiguous. Reload the case before submitting.");
+        if (submitted && cm.outcome) {
+          const account = await store({ op: "me", token });
+          if (!account.ok) return fail("Couldn’t check your contributions. Please try again.", 503);
+          const { entries } = await account.json() as { entries: {number: number}[] };
+          if (entries.some(entry => "C-" + entry.number === submitted.caseId))
+            return fail("You submitted this report. Disclose your involvement to leave a discussion comment.");
+        }
         Object.assign(cm, scope);
-        const meta = input.numeric && input.aiReview ? undefined : await lookupPaperMetadata(cm.doi).catch(() => undefined);
+        const meta = process.env.PUBBUG_LIVE === "0" || (input.numeric && input.aiReview) ? undefined : await lookupPaperMetadata(cm.doi).catch(() => undefined);
         forward = {
           ...input,
           body: { comment: meta ? { ...cm, meta } : cm },
         };
       } else if (
         (input.body.finding.startsWith("PB-") &&
-          !findCase(input.body.finding)) ||
+          !findUnifiedCase(input.body.finding)) ||
         (input.body.finding.startsWith("BSN-") &&
           !findUnifiedCase(input.body.finding))
       )
@@ -343,15 +351,44 @@ async function request(req: NextRequest) {
   const res = await store({ ...data, ip, token, source: req.headers.get("x-pubbug-source") });
   const responseBody = (await res.json()) as { token?: string; handle?: string | null; [key: string]: unknown };
   const { token: fresh, ...result } = responseBody;
+  if (data.op === "desk" && Array.isArray(result.work)) result.work = result.work.map(blindJob);
   const reply = NextResponse.json(result, { status: res.status, headers });
-  if (fresh || (req.method === "POST" && result.handle === null))
+  const secure = req.nextUrl.protocol === "https:";
+  if (fresh || (req.method === "POST" && result.handle === null)) {
+    const maxAge = fresh ? 2592000 : 0;
     reply.cookies.set(name, fresh || "", {
-      secure: req.nextUrl.protocol === "https:",
+      secure,
       httpOnly: true,
       sameSite: "lax",
       path: "/",
-      maxAge: fresh ? 2592000 : 0,
+      maxAge,
     });
+    reply.cookies.set(hintName, fresh ? "1" : "", {
+      secure,
+      httpOnly: false,
+      sameSite: "lax",
+      path: "/",
+      maxAge,
+    });
+  } else if (req.method === "GET" && token) {
+    if (result.handle && req.cookies.get(hintName)?.value !== "1") {
+      reply.cookies.set(hintName, "1", {
+        secure,
+        httpOnly: false,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 2592000,
+      });
+    } else if (result.handle === null && req.cookies.get(hintName)) {
+      reply.cookies.set(hintName, "", {
+        secure,
+        httpOnly: false,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 0,
+      });
+    }
+  }
   return reply;
 }
 export async function GET(req: NextRequest) {

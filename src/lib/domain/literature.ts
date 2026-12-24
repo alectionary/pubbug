@@ -47,8 +47,8 @@ export async function literatureFor(c: UnifiedCase): Promise<Literature | null> 
   return parseLiterature(c,await loadScan(c.caseId));
 }
 
-export async function literatureIndex(cases: UnifiedCase[]) {
-  const rows = await loadScan("index");
+export async function literatureIndex(cases: UnifiedCase[], name: "index" | "monitoring" = "index") {
+  const rows = await loadScan(name);
   if (!Array.isArray(rows)) return null;
   const byId = new Map(cases.map(c => [c.caseId,c]));
   return rows.flatMap(row => {
@@ -60,4 +60,19 @@ export async function literatureIndex(cases: UnifiedCase[]) {
     return [{scan,c}];
   }).toSorted((a,b) => Number(b.scan.examples[0]?.kind==="result_candidate") -
     Number(a.scan.examples[0]?.kind==="result_candidate") || b.scan.candidates-a.scan.candidates);
+}
+
+export function nextInvestigations(rows:{scan:Literature;c:UnifiedCase}[], cases:UnifiedCase[]) {
+  const known = new Set(cases.flatMap(c=>[c.pmcid,...c.works.map(w=>w.pmcid)]).filter(Boolean).map(id=>id?.toUpperCase()));
+  const candidates = rows.flatMap(({scan,c})=>scan.examples.flatMap(row=>
+    row.kind==="citation" || !row.pmc || known.has(row.pmc) ? [] : [{row,c}]));
+  const ranked = candidates.toSorted((a,b)=>
+    Number(b.row.kind==="result_candidate")-Number(a.row.kind==="result_candidate") ||
+    Number(b.c.corrected)-Number(a.c.corrected) ||
+    (b.row.year ?? 0)-(a.row.year ?? 0));
+  return ranked.filter(({row})=>{
+    if (known.has(row.pmc)) return false;
+    known.add(row.pmc);
+    return true;
+  });
 }

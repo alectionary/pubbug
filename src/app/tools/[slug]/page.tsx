@@ -67,7 +67,7 @@ export default async function Page({ params }: Props) {
         ]}
       />
       <nav className="breadcrumb-bar" aria-label="Breadcrumb">
-        <a href="/tools#calculators">Tools &amp; calculators</a>
+        <a href="/tools#calculators">Tools</a>
         <span aria-hidden="true">/</span>
         <span className="breadcrumb-id">{t.label}</span>
       </nav>
@@ -115,7 +115,7 @@ export default async function Page({ params }: Props) {
         <h3>
           <a href={"/cases/" + record.id}>{record.title}</a>
         </h3>
-        <a href="/audit">Check a whole paper or paste a results section</a>
+        <a href="/audit">Scan a whole paper or paste results</a>
       </article>
     </div>
   );

@@ -128,3 +128,16 @@ test("CLI pubbug preflight scans JATS XML locally and exits cleanly with receipt
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test("JATS checks require a replayable match and preserve uncertainty by segment", () => {
+  for (const body of ["No numbers", "50% of 200 patients.", "Weighted 3 of 8 (37.5%)"]) {
+    const scan = screenJatsXml("<article><body>" + body + "</body></article>", "draft.xml");
+    assert.equal(scan.consistent, 0, body);
+    assert.deepEqual(scan.review.matches, []);
+  }
+  const scan = screenJatsXml("<article><body><p>1 of 5 (40%).</p><table-wrap><label>Table 2</label><p>3 of 8 (37.5%)</p></table-wrap></body></article>", "draft.xml");
+  assert.equal(scan.findings.length, 1);
+  assert.equal(scan.consistent, 1);
+  assert.equal(scan.review.matches[0].where, "Table 2");
+  assert.equal(scan.review.matches[0].reason, "37.5% from the counts");
+});

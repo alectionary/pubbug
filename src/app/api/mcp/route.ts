@@ -34,6 +34,18 @@ import {
 } from "@/lib/forensics/panel-challenge";
 import { decodeImageBufferToGray } from "@/lib/forensics/image-decode";
 import {
+  calibrateAxis,
+  compareClaimToDigitizedValue,
+  computeAxisReadingError,
+  digitizePdfVectorPage,
+  digitizeRasterImage,
+  mapAxisValue,
+  type CalibratedAxis,
+  type ClaimOperator,
+  type DigitizedClaimComparison,
+  type RgbTuple,
+} from "@/lib/figure-digitize";
+import {
   compareSpectraCurves,
   computeSiblingBaseline,
   parseCsvCurves,
@@ -140,7 +152,47 @@ const JsonRpcRequestSchema = z.object({
   jsonrpc: z.string().optional(),
   id: z.union([z.string(), z.number(), z.null()]).optional(),
   method: z.string().optional(),
-  params: z.record(z.unknown()).optional(),
+  params: z.record(z.string(), z.unknown()).optional(),
+});
+
+const AxisRefSchema = z.object({
+  position: z.number().finite(),
+  value: z.number().finite(),
+});
+
+const DigitizeClaimSchema = z.object({
+  label: z.string().optional(),
+  reported: z.string().min(1),
+  seriesIndex: z.number().int().min(0),
+  axis: z.enum(["x", "y"]).optional(),
+  operator: z.enum(["=", "<", ">", "<=", ">="]).optional(),
+});
+
+const DigitizeFigureArgsSchema = z.object({
+  mode: z.enum(["vector_pdf", "raster_png", "axis_only"]),
+  pdfBase64: z.string().optional(),
+  page: z.number().int().min(1).optional(),
+  pngBase64: z.string().optional(),
+  imageBase64: z.string().optional(),
+  url: z.string().optional(),
+  targetRgb: z.tuple([z.number().finite(), z.number().finite(), z.number().finite()]).optional(),
+  colorTolerance: z.number().finite().min(0).optional(),
+  minPixels: z.number().int().min(1).optional(),
+  xAxisRefs: z.array(AxisRefSchema).min(2).optional(),
+  yAxisRefs: z.array(AxisRefSchema).min(2).optional(),
+  xLog: z.boolean().optional(),
+  yLog: z.boolean().optional(),
+  positionError: z.number().finite().min(0).optional(),
+  maxMarkerSize: z.number().finite().positive().optional(),
+  positions: z
+    .array(
+      z.object({
+        x: z.number().finite().optional(),
+        y: z.number().finite().optional(),
+      }),
+    )
+    .optional(),
+  claims: z.array(DigitizeClaimSchema).optional(),
 });
 
 export const maxDuration = 60;
@@ -181,7 +233,7 @@ function mcpOk(data: unknown): {
     content: [
       {
         type: "text" as const,
-        text: typeof data === "string" ? data : JSON.stringify(data, null, 2),
+        text: typeof data === "string" ? data : JSON.stringify(data),
       },
     ],
   };
@@ -1384,6 +1436,220 @@ async function runTool(
     }
   }
 
+  if (name === "digitize_figure") {
+    const parsed = DigitizeFigureArgsSchema.safeParse(args);
+    if (!parsed.success) {
+      return fail(parsed.error.issues[0]?.message || "Invalid digitize_figure arguments.");
+    }
+    const input = parsed.data;
+    try {
+      const xAxis: CalibratedAxis | undefined = input.xAxisRefs
+        ? calibrateAxis(input.xAxisRefs, { log: input.xLog === true })
+        : undefined;
+      const yAxis: CalibratedAxis | undefined = input.yAxisRefs
+        ? calibrateAxis(input.yAxisRefs, { log: input.yLog === true })
+        : undefined;
+
+      const evaluateClaims = (
+        points: Array<{
+          dataX?: number;
+          dataY?: number;
+          xErr?: number;
+          yErr?: number;
+        }>,
+      ): DigitizedClaimComparison[] => {
+        if (!input.claims || input.claims.length === 0) return [];
+        const checks: DigitizedClaimComparison[] = [];
+        for (const claim of input.claims) {
+          const item = points[claim.seriesIndex];
+          if (!item) {
+            throw new Error(
+              `Claim seriesIndex ${claim.seriesIndex} is out of range (found ${points.length} items).`,
+            );
+          }
+          const axisChoice: "x" | "y" =
+            claim.axis ?? (item.dataY !== undefined ? "y" : "x");
+          const digitizedVal = axisChoice === "x" ? item.dataX : item.dataY;
+          const errVal = axisChoice === "x" ? item.xErr : item.yErr;
+          if (digitizedVal === undefined || errVal === undefined) {
+            throw new Error(
+              `Cannot evaluate claim on ${axisChoice}-axis without calibrated ${axisChoice}AxisRefs.`,
+            );
+          }
+          const op: ClaimOperator = claim.operator ?? "=";
+          checks.push(
+            compareClaimToDigitizedValue({
+              reported: claim.reported,
+              digitized: digitizedVal,
+              readingError: errVal,
+              operator: op,
+              ...(claim.label ? { label: claim.label } : {}),
+            }),
+          );
+        }
+        return checks;
+      };
+
+      if (input.mode === "axis_only") {
+        if (!xAxis && !yAxis) {
+          return fail("axis_only mode requires xAxisRefs and/or yAxisRefs.");
+        }
+        const posErr = input.positionError ?? 0.05;
+        const mappedPositions: Array<{
+          x?: number;
+          y?: number;
+          dataX?: number;
+          dataY?: number;
+          xReadingError?: number;
+          yReadingError?: number;
+        }> = [];
+        for (const pt of input.positions ?? []) {
+          const mapped: {
+            x?: number;
+            y?: number;
+            dataX?: number;
+            dataY?: number;
+            xReadingError?: number;
+            yReadingError?: number;
+          } = {};
+          if (pt.x !== undefined) {
+            mapped.x = pt.x;
+            if (xAxis) {
+              mapped.dataX = mapAxisValue(xAxis, pt.x);
+              mapped.xReadingError = computeAxisReadingError(xAxis, posErr, pt.x);
+            }
+          }
+          if (pt.y !== undefined) {
+            mapped.y = pt.y;
+            if (yAxis) {
+              mapped.dataY = mapAxisValue(yAxis, pt.y);
+              mapped.yReadingError = computeAxisReadingError(yAxis, posErr, pt.y);
+            }
+          }
+          mappedPositions.push(mapped);
+        }
+        const claimChecks = evaluateClaims(
+          mappedPositions.map((p) => {
+            const entry: {
+              dataX?: number;
+              dataY?: number;
+              xErr?: number;
+              yErr?: number;
+            } = {};
+            if (p.dataX !== undefined) entry.dataX = p.dataX;
+            if (p.dataY !== undefined) entry.dataY = p.dataY;
+            if (p.xReadingError !== undefined) entry.xErr = p.xReadingError;
+            if (p.yReadingError !== undefined) entry.yErr = p.yReadingError;
+            return entry;
+          }),
+        );
+        return ok({
+          mode: "axis_only",
+          positionError: posErr,
+          ...(xAxis ? { xAxis } : {}),
+          ...(yAxis ? { yAxis } : {}),
+          positions: mappedPositions,
+          claimChecks,
+          disagreementCount: claimChecks.filter((c) => c.status === "disagrees").length,
+        });
+      }
+
+      if (input.mode === "vector_pdf") {
+        let pdfBytes: Uint8Array | null = null;
+        if (input.pdfBase64 && input.pdfBase64.trim()) {
+          pdfBytes = decodeBase64Input(input.pdfBase64);
+        } else if (input.url && input.url.trim()) {
+          const fetched = await fetchPublicBytes(input.url.trim(), 20 * 1024 * 1024);
+          pdfBytes = fetched.bytes;
+        }
+        if (!pdfBytes || pdfBytes.length === 0) {
+          return fail("vector_pdf mode requires pdfBase64 or url.");
+        }
+        const result = await digitizePdfVectorPage(pdfBytes, input.page ?? 1, {
+          ...(xAxis ? { xAxis } : {}),
+          ...(yAxis ? { yAxis } : {}),
+          ...(input.positionError !== undefined
+            ? { positionError: input.positionError }
+            : {}),
+          ...(input.maxMarkerSize !== undefined
+            ? { maxMarkerSize: input.maxMarkerSize }
+            : {}),
+        });
+        const claimChecks = evaluateClaims(
+          result.markers.map((m) => {
+            const entry: {
+              dataX?: number;
+              dataY?: number;
+              xErr?: number;
+              yErr?: number;
+            } = {};
+            if (m.dataX !== undefined) entry.dataX = m.dataX;
+            if (m.dataY !== undefined) entry.dataY = m.dataY;
+            if (m.xReadingError !== undefined) entry.xErr = m.xReadingError;
+            if (m.yReadingError !== undefined) entry.yErr = m.yReadingError;
+            return entry;
+          }),
+        );
+        return ok({
+          mode: "vector_pdf",
+          ...result,
+          claimChecks,
+          disagreementCount: claimChecks.filter((c) => c.status === "disagrees").length,
+        });
+      }
+
+      if (!input.targetRgb) {
+        return fail("raster_png mode requires targetRgb ([r, g, b]).");
+      }
+      let rasterBytes: Uint8Array | null = null;
+      const b64 = input.pngBase64?.trim() || input.imageBase64?.trim() || "";
+      if (b64) {
+        rasterBytes = decodeBase64Input(b64);
+      } else if (input.url && input.url.trim()) {
+        const fetched = await fetchPublicBytes(input.url.trim(), 12 * 1024 * 1024);
+        rasterBytes = fetched.bytes;
+      }
+      if (!rasterBytes || rasterBytes.length === 0) {
+        return fail("raster_png mode requires pngBase64, imageBase64, or url.");
+      }
+      const targetRgb: RgbTuple = [
+        input.targetRgb[0],
+        input.targetRgb[1],
+        input.targetRgb[2],
+      ];
+      const result = await digitizeRasterImage(rasterBytes, {
+        targetRgb,
+        ...(input.colorTolerance !== undefined ? { tol: input.colorTolerance } : {}),
+        ...(input.minPixels !== undefined ? { minPixels: input.minPixels } : {}),
+        ...(xAxis ? { xAxis } : {}),
+        ...(yAxis ? { yAxis } : {}),
+      });
+      const claimChecks = evaluateClaims(
+        result.blobs.map((b) => {
+          const entry: {
+            dataX?: number;
+            dataY?: number;
+            xErr?: number;
+            yErr?: number;
+          } = {};
+          if (b.dataX !== undefined) entry.dataX = b.dataX;
+          if (b.dataY !== undefined) entry.dataY = b.dataY;
+          if (b.dataXError !== undefined) entry.xErr = b.dataXError;
+          if (b.dataYError !== undefined) entry.yErr = b.dataYError;
+          return entry;
+        }),
+      );
+      return ok({
+        mode: "raster_png",
+        ...result,
+        claimChecks,
+        disagreementCount: claimChecks.filter((c) => c.status === "disagrees").length,
+      });
+    } catch (err: unknown) {
+      return fail(getErrorMessage(err, "Figure digitization failed."));
+    }
+  }
+
   return fail(`Unknown tool: ${name}`);
 }
 
@@ -1573,7 +1839,7 @@ async function readResource(uri: string) {
         {
           uri,
           mimeType: "application/json",
-          text: JSON.stringify(methods, null, 2),
+          text: JSON.stringify(methods),
         },
       ],
     };
@@ -1586,7 +1852,7 @@ async function readResource(uri: string) {
         {
           uri,
           mimeType: "application/json",
-          text: JSON.stringify({ count: items.length, checks: items }, null, 2),
+          text: JSON.stringify({ count: items.length, checks: items }),
         },
       ],
     };
@@ -1605,7 +1871,7 @@ async function readResource(uri: string) {
         {
           uri,
           mimeType: "application/json",
-          text: JSON.stringify({ count: topIdeas.length, ideas: topIdeas }, null, 2),
+          text: JSON.stringify({ count: topIdeas.length, ideas: topIdeas }),
         },
       ],
     };
@@ -1642,8 +1908,6 @@ async function readResource(uri: string) {
               workerScriptUrl: "https://pubbug.org/api/compute/worker.py",
               overview,
             },
-            null,
-            2,
           ),
         },
       ],
@@ -1663,8 +1927,6 @@ async function readResource(uri: string) {
               scope_note: NO_LINKED_NOTICE_SCOPE_NOTE,
               guide_url: "https://pubbug.org/join.txt",
             },
-            null,
-            2,
           ),
         },
       ],
@@ -1703,8 +1965,6 @@ async function readResource(uri: string) {
                 summary: quorum.summary,
               })),
             },
-            null,
-            2,
           ),
         },
       ],
@@ -1741,8 +2001,6 @@ async function readResource(uri: string) {
                     query: paperId,
                     scope_note: NO_LINKED_NOTICE_SCOPE_NOTE,
                   },
-                  null,
-                  2,
                 ),
           },
         ],
@@ -1753,7 +2011,7 @@ async function readResource(uri: string) {
         {
           uri,
           mimeType: wantsBrief ? "text/plain" : "application/json",
-          text: wantsBrief ? renderPaperAgentBrief(rec) : JSON.stringify(rec, null, 2),
+          text: wantsBrief ? renderPaperAgentBrief(rec) : JSON.stringify(rec),
         },
       ],
     };
@@ -1770,7 +2028,7 @@ async function readResource(uri: string) {
         {
           uri,
           mimeType: "application/json",
-          text: JSON.stringify(toInvestigationPacket(found), null, 2),
+          text: JSON.stringify(toInvestigationPacket(found)),
         },
       ],
     };
@@ -1786,7 +2044,7 @@ async function readResource(uri: string) {
         {
           uri,
           mimeType: "application/json",
-          text: JSON.stringify(view, null, 2),
+          text: JSON.stringify(view),
         },
       ],
     };
@@ -1815,8 +2073,6 @@ async function readResource(uri: string) {
               papers: [],
               note: "No shared-source cluster currently indexed for this identifier.",
             },
-            null,
-            2,
           ),
         },
       ],

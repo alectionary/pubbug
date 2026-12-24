@@ -1,13 +1,15 @@
 "use client";
 import { describe } from "@/lib/positions";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { commentDraftKeys } from "@/lib/domain/comment-drafts";
 import { CornerDownRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ReaderVote } from "./ReaderVote";
-import { Account } from "./Account";
+import { Account, api } from "./Account";
 import { Copy } from "./Submit";
 import { Assessment } from "./Assessment";
 import { byline, contributionLabels, commentKinds, type CommentKind, type publicData } from "@/lib/community";
+import { readWatches, samePaper, storeWatches, watchKey } from "@/lib/watchlist";
 import "./discussion.css";
 
 type PublishedComment = ReturnType<typeof publicData>["comments"][number];
@@ -30,9 +32,9 @@ function Composer({ thread, parent, cancel, posted }: {
   const { doi, scope, recordNumber } = thread;
   const start = (parent?.comment.location || thread.startAt || "").slice(0,120);
   const target = parent?.number ?? recordNumber;
-  const key = "pubbug_comment_" + doi.toLowerCase() +
-    (scope ? "_" + scope.caseId + "_" + (scope.claimRevisionHash || "original") : recordNumber ? "_" + recordNumber : "") +
-    (parent ? "_reply_" + parent.number : "");
+  const keys = useMemo(() => commentDraftKeys(doi,scope?.caseId,scope?.claimRevisionHash,recordNumber,parent?.number),
+    [doi,scope?.caseId,scope?.claimRevisionHash,recordNumber,parent?.number]);
+  const key = keys[0];
   const empty = { contribution: "" as keyof typeof contributionLabels | "", body: "", location: start, excerpt: "", evidenceUrl: "", agent: "", kind: thread.category || "general" as CommentKind };
   const [draft, setDraft] = useState(empty);
   const [busy, setBusy] = useState(false);
@@ -44,7 +46,6 @@ function Composer({ thread, parent, cancel, posted }: {
     if (parent || window.location.hash === "#compose-comment") input.current?.focus();
     const timer = setTimeout(() => {
     try {
-      const keys = parent ? [key] : ["pubbug_prefill_comment", "pubbug_resubmit_comment", key];
       for (const storage of keys) {
         const raw = sessionStorage.getItem(storage);
         if (!raw) continue;
@@ -68,7 +69,7 @@ function Composer({ thread, parent, cancel, posted }: {
     } catch {}
     }, 0);
     return () => clearTimeout(timer);
-  }, [key, doi, parent, start, scope?.caseId, scope?.claimRevisionHash]);
+  }, [keys, key, doi, parent, start, scope?.caseId, scope?.claimRevisionHash]);
 
   function edit(patch: Partial<typeof empty>) {
     const next = { ...draft, ...patch };
@@ -78,6 +79,19 @@ function Composer({ thread, parent, cancel, posted }: {
       else sessionStorage.setItem(key, JSON.stringify(next));
     } catch {}
   }
+
+  useEffect(()=>{
+    if(parent) return;
+    function select(event:Event) {
+      const mode=(event as CustomEvent).detail;
+      if(!["Explain","Appeal","Author response"].includes(mode)) return;
+      setDraft(old=>({...old,kind:mode==="Author response"?"author-response":"general",contribution:mode==="Explain"?"explanation":"",body:mode==="Appeal" && !old.body.startsWith("Appeal request") ? "Appeal request — "+old.body : old.body}));
+      expand(true);
+      input.current?.focus();
+    }
+    window.addEventListener("pubbug-review",select);
+    return ()=>window.removeEventListener("pubbug-review",select);
+  },[parent]);
 
   const comment = {
     ...scope,
@@ -142,8 +156,46 @@ export function PaperThread(thread: Thread) {
   const [order, sort] = useState("Newest");
   const [folded, fold] = useState<number[]>([]);
   const [authors, showAuthors] = useState(false);
+  const [watching, setWatching] = useState(false);
+  const [watchHandle, setWatchHandle] = useState("");
+  const [watchTitle, setWatchTitle] = useState("");
   const saved = new Set(thread.initialComments.map(c => c.number));
   const comments = [...thread.initialComments, ...added.filter(c => !saved.has(c.number))];
+  useEffect(() => {
+    if (!thread.doi) return;
+    const sync = () => setWatching(readWatches().some(x => samePaper(x.doi, thread.doi)));
+    sync();
+    window.addEventListener("storage", sync);
+    window.addEventListener(watchKey, sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener(watchKey, sync);
+    };
+  }, [thread.doi]);
+  function toggleWatch() {
+    if (!thread.doi) return;
+    const title = watchTitle || thread.doi;
+    if (watching) {
+      try {
+        storeWatches(readWatches().filter(x => !samePaper(x.doi, thread.doi)));
+      } catch {}
+      setWatching(false);
+      if (watchHandle) {
+        void api({ op: "unwatch", as: watchHandle, doi: thread.doi }).catch(() => {});
+      }
+    } else {
+      try {
+        const list = readWatches();
+        if (!list.some(x => samePaper(x.doi, thread.doi))) {
+          storeWatches([{ doi: thread.doi, title, created: Date.now() }, ...list]);
+        }
+      } catch {}
+      setWatching(true);
+      if (watchHandle) {
+        void api({ op: "watch", as: watchHandle, doi: thread.doi, title }).catch(() => {});
+      }
+    }
+  }
   const author = (c: PublishedComment) => c.comment.kind === "author-response" || c.comment.authorDeclared;
   const visible = authors ? comments.filter(author) : comments;
   const ids = new Set(visible.map(c => c.number));
@@ -158,6 +210,21 @@ export function PaperThread(thread: Thread) {
     } else roots.push(item);
   }
   function posted(item: PublishedComment) {
+    if (thread.doi) {
+      const title = item.comment.meta?.paperTitle || thread.doi;
+      try {
+        const list = readWatches();
+        if (!list.some(x => samePaper(x.doi, thread.doi))) {
+          storeWatches([{ doi: thread.doi, title, created: Date.now() }, ...list]);
+        }
+        setWatching(true);
+      } catch {}
+      setWatchTitle(title);
+      if (item.handle) {
+        setWatchHandle(item.handle);
+        void api({ op: "watch", as: item.handle, doi: thread.doi, title }).catch(() => {});
+      }
+    }
     setAdded(prev => [...prev,item]);
     setReply(undefined);
     showAuthors(false);
@@ -184,7 +251,7 @@ export function PaperThread(thread: Thread) {
         <p className="thread-text">{comment.body}</p>
         {comment.evidenceUrl && <a href={comment.evidenceUrl} target="_blank" rel="noopener noreferrer">Source ↗</a>}
         {comment.agent && <small>Tool used · {comment.agent}</small>}
-        {(comment.outcome || item.moderation || (item.reviewLabel && item.reviewLabel !== "Open · Unverified")) && <Assessment entry={item}/>}
+        {(item.editorial || comment.outcome || item.moderation || (item.reviewLabel && item.reviewLabel !== "Open · Unverified")) && <Assessment entry={item}/>}
         <div className="thread-actions">
           <ReaderVote number={number} score={item.score}/>
           <button type="button" aria-expanded={reply === number} onClick={() => setReply(reply === number ? undefined : number)}><CornerDownRight size={14}/> Reply</button>
@@ -206,7 +273,18 @@ export function PaperThread(thread: Thread) {
       {comments.some(author) && <button type="button" aria-pressed={authors} onClick={()=>showAuthors(!authors)}>{authors ? "All comments" : "Author replies"}</button>}
     </div>
     <Composer thread={thread} posted={posted}/>
-    {added.length > 0 && <small role="status">Published #{added.at(-1)?.number}</small>}
+    {added.length > 0 && (
+      <div className="thread-options" role="status">
+        <small>
+          Published #{added.at(-1)?.number} · {comments.length === 1 ? "1st community note on this paper" : `Joins ${comments.length - 1} ${comments.length - 1 === 1 ? "note" : "notes"} on this paper`}
+        </small>
+        {thread.doi && (
+          <button type="button" onClick={toggleWatch}>
+            {watching ? "Watching for replies · Unwatch" : "Watch for replies"}
+          </button>
+        )}
+      </div>
+    )}
     {roots.toSorted((a,b) => order === "Top" ? (b.score || 0) - (a.score || 0) : order === "Newest" ? b.number - a.number : a.number - b.number).map(item=>render(item))}
   </section>;
 }

@@ -1,0 +1,51 @@
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px clamp(18px, 3vw, 36px);
+  font: 400 14px/1.48 var(--sans);
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.results strong {display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600}
+.results svg {flex: none}
+.results ul, .results li, .results details {margin: 0; padding: 0}
+.pass {
+  --pass-ink: color-mix(in srgb, var(--ok) 76%, var(--ink));
+  color: var(--pass-ink);
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-line);
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+  padding: 12px 15px;
+}
+.pass strong {margin-bottom: 6px}
+.pass li {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 19px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  padding: 6px 0;
+  gap: 0 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ok) 19%, transparent);
+}
+.pass li:last-child {padding-bottom: 0}
+.pass li span:first-of-type {color: var(--ink); font-weight: 550}
+.pass li small {display: block; font-size: 13px; font-weight: 400; color: var(--pass-ink)}
+.pass li svg {align-self: start; margin-top: 2px}
+.pass summary, .results .coverage summary {padding-top: 9px; font-size: 14px; font-weight: 550}
+.pass summary {color: var(--pass-ink)}
+.coverage p {font: inherit; margin: 6px 0 0; color: var(--dim)}
+.source {display: inline-block; margin-top: 9px}
+.neutral {color: var(--dim)}
+.results .next ul {margin: 6px 0 0 19px; list-style: disc; color: var(--dim)}
+.results .next li {padding: 2px 0}
+.notice {font-weight: 550; color: var(--amber)}
+@container (max-width: 760px) {
+  .pass li {grid-template-columns: 19px minmax(0, 1fr)}
+  .pass li span:last-child {grid-column: 2}
+}
+@media (max-width: 720px) {
+  .results {grid-template-columns: minmax(0, 1fr)}
+  .pass summary, .results .coverage summary {min-height: 36px}
+}

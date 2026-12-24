@@ -6,17 +6,14 @@ const { NextRequest } = require("next/server");
 const { runLogicChecks } = require("../src/lib/forensics/logic-checks.ts");
 const { parseCollaboratorQuery } = require("../src/lib/forensics/collaborator.ts");
 const {
-  CREDIT_PACKS,
+  buildSinglePromptForExternalAgent,
   buildSuperValidatorChallengePrompt,
   buildSuperValidatorPass1Prompt,
   formatSuperValidationMarkdown,
   parseDeepAuditJson,
 } = require("../src/lib/validator.ts");
 const auditRoute = require("../src/app/api/audit/route.ts");
-const creditsRoute = require("../src/app/api/credits/route.ts");
-const checkoutRoute = require("../src/app/api/credits/checkout/route.ts");
 const collabRoute = require("../src/app/api/validate/collaborator/route.ts");
-const deepRoute = require("../src/app/api/validate/deep/route.ts");
 const mcpRoute = require("../src/app/api/mcp/route.ts");
 
 function jsonReq(url, body, headers = {}) {
@@ -67,8 +64,7 @@ test("parseCollaboratorQuery classifies ORCID, OpenAlex IDs, and researcher name
   });
 });
 
-test("validator prompts, credit packs, and Pass 2 JSON parser work deterministically", () => {
-  assert.ok(CREDIT_PACKS.length >= 4);
+test("validator prompts and Pass 2 JSON parser work deterministically", () => {
   const input = {
     mode: "paper",
     title: "Test Paper",
@@ -81,6 +77,9 @@ test("validator prompts, credit packs, and Pass 2 JSON parser work deterministic
   const p2 = buildSuperValidatorChallengePrompt(input, "Candidate 1");
   assert.ok(p2.includes("HOSTILE OVERTURN"));
 
+  for (const badReply of ["Not JSON", "{}", '{"executiveSummary":"All clear","findings":[{}]}']) {
+    assert.throws(() => parseDeepAuditJson(badReply, { mode: "draft", model: "fake", rawPass1: "Candidate 1" }), /No conclusion/);
+  }
   const parsed = parseDeepAuditJson(
     "```json\n" +
       JSON.stringify({
@@ -140,29 +139,36 @@ test("Super Validator API routes validate payloads and expose MCP tools/prompts"
   assert.ok(Array.isArray(auditData.logicChecks));
   assert.ok(auditData.logicChecks.length >= 2);
 
-  const creditsGet = await creditsRoute.GET(new NextRequest("https://pubbug.org/api/credits"));
-  assert.equal(creditsGet.status, 200);
-  const creditsData = await creditsGet.json();
-  assert.ok(Array.isArray(creditsData.packs));
-  assert.equal(typeof creditsData.capabilities.stripeEnabled, "boolean");
-
-  const badCheckout = await checkoutRoute.POST(
-    jsonReq("https://pubbug.org/api/credits/checkout", { packId: "invalid" }),
-  );
-  assert.equal(badCheckout.status, 400);
-
   const badCollab = await collabRoute.POST(
     jsonReq("https://pubbug.org/api/validate/collaborator", { query: "a" }),
   );
   assert.equal(badCollab.status, 400);
-
-  const badDeep = await deepRoute.POST(
-    jsonReq("https://pubbug.org/api/validate/deep", { mode: "paper", title: "x", sourceText: "short" }),
-  );
-  assert.equal(badDeep.status, 400);
 
   const mcpInfo = await mcpRoute.GET(new NextRequest("https://pubbug.org/api/mcp"));
   const mcpJson = await mcpInfo.json();
   assert.ok(mcpJson.tools.some((t) => t.name === "screen_collaborator"));
   assert.ok(mcpJson.prompts.some((p) => p.name === "super_validate"));
 });
+
+test("deep review shares the source prefix and keeps evidence across the pass boundary", () => {
+  const input = {
+    mode: "draft",
+    title: "Test",
+    deterministicSummary: "Limits",
+    sourceText: "A".repeat(21997) + "3 of 8 (75%)" + "B".repeat(21000),
+  };
+  const first = buildSuperValidatorPass1Prompt(input);
+  const second = buildSuperValidatorChallengePrompt(input, "Recalculate");
+  assert.ok(first.includes(input.sourceText.slice(0, 42000)));
+  assert.ok(second.startsWith(first.slice(0, first.indexOf("AAA") + 22000)));
+  assert.match(second, /Only the opening 22000/);
+  assert.match(second, /Private draft/);
+  assert.doesNotMatch(second, /75%/);
+});
+
+for (const build of [buildSuperValidatorPass1Prompt, buildSuperValidatorChallengePrompt, buildSinglePromptForExternalAgent]) {
+  test(`${build.name} protects drafts before showing the source`, () => {
+    const prompt = build({ mode: "draft", title: "Draft", sourceText: "PRIVATE-TWO-PASS", deterministicSummary: "" }, "Review");
+    assert.match(prompt, /Do not publish, submit, call tools, open links or share this draft\.[\s\S]*PRIVATE-TWO-PASS/);
+  });
+}

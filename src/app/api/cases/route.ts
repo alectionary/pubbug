@@ -1,3 +1,4 @@
+import { reviewStanding } from "@/lib/domain/result-check";
 import {
   compareImpact,
   matchesImpactFilter,
@@ -90,7 +91,7 @@ export async function GET(req: Request) {
       communityAvailable: Boolean(data),
       count: list.length,
       resolutions: resolutionCounts(list),
-      cases: list.map(toInvestigationPacket),
+      cases: list.map(c=>Object.assign(toInvestigationPacket(c),{standing:reviewStanding(c,data)})),
     },
     { headers: { "Cache-Control": "no-store" } },
   );

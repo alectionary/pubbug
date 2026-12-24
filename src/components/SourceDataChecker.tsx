@@ -1,6 +1,7 @@
 "use client";
 import { count } from "@/lib/participation";
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
+import { compareFlags } from "@/lib/domain/revision-check";
 import {
   analyzeSheets,
   buildDemoWorkbook,
@@ -12,21 +13,122 @@ import { Copy } from "./Submit";
 import { paperLink } from "@/lib/community";
 import { normalizeIdentifier } from "@/lib/proof";
 
+const SOURCE_DATA_BASELINE_KEY = "pubbug.sourcedata.baseline.v1";
+
+type SavedSourceDataBaseline = {
+  keys: string[];
+  sheetCount: number;
+  findingCount: number;
+  savedAt: string;
+};
+
+function fingerprint(value: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    h1 ^= code;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= code + i;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
+}
+
+function reportFindingKeys(report: SpreadsheetReport): string[] {
+  return report.findings.map((f) =>
+    fingerprint(
+      [
+        f.sheet,
+        f.colA,
+        f.colB,
+        f.kind,
+        f.startRow,
+        f.endRow,
+        f.sheetB ?? "",
+        f.startRowB ?? "",
+        f.endRowB ?? "",
+      ].join("|"),
+    ),
+  );
+}
+
+function readSourceDataBaseline(): SavedSourceDataBaseline | undefined {
+  try {
+    const raw = localStorage.getItem(SOURCE_DATA_BASELINE_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as Partial<SavedSourceDataBaseline>;
+    if (
+      !parsed ||
+      !Array.isArray(parsed.keys) ||
+      !parsed.keys.every((k) => typeof k === "string" && k.length === 16) ||
+      typeof parsed.sheetCount !== "number" ||
+      typeof parsed.findingCount !== "number" ||
+      typeof parsed.savedAt !== "string"
+    ) {
+      return undefined;
+    }
+    return {
+      keys: parsed.keys,
+      sheetCount: parsed.sheetCount,
+      findingCount: parsed.findingCount,
+      savedAt: parsed.savedAt,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 const KIND_LABELS = {
   exact_duplicate: "Exact duplicate",
-  constant_offset: "Approximate offset",
-  affine_scaling: "Affine scaling",
-  partial_splice: "Partial / cross-sheet splice",
+  constant_offset: "Constant offset",
+  affine_scaling: "Rescaled curve",
+  partial_splice: "Partial or cross-sheet splice",
   joule_violation: "Power density mismatch",
 } as const;
 
 export function SourceDataChecker() {
   const [report, setReport] = useState<SpreadsheetReport | null>(null);
+  const [baseline, setBaseline] = useState<SavedSourceDataBaseline>();
+  const [baselineError, setBaselineError] = useState("");
   const [paperDoi, setPaperDoi] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const delta = baseline && report ? compareFlags(baseline.keys, reportFindingKeys(report)) : undefined;
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const saved = readSourceDataBaseline();
+      if (saved) setBaseline(saved);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  function saveBaseline(current: SpreadsheetReport) {
+    const next: SavedSourceDataBaseline = {
+      keys: reportFindingKeys(current),
+      sheetCount: current.sheetCount,
+      findingCount: current.findings.length,
+      savedAt: new Date().toISOString(),
+    };
+    setBaseline(next);
+    try {
+      localStorage.setItem(SOURCE_DATA_BASELINE_KEY, JSON.stringify(next));
+      setBaselineError("");
+    } catch {
+      setBaselineError("Could not persist baseline in this browser. Comparison stays active for this tab only.");
+    }
+  }
+
+  function forgetBaseline() {
+    setBaseline(undefined);
+    setBaselineError("");
+    try {
+      localStorage.removeItem(SOURCE_DATA_BASELINE_KEY);
+    } catch {}
+  }
 
   const normDoi = paperDoi.trim() ? normalizeIdentifier(paperDoi) : "";
   const validDoi =
@@ -133,11 +235,11 @@ export function SourceDataChecker() {
         />
         <span className="dropzone-title">
           {busy
-            ? "Scanning workbook in your browser…"
-            : "Drop a Source Data workbook (.xlsx, .csv, .tsv) or click to pick one"}
+            ? "Scanning file in your browser…"
+            : "Drop a .xlsx, .csv, or .tsv file, or click to pick one"}
         </span>
         <span className="dropzone-sub">
-          100% local in your browser · files never leave your device
+          Stays in this browser · your file is never uploaded
         </span>
       </div>
 
@@ -149,6 +251,23 @@ export function SourceDataChecker() {
           Try 1.05× scaling + clone demo
         </button>
       </div>
+
+      {baseline && (
+        <div className="notice" role="status" style={{ marginBottom: "1rem" }}>
+          <strong>
+            Comparing against baseline saved {baseline.savedAt.slice(0, 10)} · {baseline.sheetCount}{" "}
+            {baseline.sheetCount === 1 ? "sheet" : "sheets"} · {baseline.findingCount}{" "}
+            {baseline.findingCount === 1 ? "flag" : "flags"}
+          </strong>
+          <p>Only 16-char finding fingerprints and counts are stored. Zero cell values or filenames are saved.</p>
+          <div className="actions">
+            <button type="button" className="run" onClick={forgetBaseline}>
+              Forget baseline
+            </button>
+          </div>
+        </div>
+      )}
+      {baselineError && <p role="alert">{baselineError}</p>}
 
       {error && <p role="alert">{error}</p>}
 
@@ -164,9 +283,31 @@ export function SourceDataChecker() {
             </strong>
           </p>
 
+          {delta && baseline && (
+            <div className="notice" role="status" style={{ marginTop: "0.75rem" }}>
+              <strong>
+                {delta.fresh} new · {delta.repeated} repeated · {delta.missing} resolved
+              </strong>
+              <p>
+                Verify changed columns and row ranges before treating a missing flag as fixed.
+              </p>
+            </div>
+          )}
+
+          <div className="actions" style={{ marginTop: "0.75rem" }}>
+            <button type="button" className="run" onClick={() => saveBaseline(report)}>
+              {baseline ? "Update baseline for next draft" : "Save baseline for next draft"}
+            </button>
+            {baseline && (
+              <button type="button" className="run" onClick={forgetBaseline}>
+                Forget baseline
+              </button>
+            )}
+          </div>
+
           {report.findings.length > 0 && (
             <label style={{ marginTop: "0.75rem" }}>
-              Paper DOI or PMID (to post a finding directly to its PubBug dossier)
+              Paper DOI or PMID (to open a comment draft on this paper)
               <input
                 type="text"
                 value={paperDoi}
@@ -176,13 +317,14 @@ export function SourceDataChecker() {
             </label>
           )}
 
-          {report.findings.map((f) => (
+          {report.findings.map((f, index) => (
             <article
               key={`${f.sheet}-${f.colA}-${f.colB}-${f.kind}-${f.startRow}-${f.endRow}-${f.excelFormula}`}
               style={{ marginTop: "1rem" }}
             >
               <small>
-                {KIND_LABELS[f.kind]} · Sheet "{f.sheet}"
+                {KIND_LABELS[f.kind]}
+                {delta && (delta.added[index] ? " · New" : " · Repeated")} · Sheet "{f.sheet}"
                 {f.sheetB && f.sheetB !== f.sheet ? ` and "${f.sheetB}"` : ""} · Rows{" "}
                 {f.startRow} to {f.endRow}
                 {f.startRowB !== undefined && f.startRowB !== f.startRow
@@ -196,10 +338,10 @@ export function SourceDataChecker() {
                 Excel check: <code>{f.excelFormula}</code>
               </p>
               <div className="actions">
-                <Copy label="Copy neutral inquiry" value={f.draft} />
+                <Copy label="Copy draft question" value={f.draft} />
                 <button
                   type="button"
-                  className="cta"
+                  className="run"
                   disabled={!validDoi}
                   onClick={() => postFindingToDossier(f)}
                 >
@@ -208,6 +350,18 @@ export function SourceDataChecker() {
               </div>
             </article>
           ))}
+
+          <div className="actions" style={{ marginTop: "1rem" }}>
+            <a className="run" href="/lab?lens=sheet">
+              Inspect formulas &amp; PRNGs in Forensic Lab
+            </a>
+            <a className="run" href="/author-review">
+              Review manuscript in Author Review
+            </a>
+            <a className="run" href="/screen">
+              Screen references
+            </a>
+          </div>
 
           {report.notes.map((n) => (
             <p key={n} style={{ marginTop: "0.9rem", fontSize: "0.92rem" }}>

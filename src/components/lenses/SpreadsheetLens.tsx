@@ -107,7 +107,7 @@ export function SpreadsheetLens({
           </div>
           <h2>X-ray Source Data .xlsx and .csv workbooks</h2>
           <p>
-            Expose hidden sheets, live <code>=RAND()</code> or scaled formulas, duplicated columns, and cross-sheet literal splices locally.
+            Expose hidden sheets, live <code>=RAND()</code> or scaled formulas, duplicated columns, and cross-sheet matching cell ranges locally.
           </p>
           <div className="lens-empty-actions">
             <label className="file-btn">
@@ -167,7 +167,7 @@ export function SpreadsheetLens({
                         .map((a) => `${a.location}: ${a.title} - ${a.detail}`),
                     ],
                     caveats: [
-                      "Verify whether cloned columns, partial splices, or seeded draws represent a disclosed simulation, shared coordinate axis, or standard reference curve in the Methods.",
+                      "Verify whether identical columns, partial matches, or seeded draws represent a disclosed simulation, shared coordinate axis, or standard reference curve in the Methods.",
                       "Inspect original supplementary archive directly from the publisher page.",
                     ],
                     contextChecks: [],

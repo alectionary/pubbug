@@ -37,23 +37,13 @@ const CALIBRATION_BY_ID = new Map<string, DetectorCalibration>(
 );
 
 function fallbackTriage(c: UnifiedCase): TriageAssessment {
-  const structuralSeverity: StructuralSeverity =
-    c.epistemicClass === "mathematical-contradiction"
-      ? "headline-reversing"
-      : c.evidenceBlocks.some((b) => b.kind === "data_workbook")
-        ? "synthetic-artifact"
-        : "panel-or-table-integrity";
+  const structuralSeverity: StructuralSeverity = "panel-or-table-integrity";
   const citations = c.works[0]?.citations ?? null;
   const isClinical = /(clinical|trial|medical|medicine|nejm|lancet|jama|bmj|guideline)/i.test(
     `${c.journal} ${c.paperTitle}`,
   );
   const domainRisk = isClinical ? "clinical-guideline" : "other";
-  const priorityTier: PriorityTier =
-    isClinical && structuralSeverity === "headline-reversing"
-      ? "P0"
-      : structuralSeverity === "headline-reversing" || structuralSeverity === "synthetic-artifact"
-        ? "P1"
-        : "P2";
+  const priorityTier: PriorityTier = "P2";
   return {
     structuralSeverity,
     downstreamImpact: {
@@ -64,7 +54,7 @@ function fallbackTriage(c: UnifiedCase): TriageAssessment {
       citationsPerYear: null,
     },
     priorityTier,
-    xEligible: priorityTier === "P0" || priorityTier === "P1",
+    xEligible: false,
     rationale: `${structuralSeverity} in ${domainRisk} -> ${priorityTier}`,
   };
 }
@@ -83,7 +73,7 @@ function fallbackProofStandard(c: UnifiedCase): ProofStandard {
   const openScriptPresent = hasMathProof;
   const coordinatesPresent = Boolean(c.location && c.location.trim().length > 0);
   const calibrationPresent = Boolean(cal);
-  const impactPresent = Boolean(c.investigationPacket.whatStillStands || c.assumption);
+  const impactPresent = false;
   const clusterPresent = false;
   const missing: string[] = [];
   if (!openScriptPresent) missing.push("openScript");
@@ -129,13 +119,10 @@ function fallbackProofStandard(c: UnifiedCase): ProofStandard {
     },
     impactTest: {
       present: impactPresent,
-      outcome:
-        c.epistemicClass === "mathematical-contradiction"
-          ? "reverses-headline"
-          : "untestable-without-raw-data",
+      outcome: c.impact.impactOutcome,
       counterfactualSummary: c.investigationPacket.whatStillStands || c.assumption || null,
       whatStillStands: c.investigationPacket.whatStillStands || null,
-      scriptTested: Boolean(c.proof),
+      scriptTested: false,
     },
     clusterCheck: {
       present: false,
@@ -167,6 +154,7 @@ export type ClearinghouseRecord = {
   bunsenUrl: string | null;
   correspondence: UnifiedCase["correspondence"] | null;
   publicUpdates: string[];
+  editorialUpdate: { date: string; clarification: string } | null;
   revisionNote: string | null;
   publication: UnifiedCase["publication"] | null;
   publishedAt: string | null;
@@ -197,8 +185,8 @@ export type ClearinghouseRecord = {
 };
 
 export function journalActionHintFor(c: UnifiedCase, triage: TriageAssessment): JournalActionHint {
-  if (c.status === "retracted") return "retracted";
-  if (c.status === "corrected") return "corrected";
+  if ((c.sourceStatus ?? c.status) === "retracted") return "retracted";
+  if ((c.sourceStatus ?? c.status) === "corrected") return "corrected";
   if (c.status === "disputed") return "disputed-under-review";
   if (triage.priorityTier === "P0" || triage.structuralSeverity === "synthetic-artifact") {
     return "expression-of-concern-review";
@@ -208,6 +196,7 @@ export function journalActionHintFor(c: UnifiedCase, triage: TriageAssessment): 
 }
 
 export function toClearinghouseRecord(c: UnifiedCase): ClearinghouseRecord {
+  const sourceStatus = c.sourceStatus ?? c.baseStatus;
   const triage = c.triage || fallbackTriage(c);
   const proofStandard = c.proofStandard || fallbackProofStandard(c);
   return {
@@ -218,11 +207,12 @@ export function toClearinghouseRecord(c: UnifiedCase): ClearinghouseRecord {
     bunsenUrl: c.credit || null,
     correspondence: c.correspondence || null,
     publicUpdates: c.publicUpdates || [],
+    editorialUpdate: c.editorialUpdate || null,
     revisionNote: c.revisionNote || null,
     publication: c.publication || null,
     publishedAt: c.publishedAt || null,
     history: c.history || [],
-    journalAction: c.status === "corrected" || c.status === "retracted" ? c.status : null,
+    journalAction: sourceStatus === "corrected" || sourceStatus === "retracted" ? sourceStatus : null,
     packetUrl: `https://pubbug.org/api/v1/cases/${encodeURIComponent(c.caseId)}/packet`,
     origin: c.origin,
     doi: c.doi,

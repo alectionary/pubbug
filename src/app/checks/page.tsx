@@ -2,6 +2,7 @@ import { board } from "@/lib/checks";
 import { unifiedCases } from "@/lib/ledger";
 import { community } from "@/lib/store";
 import { Board } from "@/components/Board";
+import styles from "@/components/Explorer.module.css";
 import { JsonLd } from "@/components/JsonLd";
 import { SyncStatus } from "@/components/SurfaceChrome";
 import {
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const metadata = buildMetadata({
   title: "Open checks in published papers",
   description:
-    "Browse open figure, spreadsheet, and math checks across Nature, Science, Cell, and medical journals on PubBug. Reproduce a discrepancy or post a benign explanation.",
+    "Browse open figure, spreadsheet and math checks across published journals. Repeat a calculation or share another explanation.",
   path: "/checks",
   ogImage: {
     url: "/api/og/page-checks",
@@ -28,13 +29,13 @@ export const metadata = buildMetadata({
 export default async function Page() {
   const data = await community().catch(() => null);
   return (
-    <div className="narrow-wide">
+    <div className={`narrow-wide ${styles.checksPage}`}>
       <JsonLd
         data={[
           collectionListJsonLd({
             name: "Open Research Checks on PubBug",
             description:
-              "Published figures, tables, spreadsheets, and calculations open for independent verification.",
+              "Published figures, tables, spreadsheets and calculations open for a second check.",
             path: "/checks",
             items: unifiedCases(data).slice(0, 40).map((c) => ({
               name: `${c.paperTitle} (${c.journal}, ${c.year})`,
@@ -48,20 +49,20 @@ export default async function Page() {
           ]),
         ]}
       />
-      <div className="page-head">
+      <div className={styles.checksHead}>
         <div>
-          <div className="eyebrow-row">
-            <a className="kicker" href="/start" style={{ marginBottom: 0 }}>
+          <div className={styles.checksEyebrow}>
+            <a className={styles.guidedPill} href="/start">
               Try a 2-minute guided check
             </a>
             {!data && <SyncStatus state="static-ledger" />}
           </div>
           <h1>Find a case to review</h1>
-          <p className="page-lead" style={{ marginBottom: 0 }}>
-            Choose a question and check the original table, figure or source file. Open the case to share a reproduction or a challenge.
+          <p className={styles.checksLead}>
+            Pick a question, inspect the original table, figure or file, then post a reproduction or challenge.
           </p>
         </div>
-        <div className="actions">
+        <div className={styles.checksActions}>
           <a className="run" href="/cases">
             Browse all cases
           </a>
@@ -71,8 +72,8 @@ export default async function Page() {
         </div>
       </div>
       <Board rows={board(data)} />
-      <div className="tracker-footer-tools">
-        <span className="tracker-footer-label">Related</span>
+      <div className={styles.checksFooter}>
+        <span className={styles.checksFooterLabel}>Related</span>
         <a href="/cases">All cases</a>
         <a href="/missions">Review missions</a>
         <a href="/review">Moderation queue</a>

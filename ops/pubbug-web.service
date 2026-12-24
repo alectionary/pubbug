@@ -1,0 +1,25 @@
+[Unit]
+Description=PubBug web
+After=network.target pubbug.service
+
+[Service]
+DynamicUser=yes
+WorkingDirectory=/opt/pubbug-web/current
+Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=127.0.0.1 PORT=3278
+EnvironmentFile=/etc/pubbug.env
+EnvironmentFile=/opt/pubbug-web/current/release.env
+CacheDirectory=pubbug-web
+ExecStartPre=+/usr/bin/chown -Rh root:root /opt/pubbug-web/current/.
+ExecStartPre=+/usr/bin/ln -sfnT /var/cache/pubbug-web /opt/pubbug-web/current/.next/cache
+ExecStart=/usr/local/bin/node server.js
+Restart=always
+RestartSec=3
+MemoryHigh=512M
+MemoryMax=768M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

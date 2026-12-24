@@ -2,8 +2,24 @@ import type { Entry } from "@/lib/community";
 
 export function Assessment({entry}: {entry:Entry}) {
   const m=entry.moderation;
+  const note = entry.editorial;
+  const decisions = {
+    consistent: "Evidence supports the stated comparison",
+    limited: "Evidence supports part of the submission",
+    conflict: "The numbers disagree",
+    insufficient: "More evidence needed",
+  };
   return <>
-    {entry.reviewLabel && <p><a href="/moderation">{entry.reviewLabel}</a></p>}
+    {note && (
+      <section className="panel" aria-label="PubBug evidence assessment">
+        <small>PubBug · {note.method === "panel" ? "Two AI checks" : "AI-assisted source assessment"} · {note.date}</small>
+        <p><strong>{decisions[note.decision]}</strong></p>
+        <p>{note.reason}</p>
+        <p><b>What to check next</b> · {note.next}</p>
+        <a href="/moderation#editorial">How we assessed this submission</a>
+      </section>
+    )}
+    {entry.reviewLabel && <p><a href="/moderation">{note && entry.reviewLabel === "Open · Unverified" ? "Open for independent human review" : entry.reviewLabel}</a></p>}
     {entry.status === "published" && entry.reviewLabel === "Open · Unverified" && m && (
       <p role="status">{m.state === "queued" ? "AI review is queued." : m.state === "running" ? "AI review is in progress." : "This report is public and still needs human review."}</p>
     )}

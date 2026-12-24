@@ -1,0 +1,180 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-18T20:00:45.880Z",
+  "findings": [
+    {
+      "title": "Start with ticket 10",
+      "location": "Section 2.3, Algorithm 1 and Theorem 2, page 6",
+      "published": "The fitted rule should approach the best possible score as the sample grows.",
+      "required": "Here even the best single cut scores less than 0.073. The winners alone score 1.",
+      "delta": "The gap persists with unlimited data.",
+      "printLabel": "The learning guarantee",
+      "checkLabel": "Our ticket example",
+      "explanation": "To test that second promise, draw a ticket at random, record its number and whether it wins, then put it back. Repeat as often as you like. Give the computer the ticket number as its only input. Fit the kind of model the paper suggests, logistic regression, with a single slope and an intercept. Use log loss, which penalizes confident mistakes especially heavily.\n\nThat formula can rank higher numbers first or lower numbers first. It can also give every ticket the same score. What it can never do is rank 10 and 11 above 12, then climb again to pick out 30 and 31. Once the model puts the tickets in order, a cutoff can take only a single stretch from one end.\n\nTry cutting just after ticket 9 and taking everything above it. You get all 20 winners. You also take 171 losing tickets. That is one of the two best cuts. We checked all 199 gaps in both directions. The highest MCC rounds to 0.0724. That number is a score, not a percentage of correct guesses.",
+      "takeaway": "We gave the method an advantage. We let it choose the best cut with all the answers in view. A model that ties every ticket cannot even make that split. The paper treats its score as undefined when it predicts only one class."
+    },
+    {
+      "title": "What the proof needs",
+      "location": "Supporting file S1, page 5, and Narasimhan et al., Theorem 1, page 4",
+      "published": "Theorem 2 asks for a proper loss when estimating the probabilities.",
+      "required": "The cited theorem requires the estimates to converge in mean absolute error.",
+      "delta": "The scoring rule cannot ensure the model learns the pattern.",
+      "printLabel": "Condition in the paper",
+      "checkLabel": "Condition in the cited proof",
+      "explanation": "The gap in the proof is a missing condition. The authors specify a rule for scoring probability estimates that rewards honest answers. Mathematicians call it a proper loss. Log loss qualifies. The earlier theorem they cite also requires the estimates to get closer to the true probabilities on average. A scoring rule alone cannot give a straight line the bends it needs.\n\nIn this example, the true chance of winning is either zero or one. A cutoff at one half separates the groups perfectly. Neither group has any probability values near one half, so the continuity condition in the paper holds.",
+      "takeaway": "Theorem 1 tells us how to use the right probabilities. Theorem 2 does not guarantee that the model will learn them under the stated condition alone."
+    }
+  ],
+  "context": {
+    "about": "Sabri Boughorbel and colleagues wanted to help computers spot rare cases. A system that calls every ticket a loser gets 90% right here and misses every winner. The authors chose a score that rewards getting both groups right. It is called the Matthews correlation coefficient, or MCC. A perfect match scores 1. A score of zero means the predictions and the answers have no correlation.",
+    "whatWeChecked": "We tested Theorem 2 on a problem we constructed. Every ticket is equally likely. The model sees only the raw number and uses logistic regression with an intercept and one slope, fitted by log loss. We allowed every possible cutoff in both directions.",
+    "whatStillStands": "If the true winning chances are known, taking every ticket with a chance above one half works perfectly here. This example tests a general guarantee. It leaves the reported benchmark results untested."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/boughorbel-2017-one-cut/",
+  "verdict": "Theorem 2 needs another condition",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Sabri Boughorbel, Fethi Jarray, Mohammed El-Anbari",
+    "shortCitation": "Boughorbel et al. (2017)",
+    "title": "Optimal classifier for imbalanced data using Matthews Correlation Coefficient metric",
+    "journal": "PLOS ONE",
+    "year": 2017,
+    "volume": "12",
+    "pages": "e0177678",
+    "publishedDate": "2017-06-02",
+    "doi": "10.1371/journal.pone.0177678",
+    "pmcid": "PMC5456046",
+    "pmid": "28574989",
+    "citations": 1446,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-18",
+    "sampleDesign": "Mathematical result and tests on 64 datasets",
+    "software": "Logistic regression with a choice of cutoff",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=5456046&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "a4a4e5686905d68b265374616b9e3628a3aa33dc2af0acb5576f3ce4a03d5a66",
+    "sourceXmlBytes": 160686
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-18T20:00:45.880Z",
+    "pubpeerPostsAtReview": null,
+    "crossref": {
+      "citedByCount": 1132,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1446,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2620760558"
+    }
+  },
+  "record": "On 18 December 2026 we found no linked correction in Crossref or retraction in OpenAlex. PLOS listed no reader comments. We could not check PubPeer. We make no claim of priority.",
+  "references": [
+    [
+      "Paper, Algorithm 1 and Theorem 2",
+      "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0177678"
+    ],
+    [
+      "Publisher PDF, page 6",
+      "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0177678&type=printable#page=6"
+    ],
+    [
+      "Supplementary proof, page 5",
+      "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0177678.s001&type=supplementary#page=5"
+    ],
+    [
+      "Narasimhan, Vaish and Agarwal, Theorem 1, page 4",
+      "https://proceedings.neurips.cc/paper_files/paper/2014/file/3644e33a5161ec5f3997a6acb98d4447-Paper.pdf#page=4"
+    ]
+  ],
+  "sourceHashes": {
+    "card.jpg": "27e7187a1cd8ae57d588ab6c41078e4b7647bd95d5b543960ef3f6a483d9adf6",
+    "comparison.jpg": "60c82ed6eb7a3e9345396e2074c1aa2f6d47cde90c64e6f8c18344391db10f22",
+    "comparison.mp4": "d0910a752d77f0e2edfab18c589f9a0e0817f504af2878680f3b6143aad214d8",
+    "reproduce.py": "0202ac56b7f0a4a7e48f8730c9bd39f70458985105a766f8ae5c28f426f43615",
+    "main.pdf": "9bbbe3718bbfd07b42a79565745a144948adb35771290b1f9d845f076b6b2cb1",
+    "proof.pdf": "2120b1aff560ab7feeeca5e193dc17e3063eea094267b43a245965331629e751",
+    "prior.pdf": "c0244d5b267eca1e2b21e68aadf68ba9e306ad9d0f0350861131b73f673578e4",
+    "PMC5456046.xml": "2fb0f0bca754678498a79144ffe7f41d3f6eae2c600b63174f6d8ec9a53d53b3"
+  },
+  "tldr": {
+    "summary": "A computer gets as many practice draws as it likes. Can it learn which of 200 numbered tickets win? In our test, a model the paper suggests can only take tickets from one end of the line. The winning pairs are scattered all along it.",
+    "metrics": [
+      {
+        "value": "1",
+        "label": "Perfect score for picking the middle pairs"
+      },
+      {
+        "value": "0.0724",
+        "label": "Best score from one cut, rounded"
+      },
+      {
+        "value": "398",
+        "label": "Ways to cut and choose a side"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What happens when you take tickets 10 through 200?",
+    "columns": [
+      "Ticket outcome",
+      "Picked",
+      "Left out"
+    ],
+    "rows": [
+      [
+        "Winner",
+        "20",
+        "0"
+      ],
+      [
+        "Loser",
+        "171",
+        "9"
+      ]
+    ],
+    "note": "Our constructed example. Cutting after ticket 191 and taking the first 191 tickets gives the same counts."
+  },
+  "comparisons": [
+    {
+      "id": "tickets",
+      "title": "Two ways to choose",
+      "description": "Each row contains two winners. The rows run from 1 to 20, 21 to 40 and so on.",
+      "columns": [
+        "Rule",
+        "Winners picked",
+        "Losers picked",
+        "MCC"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Take 10 to 200",
+            "20",
+            "171",
+            "0.0724"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Take each middle pair",
+            "20",
+            "0",
+            "1"
+          ]
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Check the best cut",
+      "expression": "MCC = (20 × 9 − 171 × 0) / √(191 × 20 × 180 × 9)\nMCC = 1 / √191 = 0.07235746…"
+    }
+  ],
+  "pythonScript": "from fractions import Fraction\nfrom math import sqrt\n\ntickets = range(1, 201)\nwinners = {n for n in tickets if n % 20 in (10, 11)}\n\ndef squared_mcc(chosen):\n    hits = len(chosen & winners)\n    size = len(chosen)\n    return Fraction((200 * hits - 20 * size) ** 2,\n                    size * (200 - size) * 20 * 180)\n\nscores = [squared_mcc(set(range(1, k + 1))) for k in range(1, 200)]\nbest = max(scores)\ncuts = [k for k, score in enumerate(scores, 1) if score == best]\nassert best == Fraction(1, 191) and cuts == [9, 191]\nassert squared_mcc(winners) == 1\nprint(\"Perfect rule, MCC = 1\")\nprint(\"Best single cut, MCC =\", round(sqrt(best), 8))\nprint(\"Cut after ticket\", cuts[0], \"or\", cuts[1])\nprint(\"Check covers 199 cuts in both directions.\")\n",
+  "pythonVerificationStdout": "Perfect rule, MCC = 1\nBest single cut, MCC = 0.07235746\nCut after ticket 9 or 191\nCheck covers 199 cuts in both directions."
+}

@@ -1,3 +1,4 @@
+import { tableCheck } from "./table-check";
 import { auditMlCodeFiles } from "./forensics/code-audit";
 import { runStatCheckSummary } from "./forensics/statcheck";
 
@@ -16,6 +17,8 @@ function fmt(n:number) {
 }
 export function researchCheck(slug:string,text:string):string[] {
   if(!text.trim() || text.length>200000) throw new Error("Enter between 1 and 200,000 characters.");
+  const table = tableCheck(slug,text);
+  if (table) return table;
   if(slug==="clinical-trial-registration-checker"){
     const rows=text.trim().split(/\r?\n/);
     if(rows.length!==4) throw new Error("Supply all four lines.");

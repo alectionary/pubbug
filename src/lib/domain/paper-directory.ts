@@ -1,3 +1,4 @@
+import { referenceIds } from "./reference-input";
 import { caseReading } from "./case-reading";
 import { normalizeIdentifier } from "../proof";
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
@@ -73,4 +74,17 @@ export function paperDirectory(cases: UnifiedCase[], data: CommunitySnapshot | n
   }
   return [...rows.values()].filter(r => r.id).toSorted((a,b) =>
     b.questions.length - a.questions.length || b.year - a.year || a.title.localeCompare(b.title));
+}
+
+export function searchIdentifier(raw:string) {
+  const text = raw.trim();
+  const link = /^https?:\/\/(?:dx\.doi\.org|doi\.org|pubmed\.ncbi\.nlm\.nih\.gov|pmc\.ncbi\.nlm\.nih\.gov|arxiv\.org)\//i.test(text);
+  const value = link ? text.replace(/[?#].*$/,"").replace(/\.pdf$/i,match=>/arxiv\.org\/pdf\//i.test(text) ? "" : match) : text;
+  const direct = paperIdentifier(value);
+  if (direct && !/[.,;)]$/.test(value)) return direct;
+  if (text.length>2000 || (/^https?:\/\//i.test(text) && !link)) return "";
+  const ids = referenceIds(value);
+  if (ids.length!==1 || !ids[0]) return direct;
+  if (!direct && !link && !/\b(?:doi\s*:|10\.\d{4,9}\/|pmid\s*[:=]|arxiv\s*:)/i.test(text)) return "";
+  return ids[0];
 }

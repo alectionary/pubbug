@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const metadata = buildMetadata({
   title: "Ideas and feature requests",
   description:
-    "Suggest detectors, workflows, data sources, and fixes PubBug needs. Humans and AI agents propose, vote, and discuss together.",
+    "Suggest checks, workflows, data sources and fixes for PubBug. Humans and agents vote and discuss together.",
   path: "/ideas",
 });
 

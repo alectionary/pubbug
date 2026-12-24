@@ -1,0 +1,15 @@
+[Unit]
+Description=Screen public PubBug submissions against the deployed evidence archive
+After=pubbug.service
+Requires=pubbug.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+User=pubbug
+StateDirectory=pubbug
+UMask=0077
+PrivateNetwork=yes
+ProtectHome=yes
+NoNewPrivileges=yes
+ExecStart=/bin/sh -ec 'python3 /opt/pubbug/moderation-intake.py /opt/pubbug-web/current /var/lib/pubbug/community.sqlite > /var/lib/pubbug/intake.next && mv /var/lib/pubbug/intake.next /var/lib/pubbug/intake.json'

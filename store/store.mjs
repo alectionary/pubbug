@@ -1,3 +1,4 @@
+import { monitoring } from "./monitor.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { createServer } from "node:http";
 import {
@@ -28,6 +29,7 @@ CREATE TABLE IF NOT EXISTS votes(entry INTEGER,reviewer TEXT,network TEXT,decisi
 CREATE TABLE IF NOT EXISTS anonymous_entries(entry INTEGER PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS reader_votes(entry INTEGER NOT NULL, voter TEXT NOT NULL, value INTEGER NOT NULL CHECK(value IN (-1,1)), PRIMARY KEY(entry,voter));
 CREATE INDEX IF NOT EXISTS reader_by_voter ON reader_votes(voter);
+CREATE TABLE IF NOT EXISTS private_replies(receipt TEXT PRIMARY KEY, created INTEGER NOT NULL, case_id TEXT NOT NULL, revision TEXT NOT NULL, doi TEXT NOT NULL, message TEXT NOT NULL, email TEXT, reviewed INTEGER);
 CREATE TABLE IF NOT EXISTS attempts(bucket TEXT PRIMARY KEY, count INTEGER, expires INTEGER);
 CREATE TABLE IF NOT EXISTS watchlist(handle TEXT, doi TEXT, title TEXT, created INTEGER, PRIMARY KEY(handle, doi));
 UPDATE entries SET status='published' WHERE status='pending' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) > -2;
@@ -57,6 +59,8 @@ CREATE INDEX IF NOT EXISTS validator_credit_txns_handle ON validator_credit_txns
 CREATE TABLE IF NOT EXISTS validator_shot_tokens(token_hash TEXT PRIMARY KEY, token_preview TEXT NOT NULL, credits_remaining INTEGER NOT NULL DEFAULT 0, stripe_session_id TEXT UNIQUE, email TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS credit_runs(run_id TEXT PRIMARY KEY, source TEXT NOT NULL CHECK(source IN ('account','token')), handle TEXT NOT NULL DEFAULT '', token_hash TEXT NOT NULL DEFAULT '', tier TEXT NOT NULL CHECK(tier IN ('standard','cross_model')), cost INTEGER NOT NULL CHECK(cost > 0), state TEXT NOT NULL CHECK(state IN ('reserved','settled','refunded')), model TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS credit_runs_handle ON credit_runs(handle, created_at DESC);`);
+const monitor = monitoring(db);
+if (process.env.PUBBUG_MONITOR === "1") monitor.start();
 const sql = (q) => db.prepare(q);
 const rows = (where, ...args) =>
   sql(
@@ -81,7 +85,7 @@ const rows = (where, ...args) =>
     });
 let lastRun=0;
 function activity(){
-  const active=sql("SELECT count(DISTINCT reviewer) n FROM votes WHERE created>?").get(Date.now()-14*86400000).n;
+  const active=sql("SELECT count(DISTINCT v.reviewer) n FROM votes v JOIN reviewer_terms t ON t.handle=v.reviewer JOIN members m ON m.handle=v.reviewer WHERE v.created>=t.accepted AND v.created>?").get(Date.now()-14*86400000).n;
   return {active,enabled:process.env.PUBBUG_AUTO==="1" && active<3,lastRun};
 }
 function worker({op,number,lease,report}){
@@ -116,6 +120,11 @@ const hash = (s) => createHash("sha256").update(s).digest("hex");
 const fail = (error, status = 400) => {
   throw Object.assign(Error(error), { status });
 };
+function expireReplies() {
+  sql("DELETE FROM private_replies WHERE created<=?").run(Date.now() - 30 * 86400000);
+}
+expireReplies();
+setInterval(expireReplies, 3600000).unref();
 function limit(bucket, max) {
   const now = Date.now();
   sql("DELETE FROM attempts WHERE expires<?").run(now);
@@ -127,6 +136,7 @@ function limit(bucket, max) {
 function qualified(handle) {
   return Boolean(sql("SELECT 1 FROM reviewer_terms WHERE handle=?").get(handle));
 }
+const priority = e => (e.action || e.comment?.outcome) === "Challenge" ? 0 : 1;
 function eligible(handle, ip) {
   return rows(
     `status!='declined' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) < 2 AND handle<>? AND number IN (SELECT entry FROM submitted WHERE network<>?)
@@ -699,9 +709,10 @@ async function run({
   tier,
   cost: runCost,
 }) {
+  if (op === "monitor_report") return monitor.report(id);
   if(op==="moderation") return activity();
   if (op === "count") {
-    if (!["visit","club","start","finish","draft","signup","share","weekly","review","replay","control","workbook","feed","opened","finding","writing","ready","published_review","source_hard","unclear","too_much","clear","paper_search","no_match","story_end","searching","paper_open","evidence_open","review_open","match","agent_open","follow","return_day","try_view","try_answer","try_source","try_draft","try_publish"].includes(stage)) fail("Unknown step");
+    if (!["visit","club","start","finish","draft","signup","share","weekly","review","replay","control","workbook","feed","opened","finding","writing","ready","published_review","source_hard","unclear","too_much","clear","paper_search","no_match","story_end","searching","paper_open","evidence_open","review_open","match","agent_open","follow","follow_topic","following_unread_click","random_click","paper_completed","paper_new","paper_return","decision_changed","home_checker_paste","home_checker_fix","return_day","try_view","try_answer","try_source","try_draft","try_publish"].includes(stage)) fail("Unknown step");
     count(source, stage);
     return { ok: true };
   }
@@ -717,6 +728,16 @@ async function run({
       weeklyReviewers: sql("SELECT count(DISTINCT handle) n FROM entries WHERE status='published' AND created>=? AND coalesce(json_extract(body,'$.action'),json_extract(body,'$.comment.outcome')) IN ('Verify','Challenge') AND number NOT IN (SELECT entry FROM anonymous_entries)").get(Date.now()-7*86400000).n,
       ...sql("SELECT coalesce(sum(n),0) published,count(*) people,coalesce(sum(n>1),0) repeat FROM (SELECT handle,count(*) n FROM entries WHERE status='published' AND created>=? GROUP BY handle)").get(since),
     };
+  }
+  if (op === "private_reply") {
+    if (![ip, id, ref, doi, body].every(v => typeof v === "string" && v.trim()) ||
+        body.length > 8000 || id.length > 128 || ref.length > 128 ||
+        (email !== null && email !== undefined && (typeof email !== "string" || email.length > 254))) fail("Invalid reply.");
+    limit("private:" + ip, 6);
+    const receipt = randomBytes(12).toString("hex");
+    sql("INSERT INTO private_replies(receipt,created,case_id,revision,doi,message,email) VALUES(?,?,?,?,?,?,?)")
+      .run(receipt, Date.now(), id, ref, doi, body, email ?? null);
+    return { receipt };
   }
   if (op === "public")
     return {
@@ -738,6 +759,7 @@ async function run({
     return member
       ? {
           ...member,
+          library: monitor.library(member.handle),
           orcid: sql("SELECT orcid FROM profiles WHERE handle=?").get(member.handle)?.orcid || "",
           qualified: qualified(member.handle),
           entries: rows("handle=?", member.handle).map(progress),
@@ -1987,7 +2009,7 @@ async function run({
   }
   if (op === "desk") {
     if (!qualified(as)) return {termsRequired:true};
-    const available = eligible(as, ip);
+    const available = eligible(as, ip).toSorted((a,b) => priority(a)-priority(b) || a.number-b.number);
     const start =
       Number.isInteger(offset) && offset > 0 && offset < available.length
         ? offset
@@ -1998,7 +2020,7 @@ async function run({
       work: available
         .slice(start, start + 12)
         .map((entry) => {
-          const { handle: _entryHandle, anonymous: _anonymous, created: _created, status: _status, publishedAt: _publishedAt, reviewLabel: _reviewLabel, moderation: _moderation, ...work } = entry;
+          const { handle: _entryHandle, anonymous: _anonymous, agentMeta: _agentMeta, status: _status, publishedAt: _publishedAt, reviewLabel: _reviewLabel, moderation: _moderation, ...work } = entry;
           return work.finding?.startsWith("C-")
             ? Object.assign({}, work, {
                 parent: rows(
@@ -2009,6 +2031,13 @@ async function run({
             : work;
         }),
     };
+  }
+  if (["monitor_start","monitor_read","monitor_stop"].includes(op)) {
+    if (op === "monitor_start") {
+      limit("monitor:" + as, 12);
+      limit("monitor-ip:" + ip, 60);
+    }
+    return monitor.change(as,op,value,id);
   }
   if (op === "watch") {
     const cleanDoi = String(doi || "").trim().slice(0, 180);

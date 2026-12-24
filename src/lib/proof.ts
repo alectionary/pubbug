@@ -6,6 +6,7 @@ import {
   pFromChi2,
   pFromZ,
 } from "./forensics/statcheck";
+import { checkClosureFourWay } from "./forensics/closure-core";
 import { assertNever } from "./guards";
 
 export const methods = {
@@ -56,6 +57,14 @@ export const methods = {
   difference: ["Difference", "First value", "Second value"],
   frequency: ["Whole-person percentage", "Group size"],
   grim: ["GRIM integer mean", "Sample size"],
+  closureFeasibility: [
+    "CLOSURE discrete-scale feasibility",
+    "Reported mean",
+    "Mean decimal places",
+    "Sample size",
+    "Scale minimum",
+    "Scale maximum",
+  ],
   eta: ["Partial η²", "F statistic", "Effect df", "Error df"],
   t: ["Two-sided t test", "t statistic", "Degrees of freedom"],
   F: ["F test", "F statistic", "Numerator df", "Denominator df"],
@@ -82,6 +91,7 @@ export const PROOF_METHODS = [
   "difference",
   "frequency",
   "grim",
+  "closureFeasibility",
   "eta",
   "t",
   "F",
@@ -293,6 +303,7 @@ export function calculate(p: Proof): ProofResult {
   const b = inputs[1] ?? NaN;
   const c = inputs[2] ?? NaN;
   const d = inputs[3] ?? NaN;
+  const e = inputs[4] ?? NaN;
   const y = Number(reported);
   const places = reported.split(".")[1]?.length ?? 0;
   const tolerance = 0.5 * 10 ** -places;
@@ -315,8 +326,15 @@ export function calculate(p: Proof): ProofResult {
       );
     const isPercent = Math.max(a, b, c, y) > 1;
     const scale = isPercent ? 100 : 1;
-    if ([a, b, c, y].some((n) => n > scale))
-      throw new Error("Use one scale throughout (either 0 to 1 or 0 to 100).");
+    if (
+      [a, b, c, y].some((n) => n > scale) ||
+      (isPercent &&
+        ((a > 0 && a < 1 && b > 0 && b < 1) ||
+          (Math.min(a, b) > 0 && Math.min(a, b) < 1 && Math.max(a, b) >= 10)))
+    )
+      throw new Error(
+        "Use one scale throughout for sensitivity, specificity, prevalence and predictive value (either 0 to 1 or 0 to 100).",
+      );
     const sens = a / scale;
     const spec = b / scale;
     const prev = c / scale;
@@ -481,6 +499,82 @@ export function calculate(p: Proof): ProofResult {
       formula: [low, high]
         .map((i) => i + " ÷ " + a + (m === "frequency" ? " × 100" : ""))
         .join("   ·   "),
+    };
+  }
+  if (m === "closureFeasibility") {
+    if (
+      op !== "=" ||
+      !Number.isInteger(b) ||
+      b < 0 ||
+      b > 6 ||
+      !Number.isInteger(c) ||
+      c < 2 ||
+      c > 10_000 ||
+      !Number.isInteger(d) ||
+      !Number.isInteger(e) ||
+      d >= e ||
+      e - d + 1 > 64 ||
+      y < 0 ||
+      places > 6 ||
+      Math.abs(Number(a.toFixed(b)) - a) > 1e-9
+    )
+      throw new Error(
+        "Use [mean, meanDecimals, N, scaleMin, scaleMax] with integer N ≥ 2, integer scale bounds, non-negative SD, and equality.",
+      );
+    const width = e - d + 1;
+    const meanFmt = a.toFixed(b);
+    const formula =
+      "CLOSURE(M = " +
+      meanFmt +
+      ", SD = " +
+      reported +
+      ", N = " +
+      c +
+      ", scale = [" +
+      d +
+      ", " +
+      e +
+      "])";
+    if (c > 120 || width > 20) {
+      return {
+        mismatch: false,
+        inconclusive: true,
+        result: "Inconclusive",
+        formula:
+          formula +
+          " — outside deterministic low-FP bounds (N ≤ 120, scale width ≤ 20).",
+      };
+    }
+    const fourWay = checkClosureFourWay({
+      mean: a,
+      sd: y,
+      n: c,
+      scaleMin: d,
+      scaleMax: e,
+      meanDecimals: b,
+      sdDecimals: places,
+    });
+    if (fourWay.anyFeasible) {
+      return {
+        mismatch: false,
+        inconclusive: false,
+        result: "Feasible",
+        formula,
+      };
+    }
+    if (fourWay.anyBudgetExceeded || fourWay.anyInvalid) {
+      return {
+        mismatch: false,
+        inconclusive: true,
+        result: "Inconclusive",
+        formula: formula + " — search node budget reached before exhausting space.",
+      };
+    }
+    return {
+      mismatch: true,
+      inconclusive: false,
+      result: "0 feasible integer samples",
+      formula,
     };
   }
   const stat =

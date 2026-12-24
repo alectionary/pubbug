@@ -1,0 +1,990 @@
+{
+  "replay": {
+    "fresh": {
+      "papers": 31,
+      "flagged": 12,
+      "unmatched": 17,
+      "overlap": [
+        {
+          "id": "b9c115da6aeeec7",
+          "count": 12,
+          "matched": 29,
+          "leads": [
+            {
+              "labels": [
+                "Percentage",
+                "Percentage",
+                "Percentage",
+                "Percentage",
+                "Percentage",
+                "Percentage"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        }
+      ]
+    },
+    "legacy": {
+      "papers": 246,
+      "flagged": 47,
+      "unmatched": 187,
+      "overlap": [
+        {
+          "id": "216f241523a32f0",
+          "count": 2,
+          "matched": 1,
+          "leads": [
+            {
+              "labels": [
+                "Percentage"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "454ca51df478254",
+          "count": 5,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Reported p-value"
+              ],
+              "controlFlags": 3
+            },
+            {
+              "labels": [
+                "Reported p-value",
+                "Reported p-value"
+              ],
+              "controlFlags": 3
+            }
+          ]
+        },
+        {
+          "id": "91302e12b4c1139",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Reported p-value"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        }
+      ]
+    },
+    "combined": {
+      "papers": 134,
+      "flagged": 21,
+      "unmatched": 108,
+      "overlap": [
+        {
+          "id": "928136c11472054",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Percentage"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        }
+      ]
+    },
+    "trial": {
+      "papers": 45,
+      "flagged": 9,
+      "unmatched": 36,
+      "overlap": []
+    }
+  },
+  "exact": {
+    "fresh": {
+      "papers": 31,
+      "flagged": 21,
+      "unmatched": 10,
+      "overlap": [
+        {
+          "id": "05e519dec94d3dd",
+          "count": 4,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Check the extra decimal separators",
+                "Check the extra decimal separators",
+                "Check the extra decimal separators"
+              ],
+              "controlFlags": 1
+            }
+          ]
+        },
+        {
+          "id": "0b9f7e92354d5aa",
+          "count": 3,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Check the size of this difference"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "4b922594021fedf",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Check which denominator this row uses"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "8f37dde1e412aed",
+          "count": 9,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The coefficient and test statistic disagree",
+                "The coefficient and test statistic disagree",
+                "The coefficient and test statistic disagree"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "a43143a61bc3fb5",
+          "count": 5,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The estimate and spread repeat exactly"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "ae24ca17f49306a",
+          "count": 2,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Did a spreadsheet turn a range into a date?",
+                "Did a spreadsheet turn a range into a date?"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "b2ffabce306804c",
+          "count": 4,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Check the percentage against the row total"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "b9c115da6aeeec7",
+          "count": 12,
+          "matched": 29,
+          "leads": [
+            {
+              "labels": [
+                "Percentage",
+                "Percentage",
+                "Percentage",
+                "Percentage",
+                "Percentage",
+                "Percentage"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "f9058df7f2a098a",
+          "count": 2,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Check the space between these digits"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        }
+      ]
+    },
+    "legacy": {
+      "papers": 246,
+      "flagged": 98,
+      "unmatched": 142,
+      "overlap": [
+        {
+          "id": "07a1198642b5d49",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Check which denominator this row uses"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "0cab1bdd01a8038",
+          "count": 4,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "These counts do not add up to the total"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "11615812e475547",
+          "count": 9,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Check a factor of ten in this row",
+                "Check a factor of ten in this row",
+                "Check a factor of ten in this row"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "13ef535cba53704",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "One range runs backwards"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "152a111dea8cbba",
+          "count": 3,
+          "matched": 1,
+          "leads": [
+            {
+              "labels": [
+                "Check which denominator this row uses"
+              ],
+              "controlFlags": 1
+            }
+          ]
+        },
+        {
+          "id": "17b3c778a05eb09",
+          "count": 2,
+          "matched": 1,
+          "leads": [
+            {
+              "labels": [
+                "Check the space between these digits"
+              ],
+              "controlFlags": 1
+            },
+            {
+              "labels": [
+                "Check the space between these digits"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "20ddd9464f88b89",
+          "count": 3,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Does this count refer to the same group?"
+              ],
+              "controlFlags": 0
+            },
+            {
+              "labels": [
+                "Does this count refer to the same group?"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "210ffb9edee884b",
+          "count": 3,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The median falls outside its range",
+                "The median falls outside its range",
+                "The median falls outside its range"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "216f241523a32f0",
+          "count": 2,
+          "matched": 1,
+          "leads": [
+            {
+              "labels": [
+                "Percentage"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "448588341ddad61",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "A table entry looks cut off"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "454ca51df478254",
+          "count": 5,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Reported p-value"
+              ],
+              "controlFlags": 3
+            },
+            {
+              "labels": [
+                "Reported p-value",
+                "Reported p-value"
+              ],
+              "controlFlags": 3
+            }
+          ]
+        },
+        {
+          "id": "49a892b53d5c0f4",
+          "count": 20,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The estimate sits outside the interval",
+                "The estimate sits outside the interval",
+                "The estimate sits outside the interval"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "4b613e7f0735527",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The crossover falls outside the calibration anchors"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "50a08faeca0c4d7",
+          "count": 28,
+          "matched": 16,
+          "leads": [
+            {
+              "labels": [
+                "Two breakdowns give the same total but different counts"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "587a344b58b388f",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Does this average fit the reported range?"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "58d32fe1c5bff86",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "A table entry looks cut off"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "59a2a07644016c6",
+          "count": 6,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "A ratio falls outside its interval",
+                "A ratio falls outside its interval",
+                "A ratio falls outside its interval"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "65fd8b7ad47107d",
+          "count": 3,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The fraction and rate disagree",
+                "The fraction and rate disagree",
+                "The fraction and rate disagree"
+              ],
+              "controlFlags": 1
+            }
+          ]
+        },
+        {
+          "id": "6e15fc182692639",
+          "count": 6,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Check the log transformation",
+                "Check the log transformation"
+              ],
+              "controlFlags": 2
+            }
+          ]
+        },
+        {
+          "id": "787dd5a8a53c963",
+          "count": 3,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Check the extra decimal separators",
+                "Check the extra decimal separators",
+                "Check the extra decimal separators"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "7ebd89671ff5ff4",
+          "count": 6,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Is the estimate missing?"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "80ef33bf50b1a60",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "These percentages fit the opposite counts"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "81664f27442a39d",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The fraction and rate disagree"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "8d347d754ddf3fb",
+          "count": 3,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The means are far apart for this P value"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "91302e12b4c1139",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Reported p-value"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "94d2b82418f1642",
+          "count": 3,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Is the estimate missing?"
+              ],
+              "controlFlags": 3
+            }
+          ]
+        },
+        {
+          "id": "9edb4bf9e872df9",
+          "count": 5,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The percentage needs another look",
+                "The percentage needs another look"
+              ],
+              "controlFlags": 2
+            }
+          ]
+        },
+        {
+          "id": "9f140c0d9c0444e",
+          "count": 4,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "A spread starts with a zero and has no decimal point",
+                "Check which test produced this P value",
+                "Check which test produced this P value"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "a697b71d595ab63",
+          "count": 4,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Check the sum of these components"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "ac8b4c483b61b18",
+          "count": 2,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Check the space between these digits"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "c553b5dc3902789",
+          "count": 3,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "A table entry looks cut off"
+              ],
+              "controlFlags": 1
+            }
+          ]
+        },
+        {
+          "id": "c735bfb7fd6106b",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The larger count has a lower percentage"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "ca2f4904988dba1",
+          "count": 6,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "These counts do not add up to the total",
+                "These counts do not add up to the total",
+                "These counts do not add up to the total",
+                "These counts do not add up to the total"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "d57cf65f5b5f206",
+          "count": 5,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The estimate sits outside the interval"
+              ],
+              "controlFlags": 1
+            }
+          ]
+        },
+        {
+          "id": "de1398b8e8398d1",
+          "count": 9,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Check the interval against the standard error",
+                "Check the interval against the standard error",
+                "Check the interval against the standard error",
+                "Check the interval against the standard error"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "df6aa380e198e0d",
+          "count": 2,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Is a mean missing?",
+                "Is a mean missing?"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "e378eb16d1a13e6",
+          "count": 2,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The summary falls outside the range"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "ec77b428058d52b",
+          "count": 9,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The coefficient and test statistic disagree",
+                "The coefficient and test statistic disagree",
+                "The coefficient and test statistic disagree"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "f2561a636efada4",
+          "count": 3,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "A table entry looks cut off",
+                "A table entry looks cut off"
+              ],
+              "controlFlags": 1
+            }
+          ]
+        },
+        {
+          "id": "fb7c94d48600a70",
+          "count": 3,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The coordinate has at least 60 minutes",
+                "The coordinate has at least 60 minutes",
+                "The coordinate has at least 60 minutes"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        }
+      ]
+    },
+    "combined": {
+      "papers": 134,
+      "flagged": 31,
+      "unmatched": 101,
+      "overlap": [
+        {
+          "id": "1d0e1e5efac5d11",
+          "count": 6,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The median falls outside its range"
+              ],
+              "controlFlags": 4
+            }
+          ]
+        },
+        {
+          "id": "928136c11472054",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Percentage"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "ee44080aa5535a5",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Check which denominator this row uses"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        }
+      ]
+    },
+    "trial": {
+      "papers": 45,
+      "flagged": 21,
+      "unmatched": 24,
+      "overlap": [
+        {
+          "id": "351299a3d85ae69",
+          "count": 2,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "A P value is printed as zero"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "689b43d61462022",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "No whole denominator gives that percentage"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "7d1f8edea6f1f6e",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Check the sign of the reported difference"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "b685228d6056030",
+          "count": 1,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Check the digit grouping"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "b748144244b011c",
+          "count": 3,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The percentage needs another look",
+                "The percentage needs another look",
+                "The fraction and rate disagree"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "c164cff64638d93",
+          "count": 3,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "A block of digits appears twice"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "d1342ae945fa102",
+          "count": 2,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "The percentage needs another look"
+              ],
+              "controlFlags": 1
+            }
+          ]
+        },
+        {
+          "id": "d1fe25aa4eb84a6",
+          "count": 4,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Does this star mark significance?"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        },
+        {
+          "id": "de6686dcd282390",
+          "count": 6,
+          "matched": 0,
+          "leads": [
+            {
+              "labels": [
+                "Do the interval and P value agree?"
+              ],
+              "controlFlags": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

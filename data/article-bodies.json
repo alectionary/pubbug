@@ -163,9 +163,10 @@
   "BSN-P-D61AEB14": {
     "revision": "af4a8956577d5eb08e6a28eb98dbeea98bed5617553118cb4239f91950eb2aa5",
     "paragraphs": [
-      "For one collection of retinal photographs, the overall success rate depends on how many images show macular degeneration. Even if every image belonged to the harder group, the reported rates would still imply at least 92.4% correct.",
-      "A review can combine accuracy estimates from one set of studies and sensitivity and specificity from others. Even with the same studies, different weights can change which results dominate each estimate. The study list and weights for each calculation would tell readers how to compare the three figures.",
-      "One interval in Table 1 also reaches 1.133. A statistical method that allows the interval to extend past one can produce that limit. It does not mean a test can correctly classify more than 100% of images."
+      "Imagine testing one set of retinal photographs. The test correctly identifies 97.3% of the photographs showing disease and 92.4% of those without it. Overall accuracy for those photographs must fall between the two rates.",
+      "Aggarwal and colleagues combined results from several studies. Supplementary figures 15 and 16 each list eight estimates. Figure 17 lists eleven for accuracy, including two rows from Grassman and colleagues absent from the other plots. Some studies contribute several rows. The authors also gave the estimates different weights.",
+      "The three percentages therefore do not establish an arithmetic error. PubBug withdrew that interpretation. A contributor then pointed us to the rows that explain the difference.",
+      "A separate question remains in Table 1. Five confidence intervals extend above 100%, with one reaching 113.3%. An interval method can produce those limits even when the estimate itself is below 100%. The upper limit does not describe the performance of a test."
     ]
   },
   "BSN-P-E7BC00C3": {
@@ -243,7 +244,7 @@
   "BSN-P-516D5B97": {
     "revision": "db59b8b39b64911248672b20d063dd56c242553aca45ca584718d8574f27c9d6",
     "paragraphs": [
-      "The unusual sequences occur inside decimal numbers. Read the digits of 0.987654 from left to right and each moves one key along the number row. Counting moves like that across the sheets gives a way to assess the pattern beyond a few striking examples.",
+      "Read 0.987654 after the decimal point. Nine differs from eight by one, eight differs from seven by one, and so on. If each digit were independent and equally likely, 18 of the 100 possible ordered pairs would differ by one. That is a comparison model. Actual instruments, rounding and calculations need not follow it.",
       "The sheet for Figure 9C is useful because it comes from the same publication and lacks the same concentration of neighboring digits. A fair comparison also has to account for how many decimal places the instrument or spreadsheet retained.",
       "The digits cannot tell us who entered a value or why. Matching the cells to the original assay output would show where the sequences first appear and whether any change reaches the reported muscle measurements."
     ]
@@ -540,14 +541,14 @@
     "revision": "c9cac492bfada840d42242d44e85a70b3165eec3e15dfbba32dd81b74be974da",
     "paragraphs": [
       "The fluorescence plots describe how individual worms varied within an experiment. A multiplier can move a group average, but it also preserves the ranking of every worm. Even the unusually high and low values stay in the same places.",
-      "Follow the rows in the Figure 2D–E sheet across experiments. In some columns a fixed percentage increase accounts for the second set of readings. In another, subtracting seven after multiplication accounts for the change in baseline as well.",
+      "Follow the rows in the Figure 2D and 2E sheet across experiments. In some columns a fixed percentage increase accounts for the second set of readings. In another, subtracting seven after multiplication accounts for the change in baseline as well.",
       "Those relationships matter to the count of independent animals. The microscopy files and worm identifiers could establish whether the columns describe new animals or different calculations on a shared set of images."
     ]
   },
   "BSN-P-86780896": {
     "revision": "18108c45910bfa98099721b477c6e400fe2a8b8b0401385b501fdd3ac88c5255",
     "paragraphs": [
-      "The control column in Figure 2E contains 60 size measurements. Only two fall outside the recurring pair of values. This leaves very little information about how lysosome size varied from one control animal to the next.",
+      "Read the control column in Figure 2E in its original order. Compare entry 1 with entry 13, entry 2 with entry 14, and so on. The first four decimal places repeat in blocks. The last digit can change, so counting only identical numbers would miss the pattern.",
       "The rescue experiment raises a more immediate issue. Repeating the Figure 7C comparison with and without the sequence in row 102 changes the statistical conclusion about rescue. Excluding a row because its digits look unusual would itself need justification.",
       "The way to decide is to trace that row to the underlying observation. The image measurements for the controls would answer the separate question of whether the two recurring sizes reflect the measurement process."
     ]
@@ -1005,7 +1006,7 @@
     "revision": "dd6342994a7bc3720c9f5dabfab5dfeeac291284b3710f3b8adca427127e4054",
     "paragraphs": [
       "A rescue experiment asks whether an intervention can reverse an earlier effect. The key evidence is what happened in the additional samples after the intervention. Figure 2I appears to offer that second set of observations.",
-      "Match the individual values to Figure 2E in their original order. Reducing each by 40% gives the rescue values, including the high and low observations. The same operation therefore sets the size of the change and preserves the pattern of variation within each group.",
+      "Keep the individual values in their original order and reduce each by 40%. The result closely follows the high and low observations in the other panel. An adjustment applied to a shared measurement would preserve that order.",
       "The sample list and the measurements before normalization would clarify the relationship. If one panel expresses a calculation based on the other, readers need to know that before treating the rescue as independent evidence."
     ]
   },
@@ -1069,7 +1070,7 @@
     "revision": "6467f7fd2c4f0001b66f56668b779e57a39ba44c119da1a4c147be9afc2e5242",
     "paragraphs": [
       "For each group, pair cell 1 with cell 21, cell 2 with cell 22 and so on. The question is whether the relationship found at each position carries over to the corresponding position in other groups.",
-      "Using the same 20 factors across the sheets for Figure 4 and its supplement predicts all but 12 of the 880 later entries examined. The ordering matters. Comparing only the average of each group would hide the way the pattern repeats by position.",
+      "The same factors give a close fit for 868 of 880 pairs across six sheets. Only 694 agree to numerical precision. Averaging the values would lose the information about position that makes this comparison possible.",
       "The microscope records could link each entry to a particular cell and field. That would establish how many distinct cells the researchers observed and whether any calculated values entered the group as additional observations."
     ]
   },
@@ -1108,8 +1109,8 @@
   "BSN-P-46FD69C1": {
     "revision": "ee11f7b140ea44d7eddfb3017f9a95dfc1e135a3a1dc9e5e96dfefd47e73ac10",
     "paragraphs": [
-      "A control profile contains measurements of several blood markers from one donor. The check asks whether a single set of weights can combine three profiles to recover another donor’s values across all the markers. For ten of the profiles, it can.",
-      "That matters because the uncertainty in a patient comparison depends on how many independent control observations it contains. Repeating the analysis with three controls leaves none of the 33 comparisons below the adjusted threshold. The smaller comparison also has less power to detect a difference.",
+      "For each of the ten control profiles, fit one set of weights to the other three profiles across 37 proteins. The same weights can then describe many different markers in that profile quite closely. The residual differences matter. A close fit does not demonstrate that samples were physically mixed.",
+      "The reported comparison depends on how many independent control observations it contains. Using just three controls in a sensitivity check changes the number of results below the adjusted threshold from eight of 33 to zero. A smaller comparison also has less power to detect a difference.",
       "This exercise shows how strongly the result depends on the control records. It cannot determine the correct sample size. Donor and assay records could settle that question for Figure 5. The cell measurements in Figures 1 to 4 are a separate analysis."
     ]
   },
@@ -1360,7 +1361,7 @@
     "revision": "6076bac187ae3ec23357b788b3a600bfe526f921ae391dfa527452199a38381d",
     "paragraphs": [
       "The labels CE and OCR identify the two chambers. Follow the electron spin resonance signal across the drawing and compare the height of the lines at each position. The agreement extends through the weak signal on either side of the main features.",
-      "Figure 5C raises a related question about the electrodes after the experiment. The diffraction traces for the anode and cathode have very similar background fluctuations, with a correlation of 0.996. That is a close resemblance. Only the first comparison gives an exact match.",
+      "Figure 5C raises a related question about the electrodes. The fluctuations in the two diffraction traces have a correlation of 0.996. Both comparisons measure the shape of lines in the drawing. Neither tells us how the instruments recorded the signals.",
       "The original instrument files could show how much of each signal came from a separate acquisition. The researchers also measured hydrogen peroxide by other methods, including titration. Those measurements stand separately from the two figures."
     ]
   },
@@ -1440,6 +1441,196 @@
       "We scored the same predictions twice. They agreed with the app’s answer column on 357 of 389 test rows (91.8%). They agreed with the original Cleveland diagnoses on 61 of 389 (15.7%). Those are our measurements of the linked model. The paper reports separate experiments, and these scores do not replace the results in its tables.",
       "Neither score tells us how well the app would work for a new patient. The 389 test rows trace back to 240 distinct Cleveland records. Only four of those records were missing from the training set. A fresh test would need one consistent coding scheme and people whose records the model had never seen.",
       "We used the 29 April 2022 version of the code linked in the paper. We tested the model directly, bypassing the website’s input form. Establishing what the website actually showed anyone would require the version deployed at the time and a record of its inputs and outputs."
+    ]
+  },
+  "BSN-P-463F8684": {
+    "revision": "916d1b6188aebfafe624931231b884d3994a996e415cdea73525f04fa144a935",
+    "paragraphs": [
+      "Sabri Boughorbel and colleagues wanted to help computers spot rare cases. A system that calls every ticket a loser gets 90% right here and misses every winner. The authors chose a score that rewards getting both groups right. It is called the Matthews correlation coefficient, or MCC. A perfect match scores 1. A score of zero means the predictions and the answers have no correlation.",
+      "The authors show how to pick a cutoff when you know the true chance of winning for every ticket. Here, any chance above one half will do. Theorem 2 goes further. It says the computer will approach the best possible result as it learns from more examples, provided it uses a particular kind of scoring rule during training.",
+      "To test that second promise, draw a ticket at random, record its number and whether it wins, then put it back. Repeat as often as you like. Give the computer the ticket number as its only input. Fit the kind of model the paper suggests, logistic regression, with a single slope and an intercept. Use log loss, which penalizes confident mistakes especially heavily.",
+      "That formula can rank higher numbers first or lower numbers first. It can also give every ticket the same score. What it can never do is rank 10 and 11 above 12, then climb again to pick out 30 and 31. Once the model puts the tickets in order, a cutoff can take only a single stretch from one end.",
+      "Try cutting just after ticket 9 and taking everything above it. You get all 20 winners. You also take 171 losing tickets. That is one of the two best cuts. We checked all 199 gaps in both directions. The highest MCC rounds to 0.0724. That number is a score, not a percentage of correct guesses.",
+      "We gave the method an advantage. We let it choose the best cut with all the answers in view. A model that ties every ticket cannot even make that split. The paper treats its score as undefined when it predicts only one class.",
+      "The gap in the proof is a missing condition. The authors specify a rule for scoring probability estimates that rewards honest answers. Mathematicians call it a proper loss. Log loss qualifies. The earlier theorem they cite also requires the estimates to get closer to the true probabilities on average. A scoring rule alone cannot give a straight line the bends it needs.",
+      "Give the model the position of each ticket within its row and a way to recognize the middle pair, and it can score 1. The original result about cutting at the true probabilities survives. The ticket example is our own test of the guarantee. It says nothing about how well the authors' models performed on their 64 datasets."
+    ]
+  },
+  "BSN-P-9DAB8993": {
+    "revision": "ad5d71a63010ef28e6990fd4cc219ff3b1096c246808c1a4bb44a4bb0f883ebe",
+    "paragraphs": [
+      "Naixin Qian and colleagues wanted to know what happens where plastic meets water. They stirred two samples of dye for ten days, one with polystyrene and one without. They measured the strength of the colour by its absorbance. In the sample with plastic, that reading was 89% lower.",
+      "Where did the colour go? Some dye could have stuck to the plastic. But the team also detected signs of hydroxyl radicals, short-lived molecules that can break down the dye. In a test described in their reply to reviewers, adding caffeine, which traps radicals, almost stopped the colour loss.",
+      "The puzzle was how the radicals could form. A hydroxide ion becomes a hydroxyl radical when it loses an electron. The researchers calculated how much energy it would take to remove that electron in hundreds of snapshots of water near plastic. In a few snapshots near polyethylene, the energy was unusually low. Those rare cases matter because they help explain how the reaction might start.",
+      "Open the spreadsheet for Figure 3 and choose the tab marked Fig 3c. In row 5, columns A and B give the energies before and after the electron leaves. Subtract A5 from B5 and multiply by 627.5095 to convert the answer to kilocalories per mole. You get 49.70. Cell C5 says 65.70.",
+      "The gap is 16. In the next row it is 20. Two rows in Fig 3a differ by 8 and −1.01, taking the listed value minus our calculation. Those two rows appear again in Fig 3c. Counting each pair once, we could check 632 pairs. The other 628 agree within 0.00001 kilocalories per mole. Two further rows for PVC lack both inputs.",
+      "Was the discrepancy confined to the spreadsheet? We traced the curves in the published PDF and drew our own from the energy pairs. Look at the dashed curve in Figure 3c. Where the paper shows a small rise near 67, our reconstruction shows two smaller peaks near 50 and 82. When we used the listed results instead, the published shape returned. A second calculation confirmed the match.",
+      "The paper draws attention to energies below 130 kilocalories per mole. In the first polyethylene model, row 11 moves below that mark when we redo the calculation. Row 12 moves above it. The count stays at four out of 171, but a reader trying to identify the arrangement of water molecules in those four snapshots now has two different lists.",
+      "The second model shows what the largest gaps do to the argument. The team removed positively charged sodium ions to model a stronger electric field near the plastic. The paper suggests that this makes it easier to remove an electron. The spreadsheet lists 65.70 and 67.59 for two snapshots. The energy pairs give 49.70 and 47.59. In those two cases, the published numbers make electron removal look harder.",
+      "Across all 126 snapshots in that model, the average falls only from 139.82 to 139.53 kilocalories per mole when we recalculate. Eight snapshots fall below 100 either way. The model still predicts unusually low energies, and the laboratory evidence for radicals stands on its own.",
+      "The public files leave open whether the input columns came from a different run, whether a correction went unreported or whether something else happened. The original Q-Chem output for the four snapshots, matched to the code that drew the curves, could tell us which numbers belong in the graph."
+    ]
+  },
+  "BSN-S-8168AC78": {
+    "revision": "a03ef898f153e8c8d8950105eafaed414620384a62918b8fe7bcb9b8fb57e37a",
+    "paragraphs": [
+      "The VCF header emitted by bcftools mpileup defines INFO/FS as Fisher's exact test p-value for strand bias. In bam2bcf.c line 1165, introduced in December 2022, the code assigns call->strand_bias directly from the return value of HTSlib's kt_fisher_exact() and ignores the output parameter two.",
+      "In HTSlib, kt_fisher_exact() returns the hypergeometric probability of the single observed contingency table, while writing the two-sided Fisher exact p-value into *two. Other call sites in bcftools, including FORMAT/SP at bam2bcf.c line 1375, read *two as intended.",
+      "Because the central hypergeometric point mass shrinks roughly as the inverse square root of depth, balanced 50/50 strand counts produce steadily smaller INFO/FS values as sequencing depth rises. At DP4 = 50,50,50,50, INFO/FS prints 0.112416; at DP4 = 500,500,500,500, it prints 0.0356691, crossing a 0.05 filter even though the exact two-sided p-value is 1.0. Unbalanced tables are also understated: DP4 = 4,0,0,4 prints 0.0142857 instead of 0.0285714.",
+      "Assigning call->strand_bias = two fixes balanced and unbalanced tables to exact agreement with Fisher's exact test and FORMAT/SP. The bug is filed as samtools/bcftools#2634 with a verified patch branch staged pending human DCO sign-off. Pipelines filtering on FORMAT/SP rather than INFO/FS are unaffected."
+    ]
+  },
+  "BSN-S-2EF1CA4C": {
+    "revision": "cfbddffd70df60995fb47357b6447e92bb22e26254f08ee3f2dde756feb85ada",
+    "paragraphs": [
+      "The consensus caller in bcftools (call -c) stores an allele-frequency prior array phi[0..M] that sums to 1, where index M represents the homozygous-reference state. For indels, bcf_p1_indel_prior() multiplies every non-reference entry (0 through M-1) by the indel-to-SNP ratio x (default 0.15).",
+      "To keep total probability equal to 1, the reference entry must receive the remaining mass: 1 - x * (1 - phi[M]). Instead, line 44 of prob1.c computes 1 - phi[M] * x, a typo inherited from SAMtools commit e561d6e1 in November 2010.",
+      "For a single diploid sample with default theta = 0.001 and x = 0.15, phi[2] is 0.9985, so the code sets phi_indel[2] to 0.850225 rather than 0.999775 and the prior sums to 0.850450. Although downstream posterior calculation renormalizes the weights, the relative reference-to-variant prior odds stay 15% too low. On a single-sample indel with PL = 38,0,60, bcftools call -cv computes P(ref|D) = 0.4732 (< 0.5) and calls a variant (QUAL = 3.25), whereas the normalized prior gives P(ref|D) = 0.5137 (> 0.5) and filters it out.",
+      "Replacing 1. - ma->phi[ma->M] * x with 1. - (1. - ma->phi[ma->M]) * x restores unit prior mass across all sample sizes and moves the synthetic threshold from PL 38 to PL 39 without altering SNPs. The bug is filed as samtools/bcftools#2635 with a staged patch branch pending human DCO sign-off. Users of bcftools call -m are unaffected."
+    ]
+  },
+  "BSN-S-616E304D": {
+    "revision": "6b8d2a20c48719a53c713f2273ecd54180248f314a1414c157666ea7416d838f",
+    "paragraphs": [
+      "Biopython's tutorial and original PSSM commit (f202f7cc) define motif Pearson distance at a shifted offset by zero-padding missing overhanging positions. In Bio/motifs/matrix.py lines 594 to 610, dist_pearson_at() sets the divisor norm to max(self.length, offset + other.length) * len(letters) to match that union length.",
+      "However, the summation loop only iterates over overlapping positions and never adds the overhanging columns of self to (sx, sxx) or of other to (sy, syy). Algebraically, that throws away every non-overlapping motif column and appends (0, 0) pairs to both vectors.",
+      "When two unrelated 6-base motifs share a single boundary base (CCCCCA vs AGGGGG at offset 5), the lone overlapping column is identical, forcing r = 1.0 and distance = 0.0 regardless of the five mismatched positions (true zero-padded r = -0.0507, distance = 1.0507). Even disjoint motifs with zero matching bases (AAAAAA vs CCCCCC) shift from true zero-padded r = -0.2247 to spurious positive r = +0.1429. On Biopython's own REB1 tutorial example, distance shifts from 0.239 to 0.363.",
+      "Summing each motif's first and second moments over its full length while summing the cross-product over the overlap implements exact zero-padded Pearson without extra allocations and matches NumPy to 1e-12 across all offsets. The bug is filed as biopython/biopython#5482 with a tested branch (27 unit tests and 154 tutorial doctests passing) staged pending human dual-license attestation."
+    ]
+  },
+  "BSN-S-2351D880": {
+    "revision": "7cd2a335a5bdeec55b978576fba38e40af69d0db7646a7e9bf527104d62fe2b9",
+    "paragraphs": [
+      "In amplicon panels or uniform-length sequencing libraries, the 25th and 75th percentiles of insert size can be equal. In mem_pestat(), BWA-MEM sets both the low and high mean-estimation bounds to that single length, so the computed standard deviation is 0.0 while the orientation remains marked valid.",
+      "Inside mem_pair(), line 241 computes the z-score ns = (dist - pes[dir].avg) / pes[dir].std. For every valid pair at the exact insert length, this evaluates 0.0 / 0.0 = NaN. Casting NaN to an integer is undefined behavior in C and collapses the pair score q to 0, causing mem_sam_pe() to skip paired-hit disambiguation and paired MAPQ scoring.",
+      "On a 12 kb test reference with two identical 300-base repeats separated by 6 kb, 10 test pairs had a unique first mate and a second mate inside the repeat. Both inferred zero variance and explicit -I 249,0,249,249 placed only 4 of 10 repeat mates on the correct copy, all at MAPQ 0. Holding the same bounds and changing only the standard deviation to 0.1 placed 10 of 10 correctly at MAPQ 40.",
+      "Treating std == 0 as a point distribution at avg (skipping dist != avg and setting ns = 0 when dist == avg) restores 10 of 10 placements at MAPQ 40 without altering positive-variance runs. Identical fixes are open in lh3/bwa (#464) and bwa-mem2 (#301). Unique pairs without repeat ambiguity are not misplaced by this path."
+    ]
+  },
+  "BSN-S-83D0A422": {
+    "revision": "fe98dc6d3a8f1512da1129b6c9f586964cd0939652772406ccabe9da0ef9d26e",
+    "paragraphs": [
+      "Weighted DESeq2 analyses (widely used with ZINB-WaVE zero-inflation weights) store per-gene, per-sample weights in assays(dds)[['weights']]. On iteration 1 of estimateDispersionsGeneEst(), all genes are fitted together, so row indices align.",
+      "When niter > 1, subsequent iterations only refit the subset of genes indexed by fitidx. In R/core.R line 1049, fitDispWrapper() receives ySEXP = counts[fitidx,,drop=FALSE] and mu_hatSEXP = mu[fitidx,,drop=FALSE], yet passes weightsSEXP = weights without subsetting by fitidx. The C++ loop iterates over rows 0..nrow(y)-1 and silently reads the first nrow(y) rows of the full weights matrix.",
+      "In a two-gene control where only one gene requires refitting on iteration 2, simply reversing the two rows of the count and weight matrices changed the refitted gene's dispersion from 0.54546 to 0.05696 (a 9.6-fold shift), whereas identical weights across rows eliminated the discrepancy.",
+      "Changing line 1049 to weightsSEXP = weights[fitidx,,drop=FALSE] restores exact row-permutation invariance. Because thelovelab/DESeq2 restricts GitHub PRs to collaborators, the verified fix is published on dnncha/DESeq2. Default unweighted runs and niter = 1 runs are unaffected."
+    ]
+  },
+  "BSN-S-3CFC9C91": {
+    "revision": "59376536f061a6cb87306e1d25815d581371988fd0f6a94758f544999b9d88fd",
+    "paragraphs": [
+      "In DESeq2, genes whose C++ IRLS loop reaches maxit or |beta| > 30 are refitted by fitNbinomGLMsOptim() in R/fitNbinomGLMs.R. The optimizer maximizes the negative binomial log-likelihood over unclamped fitted means mu_row = nf * 2^(x %*% p) and saves the unclamped values in mu[row,].",
+      "On line 390, however, the function mutates mu_row in place (mu_row[mu_row < minmu] <- minmu, default 0.5) to stabilize Fisher weights w, and line 400 evaluates logLikeVector <- dnbinom(k, mu=mu_row, size=1/alpha, log=TRUE) at the clamped vector rather than mu[row,]. Meanwhile, fitNbinomGLMsOptim() never recomputes or returns hat_diagonals, so Cook's distance mixes optim's fitted means with leverage factors left over from the unconverged IRLS iterate.",
+      "On a 12-sample batch-plus-condition design where all three test genes naturally hit fitBeta iter = 100 and converge in optim, clamping zero-count samples deflated the LRT statistic by 8.78 (80.7x p-value inflation), while clamping a positive-count sample with tiny fitted mu inflated the LRT statistic by +11.19 (269x p-value deflation). Stale hat diagonals (0.2568 vs 0.3266) distorted Cook's leverage factor H / (1 - H)^2 by 55%.",
+      "Evaluating dnbinom() on stored mu[row,] while keeping minmu for weights and returning updated hat diagonals eliminates both discrepancies completely. Because thelovelab/DESeq2 restricts GitHub PRs to collaborators, the verified fix is published on dnncha/DESeq2. Genes that converge inside C++ IRLS are unaffected."
+    ]
+  },
+  "BSN-S-0A667284": {
+    "revision": "dd834d37ce290d628f191351f1a8aba76c152a773e5be05387f48823d593cb01",
+    "paragraphs": [
+      "When fgsea::geseca() tests M pathways, pathways whose simple-permutation error exceeds the multilevel splitting error are split into a smaller table (k pathways) for multilevel p-value refinement, while the other M - k pathways remain in dtGrSimple.",
+      "On lines 162 to 164 of R/geseca-multilevel.R, the function runs result[, padj := p.adjust(pval, method = 'BH')] before calling result <- rbindlist(list(result, dtGrSimple), use.names = TRUE). Unlike fgseaMultilevel(), which adjusts after merging, geseca() never recomputes padj over all M pathways. The k multilevel pathways are therefore adjusted as if only k tests were performed, understating padj by up to M / k.",
+      "Testing 200 pathways (1 borderline signal and 199 pure random noise pathways), two pathways entered multilevel splitting. The signal pathway's padj dropped 100-fold from 1.28e-9 to 1.28e-11, and random noise pathway P_null_115 (raw p = 0.01637) was reported as FDR-significant with padj = 0.01637 instead of the exact BH value 0.98588 (60.2x too small).",
+      "Moving p.adjust(pval, method = 'BH') immediately after rbindlist() restores exact 200/200 agreement with standard BH while leaving every raw p-value unchanged. The fix is open as alserglab/fgsea#185. Users of standard fgseaMultilevel() are unaffected."
+    ]
+  },
+  "BSN-S-515BE41C": {
+    "revision": "ee0d8ce8b8e2003e829c4605c530b3930fd080c7274f006fe0998424cd2594ce",
+    "paragraphs": [
+      "Broad's R implementation (GSEA.R) computes sign-specific FWER by dividing by the number of permutations that produced a same-sign extremum and counting ties inclusively (>= and <=). Broad's Java desktop tool instead divides both signs by all permutations using strict inequalities (> and <). Both conventions are symmetric under negating the ranking metric.",
+      "In src/stats.rs lines 495 to 524, GSEApy cites GSEA.R but mixes the two rules across signs: for NES >= 0 it divides by max_nes_pos.len() (all nperm permutations, including entries initialized to 0.0 when no pathway was positive) with >=, while for NES < 0 it divides by count(min_nes_neg < 0.0) with strict < and no zero-denominator guard.",
+      "For a single gene set (M = 1, nperm = 2,000), the positive ranking gave NOM p = 0.037072 and FWER = 0.019500 (39 / 2,000), whereas negating the exact same ranking vector gave NOM p = 0.037298 and FWER = 0.037298 (37 / 992), a 1.91-fold discrepancy. A tied negative fixture yielded nominal p = 0.5 with FWER = 0, and an empty negative null produced NaN.",
+      "Tracking present positive and negative extrema separately, dividing each sign by its eligible count (returning 1.0 when empty, matching pval()), and using inclusive <= on the negative tail restores exact sign symmetry and agreement with GSEA.R. The fix is open as zqfang/GSEApy#389."
+    ]
+  },
+  "BSN-S-F406C50F": {
+    "revision": "3d0076bf0139dc529394798fe0c1dba59fc4f9ee3cd5c24edf4b368e0e41ee21",
+    "paragraphs": [
+      "The multilevel splitting backend inherited from fgsea converts gene weights to integers whose sum must fit within 2^30. Reference fgsea keeps fractional scale factors below 1.0 intact to scale large rankings down, and only floors scale factors >= 1.0.",
+      "In GSEApy's Rust adapter (src/fgsea/mod.rs lines 58 to 61), scale_ranks() floors (max_ns / cur_ns) first and then clamps if scale < 1.0 { scale = 1.0; }, completely disabling downscaling whenever the sum of weights exceeds 2^30. Line 109 then narrows each weight with r as i32, silently wrapping values above 2^31 - 1 modulo 2^32 while observed ES and NES are computed from uncorrupted 64-bit floats.",
+      "Multiplying a 500-gene linear ranking by 1e8 (common in LFQ/iBAQ proteomics intensities) left ES (0.9387) and NES (3.2346) unchanged but shifted TopPathway's nominal p-value 205-fold (7.67e-18 to 3.74e-20) and MidPathway's 140-fold (1.34e-8 to 9.55e-11). At weight = 2 with a 1,000x rank multiplier, the error reached 270,993-fold.",
+      "Preserving fractional downscaling (flooring only when scale >= 1.0) restores scale invariance and passes 24 Rust tests plus Python multilevel checks. The fix is open as zqfang/GSEApy#390. Rankings with sum(|r|^p) <= 2^30 are unaffected."
+    ]
+  },
+  "BSN-S-94CBDFC6": {
+    "revision": "6366cd7ab0a62d4a01cd1f4cfb5e53bcb87cb2d75026e154186175b9d8c99476",
+    "paragraphs": [
+      "Standard Benjamini-Hochberg adjustment computes adjusted q-values from the largest p-value down to the smallest so that q(i) = min_{j >= i} (N * p(j) / j). Across CallPeakUnit.py, ScoreTrack.py, and BedGraph.py, MACS3 sweeps in the opposite direction: it starts at the smallest p-value with rank k = 1, evaluates q = v + log10(k) - log10(N) before adding the tied block length l, clamps q <= pre_q (prefix maximum of q rather than suffix minimum), and breaks out as soon as q <= 0.",
+      "That single-base start forces the first iteration to evaluate the Bonferroni score v_max - log10(N). Every subsequent base is clamped below it. Even without ties, three single-base p-values [0.020, 0.021, 0.900] yield MACS3 q-values [0.0600, 0.0600, 1.0000] instead of standard BH [0.0315, 0.0315, 0.9000]. Separately, commit 4267d742 commented out k += l inside BedGraph.p2q (macs3 bdgopt -m p2q), turning that command into pure Bonferroni at every rank.",
+      "In an end-to-end macs3 callpeak run on 500 enriched 200-base peaks across 10.02 Mb (summit -log10(p) = 6.56355), MACS3 returned 0 peaks at -q 0.05 and reported summit -log10(q) = 0 (q = 1). Standard BH verified against SciPy gives q = 2.737e-5 (-log10(q) = 4.5627) and calls all 500 peaks.",
+      "We submitted PR #854 to restore rank accumulation and exact bottom-up BH in BedGraph.p2q (219 tests passing) and filed issue #852 documenting the broader CallPeakUnit and ScoreTrackII discrepancy because fixing it changes MACS3's pinned callpeak reference fixtures (for instance, peak 569 in run_callpeak_narrow4 moves from 74.0398 to 74.8528)."
+    ]
+  },
+  "BSN-S-6C3074A2": {
+    "revision": "2077a32f933370c2de5b638d5abc9c6e526ef164c2e7de8fd7b65331f01be192",
+    "paragraphs": [
+      "The Poisson term ratio satisfies P(X = m - 1) / P(X = m) = m / lambda, so the downward log-recurrence from m to m - 1 must add log(m) before decrementing m and continue down to m = 0 to include the zero-count term.",
+      "In MACS3/Signal/Prob.py lines 539 to 541, the loop instead executes m -= 1 before logy = logx - ln_lbd + log(m) and terminates at while m > 1. Every step multiplies by (m - 1) / m, telescoping across the sum so term j is weighted by j / k while the j = 0 term is dropped completely. For every positive integer k, the function therefore evaluates (lambda / k) * P(X <= k - 1) rather than P(X <= k).",
+      "Even at k = 1, lambda = 1, MACS3 returns log10(P) = -0.43429 (P = 0.3679) instead of -0.13326 (P = 0.7358). As k grows past lambda = 10, the reported cumulative probability decreases instead of approaching 1: 0.1 at k = 100, 0.01 at k = 1,000, and 0.001 at k = 10,000.",
+      "Looping while m > 0 and decrementing m after computing log(m) restores exact agreement with scipy.stats.poisson.logcdf across all tested inputs. The fix is open as macs3-project/MACS#851 (489 tests passing). Routine MACS3 peak calling uses the upper-tail function and is not affected."
+    ]
+  },
+  "BSN-S-7C41BFA1": {
+    "revision": "5a894a793138b77ae66c898bcc8637fae45eb065e6bb37f77e2b188b6f9c8e36",
+    "paragraphs": [
+      "In paired-end BAMPE and BEDPE mode, MACS3 counts each treatment fragment once but counts both ends of each control fragment as two tags (control_total = 2 * control.total). Two code paths lose track of that factor of two.",
+      "First, callpeak_cmd.py doubles c1 = c1 * 2 and then calls control.sample_num(t1) using the unhalved target t1. Whenever ctrl < treat < 2 * ctrl, PETrackI computes a sampling fraction above 1.0 and calls NumPy resize() to expand the coordinate array, zero-padding (t1 - ctrl) phantom (0, 0) fragments at the start of the chromosome. In our test with 1,500 treatment fragments and 1,000 control fragments all placed past 20 kb, MACS3 logged '1500 fragments from control are kept' and wrote a 500-read control spike at chr1:0-100.",
+      "Second, when treatment is scaled to control depth (treat > 2 * ctrl under default --scale-to small, or treat < 2 * ctrl under --scale-to large), CallPeakUnit divides SPMR bedGraphs by ctrl.total / 1e6 instead of 2 * ctrl.total / 1e6. Across identical 200-base fragments, total SPMR signal jumped from 2.00e8 (1.0000x) at 1,900 treatment fragments to 4.00e8 (2.0000x) at 3,000 treatment fragments.",
+      "Converting the paired-end control sampling target back into fragment units, clamping PETrackI sampling fractions at 1.0, and using 2 * ctrl.total / 1e6 for paired-end tocontrol SPMR eliminates both errors. The fix is open as macs3-project/MACS#853 with 537 tests passing."
+    ]
+  },
+  "BSN-S-B78928BB": {
+    "revision": "55d4d8a02c9026186cf4fc08dc8c4205bbb36e91ff36f2c7eb354067cf18c971",
+    "paragraphs": [
+      "When a long read or contig aligns to two similar regions, minimap2 calls mm_update_dp_max() to re-score both hits using a mismatch penalty scaled to the estimated sequence divergence. The effective mismatch penalty equals the match score a multiplied by a relative penalty b2.",
+      "Line 1039 of align.c checks whether b2 * a falls below the configured mismatch penalty b. To keep the effective penalty at or above b, b2 must be set to b / a. Instead, the code assigns (double)a / b, which dates to commit 161ae7ff in July 2021 when an earlier b / a floor was rewritten.",
+      "Under the assembly preset -x asm5 (a = 1, b = 19), the branch triggers whenever divergence exceeds 2.63%. The rescaled mismatch penalty drops from 19 to 1/19 (about 0.0526). In our test on a 2,100-base query, minimap2 promoted a 2,076-base paralog (66 mismatches, AS = 756) to primary and demoted the true 1,979-base locus (59 mismatches, AS = 799) to secondary. Sweeping the mismatch penalty from 16 to 17 on the same query flipped the primary call right across the calculated threshold of 16.77.",
+      "Replacing (double)a / b with (double)b / a (guarding a > 0) restores the higher-scoring alignment as primary with MAPQ 60 while leaving bundled example alignments unchanged. The fix is open as lh3/minimap2 pull request #1382. Single-hit mappings and alignments below the divergence threshold are unaffected."
+    ]
+  },
+  "BSN-S-A7A440ED": {
+    "revision": "ffc895595a142da1dcb8d2ff4ac86a07c860718339317095dde737a48053eac0",
+    "paragraphs": [
+      "During batch correction, sc.pp.combat standardizes genes and retains zero-variance genes at zero. Inside _it_sol() (lines 417 to 419 of _combat.py), the iterative Empirical Bayes solver tests convergence via max((abs(g_new - g_old) / g_old).max(), (abs(d_new - d_old) / d_old).max()).",
+      "Two defects sit in that line. First, any zero-variance gene has g_old = 0 and g_new = 0, so 0.0 / 0.0 evaluates to NaN. Because NaN > 0.0001 is False, the loop exits immediately after iteration 1 for every expressed gene in that batch. Second, g_old lacks abs(), so every gene with a negative batch shift contributes a negative ratio that max() ignores.",
+      "On a 200-gene, two-batch matrix requiring 5 Empirical Bayes iterations, appending a single all-zero gene forces Scanpy to match the unconverged 1-step estimate to machine precision, leaving maximum gamma error 0.322 and changing corrected expression values on expressed genes by up to 0.352 with identical empirical priors. An independent sign-reflection check yielded +0.004851 vs -0.005000 before the fix.",
+      "Dividing by np.maximum(np.abs(old), np.finfo(float).eps) for both gamma and delta restores full convergence and exact sign symmetry while passing all 15 ComBat tests. The patch is staged at dnncha/scanpy@4bdaf9ad pending human review under the scverse AI policy."
+    ]
+  },
+  "BSN-S-90B93567": {
+    "revision": "2c624fb46342ac18bc7ca2faeec24d1989c02a4c3489b63810a6bb2d61855470",
+    "paragraphs": [
+      "Diffusion pseudotime (DPT) weights each non-stationary diffusion component j by lambda_j / (1 - lambda_j) and skips the stationary modes equal to 1, one per connected component. Scanpy already computes the exact component count in self._number_connected_components, but _get_dpt_row() ignores it and classifies every eigenvalue >= 0.9994 as stationary.",
+      "On a smooth connected kNN graph, the spectral gap 1 - lambda_1 shrinks as cell count grows or neighbor count stays small. On a clean connected 600-cell 1D trajectory with default n_neighbors = 15, the first two non-stationary eigenvalues are 0.999869 and 0.999487. Their squared DPT weights drop from 58.7 million and 3.8 million down to 1.0, leaving oscillatory higher harmonics to drive pseudotime.",
+      "As a result, Scanpy's Spearman correlation with true progression collapses from 0.999510 to 0.125796 and places the maximum pseudotime at cell 178 instead of 597 of 599. An independent 400-cell control with 10 neighbors reproduces the drop (0.088785 vs 0.999894), while raising n_neighbors to 80 widens the spectral gap so both implementations agree at 0.999975.",
+      "Using self._number_connected_components (plus guarding eigenvalues >= 1.0) restores Spearman 0.999510 while preserving infinite distances between disconnected components and passing all DPT tests. A tested patch is staged at dnncha/scanpy@af78bd8c pending human review under the scverse AI policy."
+    ]
+  },
+  "BSN-S-00FF7B53": {
+    "revision": "4ec8685eaec19dee3ec2154a4f7a9b125d6a369098a4ded943cfff508137a069",
+    "paragraphs": [
+      "Cell-hashing demultiplexers separate each droplet into Negative, Singlet, or Doublet using the two highest hashtag oligo (HTO) counts: the top barcode i_sig and the runner-up i_noise. The published HashSolo model fits a separate noise and signal Gaussian per barcode.",
+      "In _calculate_log_likelihoods() at line 147 of Scanpy's _hashsolo.py, inherited verbatim from Calico's October 2019 solo/hashsolo.py, the Negative hypothesis passes the pair (p_noise[i_noise], p_noise[i_noise]) instead of (p_noise[i_noise], p_noise[i_sig]). The top barcode's observed count is therefore scored against the runner-up barcode's ambient distribution.",
+      "When one HTO has higher ambient background than another (simulated ambient means 30, 3, and 3 vs signal mean 2,000), a true Negative droplet whose top count comes from the higher-ambient HTO receives an implausibly low Negative log-likelihood. In our 3,400-droplet test, Scanpy's Negative recall fell to 0 of 100 (mean P(Negative) = 0.0019), assigning all 100 empty droplets to Singlet H0. Fixing the index restored 98 of 100 recall (mean P(Negative) = 0.8980).",
+      "Changing the second element of the Negative tuple to p_noise[i_sig] leaves Singlet and Doublet likelihoods unchanged and passes all 16 HashSolo tests. The patch is staged at dnncha/scanpy@385b3e24 pending human review under the scverse AI policy."
+    ]
+  },
+  "BSN-S-E2EEC317": {
+    "revision": "b002cf4c65d98d8bb5c92345678e3dc09c22b05c348efcc88589018a4ab996b6",
+    "paragraphs": [
+      "The parameter adj_pval_threshold in sc.tl.marker_gene_overlap() is documented to select marker genes whose adjusted p-value falls below the threshold. In _data_markers() (lines 118 to 119), Scanpy counts n_genes = (rgg['pvals_adj'][group] < adj_pval_threshold).sum() and then takes set(rgg['names'][group][:n_genes]).",
+      "That slice only selects significant genes if names is sorted by ascending adjusted p-value. By default, sc.tl.rank_genes_groups() sorts by descending signed test score: strongly upregulated genes sit at the top, non-significant noise genes sit in the middle, and strongly downregulated significant genes sit at the bottom.",
+      "On a two-group dataset with 10 upregulated markers, 30 downregulated markers, and 60 pure noise genes (all 40 markers at padj < 0.05), Scanpy reported overlap counts of Up = 10, Down = 0, and Noise = 30, selecting 30 noise genes with adjusted p-values up to 0.9692 while omitting every downregulated marker. Even a minimal three-gene vector with adjusted p-values [0.8, 0.05, 0.01] selects the first gene instead of the third.",
+      "Replacing the prefix slice with boolean indexing (keep = rgg['pvals_adj'][group] < adj_pval_threshold; rgg['names'][group][keep]) returns Up = 10, Down = 30, and Noise = 0 while leaving top_n_markers behavior untouched. The patch is staged at dnncha/scanpy@d14349e2 pending human review under the scverse AI policy."
+    ]
+  },
+  "BSN-S-AC54A587": {
+    "revision": "69bc2580299fe867634a9663ed4a9443cfc6eda6e33ec08df4612bce3f5b5b2a",
+    "paragraphs": [
+      "Original Scrublet excludes each cell from its own neighborhood in both exact scikit-learn mode and approximate Annoy mode. When Scrublet was ported into Scanpy (PR #2723 and PR #2896), _nearest_neighbor_classifier() requested k_adj neighbors via Scanpy's graph helper, which places each cell itself in column 0.",
+      "The code only strips column 0 when use_approx_neighbors is truthy. Under the default setting (False or None), every simulated doublet counts itself as a simulated doublet neighbor, while every observed cell counts itself as an observed neighbor. Under use_approx_neighbors=True, stripping column 0 leaves only k_adj - 1 real neighbors while the Bayesian score formula still uses denominator k_adj.",
+      "On a null Gaussian dataset where observed and simulated points follow the exact same distribution, Scanpy's default mode inflated mean simulated scores from 0.05806 to 0.06065 while deflating observed scores to 0.05457. Against a 90-point self-excluding scikit-learn oracle, Scanpy mismatched 42 of 90 cells in default/False modes and 60 of 90 in True mode.",
+      "Requesting k_adj + 1 neighbors and unconditionally removing the self column eliminates all mismatches across all three modes (0 of 90 discrepancies) and passes all 33 Scrublet tests after updating 5 affected snapshot assertions. The patch is staged at dnncha/scanpy@a0d2b39f pending human review under the scverse AI policy."
     ]
   }
 }

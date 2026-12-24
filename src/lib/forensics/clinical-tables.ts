@@ -1,6 +1,14 @@
 import { pFromFisher2x2, type Proof } from "../proof";
 import { pFromChi2, pFromZ } from "./statcheck";
 import type { AdvancedFinding } from "./advanced";
+import {
+  checkCorrelationBoxPsd,
+  checkDisattenuatedCorrelationBoxPsd,
+  halfUlpOf,
+  scanAttainedExtremeSdBounds,
+  scanMannWhitneyGrimu,
+  scanMissingSubgroupVariance,
+} from "./hussey-forensics";
 
 export interface ParsedTextTable {
   id: string;
@@ -21,7 +29,7 @@ const NPV_RE = /\b(npv|negative\s+predictive)\b/i;
 const ACC_RE = /\b(accuracy|acc\.?)\b/i;
 const LR_POS_RE = /(?:\blh?r\s*\+|\bpos(?:itive)?\s*lh?r\b|\bplr\b|\+\s*lh?r\b)/i;
 const SKIP_DIAG_COL_RE =
-  /(?:\/|\b(?:sd|std|se|sem|diff|gain|delta|change|rank|time|param|ratio|ap|auprc)\b)/i;
+  /(?:\/|[Δ∆]|\b(?:sd|std|se|sem|diff|gain|delta|change|rank|time|param|ratio|ap|auprc)\b)/i;
 const POOLED_DIAG_TABLE_RE =
   /\b(?:pooled|meta[\s-]?analys\w*|summary\s+(?:estimates|roc)|macro[\s-]?(?:avg|average)|micro[\s-]?(?:avg|average)|multi[\s-]?(?:class|label))\b/i;
 const CV_DIAG_TABLE_RE = /\b(?:cross[\s-]?validat\w*|\d+[\s-]?fold)\b/i;
@@ -36,7 +44,7 @@ const MEAN_SPREAD_CELL_RE =
 const N_GROUP_RE = /\bn\s*=\s*(\d[\d, ]*)/gi;
 const POOLED_HEADER_RE = /\b(?:overall|pooled|total|all|combined)\b/i;
 const SMD_HEAD_RE =
-  /\b(smd|hedges|cohen|std\.?\s*mean\s*diff|standardized\s*mean\s*diff)\b/i;
+  /\b(smd|hedges|cohen(?:'s|’s)?\s*d\b|std\.?\s*mean\s*diff|standardized\s*mean\s*diff)\b/i;
 const COUNT_PCT_CELL_RE =
   /^(\d+(?:,\d{3})*)\s*\(\s*(\d+(?:\.\d+)?)\s*%?\s*\)$/;
 const VE_HINT_RE =
@@ -60,6 +68,43 @@ const SEM_ITEM_HEAD_RE =
   /\b(?:items?|indicators?|code|scale\s+items?|variables?|measures?)\b/i;
 const SEM_UNIT_VAL_RE = /^\s*(0?\.\d{2,4}|1\.0{2,4})\s*[*†‡a-z]*\s*$/i;
 const SEM_ITEM_PREFIX_RE = /^([A-Za-z][A-Za-z_-]{0,11}?)\s*[-_.]?\s*\d{1,2}[a-z]?$/;
+const EST_SE_DOC_CTX_RE =
+  /(?:\bs\.e\.(?:m\.)?(?![a-z])|\bstandard\s+errors?\b|\bjackknife\b|±\s*s\.?e\.?(?![a-z]))/i;
+const EST_NON_SE_LOCAL_CTX_RE =
+  /(?:\bs\.d\.(?![a-z])|\bstandard\s+deviations?\b|\bmean\s*±\s*s\.?d\.?(?![a-z])|±\s*s\.?d\.?(?![a-z])|\b95%\s*ci\b|\bconfidence\s+interval\b|\binterquartile\b|\biqr\b)/i;
+const EST_SE_Z_RE =
+  /(?<![\d.])([+-−–]?\d+(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:\.\d+)?)\s*%?(?:(?!±|\+\/-)[^.;\n]){0,90}?\(\s*[Zz]\s*=\s*([+-−–]?\d+(?:\.\d+)?)\s*\)/g;
+const PROSE_WORD_NUM: Record<string, number> = {
+  zero: 0,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+};
+const PROSE_ARM_CLAUSE_SRC =
+  "(\\d+(?:,\\d{3})*|zero|one|two|three|four|five|six|seven|eight|nine|ten)\\s*[(\\[]\\s*(<\\s*)?(\\d+(?:[·.]\\d+)?)\\s*%\\s*[)\\]]\\s*of\\s*(\\d+(?:,\\d{3})*)";
+const PROSE_ARM_CLAUSE_RE = new RegExp(PROSE_ARM_CLAUSE_SRC, "gi");
+const PROSE_TWO_ARM_P_RE = new RegExp(
+  `${PROSE_ARM_CLAUSE_SRC}[^.;\\n]{0,120}?${PROSE_ARM_CLAUSE_SRC}[^.;\\n]{0,40}?[;,]\\s*[Pp](?:[-\\s]?value)?\\s*=\\s*(0[·.]\\d+|[·.]\\d+)`,
+  "gi",
+);
+const PROSE_TWO_ARM_SKIP_CTX_RE =
+  /\b(?:adjust\w*|multivari\w*|cox|hazard|log-?rank|kaplan|weighted|stratif\w*|cluster\w*|bonferroni|holm|fdr|q\s*=|mantel|cmh|mixed|gee|interaction|trend)\b/i;
+const GRANTHAM_TABLE_RE = /\bgrantham\b/i;
+const GRANTHAM_COL_RE =
+  /^(?:grantham(?:\s*(?:score|distance|dist\.?|index|value))?|g\.?s\.?|score)$/i;
+const GRANTHAM_AA_COL_RE =
+  /^(?:aa|a\.a\.|amino\s*acid(?:s|\s*change|\s*sub\w*)?|substitution|change|variant|mutation)$/i;
+const GRANTHAM_AA_PAIR_RE =
+  /^([ACDEFGHIKLMNPQRSTVWY])\s*(?:\/|->|→|>)\s*([ACDEFGHIKLMNPQRSTVWY])$/;
+const GRANTHAM_AA_POS_RE =
+  /^(?:p\.)?([ACDEFGHIKLMNPQRSTVWY])\d{1,5}([ACDEFGHIKLMNPQRSTVWY])$/;
 
 function splitDelimitedRow(line: string, mode: "tab" | "pipe" | "spaces"): string[] {
   if (mode === "tab") {
@@ -83,6 +128,10 @@ export function parseTablesFromText(text: string): ParsedTextTable[] {
 
   while (i < lines.length) {
     const raw = lines[i] ?? "";
+    if (!raw.trim()) {
+      i++;
+      continue;
+    }
     const mode: "tab" | "pipe" | "spaces" | null = raw.includes("\t")
       ? "tab"
       : raw.includes("|") && (raw.match(/\|/g)?.length ?? 0) >= 2
@@ -113,6 +162,10 @@ export function parseTablesFromText(text: string): ParsedTextTable[] {
         block.push(cells);
       }
       i++;
+    }
+    if (i === start) {
+      i++;
+      continue;
     }
 
     const headerRow = block[0];
@@ -150,7 +203,7 @@ function parseStrictNumber(raw: string): number | null {
     .replace(/[*†‡§¶]+$/g, "")
     .trim();
   if (!cleaned || /^[.\-—–]+$/.test(cleaned)) return null;
-  if (/^-?\d+,\d{1,2}$/.test(cleaned)) return null;
+  if (/^-?(?:\d+,\d{1,2}|0,\d{3})$/.test(cleaned)) return null;
   const noThousands = cleaned.replace(/(\d),(?=\d{3}(?:\b|\.))/g, "$1");
   if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(noThousands)) return null;
   const val = Number(noThousands);
@@ -262,66 +315,6 @@ function matSet(m: number[][], r: number, c: number, v: number): void {
   if (row) row[c] = v;
 }
 
-function jacobiMinEigenvalue(symmetric: number[][]): {
-  minEig: number;
-  negativeEigs: number[];
-} {
-  const n = symmetric.length;
-  const a = symmetric.map((row) => [...row]);
-  const maxIter = Math.min(200, n * n * 6);
-
-  for (let iter = 0; iter < maxIter; iter++) {
-    let p = 0;
-    let q = 1;
-    let maxOff = 0;
-    for (let i = 0; i < n; i++) {
-      for (let j = i + 1; j < n; j++) {
-        const v = Math.abs(matGet(a, i, j));
-        if (v > maxOff) {
-          maxOff = v;
-          p = i;
-          q = j;
-        }
-      }
-    }
-    if (maxOff < 1e-10) break;
-
-    const app = matGet(a, p, p);
-    const aqq = matGet(a, q, q);
-    const apq = matGet(a, p, q);
-    const tau = (aqq - app) / (2 * apq);
-    const t =
-      tau >= 0
-        ? 1 / (tau + Math.sqrt(1 + tau * tau))
-        : -1 / (-tau + Math.sqrt(1 + tau * tau));
-    const c = 1 / Math.sqrt(1 + t * t);
-    const s = t * c;
-
-    matSet(a, p, p, app - t * apq);
-    matSet(a, q, q, aqq + t * apq);
-    matSet(a, p, q, 0);
-    matSet(a, q, p, 0);
-
-    for (let k = 0; k < n; k++) {
-      if (k === p || k === q) continue;
-      const akp = matGet(a, k, p);
-      const akq = matGet(a, k, q);
-      const nextP = c * akp - s * akq;
-      const nextQ = s * akp + c * akq;
-      matSet(a, k, p, nextP);
-      matSet(a, p, k, nextP);
-      matSet(a, k, q, nextQ);
-      matSet(a, q, k, nextQ);
-    }
-  }
-
-  const eigs = a.map((row, idx) => row[idx] ?? 0).toSorted((x, y) => x - y);
-  return {
-    minEig: eigs[0] ?? 0,
-    negativeEigs: eigs.filter((e) => e < -0.02),
-  };
-}
-
 export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const AUC_RE = /\b(?:auc(?:[\s-]*roc)?|auroc|roc[\s-]*auc|c[\s-]*stat(?:istic)?)\b/i;
@@ -389,6 +382,33 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
     for (let rIdx = startRow; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
       if (!row || isSpanningRow(row)) continue;
+      if (row.some((c) => SENS_RE.test(c)) && row.some((c) => SPEC_RE.test(c))) {
+        const subMap: Record<string, number> = {};
+        const subCounts: Record<string, number> = {};
+        for (let idx = 0; idx < row.length; idx++) {
+          const h = row[idx] ?? "";
+          if (SKIP_DIAG_COL_RE.test(h)) continue;
+          const matched = pats.filter(([, re]) => re.test(h)).map(([k]) => k);
+          if (matched.length === 1 && matched[0]) {
+            const k = matched[0];
+            subCounts[k] = (subCounts[k] ?? 0) + 1;
+            if (subMap[k] === undefined) subMap[k] = idx;
+          }
+        }
+        for (const k of Object.keys(subMap)) {
+          if (subCounts[k] !== 1) delete subMap[k];
+        }
+        if (subMap.sens !== undefined && subMap.spec !== undefined) {
+          colMap = subMap;
+          activeHeaders = row;
+          continue;
+        }
+      }
+      const curSensCol = colMap.sens;
+      const curSpecCol = colMap.spec;
+      if (curSensCol === undefined || curSpecCol === undefined) continue;
+      const curAccHeader = colMap.acc !== undefined ? (activeHeaders[colMap.acc] ?? "") : "";
+      const curIsBalancedAccCol = BALANCED_ACC_HEAD_RE.test(curAccHeader);
       const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 60);
 
       const rawProbs: Record<string, { value: number; isPct: boolean }> = {};
@@ -412,7 +432,7 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
       const spec = rawProbs.spec.value / scale;
       if (sens <= 0.05 || spec <= 0.05) continue;
 
-      if (isBalancedAccCol && rawProbs.acc) {
+      if (curIsBalancedAccCol && rawProbs.acc) {
         const acc = rawProbs.acc.value / scale;
         const expectedBal = (sens + spec) / 2;
         const balGap = Math.abs(acc - expectedBal);
@@ -488,7 +508,7 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
         }
       }
 
-      if (rawProbs.acc && !isBalancedAccCol) {
+      if (rawProbs.acc && !curIsBalancedAccCol) {
         const acc = rawProbs.acc.value / scale;
         const lo = Math.min(sens, spec);
         const hi = Math.max(sens, spec);
@@ -584,8 +604,8 @@ export function scanBayesDiagnosticTables(tables: ParsedTextTable[]): AdvancedFi
         const lrParsed = parseFirstProbability(row[colMap.lr_pos] ?? "");
         if (lrParsed && lrParsed.value > 0.1) {
           const reqLr = sens / (1 - spec);
-          const sensRaw = cellPrefix(row[colMap.sens] ?? "", ["±", "(", "["]).replace(/%$/, "");
-          const specRaw = cellPrefix(row[colMap.spec] ?? "", ["±", "(", "["]).replace(/%$/, "");
+          const sensRaw = cellPrefix(row[curSensCol] ?? "", ["±", "(", "["]).replace(/%$/, "");
+          const specRaw = cellPrefix(row[curSpecCol] ?? "", ["±", "(", "["]).replace(/%$/, "");
           const hS = roundingHalfStep(sensRaw) / scale;
           const hP = roundingHalfStep(specRaw) / scale;
           const lrLo = Math.max(1e-6, sens - hS) / Math.max(1e-6, 1 - Math.max(0, spec - hP));
@@ -626,9 +646,13 @@ export function scanCiPContradictions(tables: ParsedTextTable[]): AdvancedFindin
     if (VE_HINT_RE.test(tbl.caption) || tbl.headers.some((h) => VE_HINT_RE.test(h))) {
       continue;
     }
+    const SKIP_RATIO_P_HEAD_RE =
+      /\b(?:overall|trend|global|interaction|heterogeneity|adjusted|fdr|bonferroni|holm|q-?value)\b/i;
     const pCols = new Set(
       tbl.headers
-        .map((h, i) => (P_HEAD_RE.test(h) && !CI_HEAD_RE.test(h) ? i : -1))
+        .map((h, i) =>
+          P_HEAD_RE.test(h) && !CI_HEAD_RE.test(h) && !SKIP_RATIO_P_HEAD_RE.test(h) ? i : -1,
+        )
         .filter((i) => i >= 0),
     );
 
@@ -706,15 +730,30 @@ export function scanCiPContradictions(tables: ParsedTextTable[]): AdvancedFindin
           continue;
         }
 
-        const hasZeroArm = row.some((c, ciIdx) => {
-          if (ciIdx === 0 || ciIdx === estCol || ciIdx === ciCol || ciIdx === pCol) return false;
-          return /^0(?:\s*\(\s*0(?:\.0+)?%?\s*\))?$/.test(c.trim());
-        });
-        const hasPosArm = row.some((c, ciIdx) => {
-          if (ciIdx === 0 || ciIdx === estCol || ciIdx === ciCol || ciIdx === pCol) return false;
-          const cm = c.trim().match(/^(\d+)(?:\s*\(\s*\d+(?:\.\d+)?%?\s*\))?$/);
-          return Boolean(cm?.[1] && Number(cm[1]) >= 1);
-        });
+        const isMetaOrHetTbl =
+          /\b(?:meta[- ]?analys\w*|heterogeneity|number\s+of\s+studies)\b/i.test(
+            `${tbl.caption} ${tbl.headers.join(" ")}`,
+          );
+        const NON_ARM_ZERO_HEAD_RE =
+          /\b(?:heterogeneity|i\s*[²2]|p[- ]?val|studies|study|df|rank|score|stage|grade|model|fmi|riv|rvi|re|se|sd|beta|wald|vif|aic|bic|r[²2]|auc|icc|kappa|missing)\b|^[βztf]$/i;
+        const isContRow = /\b(?:median|iqr|mean|sd|age|bmi|score|rate)\b|±/i.test(rowLabel);
+        const hasZeroArm =
+          !isMetaOrHetTbl &&
+          !isContRow &&
+          row.some((c, ciIdx) => {
+            if (ciIdx === 0 || ciIdx === estCol || ciIdx === ciCol || ciIdx === pCol) return false;
+            if (NON_ARM_ZERO_HEAD_RE.test((tbl.headers[ciIdx] ?? "").trim())) return false;
+            return /^0(?:\s*\(\s*0(?:\.0+)?%?\s*\))?$/.test(c.trim());
+          });
+        const hasPosArm =
+          !isMetaOrHetTbl &&
+          !isContRow &&
+          row.some((c, ciIdx) => {
+            if (ciIdx === 0 || ciIdx === estCol || ciIdx === ciCol || ciIdx === pCol) return false;
+            if (NON_ARM_ZERO_HEAD_RE.test((tbl.headers[ciIdx] ?? "").trim())) return false;
+            const cm = c.trim().match(/^(\d+)(?:\s*\(\s*\d+(?:\.\d+)?%?\s*\))?$/);
+            return Boolean(cm?.[1] && Number(cm[1]) >= 1);
+          });
         if (hasZeroArm && hasPosArm && (lo > 1.02 || hi < 0.98) && hi / lo < 3.5) {
           findings.push({
             id: `clin-zero-arm-hr-${tbl.id}-${estCol}-${rIdx}`,
@@ -838,6 +877,27 @@ export function scanRct2x2Tables(tables: ParsedTextTable[]): AdvancedFinding[] {
         const m2 = COUNT_PCT_CELL_RE.exec((row[c2] ?? "").trim());
         const pv = parseTablePValue(row[pCol] ?? "");
         if (!m1?.[1] || !m1[2] || !m2?.[1] || !m2[2] || !pv) continue;
+
+        const prevRow = tbl.rows[rIdx - 1];
+        const nextRow = tbl.rows[rIdx + 1];
+        const isMultiCatSibling = (sib: string[] | undefined): boolean => {
+          if (!sib || Math.max(c1, c2, pCol) >= sib.length || isSpanningRow(sib)) return false;
+          const pTxt = (sib[pCol] ?? "").trim();
+          if (pTxt && !/^[-—–]+$/.test(pTxt)) return false;
+          return (
+            COUNT_PCT_CELL_RE.test((sib[c1] ?? "").trim()) &&
+            COUNT_PCT_CELL_RE.test((sib[c2] ?? "").trim())
+          );
+        };
+        if (isMultiCatSibling(prevRow) || isMultiCatSibling(nextRow)) continue;
+
+        const hasPairedMeanSd =
+          c1 + 1 < row.length &&
+          c2 + 1 < row.length &&
+          c1 + 1 !== c2 &&
+          MEAN_SPREAD_CELL_RE.test((row[c1 + 1] ?? "").trim()) &&
+          MEAN_SPREAD_CELL_RE.test((row[c2 + 1] ?? "").trim());
+        if (hasPairedMeanSd) continue;
 
         const a = Number(m1[1].replace(/,/g, ""));
         const b = Number(m2[1].replace(/,/g, ""));
@@ -1036,9 +1096,27 @@ export function scanRct2x2Tables(tables: ParsedTextTable[]): AdvancedFinding[] {
   return findings;
 }
 
+function extractOutcomeStem(header: string): string {
+  return header
+    .toLowerCase()
+    .replace(
+      /\b(?:aor|ahr|arr|or|hr|rr|irr|sir|smr|odds\s+ratio|hazard\s+ratio|risk\s+ratio|relative\s+risk|rate\s+ratio|beta|coeff\w*|coef|log[\s-]?(?:or|hr|rr)|exp\s*\([^)]*\)|std\.?\s*err\w*|se|95\s*%\s*ci|ci|confidence\s+interval|adjusted|unadjusted|crude|multivari\w*|univari\w*|model\s*\d*|estimate|est\.?|p[\s-]?val\w*)\b/gi,
+      " ",
+    )
+    .replace(/β/g, " ")
+    .replace(/[^a-z0-9θ]+/g, " ")
+    .trim();
+}
+
 export function scanBetaRatioTables(tables: ParsedTextTable[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   for (const tbl of tables) {
+    if (
+      /\blinear\s+regression\b/i.test(tbl.caption) &&
+      !/\b(?:logistic|cox|poisson|log[- ]?linear|negative\s+binomial)\b/i.test(tbl.caption)
+    ) {
+      continue;
+    }
     const betaCols = tbl.headers
       .map((h, i) => (BETA_HEAD_RE.test(h) && !RATIO_HEAD_RE.test(h) ? i : -1))
       .filter((i) => i >= 0);
@@ -1052,6 +1130,17 @@ export function scanBetaRatioTables(tables: ParsedTextTable[]): AdvancedFinding[
     for (const bc of betaCols) {
       const rc = ratioCols.find((cand) => cand > bc && cand - bc <= 3);
       if (rc === undefined) continue;
+      const betaStem = extractOutcomeStem(tbl.headers[bc] ?? "");
+      const ratioStem = extractOutcomeStem(tbl.headers[rc] ?? "");
+      if (
+        betaStem.length >= 1 &&
+        ratioStem.length >= 3 &&
+        betaStem !== ratioStem &&
+        !betaStem.includes(ratioStem) &&
+        !ratioStem.includes(betaStem)
+      ) {
+        continue;
+      }
       for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
         const row = tbl.rows[rIdx];
         if (!row || Math.max(bc, rc) >= row.length || isSpanningRow(row)) continue;
@@ -1087,7 +1176,13 @@ export function scanExtremeSmdTables(tables: ParsedTextTable[]): AdvancedFinding
   const findings: AdvancedFinding[] = [];
   for (const tbl of tables) {
     const smdCols = tbl.headers
-      .map((h, i) => (SMD_HEAD_RE.test(h) ? i : -1))
+      .map((h, i) =>
+        SMD_HEAD_RE.test(h) &&
+        !/\/.*(?:χ|chi|df|p\b|t\b|f\b|z\b)/i.test(h) &&
+        !/%|percent|0\s*[-–—]\s*100/i.test(h)
+          ? i
+          : -1,
+      )
       .filter((i) => i >= 0);
     if (!smdCols.length) continue;
     for (const c of smdCols) {
@@ -1097,6 +1192,37 @@ export function scanExtremeSmdTables(tables: ParsedTextTable[]): AdvancedFinding
         const cell = row[c] ?? "";
         const val = parseStrictNumber(cellPrefix(cell, ["(", "["]));
         if (val !== null && Math.abs(val) >= 5 && Math.abs(val) <= 200) {
+          const rowMeans: Array<{ m: number; sd: number }> = [];
+          for (let ci = 1; ci < row.length; ci++) {
+            if (ci === c) continue;
+            const rawC = (row[ci] ?? "").trim().replace(/[−–—]/g, "-");
+            const mp =
+              rawC.match(/^([+-]?\d+(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:\.\d+)?)$/) ??
+              rawC.match(/^([+-]?\d+(?:\.\d+)?)\s*\(\s*(\d+(?:\.\d+)?)\s*\)/);
+            if (mp?.[1] && mp[2]) {
+              const mv = Number(mp[1]);
+              const sv = Number(mp[2]);
+              if (Number.isFinite(mv) && Number.isFinite(sv) && sv > 0) {
+                rowMeans.push({ m: mv, sd: sv });
+              }
+            }
+          }
+          let verifiedFromRowSds = false;
+          for (let a = 0; a < rowMeans.length && !verifiedFromRowSds; a++) {
+            for (let b = a + 1; b < rowMeans.length; b++) {
+              const g1 = rowMeans[a];
+              const g2 = rowMeans[b];
+              if (!g1 || !g2) continue;
+              const sdPool = Math.sqrt((g1.sd * g1.sd + g2.sd * g2.sd) / 2);
+              if (sdPool <= 0) continue;
+              const dCalc = Math.abs(g1.m - g2.m) / sdPool;
+              if (Math.abs(dCalc - Math.abs(val)) <= Math.max(0.5, 0.15 * Math.abs(val))) {
+                verifiedFromRowSds = true;
+                break;
+              }
+            }
+          }
+          if (verifiedFromRowSds) continue;
           const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 60);
           findings.push({
             id: `meta-smd-${tbl.id}-${c}-${rIdx}`,
@@ -1128,30 +1254,63 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
       tbl.headers.slice(1).filter((h) => /^\(?[1-9]\d?\)?\.?$/.test(h.trim())).length >= 4;
     if (!hasNumericMatrix) continue;
 
-    const nrows = tbl.rows.length;
+    const dataRows = tbl.rows.filter((r) => !isSpanningRow(r));
+    const nrows = dataRows.length;
     const ncols = tbl.headers.length;
-    let extracted: { mat: number[][]; labels: string[]; diag: Array<number | null> } | null = null;
+    if (nrows < 4) continue;
+    let extracted: {
+      mat: number[][];
+      deltaMat: number[][];
+      labels: string[];
+      diag: Array<number | null>;
+      diagDelta: number[];
+    } | null = null;
 
-    for (let startCol = 1; startCol < Math.min(6, ncols - 3); startCol++) {
+    const CORR_SKIP_START_RE =
+      /^(?:m|mean|sd|s\.?d\.?|se|s\.?e\.?|med(?:ian)?|iqr|min|max|skew\w*|kurt\w*|ave|cr|c\.r\.|α|alpha|ω|omega|n|items?|vif|var(?:iable)?s?|constructs?|scale|factor)$/i;
+    const numberedStartIdx = tbl.headers.findIndex(
+      (h, idx) =>
+        idx >= 1 &&
+        /^\(?1\)?\.?$/.test(h.trim()) &&
+        /^\(?2\)?\.?$/.test((tbl.headers[idx + 1] ?? "").trim()) &&
+        /^\(?3\)?\.?$/.test((tbl.headers[idx + 2] ?? "").trim()),
+    );
+    const startCandidates =
+      numberedStartIdx >= 1
+        ? [numberedStartIdx]
+        : Array.from(
+            { length: Math.max(0, Math.min(6, ncols - 3) - 1) },
+            (_, idx) => idx + 1,
+          ).filter((c) => !CORR_SKIP_START_RE.test((tbl.headers[c] ?? "").trim()));
+
+    for (const startCol of startCandidates) {
       const k = Math.min(nrows, ncols - startCol);
       if (k < 4 || k > 24) continue;
       const raw: Array<Array<number | null>> = Array.from({ length: k }, () =>
         Array.from({ length: k }, () => null),
       );
+      const rawDelta: Array<Array<number | null>> = Array.from({ length: k }, () =>
+        Array.from({ length: k }, () => null),
+      );
       const diag: Array<number | null> = Array.from({ length: k }, () => null);
+      const diagDelta: number[] = Array.from({ length: k }, () => 0.005);
       let validOff = 0;
       let outOfRange = 0;
       for (let i = 0; i < k; i++) {
         const rawRow = raw[i];
-        if (!rawRow) continue;
+        const rawDeltaRow = rawDelta[i];
+        if (!rawRow || !rawDeltaRow) continue;
         for (let j = 0; j < k; j++) {
-          const cell = tbl.rows[i]?.[startCol + j] ?? "";
+          const cell = dataRows[i]?.[startCol + j] ?? "";
           const val = parseStrictNumber(cell);
           if (val === null) continue;
+          const dVal = halfUlpOf(cell);
           if (i === j) {
             diag[i] = val;
+            diagDelta[i] = dVal;
           } else if (Math.abs(val) <= 1) {
             rawRow[j] = val;
+            rawDeltaRow[j] = dVal;
             validOff++;
           } else {
             outOfRange++;
@@ -1163,23 +1322,35 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
       const sym: number[][] = Array.from({ length: k }, (_, i) =>
         Array.from({ length: k }, (__, j) => (i === j ? 1 : 0)),
       );
+      const deltaMat: number[][] = Array.from({ length: k }, () =>
+        Array.from({ length: k }, () => 0),
+      );
       let missing = 0;
       for (let i = 0; i < k; i++) {
         for (let j = i + 1; j < k; j++) {
           const lo = raw[j]?.[i] ?? null;
           const hi = raw[i]?.[j] ?? null;
+          const dLo = rawDelta[j]?.[i] ?? 0.005;
+          const dHi = rawDelta[i]?.[j] ?? 0.005;
           if (lo !== null && hi === null) {
             matSet(sym, i, j, lo);
             matSet(sym, j, i, lo);
+            matSet(deltaMat, i, j, dLo);
+            matSet(deltaMat, j, i, dLo);
           } else if (lo === null && hi !== null) {
             matSet(sym, i, j, hi);
             matSet(sym, j, i, hi);
+            matSet(deltaMat, i, j, dHi);
+            matSet(deltaMat, j, i, dHi);
           } else if (lo !== null && hi !== null) {
             if (Math.abs(lo - hi) > 0.05) missing++;
             else {
               const avg = 0.5 * (lo + hi);
+              const dBoth = Math.max(dLo, dHi) + 0.5 * Math.abs(lo - hi);
               matSet(sym, i, j, avg);
               matSet(sym, j, i, avg);
+              matSet(deltaMat, i, j, dBoth);
+              matSet(deltaMat, j, i, dBoth);
             }
           } else {
             missing++;
@@ -1189,55 +1360,93 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
       if (missing === 0) {
         extracted = {
           mat: sym,
-          labels: tbl.rows.slice(0, k).map((r, idx) => (r[0] || `V${idx + 1}`).slice(0, 40)),
+          deltaMat,
+          labels: dataRows.slice(0, k).map((r, idx) => (r[0] || `V${idx + 1}`).slice(0, 40)),
           diag,
+          diagDelta,
         };
         break;
       }
     }
 
     if (!extracted) continue;
-    const { mat, labels, diag } = extracted;
+    const { mat, deltaMat, labels, diag, diagDelta } = extracted;
     const k = mat.length;
-    const { minEig, negativeEigs } = jacobiMinEigenvalue(mat);
+    // Certified rounding-box PSD witness bound and sound interval 3x3 triple
+    // scan adapted from ianhussey/port @ d36a487 (MIT).
+    const boxPsd = checkCorrelationBoxPsd(mat, deltaMat);
+    const { minEig, negativeEigs, bUpper, soundTriples, singleSignFlipFix } = boxPsd;
+    const nonPearsonCue =
+      /\b(?:spearman|kendall|polychoric|tetrachoric|pairwise\s+deletion|partial\s+correlat|meta[\s-]?analytic|above\s+the\s+diagonal.*below\s+the\s+diagonal|below\s+the\s+diagonal.*above\s+the\s+diagonal)\b/i.test(
+        hint,
+      );
 
-    const triViolations: string[] = [];
-    for (let i = 0; i < k; i++) {
-      for (let j = i + 1; j < k; j++) {
-        for (let m = j + 1; m < k; m++) {
-          const r12 = matGet(mat, i, j);
-          const r13 = matGet(mat, i, m);
-          const r23 = matGet(mat, j, m);
-          const span = Math.sqrt(Math.max(0, (1 - r12 * r12) * (1 - r23 * r23)));
-          const lo = r12 * r23 - span;
-          const hi = r12 * r23 + span;
-          if (r13 < lo - 0.03 || r13 > hi + 0.03) {
-            triViolations.push(
-              `(${labels[i] ?? i}, ${labels[j] ?? j}, ${labels[m] ?? m}): r12=${r12}, r23=${r23} forces r13 ∈ [${lo.toFixed(3)}, ${hi.toFixed(3)}], printed ${r13}`,
-            );
-          }
-        }
-      }
-    }
+    const triViolations = soundTriples.map((tr) => {
+      const r12 = matGet(mat, tr.i, tr.j);
+      const r13 = matGet(mat, tr.i, tr.k);
+      const r23 = matGet(mat, tr.j, tr.k);
+      const span = Math.sqrt(Math.max(0, (1 - r12 * r12) * (1 - r23 * r23)));
+      const lo = r12 * r23 - span;
+      const hi = r12 * r23 + span;
+      return `(${labels[tr.i] ?? tr.i}, ${labels[tr.j] ?? tr.j}, ${labels[tr.k] ?? tr.k}): r12=${r12}, r23=${r23} forces r13 ∈ [${lo.toFixed(3)}, ${hi.toFixed(3)}], printed ${r13} (box max det=${tr.boxMaxDet.toFixed(4)})`;
+    });
 
-    if (minEig < -0.15 || triViolations.length >= 1) {
+    const certifiedFailure =
+      soundTriples.length >= 1 ||
+      (!nonPearsonCue && bUpper < -0.02) ||
+      (nonPearsonCue && minEig < -0.15 && bUpper < -0.05);
+
+    if (certifiedFailure) {
+      const signHint = singleSignFlipFix
+        ? ` Flipping the sign of a single entry (${labels[singleSignFlipFix.i] ?? singleSignFlipFix.i} × ${labels[singleSignFlipFix.j] ?? singleSignFlipFix.j}, printed ${singleSignFlipFix.reportedR}) restores positive semidefiniteness (min eig ${singleSignFlipFix.flippedMinEig.toFixed(3)}), consistent with a dropped or flipped minus sign.`
+        : "";
       findings.push({
         id: `corr-psd-${tbl.id}`,
         detector: "corr_matrix",
-        label: "Non-positive-semidefinite correlation matrix",
+        label: "Non-positive-semidefinite correlation matrix (certified beyond rounding)",
         severity: "CRITICAL",
         excerpt:
           triViolations[0] ||
-          `${k}×${k} correlation matrix (${labels.slice(0, 3).join(", ")}…): min eigenvalue = ${minEig.toFixed(4)}`,
-        reported: `Min eigenvalue = ${minEig.toFixed(4)} (${negativeEigs.length} negative)`,
-        computed: "Valid correlation matrix requires all eigenvalues ≥ 0",
+          `${k}×${k} correlation matrix (${labels.slice(0, 3).join(", ")}…): min eigenvalue = ${minEig.toFixed(4)}, box witness B_upper = ${bUpper.toFixed(4)}`,
+        reported: `Min eigenvalue = ${minEig.toFixed(4)} (${negativeEigs.length} negative), rounding-box B_upper = ${bUpper.toFixed(4)}`,
+        computed: "Valid rounded correlation matrix requires box-witness B_upper ≥ 0",
         explanation:
-          triViolations.length > 0
-            ? `This ${k}×${k} correlation matrix violates the 3-variable correlation triangle inequality (${triViolations.length} impossible triple(s)) and has minimum eigenvalue ${minEig.toFixed(4)}. No complete dataset can produce these pairwise correlations simultaneously.`
-            : `This ${k}×${k} correlation matrix has minimum eigenvalue ${minEig.toFixed(4)} (< −0.15), which is mathematically impossible for a complete-case Pearson correlation matrix.`,
+          (triViolations.length > 0
+            ? `This ${k}×${k} correlation matrix violates the rounding-aware 3-variable correlation determinant bound (${triViolations.length} certified impossible triple(s)) with minimum eigenvalue ${minEig.toFixed(4)} and box-witness upper bound B_upper = ${bUpper.toFixed(4)} < 0 (Hussey port). No complete-case Pearson dataset can round to these entries.`
+            : `This ${k}×${k} correlation matrix has minimum eigenvalue ${minEig.toFixed(4)} and certified rounding-box witness upper bound B_upper = ${bUpper.toFixed(4)} < 0 (Hussey port), proving no PSD matrix exists within the reported rounding box.`) +
+          signHint,
         assumption:
-          "Pairwise deletion of heavy missing data or mixed Pearson/Spearman triangles can slightly perturb eigenvalues; verify missing-data handling and whether upper/lower triangles report different subsamples.",
+          "Pairwise deletion of heavy missing data, polychoric/tetrachoric matrices, or mixed upper/lower triangles can leave the PSD cone; verify complete-case single-sample Pearson correlations.",
       });
+    } else if (
+      !nonPearsonCue &&
+      /\b(?:cronbach|alpha|α|reliabilit|composite\s+reliab|\bcr\b)\b/i.test(hint) &&
+      !AVE_RE.test(hint) &&
+      diag.every((d) => d !== null && d >= 0.3 && d <= 0.99)
+    ) {
+      const relVals = diag.map((d) => d ?? 1);
+      const disatt = checkDisattenuatedCorrelationBoxPsd(mat, deltaMat, relVals, diagDelta);
+      if (
+        disatt &&
+        disatt.verdict === "inconsistent" &&
+        (disatt.maxMinAbsDisattenuated > 1.02 || disatt.bUpper < -0.05)
+      ) {
+        const pairDesc = disatt.offendingPair
+          ? ` (${labels[disatt.offendingPair[0]] ?? disatt.offendingPair[0]} × ${labels[disatt.offendingPair[1]] ?? disatt.offendingPair[1]}: |D_ij| ≥ ${disatt.maxMinAbsDisattenuated.toFixed(3)})`
+          : "";
+        findings.push({
+          id: `corr-disatt-psd-${tbl.id}`,
+          detector: "corr_matrix",
+          label: "Reliability-disattenuated correlation matrix is non-PSD",
+          severity: "HIGH",
+          excerpt: `${k}×${k} matrix with diagonal reliabilities: disattenuated min eig = ${disatt.minEig.toFixed(4)}, B_upper = ${disatt.bUpper.toFixed(4)}${pairDesc}`,
+          reported: `Observed matrix PSD, but disattenuated box B_upper = ${disatt.bUpper.toFixed(4)}, max |D_ij| ≥ ${disatt.maxMinAbsDisattenuated.toFixed(3)}`,
+          computed: "Disattenuated construct correlations require |D_ij| ≤ 1 and B_upper ≥ 0",
+          explanation: `Applying Spearman's reliability disattenuation D_ij = R_ij / sqrt(ρ_i ρ_j) at the conservative upper rounding edges of the diagonal reliabilities (Hussey port) yields an impossible construct correlation matrix${pairDesc}.`,
+          assumption:
+            "Applies when the diagonal reports internal consistency reliabilities (Cronbach's α / CR) rather than √AVE; small samples with highly correlated constructs can also produce disattenuated values above 1 from sampling error.",
+        });
+      }
     }
 
     const aveCol = tbl.headers.findIndex((h) => AVE_RE.test(h));
@@ -1247,7 +1456,7 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
     ) {
       const mismatches: string[] = [];
       for (let i = 0; i < k; i++) {
-        const ave = parseStrictNumber(tbl.rows[i]?.[aveCol] ?? "");
+        const ave = parseStrictNumber(dataRows[i]?.[aveCol] ?? "");
         const dv = diag[i] ?? null;
         if (ave === null || dv === null || ave <= 0 || ave > 1) continue;
         const req = Math.sqrt(ave);
@@ -1409,7 +1618,13 @@ export function scanMlClassificationTables(
       else if (colMap.prec === undefined && PREC_COL_RE.test(h)) colMap.prec = i;
       else if (colMap.rec === undefined && REC_COL_RE.test(h)) colMap.rec = i;
       else if (colMap.f1 === undefined && F1_COL_RE.test(h)) colMap.f1 = i;
-      else if (colMap.kappa === undefined && KAPPA_COL_RE.test(h)) colMap.kappa = i;
+      else if (
+        colMap.kappa === undefined &&
+        KAPPA_COL_RE.test(h) &&
+        !/\b(?:weighted|quadratic|linear|fleiss|krippendorff|gwet|kw|κw|κ_w)\b/i.test(h)
+      ) {
+        colMap.kappa = i;
+      }
     });
     const hasF1Triplet =
       colMap.prec !== undefined &&
@@ -1434,21 +1649,35 @@ export function scanMlClassificationTables(
       if (!row) continue;
       const rowLabel = (row[0] ?? `Row ${rIdx + 1}`).slice(0, 60);
 
-      const getProb = (col: number | undefined): number | null => {
+      const getProbWithHalf = (col: number | undefined): { v: number; h: number } | null => {
         if (col === undefined || col >= row.length) return null;
-        const p = parseFirstProbability(row[col] ?? "");
+        const rawCell = row[col] ?? "";
+        const p = parseFirstProbability(rawCell);
         if (!p) return null;
-        const v = p.isPct || p.value > 1.05 ? p.value / 100 : p.value;
-        return v >= -1 && v <= 1.005 ? v : null;
+        const isPct = p.isPct || p.value > 1.05;
+        const scale = isPct ? 100 : 1;
+        const v = p.value / scale;
+        if (v < -1 || v > 1.005) return null;
+        const rawNum = cellPrefix(rawCell, ["±", "(", "["]).replace(/%$/, "").trim();
+        const h = roundingHalfStep(rawNum) / scale;
+        return { v, h };
       };
 
-      const acc = getProb(colMap.acc);
-      const prec = getProb(colMap.prec);
-      const rec = getProb(colMap.rec);
-      const f1 = getProb(colMap.f1);
-      const kappa = getProb(colMap.kappa);
+      const accP = getProbWithHalf(colMap.acc);
+      const precP = getProbWithHalf(colMap.prec);
+      const recP = getProbWithHalf(colMap.rec);
+      const f1P = getProbWithHalf(colMap.f1);
+      const kappaP = getProbWithHalf(colMap.kappa);
+      const acc = accP?.v ?? null;
+      const prec = precP?.v ?? null;
+      const rec = recP?.v ?? null;
+      const f1 = f1P?.v ?? null;
+      const kappa = kappaP?.v ?? null;
 
       if (
+        precP !== null &&
+        recP !== null &&
+        f1P !== null &&
         prec !== null &&
         rec !== null &&
         f1 !== null &&
@@ -1457,7 +1686,10 @@ export function scanMlClassificationTables(
         f1 > 0
       ) {
         const hm = (2 * prec * rec) / (prec + rec);
-        if (f1 > hm + 0.004) {
+        const pHi = Math.min(1, prec + precP.h);
+        const rHi = Math.min(1, rec + recP.h);
+        const hmMax = (2 * pHi * rHi) / (pHi + rHi);
+        if (f1 > hm + 0.004 && f1 - f1P.h > hmMax + 0.004) {
           const copiedAcc = acc !== null && Math.abs(f1 - acc) < 1e-6;
           findings.push({
             id: `ml-tbl-f1-${tbl.id}-${rIdx}`,
@@ -1505,14 +1737,16 @@ export function scanMlClassificationTables(
 
 const PRE_POST_DIFF_RE = /\b(?:mean\s+diff\w*|diff(?:erence)?|change|delta|Δ)\b/i;
 const MEAN_SD_CELL_RE =
-  /([−+-]?\d+(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:\.\d+)?)/;
+  /([−+-]?\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:,\d{3})*(?:\.\d+)?)/;
 const INLINE_CI_CELL_RE =
   /([−+-]?\d+\.\d+)\s*[([]\s*(?:95%\s*CI\s*[:=]?\s*)?([−+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([−+-]?\d+(?:\.\d+)?)\s*[)\]]/i;
 const TABLE_CI_CONTEXT_RE =
   /(?:95\s*%\s*ci|\bci\b|confidence\s+interval|\b(?:or|aor|hr|ahr|rr|irr|odds\s+ratio|hazard\s+ratio|sensitivity|specificity|ppv|npv|auc|cui)\b)/i;
 const MEDIAN_IQR_ROW_RE =
   /\b(?:median|iqr|interquartile|range|min[\s-]*max|percentile|quartile|25%|75%)\b/i;
-const THOUSANDS_PAREN_RE = /[([]\s*[−+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?\s*[)\]]/;
+const NON_CI_INLINE_COL_RE =
+  /(?:\b(?:f\s*(?:test|value|stat\w*)?\s*\(\s*df|welch['’´`]?s?\s*(?:f|anova)|df\s*1\s*[,;]\s*df\s*2|(?:t|z|χ\s*[²2]|chi\s*2?|h|u|w)\s*\(\s*df)\b|^(?:se|s\.?e\.?|std\.?\s*err(?:or)?|p[\s-]*val(?:ue)?|p)\s*[[(]\s*(?:95\s*%\s*)?(?:ci|confidence\s+interval)|(?:90|99|97\.5)\s*%)/i;
+const NON_CI_INLINE_ROW_RE = /\b(?:welch['’´`]?s?\s*f|f\s*\(\s*df|anova\s*f)\b/i;
 
 function roundingHalfStep(raw: string): number {
   const dot = raw.indexOf(".");
@@ -1539,16 +1773,20 @@ export function scanPrePostTriangleInequality(
       const r2 = tbl.rows[r + 2];
       if (!r0 || !r1 || !r2) continue;
       if (r0.length !== r1.length || r1.length !== r2.length || r0.length < 2) continue;
+      const lbl0 = (r0[0] ?? "").trim();
+      const lbl1 = (r1[0] ?? "").trim();
       const lbl2 = (r2[0] ?? "").trim();
-      if (!PRE_POST_DIFF_RE.test(lbl2)) continue;
+      if (!PRE_POST_DIFF_RE.test(lbl2) || PRE_POST_DIFF_RE.test(lbl0) || PRE_POST_DIFF_RE.test(lbl1)) {
+        continue;
+      }
       for (let c = 1; c < r0.length; c++) {
         const m0 = (r0[c] ?? "").match(MEAN_SD_CELL_RE);
         const m1 = (r1[c] ?? "").match(MEAN_SD_CELL_RE);
         const m2 = (r2[c] ?? "").match(MEAN_SD_CELL_RE);
         if (!m0?.[2] || !m1?.[2] || !m2?.[2]) continue;
-        const s0 = Number(m0[2]);
-        const s1 = Number(m1[2]);
-        const s2 = Number(m2[2]);
+        const s0 = Number(m0[2].replace(/,/g, ""));
+        const s1 = Number(m1[2].replace(/,/g, ""));
+        const s2 = Number(m2[2].replace(/,/g, ""));
         if (!(s0 > 0 && s1 > 0 && s2 > 0)) continue;
         const impliedR = (s0 * s0 + s1 * s1 - s2 * s2) / (2 * s0 * s1);
         if (Math.abs(impliedR) <= 1.02) continue;
@@ -1647,8 +1885,18 @@ export function scanTablePointOutsideCi(
     const headerBlob = tbl.headers.join(" ");
     const hasCiContext = TABLE_CI_CONTEXT_RE.test(tbl.caption + " " + headerBlob);
 
+    const UNSTD_EST_HEAD_RE =
+      /^(?:b|est(?:imate)?|est\.?|unstandardized\s+(?:b|est(?:imate)?|coeff\w*)|effect|β|beta|std\.?\s*β|standardized\s+β|coef(?:f(?:icient)?)?)$/i;
     const estCols = tbl.headers
       .map((h, i) => ((BETA_HEAD_RE.test(h) || RATIO_HEAD_RE.test(h)) && !CI_HEAD_RE.test(h) ? i : -1))
+      .filter((i) => i >= 0);
+    const allAltEstCols = tbl.headers
+      .map((h, i) =>
+        (UNSTD_EST_HEAD_RE.test(h.trim()) || BETA_HEAD_RE.test(h) || RATIO_HEAD_RE.test(h)) &&
+        !CI_HEAD_RE.test(h)
+          ? i
+          : -1,
+      )
       .filter((i) => i >= 0);
     const ciCols = tbl.headers
       .map((h, i) => (CI_HEAD_RE.test(h) && !/90%|99%|97\.5%/.test(h) ? i : -1))
@@ -1711,6 +1959,22 @@ export function scanTablePointOutsideCi(
         }
         const tol = Math.max(0.015, 0.01 * (hi - lo));
         if (est < lo - tol || est > hi + tol) {
+          if (lo > 0 && Math.abs(est) <= 10) {
+            const expEst = Math.exp(est);
+            if (expEst >= lo - tol && expEst <= hi + tol) continue;
+          }
+          const siblingFits = allAltEstCols.some((altIdx) => {
+            if (altIdx === estCol || altIdx >= row.length) return false;
+            const altVal = parseStrictNumber(row[altIdx] ?? "");
+            if (altVal === null) return false;
+            if (altVal >= lo - tol && altVal <= hi + tol) return true;
+            if (lo > 0 && Math.abs(altVal) <= 10) {
+              const expAlt = Math.exp(altVal);
+              if (expAlt >= lo - tol && expAlt <= hi + tol) return true;
+            }
+            return false;
+          });
+          if (siblingFits) continue;
           const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 60);
           const key = `sep:${tbl.id}:${rIdx}:${est}:${lo}:${hi}`;
           if (seen.has(key)) continue;
@@ -1760,16 +2024,26 @@ export function scanTablePointOutsideCi(
       const row = tbl.rows[rIdx];
       if (!row || F_TEST_ROW.test(row[0] ?? "") || isSpanningRow(row)) continue;
       const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 60);
-      if (MEDIAN_IQR_ROW_RE.test(rowLabel)) continue;
+      if (MEDIAN_IQR_ROW_RE.test(rowLabel) || NON_CI_INLINE_ROW_RE.test(rowLabel)) continue;
       for (let cIdx = 1; cIdx < row.length; cIdx++) {
-        const colHdr = tbl.headers[cIdx] ?? "";
-        if (MEDIAN_IQR_ROW_RE.test(colHdr) || /90%|99%|97\.5%/.test(colHdr)) continue;
-        const cell = (row[cIdx] ?? "").trim();
-        if (THOUSANDS_PAREN_RE.test(cell)) continue;
+        const rawColHdr = (tbl.headers[cIdx] ?? "").trim();
+        const subColHdr = rIdx > 0 && !rawColHdr ? (tbl.rows[0]?.[cIdx] ?? "").trim() : "";
+        const colHdr = rawColHdr || subColHdr;
+        if (MEDIAN_IQR_ROW_RE.test(colHdr) || NON_CI_INLINE_COL_RE.test(colHdr)) continue;
+        const cell = (row[cIdx] ?? "")
+          .trim()
+          .replace(/[\u2010\u2011\u2012\u2013\u2014\u2212]/g, "-")
+          .replace(/(^|[\s([,;:])-\s+(?=\d|\.\d)/g, "$1-");
+        if (/[([]\s*[−+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?\s*[)\]]/.test(cell)) continue;
         const m = cell.match(INLINE_CI_CELL_RE);
         if (!m?.[1] || !m[2] || !m[3]) continue;
         if (!m[2].includes(".") && !m[3].includes(".")) continue;
-        const est = Number(m[1].replace("−", "-"));
+        const mIdx = m.index ?? 0;
+        const beforeMatch = cell.slice(0, mIdx).trimEnd();
+        if (/(?:^|[\s;,])p\s*[=<>≤≥]\s*$/i.test(beforeMatch)) continue;
+        const pmPrefix = beforeMatch.match(/([−+-]?\d+(?:\.\d+)?)\s*(?:±|\+\/-)$/);
+        const estRaw = pmPrefix?.[1] ?? m[1];
+        const est = Number(estRaw.replace("−", "-"));
         const lo = Number(m[2].replace("−", "-"));
         const hi = Number(m[3].replace("−", "-"));
         if (!Number.isFinite(est) || !Number.isFinite(lo) || !Number.isFinite(hi)) continue;
@@ -1797,7 +2071,10 @@ export function scanTablePointOutsideCi(
           continue;
         }
         if (hi <= lo) continue;
-        const tol = Math.max(0.002, 0.005 * (hi - lo));
+        const roundTol =
+          roundingHalfStep(estRaw) +
+          Math.max(roundingHalfStep(m[2]), roundingHalfStep(m[3]));
+        const tol = Math.max(0.002, 0.005 * (hi - lo), roundTol + 1e-6);
         if (est >= lo - tol && est <= hi + tol) continue;
         const key = `inl:${tbl.id}:${rIdx}:${cIdx}:${est}:${lo}:${hi}`;
         if (seen.has(key)) continue;
@@ -1900,15 +2177,25 @@ export function scanProbabilityCiBounds(tables: ParsedTextTable[]): AdvancedFind
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
 
+  const NON_UNIT_SCALE_CAP_RE = /\b(?:1\s*[-–—]\s*(?:5|7|10)\s*(?:point\s+)?scale|likert)\b/i;
+  const NON_DIAG_PROB_HEAD_RE =
+    /(?:\bsensitivity\s+(?:analys\w*|model\w*|test\w*|check\w*|cohort|set|result\w*)\b|\brelative\s+(?:sens\w*|spec\w*|ppv|npv|acc\w*|auc)\b|\blogit\b|[-‐‑]sensitive\b|\bspecific\s+(?:ige|igg|igm|antibod\w*|antigen\w*|protein\w*|milk|binding|mortality|survival|risk|rate)\b|\b(?:aor|or|ahr|hr|arr|rr|irr|odds\s+ratio|hazard\s+ratio|risk\s+ratio)\b)/i;
+  const NON_DIAG_PROB_ROW_RE = /^(?:lr\s*[+-]|a?or|a?hr|a?rr|irr)\b/i;
+  const PURE_ADJ_CI_HEAD_RE =
+    /^(?:95\s*%\s*ci|ci\s*\(?\s*95\s*%\s*\)?|95\s*%\s*confidence\s+interval|confidence\s+interval|\bci\b)$/i;
   for (const tbl of tables) {
+    if (NON_UNIT_SCALE_CAP_RE.test(tbl.caption)) continue;
     const metricPairs: Array<{ metricCol: number; ciCol: number | null; name: string }> = [];
     for (let idx = 0; idx < tbl.headers.length; idx++) {
       const h = tbl.headers[idx] ?? "";
-      if (!PROB_METRIC_HEAD_RE.test(h) || SKIP_DIAG_COL_RE.test(h)) continue;
-      const nextH = tbl.headers[idx + 1] ?? "";
+      if (!PROB_METRIC_HEAD_RE.test(h) || SKIP_DIAG_COL_RE.test(h) || NON_DIAG_PROB_HEAD_RE.test(h)) {
+        continue;
+      }
+      const nextH = (tbl.headers[idx + 1] ?? "").trim();
+      const hasInlineCiHeader = CI_HEAD_RE.test(h);
       metricPairs.push({
         metricCol: idx,
-        ciCol: CI_HEAD_RE.test(nextH) ? idx + 1 : null,
+        ciCol: !hasInlineCiHeader && PURE_ADJ_CI_HEAD_RE.test(nextH) ? idx + 1 : null,
         name: h.trim(),
       });
     }
@@ -1917,6 +2204,7 @@ export function scanProbabilityCiBounds(tables: ParsedTextTable[]): AdvancedFind
     for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
       if (!row || isSpanningRow(row)) continue;
+      if (NON_DIAG_PROB_ROW_RE.test((row[0] ?? "").trim())) continue;
       const rowLabel = row
         .slice(0, 2)
         .map((c) => c.trim())
@@ -1932,8 +2220,13 @@ export function scanProbabilityCiBounds(tables: ParsedTextTable[]): AdvancedFind
         const est = estParsed.value;
         if (est <= 0 || est > 1.001) continue;
 
-        const ciCell =
-          ciCol !== null && ciCol < row.length ? (row[ciCol] ?? "").trim() : estCell;
+        const estHasInlineBracket = /[[(]/.test(estCell);
+        let ciCell = estCell;
+        if (!estHasInlineBracket && ciCol !== null && ciCol < row.length) {
+          const adjTxt = (row[ciCol] ?? "").trim();
+          if (/^[+-]?(?:\d|\.\d).*?[([]/.test(adjTxt)) continue;
+          ciCell = adjTxt;
+        }
         const bounds = parseCiBounds(ciCell);
         if (!bounds) continue;
         const [lo, hi] = bounds;
@@ -2103,6 +2396,14 @@ export function scanAnovaEtaSquaredTables(
   return findings;
 }
 
+function normDupHdr(h: string): string {
+  return h
+    .toLowerCase()
+    .replace(/\b(?:mean|sd|se|m)\s*\(\s*(?:sd|se)\s*\)/g, "")
+    .replace(/[^a-z0-9]+/g, "")
+    .trim();
+}
+
 export function scanCrossTableDuplicatedColumns(
   tables: ParsedTextTable[],
 ): AdvancedFinding[] {
@@ -2126,6 +2427,8 @@ export function scanCrossTableDuplicatedColumns(
     );
     for (let c = 0; c < maxCols; c++) {
       const tokens = new Map<string, string>();
+      let leadingDecimalCount = 0;
+      let allSecondPctLike = true;
       for (const row of tbl.rows) {
         if (isSpanningRow(row)) continue;
         const rowLbl = (row[0] ?? "").toLowerCase();
@@ -2134,10 +2437,13 @@ export function scanCrossTableDuplicatedColumns(
         const m = MEAN_SPREAD_CELL_RE.exec(raw);
         if (!m?.[1] || !m[2]) continue;
         if (!m[1].includes(".") && !m[2].includes(".")) continue;
-        const key = `${Number(m[1])}|${Number(m[2])}`;
+        if (m[1].includes(".")) leadingDecimalCount++;
+        const secondVal = Number(m[2]);
+        if (!Number.isFinite(secondVal) || secondVal > 100) allSecondPctLike = false;
+        const key = `${Number(m[1])}|${secondVal}`;
         if (!tokens.has(key)) tokens.set(key, raw);
       }
-      if (tokens.size >= 8) {
+      if (tokens.size >= 8 && !(leadingDecimalCount === 0 && allSecondPctLike)) {
         colProfiles.push({
           tblIdx: tIdx,
           tbl,
@@ -2156,6 +2462,9 @@ export function scanCrossTableDuplicatedColumns(
     for (let j = i + 1; j < colProfiles.length; j++) {
       const b = colProfiles[j];
       if (!b || a.tblIdx === b.tblIdx) continue;
+      const ha = normDupHdr(a.header);
+      const hb = normDupHdr(b.header);
+      if (ha.length >= 3 && ha === hb && !/^col\d+$/.test(ha)) continue;
       const shared: string[] = [];
       for (const [k, raw] of a.tokens.entries()) {
         if (b.tokens.has(k)) shared.push(raw);
@@ -2226,6 +2535,35 @@ export function scanRegressionSignConflicts(tables: ParsedTextTable[]): Advanced
           ? tbl.headers
           : null;
 
+    const unsignedTCols = new Set<number>();
+    for (const [bCol, tCol] of pairs) {
+      let negBPosT = 0;
+      let negTCount = 0;
+      for (let rIdx = startDataRow; rIdx < tbl.rows.length; rIdx++) {
+        const row = tbl.rows[rIdx];
+        if (!row?.length || isSpanningRow(row)) continue;
+        const shift =
+          row.length === subHeader.length
+            ? 0
+            : row.length === subHeader.length + 1
+              ? 1
+              : row.length === subHeader.length - 1
+                ? -1
+                : 0;
+        const bIdx = bCol + shift;
+        const tIdx = tCol + shift;
+        if (bIdx < 0 || tIdx < 0 || bIdx >= row.length || tIdx >= row.length) continue;
+        const bVal = parseStrictNumber(row[bIdx] ?? "");
+        const tVal = parseStrictNumber(row[tIdx] ?? "");
+        if (bVal === null || tVal === null) continue;
+        if (tVal < -0.05) negTCount++;
+        if (bVal < -0.05 && tVal >= 0.5) negBPosT++;
+      }
+      if (negTCount === 0 && negBPosT >= 2) {
+        unsignedTCols.add(tCol);
+      }
+    }
+
     let currentGroup = "";
     for (let rIdx = startDataRow; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
@@ -2247,6 +2585,7 @@ export function scanRegressionSignConflicts(tables: ParsedTextTable[]): Advanced
       const rowLabel = currentGroup ? `${currentGroup} / ${baseLabel}` : baseLabel;
 
       for (const [bCol, tCol] of pairs) {
+        if (unsignedTCols.has(tCol)) continue;
         const bIdx = bCol + shift;
         const tIdx = tCol + shift;
         if (bIdx < 0 || tIdx < 0 || bIdx >= row.length || tIdx >= row.length) continue;
@@ -2286,7 +2625,7 @@ export function scanMeanDiffCiPContradictions(
 ): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const SKIP_P_HEAD_RE =
-    /\b(?:overall|trend|global|interaction|heterogeneity|adjusted|fdr|bonferroni|holm|q-?value)\b/i;
+    /\b(?:overall|trend|global|interaction|heterogeneity|adjusted|fdr|bonferroni|holm|q-?value|symmetry|mcnemar|bowker|homogeneity|equivalence|tost)\b/i;
 
   for (const tbl of tables) {
     const headerBlob = tbl.headers.join(" ");
@@ -2308,7 +2647,8 @@ export function scanMeanDiffCiPContradictions(
       } else if (
         CI_HEAD_RE.test(h) &&
         !RATIO_HEAD_RE.test(h) &&
-        !/90\s*%|99\s*%|97\.5\s*%/i.test(h)
+        !/90\s*%|99\s*%|97\.5\s*%/i.test(h) &&
+        !/\b(?:kappa|icc|agreement)\b|κ/i.test(h)
       ) {
         ciCols.push(i);
       }
@@ -2388,11 +2728,12 @@ const ADJUSTED_R2_RE =
 const MEAN_PM_SD_RE = /^(-?\d+(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:\.\d+)?)$/;
 
 function parseLeadingTableNum(raw: string): number | null {
-  const m = raw
+  const cleaned = raw
     .trim()
     .replace(/[−–—]/g, "-")
     .replace(/[*†‡§⁎]+$/g, "")
-    .match(/^([+-]?\d+(?:\.\d+)?)/);
+    .replace(/(\d),(?=\d{3}(?:\b|\.))/g, "$1");
+  const m = cleaned.match(/^([+-]?\d+(?:\.\d+)?)/);
   if (!m?.[1]) return null;
   const v = Number(m[1]);
   return Number.isFinite(v) ? v : null;
@@ -2549,8 +2890,8 @@ export function scanPooledSdVarianceTables(
     const nCols: Array<{ i: number; n: number; h: string }> = [];
     for (let i = 0; i < tbl.headers.length; i++) {
       const h = tbl.headers[i] ?? "";
-      const m = h.match(/\bn\s*=\s*(\d+)/i);
-      if (m?.[1]) nCols.push({ i, n: Number(m[1]), h });
+      const m = h.match(/\bn\s*=\s*(\d[\d,]*)/i);
+      if (m?.[1]) nCols.push({ i, n: Number(m[1].replace(/,/g, "")), h });
     }
     if (nCols.length !== 3) continue;
     const sorted = nCols.toSorted((a, b) => b.n - a.n);
@@ -2633,9 +2974,61 @@ const PCT_CONTEXT_RE =
   /(?:\bn\s*\(\s*%\s*\)|no\.?\s*\(\s*%\s*\)|\(\s*%\s*\)|%|number\s*\(\s*%\s*\))/i;
 const PROSE_RATIO_CI_RE =
   /\b(aOR|AOR|OR|aHR|AHR|HR|aRR|ARR|RR|IRR|SHR)\b\s*(?:[=:,]|of|was|were)?\s*(\d+(?:\.\d+)?)\s*[,;]?\s*(?:\(|\[)?\s*(?:95%\s*)?CI\s*[:=,]?\s*([+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([+-]?\d+(?:\.\d+)?)\s*(?:\)|\])?/g;
+const PROSE_DIFF_CI_RE =
+  /\b(SMD|WMD|standard(?:ized|ised)?\s+mean\s+difference|mean\s+difference)\b\s*(?:[=:,]|of|was|were)?\s*([+-]?\d+(?:\.\d+)?)(?!\s*±)\s*[,;]?\s*(?:\(|\[)\s*(?:95%\s*)?CI\s*[:=,]?\s*([+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([+-]?\d+(?:\.\d+)?)\s*(?:\)|\])/gi;
+const ROW_PCT_SKIP_RE =
+  /\b(?:row\s*%|row\s+percent|%\s*of\s+(?:all|total|the\s+total|patients|cases)|percent(?:age)?s?\s+of\s+(?:all|total|the\s+total)|weighted|nhanes|bdhs|dhs|brfss|complex\s+survey|sampling\s+weights?|svy)\b/i;
+
+function decimalPlacesOf(s: string): number {
+  const trimmed = s.trim();
+  const dot = trimmed.indexOf(".");
+  return dot >= 0 ? trimmed.length - dot - 1 : 0;
+}
+
+function effectiveDecimals(s: string): number {
+  const trimmed = s.trim();
+  const d = decimalPlacesOf(trimmed);
+  return d >= 1 && trimmed.endsWith("0") ? d - 1 : d;
+}
+
+export function pctFitsAnySubDenominator(
+  k: number,
+  nMax: number,
+  pStr: string,
+  allowTruncation = true,
+): boolean {
+  if (!Number.isInteger(k) || !Number.isInteger(nMax) || k < 0 || k > nMax || nMax <= 0) {
+    return false;
+  }
+  const clean = pStr.trim();
+  if (!/^\d+(?:\.\d+)?$/.test(clean)) return false;
+  const d = effectiveDecimals(clean);
+  const scale = 10n ** BigInt(d);
+  const parts = clean.split(".");
+  const whole = BigInt(parts[0] ?? "0");
+  const fracRaw = (parts[1] ?? "").slice(0, d).padEnd(d, "0");
+  const frac = fracRaw ? BigInt(fracRaw) : 0n;
+  const xScaled = whole * scale + frac;
+  const twoScale = 2n * scale;
+  const loNum = 2n * xScaled - 1n;
+  const hiNum = allowTruncation ? 2n * xScaled + 2n : 2n * xScaled + 1n;
+  if (k === 0) return loNum <= 0n && hiNum >= 0n;
+  const numer = 100n * BigInt(k) * twoScale;
+  const minN =
+    hiNum <= 0n
+      ? BigInt(nMax + 1)
+      : allowTruncation
+        ? numer / hiNum + 1n
+        : (numer + hiNum - 1n) / hiNum;
+  const maxN = loNum > 0n ? numer / loNum : BigInt(nMax);
+  const a = minN > BigInt(k) ? minN : BigInt(k);
+  const b = maxN < BigInt(nMax) ? maxN : BigInt(nMax);
+  return a <= b;
+}
 const SUMMARY_ORDER_LABEL_RE =
-  /\b(?:median|iqr|interquartile|range|min\s*[-–—]\s*max|q1|q3)\b/i;
-const SUMMARY_ORDER_SKIP_RE = /\b(?:mean|sd|se|ci|95%|or|hr|rr)\b|±/i;
+  /\b(?:median|iqr|interquartile|min\s*[-–—]\s*max|q1\s*[-–—,;/]\s*q3)\b/i;
+const SUMMARY_ORDER_SKIP_RE =
+  /\b(?:mean|sd|se|ci|95%|or|hr|rr)\b|±|\bM\s*[[(]\s*(?:iqr|q1|min)/i;
 const SUMMARY_ORDER_CELL_RE =
   /^([+-]?\d+(?:\.\d+)?)\s*[[(]\s*([+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([+-]?\d+(?:\.\d+)?)\s*[\])]$/;
 const ARM_SUM_NONCOUNT_RE =
@@ -2682,8 +3075,8 @@ export function scanSummaryTableChiSquare(
     let chiCol = -1;
     for (let i = 0; i < tbl.headers.length; i++) {
       const h = tbl.headers[i] ?? "";
-      const mn = h.match(/\bn\s*=\s*(\d+)/i);
-      if (mn?.[1]) nCols.push({ i, n: Number(mn[1]), h });
+      const mn = h.match(/\bn\s*=\s*(\d[\d,]*)/i);
+      if (mn?.[1]) nCols.push({ i, n: Number(mn[1].replace(/,/g, "")), h });
       if (chiCol < 0 && SUMMARY_CHI2_HEAD_RE.test(h)) chiCol = i;
     }
     if (nCols.length !== 2 || chiCol < 0) continue;
@@ -2751,22 +3144,44 @@ export function scanTableCountPercentAndArmSums(
     const nCols: Array<{ i: number; n: number; h: string }> = [];
     for (let i = 0; i < tbl.headers.length; i++) {
       const h = tbl.headers[i] ?? "";
-      const mn = h.match(/\bn\s*=\s*(\d+)/i);
-      if (mn?.[1]) nCols.push({ i, n: Number(mn[1]), h });
+      const mn = h.match(/\bn\s*=\s*(\d[\d,]*)/i);
+      if (mn?.[1]) nCols.push({ i, n: Number(mn[1].replace(/,/g, "")), h });
     }
     if (!nCols.length) continue;
 
-    const totalN = nCols.reduce((s, x) => s + x.n, 0);
+    const pooledNCols = nCols.filter((x) => POOLED_HEADER_RE.test(x.h));
+    const armNCols = nCols.filter((x) => !POOLED_HEADER_RE.test(x.h));
+    const maxArmN = armNCols.reduce((mx, x) => Math.max(mx, x.n), 0);
+    const totalN =
+      pooledNCols.length === 1 && pooledNCols[0] && pooledNCols[0].n >= maxArmN
+        ? pooledNCols[0].n
+        : armNCols.length > 0
+          ? armNCols.reduce((s, x) => s + x.n, 0)
+          : nCols.reduce((s, x) => s + x.n, 0);
+    const tblHasMeanSpread = /\b(?:mean\s*(?:\(\s*sd\s*\)|±|diff)|sd\b)/i.test(
+      `${tbl.caption} ${tbl.headers.join(" ")}`,
+    );
+    const ROW_COUNT_PCT_RE =
+      /(?:\bn\s*\(\s*%\s*\)|no\.?\s*\(\s*%\s*\)|number\s*\(\s*%\s*\)|count\s*\(\s*%\s*\)|freq\w*\s*\(\s*%\s*\)|,\s*%$)/i;
+    const CONT_UNIT_PCT_ROW_RE =
+      /\b(?:odi|lvef|ef|hba1c|fev1|fvc|spo2|sao2|bmi|vas|hematocrit|hct|ejection\s+fraction|stenosis|saturation|percent\s+predicted)\b/i;
     for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
       if (!row) continue;
       const rLbl = (row[0] ?? "").trim();
-      const rowIsCountPct = PCT_CONTEXT_RE.test(rLbl);
-      let rowCountSum = 0;
-      for (const nc of nCols) {
+      const rowIsCountPct = tblHasMeanSpread
+        ? ROW_COUNT_PCT_RE.test(rLbl)
+        : PCT_CONTEXT_RE.test(rLbl);
+      let rowArmSum = 0;
+      for (const nc of armNCols.length >= 2 ? armNCols : nCols) {
         const mc = (row[nc.i] ?? "").trim().match(SIMPLE_COUNT_PCT_RE);
-        if (mc?.[1]) rowCountSum += Number(mc[1]);
+        if (mc?.[1]) rowArmSum += Number(mc[1]);
       }
+      const pooledRowMatch =
+        pooledNCols.length === 1 && pooledNCols[0]
+          ? (row[pooledNCols[0].i] ?? "").trim().match(SIMPLE_COUNT_PCT_RE)
+          : null;
+      const rowPooledCount = pooledRowMatch?.[1] ? Number(pooledRowMatch[1]) : 0;
       for (const nc of nCols) {
         if (nc.n < 10) continue;
         const rawCell = (row[nc.i] ?? "").trim();
@@ -2777,27 +3192,53 @@ export function scanTableCountPercentAndArmSums(
         const m = rawCell.match(SIMPLE_COUNT_PCT_RE);
         if (!m?.[1] || !m[2]) continue;
         const k = Number(m[1]);
-        const p = Number(m[2]);
+        const pStr = m[2];
+        const p = Number(pStr);
         if (k <= 0 || k > nc.n || p <= 0 || p > 100) continue;
+        if (ROW_PCT_SKIP_RE.test(rLbl) || ROW_PCT_SKIP_RE.test(nc.h) || ROW_PCT_SKIP_RE.test(tbl.caption)) {
+          continue;
+        }
+        if (!hasExplicitPct && CONT_UNIT_PCT_ROW_RE.test(rLbl)) {
+          continue;
+        }
+        if (
+          /\b(?:alleles?|allelic|chromosomes?)\b/i.test(`${rLbl} ${tbl.caption}`) &&
+          Math.abs(p - (100 * k) / (2 * nc.n)) <= 1.5
+        ) {
+          continue;
+        }
         const exactPct = (100 * k) / nc.n;
-        if (exactPct - p < 5.0) continue;
-        if (rowCountSum > nc.n && Math.abs(p - (100 * k) / rowCountSum) <= 1.5) {
+        if (rowArmSum > nc.n && Math.abs(p - (100 * k) / rowArmSum) <= 1.5) {
+          continue;
+        }
+        if (rowPooledCount > nc.n && Math.abs(p - (100 * k) / rowPooledCount) <= 1.5) {
           continue;
         }
         if (totalN > nc.n && Math.abs(p - (100 * k) / totalN) <= 1.5) continue;
         const impliedN = (100 * k) / p;
-        if (impliedN <= nc.n * 1.12) continue;
+        const largeDeficit = exactPct - p >= 5.0 && impliedN > nc.n * 1.12;
+        const exactT2Impossible =
+          !largeDeficit &&
+          nc.n >= 15 &&
+          decimalPlacesOf(pStr) >= 1 &&
+          Math.abs(exactPct - p) >= 0.25 &&
+          !pctFitsAnySubDenominator(k, nc.n, pStr, true);
+        if (!largeDeficit && !exactT2Impossible) continue;
         findings.push({
           id: `clin-cntpct-${tbl.id}-${rIdx}-${nc.i}`,
           detector: "clinical_rct_2x2",
-          label: `Printed percentage implies denominator exceeding column N (${tbl.id})`,
-          severity: "CRITICAL",
+          label: largeDeficit
+            ? `Printed percentage implies denominator exceeding column N (${tbl.id})`
+            : `Printed percentage is arithmetically impossible for any sub-denominator N' ≤ ${nc.n} (${tbl.id})`,
+          severity: largeDeficit ? "CRITICAL" : "HIGH",
           excerpt: `${tbl.id} · ${rLbl.slice(0, 50)} (${nc.h.slice(0, 35)}): ${rawCell}`,
           reported: rawCell,
-          computed: `${k}/${nc.n} = ${exactPct.toFixed(1)}% (printed ${p}% implies N ≈ ${impliedN.toFixed(1)} > ${nc.n})`,
-          explanation: `In ${tbl.id} (${rLbl || `Row ${rIdx + 1}`}), ${k} out of n = ${nc.n} equals ${exactPct.toFixed(1)}%; printed ${p}% implies a denominator of ≈ ${impliedN.toFixed(1)} > ${nc.n}, which cannot be explained by missing observations (missingness only shrinks the denominator and raises the percentage).`,
+          computed: `${k}/${nc.n} = ${exactPct.toFixed(1)}% (printed ${pStr}% implies N ≈ ${impliedN.toFixed(1)}${impliedN > nc.n ? ` > ${nc.n}` : `, impossible for all integer N' ≤ ${nc.n}`})`,
+          explanation: largeDeficit
+            ? `In ${tbl.id} (${rLbl || `Row ${rIdx + 1}`}), ${k} out of n = ${nc.n} equals ${exactPct.toFixed(1)}%; printed ${pStr}% implies a denominator of ≈ ${impliedN.toFixed(1)} > ${nc.n}, which cannot be explained by missing observations (missingness only shrinks the denominator and raises the percentage).`
+            : `In ${tbl.id} (${rLbl || `Row ${rIdx + 1}`}), ${k} out of n = ${nc.n} equals ${exactPct.toFixed(2)}%; no integer sub-denominator N' in [${k}, ${nc.n}] rounds or truncates to ${pStr}% (even allowing trailing-zero padding).`,
           assumption:
-            "Assumes the percentage uses column subjects (denominator ≤ header N) rather than multi-event episode counts.",
+            "Assumes the percentage uses column subjects (denominator ≤ header N) rather than multi-event episode counts or weighted estimates.",
         });
       }
     }
@@ -2821,15 +3262,46 @@ export function scanTableCountPercentAndArmSums(
           if (!row) continue;
           const rLbl = (row[0] ?? "").trim();
           if (ARM_SUM_NONCOUNT_RE.test(rLbl)) continue;
-          const mT = (row[tot.i] ?? "").trim().match(ARM_SUM_INT_CELL_RE);
-          const m1 = (row[a1.i] ?? "").trim().match(ARM_SUM_INT_CELL_RE);
-          const m2 = (row[a2.i] ?? "").trim().match(ARM_SUM_INT_CELL_RE);
+          const rawT = (row[tot.i] ?? "").trim();
+          const raw1 = (row[a1.i] ?? "").trim();
+          const raw2 = (row[a2.i] ?? "").trim();
+          const mT = rawT.match(ARM_SUM_INT_CELL_RE);
+          const m1 = raw1.match(ARM_SUM_INT_CELL_RE);
+          const m2 = raw2.match(ARM_SUM_INT_CELL_RE);
           if (!mT?.[1] || !m1?.[1] || !m2?.[1]) continue;
           const vT = Number(mT[1]);
           const v1 = Number(m1[1]);
           const v2 = Number(m2[1]);
           if (vT > tot.n || v1 > a1.n || v2 > a2.n) continue;
+          const allBareInts = !rawT.includes("(") && !raw1.includes("(") && !raw2.includes("(");
+          if (!rawT.includes("(") && raw1.includes("(") && raw2.includes("(")) {
+            continue;
+          }
+          if (allBareInts) {
+            if (/%|\bpercent(?:age)?s?\b/i.test(rLbl)) continue;
+            if (vT <= 100 && v1 <= 100 && v2 <= 100) {
+              const weightedAvg = (a1.n * v1 + a2.n * v2) / tot.n;
+              if (
+                Math.abs(vT - weightedAvg) <= 1.5 &&
+                vT >= Math.min(v1, v2) - 1 &&
+                vT <= Math.max(v1, v2) + 1
+              ) {
+                continue;
+              }
+            }
+          }
           if (vT !== v1 + v2) {
+            let subColSum = 0;
+            let subColCount = 0;
+            for (let ci = 1; ci < row.length; ci++) {
+              if (ci === tot.i) continue;
+              const sm = (row[ci] ?? "").trim().match(ARM_SUM_INT_CELL_RE);
+              if (sm?.[1]) {
+                subColSum += Number(sm[1]);
+                subColCount++;
+              }
+            }
+            if (subColCount > 2 && subColSum === vT) continue;
             findings.push({
               id: `clin-armsum-${tbl.id}-${rIdx}`,
               detector: "clinical_rct_2x2",
@@ -2905,6 +3377,49 @@ export function scanProseRatioCiBounds(text: string): AdvancedFinding[] {
           },
     });
   }
+  for (const m of prose.matchAll(PROSE_DIFF_CI_RE)) {
+    const full = m[0];
+    const metric = m[1] ?? "Effect";
+    const est = Number(m[2]);
+    const lo = Number(m[3]);
+    const hi = Number(m[4]);
+    if (!Number.isFinite(est) || !Number.isFinite(lo) || !Number.isFinite(hi)) {
+      continue;
+    }
+    const tol = Math.max(0.015, 0.01 * Math.abs(hi - lo));
+    const reversed = lo > hi + 0.01;
+    const outside = !reversed && (est < lo - tol || est > hi + tol);
+    if (!reversed && !outside) continue;
+    const key = `prose-diff-ci:${metric.toLowerCase()}:${est}:${lo}:${hi}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    findings.push({
+      id: `clin-prose-diff-ci-${findings.length + 1}`,
+      detector: "clinical_ci_p",
+      label: reversed
+        ? "Prose effect-size 95% CI has reversed bounds (lower > upper)"
+        : "Prose effect-size estimate sits outside its own 95% CI",
+      severity: "CRITICAL",
+      excerpt: full.trim().slice(0, 120),
+      reported: full.trim().slice(0, 120),
+      computed: reversed
+        ? `Lower bound (${lo}) must be ≤ upper bound (${hi})`
+        : `Must sit in [${lo}, ${hi}]`,
+      explanation: reversed
+        ? `In manuscript prose, ${metric} = ${est} is paired with a reversed 95% confidence interval [${lo}, ${hi}] where lower > upper.`
+        : `In manuscript prose, ${metric} = ${est} lies strictly outside its printed 95% confidence interval [${lo}, ${hi}] (verify whether a sign was dropped or the bounds belong to another estimate).`,
+      assumption:
+        "Confirm the cited prose confidence interval belongs to the immediately preceding effect-size estimate.",
+      proof: reversed
+        ? undefined
+        : {
+            method: "ciBound",
+            inputs: [lo, hi],
+            reported: String(est),
+            operator: "=",
+          },
+    });
+  }
   return findings;
 }
 
@@ -2925,7 +3440,11 @@ export function scanSummaryOrderingTables(
           continue;
         }
         if (SUMMARY_ORDER_SKIP_RE.test(`${rLbl} ${cHdr}`)) continue;
-        const cell = (row[cIdx] ?? "").trim().replace(/[−–—]/g, "-");
+        const rawCell = (row[cIdx] ?? "").trim();
+        if (/\bn\s*\(\s*%\s*\)|%/i.test(`${rLbl} ${cHdr}`) && /^\d+\s*\(\s*\d{1,2},\d\s*\)$/.test(rawCell)) {
+          continue;
+        }
+        const cell = rawCell.replace(/[−–—]/g, "-");
         const m = cell.match(SUMMARY_ORDER_CELL_RE);
         if (!m?.[1] || !m[2] || !m[3]) continue;
         const med = Number(m[1]);
@@ -3004,9 +3523,17 @@ function semPrefixOf(raw: string): string | null {
 
 export function scanSemMeasurementTables(
   tables: ParsedTextTable[],
+  docText = "",
 ): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const MATERIAL_GAP = 0.02;
+  const hasCorrResidOrOrdinalOmega =
+    /\b(?:correlated\s+(?:residual|error)s?|error\s+covariances?|residual\s+covariances?|raykov|green\s*(?:&|and)\s*yang|categorical\s+omega|ordinal\s+omega)\b/i.test(
+      docText,
+    );
+  const isPlsDoc = /\b(?:smartpls|pls[- ]?sem|warppls|adanco|seminr)\b/i.test(
+    docText,
+  );
 
   for (const tbl of tables) {
     const headerCandidates: Array<{ headers: string[]; startRow: number }> = [
@@ -3021,6 +3548,8 @@ export function scanSemMeasurementTables(
     let aveCol = -1;
     let itemCol = -1;
     let startRow = 0;
+    let headerLen = 0;
+    let crExplicitRhoC = false;
 
     for (const cand of headerCandidates) {
       const loadingCols: number[] = [];
@@ -3062,14 +3591,52 @@ export function scanSemMeasurementTables(
       crCol = candCr;
       itemCol = foundItem !== -1 ? foundItem : loadingCol >= 2 ? loadingCol - 1 : 0;
       startRow = cand.startRow;
+      headerLen = cand.headers.length;
+      crExplicitRhoC = /rho[_\s-]*c|ρ[_\s-]*c/i.test(crHeader);
       break;
     }
 
     if (loadingCol === -1) continue;
 
     const dataRows = tbl.rows.slice(startRow);
+    const fullSummaryRows = dataRows.filter(
+      (row) =>
+        row.length >= headerLen &&
+        parseStrictNumber(row[loadingCol] ?? "") !== null &&
+        ((crCol >= 0 && parseSemUnitValue(row[crCol] ?? "") !== null) ||
+          (aveCol >= 0 && parseSemUnitValue(row[aveCol] ?? "") !== null)),
+    );
+    const hasLeadingTextBeforeLoading =
+      loadingCol >= 2 &&
+      fullSummaryRows.length >= 1 &&
+      fullSummaryRows.every(
+        (row) =>
+          (row[0] ?? "").trim().length > 0 &&
+          parseStrictNumber(row[0] ?? "") === null &&
+          parseStrictNumber(row[loadingCol - 1] ?? "") === null,
+      );
+
     const parsed = dataRows.map((row, idx) => {
-      const loadRaw = row[loadingCol] ?? "";
+      const shiftedLeftByOne =
+        hasLeadingTextBeforeLoading &&
+        row.length < headerLen &&
+        (row[0] ?? "").trim().length > 0 &&
+        parseStrictNumber(row[0] ?? "") === null &&
+        parseStrictNumber(row[loadingCol - 1] ?? "") !== null;
+      const effLoadingCol = shiftedLeftByOne ? loadingCol - 1 : loadingCol;
+      const effItemCol = shiftedLeftByOne ? Math.max(0, itemCol - 1) : itemCol;
+      const effCrCol = shiftedLeftByOne
+        ? crCol >= 1 && row.length === headerLen - 1
+          ? crCol - 1
+          : -1
+        : crCol;
+      const effAveCol = shiftedLeftByOne
+        ? aveCol >= 1 && row.length === headerLen - 1
+          ? aveCol - 1
+          : -1
+        : aveCol;
+
+      const loadRaw = row[effLoadingCol] ?? "";
       const loadUnit = parseSemUnitValue(loadRaw);
       const loadNum = parseStrictNumber(loadRaw);
       const invalidLoading =
@@ -3078,14 +3645,14 @@ export function scanSemMeasurementTables(
         !invalidLoading && loadUnit && loadUnit.value >= 0.2 && loadUnit.value <= 1.0
           ? loadUnit
           : null;
-      const crRaw = crCol >= 0 ? (row[crCol] ?? "") : "";
+      const crRaw = effCrCol >= 0 ? (row[effCrCol] ?? "") : "";
       const crUnit = parseSemUnitValue(crRaw);
       const cr = crUnit && crUnit.value > 0.3 && crUnit.value <= 1.0 ? crUnit : null;
-      const aveRaw = aveCol >= 0 ? (row[aveCol] ?? "") : "";
+      const aveRaw = effAveCol >= 0 ? (row[effAveCol] ?? "") : "";
       const aveUnit = parseSemUnitValue(aveRaw);
       const ave = aveUnit && aveUnit.value > 0.1 && aveUnit.value <= 1.0 ? aveUnit : null;
-      const labelCell = (row[0] ?? "").trim();
-      const itemCell = (row[itemCol] ?? "").trim();
+      const labelCell = shiftedLeftByOne ? "" : (row[0] ?? "").trim();
+      const itemCell = (row[effItemCol] ?? "").trim();
       return {
         idx,
         labelCell,
@@ -3193,6 +3760,15 @@ export function scanSemMeasurementTables(
       if (cur && cur.loadings.length) blocks.push(cur);
     }
 
+    const tblMismatchMeta: Array<{
+      findingIdx: number;
+      construct: string;
+      repCr: number | null;
+      calcCr: number;
+      repAve: number | null;
+      calcAve: number;
+    }> = [];
+
     for (let bIdx = 0; bIdx < blocks.length; bIdx++) {
       const b = blocks[bIdx];
       if (!b || b.invalidLoading || b.loadings.length < 3) continue;
@@ -3204,21 +3780,23 @@ export function scanSemMeasurementTables(
       const reportedParts: string[] = [];
       const computedParts: string[] = [];
       let maxGap = 0;
+      const aveCalc = semAve(ls);
+      const crCalc = semCr(ls);
 
+      let aveGap = 0;
       if (b.ave !== null) {
-        const aveCalc = semAve(ls);
         const aveLo = semAve(lo);
         const aveHi = semAve(hi);
         const lowBound = aveLo - b.ave.halfStep;
         const highBound = aveHi + b.ave.halfStep;
-        const gap =
+        aveGap =
           b.ave.value < lowBound
             ? lowBound - b.ave.value
             : b.ave.value > highBound
               ? b.ave.value - highBound
               : 0;
-        if (gap >= MATERIAL_GAP) {
-          maxGap = Math.max(maxGap, gap);
+        if (aveGap >= MATERIAL_GAP) {
+          maxGap = Math.max(maxGap, aveGap);
           issues.push(
             `AVE printed ${b.ave.raw} vs ${aveCalc.toFixed(4)} [${aveLo.toFixed(4)}, ${aveHi.toFixed(4)}]`,
           );
@@ -3230,14 +3808,24 @@ export function scanSemMeasurementTables(
       }
 
       if (b.cr !== null) {
-        const crCalc = semCr(ls);
         const crLo = semCr(lo);
         const crHi = semCr(hi);
         const lowBound = crLo - b.cr.halfStep;
         const highBound = crHi + b.cr.halfStep;
+        const plsRhoALikely =
+          isPlsDoc &&
+          !crExplicitRhoC &&
+          b.ave !== null &&
+          aveGap < 0.01 &&
+          b.cr.value < lowBound &&
+          lowBound - b.cr.value <= 0.05;
+        const lowerAllowed =
+          (hasCorrResidOrOrdinalOmega && b.cr.value < lowBound) || plsRhoALikely;
         const gap =
           b.cr.value < lowBound
-            ? lowBound - b.cr.value
+            ? lowerAllowed
+              ? 0
+              : lowBound - b.cr.value
             : b.cr.value > highBound
               ? b.cr.value - highBound
               : 0;
@@ -3254,6 +3842,7 @@ export function scanSemMeasurementTables(
       }
 
       if (issues.length) {
+        const fIdx = findings.length;
         findings.push({
           id: `sem-load-${tbl.id}-${bIdx}`,
           detector: "corr_matrix",
@@ -3266,7 +3855,404 @@ export function scanSemMeasurementTables(
           assumption:
             "Applies to standardized reflective measurement-model loadings with uncorrelated error terms (1 − λ²) and no unreported deleted items.",
         });
+        tblMismatchMeta.push({
+          findingIdx: fIdx,
+          construct: b.construct,
+          repCr: b.cr?.value ?? null,
+          calcCr: crCalc,
+          repAve: b.ave?.value ?? null,
+          calcAve: aveCalc,
+        });
       }
+    }
+
+    for (const a of tblMismatchMeta) {
+      for (const b of tblMismatchMeta) {
+        if (a.findingIdx >= b.findingIdx) continue;
+        const crSwap =
+          a.repCr !== null &&
+          b.repCr !== null &&
+          Math.abs(a.repCr - b.calcCr) <= 0.025 &&
+          Math.abs(b.repCr - a.calcCr) <= 0.025;
+        const aveSwap =
+          a.repAve !== null &&
+          b.repAve !== null &&
+          Math.abs(a.repAve - b.calcAve) <= 0.025 &&
+          Math.abs(b.repAve - a.calcAve) <= 0.025;
+        if (crSwap || aveSwap) {
+          const fa = findings[a.findingIdx];
+          const fb = findings[b.findingIdx];
+          if (fa && !fa.explanation.includes("transposition")) {
+            fa.explanation += ` Possible row transposition: ${a.construct}'s printed values match ${b.construct}'s computed values, and vice versa.`;
+          }
+          if (fb && !fb.explanation.includes("transposition")) {
+            fb.explanation += ` Possible row transposition: ${b.construct}'s printed values match ${a.construct}'s computed values, and vice versa.`;
+          }
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
+function logFact2x2(n: number): number {
+  if (n <= 1) return 0;
+  if (n <= 50) {
+    let sum = 0;
+    for (let i = 2; i <= n; i++) sum += Math.log(i);
+    return sum;
+  }
+  const x = n + 1;
+  return (
+    (x - 0.5) * Math.log(x) -
+    x +
+    0.5 * Math.log(2 * Math.PI) +
+    1 / (12 * x) -
+    1 / (360 * x * x * x) +
+    1 / (1260 * x * x * x * x * x)
+  );
+}
+
+function logChoose2x2(n: number, k: number): number {
+  if (k < 0 || k > n) return -Infinity;
+  return logFact2x2(n) - logFact2x2(k) - logFact2x2(n - k);
+}
+
+function pFromFisher2x2OneSided(a: number, n1: number, b: number, n2: number): number {
+  if (a < 0 || b < 0 || n1 <= 0 || n2 <= 0 || a > n1 || b > n2 || n1 + n2 > 200000) {
+    return NaN;
+  }
+  const s = a + b;
+  const lo = Math.max(0, s - n2);
+  const hi = Math.min(n1, s);
+  const logDenom = logChoose2x2(n1 + n2, s);
+  let pLess = 0;
+  let pGreater = 0;
+  for (let k = lo; k <= hi; k++) {
+    const p = Math.exp(logChoose2x2(n1, k) + logChoose2x2(n2, s - k) - logDenom);
+    if (k <= a) pLess += p;
+    if (k >= a) pGreater += p;
+  }
+  return Math.min(1, pLess, pGreater);
+}
+
+function gTestPValue2x2(a: number, n1: number, b: number, n2: number): number {
+  const c = n1 - a;
+  const d = n2 - b;
+  const total = n1 + n2;
+  const r1 = a + b;
+  const r2 = c + d;
+  if (total <= 0 || r1 <= 0 || r2 <= 0) return 1;
+  const cells: Array<[number, number]> = [
+    [a, (n1 * r1) / total],
+    [c, (n1 * r2) / total],
+    [b, (n2 * r1) / total],
+    [d, (n2 * r2) / total],
+  ];
+  let g = 0;
+  for (const [obs, exp] of cells) {
+    if (obs > 0 && exp > 0) g += 2 * obs * Math.log(obs / exp);
+  }
+  return pFromChi2(g, 1);
+}
+
+function parseProseCount(raw: string): number | null {
+  const lower = raw.toLowerCase();
+  const mapped = PROSE_WORD_NUM[lower];
+  if (mapped !== undefined) return mapped;
+  const cleaned = raw.replace(/,/g, "");
+  if (!/^\d+$/.test(cleaned)) return null;
+  const val = Number(cleaned);
+  return Number.isSafeInteger(val) ? val : null;
+}
+
+function prosePercentConsistent(
+  count: number,
+  total: number,
+  pctRaw: string,
+  hasLt: boolean,
+): boolean {
+  const norm = pctRaw.replace("·", ".");
+  if (hasLt) {
+    const bound = Number(norm);
+    return Number.isFinite(bound) && (100 * count) / total <= bound + 0.5;
+  }
+  const dot = norm.indexOf(".");
+  const places = dot === -1 ? 0 : norm.length - dot - 1;
+  const scale = 10 ** places;
+  const printedInt = Number(norm.replace(".", ""));
+  if (!Number.isFinite(printedInt)) return false;
+  return 2 * Math.abs(100 * count * scale - total * printedInt) <= total * 1.05;
+}
+
+export function scanEstimateSeZMismatch(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  if (!EST_SE_DOC_CTX_RE.test(text)) return findings;
+  const seen = new Set<string>();
+
+  for (const m of text.matchAll(EST_SE_Z_RE)) {
+    const estRaw = m[1];
+    const seRaw = m[2];
+    const zRaw = m[3];
+    if (!estRaw || !seRaw || !zRaw || m.index === undefined) continue;
+
+    const start = Math.max(0, m.index - 120);
+    const end = Math.min(text.length, m.index + m[0].length + 80);
+    const ctx = text.slice(start, end);
+    if (EST_NON_SE_LOCAL_CTX_RE.test(ctx)) continue;
+
+    const estNorm = estRaw.replace(/[−–]/g, "-");
+    const zNorm = zRaw.replace(/[−–]/g, "-");
+    const est = Math.abs(Number(estNorm));
+    const se = Number(seRaw);
+    const z = Math.abs(Number(zNorm));
+    if (!Number.isFinite(est) || !Number.isFinite(se) || !Number.isFinite(z)) continue;
+    if (se <= 0 || z < 1.0) continue;
+
+    const de = roundingHalfStep(estNorm.replace(/^[+-]/, ""));
+    const ds = roundingHalfStep(seRaw);
+    const dz = roundingHalfStep(zNorm.replace(/^[+-]/, ""));
+    const seLo = Math.max(1e-9, se - ds);
+    const seHi = se + ds;
+    const estLo = Math.max(0, est - de);
+    const estHi = est + de;
+    const zLo = estLo / seHi;
+    const zHi = estHi / seLo;
+
+    const outsideLow = z + dz < zLo - 0.5;
+    const outsideHigh = z - dz > zHi + 0.5;
+    if (!outsideLow && !outsideHigh) continue;
+
+    const key = `${estRaw}|${seRaw}|${zRaw}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const pointZ = est / se;
+    const gap = outsideHigh ? z - dz - zHi : zLo - (z + dz);
+    findings.push({
+      id: `est-se-z-${findings.length + 1}`,
+      detector: "estimate_se_z",
+      label: "Reported Z-score incompatible with printed estimate ± SE",
+      severity: gap >= 1.5 ? "CRITICAL" : "HIGH",
+      excerpt: m[0].replace(/\s+/g, " ").trim().slice(0, 220),
+      reported: `${estRaw} ± ${seRaw} (Z = ${zRaw})`,
+      computed: `|est|/SE = ${pointZ.toFixed(2)} (rounding-feasible |Z| ∈ [${zLo.toFixed(2)}, ${zHi.toFixed(2)}])`,
+      explanation: `Even allowing full half-ULP rounding on both the printed estimate (${estRaw} ∈ [${estLo.toFixed(3)}, ${estHi.toFixed(3)}]) and standard error (${seRaw} ∈ [${seLo.toFixed(3)}, ${seHi.toFixed(3)}]), |estimate|/SE lies in [${zLo.toFixed(2)}, ${zHi.toFixed(2)}], excluding the printed Z = ${zRaw} (gap ${gap.toFixed(2)} beyond rounding bounds).`,
+      assumption:
+        "Assumes ± denotes 1 standard error (SE) of the immediately associated estimate and Z = estimate / SE (confirm the spread is not a standard deviation, CI half-width, or from a different estimator).",
+    });
+  }
+
+  return findings;
+}
+
+export function scanProseTwoArmPValue(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const prose = text.replace(/=== TABLE[\s\S]*?(?=\n\n|$)/g, " ");
+
+  for (const m of prose.matchAll(PROSE_TWO_ARM_P_RE)) {
+    const k1Raw = m[1];
+    const lt1 = Boolean(m[2]);
+    const pct1 = m[3];
+    const n1Raw = m[4];
+    const k2Raw = m[5];
+    const lt2 = Boolean(m[6]);
+    const pct2 = m[7];
+    const n2Raw = m[8];
+    const pRaw = m[9];
+    if (
+      !k1Raw ||
+      !pct1 ||
+      !n1Raw ||
+      !k2Raw ||
+      !pct2 ||
+      !n2Raw ||
+      !pRaw ||
+      m.index === undefined
+    ) {
+      continue;
+    }
+
+    const k1 = parseProseCount(k1Raw);
+    const n1 = parseProseCount(n1Raw);
+    const k2 = parseProseCount(k2Raw);
+    const n2 = parseProseCount(n2Raw);
+    const pRep = Number(pRaw.replace("·", "."));
+    if (
+      k1 === null ||
+      n1 === null ||
+      k2 === null ||
+      n2 === null ||
+      !Number.isFinite(pRep) ||
+      n1 < 10 ||
+      n2 < 10 ||
+      k1 > n1 ||
+      k2 > n2 ||
+      pRep <= 0 ||
+      pRep >= 1
+    ) {
+      continue;
+    }
+    if (n1 === n2 && k1 + k2 === n1) continue;
+    if (Math.min(k1 + k2, n1 - k1 + (n2 - k2)) === 0) continue;
+    if (
+      !prosePercentConsistent(k1, n1, pct1, lt1) ||
+      !prosePercentConsistent(k2, n2, pct2, lt2)
+    ) {
+      continue;
+    }
+
+    const ctxStart = Math.max(0, m.index - 120);
+    const ctxEnd = Math.min(prose.length, m.index + m[0].length + 80);
+    const ctx = prose.slice(ctxStart, ctxEnd);
+    if (PROSE_TWO_ARM_SKIP_CTX_RE.test(ctx)) continue;
+
+    const sentStart = Math.max(
+      prose.lastIndexOf("\n", m.index),
+      prose.lastIndexOf(". ", m.index),
+    );
+    const sentencePrefix = prose.slice(
+      sentStart >= 0 ? sentStart + 1 : 0,
+      m.index + m[0].length,
+    );
+    const armCountInSentence = [...sentencePrefix.matchAll(PROSE_ARM_CLAUSE_RE)].length;
+    if (armCountInSentence > 2) continue;
+
+    const pFisher2 = pFromFisher2x2(k1, n1, k2, n2);
+    const pFisher1 = pFromFisher2x2OneSided(k1, n1, k2, n2);
+    const pPearson = chi2PValue2x2(k1, n1, k2, n2, false);
+    const pYates = chi2PValue2x2(k1, n1, k2, n2, true);
+    const pG = gTestPValue2x2(k1, n1, k2, n2);
+    if (!Number.isFinite(pFisher2) || !Number.isFinite(pFisher1)) continue;
+
+    const loP = Math.min(pFisher2, pFisher1, pPearson, pYates, pG);
+    const hiP = Math.max(pFisher2, pPearson, pYates, pG);
+    const tooHigh = pRep > hiP * 5 && pRep - hiP >= 0.004;
+    const tooLow = pRep < loP / 5 && loP - pRep >= 0.004;
+    if (!tooHigh && !tooLow) continue;
+
+    const key = `${k1}/${n1}|${k2}/${n2}|${pRep}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const ratio = tooHigh ? pRep / Math.max(hiP, 1e-12) : loP / Math.max(pRep, 1e-12);
+    findings.push({
+      id: `clin-prose-2x2-${findings.length + 1}`,
+      detector: "clinical_rct_2x2",
+      label: "Prose two-arm counts contradict printed p-value",
+      severity: ratio >= 10 || (pRep <= 0.05 && loP > 0.1) ? "CRITICAL" : "HIGH",
+      excerpt: m[0].replace(/\s+/g, " ").trim().slice(0, 220),
+      reported: `p = ${pRaw.replace("·", ".")}`,
+      computed: `2×2 p ∈ [${loP.toExponential(2)}, ${hiP.toExponential(2)}] (Fisher 2-sided = ${pFisher2.toExponential(2)}, Pearson χ² = ${pPearson.toExponential(2)})`,
+      explanation: `Comparing ${k1}/${n1} vs ${k2}/${n2} across standard unadjusted 2×2 tests yields exact Fisher (two-sided p = ${pFisher2.toExponential(2)}, one-sided p = ${pFisher1.toExponential(2)}), Pearson χ² (p = ${pPearson.toExponential(2)}), Yates χ² (p = ${pYates.toExponential(2)}), and G-test (p = ${pG.toExponential(2)}), differing by ${ratio.toFixed(1)}× from printed p = ${pRaw.replace("·", ".")}.`,
+      assumption:
+        "Assumes an unadjusted two-arm comparison of independent binary proportions (check corresponding results tables for decimal-place transcription typos or stratified/adjusted models).",
+      proof: {
+        method: "fisher2x2",
+        inputs: [k1, n1, k2, n2],
+        reported: pRaw.replace("·", "."),
+        operator: "=",
+      },
+    });
+  }
+
+  return findings;
+}
+
+export function scanGranthamZeroScoreTables(
+  tables: ParsedTextTable[],
+): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+
+  for (const tbl of tables) {
+    const headerBlob = `${tbl.caption} ${tbl.headers.join(" ")}`;
+    if (!GRANTHAM_TABLE_RE.test(headerBlob)) continue;
+
+    const headerCandidates: Array<{ headers: string[]; startRow: number }> = [
+      { headers: tbl.headers, startRow: 0 },
+    ];
+    if (tbl.rows[0]) {
+      headerCandidates.push({ headers: tbl.rows[0], startRow: 1 });
+    }
+
+    let gsCol = -1;
+    let aaCol = -1;
+    let startRow = 0;
+
+    for (const cand of headerCandidates) {
+      const gsCols: number[] = [];
+      let foundAa = -1;
+      for (let c = 0; c < cand.headers.length; c++) {
+        const h = (cand.headers[c] ?? "").trim();
+        if (!h) continue;
+        if (GRANTHAM_COL_RE.test(h) || GRANTHAM_TABLE_RE.test(h)) {
+          gsCols.push(c);
+        } else if (foundAa === -1 && GRANTHAM_AA_COL_RE.test(h)) {
+          foundAa = c;
+        }
+      }
+      if (gsCols.length === 1 && gsCols[0] !== undefined) {
+        gsCol = gsCols[0];
+        aaCol = foundAa;
+        startRow = cand.startRow;
+        break;
+      }
+    }
+
+    if (gsCol === -1) continue;
+
+    let validScoreRows = 0;
+    for (let rIdx = startRow; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row || gsCol >= row.length) continue;
+      const v = parseStrictNumber(row[gsCol] ?? "");
+      if (v !== null && v >= 5 && v <= 215) validScoreRows++;
+    }
+    if (validScoreRows < 2) continue;
+
+    for (let rIdx = startRow; rIdx < tbl.rows.length; rIdx++) {
+      const row = tbl.rows[rIdx];
+      if (!row || gsCol >= row.length || isSpanningRow(row)) continue;
+      const gsCell = (row[gsCol] ?? "").trim();
+      if (!/^0(?:\.0+)?$/.test(gsCell)) continue;
+
+      let aaMatch: { raw: string; aa1: string; aa2: string } | null = null;
+      const colsToCheck =
+        aaCol >= 0 && aaCol < row.length
+          ? [aaCol]
+          : row.map((_, idx) => idx).filter((idx) => idx !== gsCol);
+      for (const c of colsToCheck) {
+        const cell = (row[c] ?? "").trim();
+        const pairM = cell.match(GRANTHAM_AA_PAIR_RE) ?? cell.match(GRANTHAM_AA_POS_RE);
+        const aa1 = pairM?.[1];
+        const aa2 = pairM?.[2];
+        if (aa1 && aa2 && aa1 !== aa2) {
+          aaMatch = { raw: cell, aa1, aa2 };
+          break;
+        }
+      }
+      if (!aaMatch) continue;
+
+      const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 60);
+      const isAspGlu =
+        (aaMatch.aa1 === "D" && aaMatch.aa2 === "E") ||
+        (aaMatch.aa1 === "E" && aaMatch.aa2 === "D");
+      findings.push({
+        id: `grantham-zero-${tbl.id}-${rIdx}`,
+        detector: "grantham_score",
+        label: `Non-synonymous amino acid substitution assigned Grantham score 0 (${tbl.id})`,
+        severity: "CRITICAL",
+        excerpt: `${tbl.id} · ${rowLabel}: ${aaMatch.raw} with GS = ${gsCell}`,
+        reported: `Grantham score = ${gsCell} for ${aaMatch.raw}`,
+        computed: isAspGlu
+          ? "Grantham (1974) D↔E distance = 45 (all distinct amino acid pairs have GS ≥ 5)"
+          : "Grantham (1974) distance ≥ 5 (range 5–215; 0 occurs only for identical amino acids)",
+        explanation: `In Grantham's (1974) physicochemical distance matrix, every non-synonymous substitution between distinct standard amino acids has a strictly positive score (minimum 5 for I↔L, maximum 215 for C↔W${isAspGlu ? ", and 45 for D↔E" : ""}). Assigning GS = 0 to ${aaMatch.raw} is impossible under Grantham's metric and typically indicates a missing/zeroed lookup cell.`,
+        assumption:
+          "Applies to standard 20-amino-acid missense substitutions scored by Grantham (1974) physicochemical distance.",
+      });
     }
   }
 
@@ -3303,10 +4289,16 @@ export function scanClinicalAndMatrixTables(text: string): {
           ...scanBetaRatioTables(tables),
           ...scanExtremeSmdTables(tables),
           ...scanCorrelationMatrices(tables),
-          ...scanSemMeasurementTables(tables),
+          ...scanSemMeasurementTables(tables, text),
+          ...scanGranthamZeroScoreTables(tables),
+          ...scanAttainedExtremeSdBounds(tables),
+          ...scanMissingSubgroupVariance(tables),
         ]
       : []),
     ...scanProseRatioCiBounds(text),
+    ...scanEstimateSeZMismatch(text),
+    ...scanProseTwoArmPValue(text),
+    ...scanMannWhitneyGrimu(text),
   ];
   const dedup = new Set<string>();
   const findings = rawFindings.filter((f) => {

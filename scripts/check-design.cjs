@@ -17,6 +17,7 @@ const origin = process.env.PUBBUG_API_URL || "https://pubbug.org";
           assert.equal(await page.locator(".example button").count(),0);
           if(width===390){
             await page.locator(".nav-more summary").click();
+            await page.getByRole("button",{name:"Take part",exact:true}).click();
             await page.locator(".nav-more a[href='/checks']").waitFor();
             await page.locator(".nav-more summary").click();
           }

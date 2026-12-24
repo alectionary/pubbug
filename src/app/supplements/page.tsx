@@ -9,11 +9,11 @@ import {
 export const metadata = buildMetadata({
   title: "Supplement and PRNG seed screener (.xlsx, .csv, .tsv)",
   description:
-    "Screen .xlsx, .csv, and .tsv source data 100% locally in your browser for NumPy/Python PRNG seeds, cloned or constant-shifted columns, live RAND() formulas, and hidden sheets.",
+    "Screen .xlsx, .csv, and .tsv source data 100% locally in your browser for NumPy/Python PRNG seeds, identical or constant-shifted columns, live RAND() formulas, and hidden sheets.",
   path: "/supplements",
   ogTitle: "Screen source spreadsheets & PRNG seeds locally · PubBug",
   ogDescription:
-    "Check .xlsx or .csv source data locally for NumPy/Python PRNG seeds, cloned curves, and live RAND() formulas. Nothing leaves your browser.",
+    "Check .xlsx or .csv source data locally for NumPy/Python PRNG seeds, identical curves, and live RAND() formulas. Nothing leaves your browser.",
   ogImage: {
     url: "/api/og/supplements",
     width: 1200,
@@ -35,7 +35,7 @@ export default function Page() {
             path: "/supplements",
             featureList: [
               "NumPy and Python PRNG seed detection",
-              "Cloned and constant-shifted column screening",
+              "Identical and constant-shifted column screening",
               "Live RAND() and RANDBETWEEN() formula detection",
               "Hidden sheet inspection without uploading files",
             ],

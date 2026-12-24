@@ -1,0 +1,165 @@
+.directory {max-width: 1000px; margin: auto}
+.directory h1 {
+  margin: 0;
+  font: 500 clamp(34px, 4vw, 48px)/1.08 var(--serif);
+  letter-spacing: -.025em;
+}
+.lead {margin: 8px 0; max-width: 66ch; color: var(--dim); line-height: 1.5}
+.outcomes, .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  align-items: center;
+  font-size: 14px;
+}
+.outcomes a, .links a {display: inline-flex; align-items: center; min-height: 40px}
+.links {margin-top: 20px}
+.directory :global(.tracker-section) {margin: 14px 0 0; padding: 0; border: 0}
+.directory :global(.tracker-summary) {font: 500 14px var(--sans); flex-wrap: wrap}
+.directory :global(.tracker-row) {padding: 20px; align-items: baseline}
+.directory :global(.tracker-row) h3 {font: 500 clamp(21px, 2vw, 25px)/1.22 var(--serif); letter-spacing: -.015em}
+.directory :global(.tracker-main) > a {position: relative; z-index: 2; display: block; width: fit-content; margin-block: 6px}
+.directory :global(.case-source-link) {font-size: 14px; color: var(--green-dark); text-decoration: none}
+.directory :global(.case-source-link):hover {text-decoration: underline}
+.directory :global(.tracker-main) details {margin: 4px 0 0; max-width: 100%; width: fit-content; font-size: 13px; color: var(--dim)}
+.directory :global(.tracker-main) summary {cursor: pointer; padding: 6px 0; font-weight: 500}
+.directory :global(.tracker-search) input {font-size: 16px}
+.directory :global(.tracker-tab) {min-height: 38px}
+@media (max-width: 720px) {
+  .directory :global(.tracker-row) {padding: 16px 12px; row-gap: 4px; column-gap: 10px}
+  .directory :global(.tracker-toolbar-top) {padding: 10px; gap: 6px}
+  .directory :global(.tracker-tabs) {gap: 0}
+  .directory :global(.tracker-tab) {padding-inline: 8px}
+  .directory :global(.tracker-search) {flex-basis: 100%}
+  .directory :global(.tracker-summary) {font-size: 13px}
+  .directory :global(.tracker-status) {margin-left: 18px}
+  .outcomes {column-gap: 14px}
+}
+.directory :global(.result-tools), .directory :global(.result-actions) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.directory :global(.result-tools) {
+  padding: 10px 16px;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--line);
+  color: var(--dim);
+  background: color-mix(in srgb, var(--well) 36%, var(--surface));
+}
+.directory :global(.result-tools) :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font: 500 12.5px/1.2 var(--sans);
+  color: var(--dim);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 130ms var(--ease), border-color 130ms var(--ease), color 130ms var(--ease);
+}
+.directory :global(.result-tools) :is(a, button):hover {
+  background: var(--well);
+  border-color: var(--control);
+  color: var(--ink);
+  text-decoration: none;
+}
+.directory :global(.result-tools) [role="status"] {
+  font-size: 12.5px;
+  color: var(--ok);
+}
+.directory :global(.result-actions) {
+  margin-top: 8px;
+  gap: 6px 8px;
+}
+.directory :global(.result-actions) :global(.run) {
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  line-height: 1.2;
+}
+.directory :global(.result-actions) details {
+  margin: 0;
+  width: fit-content;
+  max-width: 100%;
+}
+.directory :global(.result-actions) details[open] {
+  flex-basis: 100%;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--well) 60%, var(--surface));
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.directory :global(.result-actions) details p {
+  font: 400 14.5px/1.55 var(--sans);
+  max-width: 68ch;
+  color: var(--ink);
+  margin: 8px 0;
+}
+.directory :global(.result-actions) details p:nth-of-type(2) {
+  color: var(--dim);
+}
+.directory :global(.result-actions) summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font: 500 12.5px/1.2 var(--sans);
+  color: var(--dim);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 130ms var(--ease), border-color 130ms var(--ease), color 130ms var(--ease);
+}
+.directory :global(.result-actions) summary::-webkit-details-marker {
+  display: none;
+}
+.directory :global(.result-actions) summary::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: translateY(-1px) rotate(45deg);
+  transition: transform 140ms var(--ease), border-color 140ms var(--ease);
+  flex-shrink: 0;
+}
+.directory :global(.result-actions) summary:hover {
+  background: var(--well);
+  border-color: var(--control);
+  color: var(--ink);
+}
+.directory :global(.result-actions) details[open] > summary {
+  background: var(--well);
+  border-color: var(--control);
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.directory :global(.result-actions) details[open] > summary::after {
+  transform: translateY(1.5px) rotate(-135deg);
+  border-color: var(--ink);
+}
+.directory :global(.result-actions) :global(.result-tools) {
+  padding: 8px 0 0;
+  margin-top: 8px;
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+}
+@media (max-width: 720px) {
+  .directory :global(.result-tools) {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+}

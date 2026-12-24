@@ -54,7 +54,17 @@ export default async function Page({ params }: Props) {
   if (!c) notFound();
   const unified = findUnifiedCase(slug);
   const data = await community().catch(() => null);
-  const responses = data && records(data).filter(r => r.key === slug);
+  const allRecords = data ? records(data) : null;
+  const responses = allRecords ? allRecords.filter(r => r.key === slug) : null;
+  const nextDropMs = Date.UTC(2026, 11, 14) + (week + 1) * 604800000;
+  const nextDropDate = new Date(nextDropMs).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const daysRemaining = Math.max(1, Math.ceil((nextDropMs - Date.now()) / 86400000));
   const title = c.question;
   return <div className="narrow first-audit">
     <nav className="breadcrumb-bar" aria-label="Breadcrumb">
@@ -79,10 +89,25 @@ export default async function Page({ params }: Props) {
     <div className="actions">
       <Invite question={title} url={"https://pubbug.org/weekly/" + slug} />
       <WatchButton doi={c.doi} title={c.title}/>
+      <a href="/feed.xml">Weekly RSS</a>
+      <a href="/checks#first=1">Next open check</a>
       <a href={unified?.canonicalPath ?? "/cases/" + slug}>Full discussion</a>
     </div>
     {week>0 && <h2>Previous reviews</h2>}
-    <p>Each Monday at 00:00 UTC, <a href="/weekly">the featured paper</a> changes. Share this page to keep the same question.</p>
-    {Array.from({length:Math.min(week,8)},(_,i) => scheduled(week-i-1)).map(s => <p key={s}><a href={"/weekly/"+s}>{leads.find(l=>l.slug===s)?.question}</a></p>)}
+    <p>Each Monday at 00:00 UTC, <a href="/weekly">the featured paper</a> changes. Next drop: {nextDropDate} (00:00 UTC · {daysRemaining} {daysRemaining === 1 ? "day" : "days"}). Share this page to keep the same question.</p>
+    {Array.from({length:Math.min(week,8)},(_,i) => scheduled(week-i-1)).map(s => {
+      const count = allRecords ? allRecords.filter(r => r.key === s).length : null;
+      return <p key={s}>
+        <a href={"/weekly/"+s}>{leads.find(l=>l.slug===s)?.question}</a>
+        {count !== null && (
+          <>
+            {" · "}
+            {count === 0
+              ? "0 responses · Needs first check"
+              : `${count} ${count === 1 ? "response" : "responses"}`}
+          </>
+        )}
+      </p>;
+    })}
   </div>;
 }

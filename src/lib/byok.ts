@@ -61,8 +61,9 @@ export const BYOK_PROVIDERS: readonly ByokProviderMeta[] = [
     shortLabel: "Gemini API",
     keyPlaceholder: "AIza...",
     keyHint: "Calls generativelanguage.googleapis.com directly from your browser.",
-    defaultModel: "gemini-2.5-pro",
+    defaultModel: "gemini-4-neon",
     models: [
+      { value: "gemini-4-neon", label: "Gemini 4 Neon" },
       { value: "gemini-2.5-pro", label: "Gemini 2.5 Pro" },
       { value: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
     ],
@@ -199,10 +200,18 @@ export function removeByokConfig(provider: ByokProvider): Partial<Record<ByokPro
 
 function normalizeCustomBase(raw?: string): string {
   const value = (raw || "http://127.0.0.1:11434/v1").trim().replace(/\/+$/, "");
-  if (!/^https?:\/\//i.test(value)) {
-    throw Error("Base URL must start with http:// or https://.");
+  const url = new URL(value);
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (url.protocol !== "https:" && !(local && url.protocol === "http:")) {
+    throw Error("Use HTTPS for remote models or HTTP on localhost.");
   }
-  return value;
+  if (url.username || url.password || url.search || url.hash) {
+    throw Error("Use a base URL without credentials, query parameters or fragments.");
+  }
+  if (/^(?:.*\.)?pubbug\.org\.?$/i.test(url.hostname) || (typeof window !== "undefined" && url.origin === window.location.origin)) {
+    throw Error("Choose a model endpoint outside PubBug.");
+  }
+  return url.href.replace(/\/+$/, "");
 }
 
 async function readErrorText(res: Response): Promise<string> {
@@ -284,6 +293,9 @@ export async function runByokStream(
     if (config.provider === "anthropic") {
       const res = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
+        redirect: "error",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
         headers: {
           "Content-Type": "application/json",
           "x-api-key": apiKey,
@@ -320,10 +332,13 @@ export async function runByokStream(
         }
       });
     } else if (config.provider === "gemini-api") {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
       const res = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        redirect: "error",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: promptText }] }],
           generationConfig: { responseMimeType: "application/json" },
@@ -337,11 +352,11 @@ export async function runByokStream(
       await consumeSseLines(res, (data) => {
         try {
           const parsed = JSON.parse(data) as {
-            candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+            candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
           };
           const parts = parsed.candidates?.[0]?.content?.parts || [];
           for (const part of parts) {
-            if (typeof part.text === "string") pushChunk(part.text);
+            if (!part.thought && typeof part.text === "string") pushChunk(part.text);
           }
         } catch {}
       });
@@ -362,9 +377,13 @@ export async function runByokStream(
       }
       const res = await fetch(endpoint, {
         method: "POST",
+        redirect: "error",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
         headers,
         body: JSON.stringify({
           model,
+          ...(config.provider === "openai" ? { store: false } : {}),
           stream: true,
           messages: [{ role: "user", content: promptText }],
         }),

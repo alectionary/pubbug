@@ -247,6 +247,7 @@ def publish(path, data):
 
 def export(db,cases,root):
     summaries=[]
+    monitoring=[]
     for case in cases:
         doi=case["doi"].lower()
         source=db.execute("SELECT total,updated,cursor,error,work FROM papers WHERE doi=?",(doi,)).fetchone()
@@ -273,6 +274,8 @@ def export(db,cases,root):
         dest=root/(case["caseId"]+".json")
         publish(dest,output)
         summaries.append(dict(output,examples=entries[:1] if output["candidates"] else []))
+        monitoring.append(dict(output,examples=[row for row in output["examples"] if row["kind"]!="citation"]))
+    publish(root/"monitoring.json",monitoring)
     publish(root/"index.json",summaries)
 
 def run():

@@ -40,7 +40,7 @@ All user-facing views are organized under four explicit bounded surfaces (`src/l
    For AI manuscript verification (`/notebook`, `/studio`), unpublished drafts carry an explicit **`CustodyClass`**:
    - **`browser-only`**: Deterministic local pre-scan (arithmetic, Statcheck, GRIM, ML bounds, clinical tables, wording) with zero network traffic. Always runs as Layer 0 and deterministically replays AI math candidates.
    - **`user-managed-ai`**: Draft goes straight from the browser or local companion (`127.0.0.1:3976`) to the user's own AI provider (OpenAI, Anthropic, Gemini, OpenRouter, Ollama) or local CLI subscription. Zero PubBug server hop.
-   - **`pubbug-zero-retention`**: Draft is processed in memory via PubBug's stateless `/api/private-audit` relay funded by the shared `validator_credits` / `validator_shot_tokens` wallet and atomic `credit_runs` state machine (`standard` = 1 credit, `cross_model` = 2 credits). Manuscript bytes, filenames, prompts, and findings are discarded immediately; only non-sensitive accounting receipts (`runId`, `tier`, `model`, `cost`) are recorded, and failed or timed-out runs auto-refund. Private reviews have zero write path into `InvestigationCase` or `entries`.
+   The author controls when to copy a prompt or send text. Each direct review requires consent for the selected destination. PubBug has no hosted inference or payment route. Private reviews have no write path to `InvestigationCase` or `entries`.
 3. **Community & Governance (`community`):** `/community`, `/contribute`, `/review`, `/moderation`, `/ideas`, `/journal-club`, `/participation`, `/start`, `/join`, `/me`.
 4. **Agent & Compute Infrastructure (`infrastructure`):** `/agents`, `/compute`, `/companion`, `/extension`.
 

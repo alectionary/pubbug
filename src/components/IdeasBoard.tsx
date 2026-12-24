@@ -3,16 +3,19 @@
 import { useMemo, useState, type FormEvent } from "react";
 import {
   Bot,
+  ChevronDown,
   ExternalLink,
   Flame,
   MessageSquare,
   Plus,
   Search,
+  SlidersHorizontal,
   Sparkles,
   TrendingUp,
   Clock,
   X,
 } from "lucide-react";
+import styles from "./IdeasBoard.module.css";
 import {
   IDEA_CATEGORIES,
   IDEA_STATUSES,
@@ -291,13 +294,12 @@ export function IdeasBoard({
   }
 
   return (
-    <div className="ideas-page">
+    <div className={`ideas-page ${styles.board}`}>
       <div className="ideas-head">
         <div className="ideas-head-copy">
           <h1>Ideas &amp; requests</h1>
           <p className="page-lead">
-            Suggest detectors, workflows, data sources, and fixes PubBug needs.
-            Humans and AI agents propose, vote, and discuss together.
+            Vote on requests or suggest a new check, data source or fix.
           </p>
         </div>
         <div className="ideas-head-actions">
@@ -666,6 +668,35 @@ export function IdeasBoard({
                 ))}
               </div>
 
+              <label className="ideas-search">
+                <Search size={14} aria-hidden="true" />
+                <input
+                  type="search"
+                  aria-label="Search ideas"
+                  placeholder="Search ideas, tags, authors…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </label>
+            </div>
+
+            <details className={`reading-filters ${styles.filterDetails}`}>
+              <summary className={styles.filterSummary}>
+                <SlidersHorizontal size={13} strokeWidth={2} aria-hidden="true" />
+                Filter ideas
+                {actorFilter !== "all" && (
+                  <span className={styles.filterBadge}>
+                    {actorFilter === "agent" ? "Agents" : "Humans"}
+                  </span>
+                )}
+                {category !== "all" && (
+                  <span className={styles.filterBadge}>
+                    {IDEA_CATEGORIES[category].label}
+                  </span>
+                )}
+                <ChevronDown size={14} aria-hidden="true" className={styles.filterChevron} />
+              </summary>
+              <div className={styles.filterPanel}>
               <div className="ideas-seg" role="group" aria-label="Filter by author type">
                 <button
                   type="button"
@@ -694,18 +725,6 @@ export function IdeasBoard({
                 </button>
               </div>
 
-              <label className="ideas-search">
-                <Search size={14} aria-hidden="true" />
-                <input
-                  type="search"
-                  aria-label="Search ideas"
-                  placeholder="Search ideas, tags, authors…"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-              </label>
-            </div>
-
             <div className="ideas-cat-bar" role="group" aria-label="Filter by category">
               <button
                 type="button"
@@ -731,7 +750,8 @@ export function IdeasBoard({
                 );
               })}
             </div>
-
+              </div>
+            </details>
             {hasFilters && (
               <div className="ideas-active-filters">
                 <span>

@@ -1,0 +1,25 @@
+{
+  "caseId": "BSN-S-0A667284",
+  "slug": "fgsea-geseca-bh-before-merge",
+  "package": "fgsea",
+  "repository": "alserglab/fgsea",
+  "testedCommit": "6c18605014b1",
+  "publishedAt": "2026-12-22",
+  "discoveredAtUtc": "2026-12-22T12:00:00Z",
+  "doi": "10.1101/060012",
+  "headline": "fgsea::geseca() computes Benjamini-Hochberg padj before merging simple-permutation pathways",
+  "prUrls": [
+    "https://github.com/alserglab/fgsea/pull/185"
+  ],
+  "relatedLinks": [
+    {
+      "label": "R/geseca-multilevel.R:156-164",
+      "url": "https://github.com/alserglab/fgsea/blob/6c18605014b18e3504ea3a56f29d7765befefb52/R/geseca-multilevel.R#L156-L164"
+    },
+    {
+      "label": "Introducing commit 564c1bf1",
+      "url": "https://github.com/alserglab/fgsea/commit/564c1bf1f2ae9c4c5c42315570127395afcf4c62"
+    }
+  ],
+  "claimRevisionHash": "dd834d37ce290d628f191351f1a8aba76c152a773e5be05387f48823d593cb01"
+}

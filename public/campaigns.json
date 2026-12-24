@@ -1,0 +1,104 @@
+[
+  {
+    "id": "second-reading-2026-12",
+    "registered": "2026-12-19",
+    "selection": "First 18 case IDs sorted by SHA-256 of the commit ID, a colon and the case ID. All 180 published article openings at this commit are eligible. No replacements.",
+    "frame": "db5ae21a904066c9d6825b1161e06382b973c4d5",
+    "reason": "Check whether a published PubBug interpretation follows from its source, including cases with no previous challenge.",
+    "checks": "Read the source independently. Record the comparison, assumptions, alternative explanations and whether the conclusion follows. Disclose shared tools and conflicts.",
+    "failure": "A material error changes the observation or its interpretation. Keep wording changes, unresolved reviews and unretrievable sources separate. Count a decision only after conflict checks and independent assessment.",
+    "sample": [
+      {
+        "caseId": "BSN-P-2ED8A993",
+        "revision": "6659c52c554a2e47ceb20457940f055d3acea2537c0c9b5608a4f78e02c22c19",
+        "title": "Two diffraction scans agree up to 30 degrees"
+      },
+      {
+        "caseId": "BSN-P-D3C7E382",
+        "revision": "734754c642c8819d2557ef52d63b69d137dd9051ebd063df9d5fff4c5dec7157",
+        "title": "Two emission curves in Figure S29 nearly overlap"
+      },
+      {
+        "caseId": "BSN-P-C30F7EC6",
+        "revision": "6076bac187ae3ec23357b788b3a600bfe526f921ae391dfa527452199a38381d",
+        "title": "Two chambers share a single plotted signal"
+      },
+      {
+        "caseId": "BSN-P-28E919BC",
+        "revision": "166115a41f2c46e4c235657dadf63b6573940663e4b1605b98d7e90147aa7b80",
+        "title": "One infrared trace predicts another across 6,950 points"
+      },
+      {
+        "caseId": "BSN-P-C516830B",
+        "revision": "8c3d9706e118c93d62259a809bb6ea2b0cfb71e7cc1cdfeb1e24615f230c0ac1",
+        "title": "Two spectra match at every nonzero reading an hour apart"
+      },
+      {
+        "caseId": "PB-001",
+        "revision": null,
+        "title": "How a missing zero changed a study of black plastic"
+      },
+      {
+        "caseId": "BSN-P-11FA48FF",
+        "revision": "1e188a5c00c5f010e945b5e3e1ad7dd61391975efe3b74d164e7541545908cdb",
+        "title": "The same purple cell clusters appear under two treatment labels"
+      },
+      {
+        "caseId": "BSN-P-2E8CC414",
+        "revision": "1fa813c8391921ccd4bae1b03f6b58b0fa37ea9103e27c9a0a8c988783bc0da6",
+        "title": "Spreadsheet formulas generate values described as independent growth measurements"
+      },
+      {
+        "caseId": "BSN-P-20055E30",
+        "revision": "d00b57e626968db4c08b72c8c4ddde190fbc285e2db3cf8cd5c84a405b46aa66",
+        "title": "The swallowing test’s reported negative predictive value depends on prevalence"
+      },
+      {
+        "caseId": "BSN-P-1636163F",
+        "revision": "ee515334d97e5bc59ffb6e6f56d229bc8f8562fa5ff635b2a5e45c9c5593a221",
+        "title": "Raman spectra at different exposure times follow the same shape"
+      },
+      {
+        "caseId": "BSN-P-66AEEA2E",
+        "revision": "c29d6d4bfb39ed0783df6084330758e4951f005b0a800b54e08b4d3df5060ed9",
+        "title": "A calculation links diffraction readings before and after catalyst use"
+      },
+      {
+        "caseId": "BSN-P-B3394769",
+        "revision": "e7db3265df52f529b2762ba32fcd7129292da02778f55959923f5f6b8cb59fba",
+        "title": "The odds ratio falls outside its reported confidence interval"
+      },
+      {
+        "caseId": "BSN-P-BB9F338E",
+        "revision": "e17bcc1330b1d8386f9050f5db96c976c0c1e077d28cd2b5acc5790633a769de",
+        "title": "Two infrared traces stay almost the same distance apart"
+      },
+      {
+        "caseId": "BSN-P-23B39DAC",
+        "revision": "38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84",
+        "title": "A six-point limit rules out eleven reported symptom summaries"
+      },
+      {
+        "caseId": "BSN-P-419CB60C",
+        "revision": "833425c675be8585e8bc4bf6ab38287c0c3de880d353d960a4a9301ef32fe8bb",
+        "title": "Voltage predicts almost every change in eleven resistance curves"
+      },
+      {
+        "caseId": "BSN-P-70A89289",
+        "revision": "cce73ed2b4d247f806e54f2b661d319345f8213208c0ab468f2d67af6e63b3fc",
+        "title": "The guideline counts 100 more coronary events than the trials account for"
+      },
+      {
+        "caseId": "BSN-P-27B95CBB",
+        "revision": "43651bebfe9303a0d71a9b6b0608a8944784065abd0b9ec2b3f63a48b403638f",
+        "title": "Battery curves overlap after a vertical shift"
+      },
+      {
+        "caseId": "BSN-P-9E7DFEF7",
+        "revision": "38c181fb8dcf3f87e152e560cb7d7bd737f1f0dea5e798df5f9baf65e90d6620",
+        "title": "The 30-hour and 60-day curves share every photon count"
+      }
+    ],
+    "results": []
+  }
+]

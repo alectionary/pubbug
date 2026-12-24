@@ -1,0 +1,27 @@
+{
+  "caseId": "BSN-S-8168AC78",
+  "slug": "bcftools-mpileup-info-fs-pmf",
+  "package": "bcftools",
+  "repository": "samtools/bcftools",
+  "testedCommit": "2018f6665066",
+  "publishedAt": "2026-12-22",
+  "discoveredAtUtc": "2026-12-22T12:00:00Z",
+  "doi": "10.1093/gigascience/giab008",
+  "headline": "bcftools mpileup -a INFO/FS outputs a point probability instead of Fisher's exact p-value",
+  "prUrls": [],
+  "relatedLinks": [
+    {
+      "label": "samtools/bcftools Issue #2634",
+      "url": "https://github.com/samtools/bcftools/issues/2634"
+    },
+    {
+      "label": "bam2bcf.c:1165 at tested commit",
+      "url": "https://github.com/samtools/bcftools/blob/2018f66650663e861f722b99f04e481b4176b199/bam2bcf.c#L1165"
+    },
+    {
+      "label": "Staged patch branch",
+      "url": "https://github.com/dnncha/bcftools/tree/fix/mpileup-info-fs-fisher-pval"
+    }
+  ],
+  "claimRevisionHash": "a03ef898f153e8c8d8950105eafaed414620384a62918b8fe7bcb9b8fb57e37a"
+}

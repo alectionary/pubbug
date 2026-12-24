@@ -143,6 +143,7 @@ test("matchesTriagePreset covers all 6 presets accurately", () => {
     ["all", "headline", "p0", "cited", "figures", "needs-check"],
   );
 
+  assert.doesNotMatch(JSON.stringify(TRIAGE_PRESETS), /expose a synthetic artifact/i);
   const p0HeadlineCited = {
     triage: {
       structuralSeverity: "headline-reversing",

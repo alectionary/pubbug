@@ -12,11 +12,6 @@ const {
   synthesizeCrossModelAudit,
   exportPrivateReview,
 } = require("@/lib/domain/private-audit");
-const {
-  sanitizeCreditMetadata,
-  canTransitionCreditRun,
-  tierCreditCost,
-} = require("@/lib/domain/credits");
 
 function makeCrossModelFixture(model, extraMath) {
   return parsePrivateAiAudit(
@@ -42,8 +37,8 @@ function makeCrossModelFixture(model, extraMath) {
       reviewerQuestions: ["Clarify blinding."],
     }),
     {
-      custodyClass: "pubbug-zero-retention",
-      providerLabel: "PubBug Managed AI",
+      custodyClass: "user-managed-ai",
+      providerLabel: "Your agent",
       modelsUsed: [model],
       focus: "presubmit",
       durationMs: 900,
@@ -173,29 +168,6 @@ test("cross-model blind synthesis merges verified math agreements and distinct f
   assert.equal(combined.verifiedMathFindings.length, 2);
   assert.equal(combined.crossModel?.agreedMathCount, 1);
   assert.equal(combined.crossModel?.singleModelMathCount, 1);
-});
-
-test("credit metadata sanitizer drops manuscript text and guards run transitions", () => {
-  const sanitized = sanitizeCreditMetadata({
-    packId: "pack-5",
-    tier: "standard",
-    model: "claude-sonnet-4-6",
-    manuscriptText: "SECRET UNPUBLISHED DATA",
-    filename: "secret.pdf",
-    findings: "should never be stored",
-  });
-  assert.deepEqual(sanitized, {
-    packId: "pack-5",
-    tier: "standard",
-    model: "claude-sonnet-4-6",
-  });
-
-  assert.equal(tierCreditCost("standard"), 1);
-  assert.equal(tierCreditCost("cross_model"), 2);
-  assert.equal(canTransitionCreditRun("reserved", "settled"), true);
-  assert.equal(canTransitionCreditRun("reserved", "refunded"), true);
-  assert.equal(canTransitionCreditRun("settled", "refunded"), false);
-  assert.equal(canTransitionCreditRun("refunded", "settled"), false);
 });
 
 test("unified SQLite credit runs enforce atomic reservation, terminal settlement/refund, guest shot tokens, and zero public writes", async () => {
@@ -380,4 +352,65 @@ test("unified SQLite credit runs enforce atomic reservation, terminal settlement
     child.kill("SIGTERM");
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("author handoff binds the review to the draft and replays calculations", () => {
+  const meta = {
+    strict: true, reviewId: "draft-1", manuscriptText: "Results: 3 of 8 (75.0%) responded.",
+    custodyClass: "user-managed-ai", providerLabel: "Your agent", modelsUsed: ["Imported review"],
+    focus: "presubmit", durationMs: 0,
+  };
+  assert.match(buildPrivateManuscriptPrompt(meta), /"reviewId":"draft-1"/);
+  const review = {
+    reviewId: meta.reviewId, verdict: "clean", summary: "Check this count.",
+    mathFindings: [{
+      location: "Results", excerpt: "3 of 8 (75.0%)", assumption: "Direct ratio.",
+      proof: { method: "percent", inputs: [3, 8], operator: "=", reported: "75.0%" },
+    }],
+    qualitativeFindings: [],
+  };
+  const raw = JSON.stringify(review);
+  const audit = parsePrivateAiAudit(raw, meta);
+  assert.equal(audit.verdict, "issues_found");
+  assert.equal(audit.verifiedMathFindings.length, 1);
+  assert.throws(() => parsePrivateAiAudit(raw, { ...meta, reviewId: "draft-2" }), /complete JSON/);
+  assert.throws(() => parsePrivateAiAudit(raw, { ...meta, manuscriptText: "Different draft" }), /quote/);
+  assert.throws(() => parsePrivateAiAudit("{}", meta), /complete JSON/);
+});
+
+test("direct provider keys only go in headers and custom models require a safe destination", async t => {
+  const { runByokStream } = require("@/lib/byok");
+  const calls = [];
+  const key = "test-key-not-a-secret";
+  const events = { onProgress() {}, onDelta() {} };
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    calls.push({ url, opts });
+    const data = url.includes("anthropic.com")
+      ? { type: "content_block_delta", delta: { type: "text_delta", text: "done" } }
+      : url.includes("googleapis.com")
+        ? { candidates: [{ content: { parts: [{ text: "done" }] } }] }
+        : { choices: [{ delta: { content: "done" } }] };
+    return new Response("data: " + JSON.stringify(data) + "\n\n");
+  });
+  const config = { apiKey: key, model: "test-model", persist: false };
+  for (const [provider, hostname, header] of [
+    ["anthropic", "api.anthropic.com", "x-api-key"],
+    ["openai", "api.openai.com", "authorization"],
+    ["openrouter", "openrouter.ai", "authorization"],
+    ["gemini-api", "generativelanguage.googleapis.com", "x-goog-api-key"],
+  ]) {
+    assert.equal(await runByokStream({ ...config, provider }, "draft", events), "done");
+    const { url, opts } = calls.at(-1);
+    assert.equal(new URL(url).hostname, hostname);
+    assert.ok(new Headers(opts.headers).get(header).endsWith(key));
+    assert.equal(opts.redirect, "error");
+    assert.equal(opts.credentials, "omit");
+    assert.equal(opts.referrerPolicy, "no-referrer");
+    assert.ok(!url.includes(key) && !opts.body.includes(key));
+    if (provider === "openai") assert.equal(JSON.parse(opts.body).store, false);
+  }
+  for (const baseUrl of ["http://remote.example/v1", "https://pubbug.org/v1", "https://api.pubbug.org", "https://remote.example/v1?key=test"]) {
+    await assert.rejects(runByokStream({ ...config, provider: "custom", baseUrl }, "draft", events));
+  }
+  assert.equal(calls.length, 4);
 });

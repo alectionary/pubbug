@@ -1,6 +1,5 @@
 import type { NextRequest } from "next/server";
-import { byDoi } from "@/lib/registry";
-import { leads } from "@/lib/checks";
+import { casesByDoi } from "@/lib/ledger";
 import { community } from "@/lib/store";
 import { normalizeIdentifier } from "@/lib/proof";
 
@@ -17,47 +16,22 @@ function escapeXml(s: string) {
 export async function GET(req: NextRequest) {
   const raw = req.nextUrl.searchParams.get("doi") || req.nextUrl.searchParams.get("id") || "";
   const norm = normalizeIdentifier(raw).toLowerCase();
-  const curated = raw ? byDoi(raw) : [];
   const data = await community().catch(() => null);
-  const commFindings = raw
-    ? (data?.queue || []).filter(
-        (e) => normalizeIdentifier(e.draft.doi).toLowerCase() === norm,
-      )
-    : [];
+  const findings = raw ? casesByDoi(raw, data) : [];
   const commComments = raw
     ? (data?.comments || []).filter(
         (e) => normalizeIdentifier(e.comment.doi).toLowerCase() === norm,
       )
     : [];
 
-  const openChecks = raw
-    ? leads.filter((c) => normalizeIdentifier(c.doi).toLowerCase() === norm)
-    : [];
-  const totalFindings = curated.length + commFindings.length;
-  const totalChecks = openChecks.length;
-  const totalComments = commComments.length;
-  const corrected = curated.some((c) => c.corrected);
-
-  let status = "no reports";
-  let color = "#4d626b";
-  if (totalFindings > 0 && totalComments > 0) {
-    status = `${totalFindings} finding${totalFindings === 1 ? "" : "s"} · ${totalComments} comment${totalComments === 1 ? "" : "s"}`;
-    color = corrected ? "#1d4ed8" : "#b45309";
-  } else if (totalFindings > 0) {
-    status = corrected
-      ? `${totalFindings} finding${totalFindings === 1 ? "" : "s"} (corrected)`
-      : `${totalFindings} reproducible finding${totalFindings === 1 ? "" : "s"}`;
-    color = corrected ? "#1d4ed8" : "#b45309";
-  } else if (totalChecks > 0 && totalComments > 0) {
-    status = `${totalChecks} open check${totalChecks === 1 ? "" : "s"} · ${totalComments} comment${totalComments === 1 ? "" : "s"}`;
-    color = "#b45309";
-  } else if (totalChecks > 0) {
-    status = `${totalChecks} open check${totalChecks === 1 ? "" : "s"}`;
-    color = "#b45309";
-  } else if (totalComments > 0) {
-    status = `${totalComments} community comment${totalComments === 1 ? "" : "s"}`;
-    color = "#006553";
-  }
+  const parts = [];
+  if (findings.length) parts.push(findings.length + (findings.length === 1 ? " finding" : " findings"));
+  if (findings.some(c=>c.corrected)) parts.push("corrected");
+  if (findings.some(c=>c.challenges)) parts.push("challenged");
+  if (commComments.length) parts.push(commComments.length + (commComments.length === 1 ? " comment" : " comments"));
+  if (!data) parts.push("community unavailable");
+  const status = parts.join(" · ") || "no reports";
+  const color = findings.length ? "#1d4ed8" : "#4d626b";
 
   const left = "PubBug";
   const leftW = 58;

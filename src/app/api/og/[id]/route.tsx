@@ -1,3 +1,5 @@
+import { journalLabel, revisionLabel } from "@/lib/domain/finding-context";
+import { scopeOfFinding } from "@/lib/domain/accountability";
 import { byline } from "@/lib/community";
 import { records } from "@/lib/challenge";
 import { leads } from "@/lib/checks";
@@ -23,12 +25,6 @@ const staticCards: Record<string, CardSpec> = {
     journal: "Blacklight replay · PubBug",
     year: 2026,
   },
-  "patient-question": {
-    id: "Try a paper check",
-    title: "How many patients is 99.7% of 52?",
-    journal: "Endoscopy International Open",
-    year: 2026,
-  },
   challenge: {
     id: "Source data review",
     title: "What explains the offset between these spectra?",
@@ -37,7 +33,7 @@ const staticCards: Record<string, CardSpec> = {
   },
   supplements: {
     id: "100% browser-local",
-    title: "Screen source spreadsheets for PRNG seeds & cloned columns",
+    title: "Screen source spreadsheets for PRNG seeds & identical columns",
     journal: "PubBug · .xlsx / .csv / .tsv",
     year: 2026,
   },
@@ -49,7 +45,7 @@ const staticCards: Record<string, CardSpec> = {
   },
   "tool-source-data-checker": {
     id: "Source Data Forensics",
-    title: "Check .xlsx and .csv workbooks for cloned or shifted curves",
+    title: "Check .xlsx and .csv workbooks for identical or shifted curves",
     journal: "PubBug · Browser-local workbook screen",
     year: 2026,
   },
@@ -110,7 +106,7 @@ const staticCards: Record<string, CardSpec> = {
   "page-notebook": {
     id: "Private AI Pre-submission",
     title: "Check your manuscript privately with AI before submitting",
-    journal: "PubBug · Your own AI key or zero-retention credits",
+    journal: "PubBug · Free local scan, optional AI review",
     year: 2026,
   },
   "page-community": {
@@ -133,7 +129,7 @@ const staticCards: Record<string, CardSpec> = {
   },
   "page-methodology": {
     id: "Methodology & Calibration",
-    title: "Detector false-positive rates, severity rubric & review standards",
+    title: "Detector false-positive rates, corrections & review standards",
     journal: "PubBug · Open scientific verification",
     year: 2026,
   },
@@ -146,9 +142,10 @@ export async function GET(
   const id = (await ctx.params).id;
   const candidate = staticCards[id] ? undefined : findUnifiedCase(id,await community().catch(()=>null));
   const reading = candidate && caseReading(candidate);
+  const scope = candidate && scopeOfFinding(candidate);
   let record: CardSpec | undefined = candidate && reading ? {
-    id: STATUS_LABELS[candidate.status],
-    title: reading.title,
+    id: revisionLabel(candidate) || journalLabel(candidate) || (candidate.status==="reproduced" ? "Match reported · see human review status" : STATUS_LABELS[candidate.status]),
+    title: scope?.inactive || scope?.impactWithdrawn ? scope.caution : reading.title,
     journal: candidate.journal,
     year: candidate.year
   } : staticCards[id];
@@ -215,7 +212,7 @@ export async function GET(
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "64px 72px",
+          padding: "42px 64px",
           width: "100%",
           height: "100%",
           background: "#0b0d12",
@@ -262,7 +259,7 @@ export async function GET(
               borderRadius: 999,
             }}
           >
-            {reading ? "Original record · " + record.id : record.id}
+            {reading ? "Review status · " + record.id : record.id}
           </div>
         </div>
         <div
@@ -277,9 +274,10 @@ export async function GET(
         >
           {record.title}
         </div>
-        {reading && <div style={{display:"flex",fontSize:reading.lead.length > 220 ? 24 : 26,lineHeight:1.26,color:"#d8e2ff"}}>
+        {reading && !scope?.inactive && !scope?.impactWithdrawn && <div style={{display:"flex",fontSize:reading.lead.length > 220 ? 21 : 24,lineHeight:1.26,color:"#d8e2ff"}}>
           {reading.lead}
         </div>}
+        {scope && <div style={{display:"flex",fontSize:22,color:"#ffda94"}}>{scope.context?.limit || scope.caution}</div>}
         <div
           style={{
             display: "flex",

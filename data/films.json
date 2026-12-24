@@ -18,5 +18,59 @@
     "revision": "857c1c089af47674dde8409736070cf7a2949967b49000b6803bb30555cbe088",
     "slug": "ohara-2026-enteroscopy-sedation",
     "caption": "Each figure stands for one patient. If 51 of 52 people felt comfortable, that’s 98.1%. If all 52 did, that’s 100%. The reported 99.7% falls between those counts. The study would need to explain how it counted the answers."
+  },
+  "BSN-P-C1167536": {
+    "slug": "al-omari-2025-colon-image-duplication",
+    "revision": "27487fdc4da04139cad9cd6a943c3e7a5ea722b1fa931e64e5afa8c446867a1e",
+    "caption": "Follow the outlines of the glands, then the small clusters of purple nuclei between them.",
+    "aspect": "1280 / 720"
+  },
+  "BSN-P-C423451C": {
+    "slug": "armstead-2009-hippocampus-image-duplication",
+    "revision": "376a4e7d16e0f1b5544c73e185d6dc658173f5800bf288c88a89102b414550f3",
+    "caption": "Watch the cells on the left of A as the panels turn. They line up with cells on the right of I.",
+    "aspect": "1280 / 720"
+  },
+  "BSN-P-BCAA3F4E": {
+    "slug": "imai-2008-lung-image-overlap",
+    "revision": "53a59649553f4f7e38a18471c9b15647c917c01a953fb457308ce561d2e6b0c2",
+    "caption": "Look for the same outlines around the air spaces at opposite ends of the two panels.",
+    "aspect": "1080 / 1350"
+  },
+  "BSN-P-11FA48FF": {
+    "slug": "jiang-2020-pancreatic-cell-images",
+    "revision": "1e188a5c00c5f010e945b5e3e1ad7dd61391975efe3b74d164e7541545908cdb",
+    "caption": "Follow the gaps between the purple clusters in the first and third panels.",
+    "aspect": "960 / 960"
+  },
+  "BSN-P-3FB31568": {
+    "slug": "mo-2025-piezo1-image-duplication",
+    "revision": "123a9356e46f7aff6b6f3eddf81cc6b858af79fb5d326ab300fa39378608cf35",
+    "caption": "Watch the isolated dots around the edges. They keep their positions as the figure changes.",
+    "aspect": "1280 / 720"
+  },
+  "BSN-P-23D59126": {
+    "slug": "su-2025-taf1-kctd9-image-duplication",
+    "revision": "ceec465e2f18af41b3b4d5c5dc07451bf48a55f8b016313db94d0104d1976101",
+    "caption": "Follow the pale band and the clusters on either side of it.",
+    "aspect": "1280 / 720"
+  },
+  "BSN-P-53D873B1": {
+    "slug": "yeh-2022-doppler-image-duplication",
+    "revision": "84abe1ea611183c1525619e39b39fdb9694533f72f8e9922981b23c786161d48",
+    "caption": "Compare the marks between the hind legs. These scans show the animals before treatment.",
+    "aspect": "1280 / 720"
+  },
+  "BSN-P-C64922AB": {
+    "slug": "zhu-2025-oral-cancer-image-duplication",
+    "revision": "7ab46e46022d50920f07dc7a75ef512dd5b6cbf28658647a0d611ace163b72c7",
+    "caption": "Look at the tissue in the panel labelled 4A. Its caption describes a pathway analysis.",
+    "aspect": "1280 / 720"
+  },
+  "BSN-P-9DAB8993": {
+    "revision": "ad5d71a63010ef28e6990fd4cc219ff3b1096c246808c1a4bb44a4bb0f883ebe",
+    "slug": "qian-2026-microplastic-energy",
+    "caption": "The listed values give one peak near 67. Recalculating gives two smaller peaks nearby. Music by Erik Satie, Gymnopédie No. 1, arranged for PubBug from Evin Robertson’s Mutopia score.",
+    "aspect": "1080 / 1080"
   }
 }

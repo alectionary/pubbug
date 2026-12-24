@@ -1,3 +1,4 @@
+const accountPage = require("./account-page.cjs");
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
@@ -11,7 +12,7 @@ const slug = "williams-2019-cephalopod-pigment-ph-duplication";
       if (base === "http://127.0.0.1:3973") await page.setExtraHTTPHeaders({"x-real-ip":"192.0.2.32"});
       page.setDefaultTimeout(15000);
       const visit = async path=>{
-        const res = await page.goto(base+path,{waitUntil:"networkidle"});
+        const res = await accountPage(page, base + path);
         assert.equal(res.status(),200,path);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path);
       };

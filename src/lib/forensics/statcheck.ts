@@ -7,6 +7,7 @@ export interface StatCheckFinding {
   df2?: number | undefined;
   reportedOperator: "=" | "<" | ">" | "<=" | ">=";
   reportedP: number;
+  reportedPlaces: number;
   computedP: number;
   isError: boolean;
   isDecisionError: boolean;
@@ -123,33 +124,6 @@ function regularizedGammaQ(a: number, x: number): number {
   return Math.max(0, Math.min(1, q));
 }
 
-function erfc(x: number): number {
-  const z = Math.abs(x);
-  const t = 1 / (1 + 0.5 * z);
-  const r =
-    t *
-    Math.exp(
-      -z * z -
-        1.26551223 +
-        t *
-          (1.00002368 +
-            t *
-              (0.37409196 +
-                t *
-                  (0.09678418 +
-                    t *
-                      (-0.18628806 +
-                        t *
-                          (0.27886807 +
-                            t *
-                              (-1.13520398 +
-                                t *
-                                  (1.48851587 +
-                                    t * (-0.82215223 + t * 0.17087277)))))))),
-    );
-  return x >= 0 ? r : 2 - r;
-}
-
 export function pFromT(t: number, df: number): number {
   if (df <= 0 || !Number.isFinite(t)) return NaN;
   const x = df / (df + t * t);
@@ -174,7 +148,8 @@ export function pFromChi2(chi2: number, df: number): number {
 }
 
 export function pFromZ(z: number): number {
-  return erfc(Math.abs(z) / Math.SQRT2);
+  if (!Number.isFinite(z)) return NaN;
+  return Math.abs(z) > 40 ? 0 : regularizedGammaQ(0.5, (z * z) / 2);
 }
 
 function normalizeOp(raw: string): "=" | "<" | ">" | "<=" | ">=" {
@@ -245,8 +220,8 @@ const SUPERSCRIPT_MAP: Record<string, string> = {
 };
 
 const P_EXP = String.raw`[ \u00a0\u2009\u202f]?(?:\^(?:[+-]?\d+|[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)|[⁻⁺+-]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|[⁻⁺+-]\d+)`;
-const P_END = String.raw`(?!\d|\.\d|[⁰¹²³⁴⁵⁶⁷⁸⁹]|%)`;
-const P_VALUE = String.raw`(?:(?:\d+(?:\.\d+)?|\.\d+)(?:e(?:[+-]?\d+|[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)|\s*×\s*10${P_EXP})${P_END}|10${P_EXP}${P_END}|0?\.\d+(?!\d|\s*[×*x]\s*10|e[+-]?\d|e[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]))`;
+const P_END = String.raw`(?!\d|\.\d|[⁰¹²³⁴⁵⁶⁷⁸⁹]|\s*[%％])`;
+const P_VALUE = String.raw`(?:(?:\d+(?:\.\d+)?|\.\d+)(?:e(?:[+-]?\d+|[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)|\s*×\s*10${P_EXP})${P_END}|10${P_EXP}${P_END}|0?\.\d+(?!\d|\s*[%％]|\.\d|\s*[×*x]\s*10|e[+-]?\d|e[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]))`;
 
 function decodeSuperscript(raw: string): string {
   return raw.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]/g, (ch) => SUPERSCRIPT_MAP[ch] ?? ch);
@@ -294,7 +269,40 @@ function parseReportedP(raw: string): { value: number; places: number } | null {
   return { value, places: mantissaDecimals - exp };
 }
 
-export function runStatCheckSummary(text: string): {
+export type StatisticReading = Omit<StatCheckFinding, "id" | "severity" | "explanation">;
+
+const PERMUTATION_F_CUE =
+  /\b(?:permanova|permdisp|adonis2?|anosim|amova|betadisper|pseudo[- ]?f|permut(?:ation|ational|ed)|distlm|db[- ]?rda|\brda\b|\bcca\b|canonical\s+correspondence|redundancy\s+analysis|capscale|procrustes\s+anova|rrpp|bray[- ]?curtis|jaccard|unifrac|s[øo]rensen|dissimilarity|multivariate\s+dispersion|beta\s+diversity|taxonomic\s+turnover|species\s+turnover|nestedness)\b/i;
+
+const RM_SPHERICITY_F_CUE =
+  /\b(?:repeated[- ]?measures?\s+anova|rm[- ]?anova|greenhouse[- ]?geisser|huynh[- ]?feldt|sphericity)\b/i;
+
+const NON_NORMAL_Z_CUE =
+  /\b(?:null\s+model|permut(?:ation|ational|ed)|nodf\b|rayleigh|standardized\s+effect\s+size|\bses\b|mantel|procrustes|rrpp|procD\.lm)\b/i;
+
+const MULTI_TEST_ADJ_CUE =
+  /\b(?:bonferroni|holm|benjamini|fdr|false\s+discovery|fwe[- ]?corrected|dunn'?s?\s+(?:post[- ]?hoc|test)|tukey|sidak|šidák|adjusted\s+p|p[- ]?adj(?:usted)?|padj|p_?adj|corrected\s+p|post[- ]?hoc)\b/i;
+
+const MNI_COORD_PREFIX_RE =
+  /\bx\s*=\s*-?\d+(?:\.\d+)?\s*[,;]\s*y\s*=\s*-?\d+(?:\.\d+)?\s*[,;]\s*$/i;
+
+function isIntegerBonferroniMultiple(
+  reportedP: number,
+  computedP: number,
+  places: number,
+): boolean {
+  if (computedP <= 0 || reportedP <= computedP) return false;
+  const ratio = reportedP / computedP;
+  if (ratio < 1.8 || ratio > 30.5) return false;
+  const k = Math.round(ratio);
+  const tol = 0.5 * 10 ** -places + 0.004;
+  return Math.abs(reportedP - Math.min(1, k * computedP)) <= tol;
+}
+
+export function runStatCheckSummary(
+  text: string,
+  visit?: (reading: StatisticReading, position: number) => void,
+): {
   checked: number;
   consistent: number;
   findings: StatCheckFinding[];
@@ -304,7 +312,9 @@ export function runStatCheckSummary(text: string): {
   const normalized = text
     .replace(/−/g, "-")
     .replace(/–/g, "-")
-    .replace(/(?<![\p{L}\d])[\u2010\u2011\u2012\ufe63\uff0d](?=\.?\d)/gu, "-");
+    .replace(/(?<![\p{L}\d])[\u2010\u2011\u2012\ufe63\uff0d](?=\.?\d)/gu, "-")
+    .replace(/(?<=[eE])[\u2010\u2011\u2012\ufe63\uff0d](?=\d)/g, "-")
+    .replace(/(?<=10\s*)[\u2010\u2011\u2012\ufe63\uff0d](?=\d)/g, "-");
 
   const tRegex = new RegExp(
     String.raw`\bt\s*\(\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
@@ -329,14 +339,14 @@ export function runStatCheckSummary(text: string): {
     const parsedP = parseReportedP(repPRaw);
     if (!parsedP) continue;
     const { value: repP, places } = parsedP;
-    const key = `t:${df}:${stat}:${op}:${repP}`;
-    if (seen.has(key) || repP > 1) continue;
-    seen.add(key);
+    const key = `t:${df}:${statRaw}:${op}:${repP}:${places}`;
+    if (df <= 0 || !Number.isFinite(df) || repP > 1) continue;
     const compP = pFromT(stat, df);
     const half = statHalfStep(statRaw);
     const absStat = Math.abs(stat);
     const pMin = pFromT(absStat + half, df);
     const pMax = pFromT(Math.max(0, absStat - half), df);
+    if (![compP, pMin, pMax].every(Number.isFinite)) continue;
     const { isError, isDecisionError } = checkInconsistency(
       compP,
       pMin,
@@ -345,18 +355,25 @@ export function runStatCheckSummary(text: string): {
       op,
       places,
     );
+    const reading: StatisticReading = {
+      rawMatch: text.slice(m.index, m.index + m[0].length),
+      testType: "t",
+      statistic: stat,
+      df1: df,
+      reportedOperator: op,
+      reportedP: repP,
+      reportedPlaces: places,
+      computedP: compP,
+      isError,
+      isDecisionError,
+    };
+    visit?.(reading, m.index);
+    if (seen.has(key)) continue;
+    seen.add(key);
     if (isError) {
       findings.push({
         id: `statcheck-${findings.length + 1}`,
-        rawMatch: m[0],
-        testType: "t",
-        statistic: stat,
-        df1: df,
-        reportedOperator: op,
-        reportedP: repP,
-        computedP: compP,
-        isError,
-        isDecisionError,
+        ...reading,
         severity: isDecisionError ? "CRITICAL" : "HIGH",
         explanation: isDecisionError
           ? `Decision error: paper reports p ${op} ${repP} but t(${df}) = ${stat} yields two-tailed p = ${compP.toPrecision(6)} (crosses α = 0.05).`
@@ -391,13 +408,29 @@ export function runStatCheckSummary(text: string): {
     const parsedP = parseReportedP(repPRaw);
     if (!parsedP) continue;
     const { value: repP, places } = parsedP;
-    const key = `F:${df1}:${df2}:${stat}:${op}:${repP}`;
-    if (seen.has(key) || repP > 1) continue;
-    seen.add(key);
+    const key = `F:${df1}:${df2}:${statRaw}:${op}:${repP}:${places}`;
+    if (df1 <= 0 || df2 <= 0 || !Number.isFinite(df1 + df2) || repP > 1) continue;
+    const fCtx = normalized.slice(
+      Math.max(0, m.index - 340),
+      Math.min(normalized.length, m.index + m[0].length + 180),
+    );
+    if (PERMUTATION_F_CUE.test(fCtx)) continue;
     const compP = pFromF(stat, df1, df2);
     const half = statHalfStep(statRaw);
     const pMin = pFromF(stat + half, df1, df2);
     const pMax = pFromF(Math.max(0, stat - half), df1, df2);
+    if (![compP, pMin, pMax].every(Number.isFinite)) continue;
+    if (
+      df1 > 1 &&
+      op === "=" &&
+      RM_SPHERICITY_F_CUE.test(fCtx) &&
+      repP >= pMin - 0.5 * 10 ** -places - 1e-7
+    ) {
+      const pGgMax = pFromF(Math.max(0, stat - half), 1, Math.max(1, df2 / df1));
+      if (Number.isFinite(pGgMax) && repP <= pGgMax + 0.5 * 10 ** -places + 0.01) {
+        continue;
+      }
+    }
     const { isError, isDecisionError } = checkInconsistency(
       compP,
       pMin,
@@ -406,19 +439,26 @@ export function runStatCheckSummary(text: string): {
       op,
       places,
     );
+    const reading: StatisticReading = {
+      rawMatch: text.slice(m.index, m.index + m[0].length),
+      testType: "F",
+      statistic: stat,
+      df1,
+      df2,
+      reportedOperator: op,
+      reportedP: repP,
+      reportedPlaces: places,
+      computedP: compP,
+      isError,
+      isDecisionError,
+    };
+    visit?.(reading, m.index);
+    if (seen.has(key)) continue;
+    seen.add(key);
     if (isError) {
       findings.push({
         id: `statcheck-${findings.length + 1}`,
-        rawMatch: m[0],
-        testType: "F",
-        statistic: stat,
-        df1,
-        df2,
-        reportedOperator: op,
-        reportedP: repP,
-        computedP: compP,
-        isError,
-        isDecisionError,
+        ...reading,
         severity: isDecisionError ? "CRITICAL" : "HIGH",
         explanation: isDecisionError
           ? `Decision error: paper reports p ${op} ${repP} but F(${df1}, ${df2}) = ${stat} yields p = ${compP.toPrecision(6)} (crosses α = 0.05).`
@@ -450,14 +490,14 @@ export function runStatCheckSummary(text: string): {
     const parsedP = parseReportedP(repPRaw);
     if (!parsedP) continue;
     const { value: repP, places } = parsedP;
-    const key = `r:${df}:${stat}:${op}:${repP}`;
-    if (seen.has(key) || repP > 1 || Math.abs(stat) >= 1) continue;
-    seen.add(key);
+    const key = `r:${df}:${statRaw}:${op}:${repP}:${places}`;
+    if (df <= 0 || !Number.isFinite(df) || repP > 1 || Math.abs(stat) >= 1) continue;
     const compP = pFromR(stat, df);
     const half = statHalfStep(statRaw);
     const absStat = Math.abs(stat);
     const pMin = absStat + half >= 1 ? 0 : pFromR(absStat + half, df);
     const pMax = pFromR(Math.max(0, absStat - half), df);
+    if (![compP, pMin, pMax].every(Number.isFinite)) continue;
     const { isError, isDecisionError } = checkInconsistency(
       compP,
       pMin,
@@ -466,18 +506,25 @@ export function runStatCheckSummary(text: string): {
       op,
       places,
     );
+    const reading: StatisticReading = {
+      rawMatch: text.slice(m.index, m.index + m[0].length),
+      testType: "r",
+      statistic: stat,
+      df1: df,
+      reportedOperator: op,
+      reportedP: repP,
+      reportedPlaces: places,
+      computedP: compP,
+      isError,
+      isDecisionError,
+    };
+    visit?.(reading, m.index);
+    if (seen.has(key)) continue;
+    seen.add(key);
     if (isError) {
       findings.push({
         id: `statcheck-${findings.length + 1}`,
-        rawMatch: m[0],
-        testType: "r",
-        statistic: stat,
-        df1: df,
-        reportedOperator: op,
-        reportedP: repP,
-        computedP: compP,
-        isError,
-        isDecisionError,
+        ...reading,
         severity: isDecisionError ? "CRITICAL" : "HIGH",
         explanation: `Reported p ${op} ${repP} contradicts r(${df}) = ${stat}, which yields two-tailed p = ${compP.toPrecision(6)}.`,
       });
@@ -507,13 +554,13 @@ export function runStatCheckSummary(text: string): {
     const parsedP = parseReportedP(repPRaw);
     if (!parsedP) continue;
     const { value: repP, places } = parsedP;
-    const key = `chi2:${df}:${stat}:${op}:${repP}`;
-    if (seen.has(key) || repP > 1) continue;
-    seen.add(key);
+    const key = `chi2:${df}:${statRaw}:${op}:${repP}:${places}`;
+    if (df <= 0 || !Number.isFinite(df) || repP > 1) continue;
     const compP = pFromChi2(stat, df);
     const half = statHalfStep(statRaw);
     const pMin = pFromChi2(stat + half, df);
     const pMax = pFromChi2(Math.max(0, stat - half), df);
+    if (![compP, pMin, pMax].every(Number.isFinite)) continue;
     const { isError, isDecisionError } = checkInconsistency(
       compP,
       pMin,
@@ -522,18 +569,25 @@ export function runStatCheckSummary(text: string): {
       op,
       places,
     );
+    const reading: StatisticReading = {
+      rawMatch: text.slice(m.index, m.index + m[0].length),
+      testType: "chi2",
+      statistic: stat,
+      df1: df,
+      reportedOperator: op,
+      reportedP: repP,
+      reportedPlaces: places,
+      computedP: compP,
+      isError,
+      isDecisionError,
+    };
+    visit?.(reading, m.index);
+    if (seen.has(key)) continue;
+    seen.add(key);
     if (isError) {
       findings.push({
         id: `statcheck-${findings.length + 1}`,
-        rawMatch: m[0],
-        testType: "chi2",
-        statistic: stat,
-        df1: df,
-        reportedOperator: op,
-        reportedP: repP,
-        computedP: compP,
-        isError,
-        isDecisionError,
+        ...reading,
         severity: isDecisionError ? "CRITICAL" : "HIGH",
         explanation: `Reported p ${op} ${repP} contradicts χ²(${df}) = ${stat}, which yields p = ${compP.toPrecision(6)}.`,
       });
@@ -560,14 +614,35 @@ export function runStatCheckSummary(text: string): {
     const parsedP = parseReportedP(repPRaw);
     if (!parsedP) continue;
     const { value: repP, places } = parsedP;
-    const key = `z:${stat}:${op}:${repP}`;
-    if (seen.has(key) || repP > 1) continue;
-    seen.add(key);
+    const key = `z:${statRaw}:${op}:${repP}:${places}`;
+    if (!Number.isFinite(stat) || repP > 1) continue;
+    const zPre = normalized.slice(Math.max(0, m.index - 60), m.index);
+    if (MNI_COORD_PREFIX_RE.test(zPre)) continue;
+    const zPost = normalized.slice(m.index + m[0].length, m.index + m[0].length + 30);
+    if (/^\s*[,;]\s*R\s*(?:2|²)\s*=/i.test(zPost)) continue;
+    const zCtx = normalized.slice(
+      Math.max(0, m.index - 260),
+      Math.min(normalized.length, m.index + m[0].length + 220),
+    );
+    if (NON_NORMAL_Z_CUE.test(zCtx)) continue;
     const compP = pFromZ(stat);
+    const zWideCtx = normalized.slice(
+      Math.max(0, m.index - 520),
+      Math.min(normalized.length, m.index + m[0].length + 520),
+    );
+    if (
+      op === "=" &&
+      repP > compP &&
+      (MULTI_TEST_ADJ_CUE.test(zCtx) ||
+        (/\bp\s*=\s*1(?:\.0+)?\b/i.test(zWideCtx) && isIntegerBonferroniMultiple(repP, compP, places)))
+    ) {
+      continue;
+    }
     const half = statHalfStep(statRaw);
     const absStat = Math.abs(stat);
     const pMin = pFromZ(absStat + half);
     const pMax = pFromZ(Math.max(0, absStat - half));
+    if (![compP, pMin, pMax].every(Number.isFinite)) continue;
     const { isError, isDecisionError } = checkInconsistency(
       compP,
       pMin,
@@ -576,18 +651,25 @@ export function runStatCheckSummary(text: string): {
       op,
       places,
     );
+    const reading: StatisticReading = {
+      rawMatch: text.slice(m.index, m.index + m[0].length),
+      testType: "z",
+      statistic: stat,
+      df1: 0,
+      reportedOperator: op,
+      reportedP: repP,
+      reportedPlaces: places,
+      computedP: compP,
+      isError,
+      isDecisionError,
+    };
+    visit?.(reading, m.index);
+    if (seen.has(key)) continue;
+    seen.add(key);
     if (isError) {
       findings.push({
         id: `statcheck-${findings.length + 1}`,
-        rawMatch: m[0],
-        testType: "z",
-        statistic: stat,
-        df1: 0,
-        reportedOperator: op,
-        reportedP: repP,
-        computedP: compP,
-        isError,
-        isDecisionError,
+        ...reading,
         severity: isDecisionError ? "CRITICAL" : "HIGH",
         explanation: `Reported p ${op} ${repP} contradicts z = ${stat}, which yields two-tailed p = ${compP.toPrecision(6)}.`,
       });

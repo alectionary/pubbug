@@ -31,8 +31,11 @@ const nonIndexedApiRoutes = [
 ];
 
 const nextConfig: NextConfig = {
+  output: "standalone",
+  experimental: { cpus: 2 },
   async redirects() {
     return [
+      { source: "/try", destination: "/cases/PB-003", permanent: true },
       {
         source: "/:path*",
         has: [{ type: "host", value: "www\\.pubbug\\.org" }],

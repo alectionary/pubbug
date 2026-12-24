@@ -143,8 +143,7 @@ export function impactTierFor(input: {
     input.domainRisk === "drug-or-diagnostics" ||
     input.domainRisk === "public-health-policy";
   const coreOverturn =
-    input.impactOutcome === "reverses-headline" ||
-    input.structuralSeverity === "synthetic-artifact";
+    input.impactOutcome === "reverses-headline";
 
   if (
     (coreOverturn &&
@@ -191,22 +190,8 @@ export function deriveCaseImpact(input: {
     t?.downstreamImpact.domainRisk || inferDomainRisk(input.journal, input.paperTitle);
   const guidelineOrTrialRefs = t?.downstreamImpact.guidelineOrTrialRefs ?? 0;
   const metaAnalysisCitations = t?.downstreamImpact.metaAnalysisCitations ?? 0;
-  const structuralSeverity: StructuralSeverity =
-    t?.structuralSeverity ||
-    (input.epistemicClass === "mathematical-contradiction"
-      ? "headline-reversing"
-      : input.evidenceBlocks.some((b) => b.kind === "data_workbook")
-        ? "synthetic-artifact"
-        : "panel-or-table-integrity");
-  const impactOutcome: ImpactTestOutcome =
-    t?.impactOutcome ||
-    input.impactOutcome ||
-    (input.epistemicClass === "mathematical-contradiction" ||
-    input.epistemicClass === "documented-record"
-      ? "reverses-headline"
-      : structuralSeverity === "synthetic-artifact"
-        ? "reverses-headline"
-        : "untestable-without-raw-data");
+  const structuralSeverity: StructuralSeverity = t?.structuralSeverity || "panel-or-table-integrity";
+  const impactOutcome: ImpactTestOutcome = t?.impactOutcome || input.impactOutcome || "untestable-without-raw-data";
   const impactRank =
     typeof t?.impactRank === "number"
       ? t.impactRank
@@ -233,7 +218,7 @@ export function deriveCaseImpact(input: {
   const coreOverturn =
     typeof t?.coreOverturn === "boolean"
       ? t.coreOverturn
-      : impactOutcome === "reverses-headline" || structuralSeverity === "synthetic-artifact";
+      : impactOutcome === "reverses-headline";
 
   return {
     impactTier,

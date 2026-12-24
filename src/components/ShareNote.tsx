@@ -20,7 +20,7 @@ export function ShareNote({ doi, location, question, details, url }: Props) {
     "",
     details,
     "",
-    `An independent, reproducible check is open for verification or correction (including alternative explanations and author responses) at ${url}`,
+    `Please check the source, replies and any revisions at ${url}`,
   ].join("\n");
 
   const authorEmailText = [
@@ -34,7 +34,7 @@ export function ShareNote({ doi, location, question, details, url }: Props) {
     "",
     details,
     "",
-    "We are checking whether this reflects a different denominator, undisclosed baseline/reference, rounding, or a typographical error. If you have a brief clarification or correction note, we would be grateful to record it alongside the open calculation here:",
+    "Is there a source, correction or alternative explanation we should take into account? The public discussion is here. Please leave out private information.",
     url,
     "",
     "Best regards,",

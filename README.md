@@ -1,6 +1,14 @@
 # PubBug
 
-[How many patients is 99.7% of 52?](https://pubbug.org/try?via=github) Try the calculation, then check whether the methods explain it. Add a source passage and your working, or [run the five-minute exercise with a journal club](https://pubbug.org/journal-club?via=github#five-minutes).
+Check calculations as a manuscript changes. After publication, follow evidence, challenges and corrections for individual results.
+
+## CI for science
+
+[Copy the GitHub Actions workflow](https://pubbug.org/ci) or run locally with Node 22. In a PubBug checkout run `corepack pnpm install --frozen-lockfile`. From the root of your paper repository run `node /path/to/pubbug/bin/revision.mjs manuscript.md HEAD --local` to compare your working copy with the committed draft. Omit HEAD and --local for a summary of one file. Local details include manuscript excerpts. Keep them private.
+
+The revision command checks recognized arithmetic, p-values and means. Exit 0 means at least one match and no flags, 1 means review flags, 2 means no recognized calculations, 3 means the check could not run. Exact check, excerpt and result matches count as repeated even if lines move. Missing flags can reflect deletions or wording changes. These checks cannot establish scientific validity.
+
+## Investigate a paper
 
 Audit a paper with Codex, Claude Code, or Google Antigravity. Load a paper by identifier, PDF or pasted text. Connect PubBug Companion and choose **Run audit**. Review the quoted evidence and recalculated numbers before sharing anything.
 
@@ -13,6 +21,12 @@ Choose **Paste text** on [PubBug](https://pubbug.org/validate), paste `3 of 8 (7
 **Continue in Studio** transfers the excerpt within this tab. Choose **Open in Studio** to save a local session. Pin a lead to Findings, inspect the quote and assumptions, then mark it **Retain** or **Explained**. **Copy retained evidence** includes the selected excerpts, calculations, assumptions and source details. The full dossier also includes private notes and agent reports.
 
 Session JSON imports open as a separate copy. PubBug recalculates the proofs, marks imported reports and resets decisions for a fresh review. A match between two blind runs requires the same located quote, location, assumptions and calculation. Check the original paper even when both runs agree.
+
+## Check an unpublished draft
+
+Open the [private notebook](https://pubbug.org/notebook) to check a PDF or pasted text locally. No account is needed. The draft, notes and findings are never posted to PubBug. For optional AI review, copy a request to your own agent and paste its JSON reply back for verification, or send text directly to your provider or local model. Your provider’s charges and data policy may apply. Running once does not save the key.
+
+For repeated checks, save the [private review skill](https://pubbug.org/private-review.md) as `SKILL.md` in your agent’s `pubbug-private-review` folder. Choose a [local tool](https://pubbug.org/agents#offline) and a local agent if the draft must stay on the device. Public registration and contribution tools are separate.
 
 ## Audit with Codex, Claude Code, or Google Antigravity
 

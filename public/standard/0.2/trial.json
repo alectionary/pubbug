@@ -1,0 +1,4112 @@
+[
+  {
+    "id": "BSN-P-C516830B",
+    "doi": "10.1038/s41560-021-00925-3",
+    "kind": "xlsx",
+    "cohort": "development",
+    "title": "Double-atom catalysts as a molecular platform for heterogeneous oxygen evolution electrocatalysis",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-C516830B",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Double-atom catalysts as a molecular platform for heterogeneous oxygen evolution electrocatalysis · Figure 2c · D/F · 2–2049",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41560-021-00925-3",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41560-021-00925-3/MediaObjects/41560_2021_925_MOESM4_ESM.xlsx",
+            "sha256": "be811480d7c5824e768de749bfba950f7559536d189c8f7cf7056e99fc7962ba",
+            "locator": "Figure 2c · D/F · 2–2049",
+            "credit": "Bai et al. (2021) · Comparisons selected by Bunsen, PubBug BSN-P-C516830B at 8c3d9706e118c93d62259a809bb6ea2b0cfb71e7cc1cdfeb1e24615f230c0ac1"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 2048 selected comparisons is within 0 of the stated relation.",
+            "method": "Compare right against left × 1 + (0). Use absolute tolerance 0.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Figure 2c",
+        "start": 2,
+        "end": 2049,
+        "pairs": [
+          "D/F"
+        ],
+        "scale": "1",
+        "offset": "0",
+        "limit": "0"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "a876a9468fa9e7e62148d0c765b9b5c5c1745d847cb3542a37498fba02b8691a",
+        "record": "https://pubbug.org/standard/trial#BSN-P-C516830B",
+        "claim": "comparison",
+        "sourceSha256": "be811480d7c5824e768de749bfba950f7559536d189c8f7cf7056e99fc7962ba",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 2048,
+        "exact": 2048,
+        "total": 2048,
+        "counts": [
+          {
+            "pair": "D/F",
+            "count": 2048
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-50300A40",
+    "doi": "10.1038/s41467-022-33435-1",
+    "kind": "xlsx",
+    "cohort": "development",
+    "title": "Bias-free solar hydrogen production at 19.8 mA cm-2 using perovskite photocathode and lignocellulosic biomass",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-50300A40",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Bias-free solar hydrogen production at 19.8 mA cm-2 using perovskite photocathode and lignocellulosic biomass · Supplementary Fig. 2 · D/C · 5–1205",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41467-022-33435-1",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-022-33435-1/MediaObjects/41467_2022_33435_MOESM4_ESM.xlsx",
+            "sha256": "24a9b4a4e40f84aff5638da9f15ab27aa56c7c39095ad709ec15d0a6ee4a938a",
+            "locator": "Supplementary Fig. 2 · D/C · 5–1205",
+            "credit": "Choi et al. (2022) · Comparisons selected by Bunsen, PubBug BSN-P-50300A40 at d761dc9fd9391e345db7c1c3bf29b4eccca7ae785dc5eb54e745ac5af5b6f019"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 1201 selected comparisons is within 0.00001 of the stated relation.",
+            "method": "Compare right against left × 0.7 + (0). Use absolute tolerance 0.00001.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Supplementary Fig. 2",
+        "start": 5,
+        "end": 1205,
+        "pairs": [
+          "D/C"
+        ],
+        "scale": "0.7",
+        "offset": "0",
+        "limit": "0.00001"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "b9d28afab439cdd1017d32895aa0fba10cf836a188b17f3500f456a8eac4010b",
+        "record": "https://pubbug.org/standard/trial#BSN-P-50300A40",
+        "claim": "comparison",
+        "sourceSha256": "24a9b4a4e40f84aff5638da9f15ab27aa56c7c39095ad709ec15d0a6ee4a938a",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 1201,
+        "exact": 161,
+        "total": 1201,
+        "counts": [
+          {
+            "pair": "D/C",
+            "count": 1201
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-63A6C4D1",
+    "doi": "10.1038/s41467-023-37066-y",
+    "kind": "xlsx",
+    "cohort": "development",
+    "title": "Rational design of heterogenized molecular phthalocyanine hybrid single-atom electrocatalyst towards two-electron oxygen reduction",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-63A6C4D1",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Rational design of heterogenized molecular phthalocyanine hybrid single-atom electrocatalyst towards two-electron oxygen reduction · Figure 2d · H/P, H/T, I/Q, I/U · 5–897",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41467-023-37066-y",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-023-37066-y/MediaObjects/41467_2023_37066_MOESM2_ESM.xlsx",
+            "sha256": "f4815bcc1684f9689badb28ec55e05c26bcace8290c450e2b6aad7cc5ae73a3e",
+            "locator": "Figure 2d · H/P, H/T, I/Q, I/U · 5–897",
+            "credit": "Fan et al. (2023) · Comparisons selected by Bunsen, PubBug BSN-P-63A6C4D1 at 9d96adda348ddc7bdbdc7f1680c2f517706610273a5a3b9fd7540adff03fd6c2"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 3572 selected comparisons is within 0 of the stated relation.",
+            "method": "Compare right against left × 1 + (0). Use absolute tolerance 0.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Figure 2d",
+        "start": 5,
+        "end": 897,
+        "pairs": [
+          "H/P",
+          "H/T",
+          "I/Q",
+          "I/U"
+        ],
+        "scale": "1",
+        "offset": "0",
+        "limit": "0"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "7677ac72bf53a20bc89366dad58a39c389df10646aca036f18255d41e5d03a6c",
+        "record": "https://pubbug.org/standard/trial#BSN-P-63A6C4D1",
+        "claim": "comparison",
+        "sourceSha256": "f4815bcc1684f9689badb28ec55e05c26bcace8290c450e2b6aad7cc5ae73a3e",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 3572,
+        "exact": 3572,
+        "total": 3572,
+        "counts": [
+          {
+            "pair": "H/P",
+            "count": 893
+          },
+          {
+            "pair": "H/T",
+            "count": 893
+          },
+          {
+            "pair": "I/Q",
+            "count": 893
+          },
+          {
+            "pair": "I/U",
+            "count": 893
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 4
+      }
+    }
+  },
+  {
+    "id": "BSN-P-B0BFEDEC",
+    "doi": "10.1038/s41893-023-01263-w",
+    "kind": "xlsx",
+    "cohort": "development",
+    "title": "Ultrastable electrocatalytic seawater splitting at ampere-level current density",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-B0BFEDEC",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Ultrastable electrocatalytic seawater splitting at ampere-level current density · Fig. 3a · J/K · 3–355",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41893-023-01263-w",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41893-023-01263-w/MediaObjects/41893_2023_1263_MOESM7_ESM.xlsx",
+            "sha256": "714d7354c61b7cd67b39c912665e6ac60acd518096eda23701dc4207e1729e15",
+            "locator": "Fig. 3a · J/K · 3–355",
+            "credit": "Fan et al. (2024) · Comparisons selected by Bunsen, PubBug BSN-P-B0BFEDEC at c0cf5de79b6013c18bb4f751f9fff0159ee88d3ec53eec2a771a87e1c4237f77"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 353 selected comparisons is within 0 of the stated relation.",
+            "method": "Compare right against left × 1 + (0). Use absolute tolerance 0.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Fig. 3a",
+        "start": 3,
+        "end": 355,
+        "pairs": [
+          "J/K"
+        ],
+        "scale": "1",
+        "offset": "0",
+        "limit": "0"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "99da3e293036ca6c9c8ec5b673f69655ebd55387841ae6c4ddbc81f8fbe73ccb",
+        "record": "https://pubbug.org/standard/trial#BSN-P-B0BFEDEC",
+        "claim": "comparison",
+        "sourceSha256": "714d7354c61b7cd67b39c912665e6ac60acd518096eda23701dc4207e1729e15",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 353,
+        "exact": 353,
+        "total": 353,
+        "counts": [
+          {
+            "pair": "J/K",
+            "count": 353
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-DCE50756",
+    "doi": "10.1038/s41467-024-49308-8",
+    "kind": "xlsx",
+    "cohort": "reserve",
+    "title": "CO2 electrolysis to multi-carbon products in strong acid at ampere-current levels on La-Cu spheres with channels",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-DCE50756",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "CO2 electrolysis to multi-carbon products in strong acid at ampere-current levels on La-Cu spheres with channels · Figure 1G · F/D · 2–502",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41467-024-49308-8",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-024-49308-8/MediaObjects/41467_2024_49308_MOESM3_ESM.xlsx",
+            "sha256": "18e595f98222e89a8155f1eab1b1762539fa4c8e006735971aa0739943f71ed7",
+            "locator": "Figure 1G · F/D · 2–502",
+            "credit": "Feng et al. (2024) · Comparisons selected by Bunsen, PubBug BSN-P-DCE50756 at 100b403a93c13ecc0c0a36f68de23ee1fd5f520303ccce01aca5eb644740c8c7"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 501 selected comparisons is within 3e-11 of the stated relation.",
+            "method": "Compare right against left × 1 + (255000). Use absolute tolerance 3e-11.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Figure 1G",
+        "start": 2,
+        "end": 502,
+        "pairs": [
+          "F/D"
+        ],
+        "scale": "1",
+        "offset": "255000",
+        "limit": "3e-11"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "23a898395f21d576266eb965ee10c15b15744b5573d5e246d9001eaa190694e1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-DCE50756",
+        "claim": "comparison",
+        "sourceSha256": "18e595f98222e89a8155f1eab1b1762539fa4c8e006735971aa0739943f71ed7",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 501,
+        "exact": 243,
+        "total": 501,
+        "counts": [
+          {
+            "pair": "F/D",
+            "count": 501
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-067FB82D",
+    "doi": "10.1038/s41929-023-01041-z",
+    "kind": "xlsx",
+    "cohort": "reserve",
+    "title": "Machine-learning-assisted design of a binary descriptor to decipher electronic and structural effects on sulfur reduction kinetics",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-067FB82D",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Machine-learning-assisted design of a binary descriptor to decipher electronic and structural effects on sulfur reduction kinetics · Figure 2k · T/V · 3–458",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41929-023-01041-z",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41929-023-01041-z/MediaObjects/41929_2023_1041_MOESM4_ESM.xlsx",
+            "sha256": "f99aa81afe32e20c2ce245b168343441de0e290a08d41171a3fb90f3a4c9e39e",
+            "locator": "Figure 2k · T/V · 3–458",
+            "credit": "Han et al. (2023) · Comparisons selected by Bunsen, PubBug BSN-P-067FB82D at 107655c2a1b937eda2681f850e4ed6222f4c6e5f574f1686a13954e69c145ff9"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 456 selected comparisons is within 0 of the stated relation.",
+            "method": "Compare right against left × 1 + (0). Use absolute tolerance 0.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Figure 2k",
+        "start": 3,
+        "end": 458,
+        "pairs": [
+          "T/V"
+        ],
+        "scale": "1",
+        "offset": "0",
+        "limit": "0"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "d9eced9bc473052c23342ead60eb23edf75f9e524c6d7fa3d78faccd53128229",
+        "record": "https://pubbug.org/standard/trial#BSN-P-067FB82D",
+        "claim": "comparison",
+        "sourceSha256": "f99aa81afe32e20c2ce245b168343441de0e290a08d41171a3fb90f3a4c9e39e",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 456,
+        "exact": 456,
+        "total": 456,
+        "counts": [
+          {
+            "pair": "T/V",
+            "count": 456
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-2ED8A993",
+    "doi": "10.1038/s41929-023-00951-2",
+    "kind": "xlsx",
+    "cohort": "reserve",
+    "title": "Ultralow overpotential nitrate reduction to ammonia via a three-step relay mechanism",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-2ED8A993",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Ultralow overpotential nitrate reduction to ammonia via a three-step relay mechanism · Sheet1 · AL/AP · 4–1003",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41929-023-00951-2",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41929-023-00951-2/MediaObjects/41929_2023_951_MOESM6_ESM.xlsx",
+            "sha256": "60cc667c8eaadda1b9e3fc1fcfd645f4b626b18a480567d9276d649fc1fd604c",
+            "locator": "Sheet1 · AL/AP · 4–1003",
+            "credit": "Han et al. (2023) · Comparisons selected by Bunsen, PubBug BSN-P-2ED8A993 at 6659c52c554a2e47ceb20457940f055d3acea2537c0c9b5608a4f78e02c22c19"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 1000 selected comparisons is within 0 of the stated relation.",
+            "method": "Compare right against left × 1 + (0). Use absolute tolerance 0.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Sheet1",
+        "start": 4,
+        "end": 1003,
+        "pairs": [
+          "AL/AP"
+        ],
+        "scale": "1",
+        "offset": "0",
+        "limit": "0"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "9c3b2078efc817b8c679d9da4324625e3b12decc9066ff82ac89d98027e6fdc0",
+        "record": "https://pubbug.org/standard/trial#BSN-P-2ED8A993",
+        "claim": "comparison",
+        "sourceSha256": "60cc667c8eaadda1b9e3fc1fcfd645f4b626b18a480567d9276d649fc1fd604c",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 1000,
+        "exact": 1000,
+        "total": 1000,
+        "counts": [
+          {
+            "pair": "AL/AP",
+            "count": 1000
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-62CF22AC",
+    "doi": "10.1038/s41586-021-03870-z",
+    "kind": "xlsx",
+    "cohort": "development",
+    "title": "Mastering the surface strain of platinum catalysts for efficient electrocatalysis",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-62CF22AC",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Mastering the surface strain of platinum catalysts for efficient electrocatalysis · Fig. 4a · D/L · 3–987",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41586-021-03870-z",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-021-03870-z/MediaObjects/41586_2021_3870_MOESM4_ESM.xlsx",
+            "sha256": "62207f739d2a2d1be973a3082fc4ad5725c8a6701f77e538f803fea2d4a3e6f5",
+            "locator": "Fig. 4a · D/L · 3–987",
+            "credit": "He et al. (2021) · Comparisons selected by Bunsen, PubBug BSN-P-62CF22AC at e96a43035f41d8ac9a3f61b91bf82754e2c24316f073050f8520ec81384ec588"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 985 selected comparisons is within 0.0000108 of the stated relation.",
+            "method": "Compare right against left × 1.118687 + (0). Use absolute tolerance 0.0000108.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Fig. 4a",
+        "start": 3,
+        "end": 987,
+        "pairs": [
+          "D/L"
+        ],
+        "scale": "1.118687",
+        "offset": "0",
+        "limit": "0.0000108"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "63c8b2883d10c4b9eebf5c4ef04698b3ab6a7ba49169ff6aefc763683af95d61",
+        "record": "https://pubbug.org/standard/trial#BSN-P-62CF22AC",
+        "claim": "comparison",
+        "sourceSha256": "62207f739d2a2d1be973a3082fc4ad5725c8a6701f77e538f803fea2d4a3e6f5",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 985,
+        "exact": 0,
+        "total": 985,
+        "counts": [
+          {
+            "pair": "D/L",
+            "count": 985
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-5E831F13",
+    "doi": "10.1038/s41467-022-33157-4",
+    "kind": "xlsx",
+    "cohort": "development",
+    "title": "Payload distribution and capacity of mRNA lipid nanoparticles",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-5E831F13",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Payload distribution and capacity of mRNA lipid nanoparticles · Fig.S9 · J/L · 4–103",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41467-022-33157-4",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-022-33157-4/MediaObjects/41467_2022_33157_MOESM4_ESM.xlsx",
+            "sha256": "7fc33763f9800eb1adb87db02529df6eaf491d2107aca63869bb7fb7c4e64626",
+            "locator": "Fig.S9 · J/L · 4–103",
+            "credit": "Li et al. (2022) · Comparisons selected by Bunsen, PubBug BSN-P-5E831F13 at 629262802931fe9c2c06e1edf6cffcdd77dcf9031ee8b1d2d7dcd1e45bb3abbf"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 100 selected comparisons is within 0 of the stated relation.",
+            "method": "Compare right against left × 1 + (0). Use absolute tolerance 0.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Fig.S9",
+        "start": 4,
+        "end": 103,
+        "pairs": [
+          "J/L"
+        ],
+        "scale": "1",
+        "offset": "0",
+        "limit": "0"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "a5f532e6f9e808915c25ef1ddb4b798fef7221d29e18b17e17543b9e0a8440e4",
+        "record": "https://pubbug.org/standard/trial#BSN-P-5E831F13",
+        "claim": "comparison",
+        "sourceSha256": "7fc33763f9800eb1adb87db02529df6eaf491d2107aca63869bb7fb7c4e64626",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 100,
+        "exact": 100,
+        "total": 100,
+        "counts": [
+          {
+            "pair": "J/L",
+            "count": 100
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-BDC266A1",
+    "doi": "10.1038/s41928-022-00764-4",
+    "kind": "xlsx",
+    "cohort": "development",
+    "title": "Graphene-assisted metal transfer printing for wafer-scale integration of metal electrodes and two-dimensional materials",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-BDC266A1",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Graphene-assisted metal transfer printing for wafer-scale integration of metal electrodes and two-dimensional materials · Fig.S8 · B/E · 4–1012",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41928-022-00764-4",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41928-022-00764-4/MediaObjects/41928_2022_764_MOESM2_ESM.xlsx",
+            "sha256": "b10a30cc2eda1e462a1376ea010560c1034e44f986e0bbd41fe4c71de6dfbcf6",
+            "locator": "Fig.S8 · B/E · 4–1012",
+            "credit": "Liu et al. (2022) · Comparisons selected by Bunsen, PubBug BSN-P-BDC266A1 at 85fccea4d2b7a711d2add54c82520cb468cc1717178479898dd1f46c1771a0e3"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 1009 selected comparisons is within 0 of the stated relation.",
+            "method": "Compare right against left × 1 + (0). Use absolute tolerance 0.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Fig.S8",
+        "start": 4,
+        "end": 1012,
+        "pairs": [
+          "B/E"
+        ],
+        "scale": "1",
+        "offset": "0",
+        "limit": "0"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "b41d273d7dffb37d42eb2e01879fd059f950fa8187cd00e6bf5c2cb397e73cfb",
+        "record": "https://pubbug.org/standard/trial#BSN-P-BDC266A1",
+        "claim": "comparison",
+        "sourceSha256": "b10a30cc2eda1e462a1376ea010560c1034e44f986e0bbd41fe4c71de6dfbcf6",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 1009,
+        "exact": 1009,
+        "total": 1009,
+        "counts": [
+          {
+            "pair": "B/E",
+            "count": 1009
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-5B7A49E0",
+    "doi": "10.1038/s41467-024-52161-4",
+    "kind": "xlsx",
+    "cohort": "development",
+    "title": "Surface fluorination of BiVO4 for the photoelectrochemical oxidation of glycerol to formic acid",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-5B7A49E0",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Surface fluorination of BiVO4 for the photoelectrochemical oxidation of glycerol to formic acid · Figure 3 · O/P · 4–1027",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41467-024-52161-4",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-024-52161-4/MediaObjects/41467_2024_52161_MOESM3_ESM.xlsx",
+            "sha256": "05f10ba7227c48577d7fd7550c15476f48db629ab0960fa4dd7fe1387881a526",
+            "locator": "Figure 3 · O/P · 4–1027",
+            "credit": "Liu et al. (2024) · Comparisons selected by Bunsen, PubBug BSN-P-5B7A49E0 at 09c2782dd90a5bf7110200226dbfbe61be8f4b9d7f7dd3cd92a6db1c6af318ac"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 1024 selected comparisons is within 0 of the stated relation.",
+            "method": "Compare right against left × 1 + (0). Use absolute tolerance 0.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Figure 3",
+        "start": 4,
+        "end": 1027,
+        "pairs": [
+          "O/P"
+        ],
+        "scale": "1",
+        "offset": "0",
+        "limit": "0"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "456e28851d221434a94491f189eced771041e92f65153782be577a75f491844f",
+        "record": "https://pubbug.org/standard/trial#BSN-P-5B7A49E0",
+        "claim": "comparison",
+        "sourceSha256": "05f10ba7227c48577d7fd7550c15476f48db629ab0960fa4dd7fe1387881a526",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 1024,
+        "exact": 1024,
+        "total": 1024,
+        "counts": [
+          {
+            "pair": "O/P",
+            "count": 1024
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-BB9F338E",
+    "doi": "10.1038/s41467-022-31474-2",
+    "kind": "xlsx",
+    "cohort": "reserve",
+    "title": "Molecular-level insight into photocatalytic CO2 reduction with H2O over Au nanoparticles by interband transitions",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-BB9F338E",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Molecular-level insight into photocatalytic CO2 reduction with H2O over Au nanoparticles by interband transitions · Figure 4c · F/H · 2–81",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41467-022-31474-2",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-022-31474-2/MediaObjects/41467_2022_31474_MOESM3_ESM.xlsx",
+            "sha256": "38b819637480d520ff3380302318ed5970a1d8a27365d19f5f984edba66e465c",
+            "locator": "Figure 4c · F/H · 2–81",
+            "credit": "Shangguan et al. (2022) · Comparisons selected by Bunsen, PubBug BSN-P-BB9F338E at e17bcc1330b1d8386f9050f5db96c976c0c1e077d28cd2b5acc5790633a769de"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 80 selected comparisons is within 1e-12 of the stated relation.",
+            "method": "Compare right against left × 1 + (0.305). Use absolute tolerance 1e-12.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Figure 4c",
+        "start": 2,
+        "end": 81,
+        "pairs": [
+          "F/H"
+        ],
+        "scale": "1",
+        "offset": "0.305",
+        "limit": "1e-12"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "5467f8ef8e63a5ab170d6e78813afd6b482316e5ef79229a3190730fa657bdd2",
+        "record": "https://pubbug.org/standard/trial#BSN-P-BB9F338E",
+        "claim": "comparison",
+        "sourceSha256": "38b819637480d520ff3380302318ed5970a1d8a27365d19f5f984edba66e465c",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 80,
+        "exact": 2,
+        "total": 80,
+        "counts": [
+          {
+            "pair": "F/H",
+            "count": 80
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-D3B0AD5D",
+    "doi": "10.1038/s41467-022-28995-1",
+    "kind": "xlsx",
+    "cohort": "development",
+    "title": "Protruding Pt single-sites on hexagonal ZnIn2S4 to accelerate photocatalytic hydrogen evolution",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-D3B0AD5D",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Protruding Pt single-sites on hexagonal ZnIn2S4 to accelerate photocatalytic hydrogen evolution · Supplementary Figure 4b · B/F · 1–250",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41467-022-28995-1",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-022-28995-1/MediaObjects/41467_2022_28995_MOESM5_ESM.xlsx",
+            "sha256": "7790afd2a11fc87e0e620c76c79883f6e38fe91634aaf2e851b67ee3c1953207",
+            "locator": "Supplementary Figure 4b · B/F · 1–250",
+            "credit": "Shi et al. (2022) · Comparisons selected by Bunsen, PubBug BSN-P-D3B0AD5D at 17db7d0585b21685f00146807beb164db33899fea75e6f61762ab98fef7838c3"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 250 selected comparisons is within 0 of the stated relation.",
+            "method": "Compare right against left × 1 + (-6500). Use absolute tolerance 0.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Supplementary Figure 4b",
+        "start": 1,
+        "end": 250,
+        "pairs": [
+          "B/F"
+        ],
+        "scale": "1",
+        "offset": "-6500",
+        "limit": "0"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "47474bd438f96cdd98319e7f0fde9a95bed60ff3c80d1a4dfb5f18521e63fb9d",
+        "record": "https://pubbug.org/standard/trial#BSN-P-D3B0AD5D",
+        "claim": "comparison",
+        "sourceSha256": "7790afd2a11fc87e0e620c76c79883f6e38fe91634aaf2e851b67ee3c1953207",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 250,
+        "exact": 250,
+        "total": 250,
+        "counts": [
+          {
+            "pair": "B/F",
+            "count": 250
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-0ED8D9E5",
+    "doi": "10.1038/s41467-025-59076-8",
+    "kind": "xlsx",
+    "cohort": "development",
+    "title": "Etched BiVO4 photocatalyst with charge separation efficiency exceeding 90%",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-0ED8D9E5",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Etched BiVO4 photocatalyst with charge separation efficiency exceeding 90% · Fig. 2d · C/D · 3–173",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41467-025-59076-8",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-025-59076-8/MediaObjects/41467_2025_59076_MOESM5_ESM.xlsx",
+            "sha256": "7c909746ca21250a5f8849bd57f2eff76ed22c0752770cf974e1242f65ad3ea3",
+            "locator": "Fig. 2d · C/D · 3–173",
+            "credit": "Wang et al. (2025) · Comparisons selected by Bunsen, PubBug BSN-P-0ED8D9E5 at 468aaee30bcaa6f181ddfdaa1359d43a627f6cff8cc6f4fcf6a3e6ad467d6e46"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 171 selected comparisons is within 0.0000076 of the stated relation.",
+            "method": "Compare right against left × 0.75 + (950). Use absolute tolerance 0.0000076.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Fig. 2d",
+        "start": 3,
+        "end": 173,
+        "pairs": [
+          "C/D"
+        ],
+        "scale": "0.75",
+        "offset": "950",
+        "limit": "0.0000076"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "fd678abeeca8da88272e6deca9748d32676122f3f63eb99f5eb983d2744ae1b7",
+        "record": "https://pubbug.org/standard/trial#BSN-P-0ED8D9E5",
+        "claim": "comparison",
+        "sourceSha256": "7c909746ca21250a5f8849bd57f2eff76ed22c0752770cf974e1242f65ad3ea3",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 171,
+        "exact": 3,
+        "total": 171,
+        "counts": [
+          {
+            "pair": "C/D",
+            "count": 171
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-36F657D3",
+    "doi": "10.1038/s41586-020-03045-2",
+    "kind": "xlsx",
+    "cohort": "development",
+    "title": "Metabolic support of tumour-infiltrating regulatory T cells by lactic acid",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-36F657D3",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Metabolic support of tumour-infiltrating regulatory T cells by lactic acid · Sheet1 · I/R, J/S, K/T, L/U, M/V, AS/AU, BM/BO · 3–22",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41586-020-03045-2",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-020-03045-2/MediaObjects/41586_2020_3045_MOESM6_ESM.xlsx",
+            "sha256": "e2075c0be2c054f04c072b6451bbf2b5c35b62b1689a12cfde1c824905efe324",
+            "locator": "Sheet1 · I/R, J/S, K/T, L/U, M/V, AS/AU, BM/BO · 3–22",
+            "credit": "Watson et al. (2021) · Comparisons selected by Bunsen, PubBug BSN-P-36F657D3 at ed9d3357ad9a2d51711bb7098da773641cec7f37fdf63356d263adc8b9f451a4"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 140 selected comparisons is within 0 of the stated relation.",
+            "method": "Compare right against left × 1 + (0). Use absolute tolerance 0.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Sheet1",
+        "start": 3,
+        "end": 22,
+        "pairs": [
+          "I/R",
+          "J/S",
+          "K/T",
+          "L/U",
+          "M/V",
+          "AS/AU",
+          "BM/BO"
+        ],
+        "scale": "1",
+        "offset": "0",
+        "limit": "0"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "5f6fd4aca2cf83b6f81ccad2d3a2d5994e0fa2192810d0e07f235caf52842291",
+        "record": "https://pubbug.org/standard/trial#BSN-P-36F657D3",
+        "claim": "comparison",
+        "sourceSha256": "e2075c0be2c054f04c072b6451bbf2b5c35b62b1689a12cfde1c824905efe324",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 140,
+        "exact": 140,
+        "total": 140,
+        "counts": [
+          {
+            "pair": "I/R",
+            "count": 20
+          },
+          {
+            "pair": "J/S",
+            "count": 20
+          },
+          {
+            "pair": "K/T",
+            "count": 20
+          },
+          {
+            "pair": "L/U",
+            "count": 20
+          },
+          {
+            "pair": "M/V",
+            "count": 20
+          },
+          {
+            "pair": "AS/AU",
+            "count": 20
+          },
+          {
+            "pair": "BM/BO",
+            "count": 20
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 7
+      }
+    }
+  },
+  {
+    "id": "BSN-P-748E2A50",
+    "doi": "10.1038/s41467-023-37366-3",
+    "kind": "xlsx",
+    "cohort": "development",
+    "title": "Hydrovoltaic effect-enhanced photocatalysis by polyacrylic acid/cobaltous oxide-nitrogen doped carbon system for efficient photocatalytic water splitting",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-748E2A50",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Hydrovoltaic effect-enhanced photocatalysis by polyacrylic acid/cobaltous oxide-nitrogen doped carbon system for efficient photocatalytic water splitting · Figure 5b · B/D · 3–905",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41467-023-37366-3",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-023-37366-3/MediaObjects/41467_2023_37366_MOESM3_ESM.xlsx",
+            "sha256": "dfbc95d95e3ac09a606b38eac8a2f87ba88ec8288a27e947780aa0daafb19a3f",
+            "locator": "Figure 5b · B/D · 3–905",
+            "credit": "Xin et al. (2023) · Comparisons selected by Bunsen, PubBug BSN-P-748E2A50 at c9191b50b1c628298a03b7afd8359b91d93eadeba569da2f83014202558d5243"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 903 selected comparisons is within 0.00000811 of the stated relation.",
+            "method": "Compare right against left × 0.671618 + (0). Use absolute tolerance 0.00000811.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Figure 5b",
+        "start": 3,
+        "end": 905,
+        "pairs": [
+          "B/D"
+        ],
+        "scale": "0.671618",
+        "offset": "0",
+        "limit": "0.00000811"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "54be511b515320d607190f17279581c85ae2dec5e173fce0952a917769d7b62b",
+        "record": "https://pubbug.org/standard/trial#BSN-P-748E2A50",
+        "claim": "comparison",
+        "sourceSha256": "dfbc95d95e3ac09a606b38eac8a2f87ba88ec8288a27e947780aa0daafb19a3f",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 903,
+        "exact": 0,
+        "total": 903,
+        "counts": [
+          {
+            "pair": "B/D",
+            "count": 903
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-66AEEA2E",
+    "doi": "10.1038/s41467-020-17738-9",
+    "kind": "xlsx",
+    "cohort": "reserve",
+    "title": "Entropy-stabilized single-atom Pd catalysts via high-entropy fluorite oxide supports",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-66AEEA2E",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Entropy-stabilized single-atom Pd catalysts via high-entropy fluorite oxide supports · Supplementary Fig. 4 · C/I · 3–1526",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41467-020-17738-9",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-020-17738-9/MediaObjects/41467_2020_17738_MOESM3_ESM.xlsx",
+            "sha256": "658a9b0dea3a11ebb99148abdd3f391dbf9fbb734f12bdeace295fcfa914bf70",
+            "locator": "Supplementary Fig. 4 · C/I · 3–1526",
+            "credit": "Xu et al. (2020) · Comparisons selected by Bunsen, PubBug BSN-P-66AEEA2E at c29d6d4bfb39ed0783df6084330758e4951f005b0a800b54e08b4d3df5060ed9"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 1524 selected comparisons is within 0.0000541 of the stated relation.",
+            "method": "Compare right against left × 0.8 + (15262.2575). Use absolute tolerance 0.0000541.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Supplementary Fig. 4",
+        "start": 3,
+        "end": 1526,
+        "pairs": [
+          "C/I"
+        ],
+        "scale": "0.8",
+        "offset": "15262.2575",
+        "limit": "0.0000541"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "31e2ed9d04d52be7c1b147419c1dfdbff5d8a2a7ae472109454da1e3a87301a7",
+        "record": "https://pubbug.org/standard/trial#BSN-P-66AEEA2E",
+        "claim": "comparison",
+        "sourceSha256": "658a9b0dea3a11ebb99148abdd3f391dbf9fbb734f12bdeace295fcfa914bf70",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 1524,
+        "exact": 0,
+        "total": 1524,
+        "counts": [
+          {
+            "pair": "C/I",
+            "count": 1524
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-4188575E",
+    "doi": "10.1038/s41467-022-30721-w",
+    "kind": "xlsx",
+    "cohort": "reserve",
+    "title": "A supramolecular photosensitizer derived from an Arene-Ru(II) complex self-assembly for NIR activated photodynamic and photothermal therapy",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-4188575E",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "A supramolecular photosensitizer derived from an Arene-Ru(II) complex self-assembly for NIR activated photodynamic and photothermal therapy · Supplementary Fig. 13 · AQ/AR · 6–181",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41467-022-30721-w",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-022-30721-w/MediaObjects/41467_2022_30721_MOESM4_ESM.xlsx",
+            "sha256": "c4696ca00e98333f9251cb814626c8195777a259c0eacb063a4ff7958632feb8",
+            "locator": "Supplementary Fig. 13 · AQ/AR · 6–181",
+            "credit": "Xu et al. (2022) · Comparisons selected by Bunsen, PubBug BSN-P-4188575E at 7a865eb9c9fc7c213d054b157d6606209055c1a58959022d0b0edff9941e5ece"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 176 selected comparisons is within 0.00072 of the stated relation.",
+            "method": "Compare right against left × 0.59 + (0). Use absolute tolerance 0.00072.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Supplementary Fig. 13",
+        "start": 6,
+        "end": 181,
+        "pairs": [
+          "AQ/AR"
+        ],
+        "scale": "0.59",
+        "offset": "0",
+        "limit": "0.00072"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "6e0fb07951b1dca19fbed7d6f1df2a521dc10194aa716bdded28df9a812423f7",
+        "record": "https://pubbug.org/standard/trial#BSN-P-4188575E",
+        "claim": "comparison",
+        "sourceSha256": "c4696ca00e98333f9251cb814626c8195777a259c0eacb063a4ff7958632feb8",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 176,
+        "exact": 0,
+        "total": 176,
+        "counts": [
+          {
+            "pair": "AQ/AR",
+            "count": 176
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-252D0B62",
+    "doi": "10.1038/s41467-022-29735-1",
+    "kind": "xlsx",
+    "cohort": "development",
+    "title": "Construction of a two-dimensional artificial antioxidase for nanocatalytic rheumatoid arthritis treatment",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-252D0B62",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Construction of a two-dimensional artificial antioxidase for nanocatalytic rheumatoid arthritis treatment · Supplementary Figure 17b · C/D · 4–3003",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41467-022-29735-1",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-022-29735-1/MediaObjects/41467_2022_29735_MOESM4_ESM.xlsx",
+            "sha256": "38c5021c1abe3e7e7ca3896844192f380f2d759f14e4282d71555642bacdbc4a",
+            "locator": "Supplementary Figure 17b · C/D · 4–3003",
+            "credit": "Yang et al. (2022) · Comparisons selected by Bunsen, PubBug BSN-P-252D0B62 at 7dae530c878a53bb6e47b2f06d39d28a2776f4b8b45f711c2f8a2601f0c5f810"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 3000 selected comparisons is within 0.0000050000000001 of the stated relation.",
+            "method": "Compare right against left × 0.98 + (0). Use absolute tolerance 0.0000050000000001.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Supplementary Figure 17b",
+        "start": 4,
+        "end": 3003,
+        "pairs": [
+          "C/D"
+        ],
+        "scale": "0.98",
+        "offset": "0",
+        "limit": "0.0000050000000001"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "ebb725a5192e7143e5f313d2b1139f73314ff3caa820ed2e3e5eb0bbb87ad00e",
+        "record": "https://pubbug.org/standard/trial#BSN-P-252D0B62",
+        "claim": "comparison",
+        "sourceSha256": "38c5021c1abe3e7e7ca3896844192f380f2d759f14e4282d71555642bacdbc4a",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 3000,
+        "exact": 6,
+        "total": 3000,
+        "counts": [
+          {
+            "pair": "C/D",
+            "count": 3000
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-1636163F",
+    "doi": "10.1038/s41467-019-11829-y",
+    "kind": "xlsx",
+    "cohort": "development",
+    "title": "Ultrabright gap-enhanced Raman tags for high-speed bioimaging",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-1636163F",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Ultrabright gap-enhanced Raman tags for high-speed bioimaging · Figure 2d-785 nm · AL/Q · 3–932",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41467-019-11829-y",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-019-11829-y/MediaObjects/41467_2019_11829_MOESM4_ESM.xlsx",
+            "sha256": "95fa66e17ce80ce405c614aac7d23fe7641640824a8ee31448ea7732cc7d9830",
+            "locator": "Figure 2d-785 nm · AL/Q · 3–932",
+            "credit": "Zhang et al. (2019) · Comparisons selected by Bunsen, PubBug BSN-P-1636163F at ee515334d97e5bc59ffb6e6f56d229bc8f8562fa5ff635b2a5e45c9c5593a221"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 930 selected comparisons is within 3e-12 of the stated relation.",
+            "method": "Compare right against left × 2.12 + (0). Use absolute tolerance 3e-12.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Figure 2d-785 nm",
+        "start": 3,
+        "end": 932,
+        "pairs": [
+          "AL/Q"
+        ],
+        "scale": "2.12",
+        "offset": "0",
+        "limit": "3e-12"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "c7b28c6000a916905d01e1fcc1e10f2aaab248a9019d586cb1bb2b37d68309cc",
+        "record": "https://pubbug.org/standard/trial#BSN-P-1636163F",
+        "claim": "comparison",
+        "sourceSha256": "95fa66e17ce80ce405c614aac7d23fe7641640824a8ee31448ea7732cc7d9830",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 930,
+        "exact": 56,
+        "total": 930,
+        "counts": [
+          {
+            "pair": "AL/Q",
+            "count": 930
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-5F2CE27D",
+    "doi": "10.1038/s41467-019-10634-x",
+    "kind": "xlsx",
+    "cohort": "development",
+    "title": "Lead halide perovskites for photocatalytic organic synthesis",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-5F2CE27D",
+        "revision": 1,
+        "question": "Does every selected row satisfy the stated comparison?",
+        "scope": "Lead halide perovskites for photocatalytic organic synthesis · Supplementary Fig. 10 · B/C · 4–219",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41467-019-10634-x",
+            "access": "open",
+            "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41467-019-10634-x/MediaObjects/41467_2019_10634_MOESM5_ESM.xlsx",
+            "sha256": "fb7fc37587e5975851c3c10a719f1eaeb88d6eb9b2ac4a8a820faa902d735803",
+            "locator": "Supplementary Fig. 10 · B/C · 4–219",
+            "credit": "Zhu et al. (2019) · Comparisons selected by Bunsen, PubBug BSN-P-5F2CE27D at 859663ca1d3adbded95be5bc8b3bc10d6de47d6725e2fae34130f2760032e1b2"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 216 selected comparisons is within 40 of the stated relation.",
+            "method": "Compare right against left × 0.96 + (0). Use absolute tolerance 40.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "columns",
+        "sheet": "Supplementary Fig. 10",
+        "start": 4,
+        "end": 219,
+        "pairs": [
+          "B/C"
+        ],
+        "scale": "0.96",
+        "offset": "0",
+        "limit": "40"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "58317a644dbba66a7e6e4bd26e48bb475115aac2e7cfdd3fe6929c064a80ee5c",
+        "record": "https://pubbug.org/standard/trial#BSN-P-5F2CE27D",
+        "claim": "comparison",
+        "sourceSha256": "fb7fc37587e5975851c3c10a719f1eaeb88d6eb9b2ac4a8a820faa902d735803",
+        "status": "match",
+        "evidence": "workbook",
+        "matched": 216,
+        "exact": 45,
+        "total": 216,
+        "counts": [
+          {
+            "pair": "B/C",
+            "count": 216
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked",
+        "shiftedMatches": 0,
+        "detectedChanges": 1
+      }
+    }
+  },
+  {
+    "id": "BSN-P-27B95CBB",
+    "doi": "10.1038/s41467-019-12857-4",
+    "kind": "pdf",
+    "cohort": "development",
+    "title": "Conductive 2D metal-organic framework for high-performance cathodes in aqueous rechargeable zinc batteries",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#BSN-P-27B95CBB",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "Conductive 2D metal-organic framework for high-performance cathodes in aqueous rechargeable zinc batteries · PDF page 6 · Figure 5a · drawing paths 39+38 and 35+34 · A/B · 1–1590",
+        "omissions": "No search for other pairs or assessment of why values agree. No conclusion about the research.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41467-019-12857-4",
+            "access": "open",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6821766.1/PMC6821766.1.pdf",
+            "sha256": "e7c7dc95452dac01f6745ce2685bcfbb4475d720d35641d0c6db3944c7cb4887",
+            "locator": "PDF page 6 · Figure 5a · drawing paths 39+38 and 35+34 · A/B · 1–1590",
+            "credit": "Nam, Mirkin & Stoddart (2019) · Comparisons selected by Bunsen, PubBug BSN-P-27B95CBB at 43651bebfe9303a0d71a9b6b0608a8944784065abd0b9ec2b3f63a48b403638f"
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Each of the 1590 selected comparisons is within 0.002 of the stated relation.",
+            "method": "Compare right against left × 1 + (-25.407375). Use absolute tolerance 0.002.",
+            "assumptions": [
+              "Alignment, units, coefficients and limits follow the archived comparison."
+            ],
+            "uncertainty": "The columns and tolerances were chosen after inspection. Shared inputs or transformations may explain agreement.",
+            "wouldChange": "One pair of values outside the limit on the cited version would refute this comparison."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "drawing",
+        "page": 6,
+        "left": [
+          6333,
+          5737
+        ],
+        "right": [
+          3134,
+          2538
+        ],
+        "points": 1590,
+        "offset": "-25.407375",
+        "limit": "0.002"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "aa1e2a3bb8e3030c6afba8ade0c4fd6f19a78a66df07a3a5f4e7658254a87106",
+        "record": "https://pubbug.org/standard/trial#BSN-P-27B95CBB",
+        "claim": "comparison",
+        "sourceSha256": "e7c7dc95452dac01f6745ce2685bcfbb4475d720d35641d0c6db3944c7cb4887",
+        "status": "match",
+        "evidence": "drawing",
+        "matched": 1590,
+        "exact": 0,
+        "total": 1590,
+        "counts": [
+          {
+            "pair": "A/B",
+            "count": 1590
+          }
+        ],
+        "firstDifference": null
+      },
+      "controls": {
+        "altered": "blocked",
+        "missing": "blocked"
+      }
+    }
+  },
+  {
+    "id": "PB-003",
+    "doi": "10.1055/a-2870-7457",
+    "kind": "print",
+    "cohort": "development",
+    "title": "Patient-reported experience in device-assisted enteroscopy: Conscious sedation vs. general anesthesia",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-003",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "Patient-reported experience in device-assisted enteroscopy: Conscious sedation vs. general anesthesia · Results · comfort scores 0–1",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1055/a-2870-7457",
+            "access": "open",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13289828/",
+            "locator": "Results · comfort scores 0–1",
+            "credit": "Patient-reported experience in device-assisted enteroscopy: Conscious sedation vs. general anesthesia · PubBug PB-003 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Group size",
+                  "value": 52
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · 99.7% vs. 68.5%",
+            "method": "frequency · compare with = 99.7 %",
+            "assumptions": [
+              "Each person contributes one unweighted response with this denominator."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "frequency",
+        "reported": "99.7",
+        "unit": "%"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "91b0c2d4f8d68b5d96be54cf31b41cac4ad60b360033ca2dfad9e5247f894c93",
+        "record": "https://pubbug.org/standard/trial#PB-003",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 100,
+        "high": 100,
+        "reported": "99.7",
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "PB-002",
+    "doi": "10.3389/fpsyg.2023.1261955",
+    "kind": "print",
+    "cohort": "development",
+    "title": "Artificial intelligence in language instruction: impact on English learning achievement, L2 motivation, and self-regulated learning",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-002",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "Artificial intelligence in language instruction: impact on English learning achievement, L2 motivation, and self-regulated learning · Results · self-regulation, group effect after Table 2",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.3389/fpsyg.2023.1261955",
+            "access": "open",
+            "url": "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2023.1261955/full",
+            "locator": "Results · self-regulation, group effect after Table 2",
+            "credit": "Artificial intelligence in language instruction: impact on English learning achievement, L2 motivation, and self-regulated learning · PubBug PB-002 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "F",
+                  "value": 11.36
+                },
+                {
+                  "label": "Numerator df",
+                  "value": 1
+                },
+                {
+                  "label": "Denominator df",
+                  "value": 58
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · F(1, 58) = 11.36, p < 0.001",
+            "method": "F · compare with < 0.001 p",
+            "assumptions": [
+              "Use the upper tail of the F distribution and the stated degrees of freedom."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "F",
+        "reported": "0.001",
+        "unit": "p",
+        "places": 2,
+        "operator": "<"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "47f8ce01a6a346fd15e588cc48bec2a700849f3fb4ca3b7846eff6ea4a28777c",
+        "record": "https://pubbug.org/standard/trial#PB-002",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 0.0013369959110258124,
+        "high": 0.0013430181400672595,
+        "reported": "0.001",
+        "unit": "p"
+      }
+    }
+  },
+  {
+    "id": "PB-001",
+    "doi": "10.1016/j.chemosphere.2024.143319",
+    "kind": "print",
+    "cohort": "development",
+    "title": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-001",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling · Exposure comparison · original reference dose",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1016/j.chemosphere.2024.143319",
+            "access": "open",
+            "url": "https://doi.org/10.1016/j.chemosphere.2024.143903",
+            "locator": "Exposure comparison · original reference dose",
+            "credit": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling · PubBug PB-001 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Dose per kilogram",
+                  "value": 7000
+                },
+                {
+                  "label": "Kilograms",
+                  "value": 60
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · 7,000 ng/kg/day × 60 kg, reported as 42,000 ng/day",
+            "method": "product · compare with = 42000 ng/day",
+            "assumptions": [
+              "Historical comparison from before a published correction. Assume the stated mass and dose units."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "product",
+        "reported": "42000",
+        "unit": "ng/day"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "a1ec05e1bc08e5f24b396e2a5ac6afc2e5328ffcab3d56cbcbb45548d487235a",
+        "record": "https://pubbug.org/standard/trial#PB-001",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 420000,
+        "high": 420000,
+        "reported": "42000",
+        "unit": "ng/day"
+      }
+    }
+  },
+  {
+    "id": "PB-004",
+    "doi": "10.1007/s10900-020-00958-x",
+    "kind": "print",
+    "cohort": "development",
+    "title": "COVID-19 Vaccination Hesitancy in the United States: A Rapid National Assessment",
+    "test": {
+      "format": "open-result/0.1",
+      "record": "https://pubbug.org/standard/trial#PB-004",
+      "revision": 1,
+      "question": "Do the cited values satisfy the stated comparison?",
+      "scope": "COVID-19 Vaccination Hesitancy in the United States: A Rapid National Assessment · Table 1 · Current employment status · Part-time",
+      "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+      "contributors": [
+        {
+          "name": "PubBug",
+          "role": "Retrospective format trial using AI-assisted conversion"
+        }
+      ],
+      "sources": [
+        {
+          "id": "evidence",
+          "lineage": "10.1007/s10900-020-00958-x",
+          "access": "open",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7778842/#Tab1",
+          "locator": "Table 1 · Current employment status · Part-time",
+          "credit": "COVID-19 Vaccination Hesitancy in the United States: A Rapid National Assessment · PubBug PB-004 transcription",
+          "series": {
+            "unit": "people",
+            "entries": [
+              {
+                "label": "First count",
+                "value": 234
+              },
+              {
+                "label": "Second count",
+                "value": 168
+              }
+            ]
+          }
+        }
+      ],
+      "claims": [
+        {
+          "id": "comparison",
+          "kind": "calculation",
+          "sources": [
+            "evidence"
+          ],
+          "requires": [],
+          "statement": "Transcribed comparison · Total 302 (16%). Likely 234 (78%). Unlikely 168 (22%).",
+          "method": "sum · compare with = 302 people",
+          "assumptions": [
+            "These counts partition the same sample."
+          ],
+          "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+          "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation.",
+          "replay": {
+            "source": "evidence",
+            "operation": "sum",
+            "expected": 302,
+            "unit": "people",
+            "tolerance": 0
+          }
+        }
+      ]
+    },
+    "result": {
+      "before": "mismatch",
+      "after": {
+        "status": "mismatch",
+        "sha256": "29dd8b446f565179f6d1fa40a3b0d66af3d6317ca8c5c1168bb8c4c4e76932e5",
+        "actual": 402
+      }
+    }
+  },
+  {
+    "id": "PB-005",
+    "doi": "10.1186/s40560-026-00900-8",
+    "kind": "print",
+    "cohort": "reserve",
+    "title": "Troponin T clearance via continuous renal replacement therapies in the ICU",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-005",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "Troponin T clearance via continuous renal replacement therapies in the ICU · Table 1 · CVVHD column · Chronic kidney disease (CKD)",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1186/s40560-026-00900-8",
+            "access": "open",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13501787/#Tab1",
+            "locator": "Table 1 · CVVHD column · Chronic kidney disease (CKD)",
+            "credit": "Troponin T clearance via continuous renal replacement therapies in the ICU · PubBug PB-005 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Count",
+                  "value": 5
+                },
+                {
+                  "label": "Total",
+                  "value": 14
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · CKD, n/total (%) · 5/14 (38%)",
+            "method": "percent · compare with = 38 %",
+            "assumptions": [
+              "The numerator is an unweighted count out of the printed denominator."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "percent",
+        "reported": "38",
+        "unit": "%"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "524dc6a36570515c88157baa69ff70629ecb439e4624f0dd6e11b42cacbe2018",
+        "record": "https://pubbug.org/standard/trial#PB-005",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 35.714285714285715,
+        "high": 35.714285714285715,
+        "reported": "38",
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "PB-006",
+    "doi": "10.1016/j.pnpbp.2020.110236",
+    "kind": "print",
+    "cohort": "development",
+    "title": "Younger people are more vulnerable to stress, anxiety and depression during COVID-19 pandemic: A global cross-sectional survey",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-006",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "Younger people are more vulnerable to stress, anxiety and depression during COVID-19 pandemic: A global cross-sectional survey · Table 2 · BRCS resilience scale",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1016/j.pnpbp.2020.110236",
+            "access": "open",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7834119/#t0010",
+            "locator": "Table 2 · BRCS resilience scale",
+            "credit": "Younger people are more vulnerable to stress, anxiety and depression during COVID-19 pandemic: A global cross-sectional survey · PubBug PB-006 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Sum of squares",
+                  "value": 10.552
+                },
+                {
+                  "label": "Degrees of freedom",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · Sum of squares 10.552, degrees of freedom 2, mean square 52.76.",
+            "method": "ratio · compare with = 52.76 mean square",
+            "assumptions": [
+              "Use the same effect and its degrees of freedom."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "ratio",
+        "reported": "52.76",
+        "unit": "mean square"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "64b954b152eb1cfee220a1238bfd42767950e3fc935514dba39901e925dc024e",
+        "record": "https://pubbug.org/standard/trial#PB-006",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 5.276,
+        "high": 5.276,
+        "reported": "52.76",
+        "unit": "mean square"
+      }
+    }
+  },
+  {
+    "id": "PB-007",
+    "doi": "10.1016/s1473-3099(20)30831-8",
+    "kind": "print",
+    "cohort": "development",
+    "title": "Safety and immunogenicity of an inactivated SARS-CoV-2 vaccine, BBIBP-CorV: a randomised, double-blind, placebo-controlled, phase 1/2 trial",
+    "test": {
+      "format": "open-result/0.1",
+      "record": "https://pubbug.org/standard/trial#PB-007",
+      "revision": 1,
+      "question": "Do the cited values satisfy the stated comparison?",
+      "scope": "Safety and immunogenicity of an inactivated SARS-CoV-2 vaccine, BBIBP-CorV: a randomised, double-blind, placebo-controlled, phase 1/2 trial · Table 5 · Overall adverse events within 0 to 28 days · Grade 3 · Placebo",
+      "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+      "contributors": [
+        {
+          "name": "PubBug",
+          "role": "Retrospective format trial using AI-assisted conversion"
+        }
+      ],
+      "sources": [
+        {
+          "id": "evidence",
+          "lineage": "10.1016/s1473-3099(20)30831-8",
+          "access": "open",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7561304/#tbl5",
+          "locator": "Table 5 · Overall adverse events within 0 to 28 days · Grade 3 · Placebo",
+          "credit": "Safety and immunogenicity of an inactivated SARS-CoV-2 vaccine, BBIBP-CorV: a randomised, double-blind, placebo-controlled, phase 1/2 trial · PubBug PB-007 transcription",
+          "series": {
+            "unit": "people",
+            "entries": [
+              {
+                "label": "Group 1",
+                "value": 0
+              },
+              {
+                "label": "Group 2",
+                "value": 0
+              },
+              {
+                "label": "Group 3",
+                "value": 1
+              },
+              {
+                "label": "Group 4",
+                "value": 0
+              }
+            ]
+          }
+        }
+      ],
+      "claims": [
+        {
+          "id": "comparison",
+          "kind": "calculation",
+          "sources": [
+            "evidence"
+          ],
+          "requires": [],
+          "statement": "Transcribed comparison · Placebo counts by schedule are 0, 0, 1 and 0. The total column shows 5 (1%).",
+          "method": "sum4 · compare with = 5 people",
+          "assumptions": [
+            "The four groups are disjoint and cover the same outcome and time window."
+          ],
+          "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+          "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation.",
+          "replay": {
+            "source": "evidence",
+            "operation": "sum",
+            "expected": 5,
+            "unit": "people",
+            "tolerance": 0
+          }
+        }
+      ]
+    },
+    "result": {
+      "before": "mismatch",
+      "after": {
+        "status": "mismatch",
+        "sha256": "25d5ac344caa5957240cd89013dfc2bd18c11eaeaf5fec3c400c981ab0975dd4",
+        "actual": 1
+      }
+    }
+  },
+  {
+    "id": "PB-008",
+    "doi": "10.1371/journal.pone.0201264",
+    "kind": "print",
+    "cohort": "reserve",
+    "title": "Effective injury forecasting in soccer with GPS training data and machine learning",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-008",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "Effective injury forecasting in soccer with GPS training data and machine learning · Table 2 · Random forest (RF) · Injury class (I)",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1371/journal.pone.0201264",
+            "access": "open",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6059460/#pone.0201264.t002",
+            "locator": "Table 2 · Random forest (RF) · Injury class (I)",
+            "credit": "Effective injury forecasting in soccer with GPS training data and machine learning · PubBug PB-008 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Precision",
+                  "value": 0.41
+                },
+                {
+                  "label": "Recall",
+                  "value": 0.87
+                },
+                {
+                  "label": "Decimal places",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · Mean precision 0.41, recall 0.87 and F1 score 0.65.",
+            "method": "f1Bound · compare with = 0.65 fraction",
+            "assumptions": [
+              "Use the standard F1 definition with the same runs, classes and weights for all three summaries."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "f1Bound",
+        "reported": "0.65",
+        "unit": "fraction"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "70ab8a201204ade476134294e0fa7ed61f4e743555281630feb95972c4435110",
+        "record": "https://pubbug.org/standard/trial#PB-008",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 0,
+        "high": 0.562984496124031,
+        "reported": "0.65",
+        "unit": "fraction"
+      }
+    }
+  },
+  {
+    "id": "PB-009",
+    "doi": "10.1186/s12859-023-05300-5",
+    "kind": "print",
+    "cohort": "development",
+    "title": "A diabetes prediction model based on Boruta feature selection and ensemble learning",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-009",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "A diabetes prediction model based on Boruta feature selection and ensemble learning · Table 7 · Logistic regression (LR) · Pima dataset",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1186/s12859-023-05300-5",
+            "access": "open",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10236811/#Tab7",
+            "locator": "Table 7 · Logistic regression (LR) · Pima dataset",
+            "credit": "A diabetes prediction model based on Boruta feature selection and ensemble learning · PubBug PB-009 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Precision",
+                  "value": 0.615
+                },
+                {
+                  "label": "Recall",
+                  "value": 0.674
+                },
+                {
+                  "label": "Decimal places",
+                  "value": 3
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · Precision 0.615, recall 0.674, F1 index 0.719 and accuracy 0.719.",
+            "method": "f1Bound · compare with = 0.719 fraction",
+            "assumptions": [
+              "Use the standard F1 definition with the same runs, classes and weights for all three summaries."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "f1Bound",
+        "reported": "0.719",
+        "unit": "fraction"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "64599a6e6e672a8de03169300a675cf748bbea2cb1cdbac650a9b5f1ad19dd46",
+        "record": "https://pubbug.org/standard/trial#PB-009",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 0,
+        "high": 0.6436507751937984,
+        "reported": "0.719",
+        "unit": "fraction"
+      }
+    }
+  },
+  {
+    "id": "PB-010",
+    "doi": "10.1093/nar/gkae303",
+    "kind": "print",
+    "cohort": "development",
+    "title": "ProTox 3.0: a webserver for the prediction of toxicity of chemicals",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-010",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "ProTox 3.0: a webserver for the prediction of toxicity of chemicals · Table 2 · External validation · NIS",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1093/nar/gkae303",
+            "access": "open",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11223834/#tbl2",
+            "locator": "Table 2 · External validation · NIS",
+            "credit": "ProTox 3.0: a webserver for the prediction of toxicity of chemicals · PubBug PB-010 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Sensitivity",
+                  "value": 97.89
+                },
+                {
+                  "label": "Specificity",
+                  "value": 98
+                },
+                {
+                  "label": "Decimal places",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · Accuracy 99.70%, sensitivity 97.89%, specificity 98.00%.",
+            "method": "accuracyRange · compare with = 99.70 %",
+            "assumptions": [
+              "Both rates describe the same binary confusion matrix and threshold. Separate samples or averages may differ."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "accuracyRange",
+        "reported": "99.70",
+        "unit": "%"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "452f352ff6f24dfe3f03d2a0b5cad56a6007e3ba398b6c66e2fa250ed5f605b8",
+        "record": "https://pubbug.org/standard/trial#PB-010",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 97.885,
+        "high": 98.005,
+        "reported": "99.70",
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "PB-011",
+    "doi": "10.1016/j.annemergmed.2020.07.022",
+    "kind": "print",
+    "cohort": "development",
+    "title": "Development and Validation of the Quick COVID-19 Severity Index: A Prognostic Tool for Early Clinical Decompensation",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-011",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "Development and Validation of the Quick COVID-19 Severity Index: A Prognostic Tool for Early Clinical Decompensation · Table 3 · Independent validation · qCSI",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1016/j.annemergmed.2020.07.022",
+            "access": "open",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7373004/#tbl3",
+            "locator": "Table 3 · Independent validation · qCSI",
+            "credit": "Development and Validation of the Quick COVID-19 Severity Index: A Prognostic Tool for Early Clinical Decompensation · PubBug PB-011 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Sensitivity",
+                  "value": 0.79
+                },
+                {
+                  "label": "Specificity",
+                  "value": 0.79
+                },
+                {
+                  "label": "Decimal places",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · Accuracy 0.82, sensitivity 0.79, specificity 0.79.",
+            "method": "accuracyRange · compare with = 0.82 fraction",
+            "assumptions": [
+              "Both rates describe the same binary confusion matrix and threshold. Separate samples or averages may differ."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "accuracyRange",
+        "reported": "0.82",
+        "unit": "fraction"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "b2d303aa3ba3ebd3101f57bdf9d5215e2606ad82241ed55ed2a73101a52bce22",
+        "record": "https://pubbug.org/standard/trial#PB-011",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 0.785,
+        "high": 0.795,
+        "reported": "0.82",
+        "unit": "fraction"
+      }
+    }
+  },
+  {
+    "id": "PB-012",
+    "doi": "10.1093/ageing/afag204",
+    "kind": "print",
+    "cohort": "reserve",
+    "title": "Immediate orthostatic hypotension and cardiovascular disease in older adults",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-012",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "Immediate orthostatic hypotension and cardiovascular disease in older adults · Table 2 · Cardiovascular disease · Immediate orthostatic hypotension",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1093/ageing/afag204",
+            "access": "open",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13375103/",
+            "locator": "Table 2 · Cardiovascular disease · Immediate orthostatic hypotension",
+            "credit": "Immediate orthostatic hypotension and cardiovascular disease in older adults · PubBug PB-012 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Lower limit",
+                  "value": 0.88
+                },
+                {
+                  "label": "Upper limit",
+                  "value": 1.53
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · OR = 2.24 (95% CI: 0.88–1.53)",
+            "method": "ciBound · compare with = 2.24 ratio",
+            "assumptions": [
+              "Assume the printed interval is meant to bracket this point estimate. Some interval methods need not do so."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "ciBound",
+        "reported": "2.24",
+        "unit": "ratio"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "1168d5b236d0a3aa6e0874057753cc9d0988738d9fb3cb6a30b9d3917fa7ae78",
+        "record": "https://pubbug.org/standard/trial#PB-012",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 0.88,
+        "high": 1.53,
+        "reported": "2.24",
+        "unit": "ratio"
+      }
+    }
+  },
+  {
+    "id": "PB-013",
+    "doi": "10.1161/CIR.0000000000001193",
+    "kind": "print",
+    "cohort": "development",
+    "title": "2023 ACC/AHA/ACCP/HRS Guideline for the Diagnosis and Management of Atrial Fibrillation: A Report of the American College of Cardiology/American Heart Association Joint Committee on Clinical Practice Guidelines",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-013",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "2023 ACC/AHA/ACCP/HRS Guideline for the Diagnosis and Management of Atrial Fibrillation: A Report of the American College of Cardiology/American Heart Association Joint Committee on Clinical Practice Guidelines · Table 6 · CHARGE-AF score · Diabetes row",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1161/CIR.0000000000001193",
+            "access": "open",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11095842/",
+            "locator": "Table 6 · CHARGE-AF score · Diabetes row",
+            "credit": "2023 ACC/AHA/ACCP/HRS Guideline for the Diagnosis and Management of Atrial Fibrillation: A Report of the American College of Cardiology/American Heart Association Joint Committee on Clinical Practice Guidelines · PubBug PB-013 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Lower limit",
+                  "value": 1.64
+                },
+                {
+                  "label": "Upper limit",
+                  "value": 2.48
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · Diabetes (yes): HR 1.27 (95% CI 1.64–2.48)",
+            "method": "ciBound · compare with = 1.27 ratio",
+            "assumptions": [
+              "Assume the printed interval is meant to bracket this point estimate. Some interval methods need not do so."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "ciBound",
+        "reported": "1.27",
+        "unit": "ratio"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "f84960aa822ef739eafd36bbd343dfc4aebbdda78ae05cb82f5b2ce266714c35",
+        "record": "https://pubbug.org/standard/trial#PB-013",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 1.64,
+        "high": 2.48,
+        "reported": "1.27",
+        "unit": "ratio"
+      }
+    }
+  },
+  {
+    "id": "PB-014",
+    "doi": "10.1038/s41591-020-1124-9",
+    "kind": "print",
+    "cohort": "development",
+    "title": "A global survey of potential acceptance of a COVID-19 vaccine",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-014",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "A global survey of potential acceptance of a COVID-19 vaccine · Table 2 · Mortality per million · High vs. low (general vaccine question)",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41591-020-1124-9",
+            "access": "open",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7573523/",
+            "locator": "Table 2 · Mortality per million · High vs. low (general vaccine question)",
+            "credit": "A global survey of potential acceptance of a COVID-19 vaccine · PubBug PB-014 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Events A",
+                  "value": 2444
+                },
+                {
+                  "label": "Other A",
+                  "value": 1127
+                },
+                {
+                  "label": "Events B",
+                  "value": 4946
+                },
+                {
+                  "label": "Other B",
+                  "value": 1971
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · High group: 2,444 yes, 1,127 no (68.4%). Low group: 4,946 yes, 1,971 no (71.5%). Reported OR = 1.43 (1.30–1.56).",
+            "method": "oddsRatio2x2 · compare with = 1.43 odds ratio",
+            "assumptions": [
+              "Use unadjusted counts with group A relative to group B. Adjustment or other coding can give a different result."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "oddsRatio2x2",
+        "reported": "1.43",
+        "unit": "odds ratio"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "a087b63e94ef009881217b046246f47c773d41d8a6a17f74c6b91307b761e47c",
+        "record": "https://pubbug.org/standard/trial#PB-014",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 0.8641911167673877,
+        "high": 0.8641911167673877,
+        "reported": "1.43",
+        "unit": "odds ratio"
+      }
+    }
+  },
+  {
+    "id": "PB-015",
+    "doi": "10.1016/j.jacep.2020.04.034",
+    "kind": "print",
+    "cohort": "development",
+    "title": "Left Ventricular Lead Electrical Delay Is Associated With Improved Outcomes in Cardiac Resynchronization Therapy",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-015",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "Left Ventricular Lead Electrical Delay Is Associated With Improved Outcomes in Cardiac Resynchronization Therapy · ClinicalTrials.gov primary outcome table · Improved responders",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1016/j.jacep.2020.04.034",
+            "access": "open",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/32972554/",
+            "locator": "ClinicalTrials.gov primary outcome table · Improved responders",
+            "credit": "Left Ventricular Lead Electrical Delay Is Associated With Improved Outcomes in Cardiac Resynchronization Therapy · PubBug PB-015 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Events A",
+                  "value": 86
+                },
+                {
+                  "label": "Total A",
+                  "value": 128
+                },
+                {
+                  "label": "Events B",
+                  "value": 45
+                },
+                {
+                  "label": "Total B",
+                  "value": 62
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · 86 of 128 improved vs. 45 of 62 improved, reported Fisher exact P = 0.001.",
+            "method": "fisher2x2 · compare with = 0.001 p",
+            "assumptions": [
+              "Compare the printed groups using a two-sided Fisher exact test."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "fisher2x2",
+        "reported": "0.001",
+        "unit": "p"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "07732001be9f3b75a8c2a830844083b2c0d6a7013246b7d844694dbf6c3605dd",
+        "record": "https://pubbug.org/standard/trial#PB-015",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 0.5059842699743154,
+        "high": 0.5059842699743154,
+        "reported": "0.001",
+        "unit": "p"
+      }
+    }
+  },
+  {
+    "id": "PB-016",
+    "doi": "10.1097/aln.0b013e3181b6a783",
+    "kind": "print",
+    "cohort": "reserve",
+    "title": "Prevalence of Delirium with Dexmedetomidine Compared with Morphine Based Therapy after Cardiac Surgery: A Randomized Controlled Trial (DEXCOM Study)",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-016",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "Prevalence of Delirium with Dexmedetomidine Compared with Morphine Based Therapy after Cardiac Surgery: A Randomized Controlled Trial (DEXCOM Study) · Abstract and Table 2 · Delirium subgroup comparison",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1097/aln.0b013e3181b6a783",
+            "access": "open",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/19786862/",
+            "locator": "Abstract and Table 2 · Delirium subgroup comparison",
+            "credit": "Prevalence of Delirium with Dexmedetomidine Compared with Morphine Based Therapy after Cardiac Surgery: A Randomized Controlled Trial (DEXCOM Study) · PubBug PB-016 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Events A",
+                  "value": 3
+                },
+                {
+                  "label": "Total A",
+                  "value": 20
+                },
+                {
+                  "label": "Events B",
+                  "value": 9
+                },
+                {
+                  "label": "Total B",
+                  "value": 25
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · 3 of 20 vs. 9 of 25 patients with delirium, reported P = 0.001.",
+            "method": "fisher2x2 · compare with = 0.001 p",
+            "assumptions": [
+              "Compare the printed groups using a two-sided Fisher exact test."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "fisher2x2",
+        "reported": "0.001",
+        "unit": "p"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "8ed433431dd99618eb5ab2cdece362cf73efe0fb5c806981f3abbf6b06d65935",
+        "record": "https://pubbug.org/standard/trial#PB-016",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 0.17677262260359253,
+        "high": 0.17677262260359253,
+        "reported": "0.001",
+        "unit": "p"
+      }
+    }
+  },
+  {
+    "id": "PB-017",
+    "doi": "10.1089/met.2008.0034",
+    "kind": "print",
+    "cohort": "development",
+    "title": "The product of fasting glucose and triglycerides as surrogate for identifying insulin resistance in apparently healthy subjects",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-017",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "The product of fasting glucose and triglycerides as surrogate for identifying insulin resistance in apparently healthy subjects · Abstract · Diagnostic performance (N = 748, 241 insulin-resistant)",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1089/met.2008.0034",
+            "access": "open",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/19067533/",
+            "locator": "Abstract · Diagnostic performance (N = 748, 241 insulin-resistant)",
+            "credit": "The product of fasting glucose and triglycerides as surrogate for identifying insulin resistance in apparently healthy subjects · PubBug PB-017 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Sensitivity",
+                  "value": 84
+                },
+                {
+                  "label": "Specificity",
+                  "value": 45
+                },
+                {
+                  "label": "Prevalence",
+                  "value": 32.2
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · Prevalence 32.2% (241/748), sensitivity 84.0%, specificity 45.0%, reported PPV 81.1%.",
+            "method": "ppv · compare with = 81.1 %",
+            "assumptions": [
+              "Use sensitivity, specificity and prevalence from one population under the same definition."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "ppv",
+        "reported": "81.1",
+        "unit": "%",
+        "places": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "89637ce0e86c5b04fd1e2c61dcc2d88402a79c5c483a41480d8e24ea136fb9d9",
+        "record": "https://pubbug.org/standard/trial#PB-017",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 41.94802409337075,
+        "high": 42.13294525897746,
+        "reported": "81.1",
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "PB-018",
+    "doi": "10.1136/gutjnl-2018-316204",
+    "kind": "print",
+    "cohort": "development",
+    "title": "Deep learning Radiomics of shear wave elastography significantly improved diagnostic performance for assessing liver fibrosis in chronic hepatitis B: a prospective multicentre study",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-018",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "Deep learning Radiomics of shear wave elastography significantly improved diagnostic performance for assessing liver fibrosis in chronic hepatitis B: a prospective multicentre study · Table 3 row 36 · Significant fibrosis (≥F2), DLRE 5 images, training (n = 266)",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1136/gutjnl-2018-316204",
+            "access": "open",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6580779/",
+            "locator": "Table 3 row 36 · Significant fibrosis (≥F2), DLRE 5 images, training (n = 266)",
+            "credit": "Deep learning Radiomics of shear wave elastography significantly improved diagnostic performance for assessing liver fibrosis in chronic hepatitis B: a prospective multicentre study · PubBug PB-018 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Sensitivity",
+                  "value": 100
+                },
+                {
+                  "label": "Specificity",
+                  "value": 97.7
+                },
+                {
+                  "label": "Prevalence",
+                  "value": 83.8
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · Sensitivity 100.0%, specificity 97.7%, prevalence 83.8% (223/266), reported NPV 51.2% (95% CI 48.5–53.9).",
+            "method": "npv · compare with = 51.2 %",
+            "assumptions": [
+              "Use sensitivity, specificity and prevalence from one population under the same definition."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "npv",
+        "reported": "51.2",
+        "unit": "%",
+        "places": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "e4b9a6e8570b37a3ce448125ea6b692188b8e17e1e45247f6f6db5eb6f6368e4",
+        "record": "https://pubbug.org/standard/trial#PB-018",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 99.73485998330425,
+        "high": 100,
+        "reported": "51.2",
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "PB-019",
+    "doi": "10.1111/nmo.12382",
+    "kind": "print",
+    "cohort": "development",
+    "title": "Sensitivity and specificity of the Eating Assessment Tool and the Volume-Viscosity Swallow Test for clinical evaluation of oropharyngeal dysphagia",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-019",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "Sensitivity and specificity of the Eating Assessment Tool and the Volume-Viscosity Swallow Test for clinical evaluation of oropharyngeal dysphagia · Table 2 · EAT-10 ≥ 3 · Oropharyngeal dysphagia (n = 131, VFS prevalence 87.0%)",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1111/nmo.12382",
+            "access": "open",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4282313/",
+            "locator": "Table 2 · EAT-10 ≥ 3 · Oropharyngeal dysphagia (n = 131, VFS prevalence 87.0%)",
+            "credit": "Sensitivity and specificity of the Eating Assessment Tool and the Volume-Viscosity Swallow Test for clinical evaluation of oropharyngeal dysphagia · PubBug PB-019 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Sensitivity",
+                  "value": 0.85
+                },
+                {
+                  "label": "Specificity",
+                  "value": 0.82
+                },
+                {
+                  "label": "Prevalence",
+                  "value": 0.87
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · Sensitivity 0.85, specificity 0.82, cohort prevalence 0.870 (114/131), reported NPV 0.847.",
+            "method": "npv · compare with = 0.847 fraction",
+            "assumptions": [
+              "Use sensitivity, specificity and prevalence from one population under the same definition."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "npv",
+        "reported": "0.847",
+        "unit": "fraction",
+        "places": [
+          2,
+          2,
+          3
+        ]
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "f31a5ca8025f29944d3e62c46178531f12ab0f133f0717b3455aa2032c496abe",
+        "record": "https://pubbug.org/standard/trial#PB-019",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 0.4389009023994677,
+        "high": 0.46060794044665015,
+        "reported": "0.847",
+        "unit": "fraction"
+      }
+    }
+  },
+  {
+    "id": "PB-020",
+    "doi": "10.1093/nar/gky318",
+    "kind": "print",
+    "cohort": "reserve",
+    "title": "ProTox-II: a webserver for the prediction of toxicity of chemicals",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#PB-020",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "ProTox-II: a webserver for the prediction of toxicity of chemicals · Table 2 · External validation · Carcinogenicity",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1093/nar/gky318",
+            "access": "open",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6031011/",
+            "locator": "Table 2 · External validation · Carcinogenicity",
+            "credit": "ProTox-II: a webserver for the prediction of toxicity of chemicals · PubBug PB-020 transcription",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Sensitivity",
+                  "value": 79
+                },
+                {
+                  "label": "Specificity",
+                  "value": 78
+                },
+                {
+                  "label": "Decimal places",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · Balanced accuracy 83.30%, sensitivity 79.00%, specificity 78.00%.",
+            "method": "accuracyRange · compare with = 83.30 %",
+            "assumptions": [
+              "Both rates describe the same binary confusion matrix and threshold. Separate samples or averages may differ."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "accuracyRange",
+        "reported": "83.30",
+        "unit": "%"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "ddc29e20bd0f123fa95246462eb7a0fdfee62d93956ce500e728850345a216e3",
+        "record": "https://pubbug.org/standard/trial#PB-020",
+        "claim": "comparison",
+        "status": "outside",
+        "evidence": "transcription",
+        "low": 77.995,
+        "high": 79.005,
+        "reported": "83.30",
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "ECON",
+    "doi": "10.1126/science.aaf0918",
+    "kind": "control",
+    "cohort": "control",
+    "title": "Camerer et al. (2016), economics experiments",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#ECON",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "Camerer et al. (2016), economics experiments · Abstract",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1126/science.aaf0918",
+            "access": "open",
+            "url": "https://doi.org/10.1126/science.aaf0918",
+            "locator": "Abstract",
+            "credit": "Camerer et al. (2016), economics experiments · abstract transcribed for this trial",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Count",
+                  "value": 11
+                },
+                {
+                  "label": "Total",
+                  "value": 18
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · 11 of 18 replications (61%) met the authors’ significance and direction criterion.",
+            "method": "percent · compare with = 61 %",
+            "assumptions": [
+              "The denominator is the set of tests reported by these authors."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "percent",
+        "reported": "61",
+        "unit": "%"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "f294e97f1fdb206fe0ce435b3c6b412828e1cb5bfa50a495e6e4981757ac0158",
+        "record": "https://pubbug.org/standard/trial#ECON",
+        "claim": "comparison",
+        "status": "compatible",
+        "evidence": "transcription",
+        "low": 61.111111111111114,
+        "high": 61.111111111111114,
+        "reported": "61",
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "SOCIAL",
+    "doi": "10.1038/s41562-018-0399-z",
+    "kind": "control",
+    "cohort": "control",
+    "title": "Camerer et al. (2018), social science experiments",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#SOCIAL",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "Camerer et al. (2018), social science experiments · Abstract",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1038/s41562-018-0399-z",
+            "access": "open",
+            "url": "https://doi.org/10.1038/s41562-018-0399-z",
+            "locator": "Abstract",
+            "credit": "Camerer et al. (2018), social science experiments · abstract transcribed for this trial",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Count",
+                  "value": 13
+                },
+                {
+                  "label": "Total",
+                  "value": 21
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · 13 of 21 replications (62%) met the authors’ significance and direction criterion.",
+            "method": "percent · compare with = 62 %",
+            "assumptions": [
+              "The denominator is the set of tests reported by these authors."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "percent",
+        "reported": "62",
+        "unit": "%"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "2c3a81f11addff91f170fdadad84a2150f8d638c94d7235df41e31e3b7b33273",
+        "record": "https://pubbug.org/standard/trial#SOCIAL",
+        "claim": "comparison",
+        "status": "compatible",
+        "evidence": "transcription",
+        "low": 61.904761904761905,
+        "high": 61.904761904761905,
+        "reported": "62",
+        "unit": "%"
+      }
+    }
+  },
+  {
+    "id": "LABS",
+    "doi": "10.1177/2515245918810225",
+    "kind": "control",
+    "cohort": "control",
+    "title": "Klein et al. (2018), Many Labs 2",
+    "test": {
+      "format": "open-result-test/0.2",
+      "record": {
+        "format": "open-result/0.1",
+        "record": "https://pubbug.org/standard/trial#LABS",
+        "revision": 1,
+        "question": "Do the cited values satisfy the stated comparison?",
+        "scope": "Klein et al. (2018), Many Labs 2 · Abstract",
+        "omissions": "Manual transcription. This check cannot establish which analysis produced the reported figure.",
+        "contributors": [
+          {
+            "name": "PubBug",
+            "role": "Retrospective format trial using AI-assisted conversion"
+          }
+        ],
+        "sources": [
+          {
+            "id": "evidence",
+            "lineage": "10.1177/2515245918810225",
+            "access": "open",
+            "url": "https://doi.org/10.1177/2515245918810225",
+            "locator": "Abstract",
+            "credit": "Klein et al. (2018), Many Labs 2 · abstract transcribed for this trial",
+            "series": {
+              "unit": "inputs in listed order",
+              "entries": [
+                {
+                  "label": "Count",
+                  "value": 15
+                },
+                {
+                  "label": "Total",
+                  "value": 28
+                }
+              ]
+            }
+          }
+        ],
+        "claims": [
+          {
+            "id": "comparison",
+            "kind": "calculation",
+            "sources": [
+              "evidence"
+            ],
+            "requires": [],
+            "statement": "Transcribed comparison · 15 of 28 replications (54%) met the authors’ significance and direction criterion.",
+            "method": "percent · compare with = 54 %",
+            "assumptions": [
+              "The denominator is the set of tests reported by these authors."
+            ],
+            "uncertainty": "Rounding, different definitions, weighting or a transcription error may affect the comparison.",
+            "wouldChange": "A different transcription or a different definition of the quantity requires a new calculation."
+          }
+        ]
+      },
+      "claim": "comparison",
+      "source": "evidence",
+      "recipe": {
+        "operation": "percent",
+        "reported": "54",
+        "unit": "%"
+      }
+    },
+    "result": {
+      "before": "manual",
+      "after": {
+        "sha256": "9d7e53dde05990116d61dba1e1586ff2a9aae6fdbed3c8c7a541042c9fe7f5aa",
+        "record": "https://pubbug.org/standard/trial#LABS",
+        "claim": "comparison",
+        "status": "compatible",
+        "evidence": "transcription",
+        "low": 53.57142857142857,
+        "high": 53.57142857142857,
+        "reported": "54",
+        "unit": "%"
+      }
+    }
+  }
+]

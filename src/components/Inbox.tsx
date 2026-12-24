@@ -1,18 +1,78 @@
 "use client";
 import { count as track } from "@/lib/participation";
+import { fetchAccountSnapshot, fetchCommunity, hasSessionHint, type AccountMe } from "@/lib/client-cache";
+import type { Entry } from "@/lib/community";
+import { readWatch, watchKey as referenceWatchKey } from "@/lib/domain/reference-watch";
 import { useEffect, useState } from "react";
-import type { CommunityFeed, Entry, WatchItem } from "@/lib/community";
+import { mergeWatches, readWatches, watchKey } from "@/lib/watchlist";
+import { followingKey, readFollowingUnread } from "./Following";
+
+function modToken(entry: Entry): string {
+  return entry.status + ":" + (entry.moderation?.state || "");
+}
+
+function isSettledEntry(entry: Entry): boolean {
+  return (
+    entry.status === "published" ||
+    entry.status === "declined" ||
+    entry.moderation?.state === "auto" ||
+    entry.moderation?.state === "human"
+  );
+}
+
+function wasPendingToken(token: string): boolean {
+  const parts = token.split(":");
+  return parts[0] === "pending" || parts[1] === "queued" || parts[1] === "running";
+}
+
+function countModerationTransitions(handle: string, entries: Entry[]): number {
+  const modKey = "pubbug_seen_mod_" + handle;
+  try {
+    const raw = localStorage.getItem(modKey);
+    if (!raw) {
+      const seeded: Record<string, string> = {};
+      for (const e of entries) {
+        seeded[String(e.number)] = modToken(e);
+      }
+      localStorage.setItem(modKey, JSON.stringify(seeded));
+      return 0;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      const seeded: Record<string, string> = {};
+      for (const e of entries) {
+        seeded[String(e.number)] = modToken(e);
+      }
+      localStorage.setItem(modKey, JSON.stringify(seeded));
+      return 0;
+    }
+    const prev = parsed as Record<string, string>;
+    let count = 0;
+    for (const e of entries) {
+      const prior = prev[String(e.number)];
+      if (prior && wasPendingToken(prior) && isSettledEntry(e)) {
+        count += 1;
+      }
+    }
+    return count;
+  } catch {
+    return 0;
+  }
+}
 
 export function Inbox() {
-  const [count, set] = useState(0);
+  const [accountUnread, setAccountUnread] = useState<number | null>(null);
+  const [screenedUnread, setScreenedUnread] = useState(0);
+  const [followingUnread, setFollowingUnread] = useState(0);
+
   useEffect(() => {
     if (location.pathname === "/notebook") return;
     track("visit");
     if (!navigator.webdriver && navigator.doNotTrack !== "1") {
       try {
-        const today = new Date().toISOString().slice(0,10);
+        const today = new Date().toISOString().slice(0, 10);
         const first = localStorage.getItem("pubbug:first-day");
-        if (!first) localStorage.setItem("pubbug:first-day",today);
+        if (!first) localStorage.setItem("pubbug:first-day", today);
         else if (first < today) track("return_day");
       } catch {}
     }
@@ -23,20 +83,52 @@ export function Inbox() {
       if (new URLSearchParams(location.search).get("via") === "invite")
         sessionStorage.setItem("pubbug_invite", "1");
     } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (location.pathname === "/notebook") return;
+    let active = true;
+
+    const isOnFollowing = () =>
+      location.pathname === "/" &&
+      new URLSearchParams(location.search).get("following") === "1";
+
+    const syncFollowing = () => {
+      if (!active) return;
+      setFollowingUnread(isOnFollowing() ? 0 : readFollowingUnread());
+    };
+
     async function load() {
-      const res = await fetch("/api/account", { cache: "no-store" });
-      if (!res.ok) return;
-      const me: { handle: string | null; entries: Entry[]; watchlist?: WatchItem[] } = await res.json();
-      if (!me.handle) {
-        const saved = JSON.parse(localStorage.getItem("pubbug_local_watchlist") || "[]");
-        if (!Array.isArray(saved) || !saved.length) return;
-        me.watchlist = saved;
-        me.entries = [];
+      syncFollowing();
+      const localWatchlist = readWatches();
+      let savedRefs: ReturnType<typeof readWatch> = null;
+      try {
+        savedRefs = readWatch(localStorage.getItem(referenceWatchKey));
+      } catch {}
+      let me: AccountMe = { handle: null, entries: [], watchlist: localWatchlist };
+      if (hasSessionHint()) {
+        const res = await fetchAccountSnapshot().catch(() => null);
+        if (res && res.ok) {
+          const account = res.data as AccountMe;
+          if (account.handle) {
+            me = { ...account, watchlist: mergeWatches(account.watchlist ?? [], localWatchlist) };
+          }
+        }
       }
+      const hasAnyWatch = Boolean(me.handle || localWatchlist.length);
+      if (!hasAnyWatch && !savedRefs) {
+        if (active) {
+          setAccountUnread(0);
+          setScreenedUnread(0);
+        }
+        return;
+      }
+      const unread = (me as AccountMe & { library?: { alerts?: unknown[] } }).library?.alerts?.length || 0;
+      if (active && unread && location.pathname !== "/me") setAccountUnread(unread);
       const mine = new Set(me.entries.map((e) => e.number));
-      const feed = await fetch("/api/community");
-      if (!feed.ok) return;
-      const data: CommunityFeed = await feed.json();
+      const modUnread = me.handle ? countModerationTransitions(me.handle, me.entries) : 0;
+      const data = await fetchCommunity();
+      if (!data || !active) return;
       const key = me.handle ? "pubbug_seen_" + me.handle : "pubbug_seen:browser";
       const seen = Number(localStorage.getItem(key) || 0);
       const events = [
@@ -48,18 +140,113 @@ export function Inbox() {
             e.finding.startsWith("C-") && mine.has(Number(e.finding.slice(2))),
         ),
       ].filter((e) => !mine.has(e.number));
-      const watched = (data.updates || []).filter(r => !mine.has(r.number) && me.watchlist?.some(w =>
-        w.doi.toLowerCase() === r.doi.toLowerCase() && r.date > w.created));
-      const dates = [...new Map([...events,...watched.map(r => ({number:r.number, publishedAt:r.date, created:r.date}))].map(e => [e.number, e.publishedAt || e.created])).values()];
-      if (location.pathname === "/me") {
-        localStorage.setItem(key, String(Math.max(seen, ...dates)));
-      } else set(dates.filter((d) => d > seen).length);
+      const watched = (data.updates || []).filter(
+        (r) =>
+          !mine.has(r.number) &&
+          me.watchlist?.some(
+            (w) => w.doi.toLowerCase() === r.doi.toLowerCase() && r.date > w.created,
+          ),
+      );
+      const curatedHits = (data.curatedUpdates || []).filter((r) =>
+        me.watchlist?.some(
+          (w) => w.doi.toLowerCase() === r.doi.toLowerCase() && r.date > w.created - 86400000,
+        ),
+      );
+      const accountItems = new Map<string, number>();
+      for (const e of events) {
+        accountItems.set("u:" + e.number, e.publishedAt || e.created);
+      }
+      for (const r of watched) {
+        accountItems.set("u:" + r.number, r.date);
+      }
+      for (const r of curatedHits) {
+        accountItems.set("c:" + r.id, r.date);
+      }
+      const unreadAccountEvents = [...accountItems.values()].filter((d) => d > seen).length;
+      const nextAccountUnread =
+        location.pathname === "/me" ? 0 : unread + unreadAccountEvents + modUnread;
+      let nextScreenedUnread = 0;
+      if (savedRefs && location.pathname !== "/screen") {
+        const savedMs = Date.parse(savedRefs.date);
+        const refDois = new Set(savedRefs.rows.map((row) => row.query.toLowerCase()));
+        const refSeen = new Set<string>();
+        for (const r of data.updates || []) {
+          if (
+            !mine.has(r.number) &&
+            refDois.has(r.doi.toLowerCase()) &&
+            r.date > savedMs &&
+            r.date > seen
+          ) {
+            const itemKey = "u:" + r.number;
+            if (!accountItems.has(itemKey) || location.pathname === "/me") {
+              refSeen.add(itemKey);
+            }
+          }
+        }
+        for (const r of data.curatedUpdates || []) {
+          if (refDois.has(r.doi.toLowerCase()) && r.date > savedMs && r.date > seen) {
+            const itemKey = "c:" + r.id;
+            if (!accountItems.has(itemKey) || location.pathname === "/me") {
+              refSeen.add(itemKey);
+            }
+          }
+        }
+        nextScreenedUnread = refSeen.size;
+      }
+      if (!active) return;
+      setAccountUnread(nextAccountUnread);
+      setScreenedUnread(nextScreenedUnread);
     }
-    load().catch(() => {});
+
+    const onChange = () => {
+      void load().catch(() => {});
+    };
+
+    void load().catch(() => {});
+    window.addEventListener("pubbug_seen_updated", onChange);
+    window.addEventListener(watchKey, onChange);
+    window.addEventListener("pubbug-session-change", onChange);
+    window.addEventListener(followingKey, syncFollowing);
+    window.addEventListener("storage", onChange);
+    return () => {
+      active = false;
+      window.removeEventListener("pubbug_seen_updated", onChange);
+      window.removeEventListener(watchKey, onChange);
+      window.removeEventListener("pubbug-session-change", onChange);
+      window.removeEventListener(followingKey, syncFollowing);
+      window.removeEventListener("storage", onChange);
+    };
   }, []);
-  return count ? (
-    <a className="inbox-alert" href="/me">
-      {count} new {count === 1 ? "update" : "updates"} on your work or watched papers
+
+  const mineCount = accountUnread ?? 0;
+  const total = mineCount + screenedUnread + followingUnread;
+  if (accountUnread === null && screenedUnread === 0 && followingUnread === 0) return null;
+  if (!total) return <output hidden aria-label="Unread updates">0</output>;
+  if (mineCount > 0 && followingUnread > 0) {
+    return (
+      <a className="inbox-alert" href="/me">
+        {total} new {total === 1 ? "update" : "updates"} on your papers and followed topics
+      </a>
+    );
+  }
+  if (mineCount > 0) {
+    const combined = mineCount + screenedUnread;
+    return (
+      <a className="inbox-alert" href="/me">
+        {combined} new {combined === 1 ? "update" : "updates"} on your work or watched papers
+      </a>
+    );
+  }
+  if (screenedUnread > 0) {
+    return (
+      <a className="inbox-alert" href="/screen">
+        {screenedUnread} new {screenedUnread === 1 ? "update" : "updates"} on your screened references
+      </a>
+    );
+  }
+  return (
+    <a className="inbox-alert" href="/?following=1">
+      {followingUnread} new {followingUnread === 1 ? "update" : "updates"} in topics you follow
     </a>
-  ) : null;
+  );
 }

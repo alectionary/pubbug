@@ -161,7 +161,7 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
               <input
                 type="search"
                 aria-label="Search checks"
-                placeholder="Search by topic, journal or DOI…"
+                placeholder="Topic, journal or DOI"
                 value={query}
                 onChange={(e) => {
                   search(e.target.value);
@@ -199,6 +199,8 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
                 </>
               )}
             </div>
+            <details className="reading-filters">
+              <summary>Filters and sort{[impact !== "all" && (impact === "core" ? "Core claim overturned" : impact + " impact"),topic,sortBy !== "impact-open" && ({impact:"Biggest impact",citations:"Most cited",replies:"Fewest replies"})[sortBy],first && "No replies yet"].filter(Boolean).map(value => <span key={String(value)}>{value}</span>)}</summary>
             <div className="tracker-filters">
               <select
                 aria-label="Filter by impact"
@@ -269,6 +271,7 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
                 </button>
               )}
             </div>
+            </details>
           </div>
         </div>
 
