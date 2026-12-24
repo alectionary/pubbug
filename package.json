@@ -14,7 +14,7 @@
     "verify:registry": "node scripts/verify-registry.mjs",
     "verify:formal": "node scripts/formal-verify.mjs",
     "lint": "oxlint --deny-warnings src scripts bin store extension formal next.config.ts postcss.config.mjs",
-    "test": "node scripts/check-articles.mjs && python3 scripts/test-moderation-intake.py && python3 scripts/netcheck.py NET.md && python3 scripts/package-extension.py --check && node scripts/check-packages.mjs && node --test scripts/*.test.mjs && node scripts/verify-registry.mjs && node scripts/moderation.mjs",
+    "test": "node scripts/check-articles.mjs && python3 scripts/test-activate-atlas.py && python3 scripts/test-moderation-intake.py && python3 scripts/netcheck.py NET.md && python3 scripts/package-extension.py --check && node scripts/check-packages.mjs && node --test scripts/*.test.mjs && node scripts/verify-registry.mjs && node scripts/moderation.mjs",
     "validate": "pnpm check && pnpm test",
     "typecheck:watch": "tsc --noEmit --watch --preserveWatchOutput",
     "check": "oxlint --type-aware --type-check --deny-warnings src scripts bin store extension formal next.config.ts postcss.config.mjs"
