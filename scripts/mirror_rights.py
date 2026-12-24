@@ -198,7 +198,6 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("database", type=Path)
     parser.add_argument("--queue", type=Path)
-    parser.add_argument("--scanner", type=Path)
     parser.add_argument("--block")
     parser.add_argument("--limit", type=int, default=120)
     args = parser.parse_args()
@@ -207,12 +206,13 @@ def main():
         block(db, args.block)
         return
     if args.queue:
-        enqueue(db, args.queue.read_text().split())
-    if args.scanner:
-        scanner = sqlite3.connect(args.scanner.resolve().as_uri()+"?mode=ro", uri=True)
-        urls = scanner.execute("SELECT DISTINCT xml FROM links WHERE state='checked' AND xml IS NOT NULL")
-        enqueue(db, (v[0][len(BASE):].split("/")[0] for v in urls if v[0].startswith(BASE)))
-        scanner.close()
+        db.execute("CREATE TABLE IF NOT EXISTS feeds(path TEXT PRIMARY KEY, changed INTEGER)")
+        changed = args.queue.stat().st_mtime_ns
+        if not db.execute("SELECT 1 FROM feeds WHERE path=? AND changed=?", (str(args.queue), changed)).fetchone():
+            with args.queue.open() as stream:
+                enqueue(db, (line.strip() for line in stream))
+            with db:
+                db.execute("INSERT OR REPLACE INTO feeds VALUES(?,?)", (str(args.queue), changed))
     now = int(time.time())
     keys = [r[0] for r in db.execute("SELECT version FROM decisions WHERE due BETWEEN 1 AND ? ORDER BY due LIMIT ?", (now,args.limit))]
     keys.extend(r[0] for r in db.execute("SELECT version FROM decisions WHERE due=0 ORDER BY rowid LIMIT ?", (args.limit-len(keys),)))
