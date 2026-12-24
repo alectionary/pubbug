@@ -3,6 +3,10 @@ import {
   type NumericRunInput,
   type PartialSeriesMatch,
 } from "./partial-series";
+import {
+  calibratedLastDigitTest,
+  rozenasCoarseFractionTest,
+} from "./count-forensics";
 
 export interface SheetCell {
   ref: string;
@@ -52,7 +56,8 @@ export interface SpreadsheetAnomaly {
     | "exact_divisor_pattern"
     | "recursive_row_drag"
     | "duplicate_data_rows"
-    | "contradictory_feature_labels";
+    | "contradictory_feature_labels"
+    | "coarse_fraction_spike";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   sheet: string;
   location: string;
@@ -116,6 +121,19 @@ const JOULE_P_HEADER_RE = /\bpower\s*density\b/i;
 const JOULE_POW10_SCALES = [1e-6, 1e-3, 1, 1e3, 1e6];
 const TABULAR_TARGET_HEADER_RE =
   /^(?:target|label|class|outcome|diagnosis|disease|y|status)$/i;
+const COUNT_FORENSICS_SKIP_HEADER_RE =
+  /(?:^|[\s_·-])(?:id|row|index|year|date|time|start|end|pos|chr|coord|zip|code|serial|sample_?id|subject_?id|patient_?id|age|wavelength|wavenumber|temp|temperature|voltage|current|mass|mz|p_?value|padj|fdr|log2?fc)(?:$|[\s_·-])/i;
+
+function gcdPositiveInt(a: number, b: number): number {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y !== 0) {
+    const r = x % y;
+    x = y;
+    y = r;
+  }
+  return x;
+}
 
 function isGenomicCoordIntervalPair(
   headerA: string,
@@ -2943,6 +2961,198 @@ function analyzeSheets(
           meta: {
             withinGroup: false,
           },
+        });
+      }
+    }
+
+    // Calibrated count-table & coarse-fraction forensics (ElectionForensics.jl)
+    const eligibleIntCols: Array<{
+      col: (typeof numericCols)[number];
+      intMap: Map<number, number>;
+      intVals: number[];
+      intRefs: string[];
+      distinctCount: number;
+    }> = [];
+
+    for (const col of numericCols) {
+      if (
+        col.unlabelledAxis ||
+        col.monotonicTimeAxis ||
+        isPhysicalAxisHeader(col.header) ||
+        isDescriptiveStatsColumn(sheet, col.col) ||
+        COUNT_FORENSICS_SKIP_HEADER_RE.test(col.header.trim())
+      ) {
+        continue;
+      }
+      const intMap = new Map<number, number>();
+      const intVals: number[] = [];
+      const intRefs: string[] = [];
+      for (let k = 0; k < col.rows.length; k++) {
+        const r = col.rows[k];
+        const v = col.vals[k];
+        if (r === undefined || v === undefined) continue;
+        const cell = sheet.rows[r]?.[col.col];
+        if (!cell || cell.formula) continue;
+        if (Number.isInteger(v) && v >= 0 && !/[.eE]/.test(cell.value.trim())) {
+          intMap.set(r, v);
+          intVals.push(v);
+          intRefs.push(cell.ref);
+        }
+      }
+      if (intVals.length < 50 || intVals.length < 0.85 * col.vals.length) {
+        continue;
+      }
+      let nonDec = true;
+      let nonInc = true;
+      for (let k = 1; k < intVals.length; k++) {
+        const prev = intVals[k - 1] ?? 0;
+        const curr = intVals[k] ?? 0;
+        if (curr < prev) nonDec = false;
+        if (curr > prev) nonInc = false;
+      }
+      if (nonDec || nonInc) continue;
+      eligibleIntCols.push({
+        col,
+        intMap,
+        intVals,
+        intRefs,
+        distinctCount: new Set(intVals).size,
+      });
+    }
+
+    for (const entry of eligibleIntCols) {
+      if (entry.distinctCount < 15) continue;
+      const lastRes = calibratedLastDigitTest(entry.intVals, {
+        position: "last",
+        minValue: 10,
+        minExpected: 5,
+      });
+      if (lastRes && lastRes.nullValid && lastRes.n >= 50 && lastRes.pValue < 1e-4) {
+        const flagged = entry.intRefs.slice(0, 40);
+        for (const ref of flagged) {
+          cellLookup.get(ref)?.flags.push("terminal_digit");
+        }
+        anomalies.push({
+          id: `digit-last-${sheet.name}-${entry.col.letter}`,
+          kind: "terminal_digit",
+          severity: lastRes.pValue < 1e-6 ? "HIGH" : "MEDIUM",
+          sheet: sheet.name,
+          location: `${sheet.name}!${entry.col.letter}:${entry.col.letter}`,
+          title: `Non-uniform last digits in count column "${entry.col.header}" (χ²=${lastRes.chi2.toFixed(1)}, p=${lastRes.pValue.toExponential(2)})`,
+          detail: `Across n=${lastRes.n} literal integer counts (SD=${lastRes.sd.toFixed(1)} ≥ 40, span=${lastRes.ordersOfMagnitude.toFixed(2)} decades) in column ${entry.col.letter} ("${entry.col.header}"), terminal digits deviate sharply from uniformity (Beber–Scacco calibrated χ²(9)=${lastRes.chi2.toFixed(2)}, p=${lastRes.pValue.toExponential(2)}, 0/5 share=${(lastRes.freq05 * 100).toFixed(1)}% vs 20% expected). Verify whether counts were rounded, heaped, or hand-entered.`,
+          cells: flagged,
+          meta: { literalOnly: true },
+        });
+        continue;
+      }
+
+      const penultRes = calibratedLastDigitTest(entry.intVals, {
+        position: "penultimate",
+        minValue: 100,
+        minExpected: 5,
+      });
+      if (
+        penultRes &&
+        penultRes.nullValid &&
+        penultRes.n >= 50 &&
+        penultRes.pValue < 1e-4
+      ) {
+        const flagged = entry.intRefs.slice(0, 40);
+        for (const ref of flagged) {
+          cellLookup.get(ref)?.flags.push("terminal_digit");
+        }
+        anomalies.push({
+          id: `digit-penult-${sheet.name}-${entry.col.letter}`,
+          kind: "terminal_digit",
+          severity: penultRes.pValue < 1e-6 ? "HIGH" : "MEDIUM",
+          sheet: sheet.name,
+          location: `${sheet.name}!${entry.col.letter}:${entry.col.letter}`,
+          title: `Non-uniform penultimate digits in count column "${entry.col.header}" (χ²=${penultRes.chi2.toFixed(1)}, p=${penultRes.pValue.toExponential(2)})`,
+          detail: `Across n=${penultRes.n} literal integer counts spanning ${penultRes.ordersOfMagnitude.toFixed(2)} decades (≥ 2.0) in column ${entry.col.letter} ("${entry.col.header}"), penultimate digits deviate sharply from uniformity (Beber–Scacco calibrated χ²(9)=${penultRes.chi2.toFixed(2)}, p=${penultRes.pValue.toExponential(2)}).`,
+          cells: flagged,
+          meta: { literalOnly: true },
+        });
+      }
+    }
+
+    let rozenasPairsEvaluated = 0;
+    for (let i = 0; i < eligibleIntCols.length && rozenasPairsEvaluated < 20; i++) {
+      const numEntry = eligibleIntCols[i];
+      if (!numEntry) continue;
+      for (let j = 0; j < eligibleIntCols.length && rozenasPairsEvaluated < 20; j++) {
+        if (i === j) continue;
+        const denEntry = eligibleIntCols[j];
+        if (!denEntry) continue;
+
+        const counts: number[] = [];
+        const totals: number[] = [];
+        const sharedRefs: string[] = [];
+        let allWithinBounds = true;
+        let interiorCount = 0;
+        let coarseHits = 0;
+        const distinctTotals = new Set<number>();
+
+        for (const [r, y] of numEntry.intMap.entries()) {
+          const n = denEntry.intMap.get(r);
+          if (n === undefined) continue;
+          if (y < 0 || y > n) {
+            allWithinBounds = false;
+            break;
+          }
+          if (n < 10) continue;
+          counts.push(y);
+          totals.push(n);
+          distinctTotals.add(n);
+          if (sharedRefs.length < 40) {
+            sharedRefs.push(`${numEntry.col.letter}${r + 1}`);
+          }
+          if (y > 0 && y < n) {
+            interiorCount += 1;
+            const g = gcdPositiveInt(y, n);
+            if (g > 0 && n / g <= 10) {
+              coarseHits += 1;
+            }
+          }
+        }
+
+        if (!allWithinBounds || counts.length < 50) continue;
+        if (distinctTotals.size < 3 || interiorCount < 0.5 * counts.length) continue;
+        const sortedTotals = totals.toSorted((a, b) => a - b);
+        const medianN = sortedTotals[Math.floor(sortedTotals.length / 2)] ?? 0;
+        if (medianN < 20) continue;
+        if (coarseHits < 10 || coarseHits / counts.length < 0.15) continue;
+
+        rozenasPairsEvaluated += 1;
+        const res = rozenasCoarseFractionTest(counts, totals, {
+          maxDenom: 10,
+          replicates: 499,
+          seed: 201701,
+        });
+        if (!res || res.pValue > 0.005 || res.zScore < 4.0 || res.totalObserved < 10) {
+          continue;
+        }
+        const sigFracs = res.perFraction
+          .filter((f) => f.observed >= 5 && f.qValue <= 0.1 && f.zScore >= 4.0)
+          .toSorted((a, b) => b.zScore - a.zScore);
+        if (sigFracs.length === 0) continue;
+
+        for (const ref of sharedRefs) {
+          cellLookup.get(ref)?.flags.push("coarse_fraction_spike");
+        }
+        const topSummary = sigFracs
+          .slice(0, 4)
+          .map((f) => `${f.fraction} (obs=${f.observed} vs null=${f.nullMean.toFixed(1)}, q=${f.qValue.toFixed(4)})`)
+          .join("; ");
+        anomalies.push({
+          id: `rozenas-${sheet.name}-${numEntry.col.letter}-${denEntry.col.letter}`,
+          kind: "coarse_fraction_spike",
+          severity: res.zScore >= 6 ? "HIGH" : "MEDIUM",
+          sheet: sheet.name,
+          location: `${sheet.name}!${numEntry.col.letter}:${numEntry.col.letter} / ${denEntry.col.letter}:${denEntry.col.letter}`,
+          title: `Excess exact coarse fractions in "${numEntry.col.header}" / "${denEntry.col.header}" (z=${res.zScore.toFixed(1)}, p=${res.pValue.toFixed(4)})`,
+          detail: `Across ${res.m} paired integer rows (median denominator=${medianN}), ${res.totalObserved} exact coarse fractions (denominator ≤ 10) occur vs ${res.nullMeanTotal.toFixed(1)} ± ${res.nullSdTotal.toFixed(1)} expected under Rozenas (2017) logit-kernel bootstrap (z=${res.zScore.toFixed(2)}, p=${res.pValue.toFixed(4)}). Top spikes: ${topSummary}.`,
+          cells: sharedRefs,
+          meta: { literalOnly: true },
         });
       }
     }

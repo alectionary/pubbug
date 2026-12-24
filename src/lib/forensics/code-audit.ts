@@ -1,4 +1,6 @@
 import { auditSemCodeFile } from "./sem-code-audit";
+import { auditCifFile } from "./cif-audit";
+import { auditBarcodeFile, auditSeqspecFile } from "./genomics-qc";
 
 export interface CodeAuditFinding {
   id: string;
@@ -41,7 +43,9 @@ export interface CodeAuditFinding {
     | "lavaan_naive_fit_under_robust"
     | "lavaan_total_self_add"
     | "sem_bow_nonidentified"
-    | "sem_duplicate_path_or_var";
+    | "sem_duplicate_path_or_var"
+    | "seqspec_validation"
+    | "qcbc_barcode_qc";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   title: string;
   snippet: string;
@@ -116,6 +120,23 @@ export function auditMlCodeFiles(
   const findings: CodeAuditFinding[] = [];
 
   for (const file of files) {
+    const lowerName = file.name.toLowerCase();
+    if (lowerName.endsWith(".cif")) {
+      findings.push(...auditCifFile(file));
+      continue;
+    }
+    if (lowerName.endsWith(".yaml") || lowerName.endsWith(".yml")) {
+      findings.push(...auditSeqspecFile(file));
+      continue;
+    }
+    if (
+      lowerName.endsWith(".txt") ||
+      lowerName.endsWith(".tsv") ||
+      lowerName.endsWith(".csv")
+    ) {
+      findings.push(...auditBarcodeFile(file));
+      continue;
+    }
     if (file.name.endsWith(".ipynb")) {
       const nbOrder = checkNotebookExecutionOrder(file.name, file.content);
       if (nbOrder) findings.push(nbOrder);

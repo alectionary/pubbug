@@ -7,7 +7,10 @@ import { join } from "node:path";
 import ts from "typescript";
 
 const MCP_MODULES = [
+  "statcheck",
+  "grim",
   "partial-series",
+  "count-forensics",
   "xray-sheet",
   "supplement",
   "windowed-noise",
@@ -15,10 +18,10 @@ const MCP_MODULES = [
   "panel-challenge",
   "image-decode",
   "sem-code-audit",
+  "cif-audit",
+  "genomics-qc",
   "code-audit",
   "bibtex",
-  "statcheck",
-  "grim",
 ];
 
 const work = await mkdtemp(join(tmpdir(), "pubbug-pkg-check-"));

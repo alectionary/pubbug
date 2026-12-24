@@ -12,6 +12,9 @@
  *   canonical metadata endpoint construction, and manuscript data-availability anomaly screening.
  */
 
+import type { AdvancedFinding } from "./advanced";
+import type { CodeAuditFinding } from "./code-audit";
+
 export type GenomicsSeverity = "error" | "warning" | "info";
 export type GenomicsPeerSource = "qcbc" | "seqspec" | "ffq";
 
@@ -2081,4 +2084,240 @@ export function auditGenomicsAccessionsInText(text: string): AccessionAuditRepor
     ranges,
     diagnostics,
   };
+}
+
+// ============================================================================
+// 4. Pipeline Wrappers (Text Scanner & Code/Dossier File Auditors)
+// ============================================================================
+
+function snippetAroundToken(text: string, token: string): string {
+  const idx = text.indexOf(token);
+  if (idx < 0) return token.slice(0, 180);
+  const start = Math.max(0, idx - 60);
+  const end = Math.min(text.length, idx + token.length + 60);
+  return text.slice(start, end).replace(/\s+/g, " ").trim();
+}
+
+/**
+ * High-signal text scanner wrapping `auditGenomicsAccessionsInText` (ffq).
+ * Emits `AdvancedFinding`s ONLY for genuine high-signal errors:
+ * - unfilled placeholder accessions (e.g., GSEXXXXX, PRJNA000000)
+ * - inverted or mixed-prefix accession ranges (e.g., SRR4340045-SRR4340020)
+ * - explicitly contextualized malformed/corrupted accession IDs in uppercase
+ */
+export function scanGenomicsAccessions(text: string): AdvancedFinding[] {
+  if (text.length < 8) return [];
+  const report = auditGenomicsAccessionsInText(text);
+  if (report.diagnostics.length === 0) return [];
+
+  const findings: AdvancedFinding[] = [];
+  let seq = 0;
+
+  for (const diag of report.diagnostics) {
+    if (diag.checkType === "ffq_placeholder_accession") {
+      seq += 1;
+      findings.push({
+        id: `genomics-acc-placeholder-${seq}`,
+        detector: "genomics_accessions",
+        label: "Unfilled placeholder genomics accession",
+        severity: "HIGH",
+        excerpt: snippetAroundToken(text, diag.target),
+        reported: diag.target,
+        computed: "Valid repository accession ID",
+        explanation: diag.message,
+        assumption:
+          "Data Availability statements should list finalized public repository IDs (GEO/SRA/ENA/BioProject/ENCODE) rather than placeholder strings.",
+      });
+    } else if (diag.checkType === "ffq_invalid_accession_range") {
+      seq += 1;
+      findings.push({
+        id: `genomics-acc-range-${seq}`,
+        detector: "genomics_accessions",
+        label: "Invalid genomics accession range",
+        severity: "HIGH",
+        excerpt: snippetAroundToken(text, diag.target),
+        reported: diag.target,
+        computed: "Monotonic same-prefix accession range",
+        explanation: diag.message,
+        assumption:
+          "Sequencing accession ranges (e.g., SRR start-end) must share a single repository prefix and have start <= end.",
+      });
+    } else if (diag.checkType === "ffq_malformed_accession") {
+      // Guard against lowercase prose words matched via case-insensitive context regex
+      // and require either a known accession prefix or >= 4 digits to prevent false positives.
+      const prefixLetters = diag.target.replace(/\d.*$/, "");
+      const hasKnownPrefix = KNOWN_PREFIX_SET.has(prefixLetters);
+      const hasFourDigits = /\d{4,}/.test(diag.target);
+      if (!text.includes(diag.target)) continue;
+      if (!hasKnownPrefix && !hasFourDigits) continue;
+      seq += 1;
+      findings.push({
+        id: `genomics-acc-malformed-${seq}`,
+        detector: "genomics_accessions",
+        label: "Malformed genomics accession ID",
+        severity: "MEDIUM",
+        excerpt: snippetAroundToken(text, diag.target),
+        reported: diag.target,
+        computed: "Valid INSDC/GEO/ENCODE accession format",
+        explanation: diag.message,
+        assumption:
+          "Verify whether the reported repository identifier contains a prefix typo or truncated/extra digits.",
+      });
+    }
+  }
+
+  return findings;
+}
+
+const SEQSPEC_EXT_RE = /\.ya?ml$/i;
+const SEQSPEC_VERSION_LINE_RE = /^\s*seqspec_version\s*:/m;
+const SEQSPEC_ASSAY_LINE_RE = /^\s*assay_id\s*:/m;
+const SEQSPEC_LIBRARY_LINE_RE = /^\s*library_spec\s*:/m;
+
+/**
+ * Returns true only when a `.yaml`/`.yml` file clearly looks like a `seqspec`
+ * sequencing assay manifest (preventing noise on CI, Docker, Conda, or config YAMLs).
+ */
+export function isLikelySeqspecYaml(fileName: string, content: string): boolean {
+  if (!SEQSPEC_EXT_RE.test(fileName)) return false;
+  if (SEQSPEC_VERSION_LINE_RE.test(content)) return true;
+  return SEQSPEC_ASSAY_LINE_RE.test(content) && SEQSPEC_LIBRARY_LINE_RE.test(content);
+}
+
+export function auditSeqspecFile(file: {
+  name: string;
+  content: string;
+}): CodeAuditFinding[] {
+  if (!isLikelySeqspecYaml(file.name, file.content)) return [];
+  try {
+    const report = checkSeqspec(file.content);
+    const findings: CodeAuditFinding[] = [];
+    for (let i = 0; i < report.diagnostics.length; i += 1) {
+      const diag = report.diagnostics[i];
+      if (!diag || diag.severity === "info") continue;
+      findings.push({
+        id: `seqspec-${file.name}-${diag.checkType}-${i + 1}`,
+        file: file.name,
+        line: 1,
+        rule: "seqspec_validation",
+        severity: diag.severity === "error" ? "HIGH" : "MEDIUM",
+        title: `seqspec ${diag.checkType}: ${diag.target}`,
+        snippet: `${diag.checkType} (${diag.target})`,
+        explanation: `${diag.message} (pachterlab/seqspec check).`,
+      });
+    }
+    return findings;
+  } catch {
+    return [];
+  }
+}
+
+const BARCODE_EXT_RE = /\.(?:txt|tsv|csv)$/i;
+const BARCODE_FILENAME_HINT_RE =
+  /(?:barcode|whitelist|onlist|cellhash|multiseq|clicktag|oligo|sgrna|guide)/i;
+const BARCODE_CANDIDATE_STRICT_RE = /^[ACGTN]+$/i;
+
+/**
+ * Returns true only when a `.txt`/`.tsv`/`.csv` file is clearly a DNA barcode
+ * whitelist (1-2 columns, >= 4 rows, >= 80% pure DNA sequences of barcode length
+ * with >= 3 distinct nucleotide bases). Ordinary manuscripts and numeric tables return false.
+ */
+export function isLikelyBarcodeWhitelistFile(
+  fileName: string,
+  content: string,
+): boolean {
+  if (!BARCODE_EXT_RE.test(fileName)) return false;
+  const lines = content.split(/\r?\n/);
+  const hasFilenameHint = BARCODE_FILENAME_HINT_RE.test(fileName);
+  const minSeqLen = hasFilenameHint ? 4 : 6;
+  let dataRows = 0;
+  let dnaRows = 0;
+  let wideRows = 0;
+  const distinctBases = new Set<string>();
+  let checkedHeader = false;
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const cols = trimmed.includes("\t")
+      ? trimmed.split("\t").map((c) => c.trim())
+      : trimmed.includes(",")
+        ? trimmed.split(",").map((c) => c.trim())
+        : trimmed.split(/\s+/);
+
+    if (!checkedHeader) {
+      checkedHeader = true;
+      const c0 = (cols[0] ?? "").toLowerCase();
+      const c1 = (cols[1] ?? "").toLowerCase();
+      if (HEADER_TOKENS.has(c0) && (!c1 || HEADER_TOKENS.has(c1))) {
+        continue;
+      }
+    }
+
+    dataRows += 1;
+    if (cols.length > 2) {
+      wideRows += 1;
+      if (dataRows >= 8 && wideRows / dataRows > 0.1) return false;
+      continue;
+    }
+
+    const first = cols[0] ?? "";
+    const second = cols[1] ?? "";
+    const firstIsDna =
+      first.length >= minSeqLen &&
+      first.length <= 60 &&
+      BARCODE_CANDIDATE_STRICT_RE.test(first);
+    const secondIsDna =
+      second.length >= minSeqLen &&
+      second.length <= 60 &&
+      BARCODE_CANDIDATE_STRICT_RE.test(second);
+
+    if (firstIsDna || secondIsDna) {
+      dnaRows += 1;
+      const seq = (firstIsDna ? first : second).toUpperCase();
+      for (let k = 0; k < seq.length; k += 1) {
+        const ch = seq[k];
+        if (ch === "A" || ch === "C" || ch === "G" || ch === "T") {
+          distinctBases.add(ch);
+        }
+      }
+    }
+
+    if (dataRows >= 200) break;
+  }
+
+  if (dataRows < 4) return false;
+  if (wideRows / dataRows > 0.05) return false;
+  if (dnaRows / dataRows < 0.8) return false;
+  if (distinctBases.size < 3) return false;
+  return true;
+}
+
+export function auditBarcodeFile(file: {
+  name: string;
+  content: string;
+}): CodeAuditFinding[] {
+  if (!isLikelyBarcodeWhitelistFile(file.name, file.content)) return [];
+  const entries = parseBarcodeList(file.content);
+  if (entries.length < 4) return [];
+  const capped = entries.length > 5000 ? entries.slice(0, 5000) : entries;
+  const report = auditBarcodeList(capped);
+  const findings: CodeAuditFinding[] = [];
+  for (let i = 0; i < report.diagnostics.length; i += 1) {
+    const diag = report.diagnostics[i];
+    if (!diag || diag.severity === "info") continue;
+    const lineNum =
+      typeof diag.details?.line === "number" ? diag.details.line : 1;
+    findings.push({
+      id: `qcbc-${file.name}-${diag.checkType}-${i + 1}`,
+      file: file.name,
+      line: lineNum,
+      rule: "qcbc_barcode_qc",
+      severity: diag.severity === "error" ? "HIGH" : "MEDIUM",
+      title: `Barcode QC (${diag.checkType}): ${diag.target}`,
+      snippet: `${diag.checkType}: ${diag.target}`,
+      explanation: `${diag.message} (pachterlab/qcbc check).`,
+    });
+  }
+  return findings;
 }
