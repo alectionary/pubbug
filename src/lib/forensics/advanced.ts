@@ -210,7 +210,8 @@ export interface ContextGuardrail {
     | "one_sided"
     | "multiple_comparison"
     | "reference_standard"
-    | "pooled_subgroup";
+    | "pooled_subgroup"
+    | "cross_domain_match";
   label: string;
   snippet: string;
   advice: string;

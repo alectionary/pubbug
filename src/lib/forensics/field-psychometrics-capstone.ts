@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 
 interface NumVal {
   val: number;
@@ -1316,6 +1317,7 @@ export function scanLavaanScalingReplay(text: string): AdvancedFinding[] {
               computed: `χ²_scaled = χ²_ML / c = ${expSb.toFixed(2)} (implied c = ${(chiMl.val / chiSb.val).toFixed(3)})`,
               explanation: `In lavaan/EQS/Mplus MLR/MLM estimation, χ²_scaled = χ²_ML / c identically. Dividing ${chiMl.raw} by c = ${c.raw} yields ${expSb.toFixed(2)}, contradicting reported χ²_scaled = ${chiSb.raw}.`,
               assumption: "Applies to mean-adjusted Satorra–Bentler / Yuan–Bentler / MLR scaling (not WLSMV/MLMV shift-scale).",
+              proof: buildVerifiedProof("ratio", [chiMl.val, c.val], chiSb.raw),
             });
           }
         }

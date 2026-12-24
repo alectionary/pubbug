@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 
 interface NumVal {
   val: number;
@@ -744,6 +745,9 @@ export function scanChemGibbsVantHoff(text: string): AdvancedFinding[] {
                   explanation: `By the Gibbs-Helmholtz identity ΔG° = ΔH° − T·ΔS°, substituting T = ${tempK.toFixed(2)} K, ΔH° = ${activeDh.raw}, and ΔS° = ${activeDs.raw} yields ${bestCalc.toFixed(2)} ${unitStr}, contradicting reported ΔG° = ${dgNum.raw} ${unitStr} by ${bestGap.toFixed(2)} ${unitStr} across both J and kJ entropy unit conventions.`,
                   assumption:
                     "Applies when ΔG°, ΔH°, and ΔS° belong to the same equilibrium state and temperature row in standard thermodynamic units.",
+                  proof: !effectiveJoule && !isKcal && bestScale !== 1
+                    ? buildVerifiedProof("gibbsFreeEnergy", [activeDh.val, tempK, activeDs.val], dgNum.raw)
+                    : undefined,
                 });
               }
             }
@@ -2033,6 +2037,7 @@ export function scanChemAnalyticalValidation(text: string): AdvancedFinding[] {
                 explanation: `Relative standard deviation is defined as RSD% = 100·SD/|Mean| = ${calcRsd.toFixed(2)}%, contradicting reported RSD = ${rsdNum.raw}% outside rounding bounds.`,
                 assumption:
                   "Applies when the printed dispersion is sample SD (not SEM or inter-day pooled RSD computed from a different replicate set).",
+                proof: buildVerifiedProof("percent", [sdNum.val, absM], rsdNum.raw),
               });
             }
           }
