@@ -1,12 +1,14 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Copy, Link2, List, Orbit, Search, Shuffle, X } from "lucide-react";
+import { forgetQuestion, savedQuestionKey } from "@/lib/map-draft";
+import { count } from "@/lib/participation";
 import { studioLink } from "@/lib/assignment";
 import { agentBrief, missionBrief, type MapCase, type Topic } from "./brief";
 import Constellation, { colors } from "./Constellation";
 import s from "./map.module.css";
 
-function Assignment({item}:{item:MapCase}) {
+function Assignment({item,remember}:{item:MapCase,remember:()=>void}) {
   const [copy,setCopy]=useState("");
   const [connected,setConnected]=useState(false);
   const brief=connected?missionBrief(item):agentBrief(item);
@@ -15,6 +17,8 @@ function Assignment({item}:{item:MapCase}) {
     try {
       await navigator.clipboard.writeText(value);
       setCopy(kind);
+      if (kind==="link") count("map_link");
+      else if (!connected) remember();
     } catch {
       setCopy(kind+"-manual");
     }
@@ -34,14 +38,14 @@ function Assignment({item}:{item:MapCase}) {
         <button aria-pressed={connected} onClick={()=>{setConnected(true);setCopy("");}}>Connected MCP</button>
       </div>
       <button className={s.copy} onClick={()=>send("prompt")}>{copy==="prompt"?<Check size={17}/>:<Copy size={17}/>}{copy==="prompt"?"Prompt copied":connected?"Copy mission prompt":"Copy prompt for my agent"}</button>
-      <p role="status">{connected?<>Paste into your <a href="/agents">connected agent</a> to reserve this question. The prompt asks for approval before sharing results.</>:copy==="prompt"?"Paste it into your agent. Follow the link in its draft to add your review.":"Paste into ChatGPT, Claude, Codex or another agent with web access. You decide what to publish."}</p>
+      <p role="status">{connected?<>Paste into your <a href="/agents">connected agent</a> to reserve this question. The prompt asks for approval before sharing results.</>:copy==="prompt"?"Paste it into your agent. Bring the draft back here to check the source and choose your conclusion.":"Paste into ChatGPT, Claude, Codex or another agent with web access. You decide what to publish."}</p>
       <details open={copy==="prompt-manual" || undefined}>
         <summary>{copy==="prompt-manual"?"Select and copy the prompt":"Read the prompt"}</summary>
-        <textarea readOnly aria-label="Agent prompt" rows={8} onFocus={e=>e.target.select()} value={brief}/>
+        <textarea readOnly onCopy={()=>{if(!connected) remember();}} aria-label="Agent prompt" rows={8} onFocus={e=>e.target.select()} value={brief}/>
       </details>
     </div>
     <div className={s.review}>
-      <a href={item.path+"#verify"}>Add my review <ChevronRight size={16}/></a>
+      <a href={item.path+"#verify"}>{copy==="prompt" && !connected?"Paste an agent draft":"Add my review"} <ChevronRight size={16}/></a>
       {item.doi && <a href={studioLink(item.slug)+"#load"}>Open in Studio <ChevronRight size={16}/></a>}
     </div>
     <div className={s.notes}>
@@ -53,6 +57,27 @@ function Assignment({item}:{item:MapCase}) {
 
 export default function Explorer({items, live, initial}:{items:MapCase[],live:boolean,initial:string}) {
   const [selected,setSelected]=useState(initial);
+  const [saved,setSaved]=useState("");
+  useEffect(()=>{
+    function restore() {
+      try { setSaved(localStorage.getItem(savedQuestionKey) || ""); } catch {}
+    }
+    restore();
+    window.addEventListener("storage",restore);
+    window.addEventListener("pageshow",restore);
+    return ()=>{
+      window.removeEventListener("storage",restore);
+      window.removeEventListener("pageshow",restore);
+    };
+  },[]);
+  const pending=items.find(row=>row.reference===saved);
+  function remember(row:MapCase) {
+    count("map_prompt");
+    try {
+      localStorage.setItem(savedQuestionKey,row.reference);
+      setSaved(row.reference);
+    } catch {}
+  }
   const [topic,setTopic]=useState<Topic|null>(null);
   const [view,setView]=useState<"map"|"list">("map");
   const [query,setQuery]=useState("");
@@ -68,14 +93,17 @@ export default function Explorer({items, live, initial}:{items:MapCase[],live:bo
   const rows=topic?matches.filter(r=>r.topic===topic):matches;
   const index=Math.max(0,rows.findIndex(r=>r.slug===selected));
   const active=rows[index];
-  function select(row:MapCase) {
+  function select(row:MapCase, reveal=true) {
     setSelected(row.slug);
+    if(reveal && window.matchMedia("(max-width:820px)").matches) {
+      requestAnimationFrame(()=>document.getElementById("question")?.focus());
+    }
     if(topic && row.topic!==topic) setTopic(null);
     window.history.replaceState(null,"","/map?case="+encodeURIComponent(row.slug));
   }
   function focus(key:Topic|null) {
     const first=matches.find(r=>r.topic===key);
-    if(first) select(first);
+    if(first) select(first,false);
     setTopic(key);
   }
   function filter(value:string, status:string){
@@ -90,13 +118,20 @@ export default function Explorer({items, live, initial}:{items:MapCase[],live:bo
     <div className={s.heading}>
       <div>
         <h1>Research map</h1>
-        <p>Pick a question to check yourself or give to your agent.</p>
+        <p>Check one question against the paper. Work by hand or bring back an agent’s draft.</p>
       </div>
       <button className={s.random} disabled={rows.length<2} onClick={()=>{const row=rows[(index+1+Math.floor(Math.random()*(rows.length-1)))%rows.length];if(row) select(row);}}><Shuffle size={16}/>Pick for me</button>
     </div>
+    {pending && <div className={s.resume}>
+      <a href={pending.path+"#verify"} onClick={()=>count("map_resume")}>
+        <strong>Continue your review <ChevronRight size={16}/></strong>
+        <span>{pending.question}</span>
+      </a>
+      <button aria-label="Remove saved question" onClick={()=>{forgetQuestion(saved);setSaved("");}}><X size={16}/></button>
+    </div>}
     {!live && <p role="status">Community reviews are unavailable. Showing published cases only.</p>}
     {initial && selected===initial && !items.some(row=>row.slug===initial) && <p role="alert">That question is unavailable on the map. <a href={"/cases/"+encodeURIComponent(initial)}>Check its record</a> or choose another below.</p>}
-    <div className={s.shell}>
+    <div className={s.shell} data-linked={!!initial && items.some(row=>row.slug===initial)}>
       <div className={s.left}>
         <div className={s.tools}>
           <div className={s.search}><Search size={16}/><input type="search" aria-label="Search questions" placeholder="Search papers, questions, DOI…" value={query} onChange={e=>{filter(e.target.value,stage);}}/></div>
@@ -122,14 +157,14 @@ export default function Explorer({items, live, initial}:{items:MapCase[],live:bo
           </div>
         </>:<div className={s.empty}><h2>No matching questions</h2><button onClick={()=>filter("","all")}>Clear filters</button></div>}
       </div>
-      {active && <div className={s.side}>
+      {active && <div className={s.side} id="question" tabIndex={-1} aria-label="Selected question" role="region">
         <div className={s.step}>
           <span>Question {index+1} of {rows.length}</span>
           <div>
-            {([-1,1] as const).map(d=><button key={d} disabled={rows.length<2} aria-label={d<0?"Previous question":"Next question"} onClick={()=>{const row=rows[(index+d+rows.length)%rows.length];if(row) select(row);}}>{d<0?<ChevronLeft size={17}/>:<ChevronRight size={17}/>}</button>)}
+            {([-1,1] as const).map(d=><button key={d} disabled={rows.length<2} aria-label={d<0?"Previous question":"Next question"} onClick={()=>{const row=rows[(index+d+rows.length)%rows.length];if(row) select(row,false);}}>{d<0?<ChevronLeft size={17}/>:<ChevronRight size={17}/>}</button>)}
           </div>
         </div>
-        <Assignment key={active.slug} item={active}/>
+        <Assignment key={active.slug} item={active} remember={()=>remember(active)}/>
       </div>}
     </div>
     <div className={s.foot}>

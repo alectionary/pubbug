@@ -118,3 +118,13 @@
   .card {animation:appear .18s ease-out}
   @keyframes appear {from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 }
+.resume {display:flex;align-items:center;gap:12px;padding:8px 12px 8px 16px;margin-bottom:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.resume a {flex:1;min-width:0;text-decoration:none;padding:4px 0}
+.resume strong {display:flex;align-items:center;gap:4px;font-size:14px;color:var(--green)}
+.resume span {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;color:var(--ink)}
+.resume a:hover strong {text-decoration:underline}
+.resume button {background:none;border:0;color:var(--dim);width:40px;height:40px;padding:0}
+.side:focus-visible {outline:2px solid var(--green);outline-offset:-2px}
+@media(max-width:820px){
+  .shell[data-linked=true] .side {grid-row:1}
+}

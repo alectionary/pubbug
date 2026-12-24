@@ -1,3 +1,4 @@
+import { onMap, reviewReference } from "@/lib/research-map";
 import { Correspondence } from "@/components/Correspondence";
 import { interpretation, journalLabel, revisionLabel, sourceLinks } from "@/lib/domain/finding-context";
 import { EvidenceRecord, RevisionNotice } from "@/components/EvidenceRecord";
@@ -285,6 +286,7 @@ export default async function Page({ params }: Props) {
     .join("\n");
 
   const isCommunityProof = c.origin === "community" && c.slug.startsWith("C-");
+  const mapReference = onMap(c) ? reviewReference(c) : undefined;
   const isProofCase = Boolean(c.proof && c.pbId);
   const guidedSource =
     c.slug === feature
@@ -901,6 +903,7 @@ export default async function Page({ params }: Props) {
 
             {isProofCase && c.pbId ? (
               <Review
+                mapReference={mapReference}
                 target={target}
                 autoOpen
               {...(c.origin === "community" ? {} : { scope })}
@@ -914,6 +917,7 @@ export default async function Page({ params }: Props) {
             ) : (
               comments && (
                 <Guided
+                  mapReference={mapReference}
                   target={target}
               {...(c.origin === "community" ? {} : { scope })}
                   doi={c.doi}

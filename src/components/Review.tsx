@@ -1,4 +1,6 @@
 "use client";
+import { MapDraft } from "./MapDraft";
+import { forgetQuestion } from "@/lib/map-draft";
 import { useRouter } from "next/navigation";
 import { ImpactChoice } from "./ImpactChoice";
 import { describe, overall, type Stance } from "@/lib/positions";
@@ -22,6 +24,7 @@ type ReceiptContext = {
 
 export function Review({
   autoOpen = false,
+  mapReference,
   target = "",
   scope,
   id,
@@ -32,6 +35,7 @@ export function Review({
   receiptContext,
 }: {
   autoOpen?: boolean;
+  mapReference?: string | undefined;
   target?: string;
   scope?: { caseId: string; claimRevisionHash: string | undefined };
   id: string;
@@ -42,12 +46,14 @@ export function Review({
   receiptContext?: ReceiptContext | undefined;
 }) {
   const router = useRouter();
+  const [imported, setImported] = useState(false);
   const [impact, choose] = useState<Stance>();
   const storageKey = "pubbug_review_" + id + (scope?.claimRevisionHash ? ":" + scope.claimRevisionHash : "");
   const [action, select] = useState<"Verify" | "Challenge">("Verify");
   const [independentCalculation, set] = useState("");
   const [evidence, note] = useState("");
   const [agent, tool] = useState("");
+  const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState(autoOpen);
   useEffect(()=>{
     function selectReviewMode(event:Event) {
@@ -91,6 +97,7 @@ export function Review({
             set(parsed.independentCalculation || "");
             note(parsed.evidence || "");
             tool(parsed.agent || "");
+            setImported(parsed.imported === true);
             setOpen(true);
             return;
           }
@@ -104,9 +111,10 @@ export function Review({
             set(parsed.independentCalculation || "");
             note(parsed.evidence || "");
             tool(parsed.agent || "");
+            setImported(parsed.imported === true);
           }
         }
-      } catch {}
+      } catch {} finally { setLoaded(true); }
     }, 0);
     return () => clearTimeout(timer);
   }, [id, storageKey, scope?.claimRevisionHash, target]);
@@ -116,10 +124,10 @@ export function Review({
     try {
       sessionStorage.setItem(
         storageKey,
-        JSON.stringify({ impact, target, action, independentCalculation, evidence, agent }),
+        JSON.stringify({ imported, impact, target, action, independentCalculation, evidence, agent }),
       );
     } catch {}
-  }, [impact, target, action, independentCalculation, evidence, agent, storageKey]);
+  }, [imported, impact, target, action, independentCalculation, evidence, agent, storageKey]);
 
   useEffect(() => {
     if (published) return;
@@ -137,7 +145,7 @@ export function Review({
     action:positions ? overall(positions) : action,
     independentCalculation,
     evidence,
-    agent,
+    agent: agent,
   };
   const task =
     "Independently check " +
@@ -153,6 +161,16 @@ export function Review({
     <>
       <details open={open} onToggle={(e) => { setOpen(e.currentTarget.open); if (e.currentTarget.open) count("review"); }}>
         <summary>Write a verification or challenge</summary>
+        {mapReference && loaded && <MapDraft key={mapReference} reference={mapReference} occupied={!!(independentCalculation || evidence || agent)} apply={(draft, observation) => {
+          if (observation === "Unsure") return;
+          setImported(true);
+          select(observation);
+          set(draft.reasoning);
+          note(draft.evidence);
+          tool(draft.agent);
+          count("draft");
+          trackInput(draft.reasoning, draft.evidence);
+        }}/>}
         <label>
           What did you find?
           <select
@@ -188,10 +206,11 @@ export function Review({
           />
         </label>
         <label>
-          Agent used (optional). Type “manual” if you checked by hand.
+          {imported ? "AI tool used" : "Agent used (optional). Type “manual” if you checked by hand."}
           <input
             maxLength={60}
             value={agent}
+            readOnly={imported}
             onChange={(e) => tool(e.target.value)}
           />
         </label>
@@ -200,7 +219,10 @@ export function Review({
           <Account
             body={draft}
             receiptContext={receiptContext}
-            submitted={() => { if (scope) router.refresh();
+            submitted={() => {
+              if (mapReference) forgetQuestion(mapReference);
+              if (imported) count("map_published");
+              if (scope) router.refresh();
               if (autoOpen) progress("published_review");
               try {
                 sessionStorage.removeItem(storageKey);

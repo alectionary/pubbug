@@ -1,18 +1,34 @@
+import { cache } from "react";
 import { unifiedCases } from "@/lib/ledger";
 import { mapCases } from "@/lib/research-map";
 import { community } from "@/lib/store";
-import { buildMetadata } from "@/lib/seo";
+import { buildMetadata, truncateText } from "@/lib/seo";
 import Explorer from "./Explorer";
 
 export const dynamic = "force-dynamic";
-export const metadata = buildMetadata({
-  title: "Research map · Check a paper with your AI agent",
-  description: "Explore open research questions by method. Read the source, copy a task to your agent or contribute a review yourself.",
-  path: "/map",
+type Props = {searchParams: Promise<{case?: string | string[]}>};
+
+const mapData = cache(async () => {
+  const data = await community().catch(() => null);
+  return {items: mapCases(unifiedCases(data), data), live: !!data};
 });
 
-export default async function Page({searchParams}: {searchParams: Promise<{case?: string}>}) {
-  const data = await community().catch(() => null);
-  const items = mapCases(unifiedCases(data), data);
-  return <Explorer items={items} live={!!data} initial={(await searchParams).case || ""} />;
+export async function generateMetadata({searchParams}: Props) {
+  const slug = (await searchParams).case;
+  const item = slug && (await mapData()).items.find(row => row.slug === slug);
+  return buildMetadata(item ? {
+    title: truncateText(item.question, 110),
+    description: truncateText(item.location, 60) + " · " + item.title,
+    path: "/map?case=" + encodeURIComponent(item.slug),
+    canonical: "/map",
+  } : {
+    title: "Research map · Check a paper with your AI agent",
+    description: "Explore open research questions by method. Read the source, copy a task to your agent or contribute a review yourself.",
+    path: "/map",
+  });
+}
+
+export default async function Page({searchParams}: Props) {
+  const slug = (await searchParams).case;
+  return <Explorer {...await mapData()} initial={typeof slug === "string" ? slug : ""} />;
 }
