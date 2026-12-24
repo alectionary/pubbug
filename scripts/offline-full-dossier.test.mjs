@@ -819,6 +819,25 @@ test("LaTeX math/comment normalization and PDF CMEX10 radical baseline prevent f
   assert.equal(radAudit.numberChecks.length, 0);
   const radNb = inspect([fromNotebook], true);
   assert.equal(radNb.flags.length, 0);
+
+  const repeatedInlineMathTex = [
+    "Section 1: We found $-7/16=-0.4375$ and $1/16=0.0625$ while the printed table has $-0.435$ and $0.065$.",
+    "Intermediate methodological discussion paragraph.",
+    "Section 2: We found $-7/16=-0.4375$ and $1/16=0.0625$ while the printed table has $-0.435$ and $0.065$.",
+  ].join("\n");
+  const normalizedProse = normalizeLatexForAudit(repeatedInlineMathTex);
+  assert.equal(normalizedProse.split("\n").length, 3);
+  assert.doesNotMatch(normalizedProse, /  /);
+  assert.match(
+    normalizedProse,
+    /We found -7\/16=-0\.4375 and 1\/16=0\.0625 while the printed table has -0\.435 and 0\.065\./,
+  );
+  const proseAudit = await auditLocalManuscriptText(normalizedProse);
+  assert.equal(
+    proseAudit.logicChecks.filter((f) => f.detector === "duplicate_numeric_row").length,
+    0,
+    "normalizeLatexForAudit must not create double spaces that trigger duplicate_numeric_row on narrative prose",
+  );
 });
 
 test("PNG table-crop guard skips binary white-background tables, maxFiles reports truncation, and revision supports PDF + absolute paths", async () => {

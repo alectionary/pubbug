@@ -577,8 +577,37 @@ export function normalizeLatexForAudit(tex: string): string {
   }
 
   return out
-    .replace(/\\\(|\\\)|\\\[|\\\]/g, " ")
-    .replace(/(^|[^\\])((?:\\\\)*)\$\$?/g, "$1$2 ");
+    .replace(
+      /\\\(|\\\)|\\\[|\\\]/g,
+      (match: string, offset: number, str: string) => {
+        const prev = offset > 0 ? (str[offset - 1] ?? "") : "";
+        const next = str[offset + match.length] ?? "";
+        if (
+          !prev ||
+          !next ||
+          /[\s([{'"`-]/.test(prev) ||
+          /[\s.,;:!?)\]}'"`-]/.test(next)
+        ) {
+          return "";
+        }
+        return " ";
+      },
+    )
+    .replace(
+      /(^|[^\\])((?:\\\\)*)\$\$?/g,
+      (match: string, p1: string, p2: string, offset: number, str: string) => {
+        const next = str[offset + match.length] ?? "";
+        const prevIsBoundary = p2.length === 0 && (!p1 || /[\s([{'"`-]/.test(p1));
+        if (
+          prevIsBoundary ||
+          !next ||
+          /[\s.,;:!?)\]}'"`-]/.test(next)
+        ) {
+          return `${p1}${p2}`;
+        }
+        return `${p1}${p2} `;
+      },
+    );
 }
 
 function isRadicalProductInText(text: string, excerpt: string): boolean {
