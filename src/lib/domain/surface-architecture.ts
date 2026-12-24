@@ -219,8 +219,8 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
     items: [
       { href: "/validate?mode=pdf", label: "Check a PDF", hint: "Read a file on this device" },
       { href: "/validate?mode=text", label: "Paste a result", hint: "Check a passage or table" },
-      { href: "/author-review", label: "Review my manuscript", hint: "Test conclusions and compare drafts" },
-      { href: "/notebook", label: "Check a private draft", hint: "Review draft text with optional AI" },
+      { href: "/author-review", label: "Check my manuscript", hint: "Check Word or PDF files and compare drafts" },
+      { href: "/notebook", label: "Private notebook", hint: "Keep notes and try an optional AI review" },
       { href: "/screen", label: "Screen references", hint: "Look up corrections and retractions" },
       { href: "/preflight", label: "Check submission files", hint: "Inspect data before peer review" },
       { href: "/tools", label: "All tools", hint: "Data, images and references" },
