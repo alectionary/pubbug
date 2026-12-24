@@ -8,6 +8,9 @@ test("reviewed table observations resolve by title and paper identifiers", () =>
   const papers = paperDirectory([], null, observedPapers);
   assert.equal(papers.length, observedPapers.length);
   for (const paper of observedPapers) {
+    const first = paper.notes[0];
+    const description = first.location + ". " + first.text;
+    assert.ok(description.length <= 160, paper.doi);
     const row = papers.find(r => r.title === paper.title);
     assert.ok(row);
     assert.equal(row.observations.length, paper.notes.length);
