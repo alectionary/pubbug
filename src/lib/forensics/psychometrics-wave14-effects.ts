@@ -230,9 +230,12 @@ function extractTabTables(lines: string[]): ParsedTable[] {
         rows.length > 0 &&
         numericCount === 0 &&
         nonEmpty.length >= 3 &&
-        /\b(?:source|variable|predictor|cohen|hedges|sum\s+of\s+squares|eta|omega|η|ω|effect\s+size|p[- ]?value)\b/i.test(
+        (/\b(?:source|variable|predictor|cohen|hedges|sum\s+of\s+squares|eta|omega|η|ω|effect\s+size|p[- ]?value|p\s*holm|p\s*adj|chi[- ]?square)\b/i.test(
           nonEmpty.join(" "),
-        )
+        ) ||
+          (nonEmpty.length >= 4 &&
+            /\b(?:n|m|sd|%|χ\s*2|χ²|z|p)\b/i.test(nonEmpty.join(" ")) &&
+            nonEmpty.filter((c) => /^(?:n|m|sd|%|z|t|f|p|p\s*holm|p\s*adj|χ\s*2(?:\s*\(df\))?|χ²(?:\s*\(df\))?)$/i.test(c)).length >= 3))
       ) {
         break;
       }
@@ -550,7 +553,11 @@ export function scanEffectDHedgesG(text: string): AdvancedFinding[] {
     for (const { col, name } of effCols) {
       const nextH = tbl.headers[col + 1] ?? "";
       const nextH2 = tbl.headers[col + 2] ?? "";
-      const hasAdjCiCol = isCiHeader(nextH);
+      const nextIsOtherMetricCi =
+        /\b(?:mean\s+diff(?:erence)?|diff(?:erence)?|change|median|mean|slope|odds|hazard|risk|rate)\b/i.test(
+          nextH,
+        ) && !isEffectSpecificCiHeader(nextH);
+      const hasAdjCiCol = isCiHeader(nextH) && !nextIsOtherMetricCi;
       const hasAdjLlUl = isLlciHeader(nextH) && isUlciHeader(nextH2);
       const explicitEffCi = isEffectSpecificCiHeader(nextH);
 
@@ -608,7 +615,9 @@ export function scanEffectDHedgesG(text: string): AdvancedFinding[] {
         const est = parseLeadingNum(cellRaw);
         if (!est || est.isPercent || Math.abs(est.val) > 25) continue;
         if (hasAdjCiCol) {
-          const ci = parseCiPair(row.cells[col + 1] ?? "");
+          const adjCell = row.cells[col + 1] ?? "";
+          if (parseInlineEstAndCi(adjCell) !== null) continue;
+          const ci = parseCiPair(adjCell);
           if (ci) {
             separatePairs.push({
               rowLabel,

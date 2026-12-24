@@ -234,7 +234,7 @@ export function scanMetaHeterogeneity(text: string): AdvancedFinding[] {
   const seen = new Set<string>();
   const norm = normalizeText(text);
   if (
-    !/meta[\s-]*analy|cochran|heterogeneity|\bi\s*[2²]\b|prediction\s*interval|validity\s*generalization/i.test(
+    !/meta[\s-]*analy|cochran|heterogeneity|\bi\s*²\b|\bi2\s*(?:\(\s*%\s*\)|=\s*\d)|prediction\s*interval|validity\s*generalization/i.test(
       norm,
     )
   ) {
@@ -284,10 +284,13 @@ export function scanMetaHeterogeneity(text: string): AdvancedFinding[] {
           h,
         ) && !/q\s*_?\s*[mbe]|between|subgroup|mod/i.test(h),
     );
-    const i2Col = cleanHdr.findIndex(
-      (h) =>
-        /^i\s*[2²](?:\s*,?\s*(?:\(\s*%\s*\)|%))?$/i.test(h) && !/l\s*[23]|p\s*value/i.test(h),
-    );
+    const hasSiblingIndexCols = cleanHdr.some((h) => /^[io]\s*_?\s*[134]$/i.test(h));
+    const rawI2Col = hasSiblingIndexCols
+      ? -1
+      : cleanHdr.findIndex(
+          (h) =>
+            /^i\s*[2²](?:\s*,?\s*(?:\(\s*%\s*\)|%))?$/i.test(h) && !/l\s*[23]|p\s*value/i.test(h),
+        );
     const h2Col = cleanHdr.findIndex((h) => /^h\s*[2²]$/i.test(h));
     const tau2Col = cleanHdr.findIndex((h) => /^(?:τ|tau)\s*[2²]$/i.test(h));
     const pQCol = cleanHdr.findIndex((h) =>
@@ -297,6 +300,17 @@ export function scanMetaHeterogeneity(text: string): AdvancedFinding[] {
     );
     const ciCol = cleanHdr.findIndex((h) => /^95%\s*ci$|^(?:effect|pooled|or|rr|hr|smd|g|d|r).*\(95%\s*ci\)$/i.test(h));
     const piCol = cleanHdr.findIndex((h) => /^(?:95%\s*)?(?:pi|prediction\s*interval)$/i.test(h));
+
+    const hasMetaCompanionCol =
+      qCol !== -1 || h2Col !== -1 || tau2Col !== -1 || pQCol !== -1 || kCol !== -1 || ciCol !== -1;
+    const rawI2Hdr = rawI2Col !== -1 ? (cleanHdr[rawI2Col] ?? "") : "";
+    const i2HdrExplicit = /²|%/.test(rawI2Hdr);
+    const tblHasMetaCue =
+      /meta[\s-]*analy|cochran|heterogeneity|pooled|random[\s-]*effects|fixed[\s-]*effects|forest/i.test(
+        tblCtx,
+      );
+    const i2Col =
+      rawI2Col !== -1 && (i2HdrExplicit || hasMetaCompanionCol || tblHasMetaCue) ? rawI2Col : -1;
 
     if (
       qCol === -1 &&
@@ -317,7 +331,11 @@ export function scanMetaHeterogeneity(text: string): AdvancedFinding[] {
       const dfDirect = dfCol !== -1 ? parseLeadingNum(cells[dfCol] ?? "") : null;
       const qCell = qCol !== -1 ? (cells[qCol] ?? "") : "";
       const qNum = qCol !== -1 ? parseLeadingNum(qCell) : null;
-      const i2Num = i2Col !== -1 ? parseLeadingNum(cells[i2Col] ?? "") : null;
+      const i2RawCell = i2Col !== -1 ? (cells[i2Col] ?? "") : "";
+      const isStackedDashI2 =
+        /^-\s+\d/.test(i2RawCell.trim()) &&
+        cells.filter((c, ci) => ci !== i2Col && /^-\s+\S/.test(c.trim())).length >= 1;
+      const i2Num = i2Col !== -1 && !isStackedDashI2 ? parseLeadingNum(i2RawCell) : null;
       const h2Num = h2Col !== -1 ? parseLeadingNum(cells[h2Col] ?? "") : null;
       const tau2Num = tau2Col !== -1 ? parseLeadingNum(cells[tau2Col] ?? "") : null;
 
@@ -382,7 +400,13 @@ export function scanMetaHeterogeneity(text: string): AdvancedFinding[] {
           }
         }
 
-        if (tau2Num && tau2Num.decimals >= 2 && tau2Num.val === 0 && i2Pct > 10) {
+        const isSmallScalePropMeta =
+          /prevalence|seroprevalence|proportion|incidence|freeman[\s-]*tukey|double[\s-]*arcsine|logit\s+transform/i.test(
+            norm,
+          );
+        const tau2RoundingLikely =
+          tau2Num !== null && tau2Num.decimals <= 2 && (i2Pct < 30 || isSmallScalePropMeta);
+        if (tau2Num && tau2Num.decimals >= 2 && tau2Num.val === 0 && i2Pct > 10 && !tau2RoundingLikely) {
           const key = `meta-tau0-i2:${i}:${rowLabel}:${tau2Num.raw}:${i2Num.raw}`;
           if (!seen.has(key)) {
             seen.add(key);
@@ -720,11 +744,16 @@ export function scanBlandAltmanAndSrm(text: string): AdvancedFinding[] {
 
           const mid = (loNum.val + hiNum.val) / 2;
           const halfW = (hiNum.val - loNum.val) / 2;
+          const geomMid =
+            loNum.val > 0 && hiNum.val > 0 && biasNum.val > 0 ? Math.sqrt(loNum.val * hiNum.val) : Number.NaN;
+          const matchesGeomRatioLoa =
+            Number.isFinite(geomMid) &&
+            Math.abs(biasNum.val - geomMid) <= biasNum.halfUlp + Math.max(0.02, 0.025 * geomMid);
           const tol =
             biasNum.halfUlp +
             0.5 * (loNum.halfUlp + hiNum.halfUlp) +
             Math.max(0.03, 0.04 * halfW);
-          if (Math.abs(mid - biasNum.val) > tol && halfW > 0) {
+          if (Math.abs(mid - biasNum.val) > tol && halfW > 0 && !matchesGeomRatioLoa) {
             const key = `ba-sym:${i}:${rowLabel}:${biasNum.raw}:${loNum.raw}:${hiNum.raw}`;
             if (!seen.has(key)) {
               seen.add(key);
@@ -878,9 +907,14 @@ export function scanBlandAltmanAndSrm(text: string): AdvancedFinding[] {
       if (!bNum || !loNum || !hiNum || loNum.val >= hiNum.val) continue;
       const mid = (loNum.val + hiNum.val) / 2;
       const halfW = (hiNum.val - loNum.val) / 2;
+      const geomMid =
+        loNum.val > 0 && hiNum.val > 0 && bNum.val > 0 ? Math.sqrt(loNum.val * hiNum.val) : Number.NaN;
+      const matchesGeomRatioLoa =
+        Number.isFinite(geomMid) &&
+        Math.abs(bNum.val - geomMid) <= bNum.halfUlp + Math.max(0.02, 0.025 * geomMid);
       const tol =
         bNum.halfUlp + 0.5 * (loNum.halfUlp + hiNum.halfUlp) + Math.max(0.05, 0.05 * halfW);
-      if (Math.abs(mid - bNum.val) > tol && halfW > 0) {
+      if (Math.abs(mid - bNum.val) > tol && halfW > 0 && !matchesGeomRatioLoa) {
         const key = `ba-prose:${bNum.raw}:${loNum.raw}:${hiNum.raw}`;
         if (!seen.has(key)) {
           seen.add(key);

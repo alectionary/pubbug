@@ -177,7 +177,13 @@ export interface AdvancedFinding {
     | "econ_ols_fit_diagnostics"
     | "econ_inequality_concentration"
     | "econ_cea_icer_closure"
-    | "econ_oaxaca_decomposition";
+    | "econ_oaxaca_decomposition"
+    | "pharma_nca_pk"
+    | "pharma_pd_si_fic"
+    | "pharma_amr_mic_bounds"
+    | "id_vaccine_efficacy"
+    | "id_epidem_growth_r0"
+    | "id_cfr_attack_rate";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
