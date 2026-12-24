@@ -51,6 +51,7 @@ import { scanFieldEcologyGenetics } from "./field-ecology-genetics";
 import { scanFieldEarthEnv } from "./field-earth-env";
 import { scanFieldChemistryMaterials } from "./field-chemistry-materials";
 import { scanFieldEngOmics } from "./field-eng-omics";
+import { scanFieldEconometrics } from "./field-econometrics";
 import { runLogicChecks, type LogicFinding } from "./logic-checks";
 
 export interface AuditCoverage {
@@ -305,6 +306,11 @@ export async function runDeterministicAudit(
     () => scanFieldEngOmics(scanBody),
     [],
   );
+  const fieldEconometricsChecks = runIsolated(
+    "field_econometrics",
+    () => scanFieldEconometrics(scanBody),
+    [],
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
@@ -345,6 +351,7 @@ export async function runDeterministicAudit(
     ...fieldEarthEnvChecks,
     ...fieldChemistryMaterialsChecks,
     ...fieldEngOmicsChecks,
+    ...fieldEconometricsChecks,
   ];
   const logicChecks = runIsolated(
     "logic_checks",

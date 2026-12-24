@@ -287,7 +287,12 @@ function classifyHRegHeader(raw: string): HRegCol | null {
   if (/^(?:[Δ∆△δ]|delta\s*)\s*r\s*[2²]$|^r\s*[2²]\s*(?:change|diff(?:erence)?)$/i.test(h)) {
     return "delta_r2";
   }
-  if (/^r\s*[2²](?:\s*\([^)]*\))?$/i.test(h)) {
+  if (
+    /^r\s*[2²](?:\s*\([^)]*\))?$/i.test(h) &&
+    !/\b(?:pred(?:icted)?|cv|cross[- ]?val|valid(?:ation)?|test|holdout|within|between|marginal|conditional|pseudo|adj(?:usted)?|change|delta|partial|nagelkerke|mcfadden|cox|snell|press|shrunken|tjur|efron)\b/i.test(
+      h,
+    )
+  ) {
     return "r2";
   }
   return null;
@@ -330,10 +335,24 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) break;
       const cells = stripTrailingEmpty(rowLine.split("\t").map((c) => c.trim()));
+      const firstCellTrim = cells[0] ?? "";
+      const isCoefSubPanel =
+        /^(?:panel\s+[b-z]\b|coefficients?\s+of\b|final\s+model\s+coefficients?|independent\s+variables?|unstandardized\s+coefficients?|total\s+effect|indirect\s+effect|direct\s+effect)/i.test(
+          firstCellTrim,
+        ) ||
+        (cells.every((c) => parseNum(c) === null) &&
+          cells.filter((c) =>
+            /^(?:variables?|predictors?|independent\s+variables?|b|boot\s*b|se|s\.?e\.?|boot\s*se|β|ꞵ|beta|t|t\s*\(\s*p\s*\)|t[- ]?val(?:ue)?|p|p[- ]?val(?:ue)?|sig\.?|tolerance|vif|95%\s*(?:boot\s*)?ci|ll|ul|llci|ulci|unstandardized\s+coefficients?|standardized\s+coefficients?)$/i.test(
+              c,
+            ),
+          ).length >= 3);
+      if (isCoefSubPanel) {
+        break;
+      }
       if (
         cells.filter((c) => classifyHRegHeader(c) !== null).length >= 2 ||
-        /^(?:model|step|block|variable)\b/i.test(cells[0] ?? "") &&
-          cells.every((c) => parseNum(c) === null)
+        (/^(?:model|step|block|variable)\b/i.test(firstCellTrim) &&
+          cells.every((c) => parseNum(c) === null))
       ) {
         continue;
       }
@@ -615,7 +634,7 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
   }
 
   const nonPlainR2PrefixRe =
-    /(?:adjusted|adj\.?|nagelkerke|cox|snell|mcfadden|pseudo|marginal|conditional|semi-?partial|partial|delta|change|[Δ∆△δ])\s*$/i;
+    /(?:adjusted|adj\.?|predicted|pred\.?|cross[- ]?validated|cv|out[- ]?of[- ]?sample|validation|test|holdout|within|between|overall|shrunken|press|nagelkerke|cox|snell|mcfadden|tjur|efron|cragg|uhler|mckelvey|zavoina|pseudo|marginal|conditional|semi-?partial|partial|delta|change|[Δ∆△δ])\s*$/i;
 
   const proseAdjRe =
     /(?<![Δ∆△δ\w])R\s*[2²]\s*(?:=|was|of|:)\s*(\d?\.\d+)\b(?:[^.;\n]|\.(?=\d)){0,45}?\b(?:adjusted|adj\.?)\s*R\s*[2²]\s*(?:=|was|of|:)\s*(\d?\.\d+)/gi;
@@ -656,14 +675,20 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
     if (
       /(?:^|[,;(]\s*)(?:model|step|block)\s*\d/i.test(between) ||
       /(?:Δ|∆|△|delta|change)\s*R\s*[2²]/i.test(between) ||
-      /(?<!adjusted\s|adj\.?\s)R\s*[2²]\s*(?:=|was|of|:)/i.test(between)
+      /(?<!adjusted\s|adj\.?\s)R\s*[2²]\s*(?:=|was|of|:)/i.test(between) ||
+      /\)\s*[;,]/.test(between) ||
+      /;\s*[^;]{0,60}:\s*$/.test(between)
     ) {
       continue;
     }
-    const wider = norm.slice(Math.max(0, idx - 80), Math.min(norm.length, idx + chunk.length + 40));
+    const wider = norm.slice(Math.max(0, idx - 100), Math.min(norm.length, idx + chunk.length + 180));
+    const tableBand = norm.slice(Math.max(0, idx - 1400), Math.min(norm.length, idx + chunk.length + 250));
     if (
-      /(?:f[- ]?change|[Δ∆△δ]\s*f|weighted|\bwls\b|\bgls\b|robust|hc[0-4]|wald|bootstrap|mixed[- ]effect|multilevel|\blmm\b|marginal|conditional|pseudo|nagelkerke|logistic|fixed[- ]effect|panel|manova|ancova|anova)/i.test(
+      /(?:f[- ]?change|[Δ∆△δ]\s*f|weighted|\bwls\b|\bgls\b|robust|hc[0-4]|\bhac\b|newey[- ]?west|prais[- ]?winsten|interrupted\s+time\s+series|\bits\s+model\b|2sls|two[- ]?stage|1\s*st\s*stage|first[- ]?stage|wald|bootstrap|mixed[- ]effect|multilevel|\blmm\b|marginal|conditional|pseudo|nagelkerke|logistic|fixed[- ]effect|panel|manova|ancova|anova)/i.test(
         wider,
+      ) ||
+      /\b(?:se\s*\(\s*hac\s*\)|newey[- ]?west|prais[- ]?winsten|interrupted\s+time\s+series|hc[0-4]\s+(?:standard|se|robust))\b/i.test(
+        tableBand,
       )
     ) {
       continue;
@@ -673,6 +698,14 @@ export function scanHierarchicalRegression(text: string): AdvancedFinding[] {
     const df2 = Number(m[4]);
     const fRep = parseNum(m[5] ?? "");
     if (!r2 || !fRep || !Number.isInteger(df1) || !Number.isInteger(df2)) continue;
+    if (
+      df1 === 1 &&
+      /\b(?:interaction\s+(?:effect|term)|moderation|incremental)\b/i.test(
+        norm.slice(Math.max(0, idx - 45), idx),
+      )
+    ) {
+      continue;
+    }
     if (r2.val <= 0.01 || r2.val >= 0.995 || df1 < 1 || df2 < 10 || fRep.val <= 0) {
       continue;
     }

@@ -714,7 +714,10 @@ export function scanRegressionTables(text: string): {
         .filter((x): x is { b: ParsedStatCell; t: ParsedStatCell } => Boolean(x.b && x.t));
       const hasAnyStarsOnT = parsedForGuards.some((x) => x.t.stars > 0);
       const hasAnyStarsOnB = parsedForGuards.some((x) => x.b.stars > 0);
-      const hasExplicitPCol = cells.some((h) => /^(?:p|p[- ]?value|sig\.?)$/i.test(h));
+      const hasExplicitPCol = cells.some((h) =>
+        /^(?:p|p[- ]?value|sig\.?|ci|llci|ulci)$/i.test(h) ||
+        /\b9[059]%\s*(?:boot\w*\s*)?ci\b|\bconfidence\s+interval\b/i.test(h),
+      );
       const hasNegativeT = parsedForGuards.some((x) => x.t.value < 0);
       const negBWithPosTCount = parsedForGuards.filter(
         (x) => x.b.value < 0 && x.t.value > 0,
@@ -837,7 +840,7 @@ function scanLogisticRegressionTables(text: string): AdvancedFinding[] {
       if (cells.length !== hdr.length) continue;
       const firstCell = cells[0] ?? "";
       if (
-        /^(?:panel\s+[a-z]\b|conditional\s+indirect|indirect\s+effects?\b|direct\s+effects?\b|total\s+effects?\b|index\s+of\s+moderated|bootstrap\s+9[059]%)/i.test(
+        /^(?:panel\s+[a-z]\b|conditional\s+indirect|indirect\s+effects?\b|direct\s+effects?\b|total\s+effects?\b|index\s+of\s+moderated|bootstrap\s+9[059]%|robustness|diagnostics|model\s+(?:fit|summary|statistics)|goodness[- ]of[- ]fit|mcfadden|nagelkerke|cox\s*(?:&|and)\s*snell|pseudo[- ]?r|hosmer|auc\b|roc\b|brier|aic\b|bic\b|log[- ]?likelihood|observations?\b|sample\s+size|n\s*=)/i.test(
           firstCell,
         )
       ) {
@@ -1197,7 +1200,11 @@ function scanNestedLogLikelihoodTables(text: string): AdvancedFinding[] {
     if (modelCols.length < 2) continue;
 
     const ctx = lines.slice(Math.max(0, i - 5), i + 1).join(" ");
-    if (/\b(?:latent\s+(?:class|profile)|lca|lpa|mixture|class\s+enumeration)\b/i.test(ctx)) {
+    if (
+      /\b(?:latent\s+(?:class|profile)|lca|lpa|mixture|class\s+enumeration|reml|restricted\s+maximum\s+likelihood|lmer|mixed[- ]?effects?|multilevel|hierarchical\s+linear)\b/i.test(
+        ctx,
+      )
+    ) {
       continue;
     }
 
@@ -1206,6 +1213,8 @@ function scanNestedLogLikelihoodTables(text: string): AdvancedFinding[] {
 
     let llRow: { cells: string[]; isDeviance: boolean; line: string } | null = null;
     let nRow: string[] | null = null;
+    let hasRemlOrRandomEffects = false;
+    const modelMetaRows: string[][] = [];
 
     for (let r = i + 1; r < Math.min(lines.length, i + 80); r++) {
       const rowLine = lines[r] ?? "";
@@ -1213,6 +1222,22 @@ function scanNestedLogLikelihoodTables(text: string): AdvancedFinding[] {
       const cells = rowLine.split("\t").map((c) => c.trim());
       if (cells.length !== hdr.length) continue;
       const rowLbl = (cells[0] ?? "").trim();
+
+      if (
+        /\b(?:random\s+effect|variance\s+component|var\s*:|reml|lmer|n\s+level\s*[23]|level\s*[23]\s+var|icc|tau|σ_?u|sigma_?u)\b/i.test(
+          rowLine,
+        )
+      ) {
+        hasRemlOrRandomEffects = true;
+      }
+      if (
+        /^(?:regression|method|estimator|model\s+type|dependent\s+var(?:iable)?|outcome|sample|dv)$/i.test(
+          rowLbl,
+        )
+      ) {
+        modelMetaRows.push(cells);
+        continue;
+      }
 
       if (
         /^(?:log[- ]?likelihood|ll\b|log\s*l\b|-2\s*(?:log[- ]?likelihood|ll)|deviance)$/i.test(
@@ -1239,7 +1264,7 @@ function scanNestedLogLikelihoodTables(text: string): AdvancedFinding[] {
       }
     }
 
-    if (!llRow || !nRow) continue;
+    if (!llRow || !nRow || hasRemlOrRandomEffects) continue;
 
     for (let a = 0; a < modelCols.length; a++) {
       for (let b = 0; b < modelCols.length; b++) {
@@ -1247,6 +1272,12 @@ function scanNestedLogLikelihoodTables(text: string): AdvancedFinding[] {
         const cSmall = modelCols[a];
         const cBig = modelCols[b];
         if (cSmall === undefined || cBig === undefined) continue;
+        const differsInMeta = modelMetaRows.some((mr) => {
+          const m1 = (mr[cSmall] ?? "").trim().toLowerCase();
+          const m2 = (mr[cBig] ?? "").trim().toLowerCase();
+          return m1.length > 0 && m2.length > 0 && m1 !== m2;
+        });
+        if (differsInMeta) continue;
         const nSmall = parsePlainNum(nRow[cSmall] ?? "");
         const nBig = parsePlainNum(nRow[cBig] ?? "");
         if (!nSmall || !nBig || nSmall.val !== nBig.val || nSmall.val < 10) continue;

@@ -171,7 +171,13 @@ export interface AdvancedFinding {
     | "eng_mechanical_lca_closure"
     | "omics_deg_fdr_closure"
     | "omics_gwas_z_p_replay"
-    | "omics_ora_enrichment";
+    | "omics_ora_enrichment"
+    | "econ_did_2x2_closure"
+    | "econ_iv_wald_closure"
+    | "econ_ols_fit_diagnostics"
+    | "econ_inequality_concentration"
+    | "econ_cea_icer_closure"
+    | "econ_oaxaca_decomposition";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
