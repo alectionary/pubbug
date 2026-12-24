@@ -1,0 +1,62 @@
+[
+  {
+    "version": "PMC10236811.1",
+    "doi": "10.1186/s12859-023-05300-5",
+    "sourceSha256": "48ad5292e0af5d862ab0a10e616b2f341cb86c01e3b58b7fd2448ea1631c8599",
+    "case": "zhou-2023-boruta-diabetes-ml",
+    "guide": "Read the logistic regression row in Table 7 alongside the definition of F1. Check whether rounding can explain the reported score.",
+    "focus": "table-7",
+    "reviewed": "2026-12-24",
+    "sha256": "d80af455cca496ddc972567065fe47a1cf16d0e645ac52a4b5c7c856e10ad2ad"
+  },
+  {
+    "version": "PMC10658009.1",
+    "doi": "10.3389/fpsyg.2023.1261955",
+    "sourceSha256": "497ecafb9b7bff459a6be0aef839e85788a855bf63557720ec07caa7e701da67",
+    "case": "wei-2023-ai-language-instruction",
+    "guide": "Compare the group effect for self-regulation in the results with Table 2. Check which degrees of freedom belong to each test.",
+    "focus": "table-2",
+    "reviewed": "2026-12-24",
+    "sha256": "4bf4b9e6a2b4591781f8a9544a6289259b0e396ea59afa337174cc3d6228bfbd"
+  },
+  {
+    "version": "PMC13289828.1",
+    "doi": "10.1055/a-2870-7457",
+    "sourceSha256": "2979ae3d47e1714c04144e362d44018f8e3e63c33dd4001148d6b347cc6fb842",
+    "case": "ohara-2026-enteroscopy-sedation",
+    "guide": "Find the group sizes in Table 1, then check which denominator could produce the comfort percentages in the results.",
+    "focus": "table-1",
+    "reviewed": "2026-12-24",
+    "sha256": "70fd0a3dff956a4ed97c9fd8d3b4ee5af63e7c1ea35c4c81664b1bdd5a8cbc85"
+  },
+  {
+    "version": "PMC6059460.1",
+    "doi": "10.1371/journal.pone.0201264",
+    "sourceSha256": "25cae0dc27d7af446ae206c06d41ca2c39e18b4e02ab904a9e1391b002364ab3",
+    "case": "rossi-2018-soccer-injury-ml",
+    "guide": "Compare the injury-class precision and recall in Table 2 with the reported F1 score. Keep the random forest and decision tree rows separate.",
+    "focus": "table-2",
+    "reviewed": "2026-12-24",
+    "sha256": "8f62e1271af74781b4526bd1caee8dcdf2ddefffcf75012929cd6f177c206338"
+  },
+  {
+    "version": "PMC8027892.1",
+    "doi": "10.1038/s41746-021-00438-z",
+    "sourceSha256": "7196fd97d1eca9950ec6d2532dbb1035efc884d5fb73dc049da12fab2e3d12a6",
+    "case": "aggarwal-2021-dl-medical-imaging",
+    "guide": "Compare the pooled estimates in Table 1 with the study-level results in Tables 2 to 4. Check which unit each study counted.",
+    "focus": "table-1",
+    "reviewed": "2026-12-24",
+    "sha256": "477e38b2adcddd06d305f74e21fae81df314cb367bc6030f5b41c2f1f6ef33fc"
+  },
+  {
+    "version": "PMC9159551.1",
+    "doi": "10.1371/journal.pone.0268587",
+    "sourceSha256": "23915695f847a84efb7a7212be9637ef32e3f6b0d0c07553f7070ea047db1b79",
+    "case": "",
+    "guide": "Compare the survey sample in Table 1 with the adjusted model in Table 4. Check who answered each question before comparing percentages.",
+    "focus": "table-4",
+    "reviewed": "2026-12-24",
+    "sha256": "95cb65ba77587deeffc6d0a25f4fd72f1e2afb0ebe775c68898d3d7b98d0a591"
+  }
+]

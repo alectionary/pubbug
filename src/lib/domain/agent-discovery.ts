@@ -63,6 +63,14 @@ export function buildA2AAgentCard() {
     },
     skills: [
       {
+        id: "read-library",
+        name: "Open paper library",
+        description: "Find reviewed, licensed article versions and retrieve a section or table with attribution.",
+        tags: ["search", "full-text", "tables", "papers"],
+        mcpTool: "read_library",
+        httpEndpoint: ORIGIN + "/api/library",
+      },
+      {
         id: "screen-citations",
         name: "Citation Integrity Gate",
         description:

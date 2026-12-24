@@ -1,3 +1,4 @@
+import { library } from "@/lib/mirror";
 import type { MetadataRoute } from "next";
 import { researchTools } from "@/lib/research-tools";
 import { calculators } from "@/lib/tools";
@@ -63,6 +64,8 @@ const staticRoutes: readonly {
   { path: "/openapi.json", changeFrequency: "weekly", priority: 0.5 },
 ];
 
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const live = await community().catch(() => null);
   const seen = new Set<string>();
@@ -84,6 +87,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...(lastModified ? { lastModified } : {}),
     });
   };
+
+  push("/library", 0.9, "weekly");
+  for (const paper of await library()) push("/library/" + paper.version, 0.8, "monthly");
 
   for (const route of staticRoutes) {
     push(route.path, route.priority, route.changeFrequency);

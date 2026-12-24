@@ -19,6 +19,22 @@ export function GET() {
       url: "https://pubbug.org/research.txt",
     },
     paths: {
+      "/api/library": {
+        get: {
+          operationId: "readLibrary",
+          summary: "Search preserved papers or read licensed sections and tables with provenance",
+          parameters: [
+            { name: "q", in: "query", schema: { type: "string" }, description: "Search words. Omit when using id." },
+            { name: "id", in: "query", schema: { type: "string" }, description: "DOI, PMID, PMCID or exact version.", example: "PMC6059460" },
+            { name: "part", in: "query", schema: { type: "string" }, description: "With id, select section-N, table-N or all. Omit for contents.", example: "table-2" },
+          ],
+          responses: {
+            "200": { description: "Catalogue, article contents or preserved text with CC BY attribution." },
+            "400": { description: "Invalid combination of parameters." },
+            "404": { description: "No available copy or matching part." },
+          },
+        },
+      },
       "/paper/{paper_id}.json": {
         parameters: [
           {
