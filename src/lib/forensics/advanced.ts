@@ -147,7 +147,13 @@ export interface AdvancedFinding {
     | "ml_multiclass_averaging"
     | "ml_regression_metrics"
     | "ml_vision_lm_benchmarks"
-    | "ml_confusion_matrix";
+    | "ml_confusion_matrix"
+    | "eco_alpha_diversity"
+    | "eco_beta_partition"
+    | "eco_popgen_fstats"
+    | "eco_hwe_genotypes"
+    | "eco_amova_closure"
+    | "eco_quantgen_heritability";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
