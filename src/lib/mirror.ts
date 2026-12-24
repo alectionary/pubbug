@@ -68,7 +68,7 @@ export async function libraryRequest({ q = "", id = "", part = "" }: { q?: strin
     const matches = await library(q);
     return { status: 200, body: { ...policy, count: matches.length,
       usage: "Pass id (DOI, PMID, PMCID or version) for the contents, then part=section-1, table-1 or all.",
-      papers: matches.map(p => ({ ...credit(p), sections: p.sections.length, tables: p.tables.length })) } };
+      papers: matches.map(p => Object.assign(credit(p), { sections: p.sections.length, tables: p.tables.length })) } };
   }
   const p = await lookup(id);
   if (!p) return { status: 404, body: { error: "No reviewed copy available. Check the original source.", catalogue: SITE_URL + "/api/library" } };
@@ -88,6 +88,6 @@ export async function libraryRequest({ q = "", id = "", part = "" }: { q?: strin
     return { status: 404, body: { error: "Unknown section or table.", contents: p.api } };
   }
   return { status: 200, body: { ...info, guide: p.guide, focus: p.focus, full: p.api + "&part=all",
-    sections: p.sections.map(({ id, title, depth }) => ({ id, title, depth, api: p.api + "&part=" + id })),
-    tables: p.tables.map(({ id, caption, rows }) => ({ id, caption, rows: rows.length, api: p.api + "&part=" + id })) } };
+    sections: p.sections.map(s => ({ id: s.id, title: s.title, depth: s.depth, api: p.api + "&part=" + s.id })),
+    tables: p.tables.map(t => ({ id: t.id, caption: t.caption, rows: t.rows.length, api: p.api + "&part=" + t.id })) } };
 }

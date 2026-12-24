@@ -18,6 +18,10 @@ export async function generateMetadata({ params }: Props) {
   return buildMetadata({ title: p.title + " · Tables and text", description: p.guide, path: p.url, ogType: "article" });
 }
 
+function numbered<T>(values: T[], prefix: string) {
+  return values.map((value, position) => ({ value, anchor: prefix + (position + 1) }));
+}
+
 export default async function Page({ params }: Props) {
   const p = await get((await params).version);
   return <div className="pb-library">
@@ -41,17 +45,17 @@ export default async function Page({ params }: Props) {
     {p.sections.map(s => <section key={s.id} id={s.id}>
       <div className="library-meta"><a href={"#"+s.id}>{s.id}</a> · <a href={p.api+"&part="+s.id}>Section JSON</a></div>
       {s.depth ? <h3>{s.title}</h3> : <h2>{s.title}</h2>}
-      {s.paragraphs.map((line,i) => <p key={i} id={s.id+"-p"+(i+1)}>{line}</p>)}
+      {numbered(s.paragraphs, s.id+"-p").map(({value, anchor}) => <p key={anchor} id={anchor}>{value}</p>)}
     </section>)}
     <h2 id="tables">Tables</h2>
     {p.tables.map(t => <section id={t.id} key={t.id}>
       <div className="library-meta"><a href={"#"+t.id}>{t.id}</a> · <a href={p.api+"&part="+t.id}>Table JSON</a></div>
       <h3>{t.label} {t.caption}</h3>
-      <div className="library-table" tabIndex={0} role="region" aria-label={t.id}>
-        <table aria-label={t.caption}><tbody>{t.rows.map((row,i) => <tr key={i}>
-          {row.map((c,j) => {
+      <div className="library-table" role="region" aria-label={t.id}>
+        <table aria-label={t.caption}><tbody>{numbered(t.rows, t.id+"-r").map(({value: row, anchor}) => <tr key={anchor} id={anchor}>
+          {numbered(row, anchor+"-c").map(({value: c, anchor: cell}) => {
             const Tag = c.heading ? "th" : "td";
-            return <Tag key={j} rowSpan={c.rows} colSpan={c.cols}>{c.value}</Tag>;
+            return <Tag key={cell} id={cell} rowSpan={c.rows} colSpan={c.cols}>{c.value}</Tag>;
           })}
         </tr>)}</tbody></table>
       </div>

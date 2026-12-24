@@ -47,7 +47,7 @@ def extract(meta, xml, review):
     require(permissions is not None and len(list(root.iter("permissions"))) == 1
             and len(list(root.iter("license"))) == 1, "ambiguous permissions")
     license_node = permissions.find("license")
-    require(license_node is not None and license_node.findtext("{*}license_ref") == BY, "license URL")
+    require(license_node is not None and [text(n) for n in license_node.findall("{*}license_ref")] == [BY], "license URL")
     statement = text(license_node.find("license-p"))
     require(re.search(r"Creative Commons Attribution (?:4\.0 International )?Licen[cs]e", statement)
             and not re.search(r"non[- ]?commercial|no derivatives|share[- ]?alike|rights reserved|CC BY-", statement, re.I),
@@ -73,7 +73,12 @@ def extract(meta, xml, review):
             else:
                 parts.append(prose(c))
             parts.append(c.tail or "")
+            if c.tag in ("title", "p", "break"):
+                parts.append(" ")
         return "".join(parts)
+    def formatted(node):
+        return " ".join(prose(node).split()) if node is not None else ""
+
     tables = []
     for wrap in root.findall("body//table-wrap"):
         rows = []
@@ -82,7 +87,7 @@ def extract(meta, xml, review):
                               heading=c.tag == "th") for c in row if c.tag in ("th", "td")])
         require(rows and all(rows) and wrap.get("id"), "table structure")
         tables.append(dict(id=f"table-{len(tables)+1}", originalId=wrap.get("id"), label=text(wrap.find("label")),
-                           caption=text(wrap.find("caption")), rows=rows, notes=text(wrap.find("table-wrap-foot"))))
+                           caption=formatted(wrap.find("caption")), rows=rows, notes=formatted(wrap.find("table-wrap-foot"))))
     sections = []
     def section(node, depth=0):
         if node is None:
