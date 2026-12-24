@@ -56,7 +56,8 @@
 .paper {color:var(--ink);font-weight:550;font-size:14px;line-height:1.4;display:block}
 .paper svg {display:inline;vertical-align:middle}
 .card .meta,.handoff p,.notes {font-size:13px;line-height:1.5;color:var(--dim);margin-top:7px}
-.handoff {margin:18px 0 12px}
+.private {display:flex;align-items:center;gap:4px;font-size:14px;font-weight:550;min-height:40px;margin-top:8px;color:var(--green)}
+.handoff {margin:8px 0 12px}
 .mode {display:flex;gap:12px;margin-bottom:10px;border-bottom:1px solid var(--line)}
 .mode button {font-size:13px;border:0;border-bottom:2px solid transparent;color:var(--dim);background:none;border-radius:0;padding:7px 2px}
 .mode button[aria-pressed=true] {border-color:var(--green);color:var(--ink)}

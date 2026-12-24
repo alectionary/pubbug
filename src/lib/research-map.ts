@@ -34,6 +34,7 @@ export function mapCases(cases: UnifiedCase[], data: CommunitySnapshot | null) {
     return {
       reference: reviewReference(c), mission: missionIdForCase(c), slug: c.slug, title: c.paperTitle || c.title, journal: c.journal,
       doi: c.doi, year: c.year, source: c.source, location: c.location,
+      reading: "/second-reading/" + encodeURIComponent(c.caseId),
       topic: topic(c), origin: c.origin, question: c.question, path: c.canonicalPath,
       revision: c.claimRevisionHash ?? null,
       reviews: data ? c.reproductions + c.challenges : null,

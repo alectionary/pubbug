@@ -1,4 +1,6 @@
-import { readingFor } from "@/lib/domain/second-reading";
+import { Copy } from "./Submit";
+import { onMap } from "@/lib/research-map";
+import { readingFor, readingInvitation } from "@/lib/domain/second-reading";
 import { RevisionCompare } from "./RevisionCompare";
 import type { UnifiedCase, CommunitySnapshot } from "@/lib/ledger";
 import { evidenceRecord } from "@/lib/domain/accountability";
@@ -100,7 +102,15 @@ export function EvidenceRecord({
         </details>
       )}
       {children}
-      {task && <p><a href={task.path}>Review the source privately</a> or copy the question for a colleague.</p>}
+      {onMap(c) ? <div>
+        <strong>What do you get from the source?</strong>
+        <p>{task.place} · {task.question}</p>
+        <div className="actions">
+          <a className="cta" href={task.path}>Review the source privately</a>
+          <Copy label="Copy invitation for a colleague" value={readingInvitation(task)}/>
+          <a href={"/map?case="+encodeURIComponent(c.slug)}>Check with an agent</a>
+        </div>
+      </div> : <a href={task.path}>Review the source privately</a>}
       <ResearchSupport
         key={c.caseId + (e.revision || "")}
         item={{

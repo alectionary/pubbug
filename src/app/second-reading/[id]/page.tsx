@@ -3,7 +3,7 @@ import { LockKeyhole, ArrowUpRight } from "lucide-react";
 import { cache } from "react";
 import { readingCase } from "@/lib/reading-case";
 import { source } from "@/lib/community";
-import { readingFor, pilot } from "@/lib/domain/second-reading";
+import { readingFor, readingInvitation, pilot } from "@/lib/domain/second-reading";
 import { workbookRecheck } from "@/lib/domain/workbook-rechecks";
 import { buildMetadata } from "@/lib/seo";
 import { Copy } from "@/components/Submit";
@@ -55,7 +55,7 @@ export default async function Page({params}: Props) {
       <summary>Reading with colleagues?</summary>
       <p>Use a separate device or tab for each reader. Compare only after everyone has written their own assessment. A group discussion is one contribution.</p>
       <div className="actions">
-        <Copy label="Copy invitation" value={`Could you take a fresh look at ${item.place} in this paper? ${item.question} Start with the source and compare notes afterwards. Disagreement and uncertainty are both useful. You can keep your notes private. https://pubbug.org${item.path}`}/>
+        <Copy label="Copy invitation" value={readingInvitation(item)}/>
         <Copy label="Copy question link" value={"https://pubbug.org"+item.path}/>
         {item.id === pilot && item.inSample && <a href="/journal-club/first-reading.pdf" download>Blank worksheet (PDF)</a>}
         <a href="/journal-club">Host instructions</a>

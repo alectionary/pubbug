@@ -32,6 +32,7 @@ function Assignment({item,remember}:{item:MapCase,remember:()=>void}) {
     <h2 aria-live="polite">{item.question}</h2>
     <a className={s.paper} href={item.source} target="_blank" rel="noreferrer">{item.title} <ArrowUpRight size={14}/></a>
     <p className={s.meta}>{item.journal} {item.year || ""} · {item.location}</p>
+    <a className={s.private} href={item.reading}>Check privately by hand <ChevronRight size={16}/></a>
     <div className={s.handoff}>
       <div className={s.mode}>
         <button aria-pressed={!connected} onClick={()=>{setConnected(false);setCopy("");}}>Any agent</button>
