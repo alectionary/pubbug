@@ -297,13 +297,13 @@ function extractEnclosingSentence(normText: string, idx: number, matchLen: numbe
 }
 
 const EXCLUDE_TWO_SAMPLE_CUE =
-  /\b(?:paired[- ]samples?|paired\s+t|within[- ]subjects?|repeated[- ]measures|dependent[- ]samples?|cross[- ]?over|treatment\s+periods?|wash[- ]?out|ANCOVA|MANCOVA|covariate|adjusted\s+for|controlling\s+for|mixed[- ]effects|multilevel|GEE\b|bootstrap(?:ped)?|permutation|Mann[- ]?Whitney|Wilcoxon|log[- ]?transform|SE\s*=|SEM\s*=|standard\s+error|median|IQR)\b/i;
+  /\b(?:paired[- ]samples?|paired\s+t|within[- ]subjects?|repeated[- ]measures|dependent[- ]samples?|cross[- ]?over|treatment\s+periods?|wash[- ]?out|ANCOVA|MANCOVA|covariate|adjusted\s+for|controlling\s+for|mixed[- ]effects|linear\s+mixed|LMM\b|GLMM\b|Satterthwaite|Kenward[- ]?Roger|multilevel|GEE\b|bootstrap(?:ped)?|permutation|Mann[- ]?Whitney|Wilcoxon|log[- ]?transform|Tukey(?:'s)?|Bonferroni|Sidak|Šidák|Dunnett(?:'s)?|Games[- ]?Howell|Scheff[eé]|post[- ]?hoc|planned\s+contrast|estimated\s+marginal|emmeans|LSMeans|SE\s*=|SEM\s*=|standard\s+error|median|IQR)\b/i;
 
 const PAIRED_CUE =
   /\b(?:paired[- ]samples?|paired\s+t(?:-?test)?s?|within[- ]subjects?|repeated[- ]measures|dependent[- ]samples?|follow-?up\s+paired)\b/i;
 
 const TWO_GROUP_INLINE_RE =
-  /([A-Za-z][A-Za-z0-9/-]{1,18})\s*:\s*(?:M|mean)\s*=\s*([−–—-]?\d+(?:\.\d+)?)(?:\s+[a-z]{1,12})?\s*[,;]\s*SD\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*([A-Za-z][A-Za-z0-9/-]{1,18})\s*:\s*(?:M|mean)\s*=\s*([−–—-]?\d+(?:\.\d+)?)(?:\s+[a-z]{1,12})?\s*[,;]\s*SD\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*t\s*\(\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*([−–—-]?\s*\d+(?:\.\d+)?)/gi;
+  /([A-Za-z][A-Za-z0-9/-]{1,18})\s*:\s*(?:M|mean)\s*=\s*([−–—-]?\d+(?:\.\d+)?)(?:\s+[a-z]{1,12})?\s*[,;]\s*SD\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*([A-Za-z][A-Za-z0-9/-]{1,18})\s*:\s*(?:M|mean)\s*=\s*([−–—-]?\d+(?:\.\d+)?)(?:\s+[a-z]{1,12})?\s*[,;]\s*SD\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*t\s*\(\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*([−–—-]?\s*\d+(?:\.\d+)?)(?![\d.])(?!\s*(?:[×xX*·]\s*10|[eE][+-]?\d))/gi;
 
 function pairKey(a: string, b: string): string {
   return [normLabel(a), normLabel(b)].toSorted().join("|");
@@ -508,7 +508,7 @@ export function scanInlineStats(text: string): AdvancedFinding[] {
         Math.min(normText.length, item.idx + item.raw.length + 240),
       );
       if (
-        /\b(?:cross[- ]?over|treatment\s+periods?|wash[- ]?out|period\s+1\b[\s\S]{0,80}\bperiod\s+2\b|within[- ]subjects?|repeated[- ]measures|paired[- ]samples?)\b/i.test(
+        /\b(?:cross[- ]?over|treatment\s+periods?|wash[- ]?out|period\s+1\b[\s\S]{0,80}\bperiod\s+2\b|within[- ]subjects?|repeated[- ]measures|paired[- ]samples?|Tukey(?:'s)?|Bonferroni|Sidak|Šidák|Dunnett(?:'s)?|Games[- ]?Howell|Scheff[eé]|post[- ]?hoc|planned\s+contrast|estimated\s+marginal|emmeans|LSMeans|Satterthwaite|Kenward[- ]?Roger|linear\s+mixed)\b/i.test(
           wideCtx,
         )
       ) {

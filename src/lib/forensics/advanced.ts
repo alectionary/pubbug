@@ -159,7 +159,13 @@ export interface AdvancedFinding {
     | "earth_geochem_igeo_pli"
     | "earth_ecorisk_hakanson"
     | "earth_health_risk_closure"
-    | "earth_soil_lulc_balance";
+    | "earth_soil_lulc_balance"
+    | "chem_gibbs_vant_hoff"
+    | "chem_bet_porosity"
+    | "chem_adsorption_isotherm"
+    | "chem_electrochemistry_storage"
+    | "chem_composition_yield_ph"
+    | "chem_analytical_validation";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;

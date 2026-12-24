@@ -199,7 +199,7 @@ export function runGrimSummary(
 } {
   const findings: GrimFinding[] = [];
   const seen = new Set<string>();
-  const value = String.raw`\b(?:M|mean)\s*=\s*(\d+\.\d{2})\b(?!\s*[%％])`;
+  const value = String.raw`\b(?:M|mean)\s*=\s*(\d+\.\d{2})\b(?!\s*(?:[%％]|[×xX*·]\s*10|[eE][+-]?\d))`;
   const sample = String.raw`\bn\s*=\s*(\d{1,2})\b(?![.,]\d|[ \u2009\u00a0\u202f'’]\d{3}|\s*[-–−/]\s*\d)`;
   const gap = String.raw`(?:(?!\b(?:M|mean|N)\s*=)[^.;\n]){0,40}`;
   const pair = new RegExp(`${value}${gap}${sample}|${sample}${gap}${value}`, "gi");
@@ -277,7 +277,7 @@ export function hasUnambiguousIntegerScaleCue(ctx: string): boolean {
 }
 
 const CONTINUOUS_OR_NONINTEGER_CUE =
-  /\b(?:minutes?|mins?|seconds|secs?|msec|ms\b|hours?|hrs?|days?|weeks?|months?|years?|yrs?|aged?\b|ages\b|ratio|ratios|proportion|percent(?:age)?|%|rate|rates|latency|duration|reaction\s+time|\bRT\b|mg\b|kg\b|cm\b|mm\b|ml\b|mmol|μm|um\b|Hz\b|BMI|GPA|IQs?\b|z[- ]?scores?|t[- ]?scores?|standardized|normali[sz]ed|weighted|adjusted|imputed|prorated|estimated\s+marginal|averaged?\s+(?:across|over)|mean\s+(?:item|rating|likert)|subscale\s+mean|per\s+(?:item|trial|minute|hour|day|second)|mid[- ]?point\s+cut[- ]?off|turns\s+prior\s+to\s+the\s+mid[- ]?point|half\s+of\s+the\s+turns)\b/i;
+  /\b(?:minutes?|mins?|seconds|secs?|msec|ms\b|hours?|hrs?|days?|weeks?|months?|years?|yrs?|aged?\b|ages\b|ratio|ratios|proportion|percent(?:age)?|rate|rates|latency|duration|reaction\s+time|\bRT\b|mg\b|kg\b|cm\b|mm\b|nm\b|ml\b|mmol|μmol|µmol|umol|nmol|pmol|mol\b|molar(?:ity)?|μg|µg|ug\b|ng\b|pg\b|fg\b|μL|µL|uL\b|μm|µm|um\b|ppm|ppb|ppt|pH\b|kJ\b|kcal\b|eV\b|mV\b|mA\b|μA|µA|uA\b|ohm|kPa|MPa|GPa|kDa|Hz\b|BMI|GPA|IQs?\b|z[- ]?scores?|t[- ]?scores?|standardized|normali[sz]ed|weighted|adjusted|imputed|prorated|estimated\s+marginal|averaged?\s+(?:across|over)|mean\s+(?:item|rating|likert)|subscale\s+mean|per\s+(?:item|trial|minute|hour|day|second)|mid[- ]?point\s+cut[- ]?off|turns\s+prior\s+to\s+the\s+mid[- ]?point|half\s+of\s+the\s+turns|simulations?|null\s+maps?|permutations?|bootstrap(?:ped)?|concentration|absorbance|wavelength|wavenumber|temperature|capacitance|impedance)\b|[°℃ÅΩ]|(?:\b(?:wt|at)\s*%|\b(?:m2|m²|cm3|cm³|Wh|W|F)\s*\/\s*k?g\b)/i;
 
 const PRIOR_STUDY_OR_POWER_CUE =
   /\b(?:sample\s+size\s+(?:was\s+)?(?:calculat|estimat|determin)|power\s+(?:analysis|calculation)|a\s+priori\s+power|G\*?Power|et\s+al\.?)\b/i;
@@ -295,7 +295,7 @@ function runDocumentScopedGrimAndGrimmer(
   const norm = text.replace(/[\u2009\u00a0\u202f]/g, " ");
 
   const inlineTripleRe =
-    /\b(?:M|mean)\s*=\s*(\d+\.\d{2})\s*[,;]\s*SD\s*=\s*(\d+\.\d{1,3})\s*[,;() ]{1,12}\bn\s*=\s*(\d{1,2})\b(?![.,]\d)/gi;
+    /\b(?:M|mean)\s*=\s*(\d+\.\d{2})(?!\s*(?:[%％]|[×xX*·]\s*10|[eE][+-]?\d))\s*[,;]\s*SD\s*=\s*(\d+\.\d{1,3})\s*[,;() ]{1,12}\bn\s*=\s*(\d{1,2})\b(?![.,]\d)/gi;
   for (const m of norm.matchAll(inlineTripleRe)) {
     const meanStr = m[1];
     const sdStr = m[2];
@@ -374,7 +374,7 @@ function runDocumentScopedGrimAndGrimmer(
 
   const sentences = norm.split(/(?<!\b(?:et\s+al|e\.g|i\.e|vs|fig|no|dr|st)\.)(?<=[.!?])\s+|\n+/i);
   const labeledMeanRe =
-    /\b([A-Za-z][A-Za-z0-9-]{1,14})\s*:\s*M\s*=\s*(\d+\.\d{2})(?!\d)(?:\s*,\s*SD\s*=\s*(\d+\.\d{1,3}))?/g;
+    /\b([A-Za-z][A-Za-z0-9-]{1,14})\s*:\s*M\s*=\s*(\d+\.\d{2})(?!\d)(?!\s*(?:[%％]|[×xX*·]\s*10|[eE][+-]?\d))(?:\s*,\s*SD\s*=\s*(\d+\.\d{1,3}))?/g;
 
   for (const sent of sentences) {
     if (sent.length < 20 || sent.length > 1500) continue;
