@@ -205,6 +205,7 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
     pillar: "ledger",
     items: [
       { href: "/cases", label: "Browse all findings", hint: "Filter by topic, journal or status" },
+      { href: "/library", label: "Open paper library", hint: "Find articles, passages and tables" },
       { href: "/passed", label: "Passed checks", hint: "See which numbers agree in each abstract" },
       { href: "/monitoring", label: "Monitoring", hint: "Track changes and later research" },
       { href: "/me", label: "My papers", hint: "See watched papers and replies" },

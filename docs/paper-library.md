@@ -1,9 +1,25 @@
 # PubBug paper library
 
-Use a distinct job name for each inventory snapshot. Run the ML guard on the pipeline through gate-run before Colab. Run `scripts/mirror-colab.sh rights-dec24 1000` to take the most frequently seen 1,000 public PMC versions in the scanner. Repeat with the same name to resume. Colab reads the pinned IDs, rejects restricted metadata before fetching XML, and checkpoints small JSON decisions to Google Drive. A changed filter invalidates cached decisions. Candidates are never served from these checkpoints. Use a new job name for a fresh metadata check.
+## Automatic text copies
 
-Review a candidate against its versioned PMC XML and licence, including the scope of any credit lines, quoted instruments, media, table reuse and attribution. Exclude anything uncertain. Record only reviewed versions in [the manifest](../data/mirror.json), with both hashes, a reading guide, focus table, review date and any matching case slug. Neither automated screening nor a licence label alone grants publication.
+Install with `bash scripts/install-mirror.sh` after merging. The timer on Atlas refreshes the list of public PMC version IDs from the literature scanner daily, works through 120 versions per invocation and gives rechecks priority. Text is served from a private SQLite database. The web service has read-only access. The worker stops at 2 GiB of database storage or below 6 GiB free disk. Move the compressed bodies to object storage before increasing that limit.
 
-Run `python3 scripts/paper_mirror.py <empty-directory>` to fetch the reviewed versions again and verify both hashes. Copy only the matching compressed objects to the private server directory `/srv/pubbug-mirror` on Atlas. Back up the manifest and approved objects together. The public server reads exact manifest hashes, verifies the decompressed bytes, and never fetches missing files. Keep this initial collection small while the catalogue reads the approved files directly.
+The [rights worker](../scripts/mirror_rights.py) fetches public PMC metadata before any XML. An article must be an English research article, pass identity and checksum checks, carry one CC BY 4.0 licence matching a known publisher notice, supply named authors and copyright attribution, and have a matching active CC BY 4.0 version-of-record licence in Crossref. The allowlist fingerprints come from the PLOS, Frontiers, Scientific Reports and BMC licence statements in the original reviewed collection. Adding another template requires inspecting its full notice and any credit lines. Never learn approvals from rejected candidates.
 
-For a rights complaint, move the affected object out of the serving directory immediately. Verify the paper page and JSON return 404 and the catalogue and sitemap omit it. Remove the manifest entry before any restore. Record the decision separately from the article text. Treat a restored file or new version as a new rights decision.
+These rules reject uncertain rights, including detected third-party credits and extra licences. Text extraction omits tables, figures, supplements and some quotations. The index records evidence on each approved copy. Source changes and failed rights checks remove a copy. Transient errors never extend eligibility. Rechecks start after 14 days and access expires after 30 days without confirmation. Bump the policy in both reader and writer when narrowing eligibility, and reprocess decisions before publishing under the new policy.
+
+For removal, run the following command on Atlas with the actual PMCID. It removes the body and search entry and puts the PMCID on the persistent block list. Preserve blocks when restoring backups.
+
+```sh
+runuser -u pubbug-rights -- python3 -B /opt/pubbug/rights/scripts/mirror_rights.py /srv/pubbug-rights/library.sqlite --block PMC12345
+```
+
+Check for an editorial copy too. Verify that API and page return 404 and the catalogue and sitemap omit the affected version. Submit rights concerns via the link on each article.
+
+## Editorial copies
+
+Use the [manifest](../data/mirror.json) for separately reviewed versions with tables, a reading guide and a matching case when available. Run `python3 scripts/paper_mirror.py <empty-directory>` to verify both hashes. Copy only matching compressed objects to the private directory `/srv/pubbug-mirror` on Atlas. Back up these files and the manifest together. For removal, quarantine the object and remove the manifest entry after blocking automatic ingestion.
+
+## Colab screening
+
+Run the ML guard on the pipeline through gate-run before Colab. Run `scripts/mirror-colab.sh rights-dec24 1000` to take the most frequently seen 1,000 public PMC versions in the scanner. Repeat with the same name to resume. Colab checkpoints small JSON decisions to Google Drive. A changed filter invalidates cached decisions. These files are screening results only. To evaluate a batch, supply one version ID per line to the rights worker with `--queue`. It re-fetches evidence from the original services and never trusts an external approval or article body.

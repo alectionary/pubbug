@@ -15,7 +15,7 @@ const get = cache(async (version: string) => {
 
 export async function generateMetadata({ params }: Props) {
   const p = await get((await params).version);
-  return buildMetadata({ title: p.title + " · Tables and text", description: p.guide, path: p.url, ogType: "article" });
+  return buildMetadata({ title: p.title + (p.tables.length ? " · Tables and text" : " · Preserved text"), description: p.guide || "Read the archived text of " + p.title + " with stable paragraph links, licence evidence and JSON.", path: p.url, ogType: "article" });
 }
 
 function numbered<T>(values: T[], prefix: string) {
@@ -34,11 +34,11 @@ export default async function Page({ params }: Props) {
     <p>{p.authors.join(", ")}</p>
     <p className="library-meta">{p.citation} · <a href={"https://doi.org/"+p.doi}>Publisher</a> · <a href={"https://pmc.ncbi.nlm.nih.gov/articles/"+p.pmcid+"/"}>PMC</a></p>
     <p>{p.copyright} · <a href={p.license}>CC BY 4.0</a> · <a href="#rights">Reuse and provenance</a></p>
-    <aside><strong>Where to look</strong><p>{p.guide}</p>
+    {p.guide && <aside><strong>Where to look</strong><p>{p.guide}</p>
       <a href={"#"+p.focus}>Inspect {p.focus.replace("-", " ")}</a>{p.audit && <> · <a href={p.audit}>Read the PubBug check</a></>}
-    </aside>
+    </aside>}
     <p className="library-meta">{p.changes}</p>
-    <p><a href="#tables">{p.tables.length} tables</a> · <a href={p.api}>JSON index</a> · <a href={p.api+"&part=all"}>Full preserved JSON</a></p>
+    <p>{p.tables.length > 0 && <><a href="#tables">{p.tables.length} tables</a> · </>}<a href={p.api}>JSON index</a> · <a href={p.api+"&part=all"}>Full preserved JSON</a></p>
     <details><summary>Jump to a section</summary>
       {p.sections.map(s => <div key={s.id} style={{paddingLeft: s.depth*14}}><a href={"#"+s.id}>{s.title}</a></div>)}
     </details>
@@ -47,7 +47,7 @@ export default async function Page({ params }: Props) {
       {s.depth ? <h3>{s.title}</h3> : <h2>{s.title}</h2>}
       {numbered(s.paragraphs, s.id+"-p").map(({value, anchor}) => <p key={anchor} id={anchor}>{value}</p>)}
     </section>)}
-    <h2 id="tables">Tables</h2>
+    {p.tables.length > 0 && <h2 id="tables">Tables</h2>}
     {p.tables.map(t => <section id={t.id} key={t.id}>
       <div className="library-meta"><a href={"#"+t.id}>{t.id}</a> · <a href={p.api+"&part="+t.id}>Table JSON</a></div>
       <h3>{t.label} {t.caption}</h3>
@@ -64,7 +64,8 @@ export default async function Page({ params }: Props) {
     <section id="rights"><h2>Reuse and provenance</h2>
       <p>{p.copyright} · <a href={p.license}>CC BY 4.0</a></p>
       <p>{p.terms}</p><p>{p.changes}</p>
-      <p><a href={p.source}>{p.version} source XML</a> · Reviewed {p.reviewed} · <a href={reportUrl+p.version}>Report a rights concern</a></p>
+      {p.evidence && <p>Automated text-only check against <a href={p.evidence.crossref}>{p.evidence.publisher}’s licence record</a>, the article and PMC. Policy <code>{p.evidence.policy}</code>.</p>}
+      <p><a href={p.source}>{p.version} source XML</a> · Rights checked {p.reviewed} · <a href={reportUrl+p.version}>Report a rights concern</a></p>
       <p className="library-meta">Source SHA-256 <code>{p.sourceSha256}</code></p>
     </section>
   </div>;

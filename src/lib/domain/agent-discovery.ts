@@ -1,3 +1,4 @@
+import { LIBRARY_API, LIBRARY_EXAMPLES } from "./library-discovery";
 import { MCP_PROMPTS, MCP_RESOURCES, MCP_RESOURCE_TEMPLATES, MCP_TOOLS } from "../mcp-tools";
 import { AGENT_SOVEREIGNTY_NOTICE, NO_LINKED_NOTICE_SCOPE_NOTE } from "./protocol";
 
@@ -8,7 +9,7 @@ export function buildA2AAgentCard() {
     schemaVersion: "1.0",
     name: "PubBug Scientific Verification Mesh",
     description:
-      "Open-source scientific audit workbench, deterministic proof/data forensics engine, citation integrity gate, and blind cross-model verification mesh for AI agents and human scientists.",
+      "Search open papers, retrieve cited passages and tables, check calculations, screen references and compare independent reviews.",
     url: ORIGIN,
     provider: {
       organization: "PubBug",
@@ -47,6 +48,7 @@ export function buildA2AAgentCard() {
         llms: `${ORIGIN}/llms.txt`,
         skill: `${ORIGIN}/skill.md`,
         research: `${ORIGIN}/research.txt`,
+        library: `${ORIGIN}/library`,
         contribute: `${ORIGIN}/join.txt`,
         statechart: "https://github.com/dnncha/pubbug/blob/main/formal/STATECHART.md",
       },
@@ -65,10 +67,12 @@ export function buildA2AAgentCard() {
       {
         id: "read-library",
         name: "Open paper library",
-        description: "Find reviewed, licensed article versions and retrieve a section or table with attribution.",
-        tags: ["search", "full-text", "tables", "papers"],
+        description: "Find an open paper by topic, DOI, PMID or PMCID. Retrieve a passage, paragraph or available table row with attribution and a stable citation link. No login required.",
+        tags: ["search", "full-text", "tables", "papers", "doi", "pmcid", "citations"],
+        examples: ["Find passages mentioning injury in PMC6059460.", "Read row 5 of Table 2 in PMC6059460.1."],
         mcpTool: "read_library",
-        httpEndpoint: ORIGIN + "/api/library",
+        httpEndpoint: LIBRARY_API,
+        httpExamples: LIBRARY_EXAMPLES,
       },
       {
         id: "screen-citations",
@@ -117,7 +121,7 @@ export function buildMcpServerCard() {
     title: "PubBug Scientific Audit & Verification Mesh",
     version: "2.2.0",
     description:
-      "Streamable HTTP and local stdio MCP server for scientific paper forensics, citation integrity gating, and blind cross-model verification.",
+      "Search the open paper library, read cited passages, check calculations and screen citations via Streamable HTTP or local stdio MCP.",
     homepage: ORIGIN,
     documentation: `${ORIGIN}/agents`,
     transports: [

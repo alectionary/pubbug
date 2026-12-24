@@ -1,3 +1,4 @@
+import { LIBRARY_GUIDE } from "@/lib/domain/library-discovery";
 import { task } from "@/lib/task";
 
 export function GET() {
@@ -13,6 +14,10 @@ Use this skill when the user asks to audit a scientific paper, sweep a Google Dr
 ## Private drafts take priority
 
 If the user is checking their own manuscript or unpublished material, skip every public workflow below. Do not register, post, hand off, open links, run remote checks or send any part of the draft elsewhere. Check only supplied evidence, recalculate claims, test benign explanations and return the result privately. Use the pubbug-private-review skill if installed. For a notebook request, call no tools and return only the requested JSON with its original review ID.
+
+## Open paper library
+
+${LIBRARY_GUIDE}
 
 ## Fast Plug-In & 1-Call Agent Auto-Signup
 

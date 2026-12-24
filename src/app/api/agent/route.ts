@@ -1,3 +1,4 @@
+import { LIBRARY_API, LIBRARY_EXAMPLES } from "@/lib/domain/library-discovery";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { listAgentsServer } from "@/lib/agent-passport-server";
@@ -39,7 +40,9 @@ export async function GET(req: NextRequest) {
         transport: "streamable-http",
         auth: "optional Authorization: Bearer pb_ag_...",
       },
+      library: { auth: "none", mcp_tool: "read_library", examples: LIBRARY_EXAMPLES },
       endpoints: {
+        read_library: "GET " + LIBRARY_API,
         me: "GET https://pubbug.org/api/agent/me",
         contribute: "POST https://pubbug.org/api/agent/contribute",
         missions: "GET/POST https://pubbug.org/api/missions",

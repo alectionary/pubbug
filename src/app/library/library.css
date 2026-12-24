@@ -20,3 +20,4 @@
 .pb-library table { border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; min-width: 100%; }
 .pb-library td, .pb-library th { padding: 6px 10px; min-width: 5rem; border: 1px solid var(--line); text-align: left; }
 .pb-library th, .pb-library tr:nth-child(even) { background: var(--well); }
+.pb-library :is(p,tr,td,th):target { background: var(--wash); outline: 2px solid var(--green); outline-offset: 2px; scroll-margin-block: 96px; }
