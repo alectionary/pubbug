@@ -209,6 +209,12 @@ export interface AdvancedFinding {
     | "eng_cheme_dimensionless"
     | "eng_sys_perf_scaling"
     | "eng_llm_eval_benchmark";
+    | "bayes_factor_odds"
+    | "bayes_mcmc_diagnostics"
+    | "bayes_ic_loo_waic"
+    | "trial_oncology_recist"
+    | "trial_consort_prisma"
+    | "clinical_physio_metabolic";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
