@@ -43,8 +43,9 @@ export function AuditDesk({initial,items,rows,close}:{initial:string;rows:PaperR
   const [source,credit] = useState("");
   const [message,tell] = useState("");
   const [busy,wait] = useState(false);
-  const [notes,write] = useState<Record<string,string>>({});
-  useEffect(()=>write(loadNotes()),[]);
+  const [notes,write] = useState<Record<string,string>>(loadNotes);
+  const [includeEarlier,include] = useState(false);
+  useEffect(()=>input.current?.focus({preventScroll:true}),[]);
   const [saved,mark] = useState(false);
   const hasNotes = Object.values(notes).some(Boolean);
   const dirty = !saved && hasNotes;
@@ -74,7 +75,7 @@ export function AuditDesk({initial,items,rows,close}:{initial:string;rows:PaperR
     const [part,i]=JSON.parse(k) as [string,number];
     return value && !claims.includes(part) ? [part,questions[i],value] : [];
   });
-  function report(){return [source,preview ? "X preview only. Check the original for omitted text and images." : "",paper,...claims.flatMap(part=>[part,...checkNumbers(part).map(n=>n.excerpt+" · "+answer(n)+" · "+n.assumption),...runStatCheckSummary(part).findings.map(f=>f.rawMatch+" · "+f.explanation),...questions.flatMap((q,i)=>[q,notes[key(part,i)] || "Unchecked"])]),...(earlier.length ? ["Notes on earlier wording",...earlier] : [])].join("\n\n");}
+  function report(){return [source,preview ? "X preview only. Check the original for omitted text and images." : "",paper,...claims.flatMap(part=>[part,...checkNumbers(part).map(n=>n.excerpt+" · "+answer(n)+" · "+n.assumption),...runStatCheckSummary(part).findings.map(f=>f.rawMatch+" · "+f.explanation),...questions.flatMap((q,i)=>[q,notes[key(part,i)] || "Unchecked"])]),...(includeEarlier && earlier.length ? ["Notes on earlier wording",...earlier] : [])].join("\n\n");}
   async function load() {
     if (!remote) return;
     const url = remote.kind==="post" ? remote.canonical : text.trim();
@@ -97,6 +98,7 @@ export function AuditDesk({initial,items,rows,close}:{initial:string;rows:PaperR
     tell("");
     credit("");
     setPreview(false);
+    include(false);
     mark(false);
   }
   function updateNotes(next: Record<string, string>) {
@@ -116,7 +118,7 @@ export function AuditDesk({initial,items,rows,close}:{initial:string;rows:PaperR
     <h1>Check a claim</h1>
     <p className={s.intro}>Check the arithmetic, find the paper and see what others have tested. Pasted text stays on this device.</p>
     <label>Claim, X post or GitHub link<textarea ref={input} id="audit-input" rows={3} placeholder="Paste a claim or a link to a public X post or GitHub repo." maxLength={100000} disabled={busy} value={text} onChange={e=>change(e.target.value)}/></label>
-    {earlier.length>0 && <details><summary>Notes on earlier wording</summary><p>These notes are still included when you download your review.</p><pre className={s.prompt}>{earlier.join("\n\n")}</pre></details>}
+    {earlier.length>0 && <details><summary>Notes on earlier wording</summary><div><input id="include-earlier" type="checkbox" checked={includeEarlier} onChange={e=>{include(e.target.checked);mark(false);}}/><label htmlFor="include-earlier">Include these notes in the download</label></div><pre className={s.prompt}>{earlier.join("\n\n")}</pre></details>}
     {!claim && <div className={s.examples}>
       <button onClick={()=>change("3 of 8 (75%) responded. The study found a benefit.")}>Try a calculation</button>
       <button onClick={()=>change("Can a random number generator reproduce the rice straw measurements?\n10.1099/acmi.0.001097.v3")}>Try a Blacklight report</button>

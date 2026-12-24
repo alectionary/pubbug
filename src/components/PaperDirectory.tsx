@@ -4,7 +4,6 @@ import { ManuscriptStart } from "./ManuscriptStart";
 import type { Start } from "@/app/author-review/quick";
 import { HomeChecker } from "./HomeChecker";
 import { TitleLookup } from "./TitleLookup";
-import { AuditDesk } from "./AuditDesk";
 import { publicSource } from "@/lib/domain/audit-desk";
 import { Following, Investigation } from "./Investigation";
 import { Findings, type Finding } from "./Findings";
@@ -14,6 +13,11 @@ import { Search, X, ChevronRight, ArrowLeft } from "lucide-react";
 import { searchIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
 import { paperLink } from "@/lib/community";
 import styles from "./Directory.module.css";
+
+const AuditDesk = dynamic(() => import("./AuditDesk").then(m=>m.AuditDesk), {
+  ssr:false,
+  loading: () => <p role="status">Opening your private review…</p>,
+});
 
 const AuthorReview = dynamic(() => import("@/app/author-review/AuthorReview"), {
   loading: () => <p role="status">Opening your private manuscript checker…</p>,
