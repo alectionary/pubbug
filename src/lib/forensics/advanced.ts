@@ -165,7 +165,13 @@ export interface AdvancedFinding {
     | "chem_adsorption_isotherm"
     | "chem_electrochemistry_storage"
     | "chem_composition_yield_ph"
-    | "chem_analytical_validation";
+    | "chem_analytical_validation"
+    | "eng_concrete_mix_closure"
+    | "eng_thermal_energy_bounds"
+    | "eng_mechanical_lca_closure"
+    | "omics_deg_fdr_closure"
+    | "omics_gwas_z_p_replay"
+    | "omics_ora_enrichment";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;

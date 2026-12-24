@@ -268,6 +268,11 @@ export function scanCdmDinaBounds(text: string): AdvancedFinding[] {
     return findings;
   }
 
+  const docHasUnconstrainedCdm =
+    /\b(?:CDM\s+package|CDM::(?:din|gdina)|GDINA\s+package|GDINA::|din\s*\(|unconstrained\s+(?:EM|estimation|DINA|DINO|CDM)|mon(?:o|otonicity)?\.?constraint\s*=\s*FALSE|without\s+monotonicity\s+constraint)\b/i.test(
+      norm,
+    );
+
   const lines = norm.split(/\r?\n/);
   const profileTables: Array<{
     lineIdx: number;
@@ -318,9 +323,11 @@ export function scanCdmDinaBounds(text: string): AdvancedFinding[] {
 
     if (isCdmParamTable) {
       const ackMonoViolation =
-        /\b(?:violat(?:ed|es|ing|ion)\s+monotonicity|negative\s+discrimination|poor(?:ly)?\s+discriminat|misfit(?:ting)?\s+item|reverse[- ]?coded)\b/i.test(
+        docHasUnconstrainedCdm ||
+        /\b(?:violat(?:ed|es|ing|ion)\s+monotonicity|negative\s+discrimination|poor(?:ly)?\s+discriminat|misfit(?:ting)?\s+item|reverse[- ]?coded|extreme\s+item\s+parameter|larger?\s+guessing\s+parameter|small\s+sample\s+size)\b/i.test(
           lines.slice(Math.max(0, i - 6), Math.min(lines.length, i + 40)).join(" "),
         );
+      const hasFitCol = cleanHdr.some((h) => /\b(?:rmsea|s[- ]?x2|item\s+fit)\b/i.test(h));
 
       for (let r = i + 1; r < Math.min(lines.length, i + 120); r++) {
         const rl = lines[r] ?? "";
@@ -382,7 +389,9 @@ export function scanCdmDinaBounds(text: string): AdvancedFinding[] {
           const gp = toUnitProb(gNum);
           const sp = toUnitProb(sNum);
           if (gp.val >= 0 && gp.val <= 1 && sp.val >= 0 && sp.val <= 1) {
-            if (!ackMonoViolation && gp.val + sp.val - (gp.halfUlp + sp.halfUlp) > 1.02) {
+            const allowUnconstrainedOvershoot =
+              ackMonoViolation || (idiCol === -1 && (hasFitCol || gp.val + sp.val <= 1.35));
+            if (!allowUnconstrainedOvershoot && gp.val + sp.val - (gp.halfUlp + sp.halfUlp) > 1.02) {
               const key = `cdm-mono:${i}:${rowLabel}:${gNum.raw}:${sNum.raw}`;
               if (!seen.has(key)) {
                 seen.add(key);

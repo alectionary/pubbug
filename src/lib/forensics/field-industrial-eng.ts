@@ -1114,6 +1114,9 @@ export function scanDoeRsmAnova(text: string): AdvancedFinding[] {
       let contribSum = 0;
       let contribHalfSum = 0;
       let contribRowsCount = 0;
+      let contribSsSum = 0;
+      let contribSsHalfSum = 0;
+      let contribSsRows = 0;
       let hasModelSummaryRow = false;
       let hasPooledRow = false;
 
@@ -1131,6 +1134,11 @@ export function scanDoeRsmAnova(text: string): AdvancedFinding[] {
         contribRowsCount++;
         contribSum += r.contrib.val;
         contribHalfSum += r.contrib.halfUlp;
+        if (r.ss && r.ss.val >= 0) {
+          contribSsSum += r.ss.val;
+          contribSsHalfSum += r.ss.halfUlp;
+          contribSsRows++;
+        }
 
         if (r === residRow || !r.ss || r.ss.val < 0) continue;
         const rawLo = (100 * Math.max(0, r.ss.val - r.ss.halfUlp)) / (ssTot.val + ssTot.halfUlp);
@@ -1177,7 +1185,24 @@ export function scanDoeRsmAnova(text: string): AdvancedFinding[] {
 
       if (!hasModelSummaryRow && !hasPooledRow && residRow?.contrib && contribRowsCount >= 3) {
         const dev = Math.abs(contribSum - 100);
-        if (dev > contribHalfSum + 3.0) {
+        const impliedSsLo =
+          contribSsRows === contribRowsCount
+            ? (100 * Math.max(0, contribSsSum - contribSsHalfSum)) / (ssTot.val + ssTot.halfUlp)
+            : null;
+        const impliedSsHi =
+          contribSsRows === contribRowsCount
+            ? (100 * (contribSsSum + contribSsHalfSum)) / Math.max(1e-9, ssTot.val - ssTot.halfUlp)
+            : null;
+        const impliedSsMid =
+          contribSsRows === contribRowsCount ? (100 * contribSsSum) / ssTot.val : null;
+        const faithfulType3Subset =
+          impliedSsLo !== null &&
+          impliedSsHi !== null &&
+          impliedSsMid !== null &&
+          Math.abs(impliedSsMid - 100) > 2.0 &&
+          contribSum >= impliedSsLo - contribHalfSum - 3.0 &&
+          contribSum <= impliedSsHi + contribHalfSum + 3.0;
+        if (dev > contribHalfSum + 3.0 && !faithfulType3Subset) {
           const key = `taguchi-sum:${contribSum.toFixed(2)}:${contribRowsCount}`;
           if (!seen.has(key)) {
             seen.add(key);
