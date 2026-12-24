@@ -963,12 +963,16 @@ export function scanRegressionCi(text: string): AdvancedFinding[] {
   return findings;
 }
 
+const CARLISLE_MENDELIAN_OR_ORDER_RE =
+  /\b(?:mendelian\s+randomi[sz]ation|(?:stimuli|trials?|items?|order|presentation|sequence|blocks?|questions?)\s+(?:were|was)\s+randomi[sz]ed|randomi[sz]ed\s+(?:order|sequence|presentation))\b/gi;
 const CARLISLE_DOC_RANDOMIZED_RE =
-  /\b(?:randomi[sz](?:ed|ation|ing|e)|randomly\s+assign(?:ed|ing)|randomly\s+allocat(?:ed|ing)|\bRCT\b)\b/i;
+  /\b(?:randomi[sz]ed\s+(?:controlled\s+)?(?:clinical\s+)?trials?|randomly\s+(?:assigned|allocated)\s+(?:to|into)|randomi[sz]ed\s+to\s+(?:receive|either|the)|random\s+allocation|\bRCT\b)\b/i;
 const CARLISLE_TABLE_BASELINE_RE =
   /\b(?:baseline|table\s*1\b|demographic|participant\s+characteristics|patient\s+characteristics|sample\s+characteristics)\b/i;
 const CARLISLE_TABLE_SKIP_RE =
-  /\b(?:sem|s\.?e\.?m\.?|standard\s+error|post[- ]?treatment|post[- ]?intervention|follow[- ]?up|outcome|change\s+from\s+baseline|observational|case[- ]?control|matched|propensity)\b/i;
+  /\b(?:sem|s\.?e\.?m\.?|standard\s+error|post[- ]?treatment|post[- ]?intervention|follow[- ]?up|outcome|change\s+from\s+baseline|observational|case[- ]?control|healthy\s+controls?|matched|propensity|secondary\s+analysis|stratified\s+by|by\s+age|by\s+sex|by\s+gender)\b/i;
+const CARLISLE_NON_RANDOM_ARM_RE =
+  /\b(?:young(?:er)?|old(?:er)?|elderly|adolescent|adult|child(?:ren)?|male|female|men|women|boys?|girls?|hc|hcs|healthy(?:\s+controls?)?|patients?|cases?|non[- ]?cases?|survivors?|non[- ]?survivors?|responders?|non[- ]?responders?|remitters?|non[- ]?remitters?|completers?|dropouts?|depressed|non[- ]?depressed|anxious|an|bn|mdd|bd|sz|asd|adhd|ptsd|ocd|high[- ]?risk|low[- ]?risk|mild|moderate|severe|rural|urban)\b|age\s*[<>≤≥]/i;
 const CARLISLE_ARM_N_RE = /\bn\s*=\s*(\d{1,3}(?:,\d{3})+|\d+)\b/gi;
 const CARLISLE_POOLED_HDR_RE = /\b(?:overall|pooled|total|all|combined)\b/i;
 const CARLISLE_CELL_PM_RE =
@@ -990,7 +994,8 @@ function splitCarlisleTableLine(line: string): string[] | null {
 
 function scanCarlisleStructuredBaselineTables(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
-  if (!CARLISLE_DOC_RANDOMIZED_RE.test(text)) return findings;
+  const cleanedForRand = text.replace(CARLISLE_MENDELIAN_OR_ORDER_RE, " ");
+  if (!CARLISLE_DOC_RANDOMIZED_RE.test(cleanedForRand)) return findings;
 
   const lines = text.split(/\r?\n/);
   let i = 0;
@@ -1029,6 +1034,10 @@ function scanCarlisleStructuredBaselineTables(text: string): AdvancedFinding[] {
     }
 
     const [[c1, n1, h1], [c2, n2, h2]] = arms as [[number, number, string], [number, number, string]];
+    if (CARLISLE_NON_RANDOM_ARM_RE.test(h1) || CARLISLE_NON_RANDOM_ARM_RE.test(h2)) {
+      i++;
+      continue;
+    }
     const tableHasMeanSdCue =
       /\b(?:mean|sd|s\.?d\.?|standard\s+deviation|m\s*\(\s*sd\s*\)|m\s*±\s*sd)\b/i.test(captionCtx);
     const pValues: number[] = [];

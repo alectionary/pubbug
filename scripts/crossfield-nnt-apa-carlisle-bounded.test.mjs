@@ -184,4 +184,32 @@ test("scanCarlisleBaseline: supports APA Mean (SD) and general 2-arm psychology 
     "Urban\t32 (80.0)\t32 (80.0)",
   ].join("\n");
   assert.equal(scanCarlisleBaseline(categoricalOnlyTable).length, 0);
+
+  const ageStratifiedSecondaryRct = [
+    "This secondary analysis pooled two randomized controlled trials comparing rTMS protocols.",
+    "Table 1. Baseline demographic characteristics, Mean (SD).",
+    "Variable\tYounger adults (age < 60, n = 120)\tOlder adults (age >= 60, n = 90)",
+    "Age\t41.7 (10.9)\t66.1 (5.88)",
+    "Education\t16.3 (3.19)\t15.5 (2.66)",
+    "Medication trials\t1.62 (0.88)\t2.12 (1.41)",
+    "PHQ-9\t18.4 (4.1)\t15.2 (3.9)",
+    "GAD-7\t12.8 (3.7)\t9.9 (3.4)",
+    "PSQI\t11.2 (3.2)\t9.1 (2.9)",
+    "BMI\t26.1 (5.1)\t28.9 (4.8)",
+  ].join("\n");
+  assert.equal(scanCarlisleBaseline(ageStratifiedSecondaryRct).length, 0);
+
+  const mendelianRandCaseControl = [
+    "A prior Mendelian randomization study supported a causal link between gut microbiota and AN.",
+    "Table 1. Baseline demographic and clinical characteristics.",
+    "Variable\tAN (n = 30)\tHC (n = 30)",
+    "Age\t25.43 ± 6.51\t26.37 ± 5.14",
+    "Height\t160.87 ± 5.09\t160.43 ± 4.56",
+    "Weight\t43.40 ± 6.23\t54.42 ± 6.18",
+    "BMI\t16.75 ± 2.11\t21.12 ± 1.98",
+    "BDI-II\t24.10 ± 8.40\t4.20 ± 3.10",
+    "STAI-S\t52.30 ± 9.20\t31.40 ± 6.50",
+    "STAI-T\t55.10 ± 8.80\t33.10 ± 6.80",
+  ].join("\n");
+  assert.equal(scanCarlisleBaseline(mendelianRandCaseControl).length, 0);
 });
