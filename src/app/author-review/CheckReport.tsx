@@ -2,19 +2,21 @@ import { useState } from "react";
 import { CircleCheck, CircleHelp, FilePenLine, TriangleAlert, Upload } from "lucide-react";
 import type { Source } from "@/lib/author-review";
 import type { LocalSourceFinding } from "./connection";
-import { changes, concerns, coverageNotes, type Checks } from "./results";
+import { changes, concerns, coverageNotes, percentageEdit, type Checks } from "./results";
 import { rows } from "./rows";
 import s from "./checkReport.module.css";
 
-function Passage({ item, files, edit }: {
+function Passage({ item, files, edit, suggest }: {
+  suggest: boolean;
   item: LocalSourceFinding;
   files: Source[];
-  edit: ((quote: string) => void) | undefined;
+  edit: ((quote: string, replacement?: string) => void) | undefined;
 }) {
   const text = files[item.fileIndex]?.text ?? "";
   const start = item.quote ? text.indexOf(item.quote) : -1;
   const end = start + item.quote.length;
   const unique = start >= 0 && text.indexOf(item.quote, end) < 0;
+  const correction = edit && suggest ? percentageEdit(text, item) : undefined;
   return <>
     <div className={s.pair}>
       <div>
@@ -31,6 +33,10 @@ function Passage({ item, files, edit }: {
         <p>{item.advice}</p>
       </div>
     </div>
+    {edit && correction && <div className={s.suggestion}>
+      <div><small>If the counts are correct and unweighted</small><strong>{correction}</strong></div>
+      <button onClick={() => edit(item.quote, correction)}>Try in a new draft</button>
+    </div>}
     {edit && item.fileIndex === 0 && unique && <button className={s.edit} onClick={() => edit(item.quote)}>
       <FilePenLine size={15}/> Edit this passage in a new draft
     </button>}
@@ -42,7 +48,7 @@ export default function CheckReport({ checks, files, previous, draft, edit, uplo
   files: Source[];
   previous: LocalSourceFinding[] | undefined;
   draft: number;
-  edit: ((quote: string) => void) | undefined;
+  edit: ((quote: string, replacement?: string) => void) | undefined;
   upload: () => void;
 }) {
   const review = concerns(checks, files);
@@ -88,7 +94,7 @@ export default function CheckReport({ checks, files, previous, draft, edit, uplo
       {rows(group.items.slice(0, limit), f => f.label).map(({key, value}, n) =>
         <details key={key} open={n === 0}>
           <summary>{value.label}{picked === 0 && diff && <em>{diff.added[n] ? "New" : "Repeated"}</em>}<span>{value.quote}</span></summary>
-          <Passage item={value} files={files} edit={edit}/>
+          <Passage item={value} files={files} edit={edit} suggest={picked === 0}/>
         </details>)}
       {group.items.length > limit && <button className={s.edit} onClick={() => setLimit(limit + 20)}>Show more ({group.items.length - limit} remaining)</button>}
     </div>}

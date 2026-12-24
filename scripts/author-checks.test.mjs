@@ -28,3 +28,13 @@ test("revision matching tolerates changed line numbers and counts duplicate flag
   const diff = changes([item, item], [{...item, where: "Line 5"}, {...item, fileIndex: 1}]);
   assert.deepEqual(diff, {added: [false, true], fresh: 1, missing: 1, repeated: 1, absent: [item]});
 });
+
+test("only offer a percentage edit for one exact unadjusted passage in the manuscript", () => {
+  const { percentageEdit } = require("@/app/author-review/results");
+  const item = inspect(trial).flags[0];
+  assert.equal(percentageEdit(trial, item), "3 of 8 (37.5%)");
+  assert.equal(percentageEdit(trial + trial, item), undefined);
+  assert.equal(percentageEdit("Weighted estimate: " + item.quote, item), undefined);
+  assert.equal(percentageEdit(item.quote + " adjusted for age.", item), undefined);
+  assert.equal(percentageEdit(trial, {...item, fileIndex:1}), undefined);
+});

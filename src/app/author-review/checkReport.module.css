@@ -38,3 +38,5 @@
   .heading button { font-size: 14px; }
   .pair > div { padding: 12px; }
 }
+.suggestion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 16px; background: var(--well); border-radius: 8px; }
+.suggestion small { margin: 0 0 4px; }

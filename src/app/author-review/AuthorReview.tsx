@@ -273,12 +273,20 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
     describe(blank);
     reset();
   }
-  function nextDraft() {
+  function nextDraft(change?: { from: string; to: string }) {
     if (!last) return;
+    let text = edited(last);
+    if (change) {
+      if (!text.includes(change.from) || text.indexOf(change.from) !== text.lastIndexOf(change.from)) {
+        warn("This passage has changed. Open the edited draft and check the wording.");
+        return;
+      }
+      text = text.replace(change.from, () => change.to);
+    }
     replace([
       {
         name: "Revised manuscript",
-        text: edited(last),
+        text,
         coverage: "Edited text from draft " + history.length,
       },
       ...last.files.slice(1),
@@ -392,15 +400,16 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
       replace([...next, ...added]);
     });
   }
-  function editPassage(quote: string) {
-    nextDraft();
+  function editPassage(quote: string, replacement?: string) {
+    nextDraft(replacement ? { from: quote, to: replacement } : undefined);
     requestAnimationFrame(() => {
       const area = editor.current;
       if (!area) return;
       area.focus();
-      const pos = area.value.indexOf(quote);
+      const selected = replacement ?? quote;
+      const pos = replacement && last ? edited(last).indexOf(quote) : area.value.indexOf(quote);
       if (pos >= 0) {
-        area.setSelectionRange(pos, pos + quote.length);
+        area.setSelectionRange(pos, pos + selected.length);
         if (quote) {
           const clone = area.cloneNode(false) as HTMLTextAreaElement;
           clone.style.cssText = "position:absolute;visibility:hidden;height:0;min-height:0;width:" + area.offsetWidth + "px";
@@ -1000,11 +1009,10 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
             )}
             {onDevice && noChecks && !v.issues.length ? (
               <div className={s.coverage}>
-                <h2>No calculations matched the local checks</h2>
+                <h2>{checks.inconclusive ? "These results need more context" : "No calculations matched the local checks"}</h2>
                 <p>
-                  The scan couldn’t verify any results. It looks for specific
-                  number formats and phrases. An AI review can compare your
-                  tables with the claims in the text.
+                  Try a passage with a count and percentage or a test statistic
+                  and its p-value. If the PDF is a scan, paste the results as text.
                 </p>
                 <div className={s.actions}>
                   <a href="/lab?lens=sheet">Check figures &amp; source data</a>
@@ -1336,7 +1344,7 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
               text excludes formatting and figures.
             </small>
             <div className={s.actions}>
-              <button onClick={nextDraft}>
+              <button onClick={() => nextDraft()}>
                 Start draft {history.length + 1} from latest review{" "}
                 <ArrowRight size={16} />
               </button>

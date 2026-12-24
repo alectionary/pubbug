@@ -30,7 +30,7 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     function focusSearch(event:KeyboardEvent) {
-      if (audit || event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey) return;
+      if (audit || start || event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey) return;
       if (event.target instanceof Element && event.target.closest("input,textarea,select,[contenteditable]")) return;
       if (event.key === "/" && !event.ctrlKey && !event.metaKey) {
         event.preventDefault();
@@ -40,7 +40,7 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
     }
     document.addEventListener("keydown",focusSearch);
     return () => document.removeEventListener("keydown",focusSearch);
-  },[audit]);
+  },[audit, start]);
   const id = searchIdentifier(query);
   const terms = query.toLowerCase().trim().split(/\s+/);
   const byCase = new Map(findings.map(item=>[item.caseId,item]));
@@ -108,9 +108,10 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
   const searching = browse || Boolean(query.trim());
   const scan = id && !browse && !blind && !following && !isReport && !/^PMC/i.test(id);
   const action = scan ? "Check paper" : blind && results.length ? "Show papers" : isReport ? "Check claim" : open ? "Open paper" : query.trim() ? "Show results" : "Check paper";
-  if (start) return <AuthorReview start={start} close={() => launch(undefined)}/>;
   return (
-    <div className={styles.directory}>
+    <>
+    {start && <AuthorReview start={start} close={() => launch(undefined)}/>}
+    <div hidden={!!start} className={styles.directory}>
       {draft !== null && <div hidden={!audit}><AuditDesk key={draft} initial={draft} items={findings} close={back}/></div>}
       <div hidden={audit}>
       {!following && !searching && <ManuscriptStart launch={launch}/>}
@@ -227,5 +228,6 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
       </section>}
       </div>
     </div>
+    </>
   );
 }

@@ -1,3 +1,5 @@
+import { checkPercentage } from "@/lib/domain/home-percentage";
+import { contextLimit } from "@/lib/studio-evidence";
 import { compareFlags } from "@/lib/domain/revision-check";
 import type { Source } from "@/lib/author-review";
 import type { inspectScripts, projectChecks } from "@/lib/project-review";
@@ -43,4 +45,13 @@ export function coverageNotes(checks: Checks, files: Source[]) {
     ...(checks.scripts.skipped ? [checks.scripts.skipped + " code leads lacked a unique quotation."] : []),
     "Only recognised patterns in extracted text are counted. Review figures, source data and study design separately.",
   ];
+}
+
+export function percentageEdit(text: string, item: LocalSourceFinding) {
+  if (item.label !== "Percentage" || item.fileIndex !== 0 || !item.quote) return;
+  const start = text.indexOf(item.quote);
+  if (start < 0 || start !== text.lastIndexOf(item.quote) || contextLimit(text, start, item.quote.length, "percent")) return;
+  const { calculation } = checkPercentage(item.quote, text.slice(Math.max(0, start - 100), start));
+  if (!calculation?.mismatch || checkPercentage(calculation.corrected).calculation?.mismatch !== false) return;
+  return calculation.corrected;
 }
