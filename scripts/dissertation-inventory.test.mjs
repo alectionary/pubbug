@@ -1619,3 +1619,54 @@ test("Round-3 Fix 2 (vibe-math snake_case interop & CLI validate): validates sna
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test("Round-4 Fix: raw LaTeX audit normalizes inline math, scientific notation, radicals, and delimiters without double-space FPs", async () => {
+  const texManuscript = [
+    "\\documentclass{article}",
+    "\\begin{document}",
+    "\\chapter{Results}",
+    "% Commented-out false statcheck: t(35) = 9.99, p = 0.850",
+    "In the primary contrast, we observed \\(t(35)=4.414\\), \\(p=9.3\\times 10^{-5}\\) with \\textbf{95\\%} confidence.",
+    "Under tau-equivalence, the implied correlation equals \\(\\sqrt{0.49 \\times 0.36} = 0.420\\).",
+    "Contrast weights across groups found $-7/16=-0.4375$ and $1/16=0.0625$ in the linear arm.",
+    "Follow-up contrast weights also found $-7/16=-0.4375$ and $1/16=0.0625$ in the replication arm.",
+    "However, the secondary test reported \\(t(35)=1.89\\), \\(p=0.073\\) in the printed table.",
+    "\\end{document}",
+  ].join("\n");
+
+  const report = await auditDissertationByChapter(texManuscript, {
+    filename: "overgeneral-memory/paper/paper.tex",
+  });
+
+  const ch = report.chapters.find((c) => c.chapter.id === "chapter-results");
+  assert.ok(ch, "Expected audited LaTeX chapter-results segment");
+  assert.equal(
+    ch.findings.logicChecks.filter((f) => f.detector === "impossible_metric_bound").length,
+    0,
+    "Scientific notation p=9.3\\times 10^{-5} must not trigger impossible_metric_bound",
+  );
+  assert.equal(
+    ch.findings.numberChecks.filter((c) => c.proof.method === "product").length,
+    0,
+    "\\sqrt{0.49 \\times 0.36} = 0.420 must not trigger a false product flag",
+  );
+  assert.equal(
+    ch.findings.logicChecks.filter((f) => f.detector === "duplicate_numeric_row").length,
+    0,
+    "Stripping $...$ delimiters must not create double spaces that trigger duplicate_numeric_row",
+  );
+  assert.ok(
+    ch.consistentChecks >= 1,
+    `Expected >= 1 consistent check for t(35)=4.414, p=9.3e-5, got ${ch.consistentChecks}`,
+  );
+  assert.equal(
+    ch.findings.statChecks.length,
+    1,
+    `Expected exactly 1 genuine statcheck flag for t(35)=1.89, p=0.073, got ${JSON.stringify(ch.findings.statChecks)}`,
+  );
+  assert.equal(report.totals.totalFlags, 1, "Expected zero false flags across entire .tex report");
+  assert.ok(
+    ch.findingLocators.some((loc) => loc.detector === "statcheck" && loc.page === 1),
+    "Expected statcheck locator resolved to page 1 on normalized LaTeX page",
+  );
+});

@@ -2160,6 +2160,129 @@ export function buildInventoryPlanStub(
 
 const RADICAL_PREFIX_RE = /(?:[√∛∜]|sqrt\s*\()\s*\(?\s*$/i;
 
+function replaceTexSqrtBraces(text: string): string {
+  let out = text;
+  let searchFrom = 0;
+  while (searchFrom < out.length) {
+    const idx = out.indexOf("\\sqrt", searchFrom);
+    if (idx < 0) break;
+    let cursor = idx + 5;
+    while (cursor < out.length && (out[cursor] === " " || out[cursor] === "\t")) {
+      cursor++;
+    }
+    if (out[cursor] === "[") {
+      const closeBracket = out.indexOf("]", cursor + 1);
+      if (closeBracket < 0) {
+        searchFrom = cursor + 1;
+        continue;
+      }
+      cursor = closeBracket + 1;
+      while (cursor < out.length && (out[cursor] === " " || out[cursor] === "\t")) {
+        cursor++;
+      }
+    }
+    if (out[cursor] !== "{") {
+      searchFrom = cursor + 1;
+      continue;
+    }
+    const balanced = extractBalancedBraces(out, cursor);
+    if (!balanced) {
+      searchFrom = cursor + 1;
+      continue;
+    }
+    const replacement = `sqrt(${balanced.content})`;
+    out = `${out.slice(0, idx)}${replacement}${out.slice(balanced.endIdx)}`;
+    searchFrom = idx + 5;
+  }
+  return out;
+}
+
+function shouldInsertMathSpace(prev: string, next: string): boolean {
+  return /[A-Za-z0-9]/.test(prev) && /[A-Za-z0-9]/.test(next);
+}
+
+function stripTexMathDelimiters(text: string): string {
+  let out = "";
+  let i = 0;
+
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === "\\") {
+      let bs = 0;
+      while (i + bs < text.length && text[i + bs] === "\\") {
+        bs++;
+      }
+      const after = text[i + bs] ?? "";
+      if (bs % 2 === 1 && (after === "(" || after === ")" || after === "[" || after === "]")) {
+        if (bs > 1) {
+          out += "\\".repeat(bs - 1);
+        }
+        const prev = out.length > 0 ? (out[out.length - 1] ?? "") : "";
+        const next = text[i + bs + 1] ?? "";
+        if (shouldInsertMathSpace(prev, next)) {
+          out += " ";
+        }
+        i += bs + 1;
+        continue;
+      }
+      if (bs % 2 === 1 && after === "$") {
+        if (bs > 1) {
+          out += "\\".repeat(bs - 1);
+        }
+        out += "$";
+        i += bs + 1;
+        continue;
+      }
+      out += "\\".repeat(bs);
+      i += bs;
+      continue;
+    }
+    if (ch === "$") {
+      const len = text[i + 1] === "$" ? 2 : 1;
+      const prev = out.length > 0 ? (out[out.length - 1] ?? "") : "";
+      const next = text[i + len] ?? "";
+      if (shouldInsertMathSpace(prev, next)) {
+        out += " ";
+      }
+      i += len;
+      continue;
+    }
+    out += ch ?? "";
+    i++;
+  }
+  return out;
+}
+
+export function normalizeTexSegmentForAudit(tex: string): string {
+  let out = stripTexCommentsPerLine(tex).replace(/\\%/g, "%");
+  out = replaceTexSqrtBraces(out);
+  out = out
+    .replace(
+      /(\d+(?:\.\d+)?)\s*\\(?:times|cdot)\s*10\s*\^\s*\{\s*([+-]?\d+)\s*\}/g,
+      "$1e$2",
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*\\(?:times|cdot)\s*10\s*\^\s*([+-]?\d)/g, "$1e$2")
+    .replace(/(?<![A-Za-z0-9.])10\s*\^\s*\{\s*([+-]?\d+)\s*\}/g, "1e$1")
+    .replace(/\\chi\s*\^\s*\{?\s*2\s*\}?/g, "χ²")
+    .replace(/\\pm\b/g, "±")
+    .replace(/\\times\b/g, "×")
+    .replace(/\\cdot\b/g, "·")
+    .replace(/\\leq?\b/g, "<=")
+    .replace(/\\geq?\b/g, ">=")
+    .replace(/\\neq\b/g, "!=")
+    .replace(/\\approx\b/g, "≈")
+    .replace(/\\(?:left|right)(?=\s*[()[\]|.])/g, "");
+
+  for (let pass = 0; pass < 3; pass++) {
+    out = out.replace(
+      /\\(?:textbf|textit|emph|textrm|mathrm|text|texttt|mbox|mathit|mathbf)\s*\{([^{}]*)\}/g,
+      "$1",
+    );
+  }
+
+  return stripTexMathDelimiters(out);
+}
+
 function checkRadicalHaystack(haystack: string, needle: string): boolean | null {
   if (!needle) return null;
   let searchFrom = 0;
@@ -2168,7 +2291,7 @@ function checkRadicalHaystack(haystack: string, needle: string): boolean | null 
     const idx = haystack.indexOf(needle, searchFrom);
     if (idx < 0) break;
     foundAny = true;
-    const prefix = haystack.slice(Math.max(0, idx - 6), idx);
+    const prefix = haystack.slice(Math.max(0, idx - 8), idx);
     if (!RADICAL_PREFIX_RE.test(prefix)) {
       return false;
     }
@@ -2230,6 +2353,9 @@ export async function auditDissertationByChapter(
     pageCount: normalized.pageCount,
   });
   const segments = segmentDissertationChapters(normalized.pages);
+  const isTexSource =
+    RAW_TEX_SIGNAL_RE.test(normalized.fullText) ||
+    normalized.filename.toLowerCase().endsWith(".tex");
 
   const chapterResults: ChapterAuditResult[] = [];
   let chaptersAudited = 0;
@@ -2284,18 +2410,22 @@ export async function auditDissertationByChapter(
     }
 
     chaptersAudited++;
+    const scanText = isTexSource ? normalizeTexSegmentForAudit(segment.text) : segment.text;
     const report = await runDeterministicAudit(
       "Dissertation chapter excerpt",
-      segment.text,
+      scanText,
       options?.snapshot ?? null,
     );
 
-    const chapterPages = normalized.pages.filter(
+    const rawChapterPages = normalized.pages.filter(
       (p) => p.pageNumber >= segment.startPage && p.pageNumber <= segment.endPage,
     );
+    const chapterPages = isTexSource
+      ? rawChapterPages.map((p) => ({ ...p, text: normalizeTexSegmentForAudit(p.text) }))
+      : rawChapterPages;
 
     const filteredNumberChecks = report.numberChecks.filter(
-      (c) => !(c.proof.method === "product" && isRadicalProductInText(segment.text, c.excerpt)),
+      (c) => !(c.proof.method === "product" && isRadicalProductInText(scanText, c.excerpt)),
     );
 
     const findingLocators: ChapterFindingLocator[] = [];
