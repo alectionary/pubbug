@@ -63,7 +63,7 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
       const choice = rail.getByLabel("What did you find when you checked the source?");
       await choice.selectOption("Challenge");
       if (process.env.MAP_CAPTURE) {
-        await entry.evaluate(e=>e.closest("details").scrollIntoView());
+        await entry.evaluate(e=>e.closest("details").scrollIntoView({behavior:"instant",block:"center"}));
         console.log("draft"+width+" "+(await page.screenshot({type:"jpeg",quality:80})).toString("base64"));
       }
       await fill.click();
@@ -86,9 +86,11 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
         await rail.getByLabel("PubBug name").fill("mapreader-"+width);
         await rail.getByLabel("Password",{exact:true}).fill("isolated-test-passphrase");
         await rail.getByRole("button",{name:"Create account",exact:true}).click();
+        const published = page.waitForResponse(response=>response.url().endsWith("/api/participation") && response.request().postDataJSON().stage==="map_published");
         await rail.getByRole("button",{name:proof?"Submit challenge":"Submit comment",exact:true}).click();
+        assert.equal((await published).status(),204);
         await rail.getByText(/Published #/).waitFor();
-        await page.waitForLoadState("networkidle");
+
         for (const stage of ["map_link","map_prompt","map_resume","map_import","map_published"]) {
           assert.equal(stages.filter(x=>x===stage).length,1,stage+" in "+stages.join(", "));
         }
