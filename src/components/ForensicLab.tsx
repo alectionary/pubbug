@@ -49,6 +49,7 @@ import { scanFieldSociology } from "@/lib/forensics/field-sociology";
 import { scanFieldPersonalityPsych } from "@/lib/forensics/field-personality-psych";
 import { scanFieldPsychometricsCapstone } from "@/lib/forensics/field-psychometrics-capstone";
 import { scanFieldOrgPsych } from "@/lib/forensics/field-org-psych";
+import { scanFieldClinicalEpi } from "@/lib/forensics/field-clinical-epi";
 import { runLogicChecks } from "@/lib/forensics/logic-checks";
 import {
   analyzeCsvText,
@@ -370,6 +371,11 @@ function buildLocalTextAudit(
     () => scanFieldOrgPsych(text),
     [],
   );
+  const fieldClinicalEpiChecks = runIsolated(
+    "field_clinical_epi",
+    () => scanFieldClinicalEpi(text),
+    [],
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
@@ -400,6 +406,7 @@ function buildLocalTextAudit(
     ...fieldPersonalityPsychChecks,
     ...fieldPsychCapstoneChecks,
     ...fieldOrgPsychChecks,
+    ...fieldClinicalEpiChecks,
   ];
   const logicChecks = runIsolated("logic_checks", () => runLogicChecks(text), []);
   const contextGuardrails = runIsolated(

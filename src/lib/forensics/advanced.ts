@@ -135,7 +135,13 @@ export interface AdvancedFinding {
     | "org_hunter_schmidt_vg"
     | "org_rwg_agreement_bounds"
     | "org_mediation_vaf_indirect"
-    | "org_selection_adverse_impact";
+    | "org_selection_adverse_impact"
+    | "epi_nnt_risk_closure"
+    | "epi_diagnostic_lr_dor"
+    | "epi_survival_km_closure"
+    | "epi_prediction_calibration"
+    | "epi_meta_forest_closure"
+    | "epi_agreement_ccc_ba";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
