@@ -4,6 +4,10 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
 (async()=>{
   const browser = await chromium.launch({args:["--no-sandbox"]});
   try {
+    const firstPaint = await browser.newPage({javaScriptEnabled:false});
+    await firstPaint.goto(base+"/investigations/blacklight#PMC13166171",{waitUntil:"domcontentloaded"});
+    assert.ok(await firstPaint.getByRole("region",{name:"Rice straw calculation"}).getByRole("button").isDisabled());
+    await firstPaint.close();
     for (const width of [390,1280]) {
       const page = await browser.newPage({viewport:{width,height:850}});
       page.setDefaultTimeout(12000);

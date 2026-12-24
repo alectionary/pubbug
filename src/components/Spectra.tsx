@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Reading, replay } from "@/lib/domain/spectra";
 import { Copy } from "./Submit";
 import s from "./Spectra.module.css";
 
+const subscribeToHydration = () => () => undefined;
 const format = (n:number) => n.toLocaleString("en-US");
 const coordinate = (r:Reading) => `Day ${r.day} · ${r.col}${r.row}`;
 const offset = (n:number) => (n>0?"+":"")+n.toFixed(11);
@@ -57,6 +58,7 @@ function Results({result}:{result:ReturnType<typeof replay>}) {
 }
 
 export function Spectra({source}:{source:string}) {
+  const ready = useSyncExternalStore(subscribeToHydration,()=>true,()=>false);
   const [state,setState]=useState<"ready"|"busy"|"failed"|ReturnType<typeof replay>>("ready");
   async function run(){
     setState("busy");
@@ -72,7 +74,7 @@ export function Spectra({source}:{source:string}) {
   }
   return <div className={s.box} role="region" aria-label="Rice straw calculation">
     {typeof state==="string" ? <>
-      <button type="button" disabled={state==="busy"} onClick={run}>{state==="busy"?"Checking the readings…":state==="failed"?"Try again":"Recheck 59,744 offsets"}</button>
+      <button type="button" disabled={!ready || state==="busy"} onClick={run}>{!ready?"Loading calculation…":state==="busy"?"Checking the readings…":state==="failed"?"Try again":"Recheck 59,744 offsets"}</button>
       {state==="failed" ? <p role="alert">We couldn’t verify the readings. Try again or use the original workbook and Python script below.</p> :
       <p>Run Blacklight’s sequence and a control in your browser using a 570 KB extract from four sheets.</p>}
     </> : <Results result={state}/>}
