@@ -1,4 +1,5 @@
 "use client";
+import { Spectra } from "@/components/Spectra";
 import { useState, useEffect, useRef } from "react";
 import { identifiers, publicSource, questions, statements } from "@/lib/domain/audit-desk";
 import { Copy } from "./Submit";
@@ -154,6 +155,7 @@ export function AuditDesk({initial,items,rows,close}:{initial:string;rows:PaperR
           <small>PubBug rechecked Blacklight · {r.name}</small>
           <h3>{r.result}</h3>
           <p>We used Blacklight’s settings. The match alone can’t tell us how the values got there.</p>
+          {r.id==="PMC13166171" && <Spectra source={r.url}/>}
           <p>{r.question}</p>
           <div className={s.actions}>
             <a href={"/investigations/blacklight#"+r.id} target="_blank" rel="noreferrer">See the recheck →</a>
