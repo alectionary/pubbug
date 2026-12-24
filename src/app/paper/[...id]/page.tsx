@@ -224,7 +224,7 @@ function ObservationList({ paper }: { paper: ObservedPaper }) {
       <p>{note.context}</p>
       <details className={styles.replay}>
         <summary>Repeat the calculation in Python</summary>
-        <p>Save <a href={note.workbook.url}>{note.workbook.label}</a> as <code>source.xlsx</code>. Run this code in the same folder with NumPy and openpyxl installed.</p>
+        <p>Save <a href={note.workbook.url}>{note.workbook.label}</a> as <code>source.xlsx</code>. Run this code in the same folder with {note.workbook.packages} installed.</p>
         <pre><code>{note.workbook.code.join("\n")}</code></pre>
         <p>Workbook SHA-256 <code>{note.workbook.hash}</code></p>
       </details>

@@ -9,12 +9,12 @@
     "notes": [
       {
         "location": "Figure 2e · S2 Data",
-        "text": "All 72 values in the source spreadsheet match one sequence of random numbers after scaling and rounding.",
-        "detail": "The caption describes six independent prawns per tissue and time point. The spreadsheet lists their measurements in cells B19–E36 on the “fig 2” sheet.",
-        "calculation": "NumPy seed 42 gives 891.1235 and 1022.185 for B25 and B26 after multiplying each draw by 200 and adding 1,000, then rounding.",
-        "context": "We skipped the first 24 draws and used the next 72 in groups of six. We fitted a separate shift and scale for each group. The original instrument readings would show how these spreadsheet values relate to the measurements.",
+        "text": "One random number sequence reproduces all 72 source values after a fitted shift and scale for each group of six, then rounding.",
+        "detail": "The caption on page 7 describes six independent prawns per tissue and time point. The “fig 2” sheet lists viral DNA copy numbers in B19–E36.",
+        "calculation": "For cells B25 and B26, multiplying two draws by 200, adding 1,000 and rounding gives 891.1235 and 1022.185. Both match.",
+        "context": "We used NumPy seed 42, skipped 24 draws and took the next 72 in order. We read down columns B to E in rows 25–30, then 31–36, then 19–24. The original qPCR records and the steps used to calculate copy numbers would show how these values relate to the measurements.",
         "anchor": "ppat.1014830.g002",
-        "page": 6,
+        "page": 7,
         "date": "2026-12-24",
         "pdfHash": "eb57555c272cea807bbebf181c26a33d8942ea495aab7f7336eb63fe809cb8ef",
         "workbook": {
@@ -48,7 +48,8 @@
             "            expected = rounded(a + b * next(values))",
             "            matches += int(sheet[f\"{col}{row+i}\"].value == expected)",
             "print(matches, \"of 72\")"
-          ]
+          ],
+          "packages": "NumPy and openpyxl"
         }
       }
     ]
@@ -64,9 +65,9 @@
       {
         "location": "Annual weather data · Data S4",
         "text": "One random number sequence plus two linear trends reproduces all 20 temperatures and 20 precipitation totals.",
-        "detail": "Data S4 describes these as annual weather data for 2001–2020. On the SolidLiquid_Precip sheet, cells B2–C21 give the mean temperature and total precipitation for each year.",
-        "calculation": "For 2001, the calculation gives −4.62 °C and 425.8 mm. Both match the spreadsheet.",
-        "context": "We used NumPy seed 123, skipped 20 draws and used the next 20 for temperature and the following 20 for precipitation. We fitted the trends and scales to the data. The original weather records would help establish which series went into the analysis.",
+        "detail": "Data S4 lists annual mean temperature and total precipitation for 2001–2020 in cells B2–C21 of SolidLiquid_Precip. Data S5 repeats all 20 temperatures.",
+        "calculation": "With NumPy seed 123, we skipped 20 draws and used the next 20 for temperature and the following 20 for precipitation. For 2001, the fitted trends and scaled draws give −4.62 °C and 425.8 mm. Both match.",
+        "context": "The paper describes using daily temperature and precipitation from TPDC to distinguish snow from rain. The daily records and the analysis code would show whether these annual columns were used.",
         "anchor": "tbl6",
         "page": 9,
         "date": "2026-12-24",
@@ -89,15 +90,16 @@
             "    matches += int(sheet[f\"B{i+2}\"].value == temp[i])",
             "    matches += int(sheet[f\"C{i+2}\"].value == rain_snow[i])",
             "print(matches, \"of 40\")"
-          ]
+          ],
+          "packages": "NumPy and openpyxl"
         }
       },
       {
         "location": "Table 6 · Snow cover duration",
         "text": "The table reports a correlation of −0.42 between the Pacific Decadal Oscillation and snow cover duration. The annual rows give −0.29.",
-        "detail": "Data S6 lists both series for 2001–2020. We paired columns D and H by year in rows 2–21 of the Circulation_Indices sheet.",
-        "calculation": "Pearson’s r = −0.294 for 20 pairs.",
-        "context": "The summary in the same workbook gives −0.42. A different input series or a processing step could explain the difference.",
+        "detail": "Table 6 (printed page 8) and the summary in Data S6 (D52–E52) mark the correlation as significant. We paired columns D and H by year in rows 2–21 of Circulation_Indices.",
+        "calculation": "For 20 annual pairs, Pearson’s r = −0.294 and the two-sided p = 0.208. Even r = −0.42 gives p = 0.065 for 20 pairs, above the paper’s 0.05 cutoff.",
+        "context": "The exact inputs, time intervals and sample size for Table 6 would clarify whether the analysis used a different series or processing step.",
         "anchor": "tbl6",
         "page": 9,
         "date": "2026-12-24",
@@ -107,7 +109,7 @@
           "url": "https://ars.els-cdn.com/content/image/1-s2.0-S2589004226038447-mmc7.xlsx",
           "hash": "b50fd8061e645b95354185b0c6ceff1dff44b0fde93a0da8bb013a5b3c93dccb",
           "code": [
-            "import numpy as np",
+            "from scipy.stats import pearsonr, t",
             "from openpyxl import load_workbook",
             "",
             "sheet = load_workbook(\"source.xlsx\", data_only=True)[\"Circulation_Indices\"]",
@@ -115,8 +117,14 @@
             "assert [sheet[f\"A{i}\"].value for i in rows] == list(range(2001, 2021))",
             "pdo = [sheet[f\"D{i}\"].value for i in rows]",
             "duration = [sheet[f\"H{i}\"].value for i in rows]",
-            "print(round(float(np.corrcoef(pdo, duration)[0, 1]), 3))"
-          ]
+            "r, p = pearsonr(pdo, duration)",
+            "printed = -0.42",
+            "df = len(pdo) - 2",
+            "stat = abs(printed) * (df / (1 - printed**2))**0.5",
+            "print(round(float(r), 3), round(float(p), 3))",
+            "print(round(float(2 * t.sf(stat, df)), 3))"
+          ],
+          "packages": "SciPy and openpyxl"
         }
       }
     ]

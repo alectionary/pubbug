@@ -16,7 +16,7 @@ export type Observation = {
   | {
       detail: string;
       context: string;
-      workbook: { label: string; url: string; hash: string; code: string[] };
+      workbook: { label: string; url: string; hash: string; packages: string; code: string[] };
     }
 );
 
