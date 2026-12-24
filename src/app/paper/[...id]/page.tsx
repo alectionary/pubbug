@@ -1,4 +1,4 @@
-import { observationsFor } from "@/lib/paper-observations";
+import { observationsFor, type ObservedPaper } from "@/lib/paper-observations";
 import { lookup } from "@/lib/mirror";
 import { Correspondence } from "@/components/Correspondence";
 import { journalLabel, revisionLabel } from "@/lib/domain/finding-context";
@@ -214,6 +214,27 @@ function PaperCase({ c, live, reply, review }: { review:string; c: UnifiedCase; 
   );
 }
 
+function ObservationList({ paper }: { paper: ObservedPaper }) {
+  const entries = paper.notes.map(note => <article className={styles.case} key={note.location}>
+    <h2 className={styles.sectionTitle}>{note.location}</h2>
+    <p>{note.text}</p>
+    <div className={styles.math}>{note.calculation}</div>
+    <div className={styles.caseFoot}>
+      <a href={"https://pmc.ncbi.nlm.nih.gov/articles/" + paper.pmcid + "/#" + note.anchor}>View table ↗</a>
+      <a href={"https://pmc-oa-opendata.s3.amazonaws.com/" + paper.pmcid + ".1/" + paper.pmcid + ".1.pdf#page=" + note.page}>PDF p. {note.page} ↗</a>
+      <time dateTime={note.date}>{note.date}</time>
+    </div>
+  </article>);
+  if (entries.length <= 3) return entries;
+  return <>
+    {entries.slice(0, 2)}
+    <details>
+      <summary>Show {entries.length - 2} more observations</summary>
+      {entries.slice(2)}
+    </details>
+  </>;
+}
+
 export default async function Page({ params }: Props) {
   const identifier = decodePaperIdentifier((await params).id);
   const [data, meta] = await Promise.all([loadCommunity(), dossier(identifier)]);
@@ -421,16 +442,7 @@ export default async function Page({ params }: Props) {
       </div>
       {observed && <section id="observations" className={styles.observations}>
         <div className={styles.byline}><a href="/observations">Statistical observations</a> · Checked by Bunsen</div>
-        {observed.notes.map(note => <article className={styles.case} key={note.location}>
-          <h2 className={styles.sectionTitle}>{note.location}</h2>
-          <p>{note.text}</p>
-          <div className={styles.math}>{note.calculation}</div>
-          <div className={styles.caseFoot}>
-            <a href={"https://pmc.ncbi.nlm.nih.gov/articles/" + observed.pmcid + "/#" + note.anchor}>View table ↗</a>
-            <a href={"https://pmc-oa-opendata.s3.amazonaws.com/" + observed.pmcid + ".1/" + observed.pmcid + ".1.pdf#page=" + note.page}>PDF p. {note.page} ↗</a>
-            <time dateTime={note.date}>{note.date}</time>
-          </div>
-        </article>)}
+        <ObservationList paper={observed}/>
       </section>}
       {!meta && <p role="status">Publisher details could not be retrieved. Check the original source for updates.</p>}
       {!data && <p role="status">Live reviews and discussion are unavailable. Only saved cases are shown.</p>}

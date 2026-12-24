@@ -302,5 +302,405 @@
         "pdfHash": "610251697ba8ab65b2c84ebfe262877d9ac395fd15980b647291458ef3539260"
       }
     ]
+  },
+  {
+    "doi": "10.3349/ymj.2026.0399",
+    "pmid": "42937143",
+    "pmcid": "PMC13713182",
+    "title": "Neurodevelopmental Outcomes of Very Preterm Infants Who Underwent Neonatal Gastrointestinal Surgery: A Single-Center Retrospective Cohort Study",
+    "journal": "Yonsei Medical Journal",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 3 · Birth head circumference · Motor score below 70 at 18–24 months",
+        "anchor": "T3",
+        "page": 6,
+        "text": "The unadjusted odds ratio per centimetre is 0.60, below the lower limit of its reported 95% confidence interval (0.80–0.93).",
+        "calculation": "0.60 < 0.80",
+        "reported": "0.60",
+        "date": "2026-12-24",
+        "pdfHash": "c94db57eae6a382cb4bce3b0a57f303946ca069b841e37190ab4fd39b862fd09"
+      }
+    ]
+  },
+  {
+    "doi": "10.1590/1806-9282.20260558",
+    "pmid": "42585361",
+    "pmcid": "PMC13460777",
+    "title": "Perception of respectful maternity care and birth satisfaction among postpartum women: a cross-sectional study in a baby-friendly hospital**",
+    "journal": "Revista da Associação Médica Brasileira",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 2 · Birth satisfaction scale · Family type (ref: nuclear)",
+        "anchor": "T2",
+        "page": 3,
+        "text": "The table reports t = -2.256. Dividing the coefficient (-8.220) by its standard error (4.301) gives -1.911.",
+        "calculation": "-8.220 ÷ 4.301 ≈ -1.911",
+        "reported": "-2.256",
+        "date": "2026-12-24",
+        "pdfHash": "2471d389dbf01067eba1fc7b866cfab5be56753288e8a3d2c054a4582ed0e42c"
+      }
+    ]
+  },
+  {
+    "doi": "10.3389/fspor.2026.1770227",
+    "pmid": "41993125",
+    "pmcid": "PMC13079375",
+    "title": "Determinants of self-efficacy in wrestling coaches: psychological resilience and proactive personality",
+    "journal": "Frontiers in Sports and Active Living",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 6 · Self-Efficacy · Between groups",
+        "anchor": "T6",
+        "page": 4,
+        "text": "The reported mean square is 0.327. Dividing the sum of squares (1.109) by 3 degrees of freedom gives 0.370.",
+        "calculation": "1.109 ÷ 3 ≈ 0.370",
+        "reported": "0.327",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 6 · Self-Efficacy · Within groups",
+        "anchor": "T6",
+        "page": 4,
+        "text": "The reported mean square is 0.149. Dividing the sum of squares (59.311) by 340 degrees of freedom gives 0.174.",
+        "calculation": "59.311 ÷ 340 ≈ 0.174",
+        "reported": "0.149",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 6 · Psychological Resilience · Between groups",
+        "anchor": "T6",
+        "page": 4,
+        "text": "The reported mean square is 0.626. Dividing the sum of squares (1.175) by 3 degrees of freedom gives 0.392.",
+        "calculation": "1.175 ÷ 3 ≈ 0.392",
+        "reported": "0.626",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 6 · Psychological Resilience · Within groups",
+        "anchor": "T6",
+        "page": 4,
+        "text": "The reported mean square is 0.213. Dividing the sum of squares (52.490) by 340 degrees of freedom gives 0.154.",
+        "calculation": "52.490 ÷ 340 ≈ 0.154",
+        "reported": "0.213",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 6 · Proactive Personality · Between groups",
+        "anchor": "T6",
+        "page": 4,
+        "text": "The reported mean square is 0.647. Dividing the sum of squares (1.478) by 3 degrees of freedom gives 0.493.",
+        "calculation": "1.478 ÷ 3 ≈ 0.493",
+        "reported": "0.647",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 6 · Proactive Personality · Within groups",
+        "anchor": "T6",
+        "page": 4,
+        "text": "The reported mean square is 0.753. Dividing the sum of squares (241.517) by 340 degrees of freedom gives 0.710.",
+        "calculation": "241.517 ÷ 340 ≈ 0.710",
+        "reported": "0.753",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 7 · Self-efficacy · Between groups",
+        "anchor": "T7",
+        "page": 5,
+        "text": "The reported mean square is 0.327. Dividing the sum of squares (1.387) by 3 degrees of freedom gives 0.462.",
+        "calculation": "1.387 ÷ 3 ≈ 0.462",
+        "reported": "0.327",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 7 · Self-efficacy · Within groups",
+        "anchor": "T7",
+        "page": 5,
+        "text": "The reported mean square is 0.149. Dividing the sum of squares (54.811) by 340 degrees of freedom gives 0.161.",
+        "calculation": "54.811 ÷ 340 ≈ 0.161",
+        "reported": "0.149",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 7 · Psychological resilience · Between groups",
+        "anchor": "T7",
+        "page": 5,
+        "text": "The reported mean square is 0.557. Dividing the sum of squares (1.239) by 3 degrees of freedom gives 0.413.",
+        "calculation": "1.239 ÷ 3 ≈ 0.413",
+        "reported": "0.557",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 7 · Psychological resilience · Within groups",
+        "anchor": "T7",
+        "page": 5,
+        "text": "The reported mean square is 0.233. Dividing the sum of squares (47.710) by 340 degrees of freedom gives 0.140.",
+        "calculation": "47.710 ÷ 340 ≈ 0.140",
+        "reported": "0.233",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 7 · Proactive personality · Between groups",
+        "anchor": "T7",
+        "page": 5,
+        "text": "The reported mean square is 0.647. Dividing the sum of squares (2.688) by 3 degrees of freedom gives 0.896.",
+        "calculation": "2.688 ÷ 3 ≈ 0.896",
+        "reported": "0.647",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 7 · Proactive personality · Within groups",
+        "anchor": "T7",
+        "page": 5,
+        "text": "The reported mean square is 0.753. Dividing the sum of squares (270.389) by 340 degrees of freedom gives 0.795.",
+        "calculation": "270.389 ÷ 340 ≈ 0.795",
+        "reported": "0.753",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 9 · Psychological Resilience",
+        "anchor": "T9",
+        "page": 5,
+        "text": "The table reports t = 6.72. Dividing the coefficient (0.45) by its standard error (0.08) gives 5.625.",
+        "calculation": "0.45 ÷ 0.08 ≈ 5.625",
+        "reported": "6.72",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 10 · Psychological resilience",
+        "anchor": "T10",
+        "page": 5,
+        "text": "The table reports t = 5.88. Dividing the coefficient (0.37) by its standard error (0.08) gives 4.625.",
+        "calculation": "0.37 ÷ 0.08 ≈ 4.625",
+        "reported": "5.88",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 12 · 6–11 years · Proactive personality",
+        "anchor": "T12",
+        "page": 6,
+        "text": "The table reports t = 5.18. Dividing the coefficient (0.31) by its standard error (0.08) gives 3.875.",
+        "calculation": "0.31 ÷ 0.08 ≈ 3.875",
+        "reported": "5.18",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      }
+    ]
+  },
+  {
+    "doi": "10.1002/fsn3.72084",
+    "pmid": "42415837",
+    "pmcid": "PMC13338709",
+    "title": "Foam‐Mat Drying of Camel Milk: Evaluation of Physicochemical Quality Attributes and Powder Properties",
+    "journal": "Food Science & Nutrition",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 4 · Model · Foam density",
+        "anchor": "fsn372084-tbl-0004",
+        "page": 6,
+        "text": "The reported mean square is 0.047. Dividing the sum of squares (0.19) by 9 degrees of freedom gives 0.02111.",
+        "calculation": "0.19 ÷ 9 ≈ 0.02111",
+        "reported": "0.047",
+        "date": "2026-12-24",
+        "pdfHash": "ca02d986dc7a45b844d16c1617367d72b239889e0bf48e81ad8b1f7af393af2d"
+      }
+    ]
+  },
+  {
+    "doi": "10.1186/s12868-026-01006-5",
+    "pmid": "42045817",
+    "pmcid": "PMC13255382",
+    "title": "Neural and emotional responses to mood induction and emotional design in multimedia learning",
+    "journal": "BMC Neuroscience",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 1 · Mood Induction · Transfer",
+        "anchor": "Tab1",
+        "page": 8,
+        "text": "The reported mean square is 6.12. Dividing the sum of squares (19.37) by 3 degrees of freedom gives 6.457.",
+        "calculation": "19.37 ÷ 3 ≈ 6.457",
+        "reported": "6.12",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 1 · Mood Induction & Emotional Design (Interaction) · Retention",
+        "anchor": "Tab1",
+        "page": 8,
+        "text": "The reported mean square is 4.24. Dividing the sum of squares (15.26) by 3 degrees of freedom gives 5.087.",
+        "calculation": "15.26 ÷ 3 ≈ 5.087",
+        "reported": "4.24",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 2 · Fixation · Between Groups",
+        "anchor": "Tab2",
+        "page": 9,
+        "text": "The reported mean square is 578.32. Dividing the sum of squares (2536.65) by 3 degrees of freedom gives 845.550.",
+        "calculation": "2536.65 ÷ 3 ≈ 845.550",
+        "reported": "578.32",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 2 · Fixation · Within Groups",
+        "anchor": "Tab2",
+        "page": 9,
+        "text": "The reported mean square is 698.17. Dividing the sum of squares (4652.38) by 113 degrees of freedom gives 41.172.",
+        "calculation": "4652.38 ÷ 113 ≈ 41.172",
+        "reported": "698.17",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 3 · Emotional Design · Delta",
+        "anchor": "Tab3",
+        "page": 10,
+        "text": "The reported mean square is 0.003. Dividing the sum of squares (0.004) by 3 degrees of freedom gives 0.00133.",
+        "calculation": "0.004 ÷ 3 ≈ 0.00133",
+        "reported": "0.003",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 3 · Emotional Design · Gamma",
+        "anchor": "Tab3",
+        "page": 10,
+        "text": "The reported mean square is 0.002. Dividing the sum of squares (0.001) by 3 degrees of freedom gives 0.00033.",
+        "calculation": "0.001 ÷ 3 ≈ 0.00033",
+        "reported": "0.002",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 4 · Mood Induction · Positive Emotion",
+        "anchor": "Tab4",
+        "page": 11,
+        "text": "The reported mean square is 50.956. Dividing the sum of squares (145.654) by 3 degrees of freedom gives 48.551.",
+        "calculation": "145.654 ÷ 3 ≈ 48.551",
+        "reported": "50.956",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 4 · Mood Induction · Negative Emotion",
+        "anchor": "Tab4",
+        "page": 11,
+        "text": "The reported mean square is 134.652. Dividing the sum of squares (342.426) by 3 degrees of freedom gives 114.142.",
+        "calculation": "342.426 ÷ 3 ≈ 114.142",
+        "reported": "134.652",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 4 · Emotional Design · Positive Emotion",
+        "anchor": "Tab4",
+        "page": 11,
+        "text": "The reported mean square is 60.422. Dividing the sum of squares (162.834) by 3 degrees of freedom gives 54.278.",
+        "calculation": "162.834 ÷ 3 ≈ 54.278",
+        "reported": "60.422",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 4 · Emotional Design · Negative Emotion",
+        "anchor": "Tab4",
+        "page": 11,
+        "text": "The reported mean square is 262.340. Dividing the sum of squares (543.650) by 3 degrees of freedom gives 181.217.",
+        "calculation": "543.650 ÷ 3 ≈ 181.217",
+        "reported": "262.340",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      }
+    ]
+  },
+  {
+    "doi": "10.1016/j.bbrep.2026.102848",
+    "pmid": "42997485",
+    "pmcid": "PMC13742082",
+    "title": "Total polysaccharides from Taxus mairei: Optimization of ultrasound-assisted extraction and analysis of their spatiotemporal accumulation",
+    "journal": "Biochemistry and Biophysics Reports",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 2 · Model",
+        "anchor": "tbl2",
+        "page": 3,
+        "text": "The reported mean square is 9.72. Dividing the sum of squares (687.47) by 9 degrees of freedom gives 76.386.",
+        "calculation": "687.47 ÷ 9 ≈ 76.386",
+        "reported": "9.72",
+        "date": "2026-12-24",
+        "pdfHash": "e379e1b1864bfc1e00edfb543369221ef1627e79dec6b6f4832d5c7c0a1f8d0d"
+      }
+    ]
+  },
+  {
+    "doi": "10.1016/j.ibneur.2026.11.010",
+    "pmid": "43150953",
+    "pmcid": "PMC13841361",
+    "title": "Hippocampal and cardiac gene expression responses to training and silybum marianum in a rat model of post-traumatic stress disorder–induced",
+    "journal": "IBRO Neuroscience Reports",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 10 · Error (Within Groups)",
+        "anchor": "tbl0050",
+        "page": 9,
+        "text": "The reported mean square is 0.051. Dividing the sum of squares (2.550) by 40 degrees of freedom gives 0.06375. The reported value would match 50 degrees of freedom.",
+        "calculation": "2.550 ÷ 40 ≈ 0.06375",
+        "reported": "0.051",
+        "date": "2026-12-24",
+        "pdfHash": "49af091c05d6a7961825d57f10660a6ad57d423b1e91668ade28581d5c78a385"
+      },
+      {
+        "location": "Table 11 · Error (Within Groups)",
+        "anchor": "tbl0055",
+        "page": 9,
+        "text": "The reported mean square is 0.043. Dividing the sum of squares (2.150) by 40 degrees of freedom gives 0.05375. The reported value would match 50 degrees of freedom.",
+        "calculation": "2.150 ÷ 40 ≈ 0.05375",
+        "reported": "0.043",
+        "date": "2026-12-24",
+        "pdfHash": "49af091c05d6a7961825d57f10660a6ad57d423b1e91668ade28581d5c78a385"
+      }
+    ]
+  },
+  {
+    "doi": "10.1136/bmjno-2026-001709",
+    "pmid": "42825243",
+    "pmcid": "PMC13630000",
+    "title": "Prognostic value of the SPICE score for 1-year functional outcomes in patients with acute stroke requiring mechanical ventilation",
+    "journal": "BMJ Neurology Open",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 3 · Intracerebral haemorrhage",
+        "anchor": "T3",
+        "page": 6,
+        "text": "The table reports a negative likelihood ratio of 0.40. At the same threshold, 48.4% sensitivity and 97% specificity give 0.53.",
+        "calculation": "(1 − 0.484) ÷ 0.97 ≈ 0.532",
+        "reported": "0.40",
+        "date": "2026-12-24",
+        "pdfHash": "5c8f6d3fb6e7a08ff37f17c68ed9290f90a1f67b988079ec0a67e189fec709fa"
+      }
+    ]
   }
 ]

@@ -115,7 +115,7 @@ export function PaperDirectory({ checkClaim, browsePapers, coverage, weekly, fol
   const trimmedQuery = query.trim();
   const isReport = publicSource(query) || (!id && (/^https?:\/\//i.test(trimmedQuery) || /[.!?]\s+[A-Z]/.test(trimmedQuery) || /\d+\s+(?:of|out of)\s+\d+\s*\(/i.test(trimmedQuery) || trimmedQuery.length>180) && !results.length);
   const searching = browse || Boolean(query.trim());
-  const scan = id && !browse && !blind && !following && !isReport && !/^PMC/i.test(id);
+  const scan = id && !results.some(row => row.observations?.length) && !browse && !blind && !following && !isReport && !/^PMC/i.test(id);
   const action = scan ? "Check paper" : blind && results.length ? "Show papers" : isReport ? "Check claim" : open ? "Open paper" : query.trim() ? "Show results" : "Check paper";
   return (
     <>
