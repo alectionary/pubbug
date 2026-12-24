@@ -22,15 +22,18 @@ export function GET() {
       "/api/library": {
         get: {
           operationId: "readLibrary",
-          summary: "Search preserved papers or read licensed sections and tables with provenance",
+          summary: "Find open papers and retrieve citable paragraphs, table rows or full preserved text",
+          description: "Use q for the catalogue or id for a versioned contents list. With id, request either find or part. All positions start at 1. Cite the response anchor with the authors, DOI and licence. Some copies preserve only prose. Check the original for updates and omissions.",
           parameters: [
-            { name: "q", in: "query", schema: { type: "string" }, description: "Search words. Omit when using id." },
-            { name: "id", in: "query", schema: { type: "string" }, description: "DOI, PMID, PMCID or exact version.", example: "PMC6059460" },
-            { name: "part", in: "query", schema: { type: "string" }, description: "With id, select section-N, table-N or all. Omit for contents.", example: "table-2" },
+            { name: "q", in: "query", schema: { type: "string", maxLength: 256 }, description: "Search the catalogue.", example: "soccer" },
+            { name: "id", in: "query", schema: { type: "string", maxLength: 256 }, description: "DOI, PMID, PMCID or exact version.", example: "PMC6059460.1" },
+            { name: "find", in: "query", schema: { type: "string", maxLength: 256 }, description: "With id, find a case-insensitive literal phrase in paragraphs, captions or rows. Up to five snippets per page with links to exact evidence.", example: "injury" },
+            { name: "part", in: "query", schema: { type: "string", maxLength: 256 }, description: "With id, request section-1, section-1-p1, table-2, table-2-r5, table-2-r5-c2 or all. Cell positions count cells stored on that row, excluding inherited spans.", example: "table-2-r5" },
+            { name: "cursor", in: "query", schema: { type: "string", pattern: "^[1-9][0-9]{0,14}$" }, description: "Use nextCursor from the same catalogue or find query. Stop at null." },
           ],
           responses: {
-            "200": { description: "Catalogue, article contents or preserved text with CC BY attribution." },
-            "400": { description: "Invalid combination of parameters." },
+            "200": { description: "Catalogue or matches with page count, next and nextCursor, or an article index or part with attribution and source checksums." },
+            "400": { description: "Unknown, duplicate, malformed or incompatible parameters." },
             "404": { description: "No available copy or matching part." },
           },
         },

@@ -1,3 +1,4 @@
+import { LIBRARY_API } from "./library-discovery";
 import { paperLink, source as doiSource } from "../community";
 import type { PaperDossierMeta } from "../forensics/paper-fetch";
 import type { CaseStatus, CommunitySnapshot, UnifiedCase } from "../ledger";
@@ -74,6 +75,7 @@ export type PaperRecord = {
     by_id: string[];
     page: string;
     brief: string;
+    library_lookup: string | null;
     cases: string[];
   };
   work: {
@@ -290,6 +292,7 @@ export function buildPaperRecord(options: {
   const pmcid = live?.pmcid || primaryCase?.pmcid || null;
   const paperIds = paperIdsForWork({ doi, pmid, pmcid });
 
+  const libraryId = pmcid || pmid || (/^10\.\d{4,9}\//.test(doi) ? doi : null);
   const parsedInput = parsePaperSlugId(options.queryId);
   if (parsedInput && !paperIds.includes(parsedInput.slug)) {
     paperIds.push(parsedInput.slug);
@@ -405,6 +408,7 @@ export function buildPaperRecord(options: {
       by_id: paperIds.map((id) => ORIGIN + paperRecordJsonPath(id)),
       page: ORIGIN + paperLink(doi),
       brief: ORIGIN + paperAgentBriefPath(primaryPaperId),
+      library_lookup: libraryId ? LIBRARY_API + "?id=" + encodeURIComponent(libraryId) : null,
       cases: matchedCases.map((c) => `${ORIGIN}/api/cases/${encodeURIComponent(c.slug)}`),
     },
     work: {
@@ -489,6 +493,7 @@ export function renderPaperAgentBrief(record: PaperRecord): string {
     `PUBBUG PAPER BRIEF: ${record.work.title}`,
     `DOI: ${record.work.doi}`,
   ];
+  if (record.addresses.library_lookup) lines.push(`CHECK FOR A PRESERVED COPY: ${record.addresses.library_lookup}`);
   if (record.work.pmid) lines.push(`PMID: ${record.work.pmid}`);
   if (record.work.pmcid) lines.push(`PMCID: ${record.work.pmcid}`);
   lines.push(
@@ -610,7 +615,7 @@ export function buildPapersIndex(
     unique_papers: records.length,
     resolvable_ids: Object.keys(papers).length,
     how_to_use:
-      "Build a paper id from a PMID (pmid-<number>), PMCID (pmcid-pmc<number>), or DOI (doi- followed by lowercase DOI with non-alphanumeric runs turned into single hyphens). GET https://pubbug.org/paper/<paper-id>.json. A 404 says nothing about the paper; check Crossref and PubMed yourself.",
+      "Build a paper id from a PMID (pmid-<number>), PMCID (pmcid-pmc<number>), or DOI (doi- followed by lowercase DOI with non-alphanumeric runs turned into single hyphens). GET https://pubbug.org/paper/<paper-id>.json. Use addresses.library_lookup to check for a preserved copy. A 404 says nothing about the paper. Check Crossref and PubMed for updates.",
     papers,
     records,
   };

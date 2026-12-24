@@ -42,6 +42,7 @@ Disallow: /api/account
 
 Host: https://pubbug.org
 Sitemap: https://pubbug.org/sitemap.xml
+Sitemap: https://pubbug.org/library-sitemap.xml
 `;
 
   return new Response(body, {

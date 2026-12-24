@@ -1248,9 +1248,7 @@ async function runTool(
   }
 
   if (name === "read_library") {
-    const { status, body } = await libraryRequest({
-      q: String(args.q ?? ""), id: String(args.id ?? ""), part: String(args.part ?? ""),
-    });
+    const { status, body } = await libraryRequest(args);
     return status === 200 ? ok(body) : fail("error" in body ? body.error : "No reviewed copy available.");
   }
 

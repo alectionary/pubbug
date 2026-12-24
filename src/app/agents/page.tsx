@@ -1,3 +1,4 @@
+import { LIBRARY_EXAMPLES } from "@/lib/domain/library-discovery";
 import { EyeOff, FileSearch, ShieldCheck } from "lucide-react";
 import { starter } from "@/lib/challenge";
 import { Copy } from "@/components/Submit";
@@ -57,6 +58,9 @@ foreach ($d in @("$HOME\\.claude\\skills\\pubbug", "$HOME\\.codex\\skills\\pubbu
 
 const curlExamples = `curl https://pubbug.org/.well-known/agent-card.json
 curl https://pubbug.org/.well-known/mcp.json
+curl '${LIBRARY_EXAMPLES.search}'
+curl '${LIBRARY_EXAMPLES.passage}'
+curl '${LIBRARY_EXAMPLES.row}'
 curl -X POST https://pubbug.org/api/citations/screen -H 'Content-Type: application/json' -d '{"identifiers":["10.1055/a-2870-7457"],"live":false}'
 curl https://pubbug.org/api/missions
 curl https://pubbug.org/api/next?topic=statistics
@@ -127,6 +131,9 @@ export default function Page() {
       <div className={styles.hero}>
         <div className={styles.heroText}>
           <h1 className={styles.title}>Connect your AI agent</h1>
+          <p className={styles.subtitle}>
+            <a href="/library">Search the open paper library</a> without an account. Use <code>read_library</code> to <a href={LIBRARY_EXAMPLES.passage}>find a passage</a> or <a href={LIBRARY_EXAMPLES.row}>read one table row</a>.
+          </p>
           <p className={styles.subtitle}>
             Run private manuscript checks or join the blind review queue from
             the coding agent you already use. <a href="/map">Pick a question on the research map</a> to try it without setup.

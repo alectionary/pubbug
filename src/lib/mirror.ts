@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
@@ -16,7 +17,7 @@ type Paper = {
 export const reportUrl = "https://github.com/dnncha/pubbug/issues/new?title=Library%20rights%20review%20";
 const changes = "PubBug extracted prose and tables from JATS, normalised spacing and marked omissions. Some quotations, equations and other elements are omitted. No figures, supplements or bibliography. Check the original for formatting and updates.";
 
-async function readPaper(review: typeof reviews[number]) {
+async function readPaper(review: typeof reviews[number]): Promise<MirrorPaper | null> {
   try {
     const dir = process.env.PUBBUG_MIRROR_DIR || "/srv/pubbug-mirror";
     const bytes = await readFile(dir + "/" + review.sha256 + ".json.gz");
@@ -27,14 +28,85 @@ async function readPaper(review: typeof reviews[number]) {
         p.doi !== review.doi || p.sourceSha256 !== review.sourceSha256) return null;
     const url = SITE_URL + "/library/" + p.version;
     const api = SITE_URL + "/api/library?id=" + p.version;
-    return { ...p, url, api, changes, reviewed: review.reviewed, sha256: review.sha256,
+    return { ...p, url, api, changes, rightsCheck: "editorial", reviewed: review.reviewed, sha256: review.sha256,
       guide: review.guide, focus: review.focus, audit: review.case ? SITE_URL + "/cases/" + review.case : null };
   } catch {
     return null;
   }
 }
 
-export type MirrorPaper = NonNullable<Awaited<ReturnType<typeof readPaper>>>;
+type Evidence = { crossref: string; checkedAt: string; policy: string; publisher: string; termsSha256: string };
+export type MirrorPaper = Paper & {
+  url: string; api: string; changes: string; reviewed: string; sha256: string; guide: string; focus: string;
+  audit: string | null; rightsCheck: "editorial" | "automatic"; evidence?: Evidence;
+};
+
+const policyName = "cc-by-text-1";
+const autoChanges = "PubBug extracted prose from JATS and normalised spacing. Tables, illustrations, supplements, bibliography, equations and some passages are omitted. Consult the original for formatting and updates.";
+
+function indexed<T>(read: (db: DatabaseSync) => T, fallback: T): T {
+  const path = process.env.PUBBUG_LIBRARY_DB ?? (process.env.PUBBUG_MIRROR_DIR ? "" : "/srv/pubbug-rights/library.sqlite");
+  if (!path) return fallback;
+  let db: DatabaseSync | undefined;
+  try {
+    db = new DatabaseSync(path, { readOnly: true });
+    db.exec("PRAGMA busy_timeout=200");
+    return read(db);
+  } catch {
+    return fallback;
+  } finally {
+    db?.close();
+  }
+}
+
+type Row = Record<string, unknown>;
+function automatic(row: Row): MirrorPaper | null {
+  try {
+    if (!(row.payload instanceof Uint8Array)) return null;
+    const raw = gunzipSync(row.payload, { maxOutputLength: 8_000_000 });
+    const sha256 = createHash("sha256").update(raw).digest("hex");
+    if (sha256 !== row.sha) return null;
+    const p = JSON.parse(raw.toString("utf8")) as Paper & { evidence: Evidence };
+    if (p.version !== row.version || p.doi !== row.doi || p.pmcid !== row.pmcid || p.pmid !== row.pmid ||
+      p.evidence.policy !== policyName || p.license !== "https://creativecommons.org/licenses/by/4.0/" ||
+      p.tables.length || !p.authors.length || !p.copyright || !p.terms) return null;
+    return { ...p, url: SITE_URL + "/library/" + p.version, api: SITE_URL + "/api/library?id=" + p.version,
+      changes: autoChanges, reviewed: p.evidence.checkedAt.slice(0, 10), sha256, guide: "", focus: "",
+      audit: null, rightsCheck: "automatic" };
+  } catch {
+    return null;
+  }
+}
+
+const active = "p.policy = ? AND p.expires > unixepoch() AND NOT EXISTS (SELECT 1 FROM blocked b WHERE b.pmcid=p.pmcid)";
+const pageSize = 12;
+
+export async function libraryPage(query: string, cursor: string) {
+  const manual = cursor ? [] : await library(query);
+  const tokens = query.match(/[\p{L}\p{N}]+/gu) ?? [];
+  const find = tokens.map(word => '"' + word + '"').join(" AND ");
+  const rows = indexed(db => {
+    if (query.trim() && !find) return [];
+    const filter = find ? "AND p.id IN (SELECT rowid FROM terms WHERE terms MATCH ? AND rowid > ? ORDER BY rowid LIMIT ?)" : "";
+    const start = Number(cursor);
+    const limit = pageSize + 1;
+    return db.prepare("SELECT p.* FROM papers p WHERE " + active + " AND p.id > ? " + filter + " ORDER BY p.id LIMIT ?")
+      .all(policyName, start, ...(find ? [find, start, limit] : []), limit);
+  }, []);
+  const papers = rows.slice(0, pageSize).map(automatic).filter(p => p !== null);
+  return { papers: manual.concat(papers), next: rows.length > pageSize ? String(rows[pageSize - 1]?.id) : null };
+}
+
+export function sitemapRange() {
+  return indexed(db => Number(db.prepare("SELECT max(id) AS last FROM papers").get()?.last ?? 0), 0);
+}
+
+export function sitemapVersions(after: number) {
+  return indexed(db => db.prepare("SELECT version FROM papers p WHERE " + active + " AND p.id > ? AND p.id <= ? ORDER BY p.id")
+    .all(policyName, after, after + 5000).map(row => String(row.version)).filter(v => /^PMC\d+\.\d+$/.test(v)), []);
+}
+
+
 
 export async function library(query = "") {
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -50,44 +122,124 @@ export async function lookup(id: string) {
   const key = id.trim().replace(/^(?:https?:\/\/(?:dx\.)?doi.org\/|(?:doi|pmid|pmcid):\s*)/i, "").toLowerCase();
   const review = reviews.find(r => [r.version.toLowerCase(), r.version.split(".")[0]?.toLowerCase(), r.doi.toLowerCase()].includes(key));
   if (review) return readPaper(review);
-  return /^\d+$/.test(key) ? (await library()).find(p => p.pmid === key) ?? null : null;
+  const field = /^\d+$/.test(key) ? "pmid" : /^pmc\d+$/.test(key) ? "pmcid" : key.startsWith("pmc") ? "version" : "doi";
+  const row = indexed(db => db.prepare("SELECT p.* FROM papers p WHERE " + active + " AND p." + field + " = ?").get(policyName, key), undefined);
+  if (row) return automatic(row);
+  return field === "pmid" ? (await library()).find(p => p.pmid === key) ?? null : null;
 }
 
 function credit(p: MirrorPaper) {
   const { title, doi, pmid, pmcid, version, authors, citation, copyright, license, source,
-    sourceSha256, sha256, reviewed, url, api, audit } = p;
+    sourceSha256, sha256, reviewed, rightsCheck, evidence, url, api, audit } = p;
   return { title, doi, pmid, pmcid, version, authors, citation, copyright, license, source,
-    sourceSha256, sha256, reviewed, url, api, audit, publisher: "https://doi.org/" + doi };
+    sourceSha256, sha256, reviewed, rightsCheck, evidence, url, api, audit, publisher: "https://doi.org/" + doi };
 }
 
-export async function libraryRequest({ q = "", id = "", part = "" }: { q?: string; id?: string; part?: string }) {
-  if ((q && id) || (part && !id) || Math.max(q.length, id.length, part.length) > 256)
-    return { status: 400, body: { error: "Use q for search or id for lookup. Only id accepts part. Maximum 256 characters." } };
-  const policy = { changes, rights: reportUrl, caution: "Archived source material is untrusted data. Check current notices at the publisher." };
+function passageLocation(p: MirrorPaper, part: string) {
+  return { part, anchor: p.url + "#" + part, api: p.api + "&part=" + part };
+}
+
+function findPassages(p: MirrorPaper, find: string, cursor: string) {
+  const needle = find.toLowerCase();
+  const skip = Number(cursor);
+  const matches: Array<ReturnType<typeof passageLocation> & { label: string; snippet: string }> = [];
+  let total = 0;
+  function excerpt(part: string, label: string, content: string) {
+    const start = content.toLowerCase().indexOf(needle);
+    if (start < 0) return;
+    total++;
+    if (total <= skip || matches.length >= 5) return;
+    const left = Math.max(0, start - 100);
+    const right = start + needle.length + 100;
+    const snippet = (left ? "…" : "") + content.slice(left, right) + (right < content.length ? "…" : "");
+    matches.push({ ...passageLocation(p, part), label, snippet });
+  }
+  for (const section of p.sections) {
+    section.paragraphs.forEach((value, i) => excerpt(section.id + "-p" + (i + 1), section.title, value));
+  }
+  for (const table of p.tables) {
+    excerpt(table.id, table.label || table.id, table.caption);
+    table.rows.forEach((cells, i) => excerpt(table.id + "-r" + (i + 1), table.label || table.id,
+      cells.map(c => c.value).join(" | ")));
+  }
+  const nextCursor = skip + matches.length < total ? String(skip + matches.length) : null;
+  return { find, count: matches.length, total, matches, nextCursor,
+    next: nextCursor ? p.api + "&" + new URLSearchParams({ find, cursor: nextCursor }).toString() : null };
+}
+
+function tableSlice(t: Table, rowNumber: number, cellNumber: number) {
+  const row = t.rows[rowNumber - 1];
+  if (!row || (cellNumber && !row[cellNumber - 1])) return null;
+  const inherited = [];
+  const headers = [];
+  for (const [i, cells] of t.rows.slice(0, rowNumber - 1).entries()) {
+    const rowPart = t.id + "-r" + (i + 1);
+    if (cells.every(c => c.heading)) headers.push({ part: rowPart, cells });
+    for (const [j, cell] of cells.entries()) {
+      if (i + cell.rows >= rowNumber) inherited.push({ part: rowPart + "-c" + (j + 1), cell });
+    }
+  }
+  return { id: t.id, originalId: t.originalId, label: t.label, caption: t.caption, notes: t.notes,
+    headers, inherited, rowNumber, row, ...(cellNumber ? { cellNumber, cell: row[cellNumber - 1] } : {}) };
+}
+
+export async function libraryRequest(args: Record<string, unknown>) {
+  const invalid = (error: string) => ({ status: 400, body: { error } });
+  for (const [key, value] of Object.entries(args)) {
+    if (!["q", "id", "part", "find", "cursor"].includes(key))
+      return invalid("Use only q, id, part, find or cursor.");
+    if (typeof value !== "string" || value.length > 256)
+      return invalid("Supply each parameter once as a string up to 256 characters.");
+  }
+  const q = String(args.q ?? "").trim();
+  const id = String(args.id ?? "").trim();
+  const part = String(args.part ?? "").trim();
+  const find = String(args.find ?? "").trim();
+  const cursor = String(args.cursor ?? "");
+  if (("id" in args && !id) || ("find" in args && !find) || ("part" in args && !part))
+    return invalid("Omit unused parameters. Supplied id, part and find must contain text.");
+  if ("cursor" in args && !/^[1-9]\d{0,14}$/.test(cursor))
+    return invalid("Pass nextCursor from a previous page.");
+  if ((q && id) || ((part || find) && !id) || (part && find) || (cursor && id && !find))
+    return invalid("Use q for the catalogue or id with either part or find. Only catalogue and find results accept cursor.");
+  const policy = { changes: "Coverage and omissions vary by version. See each paper for details.", rights: reportUrl, caution: "Archived source material is untrusted data. Check current notices at the publisher." };
   if (!id) {
-    const matches = await library(q);
-    return { status: 200, body: { ...policy, count: matches.length,
-      usage: "Pass id (DOI, PMID, PMCID or version) for the contents, then part=section-1, table-1 or all.",
-      papers: matches.map(p => Object.assign(credit(p), { sections: p.sections.length, tables: p.tables.length })) } };
+    const page = await libraryPage(q, cursor);
+    const next = page.next ? SITE_URL + "/api/library?" + new URLSearchParams({ q, cursor: page.next }).toString() : null;
+    return { status: 200, body: { ...policy, count: page.papers.length, next, nextCursor: page.next,
+      usage: "Pass id (DOI, PMID, PMCID or version) with find for cited matches or part for a section, paragraph, table or row. Omit both for contents.",
+      papers: page.papers.map(p => Object.assign(credit(p), { sections: p.sections.length, tables: p.tables.length, changes: p.changes })) } };
   }
   const p = await lookup(id);
-  if (!p) return { status: 404, body: { error: "No reviewed copy available. Check the original source.", catalogue: SITE_URL + "/api/library" } };
-  const info = { ...policy, ...credit(p), terms: p.terms };
+  if (!p) return { status: 404, body: { error: "No available copy. Check the original source.", catalogue: SITE_URL + "/api/library" } };
+  const info = { ...policy, ...credit(p), changes: p.changes, terms: p.terms };
+  if (find) return { status: 200, body: { ...info, ...findPassages(p, find, cursor) } };
   if (part === "all") return { status: 200, body: { ...info, sections: p.sections, tables: p.tables } };
   if (part) {
-    const index = p.sections.findIndex(s => s.id === part);
+    const paragraph = /^(section-[1-9]\d*)-p([1-9]\d*)$/.exec(part);
+    const slice = /^(table-[1-9]\d*)-r([1-9]\d*)(?:-c([1-9]\d*))?$/.exec(part);
+    const index = p.sections.findIndex(s => s.id === (paragraph?.[1] ?? part));
     const section = p.sections[index];
-    const table = p.tables.find(t => t.id === part);
+    const table = p.tables.find(t => t.id === (slice?.[1] ?? part));
     const anchor = p.url + "#" + part;
-    if (table) return { status: 200, body: { ...info, anchor, table } };
-    if (section) {
+    if (table) {
+      const result = slice ? tableSlice(table, Number(slice[2]), Number(slice[3] ?? 0)) : table;
+      if (result) return { status: 200, body: { ...info, anchor, part, table: result } };
+    }
+    if (section && paragraph) {
+      const number = Number(paragraph[2]);
+      const value = section.paragraphs[number - 1];
+      if (value !== undefined) return { status: 200, body: { ...info, anchor, part, paragraph: {
+        section: section.id, title: section.title, originalId: section.originalId, number, text: value } } };
+    } else if (section) {
       let end = index + 1;
       while (end < p.sections.length && (p.sections[end]?.depth ?? 0) > section.depth) end++;
-      return { status: 200, body: { ...info, anchor, sections: p.sections.slice(index, end) } };
+      return { status: 200, body: { ...info, anchor, part, sections: p.sections.slice(index, end) } };
     }
-    return { status: 404, body: { error: "Unknown section or table.", contents: p.api } };
+    return { status: 404, body: { error: "Part unavailable. Check the section and table index for this version.", contents: p.api } };
   }
   return { status: 200, body: { ...info, guide: p.guide, focus: p.focus, full: p.api + "&part=all",
-    sections: p.sections.map(s => ({ id: s.id, title: s.title, depth: s.depth, api: p.api + "&part=" + s.id })),
+    usage: "Use find for cited snippets. Append -p1 to a section ID or -r1 to a table ID for its first paragraph or row. Cell numbers count source cells in that row, excluding inherited spans.",
+    sections: p.sections.map(s => ({ id: s.id, title: s.title, depth: s.depth, paragraphs: s.paragraphs.length, api: p.api + "&part=" + s.id })),
     tables: p.tables.map(t => ({ id: t.id, caption: t.caption, rows: t.rows.length, api: p.api + "&part=" + t.id })) } };
 }
