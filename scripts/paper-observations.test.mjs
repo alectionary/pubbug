@@ -30,6 +30,14 @@ test("reviewed observations resolve by title and paper identifiers", () => {
         assert.ok(label && note.context && note.detail && note.calculation);
         assert.ok(code.some(line => line.includes('load_workbook("source.xlsx"')));
         assert.ok(code.at(-1).startsWith("print("));
+        const second = note.workbook.comparison;
+        assert.equal(code.some(line => line.includes('load_workbook("table2.xlsx"')), Boolean(second));
+        if (second) {
+          assert.ok(second.label && second.label !== label);
+          assert.equal(new URL(second.url).protocol, "https:");
+          assert.match(second.hash, /^[a-f0-9]{64}$/);
+          assert.notEqual(second.hash, hash);
+        }
         continue;
       }
       assert.ok(note.text.includes(note.reported));
