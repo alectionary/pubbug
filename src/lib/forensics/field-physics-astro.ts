@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 
 interface NumVal {
   val: number;
@@ -1973,6 +1974,7 @@ export function scanPhysParticleFitStats(text: string): AdvancedFinding[] {
               computed: `χ² / ν = ${calc.toFixed(4)} (band [${calcLo.toFixed(4)}, ${calcHi.toFixed(4)}])`,
               explanation: `Dividing χ² = ${cMeta.num.raw} by ν = ${dMeta.num.raw} degrees of freedom yields χ²_red = ${calc.toFixed(4)}, contradicting reported ${rcMeta.num.raw}.`,
               assumption: "Standard reduced chi-squared χ²_red = χ² / ν on the same fit row.",
+              proof: buildVerifiedProof("ratio", [cMeta.num.val, dMeta.num.val], rcMeta.num.raw),
             });
           }
         }

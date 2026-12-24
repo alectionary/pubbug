@@ -30,6 +30,10 @@ const { scanFieldEngOmics } = tsReq("../src/lib/forensics/field-eng-omics.ts");
 const { scanFieldEconometrics } = tsReq("../src/lib/forensics/field-econometrics.ts");
 const { scanFieldPharmaId } = tsReq("../src/lib/forensics/field-pharma-id.ts");
 const { scanFieldNeuroscience } = tsReq("../src/lib/forensics/field-neuroscience.ts");
+const { scanFieldMolbioStruct } = tsReq("../src/lib/forensics/field-molbio-struct.ts");
+const { scanFieldPhysicsAstro } = tsReq("../src/lib/forensics/field-physics-astro.ts");
+const { scanFieldEeChemeSys } = tsReq("../src/lib/forensics/field-ee-cheme-sys.ts");
+const { scanFieldBayesianTrials } = tsReq("../src/lib/forensics/field-bayesian-trials.ts");
 
 function logGamma(z) {
   const g = 7;
@@ -135,6 +139,10 @@ export const FIELD_SCANNERS = [
   { id: "field_econometrics", scan: scanFieldEconometrics },
   { id: "field_pharma_id", scan: scanFieldPharmaId },
   { id: "field_neuroscience", scan: scanFieldNeuroscience },
+  { id: "field_molbio_struct", scan: scanFieldMolbioStruct },
+  { id: "field_physics_astro", scan: scanFieldPhysicsAstro },
+  { id: "field_ee_cheme_sys", scan: scanFieldEeChemeSys },
+  { id: "field_bayesian_trials", scan: scanFieldBayesianTrials },
 ];
 
 export const BUILTIN_CLEAN_CONTROLS = [
@@ -207,6 +215,26 @@ export const BUILTIN_CLEAN_CONTROLS = [
     id: "clean-neuro-1",
     domain: "field_neuroscience",
     text: "Table 1. Brain connectome graph topology.\nGroup\tγ\tλ\tσ\tQ\nControl\t1.80\t1.20\t1.50\t0.42",
+  },
+  {
+    id: "clean-molbio-1",
+    domain: "field_molbio_struct",
+    text: "Table 1. RT-qPCR gene expression.\nSample\tCt(target)\tCt(ref)\tΔCt\nControl\t24.50\t20.00\t4.50\nTreated\t22.50\t20.00\t2.50",
+  },
+  {
+    id: "clean-phys-1",
+    domain: "field_physics_astro",
+    text: "Table 1. Spectral fit statistics.\nModel\tχ²\tν\tχ²_red\nPower-law\t120.0\t100\t1.20",
+  },
+  {
+    id: "clean-ee-1",
+    domain: "field_ee_cheme_sys",
+    text: "Table 1. Catalytic reactor performance.\nCatalyst\tConversion (%)\tSelectivity (%)\tYield (%)\nCat-A\t80.0\t75.0\t60.0",
+  },
+  {
+    id: "clean-bayes-1",
+    domain: "field_bayesian_trials",
+    text: "Table 1. Bayesian model comparison.\nHypothesis\tBF10\tBF01\nH1 vs H0\t4.00\t0.25",
   },
 ];
 

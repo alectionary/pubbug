@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 
 interface NumVal {
   val: number;
@@ -546,6 +547,7 @@ export function scanBayesFactorOdds(text: string): AdvancedFinding[] {
             : "BF10 × BF01 = 1 always",
           explanation: `By definition BF01 = 1 / BF10 so BF10 × BF01 must equal 1; even across ±0.5 ULP rounding intervals, the product lies in [${prodLo.toFixed(4)}, ${prodHi.toFixed(4)}], excluding 1.`,
           assumption: "Applies when BF10 and BF01 compare the same pair of hypotheses/models on the linear (non-log) Bayes factor scale.",
+          proof: buildVerifiedProof("reciprocal", [bf10.val], bf01.raw),
         });
       }
     }

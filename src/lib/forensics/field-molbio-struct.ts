@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 
 interface NumVal {
   val: number;
@@ -1383,6 +1384,7 @@ export function scanMolbioQpcrFoldChange(text: string): AdvancedFinding[] {
             computed: `ΔCt = ${exp.toFixed(Math.max(item.d.decimals, 2))} (±${ulpSum.toFixed(3)} rounding)`,
             explanation: `Subtracting reference Ct (${item.ref.raw}) from target Ct (${item.t.raw}) yields ΔCt = ${exp.toFixed(3)}, contradicting reported ΔCt = ${item.d.raw} beyond ±0.5 ULP rounding.`,
             assumption: "Standard RT-qPCR ΔCt = Ct(target) − Ct(reference) on matched samples.",
+            proof: buildVerifiedProof("difference", [item.t.val, item.ref.val], item.d.raw),
           });
         }
       }

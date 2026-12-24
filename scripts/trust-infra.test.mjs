@@ -32,6 +32,10 @@ const { scanFieldOrgPsych } = tsReq("../src/lib/forensics/field-org-psych.ts");
 const { scanFieldSociology } = tsReq("../src/lib/forensics/field-sociology.ts");
 const { scanFieldPersonalityPsych } = tsReq("../src/lib/forensics/field-personality-psych.ts");
 const { scanFieldPsychometricsCapstone } = tsReq("../src/lib/forensics/field-psychometrics-capstone.ts");
+const { scanFieldMolbioStruct } = tsReq("../src/lib/forensics/field-molbio-struct.ts");
+const { scanFieldPhysicsAstro } = tsReq("../src/lib/forensics/field-physics-astro.ts");
+const { scanFieldEeChemeSys } = tsReq("../src/lib/forensics/field-ee-cheme-sys.ts");
+const { scanFieldBayesianTrials } = tsReq("../src/lib/forensics/field-bayesian-trials.ts");
 
 test("buildVerifiedProof returns a Proof only on verified mismatches and rejects consistent or invalid inputs", () => {
   const mismatch = buildVerifiedProof("diceIou", [0.6], "0.88");
@@ -45,7 +49,7 @@ test("buildVerifiedProof returns a Proof only on verified mismatches and rejects
   assert.ok(buildVerifiedProof("halfLifeRate", [0.1], "12.50"));
 });
 
-test("all 14 field modules emit valid, replayable Proof objects on planted contradictions", () => {
+test("all 18 field modules emit valid, replayable Proof objects on planted contradictions", () => {
   const cases = [
     {
       name: "field-ml-benchmarks (diceIou)",
@@ -145,6 +149,34 @@ test("all 14 field modules emit valid, replayable Proof objects on planted contr
       ),
       method: "ratio",
     },
+    {
+      name: "field-molbio-struct (difference qPCR ΔCt)",
+      findings: scanFieldMolbioStruct(
+        "Table 1. RT-qPCR gene expression (Livak 2^-ΔΔCt method).\nCondition\tCt target\tCt GAPDH\tΔCt\nControl\t24.00\t18.00\t6.00\nTreated\t22.00\t18.00\t2.50",
+      ),
+      method: "difference",
+    },
+    {
+      name: "field-physics-astro (ratio reduced χ²)",
+      findings: scanFieldPhysicsAstro(
+        "Table 1. Spectral fit statistics.\nModel\tχ²\tν\tχ²_red\nPower-law\t120.0\t100\t2.80",
+      ),
+      method: "ratio",
+    },
+    {
+      name: "field-ee-cheme-sys (product reactor Y=X·S)",
+      findings: scanFieldEeChemeSys(
+        "Table 1. Catalytic reactor performance.\nCatalyst\tConversion (%)\tSelectivity (%)\tYield (%)\nCat-A\t80.0\t75.0\t74.0",
+      ),
+      method: "product",
+    },
+    {
+      name: "field-bayesian-trials (reciprocal BF)",
+      findings: scanFieldBayesianTrials(
+        "Table 1. Bayesian model comparison.\nHypothesis\tBF10\tBF01\nH1 vs H0\t4.00\t0.80",
+      ),
+      method: "reciprocal",
+    },
   ];
 
   for (const tc of cases) {
@@ -207,8 +239,8 @@ test("clopperPearsonUpper95 matches exact binomial bounds and self-check sweep a
   assert.ok(Math.abs(clopperPearsonUpper95(0, 50) - 0.0711) < 2e-4);
 
   const sweep = evaluateCorpus(BUILTIN_CLEAN_CONTROLS);
-  assert.equal(sweep.documentCount, 14);
-  assert.equal(sweep.results.length, 14);
+  assert.equal(sweep.documentCount, 18);
+  assert.equal(sweep.results.length, 18);
   for (const r of sweep.results) {
     assert.equal(r.inDomainFlags, 0, `In-domain FP on ${r.detectorId}: ${JSON.stringify(r.flaggedDocs)}`);
     assert.equal(r.crossDomainFlags, 0, `Cross-domain FP bleed on ${r.detectorId}: ${JSON.stringify(r.flaggedDocs)}`);

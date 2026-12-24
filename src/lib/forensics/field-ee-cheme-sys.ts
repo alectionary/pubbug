@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 
 interface NumVal {
   val: number;
@@ -1862,6 +1863,7 @@ export function scanEngChemeReactorBalance(text: string): AdvancedFinding[] {
                 computed: `X · S = ${(yCalc * y.scale).toFixed(2)}${u} (band [${(yLo * y.scale).toFixed(2)}, ${(yHi * y.scale).toFixed(2)}]${u})`,
                 explanation: `By definition Y = X · S = ${(yCalc * y.scale).toFixed(2)}${u}, contradicting reported Y = ${y.raw} by ${(gap * y.scale).toFixed(2)}${u}.`,
                 assumption: "Applies when conversion, selectivity, and yield share the same limiting reactant and stoichiometric basis.",
+                proof: buildVerifiedProof("product", [x.v, s.v], y.v.toFixed(4)),
               });
             }
           }

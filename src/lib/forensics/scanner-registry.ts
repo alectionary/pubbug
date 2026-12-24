@@ -49,6 +49,10 @@ import { scanFieldEngOmics } from "./field-eng-omics";
 import { scanFieldEconometrics } from "./field-econometrics";
 import { scanFieldPharmaId } from "./field-pharma-id";
 import { scanFieldNeuroscience } from "./field-neuroscience";
+import { scanFieldMolbioStruct } from "./field-molbio-struct";
+import { scanFieldPhysicsAstro } from "./field-physics-astro";
+import { scanFieldEeChemeSys } from "./field-ee-cheme-sys";
+import { scanFieldBayesianTrials } from "./field-bayesian-trials";
 import { scanGenomicsAccessions } from "./genomics-qc";
 
 export interface RegisteredAdvancedScanner {
@@ -91,7 +95,7 @@ export const TEXT_ADVANCED_SCANNERS: readonly RegisteredAdvancedScanner[] = [
   { id: "psychometrics_wave14_effects", scan: scanPsychometricsWave14Effects },
   { id: "psychometrics_wave15_mixture", scan: scanPsychometricsWave15Mixture },
   { id: "psychometrics_wave16_corr", scan: scanPsychometricsWave16Corr },
-  // Field-specific Map-of-Science suites (14)
+  // Field-specific Map-of-Science suites (18)
   { id: "field_industrial_eng", scan: scanIndustrialEngineering },
   { id: "field_sociology", scan: scanFieldSociology },
   { id: "field_personality_psych", scan: scanFieldPersonalityPsych },
@@ -106,6 +110,10 @@ export const TEXT_ADVANCED_SCANNERS: readonly RegisteredAdvancedScanner[] = [
   { id: "field_econometrics", scan: scanFieldEconometrics },
   { id: "field_pharma_id", scan: scanFieldPharmaId },
   { id: "field_neuroscience", scan: scanFieldNeuroscience },
+  { id: "field_molbio_struct", scan: scanFieldMolbioStruct },
+  { id: "field_physics_astro", scan: scanFieldPhysicsAstro },
+  { id: "field_ee_cheme_sys", scan: scanFieldEeChemeSys },
+  { id: "field_bayesian_trials", scan: scanFieldBayesianTrials },
   // Genomics accession QC (ffq)
   { id: "genomics_accessions", scan: scanGenomicsAccessions },
 ];
