@@ -33,11 +33,11 @@ function unit(x: string) {
 function observation(row: z.infer<typeof rowSchema>, paper: z.infer<typeof schema>): Observation | null {
   const { table, subject, anchor, page, nums, rule } = row;
   const [a,b,c] = nums;
-  const x = Number(a), y = Number(b), z = Number(c);
+  const x = Number(a), y = Number(b), third = Number(c);
   const evidence = { anchor, page, pdfHash: paper.pdfHash, date: paper.date,
     location: table + " · " + subject + " · Row " + row.row + ", col. " + ((row.cols.at(-1) ?? 0)+1) };
   if (rule === "outside") {
-    if (x <= 0 || y <= 0 || z <= y || (x >= y && x <= z) || row.cols.length !== 1) return null;
+    if (x <= 0 || y <= 0 || third <= y || (x >= y && x <= third) || row.cols.length !== 1) return null;
     const below = x < y;
     return { ...evidence, reported: a,
       text: `The estimate of ${a} falls ${below ? "below" : "above"} its reported 95% confidence interval (${b}–${c}).`,
@@ -45,17 +45,17 @@ function observation(row: z.infer<typeof rowSchema>, paper: z.infer<typeof schem
   }
   if (y <= 0) return null;
   if (rule === "fraction") {
-    if (row.cols.length !== 1 || !Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x > y || z < 0 || z > 100 || Math.abs(100*x/y-z) <= 1) return null;
+    if (row.cols.length !== 1 || !Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x > y || third < 0 || third > 100 || Math.abs(100*x/y-third) <= 1) return null;
     const value = (100*x/y).toFixed(2);
     return { ...evidence, reported: c, text: `The table lists ${a} of ${b} as ${c}%. That fraction gives ${value}%.`,
       calculation: `100 × ${a} ÷ ${b} ≈ ${value}%` };
   }
   const ms = rule === "mean_square";
-  if (new Set(row.cols).size !== 3 || (ms && (!Number.isInteger(y) || x <= 0 || z <= 0))) return null;
+  if (new Set(row.cols).size !== 3 || (ms && (!Number.isInteger(y) || x <= 0 || third <= 0))) return null;
   const spread = ms ? 0 : unit(b);
-  if (y <= spread || Math.abs(x-y*z) <= unit(a) + y*unit(c) + spread*(Math.abs(z)+unit(c))) return null;
+  if (y <= spread || Math.abs(x-y*third) <= unit(a) + y*unit(c) + spread*(Math.abs(third)+unit(c))) return null;
   const value = Number((x/y).toPrecision(5)).toString();
-  if (Number(value) === z) return null;
+  if (Number(value) === third) return null;
   return { ...evidence, reported: c,
     text: ms ? `The reported mean square is ${c}. Dividing the sum of squares (${a}) by the degrees of freedom (${b}) gives ${value}.`
       : `The table reports t = ${c}. Dividing the coefficient (${a}) by its standard error (${b}) gives ${value}.`,

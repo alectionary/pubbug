@@ -53,7 +53,7 @@ const automatic = {
     { rule: "mean_square", nums: ["1.109","3","0.327"], cols: [1,2,3] },
     { rule: "coefficient", nums: ["-8.220","4.301","-2.256"], cols: [1,2,4] },
     { rule: "fraction", nums: ["5","20","50.0"], cols: [1] },
-  ].map((row,i) => ({...row, anchor:"T3", table:"Table 3", page:5, row:i+1, subject:"Group A"})),
+  ].map((row,i) => Object.assign(row,{ anchor:"T3", table:"Table 3", page:5, row:i+1, subject:"Group A"})),
 };
 
 test("only complete, nonduplicate records with reproducible arithmetic enter the feed", () => {
@@ -68,7 +68,7 @@ test("only complete, nonduplicate records with reproducible arithmetic enter the
     assert.deepEqual(mergeFeed(observedPapers, [{...automatic,[id]:observedPapers[0][id]}]),observedPapers);
   }
   const corrected = [["0.85","0.80","0.93"],["1.109","3","0.370"],["-8.220","4.301","-1.911"],["5","20","25.0"]];
-  assert.deepEqual(mergeFeed([], [{...automatic,rows:automatic.rows.map((r,i)=>({...r,nums:corrected[i]}))}]),[]);
+  assert.deepEqual(mergeFeed([], [{...automatic,rows:automatic.rows.map((r,i)=>Object.assign({},r,{nums:corrected[i]}))}]),[]);
 });
 
 test("replacing or withdrawing a feed updates all identifier lookups without restarting", async () => {
