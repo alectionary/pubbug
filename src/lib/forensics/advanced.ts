@@ -189,7 +189,13 @@ export interface AdvancedFinding {
     | "neuro_fmri_cluster"
     | "neuro_eeg_spectral"
     | "neuro_connectome_graph"
-    | "neuro_laterality_psychophysics";
+    | "neuro_laterality_psychophysics"
+    | "eng_ee_power_rf"
+    | "eng_battery_storage"
+    | "eng_cheme_reactor_balance"
+    | "eng_cheme_dimensionless"
+    | "eng_sys_perf_scaling"
+    | "eng_llm_eval_benchmark";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
