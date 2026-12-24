@@ -203,6 +203,12 @@ export interface AdvancedFinding {
     | "phys_xrd_condensed"
     | "phys_particle_fit_stats"
     | "phys_quantum_bounds";
+    | "eng_ee_power_rf"
+    | "eng_battery_storage"
+    | "eng_cheme_reactor_balance"
+    | "eng_cheme_dimensionless"
+    | "eng_sys_perf_scaling"
+    | "eng_llm_eval_benchmark";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
