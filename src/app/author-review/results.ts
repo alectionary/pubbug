@@ -12,7 +12,14 @@ export type Checks = ReturnType<typeof inspectLocalSources> & {
 
 export function concerns(checks: Checks, files: Source[]): LocalSourceFinding[] {
   return [
-    ...checks.flags,
+    ...checks.flags.map(item => {
+      if (item.label !== "Percentage" || !/^\d+(?:\.\d+)?$/.test(item.reason)) return item;
+      const counts = item.quote.match(/^(\d+)\s*(?:of|out of|\/)\s*(\d+)/);
+      return {
+        ...item,
+        reason: counts ? counts[1] + " ÷ " + counts[2] + " × 100 ≈ " + item.reason + "%" : item.reason + "% from the counts",
+      };
+    }),
     ...checks.specialist.findings.map(f => ({
       label: f.title, fileIndex: f.file, where: files[f.file]?.name ?? "Manuscript",
       reason: f.detail, advice: f.action, quote: f.evidence,

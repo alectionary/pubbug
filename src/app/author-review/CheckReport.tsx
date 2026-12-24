@@ -16,15 +16,17 @@ function Passage({ item, files, edit, suggest }: {
   const start = item.quote ? text.indexOf(item.quote) : -1;
   const end = start + item.quote.length;
   const unique = start >= 0 && text.indexOf(item.quote, end) < 0;
+  const before = text.slice(Math.max(0, start - 84), start).split("\n").at(-1) ?? "";
+  const after = text.slice(end, end + 84).split("\n")[0] ?? "";
   const correction = edit && suggest ? percentageEdit(text, item) : undefined;
   return <>
     <div className={s.pair}>
       <div>
         <small>{item.where}{start >= 0 && !unique && " · Repeated passage"}</small>
         <blockquote>
-          {unique && text.slice(Math.max(0, start - 84), start).replace(/^\S+\s/, start > 84 ? "… " : "$&")}
+          {unique && (before.length === 84 ? "…" + before : before)}
           <mark>{item.quote}</mark>
-          {unique && text.slice(end, end + 84).replace(/\s\S+$/, end + 84 < text.length ? " …" : "$&")}
+          {unique && (after.length === 84 ? after + "…" : after)}
         </blockquote>
       </div>
       <div>

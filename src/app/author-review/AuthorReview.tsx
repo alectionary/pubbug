@@ -987,7 +987,7 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
                 event.target.value = "";
                 if (file) void quickCheck(file, true);
               }}/>
-            <CheckReport key={index} checks={checks} files={v.files} previous={previous} draft={index + 1}
+            <CheckReport key={"local-" + index} checks={checks} files={v.files} previous={previous} draft={index + 1}
               edit={index === history.length - 1 ? editPassage : undefined}
               upload={() => revisionPicker.current?.click()} />
             {v.files.length > 1 && index === history.length - 1 && <small>A revised file replaces all files for the next check. Use Edit text to keep supplements.</small>}
