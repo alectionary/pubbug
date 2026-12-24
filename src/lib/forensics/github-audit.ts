@@ -1,4 +1,5 @@
 import { auditMlCodeFiles, type CodeAuditReport } from "./code-audit";
+import { isLikelyBidsFile } from "./bids-audit";
 
 export interface ParsedGithubTarget {
   owner: string;
@@ -29,12 +30,13 @@ export function parseGithubRepo(
   return { owner: parsed.owner, repo: parsed.repo };
 }
 
-const AUDITABLE_CODE_EXT_RE = /\.(?:py|ipynb|r|rmd|sas|inp|out|cif|ya?ml)$/i;
+const AUDITABLE_CODE_EXT_RE = /\.(?:py|ipynb|r|rmd|qmd|sas|inp|out|do|ado|m|cif|sdf|mol|smi|smiles|ya?ml)$/i;
 const BARCODE_LIST_PATH_RE =
   /(?:barcode|whitelist|onlist|cellhash|multiseq|clicktag|oligo)[^/]*\.(?:txt|tsv|csv)$/i;
 const SKIP_YAML_PATH_RE = /(?:^|\/)(?:\.github\/|docker-compose|mkdocs|pre-commit)/i;
 
 function isAuditableRepoPath(path: string): boolean {
+  if (isLikelyBidsFile(path)) return true;
   if (BARCODE_LIST_PATH_RE.test(path)) return true;
   if (!AUDITABLE_CODE_EXT_RE.test(path)) return false;
   if (/\.ya?ml$/i.test(path) && SKIP_YAML_PATH_RE.test(path)) return false;

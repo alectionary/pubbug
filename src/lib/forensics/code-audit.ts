@@ -1,6 +1,11 @@
 import { auditSemCodeFile } from "./sem-code-audit";
 import { auditCifFile } from "./cif-audit";
 import { auditBarcodeFile, auditSeqspecFile } from "./genomics-qc";
+import { auditStataCodeFile, isStataFile } from "./stata-code-audit";
+import { auditRGeneralCodeFile, isRGeneralFile } from "./r-general-code-audit";
+import { auditMatlabCodeFile, isMatlabFile } from "./matlab-code-audit";
+import { auditBidsFiles, isLikelyBidsFile } from "./bids-audit";
+import { auditChemStructureFile } from "./chem-structure-audit";
 
 export interface CodeAuditFinding {
   id: string;
@@ -45,7 +50,26 @@ export interface CodeAuditFinding {
     | "sem_bow_nonidentified"
     | "sem_duplicate_path_or_var"
     | "seqspec_validation"
-    | "qcbc_barcode_qc";
+    | "qcbc_barcode_qc"
+    | "stata_missing_gt_trap"
+    | "stata_hardcoded_row_replace"
+    | "stata_presplit_egen"
+    | "stata_seed_loop"
+    | "r_as_numeric_factor"
+    | "r_presplit_preprocess"
+    | "r_omics_raw_pvalue_as_fdr"
+    | "r_seed_scan_loop"
+    | "matlab_presplit_preprocess"
+    | "matlab_presplit_filtfilt"
+    | "matlab_circular_roi_selection"
+    | "bids_dataset_description_invalid"
+    | "bids_participants_tsv_mismatch"
+    | "bids_events_tsv_invalid"
+    | "bids_bold_sidecar_bounds"
+    | "chem_mol_valence_violation"
+    | "chem_mol_atom_overlap"
+    | "chem_mol_disconnected_salt"
+    | "chem_smiles_syntax_or_valence";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   title: string;
   snippet: string;
@@ -119,10 +143,27 @@ export function auditMlCodeFiles(
 ): CodeAuditReport {
   const findings: CodeAuditFinding[] = [];
 
+  const bidsBatch = files.filter((f) => isLikelyBidsFile(f.name));
+  if (bidsBatch.length > 0) {
+    findings.push(...auditBidsFiles(files));
+  }
+
   for (const file of files) {
     const lowerName = file.name.toLowerCase();
+    if (isLikelyBidsFile(file.name)) {
+      continue;
+    }
     if (lowerName.endsWith(".cif")) {
       findings.push(...auditCifFile(file));
+      continue;
+    }
+    if (
+      lowerName.endsWith(".sdf") ||
+      lowerName.endsWith(".mol") ||
+      lowerName.endsWith(".smi") ||
+      lowerName.endsWith(".smiles")
+    ) {
+      findings.push(...auditChemStructureFile(file));
       continue;
     }
     if (lowerName.endsWith(".yaml") || lowerName.endsWith(".yml")) {
@@ -137,6 +178,14 @@ export function auditMlCodeFiles(
       findings.push(...auditBarcodeFile(file));
       continue;
     }
+    if (isStataFile(file.name, file.content)) {
+      findings.push(...auditStataCodeFile(file));
+      continue;
+    }
+    if (isMatlabFile(file.name, file.content)) {
+      findings.push(...auditMatlabCodeFile(file));
+      continue;
+    }
     if (file.name.endsWith(".ipynb")) {
       const nbOrder = checkNotebookExecutionOrder(file.name, file.content);
       if (nbOrder) findings.push(nbOrder);
@@ -145,6 +194,10 @@ export function auditMlCodeFiles(
       ? extractNotebookCode(file.content)
       : file.content;
     findings.push(...auditSemCodeFile({ name: file.name, content: text }));
+    if (isRGeneralFile(file.name, text)) {
+      findings.push(...auditRGeneralCodeFile({ name: file.name, content: text }));
+      continue;
+    }
     const lines = text.split(/\r?\n/);
 
     const splitLines: number[] = [];

@@ -50,7 +50,15 @@ export const LOCAL_DOSSIER_EXTENSIONS = new Set([
   ".sas",
   ".inp",
   ".out",
+  ".do",
+  ".ado",
+  ".m",
   ".cif",
+  ".sdf",
+  ".mol",
+  ".smi",
+  ".smiles",
+  ".json",
   ".yaml",
   ".yml",
   ".bib",
@@ -1300,6 +1308,8 @@ export async function runLocalDossierAudit(
   let imagesAudited = 0;
 
   const decoder = new TextDecoder("utf-8", { fatal: false });
+  const bidsFiles: Array<{ name: string; content: string }> = [];
+  const { isLikelyBidsFile, auditBidsFiles } = await import("./forensics/bids-audit");
 
   for (const entry of inputs) {
     const filePath = entry.filePath;
@@ -1348,6 +1358,11 @@ export async function runLocalDossierAudit(
       }
     } else if (ext === ".csv" || ext === ".tsv") {
       const text = decoder.decode(bytes);
+      if (isLikelyBidsFile(filePath)) {
+        codeFilesAudited++;
+        bidsFiles.push({ name: filePath, content: text });
+        continue;
+      }
       const { auditBarcodeFile, isLikelyBarcodeWhitelistFile } = await import(
         "./forensics/genomics-qc"
       );
@@ -1483,8 +1498,12 @@ export async function runLocalDossierAudit(
     } else if (ext === ".r" || ext === ".sas" || ext === ".inp" || ext === ".out") {
       codeFilesAudited++;
       const { auditSemCodeFile } = await import("./forensics/sem-code-audit");
+      const { auditRGeneralCodeFile } = await import("./forensics/r-general-code-audit");
       const content = decoder.decode(bytes);
-      const semFindings = auditSemCodeFile({ name: filePath, content });
+      const semFindings = [
+        ...auditSemCodeFile({ name: filePath, content }),
+        ...(ext === ".r" ? auditRGeneralCodeFile({ name: filePath, content }) : []),
+      ];
       for (const f of semFindings) {
         findings.push({
           file: filePath,
@@ -1494,6 +1513,53 @@ export async function runLocalDossierAudit(
           detail: `${f.rule}: ${f.explanation}`,
           ruleId: `code.${f.rule}`,
         });
+      }
+    } else if (ext === ".do" || ext === ".ado") {
+      codeFilesAudited++;
+      const { auditStataCodeFile } = await import("./forensics/stata-code-audit");
+      const content = decoder.decode(bytes);
+      for (const f of auditStataCodeFile({ name: filePath, content })) {
+        findings.push({
+          file: filePath,
+          kind: "code",
+          severity: normalizeSeverity(f.severity),
+          location: `${f.file}:${f.line}`,
+          detail: `${f.rule}: ${f.explanation}`,
+          ruleId: `code.${f.rule}`,
+        });
+      }
+    } else if (ext === ".m") {
+      codeFilesAudited++;
+      const { auditMatlabCodeFile } = await import("./forensics/matlab-code-audit");
+      const content = decoder.decode(bytes);
+      for (const f of auditMatlabCodeFile({ name: filePath, content })) {
+        findings.push({
+          file: filePath,
+          kind: "code",
+          severity: normalizeSeverity(f.severity),
+          location: `${f.file}:${f.line}`,
+          detail: `${f.rule}: ${f.explanation}`,
+          ruleId: `code.${f.rule}`,
+        });
+      }
+    } else if (ext === ".sdf" || ext === ".mol" || ext === ".smi" || ext === ".smiles") {
+      codeFilesAudited++;
+      const { auditChemStructureFile } = await import("./forensics/chem-structure-audit");
+      const content = decoder.decode(bytes);
+      for (const f of auditChemStructureFile({ name: filePath, content })) {
+        findings.push({
+          file: filePath,
+          kind: "code",
+          severity: normalizeSeverity(f.severity),
+          location: `${f.file}:${f.line}`,
+          detail: `${f.rule}: ${f.explanation}`,
+          ruleId: `code.${f.rule}`,
+        });
+      }
+    } else if (ext === ".json") {
+      if (isLikelyBidsFile(filePath)) {
+        codeFilesAudited++;
+        bidsFiles.push({ name: filePath, content: decoder.decode(bytes) });
       }
     } else if (ext === ".cif") {
       codeFilesAudited++;
@@ -1664,6 +1730,19 @@ export async function runLocalDossierAudit(
         }
       } catch {
       }
+    }
+  }
+
+  if (bidsFiles.length > 0) {
+    for (const f of auditBidsFiles(bidsFiles)) {
+      findings.push({
+        file: f.file,
+        kind: "code",
+        severity: normalizeSeverity(f.severity),
+        location: `${f.file}:${f.line}`,
+        detail: `${f.rule}: ${f.explanation}`,
+        ruleId: `code.${f.rule}`,
+      });
     }
   }
 

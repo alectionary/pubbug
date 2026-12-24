@@ -34,6 +34,7 @@ const { scanFieldMolbioStruct } = tsReq("../src/lib/forensics/field-molbio-struc
 const { scanFieldPhysicsAstro } = tsReq("../src/lib/forensics/field-physics-astro.ts");
 const { scanFieldEeChemeSys } = tsReq("../src/lib/forensics/field-ee-cheme-sys.ts");
 const { scanFieldBayesianTrials } = tsReq("../src/lib/forensics/field-bayesian-trials.ts");
+const { extractLocalPdfText, extractLocalDocxText } = tsReq("../src/lib/local-dossier.ts");
 
 function logGamma(z) {
   const g = 7;
@@ -307,29 +308,49 @@ export function evaluateCorpus(documents) {
   };
 }
 
-function loadCorpusDir(dirPath) {
+async function loadCorpusDir(dirPath) {
   const docs = [];
-  const exts = new Set([".txt", ".md", ".nxml", ".xml"]);
+  const textExts = new Set([".txt", ".md", ".nxml", ".xml"]);
+  const binExts = new Set([".pdf", ".docx"]);
+  const files = [];
   function walk(dir) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
         walk(full);
-      } else if (exts.has(path.extname(entry.name).toLowerCase())) {
-        const stat = fs.statSync(full);
-        if (stat.size > 0 && stat.size < 2_500_000) {
-          docs.push({
-            id: path.relative(dirPath, full),
-            domain: "all",
-            text: fs.readFileSync(full, "utf8"),
-          });
+      } else {
+        const ext = path.extname(entry.name).toLowerCase();
+        if (textExts.has(ext) || binExts.has(ext)) {
+          const stat = fs.statSync(full);
+          if (stat.size > 0 && stat.size < 30_000_000) {
+            files.push({ full, rel: path.relative(dirPath, full), ext });
+          }
         }
       }
     }
   }
   walk(dirPath);
-  return docs.toSorted((a, b) => a.id.localeCompare(b.id));
+  for (const f of files.toSorted((a, b) => a.rel.localeCompare(b.rel))) {
+    if (textExts.has(f.ext)) {
+      docs.push({ id: f.rel, domain: "all", text: fs.readFileSync(f.full, "utf8") });
+    } else if (f.ext === ".pdf") {
+      try {
+        const res = await extractLocalPdfText(new Uint8Array(fs.readFileSync(f.full)));
+        if (res.text) docs.push({ id: f.rel, domain: "all", text: res.text });
+      } catch {
+        // skip unreadable PDFs
+      }
+    } else if (f.ext === ".docx") {
+      try {
+        const res = extractLocalDocxText(new Uint8Array(fs.readFileSync(f.full)));
+        if (res.text) docs.push({ id: f.rel, domain: "all", text: res.text });
+      } catch {
+        // skip unreadable DOCX
+      }
+    }
+  }
+  return docs;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -341,7 +362,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 
   let docs;
   if (corpusIdx >= 0 && args[corpusIdx + 1]) {
-    docs = loadCorpusDir(path.resolve(args[corpusIdx + 1]));
+    docs = await loadCorpusDir(path.resolve(args[corpusIdx + 1]));
   } else if (selfCheck || args.length === 0) {
     docs = BUILTIN_CLEAN_CONTROLS;
   } else {

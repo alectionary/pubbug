@@ -20,6 +20,11 @@ const MCP_MODULES = [
   "sem-code-audit",
   "cif-audit",
   "genomics-qc",
+  "stata-code-audit",
+  "r-general-code-audit",
+  "matlab-code-audit",
+  "bids-audit",
+  "chem-structure-audit",
   "code-audit",
   "bibtex",
 ];
