@@ -8,6 +8,17 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
     for (const [width, slug] of [[390,"wang-2020-mask-coefficients"],[1366,"PB-003"],[320,"PB-006"]]) {
       const page = await browser.newPage({viewport:{width,height:900},permissions:["clipboard-read","clipboard-write"]});
       page.setDefaultTimeout(10000);
+      const local = base === "http://127.0.0.1:3973" && process.env.PUBBUG_DB && process.env.PUBBUG_STORE_URL === "http://127.0.0.1:3978";
+      const stages = [];
+      if (local) {
+        await page.addInitScript(()=>Object.defineProperty(navigator,"webdriver",{get:()=>false}));
+        page.on("response",response=>{
+          if (!response.url().endsWith("/api/participation") || response.status()!==204) return;
+          const event = response.request().postDataJSON();
+          assert.deepEqual(Object.keys(event).toSorted(),["source","stage"]);
+          stages.push(event.stage);
+        });
+      }
       const errors = [];
       page.on("pageerror",e=>errors.push(e.message));
       const button = name=>page.getByRole("button",{name,exact:true});
@@ -52,7 +63,7 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
       const choice = rail.getByLabel("What did you find when you checked the source?");
       await choice.selectOption("Challenge");
       if (process.env.MAP_CAPTURE) {
-        await rail.locator("details[open]").filter({has:entry}).evaluate(e=>e.scrollIntoView());
+        await entry.evaluate(e=>e.closest("details").scrollIntoView());
         console.log("draft"+width+" "+(await page.screenshot({type:"jpeg",quality:80})).toString("base64"));
       }
       await fill.click();
@@ -71,9 +82,22 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
       assert.equal(await reasoning.inputValue(),data.reasoning+" Edited.");
       assert.equal(await trigger.count(),0);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-      await page.goto(base+"/map",{timeout:60000});
-      await button("Remove saved question").click();
-      await resume.waitFor({state:"detached"});
+      if (local && width !== 320) {
+        await rail.getByLabel("PubBug name").fill("mapreader-"+width);
+        await rail.getByLabel("Password",{exact:true}).fill("isolated-test-passphrase");
+        await rail.getByRole("button",{name:"Create account",exact:true}).click();
+        await rail.getByRole("button",{name:proof?"Submit challenge":"Submit comment",exact:true}).click();
+        await rail.getByText(/Published #/).waitFor();
+        await page.waitForLoadState("networkidle");
+        for (const stage of ["map_link","map_prompt","map_resume","map_import","map_published"]) {
+          assert.equal(stages.filter(x=>x===stage).length,1,stage+" in "+stages.join(", "));
+        }
+        console.log("Published isolated draft and verified participation events",slug);
+      } else {
+        await page.goto(base+"/map",{timeout:60000});
+        await button("Remove saved question").click();
+        await resume.waitFor({state:"detached"});
+      }
       assert.equal(await page.evaluate(()=>localStorage.getItem("pubbug-map-question")),null);
       await page.goto(base+reading+"?via=invite",{timeout:60000});
       assert.ok(invite.includes(await page.locator("h1").innerText()));
