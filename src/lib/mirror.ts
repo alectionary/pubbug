@@ -87,11 +87,14 @@ export async function libraryPage(query: string, cursor: string) {
   const find = tokens.map(word => '"' + word + '"').join(" AND ");
   const rows = indexed(db => {
     if (query.trim() && !find) return [];
-    const filter = find ? "AND p.id IN (SELECT rowid FROM terms WHERE terms MATCH ? AND rowid > ?)" : "";
     const start = Number(cursor);
     const limit = pageSize + 1;
-    return db.prepare("SELECT p.* FROM papers p WHERE " + active + " AND p.id > ? " + filter + " ORDER BY p.id LIMIT ?")
-      .all(policyName, start, ...(find ? [find, start] : []), limit);
+    if (find) {
+      return db.prepare("SELECT p.* FROM terms JOIN papers p ON p.id=terms.rowid WHERE terms MATCH ? AND terms.rowid > ? AND " + active + " ORDER BY terms.rowid LIMIT ?")
+        .all(find, start, policyName, limit);
+    }
+    return db.prepare("SELECT p.* FROM papers p WHERE " + active + " AND p.id > ? ORDER BY p.id LIMIT ?")
+      .all(policyName, start, limit);
   }, []);
   const papers = rows.slice(0, pageSize).map(automatic).filter(p => p !== null);
   return { papers: manual.concat(papers), next: rows.length > pageSize ? String(rows[pageSize - 1]?.id) : null };
