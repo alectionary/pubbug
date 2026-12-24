@@ -155,7 +155,7 @@ export async function generateMetadata({ params }: Props) {
   }
 
   const observation = observed?.notes[0];
-  const desc = observation ? observation.location + ". " + observation.text : [journal, year, canonicalDoi, statusParts.join(", "), firstCase?.location, firstCase?.question]
+  const desc = observation ? observation.text.length + observation.location.length <= 158 ? observation.location + ". " + observation.text : observation.location.split(" · ")[0] + ". " + observation.text : [journal, year, canonicalDoi, statusParts.join(", "), firstCase?.location, firstCase?.question]
     .filter(Boolean)
     .join(" · ");
 

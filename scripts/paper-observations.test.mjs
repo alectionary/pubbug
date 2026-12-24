@@ -42,3 +42,54 @@ test("reviewed table observations resolve by title and paper identifiers", () =>
     }
   }
 });
+
+const { mergeFeed } = require("../src/lib/observation-feed.ts");
+const automatic = {
+  doi: "10.0000/example", pmcid: "PMC1234567", pmid: "1234567", year: 2026,
+  journal: "Example", title: "Example article", date: "2026-12-24",
+  xmlHash: "a".repeat(64), pdfHash: "b".repeat(64),
+  rows: [
+    { rule: "outside", nums: ["0.60","0.80","0.93"], cols: [2] },
+    { rule: "mean_square", nums: ["1.109","3","0.327"], cols: [1,2,3] },
+    { rule: "coefficient", nums: ["-8.220","4.301","-2.256"], cols: [1,2,4] },
+    { rule: "fraction", nums: ["5","20","50.0"], cols: [1] },
+  ].map((row,i) => ({...row, anchor:"T3", table:"Table 3", page:5, row:i+1, subject:"Group A"})),
+};
+
+test("only complete, nonduplicate records with reproducible arithmetic enter the feed", () => {
+  const [record] = mergeFeed([], [automatic,automatic]);
+  assert.equal(record.notes.length,4);
+  assert.equal(record.notes[0].calculation,"0.60 < 0.80");
+  assert.equal(record.notes[3].calculation,"100 × 5 ÷ 20 ≈ 25.00%");
+  for (const change of [{doi:"bad"}, {pmid:""}, {xmlHash:"X"}, {rows:[]}, {rows: [automatic.rows[0],automatic.rows[0]]}]) {
+    assert.deepEqual(mergeFeed([], [{...automatic,...change}]), []);
+  }
+  for (const id of ["doi","pmcid","pmid"]) {
+    assert.deepEqual(mergeFeed(observedPapers, [{...automatic,[id]:observedPapers[0][id]}]),observedPapers);
+  }
+  const corrected = [["0.85","0.80","0.93"],["1.109","3","0.370"],["-8.220","4.301","-1.911"],["5","20","25.0"]];
+  assert.deepEqual(mergeFeed([], [{...automatic,rows:automatic.rows.map((r,i)=>({...r,nums:corrected[i]}))}]),[]);
+});
+
+test("replacing or withdrawing a feed updates all identifier lookups without restarting", async () => {
+  const { mkdtemp, writeFile, rename, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const dir = await mkdtemp(tmpdir()+"/pubbug-notes-");
+  const prior = process.env.PUBBUG_OBSERVATIONS_FILE;
+  const path = dir+"/current.json";
+  process.env.PUBBUG_OBSERVATIONS_FILE = path;
+  try {
+    await writeFile(path, JSON.stringify([automatic]));
+    for (const id of [automatic.doi,automatic.pmcid,"PMID:"+automatic.pmid]) assert.equal(observationsFor(id).notes.length,4);
+    for (const replacement of ["[]","{broken"]) {
+      await writeFile(dir+"/pending",replacement);
+      await rename(dir+"/pending",path);
+      assert.equal(observationsFor(automatic.doi),undefined);
+      assert.equal(observationsFor(observedPapers[0].doi),observedPapers[0]);
+    }
+  } finally {
+    if (prior === undefined) delete process.env.PUBBUG_OBSERVATIONS_FILE;
+    else process.env.PUBBUG_OBSERVATIONS_FILE=prior;
+    await rm(dir,{recursive:true});
+  }
+});
