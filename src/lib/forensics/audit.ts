@@ -48,6 +48,7 @@ import { scanFieldOrgPsych } from "./field-org-psych";
 import { scanFieldClinicalEpi } from "./field-clinical-epi";
 import { scanFieldMlBenchmarks } from "./field-ml-benchmarks";
 import { scanFieldEcologyGenetics } from "./field-ecology-genetics";
+import { scanFieldEarthEnv } from "./field-earth-env";
 import { runLogicChecks, type LogicFinding } from "./logic-checks";
 
 export interface AuditCoverage {
@@ -287,6 +288,11 @@ export async function runDeterministicAudit(
     () => scanFieldEcologyGenetics(scanBody),
     [],
   );
+  const fieldEarthEnvChecks = runIsolated(
+    "field_earth_env",
+    () => scanFieldEarthEnv(scanBody),
+    [],
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
@@ -324,6 +330,7 @@ export async function runDeterministicAudit(
     ...fieldClinicalEpiChecks,
     ...fieldMlBenchmarksChecks,
     ...fieldEcologyGeneticsChecks,
+    ...fieldEarthEnvChecks,
   ];
   const logicChecks = runIsolated(
     "logic_checks",

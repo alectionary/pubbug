@@ -51,6 +51,7 @@ import { scanFieldPsychometricsCapstone } from "@/lib/forensics/field-psychometr
 import { scanFieldOrgPsych } from "@/lib/forensics/field-org-psych";
 import { scanFieldClinicalEpi } from "@/lib/forensics/field-clinical-epi";
 import { scanFieldEcologyGenetics } from "@/lib/forensics/field-ecology-genetics";
+import { scanFieldEarthEnv } from "@/lib/forensics/field-earth-env";
 import { runLogicChecks } from "@/lib/forensics/logic-checks";
 import {
   analyzeCsvText,
@@ -382,6 +383,11 @@ function buildLocalTextAudit(
     () => scanFieldEcologyGenetics(text),
     [],
   );
+  const fieldEarthEnvChecks = runIsolated(
+    "field_earth_env",
+    () => scanFieldEarthEnv(text),
+    [],
+  );
   const advancedChecks = [
     ...mlChecks,
     ...anovaChecks,
@@ -414,6 +420,7 @@ function buildLocalTextAudit(
     ...fieldOrgPsychChecks,
     ...fieldClinicalEpiChecks,
     ...fieldEcologyGeneticsChecks,
+    ...fieldEarthEnvChecks,
   ];
   const logicChecks = runIsolated("logic_checks", () => runLogicChecks(text), []);
   const contextGuardrails = runIsolated(

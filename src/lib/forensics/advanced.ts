@@ -153,7 +153,13 @@ export interface AdvancedFinding {
     | "eco_popgen_fstats"
     | "eco_hwe_genotypes"
     | "eco_amova_closure"
-    | "eco_quantgen_heritability";
+    | "eco_quantgen_heritability"
+    | "earth_hydro_nse_rsr"
+    | "earth_hydro_kge_replay"
+    | "earth_geochem_igeo_pli"
+    | "earth_ecorisk_hakanson"
+    | "earth_health_risk_closure"
+    | "earth_soil_lulc_balance";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
