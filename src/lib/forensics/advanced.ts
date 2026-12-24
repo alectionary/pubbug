@@ -197,6 +197,12 @@ export interface AdvancedFinding {
     | "molbio_struct_table1_closure"
     | "molbio_viability_elisa_bounds"
     | "molbio_reagent_cellline_check";
+    | "phys_astro_distance_parallax"
+    | "phys_astro_stellar_exoplanet"
+    | "phys_optics_photonics"
+    | "phys_xrd_condensed"
+    | "phys_particle_fit_stats"
+    | "phys_quantum_bounds";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
