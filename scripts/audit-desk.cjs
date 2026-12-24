@@ -64,6 +64,9 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
         const response=await page.goto(base+path,{waitUntil:"networkidle"});
         assert.equal(response.status(),200);
         if (path==="/outcomes") {
+          const history = page.locator('a[href="https://bunsen.science/audits/corrections/#ortel-2020-d-dimer-baseline"]');
+          assert.ok(await history.count());
+          assert.doesNotMatch(await page.locator("body").innerText(),/Last contact/);
           const summary=await page.locator("#accountability").innerText();
           assert.match(summary,/\d+ revision notes explicitly/);
           assert.match(summary,/\d+ whole cases withdrawn/);

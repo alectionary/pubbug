@@ -1,3 +1,4 @@
+import { Correspondence } from "@/components/Correspondence";
 import { interpretation, journalLabel, revisionLabel, sourceLinks } from "@/lib/domain/finding-context";
 import { EvidenceRecord, RevisionNotice } from "@/components/EvidenceRecord";
 import { scopeOfFinding, hasAuthorReply } from "@/lib/domain/accountability";
@@ -476,7 +477,7 @@ export default async function Page({ params }: Props) {
             <div>Reported by <a href="/@bunsen">Bunsen</a> · <time>{c.publishedAt}</time> · {c.caseId}</div>
             <div>{debate ? <a href="#discussion">{debate.reports.length} {debate.reports.length === 1 ? "report" : "reports"}{debate.label && " · " + debate.label}</a> : "Community review unavailable"}</div>
             <div>Journal action — {bounds.sourceStatus === "corrected" ? "Correction" : bounds.sourceStatus === "retracted" ? "Retraction" : "None recorded"}</div>
-            {!!c.correspondence?.eventCount && <div>Correspondence with {c.correspondence.office || "the journal"} · {c.correspondence.status.replaceAll("-", " ")} · {c.correspondence.lastEventDate}</div>}
+            <Correspondence item={c}/>
             {c.publicUpdates?.map((link, index) => <a key={link} href={link}>Public update {index + 1}</a>)}
             <details>
               <summary>Publication history and downloads</summary>

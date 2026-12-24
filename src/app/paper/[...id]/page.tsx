@@ -1,3 +1,4 @@
+import { Correspondence } from "@/components/Correspondence";
 import { journalLabel, revisionLabel } from "@/lib/domain/finding-context";
 import { reviewLine, reviewStanding } from "@/lib/domain/result-check";
 import { hasAuthorReply } from "@/lib/domain/accountability";
@@ -509,7 +510,7 @@ export default async function Page({ params }: Props) {
             {meta?.isRetracted && <p>Retraction recorded. <a href={sourceUrl}>Check the publisher’s record</a></p>}
             {correspondence.map(c => <div key={c.caseId}>
               <a href={c.canonicalPath}>{c.location}</a>
-              {!!c.correspondence?.eventCount && <p>Correspondence with {c.correspondence.office || "the journal"} · {c.correspondence.status.replaceAll("-", " ")} · {c.correspondence.lastEventDate}</p>}
+              <Correspondence item={c}/>
               {c.publicUpdates?.map((link,index) => <p key={link}><a href={link}>Public update {index + 1}</a></p>)}
             </div>)}
           </section>
