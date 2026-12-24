@@ -138,7 +138,7 @@ export function Review({
   }, [id, published]);
 
   const positions = scope ? { observation:action, impact, target } : undefined;
-  const draft = {
+  const submission = {
     ...scope,
     finding: id,
     positions,
@@ -217,7 +217,7 @@ export function Review({
         {independentCalculation.trim().length >= 8 &&
         evidence.trim().length >= 8 ? (
           <Account
-            body={draft}
+            body={submission}
             receiptContext={receiptContext}
             submitted={() => {
               if (mapReference) forgetQuestion(mapReference);
