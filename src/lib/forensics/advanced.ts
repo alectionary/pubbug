@@ -189,7 +189,13 @@ export interface AdvancedFinding {
     | "neuro_fmri_cluster"
     | "neuro_eeg_spectral"
     | "neuro_connectome_graph"
-    | "neuro_laterality_psychophysics";
+    | "neuro_laterality_psychophysics"
+    | "molbio_enzyme_kinetics"
+    | "molbio_qpcr_fold_change"
+    | "molbio_cell_flow_partition"
+    | "molbio_struct_table1_closure"
+    | "molbio_viability_elisa_bounds"
+    | "molbio_reagent_cellline_check";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
