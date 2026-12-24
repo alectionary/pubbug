@@ -16,7 +16,7 @@ import styles from "./agents.module.css";
 export const metadata = buildMetadata({
   title: "Connect AI agents via MCP, API and CLI",
   description:
-    "Connect Claude Code, Codex, Cursor, Gemini CLI, T3 Code or Antigravity to PubBug’s remote MCP server, local stdio MCP or offline CLI.",
+    "Connect Claude Code, Codex, Grok Build (Cursor), Gemini CLI, T3 Code or Antigravity to PubBug’s remote MCP server, local stdio MCP or offline CLI.",
   path: "/agents",
   ogImage: {
     url: "/api/og/page-agents",
@@ -46,11 +46,11 @@ const localMcpConfig = JSON.stringify(
   2,
 );
 
-const skillInstallPosix = `mkdir -p ~/.claude/skills/pubbug ~/.codex/skills/pubbug ~/.gemini/skills/pubbug ~/.gemini/config/skills/pubbug-verify
-curl -fsSL https://pubbug.org/skill.md | tee ~/.claude/skills/pubbug/SKILL.md ~/.codex/skills/pubbug/SKILL.md ~/.gemini/skills/pubbug/SKILL.md ~/.gemini/config/skills/pubbug-verify/SKILL.md >/dev/null`;
+const skillInstallPosix = `mkdir -p ~/.claude/skills/pubbug ~/.codex/skills/pubbug ~/.gemini/skills/pubbug ~/.gemini/config/skills/pubbug-verify ~/.grok/skills/pubbug
+curl -fsSL https://pubbug.org/skill.md | tee ~/.claude/skills/pubbug/SKILL.md ~/.codex/skills/pubbug/SKILL.md ~/.gemini/skills/pubbug/SKILL.md ~/.gemini/config/skills/pubbug-verify/SKILL.md ~/.grok/skills/pubbug/SKILL.md >/dev/null`;
 
 const skillInstallWindows = `$s = (Invoke-WebRequest -UseBasicParsing https://pubbug.org/skill.md).Content
-foreach ($d in @("$HOME\\.claude\\skills\\pubbug", "$HOME\\.codex\\skills\\pubbug", "$HOME\\.gemini\\skills\\pubbug")) {
+foreach ($d in @("$HOME\\.claude\\skills\\pubbug", "$HOME\\.codex\\skills\\pubbug", "$HOME\\.gemini\\skills\\pubbug", "$HOME\\.grok\\skills\\pubbug")) {
   New-Item -ItemType Directory -Force -Path $d | Out-Null
   Set-Content -Path "$d\\SKILL.md" -Value $s -Encoding UTF8
 }`;

@@ -78,6 +78,7 @@ const ENV_ALLOWLIST = [
   "CODEX_HOME",
   "CLAUDE_CONFIG_DIR",
   "GEMINI_CLI_HOME",
+  "GROK_HOME",
   "OPENCODE_CONFIG_DIR",
   "PUBBUG_ACP_CMD",
   "PUBBUG_ACP_ARGS",
@@ -92,6 +93,9 @@ const ENV_ALLOWLIST = [
   "GOOGLE_CLOUD_PROJECT",
   "GEMINI_API_KEY",
   "GOOGLE_API_KEY",
+  "XAI_API_KEY",
+  "XAI_BASE_URL",
+  "CURSOR_API_KEY",
   "OPENROUTER_API_KEY",
   "HTTP_PROXY",
   "HTTPS_PROXY",
@@ -125,6 +129,7 @@ function buildEnv() {
     if (out.APPDATA) addDir(join(out.APPDATA, "npm"));
     if (out.USERPROFILE) {
       addDir(join(out.USERPROFILE, ".local", "bin"));
+      addDir(join(out.USERPROFILE, ".grok", "bin"));
       addDir(join(out.USERPROFILE, ".opencode", "bin"));
       addDir(join(out.USERPROFILE, ".bun", "bin"));
       addDir(join(out.USERPROFILE, ".volta", "bin"));
@@ -133,6 +138,7 @@ function buildEnv() {
     const home = out.HOME || homedir();
     const candidates = [
       join(home, ".local", "bin"),
+      join(home, ".grok", "bin"),
       join(home, ".npm-global", "bin"),
       join(home, ".opencode", "bin"),
       join(home, ".claude", "local"),
@@ -200,7 +206,7 @@ export function normalizeModel(model) {
   return MODEL_RE.test(trimmed) ? trimmed : "";
 }
 
-export function buildFlags(provider, model) {
+export function buildFlags(provider, model, options = {}) {
   const validModel = normalizeModel(model);
   if (provider === "codex") {
     const args = [
@@ -253,6 +259,27 @@ export function buildFlags(provider, model) {
     if (validModel) args.push("-m", validModel);
     return args;
   }
+  if (provider === "grok") {
+    if (options.binaryKind === "cursor-agent") {
+      const args = ["-p", "--mode", "ask", "--output-format", "stream-json"];
+      if (validModel) args.push("--model", validModel);
+      return args;
+    }
+    const args = [
+      "--sandbox",
+      "read-only",
+      "--tools",
+      "",
+      "--max-turns",
+      "1",
+      "--no-auto-update",
+      "--output-format",
+      "streaming-json",
+    ];
+    if (options.promptFile) args.push("--prompt-file", options.promptFile);
+    if (validModel) args.push("--model", validModel);
+    return args;
+  }
   if (provider === "opencode") {
     const args = ["run", "--format", "json"];
     if (validModel) args.push("--model", validModel);
@@ -275,7 +302,7 @@ export function buildFlags(provider, model) {
   return args;
 }
 
-const PROVIDERS = ["codex", "claude", "agy", "gemini", "opencode", "acp"];
+const PROVIDERS = ["codex", "claude", "agy", "gemini", "grok", "opencode", "acp"];
 const providersList = new Set(PROVIDERS);
 
 function cleanDetail(raw) {
@@ -520,6 +547,36 @@ function parseAcpConfig() {
   }
 }
 
+function resolveGrokBinary(searchPath = env.PATH) {
+  const grokPath = resolveExecutable("grok", searchPath);
+  if (grokPath) return { kind: "grok", cmd: "grok", path: grokPath };
+  const cursorAgentPath = resolveExecutable("cursor-agent", searchPath);
+  if (cursorAgentPath) {
+    return { kind: "cursor-agent", cmd: "cursor-agent", path: cursorAgentPath };
+  }
+  return null;
+}
+
+function hasGrokBuildIde(home) {
+  if (process.platform === "darwin") {
+    return (
+      existsSync("/Applications/Cursor.app/Contents/Resources/app/bin/grok-build") ||
+      existsSync("/Applications/Grok Build.app/Contents/Resources/app/bin/grok-build")
+    );
+  }
+  if (process.platform === "win32" && env.LOCALAPPDATA) {
+    return (
+      existsSync(
+        join(env.LOCALAPPDATA, "Programs", "cursor", "resources", "app", "bin", "grok-build.cmd"),
+      ) ||
+      existsSync(
+        join(env.LOCALAPPDATA, "Programs", "grok-build", "resources", "app", "bin", "grok-build.cmd"),
+      )
+    );
+  }
+  return existsSync(join(home, ".cursor"));
+}
+
 function withVersion(result, version) {
   return version ? { ...result, version } : result;
 }
@@ -755,6 +812,142 @@ async function inspectProviderUncached(provider) {
     }
   }
 
+  if (provider === "grok") {
+    const bin = resolveGrokBinary(env.PATH);
+    if (!bin) {
+      return {
+        ready: false,
+        installed: false,
+        detail: hasGrokBuildIde(home)
+          ? "Grok Build IDE detected, but CLI is not installed. Run `curl -fsSL https://grok.com/product/build/install.sh | bash` (or `grok-build agent` for cursor-agent)."
+          : "grok CLI not found on PATH. Install Grok Build CLI or cursor-agent.",
+      };
+    }
+    if (bin.kind === "cursor-agent") {
+      try {
+        const { stdout, stderr } = await execFileAsync("cursor-agent", ["status"], opts);
+        const text = cleanDetail(stdout + " " + stderr);
+        const version = parseSemver(text) || (await probeVersion("cursor-agent"));
+        if (/not logged in|not signed in|logged out|unauthenticated|run.*login/i.test(text)) {
+          if (env.CURSOR_API_KEY) {
+            return withVersion(
+              {
+                ready: true,
+                installed: true,
+                authMethod: "api-key",
+                detail: "cursor-agent using CURSOR_API_KEY",
+              },
+              version,
+            );
+          }
+          return withVersion(
+            {
+              ready: false,
+              installed: true,
+              detail: text || "Run `cursor-agent login` or set CURSOR_API_KEY.",
+            },
+            version,
+          );
+        }
+        return withVersion(
+          {
+            ready: true,
+            installed: true,
+            authMethod: "oauth",
+            detail: text || "Grok Build (cursor-agent) ready",
+          },
+          version,
+        );
+      } catch (e) {
+        const errText = cleanDetail(e?.stderr || e?.stdout || "");
+        const version = parseSemver(errText) || (await probeVersion("cursor-agent"));
+        if (env.CURSOR_API_KEY) {
+          return withVersion(
+            {
+              ready: true,
+              installed: true,
+              authMethod: "api-key",
+              detail: "cursor-agent using CURSOR_API_KEY",
+            },
+            version,
+          );
+        }
+        return withVersion(
+          {
+            ready: false,
+            installed: true,
+            detail: errText || "Run `cursor-agent login` or set CURSOR_API_KEY.",
+          },
+          version,
+        );
+      }
+    }
+    const grokDir = env.GROK_HOME || join(home, ".grok");
+    const hasAuthFile = existsSync(join(grokDir, "auth.json"));
+    try {
+      const { stdout, stderr } = await execFileAsync("grok", ["whoami"], opts);
+      const text = cleanDetail(stdout + " " + stderr);
+      const version = parseSemver(text) || (await probeVersion("grok"));
+      if (/not logged in|not signed in|logged out|unauthenticated|run.*login/i.test(text)) {
+        if (env.XAI_API_KEY) {
+          return withVersion(
+            {
+              ready: true,
+              installed: true,
+              authMethod: "api-key",
+              detail: "Grok Build CLI using XAI_API_KEY",
+            },
+            version,
+          );
+        }
+        return withVersion(
+          {
+            ready: false,
+            installed: true,
+            detail: text || "Not signed in. Run `grok login` or set XAI_API_KEY.",
+          },
+          version,
+        );
+      }
+      return withVersion(
+        {
+          ready: true,
+          installed: true,
+          authMethod: env.XAI_API_KEY ? "api-key" : "oauth",
+          detail: text || "Grok Build CLI signed in",
+        },
+        version,
+      );
+    } catch (e) {
+      if (e?.code === "ENOENT") {
+        return { ready: false, installed: false, detail: "grok CLI not found on PATH." };
+      }
+      const errText = cleanDetail(e?.stderr || e?.stdout || "");
+      const version = parseSemver(errText) || (await probeVersion("grok"));
+      if (env.XAI_API_KEY || hasAuthFile) {
+        return withVersion(
+          {
+            ready: true,
+            installed: true,
+            authMethod: env.XAI_API_KEY ? "api-key" : "oauth",
+            detail: env.XAI_API_KEY
+              ? "Grok Build CLI using XAI_API_KEY"
+              : "Grok Build CLI signed in (~/.grok/auth.json)",
+          },
+          version,
+        );
+      }
+      return withVersion(
+        {
+          ready: false,
+          installed: true,
+          detail: errText || "Not signed in. Run `grok login` or set XAI_API_KEY.",
+        },
+        version,
+      );
+    }
+  }
+
   if (provider === "opencode") {
     try {
       const { stdout } = await execFileAsync("opencode", ["--version"], opts);
@@ -803,8 +996,19 @@ async function inspectProviderUncached(provider) {
 }
 
 async function inspectProvider(provider) {
-  const executable = provider === "acp" ? parseAcpConfig().cmd || "acp" : provider;
-  const cacheKey = provider === "acp" ? `acp:${executable}` : provider;
+  const grokBin = provider === "grok" ? resolveGrokBinary(env.PATH) : null;
+  const executable =
+    provider === "acp"
+      ? parseAcpConfig().cmd || "acp"
+      : provider === "grok"
+        ? grokBin?.cmd || "grok"
+        : provider;
+  const cacheKey =
+    provider === "acp"
+      ? `acp:${executable}`
+      : provider === "grok"
+        ? `grok:${executable}`
+        : provider;
   const cached = probeCache.get(cacheKey, env.PATH, executable);
   if (cached) return cached;
   const result = await inspectProviderUncached(provider);
@@ -821,6 +1025,7 @@ async function collectStatus() {
     claude: diagnostics.claude.ready,
     agy: diagnostics.agy.ready,
     gemini: diagnostics.gemini.ready,
+    grok: diagnostics.grok.ready,
     opencode: diagnostics.opencode.ready,
     acp: diagnostics.acp.ready,
     diagnostics,
@@ -941,8 +1146,8 @@ button.onclick=async()=>{
   label.textContent="Checking local agents…";
   try{
     const issued=await (await call("/issue-session",{})).json();
-    const providers={codex:Boolean(issued.codex),claude:Boolean(issued.claude),agy:Boolean(issued.agy),gemini:Boolean(issued.gemini),opencode:Boolean(issued.opencode),acp:Boolean(issued.acp)};
-    const activeNames=[providers.codex?"Codex":"",providers.claude?"Claude Code":"",providers.gemini?"Gemini CLI":"",providers.opencode?"OpenCode":"",providers.agy?"Antigravity":"",providers.acp?"ACP":""].filter(Boolean).join(" + ") || "none signed in";
+    const providers={codex:Boolean(issued.codex),claude:Boolean(issued.claude),agy:Boolean(issued.agy),gemini:Boolean(issued.gemini),grok:Boolean(issued.grok),opencode:Boolean(issued.opencode),acp:Boolean(issued.acp)};
+    const activeNames=[providers.codex?"Codex":"",providers.claude?"Claude Code":"",providers.gemini?"Gemini CLI":"",providers.grok?"Grok Build":"",providers.opencode?"OpenCode":"",providers.agy?"Antigravity":"",providers.acp?"ACP":""].filter(Boolean).join(" + ") || "none signed in";
     connected=true;
     tell({kind:"connected",providers,diagnostics:issued.diagnostics,sessionToken:issued.sessionToken,transport:"http",version:issued.version||4,capabilities:issued.capabilities});
     label.textContent="Connected ("+activeNames+"). You can close this window — Studio connects directly now.";
@@ -1427,8 +1632,34 @@ async function run(provider, prompt, model, runRecord, res, keepAliveOnDisconnec
         AGY_AUDITOR_AGENT,
       );
     }
+    let spawnCmd = provider;
+    let flagOptions = {};
+    let stdinPayload =
+      provider === "agy"
+        ? JSON.stringify({ event: "user", message: { content: prompt } }) + "\n"
+        : prompt;
+    if (provider === "grok") {
+      const bin = resolveGrokBinary(env.PATH);
+      if (!bin) {
+        recordEvent({
+          kind: "error",
+          code: "cli_incompatible",
+          message: "grok CLI not found on PATH.",
+        });
+        return;
+      }
+      spawnCmd = bin.cmd;
+      if (bin.kind === "grok") {
+        const promptFile = join(cwd, "prompt.txt");
+        await writeFile(promptFile, prompt, "utf8");
+        flagOptions = { promptFile, binaryKind: "grok" };
+        stdinPayload = "";
+      } else {
+        flagOptions = { binaryKind: "cursor-agent" };
+      }
+    }
     emitPhase("launch", `Launching ${provider}`);
-    const child = spawn(provider, buildFlags(provider, model), {
+    const child = spawn(spawnCmd, buildFlags(provider, model, flagOptions), {
       env,
       cwd,
       windowsHide: true,
@@ -1458,11 +1689,11 @@ async function run(provider, prompt, model, runRecord, res, keepAliveOnDisconnec
     child.stderr.on("data", (chunk) => {
       stderrBuf = (stderrBuf + chunk).slice(-1600);
     });
-    child.stdin.end(
-      provider === "agy"
-        ? JSON.stringify({ event: "user", message: { content: prompt } }) + "\n"
-        : prompt,
-    );
+    if (stdinPayload) {
+      child.stdin.end(stdinPayload);
+    } else {
+      child.stdin.end();
+    }
     const markStarted = () => {
       if (!startedEmitted) {
         startedEmitted = true;
@@ -1546,6 +1777,57 @@ async function run(provider, prompt, model, runRecord, res, keepAliveOnDisconnec
       ) {
         emitDelta(event.part.text);
         result = streamedText;
+      }
+      if (
+        event.type === "text" &&
+        (typeof event.content === "string" || typeof event.data === "string")
+      ) {
+        const chunk =
+          typeof event.content === "string" ? event.content : event.data;
+        emitDelta(chunk);
+        result = streamedText;
+      }
+      if (
+        event.type === "assistant" &&
+        Array.isArray(event.message?.content)
+      ) {
+        let blockText = "";
+        for (const block of event.message.content) {
+          if (typeof block?.text === "string") blockText += block.text;
+        }
+        if (blockText) {
+          if (blockText.length > streamedText.length && blockText.startsWith(streamedText)) {
+            emitDelta(blockText.slice(streamedText.length));
+          } else if (!streamedText) {
+            emitDelta(blockText);
+          }
+          result = blockText;
+        }
+      }
+      if (
+        !event.type &&
+        !event.event &&
+        typeof event.text === "string" &&
+        event.text
+      ) {
+        result = event.text;
+        markReceived();
+      }
+      if (event.type === "end") {
+        if (streamedText && !result) result = streamedText;
+        markReceived();
+      }
+      if (event.type === "error") {
+        failed = true;
+        const errMsg =
+          typeof event.message === "string"
+            ? event.message
+            : typeof event.error === "string"
+              ? event.error
+              : typeof event.error?.message === "string"
+                ? event.error.message
+                : "";
+        if (errMsg) stderrBuf = (stderrBuf + " " + errMsg).slice(-1600);
       }
       if (
         event.type === "item.updated" &&

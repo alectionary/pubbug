@@ -287,7 +287,7 @@ export async function pair(code: string): Promise<CompanionSession> {
     !provider
   ) {
     throw Error(
-      "Check the pairing code and make sure at least one local agent (Codex, Claude Code, Antigravity, Gemini CLI, OpenCode, or ACP) is signed in.",
+      "Check the pairing code and make sure at least one local agent (Codex, Claude Code, Antigravity, Gemini CLI, Grok Build, OpenCode, or ACP) is signed in.",
     );
   }
   return {
@@ -878,7 +878,7 @@ export function approveCompanion(
       const provider = defaultCompanionProvider(providers);
       if (!provider) {
         finish(
-          "Sign in to a local agent (Codex, Claude Code, Antigravity, Gemini CLI, OpenCode, or ACP) first and reconnect.",
+          "Sign in to a local agent (Codex, Claude Code, Antigravity, Gemini CLI, Grok Build, OpenCode, or ACP) first and reconnect.",
         );
         return;
       }

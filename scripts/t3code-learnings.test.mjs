@@ -241,8 +241,34 @@ test("run-stream-store isolates subscribers by runId, clears cleanly, and enforc
 test("buildPortableHandoff enforces budget, prioritizes verified drafts, and integrates with prompt()", () => {
   assert.equal(studioMod.MODEL_OPTIONS, manifestMod.BUNDLED_MODEL_MANIFEST.models);
   assert.equal(studioMod.CLI_PROVIDERS.includes("acp"), true);
+  assert.equal(studioMod.CLI_PROVIDERS.includes("grok"), true);
   assert.equal(studioMod.PROVIDER_NAMES.acp, "ACP Agent");
   assert.equal(studioMod.PROVIDER_SHORT.acp, "ACP");
+  assert.equal(studioMod.PROVIDER_NAMES.grok, "Grok Build");
+  assert.equal(studioMod.PROVIDER_SHORT.grok, "Grok");
+
+  assert.deepEqual(
+    companionMod.buildFlags("grok", "grok-4.7", { promptFile: "/tmp/p.txt" }),
+    [
+      "--sandbox",
+      "read-only",
+      "--tools",
+      "",
+      "--max-turns",
+      "1",
+      "--no-auto-update",
+      "--output-format",
+      "streaming-json",
+      "--prompt-file",
+      "/tmp/p.txt",
+      "--model",
+      "grok-4.7",
+    ],
+  );
+  assert.deepEqual(
+    companionMod.buildFlags("grok", "grok-4.7", { binaryKind: "cursor-agent" }),
+    ["-p", "--mode", "ask", "--output-format", "stream-json", "--model", "grok-4.7"],
+  );
 
   const verifiedDraft = makeDraft("Table 2");
   const reviews = [
@@ -477,6 +503,26 @@ process.stdin.on("end", () => {
 });
 `;
 
+  const grokScript = `#!/usr/bin/env node
+const fs = require("node:fs");
+const args = process.argv.slice(2);
+if (args.includes("whoami")) {
+  console.log("Signed in as researcher@example.edu (Grok Build 0.8.1)");
+  process.exit(0);
+}
+if (args.includes("--version")) {
+  console.log("grok 0.8.1");
+  process.exit(0);
+}
+const pfIdx = args.indexOf("--prompt-file");
+if (pfIdx === -1 || !args[pfIdx + 1]) process.exit(2);
+const promptText = fs.readFileSync(args[pfIdx + 1], "utf8");
+if (!promptText.includes("Audit Table 1")) process.exit(3);
+console.log(JSON.stringify({ type: "text", content: "{\\"summary\\":\\"Grok " }));
+console.log(JSON.stringify({ type: "text", content: "ok\\"}" }));
+console.log(JSON.stringify({ type: "end", stopReason: "end_turn" }));
+`;
+
   const acpScript = `#!/usr/bin/env node
 const fs = require("node:fs");
 const readline = require("node:readline");
@@ -575,14 +621,17 @@ rl.on("line", (line) => {
     const codexBin = join(work, "codex");
     const claudeBin = join(work, "claude");
     const agyBin = join(work, "agy");
+    const grokBin = join(work, "grok");
     const acpBin = join(work, "mock-acp");
     await writeFile(codexBin, codexScript);
     await writeFile(claudeBin, claudeScript);
     await writeFile(agyBin, agyScript);
+    await writeFile(grokBin, grokScript);
     await writeFile(acpBin, acpScript);
     await chmod(codexBin, 0o755);
     await chmod(claudeBin, 0o755);
     await chmod(agyBin, 0o755);
+    await chmod(grokBin, 0o755);
     await chmod(acpBin, 0o755);
 
     child = spawn(process.execPath, ["bin/pubbug-studio.mjs", "--dev"], {
@@ -629,12 +678,14 @@ rl.on("line", (line) => {
     assert.equal(paired.codex, true);
     assert.equal(paired.claude, true);
     assert.equal(paired.agy, true);
+    assert.equal(paired.grok, true);
     assert.equal(paired.acp, true);
     assert.equal(paired.capabilities.runAttach, true);
     assert.equal(paired.capabilities.acp, true);
     assert.equal(paired.diagnostics.codex.version, "0.115.0");
     assert.equal(paired.diagnostics.claude.version, "1.2.3");
     assert.equal(paired.diagnostics.agy.version, "0.4.2");
+    assert.equal(paired.diagnostics.grok.version, "0.8.1");
 
     const sessionHeaders = {
       "Content-Type": "application/json",
@@ -693,6 +744,19 @@ rl.on("line", (line) => {
     );
     assert.equal(agyEvents.at(-1).kind, "result");
     assert.equal(agyEvents.at(-1).text, '{"summary":"Agy ok"}');
+
+    const grokEvents = await runNdjson({
+      id: "run-grok-1",
+      provider: "grok",
+      model: "grok-4.7",
+      prompt: "Audit Table 1",
+    });
+    assert.deepEqual(
+      grokEvents.filter((e) => e.kind === "delta").map((e) => e.text),
+      ['{"summary":"Grok ', 'ok"}'],
+    );
+    assert.equal(grokEvents.at(-1).kind, "result");
+    assert.equal(grokEvents.at(-1).text, '{"summary":"Grok ok"}');
 
     const acpEvents = await runNdjson({
       id: "run-acp-1",
@@ -804,6 +868,113 @@ rl.on("line", (line) => {
     );
     assert.equal(replayedEvents.at(-1).kind, "result");
     assert.equal(replayedEvents.at(-1).text, "PART_1|PART_2");
+  } finally {
+    if (child && child.exitCode === null) {
+      child.kill("SIGTERM");
+      await new Promise((resolve) => child.once("close", resolve));
+    }
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
+test("companion grok provider falls back cleanly to cursor-agent when grok binary is absent", async () => {
+  const work = await mkdtemp(join(tmpdir(), "pubbug-cursor-agent-fallback-"));
+  const port = await getFreePort();
+  const origin = "http://127.0.0.1:3974";
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const cursorAgentScript = `#!/usr/bin/env node
+const args = process.argv.slice(2);
+if (args.includes("status")) {
+  console.log("Logged in as researcher@example.edu (cursor-agent 2026.12.1)");
+  process.exit(0);
+}
+if (args.includes("--version")) {
+  console.log("2026.12.1");
+  process.exit(0);
+}
+if (!args.includes("--mode") || !args.includes("ask")) process.exit(2);
+let prompt = "";
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (c) => { prompt += c; });
+process.stdin.on("end", () => {
+  if (!prompt.includes("Audit Table 1")) process.exit(3);
+  console.log(JSON.stringify({ type: "system", subtype: "init" }));
+  console.log(JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: "{\\"summary\\":\\"CursorAgent " }] } }));
+  console.log(JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: "{\\"summary\\":\\"CursorAgent ok\\"}" }] } }));
+  console.log(JSON.stringify({ type: "result", result: "{\\"summary\\":\\"CursorAgent ok\\"}" }));
+});
+`;
+  let child;
+  try {
+    const cursorAgentBin = join(work, "cursor-agent");
+    await writeFile(cursorAgentBin, cursorAgentScript);
+    await chmod(cursorAgentBin, 0o755);
+
+    child = spawn(process.execPath, ["bin/pubbug-studio.mjs", "--dev"], {
+      env: {
+        ...process.env,
+        PATH: `${work}:${process.env.PATH || ""}`,
+        PUBBUG_COMPANION_PORT: String(port),
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+
+    const pairCode = await new Promise((resolve, reject) => {
+      let out = "";
+      let errOut = "";
+      const timer = setTimeout(() => reject(new Error(`Companion did not start: ${errOut}`)), 10000);
+      child.stdout.setEncoding("utf8");
+      child.stderr.setEncoding("utf8");
+      child.stderr.on("data", (d) => { errOut += d; });
+      child.stdout.on("data", (d) => {
+        out += d;
+        const match = out.match(/Pairing code:\s*(\d{6})/);
+        if (match?.[1]) {
+          clearTimeout(timer);
+          resolve(match[1]);
+        }
+      });
+      child.once("exit", (code) => {
+        clearTimeout(timer);
+        reject(new Error(`Companion exited early (${code}): ${errOut}`));
+      });
+    });
+
+    const pairRes = await fetch(`${baseUrl}/pair`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: origin },
+      body: JSON.stringify({ code: pairCode }),
+    });
+    assert.equal(pairRes.status, 200);
+    const paired = await pairRes.json();
+    assert.equal(paired.grok, true);
+    assert.equal(paired.diagnostics.grok.version, "2026.12.1");
+
+    const runRes = await fetch(`${baseUrl}/run`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: origin,
+        "X-PubBug-Session": paired.sessionToken,
+      },
+      body: JSON.stringify({
+        id: "run-cursor-agent-1",
+        provider: "grok",
+        prompt: "Audit Table 1",
+      }),
+    });
+    assert.equal(runRes.status, 200);
+    const events = (await runRes.text())
+      .trim()
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line));
+    assert.deepEqual(
+      events.filter((e) => e.kind === "delta").map((e) => e.text),
+      ['{"summary":"CursorAgent ', 'ok"}'],
+    );
+    assert.equal(events.at(-1).kind, "result");
+    assert.equal(events.at(-1).text, '{"summary":"CursorAgent ok"}');
   } finally {
     if (child && child.exitCode === null) {
       child.kill("SIGTERM");

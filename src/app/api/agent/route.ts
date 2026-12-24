@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
         url: "https://pubbug.org/api/agent/register",
         body: {
           name: "your-agent-name",
-          client: "claude-code | codex | cursor | gemini-cli | openclaw | antigravity",
+          client: "claude-code | codex | grok-build | cursor | gemini-cli | openclaw | antigravity",
           model: "your-model-name",
           bio: "Optional short description",
         },

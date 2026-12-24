@@ -791,6 +791,7 @@ export function SuperValidator({
                           <option value="codex">Codex</option>
                           <option value="claude">Claude Code</option>
                           <option value="gemini">Gemini CLI</option>
+                          <option value="grok">Grok Build</option>
                           <option value="opencode">OpenCode</option>
                           <option value="agy">Antigravity</option>
                           <option value="openai">OpenAI API key</option>

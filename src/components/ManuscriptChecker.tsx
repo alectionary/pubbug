@@ -1211,7 +1211,7 @@ export function ManuscriptChecker() {
                   <ShieldCheck size={15} aria-hidden="true" />
                   <span>
                     <b>Runs on your computer:</b> PubBug Companion connects this tab on{" "}
-                    <code>127.0.0.1:3976</code> to your installed Claude Code, Codex, Gemini CLI, OpenCode, or Antigravity account. Your AI tool may send the draft to its provider.
+                    <code>127.0.0.1:3976</code> to your installed Claude Code, Codex, Gemini CLI, Grok Build, OpenCode, or Antigravity account. Your AI tool may send the draft to its provider.
                   </span>
                 </p>
                 <div className={s.actionRow}>

@@ -34,6 +34,7 @@ const VALID_FAMILIES = new Set<ModelFamily>([
   "claude",
   "openai",
   "gemini",
+  "grok",
   "deepseek",
   "llama",
   "mistral",
