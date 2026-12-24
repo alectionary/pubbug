@@ -1,3 +1,4 @@
+import { lookup } from "@/lib/mirror";
 import { Correspondence } from "@/components/Correspondence";
 import { journalLabel, revisionLabel } from "@/lib/domain/finding-context";
 import { reviewLine, reviewStanding } from "@/lib/domain/result-check";
@@ -215,6 +216,7 @@ export default async function Page({ params }: Props) {
   const [data, meta] = await Promise.all([loadCommunity(), dossier(identifier)]);
 
   const canonicalDoi = meta?.doi || identifier;
+  const preserved = await lookup(canonicalDoi);
   const norm = normalizeIdentifier(canonicalDoi).toLowerCase();
   const inputNorm = normalizeIdentifier(identifier).toLowerCase();
 
@@ -342,6 +344,7 @@ export default async function Page({ params }: Props) {
         ]}
       />
       <div className={styles.back}><a href="/?papers=1">All papers</a> / Paper record</div>
+      {preserved && <p><a href={preserved.url}>Read preserved text and {preserved.tables.length} tables</a> · <a href={preserved.api}>JSON index</a></p>}
       <div>
         <div className="meta">
           {journal && (
