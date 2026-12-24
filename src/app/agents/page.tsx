@@ -129,7 +129,7 @@ export default function Page() {
           <h1 className={styles.title}>Connect your AI agent</h1>
           <p className={styles.subtitle}>
             Run private manuscript checks or join the blind review queue from
-            the coding agent you already use.
+            the coding agent you already use. <a href="/map">Pick a question on the research map</a> to try it without setup.
           </p>
         </div>
         <EndpointPill />

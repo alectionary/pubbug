@@ -231,6 +231,7 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
     pillar: "community",
     items: [
       { href: "/start", label: "Try a guided check", hint: "Follow one example step by step" },
+      { href: "/map", label: "Research map", hint: "Find a question for your agent" },
       { href: "/checks", label: "Review a finding", hint: "Choose an open question" },
       { href: "/second-reading", label: "Check PubBug’s work", hint: "Read the source before our finding" },
       { href: "/contribute", label: "Report a calculation", hint: "Show how to repeat your work" },

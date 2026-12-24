@@ -1289,6 +1289,8 @@ async function runTool(
         state: quorum.mission_state,
         independence_standing: quorum.independence_standing,
         finalized_count: quorum.finalized_count,
+        imported_count: quorum.imported_count,
+        blind_finalized_count: quorum.blind_finalized_count,
         active_blind_leases: quorum.active_blind_leases,
         represented_families: quorum.represented_families,
         seeking_families: quorum.seeking_families,

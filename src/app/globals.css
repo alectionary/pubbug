@@ -412,7 +412,7 @@ header:has(+ main .studio-open) .nav-menu-panel {
   nav > .nav-main, .nav-section strong, .nav-section button[aria-expanded=false] + div {display:none}
   .nav-menu-panel, header:has(+ main .studio-open) .nav-menu-panel {width:min(440px,100%);grid-template-columns:1fr;padding:8px;row-gap:0}
   header:has(+ main .studio-open) .nav-menu-panel {width:min(440px,100% - 24px)}
-  .nav-shortcuts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-bottom:8px}
+  .nav-shortcuts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin-bottom:8px}
   .nav-shortcuts a {display:grid;place-items:center;min-height:44px;font-size:13px;font-weight:550}
   .nav-section {border-top:1px solid var(--line);padding:3px 0}
   .nav-section button {
@@ -9399,4 +9399,8 @@ button.idea-tag.active {
   .nav-finder:has([role=status]) ~ .nav-section {display:none}
   .footer-col a {min-height:36px}
   .footer-col {gap:3px}
+}
+
+@media (min-width: 390px) and (max-width: 760px) {
+  nav > .nav-main[href="/map"] { display:inline-flex; padding-inline:4px }
 }
