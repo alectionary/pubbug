@@ -1,0 +1,1672 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { require as tsReq } from "./load-engine.mjs";
+
+const { unpackPdfFile, unpackDissertationPdf } = tsReq(
+  "../src/lib/forensics/pdf-extract.ts",
+);
+const {
+  buildSourceInventory,
+  indexDissertationStatements,
+  scanReproducibilitySeeds,
+  validateInventoryCoverage,
+  findUncitedExhibitRefs,
+  buildInventoryPlanStub,
+  segmentDissertationChapters,
+  auditDissertationByChapter,
+} = tsReq("../src/lib/forensics/dissertation-inventory.ts");
+const { runDeterministicAudit } = tsReq("../src/lib/forensics/audit.ts");
+
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const CLI_PATH = path.join(ROOT_DIR, "bin", "dissertation.mjs");
+
+function escapePdfString(text) {
+  return text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+}
+
+function buildSyntheticPdf(pageSpecs) {
+  const objects = [];
+  const totalPages = pageSpecs.length;
+  const pageObjNums = [];
+  const contentObjNums = [];
+
+  const nextObjStart = 3;
+  for (let i = 0; i < totalPages; i++) {
+    pageObjNums.push(nextObjStart + i * 2);
+    contentObjNums.push(nextObjStart + i * 2 + 1);
+  }
+  const fontRegularObj = nextObjStart + totalPages * 2;
+  const fontBoldObj = fontRegularObj + 1;
+  const fontSymbolObj = fontBoldObj + 1;
+  const fontDingbatsObj = fontSymbolObj + 1;
+  const imageObj = fontDingbatsObj + 1;
+
+  objects.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  objects.push(
+    `2 0 obj\n<< /Type /Pages /Kids [${pageObjNums.map((n) => `${n} 0 R`).join(" ")}] /Count ${totalPages} >>\nendobj\n`,
+  );
+
+  for (let i = 0; i < totalPages; i++) {
+    const spec = pageSpecs[i];
+    const parts = [];
+    let y = 740;
+    for (const ln of spec.lines ?? []) {
+      const font = ln.dingbats ? "/F4" : ln.symbol ? "/F3" : ln.bold ? "/F2" : "/F1";
+      const size = ln.fontSize ?? 11;
+      const lineY = ln.y ?? y;
+      if (Array.isArray(ln.cols) && ln.cols.length > 0) {
+        let x = 72;
+        for (const col of ln.cols) {
+          parts.push(`BT ${font} ${size} Tf ${x} ${lineY} Td (${escapePdfString(col)}) Tj ET`);
+          x += 130;
+        }
+      } else {
+        const x = ln.x ?? 72;
+        const encoded = ln.rawText ?? escapePdfString(ln.text);
+        parts.push(`BT ${font} ${size} Tf ${x} ${lineY} Td (${encoded}) Tj ET`);
+      }
+      if (ln.y === undefined) y -= 18;
+    }
+
+    if (spec.dingbatsMarkers && spec.dingbatsMarkers > 0) {
+      for (let k = 0; k < spec.dingbatsMarkers; k++) {
+        const px = 90 + (k % 15) * 18;
+        const py = 320 + Math.floor(k / 15) * 20;
+        parts.push(`BT /F4 8 Tf ${px} ${py} Td (l) Tj ET`);
+      }
+    }
+
+    if (spec.vectorSegments && spec.vectorSegments > 0) {
+      parts.push("q 1 w 72 300 m");
+      for (let k = 1; k <= spec.vectorSegments; k++) {
+        const px = 72 + (k % 200) * 2;
+        const py = 300 + ((k * 7) % 140);
+        parts.push(`${px} ${py} l`);
+      }
+      parts.push("S Q");
+    }
+
+    const rasterDim = spec.rasterRect ?? (spec.largeRaster ? [320, 240] : null);
+    if (rasterDim) {
+      parts.push(`q ${rasterDim[0]} 0 0 ${rasterDim[1]} 120 260 cm /Im1 Do Q`);
+    }
+
+    const stream = `${parts.join("\n")}\n`;
+    const xObjectRes = rasterDim ? ` /XObject << /Im1 ${imageObj} 0 R >>` : "";
+    objects.push(
+      `${pageObjNums[i]} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${fontRegularObj} 0 R /F2 ${fontBoldObj} 0 R /F3 ${fontSymbolObj} 0 R /F4 ${fontDingbatsObj} 0 R >>${xObjectRes} >> /Contents ${contentObjNums[i]} 0 R >>\nendobj\n`,
+    );
+    objects.push(
+      `${contentObjNums[i]} 0 obj\n<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}endstream\nendobj\n`,
+    );
+  }
+
+  objects.push(
+    `${fontRegularObj} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n`,
+  );
+  objects.push(
+    `${fontBoldObj} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n`,
+  );
+  objects.push(
+    `${fontSymbolObj} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>\nendobj\n`,
+  );
+  objects.push(
+    `${fontDingbatsObj} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats >>\nendobj\n`,
+  );
+  const rawPixelBytes = Buffer.from([200, 100, 50, 200, 100, 50, 200, 100, 50, 200, 100, 50]);
+  const imgHeader = `${imageObj} 0 obj\n<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ${rawPixelBytes.length} >>\nstream\n`;
+  const imgFooter = "\nendstream\nendobj\n";
+
+  const chunks = [Buffer.from("%PDF-1.4\n", "utf8")];
+  const offsets = [0];
+  let bytePos = chunks[0].length;
+
+  for (const obj of objects) {
+    offsets.push(bytePos);
+    const b = Buffer.from(obj, "utf8");
+    chunks.push(b);
+    bytePos += b.length;
+  }
+
+  offsets.push(bytePos);
+  const imgBuf = Buffer.concat([
+    Buffer.from(imgHeader, "utf8"),
+    rawPixelBytes,
+    Buffer.from(imgFooter, "utf8"),
+  ]);
+  chunks.push(imgBuf);
+  bytePos += imgBuf.length;
+
+  const totalObjects = objects.length + 1;
+  const xrefOffset = bytePos;
+  let xref = `xref\n0 ${totalObjects + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= totalObjects; i++) {
+    xref += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+  }
+  xref += `trailer\n<< /Size ${totalObjects + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  chunks.push(Buffer.from(xref, "utf8"));
+
+  return Buffer.concat(chunks);
+}
+
+test("TOC/List-of-Figures/List-of-Tables suppression and running-prose anti-FP filtering vs real dotted captions", () => {
+  const pages = [
+    {
+      pageNumber: 3,
+      text: [
+        "TABLE OF CONTENTS",
+        "Chapter 1: Introduction .................... 10",
+        "Chapter 3: Method .......................... 65",
+        "Chapter 4: Results ......................... 95",
+      ].join("\n"),
+    },
+    {
+      pageNumber: 5,
+      text: [
+        "LIST OF TABLES",
+        "Table 3.1 Simulation Settings ............... 77",
+        "Table 3.2 Descriptive Statistics ............ 82",
+        "Table A.1 Supplementary Factor Loadings ..... 180",
+      ].join("\n"),
+    },
+    {
+      pageNumber: 6,
+      text: [
+        "LIST OF FIGURES",
+        "Figure 2.1 Process Map ...................... 35",
+        "Figure 4.12 PNIE Bias by Sample Size ........ 104",
+      ].join("\n"),
+    },
+    {
+      pageNumber: 10,
+      text: [
+        "Chapter 1: Introduction",
+        "Figure 4.12 shows how PNIE bias varies across cutoff scores.",
+        "Table 3.2 summarizes means and standard deviations of the cohort.",
+        "Figure 4.",
+        "12a), plotted later, demonstrates convergence.",
+      ].join("\n"),
+      lines: [
+        { text: "Chapter 1: Introduction", bold: true },
+        { text: "Figure 4.12 shows how PNIE bias varies across cutoff scores.", bold: false },
+        { text: "Table 3.2 summarizes means and standard deviations of the cohort.", bold: false },
+        { text: "Figure 4.", bold: false },
+        { text: "12a), plotted later, demonstrates convergence.", bold: false },
+      ],
+    },
+    {
+      pageNumber: 35,
+      text: "Figure 2.1. Process map demonstrating inferential framework selection.",
+      lines: [
+        { text: "Figure 2.1. Process map demonstrating inferential framework selection.", bold: true },
+      ],
+      drawingOpCount: 12,
+      hasLargeRasterImage: false,
+    },
+    {
+      pageNumber: 77,
+      text: "Table 3.1. Simulation Settings\nCondition\tClusters\tReplications\nC1\t20\t1000",
+      lines: [
+        { text: "Table 3.1. Simulation Settings", bold: true },
+        { text: "Condition\tClusters\tReplications", bold: false },
+        { text: "C1\t20\t1000", bold: false },
+      ],
+    },
+    {
+      pageNumber: 82,
+      text: [
+        "Table 3.2. Descriptive Statistics and Correlation Matrix (N = 296)",
+        "Variable\tMean\tSD\t1\t2",
+        "X1\t4.12\t0.85\t1.00\t0.42",
+        "X2\t3.78\t0.91\t0.42\t1.00",
+      ].join("\n"),
+      lines: [
+        { text: "Table 3.2. Descriptive Statistics and Correlation Matrix (N = 296)", bold: true },
+        { text: "Variable\tMean\tSD\t1\t2", bold: false },
+      ],
+    },
+    {
+      pageNumber: 104,
+      text: "Figure 4.12: PNIE Bias by Sample Size and Effect Sizes of a and b",
+      lines: [
+        { text: "Figure 4.12: PNIE Bias by Sample Size and Effect Sizes of a and b", bold: true },
+      ],
+      drawingOpCount: 420,
+      hasLargeRasterImage: false,
+    },
+    {
+      pageNumber: 115,
+      text: "Figure 4.17: PNIE Type I Error Rate by Sample Size",
+      lines: [
+        { text: "Figure 4.17: PNIE Type I Error Rate by Sample Size", bold: true },
+      ],
+      drawingOpCount: 4,
+      rasterImageCount: 1,
+      hasLargeRasterImage: true,
+    },
+    {
+      pageNumber: 180,
+      text: "Appendix A: Supplementary Tables\nTable A.1: Supplementary Factor Loadings and Standard Deviations\nItem\tLoading\tSD\nI1\t0.81\t0.64",
+      lines: [
+        { text: "Appendix A: Supplementary Tables", bold: true },
+        { text: "Table A.1: Supplementary Factor Loadings and Standard Deviations", bold: true },
+      ],
+    },
+  ];
+
+  const inv = buildSourceInventory(pages, { filename: "chen-koziol-synthetic.pdf" });
+  const byLabel = new Map(inv.items.map((i) => [i.label, i]));
+
+  assert.equal(inv.items.length, 6);
+  assert.equal(byLabel.get("Figure 2.1")?.page, 35);
+  assert.equal(byLabel.get("Figure 2.1")?.mode, "none");
+  assert.equal(byLabel.get("Table 3.1")?.page, 77);
+  assert.equal(byLabel.get("Table 3.1")?.moments, false);
+  assert.equal(byLabel.get("Table 3.2")?.page, 82);
+  assert.equal(byLabel.get("Table 3.2")?.moments, true);
+  assert.equal(byLabel.get("Figure 4.12")?.page, 104);
+  assert.equal(byLabel.get("Figure 4.12")?.mode, "vector");
+  assert.equal(byLabel.get("Figure 4.17")?.page, 115);
+  assert.equal(byLabel.get("Figure 4.17")?.mode, "raster");
+  assert.equal(byLabel.get("Table A.1")?.page, 180);
+  assert.equal(byLabel.get("Table A.1")?.moments, true);
+  assert.equal(inv.summary.momentTables, 2);
+  assert.equal(inv.summary.vectorFigures, 1);
+  assert.equal(inv.summary.rasterFigures, 1);
+  assert.equal(inv.summary.noneFigures, 1);
+
+  const phantomErrors = findUncitedExhibitRefs(
+    "We checked Table 3.2, Figure 4.12, and Figure 9.9 in the appendix.",
+    inv,
+  );
+  assert.equal(phantomErrors.length, 1);
+  assert.match(phantomErrors[0], /Figure 9\.9/);
+});
+
+test("Formal statement, hypothesis, research question, and PRNG seed indexing", () => {
+  const pages = [
+    {
+      pageNumber: 2,
+      text: [
+        "TABLE OF CONTENTS",
+        "Theorem 3.1 Asymptotic Bias .................... 45",
+      ].join("\n"),
+    },
+    {
+      pageNumber: 12,
+      text: [
+        "Chapter 1: Foundations",
+        "Research Question 1: Does weighting reduce bias under informative sampling?",
+        "RQ2: How sensitive is coverage to cluster size?",
+        "Hypothesis 1: Weighted estimators achieve nominal 95% coverage.",
+        "H2: Unweighted multilevel estimates exhibit upward bias under informative selection.",
+        "Definition 1.1. Informative cluster sampling occurs when selection depends on random effects.",
+      ].join("\n"),
+    },
+    {
+      pageNumber: 45,
+      text: [
+        "Chapter 3: Theory",
+        "Theorem 3.1. Under regularity conditions, the pseudo-ML estimator is consistent.",
+        "Lemma 4.2. The sandwich variance converges in probability to the asymptotic covariance.",
+        "Conjecture 5.1. Bootstrap intervals outperform Taylor linearization when G < 20.",
+        "Assumption 2.1. Sequential ignorability holds conditional on observed covariates X.",
+        "Open Question 5.2: What is the minimal cluster count for finite-sample debiasing?",
+      ].join("\n"),
+    },
+    {
+      pageNumber: 88,
+      text: [
+        "Chapter 3: Theory",
+        "Theorem 3.1. Proof continuation for weighted pseudo-likelihood.",
+      ].join("\n"),
+    },
+    {
+      pageNumber: 195,
+      text: [
+        "Appendix A: Simulation Code",
+        "set.seed(1313)",
+        "rng = np.random.default_rng(2024)",
+        "MONTECARLO: SEED = 98765;",
+        "call streaminit(54321);",
+        "set seed 31415",
+      ].join("\n"),
+    },
+  ];
+
+  const statements = indexDissertationStatements(pages);
+  const stmtMap = new Map(statements.map((s) => [s.label, s]));
+
+  assert.ok(stmtMap.has("Research Question 1"));
+  assert.ok(stmtMap.has("Research Question 2"));
+  assert.ok(stmtMap.has("Hypothesis 1"));
+  assert.ok(stmtMap.has("Hypothesis 2"));
+  assert.ok(stmtMap.has("Definition 1.1"));
+  assert.ok(stmtMap.has("Theorem 3.1"));
+  assert.deepEqual(stmtMap.get("Theorem 3.1")?.pages, [45, 88]);
+  assert.equal(stmtMap.get("Theorem 3.1")?.page, 45);
+  assert.ok(stmtMap.has("Lemma 4.2"));
+  assert.ok(stmtMap.has("Conjecture 5.1"));
+  assert.ok(stmtMap.has("Assumption 2.1"));
+  assert.ok(stmtMap.has("Open Question 5.2"));
+
+  const seeds = scanReproducibilitySeeds(pages);
+  assert.equal(seeds.length, 5);
+  assert.deepEqual(
+    seeds.map((s) => [s.language, s.seedValue, s.page]),
+    [
+      ["R", "1313", 195],
+      ["Python", "2024", 195],
+      ["Mplus", "98765", 195],
+      ["SAS", "54321", 195],
+      ["Stata", "31415", 195],
+    ],
+  );
+});
+
+test("Completeness gate validateInventoryCoverage enforces full exhibit, moments, identity, and exclusion accounting", () => {
+  const pages = [
+    {
+      pageNumber: 20,
+      text: "Table 1.1: Study Factors and Levels\nFactor\tLevels\nClusters\t20, 40",
+      lines: [{ text: "Table 1.1: Study Factors and Levels", bold: true }],
+    },
+    {
+      pageNumber: 82,
+      text: "Table 3.2: Correlation Matrix and Descriptive Statistics\nVar\tMean\tSD\t1\t2\nA\t3.2\t0.8\t1.00\t0.45",
+      lines: [{ text: "Table 3.2: Correlation Matrix and Descriptive Statistics", bold: true }],
+    },
+    {
+      pageNumber: 104,
+      text: "Figure 4.12: PNIE Bias by Sample Size",
+      lines: [{ text: "Figure 4.12: PNIE Bias by Sample Size", bold: true }],
+      drawingOpCount: 300,
+    },
+  ];
+  const inv = buildSourceInventory(pages, { filename: "gate-test.pdf" });
+
+  const validPlan = {
+    sourceSha256: inv.sourceSha256,
+    items: {
+      "Table 1.1": {
+        use: "read",
+        identityChecks: "none",
+        identityReason: "Experimental design factor-level matrix with no derived numeric identities.",
+      },
+      "Table 3.2": {
+        use: "read",
+        identityChecks: [
+          { identity: "Correlation matrix is symmetric and positive semidefinite", holds: true },
+          {
+            identity: "Reported indirect effect equals product of paths a*b",
+            holds: false,
+            disagreementId: "DIS-01",
+          },
+        ],
+        sufficientStatistics: {
+          found: true,
+          sufficient: true,
+          why: "Printed 2x2 correlation matrix, means, SDs, and N=296 fully reconstruct OLS/SEM fit.",
+        },
+      },
+      "Figure 4.12": {
+        use: "excluded",
+        reason: "Visual box-plot summary whose exact underlying values are tabulated in Table 4.8.",
+        usesConsidered: {
+          consistency: {
+            useful: false,
+            why: "All plotted medians match Table 4.8 directly without independent checkable ratios.",
+          },
+          reconstruction: {
+            useful: false,
+            why: "Aggregated simulation boxplots cannot reconstruct individual replication draws.",
+          },
+          evidence: {
+            useful: false,
+            why: "No disagreement in the report depends on visual whisker spacing in Figure 4.12.",
+          },
+        },
+      },
+    },
+  };
+
+  const passRes = validateInventoryCoverage(inv, validPlan);
+  assert.equal(passRes.valid, true, passRes.errors.join("\n"));
+  assert.equal(passRes.accountedExhibits, 3);
+  assert.equal(passRes.readCount, 2);
+  assert.equal(passRes.excludedCount, 1);
+
+  const missingExhibitRes = validateInventoryCoverage(inv, {
+    items: {
+      "Table 1.1": validPlan.items["Table 1.1"],
+      "Table 3.2": validPlan.items["Table 3.2"],
+    },
+  });
+  assert.equal(missingExhibitRes.valid, false);
+  assert.deepEqual(missingExhibitRes.missingLabels, ["Figure 4.12"]);
+
+  const missingMomentsRes = validateInventoryCoverage(inv, {
+    items: {
+      ...validPlan.items,
+      "Table 3.2": {
+        use: "read",
+        identityChecks: [{ identity: "Matrix PSD check", holds: true }],
+      },
+    },
+  });
+  assert.equal(missingMomentsRes.valid, false);
+  assert.ok(missingMomentsRes.errors.some((e) => e.includes("sufficientStatistics")));
+
+  const missingIdentityRes = validateInventoryCoverage(inv, {
+    items: {
+      ...validPlan.items,
+      "Table 1.1": { use: "read" },
+    },
+  });
+  assert.equal(missingIdentityRes.valid, false);
+  assert.ok(missingIdentityRes.errors.some((e) => e.includes("identityChecks")));
+
+  const badExclusionRes = validateInventoryCoverage(inv, {
+    items: {
+      ...validPlan.items,
+      "Figure 4.12": {
+        use: "excluded",
+        reason: "Skipped figure because it is a chart.",
+        usesConsidered: {
+          consistency: { useful: true, why: "Could check axis calibration against Table 4.8 values." },
+          reconstruction: { useful: false, why: "Cannot reconstruct raw draws from summary whiskers." },
+          evidence: { useful: false, why: "Does not bear on any recorded disagreement." },
+        },
+      },
+    },
+  });
+  assert.equal(badExclusionRes.valid, false);
+  assert.ok(badExclusionRes.errors.some((e) => e.includes("declinedByPerson")));
+
+  const yamlStub = buildInventoryPlanStub(inv, "yaml");
+  assert.match(yamlStub, /"Table 3\.2"/);
+  assert.match(yamlStub, /sufficientStatistics/);
+  const jsonStub = JSON.parse(buildInventoryPlanStub(inv, "json"));
+  assert.equal(jsonStub.sourceSha256, inv.sourceSha256);
+  assert.deepEqual(Object.keys(jsonStub.items).toSorted(), ["Figure 4.12", "Table 1.1", "Table 3.2"]);
+});
+
+test("320-page 400,000+ char multi-chapter dissertation audit prevents cross-chapter N drift FPs and catches Page 285 error", async () => {
+  const fillerSentence =
+    "Methodological exposition discussing multilevel estimation properties, asymptotic efficiency, weighting adjustments, and finite-sample diagnostics across nested educational designs without numeric anomalies. ";
+  const fillerBlock = fillerSentence.repeat(7);
+
+  const pages = [];
+  pages.push({
+    pageNumber: 1,
+    text: "DISSERTATION TITLE\nMultilevel and Mediated Designs Across Three Cohorts\n2026",
+  });
+  pages.push({
+    pageNumber: 2,
+    text: [
+      "TABLE OF CONTENTS",
+      "Chapter 1: Study 1 Undergraduate Cohort .......... 11",
+      "Chapter 2: Theoretical Framework ................. 71",
+      "Chapter 3: Simulation Method ..................... 141",
+      "Chapter 4: Study 2 District Cohort ............... 201",
+      "Chapter 5: Study 3 Clinical Replication .......... 261",
+      "References ....................................... 301",
+      "Appendix A: Simulation Code ...................... 313",
+    ].join("\n"),
+  });
+  for (let p = 3; p <= 10; p++) {
+    pages.push({ pageNumber: p, text: `Front matter acknowledgments page ${p}.` });
+  }
+
+  for (let p = 11; p <= 70; p++) {
+    const header = p === 11 ? "Chapter 1: Study 1 Undergraduate Cohort\n" : "Chapter 1: Study 1 Undergraduate Cohort\n";
+    const body =
+      p === 15
+        ? "In this single-wave study, a total of 296 participants (N = 296) completed the assessment. Comparison of groups yielded t(294) = 2.41, p = .017.\n"
+        : `${fillerBlock}\n`;
+    pages.push({
+      pageNumber: p,
+      text: `${header}${body}`,
+      lines: [
+        { text: "Chapter 1: Study 1 Undergraduate Cohort", bold: p === 11 },
+        { text: body.trim(), bold: false },
+      ],
+    });
+  }
+
+  for (let p = 71; p <= 140; p++) {
+    const body =
+      p === 90
+        ? "Theorem 2.1. Consistency of the weighted pseudo-maximum likelihood estimator.\n" + fillerBlock
+        : fillerBlock;
+    pages.push({
+      pageNumber: p,
+      text: `${p === 71 ? "Chapter 2: Theoretical Framework\n" : ""}${body}`,
+    });
+  }
+
+  for (let p = 141; p <= 200; p++) {
+    const body =
+      p === 155
+        ? "Table 3.2: Correlation Matrix and Descriptive Statistics\nMean\tSD\n4.10\t0.92\nset.seed(1313)\n" + fillerBlock
+        : fillerBlock;
+    pages.push({
+      pageNumber: p,
+      text: `${p === 141 ? "Chapter 3: Simulation Method\n" : ""}${body}`,
+    });
+  }
+
+  for (let p = 201; p <= 260; p++) {
+    const body =
+      p === 220
+        ? "In this independent district sample, a total of 512 students (N = 512) were evaluated. The primary contrast showed t(510) = 2.85, p = .005.\n" + fillerBlock
+        : fillerBlock;
+    pages.push({
+      pageNumber: p,
+      text: `${p === 201 ? "Chapter 4: Study 2 District Cohort\n" : ""}${body}`,
+    });
+  }
+
+  for (let p = 261; p <= 300; p++) {
+    const body =
+      p === 285
+        ? "In this third cohort, a total of 180 patients (N = 180) were evaluated. Primary outcome test reported t(178) = 4.12, p = .420 and secondary probability p = 1.45.\n" +
+          fillerBlock
+        : fillerBlock;
+    pages.push({
+      pageNumber: p,
+      text: `${p === 261 ? "Chapter 5: Study 3 Clinical Replication\n" : ""}${body}`,
+    });
+  }
+
+  for (let p = 301; p <= 312; p++) {
+    pages.push({
+      pageNumber: p,
+      text: `${p === 301 ? "References\n" : ""}Author, A. (2020). Reference entry on page ${p}. Journal of Methods, 12, 100-120.`,
+    });
+  }
+
+  for (let p = 313; p <= 320; p++) {
+    const body =
+      p === 315
+        ? "Appendix A: Simulation Code\nTable A.1: Auxiliary Parameter Grid\nset.seed(202604)\n" + fillerBlock
+        : fillerBlock;
+    pages.push({
+      pageNumber: p,
+      text: body,
+    });
+  }
+
+  const totalChars = pages.reduce((acc, p) => acc + p.text.length, 0);
+  assert.ok(totalChars > 400000, `Expected > 400,000 chars, got ${totalChars}`);
+
+  const fullText = pages.map((p) => p.text).join("\n\n");
+  const page285Offset = fullText.indexOf("t(178) = 4.12");
+  assert.ok(page285Offset > 350000, `Expected Page 285 offset > 350k, got ${page285Offset}`);
+
+  const truncatedFlatReport = await runDeterministicAudit(
+    "Truncated flat excerpt",
+    fullText.slice(0, 180000),
+  );
+  assert.equal(
+    truncatedFlatReport.statChecks.some((s) => s.rawMatch.includes("4.12")),
+    false,
+    "Old 180k-char flat truncation misses the Page 285 discrepancy",
+  );
+
+  const chapterReport = await auditDissertationByChapter(pages, {
+    filename: "three-study-dissertation.pdf",
+  });
+
+  assert.equal(chapterReport.pageCount, 320);
+  assert.ok(chapterReport.totals.scannedCharCount > 350000);
+  assert.equal(chapterReport.inventory.summary.seeded, true);
+  assert.equal(chapterReport.inventory.summary.seedCount, 2);
+
+  const ch1 = chapterReport.chapters.find((c) => c.chapter.id === "chapter-1");
+  const ch4 = chapterReport.chapters.find((c) => c.chapter.id === "chapter-4");
+  const ch5 = chapterReport.chapters.find((c) => c.chapter.id === "chapter-5");
+  const refs = chapterReport.chapters.find((c) => c.chapter.id === "references");
+
+  assert.ok(ch1 && ch4 && ch5 && refs);
+  assert.equal(refs.skipped, true);
+  assert.equal(
+    ch1.findings.logicChecks.filter((f) => f.detector === "sample_size_drift").length,
+    0,
+    "Chapter 1 (N=296) has zero sample_size_drift FPs",
+  );
+  assert.equal(
+    ch4.findings.logicChecks.filter((f) => f.detector === "sample_size_drift").length,
+    0,
+    "Chapter 4 (N=512) has zero sample_size_drift FPs",
+  );
+
+  assert.ok(ch5.findings.statChecks.length >= 1, "Chapter 5 catches planted statcheck error");
+  assert.ok(
+    ch5.findings.logicChecks.some((f) => f.detector === "impossible_metric_bound"),
+    "Chapter 5 catches planted impossible p = 1.45",
+  );
+  const page285Hits = ch5.findingLocators.filter(
+    (loc) => loc.chapterId === "chapter-5" && loc.page === 285,
+  );
+  assert.ok(
+    page285Hits.length >= 2,
+    `Expected exact chapter-5 page 285 locators, got ${JSON.stringify(ch5.findingLocators)}`,
+  );
+
+  const segments = segmentDissertationChapters(pages);
+  assert.equal(segments.filter((s) => s.kind === "chapter").length, 5);
+  assert.equal(segments.filter((s) => s.kind === "appendix").length, 1);
+});
+
+test("unpackDissertationPdf extracts 35-page PDF past old 30-page cap, classifies vector/raster modes, and runs via CLI", async () => {
+  const specs = [];
+  for (let p = 1; p <= 35; p++) {
+    if (p === 1) {
+      specs.push({
+        lines: [
+          { text: "LIST OF FIGURES", bold: true },
+          { text: "Figure 2.1 Vector Plot ........................ 12", bold: false },
+          { text: "Figure 3.1 Raster Heatmap ..................... 22", bold: false },
+        ],
+      });
+    } else if (p === 2) {
+      specs.push({
+        lines: [
+          { text: "Chapter 1: Introduction", bold: true },
+          { text: "Figure 2.1 shows preliminary convergence across replications.", bold: false },
+          { text: "A total of 120 participants (N = 120) were tested with t(118) = 2.05, p = .043.", bold: false },
+        ],
+      });
+    } else if (p === 12) {
+      specs.push({
+        lines: [{ text: "Figure 2.1: Vector Bias Curves Across Sample Sizes", bold: true }],
+        vectorSegments: 180,
+      });
+    } else if (p === 22) {
+      specs.push({
+        lines: [{ text: "Figure 3.1: Raster Heatmap of Residual Correlations", bold: true }],
+        largeRaster: true,
+      });
+    } else if (p === 33) {
+      specs.push({
+        lines: [
+          { text: "Chapter 2: Late Replication Results", bold: true },
+          { text: "Table 2.1: Correlation Matrix and Means (N = 200)", bold: true },
+          { cols: ["Variable", "Mean", "SD", "r12"], bold: false },
+          { cols: ["ScoreA", "3.45", "0.78", "0.52"], bold: false },
+        ],
+      });
+    } else if (p === 34) {
+      specs.push({
+        lines: [
+          { text: "Table 2.2: Late Chapter Regression Summary", bold: true },
+          { text: "A total of 200 subjects (N = 200) showed t(198) = 4.50, p = .610.", bold: false },
+        ],
+      });
+    } else {
+      specs.push({
+        lines: [{ text: `Body discussion page ${p} describing estimation diagnostics.`, bold: false }],
+      });
+    }
+  }
+
+  const pdfBuf = buildSyntheticPdf(specs);
+  const ab = pdfBuf.buffer.slice(pdfBuf.byteOffset, pdfBuf.byteOffset + pdfBuf.byteLength);
+
+  const legacyUnpacked = await unpackPdfFile(ab, "thesis-35p.pdf");
+  assert.equal(legacyUnpacked.pageCount, 35);
+  assert.equal(legacyUnpacked.text.includes("Table 2.2"), false, "Legacy unpackPdfFile keeps 30-page default");
+
+  const fullUnpacked = await unpackDissertationPdf(ab, "thesis-35p.pdf");
+  assert.equal(fullUnpacked.pageCount, 35);
+  assert.equal(fullUnpacked.extractedPageCount, 35);
+  assert.equal(fullUnpacked.truncated, false);
+  assert.equal(fullUnpacked.pagesMeta?.length, 35);
+  assert.ok(fullUnpacked.text.includes("Table 2.2"));
+
+  const page33Text = fullUnpacked.pagesMeta?.[32]?.text ?? "";
+  assert.ok(page33Text.includes("Variable\tMean\tSD\tr12"), `Expected tab-separated columns, got: ${page33Text}`);
+
+  const inv = buildSourceInventory(fullUnpacked, {
+    sourceSha256: createHash("sha256").update(pdfBuf).digest("hex"),
+  });
+  const byLabel = new Map(inv.items.map((item) => [item.label, item]));
+  assert.equal(byLabel.get("Figure 2.1")?.page, 12);
+  assert.equal(byLabel.get("Figure 2.1")?.mode, "vector");
+  assert.equal(byLabel.get("Figure 3.1")?.page, 22);
+  assert.equal(byLabel.get("Figure 3.1")?.mode, "raster");
+  assert.equal(byLabel.get("Table 2.1")?.page, 33);
+  assert.equal(byLabel.get("Table 2.1")?.moments, true);
+  assert.equal(byLabel.get("Table 2.2")?.page, 34);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pubbug-diss-"));
+  try {
+    const pdfPath = path.join(tmpDir, "thesis-35p.pdf");
+    const planPath = path.join(tmpDir, "plan.json");
+    fs.writeFileSync(pdfPath, pdfBuf);
+
+    const cliInvOut = execFileSync(process.execPath, [CLI_PATH, "inventory", pdfPath], {
+      encoding: "utf8",
+    });
+    const cliInv = JSON.parse(cliInvOut);
+    assert.equal(cliInv.pageCount, 35);
+    assert.equal(cliInv.sourceSha256, createHash("sha256").update(pdfBuf).digest("hex"));
+    assert.equal(cliInv.summary.totalExhibits, 4);
+
+    const cliStubOut = execFileSync(
+      process.execPath,
+      [CLI_PATH, "inventory", pdfPath, "--stub", "--stub-format", "json"],
+      { encoding: "utf8" },
+    );
+    const stubPlan = JSON.parse(cliStubOut);
+    stubPlan.items["Table 2.1"].sufficientStatistics.why =
+      "Printed means, SDs, and correlation reconstruct the bivariate regression directly.";
+    fs.writeFileSync(planPath, JSON.stringify(stubPlan, null, 2));
+
+    const cliAuditOut = execFileSync(
+      process.execPath,
+      [CLI_PATH, "audit", pdfPath, "--plan", planPath],
+      { encoding: "utf8" },
+    );
+    const cliAudit = JSON.parse(cliAuditOut);
+    assert.equal(cliAudit.coverageValidation.valid, true);
+    const ch2 = cliAudit.chapters.find((c) => c.chapter.id === "chapter-2");
+    assert.ok(ch2, "Expected chapter-2 in CLI audit report");
+    assert.ok(
+      ch2.findingLocators.some((loc) => loc.chapterId === "chapter-2" && loc.page === 34),
+      `Expected Page 34 statcheck locator in chapter-2, got ${JSON.stringify(ch2.findingLocators)}`,
+    );
+
+    const incompletePlanPath = path.join(tmpDir, "incomplete-plan.json");
+    fs.writeFileSync(
+      incompletePlanPath,
+      JSON.stringify({ sourceSha256: stubPlan.sourceSha256, items: {} }, null, 2),
+    );
+    let incompleteExit = 0;
+    try {
+      execFileSync(process.execPath, [CLI_PATH, "audit", pdfPath, "--plan", incompletePlanPath], {
+        encoding: "utf8",
+      });
+    } catch (err) {
+      incompleteExit = err.status;
+    }
+    assert.equal(incompleteExit, 2, "Incomplete coverage plan returns exit code 2");
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("Pure-TS SHA-256 fallback matches node:crypto SHA-256 on plain-text manuscripts", () => {
+  const sample = "Chapter 1: Intro\nTable 1.1: Means and SDs\nMean = 3.14, SD = 0.50\n";
+  const inv = buildSourceInventory(sample, { filename: "sample.md" });
+  const expectedSha = createHash("sha256").update(sample, "utf8").digest("hex");
+  assert.equal(inv.sourceSha256, expectedSha);
+});
+
+test("Fix 1 (Denys 2024 Sorbonne pattern): per-chapter minitoc opens real chapters, outline clusters and running headers do not split", () => {
+  const pages = [
+    {
+      pageNumber: 1,
+      text: "Sorbonne Universite PhD Thesis\nQuantum Key Distribution",
+      lines: [
+        { text: "Sorbonne Universite PhD Thesis", bold: true, fontSize: 16 },
+        { text: "Quantum Key Distribution", bold: true, fontSize: 18 },
+      ],
+    },
+    {
+      pageNumber: 4,
+      text: "CONTENTS\t4\nChapter 0 Preliminaries . . . . . . . . 31\nChapter 1 Asymptotic SKR . . . . . . . . 87",
+      lines: [
+        { text: "CONTENTS\t4", bold: false, fontSize: 10 },
+        { text: "Chapter 0 Preliminaries . . . . . . . . 31", bold: false, fontSize: 10 },
+        { text: "Chapter 1 Asymptotic SKR . . . . . . . . 87", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 8,
+      text: "Introduction overview.\nChapter 0: Preliminaries\nIn Chapter 0 we summarize the Hilbert-space conventions used throughout this thesis.",
+      lines: [
+        { text: "Introduction overview.", bold: false, fontSize: 10 },
+        { text: "Chapter 0: Preliminaries", bold: true, fontSize: 10 },
+        {
+          text: "In Chapter 0 we summarize the Hilbert-space conventions used throughout this thesis.",
+          bold: false,
+          fontSize: 10,
+        },
+      ],
+    },
+    {
+      pageNumber: 9,
+      text: [
+        "Chapter 1: Asymptotic Secret Key Rates",
+        "We derive tight bounds for discrete-modulated CV-QKD.",
+        "Chapter 2: Finite-Size Analysis",
+        "We extend the analysis using entropy accumulation.",
+        "Chapter 3: Experimental Calibration",
+        "We compare theoretical rates with laboratory traces.",
+      ].join("\n"),
+      lines: [
+        { text: "Chapter 1: Asymptotic Secret Key Rates", bold: true, fontSize: 10 },
+        { text: "We derive tight bounds for discrete-modulated CV-QKD.", bold: false, fontSize: 10 },
+        { text: "Chapter 2: Finite-Size Analysis", bold: true, fontSize: 10 },
+        { text: "We extend the analysis using entropy accumulation.", bold: false, fontSize: 10 },
+        { text: "Chapter 3: Experimental Calibration", bold: true, fontSize: 10 },
+        { text: "We compare theoretical rates with laboratory traces.", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 31,
+      text: [
+        "Chapter 0",
+        "Preliminaries",
+        "Contents",
+        "0.1 Notation . . . . . . . . . . . . . . 32",
+        "0.2 Gaussian States . . . . . . . . . . . 40",
+        "0.3 Relative Entropy . . . . . . . . . . 55",
+      ].join("\n"),
+      lines: [
+        { text: "Chapter 0", bold: true, fontSize: 20.66 },
+        { text: "Preliminaries", bold: true, fontSize: 22 },
+        { text: "Contents", bold: true, fontSize: 12 },
+        { text: "0.1 Notation . . . . . . . . . . . . . . 32", bold: false, fontSize: 10 },
+        { text: "0.2 Gaussian States . . . . . . . . . . . 40", bold: false, fontSize: 10 },
+        { text: "0.3 Relative Entropy . . . . . . . . . . 55", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 32,
+      text: "32\tCHAPTER 0. PRELIMINARIES\nTheorem 0.1. Every finite-dimensional density operator has trace one.",
+      lines: [
+        { text: "32\tCHAPTER 0. PRELIMINARIES", bold: false, fontSize: 9 },
+        {
+          text: "Theorem 0.1. Every finite-dimensional density operator has trace one.",
+          bold: true,
+          fontSize: 10,
+        },
+      ],
+    },
+    {
+      pageNumber: 87,
+      text: [
+        "Chapter 1",
+        "Asymptotic Secret Key Rates",
+        "Contents",
+        "1.1 Semidefinite Relaxation . . . . . . . 88",
+        "1.2 Dual Certificates . . . . . . . . . . 95",
+        "1.3 Numerical Benchmarks . . . . . . . . 104",
+      ].join("\n"),
+      lines: [
+        { text: "Chapter 1", bold: true, fontSize: 20.66 },
+        { text: "Asymptotic Secret Key Rates", bold: true, fontSize: 22 },
+        { text: "Contents", bold: true, fontSize: 12 },
+        { text: "1.1 Semidefinite Relaxation . . . . . . . 88", bold: false, fontSize: 10 },
+        { text: "1.2 Dual Certificates . . . . . . . . . . 95", bold: false, fontSize: 10 },
+        { text: "1.3 Numerical Benchmarks . . . . . . . . 104", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 88,
+      text: "88\tCHAPTER 1. ASYMPTOTIC SECRET KEY RATES\nFigure 1.1: Asymptotic key rate versus channel loss.",
+      lines: [
+        { text: "88\tCHAPTER 1. ASYMPTOTIC SECRET KEY RATES", bold: false, fontSize: 9 },
+        { text: "Figure 1.1: Asymptotic key rate versus channel loss.", bold: true, fontSize: 10 },
+      ],
+      drawingOpCount: 72,
+    },
+    {
+      pageNumber: 115,
+      text: [
+        "Chapter 2",
+        "Finite-Size Analysis",
+        "2.1 Min-Entropy Bounds . . . . . . . . . 116",
+        "2.2 Smoothing Parameters . . . . . . . . 122",
+        "2.3 Security Proofs . . . . . . . . . . . 130",
+      ].join("\n"),
+      lines: [
+        { text: "Chapter 2", bold: true, fontSize: 20 },
+        { text: "Finite-Size Analysis", bold: true, fontSize: 22 },
+        { text: "2.1 Min-Entropy Bounds . . . . . . . . . 116", bold: false, fontSize: 10 },
+        { text: "2.2 Smoothing Parameters . . . . . . . . 122", bold: false, fontSize: 10 },
+        { text: "2.3 Security Proofs . . . . . . . . . . . 130", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 139,
+      text: [
+        "Chapter 3",
+        "Experimental Calibration",
+        "3.1 Detector Noise . . . . . . . . . . . 140",
+        "3.2 Excess Noise Bounds . . . . . . . . . 150",
+        "3.3 Conclusion . . . . . . . . . . . . . 162",
+      ].join("\n"),
+      lines: [
+        { text: "Chapter 3", bold: true, fontSize: 20 },
+        { text: "Experimental Calibration", bold: true, fontSize: 22 },
+        { text: "3.1 Detector Noise . . . . . . . . . . . 140", bold: false, fontSize: 10 },
+        { text: "3.2 Excess Noise Bounds . . . . . . . . . 150", bold: false, fontSize: 10 },
+        { text: "3.3 Conclusion . . . . . . . . . . . . . 162", bold: false, fontSize: 10 },
+      ],
+    },
+  ];
+
+  const segments = segmentDissertationChapters(pages);
+  assert.deepEqual(
+    segments.map((s) => [s.id, s.startPage, s.endPage]),
+    [
+      ["front-matter", 1, 9],
+      ["chapter-0", 31, 32],
+      ["chapter-1", 87, 88],
+      ["chapter-2", 115, 115],
+      ["chapter-3", 139, 139],
+    ],
+  );
+  const inv = buildSourceInventory(pages, { filename: "denys-2024.pdf" });
+  const fig1 = inv.items.find((i) => i.label === "Figure 1.1");
+  assert.equal(fig1?.chapterId, "chapter-1");
+  assert.equal(fig1?.mode, "vector");
+  assert.ok(inv.statements.some((s) => s.label === "Theorem 0.1" && s.chapterId === "chapter-0"));
+});
+
+test("Fix 2: numbered dissertation sections (Sorenson), Appendix D.1 table-row anti-FP (Kupzyk), and main-text vs front-matter", async () => {
+  const sorensonPages = [
+    {
+      pageNumber: 1,
+      text: "Stanford University Dissertation\nNeural Signatures of Decision Dynamics",
+      lines: [{ text: "Stanford University Dissertation", bold: true, fontSize: 14 }],
+    },
+    {
+      pageNumber: 5,
+      text: "1. INTRODUCTION\nThis dissertation investigates cortical decision circuits.",
+      lines: [
+        { text: "1. INTRODUCTION", bold: true, fontSize: 13 },
+        { text: "This dissertation investigates cortical decision circuits.", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 22,
+      text: "2. METHODS\nAppendix D.1 baseline\tresults/full/kenward-roger-summary.csv\tR\nAppendix D.1 baseline summary row.\nChapter 2.1 Overview of estimation.",
+      lines: [
+        { text: "2. METHODS", bold: true, fontSize: 13 },
+        { text: "Appendix D.1 baseline\tresults/full/kenward-roger-summary.csv\tR", bold: false, fontSize: 10 },
+        { text: "Appendix D.1 baseline summary row.", bold: true, fontSize: 10 },
+        { text: "Chapter 2.1 Overview of estimation.", bold: true, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 45,
+      text: "3. RESULTS\n3.1 Primary Outcomes\nFigure 3.1: Reaction time distributions.",
+      lines: [
+        { text: "3. RESULTS", bold: true, fontSize: 13 },
+        { text: "3.1 Primary Outcomes", bold: true, fontSize: 11 },
+        { text: "Figure 3.1: Reaction time distributions.", bold: true, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 80,
+      text: "REFERENCES\nSmith, J. (2014). Decision theory. Nature, 500, 1-10.",
+      lines: [
+        { text: "REFERENCES", bold: true, fontSize: 13 },
+        { text: "Smith, J. (2014). Decision theory. Nature, 500, 1-10.", bold: false, fontSize: 10 },
+      ],
+    },
+  ];
+
+  const sorensonSegs = segmentDissertationChapters(sorensonPages);
+  assert.deepEqual(
+    sorensonSegs.map((s) => [s.id, s.kind, s.startPage]),
+    [
+      ["front-matter", "front_matter", 1],
+      ["section-1", "chapter", 5],
+      ["section-2", "chapter", 22],
+      ["section-3", "chapter", 45],
+      ["references", "references", 80],
+    ],
+  );
+  assert.equal(
+    sorensonSegs.some((s) => s.kind === "appendix"),
+    false,
+    "Appendix D.1 table row and dotted subsection must not open a false appendix",
+  );
+
+  const singlePartPages = [
+    {
+      pageNumber: 1,
+      text: "Replication of Multilevel Kenward-Roger Degrees of Freedom\nTable 1: Summary of Models\nA total of 120 subjects (N = 120) yielded t(118) = 4.20, p = .510.",
+      lines: [
+        { text: "Replication of Multilevel Kenward-Roger Degrees of Freedom", bold: true, fontSize: 14 },
+        { text: "Table 1: Summary of Models", bold: true, fontSize: 11 },
+        {
+          text: "A total of 120 subjects (N = 120) yielded t(118) = 4.20, p = .510.",
+          bold: false,
+          fontSize: 11,
+        },
+      ],
+    },
+    {
+      pageNumber: 12,
+      text: "References\nKenward, M. G., & Roger, J. H. (1997). Biometrics, 53, 983-997.",
+      lines: [
+        { text: "References", bold: true, fontSize: 12 },
+        { text: "Kenward, M. G., & Roger, J. H. (1997). Biometrics, 53, 983-997.", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 14,
+      text: "Appendix A: Auxiliary Code\nset.seed(42)",
+      lines: [
+        { text: "Appendix A: Auxiliary Code", bold: true, fontSize: 12 },
+        { text: "set.seed(42)", bold: false, fontSize: 10 },
+      ],
+    },
+  ];
+
+  const singleReport = await auditDissertationByChapter(singlePartPages, {
+    filename: "kupzyk-replication.pdf",
+    auditFrontMatter: false,
+  });
+  assert.equal(singleReport.chapters[0]?.chapter.id, "main-text");
+  assert.equal(singleReport.chapters[0]?.chapter.kind, "document");
+  assert.equal(singleReport.chapters[0]?.skipped, false);
+  assert.ok(
+    singleReport.chapters[0]?.findings.statChecks.length >= 1,
+    "auditFrontMatter: false must still audit main-text when only References/Appendix follow",
+  );
+  assert.equal(
+    singleReport.inventory.items.find((i) => i.label === "Table 1")?.chapterId,
+    "main-text",
+  );
+});
+
+test("Fix 3: 1.5% narrow raster threshold, 40-op TikZ vector threshold, fontSize metadata, and TeX CMEX10 radical Y-bucketing", async () => {
+  const pdfBuf = buildSyntheticPdf([
+    {
+      lines: [{ text: "Figure 1.1: Narrow Cropped Brain Slice Raster (5% area)", bold: true, fontSize: 11 }],
+      rasterRect: [220, 110],
+    },
+    {
+      lines: [{ text: "Figure 1.2: Text Diagram With Tiny 12x12 Icon (0.03% area)", bold: true, fontSize: 11 }],
+      rasterRect: [12, 12],
+    },
+    {
+      lines: [{ text: "Figure 2.5: Clean TikZ Vector Circuit (68 ops)", bold: true, fontSize: 11 }],
+      vectorSegments: 68,
+    },
+    {
+      lines: [
+        { text: "Chapter 1", bold: true, fontSize: 20, y: 740 },
+        { rawText: "\\326", symbol: true, fontSize: 11, x: 72, y: 708.6 },
+        { text: "(0.49 x 0.36) = 0.420", bold: false, fontSize: 11, x: 82, y: 700 },
+      ],
+    },
+  ]);
+
+  const ab = pdfBuf.buffer.slice(pdfBuf.byteOffset, pdfBuf.byteOffset + pdfBuf.byteLength);
+  const unpacked = await unpackDissertationPdf(ab, "geometry-checks.pdf");
+  const inv = buildSourceInventory(unpacked);
+  const byLabel = new Map(inv.items.map((i) => [i.label, i]));
+
+  assert.equal(byLabel.get("Figure 1.1")?.mode, "raster");
+  assert.equal(byLabel.get("Figure 1.2")?.mode, "none");
+  assert.equal(byLabel.get("Figure 2.5")?.mode, "vector");
+
+  const page4Meta = unpacked.pagesMeta?.[3];
+  assert.ok(page4Meta);
+  const chapterLine = page4Meta.lines.find((l) => l.text === "Chapter 1");
+  assert.equal(chapterLine?.fontSize, 20);
+  const radicalLine = page4Meta.lines.find((l) => l.text.includes("0.420"));
+  assert.ok(
+    radicalLine && radicalLine.text.includes("√"),
+    `Expected raised CMEX10 radical to stay on baseline line, got lines: ${JSON.stringify(page4Meta.lines)}`,
+  );
+});
+
+test("Fix 4: CLI recursively expands local LaTeX \\input, \\include, and \\subfile with containment and cycle guards", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pubbug-tex-"));
+  const outsideFile = path.join(os.tmpdir(), `pubbug-outside-${Date.now()}.tex`);
+  try {
+    fs.writeFileSync(outsideFile, "Table 9.9: Outside Secret Table\n", "utf8");
+    fs.mkdirSync(path.join(tmpDir, "introduction"), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, "papers"), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, "appendices"), { recursive: true });
+
+    const relEscape = path.relative(tmpDir, outsideFile).replace(/\\/g, "/");
+    fs.writeFileSync(
+      path.join(tmpDir, "main.tex"),
+      [
+        "\\documentclass{report}",
+        "\\begin{document}",
+        "% \\include{introduction/commented-out}",
+        "\\include{introduction/intro}",
+        "\\include{papers/paper1}",
+        "\\subfile{appendices/appendixA}",
+        `\\input{${relEscape}}`,
+        "\\input{missing/does-not-exist}",
+        "\\end{document}",
+      ].join("\n"),
+      "utf8",
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, "introduction", "commented-out.tex"),
+      "Table 8.8: Commented Out Table\n",
+      "utf8",
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, "introduction", "intro.tex"),
+      [
+        "\\chapter{Introduction}",
+        "Research Question 1: Does recursive LaTeX loading index multi-file theses?",
+        "\\input{introduction/cycle_a}",
+      ].join("\n"),
+      "utf8",
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, "introduction", "cycle_a.tex"),
+      "Theorem 1.1. Consistency of the estimator.\n\\input{introduction/intro}\n",
+      "utf8",
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, "papers", "paper1.tex"),
+      [
+        "Chapter 2: Empirical Evaluation",
+        "\\textbf{Table 2.1: Descriptive Statistics and Correlation Matrix}",
+        "Mean = 3.50, SD = 0.80, r = 0.45.",
+      ].join("\n"),
+      "utf8",
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, "appendices", "appendixA.tex"),
+      [
+        "Appendix A: Simulation Script",
+        "\\textbf{Table A.1: Parameter Grid}",
+        "set.seed(2020)",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const out = execFileSync(
+      process.execPath,
+      [CLI_PATH, "inventory", path.join(tmpDir, "main.tex")],
+      { encoding: "utf8" },
+    );
+    const inv = JSON.parse(out);
+    const labels = inv.items.map((i) => i.label);
+    assert.ok(labels.includes("Table 2.1"), `Expected Table 2.1 in ${JSON.stringify(labels)}`);
+    assert.ok(labels.includes("Table A.1"), `Expected Table A.1 in ${JSON.stringify(labels)}`);
+    assert.equal(labels.includes("Table 8.8"), false, "Commented-out \\include must be ignored");
+    assert.equal(labels.includes("Table 9.9"), false, "Path traversal outside thesis root must be blocked");
+    assert.ok(inv.statements.some((s) => s.label === "Theorem 1.1"));
+    assert.ok(inv.statements.some((s) => s.label === "Research Question 1"));
+    assert.ok(inv.seeds.some((s) => s.language === "R" && s.seedValue === "2020"));
+    assert.ok(inv.pageCount >= 3, `Expected \\include form feeds to split pages, got ${inv.pageCount}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(outsideFile, { force: true });
+  }
+});
+
+test("Round-2 Fix 1 (Sorenson exact headings): trailing period, no-dot bold ALL-CAPS, and unbolded ALL-CAPS dotted sections", async () => {
+  const pages = [
+    {
+      pageNumber: 1,
+      text: "Stanford PhD Dissertation\nAbstract",
+      lines: [{ text: "Stanford PhD Dissertation", bold: true, fontSize: 10.8 }],
+    },
+    {
+      pageNumber: 9,
+      text: "1. INTRODUCTION.\nA total of 90 subjects (N = 90) showed t(88) = 4.40, p = .520.\n1. The model converged. Bias was small.",
+      lines: [
+        { text: "1. INTRODUCTION.", bold: true, fontSize: 10.8 },
+        { text: "A total of 90 subjects (N = 90) showed t(88) = 4.40, p = .520.", bold: false, fontSize: 10.8 },
+        { text: "1. The model converged. Bias was small.", bold: true, fontSize: 10.8 },
+      ],
+    },
+    {
+      pageNumber: 24,
+      text: "24 METHODS\n2 METHODS\n2 methods were compared across trials.",
+      lines: [
+        { text: "24 METHODS", bold: true, fontSize: 10.8 },
+        { text: "2 METHODS", bold: true, fontSize: 10.8 },
+        { text: "2 methods were compared across trials.", bold: false, fontSize: 10.8 },
+      ],
+    },
+    {
+      pageNumber: 29,
+      text: "3. ANALYSES\n3.1 Behavioral Analyses\nRegression diagnostics followed standard protocols.",
+      lines: [
+        { text: "3. ANALYSES", bold: false, fontSize: 10.8 },
+        { text: "3.1 Behavioral Analyses", bold: true, fontSize: 10.8 },
+        { text: "Regression diagnostics followed standard protocols.", bold: false, fontSize: 10.8 },
+      ],
+    },
+    {
+      pageNumber: 35,
+      text: "4. RESULTS\nPrimary findings are tabulated below.",
+      lines: [
+        { text: "4. RESULTS", bold: true, fontSize: 10.8 },
+        { text: "Primary findings are tabulated below.", bold: false, fontSize: 10.8 },
+      ],
+    },
+    {
+      pageNumber: 80,
+      text: "REFERENCES\nDoe, J. (2014). Cortical choice. Neuron, 81, 1-12.",
+      lines: [
+        { text: "REFERENCES", bold: true, fontSize: 10.8 },
+        { text: "Doe, J. (2014). Cortical choice. Neuron, 81, 1-12.", bold: false, fontSize: 10.8 },
+      ],
+    },
+  ];
+
+  const segs = segmentDissertationChapters(pages);
+  assert.deepEqual(
+    segs.map((s) => [s.id, s.title, s.startPage]),
+    [
+      ["front-matter", "Front Matter", 1],
+      ["section-1", "1. INTRODUCTION", 9],
+      ["section-2", "2. METHODS", 24],
+      ["section-3", "3. ANALYSES", 29],
+      ["section-4", "4. RESULTS", 35],
+      ["references", "REFERENCES", 80],
+    ],
+  );
+
+  const audit = await auditDissertationByChapter(pages, {
+    filename: "sorenson-2015.pdf",
+    auditFrontMatter: false,
+  });
+  const sec1 = audit.chapters.find((c) => c.chapter.id === "section-1");
+  assert.ok(sec1 && !sec1.skipped);
+  assert.ok(
+    sec1.findings.statChecks.length >= 1,
+    "Section 1 must be audited even when auditFrontMatter is false",
+  );
+});
+
+test("Round-2 Fix 2 (Denys stale CONTENTS running header): skips real ToC continuation pages while keeping Introduction/Resume figures", () => {
+  const pages = [
+    {
+      pageNumber: 3,
+      text: "Contents\nIntroduction . . . . . . . . . 7\nChapter 0 Preliminaries . . . . 31",
+      lines: [
+        { text: "Contents", bold: true, fontSize: 18 },
+        { text: "Introduction . . . . . . . . . 7", bold: false, fontSize: 10 },
+        { text: "Chapter 0 Preliminaries . . . . 31", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 4,
+      text: "4\tCONTENTS\n1.1 Semidefinite Bounds . . . . . 88\n1.2 Dual Certificates . . . . . . 95\nFigure 1 Schematic . . . . . . . 11",
+      lines: [
+        { text: "4\tCONTENTS", bold: false, fontSize: 9 },
+        { text: "1.1 Semidefinite Bounds . . . . . 88", bold: false, fontSize: 10 },
+        { text: "1.2 Dual Certificates . . . . . . 95", bold: false, fontSize: 10 },
+        { text: "Figure 1 Schematic . . . . . . . 11", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 17,
+      text: "CONTENTS\t17\nFigure 5: Prepare-and-measure CV-QKD protocol overview.\nBody text discussing modulation variance.",
+      lines: [
+        { text: "CONTENTS\t17", bold: false, fontSize: 9 },
+        { text: "Figure 5: Prepare-and-measure CV-QKD protocol overview.", bold: true, fontSize: 10 },
+        { text: "Body text discussing modulation variance.", bold: false, fontSize: 10 },
+      ],
+      drawingOpCount: 64,
+    },
+    {
+      pageNumber: 25,
+      text: "25\tCONTENTS\nFigure 12: Resume en francais architecture diagram.\nTexte explicatif en francais.",
+      lines: [
+        { text: "25\tCONTENTS", bold: false, fontSize: 9 },
+        { text: "Figure 12: Resume en francais architecture diagram.", bold: true, fontSize: 10 },
+        { text: "Texte explicatif en francais.", bold: false, fontSize: 10 },
+      ],
+      hasLargeRasterImage: true,
+    },
+  ];
+
+  const inv = buildSourceInventory(pages, { filename: "denys-intro-figures.pdf" });
+  const byLabel = new Map(inv.items.map((i) => [i.label, i]));
+  assert.equal(byLabel.has("Figure 1"), false, "ToC continuation page 4 must remain skipped");
+  assert.equal(byLabel.get("Figure 5")?.page, 17);
+  assert.equal(byLabel.get("Figure 5")?.mode, "vector");
+  assert.equal(byLabel.get("Figure 12")?.page, 25);
+  assert.equal(byLabel.get("Figure 12")?.mode, "raster");
+});
+
+test("Round-2 Fix 3: raw LaTeX floats/statements extraction (balanced braces, mixed vector/raster) and prose statement anti-FP guard", () => {
+  const texDoc = [
+    "\\documentclass{report}",
+    "\\newtheorem{theorem}{Theorem}",
+    "\\newtheorem{definition}{Definition}",
+    "\\newtheorem{proposition}{Proposition}",
+    "% \\begin{figure}\\caption{Commented Out Plot}\\includegraphics{commented.pdf}\\end{figure}",
+    "\\begin{document}",
+    "\\chapter{Theory and Simulation}",
+    "\\begin{definition}[One-Sided Step Function]",
+    "Let $g(x)$ denote the one-sided normal step density.",
+    "\\end{definition}",
+    "\\begin{theorem}",
+    "Under regular sampling, the likelihood ratio converges almost surely.",
+    "\\end{theorem}",
+    "\\begin{proposition}",
+    "The posterior mode is unique for all positive bandwidths.",
+    "\\end{proposition}",
+    "\\begin{figure}[htbp]",
+    "  \\includegraphics[width=0.8\\textwidth]{figures/bias_curve.pdf}",
+    "  \\caption[Bias curve]{\\label{fig:bias}Estimated \\emph{PNIE} bias across",
+    "  sample sizes and effect levels.}",
+    "\\end{figure}",
+    "\\begin{figure*}[t]",
+    "  \\includegraphics{figures/heatmap.png}",
+    "  \\caption{\\label{fig:heat}Empirical heatmap of residual correlations.}",
+    "\\end{figure*}",
+    "\\begin{figure}[h]",
+    "  \\begin{tikzpicture}\\draw (0,0) -- (1,1);\\end{tikzpicture}",
+    "  \\caption{Causal directed acyclic graph for mediation.}",
+    "\\end{figure}",
+    "\\begin{table}[htbp]",
+    "  \\caption{\\label{tab:desc}Descriptive Statistics and Correlation Matrix}",
+    "  \\begin{tabular}{lcc} Var & Mean & SD \\\\ X & 3.4 & 0.8 \\\\ \\end{tabular}",
+    "\\end{table}",
+    "\\captionof{table}{Summary of Simulation Design Factors}",
+    "\f",
+    "\\chapter{Discussion}",
+    "Proposition 1 shows the form of the one-sided normal step function in detail.",
+    "Theorem 1 states that the likelihood ratio converges almost surely.",
+    "Proposition 2 implies an auxiliary monotonicity property.",
+    "\\end{document}",
+  ].join("\n");
+
+  const inv = buildSourceInventory(texDoc, { filename: "moss-and-vibemath.tex" });
+  const byLabel = new Map(inv.items.map((i) => [i.label, i]));
+
+  assert.equal(inv.items.length, 5, `Expected 5 floats, got ${JSON.stringify(inv.items)}`);
+  assert.equal(byLabel.get("Figure 1")?.mode, "vector");
+  assert.match(byLabel.get("Figure 1")?.title ?? "", /Estimated PNIE bias across sample sizes/);
+  assert.equal(byLabel.get("Figure 2")?.mode, "raster");
+  assert.equal(byLabel.get("Figure 3")?.mode, "vector");
+  assert.equal(byLabel.get("Table 1")?.moments, true);
+  assert.equal(byLabel.get("Table 2")?.title, "Summary of Simulation Design Factors");
+
+  const stmtByLabel = new Map(inv.statements.map((s) => [s.label, s]));
+  assert.deepEqual(
+    [...stmtByLabel.keys()].toSorted(),
+    ["Definition 1", "Proposition 1", "Theorem 1"],
+  );
+  assert.equal(stmtByLabel.get("Definition 1")?.title, "One-Sided Step Function");
+  assert.deepEqual(
+    stmtByLabel.get("Theorem 1")?.pages,
+    [1],
+    "Prose mention 'Theorem 1 states that...' on page 2 must not pollute pages",
+  );
+  assert.deepEqual(
+    stmtByLabel.get("Proposition 1")?.pages,
+    [1],
+    "Prose mention 'Proposition 1 shows...' on page 2 must not pollute pages",
+  );
+});
+
+test("Round-2 Fix 4: R useDingbats = TRUE vector scatter plots count ZapfDingbats glyphs into drawingOpCount", async () => {
+  const pdfBuf = buildSyntheticPdf([
+    {
+      lines: [{ text: "Figure 1: R Scatter Plot With ZapfDingbats Markers", bold: true, fontSize: 11 }],
+      vectorSegments: 35,
+      dingbatsMarkers: 30,
+    },
+    {
+      lines: [{ text: "Figure 2: Sparse Axis Box Without Dingbats Markers", bold: true, fontSize: 11 }],
+      vectorSegments: 35,
+      dingbatsMarkers: 0,
+    },
+  ]);
+
+  const ab = pdfBuf.buffer.slice(pdfBuf.byteOffset, pdfBuf.byteOffset + pdfBuf.byteLength);
+  const unpacked = await unpackDissertationPdf(ab, "moss-paperI-dingbats.pdf");
+  const inv = buildSourceInventory(unpacked);
+  const byLabel = new Map(inv.items.map((i) => [i.label, i]));
+
+  assert.equal(unpacked.pagesMeta?.[0]?.drawingOpCount, 65);
+  assert.equal(unpacked.pagesMeta?.[1]?.drawingOpCount, 35);
+  assert.equal(byLabel.get("Figure 1")?.mode, "vector");
+  assert.equal(byLabel.get("Figure 2")?.mode, "none");
+});
+
+test("Round-3 Fix 1 (Chumney CMEX10 radical product guard): suppresses false product flag under radical while catching true non-radical product errors", async () => {
+  const pages = [
+    {
+      pageNumber: 1,
+      text: [
+        "Chapter 1: Latent Reliability",
+        "The implied correlation equals √0.49 × 0.36 = 0.420 under tau-equivalence.",
+        "Equivalently, sqrt(0.49 × 0.36) = 0.420 confirms exact agreement.",
+      ].join("\n"),
+    },
+    {
+      pageNumber: 2,
+      text: [
+        "Chapter 2: Unrooted Product Error",
+        "The reported product is 0.49 × 0.36 = 0.420 in the table.",
+      ].join("\n"),
+    },
+  ];
+
+  const report = await auditDissertationByChapter(pages, {
+    filename: "chumney-radical-product.pdf",
+  });
+
+  const ch1 = report.chapters.find((c) => c.chapter.id === "chapter-1");
+  const ch2 = report.chapters.find((c) => c.chapter.id === "chapter-2");
+  assert.ok(ch1 && ch2);
+  assert.equal(
+    ch1.findings.numberChecks.filter((c) => c.proof.method === "product").length,
+    0,
+    "Radical-prefixed √0.49 × 0.36 = 0.420 must not trigger a false product flag",
+  );
+  assert.equal(
+    ch1.findingLocators.filter((loc) => loc.detector === "product").length,
+    0,
+  );
+  assert.equal(ch1.totalFlags, 0);
+
+  assert.equal(
+    ch2.findings.numberChecks.filter((c) => c.proof.method === "product").length,
+    1,
+    "Genuine non-radical 0.49 × 0.36 = 0.420 must still be flagged",
+  );
+  assert.ok(
+    ch2.findingLocators.some((loc) => loc.detector === "product" && loc.page === 2),
+  );
+});
+
+test("Round-3 Fix 2 (vibe-math snake_case interop & CLI validate): validates snake_case source-inventory.json and array source_items plans", () => {
+  const snakeInventory = {
+    source_sha256: "b64a3c3fdeb43040875b88560b69d3b9b4f23c1a45b05f0834204e624a56eece",
+    page_count: 222,
+    tool: "replication-paper/scripts/source_items.py",
+    items: [
+      {
+        label: "Table 3.1",
+        kind: "table",
+        page: 77,
+        title: "Simulation Settings",
+        moments: false,
+      },
+      {
+        label: "Table 3.2",
+        kind: "table",
+        page: 82,
+        title: "Superpopulation Generation Values",
+        moments: true,
+      },
+      {
+        label: "Figure 4.1",
+        kind: "figure",
+        page: 104,
+        title: "Box-and-whisker plot of bias across population models",
+        mode: "raster",
+      },
+    ],
+  };
+
+  const snakePlan = {
+    source_sha256: snakeInventory.source_sha256,
+    source_items: [
+      {
+        label: "Table 3.1",
+        use: "read",
+        data_file: "data/table-3-1.csv",
+        identity_checks: "none",
+        identity_reason: "Experimental design matrix listing simulation conditions only.",
+      },
+      {
+        label: "Table 3.2",
+        use: "read",
+        data_file: "data/table-3-2.csv",
+        identity_checks: [
+          {
+            identity: "Reported indirect path equals product a*b",
+            holds: false,
+            file: "checks/table-3-2.json",
+            disagreement_id: "DIS-03",
+          },
+        ],
+        sufficient_statistics: {
+          found: true,
+          what: "Superpopulation variance components and fixed effects",
+          sufficient: true,
+          why: "Parameters fully specify the data-generating multilevel model.",
+        },
+      },
+      {
+        label: "Figure 4.1",
+        use: "excluded",
+        reason: "Aggregated boxplot summary whose underlying quantiles are checked via simulation output.",
+        uses_considered: {
+          consistency: {
+            useful: false,
+            why: "No printed numeric totals exist in the boxplot to check algebraically.",
+          },
+          reconstruction: {
+            useful: true,
+            why: "Box whiskers could approximate quartiles if raw runs were unavailable.",
+            declined_by_person: {
+              date: "2026-12-20",
+              channel: "review",
+              summary: "User confirmed direct Monte Carlo re-estimation supersedes raster digitization.",
+            },
+          },
+          evidence: {
+            useful: false,
+            why: "No recorded disagreement hinges on the aggregated visual whisker span.",
+          },
+        },
+        reported_to_person: {
+          date: "2026-12-20",
+          channel: "review",
+          summary: "Confirmed Figure 4.1 exclusion after direct simulation comparison.",
+        },
+      },
+    ],
+  };
+
+  const directValidation = validateInventoryCoverage(snakeInventory, snakePlan);
+  assert.equal(directValidation.valid, true, directValidation.errors.join("\n"));
+  assert.equal(directValidation.totalExhibits, 3);
+  assert.equal(directValidation.accountedExhibits, 3);
+  assert.equal(directValidation.readCount, 2);
+  assert.equal(directValidation.excludedCount, 1);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pubbug-validate-"));
+  try {
+    const invPath = path.join(tmpDir, "source-inventory.json");
+    const planPath = path.join(tmpDir, "plan.json");
+    const badPlanPath = path.join(tmpDir, "bad-plan.json");
+    fs.writeFileSync(invPath, JSON.stringify(snakeInventory, null, 2));
+    fs.writeFileSync(planPath, JSON.stringify(snakePlan, null, 2));
+    fs.writeFileSync(
+      badPlanPath,
+      JSON.stringify({ source_sha256: snakeInventory.source_sha256, source_items: [] }, null, 2),
+    );
+
+    const cliOut = execFileSync(
+      process.execPath,
+      [CLI_PATH, "validate", invPath, "--plan", planPath],
+      { encoding: "utf8" },
+    );
+    const parsed = JSON.parse(cliOut);
+    assert.equal(parsed.valid, true);
+    assert.equal(parsed.accountedExhibits, 3);
+
+    let badExit = 0;
+    try {
+      execFileSync(
+        process.execPath,
+        [CLI_PATH, "validate", invPath, "--plan", badPlanPath],
+        { encoding: "utf8" },
+      );
+    } catch (err) {
+      badExit = err.status;
+    }
+    assert.equal(badExit, 2, "validate CLI returns exit code 2 when coverage fails");
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("Round-4 Fix: raw LaTeX audit normalizes inline math, scientific notation, radicals, and delimiters without double-space FPs", async () => {
+  const texManuscript = [
+    "\\documentclass{article}",
+    "\\begin{document}",
+    "\\chapter{Results}",
+    "% Commented-out false statcheck: t(35) = 9.99, p = 0.850",
+    "In the primary contrast, we observed \\(t(35)=4.414\\), \\(p=9.3\\times 10^{-5}\\) with \\textbf{95\\%} confidence.",
+    "Under tau-equivalence, the implied correlation equals \\(\\sqrt{0.49 \\times 0.36} = 0.420\\).",
+    "Contrast weights across groups found $-7/16=-0.4375$ and $1/16=0.0625$ in the linear arm.",
+    "Follow-up contrast weights also found $-7/16=-0.4375$ and $1/16=0.0625$ in the replication arm.",
+    "However, the secondary test reported \\(t(35)=1.89\\), \\(p=0.073\\) in the printed table.",
+    "\\end{document}",
+  ].join("\n");
+
+  const report = await auditDissertationByChapter(texManuscript, {
+    filename: "overgeneral-memory/paper/paper.tex",
+  });
+
+  const ch = report.chapters.find((c) => c.chapter.id === "chapter-results");
+  assert.ok(ch, "Expected audited LaTeX chapter-results segment");
+  assert.equal(
+    ch.findings.logicChecks.filter((f) => f.detector === "impossible_metric_bound").length,
+    0,
+    "Scientific notation p=9.3\\times 10^{-5} must not trigger impossible_metric_bound",
+  );
+  assert.equal(
+    ch.findings.numberChecks.filter((c) => c.proof.method === "product").length,
+    0,
+    "\\sqrt{0.49 \\times 0.36} = 0.420 must not trigger a false product flag",
+  );
+  assert.equal(
+    ch.findings.logicChecks.filter((f) => f.detector === "duplicate_numeric_row").length,
+    0,
+    "Stripping $...$ delimiters must not create double spaces that trigger duplicate_numeric_row",
+  );
+  assert.ok(
+    ch.consistentChecks >= 1,
+    `Expected >= 1 consistent check for t(35)=4.414, p=9.3e-5, got ${ch.consistentChecks}`,
+  );
+  assert.equal(
+    ch.findings.statChecks.length,
+    1,
+    `Expected exactly 1 genuine statcheck flag for t(35)=1.89, p=0.073, got ${JSON.stringify(ch.findings.statChecks)}`,
+  );
+  assert.equal(report.totals.totalFlags, 1, "Expected zero false flags across entire .tex report");
+  assert.ok(
+    ch.findingLocators.some((loc) => loc.detector === "statcheck" && loc.page === 1),
+    "Expected statcheck locator resolved to page 1 on normalized LaTeX page",
+  );
+});
