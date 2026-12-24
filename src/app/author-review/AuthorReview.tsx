@@ -5,7 +5,7 @@ import Handoff from "./Handoff";
 import { inspectScripts, projectChecks, specialistIssues } from "@/lib/project-review";
 import ClaimMap from "./ClaimMap";
 import { rows } from "./rows";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
   LockKeyhole,
   Upload,
@@ -46,7 +46,9 @@ import {
   type CliProvider,
 } from "@/lib/studio";
 import { parseReferenceFile } from "@/lib/forensics/bibtex";
-import { PassedChecks } from "@/components/PassedChecks";
+import CheckReport from "./CheckReport";
+import { concerns, coverageNotes } from "./results";
+import { trial, type Start } from "./quick";
 import {
   read,
   pair,
@@ -135,7 +137,10 @@ function byokButtonLabel(provider: ByokProvider): string {
   if (provider === "custom") return "Local / Custom";
   return getByokMeta(provider).label;
 }
-export default function AuthorReview() {
+export default function AuthorReview({ start, close }: { start?: Start; close?: () => void }) {
+  const quickPicker = useRef<HTMLInputElement>(null);
+  const revisionPicker = useRef<HTMLInputElement>(null);
+  const editor = useRef<HTMLTextAreaElement>(null);
   const [history, save] = useState<Version[]>([]);
   const [clearId, cleared] = useState(0);
   const [recoveryMode, setRecoveryMode] = useState<RecoveryMode>("off");
@@ -253,10 +258,10 @@ export default function AuthorReview() {
     if (clear) setCache(new Map());
     warn("");
   }
-  function show(items: Version[], n: number) {
+  function show(items: Version[], n: number, result?: ReturnType<typeof local>) {
     const item = items[n];
     if (!item) return;
-    checked(local(item.files));
+    checked(result ?? local(item.files));
     save(items);
     select(n);
     reset();
@@ -387,9 +392,57 @@ export default function AuthorReview() {
       replace([...next, ...added]);
     });
   }
-  function review(ai: boolean) {
+  function editPassage(quote: string) {
+    nextDraft();
+    requestAnimationFrame(() => {
+      const area = editor.current;
+      if (!area) return;
+      area.focus();
+      const pos = area.value.indexOf(quote);
+      if (pos >= 0) {
+        area.setSelectionRange(pos, pos + quote.length);
+        if (quote) {
+          const clone = area.cloneNode(false) as HTMLTextAreaElement;
+          clone.style.cssText = "position:absolute;visibility:hidden;height:0;min-height:0;width:" + area.offsetWidth + "px";
+          clone.value = area.value.slice(0, pos);
+          area.after(clone);
+          area.scrollTop = clone.scrollHeight - area.clientHeight / 3;
+          clone.remove();
+        }
+      }
+      area.scrollIntoView({block:"center"});
+    });
+  }
+  async function quickCheck(input: File | "example", revision = false) {
+    let source: Source | undefined;
+    const ok = await run("Reading manuscript", async signal => {
+      source = input === "example" ? { name: "Example manuscript", text: trial, coverage: "Fictional example" } : await read(input, progress);
+      signal.throwIfAborted();
+      if (source.text.length > MAX_AUTHOR_REVIEW_CHARS) throw Error("Choose a shorter manuscript or paste one section at a time.");
+    });
+    if (!ok || !source) return;
+    const sources = [source];
+    replace(sources);
+    if (revision) select(-1);
+    review(false, sources);
+  }
+  const launch = useEffectEvent((input: Start) => {
+    if (input === "paste") {
+      const area = editor.current;
+      if (area?.parentElement instanceof HTMLDetailsElement) area.parentElement.open = true;
+      area?.focus();
+    } else void quickCheck(input);
+  });
+  useEffect(() => {
+    if (!start) return;
+    const timer = setTimeout(() => launch(start), 0);
+    return () => clearTimeout(timer);
+  }, [start]);
+  function review(ai: boolean, incoming?: Source[]) {
     void run("Checking the manuscript", async (signal) => {
-      const sources = [
+      await new Promise(resolve => setTimeout(resolve, 30));
+      signal.throwIfAborted();
+      const sources = incoming ?? [
         { ...manuscript, text: manuscript.text.trim() },
         ...files.slice(1),
       ];
@@ -450,7 +503,7 @@ export default function AuthorReview() {
             comparisons: previous.map((i, n) => ({
               index: n,
               status: "Cannot tell" as const,
-              reason: manuscript.text.includes(i.evidence[0]?.quote ?? "")
+              reason: sources[0]?.text.includes(i.evidence[0]?.quote ?? "")
                 ? "The original passage still appears. Check the context."
                 : "The wording changed or disappeared. Check whether the concern was addressed.",
             })),
@@ -461,12 +514,14 @@ export default function AuthorReview() {
           ...history,
           {
             ...packet,
+            ...(incoming ? { study: blank } : {}),
             files: sources,
             ...reading,
             engine: ai ? engine : "On-device checks",
           },
         ],
         history.length,
+        result,
       );
     });
   }
@@ -526,6 +581,8 @@ export default function AuthorReview() {
     cleared((n) => n + 1);
     checked(undefined);
   }
+  const previousFiles = history[index - 1]?.files;
+  const previous = useMemo(() => previousFiles ? concerns(local(previousFiles), previousFiles) : undefined, [previousFiles]);
   const primaryFile = v?.files[0];
   const title = primaryFile ? manuscriptTitle(primaryFile) : undefined;
   const localIssueCount = checks && (checks.flags.length + checks.specialist.findings.length + checks.scripts.issues.length);
@@ -808,7 +865,9 @@ export default function AuthorReview() {
   return (
     <div ref={top} className={s.root}>
       <div className={s.row}>
-        <strong>PubBug Review</strong>
+        {close && !history.length && !manuscript.text
+          ? <button className={s.textButton} disabled={!!busy} onClick={close}>Back to PubBug</button>
+          : <strong>PubBug Review</strong>}
         <span>
           <LockKeyhole size={14} /> Private workspace
         </span>
@@ -889,6 +948,7 @@ export default function AuthorReview() {
                         v,
                         history[index - 1]?.issues ?? [],
                         index + 1,
+                        { checks, previous },
                       ),
                       "text/html",
                     )
@@ -912,6 +972,16 @@ export default function AuthorReview() {
             <h1 className={s.reportTitle} data-long={(title?.length ?? 0) > 90}>
               {title}
             </h1>
+            <input hidden type="file" ref={revisionPicker} aria-label="Revised manuscript file" accept={accepted}
+              onChange={event => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) void quickCheck(file, true);
+              }}/>
+            <CheckReport key={index} checks={checks} files={v.files} previous={previous} draft={index + 1}
+              edit={index === history.length - 1 ? editPassage : undefined}
+              upload={() => revisionPicker.current?.click()} />
+            {v.files.length > 1 && index === history.length - 1 && <small>A revised file replaces all files for the next check. Use Edit text to keep supplements.</small>}
             {!!evaluation?.updates.length && (
               <section className={s.reassessment}>
                 <strong>After reassessment</strong>
@@ -943,12 +1013,7 @@ export default function AuthorReview() {
               </div>
             ) : (
               <>
-                {onDevice && !v.issues.length && checks.matches.length > 0 && !localIssueCount ? (
-                  <PassedChecks review={checks} flags={0} heading="h2"
-                    limit={checks.specialist.skippedTables.length || checks.scripts.skipped
-                      ? "Some material could not be checked. See the local checks below."
-                      : checks.context.length ? "Confirm the test assumptions against the manuscript." : undefined} />
-                ) : evaluation?.updates.length || v.letter.length > 330 ? (
+                {evaluation?.updates.length || v.letter.length > 330 ? (
                   <details className={s.overview}>
                     <summary>
                       {evaluation?.updates.length
@@ -1182,71 +1247,6 @@ export default function AuthorReview() {
               )}
               <details className={s.box}>
                 <summary>
-                  Local checks ·{" "}
-                  {localIssueCount}{" "}
-                  items to review, {checks.matches.length} numerical {checks.matches.length === 1 ? "match" : "matches"}
-                </summary>
-                <p>
-                  {checks.specialist.designs.length > 0 && (
-                    <>
-                      Study design signals ·{" "}
-                      {checks.specialist.designs.join(", ")}.{" "}
-                    </>
-                  )}
-                  {checks.specialist.skippedTables.length > 0 && (
-                    <>
-                      Bunsen checks unavailable for{" "}
-                      {checks.specialist.skippedTables.join(", ")}.{" "}
-                    </>
-                  )}
-                  {checks.coverage}{" "}
-                  {noChecks
-                    ? "No calculations matched. This does not confirm the numbers."
-                    : "Confirm each assumption before revising."}
-                </p>
-                {rows(checks.scripts.issues, (i) => "code" + i.title).map(
-                  ({ value: item, key }) => (
-                    <details key={key}>
-                      <summary>{item.title}</summary>
-                      <blockquote>{item.evidence[0]?.quote}</blockquote>
-                      <p>{item.impact}</p>
-                      <p>{item.action}</p>
-                    </details>
-                  ),
-                )}
-                {rows(
-                  checks.specialist.findings,
-                  (i) => "design" + i.title,
-                ).map(({ value: item, key }) => (
-                  <details key={key}>
-                    <summary>{item.title}</summary>
-                    <small>
-                      {v.files[item.file]?.name}
-                      {"rule" in item ? " · Bunsen check" : ""}
-                    </small>
-                    <blockquote>{item.evidence}</blockquote>
-                    <p>{item.detail}</p>
-                    <p>{item.action}</p>
-                  </details>
-                ))}
-                {rows(
-                  [...checks.flags, ...checks.matches],
-                  (f) => f.where + f.label,
-                ).map(({ value: f, key }, n) => (
-                  <p key={key}>
-                    <b>
-                      {n < checks.flags.length ? "Check" : "Match"} · {f.where}{" "}
-                      · {f.label}
-                    </b>
-                    <br />
-                    {f.quote}
-                    <br />
-                    {f.reason} {f.advice}
-                  </p>
-                ))}
-              </details>
-              <details className={s.box}>
-                <summary>
                   Study, files and preliminary AI readings ({v.readings.length})
                 </summary>
                 <p>
@@ -1286,12 +1286,13 @@ export default function AuthorReview() {
                       report(v, history[index - 1]?.issues || []) +
                         (onDevice
                           ? "\n\nLocal checks\n" +
-                            [...checks.flags, ...checks.matches]
-                              .map((f) =>
-                                [f.where, f.quote, f.reason, f.advice].join(
-                                  " · ",
-                                ),
-                              )
+                            coverageNotes(checks, v.files).join("\n") + "\n" +
+                            ([
+                              ["Review", concerns(checks, v.files)],
+                              ["Passed", checks.matches],
+                              ["Inconclusive", checks.unresolved],
+                            ] as const).flatMap(([state, items]) =>
+                              items.map(f => [state, f.label, f.where, f.quote, f.reason, f.advice].join(" · ")))
                               .join("\n")
                           : ""),
                     )
@@ -1367,7 +1368,10 @@ export default function AuthorReview() {
               onDrop={(e) => {
                 e.preventDefault();
                 dragging(false);
-                if (!busy) void load(e.dataTransfer.files);
+                if (busy) return;
+                const list = e.dataTransfer.files;
+                if (!last && !manuscript.text && list.length === 1 && list[0]) void quickCheck(list[0]);
+                else void load(list);
               }}
             >
               <input
@@ -1383,18 +1387,22 @@ export default function AuthorReview() {
                 }}
               />
 
+              <input hidden type="file" ref={quickPicker} aria-label="Check one manuscript" accept={accepted}
+                onChange={event => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) void quickCheck(file);
+                }}/>
               {!manuscript.text && !last ? (
                 <div className={s.hero}>
                   <div>
-                    <h1>Review your manuscript.</h1>
+                    <h1>Check your manuscript</h1>
                     <p>
-                      Check numbers, study design and code on your device. Add a
-                      deep AI review to see which conclusions your evidence
-                      supports.
+                      Drop a Word document or PDF here. See which numbers agree, inspect the ones that don’t and compare your next draft.
                     </p>
                     <div className={s.actions}>
-                      <button onClick={() => picker.current?.click()}>
-                        <Upload size={17} /> Choose files
+                      <button onClick={() => quickPicker.current?.click()}>
+                        <Upload size={17} /> Check a file
                       </button>
                       <button
                         className={s.textButton}
@@ -1412,9 +1420,12 @@ export default function AuthorReview() {
                       </button>
                     </div>
                     <small>
-                      Drop a PDF, Word, LaTeX, Quarto or text file here. If you
-                      include supporting files, put the manuscript first.
+                      Files stay on this device. No account needed. Word (.docx), PDF, LaTeX, Quarto and text up to 30 MB.
                     </small>
+                    <div className={s.actions}>
+                      <button className={s.textButton} onClick={() => void quickCheck("example")}>Try a sample manuscript</button>
+                      <button className={s.textButton} onClick={() => picker.current?.click()}>Add files for advanced review</button>
+                    </div>
                     <small>
                       <a href="/author-review/benchmark">
                         How well do the numerical checks work?
@@ -1476,6 +1487,9 @@ export default function AuthorReview() {
               </summary>
               <textarea
                 aria-label="Manuscript text"
+                ref={editor}
+                spellCheck={false}
+                autoCorrect="off"
                 id="manuscript"
                 rows={9}
                 value={manuscript.text}
@@ -1493,6 +1507,14 @@ export default function AuthorReview() {
             </details>
             {manuscript.text && (
               <>
+                {!prepared && (
+                  <div className={s.local}>
+                    <button onClick={() => review(false)} disabled={!ready}>
+                      Check numbers and wording on this device
+                    </button>
+                    <small>{last ? "Compare this text with draft " + history.length + ". Your original file stays unchanged." : "Check the extracted text locally. Your original file stays unchanged."}</small>
+                  </div>
+                )}
                 {!prepared && (
                   <Requests
                     append={(added) => {
@@ -1601,15 +1623,6 @@ export default function AuthorReview() {
                 )}
                 {!prepared && (
                   <>
-                    <div className={s.local}>
-                      <button
-                        className={s.soft}
-                        onClick={() => review(false)}
-                        disabled={!ready}
-                      >
-                        Check numbers and wording on this device
-                      </button>
-                    </div>
                     <h2 id="ai-setup">Ask for an AI review</h2>
                     {!!cache.size && (
                       <p>

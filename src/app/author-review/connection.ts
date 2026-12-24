@@ -425,7 +425,7 @@ export function inspectLocalSources(files: Source[]) {
   const seenContext = new Set<string>();
   const context: ReturnType<typeof inspect>["context"] = [];
   const coverages: string[] = [];
-  let inconclusive = 0;
+  const unresolved: LocalSourceFinding[] = [];
   let missingPages = 0;
 
   for (const [fileIndex, file] of files.entries()) {
@@ -433,7 +433,9 @@ export function inspectLocalSources(files: Source[]) {
     if (fileIndex > 0 && CODE_OR_BIB_EXT_RE.test(file.name)) continue;
     const { pages, paged } = splitPdfPages(file.text);
     const result = inspect(pages, paged);
-    inconclusive += result.inconclusive;
+    for (const row of result.unresolved) {
+      unresolved.push({ ...row, fileIndex, where: fileIndex ? file.name + " · " + row.where : row.where });
+    }
     missingPages += result.missingPages;
     coverages.push(
       fileIndex === 0 ? result.coverage : file.name + ": " + result.coverage,
@@ -495,7 +497,8 @@ export function inspectLocalSources(files: Source[]) {
     matches: allMatches,
     context,
     coverage: coverages.join(" · ") || "0 characters scanned.",
-    inconclusive,
+    unresolved,
+    inconclusive: unresolved.length,
     missingPages,
   };
 }

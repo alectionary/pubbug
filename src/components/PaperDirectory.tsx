@@ -1,4 +1,7 @@
 "use client";
+import dynamic from "next/dynamic";
+import { ManuscriptStart } from "./ManuscriptStart";
+import type { Start } from "@/app/author-review/quick";
 import { HomeChecker } from "./HomeChecker";
 import { TitleLookup } from "./TitleLookup";
 import { AuditDesk } from "./AuditDesk";
@@ -12,7 +15,12 @@ import { searchIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
 import { paperLink } from "@/lib/community";
 import styles from "./Directory.module.css";
 
+const AuthorReview = dynamic(() => import("@/app/author-review/AuthorReview"), {
+  loading: () => <p role="status">Opening your private manuscript checker…</p>,
+});
+
 export function PaperDirectory({ browsePapers, coverage, weekly, following, findings, rows, initial, live }: { browsePapers:boolean; coverage:React.ReactNode; weekly:{slug:string;question:string}|null; following:boolean; findings: Finding[]; rows: PaperRow[]; initial: string; live: boolean }) {
+  const [start, launch] = useState<Start>();
   const [audit,show] = useState(false);
   const [query, setQuery] = useState(initial);
   const [blind,hideFindings] = useState(false);
@@ -100,14 +108,16 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
   const searching = browse || Boolean(query.trim());
   const scan = id && !browse && !blind && !following && !isReport && !/^PMC/i.test(id);
   const action = scan ? "Check paper" : blind && results.length ? "Show papers" : isReport ? "Check claim" : open ? "Open paper" : query.trim() ? "Show results" : "Check paper";
+  if (start) return <AuthorReview start={start} close={() => launch(undefined)}/>;
   return (
     <div className={styles.directory}>
       {draft !== null && <div hidden={!audit}><AuditDesk key={draft} initial={draft} items={findings} close={back}/></div>}
       <div hidden={audit}>
+      {!following && !searching && <ManuscriptStart launch={launch}/>}
       <section className={styles.finder}>
-        <h1>{following && !browse ? "Following" : browse ? "Find a paper" : "Does the result hold up?"}</h1>
+        {following || browse ? <h1>{following && !browse ? "Following" : "Find a paper"}</h1> : <h2>Does the result hold up?</h2>}
         {following && !browse && <p>Track new findings, corrections and replies in this browser.</p>}
-        {!following && !browse && <p>Enter a DOI to check the numbers and see earlier findings. We look up the ID in public research databases.</p>}
+        {!following && !browse && <p>Look up a published paper in public research databases.</p>}
         <form role="search" onSubmit={event => {
           event.preventDefault();
           if (isReport) {review(query);return;}
@@ -126,7 +136,6 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
           <button className={styles.searchAction} type="submit">{action}</button>
         </form>
         {!searching && !following && <div className={styles.tools}>
-          <a href="/author-review">Check my manuscript</a>
           <button type="button" onClick={browseResults}>All papers</button>
           <a className={styles.passed} href="/passed">Passed checks</a>
           <a href="/second-reading">Check PubBug’s work</a>
@@ -147,8 +156,8 @@ export function PaperDirectory({ browsePapers, coverage, weekly, following, find
           <h2 id="draft-check">Check a results section</h2>
           <HomeChecker/>
           <div className={styles.draftLinks}>
-            <a href="/notebook">Check a full draft</a>
-            <a href="/author-review">Manuscript review</a>
+            <a href="/author-review">Check a full draft</a>
+            <a href="/notebook">Private notebook</a>
             <a href="/ci">GitHub Actions</a>
           </div>
         </section>

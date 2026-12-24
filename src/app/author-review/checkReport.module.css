@@ -1,0 +1,40 @@
+.panel { margin: 20px 0 32px; }
+.heading, .heading > div, .diff { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.heading { justify-content: space-between; margin-bottom: 12px; }
+.heading h2 { font: 550 22px/1.2 var(--sans); letter-spacing: -.03em; margin: 0; }
+.panel .edit { background: none; color: var(--green-dark); padding: 6px 0; box-shadow: none; }
+.diff { background: var(--wash); padding: 12px 16px; font-size: 15px; border-radius: 8px; margin-bottom: 14px; }
+.diff details { flex-basis: 100%; }
+.groups { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.panel [data-tone="review"] { --tone: var(--amber); --tint: var(--amber-bg); }
+.panel [data-tone="pass"] { --tone: var(--ok); --tint: var(--ok-bg); }
+.panel [data-tone="limited"] { --tone: var(--dim); --tint: var(--well); }
+.groups button {
+  display: grid; justify-items: start; gap: 2px; padding: 12px 18px;
+  background: var(--surface); color: var(--ink); font-size: 14px; border: 1px solid var(--line);
+  box-shadow: none; min-width: 0;
+}
+.groups button span { display: flex; gap: 8px; align-items: center; color: var(--tone); font: 600 26px/1.25 var(--sans); }
+.groups button:disabled { opacity: 1; color: var(--dim); }
+.groups button:disabled span { color: var(--muted); }
+.groups button[aria-pressed="true"], .groups button:enabled:hover { background: var(--tint); border-color: var(--tone); }
+.scope { margin: 10px 0 16px; font-size: 14px; color: var(--dim); }
+.list > details { padding: 13px 0; border-top: 1px solid var(--line); }
+.list summary span { display: inline-block; vertical-align: bottom; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 50%; margin-left: 12px; font-weight: 400; color: var(--dim); }
+.list details[open] summary span { display: none; }
+.list em { font: 550 13px var(--sans); margin-left: 10px; color: var(--tone); }
+.pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1px; border-radius: 10px; overflow: hidden; background: var(--line); border: 1px solid var(--line); }
+.pair > div { background: var(--surface); padding: 16px 20px; }
+.pair > div + div { background: var(--tint); }
+.pair small { margin: 0 0 8px; }
+.pair blockquote { margin: 0; padding: 0; border: none; font: 400 20px/1.4 var(--serif); white-space: pre-wrap; }
+.pair mark { color: var(--ink); background: var(--tint); border-bottom: 2px solid var(--tone); }
+.pair p { margin: 6px 0 0; font-size: 14px; }
+@media (max-width: 640px) {
+  .pair { grid-template-columns: 1fr; }
+  .groups { gap: 5px; }
+  .groups button { padding: 9px 6px; justify-items: center; font-size: 12px; }
+  .groups button span { font-size: 21px; gap: 5px; }
+  .heading button { font-size: 14px; }
+  .pair > div { padding: 12px; }
+}
