@@ -7,8 +7,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
   path: "/observations",
-  title: "Statistical errors in published papers",
-  description: "Short notes on numbers that disagree in published tables. See the paper, the calculation and the source for each observation.",
+  title: "Statistical observations in published papers",
+  description: "Short checks of published tables and source data. Each observation links to the paper and shows the calculation.",
 });
 
 export default async function Observations({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
@@ -18,8 +18,8 @@ export default async function Observations({ searchParams }: { searchParams: Pro
   const page = Math.min(last, Math.max(1, Math.floor(Number((await searchParams).page) || 1)));
   return <div className={styles.record}>
     <div className={styles.back}><a href="/?papers=1">Find a paper</a> / Observations</div>
-    <h1>Statistical errors in published papers</h1>
-    <p>{papers.reduce((sum, p) => sum + p.notes.length, 0)} observations across {papers.length} papers. Open a paper to see the arithmetic and the original table.</p>
+    <h1>Statistical observations in published papers</h1>
+    <p>{papers.reduce((sum, p) => sum + p.notes.length, 0)} observations across {papers.length} papers. Open a paper to see the calculation and the source.</p>
     {papers.slice((page-1)*size, page*size).map(p => <article key={p.doi} className={styles.case}>
       <div className={styles.byline}>{p.journal} · {p.year}</div>
       <h2 className={styles.sectionTitle}><a href={paperLink(p.doi) + "#observations"}>{p.title}</a></h2>

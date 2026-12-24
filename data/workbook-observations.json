@@ -1,0 +1,124 @@
+[
+  {
+    "doi": "10.1371/journal.ppat.1014830",
+    "pmid": "43084597",
+    "pmcid": "PMC13828072",
+    "title": "Viral envelope protein engagement of host integrin signaling for intestinal peritrophic matrix disruption",
+    "journal": "PLOS Pathogens",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Figure 2e · S2 Data",
+        "text": "All 72 values in the source spreadsheet match one sequence of random numbers after scaling and rounding.",
+        "detail": "The caption describes six independent prawns per tissue and time point. The spreadsheet lists their measurements in cells B19–E36 on the “fig 2” sheet.",
+        "calculation": "NumPy seed 42 gives 891.1235 and 1022.185 for B25 and B26 after multiplying each draw by 200 and adding 1,000, then rounding.",
+        "context": "We skipped the first 24 draws and used the next 72 in groups of six. We fitted a separate shift and scale for each group. The original instrument readings would show how these spreadsheet values relate to the measurements.",
+        "anchor": "ppat.1014830.g002",
+        "page": 6,
+        "date": "2026-12-24",
+        "pdfHash": "eb57555c272cea807bbebf181c26a33d8942ea495aab7f7336eb63fe809cb8ef",
+        "workbook": {
+          "label": "S2 Data",
+          "url": "https://journals.plos.org/plospathogens/article/file?type=supplementary&id=info:doi/10.1371/journal.ppat.1014830.s012",
+          "hash": "a3bbefc7552cdc270a773ac9fcd676eec990b4237bcd71aafcf5e5f3f8a06c66",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "sheet = load_workbook(\"source.xlsx\", data_only=True)[\"fig 2\"]",
+            "draws = np.random.RandomState(42).standard_normal(96)[24:]",
+            "blocks = [",
+            "    (25, [1000, 150000, 38e6, 280e6], [200, 40000, 9e6, 50e6]),",
+            "    (31, [1000, 80000, 18e6, 200e6], [200, 25000, 5e6, 35e6]),",
+            "    (19, [1000, 15e6, 12e6, 150e6], [200, 3e6, 2.5e6, 30e6]),",
+            "]",
+            "",
+            "def rounded(x):",
+            "    if x >= 1e8:",
+            "        return round(x, -6)",
+            "    if x >= 1e7:",
+            "        return round(x)",
+            "    return float(format(x, \".7g\"))",
+            "",
+            "values = iter(draws)",
+            "matches = 0",
+            "for row, shifts, scales in blocks:",
+            "    for col, a, b in zip(\"BCDE\", shifts, scales):",
+            "        for i in range(6):",
+            "            expected = rounded(a + b * next(values))",
+            "            matches += int(sheet[f\"{col}{row+i}\"].value == expected)",
+            "print(matches, \"of 72\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1016/j.isci.2026.118461",
+    "pmid": "43214764",
+    "pmcid": "PMC13885058",
+    "title": "Snow phenology dynamics on the Qinghai-Tibetan plateau reveal dual elevation thresholds and LST control",
+    "journal": "iScience",
+    "year": 2027,
+    "notes": [
+      {
+        "location": "Annual weather data · Data S4",
+        "text": "One random number sequence plus two linear trends reproduces all 20 temperatures and 20 precipitation totals.",
+        "detail": "Data S4 describes these as annual weather data for 2001–2020. On the SolidLiquid_Precip sheet, cells B2–C21 give the mean temperature and total precipitation for each year.",
+        "calculation": "For 2001, the calculation gives −4.62 °C and 425.8 mm. Both match the spreadsheet.",
+        "context": "We used NumPy seed 123, skipped 20 draws and used the next 20 for temperature and the following 20 for precipitation. We fitted the trends and scales to the data. The original weather records would help establish which series went into the analysis.",
+        "anchor": "tbl6",
+        "page": 9,
+        "date": "2026-12-24",
+        "pdfHash": "2d2054c16ac50e949e820829ff0a856ff1a1c6061df76b42500e8cc200733b73",
+        "workbook": {
+          "label": "Data S4",
+          "url": "https://ars.els-cdn.com/content/image/1-s2.0-S2589004226038447-mmc5.xlsx",
+          "hash": "78534f4326468b284d258d219dc0f70d3a185d82577582216ce24287b0bed001",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "sheet = load_workbook(\"source.xlsx\", data_only=True)[\"SolidLiquid_Precip\"]",
+            "z = np.random.RandomState(123).standard_normal(60)",
+            "temp = np.round(np.linspace(-4.8, -3.5, 20) + 0.25 * z[20:40], 2)",
+            "rain_snow = np.round(np.linspace(450, 420, 20) + 30 * z[40:60], 1)",
+            "matches = 0",
+            "for i in range(20):",
+            "    assert sheet[f\"A{i+2}\"].value == 2001 + i",
+            "    matches += int(sheet[f\"B{i+2}\"].value == temp[i])",
+            "    matches += int(sheet[f\"C{i+2}\"].value == rain_snow[i])",
+            "print(matches, \"of 40\")"
+          ]
+        }
+      },
+      {
+        "location": "Table 6 · Snow cover duration",
+        "text": "The table reports a correlation of −0.42 between the Pacific Decadal Oscillation and snow cover duration. The annual rows give −0.29.",
+        "detail": "Data S6 lists both series for 2001–2020. We paired columns D and H by year in rows 2–21 of the Circulation_Indices sheet.",
+        "calculation": "Pearson’s r = −0.294 for 20 pairs.",
+        "context": "The summary in the same workbook gives −0.42. A different input series or a processing step could explain the difference.",
+        "anchor": "tbl6",
+        "page": 9,
+        "date": "2026-12-24",
+        "pdfHash": "2d2054c16ac50e949e820829ff0a856ff1a1c6061df76b42500e8cc200733b73",
+        "workbook": {
+          "label": "Data S6",
+          "url": "https://ars.els-cdn.com/content/image/1-s2.0-S2589004226038447-mmc7.xlsx",
+          "hash": "b50fd8061e645b95354185b0c6ceff1dff44b0fde93a0da8bb013a5b3c93dccb",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "sheet = load_workbook(\"source.xlsx\", data_only=True)[\"Circulation_Indices\"]",
+            "rows = range(2, 22)",
+            "assert [sheet[f\"A{i}\"].value for i in rows] == list(range(2001, 2021))",
+            "pdo = [sheet[f\"D{i}\"].value for i in rows]",
+            "duration = [sheet[f\"H{i}\"].value for i in rows]",
+            "print(round(float(np.corrcoef(pdo, duration)[0, 1]), 3))"
+          ]
+        }
+      }
+    ]
+  }
+]

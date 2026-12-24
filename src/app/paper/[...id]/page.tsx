@@ -218,9 +218,20 @@ function ObservationList({ paper }: { paper: ObservedPaper }) {
   const entries = paper.notes.map(note => <article className={styles.case} key={note.location}>
     <h2 className={styles.sectionTitle}>{note.location}</h2>
     <p>{note.text}</p>
+    {"workbook" in note && <p>{note.detail}</p>}
     <div className={styles.math}>{note.calculation}</div>
+    {"workbook" in note && <>
+      <p>{note.context}</p>
+      <details className={styles.replay}>
+        <summary>Repeat the calculation in Python</summary>
+        <p>Save <a href={note.workbook.url}>{note.workbook.label}</a> as <code>source.xlsx</code>. Run this code in the same folder with NumPy and openpyxl installed.</p>
+        <pre><code>{note.workbook.code.join("\n")}</code></pre>
+        <p>Workbook SHA-256 <code>{note.workbook.hash}</code></p>
+      </details>
+    </>}
     <div className={styles.caseFoot}>
-      <a href={"https://pmc.ncbi.nlm.nih.gov/articles/" + paper.pmcid + "/#" + note.anchor}>View table ↗</a>
+      {"workbook" in note && <a href={note.workbook.url}>{note.workbook.label} (Excel) ↗</a>}
+      <a href={"https://pmc.ncbi.nlm.nih.gov/articles/" + paper.pmcid + "/#" + note.anchor}>{"workbook" in note ? "View in paper" : "View table"} ↗</a>
       <a href={"https://pmc-oa-opendata.s3.amazonaws.com/" + paper.pmcid + ".1/" + paper.pmcid + ".1.pdf#page=" + note.page}>PDF p. {note.page} ↗</a>
       <time dateTime={note.date}>{note.date}</time>
     </div>

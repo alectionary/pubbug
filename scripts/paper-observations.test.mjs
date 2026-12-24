@@ -4,7 +4,7 @@ import { require } from "./load-engine.mjs";
 const { observedPapers, observationsFor } = require("../src/lib/paper-observations.ts");
 const { paperDirectory, searchIdentifier } = require("../src/lib/domain/paper-directory.ts");
 
-test("reviewed table observations resolve by title and paper identifiers", () => {
+test("reviewed observations resolve by title and paper identifiers", () => {
   const papers = paperDirectory([], null, observedPapers);
   assert.equal(papers.length, observedPapers.length);
   for (const paper of observedPapers) {
@@ -22,7 +22,17 @@ test("reviewed table observations resolve by title and paper identifiers", () =>
     }
     for (const note of paper.notes) {
       assert.match(note.pdfHash, /^[a-f0-9]{64}$/);
-      assert.ok(note.anchor && note.page > 0 && note.text.includes(note.reported));
+      assert.ok(note.anchor && note.page > 0);
+      if ("workbook" in note) {
+        const { url, hash, code, label } = note.workbook;
+        assert.match(hash, /^[a-f0-9]{64}$/);
+        assert.equal(new URL(url).protocol, "https:");
+        assert.ok(label && note.context && note.detail && note.calculation);
+        assert.ok(code.some(line => line.includes('load_workbook("source.xlsx"')));
+        assert.ok(code.at(-1).startsWith("print("));
+        continue;
+      }
+      assert.ok(note.text.includes(note.reported));
       const below = /^([\d.]+) < ([\d.]+)$/.exec(note.calculation);
       if (below) {
         assert.equal(below[1], note.reported);

@@ -86,3 +86,6 @@
 .observations .case {padding-block: 20px}
 .observations time {color: var(--dim)}
 .math {font-variant-numeric: tabular-nums; background: var(--paper); border-inline-start: 3px solid var(--accent); padding: 8px 14px; font-size: 17px}
+.replay pre {max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; font-size: 14px; line-height: 1.6; background: var(--paper); border: 1px solid var(--control)}
+.replay p:last-child {color: var(--dim); font-size: 13px; overflow-wrap: anywhere}
+.math + p {margin-top: 12px}

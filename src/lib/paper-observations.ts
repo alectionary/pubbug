@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { mergeFeed } from "./observation-feed";
 import records from "../../data/paper-observations.json";
+import workbooks from "../../data/workbook-observations.json";
 
 export type Observation = {
   location: string;
@@ -8,10 +9,16 @@ export type Observation = {
   page: number;
   text: string;
   calculation: string;
-  reported: string;
   date: string;
   pdfHash: string;
-};
+} & (
+  | { reported: string }
+  | {
+      detail: string;
+      context: string;
+      workbook: { label: string; url: string; hash: string; code: string[] };
+    }
+);
 
 export type ObservedPaper = {
   doi: string;
@@ -24,7 +31,7 @@ export type ObservedPaper = {
   update?: { doi: string; text: string };
 };
 
-export const observedPapers: ObservedPaper[] = records;
+export const observedPapers: ObservedPaper[] = [...workbooks, ...records];
 
 function catalog(papers: ObservedPaper[]) {
   const index = new Map(papers.flatMap(paper =>
