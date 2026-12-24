@@ -29,6 +29,7 @@ export default async function Context() {
     <h1>What can an AI audit tell us?</h1>
     <p>A reader can confirm that two plots match and still have no idea why. A trial can give a clear answer about one outcome and leave another uncertain. Start with the claim you saw and compare it with the paper.</p>
     <div role="navigation" className={styles.index} aria-label="Studies by topic">
+      <a href="/?claim=1">Check a claim or a public X post →</a>
       {topics.map(topic => <a key={topic} href={"#" + examples.find(row => row.context.topic === topic)?.c.caseId}>
         {topic} <span>{examples.filter(row => row.context.topic === topic).length === 1 ? "1 check" : examples.filter(row => row.context.topic === topic).length + " checks"} ↓</span>
       </a>)}

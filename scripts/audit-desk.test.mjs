@@ -43,13 +43,14 @@ test("an unavailable post feed falls back to public embed text without forwardin
   const calls=[];
   t.mock.method(globalThis,"fetch",async url=>{
     calls.push(String(url));
-    if (new URL(url).hostname==="publish.twitter.com") return Response.json({html:'<blockquote><p lang="en">A &amp; B<br>3 of 8 (75%)… <a href="https://t.co/x">link</a></p>Author</blockquote>'});
+    if (new URL(url).hostname==="publish.x.com") return Response.json({html:'<blockquote><p lang="en">A &amp; B<br>3 of 8 (75%)… <a href="https://t.co/x">link</a></p>Author</blockquote>'});
     return new Response("Forbidden",{status:403});
   });
   const result=await GET(new Request("https://pubbug.org/api/audit-source?url="+encodeURIComponent("https://x.com/person/status/123456?s=secret")));
   assert.equal(result.status,200);
   assert.deepEqual(await result.json(),{text:"A & B\n3 of 8 (75%)… link",preview:true});
   assert.ok(calls.every(url=>!url.includes("secret")));
+  assert.equal(new URL(calls.at(-1)).searchParams.get("url"),"https://x.com/person/status/123456");
 });
 
 test("a claim can reference a DOI in parentheses, a PubMed URL or a mobile post",()=>{

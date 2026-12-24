@@ -116,12 +116,12 @@ export function AuditDesk({initial,items,rows,close}:{initial:string;rows:PaperR
   return <section className={s.desk} aria-label="Claim review">
     <button className={s.back} onClick={()=>close(dirty)}>← Back to papers</button>
     <h1>Check a claim</h1>
-    <p className={s.intro}>Check the arithmetic, find the paper and see what others have tested. Pasted text stays on this device.</p>
+    <p className={s.intro}>Check the numbers and find the original paper. Text stays here unless you choose to load a public link.</p>
     <label>Claim, X post or GitHub link<textarea ref={input} id="audit-input" rows={3} placeholder="Paste a claim or a link to a public X post or GitHub repo." maxLength={100000} disabled={busy} value={text} onChange={e=>change(e.target.value)}/></label>
     {earlier.length>0 && <details><summary>Notes on earlier wording</summary><div><input id="include-earlier" type="checkbox" checked={includeEarlier} onChange={e=>{include(e.target.checked);mark(false);}}/><label htmlFor="include-earlier">Include these notes in the download</label></div><pre className={s.prompt}>{earlier.join("\n\n")}</pre></details>}
     {!claim && <div className={s.examples}>
       <button onClick={()=>change("3 of 8 (75%) responded. The study found a benefit.")}>Try a calculation</button>
-      <button onClick={()=>change("Can a random number generator reproduce the rice straw measurements?\n10.1099/acmi.0.001097.v3")}>Try a Blacklight report</button>
+      <button onClick={()=>change("Do the rice straw measurements match a random number generator? (10.1099/acmi.0.001097.v3)")}>Try a Blacklight report</button>
       <a href="/context">How to read an AI audit →</a>
     </div>}
     {text && !busy && <button className={s.reset} onClick={()=>{change("");link("");input.current?.focus();}}>Clear input</button>}
@@ -147,32 +147,18 @@ export function AuditDesk({initial,items,rows,close}:{initial:string;rows:PaperR
         })}
         {stats.checked>0 && <p>{stats.consistent} of {stats.checked} statistical tests agree. Check tail direction and any adjustment for multiple tests.</p>}
         {stats.findings.map(f=><p key={f.id}>{f.rawMatch} · {f.explanation}</p>)}
-        {!checks.length && !stats.checked && <p>{matches.length || related.length ? "We found earlier checks on this paper. Compare their scope with the claim." : "No calculation found in this sentence. Add a paper identifier to look for earlier checks."}</p>}
+        {!checks.length && !stats.checked && !matches.length && !related.length && <p>No calculation found in this sentence. Compare it with the original paper.</p>}
       </div>
       <section className={s.compare} aria-label="Compare with a paper">
-        <h2 className={s.caption}>Compare with a paper</h2>
-        <label>DOI or PubMed ID<input value={paper} onChange={e=>{link(e.target.value);mark(false);}} placeholder={papers[0] || "DOI, PubMed ID or PMC link"}/></label>
-        {manual && papers.length===0 && <p>Enter a full DOI, PubMed ID or PMC link.</p>}
-        {papers.map(id=>{
-          const doi = /^10\.\d{4,9}\//i.test(id);
-          const matched = records.find(row => row.identifiers.includes(id));
-          const href = id.startsWith("pmc") ? "https://pmc.ncbi.nlm.nih.gov/articles/"+id.toUpperCase()+"/" : original(id);
-          return <div key={id} className={s.paperRow}>
-            <a href={href} target="_blank" rel="noreferrer">Original paper ↗ · {id}</a>
-            <a href={paperLink(matched?.id || id)} target="_blank" rel="noreferrer">Paper record</a>
-            {doi && <WatchButton doi={id} title={matched?.title || id} />}
-          </div>;
-        })}
         {related.map(r=><article className={s.record} key={r.id}>
-          <small>Blacklight · PubBug recheck</small>
-          <h3>{r.name}</h3>
-          <strong>{r.result}</strong>
-          <p>We used the published settings. A match cannot explain how the values arose.</p>
+          <small>PubBug rechecked Blacklight · {r.name}</small>
+          <h3>{r.result}</h3>
+          <p>We used Blacklight’s settings. The match alone can’t tell us how the values got there.</p>
           <p>{r.question}</p>
           <div className={s.actions}>
             <a href={"/investigations/blacklight#"+r.id} target="_blank" rel="noreferrer">See the recheck →</a>
             <a href={r.url}>Source file ↗</a>
-            <Copy label="Copy with sources" value={[r.name,r.result,"We used the published settings. A match cannot explain how the values arose.",r.question,"https://doi.org/"+r.doi,"https://pubbug.org/investigations/blacklight#"+r.id].join("\n")}/>
+            <Copy label="Copy with sources" value={[r.name,r.result,"We used Blacklight’s settings. The match alone can’t tell us how the values got there.",r.question,"https://doi.org/"+r.doi,"https://pubbug.org/investigations/blacklight#"+r.id].join("\n")}/>
           </div>
         </article>)}
         {matches.map(item=><article key={item.path} className={s.record}>
@@ -187,6 +173,19 @@ export function AuditDesk({initial,items,rows,close}:{initial:string;rows:PaperR
             <a href={item.path+"#compose-comment"} target="_blank" rel="noreferrer">Respond</a>
           </div>
         </article>)}
+        <h2 className={s.caption}>{matches.length || related.length ? "Paper details" : "Compare with a paper"}</h2>
+        <label>{papers.length && !manual ? "Compare another paper" : "DOI or PubMed ID"}<input value={paper} onChange={e=>{link(e.target.value);mark(false);}} placeholder="DOI, PubMed ID or PMC link"/></label>
+        {manual && papers.length===0 && <p>Enter a full DOI, PubMed ID or PMC link.</p>}
+        {papers.map(id=>{
+          const doi = /^10\.\d{4,9}\//i.test(id);
+          const matched = records.find(row => row.identifiers.includes(id));
+          const href = id.startsWith("pmc") ? "https://pmc.ncbi.nlm.nih.gov/articles/"+id.toUpperCase()+"/" : original(id);
+          return <div key={id} className={s.paperRow}>
+            <a href={href} target="_blank" rel="noreferrer">Original paper ↗ · {id}</a>
+            <a href={paperLink(matched?.id || id)} target="_blank" rel="noreferrer">Paper record</a>
+            {doi && <WatchButton doi={id} title={matched?.title || id} />}
+          </div>;
+        })}
         {!!papers.length && !matches.length && !related.length && <p>No earlier check found here. Open the original paper to compare the claim.</p>}
       </section>
       <div className={s.notesHead}>

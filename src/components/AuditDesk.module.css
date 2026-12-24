@@ -38,12 +38,12 @@
 .examples button {padding:8px 14px;border:1px solid var(--control);border-radius:24px}
 .desk .reset {display:block;margin:-14px 0 0 auto;color:var(--dim)}
 .compare {border-block:1px solid var(--line);margin:18px 0 0;padding:0 0 12px}
-.record {margin:14px 0;background:var(--wash);padding:clamp(14px,3vw,24px);border-radius:14px}
+.desk .record {margin:14px 0;border:none;background:var(--wash);padding:clamp(14px,3vw,24px);border-radius:14px}
 .record h3 {margin:6px 0 12px;font:500 24px/1.2 var(--serif);text-wrap:pretty}
 .record p {margin:10px 0}
 .record small {font-size:13px;color:var(--dim)}
 .actions a,.examples a {display:inline-flex;align-items:center;min-height:44px}
-.desk .paperRow {flex-wrap:wrap;font-size:14px}
+.desk .paperRow {font-size:14px}
 .desk .paperRow a {padding-block:10px}
 .desk .steps select {flex-shrink:0}
 .desk .steps button {white-space:normal}

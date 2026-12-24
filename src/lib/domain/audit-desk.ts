@@ -3,11 +3,11 @@ import { referenceIds } from "./reference-input";
 export function publicSource(value: string) {
   const post = value.trim().match(/^https?:\/\/(?:(?:www|mobile)\.)?(?:x|twitter)\.com\/(\w{1,15}|i\/web)\/status\/(\d{1,22})(?:\/(?:photo|video)\/\d+)?\/?(?:[?#][^\s]*)?$/i);
   if (post) {
-    const canonical = "https://twitter.com/"+post[1]+"/status/"+post[2];
+    const canonical = "https://x.com/"+post[1]+"/status/"+post[2];
     return {
       kind:"post" as const,
       url:"https://cdn.syndication.twimg.com/tweet-result?id="+post[2]+"&lang=en&token=1",
-      embed:"https://publish.twitter.com/oembed?url="+encodeURIComponent(canonical)+"&omit_script=true",
+      embed:"https://publish.x.com/oembed?url="+encodeURIComponent(canonical)+"&omit_script=true",
       canonical
     };
   }
