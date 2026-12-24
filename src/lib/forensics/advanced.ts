@@ -963,6 +963,184 @@ export function scanRegressionCi(text: string): AdvancedFinding[] {
   return findings;
 }
 
+const CARLISLE_MENDELIAN_OR_ORDER_RE =
+  /\b(?:mendelian\s+randomi[sz]ation|(?:stimuli|trials?|items?|order|presentation|sequence|blocks?|questions?)\s+(?:were|was)\s+randomi[sz]ed|randomi[sz]ed\s+(?:order|sequence|presentation))\b/gi;
+const CARLISLE_DOC_RANDOMIZED_RE =
+  /\b(?:randomi[sz]ed\s+(?:controlled\s+)?(?:clinical\s+)?trials?|randomly\s+(?:assigned|allocated)\s+(?:to|into)|randomi[sz]ed\s+to\s+(?:receive|either|the)|random\s+allocation|\bRCT\b)\b/i;
+const CARLISLE_TABLE_BASELINE_RE =
+  /\b(?:baseline|table\s*1\b|demographic|participant\s+characteristics|patient\s+characteristics|sample\s+characteristics)\b/i;
+const CARLISLE_TABLE_SKIP_RE =
+  /\b(?:sem|s\.?e\.?m\.?|standard\s+error|post[- ]?treatment|post[- ]?intervention|follow[- ]?up|outcome|change\s+from\s+baseline|observational|case[- ]?control|healthy\s+controls?|matched|propensity|secondary\s+analysis|stratified\s+by|by\s+age|by\s+sex|by\s+gender)\b/i;
+const CARLISLE_NON_RANDOM_ARM_RE =
+  /\b(?:young(?:er)?|old(?:er)?|elderly|adolescent|adult|child(?:ren)?|male|female|men|women|boys?|girls?|hc|hcs|healthy(?:\s+controls?)?|patients?|cases?|non[- ]?cases?|survivors?|non[- ]?survivors?|responders?|non[- ]?responders?|remitters?|non[- ]?remitters?|completers?|dropouts?|depressed|non[- ]?depressed|anxious|an|bn|mdd|bd|sz|asd|adhd|ptsd|ocd|high[- ]?risk|low[- ]?risk|mild|moderate|severe|rural|urban)\b|age\s*[<>≤≥]/i;
+const CARLISLE_ARM_N_RE = /\bn\s*=\s*(\d{1,3}(?:,\d{3})+|\d+)\b/gi;
+const CARLISLE_POOLED_HDR_RE = /\b(?:overall|pooled|total|all|combined)\b/i;
+const CARLISLE_CELL_PM_RE =
+  /^\s*([+-]?\d+(?:\.\d+)?)\s*(?:±|\+\/-|\+-)\s*(\d+(?:\.\d+)?)\s*$/;
+const CARLISLE_CELL_PAREN_RE =
+  /^\s*([+-]?\d+(?:\.\d+)?)\s*\(\s*(\d+(?:\.\d+)?)\s*\)\s*$/;
+const CARLISLE_NON_CONT_ROW_RE =
+  /\b(?:n\s*\(\s*%\s*\)|%|percent|median|iqr|interquartile|range|min|max|95\s*%\s*ci|confidence\s+interval)\b/i;
+
+function splitCarlisleTableLine(line: string): string[] | null {
+  if (line.includes("\t")) return line.split("\t").map((c) => c.trim());
+  if (line.includes("|")) {
+    const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+    return trimmed.split("|").map((c) => c.trim());
+  }
+  const cols = line.trim().split(/\s{2,}/).map((c) => c.trim());
+  return cols.length >= 3 ? cols : null;
+}
+
+function scanCarlisleStructuredBaselineTables(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const cleanedForRand = text.replace(CARLISLE_MENDELIAN_OR_ORDER_RE, " ");
+  if (!CARLISLE_DOC_RANDOMIZED_RE.test(cleanedForRand)) return findings;
+
+  const lines = text.split(/\r?\n/);
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i] ?? "";
+    const hdr = splitCarlisleTableLine(line);
+    if (!hdr || hdr.length < 3) {
+      i++;
+      continue;
+    }
+
+    const arms: Array<[number, number, string]> = [];
+    let validHeader = true;
+    for (let c = 0; c < hdr.length; c++) {
+      const h = hdr[c] ?? "";
+      const ms = [...h.matchAll(CARLISLE_ARM_N_RE)];
+      if (!ms.length) continue;
+      if (ms.length !== 1 || !ms[0]?.[1]) {
+        validHeader = false;
+        break;
+      }
+      if (CARLISLE_POOLED_HDR_RE.test(h)) continue;
+      const n = Number(ms[0][1].replace(/,/g, ""));
+      if (!Number.isFinite(n) || n < 15) continue;
+      arms.push([c, n, h]);
+    }
+    if (!validHeader || arms.length !== 2) {
+      i++;
+      continue;
+    }
+
+    const captionCtx = lines.slice(Math.max(0, i - 3), i + 1).join(" ");
+    if (!CARLISLE_TABLE_BASELINE_RE.test(captionCtx) || CARLISLE_TABLE_SKIP_RE.test(captionCtx)) {
+      i++;
+      continue;
+    }
+
+    const [[c1, n1, h1], [c2, n2, h2]] = arms as [[number, number, string], [number, number, string]];
+    if (CARLISLE_NON_RANDOM_ARM_RE.test(h1) || CARLISLE_NON_RANDOM_ARM_RE.test(h2)) {
+      i++;
+      continue;
+    }
+    const tableHasMeanSdCue =
+      /\b(?:mean|sd|s\.?d\.?|standard\s+deviation|m\s*\(\s*sd\s*\)|m\s*±\s*sd)\b/i.test(captionCtx);
+    const pValues: number[] = [];
+    const samples: string[] = [];
+
+    let j = i + 1;
+    while (j < lines.length) {
+      const rowLine = lines[j] ?? "";
+      if (!rowLine.trim()) break;
+      const cells = splitCarlisleTableLine(rowLine);
+      if (!cells || cells.length <= Math.max(c1, c2)) break;
+      j++;
+
+      const rowLabel = cells[0] ?? "";
+      if (CARLISLE_NON_CONT_ROW_RE.test(rowLabel)) continue;
+      const v1 = (cells[c1] ?? "").trim();
+      const v2 = (cells[c2] ?? "").trim();
+      if (!v1 || !v2 || /%/.test(v1) || /%/.test(v2)) continue;
+
+      const pm1 = v1.match(CARLISLE_CELL_PM_RE);
+      const pm2 = v2.match(CARLISLE_CELL_PM_RE);
+      const pr1 = pm1 ? null : v1.match(CARLISLE_CELL_PAREN_RE);
+      const pr2 = pm2 ? null : v2.match(CARLISLE_CELL_PAREN_RE);
+
+      const m1Raw = pm1?.[1] ?? pr1?.[1];
+      const sd1Raw = pm1?.[2] ?? pr1?.[2];
+      const m2Raw = pm2?.[1] ?? pr2?.[1];
+      const sd2Raw = pm2?.[2] ?? pr2?.[2];
+      if (!m1Raw || !sd1Raw || !m2Raw || !sd2Raw) continue;
+
+      const isParenPair = Boolean(pr1 && pr2);
+      if (isParenPair) {
+        if (!tableHasMeanSdCue && !m1Raw.includes(".") && !m2Raw.includes(".")) continue;
+        const mu1 = Number(m1Raw);
+        const s1 = Number(sd1Raw);
+        const mu2 = Number(m2Raw);
+        const s2 = Number(sd2Raw);
+        const looksPct1 =
+          Number.isInteger(mu1) && mu1 >= 0 && mu1 <= n1 && Math.abs(s1 - (100 * mu1) / n1) <= 1.5;
+        const looksPct2 =
+          Number.isInteger(mu2) && mu2 >= 0 && mu2 <= n2 && Math.abs(s2 - (100 * mu2) / n2) <= 1.5;
+        if (looksPct1 || looksPct2) continue;
+      }
+
+      const m1 = Number(m1Raw);
+      const sd1 = Number(sd1Raw);
+      const m2 = Number(m2Raw);
+      const sd2 = Number(sd2Raw);
+      if (!(sd1 > 0 && sd2 > 0)) continue;
+      const se = Math.sqrt((sd1 * sd1) / n1 + (sd2 * sd2) / n2);
+      if (!(se > 0)) continue;
+      const dp = Math.min(decimalsOf(m1Raw), decimalsOf(m2Raw));
+      const roundStep = 10 ** -dp;
+      if (roundStep > se * 0.85) continue;
+      const z = Math.abs(m1 - m2) / se;
+      const rawP = pFromZ(z);
+      if (Number.isFinite(rawP)) {
+        pValues.push(Math.min(1, Math.max(0, rawP)));
+        samples.push(`${rowLabel.slice(0, 24)}: ${v1} vs ${v2}`);
+      }
+    }
+
+    if (pValues.length >= 6) {
+      const meanP = pValues.reduce((a, b) => a + b, 0) / pValues.length;
+      const seMean = Math.sqrt(1 / (12 * pValues.length));
+      const zUniform = (meanP - 0.5) / seMean;
+      const combinedP = pFromZ(Math.abs(zUniform));
+
+      if (meanP > 0.78 && combinedP < 0.005) {
+        findings.push({
+          id: `carlisle-tbl-similar-${i}`,
+          detector: "carlisle_rct",
+          label: "Baseline means unusually similar (Carlisle screen)",
+          severity: combinedP < 0.0005 ? "CRITICAL" : "HIGH",
+          excerpt: `${pValues.length} baseline pairs (${h1.slice(0, 28)} vs ${h2.slice(0, 28)}): ${samples.slice(0, 3).join("; ")}`,
+          reported: `Mean baseline p = ${meanP.toFixed(3)} across ${pValues.length} variables`,
+          computed: `Expected 0.500 (uniformity p = ${combinedP.toExponential(2)})`,
+          explanation: `Under simple randomization with continuous, correctly calibrated tests, the expected mean baseline p-value is 0.50. These ${pValues.length} variables are far closer between arms than expected by chance.`,
+          assumption:
+            "Assumes simple randomization of independent variables. Stratified/minimized randomization or correlated measurements can legitimately raise mean baseline p.",
+        });
+      } else if (meanP < 0.22 && combinedP < 0.005) {
+        findings.push({
+          id: `carlisle-tbl-imbalanced-${i}`,
+          detector: "carlisle_rct",
+          label: "Baseline arms unusually imbalanced (Carlisle screen)",
+          severity: combinedP < 0.0005 ? "HIGH" : "MEDIUM",
+          excerpt: `${pValues.length} baseline pairs (${h1.slice(0, 28)} vs ${h2.slice(0, 28)}): ${samples.slice(0, 3).join("; ")}`,
+          reported: `Mean baseline p = ${meanP.toFixed(3)} across ${pValues.length} variables`,
+          computed: `Expected 0.500 (uniformity p = ${combinedP.toExponential(2)})`,
+          explanation: `Baseline means differ across arms much more strongly than expected under simple randomization (check whether arms are observational cohorts or whether SE was printed instead of SD).`,
+          assumption:
+            "Verify whether printed spread values are standard errors (SEM) rather than standard deviations (SD), which shrinks p-values artificially.",
+        });
+      }
+    }
+
+    i = Math.max(j, i + 1);
+  }
+
+  return findings;
+}
+
 export function scanCarlisleBaseline(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const hasBaselineCue =
@@ -986,7 +1164,7 @@ export function scanCarlisleBaseline(text: string): AdvancedFinding[] {
     n2 < 15 ||
     (text.length > 4000 && !hasBaselineCue)
   ) {
-    return findings;
+    return scanCarlisleStructuredBaselineTables(text);
   }
 
   let scanScope = text;
@@ -998,7 +1176,7 @@ export function scanCarlisleBaseline(text: string): AdvancedFinding[] {
       const start = Math.max(0, baselineMatch.index - 400);
       scanScope = text.slice(start, start + 6000);
     } else {
-      return findings;
+      return scanCarlisleStructuredBaselineTables(text);
     }
   }
 
@@ -1062,7 +1240,7 @@ export function scanCarlisleBaseline(text: string): AdvancedFinding[] {
     }
   }
 
-  return findings;
+  return findings.length > 0 ? findings : scanCarlisleStructuredBaselineTables(text);
 }
 
 export function scanContextGuardrails(text: string): ContextGuardrail[] {

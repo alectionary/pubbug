@@ -1490,12 +1490,20 @@ const halfUnit = (value: string) => 0.5 * 10 ** -(value.split(".")[1]?.length ??
 
 const MEAN_PM_RE =
   /^\s*([+-]?\d+(?:\.\d+)?)\s*(?:±|\+\/-|\+-)\s*(\d+(?:\.\d+)?)/;
+const MEAN_PAREN_RE =
+  /^\s*([+-]?\d+(?:\.\d+)?)\s*\(\s*(\d+(?:\.\d+)?)\s*\)(?:\s*[*†‡a-z])*\s*$/i;
+const BOUNDED_SCALE_MEAN_SD_CTX_RE =
+  /\b(?:mean|sd|s\.?d\.?|standard\s+deviation|sem|s\.?e\.?m\.?|standard\s+error|m\s*\(\s*sd\s*\)|m\s*±\s*sd)\b/i;
+const BOUNDED_SCALE_NON_SD_RE =
+  /\b(?:n\s*\(\s*%\s*\)|%|percent|median|iqr|interquartile|range|min|max|95\s*%\s*ci|confidence\s+interval|change|diff(?:erence)?|delta|Δ|gain|reduction|slope|beta|β|odds\s+ratio|hazard\s+ratio|risk\s+ratio|effect\s+size|cohen|hedges)\b/i;
 
 const BOUNDED_CLINICAL_SCALES: Array<{
   name: string;
   re: RegExp;
   min: number;
   max: number;
+  excludeRe?: RegExp;
+  requireContextRe?: RegExp;
 }> = [
   { name: "MMSE", re: /\b(?:mmse|mini[-\s]?mental\s+state)\b/i, min: 0, max: 30 },
   { name: "MoCA", re: /\b(?:moca|montreal\s+cognitive)\b/i, min: 0, max: 30 },
@@ -1503,6 +1511,70 @@ const BOUNDED_CLINICAL_SCALES: Array<{
   { name: "APGAR", re: /\bapgar\b/i, min: 0, max: 10 },
   { name: "SpO2", re: /\b(?:spo2|oxygen\s+saturation)\b/i, min: 0, max: 100 },
   { name: "VAS (0-10)", re: /\bvas\b.*(?:\(\s*0\s*[-–]\s*10\s*\)|0\s*to\s*10)/i, min: 0, max: 10 },
+  { name: "PHQ-9", re: /\bphq[-\s]?9\b/i, min: 0, max: 27 },
+  { name: "PHQ-8", re: /\bphq[-\s]?8\b/i, min: 0, max: 24 },
+  { name: "GAD-7", re: /\bgad[-\s]?7\b/i, min: 0, max: 21 },
+  { name: "BDI-II", re: /\b(?:bdi(?:[-\s]?(?:ii|2|i|1))?|beck\s+depression(?:\s+inventory)?)\b/i, min: 0, max: 63 },
+  {
+    name: "BAI",
+    re: /\b(?:beck\s+anxiety(?:\s+inventory)?|bai\b)/i,
+    min: 0,
+    max: 63,
+    excludeRe: /\b(?:adiposity|body\s+adiposity|arterial|ankle|brachial)\b/i,
+    requireContextRe: /\b(?:beck|anxiety|depress|psych|mental|bdi|phq|gad|stai|hads)\b/i,
+  },
+  { name: "CES-D", re: /\bces[-\s]?d\b/i, min: 0, max: 60 },
+  {
+    name: "STAI-S/T",
+    re: /\b(?:stai[-\s]?(?:s|t|state|trait|y[12])|(?:state|trait)\s+anxiety(?:\s+(?:inventory|scale|score))?)\b/i,
+    min: 20,
+    max: 80,
+    excludeRe: /\b(?:total|combined|full|short|6[-\s]?item|stai[-\s]?6)\b/i,
+  },
+  {
+    name: "PANAS",
+    re: /\bpanas(?:[-\s]?(?:pa|na|pos(?:itive)?|neg(?:ative)?))?\b/i,
+    min: 10,
+    max: 50,
+    excludeRe: /\bpanas[-\s]?x\b/i,
+  },
+  { name: "SWLS", re: /\b(?:swls|satisfaction\s+with\s+life\s+scale)\b/i, min: 5, max: 35 },
+  { name: "PSS-10", re: /\bpss[-\s]?10\b/i, min: 0, max: 40 },
+  { name: "PCL-5", re: /\bpcl[-\s]?5\b/i, min: 0, max: 80 },
+  {
+    name: "HADS-A/D",
+    re: /\bhads[-\s]?(?:a|d|anxiety|depression)\b/i,
+    min: 0,
+    max: 21,
+    excludeRe: /\btotal\b/i,
+  },
+  {
+    name: "DASS-21 subscale",
+    re: /\bdass[-\s]?21[-\s]?(?:d|a|s|depress\w*|anxiet\w*|stress)\b/i,
+    min: 0,
+    max: 42,
+    excludeRe: /\btotal\b/i,
+  },
+  { name: "PSQI", re: /\b(?:psqi|pittsburgh\s+sleep\s+quality)\b/i, min: 0, max: 21 },
+  {
+    name: "ISI",
+    re: /\b(?:insomnia\s+severity\s+index|isi\b)/i,
+    min: 0,
+    max: 28,
+    excludeRe: /\b(?:inter[-\s]?stimulus|ms\b|msec|millisecond|interval)\b/i,
+    requireContextRe: /\b(?:insomnia|sleep|psqi|epworth|fatigue|depress|anxiet)\b/i,
+  },
+  { name: "EPDS", re: /\b(?:epds|edinburgh\s+postnatal\s+depression)\b/i, min: 0, max: 30 },
+  { name: "MADRS", re: /\b(?:madrs|montgomery[-\s]?[aå]sberg)\b/i, min: 0, max: 60 },
+  { name: "HAMD-17", re: /\b(?:ham[-\s]?d[-\s]?17|hdrs[-\s]?17)\b/i, min: 0, max: 52 },
+  {
+    name: "AUDIT",
+    re: /\baudit\b/i,
+    min: 0,
+    max: 40,
+    requireContextRe: /\b(?:alcohol|drinking|substance|dependence|audit[-\s]?c)\b/i,
+  },
+  { name: "RSES", re: /\b(?:rses|rosenberg\s+self[-\s]?esteem)\b/i, min: 0, max: 40 },
 ];
 
 export function bhatiaDavisMaxSd(
@@ -1539,58 +1611,138 @@ export function scanBoundedScaleVariance(
       const nVal = parseArmSize(matches[0][1]);
       if (nVal !== null && nVal >= 5) arms.push([idx, nVal]);
     }
-    if (!arms.length) continue;
+    const rowNCol = tbl.headers.findIndex((h) => /^n$/i.test(h.trim()));
+    const meanOnlyCol = tbl.headers.findIndex((h) => /^(?:m|mean)$/i.test(h.trim()));
+    const sdOnlyCol = tbl.headers.findIndex((h) => /^(?:sd|s\.?d\.?|std\.?\s*dev(?:iation)?)$/i.test(h.trim()));
+    const combinedDispCols = tbl.headers
+      .map((h, idx) =>
+        idx > 0 &&
+        idx !== rowNCol &&
+        !BOUNDED_SCALE_NON_SD_RE.test(h) &&
+        BOUNDED_SCALE_MEAN_SD_CTX_RE.test(h)
+          ? idx
+          : -1,
+      )
+      .filter((idx) => idx >= 0);
+
+    if (!arms.length && rowNCol < 0) continue;
 
     const headerText = `${tbl.caption} ${tbl.headers.join(" ")}`;
+    const tableHasMeanSdCtx = BOUNDED_SCALE_MEAN_SD_CTX_RE.test(headerText);
     const isSemTable =
       /\b(?:sem|s\.?e\.?m\.?|standard\s+error(?:\s+of\s+the\s+mean)?)\b/i.test(
         headerText,
       ) && !/\b(?:sd|s\.?d\.?|standard\s+deviation)\b/i.test(headerText);
 
+    const evaluateCell = (
+      rIdx: number,
+      colIdx: number,
+      armLabel: string,
+      label: string,
+      scaleSpec: (typeof BOUNDED_CLINICAL_SCALES)[number],
+      meanStr: string,
+      dispStr: string,
+      nVal: number,
+    ) => {
+      const mean = Number(meanStr);
+      const disp = Number(dispStr);
+      if (!Number.isFinite(mean) || !Number.isFinite(disp) || disp <= 0) {
+        return;
+      }
+      const impliedSd = isSemTable ? disp * Math.sqrt(nVal) : disp;
+      const hMean = halfUnit(meanStr);
+      const muLo = Math.max(scaleSpec.min, mean - hMean);
+      const muHi = Math.min(scaleSpec.max, mean + hMean);
+      if (muLo > muHi) return;
+      const middle = (scaleSpec.min + scaleSpec.max) / 2;
+      const closestMean = Math.min(Math.max(middle, muLo), muHi);
+      const conservativeMax = bhatiaDavisMaxSd(closestMean, scaleSpec.min, scaleSpec.max, nVal);
+      const minSd = Math.max(0, disp - halfUnit(dispStr)) * (isSemTable ? Math.sqrt(nVal) : 1);
+      if (conservativeMax === null || minSd <= conservativeMax) return;
+      if (minSd > conservativeMax * 1.01 + 0.05) {
+        findings.push({
+          id: `clin-bd-${tbl.id}-${rIdx}-${colIdx}`,
+          detector: "clinical_bayes",
+          label: `Bounded-scale dispersion exceeds Bhatia–Davis ceiling (${scaleSpec.name})`,
+          severity: "CRITICAL",
+          excerpt: `${label.slice(0, 48)} (${armLabel}): ${meanStr} ± ${dispStr}${isSemTable ? " (SEM)" : " (SD)"}`,
+          reported: isSemTable
+            ? `SEM = ${dispStr} → SD = ${impliedSd.toFixed(3)}`
+            : `SD = ${impliedSd.toFixed(3)}`,
+          computed: `SD ≤ ${conservativeMax.toFixed(3)} on [${scaleSpec.min}, ${scaleSpec.max}] (n = ${nVal})`,
+          explanation: `By the exact sample Bhatia–Davis inequality on [${scaleSpec.min}, ${scaleSpec.max}], a sample of size n = ${nVal} with displayed mean ${meanStr} (worst-case μ = ${Number(closestMean.toFixed(4))} within rounding) cannot have sample SD above ${conservativeMax.toFixed(3)}, whereas the reported dispersion implies SD ≥ ${minSd.toFixed(3)} (point estimate ${impliedSd.toFixed(3)}).`,
+          assumption:
+            "Applies when the reported variable lies strictly within its standard instrument domain and uses the printed arm sample size.",
+        });
+      }
+    };
+
     for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
       if (!row || isSpanningRow(row)) continue;
       const label = row[0] ?? "";
-      const scaleSpec = BOUNDED_CLINICAL_SCALES.find((s) => s.re.test(label));
+      if (BOUNDED_SCALE_NON_SD_RE.test(label)) continue;
+      const scaleSpec = BOUNDED_CLINICAL_SCALES.find(
+        (s) =>
+          s.re.test(label) &&
+          (!s.excludeRe || !s.excludeRe.test(`${label} ${headerText}`)) &&
+          (!s.requireContextRe || s.requireContextRe.test(`${label} ${headerText}`)),
+      );
       if (!scaleSpec) continue;
 
-      for (const [colIdx, nVal] of arms) {
-        const raw = row[colIdx] ?? "";
-        const m = raw.match(MEAN_PM_RE);
-        if (!m?.[1] || !m[2]) continue;
-        const mean = Number(m[1]);
-        const disp = Number(m[2]);
-        if (!Number.isFinite(mean) || !Number.isFinite(disp) || disp <= 0) {
-          continue;
-        }
-        const impliedSd = isSemTable ? disp * Math.sqrt(nVal) : disp;
-        // Displayed-mean rounding-interval guard (adapted from wanshuiyin/Anti-Autoresearch
-        // af7f6d2437, tools/check_stat_consistency.py, MIT) avoids near-boundary FPs.
-        const hMean = halfUnit(m[1]);
-        const muLo = Math.max(scaleSpec.min, mean - hMean);
-        const muHi = Math.min(scaleSpec.max, mean + hMean);
-        if (muLo > muHi) continue;
-        const middle = (scaleSpec.min + scaleSpec.max) / 2;
-        const closestMean = Math.min(Math.max(middle, muLo), muHi);
-        const conservativeMax = bhatiaDavisMaxSd(closestMean, scaleSpec.min, scaleSpec.max, nVal);
-        const minSd = Math.max(0, disp - halfUnit(m[2])) * (isSemTable ? Math.sqrt(nVal) : 1);
-        if (conservativeMax === null || minSd <= conservativeMax) continue;
-        if (minSd > conservativeMax * 1.01 + 0.05) {
+      if (arms.length) {
+        for (const [colIdx, nVal] of arms) {
           const armLabel = tbl.headers[colIdx] ?? `Col ${colIdx + 1}`;
-          findings.push({
-            id: `clin-bd-${tbl.id}-${rIdx}-${colIdx}`,
-            detector: "clinical_bayes",
-            label: `Bounded-scale dispersion exceeds Bhatia–Davis ceiling (${scaleSpec.name})`,
-            severity: "CRITICAL",
-            excerpt: `${label.slice(0, 48)} (${armLabel}): ${m[1]} ± ${m[2]}${isSemTable ? " (SEM)" : " (SD)"}`,
-            reported: isSemTable
-              ? `SEM = ${m[2]} → SD = ${impliedSd.toFixed(3)}`
-              : `SD = ${impliedSd.toFixed(3)}`,
-            computed: `SD ≤ ${conservativeMax.toFixed(3)} on [${scaleSpec.min}, ${scaleSpec.max}] (n = ${nVal})`,
-            explanation: `By the exact sample Bhatia–Davis inequality on [${scaleSpec.min}, ${scaleSpec.max}], a sample of size n = ${nVal} with displayed mean ${m[1]} (worst-case μ = ${Number(closestMean.toFixed(4))} within rounding) cannot have sample SD above ${conservativeMax.toFixed(3)}, whereas the reported dispersion implies SD ≥ ${minSd.toFixed(3)} (point estimate ${impliedSd.toFixed(3)}).`,
-            assumption:
-              "Applies when the reported variable lies strictly within its standard instrument domain and uses the printed arm sample size.",
-          });
+          if (BOUNDED_SCALE_NON_SD_RE.test(armLabel)) continue;
+          const raw = (row[colIdx] ?? "").trim();
+          const pmMatch = raw.match(MEAN_PM_RE);
+          if (pmMatch?.[1] && pmMatch[2]) {
+            evaluateCell(rIdx, colIdx, armLabel, label, scaleSpec, pmMatch[1], pmMatch[2], nVal);
+            continue;
+          }
+          if (!tableHasMeanSdCtx || /%/.test(raw)) continue;
+          const parenMatch = raw.match(MEAN_PAREN_RE);
+          if (!parenMatch?.[1] || !parenMatch[2]) continue;
+          const meanCandidate = Number(parenMatch[1]);
+          const dispCandidate = Number(parenMatch[2]);
+          if (
+            Number.isInteger(meanCandidate) &&
+            meanCandidate >= 0 &&
+            meanCandidate <= nVal &&
+            Math.abs(dispCandidate - (100 * meanCandidate) / nVal) <= 1.5
+          ) {
+            continue;
+          }
+          evaluateCell(rIdx, colIdx, armLabel, label, scaleSpec, parenMatch[1], parenMatch[2], nVal);
+        }
+      } else if (rowNCol >= 0) {
+        const rowNVal = parseArmSize(row[rowNCol] ?? "");
+        if (rowNVal === null || rowNVal < 5) continue;
+        if (meanOnlyCol >= 0 && sdOnlyCol >= 0) {
+          const meanRaw = (row[meanOnlyCol] ?? "").trim();
+          const sdRaw = (row[sdOnlyCol] ?? "").trim();
+          if (/^[+-]?\d+(?:\.\d+)?$/.test(meanRaw) && /^\d+(?:\.\d+)?$/.test(sdRaw)) {
+            evaluateCell(
+              rIdx,
+              sdOnlyCol,
+              tbl.headers[sdOnlyCol] ?? "SD",
+              label,
+              scaleSpec,
+              meanRaw,
+              sdRaw,
+              rowNVal,
+            );
+          }
+        } else {
+          for (const colIdx of combinedDispCols) {
+            const armLabel = tbl.headers[colIdx] ?? `Col ${colIdx + 1}`;
+            const raw = (row[colIdx] ?? "").trim();
+            if (/%/.test(raw)) continue;
+            const m = raw.match(MEAN_PM_RE) ?? raw.match(MEAN_PAREN_RE);
+            if (m?.[1] && m[2]) {
+              evaluateCell(rIdx, colIdx, armLabel, label, scaleSpec, m[1], m[2], rowNVal);
+            }
+          }
         }
       }
     }
@@ -1744,9 +1896,12 @@ const TABLE_CI_CONTEXT_RE =
   /(?:95\s*%\s*ci|\bci\b|confidence\s+interval|\b(?:or|aor|hr|ahr|rr|irr|odds\s+ratio|hazard\s+ratio|sensitivity|specificity|ppv|npv|auc|cui)\b)/i;
 const MEDIAN_IQR_ROW_RE =
   /\b(?:median|iqr|interquartile|range|min[\s-]*max|percentile|quartile|25%|75%)\b/i;
+const NNT_COL_OR_ROW_RE =
+  /\b(?:nnt[bh]?|nnh|number\s+needed\s+to\s+(?:treat|harm|screen))\b/i;
 const NON_CI_INLINE_COL_RE =
-  /(?:\b(?:f\s*(?:test|value|stat\w*)?\s*\(\s*df|welch['’´`]?s?\s*(?:f|anova)|df\s*1\s*[,;]\s*df\s*2|(?:t|z|χ\s*[²2]|chi\s*2?|h|u|w)\s*\(\s*df)\b|^(?:se|s\.?e\.?|std\.?\s*err(?:or)?|p[\s-]*val(?:ue)?|p)\s*[[(]\s*(?:95\s*%\s*)?(?:ci|confidence\s+interval)|(?:90|99|97\.5)\s*%)/i;
-const NON_CI_INLINE_ROW_RE = /\b(?:welch['’´`]?s?\s*f|f\s*\(\s*df|anova\s*f)\b/i;
+  /(?:\b(?:f\s*(?:test|value|stat\w*)?\s*\(\s*df|welch['’´`]?s?\s*(?:f|anova)|df\s*1\s*[,;]\s*df\s*2|(?:t|z|χ\s*[²2]|chi\s*2?|h|u|w)\s*\(\s*df|nnt[bh]?|nnh|number\s+needed\s+to\s+(?:treat|harm|screen))\b|^(?:se|s\.?e\.?|std\.?\s*err(?:or)?|p[\s-]*val(?:ue)?|p)\s*[[(]\s*(?:95\s*%\s*)?(?:ci|confidence\s+interval)|(?:90|99|97\.5)\s*%)/i;
+const NON_CI_INLINE_ROW_RE =
+  /\b(?:welch['’´`]?s?\s*f|f\s*\(\s*df|anova\s*f|nnt[bh]?|nnh|number\s+needed\s+to\s+(?:treat|harm|screen))\b/i;
 
 function roundingHalfStep(raw: string): number {
   const dot = raw.indexOf(".");
@@ -1903,7 +2058,12 @@ export function scanTablePointOutsideCi(
       .filter((i) => i >= 0);
     const estCol = estCols.length === 1 ? estCols[0] : undefined;
     const ciCol = ciCols.length === 1 ? ciCols[0] : undefined;
-    if (estCol !== undefined && ciCol !== undefined) {
+    if (
+      estCol !== undefined &&
+      ciCol !== undefined &&
+      !NNT_COL_OR_ROW_RE.test(tbl.headers[estCol] ?? "") &&
+      !NNT_COL_OR_ROW_RE.test(tbl.headers[ciCol] ?? "")
+    ) {
       const seCol = tbl.headers.findIndex((h) => /^(?:se|std\.?\s*err(?:or)?)$/i.test(h.trim()));
       const pCol = tbl.headers.findIndex((h) => P_HEAD_RE.test(h) && !CI_HEAD_RE.test(h));
       for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
@@ -1911,6 +2071,7 @@ export function scanTablePointOutsideCi(
         if (
           !row ||
           F_TEST_ROW.test(row[0] ?? "") ||
+          NNT_COL_OR_ROW_RE.test(row[0] ?? "") ||
           isSpanningRow(row) ||
           estCol >= row.length ||
           ciCol >= row.length
@@ -2648,7 +2809,8 @@ export function scanMeanDiffCiPContradictions(
         CI_HEAD_RE.test(h) &&
         !RATIO_HEAD_RE.test(h) &&
         !/90\s*%|99\s*%|97\.5\s*%/i.test(h) &&
-        !/\b(?:kappa|icc|agreement)\b|κ/i.test(h)
+        !/\b(?:kappa|icc|agreement)\b|κ/i.test(h) &&
+        !NNT_COL_OR_ROW_RE.test(h)
       ) {
         ciCols.push(i);
       }
