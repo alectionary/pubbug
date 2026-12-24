@@ -62,8 +62,9 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
       assert.ok(await fill.isDisabled());
       const choice = rail.getByLabel("What did you find when you checked the source?");
       await choice.selectOption("Challenge");
+      assert.equal(await rail.getByRole("combobox").count(),1);
       if (process.env.MAP_CAPTURE) {
-        await entry.evaluate(e=>e.closest("details").scrollIntoView({behavior:"instant",block:"center"}));
+        await fill.evaluate(e=>e.closest("details").scrollIntoView({behavior:"instant",block:"center"}));
         console.log("draft"+width+" "+(await page.screenshot({type:"jpeg",quality:80})).toString("base64"));
       }
       await fill.click();
@@ -74,7 +75,7 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
       assert.equal(await source.inputValue(),data.evidence);
       assert.equal(await reasoning.inputValue(),data.reasoning);
       assert.equal(await rail.getByLabel("AI tool used").inputValue(),"AI: Test assistant");
-      if (proof) assert.equal(await rail.getByLabel("What did you find?",{exact:true}).inputValue(),"Challenge");
+      if (proof) assert.equal(await rail.getByRole("combobox",{name:/^What did you find/}).inputValue(),"Challenge");
       else assert.equal(await rail.getByRole("button",{name:"I found a different result or explanation"}).getAttribute("aria-pressed"),"true");
       await reasoning.fill(data.reasoning+" Edited.");
       await page.reload({timeout:60000});
