@@ -41,7 +41,18 @@ export interface CodeAuditFinding {
     | "lavaan_naive_fit_under_robust"
     | "lavaan_total_self_add"
     | "sem_bow_nonidentified"
-    | "sem_duplicate_path_or_var";
+    | "sem_duplicate_path_or_var"
+    | "reproai_absolute_path"
+    | "reproai_parent_dir_escape"
+    | "reproai_unpinned_git_install"
+    | "reproai_llm_provenance_incomplete"
+    | "reproai_stata_console_prompt"
+    | "reproai_stata_hash_comment"
+    | "reproai_stata_empty_cd"
+    | "reproai_stata_reghdfe_iv_syntax"
+    | "reproai_stata_rdrobust_deprecated_bw"
+    | "reproai_r_deprecated_package"
+    | "reproai_r_nonreproducible_dopar";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   title: string;
   snippet: string;

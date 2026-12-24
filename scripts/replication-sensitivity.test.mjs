@@ -12,6 +12,7 @@ const {
   computeOmvbRobustnessValue,
   computeOmvbSensitivityBounds,
 } = require("../src/lib/forensics/replication-sensitivity.ts");
+const { auditReplicationFindingsForGithub } = require("../src/lib/forensics/github-audit.ts");
 
 // ============================================================================
 // 1. reproai/reproai static replication-package checks
@@ -104,6 +105,118 @@ df = pd.read_csv("data/gpt_labeled.csv")
 `;
   const llmDiags = auditReplicationScript({ path: "score.py", content: cleanLlmPy });
   assert.equal(llmDiags.length, 0);
+});
+
+test("reproai anti-FP guards (ReproRepo benchmark): suppresses .ipynb JSON escapes, ~/.cache expanduser, and non-API ML files while keeping real TPs", () => {
+  // FP 1 (ChemFlow): raw .ipynb JSON contains "score:\\n" / "e:\\n" strings — must unwrap code cells & reject \n escape false drives
+  const ipynbJson = JSON.stringify({
+    cells: [
+      {
+        cell_type: "code",
+        source: ['print("value:\\n", score)\n', 'msg = "e:\\n" + "f:\\n"\n'],
+      },
+      {
+        cell_type: "markdown",
+        source: ["Compare with GPT and LLM baselines in /Users/example/docs"],
+      },
+    ],
+  });
+  assert.equal(
+    auditReplicationScript({ path: "notebooks/optimization.ipynb", content: ipynbJson }).length,
+    0,
+  );
+
+  // FP 2 (FETA): portable ~/.cache/clip and os.path.expanduser("~/...") must NOT be flagged
+  const clipPy = `
+import os
+CACHE_DIR = os.path.expanduser("~/.cache/clip")
+ALT_CACHE = "~/.cache"
+`;
+  assert.equal(auditReplicationScript({ path: "src/clip/clip.py", content: clipPy }).length, 0);
+
+  // FP 3 (QueryStream / Game-RL / FETA): open-weights model definitions & non-API scripts mentioning llm/gpt must NOT trigger LLM provenance warning
+  const hfModelPy = `
+class Qwen2_5_VLForConditionalGeneration:
+    # Compatible with llama / gpt style decoding
+    def forward(self, input_ids):
+        return input_ids
+`;
+  assert.equal(
+    auditReplicationScript({ path: "qwen/modeling_qwen2_5_vl.py", content: hfModelPy }).length,
+    0,
+  );
+  const visionTrainPy = `
+def main(args):
+    # train CLIP backbone (not an LLM API call)
+    model_name = "clip-vit-b32-llm-align"
+    return model_name
+`;
+  assert.equal(
+    auditReplicationScript({ path: "src/training/main.py", content: visionTrainPy }).length,
+    0,
+  );
+
+  // FP 4 (lrgb): ../../ from a file 2 directories deep (graphgps/loader/data-stats.ipynb) stays inside repo root!
+  const nestedNb = JSON.stringify({
+    cells: [{ cell_type: "code", source: ["ds = VOCSuperpixels(root='../../datasets/VOCSuperpixels')\n"] }],
+  });
+  assert.equal(
+    auditReplicationScript({ path: "graphgps/loader/data-stats.ipynb", content: nestedNb }).length,
+    0,
+  );
+
+  // TPs (PCRIL, VSOR, RED, FLUB) MUST still be caught via github-audit wiring!
+  const ghFindings = auditReplicationFindingsForGithub([
+    {
+      name: "settings.py",
+      content: 'DATA_ROOT = "E:\\\\wsCMRLab\\\\data\\\\processed\\\\flickr25k"\n',
+    },
+    {
+      name: "tools/draw.py",
+      content: 'OUT_DIR = "/home/zyf/code/Saliency-Ranking-main/tools/draw_TS/"\n',
+    },
+    {
+      name: "human_coach_game.py",
+      content: 'CKPT = "../../pretrained_models/executor_rnn.pt"\n',
+    },
+    {
+      name: "code/openai_api.py",
+      content: 'from openai import OpenAI\nclient = OpenAI()\nres = client.chat.completions.create(model=cfg.model, messages=msgs)\n',
+    },
+  ]);
+  const rules = new Set(ghFindings.map((f) => f.rule));
+  assert.ok(rules.has("reproai_absolute_path"));
+  assert.ok(rules.has("reproai_parent_dir_escape"));
+  assert.ok(rules.has("reproai_llm_provenance_incomplete"));
+  assert.equal(ghFindings.length, 4);
+});
+
+test("readme-bot anti-FP guard: domain='auto' skips SSDE AEA checklist on ML conference repos while enforcing on social-science packages", () => {
+  const mlReadme = `
+# HDR-4DGS (ICLR 2026)
+Official PyTorch implementation.
+## Installation
+\`\`\`bash
+conda create -n hdr4dgs python=3.10
+pip install -r requirements.txt
+\`\`\`
+## Training
+\`\`\`bash
+python train.py --config configs/default.yaml
+\`\`\`
+`;
+  const mlAuto = auditReplicationReadme(mlReadme, { domain: "auto" });
+  assert.equal(mlAuto.applicable, false);
+  assert.equal(mlAuto.detectedDomain, "non-ssde");
+  assert.equal(mlAuto.diagnostics.length, 0);
+
+  const econAuto = auditReplicationReadme(
+    "# Overview\nRun code/master.do in Stata 18 to replicate Table 1.\n",
+    { domain: "auto" },
+  );
+  assert.equal(econAuto.applicable, true);
+  assert.equal(econAuto.detectedDomain, "social-science");
+  assert.ok(econAuto.diagnostics.some((d) => d.checkType === "ssde_readme_missing_sections"));
 });
 
 // ============================================================================

@@ -60,6 +60,10 @@ const ABS_PATH_STATA_RE =
   /["']?((?:(?<![A-Za-z])[A-Za-z]:[\\/](?=[\w.])|(?<=["'])\\\\[\w][\w.-]*\\[\w.-]+|\/Users\/|\/home\/|~\/)[^"'\r\n]+)["']?/;
 const ABS_PATH_ESCAPED_RE =
   /["']?((?:(?<![A-Za-z])[A-Za-z]:(?:\\{1,2}|\/)(?=[\w.])|(?<=["'])\\{4}[\w][\w.-]*(?:\\{2}|\/)|\/Users\/|\/home\/|~\/)[^"'\r\n]+)["']?/;
+const PORTABLE_TILDE_CACHE_RE =
+  /^~\/(?:\.cache|\.config|\.local|\.torch|\.huggingface|\.keras|\.nltk_data)(?:\/|$)/i;
+const EXPANDUSER_TILDE_RE = /expanduser\s*\(\s*["']~\//i;
+const WINDOWS_ESCAPE_FP_RE = /^[A-Za-z]:\\+[nrtbfv0](?:[\s"'.,;:)}\]]|$)/;
 const PARENT_ESCAPE_RE = /["']((?:\.\.\/){2,}[^"'\r\n]*)["']/;
 const STATA_PROMPT_RE = /^\s*\.\s+\S/;
 const STATA_HASH_STMT_RE = /^\s*#(?!d(?:e(?:l(?:i(?:m(?:i(?:t)?)?)?)?)?)?\b)/i;
@@ -82,8 +86,12 @@ const R_PAR_REPRO_RE = /%dorng%|registerDoRNG/i;
 const UNPINNED_GIT_INSTALL_RE =
   /(install_github|pip\s+install\s+git\+|remotes::install_github|devtools::install_github)/i;
 
-const LLM_ARTIFACT_TOKEN_RE =
-  /(?<![a-z])(?:gpt|chatgpt|llm|claude|gemini|openai|anthropic|llama|mixtral|large[\s_-]?language[\s_-]?model)(?![a-z])/i;
+const LLM_API_INVOCATION_RE =
+  /\b(?:from\s+(?:openai|anthropic|litellm|vllm|google\.generativeai|google\.genai)\b|import\s+(?:openai|anthropic|litellm|vllm)\b|(?:OpenAI|AsyncOpenAI|Anthropic|AsyncAnthropic|ChatOpenAI|AzureOpenAI)\s*\(|chat\.completions\.create|completions\.create|messages\.create|responses\.create|generate_content\s*\(|vllm\.LLM\s*\(|ellmer::chat_|api\.openai\.com|api\.anthropic\.com)/i;
+const LLM_DATA_FILE_RE =
+  /["'][^"'\r\n]*(?<![a-z])(?:gpt|chatgpt|claude|gemini|llm|openai|anthropic|llama|mixtral)[\w.-]*\.(?:csv|tsv|dta|rds|parquet|jsonl?)["']/i;
+const HF_MODEL_DEF_PATH_RE =
+  /(?:^|\/)(?:modeling|tokenization|configuration|image_processing|feature_extraction)_[^/]+\.py$/i;
 const LLM_MODEL_ID_RE =
   /\b(gpt[-\s]?\d[\w.]*|gpt-4o|o[134][-\s]?(?:mini|preview)|claude[-\s]?\d[\w.]*|gemini[-\s]?\d[\w.]*|llama[-\s]?\d[\w.]*|mistral[-\s]?\w+|text-davinci-\d|deepseek[-\s]?\w+)\b/i;
 const LLM_GEN_PARAM_RE =
@@ -115,9 +123,34 @@ function isCommentLine(line: string, lang: ScriptLanguage): boolean {
   return trimmed.startsWith("#");
 }
 
+function extractNotebookCodeCells(raw: string): string {
+  try {
+    const nb = JSON.parse(raw) as {
+      cells?: Array<{ cell_type?: string; source?: string[] | string }>;
+    };
+    if (!Array.isArray(nb.cells)) return raw;
+    return nb.cells
+      .filter((c) => c.cell_type === "code")
+      .map((c) => (Array.isArray(c.source) ? c.source.join("") : c.source || ""))
+      .join("\n\n");
+  } catch {
+    return raw;
+  }
+}
+
+function isBenignAbsolutePathMatch(line: string, matchedPath: string): boolean {
+  if (WINDOWS_ESCAPE_FP_RE.test(matchedPath)) return true;
+  if (PORTABLE_TILDE_CACHE_RE.test(matchedPath)) return true;
+  if (matchedPath.startsWith("~/") && EXPANDUSER_TILDE_RE.test(line)) return true;
+  return false;
+}
+
 export function auditReplicationScript(input: ReplicationScriptInput): ReplicationDiagnostic[] {
   const lang = input.language ?? detectScriptLanguage(input.path);
-  const lines = input.content.split(/\r?\n/);
+  const effectiveContent = input.path.toLowerCase().endsWith(".ipynb")
+    ? extractNotebookCodeCells(input.content)
+    : input.content;
+  const lines = effectiveContent.split(/\r?\n/);
   const diagnostics: ReplicationDiagnostic[] = [];
   const absRegex = lang === "stata" ? ABS_PATH_STATA_RE : ABS_PATH_ESCAPED_RE;
 
@@ -126,7 +159,13 @@ export function auditReplicationScript(input: ReplicationScriptInput): Replicati
   let hasStataVersionSensitive = false;
   let firstVersionSensitiveLine = 0;
   let versionSensitiveCmd = "";
-  let hasLlmToken = LLM_ARTIFACT_TOKEN_RE.test(input.path);
+  const isModelDefFile = HF_MODEL_DEF_PATH_RE.test(input.path);
+  const fileDepth = Math.max(
+    0,
+    input.path.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean).length - 1,
+  );
+  let hasLlmInvocation = false;
+  let firstLlmLine: number | undefined;
 
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i] ?? "";
@@ -157,30 +196,38 @@ export function auditReplicationScript(input: ReplicationScriptInput): Replicati
 
     if (isCommentLine(line, lang)) continue;
 
-    if (LLM_ARTIFACT_TOKEN_RE.test(line)) hasLlmToken = true;
+    if (!isModelDefFile && (LLM_API_INVOCATION_RE.test(line) || LLM_DATA_FILE_RE.test(line))) {
+      hasLlmInvocation = true;
+      if (firstLlmLine === undefined) firstLlmLine = lineNo;
+    }
 
     const absMatch = absRegex.exec(line);
-    if (absMatch) {
+    const matchedAbs = absMatch?.[1] ?? absMatch?.[0];
+    if (absMatch && matchedAbs && !isBenignAbsolutePathMatch(line, matchedAbs)) {
       diagnostics.push({
         source: "reproai",
         severity: "error",
         checkType: "reproai_absolute_path",
         target: input.path,
         line: lineNo,
-        message: `Hardcoded machine-specific path '${absMatch[1] ?? absMatch[0]}' breaks portability`,
+        message: `Hardcoded machine-specific path '${matchedAbs}' breaks portability`,
       });
     }
 
     const escMatch = PARENT_ESCAPE_RE.exec(line);
-    if (escMatch) {
-      diagnostics.push({
-        source: "reproai",
-        severity: "warning",
-        checkType: "reproai_parent_dir_escape",
-        target: input.path,
-        line: lineNo,
-        message: `Multi-level parent escape '${escMatch[1] ?? escMatch[0]}' reaches outside replication root`,
-      });
+    const matchedEsc = escMatch?.[1] ?? escMatch?.[0];
+    if (escMatch && matchedEsc) {
+      const upSteps = (matchedEsc.match(/\.\.\//g) ?? []).length;
+      if (upSteps > fileDepth) {
+        diagnostics.push({
+          source: "reproai",
+          severity: "warning",
+          checkType: "reproai_parent_dir_escape",
+          target: input.path,
+          line: lineNo,
+          message: `Multi-level parent escape '${matchedEsc}' reaches outside replication root`,
+        });
+      }
     }
 
     if (UNPINNED_GIT_INSTALL_RE.test(line)) {
@@ -279,7 +326,7 @@ export function auditReplicationScript(input: ReplicationScriptInput): Replicati
     }
   }
 
-  if (lang === "stata" && hasStataVersionSensitive && !STATA_VERSION_RE.test(input.content)) {
+  if (lang === "stata" && hasStataVersionSensitive && !STATA_VERSION_RE.test(effectiveContent)) {
     diagnostics.push({
       source: "reproai",
       severity: "warning",
@@ -300,15 +347,16 @@ export function auditReplicationScript(input: ReplicationScriptInput): Replicati
     });
   }
 
-  if (hasLlmToken) {
-    const hasModelId = LLM_MODEL_ID_RE.test(input.content);
-    const hasGenParam = LLM_GEN_PARAM_RE.test(input.content);
+  if (hasLlmInvocation) {
+    const hasModelId = LLM_MODEL_ID_RE.test(effectiveContent);
+    const hasGenParam = LLM_GEN_PARAM_RE.test(effectiveContent);
     if (!hasModelId || !hasGenParam) {
       diagnostics.push({
         source: "reproai",
         severity: "warning",
         checkType: "reproai_llm_provenance_incomplete",
         target: input.path,
+        ...(firstLlmLine !== undefined ? { line: firstLlmLine } : {}),
         message:
           "LLM-generated data/calls detected without both a versioned model snapshot ID and recorded generation parameters (temperature/top_p/seed/raw responses)",
         details: { hasModelId, hasGenParam },
@@ -398,6 +446,8 @@ export function auditReplicationPackage(
 // ============================================================================
 
 export interface ReadmeAuditReport {
+  applicable: boolean;
+  detectedDomain: "social-science" | "non-ssde";
   presentSections: string[];
   missingSections: string[];
   placeholderHits: string[];
@@ -460,10 +510,12 @@ const SOFTWARE_VERSION_RE =
 const RUNTIME_RE =
   /\b(?:\d+(?:\.\d+)?\s*(?:seconds?|secs?|minutes?|mins?|hours?|hrs?|days?)|approx(?:imately)?\s+\d+\s*(?:min|hr|hour|sec)|runtime|wall[- ]?clock|memory\s+and\s+runtime)\b/i;
 const SEED_NOTE_RE = /\b(?:seed|rng|random\s+number|pseudorandom|set\.seed|set\s+seed)\b/i;
+const SSDE_DOMAIN_CUE_RE =
+  /\b(?:stata|\w+\.do\b|aea\s+data|icpsr|dataverse|instructions\s+to\s+replicators|statement\s+about\s+rights|data\s+availability\s+and\s+provenance|list\s+of\s+tables\s+and\s+programs|social\s+science\s+data\s+editors|openicpsr)\b|\[AUTHOR TO (?:PROVIDE|VERIFY)/i;
 
 export function auditReplicationReadme(
   readmeText: string,
-  options?: { requiresRandomSeed?: boolean },
+  options?: { requiresRandomSeed?: boolean; domain?: "social-science" | "auto" },
 ): ReadmeAuditReport {
   const presentSections: string[] = [];
   const missingSections: string[] = [];
@@ -484,6 +536,27 @@ export function auditReplicationReadme(
   const hasSoftwareVersion = SOFTWARE_VERSION_RE.test(readmeText);
   const hasRuntimeEstimate = RUNTIME_RE.test(readmeText);
   const hasRandomSeedNote = SEED_NOTE_RE.test(readmeText);
+  const isSocialScience =
+    SSDE_DOMAIN_CUE_RE.test(readmeText) || presentSections.length >= 4;
+  const detectedDomain: "social-science" | "non-ssde" = isSocialScience
+    ? "social-science"
+    : "non-ssde";
+  const applicable = options?.domain === "auto" ? isSocialScience : true;
+
+  if (!applicable) {
+    return {
+      applicable: false,
+      detectedDomain,
+      presentSections,
+      missingSections,
+      placeholderHits,
+      hasSoftwareVersion,
+      hasRuntimeEstimate,
+      hasRandomSeedNote,
+      scoreFraction: presentSections.length / SSDE_SECTION_SPECS.length,
+      diagnostics: [],
+    };
+  }
 
   if (placeholderHits.length > 0) {
     diagnostics.push({
@@ -538,6 +611,8 @@ export function auditReplicationReadme(
   }
 
   return {
+    applicable: true,
+    detectedDomain,
     presentSections,
     missingSections,
     placeholderHits,
