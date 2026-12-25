@@ -1,5 +1,94 @@
 [
   {
+    "doi": "10.1002/ece3.72436",
+    "pmid": "41229702",
+    "pmcid": "PMC12604898",
+    "journal": "Ecology and Evolution",
+    "year": 2025,
+    "title": "Weaning Age in Yunnan Snub-Nosed Monkeys: Effects of Interbirth Interval, Seasonality and Sex-Biased Maternal Investment",
+    "notes": [
+      {
+        "location": "Sec. 3.3 · Nursing durations",
+        "text": "Two denominator cells retain live RAND() formulas, two rows exceed observation time, and all three sex-bias tests reverse.",
+        "detail": "In Data S2 (s004.xlsx), column E (Record duration in hours) is the denominator of formulas H = G/E (nursing frequency) and I = F/E (nursing duration). Cells E749 and E757 contain live =RAND() formulas (cached 0.691 and 0.726 h vs 3 and 5.164 h in Table S2, s002.xlsx). All 1,619 non-zero values in E lie strictly in (0, 10) with 0 of 1,619 exact multiples of 1/3600 h despite stopwatch timing to the nearest second, four exact 15-digit cross-infant duplicates, and three exact-tail integer shifts (+5, −5, +7 h) against s002.xlsx.",
+        "calculation": "Two rows in s004.xlsx list nursing seconds exceeding total observation time: row 94 (1,042 s in 0.281 h = 1,010.6 s) and row 737 (the −7 h shifted row: 889 s in 0.150 h = 541.1 s). Deposited totals (7,840.66 h, 5,527 bouts, 156.75 h nursing in s004; 2,397 refusals in s002) differ from Section 3.1 (5,808.18 h, 7,171, 212.79 h, 2,657). Across paired monthly means for ages 1–23 (E > 0), nursing frequency reverses significantly (F 0.881 vs M 1.057, t = −2.730, p = 0.0122 vs reported F 1.297 > M 1.192, t = 2.081, p < 0.05), nursing duration reverses (F 100.19 vs M 103.49, t = −0.266, p = 0.793 vs p = 0.021) and refusal rate reverses (F 0.518 vs M 0.476, t = 1.318, p = 0.201 vs F 0.692 < M 0.916, t = 3.436, p = 0.002).",
+        "context": "Because the deposited s004 and s002 totals differ from Section 3.1 while Data S1 (s003.xlsx) reproduces the weaning-age and IBI statistics, the uploaded nursing files may not be the exact dataset analyzed for Section 3.3. The original stopwatch logs and analysis scripts could clarify which observation durations entered the published tests.",
+        "anchor": "ece372436-sec-0011",
+        "page": 5,
+        "date": "2026-12-25",
+        "pdfHash": "d9b1548ba761f7d8a0762cd88d95a79ed7dff8f2f28e489487f9e707976b64bc",
+        "workbook": {
+          "label": "Data S2 (s004.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12604898.1/ECE3-15-e72436-s004.xlsx",
+          "hash": "8c61ece7652003b53713f2cbf875ec28ef4b63d92707df822dc73afdce6d0e35",
+          "packages": "NumPy, SciPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "from scipy.stats import ttest_rel",
+            "",
+            "wf4 = load_workbook(\"source.xlsx\", data_only=False)[\"Sheet1\"]",
+            "wv4 = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "wv2 = load_workbook(\"table2.xlsx\", data_only=True)[\"Sheet1\"]",
+            "rands = [wf4.cell(r, 5).coordinate for r in range(2, wf4.max_row + 1) if wf4.cell(r, 5).value == \"=RAND()\"]",
+            "v4 = list(wv4.iter_rows(values_only=True))[1:]",
+            "v2 = list(wv2.iter_rows(values_only=True))[1:]",
+            "nz = np.array([float(r[4]) for r in v4 if isinstance(r[4], (int, float)) and r[4] > 0])",
+            "sec = int(np.sum(np.abs(nz * 3600 - np.round(nz * 3600)) < 1e-4))",
+            "imp = [i for i, r in enumerate(v4, 2) if isinstance(r[4], (int, float)) and isinstance(r[5], (int, float)) and r[5] > r[4] * 3600]",
+            "fh, mh, fi, mi, fr, mr = [], [], [], [], [], []",
+            "for age in range(1, 24):",
+            "    f4 = [r for r in v4 if r[1] == \"雌\" and r[3] == age and isinstance(r[4], (int, float)) and r[4] > 0]",
+            "    m4 = [r for r in v4 if r[1] == \"雄\" and r[3] == age and isinstance(r[4], (int, float)) and r[4] > 0]",
+            "    fh.append(np.mean([float(r[7]) for r in f4])); mh.append(np.mean([float(r[7]) for r in m4]))",
+            "    fi.append(np.mean([float(r[8]) for r in f4])); mi.append(np.mean([float(r[8]) for r in m4]))",
+            "    f2 = [r for r in v2 if r[1] == \"雌\" and r[4] == age and isinstance(r[5], (int, float)) and r[5] > 0]",
+            "    m2 = [r for r in v2 if r[1] == \"雄\" and r[4] == age and isinstance(r[5], (int, float)) and r[5] > 0]",
+            "    fr.append(np.mean([float(r[7]) for r in f2])); mr.append(np.mean([float(r[7]) for r in m2]))",
+            "th, ph = ttest_rel(fh, mh); ti, pi = ttest_rel(fi, mi); tr, pr = ttest_rel(fr, mr)",
+            "print(f\"RAND={rands}, sec={sec}/{len(nz)}, impossible={imp}, freq t={th:.3f} p={ph:.4f}, dur t={ti:.3f} p={pi:.4f}, ref t={tr:.3f} p={pr:.4f}\")"
+          ],
+          "comparison": {
+            "label": "Table S2 (s002.xlsx)",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12604898.1/ECE3-15-e72436-s002.xlsx",
+            "hash": "8e87f61d915f9cd52e41b7368af8fb2c0e3639e40c6886e1fe494b47c9021fbe"
+          }
+        }
+      },
+      {
+        "location": "Sec. 3.3 · Weaning age by sex",
+        "text": "Data S1 reproduces the overall weaning mean and IBI correlation to six decimals, but gives p = 0.120 rather than 0.751 by sex.",
+        "detail": "In Data S1 (s003.xlsx, n = 68), overall weaning age (18.16 ± 3.46 months) and correlation with interbirth interval (R = 0.525167) match Section 3.1 exactly. Section 3.3 reports male weaning age 18.78 ± 3.20 (n = 36) and female 17.47 ± 3.65 (n = 32), labelled Mean ± SE with p = 0.751.",
+        "calculation": "The printed spreads (3.20 and 3.65) are the sample standard deviations (SEs are 0.53 and 0.65). An independent-samples t-test on Data S1 gives t = 1.575, p = 0.120 (Welch p = 0.123), rather than p = 0.751.",
+        "context": "Both p = 0.120 and p = 0.751 remain above 0.05, so the non-significant weaning-age conclusion does not change. The statistical script could clarify how p = 0.751 was computed.",
+        "anchor": "ece372436-sec-0011",
+        "page": 5,
+        "date": "2026-12-25",
+        "pdfHash": "d9b1548ba761f7d8a0762cd88d95a79ed7dff8f2f28e489487f9e707976b64bc",
+        "workbook": {
+          "label": "Data S1 (s003.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12604898.1/ECE3-15-e72436-s003.xlsx",
+          "hash": "e66ca79e8eee6491ee26b57f2d6e85c44379fab6fdfe952d943d650729e5ef82",
+          "packages": "NumPy, SciPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "from scipy.stats import ttest_ind",
+            "",
+            "ws = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "rows = [r for r in list(ws.iter_rows(values_only=True))[1:] if r[2] is not None]",
+            "wa = np.array([float(r[2]) for r in rows])",
+            "ibi = np.array([float(r[4]) for r in rows])",
+            "m = np.array([float(r[2]) for r in rows if r[3] == 1])",
+            "f = np.array([float(r[2]) for r in rows if r[3] == 2])",
+            "t, p = ttest_ind(m, f, equal_var=True)",
+            "print(f\"All {wa.mean():.2f}+/-{wa.std(ddof=1):.2f}, R={np.corrcoef(wa, ibi)[0,1]:.6f}; M {m.mean():.2f}+/-{m.std(ddof=1):.2f} vs F {f.mean():.2f}+/-{f.std(ddof=1):.2f}, t={t:.4f}, p={p:.4f}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
     "doi": "10.7717/peerj.21877",
     "pmid": "43036679",
     "pmcid": "PMC13770415",
