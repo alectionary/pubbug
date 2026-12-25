@@ -63,6 +63,7 @@ export default async function Page() {
           </p>
         </div>
         <div className={styles.checksActions}>
+          <a className="run" href="/map">Research map</a>
           <a className="run" href="/cases">
             Browse all cases
           </a>

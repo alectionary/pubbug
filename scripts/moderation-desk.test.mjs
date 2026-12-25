@@ -17,3 +17,14 @@ test("moderators see the exact source for every ledger case without account meta
   }
   assert.equal(blindJob({finding:"missing"}).original,undefined);
 });
+
+test("every ledger source URL survives as a link without inventing a checksum", () => {
+  const cases = new Map(STATIC_CASES.map(c => [c.caseId, c]));
+  for (const raw of require("../data/ledger.json").cases) {
+    const packet = cases.get(raw.caseId)?.investigationPacket;
+    for (const source of raw.investigationPacket?.sourceArtifacts ?? []) {
+      if (typeof source !== "string") continue;
+      assert.ok(packet?.sourceArtifacts.some(a => a.url === source && a.sha256 === null), raw.caseId);
+    }
+  }
+});

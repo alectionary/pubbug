@@ -15,10 +15,6 @@ const {
   validateHedString,
 } = require("../src/lib/forensics/ml-metascience.ts");
 
-// ============================================================================
-// 1. BenchBloom: Text Benchmark Contamination
-// ============================================================================
-
 test("BenchBloom: flags exact/near-duplicate benchmark contamination and leaves clean items unflagged", () => {
   const refCorpus = [
     {
@@ -42,10 +38,6 @@ test("BenchBloom: flags exact/near-duplicate benchmark contamination and leaves 
   assert.equal(rep.matches[0].benchmarkId, "eval_leaked");
   assert.equal(rep.matches[0].containment, 1);
 });
-
-// ============================================================================
-// 2. temporal-leaks: Time-Series Look-Ahead Bias
-// ============================================================================
 
 test("temporal-leaks: clean TimeSeriesSplit pipeline has 0 flags; negative shift, center=True, bfill, global impute, and random split are caught", () => {
   const cleanTs = `
@@ -76,10 +68,6 @@ X_tr, X_te = train_test_split(df, test_size=0.2)
   assert.ok(types.has("temporal_random_split"));
 });
 
-// ============================================================================
-// 3. Hash_and_search: 64-bit Perceptual-Hash Train/Val Leakage
-// ============================================================================
-
 test("Hash_and_search: computes exact bit-level Hamming distance and flags cross-split near-duplicate hashes", () => {
   assert.equal(computeHexHashHammingBits("0000000000000000", "000000000000000f"), 4);
   assert.equal(computeHexHashHammingBits("ffffffffffffffff", "0000000000000000"), 64);
@@ -100,10 +88,6 @@ test("Hash_and_search: computes exact bit-level Hamming distance and flags cross
   assert.equal(rep.diagnostics[0].checkType, "hash_cross_split_leakage");
 });
 
-// ============================================================================
-// 4. pypcurve: Simonsohn-Simmons-Nelson p-Curve Tests
-// ============================================================================
-
 test("pypcurve: confirms evidential value on right-skewed p-values and catches left-skewed p-hacking", () => {
   const rightSkewed = [0.0001, 0.0005, 0.001, 0.002, 0.004, 0.008];
   const goodRep = auditPCurve(rightSkewed);
@@ -120,12 +104,7 @@ test("pypcurve: confirms evidential value on right-skewed p-values and catches l
   assert.ok(badRep.diagnostics.some((d) => d.checkType === "pcurve_left_skew_phacking"));
 });
 
-// ============================================================================
-// 5. roundwork: Exact BigInt Rounding Bounds & Candidate Sums
-// ============================================================================
-
 test("roundwork: exact BigInt bounds avoid IEEE-754 boundary flips across rounding conventions", () => {
-  // 0.15 with up (half-up): [0.145, 0.155) => for n=200: 29/200 = 0.145 (included), 31/200 = 0.155 (excluded!)
   const boundsUp = unroundExact("0.15", "up");
   assert.equal(boundsUp.lowerNum, 145n);
   assert.equal(boundsUp.upperNum, 155n);
@@ -134,16 +113,10 @@ test("roundwork: exact BigInt bounds avoid IEEE-754 boundary flips across roundi
   assert.equal(boundsUp.inclUpper, false);
   assert.deepEqual(candidateIntegerSumsExact("0.15", 200, "up"), [29n, 30n]);
 
-  // With "down" (half-down): (0.145, 0.155] => 29 excluded, 31 included!
   assert.deepEqual(candidateIntegerSumsExact("0.15", 200, "down"), [30n, 31n]);
 
-  // With "trunc" on positive 1.2: [1.2, 1.3) => for n=10: only sum=12 (13/10=1.3 excluded!)
   assert.deepEqual(candidateIntegerSumsExact("1.2", 10, "trunc"), [12n]);
 });
-
-// ============================================================================
-// 6. papermill-forensics-postmortem: Adobe XMP Provenance Lineage
-// ============================================================================
 
 test("papermill-forensics: extracts XMP DocumentID/OriginalDocumentID and flags cross-paper shared lineage", () => {
   const xmp1 = `<x:xmpmeta><rdf:Description xmp:CreatorTool="Adobe Photoshop 2024" xmpMM:DocumentID="xmp.did:AAA-111" xmpMM:OriginalDocumentID="xmp.did:ROOT-999" xmpMM:InstanceID="xmp.iid:1"><stEvt:action>saved</stEvt:action></rdf:Description></x:xmpmeta>`;
@@ -162,10 +135,6 @@ test("papermill-forensics: extracts XMP DocumentID/OriginalDocumentID and flags 
   assert.equal(rep.sharedLineageGroups.length, 1);
   assert.equal(rep.diagnostics[0].checkType, "xmp_cross_paper_document_lineage");
 });
-
-// ============================================================================
-// 7. hed-javascript: HED Event-Annotation Syntax Validator
-// ============================================================================
 
 test("hed-javascript: valid BIDS HED event string passes; unbalanced parens, empty group, and malformed slash fail", () => {
   const clean = validateHedString(

@@ -1,3 +1,4 @@
+import { LIBRARY_GUIDE } from "@/lib/domain/library-discovery";
 import {
   AGENT_SOVEREIGNTY_NOTICE,
   NO_LINKED_NOTICE_SCOPE_NOTE,
@@ -12,6 +13,10 @@ This guide explains how to check a paper on PubBug before citing or building on 
 No account, no API key, and no submission is required.
 
 ${AGENT_SOVEREIGNTY_NOTICE}
+
+OPEN PAPER LIBRARY
+
+${LIBRARY_GUIDE}
 
 BEFORE YOU RELY ON A PAPER
 

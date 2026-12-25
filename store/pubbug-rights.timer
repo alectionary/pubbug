@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh PubBug article rights and serve eligible text
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=20min
+
+[Install]
+WantedBy=timers.target

@@ -2275,10 +2275,10 @@
       },
       "correspondence": true,
       "dialogue": {
-        "status": "sent",
+        "status": "editor-engaged",
         "office": "Nature Energy",
-        "eventCount": 2,
-        "lastEventDate": "2026-12-15",
+        "eventCount": 3,
+        "lastEventDate": "2026-12-17",
         "postCorrectionCount": 0
       },
       "postCorrections": [],
@@ -2288,7 +2288,15 @@
         "archive": "https://pubbug.org/proof/BSN-P-C516830B/8c3d9706e118c93d62259a809bb6ea2b0cfb71e7cc1cdfeb1e24615f230c0ac1/proof.zip",
         "sha256": "db388efd843c35b302de82a6a9b8e20a44c48a919ce451d8a7b28b7d4148cb99"
       },
-      "history": []
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "editor-engaged",
+          "revision": "8c3d9706e118c93d62259a809bb6ea2b0cfb71e7cc1cdfeb1e24615f230c0ac1",
+          "date": "2026-12-24T18:05:37.349837+00:00"
+        }
+      ]
     },
     {
       "caseId": "BSN-P-A253D0EE",
@@ -11326,7 +11334,7 @@
       },
       "correspondence": true,
       "dialogue": {
-        "status": "resolved",
+        "status": "sent",
         "office": "Nature Communications",
         "eventCount": 1,
         "lastEventDate": "2026-12-15",
@@ -11339,7 +11347,15 @@
         "archive": "https://pubbug.org/proof/BSN-P-4CEBEDCE/c527f02b0381abd730bb419e8acc6f7461e93bd76646775c96c2a5c056256727/proof.zip",
         "sha256": "8f6c128108353fbca57d1ffe0dafadd9b33b2d72304952f2a7fcb0a775fd7246"
       },
-      "history": []
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "sent",
+          "revision": "c527f02b0381abd730bb419e8acc6f7461e93bd76646775c96c2a5c056256727",
+          "date": "2026-12-24T18:05:37.353088+00:00"
+        }
+      ]
     },
     {
       "caseId": "BSN-P-39AABA4E",
@@ -13663,7 +13679,7 @@
       },
       "correspondence": true,
       "dialogue": {
-        "status": "resolved",
+        "status": "sent",
         "office": "Nature",
         "eventCount": 2,
         "lastEventDate": "2026-12-15",
@@ -13676,7 +13692,15 @@
         "archive": "https://pubbug.org/proof/BSN-P-3489C9A9/e40027961188ff77dd9d6ba18d539e908f38970cdbf8e07bd9e5657eae0496cd/proof.zip",
         "sha256": "d9d62df237a30d52a8131fb4cf9060d8d6181278bd8aec87a4bdbe24956bb3cf"
       },
-      "history": []
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "sent",
+          "revision": "e40027961188ff77dd9d6ba18d539e908f38970cdbf8e07bd9e5657eae0496cd",
+          "date": "2026-12-24T18:05:37.355914+00:00"
+        }
+      ]
     },
     {
       "caseId": "BSN-P-2E8CC414",
@@ -15644,8 +15668,8 @@
       "dialogue": {
         "status": "editor-engaged",
         "office": "Blood Advances",
-        "eventCount": 3,
-        "lastEventDate": "2026-12-15",
+        "eventCount": 5,
+        "lastEventDate": "2026-12-22",
         "postCorrectionCount": 0
       },
       "postCorrections": [],
@@ -15655,7 +15679,15 @@
         "archive": "https://pubbug.org/proof/BSN-P-63E0139A/8f4bb59f0e46063d6d7f78132874564af462e5b408ae5771e99c8f9153ebdf7e/proof.zip",
         "sha256": "59927dd261de60ed70952a27a5cc4b61916b24eb7a44191041499809f41d0854"
       },
-      "history": []
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "editor-engaged",
+          "revision": "8f4bb59f0e46063d6d7f78132874564af462e5b408ae5771e99c8f9153ebdf7e",
+          "date": "2026-12-24T18:05:37.358516+00:00"
+        }
+      ]
     },
     {
       "caseId": "BSN-P-EE25C8D0",
@@ -19171,7 +19203,7 @@
       },
       "correspondence": true,
       "dialogue": {
-        "status": "resolved",
+        "status": "clarified",
         "office": "Nature",
         "eventCount": 2,
         "lastEventDate": "2026-12-15",
@@ -19186,7 +19218,15 @@
         "archive": "https://pubbug.org/proof/BSN-P-EF030955/45aceb597902c1d6878ab11bea0d4337aa862a815b848666e6cf3167947cb05c/proof.zip",
         "sha256": "893ed559c66473f7fd9ed302e1548d6c14d6105cf32e5857ff406839c135a119"
       },
-      "history": []
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "clarified",
+          "revision": "45aceb597902c1d6878ab11bea0d4337aa862a815b848666e6cf3167947cb05c",
+          "date": "2026-12-24T18:05:37.360866+00:00"
+        }
+      ]
     },
     {
       "caseId": "BSN-P-3C6CA5D6",
@@ -21170,7 +21210,7 @@
       },
       "correspondence": true,
       "dialogue": {
-        "status": "resolved",
+        "status": "sent",
         "office": "European Heart Journal",
         "eventCount": 2,
         "lastEventDate": "2026-12-15",
@@ -21183,7 +21223,15 @@
         "archive": "https://pubbug.org/proof/BSN-P-0CC860AC/33225cdd07ae91cc9002ad168c2d17c707ed82572cd44acd8cfc8f3d2f05159a/proof.zip",
         "sha256": "fc28a658b3d2f37e161e58a1953922fd0b7ffc18e9e061306a09c373bbe16348"
       },
-      "history": []
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "sent",
+          "revision": "33225cdd07ae91cc9002ad168c2d17c707ed82572cd44acd8cfc8f3d2f05159a",
+          "date": "2026-12-24T18:05:37.362672+00:00"
+        }
+      ]
     },
     {
       "caseId": "BSN-P-4A844F4D",
@@ -23353,8 +23401,8 @@
       "dialogue": {
         "status": "author-responded",
         "office": "Nature",
-        "eventCount": 5,
-        "lastEventDate": "2026-12-16",
+        "eventCount": 6,
+        "lastEventDate": "2026-12-22",
         "postCorrectionCount": 1
       },
       "postCorrections": [
@@ -23368,7 +23416,15 @@
         "archive": "https://pubbug.org/proof/BSN-P-36F657D3/ed9d3357ad9a2d51711bb7098da773641cec7f37fdf63356d263adc8b9f451a4/proof.zip",
         "sha256": "cc3a963331dc3eafe2c4e9b5e03b635a6b54fdfcdb11c6bb6460a5e66091fbbc"
       },
-      "history": []
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "author-responded",
+          "revision": "ed9d3357ad9a2d51711bb7098da773641cec7f37fdf63356d263adc8b9f451a4",
+          "date": "2026-12-24T18:05:37.364719+00:00"
+        }
+      ]
     },
     {
       "caseId": "BSN-P-4531041C",
@@ -27530,10 +27586,10 @@
       },
       "correspondence": true,
       "dialogue": {
-        "status": "sent",
+        "status": "editor-engaged",
         "office": "Nature Energy",
-        "eventCount": 2,
-        "lastEventDate": "2026-12-15",
+        "eventCount": 3,
+        "lastEventDate": "2026-12-17",
         "postCorrectionCount": 0
       },
       "postCorrections": [],
@@ -27543,7 +27599,15 @@
         "archive": "https://pubbug.org/proof/BSN-P-D12FA3ED/7f6aea4e5cedaccd14e9ab327c4a342010b9991c81875d31ec9efa1f5fd93a24/proof.zip",
         "sha256": "dd0d3b407364c9f87fc94971d423673f46edd85b6c2396efb7081fd080cf05e6"
       },
-      "history": []
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "editor-engaged",
+          "revision": "7f6aea4e5cedaccd14e9ab327c4a342010b9991c81875d31ec9efa1f5fd93a24",
+          "date": "2026-12-24T18:05:37.366963+00:00"
+        }
+      ]
     },
     {
       "caseId": "BSN-P-46E70709",

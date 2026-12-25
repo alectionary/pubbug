@@ -1,0 +1,92 @@
+[
+  {
+    "version": "PMC10236811.1",
+    "doi": "10.1186/s12859-023-05300-5",
+    "sourceSha256": "48ad5292e0af5d862ab0a10e616b2f341cb86c01e3b58b7fd2448ea1631c8599",
+    "case": "zhou-2023-boruta-diabetes-ml",
+    "guide": "Read the logistic regression row in Table 7 alongside the definition of F1. Check whether rounding can explain the reported score.",
+    "focus": "table-7",
+    "reviewed": "2026-12-24",
+    "sha256": "e35d2b461d5c8865fec9dbfd28e4245a95b4c5aa6aa084ac22fddd0f2535cb9a"
+  },
+  {
+    "version": "PMC10658009.1",
+    "doi": "10.3389/fpsyg.2023.1261955",
+    "sourceSha256": "497ecafb9b7bff459a6be0aef839e85788a855bf63557720ec07caa7e701da67",
+    "case": "wei-2023-ai-language-instruction",
+    "guide": "Compare the group effect for self-regulation in the results with Table 2. Check which degrees of freedom belong to each test.",
+    "focus": "table-2",
+    "reviewed": "2026-12-24",
+    "sha256": "4bf4b9e6a2b4591781f8a9544a6289259b0e396ea59afa337174cc3d6228bfbd"
+  },
+  {
+    "version": "PMC13289828.1",
+    "doi": "10.1055/a-2870-7457",
+    "sourceSha256": "2979ae3d47e1714c04144e362d44018f8e3e63c33dd4001148d6b347cc6fb842",
+    "case": "ohara-2026-enteroscopy-sedation",
+    "guide": "Find the group sizes in Table 1, then check which denominator could produce the comfort percentages in the results.",
+    "focus": "table-1",
+    "reviewed": "2026-12-24",
+    "sha256": "70fd0a3dff956a4ed97c9fd8d3b4ee5af63e7c1ea35c4c81664b1bdd5a8cbc85"
+  },
+  {
+    "version": "PMC5456046.1",
+    "doi": "10.1371/journal.pone.0177678",
+    "sourceSha256": "2fb0f0bca754678498a79144ffe7f41d3f6eae2c600b63174f6d8ec9a53d53b3",
+    "case": "boughorbel-2017-one-cut",
+    "guide": "Use the imbalance ratios in Table 4 to locate the same datasets in Table 5. Compare the three classifiers on the same row.",
+    "focus": "table-5",
+    "reviewed": "2026-12-24",
+    "sha256": "e1285821ed98126ab77ca496b6e26072e060662fe21951c0b35ced4dac593493"
+  },
+  {
+    "version": "PMC6059460.1",
+    "doi": "10.1371/journal.pone.0201264",
+    "sourceSha256": "25cae0dc27d7af446ae206c06d41ca2c39e18b4e02ab904a9e1391b002364ab3",
+    "case": "rossi-2018-soccer-injury-ml",
+    "guide": "Compare the injury-class precision and recall in Table 2 with the reported F1 score. Keep the random forest and decision tree rows separate.",
+    "focus": "table-2",
+    "reviewed": "2026-12-24",
+    "sha256": "1902e99608075a72b1afd3f738dbf87930c60878f8e4507227f77266cdbf6198"
+  },
+  {
+    "version": "PMC6985144.1",
+    "doi": "10.1038/s41598-020-58110-7",
+    "sourceSha256": "d5d1264a0435450725bae79d26be8025617dc8667e8ead4a34f56da1eb8dfe82",
+    "case": "anilkumar-2020-tio2-fe2o3-cv-scaling",
+    "guide": "Compare the rate parameters for TY dye in Table 1 with MO dye in Table 2. Keep the dye and catalyst fixed when checking a time series.",
+    "focus": "table-1",
+    "reviewed": "2026-12-24",
+    "sha256": "53bfd7f21b173919669e274562254d6e3ba8e137f01e9ca4242796e488976be7"
+  },
+  {
+    "version": "PMC8027892.1",
+    "doi": "10.1038/s41746-021-00438-z",
+    "sourceSha256": "7196fd97d1eca9950ec6d2532dbb1035efc884d5fb73dc049da12fab2e3d12a6",
+    "case": "aggarwal-2021-dl-medical-imaging",
+    "guide": "Compare the pooled estimates in Table 1 with the study-level results in Tables 2 to 4. Check which unit each study counted.",
+    "focus": "table-1",
+    "reviewed": "2026-12-24",
+    "sha256": "7822e8c5041469fd92c9c7644b9ebb39c25e8a71dbc529398d16056f0fed44b2"
+  },
+  {
+    "version": "PMC9044775.1",
+    "doi": "10.1186/s12871-022-01677-7",
+    "sourceSha256": "87e1a13adeb879ea4a7bac17c8fcc6d7a0afd280b4fc42bb147490e79aefcea6",
+    "case": "xu-2022-hip-fracture-delirium-rct",
+    "guide": "Check the group sizes at admission in Table 1 against the denominators for adverse reactions in Table 3. Look for exclusions before interpreting the difference.",
+    "focus": "table-3",
+    "reviewed": "2026-12-24",
+    "sha256": "afaaca2290c4d8641a0f1e9f7b99f4539b2a20f2ca5d1ae570742fdd0235c4e8"
+  },
+  {
+    "version": "PMC9159551.1",
+    "doi": "10.1371/journal.pone.0268587",
+    "sourceSha256": "23915695f847a84efb7a7212be9637ef32e3f6b0d0c07553f7070ea047db1b79",
+    "case": "",
+    "guide": "Compare the survey sample in Table 1 with the adjusted model in Table 4. Check who answered each question before comparing percentages.",
+    "focus": "table-4",
+    "reviewed": "2026-12-24",
+    "sha256": "64c2c2b4b45d52e3779943287a66b4bceeebb4976a4bb2de575d60ba5bd32c53"
+  }
+]

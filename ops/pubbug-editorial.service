@@ -1,6 +1,6 @@
 [Unit]
 Description=Assess published PubBug contributions against current evidence
-After=network-online.target pubbug-web.service
+After=network-online.target caddy.service
 
 [Service]
 Type=oneshot

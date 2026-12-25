@@ -11,31 +11,26 @@ const citationCache = new Map<string, { citations: number; fetchedAt: number }>(
 async function enrichCommunityCitations(entries: Entry[]): Promise<Entry[]> {
   if (process.env.PUBBUG_LIVE === "0") return entries;
   const now = Date.now();
-  const missingIds: string[] = [];
+  const identifiers = new Map<string, string>();
   for (const entry of entries) {
-    if (!entry.draft) continue;
-    if (typeof entry.draft.meta?.citations === "number") continue;
+    if (!entry.draft || typeof entry.draft.meta?.citations === "number") continue;
     const norm = normalizeIdentifier(entry.draft.doi);
-    const key = norm.toLowerCase();
-    const cached = citationCache.get(key);
-    if (cached && now - cached.fetchedAt < CITATION_CACHE_TTL_MS) continue;
-    missingIds.push(norm);
+    identifiers.set(norm.toLowerCase(), norm);
   }
-  const uniqueMissing = [...new Set(missingIds)].slice(0, 40);
-  if (uniqueMissing.length > 0) {
-    try {
-      const works = await Promise.race([
-        fetchOpenAlexBatch(uniqueMissing),
-        new Promise<Map<string, { cited_by_count?: number }>>((resolve) =>
-          setTimeout(() => resolve(new Map()), 2500),
-        ),
-      ]);
-      for (const [key, work] of works.entries()) {
-        if (typeof work.cited_by_count === "number" && Number.isFinite(work.cited_by_count)) {
-          citationCache.set(key, { citations: work.cited_by_count, fetchedAt: now });
-        }
+  for (const [key, cached] of citationCache) {
+    if (!identifiers.has(key) || now - cached.fetchedAt >= CITATION_CACHE_TTL_MS) {
+      citationCache.delete(key);
+    }
+  }
+  const missing = [...identifiers].filter(([key]) => !citationCache.has(key)).slice(0, 40);
+  if (missing.length) {
+    const works = await fetchOpenAlexBatch(missing.map(([, id]) => id), 2500);
+    for (const [key] of missing) {
+      const citations = works.get(key)?.cited_by_count;
+      if (typeof citations === "number" && Number.isFinite(citations)) {
+        citationCache.set(key, { citations, fetchedAt: now });
       }
-    } catch {}
+    }
   }
   return entries.map((entry) => {
     if (!entry.draft || typeof entry.draft.meta?.citations === "number") return entry;
@@ -79,9 +74,12 @@ export async function store(data: StorePayload): Promise<Response> {
   });
 }
 
-export async function community() {
+async function loadCommunity() {
   const res = await store({ op: "public" });
-  if (!res.ok) throw new Error("Community temporarily unavailable");
+  if (!res.ok) {
+    await res.body?.cancel();
+    throw new Error("Community temporarily unavailable");
+  }
   const {
     profiles = [],
     entries,
@@ -99,4 +97,13 @@ export async function community() {
     registrations30d,
     viaInvite30d,
   };
+}
+
+let pendingCommunity: ReturnType<typeof loadCommunity> | undefined;
+
+export function community() {
+  pendingCommunity ??= loadCommunity().finally(() => {
+    pendingCommunity = undefined;
+  });
+  return pendingCommunity;
 }

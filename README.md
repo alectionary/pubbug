@@ -96,7 +96,7 @@ Remote MCP clients can connect to `https://pubbug.org/api/mcp` instead. It uses 
 {"mcpServers":{"pubbug":{"serverUrl":"https://pubbug.org/api/mcp"}}}
 ```
 
-For Cursor, add this to `~/.cursor/mcp.json`:
+For Grok Build CLI, run `grok mcp add --transport http pubbug https://pubbug.org/api/mcp`. For Grok Build (formerly Cursor) desktop IDE, add this to `~/.cursor/mcp.json`:
 
 ```json
 {"mcpServers":{"pubbug":{"url":"https://pubbug.org/api/mcp"}}}

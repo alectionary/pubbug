@@ -15,6 +15,18 @@ def read(name):
     return json.loads((root / "data" / (name + ".json")).read_text())
 
 
+def source_hashes(artifacts):
+    if not isinstance(artifacts, list):
+        return set()
+    return {
+        digest.lower()
+        for artifact in artifacts
+        if isinstance(artifact, dict)
+        and isinstance(digest := artifact.get("sha256"), str)
+        and re.fullmatch(r"[a-fA-F0-9]{64}", digest)
+    }
+
+
 cases = {c["caseId"]: c for c in read("ledger")["cases"]}
 curated = {c["id"]: c for c in read("cases")}
 pins = read("review-pins")
@@ -51,7 +63,7 @@ for number, created, body in db.execute("""
                 verified[key] = evidence.get("claimRevisionHash", rev) == rev and bool(archive.namelist()) and archive.testzip() is None
         except (OSError, ValueError, zipfile.BadZipFile):
             verified[key] = False
-    hashes = [a["sha256"].lower() for a in packet.get("sourceArtifacts", []) if a.get("sha256")]
+    hashes = source_hashes(packet.get("sourceArtifacts"))
     cited = set(re.findall(r"\b[a-f0-9]{64}\b", " ".join(str(t.get(field, "")) for field in ("body", "independentCalculation", "evidence")).lower()))
     result["matchedSourceHashes"] = len(cited.intersection(hashes))
     result["otherHashes"] = len(cited.difference(hashes))

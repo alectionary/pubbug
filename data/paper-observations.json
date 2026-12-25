@@ -1,0 +1,706 @@
+[
+  {
+    "doi": "10.3389/fpubh.2026.1958243",
+    "pmid": "42819995",
+    "pmcid": "PMC13625626",
+    "title": "Handwashing practices and associated factors among public primary schoolchildren in the Benadir Region, Somalia",
+    "journal": "Frontiers in Public Health",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 5 · Grade",
+        "anchor": "tab5",
+        "page": 7,
+        "text": "The grade 6 row reports a crude odds ratio of 1.25 for proper handwashing. Using grade 5 as marked gives 1.67.",
+        "calculation": "(191 × 53) ÷ (45 × 135) ≈ 1.666",
+        "reported": "1.25",
+        "date": "2026-12-24",
+        "pdfHash": "a1fb74c6a48421c7f572a9cc90641343bd6d1da6ce53ae22413dbf63fe728e24"
+      },
+      {
+        "location": "Table 5 · Father’s occupation",
+        "anchor": "tab5",
+        "page": 7,
+        "text": "For unemployed versus employed fathers, the paper reports a crude odds ratio of 1.04 for proper handwashing. The counts give 0.722.",
+        "calculation": "(163 × 74) ÷ (64 × 261) ≈ 0.722",
+        "reported": "1.04",
+        "date": "2026-12-24",
+        "pdfHash": "a1fb74c6a48421c7f572a9cc90641343bd6d1da6ce53ae22413dbf63fe728e24"
+      },
+      {
+        "location": "Table 5 · Benefit of handwashing",
+        "anchor": "tab5",
+        "page": 7,
+        "text": "The row for cleaning hands reports a crude odds ratio of 0.83. Comparing it with the marked reference, preventing disease, gives 0.320 for proper handwashing.",
+        "calculation": "(187 × 51) ÷ (88 × 339) ≈ 0.320",
+        "reported": "0.83",
+        "date": "2026-12-24",
+        "pdfHash": "a1fb74c6a48421c7f572a9cc90641343bd6d1da6ce53ae22413dbf63fe728e24"
+      }
+    ]
+  },
+  {
+    "doi": "10.1186/s12866-026-05472-z",
+    "pmid": "42928105",
+    "pmcid": "PMC13700156",
+    "title": "Prevalence of pulmonary tuberculosis and associated factors among suspected tuberculosis patients attending Halaba Kulito General Hospital, Ethiopia: cross-sectional study",
+    "journal": "BMC Microbiology",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 3 · Marital status",
+        "anchor": "Tab3",
+        "page": 5,
+        "text": "The paper reports a crude odds ratio of 0.353 for a positive test. The married and single groups’ counts give 1.765.",
+        "calculation": "(9 × 40) ÷ (102 × 2) ≈ 1.765",
+        "reported": "0.353",
+        "date": "2026-12-24",
+        "pdfHash": "ef5bb46843bc6e93932d670f69925bcd34a1aded7f826c94ab0aa06b121a905d"
+      }
+    ]
+  },
+  {
+    "doi": "10.1002/hsr2.71889",
+    "pmid": "41737433",
+    "pmcid": "PMC12928085",
+    "title": "The Magnitude and Factors for Early Discontinuation of Intrauterine Contraceptive Device Use Among Clients at Marie Stopes Maternal and Child Health Center, Adama, Ethiopia: A Cross‐Sectional Study",
+    "journal": "Health Science Reports",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 3 · Education",
+        "anchor": "hsr271889-tbl-0003",
+        "page": 5,
+        "text": "For no formal education versus college or above, the crude odds ratio for discontinuation is printed as 4.3. The counts give 15.5.",
+        "calculation": "(31 × 116) ÷ (29 × 8) ≈ 15.500",
+        "reported": "4.3",
+        "date": "2026-12-24",
+        "pdfHash": "39282f998e1e9562719a6e5b44a5f1613b3954964dcf597aa939ae2dea601d7a"
+      }
+    ]
+  },
+  {
+    "doi": "10.1136/bmjopen-2025-099482",
+    "pmid": "42580831",
+    "pmcid": "PMC13475133",
+    "title": "Risk factors for mortality in under-five children with complicated severe acute malnutrition at Woldia Comprehensive Specialized Hospital: an unmatched case–control study",
+    "journal": "BMJ Open",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 5 · Vaccination status",
+        "anchor": "T5",
+        "page": 11,
+        "text": "For incomplete versus full vaccination, the reported crude odds ratio is 1.357. The counts give 2.308.",
+        "calculation": "(45 × 279) ÷ (80 × 68) ≈ 2.308",
+        "reported": "1.357",
+        "date": "2026-12-24",
+        "pdfHash": "502a8a02279962223d8168b8b50cf912afdbb974e636d75807ce6fb1e8547c5a"
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0359196",
+    "pmid": "42842595",
+    "pmcid": "PMC13645037",
+    "title": "Burden and determinants of hyperglycaemia and dyslipidaemia in Zimbabwean adults living with HIV on dolutegravir-based first-line antiretroviral therapy: A cross-sectional study",
+    "journal": "PLOS One",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 4 · Employment status",
+        "anchor": "pone.0359196.t004",
+        "page": 8,
+        "text": "The self-employed row reports a crude odds ratio of 1.69. Its counts give 2.90 and total 42, while Table 1 lists 64.",
+        "calculation": "(11 × 49) ÷ (31 × 6) ≈ 2.898",
+        "reported": "1.69",
+        "date": "2026-12-24",
+        "pdfHash": "182f48ea3fc57c338db0a62a9c7fc273e3304d7e48d0b84abba4dc699b78965a"
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0363983",
+    "pmid": "43118207",
+    "pmcid": "PMC13822988",
+    "title": "Incidence and associated factors of postoperative delirium among elderly elective surgical patients in Northwest Ethiopia: A multicenter study",
+    "journal": "PLOS One",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 4 · ASA status",
+        "anchor": "pone.0363983.t004",
+        "page": 9,
+        "text": "For ASA class II or higher versus class I, the crude odds ratio is printed as 1.193. The counts give 0.311 (95% CI 0.207–0.467).",
+        "calculation": "(62 × 88) ÷ (167 × 105) ≈ 0.311",
+        "reported": "1.193",
+        "date": "2026-12-24",
+        "pdfHash": "dffd3bc2b086f2ded801a0fd358b0c59cd834fd37bf9f1f53d9a72afe8c61264"
+      },
+      {
+        "location": "Table 4 · Co-morbid disease",
+        "anchor": "pone.0363983.t004",
+        "page": 9,
+        "text": "The crude odds ratio of 1.341 exceeds the upper confidence limit of 0.621. The counts give 2.563 for delirium and 0.390 for its absence.",
+        "calculation": "(55 × 214) ÷ (41 × 112) ≈ 2.563",
+        "reported": "1.341",
+        "date": "2026-12-24",
+        "pdfHash": "dffd3bc2b086f2ded801a0fd358b0c59cd834fd37bf9f1f53d9a72afe8c61264"
+      }
+    ]
+  },
+  {
+    "doi": "10.1177/23779608261433768",
+    "pmid": "41884806",
+    "pmcid": "PMC13009614",
+    "title": "The Magnitude of Burnout Syndrome and Its Associated Factors among Health Extension Workers in South Gondar Zone, Northwest Ethiopia: A Cross-Sectional Study",
+    "journal": "SAGE Open Nursing",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 6 · Quality of life",
+        "anchor": "table6-23779608261433768",
+        "page": 11,
+        "text": "For fair versus poor quality of life, the crude odds ratio for burnout is printed as 2.22. The counts give 0.768.",
+        "calculation": "(17 × 157) ÷ (61 × 57) ≈ 0.768",
+        "reported": "2.22",
+        "date": "2026-12-24",
+        "pdfHash": "f817631ca28578542cd13ed97ca108f4f0b26df6fcab9e15d1c28b42b0084e94"
+      }
+    ]
+  },
+  {
+    "doi": "10.3389/fpsyt.2025.1544252",
+    "pmid": "41089317",
+    "pmcid": "PMC12516819",
+    "title": "Prevalence and associated factors of mental distress among private college nursing students in Gondar town, Northwest Ethiopia, 2023",
+    "journal": "Frontiers in Psychiatry",
+    "year": 2025,
+    "notes": [
+      {
+        "location": "Table 5 · Social support",
+        "anchor": "T5",
+        "page": 6,
+        "text": "For poor versus strong social support, the paper reports a crude odds ratio of 1.97. The counts give 2.97 (95% CI 1.85–4.76).",
+        "calculation": "(143 × 65) ÷ (58 × 54) ≈ 2.968",
+        "reported": "1.97",
+        "date": "2026-12-24",
+        "pdfHash": "e9ac9f3074bd38f73183f6432df25ad01b07155bb28248fb8693476f719dfc55"
+      }
+    ],
+    "update": {
+      "doi": "10.3389/fpsyt.2025.1752543",
+      "text": "The journal corrected the spelling of three author names."
+    }
+  },
+  {
+    "doi": "10.1371/journal.pone.0352894",
+    "pmid": "42391178",
+    "pmcid": "PMC13327240",
+    "title": "Growth monitoring and promotion uptake and its associated factors among mothers/ caregivers of children aged under two years in Wondo District, Ethiopia: Cross-sectional Study",
+    "journal": "PLOS One",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 4 · Caregiver education",
+        "anchor": "pone.0352894.t004",
+        "page": 10,
+        "text": "For basic literacy versus no formal education, the reported crude odds ratio is 6.196. The counts give 1.287.",
+        "calculation": "(14 × 57) ÷ (124 × 5) ≈ 1.287",
+        "reported": "6.196",
+        "date": "2026-12-24",
+        "pdfHash": "292aea550a25ea17791ef043d84a9f99c5fb3d619809469d26e79d5745dd5d51"
+      }
+    ]
+  },
+  {
+    "doi": "10.1136/bmjopen-2026-116681",
+    "pmid": "42379728",
+    "pmcid": "PMC13331099",
+    "title": "Ophthalmic self-medication among adult ophthalmic patients attending a tertiary eye care centre in Northwest Ethiopia: a mixed-methods study assessing prevalence, associated factors and lived experience",
+    "journal": "BMJ Open",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 5 · Educational level",
+        "anchor": "T5",
+        "page": 8,
+        "text": "For those who can only read and write versus those who cannot, the reported crude odds ratio is 0.237. The counts give 1.110.",
+        "calculation": "(12 × 110) ÷ (29 × 41) ≈ 1.110",
+        "reported": "0.237",
+        "date": "2026-12-24",
+        "pdfHash": "65ebf5eda40c1e693b926f82d5e47bf20fe607c101700e8890cf625c959195ad"
+      }
+    ]
+  },
+  {
+    "doi": "10.1186/s12887-025-05978-x",
+    "pmid": "40846954",
+    "pmcid": "PMC12372197",
+    "title": "Feeding practices during childhood illness and associated factors among mothers of children under 24 month olds in southwest Ethiopia: A Facility-based cross-sectional study design",
+    "journal": "BMC Pediatrics",
+    "year": 2025,
+    "notes": [
+      {
+        "location": "Table 6 · Breastfeeding information at postnatal care",
+        "anchor": "Tab6",
+        "page": 8,
+        "text": "The crude odds ratio of 3.20 exceeds its upper confidence limit of 2.88. The counts give 1.93.",
+        "calculation": "(105 × 132) ÷ (116 × 62) ≈ 1.927",
+        "reported": "3.20",
+        "date": "2026-12-24",
+        "pdfHash": "7a6c6fc51197b9e7e8de87eea1f97c3e5502387d0d2dd58a9d55a01be1b41daf"
+      }
+    ]
+  },
+  {
+    "doi": "10.1155/jnme/7001308",
+    "pmid": "40313886",
+    "pmcid": "PMC12045694",
+    "title": "Magnitude of Diabetes Mellitus and Associated Factors Among HIV-Infected Individuals on Follow-Up Care at Kuyu General Hospital, North Shoa, Oromia, Ethiopia",
+    "journal": "Journal of Nutrition and Metabolism",
+    "year": 2025,
+    "notes": [
+      {
+        "location": "Table 4 · Education",
+        "anchor": "tab4",
+        "page": 6,
+        "text": "For no education versus a degree, the crude odds ratio for diabetes is printed as 0.46. The counts give 0.64.",
+        "calculation": "(7 × 14) ÷ (153 × 1) ≈ 0.641",
+        "reported": "0.46",
+        "date": "2026-12-24",
+        "pdfHash": "fc1a0e70f41098e8f11c992821efc2d1879c20851b2bd29370311941cf9e096f"
+      }
+    ]
+  },
+  {
+    "doi": "10.1177/27558428261494438",
+    "pmid": "43141010",
+    "pmcid": "PMC13834452",
+    "title": "Predictors of hypertension among diabetics patients in Hawassa, Sidama, Ethiopia: Unmatched case control study",
+    "journal": "Sage Open Chronic Disease",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 5 · Age",
+        "anchor": "table5-27558428261494438",
+        "page": 14,
+        "text": "For ages 51–60 versus 40–50, the reported crude odds ratio for hypertension is 3.291. The counts give 0.709.",
+        "calculation": "(57 × 28) ÷ (125 × 18) ≈ 0.709",
+        "reported": "3.291",
+        "date": "2026-12-24",
+        "pdfHash": "610251697ba8ab65b2c84ebfe262877d9ac395fd15980b647291458ef3539260"
+      },
+      {
+        "location": "Table 5 · Body mass index",
+        "anchor": "table5-27558428261494438",
+        "page": 14,
+        "text": "The row for a BMI of 25–29.9 reports a crude odds ratio of 2.403 for hypertension compared with a BMI below 25. The counts give 1.233. The row above 30 gives 2.403 against the same reference.",
+        "calculation": "(81 × 50) ÷ (106 × 31) ≈ 1.233",
+        "reported": "2.403",
+        "date": "2026-12-24",
+        "pdfHash": "610251697ba8ab65b2c84ebfe262877d9ac395fd15980b647291458ef3539260"
+      }
+    ]
+  },
+  {
+    "doi": "10.3349/ymj.2026.0399",
+    "pmid": "42937143",
+    "pmcid": "PMC13713182",
+    "title": "Neurodevelopmental Outcomes of Very Preterm Infants Who Underwent Neonatal Gastrointestinal Surgery: A Single-Center Retrospective Cohort Study",
+    "journal": "Yonsei Medical Journal",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 3 · Birth head circumference · Motor score below 70 at 18–24 months",
+        "anchor": "T3",
+        "page": 6,
+        "text": "The odds ratio of 0.60 per cm falls outside its reported 95% interval of 0.80–0.93.",
+        "calculation": "0.60 < 0.80",
+        "reported": "0.60",
+        "date": "2026-12-24",
+        "pdfHash": "c94db57eae6a382cb4bce3b0a57f303946ca069b841e37190ab4fd39b862fd09"
+      }
+    ]
+  },
+  {
+    "doi": "10.1590/1806-9282.20260558",
+    "pmid": "42585361",
+    "pmcid": "PMC13460777",
+    "title": "Perception of respectful maternity care and birth satisfaction among postpartum women: a cross-sectional study in a baby-friendly hospital**",
+    "journal": "Revista da Associação Médica Brasileira",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 2 · Birth satisfaction scale · Family type (ref: nuclear)",
+        "anchor": "T2",
+        "page": 3,
+        "text": "The reported t value is -2.256. The coefficient divided by its standard error gives -1.911.",
+        "calculation": "-8.220 ÷ 4.301 ≈ -1.911",
+        "reported": "-2.256",
+        "date": "2026-12-24",
+        "pdfHash": "2471d389dbf01067eba1fc7b866cfab5be56753288e8a3d2c054a4582ed0e42c"
+      }
+    ]
+  },
+  {
+    "doi": "10.3389/fspor.2026.1770227",
+    "pmid": "41993125",
+    "pmcid": "PMC13079375",
+    "title": "Determinants of self-efficacy in wrestling coaches: psychological resilience and proactive personality",
+    "journal": "Frontiers in Sports and Active Living",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 6 · Self-Efficacy · Between groups",
+        "anchor": "T6",
+        "page": 4,
+        "text": "The reported mean square is 0.327. Dividing the sum of squares (1.109) by 3 degrees of freedom gives 0.370.",
+        "calculation": "1.109 ÷ 3 ≈ 0.370",
+        "reported": "0.327",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 6 · Self-Efficacy · Within groups",
+        "anchor": "T6",
+        "page": 4,
+        "text": "The reported mean square is 0.149. Dividing the sum of squares (59.311) by 340 degrees of freedom gives 0.174.",
+        "calculation": "59.311 ÷ 340 ≈ 0.174",
+        "reported": "0.149",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 6 · Psychological Resilience · Between groups",
+        "anchor": "T6",
+        "page": 4,
+        "text": "The reported mean square is 0.626. Dividing the sum of squares (1.175) by 3 degrees of freedom gives 0.392.",
+        "calculation": "1.175 ÷ 3 ≈ 0.392",
+        "reported": "0.626",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 6 · Psychological Resilience · Within groups",
+        "anchor": "T6",
+        "page": 4,
+        "text": "The reported mean square is 0.213. Dividing the sum of squares (52.490) by 340 degrees of freedom gives 0.154.",
+        "calculation": "52.490 ÷ 340 ≈ 0.154",
+        "reported": "0.213",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 6 · Proactive Personality · Between groups",
+        "anchor": "T6",
+        "page": 4,
+        "text": "The reported mean square is 0.647. Dividing the sum of squares (1.478) by 3 degrees of freedom gives 0.493.",
+        "calculation": "1.478 ÷ 3 ≈ 0.493",
+        "reported": "0.647",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 6 · Proactive Personality · Within groups",
+        "anchor": "T6",
+        "page": 4,
+        "text": "The reported mean square is 0.753. Dividing the sum of squares (241.517) by 340 degrees of freedom gives 0.710.",
+        "calculation": "241.517 ÷ 340 ≈ 0.710",
+        "reported": "0.753",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 7 · Self-efficacy · Between groups",
+        "anchor": "T7",
+        "page": 5,
+        "text": "The reported mean square is 0.327. Dividing the sum of squares (1.387) by 3 degrees of freedom gives 0.462.",
+        "calculation": "1.387 ÷ 3 ≈ 0.462",
+        "reported": "0.327",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 7 · Self-efficacy · Within groups",
+        "anchor": "T7",
+        "page": 5,
+        "text": "The reported mean square is 0.149. Dividing the sum of squares (54.811) by 340 degrees of freedom gives 0.161.",
+        "calculation": "54.811 ÷ 340 ≈ 0.161",
+        "reported": "0.149",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 7 · Psychological resilience · Between groups",
+        "anchor": "T7",
+        "page": 5,
+        "text": "The reported mean square is 0.557. Dividing the sum of squares (1.239) by 3 degrees of freedom gives 0.413.",
+        "calculation": "1.239 ÷ 3 ≈ 0.413",
+        "reported": "0.557",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 7 · Psychological resilience · Within groups",
+        "anchor": "T7",
+        "page": 5,
+        "text": "The reported mean square is 0.233. Dividing the sum of squares (47.710) by 340 degrees of freedom gives 0.140.",
+        "calculation": "47.710 ÷ 340 ≈ 0.140",
+        "reported": "0.233",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 7 · Proactive personality · Between groups",
+        "anchor": "T7",
+        "page": 5,
+        "text": "The reported mean square is 0.647. Dividing the sum of squares (2.688) by 3 degrees of freedom gives 0.896.",
+        "calculation": "2.688 ÷ 3 ≈ 0.896",
+        "reported": "0.647",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 7 · Proactive personality · Within groups",
+        "anchor": "T7",
+        "page": 5,
+        "text": "The reported mean square is 0.753. Dividing the sum of squares (270.389) by 340 degrees of freedom gives 0.795.",
+        "calculation": "270.389 ÷ 340 ≈ 0.795",
+        "reported": "0.753",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 9 · Psychological Resilience",
+        "anchor": "T9",
+        "page": 5,
+        "text": "The table reports t = 6.72. Dividing the coefficient (0.45) by its standard error (0.08) gives 5.625.",
+        "calculation": "0.45 ÷ 0.08 ≈ 5.625",
+        "reported": "6.72",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 10 · Psychological resilience",
+        "anchor": "T10",
+        "page": 5,
+        "text": "The table reports t = 5.88. Dividing the coefficient (0.37) by its standard error (0.08) gives 4.625.",
+        "calculation": "0.37 ÷ 0.08 ≈ 4.625",
+        "reported": "5.88",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      },
+      {
+        "location": "Table 12 · 6–11 years · Proactive personality",
+        "anchor": "T12",
+        "page": 6,
+        "text": "The table reports t = 5.18. Dividing the coefficient (0.31) by its standard error (0.08) gives 3.875.",
+        "calculation": "0.31 ÷ 0.08 ≈ 3.875",
+        "reported": "5.18",
+        "date": "2026-12-24",
+        "pdfHash": "1975b181908c6bbb2a454daba499c34e4921e2d7b15e7ead9b4fd9846c1ff73c"
+      }
+    ]
+  },
+  {
+    "doi": "10.1002/fsn3.72084",
+    "pmid": "42415837",
+    "pmcid": "PMC13338709",
+    "title": "Foam‐Mat Drying of Camel Milk: Evaluation of Physicochemical Quality Attributes and Powder Properties",
+    "journal": "Food Science & Nutrition",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 4 · Model · Foam density",
+        "anchor": "fsn372084-tbl-0004",
+        "page": 6,
+        "text": "The reported mean square is 0.047. Dividing the sum of squares (0.19) by 9 degrees of freedom gives 0.02111.",
+        "calculation": "0.19 ÷ 9 ≈ 0.02111",
+        "reported": "0.047",
+        "date": "2026-12-24",
+        "pdfHash": "ca02d986dc7a45b844d16c1617367d72b239889e0bf48e81ad8b1f7af393af2d"
+      }
+    ]
+  },
+  {
+    "doi": "10.1186/s12868-026-01006-5",
+    "pmid": "42045817",
+    "pmcid": "PMC13255382",
+    "title": "Neural and emotional responses to mood induction and emotional design in multimedia learning",
+    "journal": "BMC Neuroscience",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 1 · Mood Induction · Transfer",
+        "anchor": "Tab1",
+        "page": 8,
+        "text": "The reported mean square is 6.12. Dividing the sum of squares (19.37) by 3 degrees of freedom gives 6.457.",
+        "calculation": "19.37 ÷ 3 ≈ 6.457",
+        "reported": "6.12",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 1 · Mood Induction & Emotional Design (Interaction) · Retention",
+        "anchor": "Tab1",
+        "page": 8,
+        "text": "The reported mean square is 4.24. Dividing the sum of squares (15.26) by 3 degrees of freedom gives 5.087.",
+        "calculation": "15.26 ÷ 3 ≈ 5.087",
+        "reported": "4.24",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 2 · Fixation · Between Groups",
+        "anchor": "Tab2",
+        "page": 9,
+        "text": "The reported mean square is 578.32. Dividing the sum of squares (2536.65) by 3 degrees of freedom gives 845.550.",
+        "calculation": "2536.65 ÷ 3 ≈ 845.550",
+        "reported": "578.32",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 2 · Fixation · Within Groups",
+        "anchor": "Tab2",
+        "page": 9,
+        "text": "The reported mean square is 698.17. Dividing the sum of squares (4652.38) by 113 degrees of freedom gives 41.172.",
+        "calculation": "4652.38 ÷ 113 ≈ 41.172",
+        "reported": "698.17",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 3 · Emotional Design · Delta",
+        "anchor": "Tab3",
+        "page": 10,
+        "text": "The reported mean square is 0.003. Dividing the sum of squares (0.004) by 3 degrees of freedom gives 0.00133.",
+        "calculation": "0.004 ÷ 3 ≈ 0.00133",
+        "reported": "0.003",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 3 · Emotional Design · Gamma",
+        "anchor": "Tab3",
+        "page": 10,
+        "text": "The reported mean square is 0.002. Dividing the sum of squares (0.001) by 3 degrees of freedom gives 0.00033.",
+        "calculation": "0.001 ÷ 3 ≈ 0.00033",
+        "reported": "0.002",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 4 · Mood Induction · Positive Emotion",
+        "anchor": "Tab4",
+        "page": 11,
+        "text": "The reported mean square is 50.956. Dividing the sum of squares (145.654) by 3 degrees of freedom gives 48.551.",
+        "calculation": "145.654 ÷ 3 ≈ 48.551",
+        "reported": "50.956",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 4 · Mood Induction · Negative Emotion",
+        "anchor": "Tab4",
+        "page": 11,
+        "text": "The reported mean square is 134.652. Dividing the sum of squares (342.426) by 3 degrees of freedom gives 114.142.",
+        "calculation": "342.426 ÷ 3 ≈ 114.142",
+        "reported": "134.652",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 4 · Emotional Design · Positive Emotion",
+        "anchor": "Tab4",
+        "page": 11,
+        "text": "The reported mean square is 60.422. Dividing the sum of squares (162.834) by 3 degrees of freedom gives 54.278.",
+        "calculation": "162.834 ÷ 3 ≈ 54.278",
+        "reported": "60.422",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      },
+      {
+        "location": "Table 4 · Emotional Design · Negative Emotion",
+        "anchor": "Tab4",
+        "page": 11,
+        "text": "The reported mean square is 262.340. Dividing the sum of squares (543.650) by 3 degrees of freedom gives 181.217.",
+        "calculation": "543.650 ÷ 3 ≈ 181.217",
+        "reported": "262.340",
+        "date": "2026-12-24",
+        "pdfHash": "e6d60f91d03a37b054eae5e821100735491fcd57de36fe0ec3a3fa658e8cf7c8"
+      }
+    ]
+  },
+  {
+    "doi": "10.1016/j.bbrep.2026.102848",
+    "pmid": "42997485",
+    "pmcid": "PMC13742082",
+    "title": "Total polysaccharides from Taxus mairei: Optimization of ultrasound-assisted extraction and analysis of their spatiotemporal accumulation",
+    "journal": "Biochemistry and Biophysics Reports",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 2 · Model",
+        "anchor": "tbl2",
+        "page": 3,
+        "text": "The reported mean square is 9.72. Dividing the sum of squares (687.47) by 9 degrees of freedom gives 76.386.",
+        "calculation": "687.47 ÷ 9 ≈ 76.386",
+        "reported": "9.72",
+        "date": "2026-12-24",
+        "pdfHash": "e379e1b1864bfc1e00edfb543369221ef1627e79dec6b6f4832d5c7c0a1f8d0d"
+      }
+    ]
+  },
+  {
+    "doi": "10.1016/j.ibneur.2026.11.010",
+    "pmid": "43150953",
+    "pmcid": "PMC13841361",
+    "title": "Hippocampal and cardiac gene expression responses to training and silybum marianum in a rat model of post-traumatic stress disorder–induced",
+    "journal": "IBRO Neuroscience Reports",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 10 · Error (Within Groups)",
+        "anchor": "tbl0050",
+        "page": 9,
+        "text": "The mean square is printed as 0.051. Dividing 2.550 by 40 gives 0.06375. The printed value matches 50 degrees of freedom.",
+        "calculation": "2.550 ÷ 40 ≈ 0.06375",
+        "reported": "0.051",
+        "date": "2026-12-24",
+        "pdfHash": "49af091c05d6a7961825d57f10660a6ad57d423b1e91668ade28581d5c78a385"
+      },
+      {
+        "location": "Table 11 · Error (Within Groups)",
+        "anchor": "tbl0055",
+        "page": 9,
+        "text": "The reported mean square is 0.043. Dividing the sum of squares (2.150) by 40 degrees of freedom gives 0.05375. The reported value would match 50 degrees of freedom.",
+        "calculation": "2.150 ÷ 40 ≈ 0.05375",
+        "reported": "0.043",
+        "date": "2026-12-24",
+        "pdfHash": "49af091c05d6a7961825d57f10660a6ad57d423b1e91668ade28581d5c78a385"
+      }
+    ]
+  },
+  {
+    "doi": "10.1136/bmjno-2026-001709",
+    "pmid": "42825243",
+    "pmcid": "PMC13630000",
+    "title": "Prognostic value of the SPICE score for 1-year functional outcomes in patients with acute stroke requiring mechanical ventilation",
+    "journal": "BMJ Neurology Open",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Table 3 · Intracerebral haemorrhage",
+        "anchor": "T3",
+        "page": 6,
+        "text": "The negative likelihood ratio is printed as 0.40. The reported sensitivity (48.4%) and specificity (97%) give 0.53.",
+        "calculation": "(1 − 0.484) ÷ 0.97 ≈ 0.532",
+        "reported": "0.40",
+        "date": "2026-12-24",
+        "pdfHash": "5c8f6d3fb6e7a08ff37f17c68ed9290f90a1f67b988079ec0a67e189fec709fa"
+      }
+    ]
+  }
+]

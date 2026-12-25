@@ -35,8 +35,8 @@ export default function Page() {
             Read the paper and any corrections. If a method, caption or earlier version explains the gap, quote it and say how it changes the takeaway.
           </p>
           <div className="actions">
-            <a className="cta" href="/cases">
-              Browse cases
+            <a className="cta" href="/map">
+              Explore the research map
             </a>
             <a className="run" href="/start">
               2-min guided example

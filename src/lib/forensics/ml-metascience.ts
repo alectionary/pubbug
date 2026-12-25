@@ -39,11 +39,6 @@ export interface MlMetaDiagnostic {
   details?: Record<string, string | number | boolean>;
 }
 
-// ============================================================================
-// 1. BenchBloom: N-gram Text Benchmark Contamination Scanner
-//    Credit: zizimarxgeoleh/BenchBloom@4f06708 (MIT)
-// ============================================================================
-
 export interface TextCorpusItem {
   id: string;
   text: string;
@@ -154,11 +149,6 @@ export function scanTextBenchmarkContamination(
   };
 }
 
-// ============================================================================
-// 2. temporal-leaks: Time-Series Look-Ahead Bias Static Auditor
-//    Credit: prakulhiremath/temporal-leaks@f2232a0 (MIT)
-// ============================================================================
-
 const NEGATIVE_SHIFT_RE = /\.shift\s*\(\s*(?:periods\s*=\s*)?-\s*\d+/;
 const CENTERED_ROLLING_RE = /\.rolling\s*\([^)]*\bcenter\s*=\s*True\b/;
 const BACKWARD_FILL_RE = /\.bfill\s*\(|\bfillna\s*\([^)]*method\s*=\s*["']b(?:ack)?fill["']/;
@@ -243,11 +233,6 @@ export function auditTimeSeriesLookahead(
   return diagnostics;
 }
 
-// ============================================================================
-// 3. Hash_and_search: 64-bit Perceptual-Hash Train/Val Leakage Detector
-//    Credit: yeshwanth95/Hash_and_search@e9328b5 (MIT, CVPR 2026 Oral)
-// ============================================================================
-
 export interface HashedImageEntry {
   id: string;
   hexHash: string;
@@ -319,11 +304,6 @@ export function detectCrossSplitHashLeakage(
     diagnostics,
   };
 }
-
-// ============================================================================
-// 4. pypcurve: Simonsohn, Simmons & Nelson p-Curve Evidential-Value Engine
-//    Credit: QuentinAndre/pypcurve@6354056 (MIT) & poibin (MIT, Mika J. Straka)
-// ============================================================================
 
 export interface PCurveAuditReport {
   totalInputCount: number;
@@ -453,8 +433,6 @@ export function auditPCurve(pValues: number[]): PCurveAuditReport {
   }
 
   const binomialRightSkewP = binomialUpperTailHalf(half.length, sig.length);
-  // Simonsohn, Simmons & Nelson (2015): evidential value if half p-curve p < 0.05,
-  // OR both half p-curve and full p-curve p < 0.10.
   const hasEvidentialValue =
     (halfRightSkewP !== null && halfRightSkewP < 0.05) ||
     (halfRightSkewP !== null && halfRightSkewP < 0.1 && fullRightSkewP < 0.1);
@@ -494,10 +472,7 @@ export function auditPCurve(pValues: number[]): PCurveAuditReport {
   };
 }
 
-// ============================================================================
-// 5. roundwork: Exact Integer-Numerator Rounding-Interval Reconstructor
 //    Credit: lhdjung/roundwork@b545ebc (MIT + file LICENSE, roundwork authors)
-// ============================================================================
 
 export type RoundworkMode =
   | "up_or_down"
@@ -668,7 +643,6 @@ function floorDivBigInt(a: bigint, b: bigint): bigint {
   return a < 0n ? q - 1n : q;
 }
 
-/** Exact BigInt integer-sum candidates `s` such that `s / nItems` rounds to `reportedStr` (fixes scrutiny issue #86). */
 export function candidateIntegerSumsExact(
   reportedStr: string,
   nItems: number,
@@ -680,8 +654,6 @@ export function candidateIntegerSumsExact(
   if (!bounds) return [];
   const n = BigInt(nItems);
   const d = bounds.denominator;
-  // Require: (inclLower ? s*d >= n*lowerNum : s*d > n*lowerNum)
-  //      and (inclUpper ? s*d <= n*upperNum : s*d < n*upperNum)
   const lowTarget = n * bounds.lowerNum;
   const highTarget = n * bounds.upperNum;
 
@@ -696,11 +668,6 @@ export function candidateIntegerSumsExact(
   }
   return out;
 }
-
-// ============================================================================
-// 6. papermill-forensics-postmortem: Zero-GPU Adobe XMP Provenance Extractor
-//    Credit: cipher982/papermill-forensics-postmortem@f92fd28 (MIT, David Rose)
-// ============================================================================
 
 export interface XmpProvenanceRecord {
   artifactId: string;
@@ -790,11 +757,6 @@ export function auditXmpProvenanceBatch(
     diagnostics,
   };
 }
-
-// ============================================================================
-// 7. hed-javascript: BIDS / HED Event-Annotation Syntax Validator
-//    Credit: hed-standard/hed-javascript@e03e0af (MIT, Stanford University)
-// ============================================================================
 
 export interface HedValidationReport {
   valid: boolean;

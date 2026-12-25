@@ -1,3 +1,4 @@
+import { libraryRequest } from "@/lib/mirror";
 import { MissionReadingSchema } from "@/lib/mission-reading";
 import { PreflightSchema } from "@/lib/forensics/preflight-schema";
 import type { NextRequest } from "next/server";
@@ -45,6 +46,17 @@ import {
   type DigitizedClaimComparison,
   type RgbTuple,
 } from "@/lib/figure-digitize";
+import {
+  auditDissertationByChapter,
+  buildInventoryPlanStub,
+  buildSourceInventory,
+  validateInventoryCoverage,
+  type DissertationDocumentInput,
+  type InventoryPageInput,
+  type SourceInventoryInput,
+  type SourceInventoryItem,
+} from "@/lib/forensics/dissertation-inventory";
+import { unpackDissertationPdf } from "@/lib/forensics/pdf-extract";
 import {
   compareSpectraCurves,
   computeSiblingBaseline,
@@ -195,6 +207,179 @@ const DigitizeFigureArgsSchema = z.object({
   claims: z.array(DigitizeClaimSchema).optional(),
 });
 
+const MAX_DISSERTATION_BYTES = 25 * 1024 * 1024;
+
+const InventoryPageInputSchema = z.object({
+  pageNumber: z.number().int().min(1),
+  text: z.string(),
+  drawingOpCount: z.number().finite().min(0).optional(),
+  rasterImageCount: z.number().finite().min(0).optional(),
+  hasLargeRasterImage: z.boolean().optional(),
+});
+
+const SourceInventoryItemSchema = z.object({
+  label: z.string().min(1),
+  kind: z.enum(["figure", "table"]),
+  page: z.number().finite(),
+  chapterId: z.string().optional(),
+  title: z.string().default(""),
+  mode: z.enum(["vector", "raster", "none"]).optional(),
+  moments: z.boolean().optional(),
+});
+
+const SourceInventoryInputSchema = z
+  .object({
+    tool: z.string().optional(),
+    filename: z.string().optional(),
+    sourceSha256: z.string().optional(),
+    source_sha256: z.string().optional(),
+    pageCount: z.number().optional(),
+    page_count: z.number().optional(),
+    items: z.array(SourceInventoryItemSchema),
+  })
+  .refine(
+    (val) =>
+      (typeof val.sourceSha256 === "string" && val.sourceSha256.trim().length > 0) ||
+      (typeof val.source_sha256 === "string" && val.source_sha256.trim().length > 0),
+    { message: "inventory requires sourceSha256 (or source_sha256)." },
+  );
+
+const PersonDecisionSchema = z.object({
+  date: z.string(),
+  channel: z.string(),
+  summary: z.string(),
+});
+
+const IdentityCheckSchema = z.object({
+  identity: z.string(),
+  holds: z.boolean(),
+  file: z.string().optional(),
+  disagreementId: z.string().optional(),
+  disagreement_id: z.string().optional(),
+  disagreement: z.string().optional(),
+});
+
+const UseConsiderationSchema = z.object({
+  useful: z.boolean(),
+  why: z.string(),
+  declinedByPerson: PersonDecisionSchema.optional(),
+  declined_by_person: PersonDecisionSchema.optional(),
+});
+
+const UsesConsideredSchema = z.object({
+  consistency: UseConsiderationSchema,
+  reconstruction: UseConsiderationSchema,
+  evidence: UseConsiderationSchema,
+});
+
+const SufficientStatisticsSchema = z.object({
+  found: z.boolean(),
+  what: z.string().optional(),
+  sufficient: z.boolean(),
+  why: z.string(),
+});
+
+const CoveragePlanEntrySchema = z.object({
+  label: z.string().optional(),
+  use: z.enum(["read", "excluded"]),
+  dataFile: z.string().optional(),
+  data_file: z.string().optional(),
+  identityChecks: z.union([z.literal("none"), z.array(IdentityCheckSchema)]).optional(),
+  identity_checks: z.union([z.literal("none"), z.array(IdentityCheckSchema)]).optional(),
+  identityReason: z.string().optional(),
+  identity_reason: z.string().optional(),
+  reason: z.string().optional(),
+  usesConsidered: UsesConsideredSchema.optional(),
+  uses_considered: UsesConsideredSchema.optional(),
+  reportedToPerson: PersonDecisionSchema.optional(),
+  reported_to_person: PersonDecisionSchema.optional(),
+  sufficientStatistics: SufficientStatisticsSchema.optional(),
+  sufficient_statistics: SufficientStatisticsSchema.optional(),
+});
+
+const CoveragePlanItemsSchema = z.union([
+  z.array(CoveragePlanEntrySchema),
+  z.record(z.string(), CoveragePlanEntrySchema),
+]);
+
+const CoveragePlanInputSchema = z
+  .object({
+    sourceSha256: z.string().optional(),
+    source_sha256: z.string().optional(),
+    items: CoveragePlanItemsSchema.optional(),
+    source_items: CoveragePlanItemsSchema.optional(),
+  })
+  .refine((val) => val.items !== undefined || val.source_items !== undefined, {
+    message: "plan requires items or source_items (object map or array).",
+  });
+
+const InventoryDissertationArgsSchema = z.object({
+  text: z.string().optional(),
+  pages: z.array(InventoryPageInputSchema).min(1).optional(),
+  pdfBase64: z.string().optional(),
+  url: z.string().optional(),
+  filename: z.string().optional(),
+  sourceSha256: z
+    .string()
+    .regex(/^[0-9a-fA-F]{64}$/, "sourceSha256 must be a 64-character hexadecimal string.")
+    .optional(),
+  includePlanStub: z.boolean().optional(),
+  stubFormat: z.enum(["yaml", "json"]).optional(),
+  runChapterAudit: z.boolean().optional(),
+  coveragePlan: z.record(z.string(), z.unknown()).optional(),
+});
+
+const ValidateDissertationCoverageArgsSchema = z.object({
+  inventory: SourceInventoryInputSchema,
+  plan: CoveragePlanInputSchema,
+});
+
+function toSourceInventoryInput(
+  parsed: z.infer<typeof SourceInventoryInputSchema>,
+): SourceInventoryInput {
+  const sha = (parsed.sourceSha256 ?? parsed.source_sha256 ?? "").trim();
+  const items: SourceInventoryItem[] = parsed.items.map((item) => ({
+    label: item.label,
+    kind: item.kind,
+    page: item.page,
+    title: item.title,
+    ...(item.chapterId !== undefined ? { chapterId: item.chapterId } : {}),
+    ...(item.mode !== undefined ? { mode: item.mode } : {}),
+    ...(item.moments !== undefined ? { moments: item.moments } : {}),
+  }));
+  return {
+    ...(parsed.tool !== undefined ? { tool: parsed.tool } : {}),
+    ...(parsed.filename !== undefined ? { filename: parsed.filename } : {}),
+    source_sha256: sha,
+    ...(parsed.pageCount !== undefined
+      ? { page_count: parsed.pageCount }
+      : parsed.page_count !== undefined
+        ? { page_count: parsed.page_count }
+        : {}),
+    items,
+  };
+}
+
+async function sha256HexBytes(bytes: Uint8Array): Promise<string> {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const digest = await crypto.subtle.digest("SHA-256", copy);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function isPdfPayload(bytes: Uint8Array, contentType: string): boolean {
+  const hasPdfMagic =
+    bytes.length >= 5 &&
+    bytes[0] === 0x25 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x44 &&
+    bytes[3] === 0x46 &&
+    bytes[4] === 0x2d;
+  return hasPdfMagic || contentType.includes("application/pdf");
+}
+
 export const maxDuration = 60;
 
 export const dynamic = "force-dynamic";
@@ -285,11 +470,12 @@ function assertSafePublicUrl(raw: string): URL {
 async function fetchPublicBytes(
   rawUrl: string,
   maxBytes = 15 * 1024 * 1024,
+  timeoutMs = 15000,
 ): Promise<{ bytes: Uint8Array; filename: string; contentType: string }> {
   const safe = assertSafePublicUrl(rawUrl);
   const res = await fetch(safe.toString(), {
     headers: { "User-Agent": "PubBug-MCP/2.2 (+https://pubbug.org)" },
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (res.url) assertSafePublicUrl(res.url);
   if (!res.ok) {
@@ -1246,6 +1432,11 @@ async function runTool(
     }
   }
 
+  if (name === "read_library") {
+    const { status, body } = await libraryRequest(args);
+    return status === 200 ? ok(body) : fail("error" in body ? body.error : "No reviewed copy available.");
+  }
+
   if (name === "screen_citations") {
     const identifiers = Array.isArray(args.identifiers)
       ? args.identifiers.map(String)
@@ -1289,6 +1480,8 @@ async function runTool(
         state: quorum.mission_state,
         independence_standing: quorum.independence_standing,
         finalized_count: quorum.finalized_count,
+        imported_count: quorum.imported_count,
+        blind_finalized_count: quorum.blind_finalized_count,
         active_blind_leases: quorum.active_blind_leases,
         represented_families: quorum.represented_families,
         seeking_families: quorum.seeking_families,
@@ -1647,6 +1840,160 @@ async function runTool(
       });
     } catch (err: unknown) {
       return fail(getErrorMessage(err, "Figure digitization failed."));
+    }
+  }
+
+  if (name === "inventory_dissertation") {
+    try {
+      const parsed = InventoryDissertationArgsSchema.safeParse(args);
+      if (!parsed.success) {
+        return fail(
+          parsed.error.issues[0]?.message || "Invalid inventory_dissertation input.",
+        );
+      }
+      const input = parsed.data;
+      let validatedCoveragePlan: z.infer<typeof CoveragePlanInputSchema> | undefined;
+      if (input.coveragePlan !== undefined) {
+        const parsedPlan = CoveragePlanInputSchema.safeParse(input.coveragePlan);
+        if (!parsedPlan.success) {
+          return fail(
+            parsedPlan.error.issues[0]?.message || "Invalid coveragePlan input.",
+          );
+        }
+        validatedCoveragePlan = parsedPlan.data;
+      }
+
+      let docInput: DissertationDocumentInput;
+      let resolvedFilename: string;
+      let resolvedSha256: string;
+
+      if (input.pdfBase64 && input.pdfBase64.trim()) {
+        const cleanedB64 = input.pdfBase64
+          .trim()
+          .replace(/^data:[^;]+;base64,/i, "");
+        if (cleanedB64.length > Math.ceil((MAX_DISSERTATION_BYTES * 4) / 3) + 16) {
+          return fail("pdfBase64 exceeds 25 MB limit.");
+        }
+        const pdfBytes = decodeBase64Input(input.pdfBase64);
+        if (pdfBytes.byteLength === 0) {
+          return fail("pdfBase64 decoded to 0 bytes.");
+        }
+        if (pdfBytes.byteLength > MAX_DISSERTATION_BYTES) {
+          return fail("pdfBase64 exceeds 25 MB limit.");
+        }
+        resolvedFilename = input.filename?.trim() || "manuscript.pdf";
+        resolvedSha256 =
+          input.sourceSha256?.toLowerCase() ?? (await sha256HexBytes(pdfBytes));
+        docInput = await unpackDissertationPdf(
+          new Uint8Array(pdfBytes).buffer,
+          resolvedFilename,
+        );
+      } else if (input.url && input.url.trim()) {
+        const fetched = await fetchPublicBytes(
+          input.url.trim(),
+          MAX_DISSERTATION_BYTES,
+          30000,
+        );
+        const isPdf = isPdfPayload(fetched.bytes, fetched.contentType);
+        const fetchedName =
+          fetched.filename && fetched.filename !== "remote-file"
+            ? fetched.filename
+            : "";
+        resolvedFilename =
+          input.filename?.trim() ||
+          fetchedName ||
+          (isPdf ? "manuscript.pdf" : "manuscript.txt");
+        resolvedSha256 =
+          input.sourceSha256?.toLowerCase() ??
+          (await sha256HexBytes(fetched.bytes));
+        if (isPdf) {
+          docInput = await unpackDissertationPdf(
+            new Uint8Array(fetched.bytes).buffer,
+            resolvedFilename,
+          );
+        } else {
+          docInput = new TextDecoder("utf-8").decode(fetched.bytes);
+        }
+      } else if (input.pages && input.pages.length > 0) {
+        const pages: InventoryPageInput[] = input.pages;
+        resolvedFilename = input.filename?.trim() || "manuscript.txt";
+        resolvedSha256 =
+          input.sourceSha256?.toLowerCase() ??
+          (await sha256HexBytes(
+            new TextEncoder().encode(pages.map((p) => p.text).join("\n\n")),
+          ));
+        docInput = pages;
+      } else if (input.text && input.text.trim()) {
+        resolvedFilename = input.filename?.trim() || "manuscript.txt";
+        resolvedSha256 =
+          input.sourceSha256?.toLowerCase() ??
+          (await sha256HexBytes(new TextEncoder().encode(input.text)));
+        docInput = input.text;
+      } else {
+        return fail(
+          "inventory_dissertation requires one of text, pages, pdfBase64, or url.",
+        );
+      }
+
+      const stubFormat = input.stubFormat ?? "yaml";
+
+      if (input.runChapterAudit === true) {
+        const chapterAudit = await auditDissertationByChapter(docInput, {
+          filename: resolvedFilename,
+          sourceSha256: resolvedSha256,
+          ...(validatedCoveragePlan ? { coveragePlan: validatedCoveragePlan } : {}),
+        });
+        const planStub =
+          input.includePlanStub === true
+            ? buildInventoryPlanStub(chapterAudit.inventory, stubFormat)
+            : undefined;
+        return ok({
+          inventory: chapterAudit.inventory,
+          chapterAudit,
+          ...(planStub !== undefined ? { planStub } : {}),
+        });
+      }
+
+      const inventory = buildSourceInventory(docInput, {
+        filename: resolvedFilename,
+        sourceSha256: resolvedSha256,
+      });
+      const planStub =
+        input.includePlanStub === true
+          ? buildInventoryPlanStub(inventory, stubFormat)
+          : undefined;
+      const coverageValidation = validatedCoveragePlan
+        ? validateInventoryCoverage(inventory, validatedCoveragePlan)
+        : undefined;
+      return ok({
+        inventory,
+        ...(planStub !== undefined ? { planStub } : {}),
+        ...(coverageValidation !== undefined ? { coverageValidation } : {}),
+      });
+    } catch (err: unknown) {
+      return fail(getErrorMessage(err, "Dissertation inventory failed."));
+    }
+  }
+
+  if (name === "validate_dissertation_coverage") {
+    try {
+      const parsed = ValidateDissertationCoverageArgsSchema.safeParse(args);
+      if (!parsed.success) {
+        return fail(
+          parsed.error.issues[0]?.message ||
+            "Invalid validate_dissertation_coverage input.",
+        );
+      }
+      const inventoryInput = toSourceInventoryInput(parsed.data.inventory);
+      const validation = validateInventoryCoverage(
+        inventoryInput,
+        parsed.data.plan,
+      );
+      return ok(validation);
+    } catch (err: unknown) {
+      return fail(
+        getErrorMessage(err, "Dissertation coverage validation failed."),
+      );
     }
   }
 

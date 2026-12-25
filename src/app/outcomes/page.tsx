@@ -1,3 +1,4 @@
+import { Correspondence } from "@/components/Correspondence";
 import { ReadingList } from "@/components/ReadingList";
 import styles from "@/app/investigations/reading.module.css";
 import { Accountability } from "@/components/Accountability";
@@ -47,7 +48,8 @@ export default function Outcomes(){
     {updates.map(c=><article className="card" key={c.caseId}>
       <small>{c.journal} · {c.year} · {c.doi}</small>
       <h3><a href={c.canonicalPath}>{c.title}</a></h3>
-      <p>{STATUS_LABELS[c.status]}{c.correspondence?.eventCount ? " · "+c.correspondence.status.replaceAll("-"," ")+" · Last contact "+c.correspondence.lastEventDate:""}</p>
+      <p>{STATUS_LABELS[c.status]}</p>
+      <Correspondence item={c}/>
       {c.response && <p>{c.response}</p>}
       {c.revisionNote && <details><summary>How the investigation changed</summary><p>{c.revisionNote}</p></details>}
       {c.publicUpdates?.map((link,i)=><p key={link}><a href={link}>Public update {i+1} ↗</a></p>)}
