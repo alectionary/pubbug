@@ -62,27 +62,90 @@ CREATE INDEX IF NOT EXISTS credit_runs_handle ON credit_runs(handle, created_at 
 const monitor = monitoring(db);
 if (process.env.PUBBUG_MONITOR === "1") monitor.start();
 const sql = (q) => db.prepare(q);
-const rows = (where, ...args) =>
-  sql(
-    "SELECT number,handle,created,status,body,EXISTS(SELECT 1 FROM anonymous_entries WHERE entry=entries.number) AS anonymous,CASE WHEN status='published' THEN coalesce((SELECT posted FROM assessments WHERE entry=entries.number),(SELECT max(created) FROM votes WHERE entry=entries.number),created) END AS publishedAt FROM entries WHERE " +
-      where +
-      " ORDER BY number DESC",
+const storeBootId = randomBytes(6).toString("hex");
+let publicSeq = 0;
+let cachedPublic = null;
+const READ_ONLY_OPS = new Set([
+  "public",
+  "me",
+  "ballot",
+  "participation",
+  "monitor_report",
+  "moderation",
+  "count",
+  "ideas_list",
+  "idea_get",
+  "missions_list",
+  "mission_get",
+  "agent_list",
+  "agent_get",
+  "agent_auth",
+  "compute_overview",
+  "credits_balance",
+]);
+function bumpPublic() {
+  publicSeq++;
+  cachedPublic = null;
+}
+function currentPublicVersion() {
+  const dv = sql("PRAGMA data_version").get().data_version;
+  return `${storeBootId}:${dv}:${publicSeq}`;
+}
+function queryRows(where, args, includeScore) {
+  return sql(
+    `SELECT entries.number,entries.handle,entries.created,entries.status,entries.body,
+      (ae.entry IS NOT NULL) AS anonymous,
+      CASE WHEN entries.status='published' THEN coalesce(a.posted,v.max_created,entries.created) END AS publishedAt,
+      a.state AS assessment_state,
+      a.report AS assessment_report,
+      coalesce(v.score,0) AS vote_score,
+      coalesce(r.n,0) AS repro_count,
+      coalesce(rv.score,0) AS reader_score
+     FROM entries
+     LEFT JOIN anonymous_entries ae ON ae.entry=entries.number
+     LEFT JOIN assessments a ON a.entry=entries.number
+     LEFT JOIN (SELECT entry,sum(decision) AS score,max(created) AS max_created FROM votes GROUP BY entry) v ON v.entry=entries.number
+     LEFT JOIN (SELECT entry,count(*) AS n FROM reproductions GROUP BY entry) r ON r.entry=entries.number
+     LEFT JOIN (SELECT entry,sum(value) AS score FROM reader_votes GROUP BY entry) rv ON rv.entry=entries.number
+     WHERE ${where}
+     ORDER BY entries.number DESC`,
   )
     .all(...args)
     .map((entry) => {
-      const { body, anonymous, ...row } = entry;
+      const {
+        body,
+        anonymous,
+        assessment_state,
+        assessment_report,
+        vote_score,
+        repro_count,
+        reader_score,
+        ...row
+      } = entry;
       if (anonymous) row.anonymous = true;
-      const assessment=sql("SELECT state,report FROM assessments WHERE entry=?").get(row.number);
-      const moderation=assessment ? {...JSON.parse(assessment.report),state:assessment.state} : undefined;
-      const voteSummary=sql("SELECT count(*) n,coalesce(sum(decision),0) score FROM votes WHERE entry=?").get(row.number);
-      const reproCount=sql("SELECT count(*) n FROM reproductions WHERE entry=?").get(row.number).n;
-      const reviewLabel=row.status!=="published" ? undefined :
-        voteSummary.score>=2 && reproCount>=2 ? "Independently reproduced by humans" :
-        voteSummary.score>=2 ? "Human reviewed" :
-        moderation?.state==="auto" ? "AI reviewed" :
-        "Open · Unverified";
-      return Object.assign({}, row, JSON.parse(body), { moderation, reviewLabel });
+      const moderation =
+        assessment_state !== null && assessment_state !== undefined
+          ? { ...JSON.parse(assessment_report), state: assessment_state }
+          : undefined;
+      const reviewLabel =
+        row.status !== "published"
+          ? undefined
+          : vote_score >= 2 && repro_count >= 2
+            ? "Independently reproduced by humans"
+            : vote_score >= 2
+              ? "Human reviewed"
+              : moderation?.state === "auto"
+                ? "AI reviewed"
+                : "Open · Unverified";
+      const parsed = Object.assign({}, row, JSON.parse(body), { moderation, reviewLabel });
+      if (includeScore) {
+        parsed.handle = parsed.anonymous ? "" : parsed.handle;
+        parsed.score = reader_score;
+      }
+      return parsed;
     });
+}
+const rows = (where, ...args) => queryRows(where, args, false);
 let lastRun=0;
 function activity(){
   const active=sql("SELECT count(DISTINCT v.reviewer) n FROM votes v JOIN reviewer_terms t ON t.handle=v.reviewer JOIN members m ON m.handle=v.reviewer WHERE v.created>=t.accepted AND v.created>?").get(Date.now()-14*86400000).n;
@@ -111,6 +174,7 @@ function worker({op,number,lease,report}){
       result={state};
     } else fail("Unknown job");
     db.exec("COMMIT");
+    if (op === "finish") bumpPublic();
     return result;
   } catch(e){ db.exec("ROLLBACK"); throw e; }
 }
@@ -708,6 +772,7 @@ async function run({
   runId,
   tier,
   cost: runCost,
+  ifVersion,
 }) {
   if (op === "monitor_report") return monitor.report(id);
   if(op==="moderation") return activity();
@@ -739,18 +804,27 @@ async function run({
       .run(receipt, Date.now(), id, ref, doi, body, email ?? null);
     return { receipt };
   }
-  if (op === "public")
-    return {
+  if (op === "public") {
+    const version = currentPublicVersion();
+    if (typeof ifVersion === "string" && ifVersion === version) {
+      return { __rawJson: JSON.stringify({ unchanged: true, version }) };
+    }
+    if (cachedPublic?.version === version) {
+      return { __rawJson: cachedPublic.json };
+    }
+    const payload = {
+      version,
       profiles: sql("SELECT handle,orcid FROM profiles WHERE EXISTS(SELECT 1 FROM entries WHERE handle=profiles.handle AND status='published' AND NOT EXISTS(SELECT 1 FROM anonymous_entries WHERE entry=entries.number))").all(),
-      entries: rows("status='published'").map(entry => Object.assign(entry, {
-        handle: entry.anonymous ? "" : entry.handle,
-        score: readerScore(entry.number),
-      })),
+      entries: queryRows("status='published'", [], true),
       ...sql("SELECT count(*) registrations30d, coalesce(sum(invited),0) viaInvite30d FROM registrations WHERE created>=?").get(Date.now()-30*86400000),
       pendingCount: sql(
         "SELECT count(*) n FROM entries JOIN submitted ON entry=number WHERE status!='declined' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) < 2",
       ).get().n,
     };
+    const json = JSON.stringify(payload);
+    cachedPublic = { version, json };
+    return { __rawJson: json };
+  }
   const session = hash(token || "");
   const member = sql(
     "SELECT handle FROM sessions WHERE hash=? AND expires>?",
@@ -2187,7 +2261,10 @@ createServer(async (req, res) => {
       raw += part;
       if (raw.length > 256000) fail("Too large", 413);
     }
-    res.end(JSON.stringify(local ? worker(JSON.parse(raw)) : await run(JSON.parse(raw))));
+    const payload = JSON.parse(raw);
+    const out = local ? worker(payload) : await run(payload);
+    if (!local && payload && !READ_ONLY_OPS.has(payload.op)) bumpPublic();
+    res.end(out && typeof out === "object" && typeof out.__rawJson === "string" ? out.__rawJson : JSON.stringify(out));
   } catch (e) {
     res.statusCode = e.status || 500;
     res.end(

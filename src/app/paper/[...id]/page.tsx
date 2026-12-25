@@ -20,11 +20,14 @@ import { notFound } from "next/navigation";
 import {
   buildPaperRecord,
   buildSharedSourceIndex,
+  classifyFailureModes,
+  failureModeMeta,
   matchesPaperSlugId,
   paperAgentBriefPath,
   paperIdsForWork,
   paperRecordJsonPath,
   parsePaperSlugId,
+  workContextForDoi,
 } from "@/lib/domain";
 import {
   EVIDENCE_LABELS,
@@ -383,6 +386,26 @@ export default async function Page({ params }: Props) {
 
   const query = encodeURIComponent(canonicalDoi);
   const correspondence = casesForPaper.filter(c => c.correspondence?.eventCount || c.publicUpdates?.length);
+  const graphContext = workContextForDoi(canonicalDoi);
+  const paperFailureModes = [
+    ...new Set(
+      casesForPaper.flatMap((c) =>
+        classifyFailureModes({
+          slug: c.slug,
+          title: caseReading(c).title,
+          summary: c.summary,
+          location: c.location,
+          question: c.question,
+          epistemicClass: c.epistemicClass,
+          auditKind: c.auditKind,
+          detectorId: c.proofStandard?.calibration?.detectorId,
+          proofMethod: c.proof?.method,
+          findingTypes: c.findingTypes,
+          evidenceBlockKinds: c.evidenceBlocks.map((b) => b.kind),
+        }),
+      ),
+    ),
+  ];
   return (
     <div className={styles.record}>
       <JsonLd
@@ -423,6 +446,22 @@ export default async function Page({ params }: Props) {
               {journal}
             </a>
           )}
+          {graphContext?.field && (
+            <a
+              className="pill"
+              href={"/patterns?tab=fields&field=" + encodeURIComponent(graphContext.field.id)}
+            >
+              {graphContext.field.name}
+            </a>
+          )}
+          {graphContext?.publisher && (
+            <a
+              className="pill pill-muted"
+              href={"/patterns?tab=venues&publisher=" + encodeURIComponent(graphContext.publisher)}
+            >
+              {graphContext.publisher}
+            </a>
+          )}
           {year && <span>{year}</span>}
           {citedCount > 0 && (
             <span>
@@ -445,13 +484,92 @@ export default async function Page({ params }: Props) {
 
         <h1>{title}</h1>
 
+        {(paperFailureModes.length > 0 || (graphContext && graphContext.funders.length > 0)) && (
+          <div className="meta" style={{ marginBottom: 10 }}>
+            {paperFailureModes.map((modeId) => {
+              const mode = failureModeMeta(modeId);
+              return (
+                <a
+                  key={modeId}
+                  className="pill"
+                  href={"/patterns?tab=modes&mode=" + encodeURIComponent(modeId)}
+                  title={mode.summary}
+                >
+                  {mode.shortLabel}
+                </a>
+              );
+            })}
+            {graphContext?.funders.slice(0, 3).map(({ funder }) => (
+              <a
+                key={funder.id}
+                className="pill pill-muted"
+                href={"/patterns?tab=funders&funder=" + encodeURIComponent(funder.id)}
+              >
+                Funded by {funder.name}
+              </a>
+            ))}
+            {graphContext && graphContext.funders.length > 3 && (
+              <span className="pill pill-muted">
+                +{graphContext.funders.length - 3} more funders
+              </span>
+            )}
+          </div>
+        )}
+
         <div className={styles.source}>
           <a href={sourceUrl} target="_blank" rel="noreferrer">
             Read original <ExternalLink size={13} aria-hidden="true"/>
           </a>
           <details>
             <summary>Authors and paper IDs</summary>
-            {meta && meta.authors.length > 0 && <p>{meta.authors.join(", ")}</p>}
+            {graphContext && graphContext.authorships.length > 0 ? (
+              <p>
+                {graphContext.authorships.map((a, idx) => (
+                  <span key={`${a.researcher.id}-${a.position}-${a.researcher.name}`}>
+                    {idx > 0 && ", "}
+                    <a href={"/patterns?tab=researcher&researcher=" + encodeURIComponent(a.researcher.orcid || a.researcher.id)}>
+                      {a.researcher.name}
+                    </a>
+                    {a.researcher.orcid && (
+                      <>
+                        {" "}
+                        <a
+                          href={"https://orcid.org/" + a.researcher.orcid}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={"ORCID " + a.researcher.orcid}
+                        >
+                          (ORCID)
+                        </a>
+                      </>
+                    )}
+                  </span>
+                ))}
+              </p>
+            ) : (
+              meta && meta.authors.length > 0 && <p>{meta.authors.join(", ")}</p>
+            )}
+            {graphContext && graphContext.funders.length > 0 && (
+              <p>
+                <strong>Funders:</strong>{" "}
+                {graphContext.funders.map(({ funder, awardIds }, idx) => (
+                  <span key={funder.id}>
+                    {idx > 0 && " · "}
+                    <a href={"/patterns?tab=funders&funder=" + encodeURIComponent(funder.id)}>
+                      {funder.name}
+                    </a>
+                    {awardIds.length > 0 && ` (${awardIds.slice(0, 3).join(", ")})`}
+                  </span>
+                ))}
+              </p>
+            )}
+            {graphContext && graphContext.institutions.length > 0 && (
+              <p>
+                <strong>Institutions:</strong>{" "}
+                {graphContext.institutions.slice(0, 6).map((inst) => inst.name).join(" · ")}
+                {graphContext.institutions.length > 6 && ` (+${graphContext.institutions.length - 6} more)`}
+              </p>
+            )}
             <div className="id-strip">
               <code>{canonicalDoi}</code>
               {pmid && (

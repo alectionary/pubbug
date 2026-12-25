@@ -792,7 +792,7 @@
     "note": "Combined events give an exact p-value near 0.001, yet deaths ran higher on colchicine. Survival claims need a separate timing analysis."
   },
   "BSN-P-2680D016": {
-    "revision": "59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133",
+    "revision": "881486c385227bb254c81ec5a5d1a903170eaf4ea28ab2f1950605b77ec16117",
     "leftLabel": "Control start and omega-3",
     "left": "22 of 25 labs match",
     "rightLabel": "One-month survival counts",
@@ -800,7 +800,7 @@
     "note": "Different groups and times match to the last digit. Fourteen early deaths also appear lost to follow-up, so original records are needed."
   },
   "BSN-P-23B39DAC": {
-    "revision": "38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84",
+    "revision": "ce5a7d82be6ff5821f984bca63dd6f4a00f64c94a5751d93fd0c8e4a67df44f6",
     "leftLabel": "Table 4 entries checked",
     "left": "20 entries (0 to 6)",
     "rightLabel": "Exceed max possible spread",
@@ -808,7 +808,7 @@
     "note": "Five final p-values also change when recalculated. Symptom forms would show whether ratings were combined or given the wrong spread label."
   },
   "BSN-P-94ECB4CB": {
-    "revision": "162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1",
+    "revision": "d7fd85baccc4b1be86215c2453630d2e861f8869096276a46cd23fe2752c76d1",
     "leftLabel": "Highest valid correlation",
     "left": "1.000",
     "rightLabel": "Implied by CoQ10 Table 3",

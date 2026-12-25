@@ -781,7 +781,16 @@ function computeLiveStatus(
   return "open";
 }
 
+const unifiedCasesCache = new WeakMap<CommunitySnapshot, UnifiedCase[]>();
+let staticUnifiedCasesCache: UnifiedCase[] | undefined;
+
 export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
+  if (!data) {
+    if (staticUnifiedCasesCache) return staticUnifiedCasesCache;
+  } else {
+    const cached = unifiedCasesCache.get(data);
+    if (cached) return cached;
+  }
   const queue = data?.queue || [];
   const communityCases: UnifiedCase[] = queue.map((entry) => {
     const id = "C-" + entry.number;
@@ -899,6 +908,8 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
       status: computeLiveStatus(c.baseStatus, reproductions, challenges),
     });
   }
+  if (!data) staticUnifiedCasesCache = enriched;
+  else unifiedCasesCache.set(data, enriched);
   return enriched;
 }
 

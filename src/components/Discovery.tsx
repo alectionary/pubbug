@@ -72,7 +72,12 @@ const filters = {
   "Challenges": (item:Finding) => Boolean(item.challenges),
 };
 
-export function useDiscovery(items:Finding[], observations: FindingObservation[] = []) {
+export function useDiscovery(
+  items: Finding[],
+  observations: FindingObservation[] = [],
+  observationCounts?: Partial<Record<FindingTypeId, number>>,
+  loadObservations?: () => void,
+) {
   const [view,setView] = useState<keyof typeof filters>("Featured");
   const [findingType,setFindingType] = useState<"all" | FindingTypeId>("all");
   const [topic,setTopic] = useState("");
@@ -112,7 +117,11 @@ export function useDiscovery(items:Finding[], observations: FindingObservation[]
   const topOpened = matching.slice(0, defaultLimit).some(item => opened.has(item.path));
   const scoreItem = (item: Finding) => (opened.has(item.path) ? 2 : 0) + (hasActivity(item) ? 0 : 1);
   const visible = topOpened ? matching.toSorted((a, b) => scoreItem(a) - scoreItem(b)) : matching;
-  const totalCount = visible.length + matchingObservations.length;
+  const totalCount =
+    visible.length +
+    (includeObs && findingType !== "all"
+      ? Math.max(matchingObservations.length, observationCounts?.[findingType] ?? 0)
+      : matchingObservations.length);
   function reset() {
     setLimit(defaultLimit);
     setCaughtUp(false);
@@ -152,9 +161,12 @@ export function useDiscovery(items:Finding[], observations: FindingObservation[]
         <span className={s.typeCount}>{topicMatched.length}</span>
       </button>
       {FINDING_TYPES.map(item => {
+        const obsCount =
+          observationCounts?.[item.id] ??
+          observations.filter(obs => obs.findingTypes.includes(item.id)).length;
         const countForType =
           topicMatched.filter(entry => entry.findingTypes.includes(item.id)).length +
-          (includeObs ? observations.filter(obs => obs.findingTypes.includes(item.id)).length : 0);
+          (includeObs ? obsCount : 0);
         return (
           <button
             key={item.id}
@@ -162,8 +174,12 @@ export function useDiscovery(items:Finding[], observations: FindingObservation[]
             title={item.description}
             aria-pressed={findingType === item.id}
             className={s.typeChip}
+            onMouseEnter={loadObservations}
+            onFocus={loadObservations}
             onClick={() => {
-              setFindingType(findingType === item.id ? "all" : item.id);
+              const next = findingType === item.id ? "all" : item.id;
+              if (next !== "all") loadObservations?.();
+              setFindingType(next);
               reset();
             }}
           >

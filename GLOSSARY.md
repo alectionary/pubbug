@@ -77,3 +77,15 @@ A **reproduction** or **challenge** submitted as a **review** or a top-level com
 **Premise** means a claim whose loss would require reconsidering a particular conclusion. A **citation** alone cannot establish that relationship.
 
 **Reassessment** means a fresh decision about a specific conclusion after a **premise** changed. Keeping the conclusion requires an explanation too.
+
+## Patterns and Context Graph
+
+**Work graph** is the normalized bibliographic index linking **papers** to canonical external identifiers for research fields, venues, publishers, funding awards, institutions, and authorships. It provides context and cross-links without altering any **case** verdict.
+
+**Failure mode** describes the recurring structural pattern observed in a **finding** (for example, an impossible metric bound, a base-rate mismatch, a scaled spectral trace, or a software defect), distinct from the detector that surfaced it and from any inference about cause or intent.
+
+**Funding award** links a **paper** to a canonical funding organization and optional grant identifier from Crossref or OpenAlex. Counts reflect what PubBug has inspected, not an error rate across a funder’s portfolio.
+
+**Research field** classifies a **paper** by its OpenAlex domain, field, subfield, and topic so readers and scientists can see which **failure modes** recur within their own discipline.
+
+**Sampling caveat** states the selection boundary of any aggregate view: PubBug’s ledger covers open-access records and targeted checks, so counts cannot be read as prevalence across science or as rankings of researchers, institutions, or funders.
