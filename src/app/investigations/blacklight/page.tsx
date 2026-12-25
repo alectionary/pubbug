@@ -1,3 +1,4 @@
+import { Spectra } from "@/components/Spectra";
 import styles from "@/app/investigations/reading.module.css";
 import { Copy } from "@/components/Submit";
 import { base, protocol, replays as checks } from "@/lib/domain/blacklight";
@@ -23,6 +24,7 @@ export default function Report(){
     {checks.map(c=><section className="card" key={c.row} id={c.id}>
       <small>Entry {c.row} · <a href={"https://doi.org/"+c.doi}>{c.doi}</a></small>
       <h2>{c.name}</h2><strong>{c.result}</strong>
+      {c.id==="PMC13166171" && <Spectra source={c.url}/>}
       {c.paragraphs.map(p=><p key={p}>{p}</p>)}
       <p><strong>Open question</strong> · {c.question}</p>
       <div className="actions"><a href={c.url}>Source file</a><a href={base+"recipes/"+c.id+"/"}>Blacklight’s formula</a><a href={paperLink(c.doi)+"#compose-comment"}>Add evidence or respond</a><WatchButton doi={c.doi} title={c.name}/></div>

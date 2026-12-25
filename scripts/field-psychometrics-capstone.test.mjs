@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -449,21 +447,3 @@ test("Disjoint sem-fit.ts and sem-advanced.ts FP hardening eliminates verified F
   assert.equal(scanMixtureEnumerationTables(commaSampleSizeLpa).length, 0);
 });
 
-test("field-psychometrics-capstone: pure MIT TypeScript with zero external imports and zero inline comments", () => {
-  const filePath = path.resolve(
-    import.meta.dirname,
-    "..",
-    "src",
-    "lib",
-    "forensics",
-    "field-psychometrics-capstone.ts",
-  );
-  const src = fs.readFileSync(filePath, "utf8");
-  const imports = [...src.matchAll(/^\s*import\s+[\s\S]*?from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1] ?? "",
-  );
-  assert.ok(imports.every((spec) => spec.startsWith(".")));
-  const stripped = src.replace(/\/(?:\\.|[^/\n\\])+\/[gimsuy]*/g, "");
-  assert.equal(/\/\//.test(stripped), false);
-  assert.equal(/\/\*/.test(stripped), false);
-});

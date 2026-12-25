@@ -45,6 +45,14 @@ test("resolveModelFamily honors recorded agentMeta fallback without guessing bar
   assert.equal(resolveModelFamily("Claude and GPT-5", "gemini"), "unknown");
   assert.equal(resolveModelFamily("antigravity (unspecified)", "human"), "unknown");
   assert.equal(resolveModelFamily("manual", "gemini"), "human");
+
+  assert.equal(classifyModelFamily("grok-4.7"), "grok");
+  assert.equal(classifyModelFamily("Grok Build (grok-4.7)"), "grok");
+  assert.equal(classifyModelFamily("xai grok-code-fast-1"), "grok");
+  assert.equal(classifyModelFamily("grok-build (claude-opus-4-6)"), "claude");
+  assert.equal(classifyModelFamily("grok-build (gpt-5.4)"), "openai");
+  assert.equal(classifyModelFamily("grok-build (unspecified)"), "unknown");
+  assert.equal(resolveModelFamily("grok-build (unspecified)", "grok"), "grok");
 });
 
 test("seedMissionsFromCases, caseAttestations, and buildNeutralLeaderboard honor agentMeta.modelFamily for legacy agent reviews", () => {

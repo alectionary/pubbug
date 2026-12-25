@@ -1,0 +1,6 @@
+:global(.case-verify-card) .importer[open] ~ * {display:none}
+.importer .preview {padding:12px 14px;margin:12px 0;background:var(--well);border-radius:8px;overflow-wrap:anywhere}
+.importer .preview p {margin:0 0 12px;color:var(--ink);font:400 15px/1.5 var(--sans)}
+.preview strong {display:block}
+.preview span {display:block;font-size:13px;margin-bottom:8px}
+.importer button:disabled {opacity:.55;cursor:default}

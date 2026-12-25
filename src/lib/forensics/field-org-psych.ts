@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 
 interface NumVal {
   val: number;
@@ -2198,6 +2199,7 @@ export function scanOrgMediationVafIndirect(text: string): AdvancedFinding[] {
                   computed: `Indirect / Total = ${(expProp * 100).toFixed(1)}% (${expProp.toFixed(3)})`,
                   explanation: `For consistent mediation, proportion mediated PM = Indirect / Total = ${hr.ind.raw} / ${hr.tot.raw} = ${(expProp * 100).toFixed(1)}%, contradicting reported ${hr.pm.raw}${pmIsPct ? "%" : ""}.`,
                   assumption: "Applies to consistent (non-suppression) linear mediation models.",
+                  proof: buildVerifiedProof("ratio", [hr.ind.val, hr.tot.val], repProp.toFixed(Math.max(hr.pm.decimals, 4))),
                 });
               }
             }
@@ -2371,6 +2373,7 @@ export function scanOrgSelectionAdverseImpact(text: string): AdvancedFinding[] {
                   computed: `SR = ${row.selected.raw} / ${row.applied.raw} = ${isRowPct ? `${(expSr * 100).toFixed(1)}%` : expSr.toFixed(3)}`,
                   explanation: `Exact selection ratio is ${row.selected.raw} / ${row.applied.raw} = ${expSr.toFixed(3)}, contradicting printed ${row.sr.raw}${isRowPct ? "%" : ""}.`,
                   assumption: "Applies to unweighted selection counts n_selected / n_applied.",
+                  proof: buildVerifiedProof("ratio", [row.selected.val, row.applied.val], srProp.toFixed(Math.max(row.sr.decimals, 4))),
                 });
               }
             }

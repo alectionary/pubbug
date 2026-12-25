@@ -71,6 +71,45 @@ export const methods = {
   chi2: ["Chi-squared test", "χ² statistic", "Degrees of freedom"],
   r: ["Two-sided correlation", "Pearson r", "Degrees of freedom"],
   z: ["Two-sided z test", "z statistic"],
+  sum3: ["Three-part sum", "First value", "Second value", "Third value"],
+  product3: [
+    "Three-factor product",
+    "First factor",
+    "Second factor",
+    "Third factor",
+  ],
+  reciprocal: ["Reciprocal (1 ÷ x)", "Value"],
+  veFromRatio: ["Vaccine efficacy (1 − ratio) × 100%", "Risk or hazard ratio"],
+  diceIou: ["Dice from IoU (2·IoU ÷ (1 + IoU))", "IoU (0 to 1)"],
+  log2FoldChange: ["Fold change from log2FC (2^x)", "log2 fold change"],
+  negLog10P: ["−log10(p) transform", "p-value"],
+  halfLifeRate: ["Half-life / doubling time (ln 2 ÷ rate)", "Rate constant"],
+  gibbsFreeEnergy: [
+    "Gibbs free energy (ΔH − T·ΔS ÷ 1000)",
+    "ΔH (kJ/mol)",
+    "Temperature (K)",
+    "ΔS (J/mol·K)",
+  ],
+  shannonEvenness: [
+    "Pielou evenness (H' ÷ ln S)",
+    "Shannon H'",
+    "Species richness S",
+  ],
+  nseRsr: ["NSE from RSR (1 − RSR²)", "RSR"],
+  kge: [
+    "Kling-Gupta Efficiency",
+    "Correlation r",
+    "Variability ratio α",
+    "Bias ratio β",
+  ],
+  olsAdjR2: ["Adjusted R²", "R²", "Sample size n", "Predictors k"],
+  did2x2: [
+    "2×2 Difference-in-Differences",
+    "Treated pre",
+    "Treated post",
+    "Control pre",
+    "Control post",
+  ],
 } as const satisfies Record<string, readonly [string, ...string[]]>;
 
 export type ProofMethod = keyof typeof methods;
@@ -98,6 +137,20 @@ export const PROOF_METHODS = [
   "chi2",
   "r",
   "z",
+  "sum3",
+  "product3",
+  "reciprocal",
+  "veFromRatio",
+  "diceIou",
+  "log2FoldChange",
+  "negLog10P",
+  "halfLifeRate",
+  "gibbsFreeEnergy",
+  "shannonEvenness",
+  "nseRsr",
+  "kge",
+  "olsAdjR2",
+  "did2x2",
 ] as const satisfies readonly ProofMethod[];
 
 export const PROOF_OPERATORS = ["=", "<", ">", "<=", ">="] as const;
@@ -579,11 +632,37 @@ export function calculate(p: Proof): ProofResult {
   }
   const stat =
     m === "t" || m === "F" || m === "chi2" || m === "r" || m === "z";
+  const approx =
+    stat ||
+    m === "diceIou" ||
+    m === "log2FoldChange" ||
+    m === "negLog10P" ||
+    m === "halfLifeRate" ||
+    m === "shannonEvenness" ||
+    m === "kge" ||
+    m === "olsAdjR2";
   if (
     ((stat || m === "eta") &&
       (y < 0 || y > 1 || inputs.slice(1).some((n) => n <= 0 || n > 1e6))) ||
     (m === "eta" && a < 0) ||
-    (m === "percent" && (a < 0 || b <= 0 || a > b))
+    (m === "percent" && (a < 0 || b <= 0 || a > b)) ||
+    (m === "reciprocal" && a === 0) ||
+    (m === "veFromRatio" && a < 0) ||
+    (m === "diceIou" && (a < 0 || a > 1 || y < 0 || y > 1)) ||
+    (m === "log2FoldChange" && (Math.abs(a) > 40 || y <= 0)) ||
+    (m === "negLog10P" && (a <= 0 || a > 1)) ||
+    (m === "halfLifeRate" && a <= 0) ||
+    (m === "gibbsFreeEnergy" && b <= 0) ||
+    (m === "shannonEvenness" && (a < 0 || !Number.isInteger(b) || b < 2)) ||
+    (m === "nseRsr" && a < 0) ||
+    (m === "kge" && (a < -1 || a > 1 || b < 0)) ||
+    (m === "olsAdjR2" &&
+      (a < 0 ||
+        a > 1 ||
+        !Number.isInteger(b) ||
+        !Number.isInteger(c) ||
+        c < 1 ||
+        b <= c + 1))
   )
     throw new Error("Check the statistic, degrees of freedom and reported range.");
   let v: number;
@@ -593,9 +672,17 @@ export function calculate(p: Proof): ProofResult {
       v = a * b;
       formula = a + " × " + b;
       break;
+    case "product3":
+      v = a * b * c;
+      formula = a + " × " + b + " × " + c;
+      break;
     case "sum4":
       v = inputs.reduce((s, n) => s + n, 0);
       formula = inputs.join(" + ");
+      break;
+    case "sum3":
+      v = a + b + c;
+      formula = a + " + " + b + " + " + c;
       break;
     case "sum":
       v = a + b;
@@ -609,9 +696,57 @@ export function calculate(p: Proof): ProofResult {
       v = a / b;
       formula = a + " ÷ " + b;
       break;
+    case "reciprocal":
+      v = 1 / a;
+      formula = "1 ÷ " + a;
+      break;
     case "percent":
       v = (100 * a) / b;
       formula = a + " ÷ " + b + " × 100";
+      break;
+    case "veFromRatio":
+      v = 100 * (1 - a);
+      formula = "(1 − " + a + ") × 100";
+      break;
+    case "diceIou":
+      v = (2 * a) / (1 + a);
+      formula = "2 × " + a + " ÷ (1 + " + a + ")";
+      break;
+    case "log2FoldChange":
+      v = 2 ** a;
+      formula = "2^(" + a + ")";
+      break;
+    case "negLog10P":
+      v = -Math.log10(a);
+      formula = "−log10(" + a + ")";
+      break;
+    case "halfLifeRate":
+      v = Math.LN2 / a;
+      formula = "ln(2) ÷ " + a;
+      break;
+    case "gibbsFreeEnergy":
+      v = a - b * (c / 1000);
+      formula = a + " − " + b + " × (" + c + " ÷ 1000)";
+      break;
+    case "shannonEvenness":
+      v = a / Math.log(b);
+      formula = a + " ÷ ln(" + b + ")";
+      break;
+    case "nseRsr":
+      v = 1 - a * a;
+      formula = "1 − " + a + "²";
+      break;
+    case "kge":
+      v = 1 - Math.hypot(a - 1, b - 1, c - 1);
+      formula = "1 − √((" + a + " − 1)² + (" + b + " − 1)² + (" + c + " − 1)²)";
+      break;
+    case "olsAdjR2":
+      v = 1 - ((1 - a) * (b - 1)) / (b - c - 1);
+      formula = "1 − (1 − " + a + ") × (" + (b - 1) + " ÷ " + (b - c - 1) + ")";
+      break;
+    case "did2x2":
+      v = b - a - (d - c);
+      formula = "(" + b + " − " + a + ") − (" + d + " − " + c + ")";
       break;
     case "eta":
       v = (a * b) / (a * b + c);
@@ -647,7 +782,7 @@ export function calculate(p: Proof): ProofResult {
   )
     throw new Error("Undefined result. Check the inputs.");
   return {
-    ...compare(v, y, op, tolerance, stat),
+    ...compare(v, y, op, tolerance, approx),
     result: String(Number(v.toPrecision(10))),
     formula,
   };

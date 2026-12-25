@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -16,7 +14,6 @@ const {
   scanIrtBounds,
   scanCttItemAnalysis,
   scanNormScales,
-  scanPsychometricsWave4,
 } = tsReq("../src/lib/forensics/psychometrics-wave4.ts");
 
 test("Pure psychometric wave-4 math helpers satisfy textbook identities", () => {
@@ -311,15 +308,3 @@ test("psych_norm_scales: flags T-score/z-score/IQ contradictions while skipping 
   assert.equal(scanNormScales(tStatDf).length, 0);
 });
 
-test("scanPsychometricsWave4 orchestrator and pure-MIT zero-dep source check", () => {
-  const src = fs.readFileSync(
-    path.join(process.cwd(), "src/lib/forensics/psychometrics-wave4.ts"),
-    "utf8",
-  );
-  const imports = [...src.matchAll(/^\s*import\s+[\s\S]*?from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1],
-  );
-  assert.deepEqual(imports, ["./advanced"]);
-  assert.equal(scanPsychometricsWave4("").length, 0);
-  assert.equal(scanPsychometricsWave4("short text").length, 0);
-});

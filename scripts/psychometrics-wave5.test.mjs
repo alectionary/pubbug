@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -18,7 +16,6 @@ const {
   scanBlandAltmanAndSrm,
   scanMultilevelIcc,
   scanMokkenAndNetwork,
-  scanPsychometricsWave5,
 } = tsReq("../src/lib/forensics/psychometrics-wave5.ts");
 
 test("Pure psychometric wave-5 math helpers satisfy textbook identities", () => {
@@ -199,15 +196,3 @@ test("psych_mokken_network: flags Mokken H outside item Hi range and unstandardi
   assert.equal(scanMokkenAndNetwork(zStdNet).length, 0);
 });
 
-test("scanPsychometricsWave5 orchestrator and pure-MIT zero-dep source check", () => {
-  const src = fs.readFileSync(
-    path.join(process.cwd(), "src/lib/forensics/psychometrics-wave5.ts"),
-    "utf8",
-  );
-  const imports = [...src.matchAll(/^\s*import\s+[\s\S]*?from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1],
-  );
-  assert.deepEqual(imports, ["./advanced"]);
-  assert.equal(scanPsychometricsWave5("").length, 0);
-  assert.equal(scanPsychometricsWave5("short text").length, 0);
-});

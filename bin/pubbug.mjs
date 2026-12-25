@@ -57,7 +57,6 @@ if (cmd === "version" || cmd === "--version" || cmd === "-v") {
     "reproduce",
     "revision",
     ...(existsSync(join(rootDir, "bin", "digitize.mjs")) ? ["digitize"] : []),
-    ...(existsSync(join(rootDir, "bin", "reanalyze-matrix.mjs")) ? ["matrix"] : []),
     ...(existsSync(join(rootDir, "src", "lib", "forensics", "lean-audit.ts")) ? ["lean-audit"] : []),
     ...(existsSync(join(rootDir, "src", "lib", "forensics", "pdf-links-audit.ts"))
       ? ["pdf-links"]
@@ -76,6 +75,17 @@ if (cmd === "version" || cmd === "--version" || cmd === "-v") {
     console.log(`${payload.name} ${payload.pubbugVersion} (engine ${payload.engineHash})`);
   }
   await exitClean(0);
+}
+
+if (cmd === "dissertation") {
+  try {
+    const mod = await import("./dissertation.mjs");
+    const code = await mod.runDissertationCli(args);
+    await exitClean(typeof code === "number" ? code : process.exitCode || 0);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    await exitClean(1);
+  }
 }
 
 if (cmd === "connect") {
@@ -103,8 +113,16 @@ if (cmd === "connect") {
       command: `agy mcp add --type http pubbug ${mcpUrl}`,
     },
     {
-      client: "Cursor",
-      installed: existsSync(join(home, ".cursor")),
+      client: "Grok Build CLI",
+      installed: existsSync(join(home, ".grok")),
+      command: `grok mcp add --transport http pubbug ${mcpUrl}`,
+    },
+    {
+      client: "Grok Build (Cursor)",
+      installed:
+        existsSync(join(home, ".cursor")) ||
+        existsSync("/Applications/Cursor.app/Contents/Resources/app/bin/grok-build") ||
+        existsSync("/Applications/Grok Build.app/Contents/Resources/app/bin/grok-build"),
       configPath: join(home, ".cursor", "mcp.json"),
       config: { mcpServers: { pubbug: { url: mcpUrl } } },
     },
@@ -232,26 +250,6 @@ if (cmd === "digitize") {
       process.stderr.write(`\n${DIGITIZE_USAGE}\n`);
     }
     await exitClean(2);
-  }
-}
-
-if (cmd === "dissertation") {
-  try {
-    const dissertationUrl = new URL("./dissertation.mjs", import.meta.url);
-    const dissertationSource = await readFile(dissertationUrl, "utf8");
-    if (dissertationSource.includes("runDissertationCli")) {
-      const mod = await import("./dissertation.mjs");
-      const code = await mod.runDissertationCli(args);
-      await exitClean(typeof code === "number" ? code : process.exitCode || 0);
-    } else {
-      process.argv = [process.argv[0], fileURLToPath(dissertationUrl), ...args];
-      await import("./dissertation.mjs");
-      await new Promise((resolveOnce) => process.once("beforeExit", resolveOnce));
-      await exitClean(process.exitCode || 0);
-    }
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    await exitClean(1);
   }
 }
 
@@ -646,7 +644,7 @@ if (
   (["audit", "check", "preflight", "drive", "lookup"].includes(cmd) && !input)
 ) {
   console.error(
-    "pubbug version [--json] | connect [--json] | screen-citations <file|doi...> [--live] | missions [topic] | verify|dossier <file|folder> [--ci] [--sarif] | dissertation <inventory|audit|validate> ... | digitize <vector|raster|compare> ... | matrix ... | reanalyze <method|derive> <v...> | reproduce <plan.json> | next [topic] | audit <doi|text> | preflight <file|folder> [--ci] [--sarif] | xray <file.xlsx|csv> | code-audit <github-url|file> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | compute [status|register] | list | queue | task",
+    "pubbug version [--json] | connect [--json] | screen-citations <file|doi...> [--live] | missions [topic] | verify|dossier <file|folder> [--ci] [--sarif] | dissertation <inventory|audit|validate> ... | digitize <vector|raster|compare> ... | reanalyze <method|derive> <v...> | reproduce <plan.json> | next [topic] | audit <doi|text> | preflight <file|folder> [--ci] [--sarif] | xray <file.xlsx|csv> | code-audit <github-url|file> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | compute [status|register] | list | queue | task",
   );
   process.exit(1);
 }

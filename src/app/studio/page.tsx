@@ -14,7 +14,7 @@ import {
 export const metadata = buildMetadata({
   title: "Audit Studio · Check a paper or draft on your device",
   description:
-    "Check your draft, support a peer review, or test a published paper on your device with Codex, Claude Code, Gemini, or Antigravity.",
+    "Check your draft, support a peer review, or test a published paper on your device with Codex, Claude Code, Gemini, Grok Build, or Antigravity.",
   path: "/studio",
   ogImage: {
     url: "/api/og/page-studio",
@@ -49,19 +49,22 @@ export default async function Page({ searchParams }: {
     ]),
   ];
   const initialAgent =
-      agent === "claude" ||
-      agent === "codex" ||
-      agent === "agy" ||
-      agent === "gemini" ||
-      agent === "opencode" ||
-      agent === "acp" ||
-      agent === "openai" ||
-      agent === "anthropic" ||
-      agent === "gemini-api" ||
-      agent === "openrouter" ||
-      agent === "custom"
-        ? agent
-        : undefined;
+      agent === "grok-build" || agent === "cursor"
+        ? "grok"
+        : agent === "claude" ||
+            agent === "codex" ||
+            agent === "agy" ||
+            agent === "gemini" ||
+            agent === "grok" ||
+            agent === "opencode" ||
+            agent === "acp" ||
+            agent === "openai" ||
+            agent === "anthropic" ||
+            agent === "gemini-api" ||
+            agent === "openrouter" ||
+            agent === "custom"
+          ? agent
+          : undefined;
   if (!check) {
     return (
       <>

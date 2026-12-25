@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 import { pFromT, pFromZ } from "./statcheck";
 
 interface NumVal {
@@ -1521,9 +1522,48 @@ export function scanNeuroFmriCluster(text: string): AdvancedFinding[] {
       pCols.push({ col: c, kind, level });
     }
 
+    const fweHeightThresholdRe =
+      /(?:(?:height|voxel|cluster[- ]forming|primary|initial)\s+threshold(?:[^.\n;]|\.\d){0,80}\bfwe\b|\bfwe[- ]corrected\s+(?:height|voxel|primary|cluster[- ]forming)\s+threshold|\bp\s*[<≤]\s*0?\.0?\d+\s*(?:\(\s*)?fwe\b(?:[^.\n;]|\.\d){0,40}\b(?:height|voxel|extent\s+threshold|k\s*=))/i;
+    const hasFweHeightThreshold = fweHeightThresholdRe.test(tblCtx);
+
     for (const lvl of ["peak", "cluster", "generic"] as const) {
       const uncC = pCols.find((x) => x.level === lvl && x.kind === "unc");
       const fweC = pCols.find((x) => x.level === lvl && x.kind === "fwe");
+      const fdrC = pCols.find((x) => x.level === lvl && x.kind === "fdr");
+      const isClusterCapable = lvl === "cluster" || (lvl === "generic" && kCol !== -1);
+      let isSpmEmLt1Cluster = isClusterCapable && hasFweHeightThreshold;
+      if (!isSpmEmLt1Cluster && isClusterCapable && uncC && fweC && fdrC) {
+        let rftOrderRows = 0;
+        let fdrBelowUncRows = 0;
+        for (const cells of dataRows) {
+          const pUnc = parsePVal(cells[uncC.col] ?? "");
+          const pFwe = parsePVal(cells[fweC.col] ?? "");
+          const pFdr = parsePVal(cells[fdrC.col] ?? "");
+          if (!pUnc || !pFwe || !pFdr) continue;
+          if (pUnc.op === "<" || pUnc.op === "<=") continue;
+          if (
+            pFdr.op !== ">" &&
+            pFdr.op !== ">=" &&
+            pFdr.val + pFdr.halfUlp + 0.002 < pUnc.val - pUnc.halfUlp
+          ) {
+            fdrBelowUncRows++;
+          }
+          if (
+            pFwe.op !== ">" &&
+            pFwe.op !== ">=" &&
+            pFwe.val < pUnc.val &&
+            pFdr.op !== "<" &&
+            pFdr.op !== "<=" &&
+            pFdr.val > pUnc.val + 0.001
+          ) {
+            rftOrderRows++;
+          }
+        }
+        if (rftOrderRows >= 2 && fdrBelowUncRows === 0) {
+          isSpmEmLt1Cluster = true;
+        }
+      }
+      if (isSpmEmLt1Cluster) continue;
       const pairsToCheck: Array<{ lo: typeof uncC; hi: typeof fweC; loName: string; hiName: string }> = [];
       if (uncC && fweC) pairsToCheck.push({ lo: uncC, hi: fweC, loName: "p_unc", hiName: "p_FWE" });
 
@@ -1963,6 +2003,7 @@ export function scanNeuroConnectomeGraph(text: string): AdvancedFinding[] {
             computed: `σ = γ / λ = ${expS.toFixed(3)} (band [${sLo.toFixed(3)}, ${sHi.toFixed(3)}])`,
             explanation: `Humphries & Gurney / Rubinov & Sporns small-worldness is defined as σ = γ / λ = ${g.raw} / ${l.raw} = ${expS.toFixed(3)}, contradicting reported σ = ${s.raw}.`,
             assumption: "Non-AUC raw small-worldness metrics σ = γ / λ.",
+            proof: buildVerifiedProof("ratio", [g.val, l.val], s.raw),
           });
         }
       }

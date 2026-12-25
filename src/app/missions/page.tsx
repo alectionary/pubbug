@@ -66,6 +66,7 @@ export default async function MissionsPage() {
           </p>
         </div>
         <div className={styles.headerActions}>
+          <Link className="run" href="/map">Research map</Link>
           <Copy label="Copy agent prompt" value={quickPrompt} />
           <a className="run" href="/api/missions">
             JSON API

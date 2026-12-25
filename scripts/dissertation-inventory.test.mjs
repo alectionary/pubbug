@@ -1670,3 +1670,28 @@ test("Round-4 Fix: raw LaTeX audit normalizes inline math, scientific notation, 
     "Expected statcheck locator resolved to page 1 on normalized LaTeX page",
   );
 });
+
+test("Direct runStatCheckSummary catches LaTeX inline math statistics while preserving exact match offsets", () => {
+  const { runStatCheckSummary } = tsReq("../src/lib/forensics/statcheck.ts");
+  const tex = [
+    "Budget was between $10 and $20 per participant.",
+    "The group test is \\(t(35) = 1.89\\), \\(p = 0.073\\).",
+    "Secondary check: $F(2, 45) = 4.12$, $p = 0.080$ and $t$(35) = 2.03, $p$ = 0.050.",
+    "Omnibus: $\\chi^2(4) = 12.3$, $p \\le 0.001$.",
+  ].join("\n");
+
+  const positions = [];
+  const res = runStatCheckSummary(tex, (reading, pos) => {
+    positions.push({ pos, raw: reading.rawMatch, sliced: tex.slice(pos, pos + reading.rawMatch.length) });
+  });
+
+  assert.equal(res.checked, 4, `Expected 4 checked LaTeX statistics, got ${res.checked}`);
+  assert.equal(res.findings.length, 3, `Expected 3 inconsistent LaTeX statistics, got ${JSON.stringify(res.findings)}`);
+  for (const item of positions) {
+    assert.equal(
+      item.raw,
+      item.sliced,
+      `Expected exact 1-to-1 offset preservation for ${item.raw}`,
+    );
+  }
+});

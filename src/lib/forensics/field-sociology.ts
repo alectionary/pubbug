@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 import { parseTablesFromText, type ParsedTextTable } from "./clinical-tables";
 import { pFromChi2 } from "./statcheck";
 
@@ -411,6 +412,7 @@ export function scanSocSurvivalPyRate(text: string): AdvancedFinding[] {
           explanation: `Dividing ${pr.events.raw} events by ${effPy} person-years and multiplying by ${chosenScale.toLocaleString("en-US")} yields ${exp.toFixed(2)}, contradicting printed incidence rate ${pr.rate.raw} (${(relDiff * 100).toFixed(1)}% discrepancy).`,
           assumption:
             "Applies to crude/unadjusted incidence rates computed directly from the printed event counts and person-years in the same row (not age-standardized or survey-weighted rates).",
+          proof: buildVerifiedProof("ratio", [pr.events.val * chosenScale, effPy], pr.rate.raw),
         });
       }
 

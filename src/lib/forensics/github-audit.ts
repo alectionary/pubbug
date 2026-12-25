@@ -1,5 +1,114 @@
-import { auditMlCodeFiles, type CodeAuditReport } from "./code-audit";
-import { auditCifFile } from "./cif-audit";
+import {
+  auditMlCodeFiles,
+  extractNotebookCode,
+  type CodeAuditFinding,
+  type CodeAuditReport,
+} from "./code-audit";
+import { isLikelyBidsFile } from "./bids-audit";
+import {
+  auditReplicationScript,
+  type ReplicationDiagnostic,
+} from "./replication-sensitivity";
+
+type WiredReproAiRule = Extract<
+  CodeAuditFinding["rule"],
+  | "reproai_absolute_path"
+  | "reproai_parent_dir_escape"
+  | "reproai_unpinned_git_install"
+  | "reproai_llm_provenance_incomplete"
+  | "reproai_stata_console_prompt"
+  | "reproai_stata_hash_comment"
+  | "reproai_stata_empty_cd"
+  | "reproai_stata_reghdfe_iv_syntax"
+  | "reproai_stata_rdrobust_deprecated_bw"
+  | "reproai_r_deprecated_package"
+  | "reproai_r_nonreproducible_dopar"
+>;
+
+const WIRED_REPROAI_RULES: Record<WiredReproAiRule, { title: string; severity: CodeAuditFinding["severity"] }> = {
+  reproai_absolute_path: {
+    title: "Hardcoded machine-specific path breaks portability",
+    severity: "HIGH",
+  },
+  reproai_parent_dir_escape: {
+    title: "Multi-level parent path escapes repository root",
+    severity: "MEDIUM",
+  },
+  reproai_unpinned_git_install: {
+    title: "Unpinned Git package installation",
+    severity: "MEDIUM",
+  },
+  reproai_llm_provenance_incomplete: {
+    title: "LLM API/data usage missing pinned model snapshot or generation parameters",
+    severity: "MEDIUM",
+  },
+  reproai_stata_console_prompt: {
+    title: "Stata interactive console prompt artifact halts batch execution",
+    severity: "HIGH",
+  },
+  reproai_stata_hash_comment: {
+    title: "Invalid '#' comment syntax in Stata script",
+    severity: "HIGH",
+  },
+  reproai_stata_empty_cd: {
+    title: "Empty placeholder cd \"\" requires manual edit",
+    severity: "HIGH",
+  },
+  reproai_stata_reghdfe_iv_syntax: {
+    title: "Invalid reghdfe parenthesized IV syntax (requires ivreghdfe)",
+    severity: "HIGH",
+  },
+  reproai_stata_rdrobust_deprecated_bw: {
+    title: "Deprecated rdrobust bwselect(CCT|IK) option",
+    severity: "HIGH",
+  },
+  reproai_r_deprecated_package: {
+    title: "Archived/retired R package cannot install from CRAN",
+    severity: "HIGH",
+  },
+  reproai_r_nonreproducible_dopar: {
+    title: "Parallel %dopar% loop lacks reproducible doRNG stream",
+    severity: "MEDIUM",
+  },
+};
+
+function isWiredReproAiRule(checkType: string): checkType is WiredReproAiRule {
+  return Object.prototype.hasOwnProperty.call(WIRED_REPROAI_RULES, checkType);
+}
+
+export function auditReplicationFindingsForGithub(
+  files: Array<{ name: string; content: string }>,
+): CodeAuditFinding[] {
+  const out: CodeAuditFinding[] = [];
+  for (const f of files) {
+    if (!/\.(?:py|ipynb|r|do)$/i.test(f.name)) continue;
+    const diags: ReplicationDiagnostic[] = auditReplicationScript({
+      path: f.name,
+      content: f.content,
+    });
+    const codeText = f.name.toLowerCase().endsWith(".ipynb")
+      ? extractNotebookCode(f.content)
+      : f.content;
+    const codeLines = codeText.split(/\r?\n/);
+    for (const d of diags) {
+      if (!isWiredReproAiRule(d.checkType)) continue;
+      const meta = WIRED_REPROAI_RULES[d.checkType];
+      const lineNo = d.line ?? 1;
+      const snippet = (codeLines[lineNo - 1] ?? d.message).trim().slice(0, 160);
+      out.push({
+        id: `${d.checkType}-${f.name}-${lineNo}-${out.length + 1}`,
+        file: f.name,
+        line: lineNo,
+        rule: d.checkType,
+        severity: meta.severity,
+        title: meta.title,
+        snippet,
+        explanation: `${d.message} (reproai/reproai rule).`,
+      });
+    }
+  }
+  return out;
+}
 
 export interface ParsedGithubTarget {
   owner: string;
@@ -30,7 +139,18 @@ export function parseGithubRepo(
   return { owner: parsed.owner, repo: parsed.repo };
 }
 
-const AUDITABLE_CODE_EXT_RE = /\.(?:py|ipynb|r|rmd|sas|inp|out|cif)$/i;
+const AUDITABLE_CODE_EXT_RE = /\.(?:py|ipynb|r|rmd|qmd|sas|inp|out|do|ado|m|cif|sdf|mol|smi|smiles|ya?ml)$/i;
+const BARCODE_LIST_PATH_RE =
+  /(?:barcode|whitelist|onlist|cellhash|multiseq|clicktag|oligo)[^/]*\.(?:txt|tsv|csv)$/i;
+const SKIP_YAML_PATH_RE = /(?:^|\/)(?:\.github\/|docker-compose|mkdocs|pre-commit)/i;
+
+function isAuditableRepoPath(path: string): boolean {
+  if (isLikelyBidsFile(path)) return true;
+  if (BARCODE_LIST_PATH_RE.test(path)) return true;
+  if (!AUDITABLE_CODE_EXT_RE.test(path)) return false;
+  if (/\.ya?ml$/i.test(path) && SKIP_YAML_PATH_RE.test(path)) return false;
+  return true;
+}
 
 function filePriority(path: string): number {
   const lower = path.toLowerCase();
@@ -47,6 +167,10 @@ function filePriority(path: string): number {
   }
   let score = 50;
   if (lower.endsWith(".ipynb") || lower.endsWith(".out")) score -= 20;
+  if (/\.ya?ml$/.test(lower)) {
+    score += /(?:seqspec|spec\.ya?ml|assay)/.test(base) ? -15 : 35;
+  }
+  if (BARCODE_LIST_PATH_RE.test(lower)) score -= 5;
   if (
     /(?:train|eval|model|pipeline|experiment|classify|predict|benchmark|main|run|analysis|ml|sem|calis|lavaan|sim|mplus|cfa|efa|bic)/.test(
       base,
@@ -126,7 +250,7 @@ export async function auditGithubRepository(
       (n) =>
         n.type === "blob" &&
         typeof n.path === "string" &&
-        AUDITABLE_CODE_EXT_RE.test(n.path) &&
+        isAuditableRepoPath(n.path) &&
         (!subdirPrefix ||
           n.path === gh.subdir ||
           n.path.startsWith(subdirPrefix)) &&
@@ -162,11 +286,7 @@ export async function auditGithubRepository(
     ? `${gh.owner}/${gh.repo}@${branch}/${gh.subdir}`
     : `${gh.owner}/${gh.repo}@${branch}`;
   const report = auditMlCodeFiles(sortedFiles, sourceLabel);
-  for (const f of sortedFiles) {
-    if (f.name.toLowerCase().endsWith(".cif")) {
-      report.findings.push(...auditCifFile(f));
-    }
-  }
+  report.findings.push(...auditReplicationFindingsForGithub(sortedFiles));
   return {
     status: 200,
     report,

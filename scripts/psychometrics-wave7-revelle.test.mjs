@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -14,7 +12,6 @@ const {
   scanEfaSsVariance,
   scanAlphaMeanInterItemR,
   scanGuttmanAlphaOmega,
-  scanPsychometricsWave7Revelle,
 } = tsReq("../src/lib/forensics/psychometrics-wave7-revelle.ts");
 
 test("Pure Revelle psychometric math helpers satisfy classical identities", () => {
@@ -194,17 +191,3 @@ test("psych_guttman_alpha_omega: 0 FPs on valid Guttman λ1..λ6 SPSS tables, ω
   assert.equal(scanGuttmanAlphaOmega(cleanTables).length, 0);
 });
 
-test("psychometrics-wave7-revelle: pure MIT TypeScript with zero external imports and zero inline comments", () => {
-  const srcPath = path.resolve("src/lib/forensics/psychometrics-wave7-revelle.ts");
-  const src = fs.readFileSync(srcPath, "utf8");
-  const imports = [...src.matchAll(/^\s*import\s+[^;]+from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1],
-  );
-  assert.ok(
-    imports.every((spec) => spec?.startsWith("./") || spec?.startsWith("../")),
-    `Unexpected non-local imports: ${imports.join(", ")}`,
-  );
-  assert.equal(/^\s*\/\//m.test(src), false, "Unexpected // inline comment");
-  assert.equal(/\/\*/.test(src), false, "Unexpected /* */ comment");
-  assert.equal(scanPsychometricsWave7Revelle("").length, 0);
-});

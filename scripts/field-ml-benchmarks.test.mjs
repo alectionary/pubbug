@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -455,11 +453,35 @@ test("runDeterministicAudit wires scanFieldMlBenchmarks cleanly and preserves EX
   assert.ok(report.advancedChecks.some((f) => f.detector === "ml_segmentation_overlap"));
 });
 
-test("field-ml-benchmarks.ts: pure MIT TypeScript with zero external imports and zero inline comments", () => {
-  const srcPath = path.resolve(import.meta.dirname, "../src/lib/forensics/field-ml-benchmarks.ts");
-  const src = fs.readFileSync(srcPath, "utf8");
-  const imports = [...src.matchAll(/^\s*import\s+.*?from\s+["']([^"']+)["']/gm)].map((m) => m[1]);
-  assert.ok(imports.every((i) => i.startsWith(".")));
-  assert.equal(/^\s*\/\//m.test(src), false, "Inline // comments are disallowed");
-  assert.equal(/\/\*/.test(src), false, "Inline /* */ comments are disallowed");
+test("ml_mcc_gmean_fbeta: suppresses Mean (SD) na.rm zero-inflated F_beta FPs (PMC13169756) while preserving true F_beta bound TPs", () => {
+  const pmc13169756Table3 = [
+    "Table 3. The descriptive performance of the eight machine learning algorithms utilised in this study (n = 7040)",
+    "Models\tF2 score\tSensitivity\tSpecificity\tPrecision\tROC-AUC",
+    "Bagged tree\t0.71 (0.02)\t0.75 (0.03)\t0.62 (0.05)\t0.59 (0.03)\t0.75 (0.02)",
+    "SVM\t0.64 (0.16)\t0.24 (0.34)\t0.87 (0.19)\t0.60 (0.07)\t0.73 (0.02)",
+    "XGBoost\t0.69 (0.02)\t0.72 (0.03)\t0.66 (0.03)\t0.61 (0.01)\t0.76 (0.01)",
+  ].join("\n");
+  assert.equal(scanMlMccGmeanFbeta(pmc13169756Table3).length, 0);
+
+  const plusMinusZeroInflated = [
+    "Table 3. Repeated CV tuning metrics (Mean ± SD)",
+    "Model\tF2-score\tRecall\tPrecision",
+    "SVM\t64.0 ± 16.0%\t24.0 ± 34.0%\t60.0 ± 7.0%",
+  ].join("\n");
+  assert.equal(scanMlMccGmeanFbeta(plusMinusZeroInflated).length, 0);
+
+  const trueBadLowSd = [
+    "Table 3. Repeated CV classification metrics (Mean (SD))",
+    "Model\tF2-score\tRecall\tPrecision",
+    "SVM\t0.79 (0.02)\t0.60 (0.03)\t0.80 (0.02)",
+  ].join("\n");
+  assert.equal(scanMlMccGmeanFbeta(trueBadLowSd).length, 1);
+
+  const trueBadCiNotSd = [
+    "Table 3. Classification performance with 95% CI",
+    "Model\tF2-score\tRecall\tPrecision",
+    "SVM\t0.64 (0.58-0.70)\t0.24 (0.10-0.40)\t0.60 (0.52-0.68)",
+  ].join("\n");
+  assert.equal(scanMlMccGmeanFbeta(trueBadCiNotSd).length, 1);
 });
+

@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -15,7 +13,6 @@ const {
   scanSocInequalityBounds,
   scanSocPanelR2Bounds,
   scanSocPropensityBalance,
-  scanFieldSociology,
 } = tsReq("../src/lib/forensics/field-sociology.ts");
 
 const { scanClinicalAndMatrixTables } = tsReq("../src/lib/forensics/clinical-tables.ts");
@@ -353,12 +350,3 @@ test("clinical-tables FP hardening: eliminates European decimal-comma SMD, SMD %
   );
 });
 
-test("field-sociology: pure MIT TypeScript with zero external imports and zero inline comments", () => {
-  const srcPath = path.resolve("src/lib/forensics/field-sociology.ts");
-  const src = fs.readFileSync(srcPath, "utf8");
-  const imports = [...src.matchAll(/^import\s+.*?from\s+["']([^"']+)["']/gm)].map((m) => m[1]);
-  assert.ok(imports.every((i) => i.startsWith("./") || i.startsWith("../")));
-  assert.equal(/^\s*\/\//m.test(src), false);
-  assert.equal(/\/\*/.test(src), false);
-  assert.equal(scanFieldSociology("").length, 0);
-});

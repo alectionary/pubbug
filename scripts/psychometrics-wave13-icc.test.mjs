@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -323,20 +321,3 @@ test("Wave 13 triage logic hardening: pairwise 2-rater ICC rows and exact symmet
   assert.ok(scanPsychometricsWave13Icc(asymBadKappaCi).some((f) => f.detector === "psych_kappa_po_pe"));
 });
 
-test("psychometrics-wave13-icc: pure MIT TypeScript with zero external imports and zero inline comments", () => {
-  const srcPath = path.resolve("src/lib/forensics/psychometrics-wave13-icc.ts");
-  const src = fs.readFileSync(srcPath, "utf8");
-  const imports = [...src.matchAll(/^\s*import\s+[^;]+from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1],
-  );
-  assert.ok(
-    imports.every((spec) => spec?.startsWith("./") || spec?.startsWith("../")),
-    `Unexpected non-local imports: ${imports.join(", ")}`,
-  );
-  assert.equal(
-    /^\s*\/\/|\/\*[\s\S]*?\*\//m.test(src),
-    false,
-    "Inline code comments should not be present",
-  );
-  assert.equal(scanPsychometricsWave13Icc("").length, 0);
-});

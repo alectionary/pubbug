@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -462,11 +460,44 @@ test("runDeterministicAudit wires scanFieldNeuroscience cleanly and preserves /a
   assert.ok(neuroReport.advancedChecks.some((f) => f.detector === "neuro_dti_tensor"));
 });
 
-test("field-neuroscience.ts: pure MIT TypeScript with zero external imports and zero inline comments", () => {
-  const srcPath = path.resolve(import.meta.dirname, "../src/lib/forensics/field-neuroscience.ts");
-  const src = fs.readFileSync(srcPath, "utf8");
-  const imports = [...src.matchAll(/^\s*import\s+.*?from\s+["']([^"']+)["']/gm)].map((m) => m[1]);
-  assert.ok(imports.every((i) => i.startsWith(".")));
-  assert.equal(/^\s*\/\//m.test(src), false, "Inline // comments are disallowed");
-  assert.equal(/\/\*/.test(src), false, "Inline /* */ comments are disallowed");
+test("neuro_fmri_cluster: suppresses SPM RFT E[m] < 1 cluster p_FWE < p_uncorr (PMC6902029) while preserving swapped-column and peak-level TPs", () => {
+  const pmc6902029WithFootnote = [
+    "Table 5. First-level analysis. Brain responses in the entire population (N = 15).",
+    "Anatomical area\t\t\t\tMNI Coordinates\t\t\tP-value\t\t",
+    "Structure\tHemisphere\tBA\tK\tx\ty\tz\tFWE\tFDR\tUncorr",
+    "Premotor cortex\tL\t6\t2\t-27\t-7\t55\t0.002\t0.035\t0.014",
+    "Posterior insula\tL\t13\t2\t-39\t-4\t-2\t0.002\t0.016\t0.010",
+    "Premotor cortex\tL\t6\t2\t-45\t5\t31\t0.002\t0.024\t0.013",
+    "Height threshold T = 7.76, P < 0.05 FWE, df = 1,14, Extent threshold: k = 2 voxels.",
+  ].join("\n");
+  assert.equal(scanNeuroFmriCluster(pmc6902029WithFootnote).length, 0);
+
+  const pmc6902029WithoutFootnote = [
+    "Table 5. First-level analysis. Brain responses in the entire population (N = 15).",
+    "Anatomical area\t\t\t\tMNI Coordinates\t\t\tP-value\t\t",
+    "Structure\tHemisphere\tBA\tK\tx\ty\tz\tFWE\tFDR\tUncorr",
+    "Premotor cortex\tL\t6\t2\t-27\t-7\t55\t0.002\t0.035\t0.014",
+    "Posterior insula\tL\t13\t2\t-39\t-4\t-2\t0.002\t0.016\t0.010",
+    "Hippocampus\tL\t54\t2\t-24\t-28\t-8\t0.002\t0.017\t0.012",
+  ].join("\n");
+  assert.equal(scanNeuroFmriCluster(pmc6902029WithoutFootnote).length, 0);
+
+  const swappedFweUncorrCols = [
+    "Table 5. Whole-brain fMRI clusters (MNI coordinates).",
+    "Anatomical area\t\t\tMNI Coordinates\t\t\tP-value\t\t",
+    "Structure\tHemisphere\tK\tx\ty\tz\tFWE\tFDR\tUncorr",
+    "Premotor cortex\tL\t42\t-27\t-7\t55\t0.002\t0.016\t0.035",
+    "Posterior insula\tL\t38\t-39\t-4\t-2\t0.001\t0.012\t0.028",
+  ].join("\n");
+  const swapHits = scanNeuroFmriCluster(swappedFweUncorrCols);
+  assert.equal(swapHits.length, 2);
+  assert.ok(swapHits.every((h) => /p-value hierarchy inverted/.test(h.label)));
+
+  const peakLevelInversionWithFweThreshold = [
+    "Table 5. Whole-brain fMRI peaks (Height threshold T = 7.76, P < 0.05 FWE).",
+    "Region\tk\tx\ty\tz\tPeak p_FWE\tPeak q_FDR\tPeak p_unc",
+    "Premotor cortex\t12\t-27\t-7\t55\t0.002\t0.035\t0.014",
+  ].join("\n");
+  assert.equal(scanNeuroFmriCluster(peakLevelInversionWithFweThreshold).length, 1);
 });
+

@@ -189,7 +189,32 @@ export interface AdvancedFinding {
     | "neuro_fmri_cluster"
     | "neuro_eeg_spectral"
     | "neuro_connectome_graph"
-    | "neuro_laterality_psychophysics";
+    | "neuro_laterality_psychophysics"
+    | "genomics_accessions"
+    | "molbio_enzyme_kinetics"
+    | "molbio_qpcr_fold_change"
+    | "molbio_cell_flow_partition"
+    | "molbio_struct_table1_closure"
+    | "molbio_viability_elisa_bounds"
+    | "molbio_reagent_cellline_check"
+    | "phys_astro_distance_parallax"
+    | "phys_astro_stellar_exoplanet"
+    | "phys_optics_photonics"
+    | "phys_xrd_condensed"
+    | "phys_particle_fit_stats"
+    | "phys_quantum_bounds"
+    | "eng_ee_power_rf"
+    | "eng_battery_storage"
+    | "eng_cheme_reactor_balance"
+    | "eng_cheme_dimensionless"
+    | "eng_sys_perf_scaling"
+    | "eng_llm_eval_benchmark"
+    | "bayes_factor_odds"
+    | "bayes_mcmc_diagnostics"
+    | "bayes_ic_loo_waic"
+    | "trial_oncology_recist"
+    | "trial_consort_prisma"
+    | "clinical_physio_metabolic";
   label: string;
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   excerpt: string;
@@ -210,7 +235,8 @@ export interface ContextGuardrail {
     | "one_sided"
     | "multiple_comparison"
     | "reference_standard"
-    | "pooled_subgroup";
+    | "pooled_subgroup"
+    | "cross_domain_match";
   label: string;
   snippet: string;
   advice: string;

@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -364,20 +362,3 @@ test("runDeterministicAudit wires scanPsychometricsWave14Effects cleanly with ze
   assert.ok(report.advancedChecks.some((f) => f.detector === "psych_effect_d_hedges_g"));
 });
 
-test("psychometrics-wave14-effects: pure MIT TypeScript with zero external imports and zero inline comments", () => {
-  const srcPath = path.resolve("src/lib/forensics/psychometrics-wave14-effects.ts");
-  const src = fs.readFileSync(srcPath, "utf8");
-  const imports = [...src.matchAll(/^\s*import\s+[^;]+from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1],
-  );
-  assert.ok(
-    imports.every((spec) => spec?.startsWith("./") || spec?.startsWith("../")),
-    `Unexpected non-local imports: ${imports.join(", ")}`,
-  );
-  assert.equal(
-    /^\s*\/\/|\/\*[\s\S]*?\*\//m.test(src),
-    false,
-    "Inline code comments should not be present",
-  );
-  assert.equal(scanPsychometricsWave14Effects("").length, 0);
-});

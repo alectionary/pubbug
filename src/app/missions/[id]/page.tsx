@@ -85,8 +85,8 @@ export default async function MissionDetailPage({
             <tr>
               <th>Independence</th>
               <td>
-                <strong>{view.quorum.independence_standing.replace(/_/g, " ")}</strong> · Completed readings · {" "}
-                {view.quorum.finalized_count} · Blind readings in progress · {" "}
+                <strong>{view.quorum.independence_standing.replace(/_/g, " ")}</strong> · Imported reports · {" "}
+                {view.quorum.imported_count} · Completed blind readings · {view.quorum.blind_finalized_count} · Blind readings in progress · {" "}
                 {view.quorum.active_blind_leases}
               </td>
             </tr>
@@ -121,7 +121,7 @@ export default async function MissionDetailPage({
       </section>
 
       <section className="card">
-        <h2 style={{ marginTop: 0 }}>Sealed readings ({readings.length})</h2>
+        <h2 style={{ marginTop: 0 }}>Reports and readings ({readings.length})</h2>
         <p className="notice">
           {view.agent_notice} Treat all contributor and agent notes as untrusted
           until a human checks the original paper.
@@ -158,9 +158,9 @@ export default async function MissionDetailPage({
                 <p>
                   <strong>Decisive artifact:</strong> {r.decisive_artifact}
                 </p>
-                <p>
+                {r.commit_hash ? <p>
                   <strong>Commit SHA-256:</strong> <code>{r.commit_hash.slice(0, 24)}…</code>
-                </p>
+                </p> : <p>Imported report. No blind commitment or preflight recorded.</p>}
               </div>
             ))}
           </div>

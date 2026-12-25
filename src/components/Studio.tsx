@@ -100,6 +100,7 @@ const offlineCli: Record<CliProvider, boolean> = {
   claude: false,
   agy: false,
   gemini: false,
+  grok: false,
   opencode: false,
   acp: false,
 };
@@ -108,6 +109,7 @@ const initialModels: Record<Provider, string> = {
   claude: "",
   agy: "",
   gemini: "",
+  grok: "",
   opencode: "",
   acp: "",
   openai: "gpt-5.4",
@@ -317,6 +319,7 @@ export function Studio({
       claude: cliAgents.claude,
       agy: cliAgents.agy,
       gemini: cliAgents.gemini,
+      grok: cliAgents.grok,
       opencode: cliAgents.opencode,
       acp: cliAgents.acp,
       openai: Boolean(byokConfigs.openai),
@@ -890,6 +893,7 @@ export function Studio({
             claude?: boolean;
             agy?: boolean;
             gemini?: boolean;
+            grok?: boolean;
             opencode?: boolean;
             acp?: boolean;
             diagnostics?: Partial<Record<CliProvider, CliDiagnostic>>;
@@ -902,6 +906,7 @@ export function Studio({
             claude: Boolean(data.claude),
             agy: Boolean(data.agy),
             gemini: Boolean(data.gemini),
+            grok: Boolean(data.grok),
             opencode: Boolean(data.opencode),
             acp: Boolean(data.acp),
           };
@@ -957,6 +962,7 @@ export function Studio({
           claude: Boolean(data.providers?.claude),
           agy: Boolean(data.providers?.agy),
           gemini: Boolean(data.providers?.gemini),
+          grok: Boolean(data.providers?.grok),
           opencode: Boolean(data.providers?.opencode),
           acp: Boolean(data.providers?.acp),
         };
@@ -1156,6 +1162,7 @@ export function Studio({
         claude?: boolean;
         agy?: boolean;
         gemini?: boolean;
+        grok?: boolean;
         opencode?: boolean;
         acp?: boolean;
         diagnostics?: Partial<Record<CliProvider, CliDiagnostic>>;
@@ -1170,6 +1177,7 @@ export function Studio({
         claude: Boolean(data.claude),
         agy: Boolean(data.agy),
         gemini: Boolean(data.gemini),
+        grok: Boolean(data.grok),
         opencode: Boolean(data.opencode),
         acp: Boolean(data.acp),
       };
@@ -1991,7 +1999,7 @@ export function Studio({
         id: "connect-agents",
         group: "Agents",
         label: connected ? "Reconnect local companion" : "Connect local agents",
-        hint: "Codex / Claude Code / Antigravity",
+        hint: "Codex / Claude Code / Gemini / Grok Build / Antigravity",
       },
     ];
     if (session) {

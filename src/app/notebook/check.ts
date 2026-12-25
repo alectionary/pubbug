@@ -2,42 +2,10 @@ import { checkRemainders } from "@/lib/remainder";
 import { methods } from "@/lib/proof";
 import { reviewCalculations } from "@/lib/domain/calculation-review";
 import { runPhraseScan } from "@/lib/forensics/phrases";
-import {
-  scanMlMetrics,
-  scanAnovaEta,
-  scanAnovaOmega,
-  scanRegressionCi,
-  scanSymmetricCiMidpoint,
-  scanCarlisleBaseline,
-  scanContextGuardrails,
-} from "@/lib/forensics/advanced";
-import { scanInlineStats } from "@/lib/forensics/inline-stats";
+import { scanContextGuardrails } from "@/lib/forensics/advanced";
 import { scanClinicalAndMatrixTables } from "@/lib/forensics/clinical-tables";
 import { scanRegressionTables } from "@/lib/forensics/stat-table";
-import { scanSemFitIndices } from "@/lib/forensics/sem-fit";
-import { scanSemAdvanced } from "@/lib/forensics/sem-advanced";
-import { scanClosureFeasibility } from "@/lib/forensics/closure";
-import { scanPsychometrics } from "@/lib/forensics/psychometrics";
-import { scanPsychometricsWave2 } from "@/lib/forensics/psychometrics-wave2";
-import { scanPsychometricsWave3 } from "@/lib/forensics/psychometrics-wave3";
-import { scanPsychometricsWave4 } from "@/lib/forensics/psychometrics-wave4";
-import { scanPsychometricsWave5 } from "@/lib/forensics/psychometrics-wave5";
-import { scanPsychometricsWave6 } from "@/lib/forensics/psychometrics-wave6";
-import { scanPsychometricsWave7Revelle } from "@/lib/forensics/psychometrics-wave7-revelle";
-import { scanPsychometricsWave8Preacher } from "@/lib/forensics/psychometrics-wave8-preacher";
-import { scanPsychometricsWave9Reise } from "@/lib/forensics/psychometrics-wave9-reise";
-import { scanPsychometricsWave10Borsboom } from "@/lib/forensics/psychometrics-wave10-borsboom";
-import { scanPsychometricsWave11Thissen } from "@/lib/forensics/psychometrics-wave11-thissen";
-import { scanPsychometricsWave12Enders } from "@/lib/forensics/psychometrics-wave12-enders";
-import { scanPsychometricsWave13Icc } from "@/lib/forensics/psychometrics-wave13-icc";
-import { scanPsychometricsWave14Effects } from "@/lib/forensics/psychometrics-wave14-effects";
-import { scanPsychometricsWave15Mixture } from "@/lib/forensics/psychometrics-wave15-mixture";
-import { scanPsychometricsWave16Corr } from "@/lib/forensics/psychometrics-wave16-corr";
-import { scanIndustrialEngineering } from "@/lib/forensics/field-industrial-eng";
-import { scanFieldSociology } from "@/lib/forensics/field-sociology";
-import { scanFieldPersonalityPsych } from "@/lib/forensics/field-personality-psych";
-import { scanFieldPsychometricsCapstone } from "@/lib/forensics/field-psychometrics-capstone";
-import { scanFieldOrgPsych } from "@/lib/forensics/field-org-psych";
+import { runRegisteredAdvancedScanners } from "@/lib/forensics/scanner-registry";
 import { runLogicChecks } from "@/lib/forensics/logic-checks";
 import { loadPdfReader } from "@/lib/pdf-reader";
 
@@ -199,40 +167,6 @@ export async function readPages(file: File, progress: (message: string) => void)
   }
 }
 
-const pageAdvancedScanners = [
-  scanMlMetrics,
-  scanAnovaEta,
-  scanAnovaOmega,
-  scanRegressionCi,
-  scanSymmetricCiMidpoint,
-  scanInlineStats,
-  scanCarlisleBaseline,
-  scanSemFitIndices,
-  scanSemAdvanced,
-  scanClosureFeasibility,
-  scanPsychometrics,
-  scanPsychometricsWave2,
-  scanPsychometricsWave3,
-  scanPsychometricsWave4,
-  scanPsychometricsWave5,
-  scanPsychometricsWave6,
-  scanPsychometricsWave7Revelle,
-  scanPsychometricsWave8Preacher,
-  scanPsychometricsWave9Reise,
-  scanPsychometricsWave10Borsboom,
-  scanPsychometricsWave11Thissen,
-  scanPsychometricsWave12Enders,
-  scanPsychometricsWave13Icc,
-  scanPsychometricsWave14Effects,
-  scanPsychometricsWave15Mixture,
-  scanPsychometricsWave16Corr,
-  scanIndustrialEngineering,
-  scanFieldSociology,
-  scanFieldPersonalityPsych,
-  scanFieldPsychometricsCapstone,
-  scanFieldOrgPsych,
-];
-
 function safeRun<T>(fn: () => T, fallback: T): T {
   try {
     return fn();
@@ -295,10 +229,8 @@ export function inspect(pages: string[], pdf: boolean) {
     for (const g of grimChecks) {
       flags.push(item("Mean and sample size", g.rawMatch, g.explanation, "Applies only to unweighted whole-number scores. Check the sample size and whether scores were averaged across items."));
     }
-    for (const scan of pageAdvancedScanners) {
-      for (const f of safeRun(() => scan(text), [])) {
-        flags.push(item(f.label, f.excerpt, f.explanation, f.assumption));
-      }
+    for (const f of runRegisteredAdvancedScanners(text)) {
+      flags.push(item(f.label, f.excerpt, f.explanation, f.assumption));
     }
     for (const f of safeRun(() => scanClinicalAndMatrixTables(text).findings, [])) {
       flags.push(item(f.label, f.excerpt, f.explanation, f.assumption));

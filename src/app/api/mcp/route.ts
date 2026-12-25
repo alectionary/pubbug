@@ -1,3 +1,4 @@
+import { libraryRequest } from "@/lib/mirror";
 import { MissionReadingSchema } from "@/lib/mission-reading";
 import { PreflightSchema } from "@/lib/forensics/preflight-schema";
 import type { NextRequest } from "next/server";
@@ -1431,6 +1432,11 @@ async function runTool(
     }
   }
 
+  if (name === "read_library") {
+    const { status, body } = await libraryRequest(args);
+    return status === 200 ? ok(body) : fail("error" in body ? body.error : "No reviewed copy available.");
+  }
+
   if (name === "screen_citations") {
     const identifiers = Array.isArray(args.identifiers)
       ? args.identifiers.map(String)
@@ -1474,6 +1480,8 @@ async function runTool(
         state: quorum.mission_state,
         independence_standing: quorum.independence_standing,
         finalized_count: quorum.finalized_count,
+        imported_count: quorum.imported_count,
+        blind_finalized_count: quorum.blind_finalized_count,
         active_blind_leases: quorum.active_blind_leases,
         represented_families: quorum.represented_families,
         seeking_families: quorum.seeking_families,

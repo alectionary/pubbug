@@ -1,3 +1,5 @@
+import { observationCatalog } from "@/lib/paper-observations";
+import { library } from "@/lib/mirror";
 import type { MetadataRoute } from "next";
 import { researchTools } from "@/lib/research-tools";
 import { calculators } from "@/lib/tools";
@@ -14,6 +16,7 @@ const staticRoutes: readonly {
   priority: number;
 }[] = [
   { path: "/", changeFrequency: "daily", priority: 1.0 },
+  { path: "/map", changeFrequency: "daily", priority: 0.9 },
   { path: "/validate", changeFrequency: "daily", priority: 0.95 },
   { path: "/audit", changeFrequency: "weekly", priority: 0.9 },
   { path: "/reports/trust-in-science", changeFrequency: "monthly", priority: 0.8 },
@@ -62,6 +65,8 @@ const staticRoutes: readonly {
   { path: "/openapi.json", changeFrequency: "weekly", priority: 0.5 },
 ];
 
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const live = await community().catch(() => null);
   const seen = new Set<string>();
@@ -83,6 +88,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...(lastModified ? { lastModified } : {}),
     });
   };
+
+  push("/library", 0.9, "weekly");
+  for (const paper of await library()) push("/library/" + paper.version, 0.8, "monthly");
 
   for (const route of staticRoutes) {
     push(route.path, route.priority, route.changeFrequency);
@@ -123,6 +131,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
+  push("/observations", 0.8, "weekly");
+  for (const paper of observationCatalog().papers) addDoi(paper.doi);
   for (const doi of doiByKey.values()) {
     push(paperLink(doi), 0.75, "weekly");
   }

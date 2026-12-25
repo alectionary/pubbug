@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 
 interface NumVal {
   val: number;
@@ -1784,6 +1785,7 @@ export function scanDeaEfficiency(text: string): AdvancedFinding[] {
               computed: `VRS × SE = ${(exactProd * scale).toFixed(3)} (implied SE = CRS/VRS = ${(exactSe * scale).toFixed(3)})`,
               explanation: `By Banker–Charnes–Cooper decomposition, TE_CRS = TE_VRS × SE exactly. From VRS = ${vrs.raw} and SE = ${se.raw}, VRS × SE = ${(exactProd * scale).toFixed(3)} (equivalently SE = CRS/VRS = ${(exactSe * scale).toFixed(3)}), contradicting reported CRS = ${crs.raw} / SE = ${se.raw}.`,
               assumption: "Applies to individual DMU DEA rows under matched input/output orientation (not arithmetic means).",
+              proof: buildVerifiedProof("ratio", [crs.val, vrs.val], se.raw),
             },
           });
         }
@@ -1960,6 +1962,7 @@ export function scanMalmquistIndex(text: string): AdvancedFinding[] {
               computed: `${aName} × ${bName} = ${exact.toFixed(4)} (rounding band [${pLo.toFixed(4)}, ${pHi.toFixed(4)}])`,
               explanation: `In the Färe–Grosskopf–Norris–Zhang Malmquist decomposition, ${cName} = ${aName} × ${bName} exactly. Multiplying ${a.raw} × ${b.raw} gives ${exact.toFixed(4)}, contradicting printed ${cName} = ${cVal.raw}.`,
               assumption: "Applies to multiplicative Malmquist Productivity Index rows (individual DMUs/periods or geometric means).",
+              proof: buildVerifiedProof("product", [a.val, b.val], cVal.raw),
             },
           });
         }

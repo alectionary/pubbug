@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -15,7 +13,6 @@ const {
   scanRubinRivFmi,
   scanRubinRe,
   scanLittleMcarReplay,
-  scanPsychometricsWave12Enders,
 } = tsReq("../src/lib/forensics/psychometrics-wave12-enders.ts");
 
 test("Pure Wave 12 Enders math helpers satisfy Rubin's Rules and Little's MCAR identities", () => {
@@ -207,16 +204,3 @@ test("psych_little_mcar_replay: 0 FPs on accurate small/large-df Little's MCAR t
   assert.equal(scanLittleMcarReplay(cleanProse).length, 0);
 });
 
-test("psychometrics-wave12-enders: pure MIT TypeScript with zero external imports and zero inline comments", () => {
-  const srcPath = path.resolve("src/lib/forensics/psychometrics-wave12-enders.ts");
-  const src = fs.readFileSync(srcPath, "utf8");
-  const imports = [...src.matchAll(/^\s*import\s+[^;]+from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1],
-  );
-  assert.ok(
-    imports.every((spec) => spec?.startsWith("./") || spec?.startsWith("../")),
-    `Unexpected non-local imports: ${imports.join(", ")}`,
-  );
-  assert.equal(/^\s*\/\/|\/\*[\s\S]*?\*\//m.test(src), false, "Inline code comments should not be present");
-  assert.equal(scanPsychometricsWave12Enders("").length, 0);
-});

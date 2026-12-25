@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 
 interface NumVal {
   val: number;
@@ -662,6 +663,7 @@ export function scanPharmaNcaPk(text: string): AdvancedFinding[] {
               computed: `ln(2)/λz = ${expInThUnit.toFixed(3)} (Jensen bound requires mean t1/2 ≥ ln(2)/mean λz)`,
               explanation: `Because t1/2 = ln(2)/λz is strictly convex in λz > 0, even arithmetic means satisfy E[t1/2] ≥ ln(2)/E[λz] = ${expInThUnit.toFixed(3)}; reported t1/2 = ${th.num.raw} (${ratio.toFixed(2)}× expected) contradicts λz = ${lz.num.raw}.`,
               assumption: "Applies when t1/2 and λz are reported in matching time units for the same NCA profile.",
+              proof: buildVerifiedProof("halfLifeRate", [lzPerHr * thH], th.num.raw),
             });
           }
         }
@@ -1093,6 +1095,7 @@ export function scanPharmaPdSiFic(text: string): AdvancedFinding[] {
                   computed: `SI = ${expSi.toFixed(Math.max(si.decimals, 2))}`,
                   explanation: `Dividing ${tbl.headers[ccCol]} (${cc.raw}) by ${tbl.headers[icCol]} (${ic.raw})${unitScale !== 1 ? ` with unit factor ${unitScale}` : ""} yields SI = ${expSi.toFixed(Math.max(si.decimals, 2))}, contradicting printed SI = ${si.raw}.`,
                   assumption: "Applies to exact uncensored Selectivity / Therapeutic Index = CC50 / IC50 (or TD50 / ED50).",
+                  proof: buildVerifiedProof("ratio", [cc.val * unitScale, ic.val], si.raw),
                 });
               }
             }
@@ -1617,6 +1620,7 @@ export function scanIdVaccineEfficacy(text: string): AdvancedFinding[] {
                 computed: `VE = 100·(1 − ${rNum.raw}) = ${expVePct.toFixed(1)}%`,
                 explanation: `Transforming ${rHdr} = ${rNum.raw} via VE = 100·(1 − ratio) yields ${expVePct.toFixed(1)}%, contradicting printed VE = ${vNum.raw}${veIsPct ? "%" : ""}.`,
                 assumption: "Applies when VE and the paired ratio (RR/IRR/HR/OR) represent the same model (both crude or both adjusted).",
+                proof: buildVerifiedProof("veFromRatio", [rNum.val], vePct.toFixed(Math.max(vNum.decimals, 2))),
               });
             }
           }

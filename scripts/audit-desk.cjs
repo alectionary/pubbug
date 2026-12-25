@@ -4,6 +4,10 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
 (async()=>{
   const browser = await chromium.launch({args:["--no-sandbox"]});
   try {
+    const firstPaint = await browser.newPage({javaScriptEnabled:false});
+    await firstPaint.goto(base+"/investigations/blacklight#PMC13166171",{waitUntil:"domcontentloaded"});
+    assert.ok(await firstPaint.getByRole("region",{name:"Rice straw calculation"}).getByRole("button").isDisabled());
+    await firstPaint.close();
     for (const width of [390,1280]) {
       const page = await browser.newPage({viewport:{width,height:850}});
       page.setDefaultTimeout(12000);
@@ -14,6 +18,19 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
       await recheck.waitFor();
       assert.ok(await recheck.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
       assert.equal(await page.getByText("See the recheck →").getAttribute("href"),"/investigations/blacklight#PMC13166171");
+      await fit();
+      const replay = page.getByRole("region",{name:"Rice straw calculation"});
+      if(width===390){
+        await page.route("**/spectra.csv.gz", route=>route.fulfill({body:"incomplete"}), {times:1});
+        await replay.getByRole("button",{name:"Recheck 59,744 offsets"}).click();
+        await replay.getByRole("alert").waitFor();
+        await replay.getByRole("button",{name:"Try again"}).click();
+      } else await replay.getByText("Recheck 59,744 offsets").click();
+      await replay.getByText("0 of 59,744",{exact:true}).waitFor();
+      await replay.getByText("Outside tolerance").waitFor();
+      assert.equal(await replay.locator("option").count(),14);
+      await replay.locator("select").selectOption("Day 0 · C3");
+      await replay.getByText("Within tolerance").waitFor();
       await fit();
       await page.getByText("Clear input",{exact:true}).click();
       await page.route("**/api/audit-source?*",route=>route.fulfill({json:{text:"Example 3 of 8 (75%).",preview:true}}));
@@ -51,6 +68,9 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
         const response=await page.goto(base+path,{waitUntil:"networkidle"});
         assert.equal(response.status(),200);
         if (path==="/outcomes") {
+          const history = page.locator('a[href="https://bunsen.science/audits/corrections/#ortel-2020-d-dimer-baseline"]');
+          assert.ok(await history.count());
+          assert.doesNotMatch(await page.locator("body").innerText(),/Last contact/);
           const summary=await page.locator("#accountability").innerText();
           assert.match(summary,/\d+ revision notes explicitly/);
           assert.match(summary,/\d+ whole cases withdrawn/);

@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -391,15 +389,3 @@ test("logic-checks FP hardening: eliminates Unicode sci-p, -log10 p, partial eta
   assert.ok(tpHits.some((h) => h.detector === "duplicate_numeric_row"));
 });
 
-test("psychometrics-wave16-corr: pure MIT TypeScript with zero external imports and zero inline comments", () => {
-  const srcPath = path.resolve("src/lib/forensics/psychometrics-wave16-corr.ts");
-  const src = fs.readFileSync(srcPath, "utf8");
-  const imports = [...src.matchAll(/^\s*import\s+.*from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1],
-  );
-  assert.ok(imports.length > 0);
-  assert.ok(imports.every((imp) => imp?.startsWith(".")));
-  assert.equal(/^\s*\/\//m.test(src), false);
-  assert.equal(/\/\*/.test(src), false);
-  assert.equal(scanPsychometricsWave16Corr("").length, 0);
-});

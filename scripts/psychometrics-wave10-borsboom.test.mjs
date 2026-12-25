@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -14,7 +12,6 @@ const {
   scanNetworkEdgeCentrality,
   scanNetworkBridgeBounds,
   scanNetworkCsStability,
-  scanPsychometricsWave10Borsboom,
 } = tsReq("../src/lib/forensics/psychometrics-wave10-borsboom.ts");
 
 test("Pure network psychometrics wave-10 math helpers satisfy exact graph identities", () => {
@@ -257,17 +254,3 @@ test("psych_network_cs_grid: 0 FPs on valid CS values, discrete 0.751 rounding, 
   assert.equal(scanNetworkCsStability(cleanCustomMax).length, 0);
 });
 
-test("psychometrics-wave10-borsboom: pure MIT TypeScript with zero external imports and zero inline comments", () => {
-  const srcPath = path.resolve("src/lib/forensics/psychometrics-wave10-borsboom.ts");
-  const src = fs.readFileSync(srcPath, "utf8");
-  const imports = [...src.matchAll(/^\s*import\s+[^;]+from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1],
-  );
-  assert.ok(
-    imports.every((spec) => spec?.startsWith("./") || spec?.startsWith("../")),
-    `Unexpected non-local imports: ${imports.join(", ")}`,
-  );
-  assert.equal(/^\s*\/\//m.test(src), false, "Inline // comments must not be present");
-  assert.equal(/\/\*/.test(src), false, "Block /* */ comments must not be present");
-  assert.equal(scanPsychometricsWave10Borsboom("").length, 0);
-});

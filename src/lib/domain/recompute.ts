@@ -98,6 +98,7 @@ export type ModelFamily =
   | "claude"
   | "openai"
   | "gemini"
+  | "grok"
   | "deepseek"
   | "llama"
   | "mistral"
@@ -188,19 +189,22 @@ const AI_MODEL_FAMILIES: ReadonlySet<ModelFamily> = new Set([
   "claude",
   "openai",
   "gemini",
+  "grok",
   "deepseek",
   "llama",
   "mistral",
 ]);
 
 function matchedModelFamilies(s: string): Set<ModelFamily> {
+  const normalized = s.replace(/\bgrok[-\s]*build\b/g, " ");
   const families = new Set<ModelFamily>();
-  if (/\b(claude|anthropic|sonnet|opus|haiku)(?=\b|\d)/.test(s)) families.add("claude");
-  if (/\b(codex|gpt|openai|o1|o3|o4|chatgpt)(?=\b|\d)/.test(s)) families.add("openai");
-  if (/\b(gemini|palm)(?=\b|\d)/.test(s)) families.add("gemini");
-  if (/\bdeepseek(?=\b|\d)/.test(s)) families.add("deepseek");
-  if (/\bllama(?=\b|\d)/.test(s)) families.add("llama");
-  if (/\b(mistral|mixtral|codestral)(?=\b|\d)/.test(s)) families.add("mistral");
+  if (/\b(claude|anthropic|sonnet|opus|haiku)(?=\b|\d)/.test(normalized)) families.add("claude");
+  if (/\b(codex|gpt|openai|o1|o3|o4|chatgpt)(?=\b|\d)/.test(normalized)) families.add("openai");
+  if (/\b(gemini|palm)(?=\b|\d)/.test(normalized)) families.add("gemini");
+  if (/\b(grok|xai)(?=\b|\d)/.test(normalized)) families.add("grok");
+  if (/\bdeepseek(?=\b|\d)/.test(normalized)) families.add("deepseek");
+  if (/\bllama(?=\b|\d)/.test(normalized)) families.add("llama");
+  if (/\b(mistral|mixtral|codestral)(?=\b|\d)/.test(normalized)) families.add("mistral");
   return families;
 }
 

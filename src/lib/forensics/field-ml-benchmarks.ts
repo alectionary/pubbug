@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 
 interface NumVal {
   val: number;
@@ -83,6 +84,29 @@ function parseLeadingNum(raw: string): NumVal | null {
   if (unitM?.[1]) {
     const parsed = parseNum(`${unitM[1]}${unitM[2] === "%" ? "%" : ""}`);
     if (parsed) return parsed;
+  }
+  return null;
+}
+
+function parseSdSpread(raw: string): number | null {
+  const trimmed = raw
+    .trim()
+    .replace(/\u2212/g, "-")
+    .replace(/\u00b7/g, ".")
+    .replace(/(?<=\d),(?=\d{3}(?:\b|\.|$))/g, "");
+  const pmM = trimmed.match(
+    /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)\s*%?\s*(?:±|\+\/-|\(\s*±)\s*(\d+(?:\.\d+)?|\.\d+)\s*%?\s*\)?(?:\s*[*†‡a-c]+)?$/,
+  );
+  if (pmM?.[1]) {
+    const v = Number(pmM[1]);
+    return Number.isFinite(v) && v >= 0 ? v : null;
+  }
+  const parenM = trimmed.match(
+    /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)\s*%?\s*\(\s*(\d+(?:\.\d+)?|\.\d+)\s*%?\s*\)(?:\s*[*†‡a-c]+)?$/,
+  );
+  if (parenM?.[1]) {
+    const v = Number(parenM[1]);
+    return Number.isFinite(v) && v >= 0 ? v : null;
   }
   return null;
 }
@@ -504,6 +528,7 @@ export function scanMlSegmentationOverlap(text: string): AdvancedFinding[] {
         explanation: `Because f(IoU) = 2·IoU/(1 + IoU) is strictly concave on [0, 1], Jensen's inequality guarantees Dice ≤ 2·IoU/(1 + IoU) even after averaging across classes or test images. From IoU = ${iouNum.raw}${unit}, Dice cannot exceed ${(computeDiceFromIou(Math.min(1, iou)) * scale).toFixed(2)}${unit}, contradicting printed ${diceNum.raw}${unit}.`,
         assumption:
           "Applies when Dice/DSC and IoU/Jaccard are evaluated on the same segmentation masks (same foreground/background class inclusion).",
+        proof: buildVerifiedProof("diceIou", [Math.min(1, iou)], dice.toFixed(Math.max(diceNum.decimals, 4))),
       });
     }
   };
@@ -912,9 +937,12 @@ export function scanMlMccGmeanFbeta(text: string): AdvancedFinding[] {
           const row = tbl.rows[r] ?? [];
           const rowLabel = (row[0] ?? `Row ${r + 1}`).slice(0, 60);
           if (isSummaryOrDispersionRow(rowLabel)) continue;
-          const fNum = parseLeadingNum(row[fb.col] ?? "");
-          const pNum = parseLeadingNum(row[precCol] ?? "");
-          const rNum = parseLeadingNum(row[sensCol] ?? "");
+          const fRawCell = row[fb.col] ?? "";
+          const pRawCell = row[precCol] ?? "";
+          const rRawCell = row[sensCol] ?? "";
+          const fNum = parseLeadingNum(fRawCell);
+          const pNum = parseLeadingNum(pRawCell);
+          const rNum = parseLeadingNum(rRawCell);
           if (!fNum || !pNum || !rNum) continue;
           const scaled = normalizeUnitScale([fNum, pNum, rNum], hdrPct);
           if (!scaled) continue;
@@ -923,6 +951,16 @@ export function scanMlMccGmeanFbeta(text: string): AdvancedFinding[] {
           const p = pNum.val / scale;
           const rec = rNum.val / scale;
           if (p <= 0.01 || rec <= 0.01 || f <= 0.01) continue;
+          const fSd = parseSdSpread(fRawCell);
+          const pSd = parseSdSpread(pRawCell);
+          const rSd = parseSdSpread(rRawCell);
+          const hasMultiRunSd = fSd !== null && (rSd !== null || pSd !== null);
+          if (
+            hasMultiRunSd &&
+            ((rSd !== null && rSd / scale > rec) || (pSd !== null && pSd / scale > p))
+          ) {
+            continue;
+          }
           const hp = pNum.halfUlp / scale;
           const hr = rNum.halfUlp / scale;
           const hf = fNum.halfUlp / scale;
@@ -1573,6 +1611,7 @@ export function scanMlRegressionMetrics(text: string): AdvancedFinding[] {
                 : `On a single evaluation set, MSE must equal RMSE² = ${expMid.toFixed(4)}, contradicting reported MSE = ${mNum.raw}.`,
               assumption:
                 "Applies when MSE and RMSE are computed on the same unscaled target variable in matching units.",
+              proof: buildVerifiedProof("product", [rNum.val, rNum.val], mNum.raw),
             });
           }
         }

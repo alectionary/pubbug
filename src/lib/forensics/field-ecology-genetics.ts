@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 
 interface NumVal {
   val: number;
@@ -789,6 +790,7 @@ export function scanEcoAlphaDiversity(text: string): AdvancedFinding[] {
               explanation: `Pielou's evenness J' = H' / log_b(S) does not match reported J' = ${jVal.raw} under any standard logarithm base (closest is ${bestName}: ${bestCalc.toFixed(3)}, gap = ${minGap.toFixed(3)} beyond rounding).`,
               assumption:
                 "Applies to single-assemblage rows reporting observed richness S, Shannon H', and Pielou evenness J' = H' / log_b(S).",
+              proof: buildVerifiedProof("shannonEvenness", [hVal.val, sVal.val], jVal.raw),
             });
           }
         }
@@ -2560,6 +2562,7 @@ export function scanEcoQuantgenHeritability(text: string): AdvancedFinding[] {
           explanation: `By the univariate Breeder's equation R = h² · S, multiplying h² = ${h2Val.raw} by selection differential S = ${sVal.raw} yields ${compR.toFixed(4)}, contradicting predicted R = ${rVal.raw}.`,
           assumption:
             "Applies strictly to explicitly stated univariate predicted/expected responses R = h²S (not observed/realized responses).",
+          proof: buildVerifiedProof("product", [h2Val.val, sVal.val], rVal.raw),
         });
       }
     }
