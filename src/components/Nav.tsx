@@ -8,7 +8,7 @@ import { NAV_MENU_GROUPS, type SurfacePillar } from "@/lib/domain/surface-archit
 import { repo } from "@/lib/proof";
 
 const icons = { ledger: BookOpen, workbench: FileCheck2, community: Users, infrastructure: Bot };
-const primary = [["/", "Discover"], ["/map", "Map"], ["/studio", "Investigate"], ["/?following=1", "Following"]] as const;
+const primary = [["/", "Discover"], ["/assessments", "Assessments"], ["/map", "Map"], ["/studio", "Investigate"], ["/?following=1", "Following"]] as const;
 
 export function Nav() {
   return <Suspense fallback={<Navigation search="" />}><CurrentNavigation /></Suspense>;

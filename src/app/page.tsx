@@ -16,9 +16,12 @@ import { community } from "@/lib/store";
 import { redirect } from "next/navigation";
 import { Coverage } from "@/components/Coverage";
 import { PaperDirectory } from "@/components/PaperDirectory";
+import { buildAssessmentItems } from "@/lib/domain/assessments";
 import { paperDirectory } from "@/lib/domain/paper-directory";
 import { STATUS_LABELS, unifiedCases } from "@/lib/ledger";
 import { buildMetadata } from "@/lib/seo";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
   title: "PubBug · Does the result hold up?",
@@ -40,6 +43,7 @@ export default async function Page({ searchParams }: {
   if (filters.size && !(filters.size === 1 && filters.has("q"))) redirect("/cases?" + filters);
   const snapshot = await community().catch(() => null);
   const cases = unifiedCases(snapshot);
+  const assessments = snapshot ? buildAssessmentItems(snapshot, cases) : [];
   const picks = ["BSN-P-18D730A1", "PB-001", "BSN-P-3F1D3400", "BSN-P-8DE30EA2", "PB-004", "PB-003", "PB-007"];
   const rank = (id: string) => picks.includes(id) ? picks.indexOf(id) : picks.length;
   function sharing(c: (typeof cases)[number]) {
@@ -67,5 +71,5 @@ export default async function Page({ searchParams }: {
   const weekly = leads.find(item => item.slug === scheduled(currentWeek()));
   const observed = observationCatalog().papers;
   const observations = buildFindingObservations(observed);
-  return <PaperDirectory checkClaim={params.claim==="1"} browsePapers={params.papers==="1"} coverage={<Coverage published={cases.length} corrected={cases.filter(c=>c.baseStatus==="corrected").length} retracted={cases.filter(c=>c.baseStatus==="retracted").length}/>} weekly={weekly ? {slug:weekly.slug, question:weekly.question} : null} following={params.following==="1"} findings={findings} observations={observations} rows={paperDirectory(cases, snapshot, observed)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
+  return <PaperDirectory checkClaim={params.claim==="1"} browsePapers={params.papers==="1"} coverage={<Coverage published={cases.length} corrected={cases.filter(c=>c.baseStatus==="corrected").length} retracted={cases.filter(c=>c.baseStatus==="retracted").length}/>} weekly={weekly ? {slug:weekly.slug, question:weekly.question} : null} following={params.following==="1"} findings={findings} observations={observations} assessments={assessments} rows={paperDirectory(cases, snapshot, observed)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
 }
