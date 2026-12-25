@@ -50,7 +50,6 @@ function stripJuliaCommentsPreserveLines(content: string): string[] {
       continue;
     }
     if (ch === "#") {
-      // Skip rest of line until newline
       while (i + 1 < content.length && content[i + 1] !== "\n") {
         i++;
       }
@@ -84,6 +83,7 @@ export function auditJuliaCodeFile(file: {
   const lines = stripJuliaCommentsPreserveLines(file.content);
 
   const splitLines: number[] = [];
+  const fullScores = new Set<string>();
   const pSelectVars = new Set<string>();
   let hasSeed = false;
   let hasFunctionDef = false;
@@ -114,7 +114,6 @@ export function auditJuliaCodeFile(file: {
     const code = (lines[i] ?? "").trim();
     if (!code) continue;
 
-    // 1. Pre-split standardization / PCA / imputation before MLJ / MLUtils split
     const upcomingSplit = splitLines.find((s) => s > i);
     if (upcomingSplit !== undefined) {
       if (
@@ -136,15 +135,22 @@ export function auditJuliaCodeFile(file: {
       }
     }
 
-    // 2. Circular p-value feature selection passed to model/CV fitting
+    const assigned = code.match(/^([a-zA-Z]\w*)\s*=(?!=)/)?.[1];
+    if (assigned) {
+      fullScores.delete(assigned);
+      pSelectVars.delete(assigned);
+      if (/^\w+\s*=\s*\w+\s*\(\s*X\s*,\s*y\s*\)\s*$/.test(code)) {
+        fullScores.add(assigned);
+      }
+    }
     const selMatch = code.match(
-      /^([a-zA-Z]\w*)\s*=\s*(?:findall\s*\()?\s*.*?\b(?:p|pval|pvals|p_val|p_values)\s*\.?<\s*0?\.\d+/i,
+      /^([a-zA-Z]\w*)\s*=\s*(?:findall\s*\()?\s*(p|pval|pvals|p_val|p_values)\s*\.?<\s*0?\.\d+/i,
     );
-    if (selMatch?.[1]) {
+    if (selMatch?.[1] && selMatch[2] && fullScores.has(selMatch[2])) {
       pSelectVars.add(selMatch[1]);
     }
     if (
-      pSelectVars.size > 0 &&
+      splitLines.length > 0 && pSelectVars.size > 0 &&
       /\b(?:machine|fit!|evaluate!|evaluate|lm|glm)\s*\(/.test(code)
     ) {
       for (const sv of pSelectVars) {
@@ -157,14 +163,13 @@ export function auditJuliaCodeFile(file: {
             severity: "CRITICAL",
             title: "Circular p-value feature selection passed to Julia model/CV (double-dipping)",
             snippet: code.slice(0, 160),
-            explanation: `Feature mask/indices \`${sv}\` were selected using whole-dataset p-values and passed into model fitting/evaluation at line ${i + 1}. Supervised feature selection must occur inside each training fold.`,
+            explanation: `Feature mask/indices \`${sv}\` were selected using p-values computed from X and y without a row subset and passed into model fitting/evaluation at line ${i + 1}. Supervised feature selection must occur inside each training fold.`,
           });
           break;
         }
       }
     }
 
-    // 3. Seed scanning loop (iterating over seeds inside a loop)
     if (/\bfor\s+\w*seed\w*\s+(?:in|=)\s+/i.test(code)) {
       inSeedLoop = true;
       seedLoopDepth = 1;
@@ -191,7 +196,6 @@ export function auditJuliaCodeFile(file: {
       }
     }
 
-    // 4. Unseeded top-level RNG (skip pure helper/module files)
     if (
       !firstRngLine &&
       /\b(?:rand|randn|randexp|sample|shuffle|shuffle!)\s*\(/.test(code) &&

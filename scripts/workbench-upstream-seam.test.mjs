@@ -56,6 +56,7 @@ test("Julia (.jl) code audit catches pre-split leakage, circular selection, seed
     "using StatsBase, MLJ",
     "dt = fit(ZScoreTransform, X, dims=2)",
     "train, test = partition(eachindex(y), 0.8)",
+    "p_values = feature_tests(X, y)",
     "sel = findall(p_values .< 0.05)",
     "mach = machine(model, X[:, sel], y)",
     "for seed in 1:50",
@@ -221,5 +222,19 @@ test("validateDisagreementRecords supports author_draft vs external_replication 
     assert.equal(badModeCli.status, 1);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("Julia training-only and unknown selection scopes do not establish leakage", () => {
+  for (const scores of ["feature_tests(Xtr, ytr)", "feature_tests(X[train, :], y[train])", "external_scores"]) {
+    const content = [
+      "train, test = partition(eachindex(y), 0.8)",
+      "p_values = feature_tests(X, y)",
+      "p_values = " + scores,
+      "sel = findall(p_values .< 0.05)",
+      "mach = machine(model, Xtr[:, sel], ytr)",
+      "predict(mach, Xtest[:, sel])",
+    ].join("\n");
+    assert.ok(!auditJuliaCodeFile({ name: "holdout.jl", content }).some(f => f.rule === "julia_circular_feature_selection"));
   }
 });

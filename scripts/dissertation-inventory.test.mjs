@@ -1903,3 +1903,19 @@ test("Round-6 Fix (Geerlings 2021 pattern): rotated margin tabs do not split cha
     "Prose above Table 4.3 mentioning (-1 SD) must not false-flag Table 4.3 as moments: true",
   );
 });
+
+test("Rotated labels and interior numbers survive without splicing into data rows", () => {
+  const { extractLayoutLines } = tsReq("../src/lib/forensics/pdf-extract.ts");
+  const items = Array.from({length: 9}, (_, i) => ({
+    str: String(i + 1), fontName: "Regular", transform: [10, 0, 0, 10, 100, 400 - i * 20],
+  }));
+  for (const [str, x] of [["Treatment", 100], ["42", 200], ["91", 590]]) {
+    items.push({str, fontName: "Regular", transform: [0, 10, -10, 0, x, 400]});
+  }
+  const lines = extractLayoutLines({view: [0, 0, 600, 800]}, {items, styles: {}});
+  const rotated = lines.filter(line => line.rotated).map(line => line.text).join(" ");
+  assert.match(rotated, /Treatment/);
+  assert.match(rotated, /42/);
+  assert.doesNotMatch(rotated, /91/);
+  assert.deepEqual(lines.filter(line => !line.rotated).map(line => line.text), items.slice(0, 9).map(item => item.str));
+});
