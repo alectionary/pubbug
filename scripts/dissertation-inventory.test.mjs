@@ -1808,3 +1808,99 @@ test("Round-5 Fix (Quinn 2014 pattern): multiline appendix/table titles, non-mom
     `Expected dropped_math_equations extractionWarning for appendix-b, got ${JSON.stringify(report.extractionWarnings)}`,
   );
 });
+
+test("Round-6 Fix (Geerlings 2021 pattern): rotated margin tabs do not split chapters, plural Appendices, multi-line large-font titles, Dutch author, and scoped table moments", () => {
+  const pages = [
+    {
+      pageNumber: 1,
+      text: "Utrecht University Repository\nAuthors\tGeerlings, Jolien\nPublication Date\t2021-02-10",
+      lines: [
+        { text: "Utrecht University Repository", bold: true, fontSize: 12 },
+        { text: "Authors\tGeerlings, Jolien", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 11,
+      text: "Chapter 1\nIntroduction and discussion\nBody paragraph explaining multilevel classrooms.",
+      lines: [
+        { text: "Chapter 1", bold: true, fontSize: 16 },
+        { text: "Introduction and discussion", bold: false, fontSize: 12 },
+        { text: "Body paragraph explaining multilevel classrooms.", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 49,
+      text: "Chapter 1\nIntroduction and discussion\n39",
+      lines: [
+        { text: "Chapter 1", bold: false, fontSize: 9, rotated: true },
+        { text: "Introduction and discussion", bold: false, fontSize: 9, rotated: true },
+        { text: "39", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 51,
+      text: "Chapter 2\nTeaching in ethnically diverse classrooms: Examining individual\ndifferences in teacher self-efficacy\nAbstract\nUsing data of 40 teachers...",
+      lines: [
+        { text: "Chapter 2", bold: true, fontSize: 16 },
+        { text: "Teaching in ethnically diverse classrooms: Examining individual", bold: false, fontSize: 12 },
+        { text: "differences in teacher self-efficacy", bold: false, fontSize: 12 },
+        { text: "Abstract", bold: false, fontSize: 10 },
+        { text: "Using data of 40 teachers...", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 122,
+      text: [
+        "Additional analyses showed means are not significantly different for younger children (-1 SD) vs older children.",
+        "Table 4.3 Study 2: Multilevel effects of student-teacher relationships on outgroup attitudes.",
+        "Model 1\tModel 2\tModel 3",
+        "B\tSE\tB\tSE",
+        "0.11\t0.04\t0.10\t0.04",
+      ].join("\n"),
+      lines: [
+        {
+          text: "Additional analyses showed means are not significantly different for younger children (-1 SD) vs older children.",
+          bold: false,
+          fontSize: 10,
+        },
+        {
+          text: "Table 4.3 Study 2: Multilevel effects of student-teacher relationships on outgroup attitudes.",
+          bold: true,
+          fontSize: 10,
+        },
+        { text: "Model 1\tModel 2\tModel 3", bold: false, fontSize: 9 },
+        { text: "B\tSE\tB\tSE", bold: false, fontSize: 9 },
+        { text: "0.11\t0.04\t0.10\t0.04", bold: false, fontSize: 9 },
+      ],
+    },
+    {
+      pageNumber: 165,
+      text: "Appendices\nTable S3.1 Factor loadings and intercepts of items.",
+      lines: [
+        { text: "Appendices", bold: true, fontSize: 16 },
+        { text: "Table S3.1 Factor loadings and intercepts of items.", bold: true, fontSize: 10 },
+      ],
+    },
+  ];
+
+  const inv = buildSourceInventory(pages, { filename: "geerlings-2021.pdf" });
+  assert.equal(inv.author, "Jolien Geerlings");
+  assert.equal(
+    inv.chapters.filter((c) => c.id.startsWith("chapter-1")).length,
+    1,
+    "Rotated margin thumb-tab on blank separator page must not create chapter-1-2",
+  );
+  const ch2 = inv.chapters.find((c) => c.id === "chapter-2");
+  assert.equal(
+    ch2?.title,
+    "Chapter 2: Teaching in ethnically diverse classrooms: Examining individual differences in teacher self-efficacy",
+  );
+  const app = inv.chapters.find((c) => c.kind === "appendix");
+  assert.ok(app, "Plural 'Appendices' heading must open an appendix chapter");
+  const t43 = inv.items.find((i) => i.label === "Table 4.3");
+  assert.equal(
+    t43?.moments,
+    false,
+    "Prose above Table 4.3 mentioning (-1 SD) must not false-flag Table 4.3 as moments: true",
+  );
+});

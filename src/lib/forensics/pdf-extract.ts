@@ -14,6 +14,7 @@ export interface PdfLineInfo {
   bold: boolean;
   y: number;
   fontSize: number;
+  rotated?: boolean | undefined;
 }
 
 export interface ExtractedPdfPageMeta {
@@ -74,6 +75,7 @@ interface PositionedSpan {
   width: number;
   fontSize: number;
   bold: boolean;
+  rotated: boolean;
 }
 
 function multiplyMatrix(m1: AffineMatrix, m2: AffineMatrix): AffineMatrix {
@@ -195,6 +197,7 @@ function extractLayoutLines(
         ? item.width
         : item.str.length * fontSize * 0.5;
     const bold = detectBoldFont(page, item.fontName, content.styles);
+    const isRotated = Math.abs(b) > Math.abs(a) * 2 && Math.abs(c) > Math.abs(d) * 2;
     const span: PositionedSpan = {
       str: item.str,
       x,
@@ -202,8 +205,8 @@ function extractLayoutLines(
       width,
       fontSize,
       bold,
+      rotated: isRotated,
     };
-    const isRotated = Math.abs(b) > Math.abs(a) * 2 && Math.abs(c) > Math.abs(d) * 2;
     if (isRotated) {
       rotatedSpans.push(span);
     } else {
@@ -279,6 +282,7 @@ function extractLayoutLines(
     let prev: PositionedSpan | undefined;
     let firstNonEmptyBold: boolean | undefined;
     let boldChars = 0;
+    let rotatedChars = 0;
     let totalChars = 0;
 
     for (const span of bucket.items) {
@@ -289,6 +293,7 @@ function extractLayoutLines(
         }
         totalChars += trimmedLen;
         if (span.bold) boldChars += trimmedLen;
+        if (span.rotated) rotatedChars += trimmedLen;
       }
 
       if (prev) {
@@ -317,11 +322,13 @@ function extractLayoutLines(
     if (!cleaned) continue;
     const isBold =
       firstNonEmptyBold === true || (totalChars > 0 && boldChars / totalChars >= 0.6);
+    const isLineRotated = totalChars > 0 && rotatedChars / totalChars > 0.5;
     lines.push({
       text: cleaned,
       bold: isBold,
       y: bucket.y,
       fontSize: Math.round(bucket.fontSize * 100) / 100,
+      ...(isLineRotated ? { rotated: true } : {}),
     });
   }
 
