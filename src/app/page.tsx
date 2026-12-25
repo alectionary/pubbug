@@ -71,5 +71,26 @@ export default async function Page({ searchParams }: {
   const weekly = leads.find(item => item.slug === scheduled(currentWeek()));
   const observed = observationCatalog().papers;
   const observations = buildFindingObservations(observed);
-  return <PaperDirectory checkClaim={params.claim==="1"} browsePapers={params.papers==="1"} coverage={<Coverage published={cases.length} corrected={cases.filter(c=>c.baseStatus==="corrected").length} retracted={cases.filter(c=>c.baseStatus==="retracted").length}/>} weekly={weekly ? {slug:weekly.slug, question:weekly.question} : null} following={params.following==="1"} findings={findings} observations={observations} assessments={assessments} rows={paperDirectory(cases, snapshot, observed)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
+  const groups = cases.reduce<Partial<Record<(typeof cases)[number]["group"], number>>>((acc, c) => {
+    acc[c.group] = (acc[c.group] ?? 0) + 1;
+    return acc;
+  }, {});
+  const endYear = Math.max(2026, ...cases.map(c => c.year).filter(y => y > 0));
+  const startYear = endYear - 10;
+  const yearBuckets = [
+    {
+      label: "≤" + String(startYear - 1).slice(-2),
+      fullLabel: String(startYear - 1) + " and earlier",
+      count: cases.filter(c => c.year > 0 && c.year < startYear).length,
+    },
+    ...Array.from({ length: endYear - startYear + 1 }, (_, i) => {
+      const y = startYear + i;
+      return {
+        label: String(y).slice(-2),
+        fullLabel: String(y),
+        count: cases.filter(c => c.year === y).length,
+      };
+    }),
+  ];
+  return <PaperDirectory checkClaim={params.claim==="1"} browsePapers={params.papers==="1"} coverage={<Coverage published={cases.length} corrected={cases.filter(c=>c.baseStatus==="corrected").length} retracted={cases.filter(c=>c.baseStatus==="retracted").length} groups={groups} years={yearBuckets}/>} weekly={weekly ? {slug:weekly.slug, question:weekly.question} : null} following={params.following==="1"} findings={findings} observations={observations} assessments={assessments} rows={paperDirectory(cases, snapshot, observed)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
 }
