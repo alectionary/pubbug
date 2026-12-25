@@ -1172,7 +1172,7 @@ function detectChapterHeading(
   line: NormalizedLine,
   nextLine: NormalizedLine | undefined,
   opts: DetectHeadingOptions,
-  nextNextLine?: NormalizedLine | undefined,
+  nextNextLine?: NormalizedLine,
 ): DetectedHeading | null {
   if (line.rotated) return null;
   if (line.text.includes("\t")) return null;
