@@ -214,11 +214,11 @@ export function extractLayoutLines(
     }
   }
 
-  const [left = 0, , right = 0] = page.view;
-  const edge = (right - left) * 0.05;
+  const [pageLeft = 0, , pageRight = 0] = page.view;
+  const edge = (pageRight - pageLeft) * 0.05;
   const spans = [...horizontalSpans, ...rotatedSpans.filter((span) =>
     !horizontalSpans.length || !/^\d{1,4}$/.test(span.str.trim()) ||
-    (span.x > left + edge && span.x < right - edge)
+    (span.x > pageLeft + edge && span.x < pageRight - edge)
   )];
 
   if (spans.length === 0) return [];
