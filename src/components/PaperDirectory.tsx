@@ -12,8 +12,10 @@ import { AssessmentsExplorer } from "./AssessmentsExplorer";
 import type { AssessmentItem } from "@/lib/domain/assessments";
 import { count } from "@/lib/participation";
 import { useEffect, useRef, useState } from "react";
-import { Search, X, ChevronRight, ArrowLeft } from "lucide-react";
+import { Search, X, ChevronRight, ArrowLeft, CheckCircle2, Clock3 } from "lucide-react";
 import { searchIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
+import { SCAN_SUITE_ORDER, SCAN_SUITES } from "@/lib/domain/scan-registry";
+import type { ScanIndexStats, ScannedPaperRecord } from "@/lib/scan-index";
 import { paperLink } from "@/lib/community";
 import styles from "./Directory.module.css";
 
@@ -29,7 +31,7 @@ const AuthorReview = dynamic(() => import("@/app/author-review/AuthorReview"), {
 const EMPTY_OBSERVATIONS: FindingObservation[] = [];
 const EMPTY_ASSESSMENTS: AssessmentItem[] = [];
 
-export function PaperDirectory({ checkClaim, browsePapers, coverage, weekly, following, findings, observations = EMPTY_OBSERVATIONS, assessments = EMPTY_ASSESSMENTS, rows, initial, live }: { checkClaim:boolean; browsePapers:boolean; coverage:React.ReactNode; weekly:{slug:string;question:string}|null; following:boolean; findings: Finding[]; observations?: FindingObservation[]; assessments?: AssessmentItem[]; rows: PaperRow[]; initial: string; live: boolean }) {
+export function PaperDirectory({ checkClaim, browsePapers, scanStats, coverage, weekly, following, findings, observations = EMPTY_OBSERVATIONS, assessments = EMPTY_ASSESSMENTS, rows, initial, live }: { checkClaim:boolean; browsePapers:boolean; scanStats?: ScanIndexStats; coverage:React.ReactNode; weekly:{slug:string;question:string}|null; following:boolean; findings: Finding[]; observations?: FindingObservation[]; assessments?: AssessmentItem[]; rows: PaperRow[]; initial: string; live: boolean }) {
   const [start, launch] = useState<Start>();
   const [audit,show] = useState(checkClaim);
   const [query, setQuery] = useState(initial);
@@ -37,6 +39,7 @@ export function PaperDirectory({ checkClaim, browsePapers, coverage, weekly, fol
   const [filter, setFilter] = useState("All papers");
   const [limit, setLimit] = useState(12);
   const [browse, setBrowse] = useState(browsePapers || Boolean(initial.trim()));
+  const [scanHits, setScanHits] = useState<{ query: string; total: number; elapsedMs: number; papers: ScannedPaperRecord[] } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     function focusSearch(event:KeyboardEvent) {
@@ -121,7 +124,46 @@ export function PaperDirectory({ checkClaim, browsePapers, coverage, weekly, fol
   const trimmedQuery = query.trim();
   const isReport = publicSource(query) || (!id && (/^https?:\/\//i.test(trimmedQuery) || /[.!?]\s+[A-Z]/.test(trimmedQuery) || /\d+\s+(?:of|out of)\s+\d+\s*\(/i.test(trimmedQuery) || trimmedQuery.length>180) && !results.length);
   const searching = browse || Boolean(query.trim());
-  const scan = id && !results.some(row => row.observations?.length) && !browse && !blind && !following && !isReport && !/^PMC/i.test(id);
+  useEffect(() => {
+    if (!trimmedQuery || trimmedQuery.length < 2 || isReport || blind) {
+      return;
+    }
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await fetch(
+            "/api/scans?q=" + encodeURIComponent(trimmedQuery) + "&limit=6",
+            { signal: ctrl.signal },
+          );
+          if (!res.ok) return;
+          const data = (await res.json()) as {
+            total: number;
+            elapsedMs: number;
+            papers: ScannedPaperRecord[];
+          };
+          if (!ctrl.signal.aborted) {
+            setScanHits({
+              query: trimmedQuery,
+              total: data.total,
+              elapsedMs: data.elapsedMs,
+              papers: data.papers,
+            });
+          }
+        } catch {}
+      })();
+    }, 120);
+    return () => {
+      window.clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [trimmedQuery, isReport, blind]);
+  const activeScanHits =
+    trimmedQuery.length >= 2 && !isReport && !blind && scanHits && scanHits.query === trimmedQuery
+      ? scanHits
+      : null;
+  const matchedScan = Boolean(activeScanHits && activeScanHits.total > 0);
+  const scan = id && !results.some(row => row.observations?.length) && !matchedScan && !browse && !blind && !following && !isReport && !/^PMC/i.test(id);
   const action = scan ? "Check paper" : blind && results.length ? "Show papers" : isReport ? "Check claim" : open ? "Open paper" : query.trim() ? "Show results" : "Check paper";
   return (
     <>
@@ -152,15 +194,16 @@ export function PaperDirectory({ checkClaim, browsePapers, coverage, weekly, fol
           <button className={styles.searchAction} type="submit">{action}</button>
         </form>
         {!searching && !following && <div className={styles.tools}>
+          <a className={styles.passed} href="/scans">Scan index{scanStats && scanStats.totalPapers > 0 ? ` (${scanStats.totalPapers.toLocaleString("en-US")})` : ""}</a>
           <a href="#evidence-assessments">Evidence assessments{assessments.length > 0 ? ` (${assessments.length})` : ""}</a>
           <a href="/observations">Statistical observations</a>
           <button type="button" onClick={()=>review(draft || "")}>{draft !== null ? "Resume review" : "Check a claim"}</button>
           <button type="button" onClick={browseResults}>All papers</button>
-          <a className={styles.passed} href="/passed">Passed checks</a>
-          <a href="/second-reading">Check PubBug’s work</a>
+          <a href="/passed">Abstract checks</a>
           <details>
             <summary>More tools</summary>
             <div>
+              <a href="/second-reading">Check PubBug’s work</a>
               <a href="/validate?mode=pdf">Check a PDF</a>
               <a href="/screen">Check references</a>
               <a href="/context">How to read an AI audit</a>
@@ -184,6 +227,36 @@ export function PaperDirectory({ checkClaim, browsePapers, coverage, weekly, fol
         </section>
       </div>}
       {!searching ? following ? <Following items={findings} live={live}/> : <>
+        {scanStats && scanStats.totalPapers > 0 && (
+          <section className={styles.scanStrip} aria-label="Automated scan index overview">
+            <div className={styles.scanStripHead}>
+              <div>
+                <span className={styles.scanEyebrow}>Green CI · Bunsen Forensics</span>
+                <h2>{scanStats.totalPapers.toLocaleString("en-US")} papers passed automated scans</h2>
+                <p>
+                  Look up any paper — including papers with zero flags — to see which PRNG, image forensics,
+                  spreadsheet, PDF, and statistical scanners ran and what ruleset versions they passed.
+                </p>
+              </div>
+              <a className={styles.scanCta} href="/scans">Explore scan index →</a>
+            </div>
+            <div className={styles.scanSuites}>
+              {SCAN_SUITE_ORDER.map((sid) => {
+                const spec = SCAN_SUITES[sid];
+                const st = scanStats.bySuite[sid];
+                if (!st || st.passedCount === 0) return null;
+                return (
+                  <a key={sid} className={styles.scanSuitePill} href={"/scans?suite=" + encodeURIComponent(sid)}>
+                    <CheckCircle2 size={14} aria-hidden="true" />
+                    <strong>{spec.shortName}</strong>
+                    <span>{st.passedCount.toLocaleString("en-US")}</span>
+                    <code>{spec.latestVersion}</code>
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        )}
         <Findings weekly={weekly} items={findings} observations={observations} live={live}/>
         {coverage}
         <Investigation items={findings} live={live}/>
@@ -198,7 +271,7 @@ export function PaperDirectory({ checkClaim, browsePapers, coverage, weekly, fol
         <div className={styles.bar}>
           <h2 aria-live="polite">{!results.length ? id ? "No matching case or discussion" : "No matching papers" : results.length + (results.length === 1 ? " paper" : " papers")}</h2>
           {!id && <div className={styles.filters} role="group" aria-label="Filter papers">
-            <a className={styles.passed} href="/passed">Passed checks</a>
+            <a className={styles.passed} href="/scans">Scan index</a>
             {["All papers","Several cases","Awaiting review","Disputed"].map(name =>
               <button key={name} type="button" aria-pressed={name === filter} onClick={() => {setFilter(name); setLimit(12);}}>{name}</button>
             )}
@@ -235,7 +308,50 @@ export function PaperDirectory({ checkClaim, browsePapers, coverage, weekly, fol
           </div>)}
           </article>
         ))}
-        {query.trim() && !blind && !isReport && <p><a href={"/passed?q=" + encodeURIComponent(query.trim())}>Search passed checks for this paper →</a></p>}
+        {activeScanHits && activeScanHits.papers.length > 0 && !blind && (
+          <div className={styles.scanMatches} aria-label="Passed automated scans">
+            <div className={styles.scanMatchesHead}>
+              <strong>
+                <CheckCircle2 size={16} aria-hidden="true" />
+                {activeScanHits.total.toLocaleString("en-US")} {activeScanHits.total === 1 ? "paper" : "papers"} passed automated scans
+                <span className={styles.scanMatchesMs}>({activeScanHits.elapsedMs.toFixed(1)} ms)</span>
+              </strong>
+              <a href={"/scans?q=" + encodeURIComponent(trimmedQuery)}>
+                View all in Scan Index →
+              </a>
+            </div>
+            {activeScanHits.papers.map((paper) => (
+              <article key={paper.paperKey} className={styles.scanMatchRow}>
+                <a href={paperLink(paper.paperKey) + "#scans"} className={styles.scanMatchLink}>
+                  <span className={styles.scanMatchMeta}>
+                    {[paper.journal || "Published article", paper.year > 0 ? String(paper.year) : "", paper.doi || paper.pmcid]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  <strong>{paper.title}</strong>
+                  <span className={styles.scanMatchPills}>
+                    {paper.scans.map((pass) => (
+                      <span
+                        key={pass.suiteId}
+                        className={pass.isLatest ? styles.scanPillOk : styles.scanPillOld}
+                      >
+                        {pass.isLatest ? (
+                          <CheckCircle2 size={12} aria-hidden="true" />
+                        ) : (
+                          <Clock3 size={12} aria-hidden="true" />
+                        )}
+                        {SCAN_SUITES[pass.suiteId].shortName} {pass.version}
+                      </span>
+                    ))}
+                  </span>
+                </a>
+              </article>
+            ))}
+          </div>
+        )}
+        {query.trim() && !blind && !isReport && (!activeScanHits || activeScanHits.papers.length === 0) && (
+          <p><a href={"/scans?q=" + encodeURIComponent(query.trim())}>Search scanned papers index for this paper →</a></p>
+        )}
         {!results.length && <div className={styles.empty}>
           {id ? <p>PubBug has no case or discussion for <strong>{id}</strong>. <a href={paperLink(id)}>Look up the paper</a> for publisher notices or to start a check.</p>
             : filter !== "All papers" ? <p>Try another filter or <button type="button" onClick={()=>setFilter("All papers")}>search all papers</button>.</p>

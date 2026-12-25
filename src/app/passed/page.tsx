@@ -53,7 +53,9 @@ export default async function Page({searchParams}: {
     <h1>{onlyScreens ? "Screens with no flags" : "Papers that passed a check"}</h1>
     <p className={s.lead}>{onlyScreens
       ? "The rules ran without raising a flag. We have no confirmed calculation for these papers, so they get no green ticks."
-      : "Each tick marks one numerical check in an abstract. It tells you which numbers agree, without judging the study as a whole."}</p>
+      : "Each tick marks one numerical check in an abstract. It tells you which numbers agree, without judging the study as a whole."}{" "}
+      <a href="/scans">Browse the full Scanned Papers Index (PRNG, image forensics, spreadsheets &amp; stats) →</a>
+    </p>
     <form role="search" className={s.search} action="/passed">
       {onlyScreens && <input type="hidden" name="show" value="screens"/>}
       <input type="search" name="q" maxLength={250} aria-label="Search checked papers" placeholder="Title, DOI, PubMed ID or journal" defaultValue={query}/>

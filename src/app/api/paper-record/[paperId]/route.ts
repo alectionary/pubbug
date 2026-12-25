@@ -10,6 +10,8 @@ import {
 import { fetchPaperDossier } from "@/lib/forensics/paper-fetch";
 import { unifiedCases } from "@/lib/ledger";
 import { community } from "@/lib/store";
+import { lookupPaperScans, missingSuitesFor } from "@/lib/scan-index";
+import { SCAN_SUITES } from "@/lib/domain/scan-registry";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +73,83 @@ export async function GET(
     }
   }
 
+  const scanRecord = lookupPaperScans(record?.work.doi || raw, {
+    doi: record?.work.doi ?? null,
+    pmid: record?.work.pmid ?? null,
+    pmcid: record?.work.pmcid ?? null,
+  });
+
   if (!record) {
+    if (scanRecord) {
+      const scanSummary = {
+        passed_suites_count: scanRecord.passedSuitesCount,
+        latest_suites_count: scanRecord.latestSuitesCount,
+        outdated_suites_count: scanRecord.outdatedSuitesCount,
+        last_scanned_at: scanRecord.lastScannedAt,
+        passed: scanRecord.scans.map((s) => ({
+          suite_id: s.suiteId,
+          suite_name: SCAN_SUITES[s.suiteId].name,
+          version: s.version,
+          latest_version: SCAN_SUITES[s.suiteId].latestVersion,
+          is_latest: s.isLatest,
+          scanned_at: s.scannedAt,
+          items_checked: s.itemsChecked,
+          items_unit: s.itemsUnit,
+          run_id: s.runId,
+        })),
+        not_yet_scanned: missingSuitesFor(scanRecord).map((sid) => ({
+          suite_id: sid,
+          suite_name: SCAN_SUITES[sid].name,
+          latest_version: SCAN_SUITES[sid].latestVersion,
+        })),
+      };
+      if (format === "txt") {
+        const lines = [
+          `PUBBUG PAPER BRIEF: ${scanRecord.title}`,
+          `Identifier: ${scanRecord.paperKey}`,
+          `Published cases: 0`,
+          `Automated scans passed: ${scanRecord.passedSuitesCount} (${scanRecord.latestSuitesCount} on latest rulesets)`,
+          ...scanRecord.scans.map(
+            (s) =>
+              `- PASS ${SCAN_SUITES[s.suiteId].name} (${s.version}${s.isLatest ? ", latest" : ", latest is " + SCAN_SUITES[s.suiteId].latestVersion}) on ${s.scannedAt}: ${s.itemsChecked} ${s.itemsUnit}`,
+          ),
+          "Scope: Automated scans found no issues in the tested open artifacts; passing does not verify every claim or raw dataset.",
+        ];
+        return new Response(lines.join("\n") + "\n", {
+          headers: {
+            ...CORS_HEADERS,
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "public, s-maxage=60",
+          },
+        });
+      }
+      return NextResponse.json(
+        {
+          schema: "pubbug.paper.record.v1",
+          record: true,
+          query: raw,
+          work: {
+            title: scanRecord.title,
+            journal: scanRecord.journal,
+            year: scanRecord.year || null,
+            doi: scanRecord.doi || scanRecord.paperKey,
+            pmid: scanRecord.pmid || null,
+            pmcid: scanRecord.pmcid || null,
+            cited_by: scanRecord.citations || null,
+          },
+          epistemic_standing: "no_claims_reviewed",
+          cases: [],
+          automated_scans: scanSummary,
+          scope_note: NO_LINKED_NOTICE_SCOPE_NOTE,
+        },
+        {
+          headers: {
+            ...CORS_HEADERS,
+            "Cache-Control": "public, s-maxage=60",
+          },
+        },
+      );
+    }
     const body = {
       schema: "pubbug.paper.record.v1",
       record: false,
@@ -107,8 +185,45 @@ export async function GET(
     });
   }
 
+  const automatedScans = scanRecord
+    ? {
+        passed_suites_count: scanRecord.passedSuitesCount,
+        latest_suites_count: scanRecord.latestSuitesCount,
+        outdated_suites_count: scanRecord.outdatedSuitesCount,
+        last_scanned_at: scanRecord.lastScannedAt,
+        passed: scanRecord.scans.map((s) => ({
+          suite_id: s.suiteId,
+          suite_name: SCAN_SUITES[s.suiteId].name,
+          version: s.version,
+          latest_version: SCAN_SUITES[s.suiteId].latestVersion,
+          is_latest: s.isLatest,
+          scanned_at: s.scannedAt,
+          items_checked: s.itemsChecked,
+          items_unit: s.itemsUnit,
+          run_id: s.runId,
+        })),
+        not_yet_scanned: missingSuitesFor(scanRecord).map((sid) => ({
+          suite_id: sid,
+          suite_name: SCAN_SUITES[sid].name,
+          latest_version: SCAN_SUITES[sid].latestVersion,
+        })),
+      }
+    : null;
+
   if (format === "txt") {
-    return new Response(renderPaperAgentBrief(record), {
+    let brief = renderPaperAgentBrief(record);
+    if (scanRecord) {
+      brief +=
+        "\nAUTOMATED SCANS PASSED:\n" +
+        scanRecord.scans
+          .map(
+            (s) =>
+              `- PASS ${SCAN_SUITES[s.suiteId].name} (${s.version}${s.isLatest ? ", latest" : ", latest is " + SCAN_SUITES[s.suiteId].latestVersion}) on ${s.scannedAt}: ${s.itemsChecked} ${s.itemsUnit}`,
+          )
+          .join("\n") +
+        "\n";
+    }
+    return new Response(brief, {
       headers: {
         ...CORS_HEADERS,
         "Content-Type": "text/plain; charset=utf-8",
@@ -117,10 +232,13 @@ export async function GET(
     });
   }
 
-  return NextResponse.json(record, {
-    headers: {
-      ...CORS_HEADERS,
-      "Cache-Control": "public, s-maxage=60",
+  return NextResponse.json(
+    automatedScans ? { ...record, automated_scans: automatedScans } : record,
+    {
+      headers: {
+        ...CORS_HEADERS,
+        "Cache-Control": "public, s-maxage=60",
+      },
     },
-  });
+  );
 }

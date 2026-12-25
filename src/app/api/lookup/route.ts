@@ -11,6 +11,7 @@ import { caseReading } from "@/lib/domain/case-reading";
 import { community } from "@/lib/store";
 import { normalizeIdentifier } from "@/lib/proof";
 import { paperLink } from "@/lib/community";
+import { lookupPaperScans } from "@/lib/scan-index";
 
 const LookupPostSchema = z.object({
   identifiers: z.array(z.string()).optional(),
@@ -159,9 +160,17 @@ async function resolveBatch(
     ).length;
 
     const firstComment = paperComments[0]?.comment.meta;
-    const title = oa?.title || paper?.title || first?.paperTitle || firstComment?.paperTitle || canonicalDoi;
-    const journal = oa?.primary_location?.source?.display_name || display?.journal || firstComment?.journal || "";
-    const year = oa?.publication_year || display?.year || firstComment?.year;
+    const scanRecord = lookupPaperScans(raw, {
+      doi: canonicalDoi,
+      pmid: pmidDigits ?? null,
+      pmcid: pmcidLower ? pmcidLower.toUpperCase() : null,
+    });
+    const title = oa?.title || paper?.title || first?.paperTitle || firstComment?.paperTitle || scanRecord?.title || canonicalDoi;
+    const journal = oa?.primary_location?.source?.display_name || display?.journal || firstComment?.journal || scanRecord?.journal || "";
+    const year = oa?.publication_year || display?.year || firstComment?.year || (scanRecord?.year || undefined);
+
+    const retracted = Boolean(oa?.is_retracted) || matched.some(c=>c.baseStatus === "retracted" && c.doi.toLowerCase() === (paper?.doi || canonicalDoi).toLowerCase());
+    const scanStatus = findings.length > 0 || retracted ? "findings" : scanRecord && scanRecord.passedSuitesCount > 0 ? "passed" : "not_scanned";
 
     return {
       query: raw,
@@ -175,10 +184,22 @@ async function resolveBatch(
       authorResponsesCount: authorResponses,
       corrected: findings.some((f) => f.corrected),
       challenged: findings.some((f) => f.challenged),
-      retracted: Boolean(oa?.is_retracted) || matched.some(c=>c.baseStatus === "retracted" && c.doi.toLowerCase() === (paper?.doi || canonicalDoi).toLowerCase()),
+      retracted,
       retractionChecked: typeof oa?.is_retracted === "boolean",
       communityChecked: communityData !== null,
       openCheckCount: matched.filter(c=>c.status==="open").length,
+      scansPassedCount: scanRecord?.passedSuitesCount ?? 0,
+      scansLatestCount: scanRecord?.latestSuitesCount ?? 0,
+      scansOutdatedCount: scanRecord?.outdatedSuitesCount ?? 0,
+      scanStatus,
+      scanSuites: (scanRecord?.scans ?? []).map((s) => ({
+        suiteId: s.suiteId,
+        version: s.version,
+        isLatest: s.isLatest,
+        scannedAt: s.scannedAt,
+        itemsChecked: s.itemsChecked,
+        itemsUnit: s.itemsUnit,
+      })),
       findings,
     };
   });

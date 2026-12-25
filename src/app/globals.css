@@ -9401,11 +9401,11 @@ button.idea-tag.active {
   .footer-col {gap:3px}
 }
 
-@media (min-width: 761px) and (max-width: 920px) {
-  header nav { gap: 2px }
-  nav > a:not(.brand):not(.cta) { padding: 7px 6px }
-  nav .nav-more summary { padding: 7px 6px }
-  nav .cta { padding-inline: 10px }
+@media (min-width: 761px) and (max-width: 960px) {
+  header nav { gap: 1px; font-size: 13px }
+  nav > a:not(.brand):not(.cta) { padding: 6px 5px }
+  nav .nav-more summary { padding: 6px 5px }
+  nav .cta { padding-inline: 9px; font-size: 13px }
 }
 
 @media (min-width: 390px) and (max-width: 760px) {

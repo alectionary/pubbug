@@ -19,6 +19,7 @@ import { PaperDirectory } from "@/components/PaperDirectory";
 import { buildAssessmentItems } from "@/lib/domain/assessments";
 import { paperDirectory } from "@/lib/domain/paper-directory";
 import { STATUS_LABELS, unifiedCases } from "@/lib/ledger";
+import { getScanIndexStats } from "@/lib/scan-index";
 import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -92,5 +93,6 @@ export default async function Page({ searchParams }: {
       };
     }),
   ];
-  return <PaperDirectory checkClaim={params.claim==="1"} browsePapers={params.papers==="1"} coverage={<Coverage published={cases.length} corrected={cases.filter(c=>c.baseStatus==="corrected").length} retracted={cases.filter(c=>c.baseStatus==="retracted").length} groups={groups} years={yearBuckets}/>} weekly={weekly ? {slug:weekly.slug, question:weekly.question} : null} following={params.following==="1"} findings={findings} observations={observations} assessments={assessments} rows={paperDirectory(cases, snapshot, observed)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
+  const scanStats = getScanIndexStats();
+  return <PaperDirectory checkClaim={params.claim==="1"} browsePapers={params.papers==="1"} scanStats={scanStats} coverage={<Coverage published={cases.length} corrected={cases.filter(c=>c.baseStatus==="corrected").length} retracted={cases.filter(c=>c.baseStatus==="retracted").length} cleanPasses={scanStats.totalPapers} groups={groups} years={yearBuckets}/>} weekly={weekly ? {slug:weekly.slug, question:weekly.question} : null} following={params.following==="1"} findings={findings} observations={observations} assessments={assessments} rows={paperDirectory(cases, snapshot, observed)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
 }

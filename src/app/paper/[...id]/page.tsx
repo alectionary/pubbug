@@ -6,6 +6,8 @@ import { reviewLine, reviewStanding } from "@/lib/domain/result-check";
 import { hasAuthorReply } from "@/lib/domain/accountability";
 import { savedChecks, original } from "@/lib/paper-checks";
 import { SavedPaperChecks } from "@/components/SavedPaperChecks";
+import { PaperScanMatrix } from "@/components/PaperScanMatrix";
+import { lookupPaperScans } from "@/lib/scan-index";
 import { PaperView } from "@/components/Findings";
 import { CitationTrail } from "@/components/CitationTrail";
 import { caseReading } from "@/lib/domain/case-reading";
@@ -133,18 +135,28 @@ export async function generateMetadata({ params }: Props) {
   ).length;
 
   const saved = savedChecks(canonicalDoi) || savedChecks(identifier);
+  const scanRecord = lookupPaperScans(canonicalDoi, {
+    doi: canonicalDoi,
+    pmid: meta?.pmid ?? saved?.pmid ?? null,
+    pmcid: meta?.pmcid ?? saved?.pmcid ?? null,
+  });
   const hasContent =
-    Boolean(meta || saved || observed) || casesForPaper.length > 0 || commentCount > 0;
+    Boolean(meta || saved || observed || scanRecord) || casesForPaper.length > 0 || commentCount > 0;
 
   const firstCase = casesForPaper[0];
   const work = firstCase?.works.find(w => normalizeIdentifier(w.doi).toLowerCase() === norm);
-  const paperTitle = observed?.title || meta?.title || work?.title || firstCase?.paperTitle || saved?.title || canonicalDoi;
-  const journal = observed?.journal || meta?.journal || work?.journal || firstCase?.journal;
-  const year = observed?.year || meta?.year || work?.year || firstCase?.year;
+  const paperTitle = observed?.title || meta?.title || work?.title || firstCase?.paperTitle || scanRecord?.title || saved?.title || canonicalDoi;
+  const journal = observed?.journal || meta?.journal || work?.journal || firstCase?.journal || scanRecord?.journal || undefined;
+  const year = observed?.year || meta?.year || work?.year || firstCase?.year || (scanRecord?.year || undefined);
   const statusParts: string[] = [];
   if (meta?.isRetracted) statusParts.push("Retracted");
   const count = casesForPaper.length;
   if (count) statusParts.push(count + (count === 1 ? " case" : " cases"));
+  if (scanRecord && scanRecord.passedSuitesCount > 0) {
+    statusParts.push(
+      `${scanRecord.passedSuitesCount} automated ${scanRecord.passedSuitesCount === 1 ? "scan" : "scans"} passed`,
+    );
+  }
   if (commentCount > 0) {
     statusParts.push(
       `${commentCount} comment${commentCount === 1 ? "" : "s"}`,
@@ -296,23 +308,28 @@ export default async function Page({ params }: Props) {
   const firstCase = casesForPaper[0];
   const work = firstCase?.works.find(w => normalizeIdentifier(w.doi).toLowerCase() === norm);
   const saved = savedChecks(canonicalDoi) || savedChecks(identifier);
+  const scanRecord = lookupPaperScans(canonicalDoi, {
+    doi: canonicalDoi,
+    pmid: observed?.pmid || meta?.pmid || work?.pmid || firstCase?.pmid || saved?.pmid || null,
+    pmcid: observed?.pmcid || meta?.pmcid || work?.pmcid || firstCase?.pmcid || saved?.pmcid || null,
+  });
   const showSaved = !observed && saved && !casesForPaper.length && !meta?.isRetracted;
   const title =
     observed?.title || meta?.title || work?.title ||
     firstCase?.paperTitle ||
-    paperComments[0]?.comment.meta?.paperTitle || saved?.title ||
+    paperComments[0]?.comment.meta?.paperTitle || scanRecord?.title || saved?.title ||
     canonicalDoi;
   const journal =
     observed?.journal || meta?.journal || work?.journal ||
     firstCase?.journal ||
-    paperComments[0]?.comment.meta?.journal || saved?.journal ||
+    paperComments[0]?.comment.meta?.journal || scanRecord?.journal || saved?.journal ||
     "";
   const year =
     observed?.year || meta?.year || work?.year ||
     (firstCase && firstCase.year > 0 ? firstCase.year : undefined) ||
-    paperComments[0]?.comment.meta?.year || Number(saved?.year) || undefined;
-  const pmid = observed?.pmid || meta?.pmid || work?.pmid || firstCase?.pmid || saved?.pmid;
-  const pmcid = observed?.pmcid || meta?.pmcid || work?.pmcid || firstCase?.pmcid || saved?.pmcid;
+    paperComments[0]?.comment.meta?.year || (scanRecord?.year || undefined) || Number(saved?.year) || undefined;
+  const pmid = observed?.pmid || meta?.pmid || work?.pmid || firstCase?.pmid || scanRecord?.pmid || saved?.pmid;
+  const pmcid = observed?.pmcid || meta?.pmcid || work?.pmcid || firstCase?.pmcid || scanRecord?.pmcid || saved?.pmcid;
   const sourceUrl =
     meta?.sourceUrl || (/^PMC/i.test(canonicalDoi) ? "https://pmc.ncbi.nlm.nih.gov/articles/" + canonicalDoi + "/" : doiSource(canonicalDoi));
   const authorResponses = paperComments.filter(
@@ -347,6 +364,7 @@ export default async function Page({ params }: Props) {
       : "PubPeer ↗";
   const citedCount =
     meta?.citedByCount ??
+    (scanRecord && scanRecord.citations > 0 ? scanRecord.citations : undefined) ??
     casesForPaper.reduce(
       (max, c) =>
         Math.max(
@@ -414,6 +432,12 @@ export default async function Page({ params }: Props) {
           )}
 
           {paperRecord?.epistemic_standing === "corrected" && <b className="pill pill-corrected">Correction recorded</b>}
+          {!casesForPaper.length && !meta?.isRetracted && scanRecord && scanRecord.passedSuitesCount > 0 && (
+            <b className="pill pill-verified">
+              {scanRecord.passedSuitesCount} {scanRecord.passedSuitesCount === 1 ? "scan" : "scans"} passed
+              {scanRecord.outdatedSuitesCount === 0 ? " · latest" : ""}
+            </b>
+          )}
           {meta?.isRetracted && (
             <b className="pill pill-retracted">Retracted</b>
           )}
@@ -472,12 +496,20 @@ export default async function Page({ params }: Props) {
       {!meta && <p role="status">Publisher details could not be retrieved. Check the original source for updates.</p>}
       {!data && <p role="status">Live reviews and discussion are unavailable. Only saved cases are shown.</p>}
       <PaperView/>
+      {scanRecord && !meta?.isRetracted && (
+        <PaperScanMatrix
+          record={scanRecord}
+          identifier={canonicalDoi}
+          hasFindings={casesForPaper.length > 0 || Boolean(observed)}
+        />
+      )}
       {showSaved && <section id="checks" className={styles.checks}>
         <h2 className={styles.sectionTitle}>Recorded checks</h2>
         <SavedPaperChecks row={saved} expanded/>
         <a href="/passed">Browse all passed checks →</a>
       </section>}
       <div className={styles.tabs} aria-label="On this paper">
+        {scanRecord && !meta?.isRetracted && <a href="#scans">Automated scans ({scanRecord.passedSuitesCount})</a>}
         {observed && <a href="#observations">Observations ({observed.notes.length})</a>}
         {(!observed || casesForPaper.length > 0) && <a href="#cases">Findings ({casesForPaper.length})</a>}
         <a href="#updates">Updates</a>
