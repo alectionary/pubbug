@@ -462,6 +462,34 @@ test("count-forensics in xray-sheet catches fabricated last digits and coarse fr
     "Clean count column must not trigger terminal_digit",
   );
 
+  // Long-format panel CSV where each subject's clean count is repeated 5x across estimators:
+  const panelRows = ["cluster,estimator,N_pop"];
+  for (let i = 0; i < 200; i++) {
+    const val = i < 16 ? 200 + i * 10 : 123 + ((i * 73 + 19) % 850);
+    for (let e = 1; e <= 5; e++) {
+      panelRows.push(`C${i + 1},E${e},${val}`);
+    }
+  }
+  const panelRep = analyzeCsvText(panelRows.join("\n"), "panel_repeated_counts.csv");
+  assert.equal(
+    panelRep.anomalies.filter((a) => a.kind === "terminal_digit").length,
+    0,
+    "Long-format panel repetition must not trigger terminal_digit after Rao-Scott DEFF adjustment",
+  );
+
+  // Monte Carlo replicate CSV with a hard boundary floor at 50:
+  const mcRows = ["rep,U3_lower_nflag"];
+  for (let i = 0; i < 1400; i++) {
+    const val = i % 6 === 0 ? 50 : 51 + ((i * 53 + 7) % 620);
+    mcRows.push(`${i + 1},${val}`);
+  }
+  const mcRep = analyzeCsvText(mcRows.join("\n"), "mc_floor_spiked.csv");
+  assert.equal(
+    mcRep.anomalies.filter((a) => a.kind === "terminal_digit").length,
+    0,
+    "Floor-spiked Monte Carlo count column must not trigger terminal_digit",
+  );
+
   const rozenasBadRows = ["precinct,votes,turnout"];
   for (let i = 0; i < 120; i++) {
     const total = 200 + (((i * 5 + 1) % 6) * 60);
