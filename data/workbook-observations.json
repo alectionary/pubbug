@@ -1329,5 +1329,113 @@
         }
       }
     ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0357378",
+    "pmid": "42842545",
+    "pmcid": "PMC13645036",
+    "journal": "PLOS One",
+    "year": 2026,
+    "title": "Integrative methylome and transcriptome analyses identify LHX3 as an epigenetically downregulated marker with tumor suppressive properties in breast cancer",
+    "notes": [
+      {
+        "location": "Fig 2b · Breast tissue qRT-PCR",
+        "text": "Seeded NumPy random draws rescaled to row means and SDs reproduce 14 of 16 eight-sample gene rows (112 of 128 values).",
+        "detail": "In S1 Raw Images (pone.0357378.s005.xlsx), sheet S-Fig2b lists eight normal and eight tumor qRT-PCR values for each of eight shortlisted genes, and sheet S-Fig 2a repeats the same eight normal rows. Six of eight normal rows and all eight tumor rows align with consecutive eight-draw slices from NumPy RandomState(42).",
+        "calculation": "Standard-normal slices at offsets 8, 24, 32, 40, 48 and 56 reproduce six normal rows (48 cells, r ≥ 0.99999999, max |err| = 6.2×10⁻⁵); lognormal(0, 0.5) slices at offsets 0, 8, 16, 24, 32, 40, 56 and 64 reproduce all eight tumor rows (64 cells, r ≥ 0.99999949, max |err| = 4.7×10⁻⁵). Across S-Fig 2a and S-Fig2b, 13 tumor or cell-line rows also share sample SD ÷ Mean ≈ 0.750 (0.7495–0.7503).",
+        "context": "Adjacent seeds 40, 41, 43 and 44 yield mean |r| = 0.32–0.43 across the same 14 rows versus 1.000000 at seed 42. The Methods (pages 4–5) describe RNA extraction and SYBR Green 2^−ΔΔCt qRT-PCR on breast tissues and cell lines, with no mention of simulated or rescaled draws. The raw Ct tables and instrument exports could clarify how the workbook sheets were compiled.",
+        "anchor": "pone.0357378.g002",
+        "page": 9,
+        "date": "2026-12-25",
+        "pdfHash": "324ec409d8ff1f08462f90bfb78b62c79d09b34831ae1cc93d936f8731ce85e1",
+        "workbook": {
+          "label": "S1 Raw Images (pone.0357378.s005.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13645036.1/pone.0357378.s005.xlsx",
+          "hash": "a7a32c4c403f018ded0de3b615edb44dd4e9c23a6d64420403870ec1683fbead",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "wb = load_workbook(\"source.xlsx\", data_only=True)",
+            "ws2a, ws2b = wb[\"S-Fig 2a\"], wb[\"S-Fig2b\"]",
+            "z_norm = np.random.RandomState(42).standard_normal(64)",
+            "z_logn = np.random.RandomState(42).lognormal(0.0, 0.5, 72)",
+            "norm_rows = [(4, 8), (6, 24), (7, 32), (8, 40), (9, 48), (10, 56)]",
+            "tum_rows = [(14, 0), (15, 8), (16, 16), (17, 24), (18, 32), (19, 40), (20, 56), (21, 64)]",
+            "def fit(row, z):",
+            "    y = np.array([ws2b.cell(row, c).value for c in range(2, 10)], float)",
+            "    pred = y.mean() + y.std(ddof=1) * (z - z.mean()) / z.std(ddof=1)",
+            "    return float(np.corrcoef(y, pred)[0, 1]), float(np.max(np.abs(y - pred)))",
+            "norm_res = [fit(r, z_norm[o:o + 8]) for r, o in norm_rows]",
+            "tum_res = [fit(r, z_logn[o:o + 8]) for r, o in tum_rows]",
+            "ratio_hits = sum(",
+            "    abs(np.std(vals, ddof=1) / np.mean(vals) - 0.75) < 0.001",
+            "    for ws in (ws2a, ws2b)",
+            "    for r in range(1, ws.max_row + 1)",
+            "    for vals in [[ws.cell(r, c).value for c in range(2, 10) if isinstance(ws.cell(r, c).value, (int, float))]]",
+            "    if len(vals) >= 3 and np.mean(vals) > 0",
+            ")",
+            "print(f\"Normal 6/8 min_r={min(r for r, _ in norm_res):.8f} max_err={max(e for _, e in norm_res):.6f}; Tumor 8/8 min_r={min(r for r, _ in tum_res):.8f} max_err={max(e for _, e in tum_res):.6f}; SD/Mean=0.75 rows={ratio_hits}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0329119",
+    "pmid": "41004505",
+    "pmcid": "PMC12469112",
+    "journal": "PLOS One",
+    "year": 2025,
+    "title": "Evaluation of urban green space plant landscape quality in Zhengzhou city using the AHP-SBE method",
+    "notes": [
+      {
+        "location": "Table 12 · SBE reviewer scores",
+        "text": "Eighteen of 30 reviewer columns contain live =RANDBETWEEN formulas across all 40 plots (720 cells) that feed Mean Zi.",
+        "detail": "In S1 File (pone.0329119.s001.zip), Consolidated assessed value.xlsx sheet Scores and results for 30 perso stores hardcoded integers for Reviewers 1–12 and live =RANDBETWEEN(...) formulas for Reviewers 13–30 across all 40 landscape plots. Every formula column in a given row shares the same bounds, and column BJ averages all 30 standardized columns.",
+        "calculation": "720 of 720 cells in Reviewers 13–30 (columns Z–BH) are live =RANDBETWEEN formulas; 10 rows use fractional bounds and 5 collapse to a constant across all 18 formula columns (0 in GY3, GC3, QY3; 1 in GY4, QY4). Cached column BJ correlates with published Table 12 SBE scores at r = 0.959 (Reviewers 13–30 alone: r = 0.940; Reviewers 1–12: r = 0.868), and scores span −3 to 3 rather than 1 to 7.",
+        "context": "Methods (page 14) describe 30 recruited adults rating 40 photographs online on a 1-to-7 scale after written informed consent (page 3). Table 12 lists 17 of 40 plots (42.5%) above zero (Abstract reports 40%), and Spearman rank correlation between published Table 10 and Table 12 is 0.699 versus 0.738 in Table 14 (0.7381 for Reviewers 1–12 alone). The original questionnaire export could clarify how the workbook was assembled.",
+        "anchor": "pone.0329119.t012",
+        "page": 18,
+        "date": "2026-12-25",
+        "pdfHash": "1a2d551cf807cb596d5c4e1c847875660379c5c9974ee3bb842bce4b369dbc04",
+        "workbook": {
+          "label": "S1 File (pone.0329119.s001.zip)",
+          "filename": "source.zip",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12469112.1/pone.0329119.s001.zip",
+          "hash": "326ccc6ba197cdd984d4e78b2410734ac5eac12c2444b984fd2a6bf704aeb5a6",
+          "packages": "NumPy, SciPy and openpyxl",
+          "code": [
+            "import io, zipfile",
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "from scipy.stats import spearmanr",
+            "",
+            "with zipfile.ZipFile(\"source.zip\") as zf:",
+            "    raw = zf.read(\"Consolidated assessed value.xlsx\")",
+            "wb_f = load_workbook(io.BytesIO(raw), data_only=False)",
+            "wb_v = load_workbook(io.BytesIO(raw), data_only=True)",
+            "ws_f = wb_f[\"Scores and results for 30 perso\"]",
+            "ws_v = wb_v[\"Scores and results for 30 perso\"]",
+            "rand_cols = list(range(26, 62, 2))",
+            "hard_cols = list(range(2, 26, 2))",
+            "rand_n = sum(isinstance(ws_f.cell(r, c).value, str) and \"RANDBETWEEN\" in ws_f.cell(r, c).value.upper() for r in range(2, 42) for c in rand_cols)",
+            "hard_rand = sum(isinstance(ws_f.cell(r, c).value, str) and \"RANDBETWEEN\" in ws_f.cell(r, c).value.upper() for r in range(2, 42) for c in hard_cols)",
+            "const_rows = sum(len({ws_v.cell(r, c).value for c in rand_cols}) == 1 for r in range(2, 42))",
+            "vals = [ws_v.cell(r, c).value for r in range(2, 42) for c in hard_cols + rand_cols]",
+            "sbe = {str(wb_v[\"SBE result\"].cell(r, 2).value).strip(): float(wb_v[\"SBE result\"].cell(r, 1).value) for r in range(2, 42)}",
+            "ahp = {str(wb_v[\"AHP results 1\"].cell(r, 1).value).strip(): float(wb_v[\"AHP results 1\"].cell(r, 2).value) for r in range(2, 42)}",
+            "plots = [str(ws_v.cell(r, 1).value).strip() for r in range(2, 42)]",
+            "bj = np.array([float(ws_v.cell(r, 62).value) for r in range(2, 42)])",
+            "r12 = np.array([np.mean([float(ws_v.cell(r, c + 1).value) for c in hard_cols]) for r in range(2, 42)])",
+            "r18 = np.array([np.mean([float(ws_v.cell(r, c + 1).value) for c in rand_cols]) for r in range(2, 42)])",
+            "pub = np.array([sbe[p] for p in plots])",
+            "ahp_v = np.array([ahp[p] for p in plots])",
+            "print(f\"RANDBETWEEN Rev1-12={hard_rand} Rev13-30={rand_n}/720 const_rows={const_rows} range=[{min(vals)},{max(vals)}] r_BJ={np.corrcoef(bj,pub)[0,1]:.3f} r_13_30={np.corrcoef(r18,pub)[0,1]:.3f} r_1_12={np.corrcoef(r12,pub)[0,1]:.3f} rho_pub={spearmanr(ahp_v,pub).statistic:.3f} rho_1_12={spearmanr(ahp_v,r12).statistic:.4f}\")"
+          ]
+        }
+      }
+    ]
   }
 ]

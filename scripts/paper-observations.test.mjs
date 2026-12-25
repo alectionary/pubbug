@@ -37,7 +37,9 @@ test("reviewed observations resolve by title and paper identifiers", () => {
         }
         assert.ok(label && note.context && note.detail && note.calculation);
         const primaryName = note.workbook.filename ?? "source.xlsx";
-        assert.ok(code.some(line => line.includes(`load_workbook("${primaryName}"`)));
+        assert.ok(primaryName.endsWith(".zip")
+          ? code.some(line => line.includes(`"${primaryName}"`))
+          : code.some(line => line.includes(`load_workbook("${primaryName}"`)));
         assert.ok(code.at(-1).startsWith("print("));
         const second = note.workbook.comparison;
         const secondName = second?.filename ?? "table2.xlsx";

@@ -214,6 +214,12 @@ function PaperCase({ c, live, reply, review }: { review:string; c: UnifiedCase; 
   );
 }
 
+function sourceFileKind(name: string): string {
+  if (name.endsWith(".docx")) return "Word";
+  if (name.endsWith(".zip")) return "ZIP";
+  return "Excel";
+}
+
 function ObservationList({ paper }: { paper: ObservedPaper }) {
   const entries = paper.notes.map(note => <article className={styles.case} key={note.location}>
     <h2 className={styles.sectionTitle}>{note.location}</h2>
@@ -237,8 +243,8 @@ function ObservationList({ paper }: { paper: ObservedPaper }) {
       </details>
     </>}
     <div className={styles.caseFoot}>
-      {"workbook" in note && <a href={note.workbook.url}>{note.workbook.label} ({(note.workbook.filename ?? "source.xlsx").endsWith(".docx") ? "Word" : "Excel"}) ↗</a>}
-      {"workbook" in note && note.workbook.comparison && <a href={note.workbook.comparison.url}>{note.workbook.comparison.label} ({(note.workbook.comparison.filename ?? "table2.xlsx").endsWith(".docx") ? "Word" : "Excel"}) ↗</a>}
+      {"workbook" in note && <a href={note.workbook.url}>{note.workbook.label} ({sourceFileKind(note.workbook.filename ?? "source.xlsx")}) ↗</a>}
+      {"workbook" in note && note.workbook.comparison && <a href={note.workbook.comparison.url}>{note.workbook.comparison.label} ({sourceFileKind(note.workbook.comparison.filename ?? "table2.xlsx")}) ↗</a>}
       <a href={"https://pmc.ncbi.nlm.nih.gov/articles/" + paper.pmcid + "/#" + note.anchor}>{"workbook" in note ? "View in paper" : "View table"} ↗</a>
       <a href={"https://pmc-oa-opendata.s3.amazonaws.com/" + paper.pmcid + ".1/" + paper.pmcid + ".1.pdf#page=" + note.page}>PDF p. {note.page} ↗</a>
       <time dateTime={note.date}>{note.date}</time>
