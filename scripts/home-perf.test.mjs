@@ -16,6 +16,8 @@ test("home data bundles memoize and strip searchText from home observations", ()
   const secondObs = getObservedBundle(observedPapers);
   assert.equal(firstObs, secondObs);
   assert.ok(firstObs.observations.length > 0);
+  assert.ok(firstObs.initialHomeObservations.length > 0);
+  assert.ok(firstObs.initialHomeObservations.length <= firstObs.homeObservations.length);
   assert.ok(firstObs.homeObservations.every((item) => item.searchText === ""));
   const totalTypes = Object.values(firstObs.observationCounts).reduce((a, b) => a + b, 0);
   assert.ok(totalTypes >= firstObs.observations.length);

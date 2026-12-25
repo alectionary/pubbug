@@ -117,7 +117,11 @@ export function useDiscovery(
   const topOpened = matching.slice(0, defaultLimit).some(item => opened.has(item.path));
   const scoreItem = (item: Finding) => (opened.has(item.path) ? 2 : 0) + (hasActivity(item) ? 0 : 1);
   const visible = topOpened ? matching.toSorted((a, b) => scoreItem(a) - scoreItem(b)) : matching;
-  const totalCount = visible.length + matchingObservations.length;
+  const totalCount =
+    visible.length +
+    (includeObs && findingType !== "all"
+      ? Math.max(matchingObservations.length, observationCounts?.[findingType] ?? 0)
+      : matchingObservations.length);
   function reset() {
     setLimit(defaultLimit);
     setCaughtUp(false);
@@ -157,9 +161,9 @@ export function useDiscovery(
         <span className={s.typeCount}>{topicMatched.length}</span>
       </button>
       {FINDING_TYPES.map(item => {
-        const obsCount = observations.length
-          ? observations.filter(obs => obs.findingTypes.includes(item.id)).length
-          : (observationCounts?.[item.id] ?? 0);
+        const obsCount =
+          observationCounts?.[item.id] ??
+          observations.filter(obs => obs.findingTypes.includes(item.id)).length;
         const countForType =
           topicMatched.filter(entry => entry.findingTypes.includes(item.id)).length +
           (includeObs ? obsCount : 0);

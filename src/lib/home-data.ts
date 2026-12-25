@@ -49,6 +49,7 @@ let nullSnapshotBundle: HomeSnapshotBundle | undefined;
 type ObservedBundle = {
   observations: FindingObservation[];
   homeObservations: FindingObservation[];
+  initialHomeObservations: FindingObservation[];
   observationCounts: Record<FindingTypeId, number>;
 };
 
@@ -194,7 +195,23 @@ export function getObservedBundle(observed: readonly ObservedPaper[]): ObservedB
       observations.filter((obs) => obs.findingTypes.includes(t.id)).length,
     ]),
   ) as Record<FindingTypeId, number>;
-  const built: ObservedBundle = { observations, homeObservations, observationCounts };
+  const pickedIds = new Set<string>();
+  for (const t of FINDING_TYPES) {
+    let added = 0;
+    for (const obs of homeObservations) {
+      if (obs.findingTypes.includes(t.id)) {
+        pickedIds.add(obs.id);
+        if (++added >= 6) break;
+      }
+    }
+  }
+  const initialHomeObservations = homeObservations.filter((obs) => pickedIds.has(obs.id));
+  const built: ObservedBundle = {
+    observations,
+    homeObservations,
+    initialHomeObservations,
+    observationCounts,
+  };
   observedBundleCache.set(observed, built);
   return built;
 }

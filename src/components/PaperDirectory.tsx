@@ -74,7 +74,7 @@ export function PaperDirectory({
   const [loadedObservations, setLoadedObservations] = useState<FindingObservation[]>(
     observations ?? EMPTY_OBSERVATIONS,
   );
-  const obsLoadedRef = useRef(Boolean(observations));
+  const obsLoadedRef = useRef(!observationCounts);
   const obsFetchRef = useRef<Promise<void> | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
