@@ -27,6 +27,17 @@ PUBLISHERS = {
     "10.1038": ("Springer Science and Business Media LLC", "71bc4cdce59c552c62cf44823b394240d1d5353e26ecab6afafa66ff9b8fa2c7"),
     "10.1186": ("Springer Science and Business Media LLC", "6adfcf1fd038d47b94a7150af57ce1251145cd352608832199ce8f56866308fc"),
 }
+EXTRA_TERMS = {
+    "10.1186": frozenset({"71bc4cdce59c552c62cf44823b394240d1d5353e26ecab6afafa66ff9b8fa2c7"}),
+}
+
+
+def allowed_terms(prefix):
+    return {PUBLISHERS[prefix][1]} | EXTRA_TERMS.get(prefix, frozenset())
+
+
+def should_abort_retries(consecutive_retries, total_retries, batch_size):
+    return consecutive_retries >= 12 or total_retries >= max(25, batch_size // 20)
 CONFLICT = re.compile(r"all rights|permission|reprint|reproduc(?:ed|tion) (?:from|with|by)|adapted (?:from|with)|copyright|©|courtesy|third.party|rights reserved|under licen[cs]e|not (?:covered|included)|except where|licensed (?:from|by)|non[- ]?commercial|no[- ]?derivatives|CC[- ]BY[- ]|creativecommons\.org|used by agreement|credit line|trademark|originally published|authori[sz]ation required", re.I)
 LOCK = threading.Lock()
 
@@ -51,7 +62,7 @@ def validate_article(meta, xml, key):
     require(len(permission.find("license")) == 2 and permission.find("license").get("license-type") in (None, "OpenAccess", "open-access"), "extra licence")
     normalized = paper["terms"].lower().replace("licence","license").replace("’","'").replace("https://","http://")
     fingerprint = digest("".join(normalized.split()).encode())
-    require(fingerprint == PUBLISHERS[prefix][1], "unknown terms")
+    require(fingerprint in allowed_terms(prefix), "unknown terms")
     require(not CONFLICT.search(re.sub(r"^(?:Copyright\s*)?©", "", paper["copyright"], flags=re.I)), "copyright reservation")
     require(re.match(r"^(?:Copyright\s*)?©", paper["copyright"]), "copyright attribution")
     require(not root.findall(".//sub-article") and not root.findall(".//response") and not root.findall(".//attrib")
@@ -82,8 +93,8 @@ def validate_article(meta, xml, key):
 
 def confirm(paper, record, fingerprint, now):
     prefix = paper["doi"].split("/")[0]
-    publisher, expected = PUBLISHERS[prefix]
-    require(fingerprint == expected and record.get("publisher") == publisher and record.get("type") == "journal-article", "publisher mismatch")
+    publisher, _ = PUBLISHERS[prefix]
+    require(fingerprint in allowed_terms(prefix) and record.get("publisher") == publisher and record.get("type") == "journal-article", "publisher mismatch")
     require(record.get("DOI", "").lower() == paper["doi"].lower() and len(record.get("title", [])) == 1
             and clean_title(record["title"][0]) == clean_title(paper["title"]), "Crossref identity")
     require(not record.get("update-to") and not record.get("updated-by") and not record.get("subtype"), "update notice")
@@ -217,6 +228,7 @@ def main():
     keys = [r[0] for r in db.execute("SELECT version FROM decisions WHERE due BETWEEN 1 AND ? ORDER BY due LIMIT ?", (now,args.limit))]
     keys.extend(r[0] for r in db.execute("SELECT version FROM decisions WHERE due=0 ORDER BY rowid LIMIT ?", (args.limit-len(keys),)))
     counts = Counter()
+    consecutive_retries = 0
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         for i in range(0, len(keys), 12):
             if shutil.disk_usage(args.database.parent).free < 6*1024**3 or args.database.stat().st_size > 2*1024**3:
@@ -224,8 +236,10 @@ def main():
             group = keys[i:i+12]
             for key, result in zip(group, pool.map(evaluate, group)):
                 with db:
-                    counts[record(db,key,result,int(time.time()))] += 1
-            if counts["retry"] >= 10:
+                    status = record(db,key,result,int(time.time()))
+                    counts[status] += 1
+                    consecutive_retries = consecutive_retries + 1 if status == "retry" else 0
+            if should_abort_retries(consecutive_retries, counts["retry"], len(keys)):
                 break
     print(json.dumps(dict(processed=sum(counts.values()), results=counts,
                           active=db.execute("SELECT count(*) FROM papers WHERE expires>?",(now,)).fetchone()[0])), flush=True)

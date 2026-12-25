@@ -5,7 +5,7 @@ import tempfile
 import time
 import unittest
 
-from mirror_rights import BY, PUBLISHERS, block, confirm, database, digest, record, validate_article
+from mirror_rights import BY, PUBLISHERS, allowed_terms, block, confirm, database, digest, record, should_abort_retries, validate_article
 from mirror_test import SOURCE
 
 NOTICE = ("This is an open access article distributed under the terms of the Creative Commons Attribution License, "
@@ -69,6 +69,14 @@ class AutoRights(unittest.TestCase):
             self.assertEqual(record(db, KEY, approved, now), "blocked")
             self.assertFalse(db.execute("SELECT 1 FROM terms").fetchall())
             db.close()
+
+    def test_bmc_allows_springer_nature_terms_and_retry_breaker(self):
+        self.assertIn(PUBLISHERS["10.1038"][1], allowed_terms("10.1186"))
+        self.assertIn(PUBLISHERS["10.1186"][1], allowed_terms("10.1186"))
+        self.assertFalse(should_abort_retries(1, 10, 5000))
+        self.assertTrue(should_abort_retries(12, 12, 5000))
+        self.assertTrue(should_abort_retries(1, 250, 5000))
+        self.assertTrue(should_abort_retries(1, 25, 120))
 
 
 if __name__ == "__main__":
