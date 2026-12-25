@@ -1152,6 +1152,51 @@
             "hash": "9c383c22837106c2907a6a5f7e4804feed031a664a5bf5e32923443f96675846"
           }
         }
+      },
+      {
+        "location": "Table S2d & S1a · Severity score and WBC",
+        "text": "Inverting Table S2d’s standardized PT and INR recovers an earlier RANDBETWEEN draw that directly feeds Final_Score; 32 patient rows violate Gran + Lymph ≤ WBC.",
+        "detail": "In Supplementary Table S2d (table2.xlsx), PT_log_z and INR_log_z invert via ln(x + 1) to match all 81 hepatitis E patients and HC44 to 4.6 × 10⁻¹⁴ (PT) and 2.7 × 10⁻¹⁵ (INR). For the 43 healthy controls with RANDBETWEEN formulas in Table S1a (source.xlsx), the inverted values fall on exact 0.1 s steps in 10.1–13.5 s (max error 1.3 × 10⁻¹³) and exact 0.01 steps in 0.85–1.15 (max error 1.7 × 10⁻¹³), with negative PT–INR correlation (r = −0.164 vs +0.989 in patients).",
+        "calculation": "Using those recovered PT values with AST, TBA and CHE z-scores reproduces Table S2d’s Standardized_Score (weights 0.406647, 0.319663, 0.163057, −0.110633) to 5.3 × 10⁻¹⁵ and Final_Score (0–100) with max error 0.0; substituting S1a’s current cached PT draws shifts Final_Score by up to 2.76 points. In S1a, MELD matches 81 of 81 patients (<0.01) vs 12 of 44 controls under cached INR and 14 of 44 under S2d-recovered INR, and 32 of 81 patients (0 of 44 controls) have Granulocyte + Lymphocyte > Total WBC (e.g. E56: 2.56 + 145 = 147.56 vs WBC 4.65).",
+        "context": "This links an earlier recalculation of the healthy-control RANDBETWEEN cells directly to Table S2a, Table S2d and Final_Score. Original laboratory coagulation and complete blood count exports could clarify how the control values and leukocyte counts entered the analysis.",
+        "anchor": "SuF1",
+        "page": 9,
+        "date": "2026-12-25",
+        "pdfHash": "09d64f12c15ddc0149f751488fef94af1b555dc195d8fe51b86a112704ebd8d5",
+        "workbook": {
+          "label": "Table S1",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13712948.1/msystems.00956-26-s0001.xlsx",
+          "hash": "e9ea3da88f082b2866d5b9f89ac1649f873159cefb7a477a41c8493b75b89679",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import re",
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "norm = lambda v: re.sub(r\"^([A-Za-z]+)0+(\\d+)$\", r\"\\1\\2\", str(v).strip())",
+            "z = lambda a: (a - a.mean()) / a.std(ddof=1)",
+            "s1 = [r for r in load_workbook(\"source.xlsx\", data_only=True)[\"Supplementary Table S1a\"].iter_rows(min_row=3, values_only=True) if r[0] is not None]",
+            "by_id = {norm(r[0]): r for r in s1}",
+            "s2d = [r for r in load_workbook(\"table2.xlsx\", data_only=True)[\"Supplementary Table S2d\"].iter_rows(min_row=3, values_only=True) if r[0] is not None and isinstance(r[12], (int, float))]",
+            "ids = [norm(r[0]) for r in s2d]",
+            "hc = np.array([r[1] == \"HC\" for r in s2d])",
+            "z_pt = np.array([float(r[12]) for r in s2d]); z_inr = np.array([float(r[13]) for r in s2d])",
+            "pt_s1 = np.array([float(by_id[i][10]) for i in ids]); inr_s1 = np.array([float(by_id[i][14]) for i in ids])",
+            "sp, ic = np.polyfit(z_pt[~hc], np.log(pt_s1[~hc] + 1), 1); pt_rec = np.exp(sp * z_pt + ic) - 1",
+            "si, ii = np.polyfit(z_inr[~hc], np.log(inr_s1[~hc] + 1), 1); inr_rec = np.exp(si * z_inr + ii) - 1",
+            "x = np.column_stack([z(np.array([float(by_id[i][c]) for i in ids])) for c in (5, 12)] + [z(pt_rec), z(np.array([float(by_id[i][8]) for i in ids]))])",
+            "std = np.array([float(r[2]) for r in s2d])",
+            "coef, *_ = np.linalg.lstsq(x, std, rcond=None)",
+            "wbc = sum(float(r[16]) + float(r[17]) > float(r[15]) + 0.05 for r in s1)",
+            "hc43 = np.array([hc[k] and ids[k] != \"HC44\" for k in range(len(ids))])",
+            "print(f\"PT step err={np.max(np.abs(pt_rec[hc]*10-np.round(pt_rec[hc]*10))):.2e}, HC43 r={np.corrcoef(pt_rec[hc43], inr_rec[hc43])[0,1]:.3f}, Score max_res={np.max(np.abs(std-x@coef)):.2e}, WBC>={wbc}/81\")"
+          ],
+          "comparison": {
+            "label": "Table S2",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13712948.1/msystems.00956-26-s0005.xlsx",
+            "hash": "9c383c22837106c2907a6a5f7e4804feed031a664a5bf5e32923443f96675846"
+          }
+        }
       }
     ]
   },
