@@ -341,7 +341,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await fit();
       const scanSearch = page.getByRole("searchbox", {name: "Search scanned papers"});
       await scanSearch.fill("10.1136/bmj.d7894");
-      await page.locator('a[href*="/paper/10.1136/bmj.d7894#scans"]').first().waitFor();
+      await page.locator('a[href*="/paper/10.1136%2Fbmj.d7894#scans"]').first().waitFor();
       const scanApi = await page.evaluate(async () => (await fetch("/api/scans?id=10.1136/bmj.d7894")).json());
       assert.equal(scanApi.found, true);
       assert.ok(scanApi.paper.passedSuitesCount >= 1);
