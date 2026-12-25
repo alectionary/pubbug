@@ -1,6 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Shuffle, SlidersHorizontal } from "lucide-react";
+import {
+  FINDING_TYPES,
+  findingTypeMeta,
+  type FindingObservation,
+  type FindingTypeId,
+} from "@/lib/domain/finding-types";
 import type { Finding } from "./Findings";
 import { Replay } from "./Replay";
 import { followingKey, syncFollowingUnread } from "./Following";
@@ -66,8 +72,9 @@ const filters = {
   "Challenges": (item:Finding) => Boolean(item.challenges),
 };
 
-export function useDiscovery(items:Finding[]) {
+export function useDiscovery(items:Finding[], observations: FindingObservation[] = []) {
   const [view,setView] = useState<keyof typeof filters>("Featured");
+  const [findingType,setFindingType] = useState<"all" | FindingTypeId>("all");
   const [topic,setTopic] = useState("");
   const [limit,setLimit] = useState(defaultLimit);
   const [caughtUp,setCaughtUp] = useState(false);
@@ -94,10 +101,18 @@ export function useDiscovery(items:Finding[]) {
     };
   }, [items]);
   const filtered = items.filter(filters[view]);
-  const matching = filtered.filter(item => !topic || item.group === topic);
+  const topicMatched = filtered.filter(item => !topic || item.group === topic);
+  const includeObs = view === "Featured" && !topic;
+  const matching = findingType === "all"
+    ? topicMatched
+    : topicMatched.filter(item => item.findingTypes.includes(findingType));
+  const matchingObservations = includeObs && findingType !== "all"
+    ? observations.filter(obs => obs.findingTypes.includes(findingType))
+    : [];
   const topOpened = matching.slice(0, defaultLimit).some(item => opened.has(item.path));
   const scoreItem = (item: Finding) => (opened.has(item.path) ? 2 : 0) + (hasActivity(item) ? 0 : 1);
   const visible = topOpened ? matching.toSorted((a, b) => scoreItem(a) - scoreItem(b)) : matching;
+  const totalCount = visible.length + matchingObservations.length;
   function reset() {
     setLimit(defaultLimit);
     setCaughtUp(false);
@@ -108,11 +123,12 @@ export function useDiscovery(items:Finding[]) {
     setCaughtUp(false);
   }
   const [expanded, setExpanded] = useState(false);
-  const filteredView = view !== "Featured" || topic !== "";
+  const filteredView = view !== "Featured" || topic !== "" || findingType !== "all";
+  const activeType = findingType === "all" ? null : findingTypeMeta(findingType);
   const hasOpened = opened.size > 0;
   const controls = <>
     <div className={s.controls}>
-      <h2>Findings <span aria-live="polite">{visible.length}</span></h2>
+      <h2>Findings <span aria-live="polite">{totalCount}</span></h2>
       <button type="button" disabled={!visible.length} title="Open a finding you haven’t read yet" onClick={()=>{
         count("random_click");
         const pool = unopened(visible);
@@ -124,6 +140,38 @@ export function useDiscovery(items:Finding[]) {
         <SlidersHorizontal size={16} aria-hidden="true"/>Filter
       </button>
       <a href="/?following=1">{followingUnread > 0 ? `Following (${followingUnread})` : "Following"}</a>
+    </div>
+    <div className={s.typeStrip} role="group" aria-label="Filter by finding type">
+      <button
+        type="button"
+        aria-pressed={findingType === "all"}
+        className={s.typeChip}
+        onClick={() => { setFindingType("all"); reset(); }}
+      >
+        <span>All</span>
+        <span className={s.typeCount}>{topicMatched.length}</span>
+      </button>
+      {FINDING_TYPES.map(item => {
+        const countForType =
+          topicMatched.filter(entry => entry.findingTypes.includes(item.id)).length +
+          (includeObs ? observations.filter(obs => obs.findingTypes.includes(item.id)).length : 0);
+        return (
+          <button
+            key={item.id}
+            type="button"
+            title={item.description}
+            aria-pressed={findingType === item.id}
+            className={s.typeChip}
+            onClick={() => {
+              setFindingType(findingType === item.id ? "all" : item.id);
+              reset();
+            }}
+          >
+            <span>{item.label}</span>
+            <span className={s.typeCount}>{countForType}</span>
+          </button>
+        );
+      })}
     </div>
     <div className={s.options} id="finding-filters" hidden={!expanded}>
       <label>Show
@@ -144,15 +192,21 @@ export function useDiscovery(items:Finding[]) {
       </label>
     </div>
     {filteredView && <div className={s.applied}>
-      <span>{[view !== "Featured" && view,topic].filter(Boolean).join(" · ")}</span>
-      <button type="button" onClick={()=>{setView("Featured");setTopic("");reset();}}>Clear filters</button>
+      <span className={s.appliedText}>
+        {[activeType?.label, view !== "Featured" && view, topic].filter(Boolean).join(" · ")}
+        {activeType && <span className={s.appliedNote}> {activeType.description}</span>}
+      </span>
+      <div className={s.appliedActions}>
+        {activeType && <a href={"/cases?type=" + activeType.id}>Browse all in directory</a>}
+        <button type="button" onClick={()=>{setFindingType("all");setView("Featured");setTopic("");reset();}}>Clear filters</button>
+      </div>
     </div>}
     {(caughtUp || hasOpened) && <div className={s.history}>
       <span role="status">{caughtUp ? <>You’ve opened all of these findings. <a href="/cases">Browse all cases</a></> : topOpened ? "Showing unread and updated findings first (" + opened.size + " opened)." : opened.size + (opened.size === 1 ? " finding opened." : " findings opened.")}</span>
       <button type="button" onClick={clearHistory}>Reset read history</button>
     </div>}
   </>;
-  return {view,controls,visible,limit,setLimit,opened};
+  return {view,controls,visible,visibleObservations:matchingObservations,limit,setLimit,opened};
 }
 
 export function SizeComparison({item}:{item:Finding}) {

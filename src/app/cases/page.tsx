@@ -7,8 +7,10 @@ import styles from "./cases.module.css";
 import { Explorer, type ExplorerCase, type ExplorerComment } from "@/components/Explorer";
 import { JsonLd } from "@/components/JsonLd";
 import { SyncStatus } from "@/components/SurfaceChrome";
+import { buildFindingObservations } from "@/lib/domain/finding-observations";
 import { caseReading } from "@/lib/domain/case-reading";
 import { resolutionCounts, unifiedCases } from "@/lib/ledger";
+import { observationCatalog } from "@/lib/paper-observations";
 import {
   breadcrumbJsonLd,
   buildMetadata,
@@ -35,6 +37,7 @@ export const metadata = buildMetadata({
 export default async function Page() {
   const data = await community().catch(() => null);
   const cases = unifiedCases(data);
+  const observations = buildFindingObservations(observationCatalog().papers);
   const counts = resolutionCounts(cases);
   const explorerCases: ExplorerCase[] = cases.map((c) => {
     const scope = scopeOfFinding(c);
@@ -77,6 +80,7 @@ export default async function Page() {
       score: c.score,
       status: c.status,
       epistemicClass: c.epistemicClass,
+      findingTypes: c.findingTypes,
       reproductions: c.reproductions,
       challenges: c.challenges,
       commentCount: c.commentCount,
@@ -147,7 +151,7 @@ export default async function Page() {
           <p>Loading the filterable list…</p>
           <a href="/?papers=1">Find a paper by title or DOI</a>
         </div>}>
-          <Explorer cases={explorerCases} comments={explorerComments} />
+          <Explorer cases={explorerCases} comments={explorerComments} observations={observations} />
         </Suspense>
         <div className={styles.links}>
           <a href="/tools">Check your own numbers</a>

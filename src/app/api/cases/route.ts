@@ -1,3 +1,4 @@
+import { isFindingTypeId } from "@/lib/domain/finding-types";
 import { reviewStanding } from "@/lib/domain/result-check";
 import {
   compareImpact,
@@ -20,6 +21,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const statusFilter = url.searchParams.get("status")?.trim().toLowerCase() || "";
   const epistemicFilter = url.searchParams.get("epistemic")?.trim().toLowerCase() || "";
+  const typeFilter = url.searchParams.get("type")?.trim().toLowerCase() || "";
   const evidenceFilter = url.searchParams.get("evidence")?.trim().toLowerCase() || "";
   const impactFilter = url.searchParams.get("impact")?.trim().toLowerCase() || "";
   const sortMode = url.searchParams.get("sort")?.trim().toLowerCase() || "impact";
@@ -34,6 +36,9 @@ export async function GET(req: Request) {
   }
   if (epistemicFilter) {
     list = list.filter((c) => c.epistemicClass === epistemicFilter);
+  }
+  if (isFindingTypeId(typeFilter)) {
+    list = list.filter((c) => c.findingTypes.includes(typeFilter));
   }
   if (evidenceFilter) {
     list = list.filter((c) =>

@@ -1,3 +1,4 @@
+import { buildFindingObservations } from "@/lib/domain/finding-observations";
 import { observationCatalog } from "@/lib/paper-observations";
 import { journalLabel, revisionLabel } from "@/lib/domain/finding-context";
 import { hasAuthorReply } from "@/lib/domain/accountability";
@@ -32,7 +33,7 @@ export default async function Page({ searchParams }: {
 }) {
   const params = await searchParams;
   const filters = new URLSearchParams();
-  for (const key of ["q", "method", "review", "group", "journal", "status", "impact", "sort", "preset"]) {
+  for (const key of ["q", "type", "method", "review", "group", "journal", "status", "impact", "sort", "preset"]) {
     const value = params[key];
     if (typeof value === "string" && value) filters.set(key, value);
   }
@@ -58,10 +59,13 @@ export default async function Page({ searchParams }: {
     id: c.pbId || c.caseId, response: c.response, revision: c.revisionNote,
     eligible: ["open","reproduced","disputed"].includes(c.status) && !c.corrected, impact:impactTarget(c),
     open: c.status === "open" && !c.corrected, proof: c.proof, slug: c.slug,
+    findingTypes: c.findingTypes,
     reviews: c.reproductions, challenges: c.challenges, comments: c.commentCount,
     target: traceFor(c) ? "#replay" : c.proof ? "#calculation" : "#repeat",
     source: c.source, location: c.location, question: c.question,
   })).toSorted((a,b) => rank(a.film ? a.caseId : a.id) - rank(b.film ? b.caseId : b.id) || b.year - a.year);
   const weekly = leads.find(item => item.slug === scheduled(currentWeek()));
-  return <PaperDirectory checkClaim={params.claim==="1"} browsePapers={params.papers==="1"} coverage={<Coverage published={cases.length} corrected={cases.filter(c=>c.baseStatus==="corrected").length} retracted={cases.filter(c=>c.baseStatus==="retracted").length}/>} weekly={weekly ? {slug:weekly.slug, question:weekly.question} : null} following={params.following==="1"} findings={findings} rows={paperDirectory(cases, snapshot, observationCatalog().papers)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
+  const observed = observationCatalog().papers;
+  const observations = buildFindingObservations(observed);
+  return <PaperDirectory checkClaim={params.claim==="1"} browsePapers={params.papers==="1"} coverage={<Coverage published={cases.length} corrected={cases.filter(c=>c.baseStatus==="corrected").length} retracted={cases.filter(c=>c.baseStatus==="retracted").length}/>} weekly={weekly ? {slug:weekly.slug, question:weekly.question} : null} following={params.following==="1"} findings={findings} observations={observations} rows={paperDirectory(cases, snapshot, observed)} live={Boolean(snapshot)} initial={filters.get("q") || ""} />;
 }
