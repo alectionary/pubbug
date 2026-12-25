@@ -1,14 +1,23 @@
 pubbug.org {
 	encode zstd gzip
-	reverse_proxy 127.0.0.1:3278 {
+	reverse_proxy {
+		import /opt/pubbug-web/active/upstream.caddy
 		header_up X-Real-IP {remote_host}
 		header_up -X-Vercel-Forwarded-For
 	}
 	handle_errors {
-		respond "PubBug is restarting. Please try again in a minute." 503
+		respond "PubBug is temporarily unavailable." 503
 	}
 }
 
 www.pubbug.org {
 	redir https://pubbug.org{uri} permanent
+}
+
+http://127.0.0.1:3278 {
+	bind 127.0.0.1
+	reverse_proxy {
+		import /opt/pubbug-web/active/upstream.caddy
+		header_down X-PubBug-Port {http.reverse_proxy.upstream.port}
+	}
 }

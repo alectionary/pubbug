@@ -43,6 +43,7 @@ const CORE_CLIS: readonly CliProvider[] = [
   "codex",
   "claude",
   "gemini",
+  "grok",
   "opencode",
   "agy",
 ];
@@ -67,10 +68,18 @@ const MCP_CLIENTS = [
     copyLabel: "Copy",
   },
   {
+    id: "grok-build",
+    label: "Grok Build CLI",
+    prompt: true,
+    note: "Run in your terminal to register PubBug in Grok Build CLI.",
+    code: "grok mcp add --transport http pubbug https://pubbug.org/api/mcp",
+    copyLabel: "Copy",
+  },
+  {
     id: "cursor",
-    label: "Cursor",
+    label: "Grok Build (Cursor)",
     prompt: false,
-    note: "Add to ~/.cursor/mcp.json (or .cursor/mcp.json in a project).",
+    note: "Add to ~/.cursor/mcp.json (or .cursor/mcp.json in a project) for the Grok Build / Cursor IDE.",
     code: JSON.stringify(
       {
         mcpServers: {
@@ -301,7 +310,7 @@ export function ConnectPanel({
                   : "Connect your local coding CLIs"}
             </strong>
             <p className={styles.lead}>
-              Works with signed-in Codex, Claude Code, Gemini CLI, OpenCode, and Antigravity.
+              Works with signed-in Codex, Claude Code, Gemini CLI, Grok Build, OpenCode, and Antigravity.
             </p>
 
             <div className={`companion-downloads ${styles.downloads}`}>

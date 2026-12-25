@@ -37,7 +37,7 @@ export function CommunityCheck({ task, reviews, pair, pairLabel, focus, resume }
       {" · "}<a href={target + anchor}>Check by hand</a>
       <p>{reviews
         ? "Check the source before deciding. Only the public question goes into an invitation."
-        : "Load the paper or paste the relevant passage with its DOI. The question will be ready for your agent. Choose Companion setup to connect Codex, Claude Code, or Antigravity. Nothing runs automatically."}</p>
+        : "Load the paper or paste the relevant passage with its DOI. The question will be ready for your agent. Choose Companion setup to connect Codex, Claude Code, Gemini CLI, Grok Build, or Antigravity. Nothing runs automatically."}</p>
       <div className="actions">
         {resume && <button className="cta" onClick={resume}>Resume saved check</button>}
         {reviews?.length ? <button className="cta" onClick={prepare}>Review with notes ({reviews.length})</button> : null}

@@ -109,6 +109,7 @@ sealed class Companion : Form {
         info.EnvironmentVariables["PATH"] = string.Join(";", new[] {
             folder,
             Path.Combine(userHome, ".local", "bin"),
+            Path.Combine(userHome, ".grok", "bin"),
             Path.Combine(userHome, ".opencode", "bin"),
             Path.Combine(userHome, ".bun", "bin"),
             Path.Combine(appData, "npm"),
@@ -166,7 +167,7 @@ sealed class Companion : Form {
             if(!quitting) BeginInvoke(new Action(delegate {
                 if(!studio.Enabled)return;
                 signIn.Enabled=true;
-                status.Text=ok?"Codex is signed in. Opening Studio automatically with zero-click pairing.":"Sign in with ChatGPT to use the included Codex, or open Studio directly to use Claude Code, Gemini CLI, OpenCode, or Antigravity.";
+                status.Text=ok?"Codex is signed in. Opening Studio automatically with zero-click pairing.":"Sign in with ChatGPT to use the included Codex, or open Studio directly to use Claude Code, Gemini CLI, Grok Build, OpenCode, or Antigravity.";
                 if(ok) OpenStudio();
             }));
         });

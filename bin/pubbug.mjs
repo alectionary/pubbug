@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -113,8 +113,16 @@ if (cmd === "connect") {
       command: `agy mcp add --type http pubbug ${mcpUrl}`,
     },
     {
-      client: "Cursor",
-      installed: existsSync(join(home, ".cursor")),
+      client: "Grok Build CLI",
+      installed: existsSync(join(home, ".grok")),
+      command: `grok mcp add --transport http pubbug ${mcpUrl}`,
+    },
+    {
+      client: "Grok Build (Cursor)",
+      installed:
+        existsSync(join(home, ".cursor")) ||
+        existsSync("/Applications/Cursor.app/Contents/Resources/app/bin/grok-build") ||
+        existsSync("/Applications/Grok Build.app/Contents/Resources/app/bin/grok-build"),
       configPath: join(home, ".cursor", "mcp.json"),
       config: { mcpServers: { pubbug: { url: mcpUrl } } },
     },
@@ -193,6 +201,65 @@ if ((cmd === "verify" || cmd === "preflight" || cmd === "dossier") && input) {
     await exitClean(ciMode && receipt.flagged > 0 ? 1 : 0);
   } catch (error) {
     console.error(error.message);
+    await exitClean(1);
+  }
+}
+
+if (cmd === "digitize") {
+  const DIGITIZE_USAGE = [
+    "Usage:",
+    "  pubbug digitize vector <file.pdf> [<page> | --page <n>] [--x-refs p1:v1,p2:v2] [--y-refs p1:v1,p2:v2] [--x-log] [--y-log] [--position-error 0.05] [--max-marker-size 24] [--min-subpath-ops 1] [--out <file>]",
+    "  pubbug digitize raster <image.png|jpg|webp> --rgb r,g,b [--tol 40] [--min-pixels 4] [--x-refs p1:v1,p2:v2] [--y-refs p1:v1,p2:v2] [--x-log] [--y-log] [--out <file>]",
+    "  pubbug digitize compare --reported <val> --digitized <val> --reading-error <err> [--operator =|<|>|<=|>=] [--label <name>] [--out <file>]",
+  ].join("\n");
+  try {
+    let outPath;
+    const digitizeArgs = [];
+    for (let i = 0; i < args.length; i++) {
+      const token = args[i];
+      if (token === "--out") {
+        const next = args[i + 1];
+        if (next === undefined || next === "") {
+          throw new Error("Missing value for option --out.");
+        }
+        outPath = next;
+        i += 1;
+      } else if (token.startsWith("--out=")) {
+        const value = token.slice("--out=".length);
+        if (!value) {
+          throw new Error("Missing value for option --out.");
+        }
+        outPath = value;
+      } else {
+        digitizeArgs.push(token);
+      }
+    }
+    const { runDigitizeCli } = await import("./digitize.mjs");
+    const result = await runDigitizeCli(digitizeArgs);
+    const output = `${JSON.stringify(result, null, 2)}\n`;
+    if (outPath) {
+      await writeFile(resolve(outPath), output, "utf8");
+    } else {
+      process.stdout.write(output);
+    }
+    await exitClean(0);
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`${msg}\n`);
+    if (!msg.includes("Usage:")) {
+      process.stderr.write(`\n${DIGITIZE_USAGE}\n`);
+    }
+    await exitClean(2);
+  }
+}
+
+if (cmd === "matrix" && existsSync(fileURLToPath(new URL("./reanalyze-matrix.mjs", import.meta.url)))) {
+  try {
+    const mod = await import("./reanalyze-matrix.mjs");
+    const code = await mod.runMatrixReanalysisCli(args);
+    await exitClean(typeof code === "number" ? code : process.exitCode || 0);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
     await exitClean(1);
   }
 }
@@ -577,7 +644,7 @@ if (
   (["audit", "check", "preflight", "drive", "lookup"].includes(cmd) && !input)
 ) {
   console.error(
-    "pubbug version [--json] | connect [--json] | screen-citations <file|doi...> [--live] | missions [topic] | verify|dossier <file|folder> [--ci] [--sarif] | dissertation <inventory|audit|validate> ... | reanalyze <method|derive> <v...> | reproduce <plan.json> | next [topic] | audit <doi|text> | preflight <file|folder> [--ci] [--sarif] | xray <file.xlsx|csv> | code-audit <github-url|file> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | compute [status|register] | list | queue | task",
+    "pubbug version [--json] | connect [--json] | screen-citations <file|doi...> [--live] | missions [topic] | verify|dossier <file|folder> [--ci] [--sarif] | dissertation <inventory|audit|validate> ... | digitize <vector|raster|compare> ... | reanalyze <method|derive> <v...> | reproduce <plan.json> | next [topic] | audit <doi|text> | preflight <file|folder> [--ci] [--sarif] | xray <file.xlsx|csv> | code-audit <github-url|file> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | compute [status|register] | list | queue | task",
   );
   process.exit(1);
 }

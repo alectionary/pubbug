@@ -548,15 +548,27 @@ function tempToKelvin(rawVal: number, rawCell: string, header: string): number |
   return null;
 }
 
+function hasNegThermoHeaderPrefix(hdr: string, sym: "G" | "H" | "S"): boolean {
+  return new RegExp(
+    `(?:^|[\\s(|])(?:\\(\\s*[-−–]\\s*\\)|[-−])\\s*(?:Δ|∆|delta\\s*)\\s*${sym}\\b`,
+    "i",
+  ).test(hdr);
+}
+
+function applyThermoHeaderSign(n: NumVal | null, neg: boolean): NumVal | null {
+  if (!n || !neg || n.val <= 0) return n;
+  return { ...n, val: -n.val, raw: `-${n.raw}` };
+}
+
 export function scanChemGibbsVantHoff(text: string): AdvancedFinding[] {
   const norm = normalizeText(text);
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
   const tables = parseTabTables(norm);
 
-  const dgColRe = /(?:^|[\s(|])(?:Δ|∆|delta\s*)\s*G(?:\s*[°º0o‡])?(?:\s*(?:\(|\[|$|k?\s*j|k?\s*cal|ads|rxn|\|))/i;
-  const dhColRe = /(?:^|[\s(|])(?:Δ|∆|delta\s*)\s*H(?:\s*[°º0o‡])?(?:\s*(?:\(|\[|$|k?\s*j|k?\s*cal|ads|rxn|\|))/i;
-  const dsColRe = /(?:^|[\s(|])(?:Δ|∆|delta\s*)\s*S(?:\s*[°º0o‡])?(?:\s*(?:\(|\[|$|k?\s*j|k?\s*cal|ads|rxn|\|))/i;
+  const dgColRe = /(?:^|[\s(|−-])(?:Δ|∆|delta\s*)\s*G(?:\s*[°º0o‡])?(?:\s*(?:\(|\[|$|k?\s*j|k?\s*cal|ads|rxn|\|))/i;
+  const dhColRe = /(?:^|[\s(|−-])(?:Δ|∆|delta\s*)\s*H(?:\s*[°º0o‡])?(?:\s*(?:\(|\[|$|k?\s*j|k?\s*cal|ads|rxn|\|))/i;
+  const dsColRe = /(?:^|[\s(|−-])(?:Δ|∆|delta\s*)\s*S(?:\s*[°º0o‡])?(?:\s*(?:\(|\[|$|k?\s*j|k?\s*cal|ads|rxn|\|))/i;
   const tdsExcludeRe = /(?:-?\s*T\s*[·*×]?\s*(?:Δ|∆|delta\s*)\s*S|TΔS|T∆S)/i;
   const tempColRe = /^(?:T|temp(?:erature)?)\b(?:\s*\(\s*(?:K|°\s*K|°\s*C|℃)\s*\))?$/i;
   const lnkColRe = /^(?:ln\s*\(?K(?:[cdl0°ºa-z]{0,3})?\)?)$/i;
@@ -589,6 +601,7 @@ export function scanChemGibbsVantHoff(text: string): AdvancedFinding[] {
       dhIdx: number;
       dsIdx: number;
       lnkIdx: number;
+      negDg: boolean;
     }> = [];
 
     for (let c = 0; c < hdrs.length; c++) {
@@ -633,7 +646,8 @@ export function scanChemGibbsVantHoff(text: string): AdvancedFinding[] {
           ? (lnkCols[0] ?? -1)
           : (lnkCols.find((lc) => (supers[lc] ?? "") === sup && Math.abs(lc - c) <= 2) ?? -1);
 
-      dgCols.push({ idx: c, hdr: h, fixedTempK, dhIdx: pairedDh, dsIdx: pairedDs, lnkIdx: pairedLnk });
+      const negDg = hasNegThermoHeaderPrefix(leaf, "G") || hasNegThermoHeaderPrefix(sup, "G");
+      dgCols.push({ idx: c, hdr: h, fixedTempK, dhIdx: pairedDh, dsIdx: pairedDs, lnkIdx: pairedLnk, negDg });
     }
 
     if (dgCols.length === 0) continue;
@@ -650,7 +664,7 @@ export function scanChemGibbsVantHoff(text: string): AdvancedFinding[] {
         rowTempNum !== null ? tempToKelvin(rowTempNum.val, rowTempRaw, hdrs[tIdx] ?? "") : null;
 
       for (const dgCol of dgCols) {
-        const dgNum = parseLeadingNum(row[dgCol.idx] ?? "");
+        const dgNum = applyThermoHeaderSign(parseLeadingNum(row[dgCol.idx] ?? ""), dgCol.negDg);
         if (!dgNum) continue;
         const tempK = dgCol.fixedTempK ?? rowTempK;
         if (tempK === null || tempK < 150 || tempK > 1600) continue;
@@ -663,8 +677,14 @@ export function scanChemGibbsVantHoff(text: string): AdvancedFinding[] {
         if (dgCol.dhIdx >= 0 && dgCol.dsIdx >= 0) {
           const pKey = `${dgCol.dhIdx}:${dgCol.dsIdx}`;
           const prev = carryByPair.get(pKey) ?? { dh: null, ds: null };
-          const dhCell = parseLeadingNum(row[dgCol.dhIdx] ?? "");
-          const dsCell = parseLeadingNum(row[dgCol.dsIdx] ?? "");
+          const negDh =
+            hasNegThermoHeaderPrefix(leafs[dgCol.dhIdx] ?? "", "H") ||
+            hasNegThermoHeaderPrefix(supers[dgCol.dhIdx] ?? "", "H");
+          const negDs =
+            hasNegThermoHeaderPrefix(leafs[dgCol.dsIdx] ?? "", "S") ||
+            hasNegThermoHeaderPrefix(supers[dgCol.dsIdx] ?? "", "S");
+          const dhCell = applyThermoHeaderSign(parseLeadingNum(row[dgCol.dhIdx] ?? ""), negDh);
+          const dsCell = applyThermoHeaderSign(parseLeadingNum(row[dgCol.dsIdx] ?? ""), negDs);
 
           if (dhCell !== null && dsCell !== null) {
             carryByPair.set(pKey, { dh: dhCell, ds: dsCell });
@@ -822,6 +842,7 @@ export function scanChemBetPorosity(text: string): AdvancedFinding[] {
   const vMicroRe = /(?:^|[\s(|])(?:V\s*[_-]?\s*mic(?:ro)?|Vmic(?:ro)?|micropor(?:e|ous)\s+vol(?:ume)?)(?!\s*(?:fraction|%|\(\s*%\s*\)))/i;
   const vMesoRe = /(?:^|[\s(|])(?:V\s*[_-]?\s*mes(?:o)?|Vmes(?:o)?|mesopor(?:e|ous)\s+vol(?:ume)?)(?!\s*(?:fraction|%|\(\s*%\s*\)))/i;
   const dExplicit4VSRe = /(?:4\s*V\s*\/\s*(?:S|A)|average\s+pore\s+diameter\s*\(\s*4V|BET\s+(?:average\s+)?pore\s+(?:diameter|size|width))/i;
+  const dAnyRe = /(?:^|[\s(|])(?:D\s*[_-]?\s*(?:av(?:g|erage)?|p|mean|pore)\b|average\s+pore\s+(?:diameter|size|width)|pore\s+(?:diameter|size|width))/i;
   const nonBetDiamRe = /\b(?:bjh|dft|nldft|qsdft|hk|sf|horvath|saito|desorption|adsorption\s+branch|peak|mode|median|radius|radii|r\s*[_-]?p|barrett|macropore|micropore\s+(?:diameter|size|width))\b/i;
 
   for (const tbl of tables) {
@@ -836,6 +857,7 @@ export function scanChemBetPorosity(text: string): AdvancedFinding[] {
     const vMicroIdx = leafs.findIndex((h) => vMicroRe.test(h) && !/%/.test(h) && !/\b(?:ratio|fraction|co2)\b/i.test(h));
     const vMesoIdx = leafs.findIndex((h) => vMesoRe.test(h) && !/%/.test(h) && !/\b(?:ratio|fraction)\b/i.test(h));
     const d4vsIdx = hdrs.findIndex((h) => dExplicit4VSRe.test(h) && !nonBetDiamRe.test(h) && !/%/.test(h));
+    const dAnyIdx = d4vsIdx >= 0 ? d4vsIdx : hdrs.findIndex((h) => dAnyRe.test(h) && !/%/.test(h));
 
     if (sBetIdx < 0 && vTotalIdx < 0) continue;
 
@@ -843,6 +865,7 @@ export function scanChemBetPorosity(text: string): AdvancedFinding[] {
     const vMicScale = vMicroIdx >= 0 ? detectPoreVolumeUnitToCm3G(hdrs[vMicroIdx] ?? "") : null;
     const vMesScale = vMesoIdx >= 0 ? detectPoreVolumeUnitToCm3G(hdrs[vMesoIdx] ?? "") : null;
     const dUnitScale = d4vsIdx >= 0 ? detectDiameterUnitToNm(hdrs[d4vsIdx] ?? "") : null;
+    const dAnyUnitScale = dAnyIdx >= 0 ? detectDiameterUnitToNm(hdrs[dAnyIdx] ?? "") : null;
 
     for (const row of tbl.rows) {
       const sample = (row[0] ?? "").trim();
@@ -925,7 +948,27 @@ export function scanChemBetPorosity(text: string): AdvancedFinding[] {
       }
 
       if (sBet && sExt && sBet.val > 1 && sExt.val > 0) {
-        if (sExt.val > sBet.val * 1.15 + 5) {
+        const rawMicCell = sMicroIdx >= 0 ? (row[sMicroIdx] ?? "").trim() : "";
+        const sMicroSuppressed =
+          sMicroIdx >= 0 &&
+          (sMic !== null
+            ? sMic.val <= 0
+            : /^(?:|[-–—−]+|n\/?[ad]\.?|n\.?[ad]\.?|b\.?d\.?l\.?|below\s+detection|undetect\w*|nil|none)$/i.test(
+                rawMicCell,
+              ));
+        const dAnyVal = dAnyIdx >= 0 ? parseLeadingNum(row[dAnyIdx] ?? "") : null;
+        const dAnyNm =
+          dAnyVal && dAnyVal.val > 0 && dAnyUnitScale !== null
+            ? dAnyVal.val * dAnyUnitScale
+            : vTot && vTotScale !== null && vTot.val > 0
+              ? computeCylindricalPoreDiameterNm(vTot.val * vTotScale, sBet.val)
+              : null;
+        const isTPlotNegInterceptArtifact =
+          sMicroSuppressed &&
+          sBet.val < 100 &&
+          sExt.val <= sBet.val * 1.5 &&
+          (dAnyNm === null || dAnyNm > 5);
+        if (sExt.val > sBet.val * 1.15 + 5 && !isTPlotNegInterceptArtifact) {
           const key = `sext>sbet:${sample}:${sExt.raw}:${sBet.raw}`;
           if (!seen.has(key)) {
             seen.add(key);

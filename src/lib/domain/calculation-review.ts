@@ -22,28 +22,28 @@ type Run = <T>(name: string, scan: () => T, fallback: T) => T;
 export function reviewCalculations(text: string, run: Run = (_, scan) => scan()) {
   const matches: (CalculationMatch & { position: number })[] = [];
   const seen = new Set<string>();
-  let inconclusive = 0;
+  const unresolved: CalculationMatch[] = [];
 
   function record(quote: string, position: number, proof: Proof | undefined, advice: string) {
     const key = JSON.stringify(proof ?? quote);
     if (seen.has(key)) return;
     seen.add(key);
-    if (!proof || position < 0 || contextLimit(text, position, quote.length, proof.method)) {
-      inconclusive++;
-      return;
-    }
+    const defer = (reason: string) => {
+      unresolved.push({ label: proof ? methods[proof.method][0] : "Reported result", quote, reason, advice });
+    };
+    if (!proof || position < 0) return defer("The extracted text lacks a usable calculation or source location.");
+    const limit = contextLimit(text, position, quote.length, proof.method);
+    if (limit) return defer(limit);
     const { method, inputs, reported } = proof;
     let replay;
     try {
       replay = calculate(proof);
     } catch {
-      inconclusive++;
-      return;
+      return defer("PubBug could not confirm this calculation with the reported values. Check the original inputs and method.");
     }
     if (replay.mismatch || replay.inconclusive ||
       (method === "ciBound" && [Number(reported), ...inputs].some(value => value <= 0))) {
-      inconclusive++;
-      return;
+      return defer("PubBug could not confirm this calculation with the reported values. Check the original inputs and method.");
     }
     const label = methods[method][0];
     const reason = method === "percent" ? Number(Number(replay.result).toPrecision(6)) + "% from the counts"
@@ -78,7 +78,7 @@ export function reviewCalculations(text: string, run: Run = (_, scan) => scan())
   }, []);
   const calculationReview: CalculationReview = {
     matches: matches.toSorted((a, b) => a.position - b.position).map(({ position: _, ...match }) => match),
-    inconclusive,
+    inconclusive: unresolved.length,
   };
-  return { numbers, numberChecks, statChecks, grimChecks, calculationReview };
+  return { numbers, numberChecks, statChecks, grimChecks, calculationReview, unresolved };
 }

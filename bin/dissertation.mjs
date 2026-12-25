@@ -1,18 +1,33 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
-import { readFile, realpath, writeFile } from "node:fs/promises";
-import { basename, dirname, extname, isAbsolute, relative, resolve } from "node:path";
+import { readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
+import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const USAGE = [
   "Usage:",
   "  node bin/dissertation.mjs inventory <file.pdf|file.tex|file.md|file.txt> [--stub] [--stub-format yaml|json] [--out <file>]",
   "  node bin/dissertation.mjs audit <file.pdf|file.tex|file.md|file.txt> [--chapter <id>] [--chapters <id1,id2>] [--plan <coverage.json>] [--out <file>]",
-  "  node bin/dissertation.mjs validate <source-inventory.json> --plan <coverage.json> [--out <file>]",
+  "  node bin/dissertation.mjs validate [<source-inventory.json>] [--plan <coverage.json>] [--disagreements <file.json>] [--availability <file.json>] [--out <file>]",
+  "  node bin/dissertation.mjs lean-audit <file.lean|dir> [--inventory <source-inventory.json>] [--theorem-map <map.json>] [--strict] [--out <file>]",
+  "  node bin/dissertation.mjs pdf-links <file.pdf> [--flag-mutable-blobs] [--no-tex-tokens] [--strict] [--out <file>]",
 ].join("\n");
 
 const TEX_INCLUDE_RE = /\\(input|include|subfile)\s*\{([^}]+)\}/g;
 const MAX_TEX_EXPANSIONS = 256;
+const LEAN_SKIP_DIRS = new Set([".git", "node_modules", ".lake"]);
+
+const FLAGS_WITH_VALUES = new Set([
+  "--out",
+  "--plan",
+  "--stub-format",
+  "--chapter",
+  "--chapters",
+  "--disagreements",
+  "--availability",
+  "--inventory",
+  "--theorem-map",
+]);
 
 function getFlagValue(argv, flagName) {
   const idx = argv.indexOf(flagName);
@@ -40,12 +55,11 @@ function getChapterFilterArgs(argv) {
 }
 
 function getPositionalArgs(argv) {
-  const flagsWithValues = new Set(["--out", "--plan", "--stub-format", "--chapter", "--chapters"]);
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i];
     if (!token) continue;
-    if (flagsWithValues.has(token)) {
+    if (FLAGS_WITH_VALUES.has(token)) {
       i++;
       continue;
     }
@@ -177,42 +191,181 @@ async function loadInputDocument(filePath, pdfExtract) {
   return { input: text, filename, sourceSha256 };
 }
 
+async function collectLeanAuditFiles(targetPath) {
+  const info = await stat(targetPath);
+  if (info.isFile()) {
+    const content = await readFile(targetPath, "utf8");
+    return [{ name: basename(targetPath), content }];
+  }
+
+  const collected = [];
+  async function walk(dir) {
+    const entries = await readdir(dir, { withFileTypes: true });
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      if (entry.isDirectory()) {
+        if (LEAN_SKIP_DIRS.has(entry.name)) continue;
+        await walk(join(dir, entry.name));
+      } else if (entry.isFile()) {
+        const lower = entry.name.toLowerCase();
+        if (
+          lower.endsWith(".lean") ||
+          entry.name === "lake-manifest.json" ||
+          entry.name === "lean-toolchain"
+        ) {
+          const full = join(dir, entry.name);
+          const relName = relative(targetPath, full).split("\\").join("/");
+          const content = await readFile(full, "utf8");
+          collected.push({ name: relName, content });
+        }
+      }
+    }
+  }
+  await walk(targetPath);
+  return collected;
+}
+
+async function emitOutput(outPath, output) {
+  if (outPath) {
+    await writeFile(resolve(outPath), output, "utf8");
+  } else {
+    process.stdout.write(output);
+  }
+}
+
 export async function runDissertationCli(argv) {
   const args = Array.isArray(argv) ? argv : [];
   const [cmd, ...rest] = args;
-  if (!cmd || (cmd !== "inventory" && cmd !== "audit" && cmd !== "validate")) {
+  const supported = new Set(["inventory", "audit", "validate", "lean-audit", "pdf-links"]);
+  if (!cmd || !supported.has(cmd)) {
     console.error(USAGE);
     return 1;
   }
 
   const positional = getPositionalArgs(rest);
   const targetArg = positional[0];
-  if (!targetArg) {
-    console.error(USAGE);
-    return 1;
-  }
-
-  const targetPath = resolve(targetArg);
   const outPath = getFlagValue(rest, "--out");
   const { require } = await import("../scripts/load-engine.mjs");
   const invMod = require("../src/lib/forensics/dissertation-inventory.ts");
 
   if (cmd === "validate") {
     const planPath = getFlagValue(rest, "--plan");
-    if (!planPath) {
+    const disagreementsPath = getFlagValue(rest, "--disagreements");
+    const availabilityPath = getFlagValue(rest, "--availability");
+
+    if (!planPath && !disagreementsPath && !availabilityPath) {
       console.error(USAGE);
       return 1;
     }
-    const rawInventory = JSON.parse(await readFile(targetPath, "utf8"));
-    const rawPlan = JSON.parse(await readFile(resolve(planPath), "utf8"));
-    const validation = invMod.validateInventoryCoverage(rawInventory, rawPlan);
-    const output = `${JSON.stringify(validation, null, 2)}\n`;
-    if (outPath) {
-      await writeFile(resolve(outPath), output, "utf8");
-    } else {
-      process.stdout.write(output);
+    if (planPath && !targetArg) {
+      console.error(USAGE);
+      return 1;
     }
-    return validation.valid ? 0 : 2;
+
+    const rawInventory = targetArg
+      ? JSON.parse(await readFile(resolve(targetArg), "utf8"))
+      : undefined;
+
+    const coverageValidation = planPath
+      ? invMod.validateInventoryCoverage(
+          rawInventory,
+          JSON.parse(await readFile(resolve(planPath), "utf8")),
+        )
+      : undefined;
+
+    const disagreementsValidation = disagreementsPath
+      ? invMod.validateDisagreementRecords(
+          JSON.parse(await readFile(resolve(disagreementsPath), "utf8")),
+          rawInventory ? { inventory: rawInventory } : undefined,
+        )
+      : undefined;
+
+    const availabilityValidation = availabilityPath
+      ? invMod.validateAvailabilityLedger(
+          JSON.parse(await readFile(resolve(availabilityPath), "utf8")),
+        )
+      : undefined;
+
+    const allValid =
+      (coverageValidation ? coverageValidation.valid : true) &&
+      (disagreementsValidation ? disagreementsValidation.valid : true) &&
+      (availabilityValidation ? availabilityValidation.valid : true);
+
+    let payload;
+    if (coverageValidation && !disagreementsValidation && !availabilityValidation) {
+      payload = coverageValidation;
+    } else if (coverageValidation) {
+      payload = {
+        ...coverageValidation,
+        valid: allValid,
+        ...(disagreementsValidation ? { disagreementsValidation } : {}),
+        ...(availabilityValidation ? { availabilityValidation } : {}),
+      };
+    } else {
+      payload = {
+        valid: allValid,
+        ...(disagreementsValidation ? { disagreementsValidation } : {}),
+        ...(availabilityValidation ? { availabilityValidation } : {}),
+      };
+    }
+    await emitOutput(outPath, `${JSON.stringify(payload, null, 2)}\n`);
+    return allValid ? 0 : 2;
+  }
+
+  if (!targetArg) {
+    console.error(USAGE);
+    return 1;
+  }
+
+  const targetPath = resolve(targetArg);
+
+  if (cmd === "lean-audit") {
+    const leanMod = require("../src/lib/forensics/lean-audit.ts");
+    const files = await collectLeanAuditFiles(targetPath);
+    const report = leanMod.auditLeanFiles(files);
+
+    const inventoryPath = getFlagValue(rest, "--inventory");
+    const theoremMapPath = getFlagValue(rest, "--theorem-map");
+    let theoremCrossCheck;
+
+    if (inventoryPath || theoremMapPath) {
+      const invObj = inventoryPath
+        ? JSON.parse(await readFile(resolve(inventoryPath), "utf8"))
+        : undefined;
+      const statements = Array.isArray(invObj?.statements) ? invObj.statements : [];
+      const theoremMap = theoremMapPath
+        ? JSON.parse(await readFile(resolve(theoremMapPath), "utf8"))
+        : undefined;
+      theoremCrossCheck = leanMod.crossCheckLeanTheoremInventory(report, statements, theoremMap);
+    }
+
+    const payload = theoremCrossCheck ? { ...report, theoremCrossCheck } : report;
+    await emitOutput(outPath, `${JSON.stringify(payload, null, 2)}\n`);
+
+    const strict = rest.includes("--strict");
+    if (strict) {
+      const hasSevere = report.summary.critical > 0 || report.summary.high > 0;
+      const missingProofs = Boolean(theoremCrossCheck && !theoremCrossCheck.allMappedProved);
+      if (hasSevere || missingProofs) {
+        return 2;
+      }
+    }
+    return 0;
+  }
+
+  if (cmd === "pdf-links") {
+    const pdfLinksMod = require("../src/lib/forensics/pdf-links-audit.ts");
+    const rawBytes = await readFile(targetPath);
+    const report = await pdfLinksMod.auditPdfHyperlinks(new Uint8Array(rawBytes), {
+      filename: basename(targetPath),
+      flagMutableGitBlobs: rest.includes("--flag-mutable-blobs"),
+      checkUnresolvedTexTokens: !rest.includes("--no-tex-tokens"),
+    });
+    await emitOutput(outPath, `${JSON.stringify(report, null, 2)}\n`);
+    if (rest.includes("--strict") && !report.clean) {
+      return 2;
+    }
+    return 0;
   }
 
   const pdfExtract = require("../src/lib/forensics/pdf-extract.ts");
@@ -228,11 +381,7 @@ export async function runDissertationCli(argv) {
     const output = stubMode
       ? invMod.buildInventoryPlanStub(inventory, stubFormat)
       : `${JSON.stringify(inventory, null, 2)}\n`;
-    if (outPath) {
-      await writeFile(resolve(outPath), output, "utf8");
-    } else {
-      process.stdout.write(output);
-    }
+    await emitOutput(outPath, output);
     return 0;
   }
 
@@ -250,12 +399,7 @@ export async function runDissertationCli(argv) {
     ...(coveragePlan ? { coveragePlan } : {}),
     ...(chapterIds.length > 0 ? { chapterIds } : {}),
   });
-  const output = `${JSON.stringify(report, null, 2)}\n`;
-  if (outPath) {
-    await writeFile(resolve(outPath), output, "utf8");
-  } else {
-    process.stdout.write(output);
-  }
+  await emitOutput(outPath, `${JSON.stringify(report, null, 2)}\n`);
   if (
     chapterIds.length > 0 &&
     report.totals.chaptersAudited === 0 &&

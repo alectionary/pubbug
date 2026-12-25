@@ -6,3 +6,4 @@ if ! curl -fsS --max-time 20 "$base/pubbug-extension.zip" | cmp public/pubbug-ex
   exit 1
 fi
 node scripts/check-cards.mjs
+if [[ "$base" == "https://pubbug.org" ]]; then node scripts/check-correspondence.mjs; fi

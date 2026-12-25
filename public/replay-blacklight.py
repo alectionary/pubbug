@@ -1,4 +1,6 @@
+import gzip
 import hashlib
+import sys
 import io
 import math
 import pathlib
@@ -83,18 +85,27 @@ def kernels():
             check((sheet.title,shift),actual,np.where(target==0,u,target+2*u-1),0.000005)
 
 
-def spectra():
+def spectra(export=None):
     book = workbook("0", "d8e57c6a3c7a86260de25ec78f83a06298ef6989aa7c7b4c8d53e58198c5b30c")
     draws = np.random.RandomState(42).normal(0,0.5,14937)
     for day in (0,3,6,9):
         sheet = book[f"FTIR (t={day})"]
         a,b,c = np.array(list(sheet.iter_rows(min_row=2,max_row=7470,min_col=2,max_col=4,values_only=True)),float).T
+        if export is not None:
+            for row, (first, second, third) in enumerate(zip(a,b,c), 2):
+                export.write(f"{day},{row},{float(first)},{float(second)},{float(third)}\n".encode())
         for shift in (0,1):
             check((day,"R2 interior",shift),b[1:-1]-a[1:-1],draws[shift:7467+shift],5e-9)
             check((day,"R3",shift),c-a,draws[7467+shift:14936+shift],5e-9)
 
 
 if __name__ == "__main__":
-    features()
-    kernels()
-    spectra()
+    if sys.argv[1:] == ["--spectra"]:
+        with open("spectra.csv.gz", "wb") as target:
+            with gzip.GzipFile(filename="", fileobj=target, mode="wb", mtime=0) as export:
+                export.write(b"day,row,B,C,D\n")
+                spectra(export)
+    else:
+        features()
+        kernels()
+        spectra()

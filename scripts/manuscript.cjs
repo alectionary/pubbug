@@ -21,7 +21,7 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3974";
       const buffer = await page.pdf();
       await page.goto(base, { waitUntil: "networkidle" });
       await page.locator("nav .nav-more summary").click();
-      await page.getByRole("link",{name:"Check a private draft",exact:true}).click();
+      await page.locator("nav").getByRole("link",{name:"Private notebook",exact:true}).click();
       await page.waitForLoadState("networkidle");
       await page.getByText("Nothing you check here is published.").waitFor();
       assert.equal(await page.locator(".custody-lane-grid [role=tab]").count(), 2);

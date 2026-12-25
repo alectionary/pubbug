@@ -67,6 +67,15 @@ export function readingFor(c: UnifiedCase) {
 export const readings = STATIC_CASES.map(readingFor);
 export type Reading = ReturnType<typeof readingFor>;
 
+export function readingInvitation(item: Reading) {
+  return [
+    "Could you check " + item.place + " in this paper?",
+    item.question,
+    "Start with the source. We can compare notes afterwards, even if the answer is unclear.",
+    "https://pubbug.org" + item.path + "?via=invite",
+  ].join("\n");
+}
+
 export type PeerSplit = {
   matched: number;
   differed: number;

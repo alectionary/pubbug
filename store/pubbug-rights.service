@@ -1,0 +1,19 @@
+[Unit]
+Description=PubBug article rights verification and text ingestion
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=pubbug-rights
+WorkingDirectory=/srv/pubbug-rights
+ExecStartPre=+/usr/sbin/runuser -u pubbug-literature -- /usr/bin/python3 -B /opt/pubbug/rights/scripts/mirror_feed.py
+ExecStart=/usr/bin/python3 -B /opt/pubbug/rights/scripts/mirror_rights.py /srv/pubbug-rights/library.sqlite --queue /srv/pubbug-literature/mirror-ids.txt --limit 120
+Nice=15
+CPUQuota=30%
+MemoryMax=384M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/pubbug-rights
+PrivateTmp=yes
+TimeoutStartSec=18min

@@ -113,6 +113,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <link
           rel="alternate"
           type="application/json"
+          href="/api/library"
+          title="Open paper library catalogue (JSON)"
+        />
+        <link
+          rel="alternate"
+          type="application/json"
           href="/papers.json"
           title="All PubBug paper records (JSON)"
         />
@@ -181,6 +187,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <a href="/compute">Volunteer computing</a>
               <a href="/research.txt">Agent research guide</a>
               <a href="/openapi.json">OpenAPI spec (JSON)</a>
+              <a href="/library">Open paper library</a>
               <a href="/papers.json">Paper records index</a>
               <a href="/sources.json">Shared datasets &amp; code</a>
               <a href="/leaderboard.json">Contributor activity (JSON)</a>

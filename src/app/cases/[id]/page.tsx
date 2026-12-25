@@ -1,3 +1,5 @@
+import { onMap, reviewReference } from "@/lib/research-map";
+import { Correspondence } from "@/components/Correspondence";
 import { interpretation, journalLabel, revisionLabel, sourceLinks } from "@/lib/domain/finding-context";
 import { EvidenceRecord, RevisionNotice } from "@/components/EvidenceRecord";
 import { scopeOfFinding, hasAuthorReply } from "@/lib/domain/accountability";
@@ -284,6 +286,7 @@ export default async function Page({ params }: Props) {
     .join("\n");
 
   const isCommunityProof = c.origin === "community" && c.slug.startsWith("C-");
+  const mapReference = onMap(c) ? reviewReference(c) : undefined;
   const isProofCase = Boolean(c.proof && c.pbId);
   const guidedSource =
     c.slug === feature
@@ -476,7 +479,7 @@ export default async function Page({ params }: Props) {
             <div>Reported by <a href="/@bunsen">Bunsen</a> · <time>{c.publishedAt}</time> · {c.caseId}</div>
             <div>{debate ? <a href="#discussion">{debate.reports.length} {debate.reports.length === 1 ? "report" : "reports"}{debate.label && " · " + debate.label}</a> : "Community review unavailable"}</div>
             <div>Journal action — {bounds.sourceStatus === "corrected" ? "Correction" : bounds.sourceStatus === "retracted" ? "Retraction" : "None recorded"}</div>
-            {!!c.correspondence?.eventCount && <div>Correspondence with {c.correspondence.office || "the journal"} · {c.correspondence.status.replaceAll("-", " ")} · {c.correspondence.lastEventDate}</div>}
+            <Correspondence item={c}/>
             {c.publicUpdates?.map((link, index) => <a key={link} href={link}>Public update {index + 1}</a>)}
             <details>
               <summary>Publication history and downloads</summary>
@@ -900,6 +903,7 @@ export default async function Page({ params }: Props) {
 
             {isProofCase && c.pbId ? (
               <Review
+                mapReference={mapReference}
                 target={target}
                 autoOpen
               {...(c.origin === "community" ? {} : { scope })}
@@ -913,6 +917,7 @@ export default async function Page({ params }: Props) {
             ) : (
               comments && (
                 <Guided
+                  mapReference={mapReference}
                   target={target}
               {...(c.origin === "community" ? {} : { scope })}
                   doi={c.doi}
@@ -933,6 +938,9 @@ export default async function Page({ params }: Props) {
               <div className="actions">
                 <a href={studioLink(c.slug) + "&agent=codex#load"}>Use Codex</a>
                 <a href={studioLink(c.slug) + "&agent=claude#load"}>Use Claude Code</a>
+                <a href={studioLink(c.slug) + "&agent=gemini#load"}>Use Gemini CLI</a>
+                <a href={studioLink(c.slug) + "&agent=grok#load"}>Use Grok Build</a>
+                <a href={studioLink(c.slug) + "&agent=agy#load"}>Use Antigravity</a>
               </div>
             </details>
           </section>

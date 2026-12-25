@@ -8,7 +8,7 @@ type Work = {
   ids?: { pmid?: string; pmcid?: string };
 };
 
-export async function fetchOpenAlexBatch(identifiers: string[]) {
+export async function fetchOpenAlexBatch(identifiers: string[], timeoutMs = 7000) {
   const map = new Map<string, Work>();
   const filters: string[] = [];
   for (const kind of ["doi", "pmid"]) {
@@ -28,9 +28,12 @@ export async function fetchOpenAlexBatch(identifiers: string[]) {
       });
       const response = await fetch("https://api.openalex.org/works?" + params, {
         headers: { "User-Agent": "PubBug/1 (https://pubbug.org)" },
-        signal: AbortSignal.timeout(7000),
+        signal: AbortSignal.timeout(timeoutMs),
       });
-      if (!response.ok) return;
+      if (!response.ok) {
+        await response.body?.cancel();
+        return;
+      }
       const data: {results?: Work[]} = await response.json();
       for (const work of data.results || []) {
         const pmid = work.ids?.pmid?.match(/(\d{5,9})\/?$/)?.[1];
