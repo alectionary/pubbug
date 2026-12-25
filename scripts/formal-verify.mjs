@@ -64,25 +64,28 @@ async function runTlc(javaBin, jarPath, moduleName, mutateFn) {
     }
     await cp(cfgSrc, cfgDst);
 
+    const args = [
+      "-XX:+UseParallelGC",
+      "-cp",
+      jarPath,
+      "tlc2.TLC",
+      "-nowarning",
+      "-workers",
+      "auto",
+      "-cleanup",
+    ];
+    if (mutateFn) {
+      args.push("-deadlock");
+    }
+    args.push("-config", cfgDst, tlaDst);
+
     const started = Date.now();
     try {
-      const out = execFileSync(
-        javaBin,
-        [
-          "-XX:+UseParallelGC",
-          "-cp",
-          jarPath,
-          "tlc2.TLC",
-          "-workers",
-          "auto",
-          "-deadlock",
-          "-cleanup",
-          "-config",
-          cfgDst,
-          tlaDst,
-        ],
-        { cwd: workDir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
-      );
+      const out = execFileSync(javaBin, args, {
+        cwd: workDir,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      });
       const statesMatch = out.match(/(\d+)\s+states generated,\s+(\d+)\s+distinct states found/);
       return {
         ok: true,
@@ -125,6 +128,7 @@ async function runEscapeCheck(javaBin, jarPath, moduleName, invariantName) {
           "-cp",
           jarPath,
           "tlc2.TLC",
+          "-nowarning",
           "-workers",
           "1",
           "-deadlock",
@@ -196,23 +200,47 @@ async function runZ3(z3Bin, mutateFn) {
   }
 }
 
+function runZ3PythonSuite() {
+  const started = Date.now();
+  try {
+    const out = execFileSync("python3", ["-B", join(formalDir, "verify_pubbug_z3.py")], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    return { ok: true, durationMs: Date.now() - started, output: out };
+  } catch (err) {
+    const combined =
+      (typeof err.stdout === "string" ? err.stdout : "") +
+      "\n" +
+      (typeof err.stderr === "string" ? err.stderr : "");
+    return { ok: false, durationMs: Date.now() - started, output: combined };
+  }
+}
+
 async function main() {
   const selected = only
     ? new Set(only.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean))
-    : new Set(["clearinghouse", "moderation", "ideas", "credits", "antifp"]);
+    : new Set(["clearinghouse", "mesh", "onboarding", "moderation", "ideas", "credits", "antifp"]);
 
   const needTlc =
     selected.has("clearinghouse") ||
+    selected.has("mesh") ||
+    selected.has("onboarding") ||
     selected.has("moderation") ||
     selected.has("ideas") ||
     selected.has("credits");
   const needZ3 = selected.has("antifp");
 
+  const home = homedir();
   const javaBin = needTlc
     ? findExecutable([
+        process.env.JAVA_BIN || "",
+        join(home, "tools", "jdk-21.0.13+9", "Contents", "Home", "bin", "java"),
         process.env.JAVA_HOME ? join(process.env.JAVA_HOME, "bin", "java") : "",
-        "/opt/homebrew/opt/openjdk@17/bin/java",
         "/opt/homebrew/opt/openjdk@25/bin/java",
+        "/opt/homebrew/opt/openjdk@21/bin/java",
+        "/opt/homebrew/opt/openjdk@17/bin/java",
         "/opt/homebrew/opt/openjdk/bin/java",
         "java",
       ])
@@ -224,8 +252,8 @@ async function main() {
 
   if (needTlc && (!javaBin || !jarPath)) {
     const missing = !javaBin
-      ? "Java runtime not found (install openjdk@17 or set JAVA_HOME)."
-      : "tla2tools.jar not found (set PUBBUG_TLA2TOOLS or place at ~/.cache/pubbug-formal/tla2tools-1.7.4.jar).";
+      ? "Java runtime not found (install openjdk@21 or set JAVA_HOME)."
+      : "tla2tools.jar not found (set PUBBUG_TLA2TOOLS or place at ~/.local/share/tlaplus/1.7.4/tla2tools.jar).";
     console.error(missing);
     process.exit(1);
   }
@@ -264,6 +292,108 @@ async function main() {
         });
         if (!esc.ok) allPassed = false;
       }
+    }
+  }
+
+  if (selected.has("mesh")) {
+    const res = await runTlc(javaBin, jarPath, "AgentVerificationMesh");
+    results.push({
+      model: "AgentVerificationMesh",
+      engine: "TLC",
+      ok: res.ok,
+      durationMs: res.durationMs,
+      statesGenerated: res.statesGenerated,
+      distinctStates: res.distinctStates,
+      violatedInvariant: res.violatedInvariant || null,
+    });
+    if (!res.ok) {
+      allPassed = false;
+      if (!asJson) console.error(res.output);
+    }
+    if (proveGuards) {
+      const mutBlind = await runTlc(javaBin, jarPath, "AgentVerificationMesh", (src) =>
+        src.replace(
+          "/\\ unblinded' = [unblinded EXCEPT ![a] = FALSE]",
+          "/\\ unblinded' = [unblinded EXCEPT ![a] = TRUE]",
+        ),
+      );
+      const blindCaught = !mutBlind.ok && mutBlind.violatedInvariant === "InvBlindBeforeCommit";
+      results.push({
+        model: "AgentVerificationMesh:mutation(unblind-on-claim)",
+        engine: "TLC",
+        ok: blindCaught,
+        durationMs: mutBlind.durationMs,
+        violatedInvariant: mutBlind.violatedInvariant,
+      });
+      if (!blindCaught) allPassed = false;
+
+      const mutFamily = await runTlc(javaBin, jarPath, "AgentVerificationMesh", (src) =>
+        src.replace(
+          "\\E a, b \\in S : a # b /\\ Family(a) # Family(b)",
+          "\\E a, b \\in S : a # b",
+        ),
+      );
+      const familyCaught =
+        !mutFamily.ok &&
+        (mutFamily.violatedInvariant === "InvSameFamilyAloneNeverCorroborates" ||
+          mutFamily.violatedInvariant === "InvCrossModelQuorum");
+      results.push({
+        model: "AgentVerificationMesh:mutation(allow-same-family-quorum)",
+        engine: "TLC",
+        ok: familyCaught,
+        durationMs: mutFamily.durationMs,
+        violatedInvariant: mutFamily.violatedInvariant,
+      });
+      if (!familyCaught) allPassed = false;
+    }
+  }
+
+  if (selected.has("onboarding")) {
+    const res = await runTlc(javaBin, jarPath, "AgentOnboarding");
+    results.push({
+      model: "AgentOnboarding",
+      engine: "TLC",
+      ok: res.ok,
+      durationMs: res.durationMs,
+      statesGenerated: res.statesGenerated,
+      distinctStates: res.distinctStates,
+      violatedInvariant: res.violatedInvariant || null,
+    });
+    if (!res.ok) {
+      allPassed = false;
+      if (!asJson) console.error(res.output);
+    }
+    if (proveGuards) {
+      const mutPreflight = await runTlc(javaBin, jarPath, "AgentOnboarding", (src) =>
+        src.replace("    /\\ (~isDiscrepancy \\/ preflightOk)\n", ""),
+      );
+      const preflightCaught =
+        !mutPreflight.ok &&
+        mutPreflight.violatedInvariant === "InvContributionsAlwaysBadgedAndPrechecked";
+      results.push({
+        model: "AgentOnboarding:mutation(drop-discrepancy-preflight)",
+        engine: "TLC",
+        ok: preflightCaught,
+        durationMs: mutPreflight.durationMs,
+        violatedInvariant: mutPreflight.violatedInvariant,
+      });
+      if (!preflightCaught) allPassed = false;
+
+      const mutRevoke = await runTlc(javaBin, jarPath, "AgentOnboarding", (src) =>
+        src.replace(
+          '    /\\ status\' = "REVOKED"\n    /\\ claimCodeActive\' = FALSE\n    /\\ activeEpoch\' = 0',
+          '    /\\ status\' = "REVOKED"\n    /\\ claimCodeActive\' = FALSE\n    /\\ activeEpoch\' = activeEpoch',
+        ),
+      );
+      const revokeCaught = !mutRevoke.ok && mutRevoke.violatedInvariant === "InvRevokedHasZeroEpoch";
+      results.push({
+        model: "AgentOnboarding:mutation(keep-epoch-on-revoke)",
+        engine: "TLC",
+        ok: revokeCaught,
+        durationMs: mutRevoke.durationMs,
+        violatedInvariant: mutRevoke.violatedInvariant,
+      });
+      if (!revokeCaught) allPassed = false;
     }
   }
 
@@ -379,6 +509,17 @@ async function main() {
       failedChecks: res.failed.map((f) => f.name),
     });
     if (!res.ok) allPassed = false;
+    const pyRes = runZ3PythonSuite();
+    results.push({
+      model: "verify_pubbug_z3.py (19 UNSAT + 1 sanity + 8 SAT mutants)",
+      engine: "Z3",
+      ok: pyRes.ok,
+      durationMs: pyRes.durationMs,
+    });
+    if (!pyRes.ok) {
+      allPassed = false;
+      if (!asJson) console.error(pyRes.output);
+    }
     if (proveGuards) {
       const mut = await runZ3(z3Bin, (src) =>
         src.replace("(or (< secondDiffR 0.75)", "(or (< secondDiffR 0.50)"),

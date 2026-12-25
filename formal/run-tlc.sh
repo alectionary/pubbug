@@ -28,46 +28,46 @@ JAVA="$(find_java)" || { echo "FAIL: No working Java runtime found for TLC" >&2;
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-echo "Checking hardened PubBug clearinghouse & preflight model (PubBugClearinghouse.tla)..."
-"$JAVA" -XX:+UseParallelGC -cp "$JAR" tlc2.TLC -deadlock -workers 1 -metadir "$TMP/meta-hardened" \
-  -config "$DIR/PubBugClearinghouse.cfg" "$DIR/PubBugClearinghouse.tla" > "$TMP/hardened.out" 2>&1 || {
-  cat "$TMP/hardened.out"
-  exit 1
+run_hardened() {
+  local mod="$1"
+  local workers="$2"
+  echo "Checking hardened model (${mod}.tla, deadlock check enabled)..."
+  "$JAVA" -XX:+UseParallelGC -cp "$JAR" tlc2.TLC -nowarning -workers "$workers" -checkpoint 0 \
+    -metadir "$TMP/meta-${mod}" -config "$DIR/${mod}.cfg" "$DIR/${mod}.tla" > "$TMP/${mod}.out" 2>&1 || {
+    cat "$TMP/${mod}.out"
+    exit 1
+  }
+  grep -E "Model checking completed|states generated" "$TMP/${mod}.out"
 }
-grep -E "Model checking completed|states generated" "$TMP/hardened.out"
+
+run_hardened "PubBugClearinghouse" "1"
+run_hardened "AgentVerificationMesh" "2"
+run_hardened "AgentOnboarding" "1"
+run_hardened "PubBugModeration" "2"
+run_hardened "PrivateAuditCredits" "1"
+run_hardened "PubBugIdeas" "auto"
 
 cp "$DIR/PubBugClearinghouseEscapes.tla" "$TMP/PubBugClearinghouseEscapes.tla"
+{
+  echo "SPECIFICATION Spec"
+  for inv in InvP1 InvP2 InvP3 InvP4 InvP5 InvP6; do
+    echo "INVARIANT ${inv}"
+  done
+} > "$TMP/PubBugClearinghouseEscapes.cfg"
+
+(cd "$TMP" && "$JAVA" -Xms16m -Xmx128m -cp "$JAR" tlc2.TLC -nowarning -deadlock -continue -workers 1 \
+  -checkpoint 0 -metadir "$TMP/meta-esc" -config "PubBugClearinghouseEscapes.cfg" \
+  "PubBugClearinghouseEscapes.tla") > "$TMP/esc.out" 2>&1 || true
+
 for inv in InvP1 InvP2 InvP3 InvP4 InvP5 InvP6; do
-  cat > "$TMP/${inv}.cfg" <<EOF
-SPECIFICATION Spec
-INVARIANT ${inv}
-EOF
-  if (cd "$TMP" && "$JAVA" -XX:+UseParallelGC -cp "$JAR" tlc2.TLC -deadlock -workers 1 -metadir "$TMP/meta-${inv}" \
-    -config "${inv}.cfg" "PubBugClearinghouseEscapes.tla") > "$TMP/${inv}.out" 2>&1; then
+  if ! grep -q "Invariant ${inv} is violated" "$TMP/esc.out"; then
     echo "FAIL: Negative control ${inv} did not fail on unhardened escape model" >&2
-    exit 1
-  fi
-  if ! grep -q "Invariant ${inv} is violated" "$TMP/${inv}.out"; then
-    cat "$TMP/${inv}.out"
+    cat "$TMP/esc.out"
     exit 1
   fi
   echo "PASS  Negative control ${inv} caught by TLC"
 done
 
-echo "Checking Blind Cross-Model Agent Verification Mesh (AgentVerificationMesh.tla)..."
-"$JAVA" -XX:+UseParallelGC -cp "$JAR" tlc2.TLC -deadlock -workers 2 -metadir "$TMP/meta-agent-mesh" \
-  -config "$DIR/AgentVerificationMesh.cfg" "$DIR/AgentVerificationMesh.tla" > "$TMP/agent-mesh.out" 2>&1 || {
-  cat "$TMP/agent-mesh.out"
-  exit 1
-}
-grep -E "Model checking completed|states generated" "$TMP/agent-mesh.out"
+python3 -B "$DIR/verify_pubbug_z3.py"
 
-echo "Checking Agent Self-Signup & Ownership Claim lifecycle (AgentOnboarding.tla)..."
-"$JAVA" -XX:+UseParallelGC -cp "$JAR" tlc2.TLC -deadlock -workers 1 -metadir "$TMP/meta-agent-onboarding" \
-  -config "$DIR/AgentOnboarding.cfg" "$DIR/AgentOnboarding.tla" > "$TMP/agent-onboarding.out" 2>&1 || {
-  cat "$TMP/agent-onboarding.out"
-  exit 1
-}
-grep -E "Model checking completed|states generated" "$TMP/agent-onboarding.out"
-
-echo "PubBug formal verification complete: Clearinghouse + Agent Verification Mesh + Agent Onboarding models hold (0 violations), 6/6 escape controls confirmed."
+echo "PubBug formal verification complete: all 6 TLA+ models deadlock-free (0 violations), 6/6 clearinghouse escapes + Z3 suite confirmed."

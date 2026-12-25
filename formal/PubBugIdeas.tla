@@ -138,12 +138,17 @@ AdminSetStatus(i, st, isAdmin) ==
         /\ clock' = now
   /\ UNCHANGED <<scientificEntriesCount, nextIdeaId, nextCommentId, ideaVotes, comments, commentVotes>>
 
+TerminalStutter ==
+  /\ (clock >= MaxClock \/ nextIdeaId > MaxIdeas)
+  /\ UNCHANGED vars
+
 Next ==
   \/ \E t \in Titles, v \in Voters : CreateIdea(t, v)
   \/ \E i \in DOMAIN ideas, v \in Voters, val \in {-1, 0, 1} : VoteIdea(i, v, val)
   \/ \E i \in DOMAIN ideas, p \in (DOMAIN comments \cup {0}), v \in Voters : CommentIdea(i, p, v)
   \/ \E c \in DOMAIN comments, v \in Voters, val \in {-1, 0, 1} : VoteComment(c, v, val)
   \/ \E i \in DOMAIN ideas, st \in Statuses, adm \in BOOLEAN : AdminSetStatus(i, st, adm)
+  \/ TerminalStutter
 
 Spec == Init /\ [][Next]_vars
 

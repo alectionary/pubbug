@@ -203,6 +203,10 @@ PublishLedgerRecord ==
     /\ publicPublished' = TRUE
     /\ UNCHANGED <<missionState, leaseState, unblinded, commitVerdict, preflightOutcome, humanApproved, tick, leaseExpiry>>
 
+TerminalStutter ==
+    /\ (publicPublished \/ tick = MaxTick)
+    /\ UNCHANGED vars
+
 Next ==
     \/ \E a \in Agents : ClaimBlind(a)
     \/ \E a \in Agents, v \in {"CLEAN", "DISCREPANCY"} : CommitFirstPrinciples(a, v)
@@ -214,6 +218,7 @@ Next ==
     \/ AdvanceClock
     \/ HumanVerifyAndApprove
     \/ PublishLedgerRecord
+    \/ TerminalStutter
 
 Spec == Init /\ [][Next]_vars
 
