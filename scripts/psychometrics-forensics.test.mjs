@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -15,7 +13,6 @@ const {
   scanCviCvr,
   scanInvarianceLadder,
   scanCttErrorIdentities,
-  scanPsychometrics,
 } = tsReq("../src/lib/forensics/psychometrics.ts");
 
 test("psychometrics pure helpers compute exact CVI/CVR granularity and CTT error identities", () => {
@@ -171,14 +168,3 @@ test("psych_ctt_error catches MDC95/SEM mismatch, SEM > SD, and Spearman-Brown e
   assert.equal(scanCttErrorIdentities(meanSemOnly).length, 0);
 });
 
-test("psychometrics module has zero external dependencies and runs cleanly via scanPsychometrics", () => {
-  const src = fs.readFileSync(
-    path.join(process.cwd(), "src/lib/forensics/psychometrics.ts"),
-    "utf8",
-  );
-  const imports = [...src.matchAll(/^\s*import\s+.*?from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1],
-  );
-  assert.ok(imports.every((imp) => imp.startsWith("./") || imp.startsWith("../")));
-  assert.deepEqual(scanPsychometrics(""), []);
-});

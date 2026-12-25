@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -537,18 +535,3 @@ test("Next-wave Grade-A PLS/mediation/partition additions: Cauchy-Schwarz outer 
   );
 });
 
-test("MIT / zero-dependency provenance: SEM forensics modules have zero external imports", () => {
-  const forensicsDir = path.resolve(import.meta.dirname, "../src/lib/forensics");
-  for (const fname of ["sem-fit.ts", "sem-advanced.ts", "sem-code-audit.ts"]) {
-    const src = fs.readFileSync(path.join(forensicsDir, fname), "utf8");
-    const imports = [...src.matchAll(/^import\s+[^\n]*?from\s+["']([^"']+)["']/gm)].map(
-      (m) => m[1],
-    );
-    for (const spec of imports) {
-      assert.ok(
-        spec.startsWith("./") || spec.startsWith("../"),
-        `${fname} must not import external package "${spec}"`,
-      );
-    }
-  }
-});

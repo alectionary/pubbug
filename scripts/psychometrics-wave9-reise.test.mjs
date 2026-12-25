@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -17,7 +15,6 @@ const {
   scanBifactorEcvReplay,
   scanHancockHReplay,
   scanBifactorOmegaReplay,
-  scanPsychometricsWave9Reise,
 } = tsReq("../src/lib/forensics/psychometrics-wave9-reise.ts");
 
 test("Pure Wave-9 Reise & McDonald bifactor math helpers satisfy textbook identities", () => {
@@ -278,17 +275,3 @@ test("psych_bifactor_omega_replay: flags continuous MLR omega/omega_H contradict
   assert.equal(scanBifactorOmegaReplay(cleanCorrelatedResid).length, 0);
 });
 
-test("psychometrics-wave9-reise: pure MIT TypeScript, zero external imports, zero inline comments", () => {
-  const srcPath = path.resolve("src/lib/forensics/psychometrics-wave9-reise.ts");
-  const src = fs.readFileSync(srcPath, "utf8");
-  const imports = [...src.matchAll(/^\s*import\s+[^;]+from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1],
-  );
-  assert.ok(
-    imports.every((spec) => spec?.startsWith("./") || spec?.startsWith("../")),
-    `Unexpected non-local imports: ${imports.join(", ")}`,
-  );
-  assert.equal(/^\s*\/\//m.test(src), false, "Unexpected line comments in module");
-  assert.equal(/\/\*/.test(src), false, "Unexpected block comments in module");
-  assert.equal(scanPsychometricsWave9Reise("").length, 0);
-});

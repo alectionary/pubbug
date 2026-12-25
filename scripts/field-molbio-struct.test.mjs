@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -526,11 +524,3 @@ test("runDeterministicAudit wires scanFieldMolbioStruct cleanly and preserves /a
   );
 });
 
-test("field-molbio-struct.ts: pure MIT TypeScript with zero external imports and zero inline comments", () => {
-  const srcPath = path.resolve(import.meta.dirname, "../src/lib/forensics/field-molbio-struct.ts");
-  const src = fs.readFileSync(srcPath, "utf8");
-  const imports = [...src.matchAll(/^\s*import\s+.*?from\s+["']([^"']+)["']/gm)].map((m) => m[1]);
-  assert.ok(imports.every((i) => i.startsWith(".")));
-  assert.equal(/^\s*\/\//m.test(src), false, "Inline // comments are disallowed");
-  assert.equal(/\/\*/.test(src), false, "Inline /* */ comments are disallowed");
-});

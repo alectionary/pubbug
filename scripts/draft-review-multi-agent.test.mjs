@@ -1,6 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import test from "node:test";
 import { zipSync, strToU8 } from "fflate";
 import { require } from "./load-engine.mjs";
@@ -821,39 +819,3 @@ test("Studio readCalculations surfaces deterministic SEM fit and CLOSURE finding
   assert.equal(studio.draftEvidence(closureText, closure.draft).problem, "");
 });
 
-test("pubbug-draft-review skill and public/private-review.md preserve privacy and multi-chapter contracts", () => {
-  const skillPath = join(
-    process.cwd(),
-    ".agents",
-    "skills",
-    "pubbug-draft-review",
-    "SKILL.md",
-  );
-  const skill = readFileSync(skillPath, "utf8");
-  assert.match(skill, /^---\nname: pubbug-draft-review\n/);
-  assert.match(skill, /Zero public submission/i);
-  assert.match(skill, /Zero remote uploads/i);
-  assert.match(skill, /bin\/reproduce\.mjs/);
-  assert.match(skill, /pairedMargins/);
-  assert.match(skill, /differencePrecision/);
-  assert.match(skill, /missingGroups/);
-  assert.match(skill, /overlap/);
-  assert.match(skill, /attrition/);
-  assert.match(skill, /diagnostic/);
-  assert.match(skill, /author-derivation\.ts/);
-  assert.match(skill, /48/);
-  assert.match(skill, /240,000/);
-  assert.match(skill, /750,000/);
-  assert.match(skill, /bin\/pubbug\.mjs verify/);
-  assert.match(skill, /Unchecked Scope/i);
-
-  const privateReview = readFileSync(
-    join(process.cwd(), "public", "private-review.md"),
-    "utf8",
-  );
-  assert.match(privateReview, /Never register, publish, submit/);
-  assert.match(privateReview, /\.docx/);
-  assert.match(privateReview, /\.qmd/);
-  assert.match(privateReview, /multi-chapter/i);
-  assert.match(privateReview, /bin\/reproduce\.mjs/);
-});

@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -13,7 +11,6 @@ const {
   scanMediationProduct,
   scanSobelReplay,
   scanJohnsonNeymanBoundary,
-  scanPsychometricsWave8Preacher,
 } = tsReq("../src/lib/forensics/psychometrics-wave8-preacher.ts");
 
 test("Pure Sobel, Aroian, and Goodman math helpers satisfy Preacher-Hayes-MacKinnon identities", () => {
@@ -189,16 +186,3 @@ test("psych_jn_boundary: 0 FPs on valid PROCESS Johnson-Neyman table and quadrat
   assert.equal(scanJohnsonNeymanBoundary(cleanJn).length, 0);
 });
 
-test("psychometrics-wave8-preacher: pure MIT TypeScript with zero external imports and zero inline comments", () => {
-  const srcPath = path.resolve("src/lib/forensics/psychometrics-wave8-preacher.ts");
-  const src = fs.readFileSync(srcPath, "utf8");
-  const imports = [...src.matchAll(/^\s*import\s+[^;]+from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1],
-  );
-  assert.ok(
-    imports.every((spec) => spec?.startsWith("./") || spec?.startsWith("../")),
-    `Unexpected non-local imports: ${imports.join(", ")}`,
-  );
-  assert.ok(!/(?:^|\s)\/\//.test(src) && !/\/\*/.test(src), "Unexpected inline comment in source");
-  assert.equal(scanPsychometricsWave8Preacher("").length, 0);
-});

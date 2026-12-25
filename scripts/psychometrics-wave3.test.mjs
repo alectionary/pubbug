@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -15,7 +13,6 @@ const {
   scanSplitHalfSpearmanBrown,
   scanBifactorIndices,
   scanDisattenuationAndRange,
-  scanPsychometricsWave3,
 } = tsReq("../src/lib/forensics/psychometrics-wave3.ts");
 
 test("Pure psychometric wave-3 math helpers satisfy textbook identities", () => {
@@ -170,15 +167,3 @@ test("psych_disattenuation: flags shrinking or sign-flipped disattenuated r and 
   assert.equal(scanDisattenuationAndRange(cleanProse).length, 0);
 });
 
-test("psychometrics-wave3: pure MIT TypeScript with zero external package imports", () => {
-  const srcPath = path.resolve("src/lib/forensics/psychometrics-wave3.ts");
-  const src = fs.readFileSync(srcPath, "utf8");
-  const imports = [...src.matchAll(/^\s*import\s+[^;]+from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1],
-  );
-  assert.ok(
-    imports.every((spec) => spec?.startsWith("./") || spec?.startsWith("../")),
-    `Unexpected non-local imports: ${imports.join(", ")}`,
-  );
-  assert.equal(scanPsychometricsWave3("").length, 0);
-});

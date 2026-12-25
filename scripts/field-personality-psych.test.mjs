@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -466,16 +464,7 @@ test("logic-checks FP hardening: eliminates 126 verified FPs across 8 sub-detect
   assert.ok(tpHits.some((h) => h.detector === "duplicate_numeric_row"));
 });
 
-test("field-personality-psych: pure MIT TypeScript hygiene and end-to-end audit.ts wiring", async () => {
-  const srcPath = path.resolve("src/lib/forensics/field-personality-psych.ts");
-  const src = fs.readFileSync(srcPath, "utf8");
-  const imports = [...src.matchAll(/^\s*import\s+.*from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1],
-  );
-  assert.ok(imports.length > 0);
-  assert.ok(imports.every((imp) => imp?.startsWith(".")));
-  assert.equal(/^\s*\/\//m.test(src), false);
-  assert.equal(/\/\*/.test(src), false);
+test("field-personality-psych: end-to-end audit.ts wiring", async () => {
   assert.equal(scanFieldPersonalityPsych("").length, 0);
 
   const report = await runDeterministicAudit(

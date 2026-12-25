@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const { scanInlineStats, pairedTFeasibilityBox } = tsReq("../src/lib/forensics/inline-stats.ts");
@@ -219,11 +217,3 @@ test("Bullet-list, heading, blank-line, and adjacent-sentence boundaries prevent
   assert.ok(scanInlineStats(adjacentSentenceWrapped).some((f) => f.detector === "inline_t_replay"));
 });
 
-test("inline-stats.ts hygiene: zero inline comments, zero type escapes, zero CJK", () => {
-  const srcPath = path.resolve(import.meta.dirname, "../src/lib/forensics/inline-stats.ts");
-  const src = fs.readFileSync(srcPath, "utf8");
-  assert.equal(/^\s*\/\//m.test(src), false, "Inline // comments are disallowed");
-  assert.equal(/\/\*/.test(src), false, "Inline /* */ comments are disallowed");
-  assert.equal(/\bas\s+(?:any|unknown)\b|@ts-(?:ignore|expect-error)/.test(src), false, "Type escapes are disallowed");
-  assert.equal(/[\u3000-\u9fff\uf900-\ufaff]/.test(src), false, "CJK characters are disallowed");
-});

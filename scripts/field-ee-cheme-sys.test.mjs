@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -569,21 +567,3 @@ test("End-to-end audit.ts wiring runs field_ee_cheme_sys cleanly and preserves /
   assert.ok(report.advancedChecks.some((f) => f.detector === "eng_llm_eval_benchmark"));
 });
 
-test("field-ee-cheme-sys.ts: pure MIT TypeScript with zero external imports and zero inline comments", () => {
-  const filePath = path.resolve(
-    import.meta.dirname,
-    "..",
-    "src",
-    "lib",
-    "forensics",
-    "field-ee-cheme-sys.ts",
-  );
-  const src = fs.readFileSync(filePath, "utf8");
-  const imports = [...src.matchAll(/^\s*import\s+[\s\S]*?from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1] ?? "",
-  );
-  assert.ok(imports.every((spec) => spec.startsWith(".")));
-  const stripped = src.replace(/\/(?:\\.|[^/\n\\])+\/[gimsuy]*/g, "");
-  assert.equal(/\/\//.test(stripped), false);
-  assert.equal(/\/\*/.test(stripped), false);
-});

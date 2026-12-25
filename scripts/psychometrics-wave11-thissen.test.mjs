@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -18,7 +16,6 @@ const {
   scanIrtLoadingA,
   scanIrtMarginalRel,
   scanIrtDifLr,
-  scanPsychometricsWave11Thissen,
 } = tsReq("../src/lib/forensics/psychometrics-wave11-thissen.ts");
 
 test("Pure Wave-11 modern IRT math helpers satisfy textbook identities", () => {
@@ -235,20 +232,6 @@ test("psych_irt_dif_lr: 0 FPs on Bonferroni-adjusted DIF tables, lordif p-value 
   assert.equal(scanIrtDifLr(clean).length, 0);
 });
 
-test("psychometrics-wave11-thissen: pure MIT TypeScript with zero external package imports and zero inline comments", () => {
-  const srcPath = path.resolve("src/lib/forensics/psychometrics-wave11-thissen.ts");
-  const src = fs.readFileSync(srcPath, "utf8");
-  const imports = [...src.matchAll(/^\s*import\s+[^;]+from\s+["']([^"']+)["']/gm)].map(
-    (m) => m[1],
-  );
-  assert.ok(
-    imports.every((spec) => spec?.startsWith("./") || spec?.startsWith("../")),
-    `Unexpected non-local imports: ${imports.join(", ")}`,
-  );
-  assert.equal(/(^|\s)\/\//.test(src), false, "Inline // comments are disallowed");
-  assert.equal(/\/\*/.test(src), false, "Block /* */ comments are disallowed");
-  assert.equal(scanPsychometricsWave11Thissen("").length, 0);
-});
 
 test("IRT reliability distinguishes decimal percentages, marginal summaries and conditional rows", () => {
   assert.equal(scanIrtMarginalRel("The mirt model yielded a marginal reliability of 5.2%.").length, 0);

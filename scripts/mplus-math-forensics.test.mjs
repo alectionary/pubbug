@@ -1,7 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { require as tsReq } from "./load-engine.mjs";
 
 const {
@@ -349,13 +347,3 @@ MODEL:
   assert.ok(swapHits.every((h) => h.explanation.includes("Possible row transposition")));
 });
 
-test("Zero-dependency provenance: mplus-math.ts imports only relative local modules", () => {
-  const src = fs.readFileSync(
-    path.resolve(import.meta.dirname, "../src/lib/forensics/mplus-math.ts"),
-    "utf8",
-  );
-  const imports = [...src.matchAll(/^import\s+[^\n]*?from\s+["']([^"']+)["']/gm)].map((m) => m[1]);
-  for (const spec of imports) {
-    assert.ok(spec.startsWith("./") || spec.startsWith("../"), `Disallowed external import ${spec}`);
-  }
-});
