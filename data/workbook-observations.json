@@ -1,5 +1,53 @@
 [
   {
+    "doi": "10.7554/eLife.110703",
+    "pmid": "42765984",
+    "pmcid": "PMC13592816",
+    "journal": "eLife",
+    "year": 2026,
+    "title": "MATR3 is essential for oocyte growth and maturation quality through a dual molecular mechanism",
+    "notes": [
+      {
+        "location": "Fig. 2—supp. 1B · Oocyte diameters",
+        "text": "The seed-42 sequence reported by Audit Science for controls continues through all 50 knockout values (100 of 100).",
+        "detail": "Audit Science finding 6551 reported that all 50 control PD14 oocyte diameters in Fig2-S1B (A2–A51) match NumPy RandomState(42) normal draws. We checked the adjacent knockout column (cKO, B2–B51) in the same source-data workbook.",
+        "calculation": "Drawing 100 standard normal values from NumPy RandomState(42) matches 50 of 50 control values (64 + 5z, draws 0–49) and 50 of 50 knockout values (63 + 6z, draws 50–99) to all two printed decimals (max error 0.0; seeds 41 and 43 match 0 of 50 on both columns). On Fig2-S1C, five of six replicate columns satisfy PrF + GF = TF, while the third cKO column lists 3,425 + 485 = 3,910 against TF 3,905.",
+        "context": "Scanning all ten other Excel source-data files in PMC13592816 returned no additional matches. This check is limited to Figure 2—figure supplement 1 source data; raw PD14 oocyte microscopy measurements could clarify how sheet Fig2-S1B was prepared.",
+        "anchor": "fig2s1",
+        "page": 7,
+        "date": "2026-12-25",
+        "pdfHash": "f02d354e9ecc8a64ed03c3b8e737853e1b73b19eb5436647f5d73a86b21d6a52",
+        "reports": [
+          {
+            "label": "Audit Science",
+            "url": "https://audit.science/finding/6551"
+          }
+        ],
+        "workbook": {
+          "label": "Figure 2—figure supplement 1 source data",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13592816.1/elife-110703-fig2-figsupp1-data1.xlsx",
+          "hash": "6b6fb015811a275700e19296ec8ef279250684409eadbd52c09098fac67444db",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "wb = load_workbook(\"source.xlsx\", data_only=True)",
+            "ws = wb[\"Fig2-S1B\"]",
+            "ctrl = np.array([ws.cell(r, 1).value for r in range(2, 52)], float)",
+            "cko = np.array([ws.cell(r, 2).value for r in range(2, 52)], float)",
+            "z = np.random.RandomState(42).normal(0, 1, 100)",
+            "p_ctrl = np.round(64 + 5 * z[:50], 2)",
+            "p_cko = np.round(63 + 6 * z[50:], 2)",
+            "ws_c = wb[\"Fig2-S1C\"]",
+            "c_sum = int(ws_c.cell(2, 7).value) + int(ws_c.cell(3, 7).value)",
+            "print(f\"Ctrl={(ctrl == p_ctrl).sum()}/50, cKO={(cko == p_cko).sum()}/50, total={(ctrl == p_ctrl).sum() + (cko == p_cko).sum()}/100; Fig2-S1C col7 {c_sum} vs {ws_c.cell(4, 7).value}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
     "doi": "10.1038/s41467-026-79605-3",
     "pmid": "43108193",
     "pmcid": "PMC13816937",
