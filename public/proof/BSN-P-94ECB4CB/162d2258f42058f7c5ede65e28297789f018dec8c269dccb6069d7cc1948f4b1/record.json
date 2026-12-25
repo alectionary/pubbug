@@ -1,0 +1,228 @@
+{
+  "caseId": "BSN-P-94ECB4CB",
+  "type": "paper",
+  "slug": "sangouni-2022-curcumin-coq10-mets-rct",
+  "publicSlug": "sangouni-2022-curcumin-coq10-mets-rct",
+  "canonicalUrl": "https://bunsen.science/audits/sangouni-2022-curcumin-coq10-mets-rct/",
+  "aliases": [
+    "/audits/sangouni-2022-curcumin-coq10-mets-rct/"
+  ],
+  "doi": "10.1186/s12937-022-00816-7",
+  "pmcid": null,
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1186/s12937-022-00816-7",
+      "pmcid": null,
+      "pmid": null,
+      "shortCitation": "Sangouni et al. (2022)",
+      "title": "Effects of curcumin and/or coenzyme Q10 supplementation on metabolic control in subjects with metabolic syndrome: a randomized clinical trial",
+      "journal": "Nutrition Journal",
+      "year": 2022,
+      "citations": 61,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": []
+    }
+  ],
+  "publishedAt": "2026-12-17",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "data-reanalysis",
+  "headline": "Three triglyceride measurements imply a correlation above one",
+  "summary": "Table 3, week 0 and week 12. The two visit spreads require at least 95.2 − 39.4 = 55.8 mg/dL.",
+  "claimRevisionHash": "162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1",
+  "revised": false,
+  "editorialUpdate": {
+    "date": "2026-12-19",
+    "clarification": "The bound assumes paired values from the same people on the same scale. Different analysis groups could change it."
+  },
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Scale-invariant Cauchy-Schwarz correlation on Table 3 TG QP (n = 22)"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "clinical-guideline",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 61,
+      "citationsPerYear": 12.2
+    },
+    "priorityTier": "P1",
+    "impactTier": "bounded",
+    "impactRank": 1.053,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "Three triglyceride measurements imply a correlation above one",
+    "xEligible": true,
+    "rationale": "panel-or-table-integrity in clinical-guideline (61 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/sangouni-2022-curcumin-coq10-mets-rct/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "PMC9528102.1.pdf",
+          "artifactSha256": "68eda2deea18cc65cfa1430f067c61b162bb5690f2a96461c1e7aaf7233c6b90",
+          "artifactType": "jats-xml",
+          "location": "Official PDF p. 6 (Table 3: Metabolic syndrome components, TG QP group, n = 22)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 3",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "PMC9528102.1.pdf",
+          "artifactSha256": "68eda2deea18cc65cfa1430f067c61b162bb5690f2a96461c1e7aaf7233c6b90",
+          "artifactType": "jats-xml",
+          "location": "Official PDF pp. 6-7 (Table 3 TG & FPG, Table 4 Weight, n = 22 per arm)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 3",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "PMC9528102.1.pdf",
+          "artifactSha256": "68eda2deea18cc65cfa1430f067c61b162bb5690f2a96461c1e7aaf7233c6b90",
+          "artifactType": "jats-xml",
+          "location": "Official PDF pp. 1, 2, 4, 6, 7 (Abstract, Study Design, Table 1, Table 3, Table 4)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 1",
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "trial_outcome_switch_carlisle",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 50,
+      "empiricalFpr": 0,
+      "fprUpper95Ci": 0.05816,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "untestable-without-raw-data",
+      "counterfactualSummary": "The two visit spreads require at least 95.2 − 39.4 = 55.8 mg/dL. The bound assumes paired values from the same people on the same scale. Different analysis groups could change it.",
+      "whatStillStands": "The paired laboratory results would show whether the same people contributed to all three summaries. This check concerns the coenzyme Q10 group. The lipid changes reported for participants taking curcumin alone require their own comparison.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "Can the three spreads describe the same participants?",
+    "location": "Table 3, week 0 and week 12",
+    "whatStillStands": "The bound assumes paired values from the same people on the same scale. Different analysis groups could change it.",
+    "sourceArtifacts": [
+      {
+        "name": "PMC9528102.1.pdf",
+        "url": null,
+        "sha256": "68eda2deea18cc65cfa1430f067c61b162bb5690f2a96461c1e7aaf7233c6b90"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "0e724724c5bb45c59ee0ad4c7c29a8e941d9798a3af58a53136ac0fc5b844a05"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "fe351f1208f690af0ee447fe411a5cacacade9ab14e822b5b3fbc79339e54252"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "ce18c4b6bade343488b808984459d1509592bfb37b9ee2a40df38fcbbb59b8e5"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-94ECB4CB/162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-94ECB4CB/162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": false,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": false,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "acceptable",
+    "editorialHash": "8b12f3485e69bb18ea8d39776f3af72bb302623de275c34e65e6d77f3dab7094",
+    "blockers": 0,
+    "warnings": 2,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "revised-og-unapproved",
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-94ECB4CB/162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1/proof.zip",
+    "sha256": "28f81605ffa48152dd705ab67406007fe28ec5a5248e0c84d43363d012e36d77"
+  },
+  "history": [],
+  "journalEvents": []
+}
