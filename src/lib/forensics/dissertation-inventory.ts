@@ -9,6 +9,7 @@ export interface InventoryLineInput {
   text: string;
   bold?: boolean | undefined;
   fontSize?: number | undefined;
+  rotated?: boolean | undefined;
 }
 
 export interface InventoryPageInput {
@@ -345,7 +346,7 @@ const LABEL_RE =
 const PROSE_VERB_RE =
   /^(?:\(?[a-z]\)?\s*)?(?:shows?|displays?|depicts?|presents?|illustrates?|gives?|summari[sz]es?|lists?|reports?|provides?|contains?|indicates?|demonstrates?|compares?|plots?|charts?|details?|outlines?|reveals?|highlights?|examines?|investigates?|evaluates?|tests?|explores?|states?|holds?|implies?|proves?|establishes?|asserts?|guarantees?|follows?|requires?|assumes?|yields?|applies?|enrolled|recruited|included|analyzed|consisted|used|is|are|was|were|has|have|had|can|may|will|would|and|or|to|in|of|for|with|as|from|on|at|by|that|which|also|below|above|,|;|\))(?:\b|$)/i;
 const NON_MOMENT_PHRASES_RE =
-  /\b(?:root\s+mean\s+square(?:d)?(?:\s+error)?|mean\s+square(?:d)?(?:\s+error)?|mean\s+absolute\s+(?:error|deviation)|mean\s+prmse(?:\s+ratio)?|mean\s+ratio|mean\s+difference|uncontaminated\s+correlations?|explained\s+common\s+variance)\b/gi;
+  /\b(?:root\s+mean\s+square(?:d)?(?:\s+error)?|mean\s+square(?:d)?(?:\s+error)?|mean\s+absolute\s+(?:error|deviation)|mean\s+prmse(?:\s+ratio)?|mean\s+ratio|mean\s+difference|uncontaminated\s+correlations?|explained\s+common\s+variance)\b|[+-]?\d+(?:\.\d+)?\s*SD\b/gi;
 const EXPLICIT_MOMENT_TITLE_RE =
   /\b(?:correlations?|covariances?|intercorrelations?|descriptive\s+statistics|standard\s+deviations?|SDs?|means?\s*(?:and|&|,|\/)\s*(?:standard\s+deviations?|SDs?))\b/i;
 const MOMENT_LOCATION_RE = /\b(?:Means?|M)\b|\bmean\s*[=:(]/;
@@ -436,36 +437,56 @@ function detectDroppedEquationWarnings(
   return warnings;
 }
 
+function isPlausibleAuthorName(raw: string): boolean {
+  const s = raw.trim();
+  if (s.length < 4 || s.length > 80) return false;
+  if (/all\s+rights\s+reserved|university|faculty|department|chapter|abstract|table|figure/i.test(s)) {
+    return false;
+  }
+  if (!/^[A-Z][A-Za-zÀ-ÖØ-öø-ÿ.'’ -]+$/.test(s)) return false;
+  const words = s.split(/\s+/);
+  return words.length >= 2 && words.length <= 6 && !/^(?:by|submitted|under)\b/i.test(s);
+}
+
 function extractTitlePageAuthor(pages: readonly NormalizedPage[]): string | undefined {
-  for (const page of pages.slice(0, 3)) {
+  for (const page of pages.slice(0, 5)) {
     const lines = page.lines.map((l) => l.text.trim()).filter(Boolean);
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] ?? "";
-      // Pattern 1: "© 2014" followed by author name
+      // Pattern 1: Repository cover sheet "Authors\tLast, First"
+      const repoMatch = /^Authors?\t(.+)$/i.exec(line);
+      if (repoMatch?.[1]) {
+        const rawAuthor = repoMatch[1].split(";")[0]?.trim() ?? "";
+        const commaParts = rawAuthor.split(",").map((p) => p.trim()).filter(Boolean);
+        const normalizedAuthor =
+          commaParts.length === 2 ? `${commaParts[1]} ${commaParts[0]}` : rawAuthor;
+        if (isPlausibleAuthorName(normalizedAuthor)) {
+          return normalizedAuthor;
+        }
+      }
+      // Pattern 2: Inline copyright "© 2021 Jolien Geerlings"
+      const inlineCopy = /^(?:©|\(c\)|copyright)\s*(?:19|20)\d{2}\s+(.+)$/i.exec(line);
+      if (inlineCopy?.[1] && isPlausibleAuthorName(inlineCopy[1])) {
+        return inlineCopy[1].trim();
+      }
+      // Pattern 3: "© 2014" followed by author name on next line
       if (/^(?:©|\(c\)|copyright)\s*(?:19|20)\d{2}\s*$/i.test(line)) {
         const next = lines[i + 1] ?? "";
-        if (
-          next.length >= 4 &&
-          next.length <= 80 &&
-          !/all\s+rights\s+reserved/i.test(next) &&
-          /^[A-Z][A-Za-z.'’ -]+$/.test(next) &&
-          next.split(/\s+/).length >= 2 &&
-          next.split(/\s+/).length <= 6
-        ) {
+        if (isPlausibleAuthorName(next)) {
           return next;
         }
       }
-      // Pattern 2: "<Author Name>" immediately before "A thesis/dissertation submitted..."
+      // Pattern 4: Dutch/European thesis "door" followed by author name
+      if (/^door$/i.test(line)) {
+        const next = lines[i + 1] ?? "";
+        if (isPlausibleAuthorName(next)) {
+          return next;
+        }
+      }
+      // Pattern 5: "<Author Name>" immediately before "A thesis/dissertation submitted..."
       if (/^A\s+(?:thesis|dissertation)\s+submitted\b/i.test(line) && i > 0) {
         const prev = lines[i - 1] ?? "";
-        if (
-          prev.length >= 4 &&
-          prev.length <= 80 &&
-          /^[A-Z][A-Za-z.'’ -]+$/.test(prev) &&
-          prev.split(/\s+/).length >= 2 &&
-          prev.split(/\s+/).length <= 6 &&
-          !/^(?:by|submitted)\b/i.test(prev)
-        ) {
+        if (isPlausibleAuthorName(prev)) {
           return prev;
         }
       }
@@ -505,6 +526,7 @@ const NUMBERED_SECTION_RE =
 const ALL_CAPS_TITLE_RE = /^[A-Z][A-Z0-9 ,:()/&'’–—-]{2,80}$/;
 const REFERENCES_HEADING_RE =
   /^\s*(?:#{1,3}\s+)?(?:References|Bibliography|Works\s+Cited)\s*$/i;
+const APPENDICES_HEADING_RE = /^\s*(?:#{1,3}\s+)?Appendices\s*$/i;
 const RAW_TEX_SIGNAL_RE = /\\(?:begin\{|caption(?:\[|\{|of\{))/;
 const TEX_FLOAT_ENV_RE =
   /\\begin\{(figure\*?|table\*?|longtable|sidewaystable\*?)\}([\s\S]*?)\\end\{\1\}/g;
@@ -663,6 +685,7 @@ interface NormalizedLine {
   text: string;
   bold: boolean;
   fontSize?: number | undefined;
+  rotated?: boolean | undefined;
   figureMode?: FigureMode | undefined;
 }
 
@@ -942,6 +965,7 @@ function normalizePageMetrics(page: InventoryPageInput): NormalizedPage {
             ...(typeof line.fontSize === "number" && Number.isFinite(line.fontSize)
               ? { fontSize: line.fontSize }
               : {}),
+            ...(line.rotated ? { rotated: true } : {}),
             ...(maybeMode !== undefined ? { figureMode: maybeMode } : {}),
           };
         })
@@ -1148,7 +1172,9 @@ function detectChapterHeading(
   line: NormalizedLine,
   nextLine: NormalizedLine | undefined,
   opts: DetectHeadingOptions,
+  nextNextLine?: NormalizedLine | undefined,
 ): DetectedHeading | null {
+  if (line.rotated) return null;
   if (line.text.includes("\t")) return null;
   const trimmed = line.text.trim();
   if (!trimmed || trimmed.length > 140) return null;
@@ -1175,6 +1201,17 @@ function detectChapterHeading(
       number: "ref",
       title: trimmed.replace(/^#{1,3}\s+/, "").trim(),
       skipProseAudit: true,
+      strongOpening: true,
+      isNumberedSection: false,
+    };
+  }
+
+  if (APPENDICES_HEADING_RE.test(trimmed)) {
+    return {
+      kind: "appendix",
+      number: "all",
+      title: trimmed.replace(/^#{1,3}\s+/, "").trim(),
+      skipProseAudit: false,
       strongOpening: true,
       isNumberedSection: false,
     };
@@ -1222,7 +1259,43 @@ function detectChapterHeading(
     }
     let title = rest;
     const standalone = rest.length === 0;
-    if (!title && nextLine) {
+    const canJoinTitleLine = (
+      baseText: string,
+      baseLine: NormalizedLine,
+      contLine: NormalizedLine | undefined,
+    ): string | null => {
+      if (!contLine || contLine.rotated) return null;
+      const candidate = contLine.text.trim();
+      if (
+        !candidate ||
+        candidate.length > 90 ||
+        candidate.includes("\t") ||
+        DOT_LEADER_LINE_RE.test(candidate) ||
+        LABEL_RE.test(candidate) ||
+        CHAPTER_HEADING_RE.test(candidate) ||
+        APPENDIX_HEADING_RE.test(candidate) ||
+        APPENDICES_HEADING_RE.test(candidate) ||
+        REFERENCES_HEADING_RE.test(candidate) ||
+        /^(?:abstract|introduction|summary|contents)$/i.test(candidate) ||
+        PROSE_VERB_RE.test(candidate) ||
+        /[.!?]\s+[A-Z]/.test(candidate)
+      ) {
+        return null;
+      }
+      const sameLargeFont =
+        typeof baseLine.fontSize === "number" &&
+        typeof contLine.fontSize === "number" &&
+        opts.medianFontSize !== undefined &&
+        baseLine.fontSize >= opts.medianFontSize * 1.15 &&
+        Math.abs(contLine.fontSize - baseLine.fontSize) <= Math.max(1, baseLine.fontSize * 0.1);
+      const sameEmphasis =
+        (baseLine.bold && contLine.bold) ||
+        (isAllCapsSectionTitle(baseText) && isAllCapsSectionTitle(candidate)) ||
+        sameLargeFont;
+      return sameEmphasis ? cleanHeadingTitle(candidate) : null;
+    };
+
+    if (!title && nextLine && !nextLine.rotated) {
       const candidate = nextLine.text.trim();
       if (
         candidate.length > 0 &&
@@ -1234,26 +1307,15 @@ function detectChapterHeading(
         !/[.!?]\s+[A-Z]/.test(candidate)
       ) {
         title = cleanHeadingTitle(candidate);
+        const secondCont = canJoinTitleLine(title, nextLine, nextNextLine);
+        if (secondCont) {
+          title = `${title} ${secondCont}`.trim();
+        }
       }
     } else if (title && nextLine) {
-      const candidate = nextLine.text.trim();
-      const sameEmphasis =
-        (line.bold && nextLine.bold) ||
-        (isAllCapsSectionTitle(title) && isAllCapsSectionTitle(candidate));
-      if (
-        sameEmphasis &&
-        candidate.length > 0 &&
-        candidate.length <= 90 &&
-        !candidate.includes("\t") &&
-        !DOT_LEADER_LINE_RE.test(candidate) &&
-        !LABEL_RE.test(candidate) &&
-        !CHAPTER_HEADING_RE.test(candidate) &&
-        !APPENDIX_HEADING_RE.test(candidate) &&
-        !REFERENCES_HEADING_RE.test(candidate) &&
-        !PROSE_VERB_RE.test(candidate) &&
-        !/[.!?]\s+[A-Z]/.test(candidate)
-      ) {
-        title = `${title} ${cleanHeadingTitle(candidate)}`.trim();
+      const firstCont = canJoinTitleLine(title, line, nextLine);
+      if (firstCont) {
+        title = `${title} ${firstCont}`.trim();
       }
     }
     const labelPrefix =
@@ -1514,7 +1576,8 @@ export function segmentDissertationChapters(
       }
 
       const nextLine = page.lines[i + 1];
-      const heading = detectChapterHeading(line, nextLine, pageDetectOpts);
+      const nextNextLine = page.lines[i + 2];
+      const heading = detectChapterHeading(line, nextLine, pageDetectOpts, nextNextLine);
       if (heading && !suppressedKinds.has(heading.kind)) {
         const isSameAsCurrent =
           current !== null &&
@@ -1867,6 +1930,22 @@ export function buildSourceInventory(
       const prior = found.get(label);
       if (prior && prior.score >= score) continue;
 
+      // Scope table moment-detection to this table's own lines (from caption line k
+      // down to the next exhibit label on the page) so unrelated prose paragraphs
+      // above the table (e.g., "-1 SD" moderation notes) cannot trigger moments: true.
+      let tableEndIdx = page.lines.length;
+      for (let j = k + 1; j < page.lines.length; j++) {
+        const jl = page.lines[j];
+        if (jl && LABEL_RE.test(jl.text)) {
+          tableEndIdx = j;
+          break;
+        }
+      }
+      const tableSliceText = page.lines
+        .slice(k, tableEndIdx)
+        .map((l) => l.text)
+        .join("\n");
+
       const chapterId = findChapterIdForPage(chapterSummaries, page.pageNumber);
       const item: ScoredItem = {
         label,
@@ -1876,7 +1955,7 @@ export function buildSourceInventory(
         title,
         ...(kind === "figure"
           ? { mode: entry.figureMode ?? classifyFigureMode(page) }
-          : { moments: detectMomentTable(title, page.text) }),
+          : { moments: detectMomentTable(title, tableSliceText) }),
         score,
       };
       found.set(label, item);
