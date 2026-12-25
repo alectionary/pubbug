@@ -1,4 +1,5 @@
 "use client";
+import type { FindingObservation, FindingTypeId } from "@/lib/domain/finding-types";
 import { reviewLine, type reviewStanding } from "@/lib/domain/result-check";
 import { Evidence, SizeComparison, useDiscovery } from "./Discovery";
 import { QuickFollowButton, useList } from "./Following";
@@ -17,6 +18,7 @@ export type Finding = {
   aspect?:string | undefined; walkthrough?:boolean; caption?: string | undefined; assumption?: string; film?: string | undefined; title: string; lead: string; path: string; paper: string; doi: string;
   journal: string; year: number;
   eligible:boolean; impact:string; caseId:string; hash?:string | undefined; community:boolean; group:string; open:boolean; proof?:Proof | undefined; slug:string; target:string;
+  findingTypes: FindingTypeId[];
   location:string; question:string; source:string; version:string;
   revision?:string | undefined; reviews:number; challenges:number; comments:number;
   status: string; id: string; response?: string | undefined;
@@ -85,20 +87,26 @@ function activityCues(item: Finding, live: boolean) {
   return cues;
 }
 
-export function Findings({items, live, weekly}: {weekly:{slug:string;question:string}|null; items: Finding[]; live: boolean}) {
-  const {view,controls,visible,limit,setLimit,opened} = useDiscovery(items);
+const EMPTY_OBSERVATIONS: FindingObservation[] = [];
+
+export function Findings({items, observations = EMPTY_OBSERVATIONS, live, weekly}: {weekly:{slug:string;question:string}|null; items: Finding[]; observations?: FindingObservation[]; live: boolean}) {
+  const {view,controls,visible,visibleObservations,limit,setLimit,opened} = useDiscovery(items, observations);
   const following = useList();
   useEffect(() => { count("feed"); }, []);
   const [expanded,expand] = useState<string[]>([]);
+  const shownCases = visible.slice(0, limit);
+  const remaining = Math.max(0, limit - shownCases.length);
+  const shownObservations = visibleObservations.slice(0, remaining);
+  const totalVisible = visible.length + visibleObservations.length;
   return <section className={styles.stream} aria-label="Findings">
     {controls}
     <p className={styles.limit}>Bunsen and PubBug share an editor. {live && <>Independent human reproductions cover {items.filter(i=>i.standing?.independent).length} of {items.length} findings.</>} <a href="/participation">Who checked them?</a> · <a href="/outcomes">What we revised</a></p>
     {!live && <p role="status">Community reviews are unavailable. Showing saved findings only.</p>}
     {following.failed && <p role="alert">Browser storage is unavailable.</p>}
-    {!visible.length && <p>No findings match these filters.</p>}
+    {!totalVisible && <p>No findings match these filters.</p>}
     <div className={styles.reading}>
     <div>
-    {visible.slice(0,limit).map(item => {
+    {shownCases.map(item => {
       const isFollowing = Boolean(following.list[item.path]);
       const topicName = item.group ? "Topic · " + item.group : "";
       const isFollowingTopic = Boolean(topicName && following.list[topicName]);
@@ -143,7 +151,27 @@ export function Findings({items, live, weekly}: {weekly:{slug:string;question:st
       </div>
     </article>;
     })}
-    {visible.length > limit && <button className="run" onClick={() => setLimit(limit + 10)}>Show more findings</button>}
+    {shownObservations.map(obs => (
+      <article key={obs.id} className={styles.story}>
+        <div className={styles.byline}>
+          <span>{[obs.journal, obs.year || null].filter(Boolean).join(" · ")}</span>
+          <span>{obs.kindLabel}</span>
+          {obs.noteCount > 1 && <span>{obs.noteCount} observations</span>}
+          {obs.priorWork && obs.priorWork.length > 0 && (
+            <span>Earlier work by {obs.priorWork.join(" and ")}</span>
+          )}
+        </div>
+        <h3><a href={obs.path}>{obs.title}</a></h3>
+        {obs.lead && <p>{obs.lead}</p>}
+        <div className={styles.evidenceRow}>
+          <a className={styles.read} href={obs.path}>
+            {obs.kind === "blacklight-replay" ? "Read replay" : "See calculation"}
+          </a>
+          {obs.doi && <a className={styles.citation} href={obs.paperPath}>{obs.doi}</a>}
+        </div>
+      </article>
+    ))}
+    {totalVisible > limit && <button className="run" onClick={() => setLimit(limit + 10)}>Show more findings</button>}
     </div>
     <aside className={styles.investigate} aria-label="More from PubBug">
       {weekly && <div>

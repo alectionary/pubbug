@@ -5,6 +5,11 @@ import { matchPaperCases } from "./domain/paper-id";
 import { resolveModelFamily, type ModelFamily } from "./domain/recompute";
 import answers from "../../data/editorial-answers.json";
 import rawLedger from "../../data/ledger.json";
+import readingPrompts from "../../data/reading-prompts.json";
+import {
+  classifyCaseFindingTypes,
+  type FindingTypeId,
+} from "./domain/finding-types";
 import { leads } from "./leads";
 import { source as doiSource, type publicData } from "./community";
 import {
@@ -30,6 +35,7 @@ export {
   type CaseStatus,
   type EpistemicClass,
   type EvidenceBlockKind,
+  type FindingTypeId,
 };
 
 export type SourceArtifact = {
@@ -269,6 +275,8 @@ export type UnifiedCase = {
   credit?: string | undefined;
   corrected: boolean;
   epistemicClass: EpistemicClass;
+  auditKind?: string | undefined;
+  findingTypes: FindingTypeId[];
   sourceStatus?: CaseStatus;
   impactWithdrawn?: boolean;
   baseStatus: CaseStatus;
@@ -365,6 +373,12 @@ function sourceArtifacts(packet: LedgerEntryRaw["investigationPacket"]): SourceA
     if (!/^https?:\/\//i.test(source) || !URL.canParse(source)) return [];
     return [{ name: null, url: source, sha256: null }];
   });
+}
+
+const READING_FIELDS: Record<string, { field?: string }> = readingPrompts;
+
+function readingFieldFor(caseId: string, slug: string): string | undefined {
+  return READING_FIELDS[caseId]?.field || READING_FIELDS[slug]?.field;
 }
 
 function buildStaticCases(): UnifiedCase[] {
@@ -479,6 +493,24 @@ function buildStaticCases(): UnifiedCase[] {
       citations: primaryWork?.citations ?? null,
     });
 
+    const title = pb?.title || entry.headline || check?.question || entry.slug;
+    const summary = entry.summary || pb?.assumption || check?.steps || "";
+    const location = pb?.location || check?.location || packet.location || "Published result";
+    const question = answer?.next || check?.question || pb?.question || packet.question || entry.headline || "";
+    const findingTypes = classifyCaseFindingTypes({
+      slug,
+      title,
+      summary,
+      location,
+      question,
+      epistemicClass,
+      auditKind: entry.auditKind,
+      detectorId: proofStandard?.calibration?.detectorId,
+      readingField: readingFieldFor(entry.caseId, slug),
+      evidenceBlocks: rawBlocks,
+      hasProof: Boolean(pb?.proof),
+    });
+
     out.push({
       caseId: entry.caseId,
       slug,
@@ -500,13 +532,13 @@ function buildStaticCases(): UnifiedCase[] {
       pmcid: entry.pmcid || pb?.pmcid || primaryWork?.pmcid || undefined,
       pmid: pb?.pmid || primaryWork?.pmid || undefined,
       works,
-      title: pb?.title || entry.headline || check?.question || entry.slug,
+      title,
       paperTitle,
       journal,
       year,
-      location: pb?.location || check?.location || packet.location || "Published result",
-      question: answer?.next || check?.question || pb?.question || packet.question || entry.headline || "",
-      summary: entry.summary || pb?.assumption || check?.steps || "",
+      location,
+      question,
+      summary,
       steps: check?.steps || entry.summary || pb?.assumption || "",
       excerpt: pb?.excerpt || "",
       assumption: answer?.answer || pb?.assumption || packet.whatStillStands || "",
@@ -516,6 +548,8 @@ function buildStaticCases(): UnifiedCase[] {
       credit: entry.canonicalUrl || pb?.credit || check?.credit,
       corrected,
       epistemicClass,
+      auditKind: entry.auditKind,
+      findingTypes,
       baseStatus,
       status: baseStatus,
       claimRevisionHash: entry.claimRevisionHash,
@@ -579,6 +613,17 @@ function buildStaticCases(): UnifiedCase[] {
       credit: pb.credit,
       corrected: pb.corrected,
       epistemicClass: "mathematical-contradiction",
+      findingTypes: classifyCaseFindingTypes({
+        slug: pb.id,
+        title: pb.title,
+        summary: pb.assumption,
+        location: pb.location,
+        question: pb.question,
+        epistemicClass: "mathematical-contradiction",
+        readingField: readingFieldFor(pb.id, pb.id),
+        evidenceBlocks: [{ kind: "executable_math" }],
+        hasProof: true,
+      }),
       baseStatus: status,
       status,
       revised: false,
@@ -651,6 +696,15 @@ function buildStaticCases(): UnifiedCase[] {
       credit: check.credit,
       corrected: false,
       epistemicClass: blockKind === "executable_math" ? "mathematical-contradiction" : "artifact-anomaly",
+      findingTypes: classifyCaseFindingTypes({
+        slug: check.slug,
+        title: check.question,
+        summary: check.steps,
+        location: check.location,
+        question: check.question,
+        epistemicClass: blockKind === "executable_math" ? "mathematical-contradiction" : "artifact-anomaly",
+        evidenceBlocks: [{ kind: blockKind }],
+      }),
       baseStatus: "open",
       status: "open",
       revised: false,
@@ -793,6 +847,16 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
       source: src,
       corrected: false,
       epistemicClass: "mathematical-contradiction",
+      findingTypes: classifyCaseFindingTypes({
+        slug: id,
+        title: cat + " · " + entry.draft.location,
+        summary: entry.draft.assumption,
+        location: entry.draft.location,
+        question,
+        epistemicClass: "mathematical-contradiction",
+        evidenceBlocks,
+        hasProof: true,
+      }),
       baseStatus: "open",
       status: "open",
       revised: false,
@@ -874,6 +938,7 @@ export function toInvestigationPacket(c: UnifiedCase) {
     status: c.status,
     resolution: caseDecision(c.baseStatus),
     epistemicClass: c.epistemicClass,
+    findingTypes: c.findingTypes,
     claimRevisionHash: c.claimRevisionHash || null,
     works: c.works,
     doi: c.doi,

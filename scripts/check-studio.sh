@@ -25,12 +25,22 @@ node_modules/.bin/next start -H 127.0.0.1 -p 3974 &
 server=$!
 trap 'kill "$server" "$companion"' EXIT
 curl -fsS --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:3974/api/version
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/audit-entry.cjs
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/quick-check.cjs
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-journey.cjs
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/manuscript.cjs
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/author-start.cjs
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/author-review.cjs
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-notes.cjs
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/community-studio.cjs
-NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-browser.cjs
+run_studio_core() {
+  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/audit-entry.cjs
+  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/quick-check.cjs
+  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-journey.cjs
+  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/manuscript.cjs
+  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/author-start.cjs
+}
+run_studio_review() {
+  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/author-review.cjs
+  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-notes.cjs
+  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/community-studio.cjs
+  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-browser.cjs
+}
+case "${2:-all}" in
+  core) run_studio_core ;;
+  review) run_studio_review ;;
+  all) run_studio_core; run_studio_review ;;
+  *) exit 2 ;;
+esac

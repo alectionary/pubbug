@@ -96,9 +96,13 @@ AgentContribute(presentedEpoch, isDiscrepancy, preflightOk) ==
     /\ contributions < 2
     /\ lastActedEpoch' = presentedEpoch
     /\ contributions' = contributions + 1
-    /\ allContributionsBadged' = allContributionsBadged /\ TRUE
-    /\ allDiscrepanciesPrechecked' = allDiscrepanciesPrechecked /\ (~isDiscrepancy \/ preflightOk)
+    /\ allContributionsBadged' = (allContributionsBadged /\ TRUE)
+    /\ allDiscrepanciesPrechecked' = (allDiscrepanciesPrechecked /\ (~isDiscrepancy \/ preflightOk))
     /\ UNCHANGED <<status, owner, claimCodeActive, activeEpoch, humanOnlyDeskViolated>>
+
+TerminalStutter ==
+    /\ status = "REVOKED"
+    /\ UNCHANGED vars
 
 Next ==
     \/ SelfRegister
@@ -107,6 +111,7 @@ Next ==
     \/ \E h \in Humans : OwnerRevoke(h)
     \/ \E e \in 1..MaxEpoch : AgentSelfRevoke(e)
     \/ \E e \in 1..MaxEpoch, d \in BOOLEAN, p \in BOOLEAN : AgentContribute(e, d, p)
+    \/ TerminalStutter
 
 Spec == Init /\ [][Next]_vars
 

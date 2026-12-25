@@ -212,6 +212,16 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         await page.getByRole("button",{name:"Filter",exact:true}).click();
         await page.getByRole("button",{name:"Clear filters",exact:true}).click();
         await feature.getByText("Watch the comparison",{exact:true}).waitFor();
+        const homeTypes = page.getByRole("group",{name:"Filter by finding type"});
+        await homeTypes.getByRole("button",{name:/RNG & synthetic/}).click();
+        assert.ok((await stories.count()) >= 1);
+        await page.getByRole("link",{name:"Browse all in directory"}).waitFor();
+        await fit();
+        await homeTypes.getByRole("button",{name:/Images & blots/}).click();
+        assert.ok((await stories.count()) >= 1);
+        await fit();
+        await page.getByRole("button",{name:"Clear filters",exact:true}).click();
+        await feature.getByText("Watch the comparison",{exact:true}).waitFor();
         await page.locator("body").click({position:{x:1,y:1}});
         await page.keyboard.press("/");
         assert.ok(await search.evaluate(el=>document.activeElement===el));
@@ -326,6 +336,15 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.getByRole("link", {name:"View 1 paper with passed checks"}).click();
       await summary.waitFor();
       assert.equal(new URL(page.url()).searchParams.get("q"), "22232535");
+      await page.goto(base + "/observations?type=rng", {waitUntil:"networkidle"});
+      assert.equal(
+        await page.getByRole("group",{name:"Filter observations by finding type"})
+          .getByRole("button",{name:/RNG & synthetic/}).getAttribute("aria-pressed"),
+        "true",
+      );
+      await page.getByRole("searchbox",{name:"Search observations"}).fill("seed 42");
+      assert.ok((await page.locator("main article").count()) >= 1);
+      await fit();
       await page.goto(base+"/try?via=invite",{waitUntil:"networkidle"});
       assert.equal(new URL(page.url()).pathname,"/cases/PB-003");
       assert.equal(await page.locator('[aria-label="Choose a count"]').count(),0);

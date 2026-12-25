@@ -319,6 +319,112 @@
   min-width: 0;
 }
 
+.typeRail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.typeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--dim);
+  font: 500 13px/1.2 var(--sans);
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 100%;
+  transition: background-color 130ms var(--ease), border-color 130ms var(--ease), color 130ms var(--ease);
+}
+
+.typeChip:hover {
+  background: var(--well);
+  border-color: var(--control);
+  color: var(--ink);
+}
+
+.typeChip[aria-pressed="true"] {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--action-ink);
+}
+
+.typeChip:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.typeCount {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.typeChip[aria-pressed="true"] .typeCount {
+  color: inherit;
+  opacity: 0.78;
+}
+
+.typeBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--wash) 55%, var(--surface));
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--dim);
+}
+
+.typeBanner p {
+  margin: 0;
+  max-width: 72ch;
+}
+
+.typeBanner strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.typeBannerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.obsDivider {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--well) 55%, var(--surface));
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.obsDivider strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .filterBtn {
   display: inline-flex;
   align-items: center;
@@ -348,6 +454,26 @@
 }
 
 @media (max-width: 720px) {
+  .typeRail {
+    padding: 8px 12px;
+    gap: 5px;
+  }
+
+  .typeChip {
+    min-height: 30px;
+    padding: 4px 9px;
+    font-size: 12.5px;
+  }
+
+  .typeBanner {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .obsDivider {
+    padding: 10px 14px;
+  }
+
   .checksHead {
     align-items: flex-start;
   }

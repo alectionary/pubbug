@@ -119,6 +119,7 @@ export interface SourceInventory {
   tool: string;
   filename: string;
   sourceSha256: string;
+  author?: string | undefined;
   pageCount: number;
   charCount: number;
   items: SourceInventoryItem[];
@@ -297,6 +298,16 @@ export interface DissertationAuditOptions extends BuildInventoryOptions {
   chapterIds?: readonly string[] | undefined;
 }
 
+export interface ExtractionCoverageWarning {
+  code: "dropped_math_equations";
+  severity: "MEDIUM";
+  chapterId?: string | undefined;
+  pages: number[];
+  blankEquationCount: number;
+  inlineGapCount: number;
+  message: string;
+}
+
 export interface DissertationAuditReport {
   filename: string;
   sourceSha256: string;
@@ -307,6 +318,7 @@ export interface DissertationAuditReport {
   filteredChapterIds?: string[] | undefined;
   unmatchedChapterIds?: string[] | undefined;
   coverageValidation?: InventoryCoverageValidation | undefined;
+  extractionWarnings?: ExtractionCoverageWarning[] | undefined;
   totals: {
     chaptersTotal: number;
     chaptersAudited: number;
@@ -332,8 +344,135 @@ const LABEL_RE =
   /^\s*(?:Appendix\s+)?(Figure|Table)\s+((?:[A-Z]\.?)?\d+(?:\.\d+)*)(?=\b|[A-Z][a-z])\.?:?\s*(.*)$/;
 const PROSE_VERB_RE =
   /^(?:\(?[a-z]\)?\s*)?(?:shows?|displays?|depicts?|presents?|illustrates?|gives?|summari[sz]es?|lists?|reports?|provides?|contains?|indicates?|demonstrates?|compares?|plots?|charts?|details?|outlines?|reveals?|highlights?|examines?|investigates?|evaluates?|tests?|explores?|states?|holds?|implies?|proves?|establishes?|asserts?|guarantees?|follows?|requires?|assumes?|yields?|applies?|enrolled|recruited|included|analyzed|consisted|used|is|are|was|were|has|have|had|can|may|will|would|and|or|to|in|of|for|with|as|from|on|at|by|that|which|also|below|above|,|;|\))(?:\b|$)/i;
-const MOMENTS_RE =
-  /correlation|covariance|\bmeans?\b|standard\s+deviation|\bSDs?\b|descriptive\s+statistics/i;
+const NON_MOMENT_PHRASES_RE =
+  /\b(?:root\s+mean\s+square(?:d)?(?:\s+error)?|mean\s+square(?:d)?(?:\s+error)?|mean\s+absolute\s+(?:error|deviation)|mean\s+prmse(?:\s+ratio)?|mean\s+ratio|mean\s+difference|uncontaminated\s+correlations?|explained\s+common\s+variance)\b/gi;
+const EXPLICIT_MOMENT_TITLE_RE =
+  /\b(?:correlations?|covariances?|intercorrelations?|descriptive\s+statistics|standard\s+deviations?|SDs?|means?\s*(?:and|&|,|\/)\s*(?:standard\s+deviations?|SDs?))\b/i;
+const MOMENT_LOCATION_RE = /\b(?:Means?|M)\b|\bmean\s*[=:(]/;
+const MOMENT_DISPERSION_RE = /\b(?:SDs?|S\.D\.|standard\s+deviations?|variances?)\b/i;
+
+function detectMomentTable(title: string, pageText: string): boolean {
+  const cleanTitle = title.replace(NON_MOMENT_PHRASES_RE, " ");
+  if (EXPLICIT_MOMENT_TITLE_RE.test(cleanTitle)) return true;
+  if (
+    /\bmeans?\b/i.test(cleanTitle) &&
+    /\b(?:SDs?|standard\s+deviations?|variances?|correlations?|covariances?)\b/i.test(cleanTitle)
+  ) {
+    return true;
+  }
+  const cleanPage = pageText.replace(NON_MOMENT_PHRASES_RE, " ");
+  if (/\b(?:correlation|covariance)\s+matrix\b|\bintercorrelations?\b|\bstandard\s+deviations?\b|\bSDs?\b/i.test(cleanPage)) {
+    return true;
+  }
+  if (MOMENT_LOCATION_RE.test(cleanPage) && MOMENT_DISPERSION_RE.test(cleanPage)) {
+    return true;
+  }
+  return false;
+}
+
+const STANDALONE_EQ_NUM_RE = /^\.?\s*\(\d{1,3}\)\.?$/;
+const INLINE_FORMULA_GAP_RE =
+  /\[\t\]|\b(?:is|are|of|equals?|ratio\s*=|between|calculation\s+of)\s*\t|\t\s*(?:=|correlations|for\s+this|increases|decreases|remains)/i;
+
+function detectDroppedEquationWarnings(
+  pages: readonly NormalizedPage[],
+  chapters: readonly ChapterSegmentSummary[],
+): ExtractionCoverageWarning[] {
+  const byChapter = new Map<
+    string,
+    { pages: Set<number>; blankEq: number; inlineGaps: number }
+  >();
+
+  for (const page of pages) {
+    if (isGlobalListingPage(page)) continue;
+    const chapterId = findChapterIdForPage(chapters, page.pageNumber) ?? "__doc__";
+    const lines = page.text.replace(/\r\n?/g, "\n").split("\n");
+    let pageBlankEq = 0;
+    let pageInlineGaps = 0;
+
+    for (let i = 0; i < lines.length; i++) {
+      const trimmed = (lines[i] ?? "").trim();
+      if (!trimmed) continue;
+      if (STANDALONE_EQ_NUM_RE.test(trimmed)) {
+        const prev = (lines[i - 1] ?? "").trim();
+        // Standalone "(12)" line preceded by prose ending in ":" or text without "="
+        // indicates an unextracted display equation (e.g., Word Equation Editor).
+        if (!prev || (!/[=≈≤≥<>]/.test(prev) && !STANDALONE_EQ_NUM_RE.test(prev))) {
+          pageBlankEq++;
+        }
+      }
+      if (INLINE_FORMULA_GAP_RE.test(trimmed)) {
+        pageInlineGaps++;
+      }
+    }
+
+    if (pageBlankEq > 0 || pageInlineGaps > 0) {
+      let rec = byChapter.get(chapterId);
+      if (!rec) {
+        rec = { pages: new Set<number>(), blankEq: 0, inlineGaps: 0 };
+        byChapter.set(chapterId, rec);
+      }
+      rec.pages.add(page.pageNumber);
+      rec.blankEq += pageBlankEq;
+      rec.inlineGaps += pageInlineGaps;
+    }
+  }
+
+  const warnings: ExtractionCoverageWarning[] = [];
+  for (const [chapterId, rec] of byChapter.entries()) {
+    if (rec.blankEq >= 2 || (rec.blankEq >= 1 && rec.inlineGaps >= 2) || rec.inlineGaps >= 5) {
+      const sortedPages = [...rec.pages].toSorted((a, b) => a - b);
+      warnings.push({
+        code: "dropped_math_equations",
+        severity: "MEDIUM",
+        ...(chapterId !== "__doc__" ? { chapterId } : {}),
+        pages: sortedPages,
+        blankEquationCount: rec.blankEq,
+        inlineGapCount: rec.inlineGaps,
+        message: `Detected ${rec.blankEq} numbered equation(s) and ${rec.inlineGaps} inline formula gap(s) with missing selectable text on page(s) ${sortedPages.slice(0, 8).join(", ")} (common in Microsoft Word Equation Editor or vector-outlined PDFs). Automated numeric checks cannot verify unextracted equations; visually inspect rendered pages or run AI review.`,
+      });
+    }
+  }
+  return warnings;
+}
+
+function extractTitlePageAuthor(pages: readonly NormalizedPage[]): string | undefined {
+  for (const page of pages.slice(0, 3)) {
+    const lines = page.lines.map((l) => l.text.trim()).filter(Boolean);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i] ?? "";
+      // Pattern 1: "© 2014" followed by author name
+      if (/^(?:©|\(c\)|copyright)\s*(?:19|20)\d{2}\s*$/i.test(line)) {
+        const next = lines[i + 1] ?? "";
+        if (
+          next.length >= 4 &&
+          next.length <= 80 &&
+          !/all\s+rights\s+reserved/i.test(next) &&
+          /^[A-Z][A-Za-z.'’ -]+$/.test(next) &&
+          next.split(/\s+/).length >= 2 &&
+          next.split(/\s+/).length <= 6
+        ) {
+          return next;
+        }
+      }
+      // Pattern 2: "<Author Name>" immediately before "A thesis/dissertation submitted..."
+      if (/^A\s+(?:thesis|dissertation)\s+submitted\b/i.test(line) && i > 0) {
+        const prev = lines[i - 1] ?? "";
+        if (
+          prev.length >= 4 &&
+          prev.length <= 80 &&
+          /^[A-Z][A-Za-z.'’ -]+$/.test(prev) &&
+          prev.split(/\s+/).length >= 2 &&
+          prev.split(/\s+/).length <= 6 &&
+          !/^(?:by|submitted)\b/i.test(prev)
+        ) {
+          return prev;
+        }
+      }
+    }
+  }
+  return undefined;
+}
 const STANDALONE_LISTING_HEADING_RE =
   /^(?:LIST OF (?:FIGURES|TABLES|ILLUSTRATIONS)|TABLE OF CONTENTS|CONTENTS)$/i;
 const GLOBAL_LISTING_HEADER_RE =
@@ -1096,6 +1235,26 @@ function detectChapterHeading(
       ) {
         title = cleanHeadingTitle(candidate);
       }
+    } else if (title && nextLine) {
+      const candidate = nextLine.text.trim();
+      const sameEmphasis =
+        (line.bold && nextLine.bold) ||
+        (isAllCapsSectionTitle(title) && isAllCapsSectionTitle(candidate));
+      if (
+        sameEmphasis &&
+        candidate.length > 0 &&
+        candidate.length <= 90 &&
+        !candidate.includes("\t") &&
+        !DOT_LEADER_LINE_RE.test(candidate) &&
+        !LABEL_RE.test(candidate) &&
+        !CHAPTER_HEADING_RE.test(candidate) &&
+        !APPENDIX_HEADING_RE.test(candidate) &&
+        !REFERENCES_HEADING_RE.test(candidate) &&
+        !PROSE_VERB_RE.test(candidate) &&
+        !/[.!?]\s+[A-Z]/.test(candidate)
+      ) {
+        title = `${title} ${cleanHeadingTitle(candidate)}`.trim();
+      }
     }
     const labelPrefix =
       kind === "chapter"
@@ -1671,7 +1830,38 @@ export function buildSourceInventory(
       }
 
       const label = `${kind === "figure" ? "Figure" : "Table"} ${number}`;
-      const title = (rest || nextLine?.text || "").replace(/\s+/g, " ").trim().slice(0, 160);
+      let rawTitle = (rest || nextLine?.text || "").replace(/\s+/g, " ").trim();
+      let contIdx = rest ? k + 1 : k + 2;
+      for (let step = 0; step < 2 && contIdx < page.lines.length; step++) {
+        const contLine = page.lines[contIdx];
+        if (!contLine) break;
+        const ct = contLine.text.trim();
+        if (
+          !ct ||
+          ct.length > 110 ||
+          ct.includes("\t") ||
+          LABEL_RE.test(ct) ||
+          DOT_LEADER_LINE_RE.test(ct) ||
+          /^\d+$/.test(ct) ||
+          /^Note[:.]/i.test(ct)
+        ) {
+          break;
+        }
+        const looksIncomplete =
+          /[=,:–—-]\s*$/.test(rawTitle) ||
+          /\b(?:with|of|for|and|in|on|by|from|to|the|a|an|secondary|primary|general|dimension|dimensions)\s*$/i.test(
+            rawTitle,
+          );
+        const contLooksContinuation =
+          /^[a-z0-9.(=]/.test(ct) || (looksIncomplete && !PROSE_VERB_RE.test(ct));
+        if (!looksIncomplete && !(/^[a-z=]/.test(ct) && !/[.!?]$/.test(rawTitle))) {
+          break;
+        }
+        if (!contLooksContinuation) break;
+        rawTitle = `${rawTitle} ${ct}`.replace(/\s+/g, " ").trim();
+        contIdx++;
+      }
+      const title = rawTitle.slice(0, 220);
       const score = (bold ? 2 : 0) + (rest && !PROSE_VERB_RE.test(rest) ? 1 : 0);
 
       const prior = found.get(label);
@@ -1686,7 +1876,7 @@ export function buildSourceInventory(
         title,
         ...(kind === "figure"
           ? { mode: entry.figureMode ?? classifyFigureMode(page) }
-          : { moments: MOMENTS_RE.test(title) || MOMENTS_RE.test(page.text) }),
+          : { moments: detectMomentTable(title, page.text) }),
         score,
       };
       found.set(label, item);
@@ -1703,11 +1893,13 @@ export function buildSourceInventory(
   const figures = items.filter((i) => i.kind === "figure");
   const tables = items.filter((i) => i.kind === "table");
   const sourceSha256 = options?.sourceSha256 ?? sha256HexSync(normalized.fullText);
+  const author = extractTitlePageAuthor(normalized.pages);
 
   return {
     tool: INVENTORY_TOOL,
     filename: normalized.filename,
     sourceSha256,
+    ...(author ? { author } : {}),
     pageCount: normalized.pageCount,
     charCount: normalized.fullText.length,
     items,
@@ -2584,6 +2776,16 @@ export async function auditDissertationByChapter(
     ? requestedChapterIds.filter((id) => !matchedRequested.has(id.toLowerCase()))
     : [];
 
+  const allExtractionWarnings = detectDroppedEquationWarnings(
+    normalized.pages,
+    inventory.chapters,
+  );
+  const extractionWarnings = hasChapterFilter
+    ? allExtractionWarnings.filter(
+        (w) => !w.chapterId || matchedRequested.has(w.chapterId.toLowerCase()),
+      )
+    : allExtractionWarnings;
+
   return {
     filename: inventory.filename,
     sourceSha256: inventory.sourceSha256,
@@ -2594,6 +2796,7 @@ export async function auditDissertationByChapter(
     ...(hasChapterFilter ? { filteredChapterIds: requestedChapterIds } : {}),
     ...(unmatchedChapterIds.length > 0 ? { unmatchedChapterIds } : {}),
     ...(coverageValidation ? { coverageValidation } : {}),
+    ...(extractionWarnings.length > 0 ? { extractionWarnings } : {}),
     totals: {
       chaptersTotal: segments.length,
       chaptersAudited,

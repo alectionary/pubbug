@@ -190,6 +190,16 @@ AuthorWithdraw ==
   /\ autoHadHumanVotesAtFinish' = FALSE
   /\ UNCHANGED <<leaseSeq, activeReviewers14d>>
 
+TerminalStutter ==
+  /\ exists
+  /\ (status = "declined"
+      \/ ((assessState \notin {"queued", "running"} \/ (assessState = "running" /\ leaseExpired /\ leaseSeq = MaxLease))
+          /\ (Score >= 2
+              \/ (Reviewers \ {Author}) \subseteq DOMAIN votes
+              \/ (Networks \ {AuthorNet}) \subseteq voteNets
+              \/ (assessState = "running" /\ leaseExpired /\ leaseSeq = MaxLease))))
+  /\ UNCHANGED vars
+
 Next ==
   \/ \E useAi \in BOOLEAN, isAuto \in BOOLEAN : Submit(useAi, isAuto)
   \/ WorkerClaim
@@ -199,6 +209,7 @@ Next ==
   \/ \E r \in Reviewers, n \in Networks, d \in {-1, 1}, rep \in BOOLEAN :
        HumanDecide(r, n, d, rep)
   \/ AuthorWithdraw
+  \/ TerminalStutter
 
 Spec == Init /\ [][Next]_vars
 

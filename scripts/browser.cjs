@@ -264,6 +264,22 @@ async function main() {
       await fit();
       await page.getByRole("link", { name: "Browse cases", exact: true }).click();
       await page.waitForURL(base + "/cases");
+      const typeGroup = page.getByRole("group", { name: "Filter by finding type" });
+      await typeGroup.getByRole("button", { name: /RNG & synthetic/ }).click();
+      await page.waitForURL(/cases\?.*type=rng/);
+      await page.reload({ waitUntil: "networkidle" });
+      assert.equal(
+        await typeGroup.getByRole("button", { name: /RNG & synthetic/ }).getAttribute("aria-pressed"),
+        "true",
+      );
+      assert.ok((await page.locator(".tracker-row").count()) >= 20);
+      await fit();
+      await typeGroup.getByRole("button", { name: /Images & blots/ }).click();
+      await page.waitForURL(/cases\?.*type=images/);
+      assert.ok((await page.locator(".tracker-row").count()) >= 10);
+      await fit();
+      await page.getByRole("button", { name: "Clear filters", exact: true }).click();
+      await page.waitForURL(/\/cases$/);
       const caseSearch = page.getByLabel("Search cases and discussions");
       await caseSearch.fill("PB-003");
       await page.waitForURL(/cases.*q=PB-003/);

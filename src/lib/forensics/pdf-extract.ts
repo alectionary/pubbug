@@ -170,7 +170,8 @@ function extractLayoutLines(
   page: PdfJsDist.PDFPageProxy,
   content: Awaited<ReturnType<PdfJsDist.PDFPageProxy["getTextContent"]>>,
 ): PdfLineInfo[] {
-  const spans: PositionedSpan[] = [];
+  const horizontalSpans: PositionedSpan[] = [];
+  const rotatedSpans: PositionedSpan[] = [];
   for (const item of content.items) {
     if (!("str" in item)) continue;
     if (item.str.trim().length === 0) continue;
@@ -194,15 +195,28 @@ function extractLayoutLines(
         ? item.width
         : item.str.length * fontSize * 0.5;
     const bold = detectBoldFont(page, item.fontName, content.styles);
-    spans.push({
+    const span: PositionedSpan = {
       str: item.str,
       x,
       y,
       width,
       fontSize,
       bold,
-    });
+    };
+    const isRotated = Math.abs(b) > Math.abs(a) * 2 && Math.abs(c) > Math.abs(d) * 2;
+    if (isRotated) {
+      rotatedSpans.push(span);
+    } else {
+      horizontalSpans.push(span);
+    }
   }
+
+  // On predominantly horizontal pages (including landscape tables with rotated
+  // portrait-margin page numbers), keep rotated margin page numbers out of
+  // horizontal Y-buckets so they never splice into table data rows.
+  const mostlyHorizontal =
+    horizontalSpans.length > 0 && horizontalSpans.length >= rotatedSpans.length * 3;
+  const spans = mostlyHorizontal ? horizontalSpans : [...horizontalSpans, ...rotatedSpans];
 
   if (spans.length === 0) return [];
 

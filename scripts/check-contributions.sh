@@ -25,25 +25,31 @@ reset_store() {
   store=$!
   curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$PUBBUG_STORE_URL/health"
 }
+run_reading_core() {
+  node scripts/paper-record.cjs
+  node scripts/audit-desk.cjs
+  node scripts/accountability.cjs
+  node scripts/investigate.cjs
+  bash scripts/check-public.sh
+  node scripts/header.cjs
+}
+run_reading_pages() {
+  node scripts/ideas-browser.cjs
+  node scripts/site.cjs
+  node scripts/first-audit.cjs
+  node scripts/launch.cjs
+  node scripts/comments.cjs
+  reset_store
+  node scripts/numeric.cjs
+}
 case "${2:-all}" in
   map) node scripts/map-browser.cjs; node scripts/map-return.cjs; exit 0 ;;
   monitoring) node scripts/monitoring.cjs; exit 0 ;;
   contributions) node scripts/browser.cjs; exit 0 ;;
-  reading) ;;
+  reading-core) run_reading_core; exit 0 ;;
+  reading-pages) run_reading_pages; exit 0 ;;
+  reading) run_reading_core; run_reading_pages; exit 0 ;;
   second-reading) node scripts/second-reading.cjs; exit 0 ;;
-  all) node scripts/monitoring.cjs; reset_store; node scripts/second-reading.cjs; reset_store; node scripts/browser.cjs; reset_store ;;
+  all) node scripts/monitoring.cjs; reset_store; node scripts/second-reading.cjs; reset_store; node scripts/browser.cjs; reset_store; run_reading_core; run_reading_pages; exit 0 ;;
   *) exit 2 ;;
 esac
-node scripts/paper-record.cjs
-node scripts/audit-desk.cjs
-node scripts/accountability.cjs
-node scripts/investigate.cjs
-bash scripts/check-public.sh
-node scripts/header.cjs
-node scripts/ideas-browser.cjs
-node scripts/site.cjs
-node scripts/first-audit.cjs
-node scripts/launch.cjs
-node scripts/comments.cjs
-reset_store
-node scripts/numeric.cjs

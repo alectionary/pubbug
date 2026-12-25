@@ -16,7 +16,14 @@ import {
   type ImpactFilter,
 } from "@/lib/impact";
 import {
-  EVIDENCE_LABELS,
+  FINDING_TYPES,
+  findingTypeMeta,
+  isFindingTypeId,
+  primaryFindingType,
+  type FindingObservation,
+  type FindingTypeId,
+} from "@/lib/domain/finding-types";
+import {
   EPISTEMIC_LABELS,
   STATUS_LABELS,
   type CaseStatus,
@@ -76,6 +83,7 @@ export type ExplorerCase = {
   score?: number | undefined;
   status: CaseStatus;
   epistemicClass: EpistemicClass;
+  findingTypes: FindingTypeId[];
   reproductions: number;
   challenges: number;
   commentCount: number;
@@ -206,12 +214,16 @@ function statusDotClass(status: CaseStatus) {
   return "tracker-dot dot-open";
 }
 
+const EMPTY_OBSERVATIONS: FindingObservation[] = [];
+
 export function Explorer({
   cases: allCases,
   comments,
+  observations = EMPTY_OBSERVATIONS,
 }: {
   cases: ExplorerCase[];
   comments: ExplorerComment[];
+  observations?: FindingObservation[];
 }) {
   const following = useList();
   const [followingUnread, setFollowingUnread] = useState(0);
@@ -252,12 +264,13 @@ export function Explorer({
   }).toSorted((a,b)=>a.label.localeCompare(b.label)),[allCases]);
   const [query, set] = useState("");
   const [group, setGroup] = useState<GroupKey>("all");
+  const [findingType, setFindingType] = useState<"all" | FindingTypeId>("all");
   const [preset, setPreset] = useState<TriagePresetId>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [impactFilter, setImpactFilter] = useState<ImpactFilter>("all");
   const [journalFilter, setJournalFilter] = useState("");
   const [sortBy, setSortBy] = useState<SortMode>("impact");
-  const searchKey = JSON.stringify([method,review,kind,group,preset,impactFilter,journalFilter,sortBy,statusFilter,query]);
+  const searchKey = JSON.stringify([method,review,kind,group,findingType,preset,impactFilter,journalFilter,sortBy,statusFilter,query]);
   const [page,setPage] = useState({key:"",limit:24});
   const limit = page.key === searchKey ? page.limit : 24;
 
@@ -269,6 +282,7 @@ export function Explorer({
       const sParam = params.get("status");
       const impactParam = params.get("impact");
       const category = params.get("group");
+      const typeParam = params.get("type");
       const presetParam = params.get("preset");
       const sort = params.get("sort");
       if (
@@ -286,6 +300,9 @@ export function Explorer({
         ].includes(category)
       ) {
         setGroup(category as GroupKey);
+      }
+      if (category !== "comments" && isFindingTypeId(typeParam)) {
+        setFindingType(typeParam);
       }
       if (presetParam && VALID_PRESETS.has(presetParam)) {
         setPreset(presetParam as TriagePresetId);
@@ -325,7 +342,10 @@ export function Explorer({
         setPreset("all");
         setImpactFilter("all");
       }
-      setExpanded(["review", "method", "kind", "status", "impact", "journal", "sort", "preset"].some(key => params.has(key)));
+      setExpanded(
+        ["review", "method", "kind", "status", "impact", "journal", "sort", "preset"].some(key => params.has(key)) ||
+        Boolean(category && category !== "comments"),
+      );
       setReady(true);
     }, 0);
     return () => clearTimeout(timer);
@@ -338,6 +358,7 @@ export function Explorer({
       method, review,
       kind: kind === "all" ? "" : kind,
       group: group === "all" ? "" : group,
+      type: findingType === "all" ? "" : findingType,
       preset: preset === "all" ? "" : preset,
       impact: impactFilter === "all" ? "" : impactFilter,
       journal: journalFilter,
@@ -351,22 +372,32 @@ export function Explorer({
     if (query) url.searchParams.set("q", query);
     else url.searchParams.delete("q");
     if (location.href !== url.href) history.replaceState(history.state, "", url);
-  }, [ready, method, review, kind, group, preset, impactFilter, journalFilter, sortBy, statusFilter, query]);
+  }, [ready, method, review, kind, group, findingType, preset, impactFilter, journalFilter, sortBy, statusFilter, query]);
 
   const journals = useMemo(() => {
     const setJ = new Set<string>();
     for (const c of allCases) if (c.journal) setJ.add(c.journal);
     for (const c of comments) if (c.comment.meta?.journal) setJ.add(c.comment.meta.journal);
+    for (const o of observations) if (o.journal) setJ.add(o.journal);
     return [...setJ].toSorted((a, b) => a.localeCompare(b));
-  }, [allCases, comments]);
+  }, [allCases, comments, observations]);
 
   const q = normalizeIdentifier(query).toLowerCase();
   const directId = searchIdentifier(query);
+  const caseOnlyFiltersActive = Boolean(
+    method ||
+      review ||
+      kind !== "all" ||
+      group !== "all" ||
+      preset !== "all" ||
+      impactFilter !== "all" ||
+      statusFilter !== "all",
+  );
 
-  const matchingCases = useMemo(() => {
+  const baseMatchingCases = useMemo(() => {
     if (group === "comments") return [];
     const match = directId ? paperMatcher(directId) : null;
-    const list = allCases.filter((c) => {
+    return allCases.filter((c) => {
       if (method && c.proofMethod!==method) return false;
       if (review && !c.reviews) return false;
       if (review==="pending" && (c.status!=="open" || c.reviews?.human || c.reviews?.automated || c.reproductions || c.challenges)) return false;
@@ -405,9 +436,52 @@ export function Explorer({
         c.credit ? "Bunsen" : "",
         IMPACT_TIER_LABELS[c.impact.impactTier],
         DOMAIN_RISK_LABELS[c.impact.domainRisk],
+        c.findingTypes.map((t) => findingTypeMeta(t).label).join(" "),
         c.year,
       ].join(" "), q);
     });
+  }, [allCases, method, review, kind, group, preset, impactFilter, journalFilter, statusFilter, q, directId]);
+
+  const baseMatchingObservations = useMemo(() => {
+    if (group === "comments" || caseOnlyFiltersActive) return [];
+    const directLower = directId ? normalizeIdentifier(directId).toLowerCase() : "";
+    return observations.filter((obs) => {
+      if (journalFilter && obs.journal !== journalFilter) return false;
+      if (directLower) {
+        const ids = [
+          normalizeIdentifier(obs.doi).toLowerCase(),
+          obs.pmcid?.toLowerCase() || "",
+          obs.pmid ? `pmid:${obs.pmid.toLowerCase()}` : "",
+          obs.pmid?.toLowerCase() || "",
+        ];
+        return ids.includes(directLower);
+      }
+      if (!q) return true;
+      return includesQuery(
+        [
+          obs.searchText,
+          obs.findingTypes.map((t) => findingTypeMeta(t).label).join(" "),
+        ].join(" "),
+        q,
+      );
+    });
+  }, [observations, group, caseOnlyFiltersActive, journalFilter, directId, q]);
+
+  const typeCounts = useMemo(() => {
+    const counts = new Map<FindingTypeId, number>();
+    for (const item of FINDING_TYPES) {
+      const caseHits = baseMatchingCases.filter((c) => c.findingTypes.includes(item.id)).length;
+      const obsHits = baseMatchingObservations.filter((o) => o.findingTypes.includes(item.id)).length;
+      counts.set(item.id, caseHits + obsHits);
+    }
+    return counts;
+  }, [baseMatchingCases, baseMatchingObservations]);
+
+  const matchingCases = useMemo(() => {
+    const list =
+      findingType === "all"
+        ? baseMatchingCases
+        : baseMatchingCases.filter((c) => c.findingTypes.includes(findingType));
     return list.toSorted((a, b) => {
       if (sortBy === "impact") {
         return compareImpact(a.impact, b.impact) || orderScore(b) - orderScore(a);
@@ -444,7 +518,24 @@ export function Explorer({
       }
       return orderScore(b) - orderScore(a);
     });
-  }, [allCases, method, review, kind, group, preset, impactFilter, journalFilter, statusFilter, q, sortBy, directId, opened]);
+  }, [baseMatchingCases, findingType, sortBy, opened]);
+
+  const showObservations =
+    group !== "comments" &&
+    !caseOnlyFiltersActive &&
+    (findingType !== "all" || Boolean(q));
+
+  const matchingObservations = useMemo(() => {
+    if (!showObservations) return [];
+    const list =
+      findingType === "all"
+        ? baseMatchingObservations
+        : baseMatchingObservations.filter((o) => o.findingTypes.includes(findingType));
+    if (sortBy === "year") {
+      return list.toSorted((a, b) => b.year - a.year || b.date.localeCompare(a.date));
+    }
+    return list;
+  }, [showObservations, baseMatchingObservations, findingType, sortBy]);
 
   const matchingComments = useMemo(() => {
     if (group !== "comments") return [];
@@ -475,24 +566,49 @@ export function Explorer({
       journalFilter ||
       statusFilter !== "all" ||
       group !== "all" ||
+      findingType !== "all" ||
       preset !== "all",
   );
-  const visibleCases =
-    matchingCases.slice(0, limit);
-  const totalMatches = matchingCases.length + matchingComments.length;
+  const visibleCases = matchingCases.slice(0, limit);
+  const remainingSlots = Math.max(0, limit - visibleCases.length);
+  const visibleObservations = matchingObservations.slice(0, remainingSlots);
+  const totalMatches =
+    matchingCases.length + matchingObservations.length + matchingComments.length;
+  const shownCount =
+    group === "comments"
+      ? Math.min(limit, matchingComments.length)
+      : visibleCases.length + visibleObservations.length;
+  const activeTypeMeta =
+    findingType === "all" ? null : findingTypeMeta(findingType);
   const journalKey = journalFilter ? "Journal · " + journalFilter : "";
   const journalFollowed = Boolean(journalKey && following.list[journalKey]);
 
   function download() {
     const rows = matchingCases.map(c=>({
       caseId:c.caseId, finding:c.readingTitle, summary:c.lead, limit:c.boundary,
+      findingTypes:c.findingTypes,
       status:SHORT_STATUS[c.status], revision:c.change, revisionHash:c.revisionHash,
       revisionNote:c.revisionNote, response:c.response, location:c.location,
       paper:c.paperTitle, doi:c.doi,
       journal:c.journal, year:c.year || null, source:c.source,
       url:new URL(c.path,location.origin).href
     }));
-    const file = new Blob([JSON.stringify({retrieved:new Date().toISOString(),results:rows},null,2)],{type:"application/json"});
+    const obsRows = matchingObservations.map(o => ({
+      id: o.id,
+      kind: o.kind,
+      finding: o.title,
+      summary: o.lead,
+      findingTypes: o.findingTypes,
+      doi: o.doi,
+      journal: o.journal,
+      year: o.year || null,
+      notes: o.noteCount,
+      url: new URL(o.path, location.origin).href,
+    }));
+    const payload = obsRows.length
+      ? { retrieved: new Date().toISOString(), results: rows, observations: obsRows }
+      : { retrieved: new Date().toISOString(), results: rows };
+    const file = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(file);
     link.download = "pubbug-findings.json";
@@ -509,47 +625,46 @@ export function Explorer({
               <div
                 className="tracker-tabs"
                 role="group"
-                aria-label="Category filter"
+                aria-label="Section filter"
               >
-                {(
-                  [
-                    ["all", `All cases (${allCases.length})`],
-                    ["executable_math", "Math & stats"],
-                    ["data_workbook", "Source data"],
-                    ["figure_image", "Figures"],
-                    ["methods_text", "Methods & text"],
-                    ["comments", `Discussions (${comments.length})`],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={group === key}
-                    className={
-                      group === key ? "tracker-tab active" : "tracker-tab"
-                    }
-                    onClick={() => {
-                      setGroup(key);
-                      if (key === "comments") {
-                        setMethod("");
-                        setReview("");
-                        setStatusFilter("all");
-                        setPreset("all");
-                        setImpactFilter("all");
-                        setKind("all");
-                      }
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
+                <button
+                  type="button"
+                  aria-pressed={group !== "comments"}
+                  className={
+                    group !== "comments" ? "tracker-tab active" : "tracker-tab"
+                  }
+                  onClick={() => {
+                    if (group === "comments") setGroup("all");
+                  }}
+                >
+                  Cases ({allCases.length})
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={group === "comments"}
+                  className={
+                    group === "comments" ? "tracker-tab active" : "tracker-tab"
+                  }
+                  onClick={() => {
+                    setGroup("comments");
+                    setFindingType("all");
+                    setMethod("");
+                    setReview("");
+                    setStatusFilter("all");
+                    setPreset("all");
+                    setImpactFilter("all");
+                    setKind("all");
+                  }}
+                >
+                  Discussions ({comments.length})
+                </button>
               </div>
               <div className="tracker-search">
                 <Search size={15} />
                 <input
                   type="search"
                   aria-label="Search cases and discussions"
-                  placeholder="Title, journal, DOI or case ID"
+                  placeholder="Title, journal, DOI, RNG, blot or case ID"
                   value={query}
                   onChange={(e) => set(e.target.value)}
                 />
@@ -566,12 +681,66 @@ export function Explorer({
               </div>
             </div>
 
+            {group !== "comments" && (
+              <div
+                className={styles.typeRail}
+                role="group"
+                aria-label="Filter by finding type"
+              >
+                <button
+                  type="button"
+                  aria-pressed={findingType === "all"}
+                  className={styles.typeChip}
+                  onClick={() => setFindingType("all")}
+                >
+                  <span>All types</span>
+                  <span className={styles.typeCount}>{baseMatchingCases.length}</span>
+                </button>
+                {FINDING_TYPES.map((item) => {
+                  const total = typeCounts.get(item.id) ?? 0;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      title={item.description}
+                      aria-pressed={findingType === item.id}
+                      className={styles.typeChip}
+                      onClick={() =>
+                        setFindingType(findingType === item.id ? "all" : item.id)
+                      }
+                    >
+                      <span>{item.label}</span>
+                      <span className={styles.typeCount}>{total}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {activeTypeMeta && group !== "comments" && (
+              <div className={styles.typeBanner}>
+                <p>
+                  <strong>{activeTypeMeta.label}:</strong> {activeTypeMeta.description}
+                </p>
+                {activeTypeMeta.id === "rng" && (
+                  <div className={styles.typeBannerLinks}>
+                    <a href="/observations?type=rng">Observations view</a>
+                    <a href="/investigations/blacklight">Blacklight replays</a>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="tracker-toolbar-bottom">
               <div className="tracker-summary" role="status">
                 <span>
                   {group === "comments"
-                    ? `${Math.min(limit,totalMatches)} of ${totalMatches} discussion posts`
-                    : `${visibleCases.length} of ${matchingCases.length} ${matchingCases.length === 1 ? "case" : "cases"}`}
+                    ? `${shownCount} of ${totalMatches} discussion posts`
+                    : matchingObservations.length > 0 && matchingCases.length > 0
+                      ? `${shownCount} of ${totalMatches} findings (${matchingCases.length} ${matchingCases.length === 1 ? "case" : "cases"} · ${matchingObservations.length} ${matchingObservations.length === 1 ? "observation" : "observations"})`
+                      : matchingObservations.length > 0
+                        ? `${shownCount} of ${matchingObservations.length} ${matchingObservations.length === 1 ? "observation" : "observations"}`
+                        : `${visibleCases.length} of ${matchingCases.length} ${matchingCases.length === 1 ? "case" : "cases"}`}
                 </span>
                 {hasFilters && (
                   <button
@@ -582,6 +751,7 @@ export function Explorer({
                       setSortBy("impact");
                       setImpactFilter("all");
                       setGroup("all");
+                      setFindingType("all");
                       setKind("all");
                       setPreset("all");
                       setMethod("");
@@ -625,6 +795,17 @@ export function Explorer({
 
               <div className="tracker-filters">
                 {group !== "comments" && <>
+                  <select
+                    aria-label="Filter by evidence"
+                    value={group}
+                    onChange={(e) => setGroup(e.target.value as GroupKey)}
+                  >
+                    <option value="all">Any evidence format</option>
+                    <option value="executable_math">Math &amp; stats</option>
+                    <option value="data_workbook">Source data</option>
+                    <option value="figure_image">Figures</option>
+                    <option value="methods_text">Methods &amp; text</option>
+                  </select>
                   <select aria-label="Filter by calculation" value={method} onChange={e=>setMethod(e.target.value)}>
                     <option value="">Any calculation</option>
                     {available.map(({key,label,count})=><option key={key} value={key}>{label} ({count})</option>)}
@@ -715,7 +896,15 @@ export function Explorer({
                 setCopy({key:searchKey,message:"Link copied"});
               } catch { setCopy({key:searchKey,message:"Copy the address from your browser."}); }
             }}>Copy search link</button>
-            {matchingCases.length>0 && <button type="button" onClick={download}>Download {matchingCases.length} {matchingCases.length===1 ? "finding" : "findings"} (JSON)</button>}
+            {(matchingCases.length > 0 || matchingObservations.length > 0) && (
+              <button type="button" onClick={download}>
+                Download {matchingCases.length + matchingObservations.length}{" "}
+                {matchingCases.length + matchingObservations.length === 1
+                  ? "finding"
+                  : "findings"}{" "}
+                (JSON)
+              </button>
+            )}
             {matchingCases.length>0 && <button type="button" onClick={()=>{
               recordCount("random_click");
               const seen = readOpened(matchingCases.map(c=>({path:c.canonicalPath,hash:c.revisionHash,title:c.readingTitle})));
@@ -774,11 +963,16 @@ export function Explorer({
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>
-                        {c.category ||
-                          EVIDENCE_LABELS[
-                            c.evidenceBlocks[0]?.kind || "methods_text"
-                          ]}
+                        {findingTypeMeta(primaryFindingType(c.findingTypes)).label}
                       </span>
+                      {c.category &&
+                        c.category !==
+                          findingTypeMeta(primaryFindingType(c.findingTypes)).label && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{c.category}</span>
+                          </>
+                        )}
                       {c.proofMethod && c.category !== methods[c.proofMethod][0] && <span>· {methods[c.proofMethod][0]}</span>}
                       <span>{reviewLine(c.reviews)}</span>
                       {c.reviews && c.reviews.automated>0 && <span>· AI review</span>}
@@ -869,6 +1063,61 @@ export function Explorer({
               );
             })}
 
+            {visibleObservations.length > 0 && visibleCases.length > 0 && (
+              <div className={styles.obsDivider}>
+                <strong>
+                  Paper &amp; workbook observations ({matchingObservations.length})
+                </strong>
+                <span>
+                  Short checks linked to the paper record, separate from formal peer-reviewed cases.
+                </span>
+              </div>
+            )}
+
+            {visibleObservations.map((obs) => (
+              <article key={obs.id} className="tracker-row">
+                <span
+                  className="tracker-dot dot-note"
+                  title={obs.kindLabel}
+                  aria-hidden="true"
+                />
+                <div className="tracker-main">
+                  <h3>
+                    <a href={obs.path}>{obs.title}</a>
+                  </h3>
+                  {obs.lead && <p className="tracker-snippet">{obs.lead}</p>}
+                  {obs.doi && (
+                    <a className="case-source-link" href={obs.paperPath}>
+                      {obs.doi}
+                    </a>
+                  )}
+                  <div className="tracker-meta">
+                    <span className="tracker-journal">
+                      {obs.journal}
+                      {obs.year > 0 ? ` · ${obs.year}` : ""}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {findingTypeMeta(primaryFindingType(obs.findingTypes)).label}
+                    </span>
+                    {obs.noteCount > 1 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{obs.noteCount} observations</span>
+                      </>
+                    )}
+                    {obs.priorWork && obs.priorWork.length > 0 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>Earlier work by {obs.priorWork.join(" and ")}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <span className="pill tracker-status">{obs.kindLabel}</span>
+              </article>
+            ))}
+
             {matchingComments.slice(0,limit).map(
               ({ number, comment, handle, created, score }) => {
                 const isAuthor =
@@ -926,7 +1175,7 @@ export function Explorer({
               },
             )}
 
-            {!matchingCases.length && !matchingComments.length && (
+            {!matchingCases.length && !matchingObservations.length && !matchingComments.length && (
               <div className="tracker-empty">
                 <p>
                   {group === "comments" ? "No discussion posts match." : "No findings match."}{" "}

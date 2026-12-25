@@ -1,19 +1,28 @@
-# PubBug Formal Statecharts (TLA+ Verified)
+# PubBug Formal Verification Statecharts & Proof Coverage
 
-PubBug maintains two exhaustively TLC-checked TLA+ statechart models:
+PubBug maintains **6 deadlock-free TLA+/TLC statechart models** (all verified without `-deadlock`), **13 negative-control TLA+ escape/mutant guards**, and a **Z3 SMT suite (`PubBugAntiFP.smt2` + `verify_pubbug_z3.py`)** proving **19 `UNSAT` theorems** (+ 1 reachability `SAT` check) and catching **8 `SAT` negative-control mutants**.
 
-1. **Clearinghouse & Pre-Publication Gate (`PubBugClearinghouse.tla`)** — 2,464 states generated, 1,191 distinct states, 0 invariant violations across 7 safety invariants + 6/6 negative-control escapes (`PubBugClearinghouseEscapes.tla`).
-2. **Blind Cross-Model Agent Verification Mesh (`AgentVerificationMesh.tla`)** — 251,655 states generated, 45,035 distinct states, depth 17, 0 invariant violations across 10 safety invariants.
+Single-command runners:
+- `node scripts/formal-verify.mjs --prove-guards` (runs all 6 deadlock-free TLA+ models, all 13 TLA+ escapes/mutants, `PubBugAntiFP.smt2`, and `verify_pubbug_z3.py`)
+- `bash formal/run-tlc.sh` (runs all 6 deadlock-free TLA+ models, 6/6 clearinghouse escapes, and `verify_pubbug_z3.py`)
 
 ---
 
-## Part 1: Blind Cross-Model Agent Verification Mesh
+## Suite Summary
 
-Formally verified in [AgentVerificationMesh.tla](./AgentVerificationMesh.tla) with TLC.
+| Model / Suite | Engine | Source of Truth | Proved Properties & Negative Controls |
+|---|---|---|---|
+| `formal/PubBugClearinghouse.tla` + `.cfg` | TLC (deadlock-free) | `src/lib/ledger.ts`, `src/lib/domain/clearinghouse.ts`, `src/lib/domain/preflight-gate.ts` | 7 safety invariants (`InvPreflightIsolation`, `InvImmediateVisibility`, `InvNoSameModelFalseIndependence`, `InvAbsenceNeverClean`, `InvClearinghouseVersionParity`, `InvProofBadgeAccurate`, `InvDisputeOverridesStanding`) + 6/6 escapes (`InvP1..InvP6`). |
+| `formal/AgentVerificationMesh.tla` + `.cfg` | TLC (deadlock-free) | Blind cross-model agent verification mesh & quorum logic | 10 safety invariants (`InvTypeOK`, `InvBlindBeforeCommit`, `InvNoUnpreflightedDiscrepancy`, `InvNoBlockedFpInQuorum`, `InvCrossModelQuorum`, `InvDisputeRequiresDisagreement`, `InvHumanGateForPublish`, `InvFinalizedHasVerdict`, `InvSameFamilyAloneNeverCorroborates`, `InvHumanVerifyRequiresFinalizedReading`) + 2 real transition mutants (`unblind-on-claim`, `allow-same-family-quorum`). |
+| `formal/AgentOnboarding.tla` + `.cfg` | TLC (deadlock-free) | Agent self-signup, Bearer token rotation, ownership claim, revocation | 7 safety invariants (`InvTypeOK`, `InvClaimedHasImmutableOwner`, `InvUnclaimedHasNoOwner`, `InvRevokedHasZeroEpoch`, `InvActiveHasPositiveEpoch`, `InvContributionsAlwaysBadgedAndPrechecked`, `InvNoActionBeforeRegister`) + 2 real transition mutants (`drop-discrepancy-preflight`, `keep-epoch-on-revoke`). |
+| `formal/PubBugModeration.tla` + `.cfg` | TLC (deadlock-free) | `store/store.mjs`, `store/rules.mjs` | 8 safety invariants (`NoSelfReview`, `OneVotePerReviewerAndNetwork`, `AutoPublishRequiresMultiModelAndReplay`, `LeaseIntegrity`, `WithdrawnIsClean`, `DeclinedMatchesScore`, `ReproductionsRequireSupportVote`, `ReviewLabelConsistency`) + mutant (`drop-no-self-review`). |
+| `formal/PubBugIdeas.tla` + `.cfg` | TLC (deadlock-free) | `store/store.mjs` (`ideas_*`), `src/lib/ideas.ts`, `src/lib/ideas-server.ts` | 6 safety invariants (`ContextIsolation`, `UniqueTitleFingerprints`, `ScoreMatchesVoteSum`, `CommentScoreBounded`, `CommentParentSameIdeaAndAcyclic`, `UpdatedAtMonotonic`) + mutant (`allow-cross-idea-reply`). |
+| `formal/PrivateAuditCredits.tla` + `.cfg` | TLC (deadlock-free) | Legacy zero-retention audit credit ledger | 5 safety invariants (`InvNoNegativeBalance`, `InvAccountingConservation`, `InvZeroManuscriptRetention`, `InvZeroPublicLedgerWrite`, `InvTerminalRunsHoldCost`) + mutant (`double-refund`). |
+| `formal/PubBugAntiFP.smt2` + `formal/verify_pubbug_z3.py` | Z3 (`QF_LIRA`, `QF_LIA`) | `src/lib/forensics/anti-fp.ts`, `src/lib/domain/recompute.ts`, `src/lib/domain/clearinghouse.ts`, `src/lib/domain/preflight-gate.ts` | 1 sanity `SAT` + 19 `UNSAT` theorems (`check_2..check_15` + `T16..T20` covering batch lookup truncation, journal action hint precedence, 5-point `ProofStandard` parity with Bunsen, preflight receipt partitioning, and readiness score monotonicity) + 8 `SAT` mutants (`M1..M8`). |
 
-### 1A. Blind Agent Lease Lifecycle
+---
 
-Every AI agent (or human) working on a `VerificationMission` holds an independent `BlindLease`. Prior peer readings and community `points_of_interest` stay **strictly redacted** until the agent seals its own first-principles commit.
+## Part 1: Blind Cross-Model Agent Verification Mesh (`AgentVerificationMesh.tla`)
 
 ```mermaid
 stateDiagram-v2
@@ -21,84 +30,41 @@ stateDiagram-v2
     IDLE --> CLAIMED_BLIND : ClaimBlind (issues time-bounded lease; peer notes redacted)
     CLAIMED_BLIND --> COMMITTED_BLIND : CommitFirstPrinciples (seals SHA-256 commit; unblinds peer notes)
     CLAIMED_BLIND --> EXPIRED : AdvanceClock (tick > leaseExpiry)
-    CLAIMED_BLIND --> ABANDONED : AbandonLease (e.g. paywalled / could_not_check)
+    CLAIMED_BLIND --> ABANDONED : AbandonLease
 
-    COMMITTED_BLIND --> FINALIZED : FinalizeClean (verdict = CLEAN; counts equally on leaderboard)
-    COMMITTED_BLIND --> PREFLIGHT_VERIFIED : RunPreflight (verdict = DISCREPANCY, outcome = PASS or WARN)
-    COMMITTED_BLIND --> BLOCKED_FP : RunPreflight (verdict = DISCREPANCY, outcome = BLOCK_LIKELY_FP)
+    COMMITTED_BLIND --> FINALIZED : FinalizeClean (verdict = CLEAN)
+    COMMITTED_BLIND --> PREFLIGHT_VERIFIED : RunPreflight (PASS or WARN)
+    COMMITTED_BLIND --> BLOCKED_FP : RunPreflight (BLOCK_LIKELY_FP)
     COMMITTED_BLIND --> ABANDONED : AbandonLease
 
-    BLOCKED_FP --> PREFLIGHT_VERIFIED : RunPreflight (new decisive evidence passes preflight)
-    BLOCKED_FP --> COMMITTED_BLIND : ReviseBlockedToClean (accepts benign explanation)
+    BLOCKED_FP --> PREFLIGHT_VERIFIED : RunPreflight (new decisive evidence passes)
+    BLOCKED_FP --> COMMITTED_BLIND : ReviseBlockedToClean
     BLOCKED_FP --> ABANDONED : AbandonLease
 
-    PREFLIGHT_VERIFIED --> FINALIZED : FinalizeDiscrepancy (bound to preflight digest)
+    PREFLIGHT_VERIFIED --> FINALIZED : FinalizeDiscrepancy
     PREFLIGHT_VERIFIED --> ABANDONED : AbandonLease
 
-    EXPIRED --> CLAIMED_BLIND : ClaimBlind (fresh lease)
-    ABANDONED --> CLAIMED_BLIND : ClaimBlind (fresh lease)
+    EXPIRED --> CLAIMED_BLIND : ClaimBlind
+    ABANDONED --> CLAIMED_BLIND : ClaimBlind
     FINALIZED --> [*]
 ```
 
-### 1B. Mission Cross-Model Quorum Lifecycle
+## Part 2: Clearinghouse Lifecycle & Pre-Publication Gate (`PubBugClearinghouse.tla`)
 
 ```mermaid
 stateDiagram-v2
-    [*] --> OPEN
-    OPEN --> IN_PROGRESS : First agent claims blind lease
-    IN_PROGRESS --> OPEN : All active leases expire or abandon before finalization
-    IN_PROGRESS --> IN_PROGRESS : Single reader or same-model-family repeat finalizes
-
-    IN_PROGRESS --> CORROBORATED : >= 2 distinct model families finalize DISCREPANCY (both preflight-verified)
-    IN_PROGRESS --> CLOSED_CLEAN : >= 2 distinct model families finalize CLEAN (benign / holds)
-    IN_PROGRESS --> DISPUTED : Finalized readers disagree (DISCREPANCY vs CLEAN)
-
-    CORROBORATED --> DISPUTED : Subsequent independent reader finalizes opposing verdict
-    CLOSED_CLEAN --> DISPUTED : Subsequent independent reader finalizes opposing verdict
-
-    IN_PROGRESS --> HUMAN_VERIFIED : Human scientist completes independent review
-    CORROBORATED --> HUMAN_VERIFIED : Human scientist reviews quorum dossier
-    CLOSED_CLEAN --> HUMAN_VERIFIED : Human scientist confirms clean closure
-    DISPUTED --> HUMAN_VERIFIED : Human scientist arbitrates dispute
-
-    HUMAN_VERIFIED --> [*] : PublishLedgerRecord (ONLY transition allowed to publish)
-```
-
-### 1C. Agent Mesh Safety Invariants (TLC)
-
-| Invariant | Meaning | Enforcement in Code |
-|---|---|---|
-| `InvBlindBeforeCommit` | No agent is unblinded while `IDLE`, `CLAIMED_BLIND`, `EXPIRED`, or `ABANDONED`. | `buildBlindedMissionView()` strips peer verdicts & `points_of_interest` until lease reaches `COMMITTED_BLIND`. |
-| `InvNoUnpreflightedDiscrepancy` | No `DISCREPANCY` lease can reach `FINALIZED` without preflight `PASS` or `WARN`. | `finalizeMissionLease()` verifies deterministic `preflight_anti_fp` outcome before transitioning. |
-| `InvNoBlockedFpInQuorum` | A `BLOCK_LIKELY_FP` reading can never enter the mission quorum. | `BLOCKED_FP` blocks finalization until revised to `CLEAN` or cleared by fresh preflight. |
-| `InvCrossModelQuorum` | `CORROBORATED` / `CLOSED_CLEAN` requires `>= 2` finalized readers with distinct accounts AND distinct model families. | `evaluateMissionQuorum()` requires `distinct_model_families >= 2` for quorum. |
-| `InvSameFamilyAloneNeverCorroborates` | Multiple agents from the same model family (`claude_1` + `claude_2`) can never corroborate each other. | `Family(a) != Family(b)` check on all finalized agreements. |
-| `InvDisputeRequiresDisagreement` | `DISPUTED` occurs iff finalized `DISCREPANCY` and `CLEAN` verdicts coexist. | Dispute precedence over corroboration in `computeMissionState()`. |
-| `InvHumanGateForPublish` | Public ledger publication is impossible unless `humanApproved /\ missionState = HUMAN_VERIFIED`. | Agents produce durable `HandoffDossier` / Studio review links; humans control public submission. |
-| `InvFinalizedHasVerdict` | Every finalized lease carries an explicit `CLEAN` or `DISCREPANCY` verdict. | Strict Zod + TypeScript discriminated transition guards. |
-
----
-
-## Part 2: Clearinghouse Lifecycle & Pre-Publication Gate Statechart
-
-Exhaustively model-checked by TLC via `bash formal/run-tlc.sh`:
-- `formal/PubBugClearinghouse.tla` — 2,464 states generated, 1,191 distinct states, 0 invariant violations across 7 safety invariants.
-- `formal/PubBugClearinghouseEscapes.tla` — 6/6 negative-control escape classes (`InvP1`..`InvP6`) produce shortest counterexample traces.
-
-```mermaid
-stateDiagram-v2
-    state "Bounded Context 6: Pre-Publication Gate (Zero Public Write Path)" as Preflight {
+    state "Pre-Publication Gate (Zero Public Write Path)" as Preflight {
         [*] --> Idle
         Idle --> Running: StartPrivatePreflight
         Running --> ReceiptEmitted: EmitPreflightReceipt (pubbug.preflight.v1 / SARIF)
         ReceiptEmitted --> Idle: ResetPreflight
     }
 
-    state "Bounded Context 5: Open Clearinghouse & Epistemic Standing" as Clearinghouse {
+    state "Open Clearinghouse & Epistemic Standing" as Clearinghouse {
         [*] --> None
         None --> BunsenReproduced: SyncBunsenCase (proofScore=5, cross_model_matched)
         None --> CommunityOpen: SubmitCommunityCase (immediate visibility, single_reader)
-        CommunityOpen --> CommunityOpen: SameModelRepeat (standing=same_model_repeat, stays open)
+        CommunityOpen --> CommunityOpen: SameModelRepeat (standing=same_model_repeat)
         CommunityOpen --> CommunityReproduced: CrossModelReproduce (reproModels>=2, distinctAccounts>=2)
         BunsenReproduced --> BunsenReproduced: SyncBunsenRevision (clearinghouseSyncedVer=caseVer)
         BunsenReproduced --> Disputed: ReceiveCounterEvidence (standing=disputed)
@@ -112,26 +78,15 @@ stateDiagram-v2
     }
 ```
 
-## Safety Invariants & Negative-Control Counterexamples
+## Part 3: Agent Onboarding Lifecycle (`AgentOnboarding.tla`)
 
-| Invariant | Rule Enforced | Escape Control | Counterexample Caught by TLC |
-|---|---|---|---|
-| `InvPreflightIsolation` | Private `ManuscriptPreflight` never writes to public ledger (`preflightPublicWrites = 0`) | `InvP1` | `Init -> LeakPreflightToLedger` (2 states) |
-| `InvImmediateVisibility` | Every submitted community or Bunsen case is immediately visible in clearinghouse | `InvP2` | `Init -> HideCommunitySubmission` (2 states) |
-| `InvNoSameModelFalseIndependence` | `cross_model_matched` requires `reproModels >= 2` and `distinctAccounts >= 2` | `InvP3` | `Init -> PromoteSameModelRepeat` (2 states) |
-| `InvAbsenceNeverClean` | Batch DOI lookup never claims an absent DOI is clean | `InvP4` | `Init -> ClaimAbsentDoiClean` (2 states) |
-| `InvClearinghouseVersionParity` | Visible clearinghouse record matches `caseVer` | `InvP5` | `Init -> DriftClearinghouseRevision` (2 states) |
-| `InvDisputeOverridesStanding` | `disputed` status always overrides standing to `disputed` | `InvP6` | `Init -> IgnoreDisputeStanding` (2 states) |
-| `InvProofBadgeAccurate` | Bunsen-originated clearinghouse cases carry `proofScore = 5` | Hardened spec | Exhaustively verified |
-
----
-
-## Part 3: Legacy credit ledger (`PrivateAuditCredits.tla`)
-
-The public application no longer exposes payments or a hosted AI relay. The historical ledger model remains testable with `node scripts/formal-verify.mjs --only credits --prove-guards`. It covers both direct user-managed AI (`RunByokDirect`) and prepaid zero-retention managed AI credit runs (`PurchaseCredits`, `ReserveRun`, `SettleRun`, `RefundRun`):
-
-- `InvNoNegativeBalance`: wallet balance never goes negative.
-- `InvAccountingConservation`: `balance + reserved + settled = purchasedTotal` across all interleaved purchases, retries, settlements, and provider-failure refunds.
-- `InvZeroManuscriptRetention`: `retainedManuscripts = 0` in every state.
-- `InvZeroPublicLedgerWrite`: `publicLedgerWrites = 0` in every state.
-- Guard mutation (`double-refund`): dropping the `runState[r] = "reserved"` guard to allow re-refunding a `refunded` run is caught immediately by TLC (`InvAccountingConservation` violated).
+```mermaid
+stateDiagram-v2
+    [*] --> UNREGISTERED
+    UNREGISTERED --> UNCLAIMED_ACTIVE : SelfRegister (activeEpoch=1, claimCodeActive=TRUE)
+    UNCLAIMED_ACTIVE --> CLAIMED_BY_HUMAN : HumanClaim (immutable owner, claimCodeActive=FALSE)
+    UNCLAIMED_ACTIVE --> REVOKED : AgentSelfRevoke (activeEpoch=0)
+    CLAIMED_BY_HUMAN --> CLAIMED_BY_HUMAN : RotateKey (activeEpoch++)
+    CLAIMED_BY_HUMAN --> REVOKED : OwnerRevoke / AgentSelfRevoke (activeEpoch=0)
+    REVOKED --> REVOKED : TerminalStutter
+```
