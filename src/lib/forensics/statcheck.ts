@@ -328,8 +328,11 @@ export function runStatCheckSummary(
     .replace(/(?<=[eE])[\u2010\u2011\u2012\ufe63\uff0d](?=\d)/g, "-")
     .replace(/(?<=10\s*)[\u2010\u2011\u2012\ufe63\uff0d](?=\d)/g, "-");
 
+  const SIGNED_NUM = String.raw`-?(?:\d+(?:\.\d+)?|\.\d+)`;
+  const UNSIGNED_NUM = String.raw`(?:\d+(?:\.\d+)?|\.\d+)`;
+
   const tRegex = new RegExp(
-    String.raw`\bt\s*\(\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    String.raw`\bt\s*\(\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(${SIGNED_NUM})\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
     "gi",
   );
   for (const m of normalized.matchAll(tRegex)) {
@@ -395,7 +398,7 @@ export function runStatCheckSummary(
   }
 
   const fRegex = new RegExp(
-    String.raw`\bF\s*\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    String.raw`\bF\s*\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(${UNSIGNED_NUM})\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
     "gi",
   );
   for (const m of normalized.matchAll(fRegex)) {
@@ -544,7 +547,7 @@ export function runStatCheckSummary(
   }
 
   const chiRegex = new RegExp(
-    String.raw`(?:χ2|χ²|chi2|chi-square)\s*\(\s*(\d+)\s*(?:,\s*N\s*=\s*\d+)?\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    String.raw`(?:χ2|χ²|chi2|chi-square)\s*\(\s*(\d+)\s*(?:,\s*N\s*=\s*\d+)?\s*\)\s*=\s*(${UNSIGNED_NUM})\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
     "gi",
   );
   for (const m of normalized.matchAll(chiRegex)) {
@@ -607,7 +610,7 @@ export function runStatCheckSummary(
   }
 
   const zRegex = new RegExp(
-    String.raw`\bz\s*=\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    String.raw`\bz\s*=\s*(${SIGNED_NUM})\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
     "gi",
   );
   for (const m of normalized.matchAll(zRegex)) {
@@ -689,7 +692,7 @@ export function runStatCheckSummary(
   }
 
   const nonApaTRegex = new RegExp(
-    String.raw`(?:\bt\s*=\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*d\.?f\.?\s*=\s*(\d+(?:\.\d+)?)|\bd\.?f\.?\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*t\s*=\s*(-?\d+(?:\.\d+)?))\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    String.raw`(?:\bt\s*=\s*(${SIGNED_NUM})\s*[,;]\s*d\.?f\.?\s*=\s*(\d+(?:\.\d+)?)|\bd\.?f\.?\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*t\s*=\s*(${SIGNED_NUM}))\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
     "gi",
   );
   for (const m of normalized.matchAll(nonApaTRegex)) {
@@ -771,7 +774,7 @@ export function runStatCheckSummary(
   }
 
   const nonApaFRegex = new RegExp(
-    String.raw`\bF\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*d\.?f\.?\s*=\s*(\d+(?:\.\d+)?)\s*[,;/]\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    String.raw`\bF\s*=\s*(${UNSIGNED_NUM})\s*[,;]\s*d\.?f\.?\s*=\s*(\d+(?:\.\d+)?)\s*[,;/]\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
     "gi",
   );
   for (const m of normalized.matchAll(nonApaFRegex)) {
@@ -857,7 +860,7 @@ export function runStatCheckSummary(
   }
 
   const nonApaChiRegex = new RegExp(
-    String.raw`(?:(?:χ2|χ²|chi2|chi-square|chi-squared)\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*d\.?f\.?\s*=\s*(\d+)|\bd\.?f\.?\s*=\s*(\d+)\s*[,;]\s*(?:χ2|χ²|chi2|chi-square|chi-squared)\s*=\s*(\d+(?:\.\d+)?))(?:\s*[,;]\s*N\s*=\s*\d+)?\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    String.raw`(?:(?:χ2|χ²|chi2|chi-square|chi-squared)\s*=\s*(${UNSIGNED_NUM})\s*[,;]\s*d\.?f\.?\s*=\s*(\d+)|\bd\.?f\.?\s*=\s*(\d+)\s*[,;]\s*(?:χ2|χ²|chi2|chi-square|chi-squared)\s*=\s*(${UNSIGNED_NUM}))(?:\s*[,;]\s*N\s*=\s*\d+)?\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
     "gi",
   );
   for (const m of normalized.matchAll(nonApaChiRegex)) {
