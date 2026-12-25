@@ -123,10 +123,10 @@ export function PaperDirectory({
   }, []);
 
   useEffect(() => {
-    if ((browse || audit || query.trim()) && !loadedRows) {
+    if (!loadedRows) {
       void ensureRows();
     }
-  }, [browse, audit, query, loadedRows, ensureRows]);
+  }, [loadedRows, ensureRows]);
 
   const activeRows = loadedRows ?? EMPTY_ROWS;
   const rowsLoading = !loadedRows && (browse || Boolean(query.trim()));
@@ -256,6 +256,13 @@ export function PaperDirectory({
     trimmedQuery.length >= 2 && !isReport && !blind && scanHits && scanHits.query === trimmedQuery
       ? scanHits
       : null;
+  const matchedRowIds = new Set(results.flatMap((row) => row.identifiers));
+  const filteredScanPapers = activeScanHits
+    ? activeScanHits.papers.filter((p) => {
+        const keys = [p.doi.toLowerCase(), p.pmcid.toLowerCase(), p.pmid ? "pmid:" + p.pmid : ""].filter(Boolean);
+        return !keys.some((k) => matchedRowIds.has(k));
+      })
+    : [];
   const matchedScan = Boolean(activeScanHits && activeScanHits.total > 0);
   const scan = id && !results.some(row => row.observations?.length) && !matchedScan && !browse && !blind && !following && !isReport && !/^PMC/i.test(id);
   const action = scan ? "Check paper" : blind && results.length ? "Show papers" : isReport ? "Check claim" : open ? "Open paper" : query.trim() ? "Show results" : "Check paper";
@@ -432,7 +439,7 @@ export function PaperDirectory({
           </div>)}
           </article>
         ))}
-        {activeScanHits && activeScanHits.papers.length > 0 && !blind && (
+        {activeScanHits && filteredScanPapers.length > 0 && !blind && (
           <div className={styles.scanMatches} aria-label="Passed automated scans">
             <div className={styles.scanMatchesHead}>
               <strong>
@@ -444,8 +451,8 @@ export function PaperDirectory({
                 View all in Scan Index →
               </a>
             </div>
-            {activeScanHits.papers.map((paper) => (
-              <article key={paper.paperKey} className={styles.scanMatchRow}>
+            {filteredScanPapers.map((paper) => (
+              <div key={paper.paperKey} className={styles.scanMatchRow}>
                 <a href={paperLink(paper.paperKey) + "#scans"} className={styles.scanMatchLink}>
                   <span className={styles.scanMatchMeta}>
                     {[paper.journal || "Published article", paper.year > 0 ? String(paper.year) : "", paper.doi || paper.pmcid]
@@ -469,11 +476,11 @@ export function PaperDirectory({
                     ))}
                   </span>
                 </a>
-              </article>
+              </div>
             ))}
           </div>
         )}
-        {query.trim() && !blind && !isReport && (!activeScanHits || activeScanHits.papers.length === 0) && (
+        {query.trim() && !blind && !isReport && filteredScanPapers.length === 0 && (
           <p><a href={"/scans?q=" + encodeURIComponent(query.trim())}>Search scanned papers index for this paper →</a></p>
         )}
         {rowsLoading ? <p role="status">Loading paper directory…</p> : !results.length && <div className={styles.empty}>
