@@ -1,0 +1,234 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-25T21:09:47.011Z",
+  "imageComparison": {
+    "labels": [
+      "1b · Slug (MHCC97L, siSnail)",
+      "4b · Histone (rotated 180°)"
+    ],
+    "size": [
+      1200,
+      92
+    ],
+    "views": [
+      [
+        0,
+        0,
+        600,
+        92
+      ],
+      [
+        600,
+        0,
+        600,
+        92
+      ]
+    ],
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6434841.1/PMC6434841.1.pdf#page=4",
+    "caption": "From pages 4 and 8 of the PMC Open Access PDF, with Figure 4b Histone rotated 180 degrees and aligned to Figure 1b Slug.",
+    "resized": true
+  },
+  "findings": [
+    {
+      "title": "Figure 1b Slug matches Figure 4b nuclear Histone after a 180-degree rotation",
+      "location": "Figures 1b and 4b",
+      "printLabel": "First image",
+      "published": "1b · Slug (MHCC97L: EV, MCUR1, MCUR1+SiSnail)",
+      "required": "4b · Nucleu Histone (MHCC97L: EV, MCUR1, MCUR1+Mito TEMPO)",
+      "checkLabel": "Second image",
+      "delta": "Rotated 180 deg",
+      "explanation": "In Figure 1b, the seventh row of MHCC97L blots measures whole-cell Slug protein across empty vector, MCUR1 and siSnail treatments. Its darkest band sits on the left. In Figure 4b, the sixth row of MHCC97L blots serves as the nuclear Histone loading control after Mito-TEMPO treatment, with its darkest band on the right.\n\nWe rotated Figure 4b Histone by 180 degrees, fitted position and scale on the left half alone, and scored the untouched right half. The pair scored 0.9989 in grayscale, 0.9488 in fine detail and 0.8931 in horizontal differences. Shifting one strip by eight pixels cut horizontal-difference agreement to 0.6078 or less.\n\nBy contrast, the paired beta-actin loading controls from the exact same MHCC97L panels scored 0.0709 in fine detail. Because Figure 1b and Figure 4b name different proteins, different cellular fractions and different treatments, uncropped original membranes are needed to determine which experiment produced the strip."
+    },
+    {
+      "title": "Figures 4a and 6a share one nuclear Histone blot across two liver cancer cell lines",
+      "location": "Figures 4a and 6a",
+      "printLabel": "First image",
+      "published": "4a · Nucleu Histone (BEL7402: scramble, shMCUR1, shMCUR1+H2O2)",
+      "required": "6a · Nucleu Histone (MHCC97L: EV, MCUR1, MCUR1+PV-mito)",
+      "checkLabel": "Second image",
+      "delta": "Two cell lines",
+      "explanation": "Figure 4a measures nuclear Nrf2 signaling in BEL7402 liver cancer cells treated with shMCUR1 and hydrogen peroxide. Figure 6a tests a different cell line, MHCC97L, overexpressing MCUR1 with PV-mito. Both panels display the same three-lane nuclear Histone loading control, downscaled to 77% width in Figure 6a.\n\nFitting scale and offset on the left half alone yielded a held-out right-half grayscale match of 0.9994, a fine-detail match of 0.9871 and a horizontal-difference match of 0.9304. Shifting by eight pixels dropped horizontal-difference agreement to 0.0883. The next highest fine-detail score among all 63 Figure 4a versus Figure 6a pairs was 0.7224."
+    }
+  ],
+  "context": {
+    "about": "The authors studied how a mitochondrial calcium regulator called MCUR1 drives liver cancer cells to spread by tracking Snail, Slug, Nrf2 and Notch signaling across two human liver cancer cell lines.",
+    "whatWeChecked": "All 112 oriented pairs between Figure 1b and Figure 4b and all 63 pairs between Figure 4a and Figure 6a inside the PMC Open Access PDF. Each pair was aligned on the left half alone and scored on the untouched right half for grayscale values, fine detail and horizontal differences.",
+    "whatStillStands": "Readers cannot treat the Figure 1b Slug strip, the Figure 4b nuclear Histone strip, or the Figure 4a and Figure 6a nuclear Histone strips as independent blots. The remaining effector strips and beta-actin controls across Figures 1, 4, 5 and 6 did not show cross-strip matches in this screen, and the mouse and migration assays were not audited here."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/jin-2019-liver-cancer-blot-duplication/",
+  "verdict": "Image duplication",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Mingpeng Jin, Jiaojiao Wang, Xiaoying Ji, Haiyan Cao, Jianjun Zhu, Yibing Chen, Jin Yang, Zheng Zhao, Tingting Ren, Jinliang Xing",
+    "shortCitation": "Jin et al. (2019)",
+    "title": "MCUR1 facilitates epithelial-mesenchymal transition and metastasis via the mitochondrial calcium dependent ROS/Nrf2/Notch pathway in hepatocellular carcinoma",
+    "journal": "Journal of Experimental & Clinical Cancer Research",
+    "year": 2019,
+    "publishedDate": "2019-03-25",
+    "doi": "10.1186/s13046-019-1135-x",
+    "pmid": "30909929",
+    "pmcid": "PMC6434841",
+    "citations": 163,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-25",
+    "sampleDesign": "Figures 1b, 4a, 4b and 6a",
+    "software": "PyMuPDF, NumPy and SciPy",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6434841/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "77ce131a474b0948d48fa81bebcb480fd76a8faab643d029d0dce6d577391ab5",
+    "sourceXmlBytes": 101646
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-25T21:09:47.011Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 155,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 163,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2946528223"
+    }
+  },
+  "record": "On 25 December 2026 web searches for the DOI, title and PMID returned no PubPeer threads. Crossref listed no linked correction and OpenAlex did not flag a retraction. These checks can miss earlier reports. The images do not establish intent.",
+  "references": [
+    [
+      "PMC Open Access PDF, page 4",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC6434841.1/PMC6434841.1.pdf#page=4"
+    ],
+    [
+      "PMC Open Access PDF, page 8",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC6434841.1/PMC6434841.1.pdf#page=8"
+    ],
+    [
+      "PMC Open Access PDF, page 10",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC6434841.1/PMC6434841.1.pdf#page=10"
+    ],
+    [
+      "Article",
+      "https://doi.org/10.1186/s13046-019-1135-x"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/30909929/"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC6434841.1.pdf": "7df6e9183a39af98cd04a01e46ba6a602efbafee5c945f974e49fcb0961aaa3b",
+    "source.jpg": "1dc88d69461c8fcaf85b0822b2294376ec6a0abd57ba8a33c190219686fec0ac",
+    "reproduce.py": "aee807ed623365382baaeab92c499396bcac0e06d5ac2ea011dacd30e15162fc",
+    "comparison.mp4": "d52938740b9506971a8666a87afea25372e98c961cc4c1fbc936c806d17a2e5b",
+    "square.mp4": "bda9c3d0c44ed733c65a2e8b1acefcfdd4e368dce7145436553e566c54fe6679",
+    "comparison.jpg": "e725d1d62d89957360d6608ed7128c74638678fa0f84883e9d794b7127d05d63"
+  },
+  "tldr": {
+    "summary": "Figure 1b prints three Slug bands for liver cancer cells treated with siSnail. Figure 4b prints the same strip rotated 180 degrees as nuclear Histone after Mito-TEMPO. A second nuclear Histone blot also repeats across two different cell lines in Figures 4a and 6a.",
+    "metrics": [
+      {
+        "value": "175",
+        "label": "Blot pairs checked"
+      },
+      {
+        "value": "0.9989",
+        "label": "Rotated strip grayscale match"
+      },
+      {
+        "value": "0.9871",
+        "label": "Cross-cell-line detail match"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Where to check the PMC Open Access PDF",
+    "columns": [
+      "Panel",
+      "PDF page",
+      "Cell line, protein and lanes"
+    ],
+    "rows": [
+      [
+        "Figure 1b, row 7",
+        "4",
+        "MHCC97L Slug: EV, MCUR1, MCUR1+SiSnail"
+      ],
+      [
+        "Figure 4b, row 6",
+        "8",
+        "MHCC97L Nucleu Histone: EV, MCUR1, MCUR1+Mito TEMPO"
+      ],
+      [
+        "Figure 4a, row 6",
+        "8",
+        "BEL7402 Nucleu Histone: scramble, shMCUR1, shMCUR1+H2O2"
+      ],
+      [
+        "Figure 6a, row 8",
+        "10",
+        "MHCC97L Nucleu Histone: EV, MCUR1, MCUR1+PV-mito"
+      ]
+    ],
+    "note": "In the embedded PDF rasters, Figure 4b Histone is rotated 180 degrees relative to Figure 1b Slug, and Figure 6a Histone is scaled to 77% width relative to Figure 4a Histone."
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "How closely do the held-out right halves match?",
+      "description": "Every pair was aligned using only the left half of the strip, then evaluated on the untouched right half. A score of 1 means exact agreement in pixel pattern.",
+      "columns": [
+        "Panels",
+        "Grayscale",
+        "Fine detail",
+        "Horizontal differences"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "4a BEL7402 Histone and 6a MHCC97L Histone (0 deg)",
+            "0.9994",
+            "0.9871",
+            "0.9304"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "1b MHCC97L Slug and 4b MHCC97L Histone (180 deg)",
+            "0.9989",
+            "0.9488",
+            "0.8931"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "4a BEL7402 Nrf2 and 6a MHCC97L Cyt Nrf2 (0 deg)",
+            "0.8613",
+            "0.7224",
+            "0.4444"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "1b MHCC97L beta-actin and 4b MHCC97L Cyt beta-actin",
+            "0.8376",
+            "0.0709",
+            "0.4675"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = {'4a BEL7402 Histone / 6a MHCC97L Histone (0deg)': (0.9994, 0.9871, 0.9304), '1b MHCC97L Slug / 4b MHCC97L Histone (180deg)': (0.9989, 0.9488, 0.8931), '4a BEL7402 Nrf2 / 6a MHCC97L Cyt Nrf2 (0deg)': (0.8613, 0.7224, 0.4444), '1b MHCC97L beta-actin / 4b MHCC97L Cyt beta-actin': (0.8376, 0.0709, 0.4675)}\nfor pair, vals in sorted(scores.items(), key=lambda item: -item[1][1]):\n    print(pair, vals)",
+  "pythonVerificationStdout": "4a BEL7402 Histone / 6a MHCC97L Histone (0deg) (0.9994, 0.9871, 0.9304)\n1b MHCC97L Slug / 4b MHCC97L Histone (180deg) (0.9989, 0.9488, 0.8931)\n4a BEL7402 Nrf2 / 6a MHCC97L Cyt Nrf2 (0deg) (0.8613, 0.7224, 0.4444)\n1b MHCC97L beta-actin / 4b MHCC97L Cyt beta-actin (0.8376, 0.0709, 0.4675)"
+}

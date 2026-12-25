@@ -2347,6 +2347,71 @@
     "kind": "check"
   },
   {
+    "id": "CHK-chen-2021-klf10-image-duplication",
+    "doi": "10.1186/s13046-021-01834-9",
+    "paperTitle": "Hypoxic tumour cell-derived exosomal miR-340-5p promotes radioresistance of oesophageal squamous cell carcinoma via KLF10",
+    "keys": [
+      "10.1186/s13046-021-01834-9",
+      "pmid:33485367",
+      "pmc7825246"
+    ],
+    "title": "Two cancer experiments share one six-lane KLF10 blot",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-shen-2019-lung-cancer-image-duplication",
+    "doi": "10.1186/s13046-019-1161-8",
+    "paperTitle": "Inhibition of ATM reverses EMT and decreases metastatic potential of cisplatin-resistant lung cancer cells through JAK/STAT3/PD-L1 pathway",
+    "keys": [
+      "10.1186/s13046-019-1161-8",
+      "pmid:30961670",
+      "pmc6454747"
+    ],
+    "title": "One four-lane blot strip appears under two protein names",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-gan-2018-gastric-cancer-blot-duplication",
+    "doi": "10.1186/s13045-017-0547-3",
+    "paperTitle": "The polycomb group protein EZH2 induces epithelial-mesenchymal transition and pluripotent phenotype of gastric cancer cells by binding to PTEN promoter",
+    "keys": [
+      "10.1186/s13045-017-0547-3",
+      "pmid:29335012",
+      "pmc5769437"
+    ],
+    "title": "One EZH2 blot appears in three gastric cancer figures under two different loading controls",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-jin-2019-liver-cancer-blot-duplication",
+    "doi": "10.1186/s13046-019-1135-x",
+    "paperTitle": "MCUR1 facilitates epithelial-mesenchymal transition and metastasis via the mitochondrial calcium dependent ROS/Nrf2/Notch pathway in hepatocellular carcinoma",
+    "keys": [
+      "10.1186/s13046-019-1135-x",
+      "pmid:30909929",
+      "pmc6434841"
+    ],
+    "title": "A liver cancer study flips one protein blot 180 degrees and reuses a second across cell lines",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-wu-2020-nattokinase-blot-duplication",
+    "doi": "10.1016/j.redox.2020.101500",
+    "paperTitle": "Breaking the vicious loop between inflammation, oxidative stress and coagulation, a novel anti-thrombus insight of nattokinase by inhibiting LPS-induced inflammation and oxidative stress",
+    "keys": [
+      "10.1016/j.redox.2020.101500",
+      "pmid:32193146",
+      "pmc7078552"
+    ],
+    "title": "Six-hour and twelve-hour macrophage experiments share one loading-control blot",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
     "id": "PB-001",
     "doi": "10.1016/j.chemosphere.2024.143319",
     "paperTitle": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling",

@@ -1,0 +1,215 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-25T21:10:01.331Z",
+  "imageComparison": {
+    "labels": [
+      "3A · β-actin (6 h LPS, 43 kDa)",
+      "5A · β-actin (12 h LPS, 42 kDa)"
+    ],
+    "size": [
+      1200,
+      98
+    ],
+    "views": [
+      [
+        0,
+        0,
+        600,
+        98
+      ],
+      [
+        600,
+        0,
+        600,
+        98
+      ]
+    ],
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7078552.1/PMC7078552.1.pdf#page=7",
+    "caption": "From pages 7 and 9 of the PMC Open Access PDF, aligned to the same dimensions for comparison.",
+    "resized": true
+  },
+  "findings": [
+    {
+      "title": "Figure 3A (6 h) and Figure 5A (12 h) print the exact same beta-actin control blot",
+      "location": "Figures 3A and 5A",
+      "printLabel": "First image",
+      "published": "3A · beta-actin (RAW264.7, 6 h LPS, 43 kDa)",
+      "required": "5A · beta-actin (RAW264.7, 12 h LPS, 42 kDa)",
+      "checkLabel": "Second image",
+      "delta": "Shared control",
+      "explanation": "In Figure 3A, mouse RAW264.7 macrophages are pretreated with nattokinase and exposed to LPS for 6 hours, with a five-lane beta-actin loading control labeled 43 kDa. In Figure 5A, the legend describes a 12-hour LPS exposure for TLR4 and MAPK blots, yet prints the exact same five-lane beta-actin strip scaled 5% wider and labeled 42 kDa.\n\nWe aligned every pair among all 16 strips across Figures 3A, 4B and 5A using only the left half and evaluated the untouched right half. Figure 3A beta-actin against Figure 5A beta-actin scored 0.9989 in grayscale, 0.7681 in fine detail and 0.9159 in horizontal differences. Shifting one strip by eight pixels cut horizontal-difference agreement to 0.4708.\n\nBy contrast, Figure 4B shares the same 6-hour LPS duration as Figure 3A yet displays a distinct beta-actin blot that scored 0.2685 in fine detail and minus 0.1108 in horizontal differences against Figure 3A. Because Methods section 2.11 normalizes target bands directly to the internal loading control, original uncropped membranes are needed to confirm which exposure produced the shared strip."
+    }
+  ],
+  "context": {
+    "about": "The authors investigated whether nattokinase, an enzyme from fermented soybeans, dampens inflammation and oxidative stress to prevent blood clots in mouse macrophages and kidney injury models.",
+    "whatWeChecked": "All 120 pairs among the 16 five-lane Western blot strips across Figures 3A, 4B and 5A in the PMC Open Access PDF. Each pair was aligned on the left half alone and scored on the untouched right half for grayscale values, fine detail and horizontal differences.",
+    "whatStillStands": "Readers cannot verify protein loading independently for both Figure 3A and Figure 5A from the published beta-actin strips. All other 14 Western blot strips across Figures 3A, 4B, 5A and 5B and the microscopy panels in Figures 1B, 3B, 4A, 4C, 7A and 8A were distinct in our screen, and the mouse thrombosis and ELISA assays were not audited here."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/wu-2020-nattokinase-blot-duplication/",
+  "verdict": "Image duplication",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Hao Wu, Ying Wang, Yupeng Zhang, Feng Xu, Jiepeng Chen, Lili Duan, Tingting Zhang, Jian Wang, Fengjiao Zhang",
+    "shortCitation": "Wu et al. (2020)",
+    "title": "Breaking the vicious loop between inflammation, oxidative stress and coagulation, a novel anti-thrombus insight of nattokinase by inhibiting LPS-induced inflammation and oxidative stress",
+    "journal": "Redox Biology",
+    "year": 2020,
+    "publishedDate": "2020-03-11",
+    "doi": "10.1016/j.redox.2020.101500",
+    "pmid": "32193146",
+    "pmcid": "PMC7078552",
+    "citations": 211,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-25",
+    "sampleDesign": "Figures 3A, 4B and 5A",
+    "software": "PyMuPDF, NumPy and SciPy",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7078552/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "7fd08a1452a303c32b262767c3a0016f5404ef5475f9024d15047efc07bf2735",
+    "sourceXmlBytes": 150204
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-25T21:10:01.331Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 199,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 211,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3011386248"
+    }
+  },
+  "record": "On 25 December 2026 web searches for the DOI, PMID and title returned no PubPeer threads. Crossref listed no linked correction and OpenAlex did not flag a retraction. These checks can miss earlier reports. The images do not establish intent.",
+  "references": [
+    [
+      "PMC Open Access PDF, page 7",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7078552.1/PMC7078552.1.pdf#page=7"
+    ],
+    [
+      "PMC Open Access PDF, page 9",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7078552.1/PMC7078552.1.pdf#page=9"
+    ],
+    [
+      "Article",
+      "https://doi.org/10.1016/j.redox.2020.101500"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/32193146/"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC7078552.1.pdf": "b35d6cce4a8c91b49ac12c31ca99a8c6f3e0c3af5726f188ec246513c03ef2c2",
+    "source.jpg": "6d44a37a96cf8b4657588441fb13e0cb6bde863f230ec573fb229d7c986740b2",
+    "reproduce.py": "d277f486b1522a74cd06e151b0db8ebb87d24da60ac7c8224c5e8baa70b3a1c1",
+    "comparison.mp4": "57cb3ac3c3ccf4d5f17beaf678d8ba803833fac5b6a3f41dc93e06beb23e084d",
+    "square.mp4": "b4793a14951aed5a2473d283a40cd770a8a9c5901ce9a8f21482613a66fbde48",
+    "comparison.jpg": "1d21c7397becea8c54f322fc0cf91373d582b7e84842520addb761a540c219e7"
+  },
+  "tldr": {
+    "summary": "Figure 3A measures macrophage signaling after 6 hours of LPS and labels its five-lane beta-actin blot 43 kDa. Figure 5A measures a 12-hour exposure and prints the same beta-actin strip labeled 42 kDa. Figure 4B also uses a 6-hour exposure yet displays a separate control blot.",
+    "metrics": [
+      {
+        "value": "120",
+        "label": "Blot pairs checked"
+      },
+      {
+        "value": "0.9989",
+        "label": "Held-out grayscale match"
+      },
+      {
+        "value": "0.9159",
+        "label": "Horizontal difference match"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Where to check the PMC Open Access PDF",
+    "columns": [
+      "Panel",
+      "PDF page",
+      "Reported exposure and molecular weight"
+    ],
+    "rows": [
+      [
+        "Figure 3A, row 3",
+        "7",
+        "RAW264.7 + 6 h LPS; beta-actin labeled 43 kDa"
+      ],
+      [
+        "Figure 4B, row 4 (control)",
+        "8",
+        "RAW264.7 + 6 h LPS; distinct beta-actin labeled 43 kDa"
+      ],
+      [
+        "Figure 5A, row 9",
+        "9",
+        "RAW264.7 + 12 h LPS; same strip labeled 42 kDa"
+      ]
+    ],
+    "note": "In the embedded PDF rasters, the Figure 5A beta-actin strip is scaled 5% wider horizontally than Figure 3A beta-actin while sharing all five band contours and background features."
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "How closely do the held-out right halves match?",
+      "description": "Every pair was aligned using only the left half of the strip, then evaluated on the untouched right half. A score of 1 means exact agreement in pixel pattern.",
+      "columns": [
+        "Panels",
+        "Grayscale",
+        "Fine detail",
+        "Horizontal differences"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "3A beta-actin (6 h) and 5A beta-actin (12 h)",
+            "0.9989",
+            "0.7681",
+            "0.9159"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "5A TLR4 and 5A TRAF6",
+            "0.7681",
+            "0.5074",
+            "0.1596"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "3A p-IkB-a and 4B p-AKT",
+            "0.7410",
+            "0.4926",
+            "0.5236"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "3A beta-actin (6 h) and 4B beta-actin (6 h)",
+            "0.7711",
+            "0.2685",
+            "-0.1108"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = {'3A beta-actin / 5A beta-actin': (0.9989, 0.7681, 0.9159), '5A TLR4 / 5A TRAF6': (0.7681, 0.5074, 0.1596), '3A p-IkB-a / 4B p-AKT': (0.7410, 0.4926, 0.5236), '3A beta-actin / 4B beta-actin': (0.7711, 0.2685, -0.1108)}\nfor pair, vals in sorted(scores.items(), key=lambda item: -item[1][1]):\n    print(pair, vals)",
+  "pythonVerificationStdout": "3A beta-actin / 5A beta-actin (0.9989, 0.7681, 0.9159)\n5A TLR4 / 5A TRAF6 (0.7681, 0.5074, 0.1596)\n3A p-IkB-a / 4B p-AKT (0.741, 0.4926, 0.5236)\n3A beta-actin / 4B beta-actin (0.7711, 0.2685, -0.1108)"
+}

@@ -1,0 +1,47 @@
+{
+  "BSN-P-DDE2816A": {
+    "slug": "jin-2019-liver-cancer-blot-duplication",
+    "revision": "6cffcfcaf754e346746a0ad26512b3512b3290e8c1d68d19b17ea583c1e2aabc",
+    "figures": "Figs. 1b and 4b",
+    "panelALabel": "1b · Slug (siSnail)",
+    "panelBLabel": "4b · Histone (rotated 180 deg)",
+    "transform": "Rotated 180 deg and scaled 3% on left half",
+    "grayscale": "0.9989",
+    "detail": "0.9488",
+    "hdiff": "0.8931",
+    "controlLabel": "Paired beta-actin controls from the same two panels",
+    "controlValue": "0.0709",
+    "controlMetric": "fine detail",
+    "caption": "Alignment parameters were fitted on the left half alone and tested on the untouched right half. Drag the slider to blend the rotated Figure 4b nuclear Histone strip over Figure 1b Slug."
+  },
+  "BSN-P-E7AA2235": {
+    "slug": "wu-2020-nattokinase-blot-duplication",
+    "revision": "c192d32a189f5e1b2c5e5753cf898f8803a9e1a947d490c141329deef39f83ef",
+    "figures": "Figs. 3A and 5A",
+    "panelALabel": "3A · beta-actin (6 h, 43 kDa)",
+    "panelBLabel": "5A · beta-actin (12 h, 42 kDa)",
+    "transform": "Scaled 5% horizontally on left half",
+    "grayscale": "0.9989",
+    "detail": "0.7681",
+    "hdiff": "0.9159",
+    "controlLabel": "Figure 4B beta-actin (same 6 h LPS exposure as 3A)",
+    "controlValue": "0.2685",
+    "controlMetric": "fine detail",
+    "caption": "Alignment parameters were fitted on the left half alone and tested on the untouched right half. Drag the slider to compare the 6-hour and 12-hour loading controls."
+  },
+  "BSN-P-8DF3FC4E": {
+    "slug": "gan-2018-gastric-cancer-blot-duplication",
+    "revision": "e7c364fd50988e7172ee714285567a68b24529a80fe4ebeb85a2df39d8c1b4ab",
+    "figures": "Figs. 2A, 3D and 4A",
+    "panelALabel": "2A · MKN-45 EZH2",
+    "panelBLabel": "3D · MKN-45 EZH2 (scaled)",
+    "transform": "Matched scale on left half across Figs. 2A and 3D",
+    "grayscale": "0.9966",
+    "detail": "0.9619",
+    "hdiff": "0.9656",
+    "controlLabel": "Paired beta-actin controls beneath 2A and 3D EZH2",
+    "controlValue": "0.0097",
+    "controlMetric": "horizontal diff",
+    "caption": "Alignment parameters were fitted on the left half alone and tested on the untouched right half. The EZH2 strips align closely while the beta-actin controls beneath them come from different blots."
+  }
+}

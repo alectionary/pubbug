@@ -72,5 +72,23 @@
     "slug": "qian-2026-microplastic-energy",
     "caption": "The listed values give one peak near 67. Recalculating gives two smaller peaks nearby. Music by Erik Satie, Gymnopédie No. 1, arranged for PubBug from Evin Robertson’s Mutopia score.",
     "aspect": "1080 / 1080"
+  },
+  "BSN-P-DDE2816A": {
+    "slug": "jin-2019-liver-cancer-blot-duplication",
+    "revision": "6cffcfcaf754e346746a0ad26512b3512b3290e8c1d68d19b17ea583c1e2aabc",
+    "caption": "Watch Figure 4b nuclear Histone turn 180 degrees. Its three bands and background grain align with Figure 1b Slug.",
+    "aspect": "1280 / 720"
+  },
+  "BSN-P-E7AA2235": {
+    "slug": "wu-2020-nattokinase-blot-duplication",
+    "revision": "c192d32a189f5e1b2c5e5753cf898f8803a9e1a947d490c141329deef39f83ef",
+    "caption": "Follow the five loading-control bands from left to right. The same strip appears under a 6-hour label in Figure 3A and a 12-hour label in Figure 5A.",
+    "aspect": "1280 / 720"
+  },
+  "BSN-P-8DF3FC4E": {
+    "slug": "gan-2018-gastric-cancer-blot-duplication",
+    "revision": "e7c364fd50988e7172ee714285567a68b24529a80fe4ebeb85a2df39d8c1b4ab",
+    "caption": "Compare the two MKN-45 EZH2 bands in Figures 2A and 3D alongside the visibly different beta-actin loading controls printed beneath them.",
+    "aspect": "1280 / 720"
   }
 }

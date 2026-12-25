@@ -998,5 +998,20 @@
     "revision": "ee723e0c47740c648a4614f9e7b04344a82edf2e55a28d6ad3193ea18fe3b33f",
     "title": "Two cancer experiments share one six-lane KLF10 blot",
     "lead": "Figure 4C tests miR-340-5p mimics and Figure 4D tests hypoxic extracellular vesicles across three esophageal cancer cell lines. Both panels show the same six-lane KLF10 image above visibly distinct GAPDH loading controls."
+  },
+  "BSN-P-DDE2816A": {
+    "revision": "6cffcfcaf754e346746a0ad26512b3512b3290e8c1d68d19b17ea583c1e2aabc",
+    "title": "A liver cancer study flips one protein blot 180 degrees and reuses a second across cell lines",
+    "lead": "Figure 1b presents three dark bands as Slug in liver cancer cells exposed to siSnail. Figure 4b prints the same strip rotated 180 degrees as a nuclear Histone control after Mito-TEMPO, and Figures 4a and 6a share a second nuclear Histone strip across two different cell lines."
+  },
+  "BSN-P-E7AA2235": {
+    "revision": "c192d32a189f5e1b2c5e5753cf898f8803a9e1a947d490c141329deef39f83ef",
+    "title": "Six-hour and twelve-hour macrophage experiments share one loading-control blot",
+    "lead": "In a study of how nattokinase affects inflammatory signaling in mouse macrophages, Figure 3A reports a 6-hour LPS exposure with a 43 kDa beta-actin control. Figure 5A reports a 12-hour exposure yet prints the exact same five-band strip labeled 42 kDa."
+  },
+  "BSN-P-8DF3FC4E": {
+    "revision": "e7c364fd50988e7172ee714285567a68b24529a80fe4ebeb85a2df39d8c1b4ab",
+    "title": "One EZH2 blot appears in three gastric cancer figures under two different loading controls",
+    "lead": "Figures 2A, 3D and 4A display the same two-lane MKN-45 EZH2 strip across separate experiments on gastric cancer cells. Figure 2A pairs that strip with thick, straight beta-actin bands, while Figures 3D and 4A pair it with thin, curved beta-actin bands from a different blot."
   }
 }

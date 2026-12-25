@@ -1,0 +1,243 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-25T21:09:38.344Z",
+  "imageComparison": {
+    "labels": [
+      "2A · MKN-45 EZH2",
+      "3D · MKN-45 EZH2 (scaled)"
+    ],
+    "size": [
+      1200,
+      196
+    ],
+    "views": [
+      [
+        0,
+        0,
+        600,
+        196
+      ],
+      [
+        600,
+        0,
+        600,
+        196
+      ]
+    ],
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5769437.1/PMC5769437.1.pdf#page=5",
+    "caption": "From pages 5 and 6 of the PMC Open Access PDF, aligned to the same dimensions for comparison.",
+    "resized": true
+  },
+  "findings": [
+    {
+      "title": "One MKN-45 EZH2 blot appears in three figures paired with two different beta-actin controls",
+      "location": "Figures 2A, 3D and 4A",
+      "printLabel": "First image",
+      "published": "2A · MKN-45 EZH2 (thick straight beta-actin)",
+      "required": "3D and 4A · MKN-45 EZH2 (thin curved beta-actin)",
+      "checkLabel": "Second image",
+      "delta": "Mismatched control",
+      "explanation": "In Figure 2A, MKN-45 gastric cancer cells transduced with Vector or LV-EZH2 show a two-lane EZH2 strip above a thick, straight beta-actin loading control. Figures 3D and 4A reprint that exact same EZH2 strip while placing a visibly thinner, curved beta-actin blot underneath it.\n\nWe fitted scale and offset strictly on the left half and scored the untouched right half. Figure 2A and Figure 3D EZH2 matched at 0.9966 grayscale, 0.9619 fine detail and 0.9656 horizontal differences, while Figure 3D and Figure 4A reached 0.9995 grayscale. Shifting by eight pixels dropped horizontal-difference agreement to 0.5193.\n\nDirectly below EZH2, Figure 3D and Figure 4A share the same thin beta-actin strip at 0.9754 fine detail, whereas Figure 2A beta-actin differs sharply from Figure 3D at 0.0097 in horizontal differences. Original uncropped membranes are needed to determine which beta-actin blot came from the same gel as the EZH2 strip."
+    },
+    {
+      "title": "Figures 2A and 4B also repeat six-cell-line EZH2 and beta-actin strips without disclosure",
+      "location": "Figures 2A and 4B",
+      "printLabel": "First image",
+      "published": "2A · 6 cell lines (EZH2 and beta-actin)",
+      "required": "4B · 6 cell lines (EZH2 and beta-actin alongside PTEN)",
+      "checkLabel": "Second image",
+      "delta": "Undisclosed reuse",
+      "explanation": "Figure 2A (left) profiles baseline EZH2 across normal GES-1 cells and five gastric cancer lines. Figure 4B displays the same six cell lines alongside PTEN without noting that the EZH2 and beta-actin strips come from the same images as Figure 2A.\n\nHeld-out right-half scoring between Figure 2A and Figure 4B reached 0.9994 grayscale and 0.9301 horizontal differences for EZH2, and 0.9992 grayscale and 0.9466 fine detail for beta-actin. Uncropped membranes and figure notes are needed to confirm whether PTEN was probed on the same stripped blot."
+    }
+  ],
+  "context": {
+    "about": "The authors investigated how the chromatin enzyme EZH2 promotes invasive behavior and stem-like traits in human gastric cancer cells by repressing PTEN and activating AKT signaling.",
+    "whatWeChecked": "All 15 pairs across the six MKN-45 EZH2 and beta-actin strips in Figures 2A, 3D and 4A, plus the six-cell-line EZH2 and beta-actin strips in Figures 2A and 4B inside the PMC Open Access PDF. Each pair was aligned on the left half alone and scored on the untouched right half.",
+    "whatStillStands": "Every reused blot keeps the same biological cell line and treatment label, so the mismatch concerns loading-control pairing and undisclosed panel reuse rather than cross-condition relabeling. The Figure 5D PTEN-rescue blots, qRT-PCR, ChIP and dual-luciferase promoter assays were distinct or outside this image screen."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/gan-2018-gastric-cancer-blot-duplication/",
+  "verdict": "Image duplication",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Lu Gan, Midie Xu, Ruixi Hua, Cong Tan, Jieyun Zhang, Yiwei Gong, Zhenhua Wu, Weiwei Weng, Weiqi Sheng, Weijian Guo",
+    "shortCitation": "Gan et al. (2018)",
+    "title": "The polycomb group protein EZH2 induces epithelial-mesenchymal transition and pluripotent phenotype of gastric cancer cells by binding to PTEN promoter",
+    "journal": "Journal of Hematology & Oncology",
+    "year": 2018,
+    "publishedDate": "2018-01-15",
+    "doi": "10.1186/s13045-017-0547-3",
+    "pmid": "29335012",
+    "pmcid": "PMC5769437",
+    "citations": 129,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-25",
+    "sampleDesign": "Figures 2A, 3D, 4A and 4B",
+    "software": "PyMuPDF, NumPy and SciPy",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5769437/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "36db1b3d7a4670311ecc536bda838780944b27fc9407c8fc823bd3858a65482d",
+    "sourceXmlBytes": 96347
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-25T21:09:38.344Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 118,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 129,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2782727153"
+    }
+  },
+  "record": "On 25 December 2026 web searches for the DOI, title and PMID returned no PubPeer threads. Crossref listed no linked correction and OpenAlex did not flag a retraction. These checks can miss earlier reports. The images do not establish intent.",
+  "references": [
+    [
+      "PMC Open Access PDF, page 5",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC5769437.1/PMC5769437.1.pdf#page=5"
+    ],
+    [
+      "PMC Open Access PDF, page 6",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC5769437.1/PMC5769437.1.pdf#page=6"
+    ],
+    [
+      "PMC Open Access PDF, page 8",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC5769437.1/PMC5769437.1.pdf#page=8"
+    ],
+    [
+      "Article",
+      "https://doi.org/10.1186/s13045-017-0547-3"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/29335012/"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC5769437.1.pdf": "930b772aedbd1db4150a3bc69a06025e77a5abdc4847729402b11910c175e9bf",
+    "source.jpg": "f1c4d7afa4363cc9baef5fadf4e3a0dcb0ed245f4f136acf0a1567f1388d2605",
+    "reproduce.py": "ef78d909e7d08cb18f33d2036972316ea059c8a5a539664f73aea23522ffa24c",
+    "comparison.mp4": "64ebfbb7d227c9695f989bf79214b644b8dadbbfaaeaf9ae331a50427ec62a46",
+    "square.mp4": "aed43c57bfd7d8cf4bf56e08e65069fa30e2a4e9e3777c19548a0e394cbc0b9d",
+    "comparison.jpg": "85645ae7bf6c3a1faa0acb8e2ccd7a88120a2670266f382321ed826f608b782e"
+  },
+  "tldr": {
+    "summary": "Figures 2A, 3D and 4A print the exact same two-lane MKN-45 EZH2 Western blot across three separate figures. Underneath that same strip sit two visibly different beta-actin loading controls: thick straight bands in Figure 2A versus thin curved bands in Figures 3D and 4A.",
+    "metrics": [
+      {
+        "value": "3",
+        "label": "Figures sharing one EZH2 blot"
+      },
+      {
+        "value": "0.9619",
+        "label": "EZH2 held-out fine detail match"
+      },
+      {
+        "value": "0.0097",
+        "label": "Paired beta-actin horizontal match"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Where to check the PMC Open Access PDF",
+    "columns": [
+      "Panel",
+      "PDF page",
+      "Cell line and paired loading control"
+    ],
+    "rows": [
+      [
+        "Figure 2A (MKN-45)",
+        "5",
+        "Vector and LV-EZH2; thick straight beta-actin strip"
+      ],
+      [
+        "Figure 3D (MKN-45)",
+        "6",
+        "Same EZH2 strip; thin curved beta-actin strip"
+      ],
+      [
+        "Figure 4A (MKN-45 OE)",
+        "8",
+        "Same EZH2 strip; same thin curved beta-actin as Figure 3D"
+      ],
+      [
+        "Figure 4B (6 cell lines)",
+        "8",
+        "Reuses Figure 2A 6-line EZH2 and beta-actin strips alongside PTEN"
+      ]
+    ],
+    "note": "All four panels keep the same biological cell line labels, but pairing the exact same MKN-45 EZH2 blot with two different beta-actin strips cannot reflect a single membrane."
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "How closely do the held-out right halves match?",
+      "description": "Every pair was aligned using only the left half of the strip, then evaluated on the untouched right half. A score of 1 means exact agreement in pixel pattern.",
+      "columns": [
+        "Panels",
+        "Grayscale",
+        "Fine detail",
+        "Horizontal differences"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "2A MKN-45 EZH2 and 3D MKN-45 EZH2",
+            "0.9966",
+            "0.9619",
+            "0.9656"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "3D MKN-45 EZH2 and 4A OE EZH2",
+            "0.9995",
+            "0.9501",
+            "0.9674"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "3D MKN-45 beta-actin and 4A OE beta-actin",
+            "0.9992",
+            "0.9754",
+            "0.9306"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "2A MKN-45 beta-actin and 3D MKN-45 beta-actin",
+            "0.6202",
+            "0.5368",
+            "0.0097"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "2A 6-line EZH2 and 4B 6-line EZH2",
+            "0.9994",
+            "0.8128",
+            "0.9301"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = {'2A MKN-45 EZH2 / 3D MKN-45 EZH2': (0.9966, 0.9619, 0.9656), '3D MKN-45 EZH2 / 4A OE EZH2': (0.9995, 0.9501, 0.9674), '3D MKN-45 beta-actin / 4A OE beta-actin': (0.9992, 0.9754, 0.9306), '2A 6lines beta-actin / 4B 6lines beta-actin': (0.9992, 0.9466, 0.8716), '2A MKN-45 beta-actin / 3D MKN-45 beta-actin': (0.6202, 0.5368, 0.0097)}\nfor pair, vals in sorted(scores.items(), key=lambda item: -item[1][2]):\n    print(pair, vals)",
+  "pythonVerificationStdout": "3D MKN-45 EZH2 / 4A OE EZH2 (0.9995, 0.9501, 0.9674)\n2A MKN-45 EZH2 / 3D MKN-45 EZH2 (0.9966, 0.9619, 0.9656)\n3D MKN-45 beta-actin / 4A OE beta-actin (0.9992, 0.9754, 0.9306)\n2A 6lines beta-actin / 4B 6lines beta-actin (0.9992, 0.9466, 0.8716)\n2A MKN-45 beta-actin / 3D MKN-45 beta-actin (0.6202, 0.5368, 0.0097)"
+}

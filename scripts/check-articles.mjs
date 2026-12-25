@@ -1,7 +1,8 @@
 import { checkLanguage } from "./evidence-language.mjs";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
-const read = name => JSON.parse(readFileSync(new URL("../data/" + name + ".json", import.meta.url), "utf8"));
+const dataUrl = name => new URL("../data/" + name + ".json", import.meta.url);
+const read = name => JSON.parse(readFileSync(dataUrl(name), "utf8"));
 const openings = read("article-openings");
 const bodies = read("article-bodies");
 const ledger = process.argv.includes("--incoming") ? JSON.parse(readFileSync(0, "utf8")) : read("ledger");
@@ -10,7 +11,8 @@ for (const detector of ledger.calibrations || []) {
   checkLanguage([detector.method, detector.caveats], "calibrations." + detector.detectorId);
 }
 const normalize = text => typeof text === "string" ? text.trim().replace(/\s+/g," ").toLowerCase() : "";
-for (const name of ["claim-context", "films", "checks", "finding-comparisons", "replays", "cases"]) {
+for (const name of ["claim-context", "films", "blot-stages", "checks", "finding-comparisons", "replays", "cases"]) {
+  if (name === "blot-stages" && !existsSync(dataUrl(name))) continue;
   for (const [id, record] of Object.entries(read(name))) {
     const {paperTitle, excerpt, ...copy} = record;
     checkLanguage(copy, name + "." + id);

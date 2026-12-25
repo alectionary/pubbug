@@ -12,6 +12,8 @@ import { caseResolution } from "@/lib/domain/case-resolution";
 import { articleBody } from "@/lib/domain/article-body";
 import { filmFor } from "@/lib/domain/films";
 import { ProofFilm } from "@/components/ProofFilm";
+import { blotStageFor } from "@/lib/domain/blot-stage";
+import { BlotStage } from "@/components/BlotStage";
 import { caseReading } from "@/lib/domain/case-reading";
 import { caseParticipation } from "@/lib/review-scope";
 import { IMPACT_OUTCOME_LABELS } from "@/lib/impact";
@@ -149,6 +151,7 @@ export default async function Page({ params }: Props) {
   const brief = buildFindingBrief(c);
   const reading = caseReading(c);
   const film = filmFor(c);
+  const blotStage = blotStageFor(c);
   const bounds = scopeOfFinding(c);
   const fair = interpretation(c);
   const links = sourceLinks(c);
@@ -394,6 +397,7 @@ export default async function Page({ params }: Props) {
               {visual?.kind==="worksheet" && <FindingStage {...visual}/>}
               {visual?.kind==="comparison" && <ComparisonStage pair={visual.pair}/>}
               {film && <ProofFilm film={film}/>}
+              {blotStage && <BlotStage stage={blotStage}/>}
               {paragraphs.length > 0 && (
                 <div className="case-body">
                   {paragraphs.map(text => <p key={text}>{text}</p>)}
