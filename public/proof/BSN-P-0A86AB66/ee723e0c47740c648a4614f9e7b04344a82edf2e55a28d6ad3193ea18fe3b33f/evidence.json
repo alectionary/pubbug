@@ -1,0 +1,206 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-25T20:47:50.748Z",
+  "imageComparison": {
+    "labels": [
+      "4C · KLF10, miR-340-5p mimics",
+      "4D · KLF10, hypoxic EVs"
+    ],
+    "size": [
+      1280,
+      64
+    ],
+    "views": [
+      [
+        0,
+        0,
+        640,
+        64
+      ],
+      [
+        640,
+        0,
+        640,
+        64
+      ]
+    ],
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7825246.1/PMC7825246.1.pdf#page=10",
+    "caption": "From page 10 of the PMC Open Access PDF, aligned to the same dimensions for comparison.",
+    "resized": true
+  },
+  "findings": [
+    {
+      "title": "The same six KLF10 bands appear under two treatments while GAPDH changes",
+      "location": "Figures 4C and 4D",
+      "printLabel": "First image",
+      "published": "4C · KLF10 (Te13, Te1, Eca109 + miR-340-5p)",
+      "required": "4D · KLF10 (Te13, Te1, Eca109 + hypoxic EVs)",
+      "checkLabel": "Second image",
+      "delta": "Shared blot",
+      "explanation": "Figure 4C tests whether lentiviral miR-340-5p mimics lower KLF10 protein across three esophageal cancer lines, Te13, Te1 and Eca109. Figure 4D tests a separate intervention on the same page, coculturing those three lines with hypoxic extracellular vesicles versus PBS. Both panels show the same six KLF10 bands and the same background grain speckles.\n\nWe aligned each of the 120 six-lane blot pairs across Figures 4 and 5 using only the left half, then measured the untouched right half. Figure 4C KLF10 against Figure 4D KLF10 scored 0.9608 in grayscale, 0.8201 in fine detail and 0.8746 in horizontal differences. The next highest fine detail score across all 120 pairs was 0.5317.\n\nShifting one strip by eight pixels cut horizontal-difference agreement from 0.8746 to 0.2190 or less. Directly below KLF10, the two GAPDH loading controls look visibly distinct, with six thick rounded bands in 4C and six thin separated bars in 4D, scoring 0.1685 in horizontal differences. Original uncropped membranes and raw exposures are needed to confirm which experiment produced the shared KLF10 strip."
+    }
+  ],
+  "context": {
+    "about": "The authors investigated how extracellular vesicles from oxygen-starved esophageal cancer cells transfer miR-340-5p to reduce KLF10 protein and increase radiation resistance.",
+    "whatWeChecked": "All 120 pairs among 16 six-lane Western blots across Figures 4C, 4D, 5C and 5F in the PMC Open Access PDF. Each pair was aligned on the left half alone and scored on the untouched right half for grayscale values, fine detail and horizontal differences.",
+    "whatStillStands": "Readers cannot treat Figures 4C and 4D as two separate KLF10 Western blots. The qRT-PCR bars in Figure 4B, the luciferase reporter tests in Figure 4F and the clinical tissue sections in Figures 4E and 7 were not audited here."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/chen-2021-klf10-image-duplication/",
+  "verdict": "Image duplication",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Fangyu Chen, Bing Xu, Jie Li, Xi Yang, Junjie Gu, Xijuan Yao, Xinchen Sun",
+    "shortCitation": "Chen et al. (2021)",
+    "title": "Hypoxic tumour cell-derived exosomal miR-340-5p promotes radioresistance of oesophageal squamous cell carcinoma via KLF10",
+    "journal": "Journal of Experimental & Clinical Cancer Research",
+    "year": 2021,
+    "publishedDate": "2021-01-23",
+    "doi": "10.1186/s13046-021-01834-9",
+    "pmid": "33485367",
+    "pmcid": "PMC7825246",
+    "citations": 101,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-25",
+    "sampleDesign": "Figures 4C and 4D",
+    "software": "PyMuPDF, NumPy and SciPy",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7825246/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "4f80b8a7a1da22ca4f56014557418ae96a4870f018788c82b55ba82ea761320f",
+    "sourceXmlBytes": 111656
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-25T20:47:50.748Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 90,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 101,
+      "isRetracted": false,
+      "id": "https://openalex.org/W3117976534"
+    }
+  },
+  "record": "On 25 December 2026 a DOI search returned no PubPeer entries. Crossref listed no linked correction and OpenAlex did not flag a retraction. These checks can miss earlier reports. The images do not establish intent.",
+  "references": [
+    [
+      "PMC Open Access PDF, page 10",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC7825246.1/PMC7825246.1.pdf#page=10"
+    ],
+    [
+      "Article",
+      "https://doi.org/10.1186/s13046-021-01834-9"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/33485367/"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC7825246.1.pdf": "fcd07d12fb20449e80cd60da4a6bf468c1a81a56faee758b6fe69d0a62de0ccc",
+    "source.jpg": "68095887766f2a6380feddcc64d93c6dafda7f9639d0130a941b639717bfb3bc",
+    "reproduce.py": "447a743f5b19ee9c2f00f7d3a2d497c2e09befd4566453b3adc2f7d1a146defb",
+    "comparison.mp4": "983980b67c2a9ab46ddb27c04800e1cf5e9cd3d36c724d2ead5b83f947a2573a",
+    "square.mp4": "46f9aae02aa89ddd87a8229141a2d1a750ce14a019ebe197869e824048deace7",
+    "comparison.jpg": "27742181c5623ea4b693e04605ea01049709294df4ab94dbbae4c47baa4390db"
+  },
+  "tldr": {
+    "summary": "Figure 4C measures KLF10 in three esophageal cancer cell lines transfected with miR-340-5p mimics. Figure 4D prints the exact same six-lane KLF10 image for cells cocultured with hypoxic extracellular vesicles. Underneath each strip sit two visibly different GAPDH loading controls.",
+    "metrics": [
+      {
+        "value": "120",
+        "label": "Blot pairs checked"
+      },
+      {
+        "value": "0.9608",
+        "label": "Held-out grayscale match"
+      },
+      {
+        "value": "0.8201",
+        "label": "Held-out fine detail match"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Where to check the PMC Open Access PDF",
+    "columns": [
+      "Panel",
+      "PDF page",
+      "Treatment and loading control"
+    ],
+    "rows": [
+      [
+        "Figure 4C",
+        "10",
+        "miR-340-5p mimics vs NC; thick rounded GAPDH bands"
+      ],
+      [
+        "Figure 4D",
+        "10",
+        "Hypoxic EVs vs PBS; thin separated GAPDH bands"
+      ]
+    ],
+    "note": "Both panels appear on page 10 inside the same embedded figure raster. The KLF10 strips align with near-unit scaling while the paired GAPDH strips differ."
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "How closely do the held-out right halves match?",
+      "description": "Every pair was aligned using only the left half of the strip, then evaluated on the untouched right half. A score of 1 means exact agreement in pixel pattern.",
+      "columns": [
+        "Panels",
+        "Grayscale",
+        "Fine detail",
+        "Horizontal differences"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "4C KLF10 and 4D KLF10",
+            "0.9608",
+            "0.8201",
+            "0.8746"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "4D GAPDH and 5C gamma-H2AX",
+            "0.7594",
+            "0.5317",
+            "0.4646"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "5C UVRAG and 5C gamma-H2AX",
+            "0.7945",
+            "0.5281",
+            "0.4444"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "4C GAPDH and 4D GAPDH",
+            "0.7035",
+            "0.3795",
+            "0.1685"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = {'4C KLF10 / 4D KLF10': (0.9608, 0.8201, 0.8746), '4D GAPDH / 5C g-H2AX': (0.7594, 0.5317, 0.4646), '5C UVRAG / 5C g-H2AX': (0.7945, 0.5281, 0.4444), '4D GAPDH / 5C UVRAG': (0.7728, 0.4996, 0.5210), '5F Bax / 5F Bcl-2': (0.4929, 0.4556, 0.6382), '4C GAPDH / 4D GAPDH': (0.7035, 0.3795, 0.1685)}\nfor pair, vals in sorted(scores.items(), key=lambda item: -item[1][1]):\n    print(pair, vals)",
+  "pythonVerificationStdout": "4C KLF10 / 4D KLF10 (0.9608, 0.8201, 0.8746)\n4D GAPDH / 5C g-H2AX (0.7594, 0.5317, 0.4646)\n5C UVRAG / 5C g-H2AX (0.7945, 0.5281, 0.4444)\n4D GAPDH / 5C UVRAG (0.7728, 0.4996, 0.521)\n5F Bax / 5F Bcl-2 (0.4929, 0.4556, 0.6382)\n4C GAPDH / 4D GAPDH (0.7035, 0.3795, 0.1685)"
+}

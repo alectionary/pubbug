@@ -204,6 +204,7 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
     title: "Explore research",
     pillar: "ledger",
     items: [
+      { href: "/assessments", label: "Evidence assessments", hint: "Filter checked papers by verdict or tag" },
       { href: "/cases", label: "Browse all findings", hint: "Filter by topic, journal or status" },
       { href: "/library", label: "Open paper library", hint: "Find articles, passages and tables" },
       { href: "/passed", label: "Passed checks", hint: "See which numbers agree in each abstract" },

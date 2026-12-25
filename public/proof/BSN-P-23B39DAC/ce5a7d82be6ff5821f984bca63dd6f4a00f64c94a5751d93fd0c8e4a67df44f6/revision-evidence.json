@@ -1,0 +1,162 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "majeed-2016-lactospore-ibs-probiotic-rct",
+  "caseId": "BSN-P-23B39DAC",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "c9036e2682a64ba1f69aa1195caed71a446b3da0abdc44e0292cfd2d6ba6bd29",
+  "claimRevisionHash": "ce5a7d82be6ff5821f984bca63dd6f4a00f64c94a5751d93fd0c8e4a67df44f6",
+  "recordedAtUtc": "2026-12-25T20:36:40.988Z",
+  "canonicalUrl": "https://bunsen.science/audits/majeed-2016-lactospore-ibs-probiotic-rct/",
+  "verdict": "11 of 20 primary IBS scores breach the 0-6 scale ceiling and all 5 p-values fail",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1186/s12937-016-0140-6",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Majeed et al. (2016)"
+  },
+  "tldr": {
+    "summary": "In this 123-citation LactoSpore IBS trial cited by 2024 World Gastroenterology Organisation guidelines, 11 of 20 Table 4 symptom cells exceed the 0-6 scale ceiling and all 5 final p-values diverge by 6x to 16.9-million-fold. Table 3 white blood cells sum to 90 percent, and Sabinsa patent-holding authors declared no competing interests.",
+    "metrics": [
+      {
+        "value": "11 of 20",
+        "label": "Primary Table 4 cells over 0-6 scale ceiling"
+      },
+      {
+        "value": "16.9M x",
+        "label": "Peak Table 4 final p-value discrepancy"
+      },
+      {
+        "value": "90% WBC",
+        "label": "Table 3 differential missing 10% of cells"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "11 of 20 primary efficacy cells in Table 4 violate the mathematical Bhatia-Davis ceiling of the 0-6 symptom scale",
+      "location": "Official PDF pp. 4, 7, 8, 10 (Methods, Table 4, Fig. 2b, Reference 16)",
+      "published": "Bloating Baseline Active 5.88 +/- 0.93 (SE, n = 18); Diarrhea Placebo 5.79 +/- 0.95 (SE, n = 17)",
+      "required": "Implied SDs 3.95 and 3.92 exceed the 0-6 ceiling (0.86 and 1.14) by 4.57x and 3.44x, and even exceed [0, 8]",
+      "delta": "11/20 cells break [0, 6] ceiling; 6/20 break [0, 7]",
+      "printLabel": "Published as mean +/- SE",
+      "checkLabel": "Bhatia-Davis scale ceiling",
+      "explanation": "Table 4 reports the trial's primary efficacy outcome, the five-item Gastrointestinal Discomfort Questionnaire from Bovenschen et al. 2006, Reference 16. The table labels all values as mean +/- S.E for 17 placebo and 18 active patients. Bovenschen et al. score each item from 0 to 6, giving a 5-item maximum of 30 that matches Figure 2b's y-axis.\n\nFor any real dataset bounded between endpoints a and b, the Bhatia-Davis inequality fixes an absolute ceiling on sample standard deviation from the mean and sample size. Multiplying Table 4's printed standard errors by sqrt(n) produces implied standard deviations that break that ceiling in 11 of 20 cells.\n\nBaseline Active bloating prints 5.88 +/- 0.93 with n = 18. Its implied SD is 3.95, or 4.57 times the 0.86 ceiling on a 0 to 6 scale. That spread remains impossible even on a 0 to 7 scale (max 2.64) or a 0 to 8 scale (max 3.63).\n\nFour baseline placebo rows also break both the 0 to 6 and 0 to 7 ceilings. Diarrhea prints 5.79 +/- 0.95 (implied SD 3.92 vs 1.14 max), and vomiting prints 4.88 +/- 0.93 (implied SD 3.83 vs 2.41 max). Bloating at 5.31 +/- 0.82 yields SD 3.38 vs 1.97 max, and abdominal pain at 5.64 +/- 0.77 yields SD 3.17 vs 1.47 max.",
+      "takeaway": "No real sample of 17 or 18 patients scored on the 0-6 Bovenschen questionnaire can produce the standard errors printed in Table 4.",
+      "steps": [
+        "Convert every Table 4 SE to sample SD via SD = SE * sqrt(n) using n = 17 (Placebo) and n = 18 (Active).",
+        "Compare each implied SD against the exact Bhatia-Davis ceiling sqrt((b - m) * m * n / (n - 1)) on [0, 6] and [0, 7]: confirm 11 of 20 cells fail [0, 6] and 6 of 20 fail even [0, 7].",
+        "Verify that Bloating Baseline Active (SD = 3.95) and Diarrhea Baseline Placebo (SD = 3.92) remain mathematically impossible even if the upper scale limit were 8."
+      ]
+    },
+    {
+      "title": "All five Final Visit p-values in Table 4 fail under SE and SD, alongside duplicate 5.93 +/- 0.21 cells and Fig. 2 clashes",
+      "location": "Official PDF pp. 7-8 (Table 4 and Fig. 2a-b)",
+      "published": "Final Visit p = 0.0037, 0.0013, 0.0026, 0.0031, 0.0001; Bloating & Abd pain both 5.93 +/- 0.21",
+      "required": "Exact p_SE = 1.2e-7 to 1.8e-10 (6x to 16.9M x off); p_SD = 2.3e-17 to 6.5e-29; Fig. 2a VAS ~ 2.9 vs 1.82",
+      "delta": "Every Table 4 p-value diverges; exact cell copy-paste",
+      "printLabel": "Published Table 4",
+      "checkLabel": "Exact t-tests & Fig. 2 check",
+      "explanation": "Reinterpreting Table 4's spreads as SD instead of SE does not rescue the table. It makes every test statistic even more extreme. Under the printed SE label, all five Final Visit between-group p-values diverge sharply from exact two-sample t-tests.\n\nStool frequency at 5.75 +/- 0.11 vs 3.11 +/- 0.27 gives t = 9.06 and P = 1.83e-10, a 16.9-million-fold gap from printed 0.0031. Abdominal pain gives P = 7.04e-9 vs 0.0001, and bloating gives P = 1.24e-7 vs 0.0037. Under SD, final p-values collapse to 2.28e-17 through 6.46e-29, and baseline vomiting flips to P = 0.0023 vs printed 0.1126.\n\nAll five baseline p-values sit in a tight band from 0.1126 to 0.1684 even when group means nearly match. Baseline diarrhea at 5.79 +/- 0.95 vs 5.70 +/- 0.76 gives t = 0.07 and exact P = 0.9415, yet prints 0.1684. Baseline abdominal pain at 5.64 +/- 0.77 vs 5.71 +/- 0.11 gives t = -0.09 and exact P = 0.9288 with a 49-fold variance ratio, yet prints 0.1539.\n\nTable 4 also prints the exact string 5.93 +/- 0.21 for Placebo Final Visit on both bloating and abdominal pain, plus 5.93 +/- 0.54 on diarrhea. Its final abdominal pain scores of 5.93 vs 1.82 conflict with Figure 2a's VAS bars near 6.4 vs 2.9. The 5-item placebo sum of 27.96 also falls below Figure 2b's Visit 4 bar near 30.1.",
+      "takeaway": "Whether Table 4's spreads are SE or SD, its p-values, repeated cells, and figure mismatches are internally inconsistent.",
+      "steps": [
+        "Recompute two-sample t-tests on all 10 rows of Table 4 under both SE and SD interpretations (n = 17 vs 18, df = 33).",
+        "Confirm all 5 Final Visit p-values diverge by 6.1x to 16.9M x under SE and by >10^14x under SD, while Baseline Diarrhea (t = 0.07) and Abdominal pain (t = -0.09) print 0.1684 and 0.1539.",
+        "Compare Table 4 Placebo Final Visit Bloating and Abdominal pain (both 5.93 +/- 0.21) and compare Table 4 Abdominal pain (1.82) against Fig. 2a Visit 4 Active (~2.9)."
+      ]
+    },
+    {
+      "title": "Table 3 safety labs miss 10% of white blood cells, breach normal glucose, hide LDL P = 0.003, and omit commercial COI",
+      "location": "Official PDF pp. 1, 6, 7, 9 (Abstract, Table 3 Safety labs, Safety text, Competing interests, Acknowledgements)",
+      "published": "Within normal range, no statistical difference (p > 0.05); 'authors declare no competing interests'",
+      "required": "WBC differential sums to 90%; Active FBS 120.4 > 110; LDL P = 2.7e-13 (SD) & 0.0031 (SE); all 8 authors at Sami/Sabinsa/ClinWorld",
+      "delta": "90% WBC sum, high fasting glucose, LDL shift, omitted COI",
+      "printLabel": "Published claim",
+      "checkLabel": "Table 3 & Page 9 facts",
+      "explanation": "The Abstract, Safety section, and Conclusions assert that all Table 3 laboratory parameters stayed within the normal clinical range with no statistically significant difference (p > 0.05) between groups or visits (n = 14 placebo, n = 17 active).\n\nTable 3 itself refutes every part of that claim. First, the white blood cell differential sums to 90 percent instead of 100 percent at both placebo visits and final active. Lymphocytes sit at 30 percent, neutrophils at 60 percent, and monocytes, basophils, and eosinophils at 0.0 percent, leaving 10 percent of white blood cells missing.\n\nSecond, Active Final Visit fasting blood sugar rises to 120.4 +/- 9.48 mg/dL, above the table's printed 70 to 110 mg/dL normal range. That beats Placebo's 104.2 +/- 2.99 mg/dL at P = 2.69e-7 under SD. Third, Final Visit LDL cholesterol at 110.1 +/- 4.30 vs 91.3 +/- 3.92 mg/dL is significant under both SD (P = 2.72e-13) and SE (P = 0.0031), refuting p > 0.05 even under an SD-to-SE typo.\n\nLeukocyte counts also print 6383.3 +/- 16.92 to 7328.6 +/- 18.95, a 0.26 percent CV, though 16.92 may reflect a 100x decimal shift matching 0.06 vs 6 percent on hematocrit and differentials.\n\nFinally, page 9 states that the authors declare no competing interests. Directly below, Author details and Acknowledgements show all eight authors work for Sami Labs, Sabinsa Corporation, and ClinWorld. Sabinsa owns the LactoSpore trademark and filed US patent 14536701 and PCT/US16/12409 on this exact study.",
+      "takeaway": "Both the safety claims and the zero-conflict-of-interest declaration are directly contradicted by the paper's own tables and disclosures.",
+      "steps": [
+        "Sum Table 3's five WBC differential rows: 30% + 60% + 0.0% + 0.0% + 0.0% = 90% (10% missing).",
+        "Check Table 3 Active Final Visit Fasting Blood Sugar (120.4 +/- 9.48 mg/dL) against the printed normal range (70 to 110) and recompute Final LDL under both SD (P = 2.72e-13) and SE (P = 0.0031).",
+        "Compare Page 9 Competing interests ('no competing interests') against Author details (Sami Labs / Sabinsa / ClinWorld) and Acknowledgements (LactoSpore trademark and US/PCT patent applications on this study)."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "majeed-2016-audit",
+      "title": "Published claims vs exact mathematical checks in Majeed et al. (2016)",
+      "description": "Every value comes verbatim from official Nutrition Journal PDF PMC4769834.1.pdf (SHA-256 7e13f512...e165).",
+      "columns": [
+        "Audit check",
+        "Published in Nutrition Journal",
+        "Exact mathematical result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 4 Bhatia-Davis bounds (0-6 GISQ)",
+            "Values expressed as mean +/- S.E (n = 17 vs 18)",
+            "11/20 cells breach [0, 6] ceiling (up to 4.57x); 6/20 breach [0, 7]"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 4 Final Visit p-values",
+            "0.0037, 0.0013, 0.0026, 0.0031, 0.0001",
+            "Fail under BOTH SE (1.8e-10 to 4.2e-4) and SD (6.5e-29 to 2.3e-17)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 4 duplicate cell & Fig. 2a",
+            "Bloating & Abd pain Placebo Final both 5.93 +/- 0.21",
+            "Exact copy-paste; Table 4 Abd pain (1.82) clashes with Fig. 2a (~2.9)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 3 WBC differential & glucose/LDL",
+            "Normal range, no statistical difference (p > 0.05)",
+            "WBC sums to 90%; FBS 120.4 > 110; LDL p_SD 2.7e-13 and p_SE 0.0031"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Competing interests (p. 9)",
+            "'Authors declare that they have no competing interests'",
+            "All 8 authors at Sami Labs / Sabinsa / ClinWorld; US & PCT patents filed"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Bhatia-Davis bounded-scale SD ceiling on Bloating Baseline Active (5.88 +/- 0.93 SE, n = 18)",
+      "expression": "Implied SD = 0.93 * sqrt(18) = 3.9457\nMax possible SD on [0, 6] = sqrt((6 - 5.88) * 5.88 * 18 / 17) = 0.8644 (4.57x exceeded)\nMax possible SD even on [0, 7] = 2.6401; even on [0, 8] = 3.6331 (still exceeded)"
+    },
+    {
+      "name": "Table 4 Stool frequency Final Visit two-sample t-test (n = 17 vs 18)",
+      "expression": "Placebo 5.75 +/- 0.11 vs Active 3.11 +/- 0.27, printed P = 0.0031*\nUnder SE: t = (5.75 - 3.11) / sqrt(0.11^2 + 0.27^2) = 9.056\nExact P (SE) = 1.83e-10 (16.9M x smaller) | Under SD: t = 38.26, P = 6.46e-29"
+    },
+    {
+      "name": "Table 3 Final LDL Cholesterol under both SD and SE (n = 14 vs 17)",
+      "expression": "Placebo 110.1 +/- 4.30 vs Active 91.3 +/- 3.92 mg/dL, claimed p > 0.05\nUnder SD: t = 12.73, P = 2.72e-13 | Under SE: t = 3.23, P = 0.0031"
+    }
+  ],
+  "sourceHashes": {
+    "PMC4769834.1.pdf": "7e13f5129d6012be7a8a4112044dd6adb2d6ee4e7ea233d046ff48e78fa9e165",
+    "comparison.jpg": "55442a12e8623ad55a6f5b1feaa713a85c992a3845b1d273e786f77b431a766b",
+    "comparison.mp4": "2879ee2f1c1fddf382666c143f4e26cf26a6521d24df9d3b784f27983aa557c5",
+    "reproduce.py": "326d82f5a000a413849e3090d1d765f22a8476fecd38c3da3eb1aefde467eb90"
+  },
+  "pythonScript": "import math\ncells = [('Bloating Base A',5.88,0.93,18),('Diarrhea Base P',5.79,0.95,17),('Vomiting Base P',4.88,0.93,17),('Bloating Base P',5.31,0.82,17),('Abd pain Base P',5.64,0.77,17)]\nfor name, m, se, n in cells:\n    sd = se * math.sqrt(n)\n    mx6 = math.sqrt((6 - m) * m * n / (n - 1))\n    mx7 = math.sqrt((7 - m) * m * n / (n - 1))\n    assert sd > mx7\n    print(f'{name:16s}: SD={sd:.2f} > max[0,6]={mx6:.2f} ({sd/mx6:.2f}x) & max[0,7]={mx7:.2f}')\nprint(f'Table 3 WBC sum = {30+60+0+0+0}% (missing 10%)')\n",
+  "pythonVerificationStdout": "Bloating Base A : SD=3.95 > max[0,6]=0.86 (4.56x) & max[0,7]=2.64\nDiarrhea Base P : SD=3.92 > max[0,6]=1.14 (3.45x) & max[0,7]=2.73\nVomiting Base P : SD=3.83 > max[0,6]=2.41 (1.59x) & max[0,7]=3.32\nBloating Base P : SD=3.38 > max[0,6]=1.97 (1.71x) & max[0,7]=3.09\nAbd pain Base P : SD=3.17 > max[0,6]=1.47 (2.16x) & max[0,7]=2.85\nTable 3 WBC sum = 90% (missing 10%)"
+}

@@ -800,17 +800,17 @@
     "lead": "In the colchicine trial, eight of 120 patients on treatment and 28 of 129 on placebo had a major cardiovascular event. The death counts ran in the other direction, four on treatment and two on placebo."
   },
   "BSN-P-2680D016": {
-    "revision": "59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133",
+    "revision": "881486c385227bb254c81ec5a5d1a903170eaf4ea28ab2f1950605b77ec16117",
     "title": "Two ICU trial columns share 22 of 25 lab results",
     "lead": "The control group’s results at admission match the omega-3 group’s results after treatment for 22 of 25 measures. The tables describe different patients at different times."
   },
   "BSN-P-23B39DAC": {
-    "revision": "38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84",
+    "revision": "ce5a7d82be6ff5821f984bca63dd6f4a00f64c94a5751d93fd0c8e4a67df44f6",
     "title": "A six-point limit rules out eleven reported symptom summaries",
     "lead": "The irritable bowel syndrome trial asked patients to rate symptoms from zero to six. In 11 of the 20 entries checked in Table 4, the scores could not vary as widely as the paper reports at the given average."
   },
   "BSN-P-94ECB4CB": {
-    "revision": "162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1",
+    "revision": "d7fd85baccc4b1be86215c2453630d2e861f8869096276a46cd23fe2752c76d1",
     "title": "Three triglyceride measurements imply a correlation above one",
     "lead": "In the coenzyme Q10 group, the reported variation in triglyceride levels before treatment, after treatment and in the change between visits cannot all describe the same paired observations."
   },
@@ -988,5 +988,30 @@
     "revision": "69bc2580299fe867634a9663ed4a9443cfc6eda6e33ec08df4612bce3f5b5b2a",
     "title": "Scanpy's Scrublet counts each simulated doublet as its own neighbor",
     "lead": "In default exact-neighbor mode, Scanpy pp.scrublet keeps column 0 (the point itself) in the kNN graph, adding +1 to every simulated doublet's neighbor count. In approximate mode, it drops column 0 without requesting an extra neighbor."
+  },
+  "BSN-P-6E428AB6": {
+    "revision": "badf55849f2d78641e28845539fad166df6523496c6b119432031ec36fd346a1",
+    "title": "One four-lane blot strip appears under two protein names",
+    "lead": "Figure 1C labels four bands as VEGF across parental and resistant lung cancer lines. Figure 2C prints the same strip narrowed by about 16% as Twist in an acute cisplatin time course, paired with a different GAPDH control."
+  },
+  "BSN-P-0A86AB66": {
+    "revision": "ee723e0c47740c648a4614f9e7b04344a82edf2e55a28d6ad3193ea18fe3b33f",
+    "title": "Two cancer experiments share one six-lane KLF10 blot",
+    "lead": "Figure 4C tests miR-340-5p mimics and Figure 4D tests hypoxic extracellular vesicles across three esophageal cancer cell lines. Both panels show the same six-lane KLF10 image above visibly distinct GAPDH loading controls."
+  },
+  "BSN-P-DDE2816A": {
+    "revision": "6cffcfcaf754e346746a0ad26512b3512b3290e8c1d68d19b17ea583c1e2aabc",
+    "title": "A liver cancer study flips one protein blot 180 degrees and reuses a second across cell lines",
+    "lead": "Figure 1b presents three dark bands as Slug in liver cancer cells exposed to siSnail. Figure 4b prints the same strip rotated 180 degrees as a nuclear Histone control after Mito-TEMPO, and Figures 4a and 6a share a second nuclear Histone strip across two different cell lines."
+  },
+  "BSN-P-E7AA2235": {
+    "revision": "c192d32a189f5e1b2c5e5753cf898f8803a9e1a947d490c141329deef39f83ef",
+    "title": "Six-hour and twelve-hour macrophage experiments share one loading-control blot",
+    "lead": "In a study of how nattokinase affects inflammatory signaling in mouse macrophages, Figure 3A reports a 6-hour LPS exposure with a 43 kDa beta-actin control. Figure 5A reports a 12-hour exposure yet prints the exact same five-band strip labeled 42 kDa."
+  },
+  "BSN-P-8DF3FC4E": {
+    "revision": "e7c364fd50988e7172ee714285567a68b24529a80fe4ebeb85a2df39d8c1b4ab",
+    "title": "One EZH2 blot appears in three gastric cancer figures under two different loading controls",
+    "lead": "Figures 2A, 3D and 4A display the same two-lane MKN-45 EZH2 strip across separate experiments on gastric cancer cells. Figure 2A pairs that strip with thick, straight beta-actin bands, while Figures 3D and 4A pair it with thin, curved beta-actin bands from a different blot."
   }
 }

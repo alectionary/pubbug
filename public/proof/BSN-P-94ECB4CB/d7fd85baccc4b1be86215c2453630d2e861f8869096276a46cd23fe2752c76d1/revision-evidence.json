@@ -1,0 +1,162 @@
+{
+  "schema": "bunsen.audit.revision.v1",
+  "slug": "sangouni-2022-curcumin-coq10-mets-rct",
+  "caseId": "BSN-P-94ECB4CB",
+  "epistemicClass": "artifact-anomaly",
+  "supersedesEvidenceSha256": "267e7a0156d6a9e53fd03e24f29b2e3e2b4d58906960a9892aa2e5afc5867ad4",
+  "claimRevisionHash": "d7fd85baccc4b1be86215c2453630d2e861f8869096276a46cd23fe2752c76d1",
+  "recordedAtUtc": "2026-12-25T20:36:44.087Z",
+  "canonicalUrl": "https://bunsen.science/audits/sangouni-2022-curcumin-coq10-mets-rct/",
+  "verdict": "Pre-post triglyceride spread breaks Cauchy-Schwarz (r = +1.292) and p-values flip",
+  "revision": null,
+  "previouslyUnknown": null,
+  "paper": {
+    "doi": "10.1186/s12937-022-00816-7",
+    "pmcid": null,
+    "pmid": null,
+    "shortCitation": "Sangouni et al. (2022)"
+  },
+  "tldr": {
+    "summary": "In this 61-citation curcumin and CoQ10 metabolic syndrome trial, Table 3's CoQ10 triglyceride spread breaks the triangle inequality with an impossible r = +1.292 under both SD and SEM. Across Tables 1, 3, and 4, paired t-tests flip conclusions, glucose subtraction fails, and baseline ANOVA p-values miss significant SBP and LDL imbalances.",
+    "metrics": [
+      {
+        "value": "r = +1.292",
+        "label": "Impossible Table 3 TG QP correlation"
+      },
+      {
+        "value": "0.01 vs 0.136",
+        "label": "TG CQ false significance flip"
+      },
+      {
+        "value": "0.40 vs 0.021",
+        "label": "FPG CP hidden significance flip"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "title": "Table 3 QP triglycerides violate the Cauchy-Schwarz triangle inequality with impossible r = +1.292 under both SD and SEM",
+      "location": "Official PDF p. 6 (Table 3: Metabolic syndrome components, TG QP group, n = 22)",
+      "published": "Week 0: 244.6 +/- 95.2; Week 12: 234.8 +/- 39.4; Mean difference: -9.8 +/- 30.4 mg/dL",
+      "required": "Triangle inequality forces SD_diff >= |95.2 - 39.4| = 55.8 mg/dL; implied r = +1.2919 (rounding floor +1.2898)",
+      "delta": "SD_diff 30.4 is 25.4 mg/dL below math floor (r = +1.292)",
+      "printLabel": "Published Table 3 TG QP",
+      "checkLabel": "Cauchy-Schwarz bound",
+      "explanation": "Figure 1 reports 22 patients per arm with zero dropouts. For any paired before-and-after dataset of identical patients, the variance identity requires |r| <= 1, which forces the triangle inequality SD_diff >= |SD_0 - SD_12|.\n\nIn Table 3 on page 6, the Coenzyme Q10 plus placebo arm prints Week 0 triglycerides of 244.6 +/- 95.2 mg/dL and Week 12 triglycerides of 234.8 +/- 39.4 mg/dL, with a mean difference of -9.8 +/- 30.4 mg/dL. Because |95.2 - 39.4| equals 55.8 mg/dL, no real set of 22 patients can have a change SD below 55.8 mg/dL, or 55.7 mg/dL under worst-case +/-0.05 rounding. The published 30.4 mg/dL yields an impossible within-patient correlation of r = +1.2919 (rounding floor +1.2898).\n\nThis violation is completely scale-invariant. If all three spreads were SEM instead of SD, the factor sqrt(22) cancels identically in the numerator and denominator of r, leaving the exact same impossible r = +1.2919.",
+      "takeaway": "No real dataset of 22 patients can simultaneously produce Table 3's Week 0, Week 12, and change-score triglyceride spreads.",
+      "steps": [
+        "Read Table 3 TG QP values on PDF page 6: Week 0 = 244.6 +/- 95.2, Week 12 = 234.8 +/- 39.4, Mean difference = -9.8 +/- 30.4 (n = 22, 0 dropouts per Fig. 1).",
+        "Check triangle inequality: |95.2 - 39.4| = 55.8 mg/dL >> 30.4 mg/dL.",
+        "Compute implied correlation r = (95.2^2 + 39.4^2 - 30.4^2) / (2 * 95.2 * 39.4) = +1.2919 (worst-case rounding >= +1.2898), invariant under SD vs SEM."
+      ]
+    },
+    {
+      "title": "Paired t-tests flip both positive and null primary outcomes alongside a 1.0 mg/dL subtraction error",
+      "location": "Official PDF pp. 6-7 (Table 3 TG & FPG, Table 4 Weight, n = 22 per arm)",
+      "published": "TG CQ -16.0 +/- 48.4 (P = 0.01); FPG CP -3.9 +/- 7.3 (P = 0.40); FPG CQ 121.2 -> 118.9 diff -3.3",
+      "required": "TG CQ true P = 0.1359 (not significant); FPG CP true P = 0.0205 (significant); 118.9 - 121.2 = -2.3",
+      "delta": "Flipped TG CQ & FPG CP p-values; FPG CQ subtraction bug",
+      "printLabel": "Published P_within & diff",
+      "checkLabel": "Exact paired t-test (df = 21)",
+      "explanation": "Recomputing exact one-sample paired t-tests at df = 21 across Table 3 and Table 4 exposes significance flips in both directions. Each test divides mean_diff by SD_diff / sqrt(22).\n\nIn the combination arm (CQ), triglycerides change by -16.0 +/- 48.4 mg/dL, giving t = -1.551 and two-sided P = 0.1359 (even one-sided P = 0.068 > 0.05). Yet Table 3 prints P_within = 0.01, and the Discussion on page 7 cites this non-existent effect as evidence that CQ showed some effects on dyslipidemia.\n\nIn the curcumin arm (CP), fasting plasma glucose changes by -3.9 +/- 7.3 mg/dL. That gives t = -2.506 and statistically significant two-sided P = 0.0205, yet Table 3 prints P_within = 0.40 while the Abstract and Conclusions claim curcumin had no glycemic effect.\n\nIn the CQ arm, fasting glucose moves from 121.2 to 118.9 mg/dL, an exact difference of -2.3 mg/dL. Yet Table 3 prints -3.3 +/- 7.3 mg/dL with P = 0.45 versus exact P = 0.0461 on -3.3. Table 4 body weight also prints borderline P = 0.09 for QP (-1.8 +/- 12.6, true P = 0.510) and P = 0.08 for CQ (-1.9 +/- 9.7, true P = 0.369).",
+      "takeaway": "Within-group p-values in Tables 3 and 4 systematically disagree with the published mean differences and standard deviations.",
+      "steps": [
+        "Recompute paired t-test on Table 3 TG CQ (-16.0 +/- 48.4, n = 22): t = -1.551, two-sided P = 0.1359 versus printed P = 0.01.",
+        "Recompute paired t-test on Table 3 FPG CP (-3.9 +/- 7.3, n = 22): t = -2.506, two-sided P = 0.0205 versus printed P = 0.40.",
+        "Check Table 3 FPG CQ subtraction (118.9 - 121.2 = -2.3 vs printed -3.3) and Table 4 Weight QP/CQ p-values (true 0.510 and 0.369 vs printed 0.09 and 0.08)."
+      ]
+    },
+    {
+      "title": "Baseline ANOVA hides SBP and LDL imbalances, waist circumference clashes across tables, and Abstract reverses HDL-c",
+      "location": "Official PDF pp. 1, 2, 4, 6, 7 (Abstract, Study Design, Table 1, Table 3, Table 4)",
+      "published": "SBP baseline P = 0.82; LDL baseline P = 0.46; WC P = 0.13 (T1) vs 0.33 (T3); Abstract 'reduction in HDL-c'",
+      "required": "Exact ANOVA SBP P = 0.0392, LDL P = 0.0451, WC P = 0.8933; HDL-c rose 32.0 -> 42.0 (+10.0)",
+      "delta": "Hidden baseline imbalances & clashing table p-values",
+      "printLabel": "Published in paper",
+      "checkLabel": "Exact ANOVA & text check",
+      "explanation": "Exact four-arm one-way ANOVA on the published baseline means and SDs (n = 22 per arm, df = 3, 84) uncovers hidden randomization imbalances and self-contradictions across identical rows.\n\nBaseline systolic blood pressure is 130.2 +/- 7.5, 127.2 +/- 10.8, 126.2 +/- 10.4, and 135.1 +/- 14.2 mmHg across the four arms. Exact one-way ANOVA gives F = 2.911 and P = 0.0392 at df = 3, 84, yet both Table 1 and Table 3 print P = 0.82. Baseline LDL cholesterol prints 89.4 +/- 6.5, 90.8 +/- 8.6, 96.3 +/- 11.2, and 89.3 +/- 10.1 mg/dL, giving F = 2.797 and P = 0.0451, yet Table 4 prints P = 0.46.\n\nWaist circumference prints the exact same four baseline rows in Table 1 and Table 3. Yet it assigns them two different p-values, 0.13 in Table 1 and 0.33 in Table 3, while exact ANOVA gives P = 0.8933.\n\nAdditional internal contradictions appear in the prose. The Abstract reports a significant reduction in HDL-c at P = 0.001, even though Table 3 shows HDL-c rose by +10.0 mg/dL from 32.0 to 42.0 (P < 0.001). Study Design on page 2 also states that supplement boxes for the four-arm trial were labeled A or B or C, giving only three codes for four arms.",
+      "takeaway": "Baseline balance tests, table cross-references, and even the direction of the headline HDL-c result fail elementary verification.",
+      "steps": [
+        "Run exact one-way ANOVA (df = 3, 84) on baseline SBP (F = 2.911, P = 0.0392 vs printed 0.82), LDL-c (F = 2.797, P = 0.0451 vs printed 0.46), and WC (F = 0.204, P = 0.8933 vs printed 0.13 in Table 1 and 0.33 in Table 3).",
+        "Compare Page 1 Abstract ('significant reduction in HDL-c (P = 0.001)') against Table 3 CP HDL-c (32.0 -> 42.0 mg/dL, +10.0, P < 0.001).",
+        "Check Page 2 Study design ('Supplement boxes were labeled as A or B or C') against the four-arm 2x2 factorial design."
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "sangouni-2022-audit",
+      "title": "Published claims vs exact verification in Sangouni et al. (2022)",
+      "description": "Every value comes verbatim from official Nutrition Journal PDF PMC9528102.1.pdf (SHA-256 68eda2de...6b90).",
+      "columns": [
+        "Audit check",
+        "Published in Nutrition Journal",
+        "Exact mathematical result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Table 3 TG QP variance triangle",
+            "Week 0 SD 95.2, Week 12 SD 39.4, Diff SD 30.4",
+            "Impossible: min SD_diff = 55.8; implied r = +1.2919 (both SD & SEM)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 3 TG CQ & FPG CP paired-t",
+            "TG CQ P = 0.01; FPG CP P = 0.40",
+            "Exact P = 0.1359 (null) and P = 0.0205 (significant)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Table 3 FPG CQ subtraction",
+            "121.2 -> 118.9, Mean difference -3.3 +/- 7.3",
+            "Exact difference is -2.3 mg/dL (1.0 mg/dL arithmetic error)"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Baseline SBP, LDL, and WC ANOVA",
+            "SBP P = 0.82; LDL P = 0.46; WC 0.13 vs 0.33",
+            "Exact ANOVA: SBP P = 0.0392, LDL P = 0.0451, WC P = 0.8933"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Curcumin-only lipid deltas (what stands)",
+            "CP TG -58.0, HDL +10.0, TC -30.9, LDL -14.1",
+            "Large CP change scores remain P < 0.001 internally if raw data exist, but table integrity is compromised"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Scale-invariant Cauchy-Schwarz correlation on Table 3 TG QP (n = 22)",
+      "expression": "r = (SD_0^2 + SD_12^2 - SD_diff^2) / (2 * SD_0 * SD_12)\n  = (95.2^2 + 39.4^2 - 30.4^2) / (2 * 95.2 * 39.4) = +1.2919 > 1.0 (IMPOSSIBLE)\nWorst-case +/-0.05 rounding still yields r >= +1.2898; identical under SEM"
+    },
+    {
+      "name": "Exact paired t-tests on Table 3 TG CQ and FPG CP (df = 21)",
+      "expression": "TG CQ: t = -16.0 / (48.4 / sqrt(22)) = -1.551 -> P = 0.1359 (printed 0.01)\nFPG CP: t = -3.9 / (7.3 / sqrt(22)) = -2.506 -> P = 0.0205 (printed 0.40)"
+    },
+    {
+      "name": "One-way baseline ANOVA on SBP and LDL-c (4 arms, n = 22 each, df = 3, 84)",
+      "expression": "SBP (130.2, 127.2, 126.2, 135.1): F(3, 84) = 2.911, P = 0.0392 (printed 0.82)\nLDL (89.4, 90.8, 96.3, 89.3): F(3, 84) = 2.797, P = 0.0451 (printed 0.46)"
+    }
+  ],
+  "sourceHashes": {
+    "PMC9528102.1.pdf": "68eda2deea18cc65cfa1430f067c61b162bb5690f2a96461c1e7aaf7233c6b90",
+    "comparison.jpg": "0e724724c5bb45c59ee0ad4c7c29a8e941d9798a3af58a53136ac0fc5b844a05",
+    "comparison.mp4": "fe351f1208f690af0ee447fe411a5cacacade9ab14e822b5b3fbc79339e54252",
+    "reproduce.py": "ce18c4b6bade343488b808984459d1509592bfb37b9ee2a40df38fcbbb59b8e5"
+  },
+  "pythonScript": "s0, s1, sd = 95.2, 39.4, 30.4\nr = (s0**2 + s1**2 - sd**2) / (2 * s0 * s1)\nr_min = ((s0 - 0.05)**2 + (s1 + 0.05)**2 - (sd + 0.05)**2) / (2 * (s0 - 0.05) * (s1 + 0.05))\nassert sd < abs(s0 - s1) and r_min > 1.28\nprint(f'TG QP min possible SD_diff = {abs(s0-s1):.1f} > printed {sd:.1f}; implied r = {r:+.4f} (rounding floor {r_min:+.4f})')\nprint(f'FPG CQ: 118.9 - 121.2 = {118.9 - 121.2:.1f} vs printed -3.3')\n",
+  "pythonVerificationStdout": "TG QP min possible SD_diff = 55.8 > printed 30.4; implied r = +1.2919 (rounding floor +1.2898)\nFPG CQ: 118.9 - 121.2 = -2.3 vs printed -3.3"
+}

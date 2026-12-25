@@ -1,11 +1,13 @@
 "use client";
 import { useId, useState } from "react";
-import { ArrowRight } from "lucide-react";
 import runs from "../../public/scan-coverage.json";
 import s from "./Coverage.module.css";
 
 type Run = (typeof runs)[number];
-type Filter = "all" | "Figures" | "Files";
+type GroupKey = "Data" | "Statistics" | "Figures" | "Methods" | "Community";
+
+export type CoverageGroups = Partial<Record<GroupKey, number>>;
+export type YearBucket = { label: string; fullLabel: string; count: number };
 
 function sum(list: Run[], field: "papers" | "checked" | "flags") {
   return list.reduce((n, r) => n + r[field], 0);
@@ -28,29 +30,55 @@ const figFlagsPct = Math.round((figFlags / totalFlags) * 100);
 const fileFlagsPct = 100 - figFlagsPct;
 const figOneIn = Math.round(figChecked / figFlags);
 const fileOneIn = Math.round(fileChecked / fileFlags);
+const fileRatePct = ((fileFlags / fileChecked) * 100).toFixed(1);
+const figRatePct = ((figFlags / figChecked) * 100).toFixed(1);
 const rateRatio = ((fileFlags / fileChecked) / (figFlags / figChecked)).toFixed(1);
-const maxRunRate = Math.max(...runs.map((r) => r.flags / r.checked));
+
+const EMPTY_GROUPS: CoverageGroups = {};
+const EMPTY_YEARS: YearBucket[] = [];
+const GROUP_KEYS: GroupKey[] = ["Data", "Statistics", "Community", "Figures", "Methods"];
+const GROUP_META: Record<GroupKey, { label: string; tone: string }> = {
+  Data: { label: "Spreadsheets & data", tone: s.toneData ?? "" },
+  Statistics: { label: "Math & statistics", tone: s.toneStatistics ?? "" },
+  Community: { label: "Reader tips", tone: s.toneCommunity ?? "" },
+  Figures: { label: "Figures & images", tone: s.toneFigures ?? "" },
+  Methods: { label: "Methods & text", tone: s.toneMethods ?? "" },
+};
 
 export function Coverage({
   published,
   corrected,
   retracted = 0,
+  groups = EMPTY_GROUPS,
+  years = EMPTY_YEARS,
 }: {
   published: number;
   corrected: number;
   retracted?: number;
+  groups?: CoverageGroups;
+  years?: YearBucket[];
 }) {
   const [open, setOpen] = useState(false);
-  const [filter, setFilter] = useState<Filter>("all");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [showRaw, setShowRaw] = useState(false);
+  const [activeYear, setActiveYear] = useState<string | null>(null);
   const panelId = useId();
   const toggleId = useId();
 
-  const visibleRuns =
-    filter === "all" ? sortedRuns : filter === "Figures" ? figureRuns : fileRuns;
+  const groupRows = GROUP_KEYS
+    .map((key) => ({
+      key,
+      label: GROUP_META[key].label,
+      tone: GROUP_META[key].tone,
+      count: groups[key] ?? 0,
+    }))
+    .filter((row) => row.count > 0)
+    .toSorted((a, b) => b.count - a.count);
+  const maxGroup = Math.max(1, ...groupRows.map((row) => row.count));
+  const maxYear = Math.max(1, ...years.map((bucket) => bucket.count));
+  const selectedBucket = years.find((b) => b.label === activeYear) ?? null;
 
   return (
-    <section className={s.shell} data-open={open} aria-label="Scan coverage and counting rules">
+    <section className={s.shell} data-open={open} aria-label="Scan coverage and state of affairs">
       <button
         type="button"
         className={s.header}
@@ -67,7 +95,7 @@ export function Coverage({
             </span>
             <span className={s.metric}>
               <span className={s.metricValue}>{fmt(totalFlags)}</span>
-              <span className={s.metricLabel}>Automated flags</span>
+              <span className={s.metricLabel}>Flagged leads</span>
             </span>
           </span>
           <span className={s.metricGroup}>
@@ -93,23 +121,49 @@ export function Coverage({
         <div id={panelId} className={s.drawer}>
           <div className={s.grid}>
             <div className={s.card}>
-              <div className={s.cardTop}>
-                <h3 className={s.cardTitle}>Where automated flags come from</h3>
-                <div className={s.legend} aria-hidden="true">
-                  <span className={s.legendItem}>
-                    <span className={`${s.dot} ${s.dotFigures}`} />
-                    Figures
-                  </span>
-                  <span className={s.legendItem}>
-                    <span className={`${s.dot} ${s.dotFiles}`} />
-                    Files
-                  </span>
+              <h3 className={s.cardTitle}>What our scans flag</h3>
+              <div className={s.trackList}>
+                <div className={s.trackBlock}>
+                  <div className={s.trackHead}>
+                    <span className={s.trackName}>
+                      <span className={`${s.dot} ${s.dotFiles}`} aria-hidden="true" />
+                      Spreadsheets &amp; data files
+                    </span>
+                    <span className={`${s.trackRate} ${s.rateFiles}`}>
+                      1 in {fileOneIn} flagged <span className={s.ratePct}>({fileRatePct}%)</span>
+                    </span>
+                  </div>
+                  <p className={s.trackDesc}>
+                    Copied or rescaled columns, shifted curves, live <code>RAND()</code> formulas,
+                    and tables that don’t add up.
+                  </p>
+                  <div className={s.trackSub}>
+                    {fmt(fileChecked)} files checked · {fmt(fileFlags)} flags
+                  </div>
+                </div>
+
+                <div className={s.trackBlock}>
+                  <div className={s.trackHead}>
+                    <span className={s.trackName}>
+                      <span className={`${s.dot} ${s.dotFigures}`} aria-hidden="true" />
+                      Paper figures
+                    </span>
+                    <span className={`${s.trackRate} ${s.rateFigures}`}>
+                      1 in {figOneIn} flagged <span className={s.ratePct}>({figRatePct}%)</span>
+                    </span>
+                  </div>
+                  <p className={s.trackDesc}>
+                    Duplicated, cropped, flipped, or overlapping image panels inside the same paper.
+                  </p>
+                  <div className={s.trackSub}>
+                    {fmt(figChecked)} figures checked · {fmt(figFlags)} flags
+                  </div>
                 </div>
               </div>
 
               <div className={s.bars}>
-                <div className={s.barRow}>
-                  <span className={s.barMeta}>Checked items ({fmt(totalChecked)})</span>
+                <div className={s.barGroup}>
+                  <span className={s.barMeta}>Items scanned ({fmt(totalChecked)})</span>
                   <div
                     className={s.barTrack}
                     role="img"
@@ -118,16 +172,14 @@ export function Coverage({
                     <span className={s.segFigures} style={{ width: `${figCheckedPct}%` }}>
                       {figCheckedPct}% Figures
                     </span>
-                    <span
-                      className={`${s.segFiles} ${fileCheckedPct < 24 ? s.segNarrow : ""}`}
-                      style={{ width: `${fileCheckedPct}%` }}
-                    >
-                      {fileCheckedPct >= 24 ? `${fileCheckedPct}% Files` : `${fileCheckedPct}%`}
+                    <span className={`${s.segFiles} ${s.segFilesShort}`} style={{ width: `${fileCheckedPct}%` }}>
+                      {fileCheckedPct}%<span className={s.segFilesUnit}>{"\u00a0"}Files</span>
                     </span>
                   </div>
                 </div>
-                <div className={s.barRow}>
-                  <span className={s.barMeta}>Automated flags ({fmt(totalFlags)})</span>
+
+                <div className={s.barGroup}>
+                  <span className={s.barMeta}>Flags raised ({fmt(totalFlags)})</span>
                   <div
                     className={s.barTrack}
                     role="img"
@@ -141,148 +193,157 @@ export function Coverage({
                     </span>
                   </div>
                 </div>
-              </div>
 
-              <p className={s.callout}>
-                Supplementary files make up <strong>{fileCheckedPct}%</strong> of checked items and
-                produce <strong>{fileFlagsPct}%</strong> of flags (1 in {fileOneIn} files vs 1 in{" "}
-                {figOneIn} figures, an <strong>{rateRatio}×</strong> rate).
-              </p>
-
-              <div className={s.tabs} role="group" aria-label="Filter scan runs by material">
-                {(
-                  [
-                    ["all", `All ${runs.length} runs`],
-                    ["Figures", `Figures (${figureRuns.length})`],
-                    ["Files", `Files (${fileRuns.length})`],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className={s.tab}
-                    aria-pressed={filter === key}
-                    onClick={() => setFilter(key)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <div className={s.runHead} aria-hidden="true">
-                <span>Run</span>
-                <span>Items</span>
-                <span>Flags</span>
-                <span>Rate</span>
-              </div>
-              <ul className={s.runList}>
-                {visibleRuns.map((run) => {
-                  const rate = (run.flags / run.checked) * 100;
-                  const fillPct = Math.max(8, Math.round((run.flags / run.checked / maxRunRate) * 100));
-                  const isSelected = selected === run.name;
-                  return (
-                    <li key={run.name} className={s.runItem}>
-                      <button
-                        type="button"
-                        className={s.runRow}
-                        aria-expanded={isSelected}
-                        onClick={() => setSelected(isSelected ? null : run.name)}
-                      >
-                        <span className={s.runName} title={run.name}>
-                          <span
-                            className={`${s.dot} ${run.kind === "Figures" ? s.dotFigures : s.dotFiles}`}
-                            aria-hidden="true"
-                          />
-                          <span className={s.runSlug}>{run.name}</span>
-                        </span>
-                        <span className={s.runNum}>{fmt(run.checked)}</span>
-                        <span className={s.runNum}>{fmt(run.flags)}</span>
-                        <span className={s.runRate}>
-                          <span className={s.miniTrack} aria-hidden="true">
-                            <span
-                              className={`${s.miniFill} ${run.kind === "Figures" ? s.miniFigures : s.miniFiles}`}
-                              style={{ width: `${fillPct}%` }}
-                            />
-                          </span>
-                          <span className={s.rateLabel}>{rate.toFixed(1)}%</span>
-                        </span>
-                      </button>
-                      {isSelected && (
-                        <div className={s.runDetail}>
-                          <span>
-                            {fmt(run.papers)} paper scans · {run.kind.toLowerCase()}
-                          </span>
-                          <code>sha256 {run.sha256.slice(0, 16)}</code>
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              <div className={s.runFoot}>
-                December 2026 sweeps · {fmt(sum(visibleRuns, "papers"))} paper scans · Select a run
-                for its SHA-256 hash
+                <p className={s.barCaption}>
+                  Spreadsheets are {fileCheckedPct}% of scanned items yet raise {fileFlagsPct}% of
+                  flags ({rateRatio}× the figure rate).
+                </p>
               </div>
             </div>
 
             <div className={s.card}>
-              <h3 className={s.editorialTitle}>Why you can’t divide these totals</h3>
-              <ol className={s.points}>
-                <li className={s.point}>
-                  <span className={s.pointNum} aria-hidden="true">
-                    1
-                  </span>
-                  <p className={s.pointText}>
-                    <strong>Overlapping sweeps:</strong> one paper can enter several December scans
-                    and raise several flags. Each pass counts separately.
-                  </p>
-                </li>
-                <li className={s.point}>
-                  <span className={s.pointNum} aria-hidden="true">
-                    2
-                  </span>
-                  <p className={s.pointText}>
-                    <strong>Leads before review:</strong> automated checks flag anomalies in figures
-                    and spreadsheets. Many prove benign once a human inspects the source.
-                  </p>
-                </li>
-                <li className={s.point}>
-                  <span className={s.pointNum} aria-hidden="true">
-                    3
-                  </span>
-                  <p className={s.pointText}>
-                    <strong>Outside sources:</strong> the {fmt(published)}{" "}
-                    <a href="/cases">published cases</a> also include reader tips, direct checks,{" "}
-                    {fmt(corrected)} <a href="/outcomes">journal corrections</a>
-                    {retracted > 0 ? `, and ${fmt(retracted)} retractions` : ""}. Some corrections
-                    predate PubBug.
-                  </p>
-                </li>
-              </ol>
+              <h3 className={s.cardTitle}>Inside the {fmt(published)} published cases</h3>
 
-              <div className={s.links}>
-                <a className={s.linkRow} href="/campaigns">
-                  <span className={s.linkLabel}>
-                    Inspect campaigns and negative results
-                    <ArrowRight size={14} className={s.arrow} aria-hidden="true" />
-                  </span>
-                </a>
-                <a className={s.linkRow} href="/accountability">
-                  <span className={s.linkLabel}>
-                    Review PubBug’s decisions
-                    <ArrowRight size={14} className={s.arrow} aria-hidden="true" />
-                  </span>
-                </a>
-                <a className={s.linkRow} href="/scan-coverage.json">
-                  <span className={s.linkLabel}>
-                    Download the scan totals by run
-                    <ArrowRight size={14} className={s.arrow} aria-hidden="true" />
-                  </span>
-                  <span className={s.jsonBadge}>JSON</span>
-                </a>
-              </div>
+              {groupRows.length > 0 && (
+                <>
+                  <h4 className={s.subTitle}>By type of issue</h4>
+                  <ul className={s.typeList}>
+                    {groupRows.map((row) => (
+                      <li key={row.key}>
+                        <a className={s.typeRow} href={`/cases?group=${encodeURIComponent(row.key)}`}>
+                          <span className={s.typeLabel}>{row.label}</span>
+                          <span className={s.typeTrack} aria-hidden="true">
+                            <span
+                              className={`${s.typeFill} ${row.tone}`}
+                              style={{ width: `${Math.round((row.count / maxGroup) * 100)}%` }}
+                            />
+                          </span>
+                          <span className={s.typeCount}>{fmt(row.count)}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+
+              {years.length > 0 && (
+                <div className={s.yearSection}>
+                  <div className={s.yearHead}>
+                    <h4 className={s.subTitle} style={{ margin: 0 }}>
+                      Publication year of audited papers
+                    </h4>
+                    {selectedBucket && (
+                      <span className={s.yearHint}>
+                        {selectedBucket.fullLabel}: {fmt(selectedBucket.count)}{" "}
+                        {selectedBucket.count === 1 ? "case" : "cases"}
+                      </span>
+                    )}
+                  </div>
+                  <div className={s.yearChart} role="group" aria-label="Cases by publication year">
+                    {years.map((bucket, idx) => {
+                      const isPeak = bucket.count === maxYear;
+                      const heightPct = bucket.count > 0 ? Math.max(8, Math.round((bucket.count / maxYear) * 100)) : 2;
+                      const isActive = activeYear === bucket.label;
+                      return (
+                        <button
+                          key={bucket.label}
+                          type="button"
+                          className={s.yearCol}
+                          data-peak={isPeak}
+                          data-bucket={idx === 0 ? "older" : "single"}
+                          aria-pressed={isActive}
+                          aria-label={`${bucket.fullLabel}: ${bucket.count} ${bucket.count === 1 ? "case" : "cases"}`}
+                          title={`${bucket.fullLabel}: ${bucket.count}`}
+                          onMouseEnter={() => setActiveYear(bucket.label)}
+                          onMouseLeave={() => setActiveYear(null)}
+                          onClick={() => setActiveYear(isActive ? null : bucket.label)}
+                        >
+                          <span className={s.yearBarWrap}>
+                            {isPeak && (
+                              <span className={s.yearPeak} aria-hidden="true">
+                                {bucket.count}
+                              </span>
+                            )}
+                            <span
+                              className={s.yearBar}
+                              style={{ height: `${heightPct}%` }}
+                              aria-hidden="true"
+                            />
+                          </span>
+                          <span className={s.yearLabel}>{bucket.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
+
+          <div className={s.foot}>
+            <p className={s.footNote}>
+              Papers can appear in several sweeps, many flags prove benign on inspection, and{" "}
+              <a href="/cases">published cases</a> also include reader tips, {fmt(corrected)}{" "}
+              <a href="/outcomes">corrections</a>
+              {retracted > 0 ? `, and ${fmt(retracted)} retractions` : ""}.
+            </p>
+            <div className={s.footLinks}>
+              <a href="/campaigns">Campaigns</a>
+              <span className={s.sep} aria-hidden="true">
+                ·
+              </span>
+              <a href="/accountability">Decisions</a>
+              <span className={s.sep} aria-hidden="true">
+                ·
+              </span>
+              <button
+                type="button"
+                className={s.rawBtn}
+                aria-expanded={showRaw}
+                onClick={() => setShowRaw((v) => !v)}
+              >
+                {showRaw ? "Hide raw runs" : `${runs.length} raw runs`}
+              </button>
+              <span className={s.sep} aria-hidden="true">
+                ·
+              </span>
+              <a href="/scan-coverage.json">
+                Download the scan totals by run
+                <span className={s.jsonBadge}>JSON</span>
+              </a>
+            </div>
+          </div>
+
+          {showRaw && (
+            <div className={s.rawWrap}>
+              <table className={s.rawTable}>
+                <thead>
+                  <tr>
+                    <th scope="col">Run</th>
+                    <th scope="col">Material</th>
+                    <th scope="col">Papers</th>
+                    <th scope="col">Items</th>
+                    <th scope="col">Flags</th>
+                    <th scope="col">Rate</th>
+                    <th scope="col">SHA-256</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedRuns.map((run) => (
+                    <tr key={run.name}>
+                      <td>{run.name}</td>
+                      <td>{run.kind}</td>
+                      <td>{fmt(run.papers)}</td>
+                      <td>{fmt(run.checked)}</td>
+                      <td>{fmt(run.flags)}</td>
+                      <td>{((run.flags / run.checked) * 100).toFixed(1)}%</td>
+                      <td>{run.sha256.slice(0, 12)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
     </section>

@@ -34722,7 +34722,7 @@
       "auditKind": "data-reanalysis",
       "headline": "Two ICU trial columns share 22 of 25 lab results",
       "summary": "Table 1 and Table 2. 22 of 25 lab results agree.",
-      "claimRevisionHash": "59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133",
+      "claimRevisionHash": "881486c385227bb254c81ec5a5d1a903170eaf4ea28ab2f1950605b77ec16117",
       "revised": false,
       "editorialUpdate": {
         "date": "2026-12-19",
@@ -34861,8 +34861,8 @@
             "sha256": "4fc912aa3e00d34ff201a585a61bc7dc7c7eab625fb80e390832735507bd7217"
           }
         ],
-        "reproducerUrl": "https://pubbug.org/proof/BSN-P-2680D016/59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133/reproduce.py",
-        "evidenceUrl": "https://pubbug.org/proof/BSN-P-2680D016/59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-2680D016/881486c385227bb254c81ec5a5d1a903170eaf4ea28ab2f1950605b77ec16117/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-2680D016/881486c385227bb254c81ec5a5d1a903170eaf4ea28ab2f1950605b77ec16117/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -34880,7 +34880,7 @@
       },
       "editorial": {
         "grade": "acceptable",
-        "editorialHash": "287dad7b4b0892148e637bd01f08dc8effc045a38d054b7729811ce27575b93c",
+        "editorialHash": "e15cdd76b2929d9e58c8931ed8a102e474a0727b113c6f4851975563b191aeef",
         "blockers": 0,
         "warnings": 1,
         "beatsPassed": 8,
@@ -34911,11 +34911,20 @@
       ],
       "publication": {
         "discoveredAt": null,
-        "archive": "https://pubbug.org/proof/BSN-P-2680D016/59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133/proof.zip",
-        "sha256": "d90d637c3fecc5f02779b09feb253b2070151e8c1dbe6fc7a448f46e63f8ea23"
+        "archive": "https://pubbug.org/proof/BSN-P-2680D016/881486c385227bb254c81ec5a5d1a903170eaf4ea28ab2f1950605b77ec16117/proof.zip",
+        "sha256": "9bc2d0c3ec5a99c92a1e3c613a4652649f4448c9e352f43c47d1832a22f820d6"
       },
-      "history": [],
-      "journalEvents": []
+      "history": [
+        "59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133"
+      ],
+      "journalEvents": [
+        {
+          "kind": "Claim updated",
+          "detail": "Two ICU trial columns share 22 of 25 lab results",
+          "revision": "881486c385227bb254c81ec5a5d1a903170eaf4ea28ab2f1950605b77ec16117",
+          "date": "2026-12-25T20:52:04.469312+00:00"
+        }
+      ]
     },
     {
       "caseId": "BSN-P-23B39DAC",
@@ -34950,7 +34959,7 @@
       "auditKind": "data-reanalysis",
       "headline": "A six-point limit rules out eleven reported symptom summaries",
       "summary": "Methods and Table 4. 11 of 20 reported summaries exceed the possible spread under the stated labels.",
-      "claimRevisionHash": "38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84",
+      "claimRevisionHash": "ce5a7d82be6ff5821f984bca63dd6f4a00f64c94a5751d93fd0c8e4a67df44f6",
       "revised": false,
       "editorialUpdate": {
         "date": "2026-12-19",
@@ -35089,8 +35098,8 @@
             "sha256": "326d82f5a000a413849e3090d1d765f22a8476fecd38c3da3eb1aefde467eb90"
           }
         ],
-        "reproducerUrl": "https://pubbug.org/proof/BSN-P-23B39DAC/38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84/reproduce.py",
-        "evidenceUrl": "https://pubbug.org/proof/BSN-P-23B39DAC/38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-23B39DAC/ce5a7d82be6ff5821f984bca63dd6f4a00f64c94a5751d93fd0c8e4a67df44f6/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-23B39DAC/ce5a7d82be6ff5821f984bca63dd6f4a00f64c94a5751d93fd0c8e4a67df44f6/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -35108,7 +35117,7 @@
       },
       "editorial": {
         "grade": "magazine",
-        "editorialHash": "06e53752ad228e18b431885319b15dc89d2318915a06874643a0bc687c8c3adc",
+        "editorialHash": "aefc4a6843db3e7d72e9c8b26368e79b151b4c999b8e430992dd1c05d88cedee",
         "blockers": 0,
         "warnings": 0,
         "beatsPassed": 8,
@@ -35139,11 +35148,20 @@
       ],
       "publication": {
         "discoveredAt": null,
-        "archive": "https://pubbug.org/proof/BSN-P-23B39DAC/38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84/proof.zip",
-        "sha256": "048a0d05ed5d6ba9621488e5c91b81aabdf25290ee793ebbfded9ae7bcd7f0d3"
+        "archive": "https://pubbug.org/proof/BSN-P-23B39DAC/ce5a7d82be6ff5821f984bca63dd6f4a00f64c94a5751d93fd0c8e4a67df44f6/proof.zip",
+        "sha256": "01070951cf362ec5eae12441ac0034b8f80cbc102f1efc4d14f77152155e2dfa"
       },
-      "history": [],
-      "journalEvents": []
+      "history": [
+        "38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84"
+      ],
+      "journalEvents": [
+        {
+          "kind": "Claim updated",
+          "detail": "A six-point limit rules out eleven reported symptom summaries",
+          "revision": "ce5a7d82be6ff5821f984bca63dd6f4a00f64c94a5751d93fd0c8e4a67df44f6",
+          "date": "2026-12-25T20:52:04.473285+00:00"
+        }
+      ]
     },
     {
       "caseId": "BSN-P-94ECB4CB",
@@ -35178,7 +35196,7 @@
       "auditKind": "data-reanalysis",
       "headline": "Three triglyceride measurements imply a correlation above one",
       "summary": "Table 3, week 0 and week 12. The two visit spreads require at least 95.2 − 39.4 = 55.8 mg/dL.",
-      "claimRevisionHash": "162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1",
+      "claimRevisionHash": "d7fd85baccc4b1be86215c2453630d2e861f8869096276a46cd23fe2752c76d1",
       "revised": false,
       "editorialUpdate": {
         "date": "2026-12-19",
@@ -35317,8 +35335,8 @@
             "sha256": "ce18c4b6bade343488b808984459d1509592bfb37b9ee2a40df38fcbbb59b8e5"
           }
         ],
-        "reproducerUrl": "https://pubbug.org/proof/BSN-P-94ECB4CB/162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1/reproduce.py",
-        "evidenceUrl": "https://pubbug.org/proof/BSN-P-94ECB4CB/162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1/evidence.json"
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-94ECB4CB/d7fd85baccc4b1be86215c2453630d2e861f8869096276a46cd23fe2752c76d1/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-94ECB4CB/d7fd85baccc4b1be86215c2453630d2e861f8869096276a46cd23fe2752c76d1/revision-evidence.json"
       },
       "tiers": {
         "sourceAnchored": true,
@@ -35336,7 +35354,7 @@
       },
       "editorial": {
         "grade": "acceptable",
-        "editorialHash": "8b12f3485e69bb18ea8d39776f3af72bb302623de275c34e65e6d77f3dab7094",
+        "editorialHash": "84f366def09553311fb9f86bcb3f813b4f52d462a539f07b5904b919758696f9",
         "blockers": 0,
         "warnings": 2,
         "beatsPassed": 8,
@@ -35367,11 +35385,20 @@
       ],
       "publication": {
         "discoveredAt": null,
-        "archive": "https://pubbug.org/proof/BSN-P-94ECB4CB/162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1/proof.zip",
-        "sha256": "28f81605ffa48152dd705ab67406007fe28ec5a5248e0c84d43363d012e36d77"
+        "archive": "https://pubbug.org/proof/BSN-P-94ECB4CB/d7fd85baccc4b1be86215c2453630d2e861f8869096276a46cd23fe2752c76d1/proof.zip",
+        "sha256": "c3559d88fe545da629960314c55d730795d0f545a24e9132565111c3d20c161c"
       },
-      "history": [],
-      "journalEvents": []
+      "history": [
+        "162d2258f42058f7c5ede65e28297789f018dec8c269dccb6069d7cc1948f4b1"
+      ],
+      "journalEvents": [
+        {
+          "kind": "Claim updated",
+          "detail": "Three triglyceride measurements imply a correlation above one",
+          "revision": "d7fd85baccc4b1be86215c2453630d2e861f8869096276a46cd23fe2752c76d1",
+          "date": "2026-12-25T20:52:04.476557+00:00"
+        }
+      ]
     },
     {
       "caseId": "BSN-P-993C07CA",
@@ -42094,6 +42121,1283 @@
           "detail": "reproduced",
           "revision": "69bc2580299fe867634a9663ed4a9443cfc6eda6e33ec08df4612bce3f5b5b2a",
           "date": "2026-12-22T13:30:33.451027+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-0A86AB66",
+      "type": "paper",
+      "slug": "chen-2021-klf10-image-duplication",
+      "publicSlug": "chen-2021-klf10-image-duplication",
+      "canonicalUrl": "https://bunsen.science/audits/chen-2021-klf10-image-duplication/",
+      "aliases": [
+        "/audits/chen-2021-klf10-image-duplication/"
+      ],
+      "doi": "10.1186/s13046-021-01834-9",
+      "pmcid": "PMC7825246",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s13046-021-01834-9",
+          "pmcid": "PMC7825246",
+          "pmid": "33485367",
+          "shortCitation": "Chen et al. (2021)",
+          "title": "Hypoxic tumour cell-derived exosomal miR-340-5p promotes radioresistance of oesophageal squamous cell carcinoma via KLF10",
+          "journal": "Journal of Experimental & Clinical Cancer Research",
+          "year": 2021,
+          "citations": 101,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC7825246/",
+            "https://pubmed.ncbi.nlm.nih.gov/33485367/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-25",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "image-duplication",
+      "headline": "One KLF10 blot, two treatments",
+      "summary": "Figure 4C measures KLF10 in three esophageal cancer cell lines transfected with miR-340-5p mimics. Figure 4D prints the exact same six-lane KLF10 image for cells cocultured with hypoxic extracellular vesicles. Underneath each strip sit two visibly different GAPDH loading controls.",
+      "claimRevisionHash": "ee723e0c47740c648a4614f9e7b04344a82edf2e55a28d6ad3193ea18fe3b33f",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "figure_image",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7825246.1/PMC7825246.1.pdf#page=10",
+          "labels": [
+            "4C · KLF10, miR-340-5p mimics",
+            "4D · KLF10, hypoxic EVs"
+          ],
+          "locations": [
+            "Figures 4C and 4D"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Correlation"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 101,
+          "citationsPerYear": 16.8
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.161,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "One KLF10 blot, two treatments",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (101 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/chen-2021-klf10-image-duplication/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "4f80b8a7a1da22ca4f56014557418ae96a4870f018788c82b55ba82ea761320f",
+              "artifactType": "image",
+              "location": "Figures 4C and 4D",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "figure_panel_overlap",
+          "detectorVersion": "1.2.0",
+          "benchmarkCorpusId": "bunsen-ori-figure-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 300,
+          "empiricalFpr": 0.00333,
+          "fprUpper95Ci": 0.0184,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "invalidates-panel-only",
+          "counterfactualSummary": "Readers cannot treat Figures 4C and 4D as two separate KLF10 Western blots. The qRT-PCR bars in Figure 4B, the luciferase reporter tests in Figure 4F and the clinical tissue sections in Figures 4E and 7 were not audited here.",
+          "whatStillStands": "Readers cannot treat Figures 4C and 4D as two separate KLF10 Western blots. The qRT-PCR bars in Figure 4B, the luciferase reporter tests in Figure 4F and the clinical tissue sections in Figures 4E and 7 were not audited here.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "One KLF10 blot, two treatments",
+        "location": "Figures 4C and 4D",
+        "whatStillStands": "Readers cannot treat Figures 4C and 4D as two separate KLF10 Western blots. The qRT-PCR bars in Figure 4B, the luciferase reporter tests in Figure 4F and the clinical tissue sections in Figures 4E and 7 were not audited here.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7825246/fullTextXML",
+            "sha256": "4f80b8a7a1da22ca4f56014557418ae96a4870f018788c82b55ba82ea761320f"
+          },
+          {
+            "name": "PMC7825246.1.pdf",
+            "url": null,
+            "sha256": "fcd07d12fb20449e80cd60da4a6bf468c1a81a56faee758b6fe69d0a62de0ccc"
+          },
+          {
+            "name": "source.jpg",
+            "url": null,
+            "sha256": "68095887766f2a6380feddcc64d93c6dafda7f9639d0130a941b639717bfb3bc"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "447a743f5b19ee9c2f00f7d3a2d497c2e09befd4566453b3adc2f7d1a146defb"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "983980b67c2a9ab46ddb27c04800e1cf5e9cd3d36c724d2ead5b83f947a2573a"
+          },
+          {
+            "name": "square.mp4",
+            "url": null,
+            "sha256": "46f9aae02aa89ddd87a8229141a2d1a750ce14a019ebe197869e824048deace7"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "27742181c5623ea4b693e04605ea01049709294df4ab94dbbae4c47baa4390db"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-0A86AB66/ee723e0c47740c648a4614f9e7b04344a82edf2e55a28d6ad3193ea18fe3b33f/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-0A86AB66/ee723e0c47740c648a4614f9e7b04344a82edf2e55a28d6ad3193ea18fe3b33f/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "a11c881b4c8d3e7c38be8bcb7b99c5eb46a09a6c2efe3e16eb6c75fcaeecc068",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-0A86AB66/ee723e0c47740c648a4614f9e7b04344a82edf2e55a28d6ad3193ea18fe3b33f/proof.zip",
+        "sha256": "4d0fe3b336c5a5a57b180fc9d94f2c3f3fda98bc54cbacf9a02fa88c1a00890d"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "One KLF10 blot, two treatments",
+          "revision": "ee723e0c47740c648a4614f9e7b04344a82edf2e55a28d6ad3193ea18fe3b33f",
+          "date": "2026-12-25T20:52:04.464872+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "ee723e0c47740c648a4614f9e7b04344a82edf2e55a28d6ad3193ea18fe3b33f",
+          "date": "2026-12-25T20:52:04.464872+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "ee723e0c47740c648a4614f9e7b04344a82edf2e55a28d6ad3193ea18fe3b33f",
+          "date": "2026-12-25T20:52:04.464872+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-6E428AB6",
+      "type": "paper",
+      "slug": "shen-2019-lung-cancer-image-duplication",
+      "publicSlug": "shen-2019-lung-cancer-image-duplication",
+      "canonicalUrl": "https://bunsen.science/audits/shen-2019-lung-cancer-image-duplication/",
+      "aliases": [
+        "/audits/shen-2019-lung-cancer-image-duplication/"
+      ],
+      "doi": "10.1186/s13046-019-1161-8",
+      "pmcid": "PMC6454747",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s13046-019-1161-8",
+          "pmcid": "PMC6454747",
+          "pmid": "30961670",
+          "shortCitation": "Shen et al. (2019)",
+          "title": "Inhibition of ATM reverses EMT and decreases metastatic potential of cisplatin-resistant lung cancer cells through JAK/STAT3/PD-L1 pathway",
+          "journal": "Journal of Experimental & Clinical Cancer Research",
+          "year": 2019,
+          "citations": 220,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC6454747/",
+            "https://pubmed.ncbi.nlm.nih.gov/30961670/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-25",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "image-duplication",
+      "headline": "One blot, two proteins, two experiments",
+      "summary": "Figure 1C prints a four-lane blot labeled VEGF across two lung cancer cell lines, A549 and H157. Figure 2C prints the same strip, compressed horizontally by 16%, labeled Twist in a single-line A549 cisplatin time course. Different GAPDH controls sit underneath each panel.",
+      "claimRevisionHash": "badf55849f2d78641e28845539fad166df6523496c6b119432031ec36fd346a1",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "figure_image",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6454747.1/PMC6454747.1.pdf#page=5",
+          "labels": [
+            "1C · VEGF (A549 & H157)",
+            "2C · Twist (A549 time course)"
+          ],
+          "locations": [
+            "Figures 1C and 2C"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Correlation"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 220,
+          "citationsPerYear": 27.5
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.331,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "One blot, two proteins, two experiments",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (220 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/shen-2019-lung-cancer-image-duplication/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "fedf57513f01e283c81ac725415673c9911789da217249ebc7f955510bf5c6cb",
+              "artifactType": "image",
+              "location": "Figures 1C and 2C",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "figure_panel_overlap",
+          "detectorVersion": "1.2.0",
+          "benchmarkCorpusId": "bunsen-ori-figure-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 300,
+          "empiricalFpr": 0.00333,
+          "fprUpper95Ci": 0.0184,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "invalidates-panel-only",
+          "counterfactualSummary": "Readers cannot treat the Figure 1C VEGF strip and the Figure 2C A549 Twist strip as independent blot results. Other assays in the paper, including invasion chambers, immunofluorescence panels and mouse experiments, were not evaluated here and this image match does not test their data.",
+          "whatStillStands": "Readers cannot treat the Figure 1C VEGF strip and the Figure 2C A549 Twist strip as independent blot results. Other assays in the paper, including invasion chambers, immunofluorescence panels and mouse experiments, were not evaluated here and this image match does not test their data.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "One blot, two proteins, two experiments",
+        "location": "Figures 1C and 2C",
+        "whatStillStands": "Readers cannot treat the Figure 1C VEGF strip and the Figure 2C A549 Twist strip as independent blot results. Other assays in the paper, including invasion chambers, immunofluorescence panels and mouse experiments, were not evaluated here and this image match does not test their data.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6454747/fullTextXML",
+            "sha256": "fedf57513f01e283c81ac725415673c9911789da217249ebc7f955510bf5c6cb"
+          },
+          {
+            "name": "PMC6454747.1.pdf",
+            "url": null,
+            "sha256": "6a42791bee8dbd2ba4a0ff907f3df87887bb1397d0e26892dcf3fbec5026904d"
+          },
+          {
+            "name": "source.jpg",
+            "url": null,
+            "sha256": "ec62802bb4ffd0672f104b5d4f1967365e4113b70daad94033a82942c8265c72"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "cf07a2dea644b9f5baee45a5c6b4c8ad569828cf2cc3e67c2a031b48ba279430"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "a0cf083697a21e8ad5b2151d0b1ce31807b328f42f24d4bf2cab384240219974"
+          },
+          {
+            "name": "square.mp4",
+            "url": null,
+            "sha256": "91c74f5cf67c6a576d83930b0fab17374f562788bc9c46b65469337a46c8752e"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "78ab008114586178d020603bcdaa05f19a1d896265cd04774d2d58427f14b144"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-6E428AB6/badf55849f2d78641e28845539fad166df6523496c6b119432031ec36fd346a1/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-6E428AB6/badf55849f2d78641e28845539fad166df6523496c6b119432031ec36fd346a1/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "8338b141a29e965da62b42c1f816aa6e39f66aaf5efc3f9483a064392807c067",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-6E428AB6/badf55849f2d78641e28845539fad166df6523496c6b119432031ec36fd346a1/proof.zip",
+        "sha256": "e0ca2d1bcfbcf7c3659afaa3dba0169542031d31153612f4638090067ed46410"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "One blot, two proteins, two experiments",
+          "revision": "badf55849f2d78641e28845539fad166df6523496c6b119432031ec36fd346a1",
+          "date": "2026-12-25T20:52:04.479748+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "badf55849f2d78641e28845539fad166df6523496c6b119432031ec36fd346a1",
+          "date": "2026-12-25T20:52:04.479748+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "badf55849f2d78641e28845539fad166df6523496c6b119432031ec36fd346a1",
+          "date": "2026-12-25T20:52:04.479748+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-8DF3FC4E",
+      "type": "paper",
+      "slug": "gan-2018-gastric-cancer-blot-duplication",
+      "publicSlug": "gan-2018-gastric-cancer-blot-duplication",
+      "canonicalUrl": "https://bunsen.science/audits/gan-2018-gastric-cancer-blot-duplication/",
+      "aliases": [
+        "/audits/gan-2018-gastric-cancer-blot-duplication/"
+      ],
+      "doi": "10.1186/s13045-017-0547-3",
+      "pmcid": "PMC5769437",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s13045-017-0547-3",
+          "pmcid": "PMC5769437",
+          "pmid": "29335012",
+          "shortCitation": "Gan et al. (2018)",
+          "title": "The polycomb group protein EZH2 induces epithelial-mesenchymal transition and pluripotent phenotype of gastric cancer cells by binding to PTEN promoter",
+          "journal": "Journal of Hematology & Oncology",
+          "year": 2018,
+          "citations": 129,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC5769437/",
+            "https://pubmed.ncbi.nlm.nih.gov/29335012/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-25",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "image-duplication",
+      "headline": "One EZH2 blot under two different controls",
+      "summary": "Figures 2A, 3D and 4A print the exact same two-lane MKN-45 EZH2 Western blot across three separate figures. Underneath that same strip sit two visibly different beta-actin loading controls: thick straight bands in Figure 2A versus thin curved bands in Figures 3D and 4A.",
+      "claimRevisionHash": "e7c364fd50988e7172ee714285567a68b24529a80fe4ebeb85a2df39d8c1b4ab",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "figure_image",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5769437.1/PMC5769437.1.pdf#page=5",
+          "labels": [
+            "2A · MKN-45 EZH2",
+            "3D · MKN-45 EZH2 (scaled)"
+          ],
+          "locations": [
+            "Figures 2A, 3D and 4A",
+            "Figures 2A and 4B"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Correlation"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 129,
+          "citationsPerYear": 14.3
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.187,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "One EZH2 blot under two different controls",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (129 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/gan-2018-gastric-cancer-blot-duplication/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "36db1b3d7a4670311ecc536bda838780944b27fc9407c8fc823bd3858a65482d",
+              "artifactType": "image",
+              "location": "Figures 2A, 3D and 4A",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "36db1b3d7a4670311ecc536bda838780944b27fc9407c8fc823bd3858a65482d",
+              "artifactType": "image",
+              "location": "Figures 2A and 4B",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "figure_panel_overlap",
+          "detectorVersion": "1.2.0",
+          "benchmarkCorpusId": "bunsen-ori-figure-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 300,
+          "empiricalFpr": 0.00333,
+          "fprUpper95Ci": 0.0184,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "invalidates-panel-only",
+          "counterfactualSummary": "Every reused blot keeps the same biological cell line and treatment label, so the mismatch concerns loading-control pairing and undisclosed panel reuse rather than cross-condition relabeling. The Figure 5D PTEN-rescue blots, qRT-PCR, ChIP and dual-luciferase promoter assays were distinct or outside this image screen.",
+          "whatStillStands": "Every reused blot keeps the same biological cell line and treatment label, so the mismatch concerns loading-control pairing and undisclosed panel reuse rather than cross-condition relabeling. The Figure 5D PTEN-rescue blots, qRT-PCR, ChIP and dual-luciferase promoter assays were distinct or outside this image screen.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "One EZH2 blot under two different controls",
+        "location": "Figures 2A, 3D and 4A; Figures 2A and 4B",
+        "whatStillStands": "Every reused blot keeps the same biological cell line and treatment label, so the mismatch concerns loading-control pairing and undisclosed panel reuse rather than cross-condition relabeling. The Figure 5D PTEN-rescue blots, qRT-PCR, ChIP and dual-luciferase promoter assays were distinct or outside this image screen.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5769437/fullTextXML",
+            "sha256": "36db1b3d7a4670311ecc536bda838780944b27fc9407c8fc823bd3858a65482d"
+          },
+          {
+            "name": "PMC5769437.1.pdf",
+            "url": null,
+            "sha256": "930b772aedbd1db4150a3bc69a06025e77a5abdc4847729402b11910c175e9bf"
+          },
+          {
+            "name": "source.jpg",
+            "url": null,
+            "sha256": "f1c4d7afa4363cc9baef5fadf4e3a0dcb0ed245f4f136acf0a1567f1388d2605"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "ef78d909e7d08cb18f33d2036972316ea059c8a5a539664f73aea23522ffa24c"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "64ebfbb7d227c9695f989bf79214b644b8dadbbfaaeaf9ae331a50427ec62a46"
+          },
+          {
+            "name": "square.mp4",
+            "url": null,
+            "sha256": "aed43c57bfd7d8cf4bf56e08e65069fa30e2a4e9e3777c19548a0e394cbc0b9d"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "85645ae7bf6c3a1faa0acb8e2ccd7a88120a2670266f382321ed826f608b782e"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-8DF3FC4E/e7c364fd50988e7172ee714285567a68b24529a80fe4ebeb85a2df39d8c1b4ab/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-8DF3FC4E/e7c364fd50988e7172ee714285567a68b24529a80fe4ebeb85a2df39d8c1b4ab/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "8a9a9086a2a6ee1b98d6c38c53954389c1adfe98c1ea4abb644557fb35bc20e7",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-8DF3FC4E/e7c364fd50988e7172ee714285567a68b24529a80fe4ebeb85a2df39d8c1b4ab/proof.zip",
+        "sha256": "e9956e5170a307ce253a39172437e2ad79f75b4d6ea7872fc83404860aed0e74"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "One EZH2 blot under two different controls",
+          "revision": "e7c364fd50988e7172ee714285567a68b24529a80fe4ebeb85a2df39d8c1b4ab",
+          "date": "2026-12-25T21:25:17.546149+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "e7c364fd50988e7172ee714285567a68b24529a80fe4ebeb85a2df39d8c1b4ab",
+          "date": "2026-12-25T21:25:17.546149+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "e7c364fd50988e7172ee714285567a68b24529a80fe4ebeb85a2df39d8c1b4ab",
+          "date": "2026-12-25T21:25:17.546149+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-DDE2816A",
+      "type": "paper",
+      "slug": "jin-2019-liver-cancer-blot-duplication",
+      "publicSlug": "jin-2019-liver-cancer-blot-duplication",
+      "canonicalUrl": "https://bunsen.science/audits/jin-2019-liver-cancer-blot-duplication/",
+      "aliases": [
+        "/audits/jin-2019-liver-cancer-blot-duplication/"
+      ],
+      "doi": "10.1186/s13046-019-1135-x",
+      "pmcid": "PMC6434841",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s13046-019-1135-x",
+          "pmcid": "PMC6434841",
+          "pmid": "30909929",
+          "shortCitation": "Jin et al. (2019)",
+          "title": "MCUR1 facilitates epithelial-mesenchymal transition and metastasis via the mitochondrial calcium dependent ROS/Nrf2/Notch pathway in hepatocellular carcinoma",
+          "journal": "Journal of Experimental & Clinical Cancer Research",
+          "year": 2019,
+          "citations": 163,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC6434841/",
+            "https://pubmed.ncbi.nlm.nih.gov/30909929/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-25",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "image-duplication",
+      "headline": "One blot flipped 180 degrees, another reused",
+      "summary": "Figure 1b prints three Slug bands for liver cancer cells treated with siSnail. Figure 4b prints the same strip rotated 180 degrees as nuclear Histone after Mito-TEMPO. A second nuclear Histone blot also repeats across two different cell lines in Figures 4a and 6a.",
+      "claimRevisionHash": "6cffcfcaf754e346746a0ad26512b3512b3290e8c1d68d19b17ea583c1e2aabc",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "figure_image",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6434841.1/PMC6434841.1.pdf#page=4",
+          "labels": [
+            "1b · Slug (MHCC97L, siSnail)",
+            "4b · Histone (rotated 180°)"
+          ],
+          "locations": [
+            "Figures 1b and 4b",
+            "Figures 4a and 6a"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Correlation"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 163,
+          "citationsPerYear": 20.4
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.256,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "One blot flipped 180 degrees, another reused",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (163 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/jin-2019-liver-cancer-blot-duplication/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "77ce131a474b0948d48fa81bebcb480fd76a8faab643d029d0dce6d577391ab5",
+              "artifactType": "image",
+              "location": "Figures 1b and 4b",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "77ce131a474b0948d48fa81bebcb480fd76a8faab643d029d0dce6d577391ab5",
+              "artifactType": "image",
+              "location": "Figures 4a and 6a",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "figure_panel_overlap",
+          "detectorVersion": "1.2.0",
+          "benchmarkCorpusId": "bunsen-ori-figure-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 300,
+          "empiricalFpr": 0.00333,
+          "fprUpper95Ci": 0.0184,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "invalidates-panel-only",
+          "counterfactualSummary": "Readers cannot treat the Figure 1b Slug strip, the Figure 4b nuclear Histone strip, or the Figure 4a and Figure 6a nuclear Histone strips as independent blots. The remaining effector strips and beta-actin controls across Figures 1, 4, 5 and 6 did not show cross-strip matches in this screen, and the mouse and migration assays were not audited here.",
+          "whatStillStands": "Readers cannot treat the Figure 1b Slug strip, the Figure 4b nuclear Histone strip, or the Figure 4a and Figure 6a nuclear Histone strips as independent blots. The remaining effector strips and beta-actin controls across Figures 1, 4, 5 and 6 did not show cross-strip matches in this screen, and the mouse and migration assays were not audited here.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "One blot flipped 180 degrees, another reused",
+        "location": "Figures 1b and 4b; Figures 4a and 6a",
+        "whatStillStands": "Readers cannot treat the Figure 1b Slug strip, the Figure 4b nuclear Histone strip, or the Figure 4a and Figure 6a nuclear Histone strips as independent blots. The remaining effector strips and beta-actin controls across Figures 1, 4, 5 and 6 did not show cross-strip matches in this screen, and the mouse and migration assays were not audited here.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6434841/fullTextXML",
+            "sha256": "77ce131a474b0948d48fa81bebcb480fd76a8faab643d029d0dce6d577391ab5"
+          },
+          {
+            "name": "PMC6434841.1.pdf",
+            "url": null,
+            "sha256": "7df6e9183a39af98cd04a01e46ba6a602efbafee5c945f974e49fcb0961aaa3b"
+          },
+          {
+            "name": "source.jpg",
+            "url": null,
+            "sha256": "1dc88d69461c8fcaf85b0822b2294376ec6a0abd57ba8a33c190219686fec0ac"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "aee807ed623365382baaeab92c499396bcac0e06d5ac2ea011dacd30e15162fc"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "d52938740b9506971a8666a87afea25372e98c961cc4c1fbc936c806d17a2e5b"
+          },
+          {
+            "name": "square.mp4",
+            "url": null,
+            "sha256": "bda9c3d0c44ed733c65a2e8b1acefcfdd4e368dce7145436553e566c54fe6679"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "e725d1d62d89957360d6608ed7128c74638678fa0f84883e9d794b7127d05d63"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-DDE2816A/6cffcfcaf754e346746a0ad26512b3512b3290e8c1d68d19b17ea583c1e2aabc/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-DDE2816A/6cffcfcaf754e346746a0ad26512b3512b3290e8c1d68d19b17ea583c1e2aabc/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "95989ce3dfafab815f0072e84e45cc86f7d689669fad63b23790411ae36ed6e6",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-DDE2816A/6cffcfcaf754e346746a0ad26512b3512b3290e8c1d68d19b17ea583c1e2aabc/proof.zip",
+        "sha256": "344f4431f48b98380dcc9f7468d523a529b98b73e703ebccd87a22e58b3edd3a"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "One blot flipped 180 degrees, another reused",
+          "revision": "6cffcfcaf754e346746a0ad26512b3512b3290e8c1d68d19b17ea583c1e2aabc",
+          "date": "2026-12-25T21:25:17.547777+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "6cffcfcaf754e346746a0ad26512b3512b3290e8c1d68d19b17ea583c1e2aabc",
+          "date": "2026-12-25T21:25:17.547777+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "6cffcfcaf754e346746a0ad26512b3512b3290e8c1d68d19b17ea583c1e2aabc",
+          "date": "2026-12-25T21:25:17.547777+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-E7AA2235",
+      "type": "paper",
+      "slug": "wu-2020-nattokinase-blot-duplication",
+      "publicSlug": "wu-2020-nattokinase-blot-duplication",
+      "canonicalUrl": "https://bunsen.science/audits/wu-2020-nattokinase-blot-duplication/",
+      "aliases": [
+        "/audits/wu-2020-nattokinase-blot-duplication/"
+      ],
+      "doi": "10.1016/j.redox.2020.101500",
+      "pmcid": "PMC7078552",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1016/j.redox.2020.101500",
+          "pmcid": "PMC7078552",
+          "pmid": "32193146",
+          "shortCitation": "Wu et al. (2020)",
+          "title": "Breaking the vicious loop between inflammation, oxidative stress and coagulation, a novel anti-thrombus insight of nattokinase by inhibiting LPS-induced inflammation and oxidative stress",
+          "journal": "Redox Biology",
+          "year": 2020,
+          "citations": 211,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC7078552/",
+            "https://pubmed.ncbi.nlm.nih.gov/32193146/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-25",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "image-duplication",
+      "headline": "One loading blot across 6h and 12h tests",
+      "summary": "Figure 3A measures macrophage signaling after 6 hours of LPS and labels its five-lane beta-actin blot 43 kDa. Figure 5A measures a 12-hour exposure and prints the same beta-actin strip labeled 42 kDa. Figure 4B also uses a 6-hour exposure yet displays a separate control blot.",
+      "claimRevisionHash": "c192d32a189f5e1b2c5e5753cf898f8803a9e1a947d490c141329deef39f83ef",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "figure_image",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7078552.1/PMC7078552.1.pdf#page=7",
+          "labels": [
+            "3A · β-actin (6 h LPS, 43 kDa)",
+            "5A · β-actin (12 h LPS, 42 kDa)"
+          ],
+          "locations": [
+            "Figures 3A and 5A"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Correlation"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 211,
+          "citationsPerYear": 30.1
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.025,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "One loading blot across 6h and 12h tests",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (211 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/wu-2020-nattokinase-blot-duplication/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "7fd08a1452a303c32b262767c3a0016f5404ef5475f9024d15047efc07bf2735",
+              "artifactType": "image",
+              "location": "Figures 3A and 5A",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "figure_panel_overlap",
+          "detectorVersion": "1.2.0",
+          "benchmarkCorpusId": "bunsen-ori-figure-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 300,
+          "empiricalFpr": 0.00333,
+          "fprUpper95Ci": 0.0184,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "invalidates-panel-only",
+          "counterfactualSummary": "Readers cannot verify protein loading independently for both Figure 3A and Figure 5A from the published beta-actin strips. All other 14 Western blot strips across Figures 3A, 4B, 5A and 5B and the microscopy panels in Figures 1B, 3B, 4A, 4C, 7A and 8A were distinct in our screen, and the mouse thrombosis and ELISA assays were not audited here.",
+          "whatStillStands": "Readers cannot verify protein loading independently for both Figure 3A and Figure 5A from the published beta-actin strips. All other 14 Western blot strips across Figures 3A, 4B, 5A and 5B and the microscopy panels in Figures 1B, 3B, 4A, 4C, 7A and 8A were distinct in our screen, and the mouse thrombosis and ELISA assays were not audited here.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "One loading blot across 6h and 12h tests",
+        "location": "Figures 3A and 5A",
+        "whatStillStands": "Readers cannot verify protein loading independently for both Figure 3A and Figure 5A from the published beta-actin strips. All other 14 Western blot strips across Figures 3A, 4B, 5A and 5B and the microscopy panels in Figures 1B, 3B, 4A, 4C, 7A and 8A were distinct in our screen, and the mouse thrombosis and ELISA assays were not audited here.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7078552/fullTextXML",
+            "sha256": "7fd08a1452a303c32b262767c3a0016f5404ef5475f9024d15047efc07bf2735"
+          },
+          {
+            "name": "PMC7078552.1.pdf",
+            "url": null,
+            "sha256": "b35d6cce4a8c91b49ac12c31ca99a8c6f3e0c3af5726f188ec246513c03ef2c2"
+          },
+          {
+            "name": "source.jpg",
+            "url": null,
+            "sha256": "6d44a37a96cf8b4657588441fb13e0cb6bde863f230ec573fb229d7c986740b2"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "d277f486b1522a74cd06e151b0db8ebb87d24da60ac7c8224c5e8baa70b3a1c1"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "57cb3ac3c3ccf4d5f17beaf678d8ba803833fac5b6a3f41dc93e06beb23e084d"
+          },
+          {
+            "name": "square.mp4",
+            "url": null,
+            "sha256": "b4793a14951aed5a2473d283a40cd770a8a9c5901ce9a8f21482613a66fbde48"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "1d21c7397becea8c54f322fc0cf91373d582b7e84842520addb761a540c219e7"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-E7AA2235/c192d32a189f5e1b2c5e5753cf898f8803a9e1a947d490c141329deef39f83ef/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-E7AA2235/c192d32a189f5e1b2c5e5753cf898f8803a9e1a947d490c141329deef39f83ef/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "2b2f5b9034d8c189cbb0a7d40d4de596057cbd784157dbb4d4f1b5a643283474",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-E7AA2235/c192d32a189f5e1b2c5e5753cf898f8803a9e1a947d490c141329deef39f83ef/proof.zip",
+        "sha256": "ddb5af4b3a218b26b6de1b7cc26cff6ea8ea4421ab782b7d4a806568df6fee53"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "One loading blot across 6h and 12h tests",
+          "revision": "c192d32a189f5e1b2c5e5753cf898f8803a9e1a947d490c141329deef39f83ef",
+          "date": "2026-12-25T21:25:17.549116+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "c192d32a189f5e1b2c5e5753cf898f8803a9e1a947d490c141329deef39f83ef",
+          "date": "2026-12-25T21:25:17.549116+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "c192d32a189f5e1b2c5e5753cf898f8803a9e1a947d490c141329deef39f83ef",
+          "date": "2026-12-25T21:25:17.549116+00:00"
         }
       ]
     }

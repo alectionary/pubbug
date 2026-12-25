@@ -1,0 +1,228 @@
+{
+  "caseId": "BSN-P-23B39DAC",
+  "type": "paper",
+  "slug": "majeed-2016-lactospore-ibs-probiotic-rct",
+  "publicSlug": "majeed-2016-lactospore-ibs-probiotic-rct",
+  "canonicalUrl": "https://bunsen.science/audits/majeed-2016-lactospore-ibs-probiotic-rct/",
+  "aliases": [
+    "/audits/majeed-2016-lactospore-ibs-probiotic-rct/"
+  ],
+  "doi": "10.1186/s12937-016-0140-6",
+  "pmcid": null,
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1186/s12937-016-0140-6",
+      "pmcid": null,
+      "pmid": null,
+      "shortCitation": "Majeed et al. (2016)",
+      "title": "Bacillus coagulans MTCC 5856 supplementation in the management of diarrhea predominant Irritable Bowel Syndrome: a double blind randomized placebo controlled pilot clinical study",
+      "journal": "Nutrition Journal",
+      "year": 2016,
+      "citations": 123,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": []
+    }
+  ],
+  "publishedAt": "2026-12-17",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "data-reanalysis",
+  "headline": "A six-point limit rules out eleven reported symptom summaries",
+  "summary": "Methods and Table 4. 11 of 20 reported summaries exceed the possible spread under the stated labels.",
+  "claimRevisionHash": "38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84",
+  "revised": false,
+  "editorialUpdate": {
+    "date": "2026-12-19",
+    "clarification": "The bound depends on the scale and the meaning of the reported errors. A different definition would require a new calculation."
+  },
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Bhatia-Davis bounded-scale SD ceiling on Bloating Baseline Active (5.88 +/- 0.93 SE, n = 18)"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "clinical-guideline",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 123,
+      "citationsPerYear": 11.2
+    },
+    "priorityTier": "P1",
+    "impactTier": "bounded",
+    "impactRank": 1.158,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "A six-point limit rules out eleven reported symptom summaries",
+    "xEligible": true,
+    "rationale": "panel-or-table-integrity in clinical-guideline (123 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/majeed-2016-lactospore-ibs-probiotic-rct/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "PMC4769834.1.pdf",
+          "artifactSha256": "7e13f5129d6012be7a8a4112044dd6adb2d6ee4e7ea233d046ff48e78fa9e165",
+          "artifactType": "jats-xml",
+          "location": "Official PDF pp. 4, 7, 8, 10 (Methods, Table 4, Fig. 2b, Reference 16)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 4",
+          "figurePanel": "Fig. 2b"
+        },
+        {
+          "artifactName": "PMC4769834.1.pdf",
+          "artifactSha256": "7e13f5129d6012be7a8a4112044dd6adb2d6ee4e7ea233d046ff48e78fa9e165",
+          "artifactType": "jats-xml",
+          "location": "Official PDF pp. 7-8 (Table 4 and Fig. 2a-b)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 4",
+          "figurePanel": "Fig. 2a-b"
+        },
+        {
+          "artifactName": "PMC4769834.1.pdf",
+          "artifactSha256": "7e13f5129d6012be7a8a4112044dd6adb2d6ee4e7ea233d046ff48e78fa9e165",
+          "artifactType": "jats-xml",
+          "location": "Official PDF pp. 1, 6, 7, 9 (Abstract, Table 3 Safety labs, Safety text, Competing interests, Acknowledgements)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 3",
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "trial_outcome_switch_carlisle",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 50,
+      "empiricalFpr": 0,
+      "fprUpper95Ci": 0.05816,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "untestable-without-raw-data",
+      "counterfactualSummary": "11 of 20 reported summaries exceed the possible spread under the stated labels. The bound depends on the scale and the meaning of the reported errors. A different definition would require a new calculation.",
+      "whatStillStands": "The symptom forms and scoring instructions would show whether the researchers combined several ratings, used a different scale or printed the wrong measure of variation. Those possibilities have different consequences for the estimated benefit of the probiotic.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "How much variation can a six-point upper limit allow?",
+    "location": "Methods and Table 4",
+    "whatStillStands": "The bound depends on the scale and the meaning of the reported errors. A different definition would require a new calculation.",
+    "sourceArtifacts": [
+      {
+        "name": "PMC4769834.1.pdf",
+        "url": null,
+        "sha256": "7e13f5129d6012be7a8a4112044dd6adb2d6ee4e7ea233d046ff48e78fa9e165"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "55442a12e8623ad55a6f5b1feaa713a85c992a3845b1d273e786f77b431a766b"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "2879ee2f1c1fddf382666c143f4e26cf26a6521d24df9d3b784f27983aa557c5"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "326d82f5a000a413849e3090d1d765f22a8476fecd38c3da3eb1aefde467eb90"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-23B39DAC/38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-23B39DAC/38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": false,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": true,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "magazine",
+    "editorialHash": "06e53752ad228e18b431885319b15dc89d2318915a06874643a0bc687c8c3adc",
+    "blockers": 0,
+    "warnings": 0,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "revised-og-unapproved",
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-23B39DAC/38c31ed42eb93b040a0da34b62f683ca610c351cd9b79bccb532a6df2758dd84/proof.zip",
+    "sha256": "048a0d05ed5d6ba9621488e5c91b81aabdf25290ee793ebbfded9ae7bcd7f0d3"
+  },
+  "history": [],
+  "journalEvents": []
+}

@@ -1,0 +1,210 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-25T20:47:58.777Z",
+  "imageComparison": {
+    "labels": [
+      "1C · VEGF (A549 & H157)",
+      "2C · Twist (A549 time course)"
+    ],
+    "size": [
+      1200,
+      106
+    ],
+    "views": [
+      [
+        0,
+        0,
+        600,
+        106
+      ],
+      [
+        600,
+        0,
+        600,
+        106
+      ]
+    ],
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6454747.1/PMC6454747.1.pdf#page=5",
+    "caption": "From pages 5 and 6 of the PMC Open Access PDF, aligned to the same dimensions for comparison.",
+    "resized": true
+  },
+  "findings": [
+    {
+      "title": "The same four bands appear as VEGF in Figure 1C and Twist in Figure 2C",
+      "location": "Figures 1C and 2C",
+      "printLabel": "First image",
+      "published": "1C · VEGF (A549 P, A549 cisR, H157 P, H157 cisR)",
+      "required": "2C · Twist (A549P 0h, 48h, 72h, A549cisR)",
+      "checkLabel": "Second image",
+      "delta": "Shared blot",
+      "explanation": "In Figure 1C, the seventh row shows VEGF protein in four lanes spanning two different lung cancer lines, A549 and H157. Each line appears once untreated and once after six months of cisplatin selection. In Figure 2C, the seventh row on the left shows Twist protein during an acute 0, 48 and 72 hour cisplatin time course in A549 cells.\n\nWe fitted width, height and position using only the left half of each pair, then locked those settings and scored the untouched right half. Across all 144 pairs between Figures 1C and 2C, Figure 1C VEGF against Figure 2C A549 Twist reached 0.9989 in grayscale, 0.8958 in fine detail and 0.9275 in horizontal differences. The second-highest fine detail score was 0.5976.\n\nMoving one strip by eight pixels dropped horizontal-difference agreement from 0.9275 to 0.4573 or less. The paired GAPDH loading controls beneath each panel scored minus 0.1345 in fine detail. Because the two panels name different proteins and different cell lines, the original uncropped membranes and raw exposures are needed to establish which strip belongs where."
+    }
+  ],
+  "context": {
+    "about": "The authors studied why cisplatin-resistant lung cancer cells spread more easily and tested whether blocking a repair kinase called ATM reverses that shift.",
+    "whatWeChecked": "All 144 pairs linking the 8 blots in Figure 1C to the 18 blots in Figure 2C inside the PMC Open Access PDF. For each pair we fitted scale and offset on the left half alone and scored the untouched right half on grayscale values, fine detail and horizontal differences.",
+    "whatStillStands": "Readers cannot treat the Figure 1C VEGF strip and the Figure 2C A549 Twist strip as independent blot results. Other assays in the paper, including invasion chambers, immunofluorescence panels and mouse experiments, were not evaluated here and this image match does not test their data."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/shen-2019-lung-cancer-image-duplication/",
+  "verdict": "Image duplication",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Mingjing Shen, Zhonghua Xu, Weihua Xu, Kanqiu Jiang, Fuquan Zhang, Qifeng Ding, Zhonghen Xu, Yongbing Chen",
+    "shortCitation": "Shen et al. (2019)",
+    "title": "Inhibition of ATM reverses EMT and decreases metastatic potential of cisplatin-resistant lung cancer cells through JAK/STAT3/PD-L1 pathway",
+    "journal": "Journal of Experimental & Clinical Cancer Research",
+    "year": 2019,
+    "publishedDate": "2019-04-08",
+    "doi": "10.1186/s13046-019-1161-8",
+    "pmid": "30961670",
+    "pmcid": "PMC6454747",
+    "citations": 220,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-25",
+    "sampleDesign": "Figures 1C and 2C",
+    "software": "PyMuPDF, NumPy and SciPy",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6454747/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "fedf57513f01e283c81ac725415673c9911789da217249ebc7f955510bf5c6cb",
+    "sourceXmlBytes": 114298
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-25T20:47:58.777Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 189,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 220,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2946710419"
+    }
+  },
+  "record": "On 25 December 2026 a DOI search returned no PubPeer entries. Crossref listed no linked correction and OpenAlex did not flag a retraction. These checks can miss earlier reports. The images do not establish intent.",
+  "references": [
+    [
+      "PMC Open Access PDF, page 5",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC6454747.1/PMC6454747.1.pdf#page=5"
+    ],
+    [
+      "PMC Open Access PDF, page 6",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC6454747.1/PMC6454747.1.pdf#page=6"
+    ],
+    [
+      "Article",
+      "https://doi.org/10.1186/s13046-019-1161-8"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/30961670/"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC6454747.1.pdf": "6a42791bee8dbd2ba4a0ff907f3df87887bb1397d0e26892dcf3fbec5026904d",
+    "source.jpg": "ec62802bb4ffd0672f104b5d4f1967365e4113b70daad94033a82942c8265c72",
+    "reproduce.py": "cf07a2dea644b9f5baee45a5c6b4c8ad569828cf2cc3e67c2a031b48ba279430",
+    "comparison.mp4": "a0cf083697a21e8ad5b2151d0b1ce31807b328f42f24d4bf2cab384240219974",
+    "square.mp4": "91c74f5cf67c6a576d83930b0fab17374f562788bc9c46b65469337a46c8752e",
+    "comparison.jpg": "78ab008114586178d020603bcdaa05f19a1d896265cd04774d2d58427f14b144"
+  },
+  "tldr": {
+    "summary": "Figure 1C prints a four-lane blot labeled VEGF across two lung cancer cell lines, A549 and H157. Figure 2C prints the same strip, compressed horizontally by 16%, labeled Twist in a single-line A549 cisplatin time course. Different GAPDH controls sit underneath each panel.",
+    "metrics": [
+      {
+        "value": "144",
+        "label": "Blot pairs checked"
+      },
+      {
+        "value": "0.9989",
+        "label": "Held-out grayscale match"
+      },
+      {
+        "value": "0.8958",
+        "label": "Held-out fine detail match"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Where to check the PMC Open Access PDF",
+    "columns": [
+      "Panel",
+      "PDF page",
+      "Label and lanes"
+    ],
+    "rows": [
+      [
+        "Figure 1C, row 7",
+        "5",
+        "VEGF: A549 P, A549 cisR, H157 P, H157 cisR"
+      ],
+      [
+        "Figure 2C, left row 7",
+        "6",
+        "Twist: A549P 0h, 48h, 72h, A549cisR"
+      ]
+    ],
+    "note": "In the embedded PDF rasters, the Figure 2C Twist strip is compressed horizontally to 84.4% width and stretched vertically to 115.0% height relative to Figure 1C VEGF."
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "How closely do the held-out right halves match?",
+      "description": "Every pair was aligned using only the left half of the strip, then evaluated on the untouched right half. A score of 1 means exact agreement in pixel pattern.",
+      "columns": [
+        "Panels",
+        "Grayscale",
+        "Fine detail",
+        "Horizontal differences"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "1C VEGF and 2C A549 Twist",
+            "0.9989",
+            "0.8958",
+            "0.9275"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "1C VEGF and 2C H157 Snail",
+            "0.8023",
+            "0.5976",
+            "0.0616"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "1C N-cadherin and 2C H157 Snail",
+            "0.9000",
+            "0.5405",
+            "0.5840"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "1C GAPDH and 2C A549 GAPDH",
+            "0.4799",
+            "-0.1345",
+            "-0.1122"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = {'1C VEGF / 2C A549 Twist': (0.9989, 0.8958, 0.9275), '1C VEGF / 2C H157 Snail': (0.8023, 0.5976, 0.0616), '1C N-cadherin / 2C H157 Snail': (0.9000, 0.5405, 0.5840), '1C Vimentin / 2C A549 Snail': (0.9073, 0.5299, 0.6207), '1C VEGF / 2C A549 Snail': (0.9075, 0.5298, 0.3126), '1C GAPDH / 2C A549 GAPDH': (0.4799, -0.1345, -0.1122)}\nfor pair, vals in sorted(scores.items(), key=lambda item: -item[1][1]):\n    print(pair, vals)",
+  "pythonVerificationStdout": "1C VEGF / 2C A549 Twist (0.9989, 0.8958, 0.9275)\n1C VEGF / 2C H157 Snail (0.8023, 0.5976, 0.0616)\n1C N-cadherin / 2C H157 Snail (0.9, 0.5405, 0.584)\n1C Vimentin / 2C A549 Snail (0.9073, 0.5299, 0.6207)\n1C VEGF / 2C A549 Snail (0.9075, 0.5298, 0.3126)\n1C GAPDH / 2C A549 GAPDH (0.4799, -0.1345, -0.1122)"
+}

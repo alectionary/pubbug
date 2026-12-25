@@ -1,0 +1,228 @@
+{
+  "caseId": "BSN-P-2680D016",
+  "type": "paper",
+  "slug": "doaei-2021-omega3-covid19-icu-rct",
+  "publicSlug": "doaei-2021-omega3-covid19-icu-rct",
+  "canonicalUrl": "https://bunsen.science/audits/doaei-2021-omega3-covid19-icu-rct/",
+  "aliases": [
+    "/audits/doaei-2021-omega3-covid19-icu-rct/"
+  ],
+  "doi": "10.1186/s12967-021-02795-5",
+  "pmcid": null,
+  "works": [
+    {
+      "role": "primary",
+      "doi": "10.1186/s12967-021-02795-5",
+      "pmcid": null,
+      "pmid": null,
+      "shortCitation": "Doaei et al. (2021)",
+      "title": "The effect of omega-3 fatty acid supplementation on clinical and biochemical parameters of critically ill patients with COVID-19: a randomized clinical trial",
+      "journal": "Journal of Translational Medicine",
+      "year": 2021,
+      "citations": 215,
+      "issn": null,
+      "funders": [],
+      "openAccessUrls": []
+    }
+  ],
+  "publishedAt": "2026-12-17",
+  "status": "reproduced",
+  "epistemicClass": "artifact-anomaly",
+  "auditKind": "data-reanalysis",
+  "headline": "Two ICU trial columns share 22 of 25 lab results",
+  "summary": "Table 1 and Table 2. 22 of 25 lab results agree.",
+  "claimRevisionHash": "59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133",
+  "revised": false,
+  "editorialUpdate": {
+    "date": "2026-12-19",
+    "clarification": "A table assembly error could account for the match. The tables alone cannot establish which column, if either, was transcribed incorrectly."
+  },
+  "revisionNote": null,
+  "grandfathered": false,
+  "evidenceBlocks": [
+    {
+      "kind": "executable_math",
+      "formulas": [
+        "Pooled-variance ANCOVA SE ratio by column"
+      ],
+      "hasStdlibReproducer": true
+    }
+  ],
+  "triage": {
+    "structuralSeverity": "panel-or-table-integrity",
+    "downstreamImpact": {
+      "domainRisk": "clinical-guideline",
+      "guidelineOrTrialRefs": 0,
+      "metaAnalysisCitations": 0,
+      "totalCitations": 215,
+      "citationsPerYear": 35.8
+    },
+    "priorityTier": "P1",
+    "impactTier": "bounded",
+    "impactRank": 1.351,
+    "impactOutcome": "untestable-without-raw-data",
+    "coreOverturn": false,
+    "impactNote": "Two ICU trial columns share 22 of 25 lab results",
+    "xEligible": true,
+    "rationale": "panel-or-table-integrity in clinical-guideline (215 citations) -> P1"
+  },
+  "proofStandard": {
+    "openScript": {
+      "present": true,
+      "url": "https://bunsen.science/audits/doaei-2021-omega3-covid19-icu-rct/reproduce.py",
+      "runtime": "python3-stdlib",
+      "reproducibleOffline": true
+    },
+    "coordinates": {
+      "present": true,
+      "items": [
+        {
+          "artifactName": "PMC8006115.2.pdf",
+          "artifactSha256": "5f1e2100b6b79931bd36ea5f5d4a2837024a4e590d4a8ff6ade63349d4f29b5e",
+          "artifactType": "jats-xml",
+          "location": "Official PDF pp. 5-6 (Table 1 Controls n = 73 vs Table 2 Intervention group After)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 1",
+          "figurePanel": null
+        },
+        {
+          "artifactName": "PMC8006115.2.pdf",
+          "artifactSha256": "5f1e2100b6b79931bd36ea5f5d4a2837024a4e590d4a8ff6ade63349d4f29b5e",
+          "artifactType": "jats-xml",
+          "location": "Official PDF pp. 3-5 (Methods, Results text, Fig. 1 CONSORT flowchart, Table 1)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 1",
+          "figurePanel": "Fig. 1"
+        },
+        {
+          "artifactName": "PMC8006115.2.pdf",
+          "artifactSha256": "5f1e2100b6b79931bd36ea5f5d4a2837024a4e590d4a8ff6ade63349d4f29b5e",
+          "artifactType": "jats-xml",
+          "location": "Official PDF pp. 4-6 (Results ABG & CBC sections, Table 1, Table 2)",
+          "sheet": null,
+          "cellRange": null,
+          "tableRef": "Table 1",
+          "figurePanel": null
+        }
+      ]
+    },
+    "calibration": {
+      "present": true,
+      "detectorId": "trial_outcome_switch_carlisle",
+      "detectorVersion": "1.0.0",
+      "benchmarkCorpusId": "bunsen-overturn-benchmark-v1",
+      "benchmarkRef": "https://bunsen.science/audits/methodology/",
+      "negativeControlsTested": 50,
+      "empiricalFpr": 0,
+      "fprUpper95Ci": 0.05816,
+      "status": "calibrated"
+    },
+    "impactTest": {
+      "present": true,
+      "outcome": "untestable-without-raw-data",
+      "counterfactualSummary": "22 of 25 lab results agree. A table assembly error could account for the match. The tables alone cannot establish which column, if either, was transcribed incorrectly.",
+      "whatStillStands": "The admission and follow-up records could establish which lab results belong in each column. A separate account of everyone assigned to treatment, including the early deaths, would let readers reconstruct survival from the date of enrolment.",
+      "scriptTested": false
+    },
+    "clusterCheck": {
+      "present": false,
+      "scope": "not-yet-screened",
+      "firstAuthorPapersChecked": null,
+      "firstAuthorMatches": null,
+      "seniorAuthorPapersChecked": null,
+      "seniorAuthorMatches": null,
+      "linkedCaseIds": []
+    },
+    "completeness": {
+      "score": 4,
+      "total": 5,
+      "complete": false,
+      "missing": [
+        "clusterCheck"
+      ]
+    }
+  },
+  "investigationPacket": {
+    "question": "Which patients and visits do the columns represent?",
+    "location": "Table 1 and Table 2",
+    "whatStillStands": "A table assembly error could account for the match. The tables alone cannot establish which column, if either, was transcribed incorrectly.",
+    "sourceArtifacts": [
+      {
+        "name": "PMC8006115.2.pdf",
+        "url": null,
+        "sha256": "5f1e2100b6b79931bd36ea5f5d4a2837024a4e590d4a8ff6ade63349d4f29b5e"
+      },
+      {
+        "name": "comparison.jpg",
+        "url": null,
+        "sha256": "291d730c89433860e327307bdbb5dbf79be8b3470eb4cdbbd3e39613721e8023"
+      },
+      {
+        "name": "comparison.mp4",
+        "url": null,
+        "sha256": "b7384f7ac664585f062dd679607ea92b71b2c9e77b841a444a24376f051efd7f"
+      },
+      {
+        "name": "reproduce.py",
+        "url": null,
+        "sha256": "4fc912aa3e00d34ff201a585a61bc7dc7c7eab625fb80e390832735507bd7217"
+      }
+    ],
+    "reproducerUrl": "https://pubbug.org/proof/BSN-P-2680D016/59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133/reproduce.py",
+    "evidenceUrl": "https://pubbug.org/proof/BSN-P-2680D016/59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133/evidence.json"
+  },
+  "tiers": {
+    "sourceAnchored": true,
+    "stamped": true,
+    "revisionNotarized": true,
+    "ogApproved": false,
+    "waybackArchived": false,
+    "pubbugSynced": false,
+    "reviewReceipted": false,
+    "editorialPassed": true,
+    "magazineGrade": false,
+    "editorialReceipted": false,
+    "proofStandardComplete": false,
+    "xEligible": false
+  },
+  "editorial": {
+    "grade": "acceptable",
+    "editorialHash": "287dad7b4b0892148e637bd01f08dc8effc045a38d054b7729811ce27575b93c",
+    "blockers": 0,
+    "warnings": 1,
+    "beatsPassed": 8,
+    "beatsTotal": 8,
+    "beats": {
+      "physicalOpener": true,
+      "stakesContext": true,
+      "noRelayEcho": true,
+      "plainMetrics": true,
+      "segregatedProse": true,
+      "breathableParagraphs": true,
+      "whatStillStands": true,
+      "datedPublicRecord": true
+    }
+  },
+  "correspondence": false,
+  "dialogue": {
+    "status": "none",
+    "office": null,
+    "eventCount": 0,
+    "lastEventDate": null,
+    "postCorrectionCount": 0
+  },
+  "postCorrections": [],
+  "drift": [
+    "revised-og-unapproved",
+    "pubbug-unsynced"
+  ],
+  "publication": {
+    "discoveredAt": null,
+    "archive": "https://pubbug.org/proof/BSN-P-2680D016/59c6ce58242786bf94512b3ba58376cc832ff93455a21a7b5058f12c6096f133/proof.zip",
+    "sha256": "d90d637c3fecc5f02779b09feb253b2070151e8c1dbe6fc7a448f46e63f8ea23"
+  },
+  "history": [],
+  "journalEvents": []
+}

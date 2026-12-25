@@ -1864,5 +1864,213 @@
         }
       }
     ]
+  },
+  {
+    "doi": "10.1038/s41563-026-02783-4",
+    "pmid": "43020875",
+    "pmcid": "PMC13796058",
+    "journal": "Nature Materials",
+    "year": 2026,
+    "title": "Proximal redox coupling enables oxidation damping for stable water electrolysis",
+    "notes": [
+      {
+        "location": "Fig. 5b · RuCr durability trace",
+        "text": "RuCr potential first differences correlate with NumPy RandomState(0) at r = 0.8919 (t = 118.3), off the 16-bit ADC grid.",
+        "detail": "In Source Data Fig. 5 (41563_2026_2783_MOESM9_ESM.xlsx), sheet Figure 5b holds chronopotentiometry curves at 200 mA cm⁻² for RuCo (n = 3,600), RuFe (n = 234), RuNi (n = 3,600) and RuCr (n = 3,600). First differences of RuCr potential (column H, rows 2–3601) align with first differences of np.random.RandomState(0).randn(3600) at r = +0.89187 (t = 118.27; raw r = +0.55892), and column H reproduces the reported OLS degradation slope of 5.91316 × 10⁻⁴ V min⁻¹ (cell K5; 5.9 × 10⁻⁴ in the Fig. 5b caption).",
+        "calculation": "On the same sheet, 100.00% of first differences for RuCo (3,599/3,599), RuFe (233/233) and RuNi (3,599/3,599) lie within 10⁻⁵ V of the 16-bit potentiostat ADC step 20/65536 V (0.00030518 V; lag-1 diff autocorrelations −0.0876, −0.1135, −0.1255). For RuCr, only 226 of 3,599 first differences (6.28%) fall on that grid, with lag-1 diff autocorrelation −0.4971 and fitted noise amplitude 0.00792 V. Control seeds 1, 2, 3, 4 and 42 yield |r_diff| ≤ 0.02624.",
+        "context": "Electrochemical measurements (page 12) report OER testing on an Autolab M204 electrochemical workstation in 0.5 M H₂SO₄ with no mention of added noise or simulated chronopotentiometry. Raw Autolab exports for the Fig. 5b RuCr run could clarify how column H was generated.",
+        "anchor": "Fig5",
+        "page": 8,
+        "date": "2026-12-25",
+        "pdfHash": "52a2158b3e2ce95b5d6f60ecc90da53d93a62d3b7e3dbdbb8a8b29e758ea6ee0",
+        "workbook": {
+          "label": "Source Data Fig. 5 (41563_2026_2783_MOESM9_ESM.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13796058.1/41563_2026_2783_MOESM9_ESM.xlsx",
+          "hash": "b0c15f894fce3a147a00399f0974213b5340d01a4a974cbb95b8e11bfa2173a9",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "ws = load_workbook(\"source.xlsx\", data_only=True)[\"Figure 5b\"]",
+            "grid = 20.0 / 65536.0",
+            "def col_arr(c):",
+            "    return np.array([float(ws.cell(r, c).value) for r in range(2, ws.max_row + 1) if isinstance(ws.cell(r, c).value, (int, float))])",
+            "t_cr, y_cr = col_arr(7), col_arr(8)",
+            "z0 = np.random.RandomState(0).randn(len(y_cr))",
+            "dy, dz = np.diff(y_cr), np.diff(z0)",
+            "r_diff = float(np.corrcoef(dy, dz)[0, 1])",
+            "t_stat = r_diff * np.sqrt((len(dy) - 2) / (1.0 - r_diff ** 2))",
+            "amp = float(np.dot(dy, dz) / np.dot(dz, dz))",
+            "slope = float(np.polyfit(t_cr, y_cr, 1)[0])",
+            "adj = [abs(float(np.corrcoef(dy, np.diff(np.random.RandomState(s).randn(len(y_cr))))[0, 1])) for s in (1, 2, 3, 4, 42)]",
+            "adc = {}",
+            "for name, col in ((\"RuCo\", 2), (\"RuFe\", 4), (\"RuNi\", 6), (\"RuCr\", 8)):",
+            "    d = np.diff(col_arr(col))",
+            "    on = int(np.sum(np.abs(d - np.round(d / grid) * grid) <= 1e-5))",
+            "    ac1 = float(np.corrcoef(d[:-1], d[1:])[0, 1])",
+            "    adc[name] = f\"{on}/{len(d)}({100*on/len(d):.2f}%,ac1={ac1:.4f})\"",
+            "print(f\"RuCr n={len(y_cr)} r_diff={r_diff:.5f} t={t_stat:.2f} r_raw={np.corrcoef(y_cr,z0)[0,1]:.5f} amp={amp:.5f} slope={slope:.5e} max_ctrl_r={max(adj):.5f} adc={adc}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1038/s41467-026-79259-1",
+    "pmid": "43228747",
+    "pmcid": "PMC13896247",
+    "journal": "Nature Communications",
+    "year": 2026,
+    "title": "Activation of high-lying dormant states by cascaded transition control in core@shell upconversion nanoparticles",
+    "notes": [
+      {
+        "location": "Fig. 3b · 50Yb vs 100Yb spectra",
+        "text": "Over 400–531 nm, 131/132 rows differ by an integer and 91/91 fractional pairs share exact decimal tails, ending at 532 nm.",
+        "detail": "In Source Data (41467_2026_79259_MOESM3_ESM.xlsx), sheet Fig. 3b (fifth of 71 sheets) tabulates upconversion emission spectra from 400 to 750 nm for 20Yb, 50Yb, 80Yb and 100Yb nanoparticles. Across 400–531 nm (rows 3–134, n = 132), 100Yb intensity (column H) and 50Yb intensity (column D) differ by an exact integer on 131 of 132 rows (sole exception 491 nm: 1393.5 vs 3558) and share identical 3–6-decimal tails on all 91 of 91 rows where both entries are non-integer (e.g., 401 nm: 0.284058 vs 146.284058; 402 nm: 0.70715 vs 146.70715).",
+        "calculation": "The 91 matched fractional pairs span 85 distinct integer shifts from −691 to +6,218. Immediately at 532–750 nm (rows 135–353, n = 219), 100Yb contains 0 of 219 fractional values (100% integers) while 50Yb retains 93 of 219. On the same sheet, other Yb pairs show low coincidence (50Yb vs 80Yb 1/175; 80Yb vs 100Yb 1/82; 20Yb vs 50Yb 9/99; 20Yb vs 100Yb 3/46), and zero column pairs across the other 70 sheets exhibit variable integer shifts (≥5 distinct nonzero shifts across ≥20 fractional rows at >50% rate).",
+        "context": "Optical characterization (page 8) and the Fig. 3 caption (page 4) describe Fig. 3b as directly comparable spectra acquired on FLS-1000 or OmniFluo900 spectrometers under 980 nm excitation, where independent intensity curves spanning the 476 nm blue emission band would not share exact 3–6-decimal fractional tails across 85 varying integer offsets. Raw spectrometer exports could clarify how sheet Fig. 3b was assembled.",
+        "anchor": "Fig3",
+        "page": 4,
+        "date": "2026-12-25",
+        "pdfHash": "0f83d94f938cd6bf4dd092d3b7b5396b3e6261fb614cbb4ee545c8843e2589f9",
+        "workbook": {
+          "label": "Source Data (41467_2026_79259_MOESM3_ESM.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13896247.1/41467_2026_79259_MOESM3_ESM.xlsx",
+          "hash": "0c1b7ba368438563b0a43a05414dd4c77e3fa3535993afb01c82901a3cd0b4ee",
+          "packages": "openpyxl",
+          "code": [
+            "from openpyxl import load_workbook",
+            "",
+            "wb = load_workbook(\"source.xlsx\", read_only=True, data_only=True)",
+            "is_int = lambda x: abs(x - round(x)) < 1e-9",
+            "rows = list(wb[\"Fig. 3b\"].iter_rows(min_row=3, max_row=353, values_only=True))",
+            "lo, hi = rows[:132], rows[132:]",
+            "int_lo = sum(is_int(float(r[7]) - float(r[3])) for r in lo)",
+            "bf_lo = [(float(r[3]), float(r[7])) for r in lo if not is_int(float(r[3])) and not is_int(float(r[7]))]",
+            "bf_ok = sum(is_int(h - d) for d, h in bf_lo)",
+            "shifts = sorted({int(round(h - d)) for d, h in bf_lo if is_int(h - d)})",
+            "frac_h_hi = sum(not is_int(float(r[7])) for r in hi)",
+            "frac_d_hi = sum(not is_int(float(r[3])) for r in hi)",
+            "pair_stat = lambda i, j: (sum(is_int(float(r[j]) - float(r[i])) for r in rows if not is_int(float(r[i])) and not is_int(float(r[j]))), sum(not is_int(float(r[i])) and not is_int(float(r[j])) for r in rows))",
+            "other_hits = 0",
+            "for name in wb.sheetnames:",
+            "    if name == \"Fig. 3b\":",
+            "        continue",
+            "    srows = [r for _, r in zip(range(500), wb[name].iter_rows(values_only=True))]",
+            "    ncols = min(max((len(r) for r in srows), default=0), 30)",
+            "    cols = [{ri: float(r[c]) for ri, r in enumerate(srows) if c < len(r) and isinstance(r[c], (int, float)) and not is_int(float(r[c]))} for c in range(ncols)]",
+            "    cols = [d for d in cols if len(d) >= 20]",
+            "    for i in range(len(cols)):",
+            "        for j in range(i + 1, len(cols)):",
+            "            common = cols[i].keys() & cols[j].keys()",
+            "            if len(common) >= 20:",
+            "                idiffs = [int(round(cols[j][r] - cols[i][r])) for r in common if is_int(cols[j][r] - cols[i][r])]",
+            "                if len(idiffs) >= 20 and len(idiffs) / len(common) > 0.5 and len({x for x in idiffs if x != 0}) >= 5:",
+            "                    other_hits += 1",
+            "print(f\"400-531 int_diff={int_lo}/132 frac_match={bf_ok}/{len(bf_lo)} shifts={len(shifts)}[{shifts[0]},{shifts[-1]}] 532-750 frac(100Yb,50Yb)=({frac_h_hi}/219,{frac_d_hi}/219) ctrl(50_80={pair_stat(3,5)},80_100={pair_stat(5,7)},20_50={pair_stat(1,3)},20_100={pair_stat(1,7)}) other70_hits={other_hits}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1038/s41598-026-49249-w",
+    "pmid": "42009755",
+    "pmcid": "PMC13260412",
+    "journal": "Scientific Reports",
+    "year": 2026,
+    "title": "Coordinated Temporal Convolutional Network and Transformer for enhanced carbon emission prediction in energy intensive industries",
+    "notes": [
+      {
+        "location": "Table 3 · Enterprise emission series",
+        "text": "All 15 enterprise columns match NumPy RandomState seeds 2025, 42 and 123 in first differences (carbon r = 0.897–0.940).",
+        "detail": "In Supplementary Material 1 (41598_2026_49249_MOESM1_ESM.xlsx, Sheet1), 240 time steps across 15 data columns (B–P, rows 4–243) represent three industrial enterprises: Aluminum Electrolysis (B–F), Concrete (G–K) and Steel (L–P). First differences of all five columns in each block correlate strongly with first differences of a single np.random.RandomState(seed).randn(240) stream: seed 2025 for Aluminum, seed 42 for Concrete and seed 123 for Steel.",
+        "calculation": "Carbon emission first-difference correlations are r = +0.93951 (t = 42.23) for Aluminum (col F, seed 2025; cols B–E r = 0.6758–0.8788), r = +0.89720 (t = 31.28) for Concrete (col K, seed 42; cols G–J r = 0.4330–0.8171) and r = +0.91653 (t = 35.28) for Steel (col P, seed 123; cols L–O r = 0.5106–0.8184). Adjacent seeds (seed ± 1, ± 2) yield |r_diff| ≤ 0.1271 on Aluminum col F, ≤ 0.0734 on Concrete col K and ≤ 0.0452 on Steel col P (≤ 0.1689 across all 15 columns).",
+        "context": "Case studies (page 9) states that the dataset was collected from factory surveys and on-site investigations of three representative enterprises in northern Henan Province, China, with no mention of simulated or PRNG-generated series, and evaluates model forecasts (Table 3, page 12; e.g., 3.21% MAPE) on these series. The original enterprise records could clarify how Supplementary Material 1 was compiled.",
+        "anchor": "Tab3",
+        "page": 12,
+        "date": "2026-12-25",
+        "pdfHash": "48cc4e0988a5f0ab94497fca474993770d283518f523f4dd9acb50e3a67de2cd",
+        "workbook": {
+          "label": "Supplementary Material 1 (41598_2026_49249_MOESM1_ESM.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13260412.1/41598_2026_49249_MOESM1_ESM.xlsx",
+          "hash": "8339415d329effa1811bf76911a77727d6b2e6976be8e717ce60487c43a098e9",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "ws = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "out = []",
+            "max_adj_all = 0.0",
+            "for name, seed, cols in ((\"Al\", 2025, range(2, 7)), (\"Conc\", 42, range(7, 12)), (\"Steel\", 123, range(12, 17))):",
+            "    dz = np.diff(np.random.RandomState(seed).randn(240))",
+            "    adj_dz = [np.diff(np.random.RandomState(s).randn(240)) for s in (seed - 2, seed - 1, seed + 1, seed + 2)]",
+            "    rs, adjs = [], []",
+            "    for c in cols:",
+            "        dy = np.diff([float(ws.cell(r, c).value) for r in range(4, 244)])",
+            "        rs.append(float(np.corrcoef(dy, dz)[0, 1]))",
+            "        a = max(abs(float(np.corrcoef(dy, d)[0, 1])) for d in adj_dz)",
+            "        adjs.append(a)",
+            "        max_adj_all = max(max_adj_all, a)",
+            "    rc = rs[-1]",
+            "    tc = rc * np.sqrt((len(dz) - 2) / (1.0 - rc ** 2))",
+            "    out.append(f\"{name}(seed={seed}):carb_r={rc:.5f},t={tc:.2f},other=[{min(rs[:-1]):.4f},{max(rs[:-1]):.4f}],carb_adj={adjs[-1]:.4f}\")",
+            "print(\" \".join(out) + f\" max_adj_all15={max_adj_all:.4f}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0302262",
+    "pmid": "38696523",
+    "pmcid": "PMC11065203",
+    "journal": "PLOS ONE",
+    "year": 2024,
+    "title": "A calculation method for optical properties of yolk shell based on deep learning",
+    "notes": [
+      {
+        "location": "Fig 5 · BPNN optical spectra",
+        "text": "18 spectrum columns across 1,260 cells are live constant-multiplier Excel formulas (=B1*0.9, =D1*0.98) of adjacent curves.",
+        "detail": "In S1 File (pone.0302262.s001.xlsx), sheets Training dataset3 (100 rows) and prediction results3 (40 rows) each hold nine paired spectrum columns. Every cell in the nine second columns is a live Excel formula scaling the adjacent column by a fixed constant (900 cells on Training dataset3 and 360 cells on prediction results3; 1,260 cells total).",
+        "calculation": "On Training dataset3, columns C, E, G, I, K, M, O, Q and S use =Bi*0.9, =Di*1.1, =Fi, =Hi*0.95, =Ji*0.95, =Li*0.96, =Ni*1.05, =Pi*1 and =Ri*0.95 (max cached ratio SD 4.44 × 10⁻¹⁶), while 442 cells in rows 41–100 of eight base columns (B, F, H, J, L, N, P, R) use linear step formulas such as =H41-0.0001 and =R40-0.001. On prediction results3, columns E, G, I, K, M, O, Q, S and U use =Di*0.98, =Fi*1.1, =Hi*1.02, =Ji*0.99, =Li*0.97, =Ni*1.04, =Pi*0.95, =Ri*0.94 and =Ti*0.95 (max cached ratio SD 1.47 × 10⁻¹⁶), and formulas in columns B–C shift wavelength column A (200–800 nm) by +200 nm to column C (400–1,000 nm).",
+        "context": "Forward learning algorithm (pages 5–8) describes comparing independently trained Back Propagation Neural Network (BPNN) predictions against DDSCAT absorption spectra across 400–1,000 nm (Figs 4–6), with no mention of constant-factor scaling, linear tail extrusion or +200 nm axis shifting in Excel. The original DDSCAT outputs and BPNN code could clarify how S1 File was constructed.",
+        "anchor": "pone.0302262.g005",
+        "page": 7,
+        "date": "2026-12-25",
+        "pdfHash": "1a2af7926a57e45a2a0298afd2493c8a435493481e4797a2a15aec11e4ceec29",
+        "workbook": {
+          "label": "S1 File (pone.0302262.s001.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11065203.1/pone.0302262.s001.xlsx",
+          "hash": "88b686f88b11f2864a0b166a5002118a4cb0e5273160259b7ff22ceafb164189",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import re",
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "wb_f = load_workbook(\"source.xlsx\", read_only=True, data_only=False)",
+            "wb_v = load_workbook(\"source.xlsx\", read_only=True, data_only=True)",
+            "def check_sheet(name, cols, nrows):",
+            "    rf = list(wb_f[name].iter_rows(min_row=1, max_row=nrows, values_only=True))",
+            "    rv = list(wb_v[name].iter_rows(min_row=1, max_row=nrows, values_only=True))",
+            "    n_mult, max_sd, pats = 0, 0.0, []",
+            "    for c in cols:",
+            "        col_f = [rf[r][c - 1] for r in range(nrows)]",
+            "        n_mult += sum(isinstance(f, str) and bool(re.fullmatch(r\"=[A-Z]+\\d+(\\*[0-9.]+)?\", f)) for f in col_f)",
+            "        pats.append(re.sub(r\"\\d+\", \"i\", col_f[0], count=1))",
+            "        ratios = [rv[r][c - 1] / rv[r][c - 2] for r in range(nrows) if isinstance(rv[r][c - 2], (int, float)) and rv[r][c - 2] != 0]",
+            "        max_sd = max(max_sd, float(np.std(ratios)))",
+            "    return rf, rv, n_mult, max_sd, pats",
+            "rf3, _, m3, sd3, p3 = check_sheet(\"Training dataset3\", [3, 5, 7, 9, 11, 13, 15, 17, 19], 100)",
+            "tail3 = sum(isinstance(rf3[r][c - 1], str) and bool(re.fullmatch(r\"=[A-Z]+\\d+-[0-9.]+\", rf3[r][c - 1])) for r in range(100) for c in (2, 6, 8, 10, 12, 14, 16, 18))",
+            "_, rv6, m6, sd6, p6 = check_sheet(\"prediction results3\", [5, 7, 9, 11, 13, 15, 17, 19, 21], 40)",
+            "print(f\"Training3 mult={m3}/900 max_sd={sd3:.2e} tail={tail3} pats={p3} Pred3 mult={m6}/360 max_sd={sd6:.2e} pats={p6} wl_A=[{rv6[0][0]},{rv6[-1][0]}] wl_C=[{rv6[0][2]},{rv6[-1][2]}]\")"
+          ]
+        }
+      }
+    ]
   }
 ]
