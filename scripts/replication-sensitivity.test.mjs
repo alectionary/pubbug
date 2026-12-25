@@ -14,10 +14,6 @@ const {
 } = require("../src/lib/forensics/replication-sensitivity.ts");
 const { auditReplicationFindingsForGithub } = require("../src/lib/forensics/github-audit.ts");
 
-// ============================================================================
-// 1. reproai/reproai static replication-package checks
-// ============================================================================
-
 test("reproai: clean Stata & R scripts produce 0 diagnostics (no FPs on LaTeX escapes or #delimit)", () => {
   const cleanStata = `
 version 18
@@ -97,7 +93,6 @@ res <- foreach(i = 1:10) %dopar% { rnorm(5) }
     assert.ok(types.has(expected), `Expected reproai diagnostic ${expected}`);
   }
 
-  // LLM provenance passes when versioned model ID + temperature/seed are recorded
   const cleanLlmPy = `
 # Generated with gpt-4o-2024-08-06, temperature=0.0, seed=42
 import pandas as pd
@@ -108,7 +103,6 @@ df = pd.read_csv("data/gpt_labeled.csv")
 });
 
 test("reproai anti-FP guards (ReproRepo benchmark): suppresses .ipynb JSON escapes, ~/.cache expanduser, and non-API ML files while keeping real TPs", () => {
-  // FP 1 (ChemFlow): raw .ipynb JSON contains "score:\\n" / "e:\\n" strings — must unwrap code cells & reject \n escape false drives
   const ipynbJson = JSON.stringify({
     cells: [
       {
@@ -126,7 +120,6 @@ test("reproai anti-FP guards (ReproRepo benchmark): suppresses .ipynb JSON escap
     0,
   );
 
-  // FP 2 (FETA): portable ~/.cache/clip and os.path.expanduser("~/...") must NOT be flagged
   const clipPy = `
 import os
 CACHE_DIR = os.path.expanduser("~/.cache/clip")
@@ -134,7 +127,6 @@ ALT_CACHE = "~/.cache"
 `;
   assert.equal(auditReplicationScript({ path: "src/clip/clip.py", content: clipPy }).length, 0);
 
-  // FP 3 (QueryStream / Game-RL / FETA): open-weights model definitions & non-API scripts mentioning llm/gpt must NOT trigger LLM provenance warning
   const hfModelPy = `
 class Qwen2_5_VLForConditionalGeneration:
     # Compatible with llama / gpt style decoding
@@ -156,7 +148,6 @@ def main(args):
     0,
   );
 
-  // FP 4 (lrgb): ../../ from a file 2 directories deep (graphgps/loader/data-stats.ipynb) stays inside repo root!
   const nestedNb = JSON.stringify({
     cells: [{ cell_type: "code", source: ["ds = VOCSuperpixels(root='../../datasets/VOCSuperpixels')\n"] }],
   });
@@ -165,7 +156,6 @@ def main(args):
     0,
   );
 
-  // TPs (PCRIL, VSOR, RED, FLUB) MUST still be caught via github-audit wiring!
   const ghFindings = auditReplicationFindingsForGithub([
     {
       name: "settings.py",
@@ -219,10 +209,6 @@ python train.py --config configs/default.yaml
   assert.ok(econAuto.diagnostics.some((d) => d.checkType === "ssde_readme_missing_sections"));
 });
 
-// ============================================================================
-// 2. social-science-data-editors/readme-bot SSDE README conformance
-// ============================================================================
-
 test("readme-bot: complete SSDE README scores 1.0 with 0 diagnostics; incomplete template triggers expected flags", () => {
   const completeReadme = `
 # Overview
@@ -270,10 +256,6 @@ Run code/main.do to reproduce results.
   assert.ok(types.has("ssde_readme_missing_seed_note"));
 });
 
-// ============================================================================
-// 3. ASSERT-KTH/osaudit mechanical number traceability
-// ============================================================================
-
 test("osaudit: traces exact/derived numbers, catches untraced/mismatched derivations, and flags dense chance matches", () => {
   const results = {
     "survey.total": 400,
@@ -300,7 +282,6 @@ test("osaudit: traces exact/derived numbers, catches untraced/mismatched derivat
   assert.ok(untraced && untraced.message.includes("survey.passed / survey.total"));
   assert.ok(rep.diagnostics.some((d) => d.checkType === "osaudit_derive_mismatch"));
 
-  // Dense results table triggers osaudit_chance_match (> 5 of 10 adjacent integers present)
   const denseResults = {};
   for (let k = 1; k <= 30; k += 1) denseResults[`row_${k}`] = k;
   const denseRep = auditPaperNumbersAgainstResults(
@@ -311,13 +292,7 @@ test("osaudit: traces exact/derived numbers, catches untraced/mismatched derivat
   assert.ok(denseRep.diagnostics.some((d) => d.checkType === "osaudit_chance_match"));
 });
 
-// ============================================================================
-// 4. asheshrambachan/HonestDiD Rambachan-Roth sensitivity bounds
-// ============================================================================
-
 test("HonestDiD: exact Delta^RM(Mbar) & Delta^SD(M) bounds and breakdown points on clean vs fragile event studies", () => {
-  // Clean strong effect: pre-betas tiny (max jump = 0.02), post beta_1 = 0.25, SE = 0.03
-  // RM breakdown point = 0.25 / 0.02 = 12.5; CI breakdown = (0.25 - 1.96*0.03) / 0.02 = 9.56
   const strong = computeHonestDiDBounds({
     preBetas: [-0.01, 0.01, -0.01],
     postBetas: [0.25, 0.28],
@@ -328,8 +303,6 @@ test("HonestDiD: exact Delta^RM(Mbar) & Delta^SD(M) bounds and breakdown points 
   assert.ok(strong.rmBreakdownCi > 9.5);
   assert.equal(strong.diagnostics.length, 0);
 
-  // Fragile event study: pre-period jump = 0.20, post beta_1 = 0.12, SE = 0.04 (t = 3.0 looks significant!)
-  // CI breakdown = (0.12 - 1.95996*0.04) / 0.20 = 0.208 < 0.5 -> flags fragile parallel trends!
   const fragile = computeHonestDiDBounds({
     preBetas: [-0.20, -0.20],
     postBetas: [0.12],
@@ -342,16 +315,10 @@ test("HonestDiD: exact Delta^RM(Mbar) & Delta^SD(M) bounds and breakdown points 
     fragile.diagnostics.some((d) => d.checkType === "honestdid_fragile_parallel_trends"),
     "Expected fragile parallel-trends diagnostic",
   );
-  // Delta^SD(M=0): linear extrapolation of lastPreSlope = 0 - (-0.20) = +0.20 shifts center to 0.12 - 0.20 = -0.08
   assert.ok(Math.abs(fragile.sdGrid[0].lb - -0.08) < 1e-9);
 });
 
-// ============================================================================
-// 5. syrgkanislab/omvb causal-ML OVB sensitivity bounds & exact RV
-// ============================================================================
-
 test("omvb: exact sensitivity bounds, analytical RV, and LinearDML sample-residual parity", () => {
-  // Analytical check: theta = 2.0, S = 1.0, eta_Y^2 = 0.2, eta_A^2 = 0.2 => C_A^2 = 0.25 => bias = sqrt(0.05)
   const res = computeOmvbSensitivityBounds({
     theta: 2.0,
     sigmaSq: 1.0,
@@ -362,12 +329,10 @@ test("omvb: exact sensitivity bounds, analytical RV, and LinearDML sample-residu
   });
   assert.ok(Math.abs(res.biasBound - Math.sqrt(0.05)) < 1e-12);
   assert.equal(res.includesNull, false);
-  // Check exact RV satisfies S * sqrt(RV^2 / (1 - RV)) == |theta|
   const rv = computeOmvbRobustnessValue(2.0, 1.0, 0);
   const checkBias = 1.0 * Math.sqrt((rv * rv) / (1 - rv));
   assert.ok(Math.abs(checkBias - 2.0) < 1e-12);
 
-  // Fragile estimate (RV < 2%) triggers omvb_low_robustness_value warning
   const fragileOmvb = computeOmvbSensitivityBounds({
     theta: 0.01,
     sigmaSq: 1.0,
@@ -379,7 +344,6 @@ test("omvb: exact sensitivity bounds, analytical RV, and LinearDML sample-residu
   assert.ok(fragileOmvb.robustnessValue < 0.02);
   assert.ok(fragileOmvb.diagnostics.some((d) => d.checkType === "omvb_low_robustness_value"));
 
-  // Sample-level LinearDML residual test: yRes = 2 * tRes + noise
   const tRes = [-2, -1, 1, 2, -2, -1, 1, 2];
   const yRes = [-3.9, -2.1, 2.1, 3.9, -4.1, -1.9, 1.9, 4.1];
   const dml = computeDmlResidualsSensitivity(yRes, tRes, 0.05, 0.05, 0.05);

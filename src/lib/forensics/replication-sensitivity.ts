@@ -35,11 +35,6 @@ export interface ReplicationDiagnostic {
   details?: Record<string, string | number | boolean>;
 }
 
-// ============================================================================
-// 1. reproai: Stata / R / Python Replication-Package Static Auditor
-//    Credit: reproai/reproai@ecc4867 (MIT, Leo Yang Yang & Yiqing Xu)
-// ============================================================================
-
 export type ScriptLanguage = "stata" | "r" | "python" | "unknown";
 
 export interface ReplicationScriptInput {
@@ -364,7 +359,6 @@ export function auditReplicationScript(input: ReplicationScriptInput): Replicati
     }
   }
 
-  // Exhibit-section export check (D1): labeled Table/Figure section should emit an export call.
   const sections: Array<{ kind: "table" | "figure"; label: string; start: number; end: number }> = [];
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i] ?? "";
@@ -439,11 +433,6 @@ export function auditReplicationPackage(
     diagnostics,
   };
 }
-
-// ============================================================================
-// 2. readme-bot: Social Science Data Editors (SSDE) Template README Auditor
-//    Credit: social-science-data-editors/readme-bot@22fadf6 (MIT, SSDE)
-// ============================================================================
 
 export interface ReadmeAuditReport {
   applicable: boolean;
@@ -624,11 +613,6 @@ export function auditReplicationReadme(
   };
 }
 
-// ============================================================================
-// 3. osaudit: Mechanical Number-to-Results Traceability & Chance-Match Guard
-//    Credit: ASSERT-KTH/osaudit@ac0540e (MIT, Martin Monperrus)
-// ============================================================================
-
 export interface PrintedNumberClaim {
   raw: string;
   value: number;
@@ -768,8 +752,6 @@ export function auditPaperNumbersAgainstResults(
       continue;
     }
 
-    // osaudit chance-match check: if > 5 of the 10 nearest rounding-grid neighbors also match directly,
-    // the results table is too dense for a direct match to prove provenance without an explicit derivation.
     const step = 10 ** -claim.decimals;
     let neighbourHits = 0;
     const halfSpan = OSAUDIT_NEIGHBOURS / 2;
@@ -808,25 +790,13 @@ export function auditPaperNumbersAgainstResults(
   };
 }
 
-// ============================================================================
-// 4. HonestDiD: Rambachan & Roth (2023) Parallel-Trends Sensitivity Bounds
-//    Credit: asheshrambachan/HonestDiD@6813f02 (MIT, HonestDiD authors)
-// ============================================================================
-
 export interface HonestDiDInput {
-  /** Pre-treatment event-study coefficients ordered chronologically [beta_{-K}, ..., beta_{-1}] (beta_0 = 0 omitted). */
   preBetas: number[];
-  /** Post-treatment event-study coefficients ordered chronologically [beta_1, ..., beta_T]. */
   postBetas: number[];
-  /** Non-negative target weights l over post periods (defaults to [1, 0, ..., 0] for first post period). */
   lVec?: number[];
-  /** Optional standard error of l' * beta_post for confidence-set breakdown (normal approximation). */
   postSe?: number;
-  /** Significance level alpha for CI breakdown (default 0.05). */
   alpha?: number;
-  /** Mbar grid for Delta^RM(Mbar) relative magnitudes (default [0, 0.5, 1, 1.5, 2]). */
   mbarGrid?: number[];
-  /** M grid for Delta^SD(M) smoothness (default [0, 0.01, 0.02, 0.05]). */
   mSmoothGrid?: number[];
 }
 
@@ -856,7 +826,6 @@ export interface HonestDiDReport {
 }
 
 function invNormCdfApprox(p: number): number {
-  // Peter John Acklam rational approximation (max abs error < 1.15e-9).
   if (p <= 0 || p >= 1) return Number.NaN;
   const a1 = -3.969683028665376e1;
   const a2 = 2.209460984245205e2;
@@ -914,7 +883,6 @@ export function computeHonestDiDBounds(input: HonestDiDInput): HonestDiDReport {
     sdQuadraticWeightSum += Math.abs(l) * ((t * (t + 1)) / 2);
   }
 
-  // Pre-period first differences with delta_0 = 0: [beta_{-K}, ..., beta_{-1}, 0].
   const preWithZero = [...preBetas, 0];
   let maxPreFirstDiff = 0;
   for (let i = 1; i < preWithZero.length; i += 1) {
@@ -922,7 +890,7 @@ export function computeHonestDiDBounds(input: HonestDiDInput): HonestDiDReport {
     if (diff > maxPreFirstDiff) maxPreFirstDiff = diff;
   }
   const lastPreBeta = preBetas.length > 0 ? (preBetas[preBetas.length - 1] ?? 0) : 0;
-  const lastPreSlope = 0 - lastPreBeta; // delta_0 - delta_{-1}
+  const lastPreSlope = 0 - lastPreBeta;
 
   const alpha = input.alpha ?? 0.05;
   const zCrit = invNormCdfApprox(1 - alpha / 2);
@@ -948,8 +916,6 @@ export function computeHonestDiDBounds(input: HonestDiDInput): HonestDiDReport {
     rmGrid.push(row);
   }
 
-  // Linear extrapolation of last pre-trend slope for Delta^SD(M):
-  // delta_t in [t * lastPreSlope - M * t*(t+1)/2, t * lastPreSlope + M * t*(t+1)/2]
   let linearTrendShift = 0;
   for (let i = 0; i < numPost; i += 1) {
     linearTrendShift += (lVec[i] ?? 0) * (i + 1) * lastPreSlope;
@@ -1034,16 +1000,10 @@ export function computeHonestDiDBounds(input: HonestDiDInput): HonestDiDReport {
   };
 }
 
-// ============================================================================
-// 5. omvb: Debiased / LinearDML Omitted-Variable-Bias Sensitivity Bounds
-//    Credit: syrgkanislab/omvb@6bd97d8 (MIT, Victor Syrgkanis et al.)
-// ============================================================================
-
 export interface OmvbSummaryInput {
   theta: number;
   sigmaSq: number;
   nuSq: number;
-  /** "dr" uses S = sqrt(sigmaSq * nuSq); "dml" uses S = sqrt(sigmaSq / nuSq) (matches omvb/sensitivity.py). */
   mode?: "dr" | "dml";
   etaYSq: number;
   etaASq: number;
@@ -1070,7 +1030,6 @@ export interface DmlResidualsSensitivityResult extends OmvbSensitivityResult {
   ciIncludesNull: boolean;
 }
 
-/** Exact analytical solution to S * sqrt(t^2 / (1 - t)) = |theta - nullValue| for t in [0, 1). */
 export function computeOmvbRobustnessValue(
   theta: number,
   scaleS: number,
@@ -1123,7 +1082,6 @@ export function computeOmvbSensitivityBounds(input: OmvbSummaryInput): OmvbSensi
   };
 }
 
-/** Sample-level LinearDML sensitivity bounds mirroring syrgkanislab/omvb/sensitivity.py::dml_sensitivity_bounds_single. */
 export function computeDmlResidualsSensitivity(
   yRes: number[],
   tRes: number[],
@@ -1207,7 +1165,7 @@ export function computeDmlResidualsSensitivity(
   const seTheta = Math.sqrt(sumPsiTheta2 / (n * n));
   const seUpper = Math.sqrt(sumPhiPlus2 / (n * n));
   const seLower = Math.sqrt(sumPhiMinus2 / (n * n));
-  const zCrit = invNormCdfApprox(1 - alpha); // one-sided for lower & upper bounds, matching omvb/sensitivity.py line 172
+  const zCrit = invNormCdfApprox(1 - alpha);
   const ciLower = base.lower - zCrit * seLower;
   const ciUpper = base.upper + zCrit * seUpper;
 
