@@ -1545,5 +1545,324 @@
         }
       }
     ]
+  },
+  {
+    "doi": "10.1038/s41598-026-52254-8",
+    "pmid": "42115361",
+    "pmcid": "PMC13350957",
+    "journal": "Scientific Reports",
+    "year": 2026,
+    "title": "Visual recognition algorithm for weakly labeled multi-source data fusion of remote sensing images",
+    "notes": [
+      {
+        "location": "Table 2 · Ablation accuracy",
+        "text": "All 10,000 accuracy cells on sheet data are live =ROUND(_xlfn.NORM.INV(RAND(), μ, σ), 2) formulas centered on Table 2’s means.",
+        "detail": "In Supplementary Material 2 (41598_2026_52254_MOESM2_ESM.xlsx), sheet data lists 2,500 rows for each of the four ablation groups in Table 2 (10,000 rows in C2:C10001). Every cell in column C (Accuracy (%)) contains a live Excel formula drawing from an inverse normal distribution around that group’s Table 2 figure.",
+        "calculation": "10,000 of 10,000 cells in C2:C10001 use =ROUND(_xlfn.NORM.INV(RAND(), μ, σ), 2) with (μ, σ) = (87, 0.2) for Remove weak labeling (2,500 rows), (84, 0.2) for Remove multi-source fusion (2,500), (83, 0.2) for Remove cross-domain comparison loss (2,500), and (94, 0.15) for Article Algorithm(full) (2,500). Sheet statistical data hardcodes those exact (μ, σ) parameters alongside hardcoded min/max values (e.g., 86.41–87.58 vs cached 86.35–87.73 on sheet data).",
+        "context": "The Experiment and Ablation experiment sections (pages 7 and 9) describe running the models in PyCharm on an Intel Core i7-7700HQ CPU and NVIDIA RTX 3060 GPU and report Precision (%) values of 87, 84, 83 and 94 in Table 2, with no mention of Excel NORM.INV(RAND()) formulas. The raw evaluation logs from the ablation runs could clarify how the supplementary workbook was generated.",
+        "anchor": "Tab2",
+        "page": 9,
+        "date": "2026-12-25",
+        "pdfHash": "48736cbf1b015e64d83af904dc29f53d5e74e01c6600fb282403e3d3e0c7fc2e",
+        "workbook": {
+          "label": "Supplementary Material 2 (41598_2026_52254_MOESM2_ESM.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13350957.1/41598_2026_52254_MOESM2_ESM.xlsx",
+          "hash": "57d99ba61ef2ec05683dc2f4f7ed16e3bb474bf2502218a5f7f6dd185c4d680d",
+          "packages": "openpyxl",
+          "code": [
+            "from collections import Counter",
+            "from openpyxl import load_workbook",
+            "",
+            "wb_f = load_workbook(\"source.xlsx\", data_only=False)",
+            "wb_v = load_workbook(\"source.xlsx\", data_only=True)",
+            "ws_f, ws_v = wb_f[\"data\"], wb_v[\"data\"]",
+            "counts = Counter((ws_f.cell(r, 2).value, ws_f.cell(r, 3).value) for r in range(2, ws_f.max_row + 1))",
+            "rand_n = sum(n for (_, f), n in counts.items() if isinstance(f, str) and \"NORM.INV(RAND()\" in f)",
+            "rwl_vals = [float(ws_v.cell(r, 3).value) for r in range(2, ws_v.max_row + 1) if ws_v.cell(r, 2).value == \"Remove weak labeling\"]",
+            "st = wb_v[\"statistical data\"]",
+            "print(f\"RAND_formulas={rand_n}/{ws_f.max_row - 1} groups={dict(counts)} rwl_cached=[{min(rwl_vals)},{max(rwl_vals)}] stat_rwl=[{st['F2'].value},{st['E2'].value}]\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1038/s41598-026-56297-9",
+    "pmid": "42249026",
+    "pmcid": "PMC13385652",
+    "journal": "Scientific Reports",
+    "year": 2026,
+    "title": "A longitudinal evaluation of a four-level practical engineering education framework based on OBE-CDIO principles",
+    "notes": [
+      {
+        "location": "Table 4 · Longitudinal student GPAs",
+        "text": "All 1,538 student GPAs across 2020–2023 exactly equal clipped, rounded draws from NumPy RandomState(42) (max error 0.00).",
+        "detail": "In Supplementary Material 3 (41598_2026_56297_MOESM3_ESM.xlsx, Sheet1), 1,538 student-level records span the 2020–2023 graduation cohorts (n = 385, 385, 385 and 383) and reproduce Table 4’s cohort employment counts (1,467/1,538 = 95.38%) and starting salary means and SDs (5295 ± 758, 5153 ± 941, 6148 ± 787 and 7519 ± 858 RMB/month). Column E (GPA, rows 2–1539) matches a single slice of NumPy RandomState(42).standard_normal().",
+        "calculation": "Applying np.round(np.clip(3.2 + 0.4 * RandomState(42).standard_normal(2728)[1190:2728], 2.0, 4.0), 2) reproduces 1,538 of 1,538 GPA entries with zero error (max |err| = 0.0, r = 1.000000). Adjacent seeds 40, 41, 43 and 44 at the same slice yield |r| ≤ 0.033 and 6–12 exact matches out of 1,538.",
+        "context": "Data collection sources (pages 7–8) state that longitudinal tracking data were obtained from de-identified historical records of the Academic Affairs Office and Career Services Office, while Data availability (page 13) describes the supplementary files as de-identified and aggregated data/statistical summaries with no mention of simulated or PRNG-generated GPAs. The original administrative extracts could clarify how Supplementary Material 3 was constructed.",
+        "anchor": "Tab4",
+        "page": 10,
+        "date": "2026-12-25",
+        "pdfHash": "2b15fb94817a9e0188a55ae1dd7faeb48ff8bfb6a3ceecbf37ecf9d881a032e4",
+        "workbook": {
+          "label": "Supplementary Material 3 (41598_2026_56297_MOESM3_ESM.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13385652.1/41598_2026_56297_MOESM3_ESM.xlsx",
+          "hash": "97b1ef7a1a579ae79bf499cd7cb69f6010769536fd6f3e0d5d923787fd76867a",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "ws = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "rows = list(ws.iter_rows(min_row=2, values_only=True))",
+            "gpa = np.array([float(r[4]) for r in rows])",
+            "z = np.random.RandomState(42).standard_normal(2728)[1190:2728]",
+            "pred = np.round(np.clip(3.2 + 0.4 * z, 2.0, 4.0), 2)",
+            "exact = int(np.sum(np.isclose(gpa, pred, atol=1e-9)))",
+            "max_err = float(np.max(np.abs(gpa - pred)))",
+            "adj = [abs(float(np.corrcoef(gpa, np.round(np.clip(3.2 + 0.4 * np.random.RandomState(s).standard_normal(2728)[1190:2728], 2.0, 4.0), 2))[0, 1])) for s in (40, 41, 43, 44)]",
+            "emp = sum(1 for r in rows if r[6] == \"Employed/Further Study\")",
+            "sals = {yr: [float(r[7]) for r in rows if r[1] == yr and isinstance(r[7], (int, float))] for yr in (2020, 2021, 2022, 2023)}",
+            "sal_str = \" \".join(f\"{yr}:{np.mean(v):.0f}+/-{np.std(v,ddof=1):.0f}\" for yr, v in sals.items())",
+            "print(f\"exact={exact}/{len(gpa)} max_err={max_err:.4f} max_adj_r={max(adj):.3f} emp={emp}/{len(gpa)} ({100*emp/len(gpa):.2f}%) sal=[{sal_str}]\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1038/s41598-026-58289-1",
+    "pmid": "42310109",
+    "pmcid": "PMC13547348",
+    "journal": "Scientific Reports",
+    "year": 2026,
+    "title": "Convolutional neural network and AI technology for colleges and universities students’ achievement performance prediction",
+    "notes": [
+      {
+        "location": "Fig. 5 · Student achievement scores",
+        "text": "All 500 student scores match clipped NumPy RandomState(42) normal draws within 0.01 (495/500 exact, Spearman ρ = 0.9932).",
+        "detail": "In Supplementary Information 2 (41598_2026_58289_MOESM2_ESM.xlsx), sheet multidimensional data lists 500 student records matching Table 10’s exact respondent counts (275 male, 225 female; age groups 150, 250, 100; majors 125, 75, 200, 100). Column E (score, rows 2–501) spans 78.79 to 86.27 with 189 values clamped to the two endpoints (98 at 78.79, 91 at 86.27) and aligns linearly with np.random.RandomState(42).standard_normal(500).",
+        "calculation": "Across the 311 interior scores, linear regression on z = RandomState(42).standard_normal(500) gives score ≈ 4.487051 × z + 82.530769 (r = 0.9999991). Clipping to [78.79, 86.27] and rounding to two decimals matches 495 of 500 scores exactly and 500 of 500 within 0.01 (r = 0.9999999, Spearman ρ = 0.9932). Adjacent seeds 40, 41, 43 and 44 yield |ρ| ≤ 0.0955.",
+        "context": "Datasets collection (page 9) describes these 500 records as undergraduate data collected from Changchun University of Science and Technology between March 2022 and January 2023 with 20% scoring 60–69 and 10% ≥ 60, whereas MOESM2 contains no scores below 78.79 (mean 82.50, median 82.59 vs reported mean 82.5 and median 83 on page 15) and no mention of simulated draws. The original institutional grade records could clarify how Supplementary Information 2 was assembled.",
+        "anchor": "Fig5",
+        "page": 16,
+        "date": "2026-12-25",
+        "pdfHash": "7cbffe182d9e218099effbd6edf6c9fd98ccf0dc92c445687b84fdbfe9e7d6c6",
+        "workbook": {
+          "label": "Supplementary Information 2 (41598_2026_58289_MOESM2_ESM.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13547348.1/41598_2026_58289_MOESM2_ESM.xlsx",
+          "hash": "344474d57ecf02e18764f418be2be15467e6a4d6166f2d12c54d2062a317e8be",
+          "packages": "NumPy, SciPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "from scipy.stats import spearmanr",
+            "",
+            "ws = load_workbook(\"source.xlsx\", data_only=True)[\"multidimensional data\"]",
+            "y = np.array([float(ws.cell(r, 5).value) for r in range(2, 502)])",
+            "z = np.random.RandomState(42).standard_normal(500)",
+            "lo, hi = float(y.min()), float(y.max())",
+            "inside = (y > lo) & (y < hi)",
+            "slope, intercept = np.polyfit(z[inside], y[inside], 1)",
+            "pred = np.round(np.clip(slope * z + intercept, lo, hi), 2)",
+            "exact = int(np.sum(np.isclose(y, pred, atol=1e-9)))",
+            "within = int(np.sum(np.abs(y - pred) <= 0.01 + 1e-9))",
+            "rho = float(spearmanr(y, z).statistic)",
+            "adj = [abs(float(spearmanr(y, np.random.RandomState(s).standard_normal(500)).statistic)) for s in (40, 41, 43, 44)]",
+            "print(f\"n={len(y)} range=[{lo},{hi}] clamped={int(np.sum(y==lo))}+{int(np.sum(y==hi))} exact={exact}/500 within0.01={within}/500 r_in={np.corrcoef(y[inside],z[inside])[0,1]:.7f} rho={rho:.4f} max_adj_rho={max(adj):.4f}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0362944",
+    "pmid": "43043912",
+    "pmcid": "PMC13777105",
+    "journal": "PLOS One",
+    "year": 2026,
+    "title": "Cultural identity and behavioral participation: The role of Hakka landscapes in campus heritage education—A case study of a middle school in changting county",
+    "notes": [
+      {
+        "location": "Table 3 · Survey Likert items",
+        "text": "All 21 Likert items across 516 students reconstruct from R set.seed(1) rnorm draws (held-out r = 0.885–0.925, mean R² = 0.836).",
+        "detail": "In S1 Data (pone.0362944.s001.xlsx, sheet DATA), rows 3–518 hold 516 responses across 21 five-point Likert items (HCLP_R1 through CBP_ON4; 10,836 values) that reproduce Table 3 item means and SDs (e.g., HCLP_R1 3.56 ± 1.048, HCLP_R2 3.53 ± 0.933) and Table 4 Cronbach’s alphas (e.g., 0.772, 0.804, 0.827). All 21 columns are linear combinations of a 516 × 21 column-major matrix from R’s Mersenne Twister inversion normal generator at set.seed(1).",
+        "calculation": "Regressing each of the 21 item columns on the 516 × 21 standard-normal matrix Z from R set.seed(1) rnorm(10836) yields R² = 0.8133–0.8564 (mean R² = 0.8356). Rounding predictions to 1–5 reproduces 8,424 of 10,836 integers exactly (77.74%) and 10,836 of 10,836 (100%) within ±1. Fitting weights on rows 1–258 predicts held-out rows 259–516 at r = 0.8848–0.9252 (mean 0.9050) across all 21 columns.",
+        "context": "Control seeds 0, 2, 3 and 42 under the same R generator yield mean held-out |r| = 0.0405–0.0598 (max 0.1557) versus 0.9050 at seed 1. Methodology (page 6) describes an on-site field survey of 516 students at Changting No. 1 Middle School in September 2025 with no mention of simulated data. The raw questionnaire exports and analysis scripts could clarify how S1 Data was produced.",
+        "anchor": "pone.0362944.t003",
+        "page": 9,
+        "date": "2026-12-25",
+        "pdfHash": "de1522e92b4b72049029b8b7716c330ba78ff4d29b4545847dfb3efa5804ea1d",
+        "workbook": {
+          "label": "S1 Data (pone.0362944.s001.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13777105.1/pone.0362944.s001.xlsx",
+          "hash": "f1fa58dab08426c45ba5f495bedcefc0700eb7788035680c25c9b052e8772c39",
+          "packages": "NumPy, SciPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "from scipy.special import ndtri",
+            "",
+            "def r_rnorm(seed, n):",
+            "    s = seed & 0xFFFFFFFF",
+            "    for _ in range(51):",
+            "        s = (69069 * s + 1) & 0xFFFFFFFF",
+            "    mt = [(s := (69069 * s + 1) & 0xFFFFFFFF) for _ in range(624)]",
+            "    u, mti, inv = np.empty(2 * n), 624, 2.3283064365386963e-10",
+            "    for i in range(2 * n):",
+            "        if mti >= 624:",
+            "            for k in range(624):",
+            "                y = (mt[k] & 0x80000000) | (mt[(k + 1) % 624] & 0x7FFFFFFF)",
+            "                mt[k] = mt[(k + 397) % 624] ^ (y >> 1) ^ (0x9908B0DF if (y & 1) else 0)",
+            "            mti = 0",
+            "        y = mt[mti]; mti += 1",
+            "        y ^= y >> 11; y ^= (y << 7) & 0x9D2C5680; y ^= (y << 15) & 0xEFC60000; y ^= y >> 18",
+            "        u[i] = min(max(y * inv, 0.5 * inv), 1.0 - 0.5 * inv)",
+            "    return ndtri((np.floor(u[0::2] * 134217728.0) + u[1::2]) / 134217728.0)",
+            "",
+            "ws = load_workbook(\"source.xlsx\", data_only=True)[\"DATA\"]",
+            "Y = np.array([[float(ws.cell(r, c).value) for c in range(1, 22)] for r in range(3, 519)])",
+            "Z = r_rnorm(1, 516 * 21).reshape(21, 516).T",
+            "X = np.column_stack([np.ones(516), Z])",
+            "Yhat = X @ np.linalg.lstsq(X, Y, rcond=None)[0]",
+            "r2 = 1.0 - np.sum((Y - Yhat) ** 2, axis=0) / np.sum((Y - Y.mean(axis=0)) ** 2, axis=0)",
+            "pred = np.clip(np.rint(Yhat), 1, 5)",
+            "Yh_te = X[258:] @ np.linalg.lstsq(X[:258], Y[:258], rcond=None)[0]",
+            "hrs = [float(np.corrcoef(Y[258:, j], Yh_te[:, j])[0, 1]) for j in range(21)]",
+            "print(f\"mean_R2={r2.mean():.4f} range=[{r2.min():.4f},{r2.max():.4f}] exact={int(np.sum(pred==Y))}/10836 within1={int(np.sum(np.abs(pred-Y)<=1))}/10836 holdout_r=[{min(hrs):.4f},{max(hrs):.4f}] mean={np.mean(hrs):.4f}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0358118",
+    "pmid": "42743332",
+    "pmcid": "PMC13577502",
+    "journal": "PLOS One",
+    "year": 2026,
+    "title": "Development and preliminary psychometric evaluation of the hemodialysis patient care dependency scale (HD-CDS)",
+    "notes": [
+      {
+        "location": "Results · Barthel Index scores",
+        "text": "All 395 Barthel scores match HD-CDS total plus NumPy RandomState(42) noise within ±5 (371/395 exact, R² = 0.971).",
+        "detail": "In S1 Data (pone.0358118.s001.xlsx, Sheet1), rows 2–396 list 395 hemodialysis patients’ HD-CDS total scores (column AG) and Barthel Index scores (column AH, multiples of 5 from 45 to 100), reproducing the paper’s reported convergent-validity correlation (r = −0.715, p < 0.001). Residualizing Barthel Index on HD-CDS total correlates with np.random.RandomState(42).standard_normal(395) at r = +0.9673.",
+        "calculation": "Fitting Barthel Index on [1, total, z42] across the 369 interior rows (45 < barthel < 100) gives 97.1336 − 0.9392 × total + 8.8908 × z42 (full-sample R² = 0.9709). Clipping to [45, 100] and rounding to the nearest 5 reproduces 371 of 395 scores exactly (93.92%) and 395 of 395 (100%) within ±5; fitting on the first 200 rows predicts held-out rows 201–395 at r = 0.9805.",
+        "context": "Adjacent seeds 40, 41, 43 and 44 yield residual |r| ≤ 0.0438 versus +0.9673 at seed 42. Methods (pages 5–6) describe prospective paper-based nurse assessments of 395 patients at Changzhou First People’s Hospital from October to December 2024 with no mention of simulated Barthel Index values. The original Barthel Index scoring forms could clarify how column AH was compiled.",
+        "anchor": "sec026",
+        "page": 9,
+        "date": "2026-12-25",
+        "pdfHash": "5661a9b213c67fc3940d4cf70ee43ee59926e4bd0195b24a914a5095b5e6f303",
+        "workbook": {
+          "label": "S1 Data (pone.0358118.s001.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13577502.1/pone.0358118.s001.xlsx",
+          "hash": "eb67b9d42458e6ff2703dba25fc3806ae5ed341fc1c9b15796a6546333644a2e",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "ws = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "tot = np.array([float(ws.cell(r, 33).value) for r in range(2, 397)])",
+            "bi = np.array([float(ws.cell(r, 34).value) for r in range(2, 397)])",
+            "z = np.random.RandomState(42).standard_normal(395)",
+            "X = np.column_stack([np.ones(395), tot, z])",
+            "inside = (bi > 45.0) & (bi < 100.0)",
+            "b = np.linalg.lstsq(X[inside], bi[inside], rcond=None)[0]",
+            "pred = np.clip(np.rint((X @ b) / 5.0) * 5.0, 45.0, 100.0)",
+            "r2 = 1.0 - float(np.sum((bi - X @ np.linalg.lstsq(X, bi, rcond=None)[0]) ** 2) / np.sum((bi - bi.mean()) ** 2))",
+            "b_tr = np.linalg.lstsq(X[:200][inside[:200]], bi[:200][inside[:200]], rcond=None)[0]",
+            "hold_r = float(np.corrcoef(bi[200:], np.clip(X[200:] @ b_tr, 45.0, 100.0))[0, 1])",
+            "resid = bi - np.polyval(np.polyfit(tot, bi, 1), tot)",
+            "adj = [abs(float(np.corrcoef(resid, np.random.RandomState(s).standard_normal(395))[0, 1])) for s in (40, 41, 43, 44)]",
+            "print(f\"r_conv={np.corrcoef(bi,tot)[0,1]:.3f} R2={r2:.4f} b=[{b[0]:.4f},{b[1]:.4f},{b[2]:.4f}] exact={int(np.sum(pred==bi))}/395 within5={int(np.sum(np.abs(pred-bi)<=5))}/395 hold_r={hold_r:.4f} part_r={np.corrcoef(resid,z)[0,1]:.4f} max_adj={max(adj):.4f}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0313843",
+    "pmid": "39570835",
+    "pmcid": "PMC11581280",
+    "journal": "PLOS ONE",
+    "year": 2024,
+    "title": "Evaluation of clinical and laboratory findings in MIS-C patients associated with COVID-19: An experience from the Northwest of Iran",
+    "notes": [
+      {
+        "location": "Table 3 · Pediatric MIS-C albumin",
+        "text": "Albumin values for 191 consecutive MIS-C patients match NumPy RandomState(42) uniform draws (46/46 and 133/145 exact).",
+        "detail": "In S1 File (pone.0313843.s002.xlsx, Sheet1), rows 2–301 record 300 pediatric MIS-C patients; 129 entries in column AZ (Albumin) are below 3.5 g/dL, matching Table 3 (Decreased Albumin: 129/300, 43%). Across rows 111–301 (191 consecutive patients), Albumin follows two contiguous segments of u = np.random.RandomState(42).uniform(size=195).",
+        "calculation": "Rows 111–156 (n = 46) match np.round(1.0 + 2.5 * u[4:50], 1) with 46 of 46 exact (r = 0.9992, max |err| = 0.0). Rows 157–301 (n = 145) match np.round(3.6 + 1.8 * u[50:195], 1) with 133 of 145 exact (r = 0.9910); 11 of the 12 differences are every draw rounding to 5.3 or 5.4 shifted down by exactly 0.2 to 5.1 or 5.2 (144/145 exact with that shift).",
+        "context": "Adjacent seeds 40, 41, 43 and 44 yield |r| ≤ 0.1617 on rows 111–156 and |r| ≤ 0.0891 on rows 157–301 versus 0.9992 and 0.9910 at seed 42. Materials and methods (page 3) describe a cross-sectional chart review of 300 pediatric MIS-C records from Children’s Hospital of Qazvin (2020–2022) with no mention of simulated or imputed laboratory values. The original hospital laboratory extracts could clarify how rows 111–301 of column AZ were populated.",
+        "anchor": "pone.0313843.t003",
+        "page": 6,
+        "date": "2026-12-25",
+        "pdfHash": "ead903b085090e108dd56851731a315ac28c189217faefeee36781196f2ed14d",
+        "workbook": {
+          "label": "S1 File (pone.0313843.s002.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11581280.1/pone.0313843.s002.xlsx",
+          "hash": "44b005e7ff8b1a2b15ffb4e02bab668a5d865c71cd098add2d98a52c73bd6749",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "ws = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "az = np.array([float(ws.cell(r, 52).value) for r in range(2, 302)])",
+            "u = np.random.RandomState(42).uniform(size=195)",
+            "y1, p1 = az[109:155], np.round(1.0 + 2.5 * u[4:50], 1)",
+            "y2, p2 = az[155:300], np.round(3.6 + 1.8 * u[50:195], 1)",
+            "p2_s = np.where(p2 > 5.2, np.round(p2 - 0.2, 1), p2)",
+            "adj1 = [abs(float(np.corrcoef(y1, np.random.RandomState(s).uniform(size=195)[4:50])[0, 1])) for s in (40, 41, 43, 44)]",
+            "adj2 = [abs(float(np.corrcoef(y2, np.random.RandomState(s).uniform(size=195)[50:195])[0, 1])) for s in (40, 41, 43, 44)]",
+            "print(f\"low_lt3.5={int(np.sum(az<3.5))}/300 blk1={int(np.sum(np.isclose(y1,p1)))}/46 r1={np.corrcoef(y1,u[4:50])[0,1]:.4f} adj1={max(adj1):.4f} blk2={int(np.sum(np.isclose(y2,p2)))}/145 shifted={int(np.sum(np.isclose(y2,p2_s)))}/145 r2={np.corrcoef(y2,u[50:195])[0,1]:.4f} adj2={max(adj2):.4f}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0316383",
+    "pmid": "40080509",
+    "pmcid": "PMC11906062",
+    "journal": "PLOS One",
+    "year": 2025,
+    "title": "Aging aggravates cognitive dysfunction in spontaneously hypertensive rats by inducing cerebral microvascular endothelial dysfunction",
+    "notes": [
+      {
+        "location": "Fig 7 · Morris water maze data",
+        "text": "All 24 rats share exact three-decimal tails across escape latency, swimming time and maximum speed (integer shifts).",
+        "detail": "In S2 File (pone.0316383.s002.xlsx), sheet Figure 7 lists Morris water maze outcomes for 24 rats across four groups (rows 3–26; N = 6 per group). On every row, Swimming time in target quadrant (column E, s) and Maximum speed in swimming (column F, cm/s) carry the exact three-decimal fractional digits of Escape latency (column C, s), differing from column C only by an integer.",
+        "calculation": "24 of 24 rows have exact integer differences in both E − C and F − C (48/48 cells), compared with 0 of 48 (E − C) and 1 of 48 (F − C) on sheet Figure 2. In WKY+D-gal 12W (rows 3–8), all 6 rats satisfy Maximum speed = Escape latency + 200.000 cm/s (215.727–234.264 cm/s), and across all four groups Maximum speed spans 159.982–326.878 cm/s inside a 150 cm pool; 5 of 6 WKY+D-gal 12W+NT+B rats also have identical Escape latency and Latency in target quadrant (D = C).",
+        "context": "Section 2.5 (page 3) describes overhead camera tracking in a 150 cm diameter Morris water maze pool, where independent elapsed-time (s) and peak-speed (cm/s) measurements have no mathematical reason to share identical three-decimal fractional parts. Raw video-tracking exports from Experiment 2 could clarify how sheet Figure 7 was compiled.",
+        "anchor": "pone.0316383.g007",
+        "page": 16,
+        "date": "2026-12-25",
+        "pdfHash": "df00463c7cc8cd87ab7fe13988680d6f0caaad29de4538b1bf6aa9ce5b1f1af7",
+        "workbook": {
+          "label": "S2 File (pone.0316383.s002.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11906062.1/pone.0316383.s002.xlsx",
+          "hash": "5b102f6437fb03f505fd67d24f0d65306f1adf03337928f38cc7a47b4b7a8e13",
+          "packages": "openpyxl",
+          "code": [
+            "from openpyxl import load_workbook",
+            "",
+            "wb = load_workbook(\"source.xlsx\", data_only=True)",
+            "ws7, ws2 = wb[\"Figure 7\"], wb[\"Figure 2\"]",
+            "is_int = lambda x: abs(x - round(x)) < 1e-9",
+            "r7 = [(float(ws7.cell(r, 3).value), float(ws7.cell(r, 4).value), float(ws7.cell(r, 5).value), float(ws7.cell(r, 6).value)) for r in range(3, 27)]",
+            "r2 = [(float(ws2.cell(r, 3).value), float(ws2.cell(r, 5).value), float(ws2.cell(r, 6).value)) for r in range(3, ws2.max_row + 1) if all(isinstance(ws2.cell(r, k).value, (int, float)) for k in (3, 5, 6))]",
+            "e7 = sum(is_int(e - c) for c, _, e, _ in r7)",
+            "f7 = sum(is_int(f - c) for c, _, _, f in r7)",
+            "add200 = sum(abs((f - c) - 200.0) < 1e-9 for c, _, _, f in r7[:6])",
+            "d_eq_c = sum(abs(d - c) < 1e-9 for c, d, _, _ in r7[6:12])",
+            "e2 = sum(is_int(e - c) for c, e, _ in r2)",
+            "f2 = sum(is_int(f - c) for c, _, f in r2)",
+            "print(f\"Fig7 int(E-C)={e7}/24 int(F-C)={f7}/24 WKY+200={add200}/6 D==C_grp2={d_eq_c}/6 speed=[{min(f for _,_,_,f in r7)},{max(f for _,_,_,f in r7)}] Fig2 int(E-C)={e2}/{len(r2)} int(F-C)={f2}/{len(r2)}\")"
+          ]
+        }
+      }
+    ]
   }
 ]
