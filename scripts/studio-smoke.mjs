@@ -14,10 +14,11 @@ assert.equal(
 );
 assert.equal(
   (await post("/run", { provider: "unknown", prompt: "test" })).status,
-  403,
+  400,
 );
 const status = await (await post("/status", {})).json();
-for (const name of ["codex", "claude", "agy"]) assert.equal(typeof status[name], "boolean");
+for (const name of ["codex", "claude", "agy", "gemini", "grok", "opencode", "acp"])
+  assert.equal(typeof status[name], "boolean");
 console.log(status);
 for (const provider of process.argv.slice(2)) {
   assert.ok(status[provider]);

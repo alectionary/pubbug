@@ -26,6 +26,7 @@ reset_store() {
   curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$PUBBUG_STORE_URL/health"
 }
 case "${2:-all}" in
+  map) node scripts/map-browser.cjs; node scripts/map-return.cjs; exit 0 ;;
   monitoring) node scripts/monitoring.cjs; exit 0 ;;
   contributions) node scripts/browser.cjs; exit 0 ;;
   reading) ;;

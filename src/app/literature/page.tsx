@@ -27,7 +27,7 @@ export default async function Page() {
   const checked = sources.reduce((n,s) => n+s.checked,0);
   const indexed = sources.reduce((n,s) => n+s.indexed,0);
   return <div className="literature-index">
-    <a href="/cases">← Investigation cases</a>
+    <a href="/cases">← Investigation cases</a> · <a href="/library">Open paper library</a>
     <h1>Which later papers used the research?</h1>
     <p>Look for a passage where a later study used the original result. A citation alone doesn’t establish that connection.</p>
     {!data && <p role="status">Community submissions are temporarily unavailable.</p>}

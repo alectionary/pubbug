@@ -87,6 +87,29 @@ function parseLeadingNum(raw: string): NumVal | null {
   return null;
 }
 
+function parseSdSpread(raw: string): number | null {
+  const trimmed = raw
+    .trim()
+    .replace(/\u2212/g, "-")
+    .replace(/\u00b7/g, ".")
+    .replace(/(?<=\d),(?=\d{3}(?:\b|\.|$))/g, "");
+  const pmM = trimmed.match(
+    /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)\s*%?\s*(?:±|\+\/-|\(\s*±)\s*(\d+(?:\.\d+)?|\.\d+)\s*%?\s*\)?(?:\s*[*†‡a-c]+)?$/,
+  );
+  if (pmM?.[1]) {
+    const v = Number(pmM[1]);
+    return Number.isFinite(v) && v >= 0 ? v : null;
+  }
+  const parenM = trimmed.match(
+    /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)\s*%?\s*\(\s*(\d+(?:\.\d+)?|\.\d+)\s*%?\s*\)(?:\s*[*†‡a-c]+)?$/,
+  );
+  if (parenM?.[1]) {
+    const v = Number(parenM[1]);
+    return Number.isFinite(v) && v >= 0 ? v : null;
+  }
+  return null;
+}
+
 function parseIntCell(raw: string): number | null {
   const trimmed = raw
     .trim()
@@ -912,9 +935,12 @@ export function scanMlMccGmeanFbeta(text: string): AdvancedFinding[] {
           const row = tbl.rows[r] ?? [];
           const rowLabel = (row[0] ?? `Row ${r + 1}`).slice(0, 60);
           if (isSummaryOrDispersionRow(rowLabel)) continue;
-          const fNum = parseLeadingNum(row[fb.col] ?? "");
-          const pNum = parseLeadingNum(row[precCol] ?? "");
-          const rNum = parseLeadingNum(row[sensCol] ?? "");
+          const fRawCell = row[fb.col] ?? "";
+          const pRawCell = row[precCol] ?? "";
+          const rRawCell = row[sensCol] ?? "";
+          const fNum = parseLeadingNum(fRawCell);
+          const pNum = parseLeadingNum(pRawCell);
+          const rNum = parseLeadingNum(rRawCell);
           if (!fNum || !pNum || !rNum) continue;
           const scaled = normalizeUnitScale([fNum, pNum, rNum], hdrPct);
           if (!scaled) continue;
@@ -923,6 +949,16 @@ export function scanMlMccGmeanFbeta(text: string): AdvancedFinding[] {
           const p = pNum.val / scale;
           const rec = rNum.val / scale;
           if (p <= 0.01 || rec <= 0.01 || f <= 0.01) continue;
+          const fSd = parseSdSpread(fRawCell);
+          const pSd = parseSdSpread(pRawCell);
+          const rSd = parseSdSpread(rRawCell);
+          const hasMultiRunSd = fSd !== null && (rSd !== null || pSd !== null);
+          if (
+            hasMultiRunSd &&
+            ((rSd !== null && rSd / scale > rec) || (pSd !== null && pSd / scale > p))
+          ) {
+            continue;
+          }
           const hp = pNum.halfUlp / scale;
           const hr = rNum.halfUlp / scale;
           const hf = fNum.halfUlp / scale;

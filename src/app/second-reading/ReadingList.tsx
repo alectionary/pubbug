@@ -72,7 +72,7 @@ export function ReadingList({ items, initial, studyOnly }: { items: Reading[]; i
     </div>
     {!results.length && <p>Try a different search or choose another area.</p>}
     {task && <details className={s.details}>
-      <summary>Give a question to Codex or Claude</summary>
+      <summary>Give a question to Codex, Claude, Gemini, or Grok Build</summary>
       <label>Choose from these results
         <select value={task.id} onChange={event=>select(event.target.value)}>
           {results.map(item=><option key={item.id} value={item.id}>{item.alias || item.id} · {item.year} · {item.paper}</option>)}

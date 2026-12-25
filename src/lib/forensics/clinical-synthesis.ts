@@ -33,11 +33,6 @@ export interface ClinicalSynthesisDiagnostic {
   details?: Record<string, string | number | boolean>;
 }
 
-// ============================================================================
-// 1. PRISMA 2020 Flow-Diagram Arithmetic Conservation Auditor
-//    Credit: 871922384/medical-systematic-review-prisma-cli@faf178c (MIT)
-// ============================================================================
-
 export interface Prisma2020FlowInput {
   identified: number;
   databases?: number;
@@ -198,11 +193,6 @@ export function auditPrisma2020Flow(input: Prisma2020FlowInput): Prisma2020Audit
   };
 }
 
-// ============================================================================
-// 2. Cochrane RoB 2 / ROBINS-I / QUADAS-2 Consistency Validator
-//    Credit: mcguinlu/robvis@0c59cf1 (MIT) & prisma-cli@faf178c (MIT)
-// ============================================================================
-
 export type Rob2Level = "Low" | "Some concerns" | "High";
 export type RobinsILevel = "Low" | "Moderate" | "Serious" | "Critical" | "No information";
 export type Quadas2Level = "Low" | "Unclear" | "High";
@@ -348,10 +338,6 @@ export function auditRob2Table(studies: Rob2StudyRecord[]): Rob2AuditReport {
     const highCount = domains.filter((d) => d === "High").length;
     const concernsCount = domains.filter((d) => d === "Some concerns").length;
 
-    // Cochrane RoB 2 mandatory overall-judgment logic (Sterne et al. 2019 BMJ):
-    // 1. Any High domain => Overall MUST be High.
-    // 2. No High, >= 1 Some concerns => Overall CANNOT be Low (must be Some concerns or High).
-    // 3. All 5 domains Low => Overall MUST be Low.
     if (highCount > 0 && s.overall !== "High") {
       inconsistentStudyCount += 1;
       diagnostics.push({
@@ -425,11 +411,6 @@ export function auditRobinsITable(studies: RobinsIStudyRecord[]): ClinicalSynthe
   return diagnostics;
 }
 
-// ============================================================================
-// 3. FDAAA 2017 Applicable Clinical Trial (ACT/pACT) Compliance Auditor
-//    Credit: ebmdatalab/clinicaltrials-act-tracker@0cde3cf & bennettoxford/trialstracker@143c83a (MIT)
-// ============================================================================
-
 export type TrialComplianceStatus =
   | "not_applicable"
   | "ongoing"
@@ -478,7 +459,6 @@ function parseIsoDateUtc(raw?: string): Date | null {
     const d = new Date(`${trimmed}T00:00:00Z`);
     return Number.isNaN(d.getTime()) ? null : d;
   }
-  // ClinicalTrials.gov sometimes reports YYYY-MM; conservatively use end of month per FDAAA tracker.
   if (/^\d{4}-\d{2}$/.test(trimmed)) {
     const [yStr, mStr] = trimmed.split("-");
     const y = Number(yStr);
@@ -531,7 +511,6 @@ export function auditClinicalTrialCompliance(
   const isFdaProduct = Boolean(trial.isFdaRegulatedDrug || trial.isFdaRegulatedDevice);
   const meetsPostRuleDate = completionDate !== null && completionDate.getTime() >= fdaaaStart.getTime();
 
-  // ACT under 42 CFR 11.22(b) / FDAAA Final Rule vs. probable ACT (pACT) when FDA-regulated flag omitted
   const isApplicableClinicalTrial =
     isInterventional &&
     !isWithdrawn &&
@@ -699,11 +678,6 @@ export function auditClinicalTrialCompliance(
     diagnostics,
   };
 }
-
-// ============================================================================
-// 4. RetractoBot: Post-Retraction Citation Timing & Acknowledgment Auditor
-//    Credit: ebmdatalab/retractobot@7da1f5b (MIT, University of Oxford)
-// ============================================================================
 
 export interface CitedRetractedPaper {
   citedId: string;

@@ -80,3 +80,12 @@
 .checks {margin: 26px 0; scroll-margin-top: 90px}
 .checks .sectionTitle {margin: 0 0 14px}
 .checks > a {display: inline-block; font-size: 14px; margin-top: 14px}
+.observations summary {cursor: pointer; color: var(--accent); padding-block: 12px}
+.observations {scroll-margin-top: 90px; max-width: 76ch; margin-block: 28px}
+.observations .byline {margin-bottom: 12px}
+.observations .case {padding-block: 20px}
+.observations time {color: var(--dim)}
+.math {font-variant-numeric: tabular-nums; background: var(--paper); border-inline-start: 3px solid var(--accent); padding: 8px 14px; font-size: 17px}
+.replay pre {max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; font-size: 14px; line-height: 1.6; background: var(--paper); border: 1px solid var(--control)}
+.sourceHashes {color: var(--dim); font-size: 13px; overflow-wrap: anywhere}
+.math + p {margin-top: 12px}

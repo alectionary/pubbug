@@ -23,7 +23,7 @@ import styles from "./companion.module.css";
 export const metadata = buildMetadata({
   title: "PubBug desktop app for Mac and Windows",
   description:
-    "Download PubBug for Mac or Windows to pair Codex, Claude Code, Gemini CLI, OpenCode or Antigravity locally. Includes privacy and signing details.",
+    "Download PubBug for Mac or Windows to pair Codex, Claude Code, Gemini CLI, Grok Build, OpenCode or Antigravity locally. Includes privacy and signing details.",
   path: "/companion",
   ogImage: {
     url: "/api/og/page-companion",
@@ -47,7 +47,7 @@ export default function Page() {
           webApplicationJsonLd({
             name: "PubBug Desktop & Companion",
             description:
-              "Local desktop companion for macOS and Windows that connects Codex, Claude Code, Gemini CLI, OpenCode, and Antigravity to PubBug Audit Studio.",
+              "Local desktop companion for macOS and Windows that connects Codex, Claude Code, Gemini CLI, Grok Build, OpenCode, and Antigravity to PubBug Audit Studio.",
             path: "/companion",
             category: "UtilitiesApplication",
             operatingSystem: "macOS 14+, Windows 10/11, Linux",
@@ -75,7 +75,8 @@ export default function Page() {
         <p className={styles.lead}>
           Connect Studio to your signed-in <strong>Codex</strong>,{" "}
           <strong>Claude Code</strong>, <strong>Gemini CLI</strong>,{" "}
-          <strong>OpenCode</strong>, or <strong>Antigravity</strong> account.
+          <strong>Grok Build</strong>, <strong>OpenCode</strong>, or{" "}
+          <strong>Antigravity</strong> account.
           The companion runs locally on your computer. When you request a cloud
           review, your AI provider receives the paper text and any reviews you
           include. <a href="#privacy">What gets shared?</a>
@@ -87,7 +88,7 @@ export default function Page() {
           <h2 className={styles.sectionTitle}>Download for your computer</h2>
           <p className={styles.sectionSub}>
             Each installer bundles Node and Codex and automatically detects
-            Claude Code, Gemini CLI, OpenCode, or Antigravity when installed.
+            Claude Code, Gemini CLI, Grok Build, OpenCode, or Antigravity when installed.
           </p>
         </div>
 
@@ -150,7 +151,7 @@ export default function Page() {
             <ArrowRight size={13} aria-hidden="true" />
           </a>
           <a className={styles.nextLink} href="/agents">
-            Connect via MCP (T3 Code, Claude, Codex)
+            Connect via MCP (Claude, Codex, Gemini, Grok Build, Antigravity)
             <ArrowRight size={13} aria-hidden="true" />
           </a>
         </div>

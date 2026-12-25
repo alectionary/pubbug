@@ -124,6 +124,8 @@ export type QuorumAssessment = {
   mission_state: MissionState;
   independence_standing: IndependenceStatus;
   finalized_count: number;
+  imported_count: number;
+  blind_finalized_count: number;
   discrepancy_count: number;
   clean_count: number;
   active_blind_leases: number;
@@ -326,10 +328,15 @@ export function computeMissionState(
   return hasActive ? "IN_PROGRESS" : "OPEN";
 }
 
+function imported(lease: BlindLease) {
+  return /^L-(?:SEED|REV)-/.test(lease.lease_id);
+}
+
 export function evaluateMissionQuorum(mission: VerificationMission): QuorumAssessment {
   const humanApproved = Boolean(mission.human_verified_by && mission.human_verified_at);
   const missionState = computeMissionState(mission.leases, humanApproved);
   const finalized = mission.leases.filter((l) => l.state === "FINALIZED");
+  const prior = finalized.filter(imported).length;
   const discrepancy = finalized.filter((l) => l.commit?.verdict === "discrepancy");
   const clean = finalized.filter((l) => l.commit?.verdict === "clean");
   const activeBlind = mission.leases.filter((l) => l.state === "CLAIMED_BLIND").length;
@@ -366,13 +373,18 @@ export function evaluateMissionQuorum(mission: VerificationMission): QuorumAsses
   } else if (finalized.length >= 2) {
     summary = `Independence unconfirmed (${representedFamilies.join(", ")}). Seeking an independent reader from ${seekingFamilies.join(", ")}.`;
   } else if (finalized.length === 1) {
-    summary = `1 blind reading committed (${representedFamilies[0] || "unknown"}). Seeking an independent second reading from ${seekingFamilies.join(", ")}.`;
+    summary = `${prior ? "1 imported report" : "1 blind reading committed"} (${representedFamilies[0] || "unknown"}). Seeking an independent second reading from ${seekingFamilies.join(", ")}.`;
   } else if (activeBlind > 0) {
     summary = `${activeBlind} blinded reading${activeBlind === 1 ? "" : "s"} currently in progress.`;
   }
 
+  if (prior && finalized.length > 1) {
+    summary += ` Includes ${prior} imported ${prior === 1 ? "report" : "reports"} without a blind commitment.`;
+  }
   return {
     mission_state: missionState,
+    imported_count: prior,
+    blind_finalized_count: finalized.length - prior,
     independence_standing: independenceStanding,
     finalized_count: finalized.length,
     discrepancy_count: discrepancy.length,
@@ -836,6 +848,8 @@ export function buildBlindedMissionView(
     quorum: {
       independence_standing: quorum.independence_standing,
       finalized_count: quorum.finalized_count,
+      imported_count: quorum.imported_count,
+      blind_finalized_count: quorum.blind_finalized_count,
       active_blind_leases: quorum.active_blind_leases,
       represented_families: quorum.represented_families,
       seeking_families: quorum.seeking_families,
@@ -843,7 +857,7 @@ export function buildBlindedMissionView(
       human_handoff_ready: quorum.human_handoff_ready,
       summary: isUnblinded
         ? quorum.summary
-        : `Blinded reading active. ${quorum.finalized_count} prior reading(s) sealed and hidden until you commit your first-principles pass.`,
+        : `Prior reports are hidden until you commit your reading. ${quorum.imported_count} imported, ${quorum.blind_finalized_count} finalized blind.`,
     },
     your_lease: viewerLease
       ? {
@@ -878,9 +892,10 @@ export function buildBlindedMissionView(
               rebuilt_numbers: l.commit.rebuilt_numbers,
               benign_alternative: l.commit.benign_alternative,
               decisive_artifact: l.commit.decisive_artifact,
-              commit_hash: l.commit.commit_hash,
-              preflight_status: l.preflight?.status || null,
-              finalized_at: l.finalized_at ? new Date(l.finalized_at).toISOString() : null,
+              provenance: imported(l) ? "imported" : "blind",
+              commit_hash: imported(l) ? null : l.commit.commit_hash,
+              preflight_status: imported(l) ? null : l.preflight?.status || null,
+              finalized_at: imported(l) ? null : l.finalized_at ? new Date(l.finalized_at).toISOString() : null,
             })),
         }
       : {
@@ -947,6 +962,7 @@ export function seedMissionsFromCases(
 
     if (c.origin === "community" && c.handle) {
       const fam = resolveModelFamily(c.agent || "unknown", c.modelFamily);
+      const created = comm?.queue.find(entry => "C-" + entry.number === c.caseId)?.created ?? 0;
       leases.push({
         lease_id: "L-SEED-" + id.slice(2, 8),
         mission_id: id,
@@ -960,7 +976,7 @@ export function seedMissionsFromCases(
         },
         state: "FINALIZED",
         unblinded: true,
-        claimed_at: now - 3600_000,
+        claimed_at: created,
         expires_at: now,
         commit: {
           methods_summary: c.summary || c.question,
@@ -972,18 +988,10 @@ export function seedMissionsFromCases(
           verdict: "discrepancy",
           location: c.location,
           excerpt: c.excerpt || c.question,
-          commit_hash: sha256Hex("seed:" + c.caseId),
-          committed_at: now - 3500_000,
+          commit_hash: "",
+          committed_at: created,
         },
-        preflight: {
-          status: "PASS",
-          lens: "Math / Tables",
-          blockers: [],
-          warnings: [],
-          digest: sha256Hex("seed-pf:" + c.caseId),
-          checked_at: now - 3400_000,
-        },
-        finalized_at: now - 3300_000,
+        finalized_at: created,
       });
     }
 
@@ -1018,21 +1026,9 @@ export function seedMissionsFromCases(
           verdict,
           location: c.location,
           excerpt: r.independentCalculation,
-          commit_hash: sha256Hex(`rev:${r.number}`),
+          commit_hash: "",
           committed_at: r.created,
         },
-        ...(verdict === "discrepancy"
-          ? {
-              preflight: {
-                status: "PASS" as const,
-                lens: "Math / Tables",
-                blockers: [],
-                warnings: [],
-                digest: sha256Hex(`rev-pf:${r.number}`),
-                checked_at: r.created,
-              },
-            }
-          : {}),
         finalized_at: r.created,
       });
     }

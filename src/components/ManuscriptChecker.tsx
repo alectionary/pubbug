@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -162,6 +162,10 @@ export function ManuscriptChecker() {
   const [error, setError] = useState("");
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const connectExcerpt = useCallback((element: HTMLTextAreaElement | null) => {
+    textareaRef.current = element;
+    if (element?.value) setText(element.value);
+  }, []);
 
   const [lane, setLane] = useState<ExecutionLane>("companion");
   const [reviewId, setReviewId] = useState("");
@@ -637,7 +641,7 @@ export function ManuscriptChecker() {
           </label>
           <textarea
             id="manuscript-excerpt"
-            ref={textareaRef}
+            ref={connectExcerpt}
             className={s.textarea}
             rows={5}
             disabled={Boolean(busy) || aiRunning}
@@ -1207,7 +1211,7 @@ export function ManuscriptChecker() {
                   <ShieldCheck size={15} aria-hidden="true" />
                   <span>
                     <b>Runs on your computer:</b> PubBug Companion connects this tab on{" "}
-                    <code>127.0.0.1:3976</code> to your installed Claude Code, Codex, Gemini CLI, OpenCode, or Antigravity account. Your AI tool may send the draft to its provider.
+                    <code>127.0.0.1:3976</code> to your installed Claude Code, Codex, Gemini CLI, Grok Build, OpenCode, or Antigravity account. Your AI tool may send the draft to its provider.
                   </span>
                 </p>
                 <div className={s.actionRow}>

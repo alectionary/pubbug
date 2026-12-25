@@ -258,7 +258,7 @@ export function inspect(pages: string[], pdf: boolean) {
   type Finding = { label: string; quote: string; reason: string; advice: string; where: string };
   const flags: Finding[] = [];
   const matches: Finding[] = [];
-  let inconclusive = 0;
+  const unresolved: Finding[] = [];
   const empty: number[] = [];
   const seenLogicKeys = new Set<string>();
 
@@ -272,8 +272,8 @@ export function inspect(pages: string[], pdf: boolean) {
       const where = pdf ? `Page ${index + 1}` : offset < 0 ? "Text" : `Line ${text.slice(0, offset).split("\n").length}`;
       return { label, quote, reason, advice, where };
     }
-    const { numberChecks, statChecks, grimChecks, calculationReview } = reviewCalculations(text);
-    inconclusive += calculationReview.inconclusive;
+    const { numberChecks, statChecks, grimChecks, calculationReview, unresolved: limited } = reviewCalculations(text);
+    for (const row of limited) unresolved.push(item(row.label, row.quote, row.reason, row.advice));
     for (const row of calculationReview.matches) {
       matches.push(item(row.label, row.quote, row.reason, row.advice));
     }
@@ -361,5 +361,5 @@ export function inspect(pages: string[], pdf: boolean) {
 
   const context = scanContextGuardrails(joined);
   const coverage = pdf ? `${pages.length - empty.length} of ${pages.length} pages contained text.${empty.length ? " No text on pages " + empty.join(", ") + "." : ""}` : `${(pages[0] ?? "").length.toLocaleString()} characters scanned.`;
-  return { flags, matches, context, coverage, inconclusive, missingPages: empty.length };
+  return { flags, matches, context, coverage, unresolved, inconclusive: unresolved.length, missingPages: empty.length };
 }

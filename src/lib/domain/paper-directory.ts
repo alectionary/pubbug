@@ -1,3 +1,4 @@
+import type { ObservedPaper } from "../paper-observations";
 import { referenceIds } from "./reference-input";
 import { caseReading } from "./case-reading";
 import { normalizeIdentifier } from "../proof";
@@ -26,12 +27,13 @@ export type PaperRow = {
   questions: string[];
   titles: string[];
   caseIds: string[];
+  observations?: string[];
   comments: number;
   open: number;
   disputed: number;
 };
 
-export function paperDirectory(cases: UnifiedCase[], data: CommunitySnapshot | null) {
+export function paperDirectory(cases: UnifiedCase[], data: CommunitySnapshot | null, observed: ObservedPaper[] = []) {
   const rows = new Map<string, PaperRow>();
   const aliases = new Map<string, string>();
   function add(id: string, title: string, journal: string, year: number, pmid?: string | null, pmcid?: string | null) {
@@ -65,6 +67,10 @@ export function paperDirectory(cases: UnifiedCase[], data: CommunitySnapshot | n
       if (c.status === "open") row.open++;
       if (c.status === "disputed") row.disputed++;
     }
+  }
+  for (const paper of observed) {
+    const row = add(paper.doi, paper.title, paper.journal, paper.year, paper.pmid, paper.pmcid);
+    row.observations = paper.notes.map(note => note.location + " · " + note.text);
   }
   for (const { comment } of data?.comments ?? []) {
     const id = normalizeIdentifier(comment.doi);

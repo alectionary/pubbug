@@ -11,10 +11,6 @@ const {
   parseRob2Csv,
 } = require("../src/lib/forensics/clinical-synthesis.ts");
 
-// ============================================================================
-// 1. PRISMA 2020 Flow-Diagram Conservation Tests
-// ============================================================================
-
 test("prisma-cli: arithmetically conserved PRISMA 2020 flow passes with 0 diagnostics", () => {
   const rep = auditPrisma2020Flow({
     databases: 920,
@@ -68,10 +64,6 @@ test("prisma-cli: catches broken conservation identities, source sum mismatch, a
   );
 });
 
-// ============================================================================
-// 2. Cochrane RoB 2 & ROBINS-I Consistency Tests
-// ============================================================================
-
 test("robvis: clean Cochrane RoB 2 CSV passes with 0 diagnostics; inconsistent overall ratings are caught", () => {
   const cleanCsv = [
     "Study,D1,D2,D3,D4,D5,Overall",
@@ -105,10 +97,6 @@ test("robvis: clean Cochrane RoB 2 CSV passes with 0 diagnostics; inconsistent o
   assert.equal(robinsDiags.length, 1);
   assert.equal(robinsDiags[0].checkType, "robins_i_overall_understated");
 });
-
-// ============================================================================
-// 3. FDAAA 2017 Clinical Trial Compliance Tests
-// ============================================================================
 
 test("clinicaltrials-act-tracker: distinguishes on-time, exempt Phase 1, overdue ACT, late-reported, and pre-completion reporting", () => {
   const onTime = auditClinicalTrialCompliance(
@@ -176,10 +164,6 @@ test("clinicaltrials-act-tracker: distinguishes on-time, exempt Phase 1, overdue
   assert.equal(preCompletion.status, "reported_before_completion");
   assert.ok(preCompletion.diagnostics.some((d) => d.checkType === "fdaaa_results_before_completion"));
 });
-
-// ============================================================================
-// 4. RetractoBot Post-Retraction Citation Tests
-// ============================================================================
 
 test("retractobot: flags unacknowledged post-retraction citations while sparing acknowledged and pre-retraction citations", () => {
   const rep = auditRetractedCitations("2025-06-01", [

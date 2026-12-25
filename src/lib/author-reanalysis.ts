@@ -6,6 +6,11 @@ import {
 } from "./author-inference";
 import { missingGroups } from "./author-allocation";
 import { pFromChi2, pFromZ } from "./forensics/stat-table";
+import {
+  reestimateMediationFromMoments,
+  reestimateOlsFromMoments,
+} from "./forensics/sufficient-stats";
+import { compareMonteCarloCell } from "./forensics/mcse-compare";
 
 export const reanalysisInputs = {
   differencePrecision: ["Estimate A", "SE of A", "Estimate B", "SE of B"],
@@ -44,6 +49,14 @@ export const reanalysisInputs = {
   ],
   interval: ["Estimate", "Lower 95% limit", "Upper 95% limit"],
   logInterval: ["Ratio", "Lower 95% limit", "Upper 95% limit"],
+  ols2: ["Sample N", "r(X1,Y)", "r(X2,Y)", "r(X1,X2)"],
+  mediation3: ["Sample N", "r(X,M)", "r(X,Y)", "r(M,Y)"],
+  mcseProp: [
+    "Published proportion",
+    "Published replications",
+    "Replicated proportion",
+    "Replicated replications",
+  ],
 };
 
 export const reanalysisTask = `For design-specific checks use these additional methods. All inputs must be printed in the supplied text. Never invent correlations or paired tests.
@@ -59,6 +72,9 @@ table [events A,non-events A,events B,non-events B,...] independent categories, 
 proportionSize [population,expected percent,absolute margin in percentage points,confidence percent] finite sample size at 95 percent confidence, inputs on the 0-100 scale.
 diagnostic [total tested,reference positive count,sensitivity percent,specificity percent] reconstruct the confusion matrix and uncertainty for the same cutoff and sample. Prefer this over isolated percentages. Do not substitute screen positives for reference positives.
 interval [estimate,lower,upper] approximate two-sided p for a symmetric normal 95% confidence interval for a difference. logInterval same for positive ratios (log scale). Only apply to approximate Wald intervals, never prediction intervals or bootstrap bounds. Check null inclusion separately.
+ols2 [sample N,r(X1,Y),r(X2,Y),r(X1,X2)] re-estimate standardized 2-predictor OLS regression (betas, SEs, t, p, R^2, F, VIF) from printed correlations with ±0.005 rounding sensitivity bounds.
+mediation3 [sample N,r(X,M),r(X,Y),r(M,Y)] re-estimate single-mediator path model (a, b, c, c', indirect ab, Sobel SE, z, p) from printed correlations with ±0.005 rounding sensitivity bounds.
+mcseProp [published proportion,published replications,replicated proportion,replicated replications] compare Monte Carlo simulation proportions on the 0-1 scale using combined MCSE, exact Clopper-Pearson 95% CIs, and rounding-adjusted excess z/p.
 `;
 
 const show = (n: number) => Number(n.toPrecision(6)).toString();
@@ -339,6 +355,195 @@ export function reanalyze(method: string, values: number[]) {
       " · two-sided p " +
       prob(pFromZ(est / se)) +
       " assuming a normal Wald interval. Rounding can affect borderline results."
+    );
+  }
+  if (
+    method === "ols2" &&
+    len === 4 &&
+    count(a) &&
+    a > 3 &&
+    Math.abs(b) < 1 &&
+    Math.abs(c) < 1 &&
+    Math.abs(d) < 1
+  ) {
+    const res = reestimateOlsFromMoments({
+      n: a,
+      variables: ["X1", "X2", "Y"],
+      correlations: [
+        [1, d, b],
+        [d, 1, c],
+        [b, c, 1],
+      ],
+      outcome: "Y",
+      predictors: ["X1", "X2"],
+      corrDecimals: 2,
+    });
+    if (!res.ok) {
+      return (
+        "Two-predictor OLS from correlations failed · " +
+        (res.reason ?? "correlation matrix is not positive definite") +
+        " Check for transcription errors or pairwise deletion."
+      );
+    }
+    const c1 = res.coefficients[0];
+    const c2 = res.coefficients[1];
+    if (!c1 || !c2) return;
+    return (
+      "2-predictor standardized OLS (N = " +
+      a +
+      ") · β1 = " +
+      show(c1.beta) +
+      " (SE = " +
+      show(c1.seBeta) +
+      ", t = " +
+      show(c1.t) +
+      ", p " +
+      prob(c1.p) +
+      ", ±0.005 range " +
+      show(c1.roundingEnvelope.beta.min) +
+      " to " +
+      show(c1.roundingEnvelope.beta.max) +
+      ") · β2 = " +
+      show(c2.beta) +
+      " (SE = " +
+      show(c2.seBeta) +
+      ", t = " +
+      show(c2.t) +
+      ", p " +
+      prob(c2.p) +
+      ", ±0.005 range " +
+      show(c2.roundingEnvelope.beta.min) +
+      " to " +
+      show(c2.roundingEnvelope.beta.max) +
+      ") · R² = " +
+      show(res.r2) +
+      " (range " +
+      show(res.r2Envelope.min) +
+      " to " +
+      show(res.r2Envelope.max) +
+      ") · F(2, " +
+      res.dfResidual +
+      ") = " +
+      show(res.fStatistic) +
+      ", p " +
+      prob(res.fPValue) +
+      " · VIF = " +
+      show(c1.vif) +
+      (res.illConditioned
+        ? ". High collinearity amplifies correlation rounding uncertainty."
+        : ". Assumes complete-case Pearson correlations and standard OLS.")
+    );
+  }
+  if (
+    method === "mediation3" &&
+    len === 4 &&
+    count(a) &&
+    a > 3 &&
+    Math.abs(b) < 1 &&
+    Math.abs(c) < 1 &&
+    Math.abs(d) < 1
+  ) {
+    const res = reestimateMediationFromMoments({
+      n: a,
+      variables: ["X", "M", "Y"],
+      correlations: [
+        [1, b, c],
+        [b, 1, d],
+        [c, d, 1],
+      ],
+      x: "X",
+      mediators: ["M"],
+      y: "Y",
+      corrDecimals: 2,
+    });
+    if (!res.ok) {
+      return (
+        "Single-mediator path check failed · " +
+        (res.reason ?? "correlation matrix is not positive definite") +
+        " Check for transcription errors or pairwise deletion."
+      );
+    }
+    const spec = res.specificIndirect[0];
+    if (!spec) return;
+    return (
+      "Single-mediator standardized paths (N = " +
+      a +
+      ") · a = " +
+      show(spec.a.beta) +
+      " (SE = " +
+      show(spec.a.seBeta) +
+      ") · b = " +
+      show(spec.b.beta) +
+      " (SE = " +
+      show(spec.b.seBeta) +
+      ") · total c = " +
+      show(res.totalEffect.beta) +
+      " · direct c' = " +
+      show(res.directEffect.beta) +
+      " · indirect ab = " +
+      show(spec.indirectBeta) +
+      " (Sobel SE = " +
+      show(spec.sobelSeBeta) +
+      ", z = " +
+      show(spec.sobelZBeta) +
+      ", p " +
+      prob(spec.sobelPBeta) +
+      ", ±0.005 range " +
+      show(spec.indirectBetaEnvelope.min) +
+      " to " +
+      show(spec.indirectBetaEnvelope.max) +
+      "). Assumes complete-case linear OLS mediation."
+    );
+  }
+  if (
+    method === "mcseProp" &&
+    len === 4 &&
+    a >= 0 &&
+    a <= 1 &&
+    count(b) &&
+    b >= 1 &&
+    c >= 0 &&
+    c <= 1 &&
+    count(d) &&
+    d >= 1
+  ) {
+    const cmp = compareMonteCarloCell({
+      metric: "proportion",
+      publishedValue: a,
+      publishedReplications: b,
+      replicatedValue: c,
+      replicatedReplications: d,
+    });
+    const pubCp = cmp.publishedProportion?.conservativeClopperPearson;
+    const repCp = cmp.replicatedProportion?.conservativeClopperPearson;
+    return (
+      "Monte Carlo proportion comparison · published " +
+      show(a) +
+      " (R = " +
+      b +
+      ", MCSE = " +
+      show(cmp.publishedMcse) +
+      (pubCp
+        ? ", exact 95% CI " + show(pubCp.lower) + "–" + show(pubCp.upper)
+        : "") +
+      ") vs replicated " +
+      show(c) +
+      " (R = " +
+      d +
+      ", MCSE = " +
+      show(cmp.replicatedMcse) +
+      (repCp
+        ? ", exact 95% CI " + show(repCp.lower) + "–" + show(repCp.upper)
+        : "") +
+      ") · combined MCSE = " +
+      show(cmp.combinedMcse) +
+      " · excess z = " +
+      (Number.isFinite(cmp.zExcess) ? show(cmp.zExcess) : "∞") +
+      " · two-sided p " +
+      prob(cmp.pExcess) +
+      " · verdict " +
+      cmp.verdict +
+      ". Independent binomial replications adjusted for published rounding."
     );
   }
   return;

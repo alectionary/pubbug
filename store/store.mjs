@@ -712,7 +712,7 @@ async function run({
   if (op === "monitor_report") return monitor.report(id);
   if(op==="moderation") return activity();
   if (op === "count") {
-    if (!["visit","club","start","finish","draft","signup","share","weekly","review","replay","control","workbook","feed","opened","finding","writing","ready","published_review","source_hard","unclear","too_much","clear","paper_search","no_match","story_end","searching","paper_open","evidence_open","review_open","match","agent_open","follow","follow_topic","following_unread_click","random_click","paper_completed","paper_new","paper_return","decision_changed","home_checker_paste","home_checker_fix","return_day","try_view","try_answer","try_source","try_draft","try_publish"].includes(stage)) fail("Unknown step");
+    if (!["visit","club","start","finish","draft","signup","share","weekly","review","replay","control","workbook","feed","opened","finding","writing","ready","published_review","source_hard","unclear","too_much","clear","paper_search","no_match","story_end","searching","paper_open","evidence_open","review_open","match","agent_open","follow","follow_topic","following_unread_click","random_click","paper_completed","paper_new","paper_return","decision_changed","map_link","map_prompt","map_resume","map_import","map_published","home_checker_paste","home_checker_fix","return_day","try_view","try_answer","try_source","try_draft","try_publish"].includes(stage)) fail("Unknown step");
     count(source, stage);
     return { ok: true };
   }
