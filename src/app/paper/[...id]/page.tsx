@@ -218,6 +218,7 @@ function ObservationList({ paper }: { paper: ObservedPaper }) {
   const entries = paper.notes.map(note => <article className={styles.case} key={note.location}>
     <h2 className={styles.sectionTitle}>{note.location}</h2>
     <p>{note.text}</p>
+    {"workbook" in note && note.prior && <p>Earlier report · <a href={note.prior.url}>{note.prior.label} ↗</a></p>}
     {"workbook" in note && <p>{note.detail}</p>}
     <div className={styles.math}>{note.calculation}</div>
     {"workbook" in note && <>

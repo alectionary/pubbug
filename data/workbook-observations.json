@@ -8,11 +8,11 @@
     "title": "Psychological and emotional benefits of virtual reality-based exercise for postpartum women with lumbopelvic pain: A randomized controlled trial",
     "notes": [
       {
-        "location": "Table 2 · Simulator sickness",
-        "text": "A seeded random number sequence reproduces 172 of the 180 scores in the simulator sickness spreadsheet.",
-        "detail": "The methods say only the virtual reality group took the Simulator Sickness Questionnaire. Yet S1 Data lists scores for all 30 women in each group at all three visits (Sheet1, BK2–BM61).",
-        "calculation": "At week 4, the VR rows give 5.86 ± 1.54. Combining both groups gives 4.34 ± 2.11, exactly what Table 2 reports for VR.",
-        "context": "We used NumPy seed 42, starting with the traditional exercise group. We fitted a shift and scale per group and visit, set negative values to zero and rounded to two decimals. All eight mismatches occur at week 8. Four of those cells repeat the week 4 score, consistent with carrying the last observation forward. The file does not link these repeats to withdrawals or explain the other four differences. Pooling both groups of reconstructed scores matches all three VR means and standard deviations at the printed precision. At week 8 this gives 3.19 ± 2.28, while the 60 saved scores give 3.36 ± 2.10. The original questionnaires and analysis file would show which scores were used.",
+        "location": "Table 2 · Week 8",
+        "text": "The random sequence reported by Audit Science also reproduces 52 of 60 simulator sickness scores at week 8.",
+        "detail": "We checked the final visit in S1 Data (Sheet1, BM2–BM61). The methods say only the virtual reality group took the questionnaire. The file lists 30 scores for each group.",
+        "calculation": "Table 2 gives 3.19 ± 2.28 for VR. The 30 saved VR scores give 5.16 ± 0.95. All 60 saved scores give 3.36 ± 2.10. Pooling the 60 reconstructed scores gives 3.19 ± 2.28.",
+        "context": "We used draws 61–90 and 151–180 from NumPy seed 42, fitted a shift for each group, set negative values to zero and rounded to two decimals. The matches cover 24 traditional exercise scores and 28 VR scores. Four of the eight differences repeat the week 4 score, consistent with carrying the last observation forward. The file does not link these repeats to withdrawals or explain the other four differences. The original questionnaires and analysis file would show which scores were used.",
         "anchor": "pgph.0006354.t002",
         "page": 9,
         "date": "2026-12-25",
@@ -27,24 +27,24 @@
             "from openpyxl import load_workbook",
             "",
             "sheet = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
-            "actual = np.array([[sheet[f\"{col}{row}\"].value for row in range(start, start+30)]",
-            "                   for start in [32, 2] for col in [\"BK\", \"BL\", \"BM\"]])",
-            "draws = np.random.RandomState(42).standard_normal((6, 30))",
-            "shifts = np.array([8, 3, 1, 8, 6, 5])[:, None]",
-            "scales = np.array([2, 1.5, 1, 2, 1.5, 1])[:, None]",
-            "model = np.round(np.maximum(0, shifts + scales * draws), 2)",
-            "print(\"Matches per block (B then A)\", (actual == model).sum(axis=1))",
+            "def scores(col):",
+            "    return np.array([[sheet[f\"{col}{row}\"].value for row in range(start, start + 30)]",
+            "                     for start in [32, 2]])",
             "",
-            "print(\"Week 8 mismatches repeating week 4\", ((actual[2::3] != model[2::3]) & (actual[2::3] == actual[1::3])).sum())",
-            "for label, values in [(\"VR sheet rows\", actual[3:]),",
-            "                      (\"Both groups in file\", actual.reshape(2, 3, 30)),",
-            "                      (\"Both groups reconstructed\", model.reshape(2, 3, 30))]:",
-            "    visits = values.reshape(-1, 3, 30).transpose(1, 0, 2).reshape(3, -1)",
-            "    print(label)",
-            "    for visit in visits:",
-            "        print(f\"{visit.mean():.2f} ± {visit.std(ddof=1):.2f}\")",
-            "print(\"Total\", (actual == model).sum(), \"of\", actual.size)"
+            "saved = scores(\"BM\")",
+            "draws = np.random.RandomState(42).standard_normal(180)",
+            "week8 = np.array([draws[60:90], draws[150:180]])",
+            "model = np.round(np.maximum(0, week8 + np.array([[1], [5]])), 2)",
+            "print(\"Matches (traditional, VR)\", (saved == model).sum(axis=1))",
+            "print(\"Differences repeating week 4\", ((saved != model) & (saved == scores(\"BL\"))).sum())",
+            "for label, values in [(\"VR\", saved[1]), (\"Both saved\", saved), (\"Both reconstructed\", model)]:",
+            "    print(label, f\"{values.mean():.2f} ± {values.std(ddof=1):.2f}\")",
+            "print(\"Week 8 matches\", (saved == model).sum(), \"of\", saved.size)"
           ]
+        },
+        "prior": {
+          "label": "Audit Science’s baseline and week 4 analysis",
+          "url": "https://audit.science/finding/11482"
         }
       }
     ]
