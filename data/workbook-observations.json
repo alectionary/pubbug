@@ -1,5 +1,141 @@
 [
   {
+    "doi": "10.1021/acs.est.6c01112",
+    "pmid": "42036878",
+    "pmcid": "PMC13173533",
+    "journal": "Environmental Science & Technology",
+    "year": 2026,
+    "title": "Machine Learning-Guided Synthetic Microbial Communities Enable Functional and Sustainable Degradation of Persistent Environmental Pollutants",
+    "notes": [
+      {
+        "location": "Table S12 · Model predictions",
+        "text": "One seeded NumPy normal sequence reproduces all 162 predicted and error values across the 27 rows.",
+        "detail": "We repeated the Metascience Observatory check on Table S12 - Predictions (rows 4–30). The sheet lists observed degradation matching Table S3 alongside predicted values, residuals, error terms and 10%/15% flags.",
+        "calculation": "Drawing 27 values from NumPy RandomState(42).normal(0, 7) matches all 27 residuals (−noise rounded to two decimals) and all 135 derived cells across five other columns (162 of 162). Seeds 41 and 43 match 0 of 27 residuals.",
+        "context": "Table S12 has 27 rows (R² = 0.811, Spearman ρ = 0.919), whereas Results (page 5) reports validation across 135 strain-pollutant combinations (ρ = 0.82, R² = 0.70). The model predictions and export script for Table S12 could clarify how these columns were generated.",
+        "anchor": "sec3",
+        "page": 5,
+        "date": "2026-12-25",
+        "pdfHash": "2d511f7d4227433566a3d8564a005b3bce7ae17071d3a477331a5e0f9e704039",
+        "reports": [
+          {
+            "label": "Metascience Observatory",
+            "url": "https://metascienceobservatory.org/scaling-forensic-metascience/findings/papers/10.1021--acs.est.6c01112"
+          }
+        ],
+        "workbook": {
+          "label": "Supporting workbook (Table S1–S14)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13173533.1/es6c01112_si_002.xlsx",
+          "hash": "bdbc6f3dae3f4f11709ade21fe35b4ec2d07b54dc077bd132689dc00ad4252cb",
+          "packages": "NumPy, SciPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "from scipy.stats import spearmanr",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Table S12 - Predictions\"]",
+            "rows = list(s.iter_rows(min_row=4, max_row=30, min_col=3, max_col=9, values_only=True))",
+            "obs, pred, resid, abse, sqe = [np.array([r[i] for r in rows], float) for i in range(5)]",
+            "w10, w15 = [r[5] for r in rows], [r[6] for r in rows]",
+            "noise = np.random.RandomState(42).normal(0, 7, len(obs))",
+            "hits = [",
+            "    int((pred == np.round(obs + noise, 1)).sum()),",
+            "    int((resid == np.round(-noise, 2)).sum()),",
+            "    int((abse == np.round(np.abs(noise), 2)).sum()),",
+            "    int((sqe == np.round(noise**2, 2)).sum()),",
+            "    sum(v == (\"Yes\" if abs(n) <= 10 else \"No\") for v, n in zip(w10, noise)),",
+            "    sum(v == (\"Yes\" if abs(n) <= 15 else \"No\") for v, n in zip(w15, noise)),",
+            "]",
+            "r2 = 1 - np.sum((obs - pred)**2) / np.sum((obs - obs.mean())**2)",
+            "rho = float(spearmanr(obs, pred).statistic)",
+            "print(f\"Seed 42 matches: {hits} ({sum(hits)} of 162); R2={r2:.3f}, rho={rho:.3f}\")"
+          ]
+        }
+      },
+      {
+        "location": "Table S1 · Genomes and accessions",
+        "text": "All nine listed NCBI accessions resolve to 2020 mouse samples, and completeness plus contamination equals 100.0% in every row.",
+        "detail": "Table S1 - Strains (rows 4–12) assigns accessions SAMN12345001–SAMN12345009 to the nine bacterial strains alongside CheckM completeness and contamination percentages.",
+        "calculation": "In NCBI BioSample, SAMN12345001–SAMN12345009 belong to 2020-12-31 Mus musculus neural stem cell records (University of Basel), whereas the paper’s BioProject PRJNA1370521 links to 45 bacterial samples starting at SAMN534724xx. In columns H–I, completeness plus contamination equals 100.0 in all 9 of 9 rows (99.2 + 0.8 through 99.5 + 0.5).",
+        "context": "CheckM completeness and contamination are independent percentages not constrained to sum to 100%. The BioProject’s actual BioSample mapping and raw CheckM logs could clarify which assemblies belong to each strain in Table S1.",
+        "anchor": "sec2.4",
+        "page": 3,
+        "date": "2026-12-25",
+        "pdfHash": "2d511f7d4227433566a3d8564a005b3bce7ae17071d3a477331a5e0f9e704039",
+        "workbook": {
+          "label": "Supporting workbook (Table S1–S14)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13173533.1/es6c01112_si_002.xlsx",
+          "hash": "bdbc6f3dae3f4f11709ade21fe35b4ec2d07b54dc077bd132689dc00ad4252cb",
+          "packages": "openpyxl",
+          "code": [
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Table S1 - Strains\"]",
+            "rows = list(s.iter_rows(min_row=4, max_row=12, min_col=1, max_col=10, values_only=True))",
+            "sums = [round(float(r[7]) + float(r[8]), 6) for r in rows]",
+            "accs = [r[9] for r in rows]",
+            "print(\"Accessions:\", accs[0], \"to\", accs[-1], \"sum==100:\", sum(v == 100.0 for v in sums), \"of\", len(sums))"
+          ]
+        }
+      },
+      {
+        "location": "Community diversity · Simpson index",
+        "text": "Reported Simpson diversity (0.947 to 0.942) exceeds the 0.8933 upper bound for nine strains with under 2% nontarget reads.",
+        "detail": "Results (pages 13–14) and Table S5 - Community report nine inoculated strains at 10.9–11.3% on day 0, summed nontarget ASVs below 2% throughout, and scikit-bio Simpson diversity D = 0.947 on day 0 and 0.942 on day 7.",
+        "calculation": "When nine taxa hold at least 98% of reads, Cauchy–Schwarz gives Σ pᵢ² ≥ 9 × (0.98/9)² = 0.10671, so 1 − Σ pᵢ² ≤ 0.8933 regardless of how many nontarget ASVs share the remaining 2%. Table S5’s nine strains alone give D = 0.8889 on day 0 and 0.8846 on day 7; D = 0.947 requires at least 18.9 equally abundant taxa.",
+        "context": "This bound applies to Simpson’s 1 − Σ pᵢ² (the definition implemented by scikit-bio cited in Methods). The full 16S ASV count table and diversity script could clarify how D = 0.947 and 0.942 were computed.",
+        "anchor": "sec3.6",
+        "page": 14,
+        "date": "2026-12-25",
+        "pdfHash": "2d511f7d4227433566a3d8564a005b3bce7ae17071d3a477331a5e0f9e704039",
+        "workbook": {
+          "label": "Supporting workbook (Table S1–S14)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13173533.1/es6c01112_si_002.xlsx",
+          "hash": "bdbc6f3dae3f4f11709ade21fe35b4ec2d07b54dc077bd132689dc00ad4252cb",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Table S5 - Community\"]",
+            "d0 = np.array([s.cell(r, 3).value for r in range(4, 13)], float)",
+            "d7 = np.array([s.cell(r, 7).value for r in range(4, 13)], float)",
+            "p0, p7 = d0 / d0.sum(), d7 / d7.sum()",
+            "bound = 1 - 9 * (0.98 / 9)**2",
+            "print(f\"Day0 D={1 - np.sum(p0**2):.4f}, Day7 D={1 - np.sum(p7**2):.4f}, max(<2% nontarget)={bound:.4f}, min taxa for 0.947={1/(1-0.947):.1f}\")"
+          ]
+        }
+      },
+      {
+        "location": "PFOS defluorination · Fluoride balance",
+        "text": "Reported day-7 fluoride (22.22 mg/L) exceeds the total fluorine in the initial PFOS (11.98 mg/L at 37.1 μM; 12.92 mg/L at 20 mg/L).",
+        "detail": "Table S4 - Kinetics lists 20 mg/L initial PFOS and 1.28 mg/L final PFOS; Results (page 13) reports 18.58 ± 2.85 mg/L (37.1 μM) initial PFOS and 22.22 ± 0.58 mg/L free fluoride on day 7 as 34.69% of a stated 64.08 mg/L theoretical maximum.",
+        "calculation": "Complete defluorination of 37.1 μM PFOS (17 F atoms, 18.9984 g/mol) yields 11.98 mg/L F⁻ (matching the paper’s own 12.0 mg/L figure in the same sentence), or 12.92 mg/L from 20 mg/L PFOS. Measured 22.22 mg/L is 185% of the fluorine in 37.1 μM PFOS; even adding complete defluorination of 20 mg/L PFOA (13.76 mg/L F⁻) totals 25.75–26.68 mg/L, under half of 64.08 mg/L.",
+        "context": "Because the medium was supplemented with 20 mg/L each of PFOS and PFOA, partial co-defluorination of PFOA could contribute fluoride, though not to 64.08 mg/L. Raw SPADNS calibration curves, dilution factors and PFOA measurements could clarify the fluoride balance.",
+        "anchor": "sec3.5",
+        "page": 13,
+        "date": "2026-12-25",
+        "pdfHash": "2d511f7d4227433566a3d8564a005b3bce7ae17071d3a477331a5e0f9e704039",
+        "workbook": {
+          "label": "Supporting workbook (Table S1–S14)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13173533.1/es6c01112_si_002.xlsx",
+          "hash": "bdbc6f3dae3f4f11709ade21fe35b4ec2d07b54dc077bd132689dc00ad4252cb",
+          "packages": "openpyxl",
+          "code": [
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Table S4 - Kinetics\"]",
+            "pfos_init = float(s[\"C10\"].value)",
+            "f_37uM = 37.1e-3 * 17 * 18.9984",
+            "f_20mg = (pfos_init / 500.13) * 17 * 18.9984",
+            "f_pfoa = (20.0 / 414.07) * 15 * 18.9984",
+            "print(f\"Max F-: 37.1uM PFOS={f_37uM:.2f}, {pfos_init:.0f}mg/L PFOS={f_20mg:.2f}, +20mg/L PFOA={f_37uM+f_pfoa:.2f}-{f_20mg+f_pfoa:.2f} mg/L; reported 22.22 / 64.08\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
     "doi": "10.1038/s41594-022-00912-6",
     "pmid": "36702972",
     "pmcid": "PMC10023571",
