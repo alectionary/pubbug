@@ -78,22 +78,6 @@
 .sizes td {background:var(--well);border-radius:4px}
 .sizes td:has(strong) {background:var(--wash);color:var(--green-dark)}
 .sizes figcaption {color:var(--dim);font-size:13px;line-height:1.45;margin:6px 0}
-.coverage {margin:0 auto 22px;max-width:960px;color:var(--dim);font-size:14px;line-height:1.55}
-.coverage summary {display:flex;justify-content:space-between;align-items:center;gap:4px 16px;flex-wrap:wrap;cursor:pointer;padding:12px 0;border-block:1px solid var(--line)}
-.coverage summary::-webkit-details-marker {display:none}
-.coverage summary span:last-child {color:var(--green-dark)}
-.coverage summary span:last-child::after {content:" ＋"}
-.coverage[open] summary span:last-child::after {content:" −"}
-.coverage b {color:var(--ink);font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
-.coverage p {max-width:75ch;margin:14px 0}
-.coverage table {width:100%;max-width:540px;font-variant-numeric:tabular-nums}
-.coverage th,.coverage td {padding:6px 3px;text-align:right;border-bottom:1px solid var(--line)}
-.coverage th:first-child {text-align:left}
-@media(max-width:760px) {
-  .coverage summary {display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px}
-  .coverage summary span:last-child {grid-column:1/-1}
-  .coverage b {display:block}
-}
 .preview figure[data-wide=true] {display:block}
 .preview figure[data-wide=true] figcaption {margin-top:12px}
 @media(max-width:380px) {
