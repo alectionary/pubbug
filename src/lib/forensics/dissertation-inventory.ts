@@ -2630,16 +2630,29 @@ export interface DisagreementPlotCheck {
   agrees_with?: FigureAgreementTarget | undefined;
 }
 
+export type DisagreementValidationMode = "external_replication" | "author_draft";
+
+export interface DisagreementHypothesisInput {
+  side?: string | undefined;
+  statement?: string | undefined;
+  claim?: string | undefined;
+  tested?: boolean | undefined;
+  outcome?: string | undefined;
+}
+
 export interface DisagreementRecordInput {
   id?: string | undefined;
   exhibitLabel?: string | undefined;
   exhibit_label?: string | undefined;
+  exhibit?: string | undefined;
   metric?: string | undefined;
   claim?: string | undefined;
   publishedValue?: string | number | undefined;
   published_value?: string | number | undefined;
+  reported?: string | number | undefined;
   replicatedValue?: string | number | undefined;
   replicated_value?: string | number | undefined;
+  computed?: string | number | undefined;
   selfErrorHypothesis?: string | undefined;
   self_error_hypothesis?: string | undefined;
   selfErrorRuledOutBy?: string | undefined;
@@ -2647,6 +2660,11 @@ export interface DisagreementRecordInput {
   paperErrorHypothesis?: string | undefined;
   paper_error_hypothesis?: string | undefined;
   classification?: string | undefined;
+  status?: string | undefined;
+  source_detector?: string | undefined;
+  sourceDetector?: string | undefined;
+  resolution?: string | undefined;
+  hypotheses?: readonly DisagreementHypothesisInput[] | undefined;
   plottedIn?: DisagreementPlotCheck | undefined;
   plotted_in?: DisagreementPlotCheck | undefined;
   correspondingFigure?: string | undefined;
@@ -2661,6 +2679,7 @@ export type DisagreementRecordsInput =
 
 export interface ValidateDisagreementOptions {
   inventory?: SourceInventoryInput | undefined;
+  mode?: DisagreementValidationMode | undefined;
 }
 
 export interface DisagreementValidationResult {
@@ -2783,10 +2802,43 @@ function collectInventoryLabels(inventory: SourceInventoryInput): {
   return { allLabels, exhibitLabels };
 }
 
+const WORKBENCH_STATUS_TO_CLASSIFICATION: Record<string, DisagreementClassification> = {
+  explained: "benign_rounding_or_mcse",
+  fixed_in_code: "reproduction_bug_fixed",
+  fixed_in_prose: "verified_paper_discrepancy",
+};
+
+function normalizeHypothesisSide(side: unknown): "ours" | "paper" | null {
+  const s = typeof side === "string" ? side.trim().toLowerCase() : "";
+  if (s === "ours" || s === "check" || s === "self") return "ours";
+  if (s === "draft" || s === "source" || s === "paper" || s === "author") return "paper";
+  return null;
+}
+
+function extractWorkbenchHypotheses(hypotheses: readonly DisagreementHypothesisInput[] | undefined): {
+  selfErrorHypothesis?: string | undefined;
+  selfErrorRuledOutBy?: string | undefined;
+  paperErrorHypothesis?: string | undefined;
+} {
+  if (!Array.isArray(hypotheses) || hypotheses.length === 0) return {};
+  const ours = hypotheses.find((h) => h && normalizeHypothesisSide(h.side) === "ours");
+  const paper = hypotheses.find((h) => h && normalizeHypothesisSide(h.side) === "paper");
+  const selfText = ours?.statement ?? ours?.claim;
+  const selfOutcome = ours?.tested === true ? ours.outcome : undefined;
+  const paperText = paper?.statement ?? paper?.claim;
+  return {
+    ...(isNonEmptyString(selfText) ? { selfErrorHypothesis: selfText.trim() } : {}),
+    ...(isNonEmptyString(selfOutcome) ? { selfErrorRuledOutBy: selfOutcome.trim() } : {}),
+    ...(isNonEmptyString(paperText) ? { paperErrorHypothesis: paperText.trim() } : {}),
+  };
+}
+
 export function validateDisagreementRecords(
   records: DisagreementRecordsInput,
   options?: ValidateDisagreementOptions,
 ): DisagreementValidationResult {
+  const mode: DisagreementValidationMode =
+    options?.mode === "author_draft" ? "author_draft" : "external_replication";
   const rawList: readonly DisagreementRecordInput[] | null = Array.isArray(records)
     ? records
     : typeof records === "object" &&
@@ -2831,7 +2883,7 @@ export function validateDisagreementRecords(
       seenIds.add(id);
     }
 
-    const exhibitLabel = rec.exhibitLabel ?? rec.exhibit_label;
+    const exhibitLabel = rec.exhibitLabel ?? rec.exhibit_label ?? rec.exhibit;
     if (!isNonEmptyString(exhibitLabel)) {
       errors.push(`${prefix}: exhibitLabel must be a non-empty string`);
     } else if (inventoryLabels && !inventoryLabels.allLabels.has(exhibitLabel.trim())) {
@@ -2840,62 +2892,87 @@ export function validateDisagreementRecords(
       );
     }
 
-    const metric = rec.metric ?? rec.claim;
+    const metric = rec.metric ?? rec.claim ?? rec.exhibit;
     if (!isNonEmptyString(metric)) {
       errors.push(`${prefix}: metric or claim must be a non-empty string`);
     }
 
-    const publishedValue = rec.publishedValue ?? rec.published_value;
+    const publishedValue = rec.publishedValue ?? rec.published_value ?? rec.reported;
     if (!isReportedNumericOrString(publishedValue)) {
       errors.push(`${prefix}: publishedValue must be a finite number or non-empty string`);
     }
 
-    const replicatedValue = rec.replicatedValue ?? rec.replicated_value;
+    const replicatedValue = rec.replicatedValue ?? rec.replicated_value ?? rec.computed;
     if (!isReportedNumericOrString(replicatedValue)) {
       errors.push(`${prefix}: replicatedValue must be a finite number or non-empty string`);
     }
 
-    const selfErrorHypothesis = rec.selfErrorHypothesis ?? rec.self_error_hypothesis;
-    if (!isConcreteText(selfErrorHypothesis, 12)) {
-      errors.push(
-        `${prefix}: selfErrorHypothesis must state a concrete self-error hypothesis (>= 12 chars, non-placeholder)`,
-      );
-    }
+    const normalizedStatus =
+      typeof rec.status === "string" ? rec.status.trim().toLowerCase() : "";
+    const sourceDetector =
+      typeof (rec.sourceDetector ?? rec.source_detector) === "string"
+        ? String(rec.sourceDetector ?? rec.source_detector).trim().toLowerCase()
+        : "";
+    const isAiAssisted = sourceDetector === "ai-helper" || sourceDetector === "ai-harness";
+    const isAuthorDraftOpen =
+      mode === "author_draft" &&
+      !isAiAssisted &&
+      (normalizedStatus === "open" || normalizedStatus === "deferred") &&
+      rec.classification === undefined;
 
-    const classification = rec.classification;
-    const isValidClass =
-      typeof classification === "string" &&
-      VALID_DISAGREEMENT_CLASSIFICATIONS.has(classification as DisagreementClassification);
-    if (!isValidClass) {
-      errors.push(
-        `${prefix}: classification must be one of reproduction_bug_fixed, benign_rounding_or_mcse, ambiguous_method_underspecified, verified_paper_discrepancy`,
-      );
-    }
+    const fromHypotheses = extractWorkbenchHypotheses(rec.hypotheses);
+    const selfErrorHypothesis =
+      rec.selfErrorHypothesis ?? rec.self_error_hypothesis ?? fromHypotheses.selfErrorHypothesis;
+    const rawClassification =
+      rec.classification ??
+      (normalizedStatus && Object.hasOwn(WORKBENCH_STATUS_TO_CLASSIFICATION, normalizedStatus)
+        ? WORKBENCH_STATUS_TO_CLASSIFICATION[normalizedStatus]
+        : undefined);
+    const selfErrorRuledOutBy =
+      rec.selfErrorRuledOutBy ?? rec.self_error_ruled_out_by ?? fromHypotheses.selfErrorRuledOutBy;
+    const paperErrorHypothesis =
+      rec.paperErrorHypothesis ??
+      rec.paper_error_hypothesis ??
+      fromHypotheses.paperErrorHypothesis;
 
-    const selfErrorRuledOutBy = rec.selfErrorRuledOutBy ?? rec.self_error_ruled_out_by;
-    const paperErrorHypothesis = rec.paperErrorHypothesis ?? rec.paper_error_hypothesis;
-
-    if (
-      classification === "verified_paper_discrepancy" ||
-      classification === "ambiguous_method_underspecified"
-    ) {
-      if (!isConcreteText(selfErrorRuledOutBy, 12)) {
+    if (!isAuthorDraftOpen) {
+      if (!isConcreteText(selfErrorHypothesis, 12)) {
         errors.push(
-          `${prefix}: classification "${classification}" requires a concrete selfErrorRuledOutBy diagnostic (>= 12 chars, non-placeholder)`,
+          `${prefix}: selfErrorHypothesis must state a concrete self-error hypothesis (>= 12 chars, non-placeholder)`,
         );
       }
-    } else if (selfErrorRuledOutBy !== undefined && !isConcreteText(selfErrorRuledOutBy, 12)) {
-      errors.push(
-        `${prefix}: selfErrorRuledOutBy, when provided, must be concrete (>= 12 chars, non-placeholder)`,
-      );
-    }
 
-    if (classification === "verified_paper_discrepancy") {
-      verifiedDiscrepancies++;
-      if (!isConcreteText(paperErrorHypothesis, 12)) {
+      const isValidClass =
+        typeof rawClassification === "string" &&
+        VALID_DISAGREEMENT_CLASSIFICATIONS.has(rawClassification as DisagreementClassification);
+      if (!isValidClass) {
         errors.push(
-          `${prefix}: classification "verified_paper_discrepancy" requires a concrete paperErrorHypothesis (>= 12 chars, non-placeholder)`,
+          `${prefix}: classification must be one of reproduction_bug_fixed, benign_rounding_or_mcse, ambiguous_method_underspecified, verified_paper_discrepancy`,
         );
+      }
+
+      if (
+        rawClassification === "verified_paper_discrepancy" ||
+        rawClassification === "ambiguous_method_underspecified"
+      ) {
+        if (!isConcreteText(selfErrorRuledOutBy, 12)) {
+          errors.push(
+            `${prefix}: classification "${rawClassification}" requires a concrete selfErrorRuledOutBy diagnostic (>= 12 chars, non-placeholder)`,
+          );
+        }
+      } else if (selfErrorRuledOutBy !== undefined && !isConcreteText(selfErrorRuledOutBy, 12)) {
+        errors.push(
+          `${prefix}: selfErrorRuledOutBy, when provided, must be concrete (>= 12 chars, non-placeholder)`,
+        );
+      }
+
+      if (rawClassification === "verified_paper_discrepancy") {
+        verifiedDiscrepancies++;
+        if (!isConcreteText(paperErrorHypothesis, 12)) {
+          errors.push(
+            `${prefix}: classification "verified_paper_discrepancy" requires a concrete paperErrorHypothesis (>= 12 chars, non-placeholder)`,
+          );
+        }
       }
     }
 
