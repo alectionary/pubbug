@@ -57,6 +57,8 @@ import {
 import {
   buildFindingBrief,
 } from "@/lib/domain/finding-brief";
+import { classifyFailureModes, failureModeMeta } from "@/lib/domain/failure-modes";
+import { workContextForDoi } from "@/lib/domain/work-graph";
 import {
   EPISTEMIC_LABELS,
   EVIDENCE_LABELS,
@@ -292,6 +294,20 @@ export default async function Page({ params }: Props) {
     .join("\n");
 
   const isCommunityProof = c.origin === "community" && c.slug.startsWith("C-");
+  const graphContext = workContextForDoi(c.doi);
+  const caseFailureModes = classifyFailureModes({
+    slug: c.slug,
+    title: reading.title,
+    summary: c.summary,
+    location: c.location,
+    question: c.question,
+    epistemicClass: c.epistemicClass,
+    auditKind: c.auditKind,
+    detectorId: c.proofStandard?.calibration?.detectorId,
+    proofMethod: c.proof?.method,
+    findingTypes: c.findingTypes,
+    evidenceBlockKinds: c.evidenceBlocks.map((b) => b.kind),
+  });
   const mapReference = onMap(c) ? reviewReference(c) : undefined;
   const isProofCase = Boolean(c.proof && c.pbId);
   const guidedSource =
@@ -389,6 +405,19 @@ export default async function Page({ params }: Props) {
           <h1 id="case-title">{reading.title}</h1>
           <p className="meta"><a href="#discussion">{reviewLine(standing)}</a>
             {c.response ? <a href="#investigation">Author response</a> : hasAuthorReply(c,data) ? <a href="#author-replies">Self-declared author response</a> : data && <span>No author response recorded</span>}
+            {graphContext?.field && (
+              <a className="pill" href={"/patterns?tab=fields&field=" + encodeURIComponent(graphContext.field.id)}>
+                {graphContext.field.name}
+              </a>
+            )}
+            {caseFailureModes.slice(0, 2).map((modeId) => {
+              const mode = failureModeMeta(modeId);
+              return (
+                <a key={modeId} className="pill" href={"/patterns?tab=modes&mode=" + encodeURIComponent(modeId)}>
+                  {mode.shortLabel}
+                </a>
+              );
+            })}
           </p>
           {(bounds.inactive || bounds.impactWithdrawn) && <p className="case-lead">{bounds.caution}</p>}
           {!bounds.inactive && !bounds.impactWithdrawn && reading.lead && reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
