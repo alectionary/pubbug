@@ -1,20 +1,25 @@
-import { observationsFor, type ObservedPaper } from "@/lib/paper-observations";
+import {
+  observationCatalog,
+  observationsFor,
+  type ObservedPaper,
+} from "@/lib/paper-observations";
 import { lookup } from "@/lib/mirror";
 import { Correspondence } from "@/components/Correspondence";
 import { journalLabel, revisionLabel } from "@/lib/domain/finding-context";
 import { reviewLine, reviewStanding } from "@/lib/domain/result-check";
 import { hasAuthorReply } from "@/lib/domain/accountability";
-import { savedChecks, original } from "@/lib/paper-checks";
+import { savedChecks, original, type CheckedPaper } from "@/lib/paper-checks";
 import { SavedPaperChecks } from "@/components/SavedPaperChecks";
 import { PaperView } from "@/components/Findings";
 import { CitationTrail } from "@/components/CitationTrail";
 import { caseReading } from "@/lib/domain/case-reading";
+import { scopeOfFinding } from "@/lib/domain/scope";
 import styles from "@/components/PaperRecord.module.css";
 import { paperIdentifier } from "@/lib/domain/paper-directory";
 import { matchPaperCases } from "@/lib/domain/paper-id";
 import { ReaderVote } from "@/components/ReaderVote";
 import { cache } from "react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import {
   buildPaperRecord,
   buildSharedSourceIndex,
@@ -42,10 +47,11 @@ import {
   type CorrectionScope,
 } from "@/lib/domain/finding-brief";
 import { community } from "@/lib/store";
-import { normalizeIdentifier } from "@/lib/proof";
+import { calculate, normalizeIdentifier } from "@/lib/proof";
 import {
   fetchPaperDossier,
   pubpeerSearchUrl,
+  type PaperDossierMeta,
 } from "@/lib/forensics/paper-fetch";
 import { byline, source as doiSource, paperLink } from "@/lib/community";
 import { Copy } from "@/components/Submit";
@@ -56,15 +62,12 @@ import { JsonLd } from "@/components/JsonLd";
 import {
   breadcrumbJsonLd,
   buildMetadata,
+  paperSeoDescription,
+  paperSeoTitle,
   scholarlyPaperJsonLd,
   truncateText,
 } from "@/lib/seo";
-import {
-  AlertTriangle,
-  ExternalLink,
-  Rss,
-  ShieldAlert,
-} from "lucide-react";
+import { AlertTriangle, ExternalLink, Rss, ShieldAlert } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -77,22 +80,59 @@ function decodePaperIdentifier(segments: string[]) {
   const joined = segments.join("/");
   const id = paperIdentifier(joined);
   if (id) {
-    const linked = STATIC_CASES.flatMap(c => c.works).find(w =>
-      (w.pmid && id === "PMID:" + w.pmid) || (w.pmcid && id === w.pmcid.toUpperCase()));
+    const linked = STATIC_CASES.flatMap((c) => c.works).find(
+      (w) =>
+        (w.pmid && id === "PMID:" + w.pmid) ||
+        (w.pmcid && id === w.pmcid.toUpperCase()),
+    );
     return observationsFor(id)?.doi || linked?.doi || id;
   }
   if (joined.includes("%")) notFound();
   const parsedSlug = parsePaperSlugId(joined);
   if (parsedSlug) {
-    if (parsedSlug.normalizedQuery) return parsedSlug.normalizedQuery;
-    const matched = STATIC_CASES.find((c) =>
+    if (parsedSlug.normalizedQuery) {
+      const obs = observationsFor(parsedSlug.normalizedQuery);
+      if (obs?.doi) return obs.doi;
+      const linked = STATIC_CASES.flatMap((c) => c.works).find(
+        (w) =>
+          (w.pmid && parsedSlug.normalizedQuery === "PMID:" + w.pmid) ||
+          (w.pmcid && parsedSlug.normalizedQuery === w.pmcid.toUpperCase()),
+      );
+      return linked?.doi || parsedSlug.normalizedQuery;
+    }
+    const matchedObs = observationCatalog().papers.find((p) =>
       matchesPaperSlugId(parsedSlug.slug, {
-        doi: c.doi,
-        pmid: c.pmid,
-        pmcid: c.pmcid,
+        doi: p.doi,
+        pmid: p.pmid,
+        pmcid: p.pmcid,
       }),
     );
-    if (matched?.doi) return matched.doi;
+    if (matchedObs?.doi) return matchedObs.doi;
+    const matched = STATIC_CASES.find(
+      (c) =>
+        matchesPaperSlugId(parsedSlug.slug, {
+          doi: c.doi,
+          pmid: c.pmid,
+          pmcid: c.pmcid,
+        }) ||
+        c.works.some((w) =>
+          matchesPaperSlugId(parsedSlug.slug, {
+            doi: w.doi,
+            pmid: w.pmid,
+            pmcid: w.pmcid,
+          }),
+        ),
+    );
+    if (matched) {
+      const matchedWork = matched.works.find((w) =>
+        matchesPaperSlugId(parsedSlug.slug, {
+          doi: w.doi,
+          pmid: w.pmid,
+          pmcid: w.pmcid,
+        }),
+      );
+      return matchedWork?.doi || matched.doi;
+    }
   }
   return normalizeIdentifier(joined);
 }
@@ -103,8 +143,275 @@ function isPlausibleIdentifier(id: string) {
   );
 }
 
+function resolveCanonicalDoi(
+  identifier: string,
+  observed: ObservedPaper | undefined,
+  casesForPaper: UnifiedCase[],
+  saved: CheckedPaper | undefined,
+  meta: PaperDossierMeta | null,
+): string {
+  if (observed?.doi) return observed.doi;
+  const inputNorm = normalizeIdentifier(identifier).toLowerCase();
+  const metaNorm = meta?.doi ? normalizeIdentifier(meta.doi).toLowerCase() : "";
+  for (const c of casesForPaper) {
+    const matchedWork = c.works.find((w) => {
+      if (!w.doi) return false;
+      const wNorm = normalizeIdentifier(w.doi).toLowerCase();
+      return (
+        wNorm === inputNorm ||
+        (metaNorm !== "" && wNorm === metaNorm) ||
+        (w.pmid && inputNorm === "pmid:" + w.pmid.toLowerCase()) ||
+        (w.pmcid && inputNorm === w.pmcid.toLowerCase())
+      );
+    });
+    if (matchedWork?.doi) return matchedWork.doi;
+  }
+  if (casesForPaper[0]?.doi) return casesForPaper[0].doi;
+  if (saved?.doi) return saved.doi;
+  if (meta?.doi) return meta.doi;
+  return identifier;
+}
+
+function safeProofCallout(c: UnifiedCase): string | null {
+  if (!c.proof) return null;
+  try {
+    const calc = calculate(c.proof);
+    return `Reported ${c.proof.operator} ${c.proof.reported} · Calculated ${calc.result}`;
+  } catch {
+    return null;
+  }
+}
+
+function buildPaperSeoContext(input: {
+  canonicalDoi: string;
+  paperTitle: string;
+  journal?: string | undefined;
+  year?: number | undefined;
+  shortCitation?: string | null | undefined;
+  observed?: ObservedPaper | undefined;
+  saved?: CheckedPaper | undefined;
+  casesForPaper: UnifiedCase[];
+  meta: PaperDossierMeta | null;
+}) {
+  const firstCase = input.casesForPaper[0];
+  const firstReading = firstCase ? caseReading(firstCase) : undefined;
+  const firstScope = firstCase ? scopeOfFinding(firstCase) : undefined;
+  const superseded = Boolean(
+    firstScope?.inactive || firstScope?.impactWithdrawn,
+  );
+  const findingHeadline = firstCase
+    ? superseded
+      ? firstScope?.caution
+      : firstReading?.title
+    : undefined;
+  const proofSummary = firstCase ? safeProofCallout(firstCase) : null;
+  const findingSummary = firstCase
+    ? superseded
+      ? firstScope?.caution
+      : firstReading?.lead ||
+        (proofSummary
+          ? `${firstCase.location ? firstCase.location + ": " : ""}${proofSummary}`
+          : undefined) ||
+        firstCase.summary ||
+        firstCase.question
+    : undefined;
+  const retracted = Boolean(
+    input.meta?.isRetracted ||
+    input.casesForPaper.some(
+      (c) => c.status === "retracted" || c.sourceStatus === "retracted",
+    ),
+  );
+  const corrected = Boolean(
+    input.casesForPaper.some((c) => c.corrected || c.status === "corrected"),
+  );
+  const seoTitle = paperSeoTitle({
+    paperTitle: input.paperTitle,
+    shortCitation: input.shortCitation,
+    journal: input.journal,
+    year: input.year,
+    caseCount: input.casesForPaper.length,
+    observationCount: input.observed?.notes.length,
+    passedCount: input.saved?.matches.length,
+    retracted,
+    corrected,
+    findingHeadline,
+  });
+  const seoDescription = paperSeoDescription({
+    paperTitle: input.paperTitle,
+    doi: input.canonicalDoi,
+    journal: input.journal,
+    year: input.year,
+    shortCitation: input.shortCitation,
+    retracted,
+    corrected,
+    caseCount: input.casesForPaper.length,
+    findingSummary,
+    observationLocation: input.observed?.notes[0]?.location,
+    observationText: input.observed?.notes[0]?.text,
+    observationCount: input.observed?.notes.length,
+    passedCount: input.saved?.matches.length,
+  });
+  return { seoTitle, seoDescription };
+}
+
+function latestIsoDate(
+  dates: readonly (string | null | undefined)[],
+): string | undefined {
+  let latest = "";
+  for (const raw of dates) {
+    if (!raw) continue;
+    const trimmed = raw.trim();
+    if (!/^\d{4}-\d{2}-\d{2}/.test(trimmed)) continue;
+    const day = trimmed.slice(0, 10);
+    if (day > latest) latest = day;
+  }
+  return latest || undefined;
+}
+
+function paperTitleForDoi(doi: string, fallback?: string): string {
+  const key = normalizeIdentifier(doi).toLowerCase();
+  const obs = observationsFor(key);
+  if (obs?.title) return obs.title;
+  for (const c of STATIC_CASES) {
+    const work = c.works.find(
+      (w) => w.doi && normalizeIdentifier(w.doi).toLowerCase() === key,
+    );
+    if (work?.title) return work.title;
+    if (
+      c.doi &&
+      normalizeIdentifier(c.doi).toLowerCase() === key &&
+      c.paperTitle
+    ) {
+      return c.paperTitle;
+    }
+  }
+  return fallback && fallback !== doi ? fallback : doi;
+}
+
+type RelatedPaperItem = {
+  doi: string;
+  title: string;
+  journal: string;
+  year: number;
+  hint: string;
+  score: number;
+  citations: number;
+};
+
+function selectRelatedPapers(input: {
+  canonicalDoi: string;
+  journal: string;
+  casesForPaper: UnifiedCase[];
+  observed: ObservedPaper | undefined;
+}): RelatedPaperItem[] {
+  if (input.casesForPaper.length === 0 && !input.observed) return [];
+  const selfDois = new Set<string>([
+    normalizeIdentifier(input.canonicalDoi).toLowerCase(),
+  ]);
+  for (const c of input.casesForPaper) {
+    if (c.doi) selfDois.add(normalizeIdentifier(c.doi).toLowerCase());
+    for (const w of c.works) {
+      if (w.doi) selfDois.add(normalizeIdentifier(w.doi).toLowerCase());
+    }
+  }
+
+  const targetJournal = input.journal.trim().toLowerCase();
+  const isGenericJournal =
+    !targetJournal ||
+    targetJournal === "published article" ||
+    targetJournal === "community report" ||
+    targetJournal === "published literature";
+  const targetGroups = new Set(input.casesForPaper.map((c) => c.group));
+  const targetObsType = input.observed
+    ? input.observed.notes.some((n) => "workbook" in n)
+      ? "workbook"
+      : "table"
+    : null;
+
+  const candidates = new Map<string, RelatedPaperItem>();
+
+  const casesByKey = new Map<string, UnifiedCase[]>();
+  for (const c of STATIC_CASES) {
+    if (!c.doi) continue;
+    const key = normalizeIdentifier(c.doi).toLowerCase();
+    if (selfDois.has(key)) continue;
+    const list = casesByKey.get(key) ?? [];
+    list.push(c);
+    casesByKey.set(key, list);
+  }
+
+  for (const [key, list] of casesByKey.entries()) {
+    const sorted = list.toSorted(compareCasesByImpact);
+    const top = sorted[0];
+    if (!top) continue;
+    const reading = caseReading(top);
+    const scope = scopeOfFinding(top);
+    const hint =
+      scope.inactive || scope.impactWithdrawn
+        ? scope.caution
+        : sorted.length > 1
+          ? `${sorted.length} findings · ${reading.title}`
+          : reading.title;
+    const journalLower = top.journal.trim().toLowerCase();
+    let score = 0;
+    if (!isGenericJournal && journalLower === targetJournal) score += 100;
+    if (sorted.some((c) => targetGroups.has(c.group))) score += 40;
+    if (input.casesForPaper.length > 0) score += 15;
+    const citations = sorted.reduce(
+      (max, c) => Math.max(max, caseCitations(c) ?? 0),
+      0,
+    );
+    candidates.set(key, {
+      doi: top.doi,
+      title: top.paperTitle || top.doi,
+      journal: top.journal,
+      year: top.year,
+      hint,
+      score,
+      citations,
+    });
+  }
+
+  for (const p of observationCatalog().papers) {
+    const key = normalizeIdentifier(p.doi).toLowerCase();
+    if (selfDois.has(key) || candidates.has(key)) continue;
+    const obsType = p.notes.some((n) => "workbook" in n) ? "workbook" : "table";
+    const journalLower = p.journal.trim().toLowerCase();
+    let score = 0;
+    if (!isGenericJournal && journalLower === targetJournal) score += 100;
+    if (targetObsType && obsType === targetObsType) score += 40;
+    if (input.observed) score += 15;
+    const count = p.notes.length;
+    const firstLoc = p.notes[0]?.location.split(" · ")[0] ?? "";
+    const hint = `${count} statistical ${count === 1 ? "observation" : "observations"}${firstLoc ? ` · ${firstLoc}` : ""}`;
+    candidates.set(key, {
+      doi: p.doi,
+      title: p.title,
+      journal: p.journal,
+      year: p.year,
+      hint,
+      score,
+      citations: 0,
+    });
+  }
+
+  return [...candidates.values()]
+    .toSorted(
+      (a, b) =>
+        b.score - a.score ||
+        b.citations - a.citations ||
+        b.year - a.year ||
+        a.doi.localeCompare(b.doi),
+    )
+    .slice(0, 5);
+}
+
 function statusPillClass(status: CaseStatus): string {
-  if (status === "disputed" || status === "overturned" || status === "withdrawn") {
+  if (
+    status === "disputed" ||
+    status === "overturned" ||
+    status === "withdrawn"
+  ) {
     return "pill pill-challenge";
   }
   if (status === "reproduced") return "pill pill-verified";
@@ -113,7 +420,10 @@ function statusPillClass(status: CaseStatus): string {
   return "pill";
 }
 
-function scopeBadge(scope: CorrectionScope): { label: string; className: string } {
+function scopeBadge(scope: CorrectionScope): {
+  label: string;
+  className: string;
+} {
   if (scope === "addresses-finding") {
     return { label: "Addresses finding", className: "pill pill-corrected" };
   }
@@ -125,93 +435,183 @@ function scopeBadge(scope: CorrectionScope): { label: string; className: string 
 
 export async function generateMetadata({ params }: Props) {
   const identifier = decodePaperIdentifier((await params).id);
-  const [data, meta] = await Promise.all([loadCommunity(), dossier(identifier)]);
-  const observed = observationsFor(identifier) ?? observationsFor(meta?.doi ?? "");
-  const canonicalDoi = observed?.doi || meta?.doi || identifier;
+  const [data, meta] = await Promise.all([
+    loadCommunity(),
+    dossier(identifier),
+  ]);
+  const observed =
+    observationsFor(identifier) ?? observationsFor(meta?.doi ?? "");
+  const casesForPaper = matchPaperCases(
+    unifiedCases(data),
+    identifier,
+    meta,
+  ).toSorted(compareCasesByImpact);
+  const initialSaved =
+    savedChecks(identifier) || (meta?.doi ? savedChecks(meta.doi) : undefined);
+  const canonicalDoi = resolveCanonicalDoi(
+    identifier,
+    observed,
+    casesForPaper,
+    initialSaved,
+    meta,
+  );
+  const saved = initialSaved || savedChecks(canonicalDoi);
   const norm = normalizeIdentifier(canonicalDoi).toLowerCase();
   const inputNorm = normalizeIdentifier(identifier).toLowerCase();
-  const casesForPaper = matchPaperCases(unifiedCases(data), identifier, meta).toSorted(compareCasesByImpact);
   const commentCount = (data?.comments || []).filter((e) =>
-    [norm, inputNorm].includes(normalizeIdentifier(e.comment.doi).toLowerCase()),
+    [norm, inputNorm].includes(
+      normalizeIdentifier(e.comment.doi).toLowerCase(),
+    ),
   ).length;
 
-  const saved = savedChecks(canonicalDoi) || savedChecks(identifier);
   const hasContent =
-    Boolean(meta || saved || observed) || casesForPaper.length > 0 || commentCount > 0;
+    casesForPaper.length > 0 ||
+    Boolean(observed) ||
+    Boolean(saved && saved.matches.length > 0) ||
+    commentCount > 0;
 
   const firstCase = casesForPaper[0];
-  const work = firstCase?.works.find(w => normalizeIdentifier(w.doi).toLowerCase() === norm);
-  const paperTitle = observed?.title || meta?.title || work?.title || firstCase?.paperTitle || saved?.title || canonicalDoi;
-  const journal = observed?.journal || meta?.journal || work?.journal || firstCase?.journal;
-  const year = observed?.year || meta?.year || work?.year || firstCase?.year;
-  const statusParts: string[] = [];
-  if (meta?.isRetracted) statusParts.push("Retracted");
-  const count = casesForPaper.length;
-  if (count) statusParts.push(count + (count === 1 ? " case" : " cases"));
-  if (commentCount > 0) {
-    statusParts.push(
-      `${commentCount} comment${commentCount === 1 ? "" : "s"}`,
-    );
-  }
-  if (statusParts.length === 0) {
-    statusParts.push("Post-publication peer review and automated verification");
-  }
+  const work = firstCase?.works.find(
+    (w) => normalizeIdentifier(w.doi).toLowerCase() === norm,
+  );
+  const shortCitation =
+    work?.shortCitation || firstCase?.works[0]?.shortCitation;
+  const paperTitle =
+    observed?.title ||
+    meta?.title ||
+    work?.title ||
+    firstCase?.paperTitle ||
+    saved?.title ||
+    canonicalDoi;
+  const journal =
+    observed?.journal ||
+    meta?.journal ||
+    work?.journal ||
+    firstCase?.journal ||
+    saved?.journal;
+  const year =
+    observed?.year ||
+    meta?.year ||
+    work?.year ||
+    (firstCase && firstCase.year > 0 ? firstCase.year : undefined) ||
+    (saved?.year ? Number(saved.year) || undefined : undefined);
 
-  const observation = observed?.notes[0];
-  const desc = observation ? observation.text.length + observation.location.length <= 158 ? observation.location + ". " + observation.text : observation.location.split(" · ")[0] + ". " + observation.text : [journal, year, canonicalDoi, statusParts.join(", "), firstCase?.location, firstCase?.question]
-    .filter(Boolean)
-    .join(" · ");
+  const { seoTitle, seoDescription } = buildPaperSeoContext({
+    canonicalDoi,
+    paperTitle,
+    journal,
+    year,
+    shortCitation,
+    observed,
+    saved,
+    casesForPaper,
+    meta,
+  });
 
   const canonicalPath = paperLink(canonicalDoi);
   const ogUrl = "/api/og/paper?doi=" + encodeURIComponent(canonicalDoi);
 
   return buildMetadata({
-    title: observed ? `${paperTitle} · Statistical observations` : `${paperTitle} · Evidence and post-publication review`,
-    description: desc,
+    title: seoTitle,
+    description: seoDescription,
     path: canonicalPath,
     canonical: canonicalPath,
     ogType: "article",
-    ogTitle: paperTitle,
-    ogDescription: desc,
+    ogTitle: seoTitle,
+    ogDescription: seoDescription,
     ogImage: {
       url: ogUrl,
       width: 1200,
       height: 630,
       type: "image/png",
-      alt: paperTitle,
+      alt: seoTitle,
     },
     ...(!hasContent ? { robots: { index: false, follow: true } } : {}),
   });
 }
 
-function PaperCase({ c, live, reply, review }: { review:string; c: UnifiedCase; live: boolean; reply: boolean }) {
+function PaperCase({
+  c,
+  live,
+  reply,
+  review,
+}: {
+  review: string;
+  c: UnifiedCase;
+  live: boolean;
+  reply: boolean;
+}) {
   const { title: subject, lead: detail } = caseReading(c);
+  const proofLine = safeProofCallout(c);
   return (
     <article id={c.caseId} className={styles.case}>
       <div className={styles.byline}>
         <b className={statusPillClass(c.status)}>
-          {!live && c.status === "open" ? "Review unavailable" : journalLabel(c) || STATUS_LABELS[c.status]}
+          {!live && c.status === "open"
+            ? "Review unavailable"
+            : journalLabel(c) || STATUS_LABELS[c.status]}
         </b>
         <span>{c.location}</span>
         <span>{review}</span>
       </div>
-      {revisionLabel(c) && <a href={c.canonicalPath+"#revision"}><strong>{revisionLabel(c)}</strong></a>}
-      <h3><a href={c.canonicalPath}>{subject}</a></h3>
+      {revisionLabel(c) && (
+        <a href={c.canonicalPath + "#revision"}>
+          <strong>{revisionLabel(c)}</strong>
+        </a>
+      )}
+      <h3>
+        <a href={c.canonicalPath}>{subject}</a>
+      </h3>
       {detail && detail !== subject && <p>{detail}</p>}
-      {reply && <a href={c.canonicalPath+"#author-replies"}>Read the author response · self-declared</a>}
-      {c.response && <p><b>Author response</b> {c.response}</p>}
+      {proofLine && <p className={styles.math}>{proofLine}</p>}
+      {reply && (
+        <a href={c.canonicalPath + "#author-replies"}>
+          Read the author response · self-declared
+        </a>
+      )}
+      {c.response && (
+        <p>
+          <b>Author response</b> {c.response}
+        </p>
+      )}
       <div className={styles.caseFoot}>
         <a href={c.canonicalPath}>Read the full finding</a>
-        {c.origin === "community" && <ReaderVote number={Number(c.slug.slice(2))} score={c.score} />}
+        {c.origin === "community" && (
+          <ReaderVote number={Number(c.slug.slice(2))} score={c.score} />
+        )}
       </div>
       <details>
         <summary>Source and review history</summary>
-        <p>{c.pbId || c.caseId} · {c.category || EVIDENCE_LABELS[c.evidenceBlocks[0]?.kind || "methods_text"]}</p>
-        {c.handle && <p>Reported by <a href={"/people/" + c.handle}>@{c.handle}</a></p>}
-        {c.credit && <p><a href={c.credit}>Original analysis</a></p>}
-        {live && <p>{c.reproductions} reported {c.reproductions === 1 ? "match" : "matches"} · {c.challenges} challenges</p>}
+        <p>
+          {c.pbId || c.caseId} ·{" "}
+          {c.category ||
+            EVIDENCE_LABELS[c.evidenceBlocks[0]?.kind || "methods_text"]}
+        </p>
+        {c.handle && (
+          <p>
+            Reported by <a href={"/people/" + c.handle}>@{c.handle}</a>
+          </p>
+        )}
+        {c.credit && (
+          <p>
+            <a href={c.credit}>Original analysis</a>
+          </p>
+        )}
+        {live && (
+          <p>
+            {c.reproductions} reported{" "}
+            {c.reproductions === 1 ? "match" : "matches"} · {c.challenges}{" "}
+            challenges
+          </p>
+        )}
         {c.revisionNote && <p>{c.revisionNote}</p>}
-        {c.history?.map(rev => <p key={rev}><a href={"/proof/" + c.caseId + "/" + rev + "/record.json"}>Earlier version {rev.slice(0,10)}</a></p>)}
+        {c.history?.map((rev) => (
+          <p key={rev}>
+            <a href={"/proof/" + c.caseId + "/" + rev + "/record.json"}>
+              Earlier version {rev.slice(0, 10)}
+            </a>
+          </p>
+        ))}
       </details>
     </article>
   );
@@ -224,57 +624,142 @@ function sourceFileKind(name: string): string {
 }
 
 function ObservationList({ paper }: { paper: ObservedPaper }) {
-  const entries = paper.notes.map(note => <article className={styles.case} key={note.location}>
-    <h2 className={styles.sectionTitle}>{note.location}</h2>
-    <p>{note.text}</p>
-    {"workbook" in note && note.reports && <p>
-      {note.reports.length === 1 ? "Earlier report" : "Earlier reports"}
-      {note.reports.map(report => <span key={report.url}> · <a href={report.url}>{report.label} ↗</a></span>)}
-    </p>}
-    {"workbook" in note && <p>{note.detail}</p>}
-    <div className={styles.math}>{note.calculation}</div>
-    {"workbook" in note && <>
-      <p>{note.context}</p>
-      <details className={styles.replay}>
-        <summary>Repeat the calculation in Python</summary>
-        <p>Save <a href={note.workbook.url}>{note.workbook.label}</a> as <code>{note.workbook.filename ?? "source.xlsx"}</code>{note.workbook.comparison && <> and <a href={note.workbook.comparison.url}>{note.workbook.comparison.label}</a> as <code>{note.workbook.comparison.filename ?? "table2.xlsx"}</code></>}. Run this code in the same folder with {note.workbook.packages} installed.</p>
-        <pre><code>{note.workbook.code.join("\n")}</code></pre>
-        <div className={styles.sourceHashes}>
-          <div>{note.workbook.label} SHA-256 <code>{note.workbook.hash}</code></div>
-          {note.workbook.comparison && <div>{note.workbook.comparison.label} SHA-256 <code>{note.workbook.comparison.hash}</code></div>}
-        </div>
-      </details>
-    </>}
-    <div className={styles.caseFoot}>
-      {"workbook" in note && <a href={note.workbook.url}>{note.workbook.label} ({sourceFileKind(note.workbook.filename ?? "source.xlsx")}) ↗</a>}
-      {"workbook" in note && note.workbook.comparison && <a href={note.workbook.comparison.url}>{note.workbook.comparison.label} ({sourceFileKind(note.workbook.comparison.filename ?? "table2.xlsx")}) ↗</a>}
-      <a href={"https://pmc.ncbi.nlm.nih.gov/articles/" + paper.pmcid + "/#" + note.anchor}>{"workbook" in note ? "View in paper" : "View table"} ↗</a>
-      <a href={"https://pmc-oa-opendata.s3.amazonaws.com/" + paper.pmcid + ".1/" + paper.pmcid + ".1.pdf#page=" + note.page}>PDF p. {note.page} ↗</a>
-      <time dateTime={note.date}>{note.date}</time>
-    </div>
-  </article>);
+  const entries = paper.notes.map((note) => (
+    <article className={styles.case} key={note.location}>
+      <h2 className={styles.sectionTitle}>{note.location}</h2>
+      <p>{note.text}</p>
+      {"workbook" in note && note.reports && (
+        <p>
+          {note.reports.length === 1 ? "Earlier report" : "Earlier reports"}
+          {note.reports.map((report) => (
+            <span key={report.url}>
+              {" "}
+              · <a href={report.url}>{report.label} ↗</a>
+            </span>
+          ))}
+        </p>
+      )}
+      {"workbook" in note && <p>{note.detail}</p>}
+      <div className={styles.math}>{note.calculation}</div>
+      {"workbook" in note && (
+        <>
+          <p>{note.context}</p>
+          <details className={styles.replay}>
+            <summary>Repeat the calculation in Python</summary>
+            <p>
+              Save <a href={note.workbook.url}>{note.workbook.label}</a> as{" "}
+              <code>{note.workbook.filename ?? "source.xlsx"}</code>
+              {note.workbook.comparison && (
+                <>
+                  {" "}
+                  and{" "}
+                  <a href={note.workbook.comparison.url}>
+                    {note.workbook.comparison.label}
+                  </a>{" "}
+                  as{" "}
+                  <code>
+                    {note.workbook.comparison.filename ?? "table2.xlsx"}
+                  </code>
+                </>
+              )}
+              . Run this code in the same folder with {note.workbook.packages}{" "}
+              installed.
+            </p>
+            <pre>
+              <code>{note.workbook.code.join("\n")}</code>
+            </pre>
+            <div className={styles.sourceHashes}>
+              <div>
+                {note.workbook.label} SHA-256 <code>{note.workbook.hash}</code>
+              </div>
+              {note.workbook.comparison && (
+                <div>
+                  {note.workbook.comparison.label} SHA-256{" "}
+                  <code>{note.workbook.comparison.hash}</code>
+                </div>
+              )}
+            </div>
+          </details>
+        </>
+      )}
+      <div className={styles.caseFoot}>
+        {"workbook" in note && (
+          <a href={note.workbook.url}>
+            {note.workbook.label} (
+            {sourceFileKind(note.workbook.filename ?? "source.xlsx")}) ↗
+          </a>
+        )}
+        {"workbook" in note && note.workbook.comparison && (
+          <a href={note.workbook.comparison.url}>
+            {note.workbook.comparison.label} (
+            {sourceFileKind(note.workbook.comparison.filename ?? "table2.xlsx")}
+            ) ↗
+          </a>
+        )}
+        <a
+          href={
+            "https://pmc.ncbi.nlm.nih.gov/articles/" +
+            paper.pmcid +
+            "/#" +
+            note.anchor
+          }
+        >
+          {"workbook" in note ? "View in paper" : "View table"} ↗
+        </a>
+        <a
+          href={
+            "https://pmc-oa-opendata.s3.amazonaws.com/" +
+            paper.pmcid +
+            ".1/" +
+            paper.pmcid +
+            ".1.pdf#page=" +
+            note.page
+          }
+        >
+          PDF p. {note.page} ↗
+        </a>
+        <time dateTime={note.date}>{note.date}</time>
+      </div>
+    </article>
+  ));
   if (entries.length <= 3) return entries;
-  return <>
-    {entries.slice(0, 2)}
-    <details>
-      <summary>Show {entries.length - 2} more observations</summary>
-      {entries.slice(2)}
-    </details>
-  </>;
+  return (
+    <>
+      {entries.slice(0, 2)}
+      <details>
+        <summary>Show {entries.length - 2} more observations</summary>
+        {entries.slice(2)}
+      </details>
+    </>
+  );
 }
 
 export default async function Page({ params }: Props) {
-  const identifier = decodePaperIdentifier((await params).id);
-  const [data, meta] = await Promise.all([loadCommunity(), dossier(identifier)]);
+  const segments = (await params).id;
+  const identifier = decodePaperIdentifier(segments);
+  const [data, meta] = await Promise.all([
+    loadCommunity(),
+    dossier(identifier),
+  ]);
 
-  const observed = observationsFor(identifier) ?? observationsFor(meta?.doi ?? "");
-  const canonicalDoi = observed?.doi || meta?.doi || identifier;
-  const preserved = await lookup(canonicalDoi);
+  const observed =
+    observationsFor(identifier) ?? observationsFor(meta?.doi ?? "");
+  const allCases = unifiedCases(data);
+  const casesForPaper = matchPaperCases(allCases, identifier, meta).toSorted(
+    compareCasesByImpact,
+  );
+  const initialSaved =
+    savedChecks(identifier) || (meta?.doi ? savedChecks(meta.doi) : undefined);
+  const canonicalDoi = resolveCanonicalDoi(
+    identifier,
+    observed,
+    casesForPaper,
+    initialSaved,
+    meta,
+  );
+  const saved = initialSaved || savedChecks(canonicalDoi);
   const norm = normalizeIdentifier(canonicalDoi).toLowerCase();
   const inputNorm = normalizeIdentifier(identifier).toLowerCase();
-
-  const allCases = unifiedCases(data);
-  const casesForPaper = matchPaperCases(allCases, identifier, meta).toSorted(compareCasesByImpact);
   const paperComments = (data?.comments || []).filter((e) => {
     const d = normalizeIdentifier(e.comment.doi).toLowerCase();
     if (d === norm || d === inputNorm) return true;
@@ -289,41 +774,90 @@ export default async function Page({ params }: Props) {
 
   if (
     !meta &&
+    !observed &&
+    !saved &&
     casesForPaper.length === 0 &&
     paperComments.length === 0 &&
-    !isPlausibleIdentifier(identifier)
+    !isPlausibleIdentifier(canonicalDoi)
   ) {
     notFound();
   }
 
+  const canonicalPath = paperLink(canonicalDoi);
+  const rawDecoded =
+    segments.length === 1
+      ? (() => {
+          try {
+            return decodeURIComponent(segments[0] ?? "");
+          } catch {
+            return segments[0] ?? "";
+          }
+        })()
+      : null;
+  if (
+    canonicalDoi &&
+    isPlausibleIdentifier(canonicalDoi) &&
+    rawDecoded !== canonicalDoi &&
+    canonicalPath !== "/paper/" + encodeURIComponent(rawDecoded ?? "")
+  ) {
+    permanentRedirect(canonicalPath);
+  }
+
+  const preserved = await lookup(canonicalDoi);
   const firstCase = casesForPaper[0];
-  const work = firstCase?.works.find(w => normalizeIdentifier(w.doi).toLowerCase() === norm);
-  const saved = savedChecks(canonicalDoi) || savedChecks(identifier);
-  const showSaved = !observed && saved && !casesForPaper.length && !meta?.isRetracted;
+  const work = firstCase?.works.find(
+    (w) => normalizeIdentifier(w.doi).toLowerCase() === norm,
+  );
+  const shortCitation =
+    work?.shortCitation || firstCase?.works[0]?.shortCitation;
+  const showSaved =
+    !observed && saved && !casesForPaper.length && !meta?.isRetracted;
   const title =
-    observed?.title || meta?.title || work?.title ||
+    observed?.title ||
+    meta?.title ||
+    work?.title ||
     firstCase?.paperTitle ||
-    paperComments[0]?.comment.meta?.paperTitle || saved?.title ||
+    paperComments[0]?.comment.meta?.paperTitle ||
+    saved?.title ||
     canonicalDoi;
   const journal =
-    observed?.journal || meta?.journal || work?.journal ||
+    observed?.journal ||
+    meta?.journal ||
+    work?.journal ||
     firstCase?.journal ||
-    paperComments[0]?.comment.meta?.journal || saved?.journal ||
+    paperComments[0]?.comment.meta?.journal ||
+    saved?.journal ||
     "";
   const year =
-    observed?.year || meta?.year || work?.year ||
+    observed?.year ||
+    meta?.year ||
+    work?.year ||
     (firstCase && firstCase.year > 0 ? firstCase.year : undefined) ||
-    paperComments[0]?.comment.meta?.year || Number(saved?.year) || undefined;
-  const pmid = observed?.pmid || meta?.pmid || work?.pmid || firstCase?.pmid || saved?.pmid;
-  const pmcid = observed?.pmcid || meta?.pmcid || work?.pmcid || firstCase?.pmcid || saved?.pmcid;
+    paperComments[0]?.comment.meta?.year ||
+    Number(saved?.year) ||
+    undefined;
+  const pmid =
+    observed?.pmid ||
+    meta?.pmid ||
+    work?.pmid ||
+    firstCase?.pmid ||
+    saved?.pmid;
+  const pmcid =
+    observed?.pmcid ||
+    meta?.pmcid ||
+    work?.pmcid ||
+    firstCase?.pmcid ||
+    saved?.pmcid;
   const sourceUrl =
-    meta?.sourceUrl || (/^PMC/i.test(canonicalDoi) ? "https://pmc.ncbi.nlm.nih.gov/articles/" + canonicalDoi + "/" : doiSource(canonicalDoi));
+    meta?.sourceUrl ||
+    (/^PMC/i.test(canonicalDoi)
+      ? "https://pmc.ncbi.nlm.nih.gov/articles/" + canonicalDoi + "/"
+      : doiSource(canonicalDoi));
   const authorResponses = paperComments.filter(
     (c) => c.comment.kind === "author-response" || c.comment.authorDeclared,
   ).length;
   const badgeUrl =
     "https://pubbug.org/api/badge?doi=" + encodeURIComponent(canonicalDoi);
-  const canonicalPath = paperLink(canonicalDoi);
   const canonicalUrl = "https://pubbug.org" + canonicalPath;
   const rssUrl = "/feed.xml?doi=" + encodeURIComponent(canonicalDoi);
   const badgeMarkdown = `[![PubBug](${badgeUrl})](${canonicalUrl})`;
@@ -350,14 +884,7 @@ export default async function Page({ params }: Props) {
       : "PubPeer ↗";
   const citedCount =
     meta?.citedByCount ??
-    casesForPaper.reduce(
-      (max, c) =>
-        Math.max(
-          max,
-          caseCitations(c) ?? 0,
-        ),
-      0,
-    );
+    casesForPaper.reduce((max, c) => Math.max(max, caseCitations(c) ?? 0), 0);
   const crossrefUpdates = (meta?.updates || []).map((u) => ({
     type: u.type,
     label: u.label,
@@ -366,8 +893,74 @@ export default async function Page({ params }: Props) {
     scope: classifyCorrectionScope(u, casesForPaper),
   }));
 
+  const { seoDescription } = buildPaperSeoContext({
+    canonicalDoi,
+    paperTitle: title,
+    journal,
+    year,
+    shortCitation,
+    observed,
+    saved,
+    casesForPaper,
+    meta,
+  });
+  const ogUrl = "/api/og/paper?doi=" + encodeURIComponent(canonicalDoi);
+  const dateModified = latestIsoDate([
+    ...casesForPaper.flatMap((c) => [
+      c.publishedAt,
+      c.editorialUpdate?.date,
+      c.correspondence?.lastEventDate,
+      ...(c.journalEvents?.map((ev) => ev.date) ?? []),
+    ]),
+    ...(observed?.notes.map((n) => n.date) ?? []),
+    ...paperComments.map((cm) => new Date(cm.created).toISOString()),
+  ]);
+  const jsonLdAuthors = meta?.authors.length
+    ? meta.authors
+    : shortCitation
+      ? [shortCitation]
+      : undefined;
+  const jsonLdFindings = [
+    ...casesForPaper.map((c) => {
+      const reading = caseReading(c);
+      const scope = scopeOfFinding(c);
+      const superseded = Boolean(scope.inactive || scope.impactWithdrawn);
+      return {
+        name: superseded ? scope.caution : reading.title,
+        description: superseded
+          ? scope.caution
+          : reading.lead || safeProofCallout(c) || c.summary || c.question,
+        path: c.canonicalPath,
+        ...(c.publishedAt ? { datePublished: c.publishedAt } : {}),
+      };
+    }),
+    ...(observed?.notes ?? []).map((note) => ({
+      name: note.location,
+      description: note.text,
+      path: canonicalPath + "#observations",
+      datePublished: note.date || undefined,
+    })),
+  ];
+
+  const authorSummary =
+    shortCitation ||
+    (meta && meta.authors.length > 0
+      ? meta.authors.length > 3
+        ? `${meta.authors.slice(0, 3).join(", ")} et al.`
+        : meta.authors.join(", ")
+      : "");
+
+  const relatedPapers = selectRelatedPapers({
+    canonicalDoi,
+    journal,
+    casesForPaper,
+    observed,
+  });
+
   const query = encodeURIComponent(canonicalDoi);
-  const correspondence = casesForPaper.filter(c => c.correspondence?.eventCount || c.publicUpdates?.length);
+  const correspondence = casesForPaper.filter(
+    (c) => c.correspondence?.eventCount || c.publicUpdates?.length,
+  );
   const graphContext = workContextForDoi(canonicalDoi);
   const paperFailureModes = [
     ...new Set(
@@ -396,13 +989,17 @@ export default async function Page({ params }: Props) {
             title,
             path: canonicalPath,
             doi: canonicalDoi,
+            description: seoDescription,
+            imageUrl: ogUrl,
+            ...(dateModified ? { dateModified } : {}),
             ...(journal ? { journal } : {}),
             ...(year ? { year } : {}),
-            ...(meta?.authors.length ? { authors: meta.authors } : {}),
+            ...(jsonLdAuthors ? { authors: jsonLdAuthors } : {}),
             ...(meta?.abstract ? { abstract: meta.abstract } : {}),
             sourceUrl,
             ...(pmid ? { pmid } : {}),
             ...(pmcid ? { pmcid } : {}),
+            ...(jsonLdFindings.length > 0 ? { findings: jsonLdFindings } : {}),
             comments: paperComments.map((entry) => ({
               id: entry.number,
               author: byline(entry.handle),
@@ -411,19 +1008,30 @@ export default async function Page({ params }: Props) {
             })),
           }),
           breadcrumbJsonLd([
-            { name: "Papers", path: "/" },
+            { name: "All papers", path: "/?papers=1" },
             { name: truncateText(title, 60), path: canonicalPath },
           ]),
         ]}
       />
-      <div className={styles.back}><a href="/?papers=1">All papers</a> / Paper record</div>
-      {preserved && <p><a href={preserved.url}>Read preserved text and {preserved.tables.length} tables</a> · <a href={preserved.api}>JSON index</a></p>}
+      <div className={styles.back}>
+        <a href="/?papers=1">All papers</a> / Paper record
+      </div>
+      {preserved && (
+        <p>
+          <a href={preserved.url}>
+            Read preserved text and {preserved.tables.length} tables
+          </a>{" "}
+          · <a href={preserved.api}>JSON index</a>
+        </p>
+      )}
       <div>
         <div className="meta">
           {journal && (
             <a
               className="pill"
-              href={"/cases?journal=" + encodeURIComponent(journal) + "#findings"}
+              href={
+                "/cases?journal=" + encodeURIComponent(journal) + "#findings"
+              }
             >
               {journal}
             </a>
@@ -431,7 +1039,10 @@ export default async function Page({ params }: Props) {
           {graphContext?.field && (
             <a
               className="pill"
-              href={"/patterns?tab=fields&field=" + encodeURIComponent(graphContext.field.id)}
+              href={
+                "/patterns?tab=fields&field=" +
+                encodeURIComponent(graphContext.field.id)
+              }
             >
               {graphContext.field.name}
             </a>
@@ -439,7 +1050,10 @@ export default async function Page({ params }: Props) {
           {graphContext?.publisher && (
             <a
               className="pill pill-muted"
-              href={"/patterns?tab=venues&publisher=" + encodeURIComponent(graphContext.publisher)}
+              href={
+                "/patterns?tab=venues&publisher=" +
+                encodeURIComponent(graphContext.publisher)
+              }
             >
               {graphContext.publisher}
             </a>
@@ -452,7 +1066,9 @@ export default async function Page({ params }: Props) {
             </span>
           )}
 
-          {paperRecord?.epistemic_standing === "corrected" && <b className="pill pill-corrected">Correction recorded</b>}
+          {paperRecord?.epistemic_standing === "corrected" && (
+            <b className="pill pill-corrected">Correction recorded</b>
+          )}
           {meta?.isRetracted && (
             <b className="pill pill-retracted">Retracted</b>
           )}
@@ -460,7 +1076,8 @@ export default async function Page({ params }: Props) {
 
         <h1>{title}</h1>
 
-        {(paperFailureModes.length > 0 || (graphContext && graphContext.funders.length > 0)) && (
+        {(paperFailureModes.length > 0 ||
+          (graphContext && graphContext.funders.length > 0)) && (
           <div className="meta" style={{ marginBottom: 10 }}>
             {paperFailureModes.map((modeId) => {
               const mode = failureModeMeta(modeId);
@@ -468,7 +1085,9 @@ export default async function Page({ params }: Props) {
                 <a
                   key={modeId}
                   className="pill"
-                  href={"/patterns?tab=modes&mode=" + encodeURIComponent(modeId)}
+                  href={
+                    "/patterns?tab=modes&mode=" + encodeURIComponent(modeId)
+                  }
                   title={mode.summary}
                 >
                   {mode.shortLabel}
@@ -479,7 +1098,10 @@ export default async function Page({ params }: Props) {
               <a
                 key={funder.id}
                 className="pill pill-muted"
-                href={"/patterns?tab=funders&funder=" + encodeURIComponent(funder.id)}
+                href={
+                  "/patterns?tab=funders&funder=" +
+                  encodeURIComponent(funder.id)
+                }
               >
                 Funded by {funder.name}
               </a>
@@ -491,19 +1113,34 @@ export default async function Page({ params }: Props) {
             )}
           </div>
         )}
+        <p className={styles.bibLine}>
+          {authorSummary && <span>{authorSummary}</span>}
+          <span>DOI {canonicalDoi}</span>
+          {pmid && <span>PMID:{pmid}</span>}
+          {pmcid && <span>{pmcid}</span>}
+        </p>
 
         <div className={styles.source}>
           <a href={sourceUrl} target="_blank" rel="noreferrer">
-            Read original <ExternalLink size={13} aria-hidden="true"/>
+            Read original <ExternalLink size={13} aria-hidden="true" />
           </a>
           <details>
             <summary>Authors and paper IDs</summary>
             {graphContext && graphContext.authorships.length > 0 ? (
               <p>
                 {graphContext.authorships.map((a, idx) => (
-                  <span key={`${a.researcher.id}-${a.position}-${a.researcher.name}`}>
+                  <span
+                    key={`${a.researcher.id}-${a.position}-${a.researcher.name}`}
+                  >
                     {idx > 0 && ", "}
-                    <a href={"/patterns?tab=researcher&researcher=" + encodeURIComponent(a.researcher.orcid || a.researcher.id)}>
+                    <a
+                      href={
+                        "/patterns?tab=researcher&researcher=" +
+                        encodeURIComponent(
+                          a.researcher.orcid || a.researcher.id,
+                        )
+                      }
+                    >
                       {a.researcher.name}
                     </a>
                     {a.researcher.orcid && (
@@ -523,7 +1160,8 @@ export default async function Page({ params }: Props) {
                 ))}
               </p>
             ) : (
-              meta && meta.authors.length > 0 && <p>{meta.authors.join(", ")}</p>
+              meta &&
+              meta.authors.length > 0 && <p>{meta.authors.join(", ")}</p>
             )}
             {graphContext && graphContext.funders.length > 0 && (
               <p>
@@ -531,10 +1169,16 @@ export default async function Page({ params }: Props) {
                 {graphContext.funders.map(({ funder, awardIds }, idx) => (
                   <span key={funder.id}>
                     {idx > 0 && " · "}
-                    <a href={"/patterns?tab=funders&funder=" + encodeURIComponent(funder.id)}>
+                    <a
+                      href={
+                        "/patterns?tab=funders&funder=" +
+                        encodeURIComponent(funder.id)
+                      }
+                    >
                       {funder.name}
                     </a>
-                    {awardIds.length > 0 && ` (${awardIds.slice(0, 3).join(", ")})`}
+                    {awardIds.length > 0 &&
+                      ` (${awardIds.slice(0, 3).join(", ")})`}
                   </span>
                 ))}
               </p>
@@ -542,8 +1186,12 @@ export default async function Page({ params }: Props) {
             {graphContext && graphContext.institutions.length > 0 && (
               <p>
                 <strong>Institutions:</strong>{" "}
-                {graphContext.institutions.slice(0, 6).map((inst) => inst.name).join(" · ")}
-                {graphContext.institutions.length > 6 && ` (+${graphContext.institutions.length - 6} more)`}
+                {graphContext.institutions
+                  .slice(0, 6)
+                  .map((inst) => inst.name)
+                  .join(" · ")}
+                {graphContext.institutions.length > 6 &&
+                  ` (+${graphContext.institutions.length - 6} more)`}
               </p>
             )}
             <div className="id-strip">
@@ -581,35 +1229,77 @@ export default async function Page({ params }: Props) {
             {pubpeerLabel}
           </a>
         </div>
-
       </div>
-      {observed && <section id="observations" className={styles.observations}>
-        <div className={styles.byline}><a href="/observations">Statistical observations</a> · Checked by Bunsen</div>
-        <ObservationList paper={observed}/>
-      </section>}
-      {!meta && <p role="status">Publisher details could not be retrieved. Check the original source for updates.</p>}
-      {!data && <p role="status">Live reviews and discussion are unavailable. Only saved cases are shown.</p>}
-      <PaperView/>
-      {showSaved && <section id="checks" className={styles.checks}>
-        <h2 className={styles.sectionTitle}>Recorded checks</h2>
-        <SavedPaperChecks row={saved} expanded/>
-        <a href="/passed">Browse all passed checks →</a>
-      </section>}
+      {observed && (
+        <section id="observations" className={styles.observations}>
+          <div className={styles.byline}>
+            <a href="/observations">Statistical observations</a> · Checked by
+            Bunsen
+          </div>
+          <ObservationList paper={observed} />
+        </section>
+      )}
+      {!meta && (
+        <p role="status">
+          Publisher details could not be retrieved. Check the original source
+          for updates.
+        </p>
+      )}
+      {!data && (
+        <p role="status">
+          Live reviews and discussion are unavailable. Only saved cases are
+          shown.
+        </p>
+      )}
+      <PaperView />
+      {showSaved && (
+        <section id="checks" className={styles.checks}>
+          <h2 className={styles.sectionTitle}>Recorded checks</h2>
+          <SavedPaperChecks row={saved} expanded />
+          <a href="/passed">Browse all passed checks →</a>
+        </section>
+      )}
       <div className={styles.tabs} aria-label="On this paper">
-        {observed && <a href="#observations">Observations ({observed.notes.length})</a>}
-        {(!observed || casesForPaper.length > 0) && <a href="#cases">Findings ({casesForPaper.length})</a>}
+        {observed && (
+          <a href="#observations">Observations ({observed.notes.length})</a>
+        )}
+        {(!observed || casesForPaper.length > 0) && (
+          <a href="#cases">Findings ({casesForPaper.length})</a>
+        )}
         <a href="#updates">Updates</a>
-        {data && <a href="#discussion">Discussion{paperComments.length > 0 && " (" + paperComments.length + ")"}</a>}
+        {data && (
+          <a href="#discussion">
+            Discussion
+            {paperComments.length > 0 && " (" + paperComments.length + ")"}
+          </a>
+        )}
         <a href="#sources">Sources</a>
       </div>
       <div className={styles.layout}>
         <aside className={styles.rail} aria-label="Work on this paper">
           <h2>Work on this paper</h2>
           <div className={styles.railLinks}>
-            <a className="cta" href={"/validate?q=" + query}>Check this paper</a>
-            <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 14px" }}>
+            <a className="cta" href={"/validate?q=" + query}>
+              Check this paper
+            </a>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "8px 14px",
+              }}
+            >
               <WatchButton doi={canonicalDoi} title={title} />
-              <a href={rssUrl} style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "13px" }}>
+              <a
+                href={rssUrl}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                  fontSize: "13px",
+                }}
+              >
                 <Rss size={13} aria-hidden="true" /> Paper RSS
               </a>
             </div>
@@ -625,164 +1315,277 @@ export default async function Page({ params }: Props) {
               <Copy label="Copy paper link" value={canonicalUrl} />
             </div>
           </details>
-
         </aside>
         <div className={styles.content}>
-      {meta?.isRetracted && (
-        <div className="alert-retracted" role="alert">
-          <ShieldAlert size={20} />
-          <div>
-            <b>Retraction recorded</b>
-            <p>
-              Scholarly indexes mark this paper as retracted. Verify the
-              publisher's official retraction notice before citing.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {crossrefUpdates.length > 0 && (
-        <div id="notices" className="notice">
-          <b>
-            <AlertTriangle size={15} /> Publisher updates recorded in Crossref
-          </b>
-          {crossrefUpdates.map((u) => {
-            const badge = scopeBadge(u.scope);
-            return (
-              <div key={u.doi} className="dossier-update-row">
-                <span className={badge.className}>{badge.label}</span>
-                <span>
-                  {u.label}
-                  {u.date ? " (" + u.date + ")" : ""} ·{" "}
-                  <a
-                    href={"https://doi.org/" + u.doi}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {u.doi} ↗
-                  </a>
-                </span>
+          {meta?.isRetracted && (
+            <div className="alert-retracted" role="alert">
+              <ShieldAlert size={20} />
+              <div>
+                <b>Retraction recorded</b>
+                <p>
+                  Scholarly indexes mark this paper as retracted. Verify the
+                  publisher's official retraction notice before citing.
+                </p>
               </div>
-            );
-          })}
-        </div>
-      )}
+            </div>
+          )}
 
+          {crossrefUpdates.length > 0 && (
+            <div id="notices" className="notice">
+              <b>
+                <AlertTriangle size={15} /> Publisher updates recorded in
+                Crossref
+              </b>
+              {crossrefUpdates.map((u) => {
+                const badge = scopeBadge(u.scope);
+                return (
+                  <div key={u.doi} className="dossier-update-row">
+                    <span className={badge.className}>{badge.label}</span>
+                    <span>
+                      {u.label}
+                      {u.date ? " (" + u.date + ")" : ""} ·{" "}
+                      <a
+                        href={"https://doi.org/" + u.doi}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {u.doi} ↗
+                      </a>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
-          {blacklight.filter(r=>[norm,inputNorm].includes(r.doi) || [norm,inputNorm].includes(r.id.toLowerCase())).map(r=><aside className="card" key={r.id}>
-            <h2><a href={"/investigations/blacklight#"+r.id}>Blacklight replay · {r.name}</a></h2>
-            <p>{r.result}. The cause remains open.</p><p>{r.question}</p>
-          </aside>)}
-          {(!observed || casesForPaper.length > 0) && <section id="cases">
-            <h2 className={styles.sectionTitle}>Findings on this paper</h2>
-            {casesForPaper.length === 0 && <p>{data ? "We haven’t published a finding on this paper yet. Its results may still need checking." : "No saved cases are available."} <a href={"/validate?q=" + query}>Check a result</a> · <a href={"/studio?q=" + query}>Investigate with AI</a></p>}
-            {casesForPaper.map(c => <PaperCase review={reviewLine(reviewStanding(c,data))} key={c.caseId} c={c} live={Boolean(data)} reply={hasAuthorReply(c,data)} />)}
-          </section>}
+          {blacklight
+            .filter(
+              (r) =>
+                [norm, inputNorm].includes(r.doi) ||
+                [norm, inputNorm].includes(r.id.toLowerCase()),
+            )
+            .map((r) => (
+              <aside className="card" key={r.id}>
+                <h2>
+                  <a href={"/investigations/blacklight#" + r.id}>
+                    Blacklight replay · {r.name}
+                  </a>
+                </h2>
+                <p>{r.result}. The cause remains open.</p>
+                <p>{r.question}</p>
+              </aside>
+            ))}
+          {(!observed || casesForPaper.length > 0) && (
+            <section id="cases">
+              <h2 className={styles.sectionTitle}>Findings on this paper</h2>
+              {casesForPaper.length === 0 && (
+                <p>
+                  {data
+                    ? "We haven’t published a finding on this paper yet. Its results may still need checking."
+                    : "No saved cases are available."}{" "}
+                  <a href={"/validate?q=" + query}>Check a result</a> ·{" "}
+                  <a href={"/studio?q=" + query}>Investigate with AI</a>
+                </p>
+              )}
+              {casesForPaper.map((c) => (
+                <PaperCase
+                  review={reviewLine(reviewStanding(c, data))}
+                  key={c.caseId}
+                  c={c}
+                  live={Boolean(data)}
+                  reply={hasAuthorReply(c, data)}
+                />
+              ))}
+            </section>
+          )}
           <section id="updates">
-            {observed?.update && <p><a href={"https://doi.org/" + observed.update.doi}>{observed.update.text}</a></p>}
-            <h2 className={styles.sectionTitle}>Journal updates</h2>
-            {saved?.notice && <p><a href={original(saved)}>PubMed lists a correction for this paper.</a></p>}
-            {!observed?.update && !saved?.notice && !crossrefUpdates.length && !meta?.isRetracted && <p>{meta ? "We found no publisher notices for this paper." : "Publisher notices could not be checked."}</p>}
-            {crossrefUpdates.length > 0 && <a href="#notices">View publisher notices ({crossrefUpdates.length})</a>}
-            {meta?.isRetracted && <p>Retraction recorded. <a href={sourceUrl}>Check the publisher’s record</a></p>}
-            {correspondence.map(c => <div key={c.caseId}>
-              <a href={c.canonicalPath}>{c.location}</a>
-              <Correspondence item={c}/>
-              {c.publicUpdates?.map((link,index) => <p key={link}><a href={link}>Public update {index + 1}</a></p>)}
-            </div>)}
-          </section>
-          {data && <>
-            {authorResponses > 0 && <p>{authorResponses} self-declared author {authorResponses === 1 ? "response" : "responses"} in the discussion.</p>}
-            <PaperThread doi={canonicalDoi} initialComments={paperComments} />
-          </>}
-          <section id="sources">
-            <h2 className={styles.sectionTitle}>Sources and citation</h2>
-        {casesForPaper[0] && canonicalDoi.startsWith("10.") && <CitationTrail key={canonicalDoi} doi={canonicalDoi} location={casesForPaper[0].location}/>}
-        <div className="paper-utility-bar">
-          <span className="tracker-footer-label">Downloads and updates</span>
-          {recordJsonHref && (
-            <a href={recordJsonHref}>JSON record</a>
-          )}
-          {agentBriefHref && (
-            <a href={agentBriefHref}>Agent brief</a>
-          )}
-          <a href={rssUrl}>
-            <Rss size={12} aria-hidden="true" /> Paper RSS
-          </a>
-          <Copy label="Copy link" value={canonicalUrl} />
-        </div>
-
-      {paperRecord && (
-        <div className="notice">
-          <b>Citation note ({paperRecord.as_of.slice(0, 10)})</b>
-          <p>{paperRecord.for_citation}</p>
-          <div className="actions">
-            <Copy label="Copy citation note" value={paperRecord.for_citation} />
-          </div>
-        </div>
-      )}
-
-      {paperRecord &&
-        (paperRecord.identifiers_mentioned.list.length > 0 ||
-          paperRecord.shares_source_with.length > 0) && (
-          <div className="card">
-            <b>Datasets, registries &amp; code mentioned</b>
-            {paperRecord.identifiers_mentioned.list.length > 0 && (
-              <div className="id-strip">
-                {paperRecord.identifiers_mentioned.list.map((ident) => (
-                  <a
-                    key={ident.canonicalKey}
-                    href={ident.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="pill"
-                  >
-                    {ident.registry}: {ident.id} ↗
-                  </a>
-                ))}
-              </div>
-            )}
-            {paperRecord.shares_source_with.length > 0 && (
-              <p className="empty-note">
-                Shares a referenced dataset or codebase with{" "}
-                {paperRecord.shares_source_with.length} other audited paper
-                {paperRecord.shares_source_with.length === 1 ? "" : "s"} (count
-                shared-dataset papers as one piece of evidence, not independent
-                replications):{" "}
-                {paperRecord.shares_source_with.map((peer, idx) => (
-                  <span key={peer.paper_id}>
-                    {idx > 0 ? ", " : ""}
-                    <a href={paperLink(peer.doi)}>{peer.doi}</a>
-                  </span>
-                ))}
-                .
+            {observed?.update && (
+              <p>
+                <a href={"https://doi.org/" + observed.update.doi}>
+                  {observed.update.text}
+                </a>
               </p>
             )}
-          </div>
-        )}
-
-      {meta?.abstract && (
-        <details>
-          <summary>Paper abstract</summary>
-          <p className="abstract-box">{meta.abstract}</p>
-        </details>
-      )}
-
-      <details>
-        <summary>Embed status badge &amp; screen references</summary>
-        <div className="badge-preview">
-          <img src={"/api/badge?doi=" + encodeURIComponent(canonicalDoi)} alt="PubBug badge" />
-          <Copy label="Copy Markdown badge" value={badgeMarkdown} />
-          <a
-            className="run"
-            href={"/screen?source=" + encodeURIComponent(canonicalDoi)}
-          >
-            Screen this paper's references
-          </a>
-        </div>
-        <pre>{badgeMarkdown}</pre>
-      </details>
+            <h2 className={styles.sectionTitle}>Journal updates</h2>
+            {saved?.notice && (
+              <p>
+                <a href={original(saved)}>
+                  PubMed lists a correction for this paper.
+                </a>
+              </p>
+            )}
+            {!observed?.update &&
+              !saved?.notice &&
+              !crossrefUpdates.length &&
+              !meta?.isRetracted && (
+                <p>
+                  {meta
+                    ? "We found no publisher notices for this paper."
+                    : "Publisher notices could not be checked."}
+                </p>
+              )}
+            {crossrefUpdates.length > 0 && (
+              <a href="#notices">
+                View publisher notices ({crossrefUpdates.length})
+              </a>
+            )}
+            {meta?.isRetracted && (
+              <p>
+                Retraction recorded.{" "}
+                <a href={sourceUrl}>Check the publisher’s record</a>
+              </p>
+            )}
+            {correspondence.map((c) => (
+              <div key={c.caseId}>
+                <a href={c.canonicalPath}>{c.location}</a>
+                <Correspondence item={c} />
+                {c.publicUpdates?.map((link, index) => (
+                  <p key={link}>
+                    <a href={link}>Public update {index + 1}</a>
+                  </p>
+                ))}
+              </div>
+            ))}
           </section>
+          {data && (
+            <>
+              {authorResponses > 0 && (
+                <p>
+                  {authorResponses} self-declared author{" "}
+                  {authorResponses === 1 ? "response" : "responses"} in the
+                  discussion.
+                </p>
+              )}
+              <PaperThread doi={canonicalDoi} initialComments={paperComments} />
+            </>
+          )}
+          <section id="sources">
+            <h2 className={styles.sectionTitle}>Sources and citation</h2>
+            {casesForPaper[0] && canonicalDoi.startsWith("10.") && (
+              <CitationTrail
+                key={canonicalDoi}
+                doi={canonicalDoi}
+                location={casesForPaper[0].location}
+              />
+            )}
+            <div className="paper-utility-bar">
+              <span className="tracker-footer-label">
+                Downloads and updates
+              </span>
+              {recordJsonHref && <a href={recordJsonHref}>JSON record</a>}
+              {agentBriefHref && <a href={agentBriefHref}>Agent brief</a>}
+              <a href={rssUrl}>
+                <Rss size={12} aria-hidden="true" /> Paper RSS
+              </a>
+              <Copy label="Copy link" value={canonicalUrl} />
+            </div>
+
+            {paperRecord && (
+              <div className="notice">
+                <b>Citation note ({paperRecord.as_of.slice(0, 10)})</b>
+                <p>{paperRecord.for_citation}</p>
+                <div className="actions">
+                  <Copy
+                    label="Copy citation note"
+                    value={paperRecord.for_citation}
+                  />
+                </div>
+              </div>
+            )}
+
+            {paperRecord &&
+              (paperRecord.identifiers_mentioned.list.length > 0 ||
+                paperRecord.shares_source_with.length > 0) && (
+                <div className="card">
+                  <b>Datasets, registries &amp; code mentioned</b>
+                  {paperRecord.identifiers_mentioned.list.length > 0 && (
+                    <div className="id-strip">
+                      {paperRecord.identifiers_mentioned.list.map((ident) => (
+                        <a
+                          key={ident.canonicalKey}
+                          href={ident.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="pill"
+                        >
+                          {ident.registry}: {ident.id} ↗
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                  {paperRecord.shares_source_with.length > 0 && (
+                    <p className="empty-note">
+                      Shares a referenced dataset or codebase with{" "}
+                      {paperRecord.shares_source_with.length} other audited
+                      paper
+                      {paperRecord.shares_source_with.length === 1
+                        ? ""
+                        : "s"}{" "}
+                      (count shared-dataset papers as one piece of evidence, not
+                      independent replications):{" "}
+                      {paperRecord.shares_source_with.map((peer, idx) => (
+                        <span key={peer.paper_id}>
+                          {idx > 0 ? ", " : ""}
+                          <a href={paperLink(peer.doi)}>
+                            {paperTitleForDoi(peer.doi, peer.title)}
+                          </a>
+                        </span>
+                      ))}
+                      .
+                    </p>
+                  )}
+                </div>
+              )}
+
+            {meta?.abstract && (
+              <details>
+                <summary>Paper abstract</summary>
+                <p className="abstract-box">{meta.abstract}</p>
+              </details>
+            )}
+
+            <details>
+              <summary>Embed status badge &amp; screen references</summary>
+              <div className="badge-preview">
+                <img
+                  src={"/api/badge?doi=" + encodeURIComponent(canonicalDoi)}
+                  alt="PubBug badge"
+                />
+                <Copy label="Copy Markdown badge" value={badgeMarkdown} />
+                <a
+                  className="run"
+                  href={"/screen?source=" + encodeURIComponent(canonicalDoi)}
+                >
+                  Screen this paper's references
+                </a>
+              </div>
+              <pre>{badgeMarkdown}</pre>
+            </details>
+          </section>
+          {relatedPapers.length > 0 && (
+            <section id="related" className={styles.related}>
+              <h2 className={styles.sectionTitle}>
+                Related papers with findings
+              </h2>
+              <ul className={styles.relatedList}>
+                {relatedPapers.map((item) => (
+                  <li key={item.doi} className={styles.relatedItem}>
+                    <a
+                      href={paperLink(item.doi)}
+                      className={styles.relatedTitle}
+                    >
+                      {truncateText(item.title, 110)}
+                    </a>
+                    <span className={styles.relatedMeta}>
+                      {truncateText(item.hint, 96)}
+                      {item.journal ? ` · ${item.journal}` : ""}
+                      {item.year > 0 ? ` (${item.year})` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       </div>
     </div>

@@ -977,10 +977,52 @@ export async function fetchPubPeerSummary(
   }
 }
 
-export async function fetchPaperDossier(
-  identifier: string,
+const DOSSIER_CACHE_TTL_MS = 30 * 60 * 1000;
+const DOSSIER_NEGATIVE_TTL_MS = 2 * 60 * 1000;
+const DOSSIER_CACHE_MAX = 500;
+
+type DossierCacheEntry = {
+  value: PaperDossierMeta | null;
+  expiresAt: number;
+};
+
+const dossierCache = new Map<string, DossierCacheEntry>();
+const dossierInFlight = new Map<string, Promise<PaperDossierMeta | null>>();
+
+function readDossierCache(key: string): {
+  hit: boolean;
+  value: PaperDossierMeta | null;
+} {
+  const entry = dossierCache.get(key);
+  if (!entry) return { hit: false, value: null };
+  if (entry.expiresAt <= Date.now()) {
+    dossierCache.delete(key);
+    return { hit: false, value: null };
+  }
+  dossierCache.delete(key);
+  dossierCache.set(key, entry);
+  return { hit: true, value: entry.value };
+}
+
+function writeDossierCache(key: string, value: PaperDossierMeta | null): void {
+  const now = Date.now();
+  if (dossierCache.size >= DOSSIER_CACHE_MAX) {
+    for (const [k, entry] of dossierCache.entries()) {
+      if (entry.expiresAt <= now) dossierCache.delete(k);
+    }
+    while (dossierCache.size >= DOSSIER_CACHE_MAX) {
+      const oldest = dossierCache.keys().next().value;
+      if (oldest === undefined) break;
+      dossierCache.delete(oldest);
+    }
+  }
+  const ttl = value !== null ? DOSSIER_CACHE_TTL_MS : DOSSIER_NEGATIVE_TTL_MS;
+  dossierCache.set(key, { value, expiresAt: now + ttl });
+}
+
+async function fetchPaperDossierUncached(
+  parsed: ReturnType<typeof parseIdentifier>,
 ): Promise<PaperDossierMeta | null> {
-  const parsed = parseIdentifier(identifier);
   if (parsed.source === "raw") return null;
   if (parsed.source === "arxiv") {
     const arxivDoi = `10.48550/arXiv.${parsed.value.replace(/v\d+$/i, "")}`;
@@ -1152,4 +1194,27 @@ export async function fetchPaperDossier(
     pubpeerUrl: pubpeer.url,
     pubpeer,
   };
+}
+
+export async function fetchPaperDossier(
+  identifier: string,
+): Promise<PaperDossierMeta | null> {
+  if (process.env.PUBBUG_LIVE === "0") return null;
+  const parsed = parseIdentifier(identifier);
+  if (parsed.source === "raw") return null;
+  const cacheKey = `${parsed.source}:${parsed.value.toLowerCase()}`;
+  const cached = readDossierCache(cacheKey);
+  if (cached.hit) return cached.value;
+  const pending = dossierInFlight.get(cacheKey);
+  if (pending) return pending;
+  const promise = fetchPaperDossierUncached(parsed)
+    .then((result) => {
+      writeDossierCache(cacheKey, result);
+      return result;
+    })
+    .finally(() => {
+      dossierInFlight.delete(cacheKey);
+    });
+  dossierInFlight.set(cacheKey, promise);
+  return promise;
 }

@@ -42,7 +42,6 @@ export const metadata: Metadata = {
     "scientific integrity",
   ],
   alternates: {
-    canonical: SITE_URL,
     types: { "application/rss+xml": "/feed.xml" },
   },
   title: {
@@ -166,6 +165,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <strong>Community</strong>
               <a href="/?papers=1">Find a paper</a>
               <a href="/cases">Browse findings</a>
+              <a href="/observations">Statistical observations</a>
               <a href="/passed">Browse passed checks</a>
               <a href="/checks">Review a case</a>
               <a href="/methodology">Methodology</a>

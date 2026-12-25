@@ -3,10 +3,9 @@ import { library } from "@/lib/mirror";
 import type { MetadataRoute } from "next";
 import { researchTools } from "@/lib/research-tools";
 import { calculators } from "@/lib/tools";
-import { unifiedCases } from "@/lib/ledger";
+import { unifiedCases, type UnifiedCase } from "@/lib/ledger";
 import { paperLink } from "@/lib/community";
 import { community } from "@/lib/store";
-import { records } from "@/lib/challenge";
 import { normalizeIdentifier } from "@/lib/proof";
 import { SITE_URL } from "@/lib/seo";
 
@@ -18,10 +17,16 @@ const staticRoutes: readonly {
   { path: "/", changeFrequency: "daily", priority: 1.0 },
   { path: "/assessments", changeFrequency: "daily", priority: 0.95 },
   { path: "/patterns", changeFrequency: "daily", priority: 0.92 },
+  { path: "/cases", changeFrequency: "daily", priority: 0.95 },
+  { path: "/observations", changeFrequency: "weekly", priority: 0.9 },
   { path: "/map", changeFrequency: "daily", priority: 0.9 },
   { path: "/validate", changeFrequency: "daily", priority: 0.95 },
   { path: "/audit", changeFrequency: "weekly", priority: 0.9 },
-  { path: "/reports/trust-in-science", changeFrequency: "monthly", priority: 0.8 },
+  {
+    path: "/reports/trust-in-science",
+    changeFrequency: "monthly",
+    priority: 0.8,
+  },
   { path: "/right-to-check", changeFrequency: "monthly", priority: 0.6 },
   { path: "/reports/percentages", changeFrequency: "monthly", priority: 0.7 },
   { path: "/second-reading", changeFrequency: "weekly", priority: 0.8 },
@@ -30,13 +35,22 @@ const staticRoutes: readonly {
   { path: "/campaigns", changeFrequency: "weekly", priority: 0.7 },
   { path: "/accountability", changeFrequency: "daily", priority: 0.8 },
   { path: "/outcomes", changeFrequency: "daily", priority: 0.9 },
+  { path: "/literature", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/@bunsen", changeFrequency: "weekly", priority: 0.8 },
   { path: "/tools", changeFrequency: "weekly", priority: 0.9 },
-  { path: "/tools/source-data-checker", changeFrequency: "weekly", priority: 0.85 },
+  {
+    path: "/tools/source-data-checker",
+    changeFrequency: "weekly",
+    priority: 0.85,
+  },
   { path: "/investigations", changeFrequency: "daily", priority: 0.9 },
-  { path: "/investigations/blacklight", changeFrequency: "weekly", priority: 0.85 },
+  {
+    path: "/investigations/blacklight",
+    changeFrequency: "weekly",
+    priority: 0.85,
+  },
   { path: "/studio", changeFrequency: "weekly", priority: 0.9 },
   { path: "/lab", changeFrequency: "weekly", priority: 0.9 },
-  { path: "/cases", changeFrequency: "daily", priority: 0.9 },
   { path: "/checks", changeFrequency: "daily", priority: 0.9 },
   { path: "/methodology", changeFrequency: "weekly", priority: 0.8 },
   { path: "/standard/trial", changeFrequency: "monthly", priority: 0.8 },
@@ -46,6 +60,8 @@ const staticRoutes: readonly {
   { path: "/ci", changeFrequency: "weekly", priority: 0.8 },
   { path: "/author-review", changeFrequency: "weekly", priority: 0.9 },
   { path: "/notebook", changeFrequency: "weekly", priority: 0.85 },
+  { path: "/context", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/preflight", changeFrequency: "monthly", priority: 0.7 },
   { path: "/extension", changeFrequency: "monthly", priority: 0.8 },
   { path: "/companion", changeFrequency: "monthly", priority: 0.8 },
   { path: "/agents", changeFrequency: "weekly", priority: 0.8 },
@@ -60,12 +76,30 @@ const staticRoutes: readonly {
   { path: "/join", changeFrequency: "monthly", priority: 0.7 },
   { path: "/moderation", changeFrequency: "monthly", priority: 0.6 },
   { path: "/participation", changeFrequency: "daily", priority: 0.5 },
-  { path: "/llms.txt", changeFrequency: "weekly", priority: 0.5 },
-  { path: "/agent", changeFrequency: "weekly", priority: 0.65 },
-  { path: "/research.txt", changeFrequency: "weekly", priority: 0.5 },
-  { path: "/join.txt", changeFrequency: "weekly", priority: 0.5 },
-  { path: "/openapi.json", changeFrequency: "weekly", priority: 0.5 },
 ];
+
+function parseDate(raw?: string | number | null): Date | undefined {
+  if (!raw) return undefined;
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+}
+
+function maxDate(...dates: (Date | undefined)[]): Date | undefined {
+  let best: Date | undefined;
+  for (const d of dates) {
+    if (d && (!best || d.getTime() > best.getTime())) best = d;
+  }
+  return best;
+}
+
+function caseLastModified(item: UnifiedCase): Date | undefined {
+  return maxDate(
+    parseDate(item.editorialUpdate?.date),
+    parseDate(item.correspondence?.lastEventDate),
+    ...(item.journalEvents ?? []).map((ev) => parseDate(ev.date)),
+    parseDate(item.publishedAt),
+  );
+}
 
 export const dynamic = "force-dynamic";
 
@@ -91,52 +125,91 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   };
 
-  push("/library", 0.9, "weekly");
-  for (const paper of await library()) push("/library/" + paper.version, 0.8, "monthly");
-
   for (const route of staticRoutes) {
     push(route.path, route.priority, route.changeFrequency);
   }
 
-  for (const tool of [...calculators,...researchTools]) {
+  for (const tool of [...calculators, ...researchTools]) {
     push("/tools/" + tool.slug, 0.85, "monthly");
   }
 
-  const doiByKey = new Map<string, string>();
-  const addDoi = (raw: string | undefined) => {
+  const doiByKey = new Map<
+    string,
+    { doi: string; lastModified?: Date; hasFinding: boolean }
+  >();
+  const addDoi = (
+    raw: string | undefined,
+    opts?: {
+      lastModified?: Date | undefined;
+      hasFinding?: boolean | undefined;
+    },
+  ) => {
     if (!raw) return;
     const norm = normalizeIdentifier(raw);
     if (!norm) return;
     const key = norm.toLowerCase();
-    if (!doiByKey.has(key)) doiByKey.set(key, norm);
+    const prev = doiByKey.get(key);
+    if (!prev) {
+      doiByKey.set(key, {
+        doi: norm,
+        ...(opts?.lastModified ? { lastModified: opts.lastModified } : {}),
+        hasFinding: Boolean(opts?.hasFinding),
+      });
+    } else {
+      const merged = maxDate(prev.lastModified, opts?.lastModified);
+      doiByKey.set(key, {
+        doi: prev.doi,
+        ...(merged ? { lastModified: merged } : {}),
+        hasFinding: prev.hasFinding || Boolean(opts?.hasFinding),
+      });
+    }
   };
 
   for (const item of unifiedCases(live)) {
-    push(item.canonicalPath, item.origin === "community" ? 0.75 : 0.8, "weekly");
-    addDoi(item.doi);
+    const lastMod = caseLastModified(item);
+    push(
+      item.canonicalPath,
+      item.origin === "community" ? 0.85 : 0.9,
+      "weekly",
+      lastMod,
+    );
+    addDoi(item.doi, { lastModified: lastMod, hasFinding: true });
+    for (const work of item.works) {
+      addDoi(work.doi, { lastModified: lastMod, hasFinding: true });
+    }
+  }
+
+  for (const paper of observationCatalog().papers) {
+    const lastMod = maxDate(...paper.notes.map((n) => parseDate(n.date)));
+    addDoi(paper.doi, { lastModified: lastMod, hasFinding: true });
   }
 
   if (live) {
     for (const entry of live.comments) {
-      addDoi(entry.comment.doi);
-    }
-    for (const rec of records(live)) {
-      push(
-        "/records/" + rec.entry.number,
-        0.65,
-        "monthly",
-        new Date(rec.date),
-      );
+      addDoi(entry.comment.doi, { lastModified: parseDate(entry.created) });
     }
     for (const person of live.people) {
       push("/people/" + person.handle, 0.5, "weekly");
     }
   }
 
-  push("/observations", 0.8, "weekly");
-  for (const paper of observationCatalog().papers) addDoi(paper.doi);
-  for (const doi of doiByKey.values()) {
-    push(paperLink(doi), 0.75, "weekly");
+  for (const record of doiByKey.values()) {
+    push(
+      paperLink(record.doi),
+      record.hasFinding ? 0.9 : 0.65,
+      "weekly",
+      record.lastModified,
+    );
+  }
+
+  push("/library", 0.75, "weekly");
+  for (const paper of await library()) {
+    push(
+      "/library/" + paper.version,
+      0.7,
+      "monthly",
+      parseDate(paper.reviewed),
+    );
   }
 
   return entries;
