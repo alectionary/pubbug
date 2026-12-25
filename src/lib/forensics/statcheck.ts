@@ -311,6 +311,26 @@ function isIntegerBonferroniMultiple(
   return Math.abs(reportedP - Math.min(1, k * computedP)) <= tol;
 }
 
+function normalizeLatexStatDelimiters(text: string): string {
+  // Strictly length-preserving normalization so match indices and rawMatch slices
+  // align 1-to-1 with the original text.
+  return text
+    .replace(/\\[()[\],;:!]/g, "  ")
+    .replace(/\\chi\^\{2\}/g, "chi2    ")
+    .replace(/\\chi\^2/g, "chi2  ")
+    .replace(/\\leq(?![a-zA-Z])/g, "<=  ")
+    .replace(/\\le(?![a-zA-Z])/g, "<= ")
+    .replace(/\\geq(?![a-zA-Z])/g, ">=  ")
+    .replace(/\\ge(?![a-zA-Z])/g, ">= ")
+    .replace(/~/g, " ")
+    .replace(/(?<!\\)\$([^$\n]{1,120})(?<!\\)\$/g, (full, inner: string) => {
+      if (/[=<>^_\\]|[tFrzp]\s*\(|^\s*(?:[tFrzp]|chi2)\s*$/i.test(inner)) {
+        return ` ${inner} `;
+      }
+      return full;
+    });
+}
+
 export function runStatCheckSummary(
   text: string,
   visit?: (reading: StatisticReading, position: number) => void,
@@ -321,7 +341,7 @@ export function runStatCheckSummary(
 } {
   const findings: StatCheckFinding[] = [];
   const seen = new Set<string>();
-  const normalized = text
+  const normalized = normalizeLatexStatDelimiters(text)
     .replace(/−/g, "-")
     .replace(/–/g, "-")
     .replace(/(?<![\p{L}\d])[\u2010\u2011\u2012\ufe63\uff0d](?=\.?\d)/gu, "-")

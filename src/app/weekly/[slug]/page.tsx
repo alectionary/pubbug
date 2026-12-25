@@ -35,6 +35,7 @@ export async function generateMetadata({ params }: Props) {
     description: checkSeoDescription(c),
     path: "/weekly/" + slug,
     canonical: unified?.canonicalPath ?? "/cases/" + slug,
+    robots: { index: false, follow: true },
     ogTitle: c.question,
     ogDescription: checkSeoDescription(c),
     ogImage: {

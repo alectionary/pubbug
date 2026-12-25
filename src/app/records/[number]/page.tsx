@@ -49,7 +49,21 @@ export async function generateMetadata({ params }: Props) {
   const { number } = await params;
   const r = await lookup(number);
   const e = r.entry;
-  const title = r.label + " by " + byline(e.handle) + " · " + r.doi;
+  const data = await getCommunity();
+  const linked = r.target.startsWith("/cases/")
+    ? r.target.split("#")[0]?.slice(7)
+    : undefined;
+  const item =
+    linked || e.draft
+      ? findUnifiedCase(linked || "C-" + e.number, data)
+      : undefined;
+  const paper =
+    item?.paperTitle ||
+    e.comment?.meta?.paperTitle ||
+    e.draft?.meta?.paperTitle;
+  const title = paper
+    ? `${truncateText(paper, 46)} · ${r.label}`
+    : `${r.label} by ${byline(e.handle)} · ${r.doi}`;
   const snippet = e.comment
     ? `${e.comment.location}: ${e.comment.body}`
     : e.draft
@@ -59,11 +73,17 @@ export async function generateMetadata({ params }: Props) {
     `${r.label} on DOI ${r.doi} by ${byline(e.handle)}. ${snippet}`,
     160,
   );
+  const isDraftCase = Boolean(e.draft && item);
+  const isRegularComment = Boolean(
+    e.comment && !e.comment.authorDeclared && e.comment.kind !== "author-response",
+  );
+  const noindex = isDraftCase || isRegularComment;
   return buildMetadata({
     title,
     description,
     path: "/records/" + number,
-    canonical: r.url,
+    canonical: isDraftCase && item ? item.canonicalUrl : r.url,
+    ...(noindex ? { robots: { index: false, follow: true } } : {}),
     ogType: "article",
     ogTitle: title,
     ogDescription: description,
@@ -141,7 +161,7 @@ export default async function Page({ params }: Props) {
         data={[
           recordPostingJsonLd({
             number: e.number,
-            headline: `${r.label} on ${r.doi}`,
+            headline,
             text: bodyText,
             path: "/records/" + e.number,
             author: byline(e.handle),
@@ -150,6 +170,18 @@ export default async function Page({ params }: Props) {
             doi: r.doi,
             imageUrl: "/api/og/record-" + e.number,
             ...(typeof e.score === "number" ? { score: e.score } : {}),
+            paperTitle: paper,
+            journal:
+              item?.journal ||
+              e.comment?.meta?.journal ||
+              e.draft?.meta?.journal,
+            year: item?.year || e.comment?.meta?.year || e.draft?.meta?.year,
+            comments: replies.map((reply) => ({
+              id: reply.number,
+              author: byline(reply.handle),
+              body: reply.comment.body,
+              created: reply.created,
+            })),
           }),
           breadcrumbJsonLd([
             { name: "PubBug", path: "/" },

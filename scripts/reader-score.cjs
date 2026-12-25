@@ -26,6 +26,7 @@ async function score(browser,width) {
   const record = page.locator('#papers article a[href^="/paper/"]');
   for (const [name,text] of Object.entries({doi,url,tracking:url+"?utm_source=ref#abstract",citation})) {
     await search.fill(text);
+    await record.first().waitFor({state:"visible"});
     check("Discovery",name,await record.count()===1 && decodeURIComponent(await record.first().getAttribute("href")).includes(doi));
   }
   check("Layout","search",await fit());

@@ -49,7 +49,6 @@ import { WatchButton } from "@/components/WatchButton";
 import { studioLink } from "@/lib/assignment";
 import { feature, workbook } from "@/lib/challenge";
 import {
-  byline,
   paperLink,
   source as doiSource,
   type CommentKind,
@@ -73,10 +72,11 @@ import {
   breadcrumbJsonLd,
   buildMetadata,
   caseSeoDescription,
-  checkQaJsonLd,
+  caseSeoTitle,
   findingReportJsonLd,
   truncateText,
 } from "@/lib/seo";
+import { allowed, calculators } from "@/lib/tools";
 import { community } from "@/lib/store";
 import { first, workbook7 } from "@/lib/weekly";
 
@@ -117,24 +117,61 @@ export async function generateMetadata({ params }: Props) {
   if (!c) return {};
   const reading = caseReading(c);
   const scope = scopeOfFinding(c);
-  const citation = [c.journal, c.year > 0 ? String(c.year) : ""]
-    .filter(Boolean)
-    .join(", ");
-  const seoTitle =
-    citation && !reading.title.toLowerCase().includes(c.journal.toLowerCase())
-      ? `${truncateText(reading.title, 54)} (${citation})`
-      : truncateText(reading.title, 68);
+  const shortCitation =
+    c.works.find((w) => w.shortCitation)?.shortCitation ?? undefined;
+  const statusTag =
+    c.status === "retracted" || c.sourceStatus === "retracted"
+      ? "Retracted"
+      : c.corrected || c.status === "corrected"
+        ? "Corrected"
+        : undefined;
   const notice = revisionLabel(c) || journalLabel(c);
   const superseded = scope.inactive || scope.impactWithdrawn;
-  const description = superseded ? scope.caution : scope.context?.limit || (reading.lead ? truncateText(reading.lead, 160) : caseSeoDescription(c));
+  const seoTitle = caseSeoTitle({
+    headline: reading.title,
+    paperTitle: c.paperTitle,
+    shortCitation,
+    journal: c.journal,
+    year: c.year,
+    statusTag,
+  });
+  const description = superseded
+    ? scope.caution
+    : caseSeoDescription({
+        paperTitle: c.paperTitle,
+        journal: c.journal,
+        year: c.year,
+        doi: c.doi,
+        location: c.location,
+        summary: c.summary,
+        question: c.question,
+        lead: reading.lead,
+      });
+  const ogCitation = shortCitation
+    ? c.year > 0 && !shortCitation.includes(String(c.year))
+      ? `(${shortCitation}, ${c.year})`
+      : `(${shortCitation})`
+    : c.journal
+      ? `(${c.journal}${c.year > 0 ? `, ${c.year}` : ""})`
+      : c.year > 0
+        ? `(${c.year})`
+        : "";
+  const ogLead = reading.lead || c.summary || c.question;
+  const ogLeadBudget = ogCitation ? Math.max(80, 199 - ogCitation.length) : 200;
+  const ogDescription = superseded
+    ? scope.caution
+    : scope.context?.limit
+      ? [scope.context.limit, ogLead].filter(Boolean).join(" ")
+      : [truncateText(ogLead, ogLeadBudget), ogCitation].filter(Boolean).join(" ");
   return buildMetadata({
     title: superseded ? scope.caution : seoTitle,
     description,
     path: c.canonicalPath,
     canonical: c.canonicalUrl,
+    ...(superseded ? { robots: { index: false, follow: true } } : {}),
     ogType: "article",
     ogTitle: superseded ? scope.caution : [notice, reading.title].filter(Boolean).join(" · "),
-    ogDescription: superseded ? scope.caution : (scope.context?.limit || scope.caution)+" "+scope.limit,
+    ogDescription,
     ogImage: {
       url: "/api/og/" + c.slug+"?revision="+(c.claimRevisionHash || "original")+"&status="+c.status,
       width: 1200,
@@ -204,20 +241,36 @@ export default async function Page({ params }: Props) {
       item.slug !== c.slug &&
       normalizeIdentifier(item.doi).toLowerCase() === normDoi,
   );
-  const related = allCases
+  const relatedCandidates = allCases.filter(
+    (item) =>
+      item.slug !== c.slug &&
+      item.slug !== next?.slug &&
+      normalizeIdentifier(item.doi).toLowerCase() !== normDoi,
+  );
+  const matchingRelated = relatedCandidates
     .filter(
       (item) =>
-        item.slug !== c.slug &&
-        item.slug !== next?.slug &&
-        normalizeIdentifier(item.doi).toLowerCase() !== normDoi &&
-        (item.journal === c.journal || item.group === c.group),
+        item.journal === c.journal ||
+        item.group === c.group ||
+        item.impact.domainRisk === c.impact.domainRisk,
     )
     .toSorted(
       (a, b) =>
         Number(b.journal === c.journal) - Number(a.journal === c.journal) ||
+        Number(b.impact.domainRisk === c.impact.domainRisk) -
+          Number(a.impact.domainRisk === c.impact.domainRisk) ||
+        Number(b.group === c.group) - Number(a.group === c.group) ||
         b.year - a.year,
-    )
-    .slice(0, 4);
+    );
+  const related =
+    matchingRelated.length >= 4
+      ? matchingRelated.slice(0, 4)
+      : [
+          ...matchingRelated,
+          ...relatedCandidates
+            .filter((item) => !matchingRelated.some((m) => m.slug === item.slug))
+            .toSorted((a, b) => b.year - a.year),
+        ].slice(0, 4);
 
   const scope = { caseId: c.caseId, claimRevisionHash: c.claimRevisionHash };
   const participation = data ? caseParticipation(c, data) : undefined;
@@ -318,38 +371,46 @@ export default async function Page({ params }: Props) {
         : c.investigationPacket.sourceArtifacts.find((a) => a.url)?.url ||
           c.source;
 
-  const primarySchema = isProofCase
-    ? findingReportJsonLd({
-        id: c.caseId,
-        title: reading.title,
-        description: `${c.location}: ${c.excerpt || c.summary}. ${c.assumption || c.question}`,
-        path: c.canonicalPath,
-        paperTitle: c.paperTitle,
-        doi: c.doi,
-        journal: c.journal,
-        year: c.year || 2026,
-        sourceUrl: c.source,
-        imageUrl: "/api/og/" + c.slug,
-        category: c.group,
-        ...(c.handle ? { author: "@" + c.handle } : {}),
-      })
-    : checkQaJsonLd({
-        question: c.question || c.title,
-        text: `${c.paperTitle} (${c.journal}, ${c.year}) · ${c.location}. ${c.summary || c.steps}`,
-        path: c.canonicalPath,
-        paperTitle: c.paperTitle,
-        doi: c.doi,
-        journal: c.journal,
-        year: c.year || 2026,
-        sourceUrl: c.source,
-        answers: comments?.map((entry) => ({
-          id: entry.number,
-          author: byline(entry.handle),
-          body: entry.comment.body,
-          created: entry.created,
-          score: entry.score,
-        })),
-      });
+  const shortCitation =
+    c.works.find((w) => w.shortCitation)?.shortCitation ?? undefined;
+  const proofMethod = c.proof?.method;
+  const matchingCalc = proofMethod
+    ? calculators.find((tool) => allowed(tool).includes(proofMethod))
+    : undefined;
+  const dateModified =
+    c.editorialUpdate?.date ||
+    c.correspondence?.lastEventDate ||
+    c.journalEvents?.[c.journalEvents.length - 1]?.date ||
+    c.publishedAt;
+  const keywords = [
+    c.journal,
+    c.group,
+    c.category,
+    c.doi,
+    c.pmid ? "PMID:" + c.pmid : "",
+    c.pmcid || "",
+  ].filter((v): v is string => Boolean(v));
+
+  const primarySchema = findingReportJsonLd({
+    id: c.caseId,
+    title: reading.title,
+    description: reading.lead || c.summary || c.question,
+    path: c.canonicalPath,
+    paperTitle: c.paperTitle,
+    doi: c.doi,
+    pmid: c.pmid,
+    pmcid: c.pmcid,
+    journal: c.journal,
+    year: c.year,
+    sourceUrl: doiSource(c.doi),
+    imageUrl: "/api/og/" + c.slug,
+    category: c.group,
+    datePublished: c.publishedAt,
+    dateModified,
+    paperAuthors: shortCitation ? [shortCitation] : undefined,
+    keywords,
+    ...(c.handle ? { author: "@" + c.handle } : {}),
+  });
 
   return (
     <>
@@ -359,7 +420,7 @@ export default async function Page({ params }: Props) {
           breadcrumbJsonLd([
             { name: "PubBug", path: "/" },
             { name: "Cases", path: "/cases" },
-            { name: c.caseId, path: c.canonicalPath },
+            { name: truncateText(reading.title, 52), path: c.canonicalPath },
           ]),
         ]}
       />
@@ -421,6 +482,31 @@ export default async function Page({ params }: Props) {
           </p>
           {(bounds.inactive || bounds.impactWithdrawn) && <p className="case-lead">{bounds.caution}</p>}
           {!bounds.inactive && !bounds.impactWithdrawn && reading.lead && reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
+          <p className="case-citation-meta" style={{ margin: "0 0 12px", overflowWrap: "anywhere" }}>
+            <a href={paperLink(c.doi)} style={{ color: "var(--ink)", fontFamily: "var(--sans)", fontWeight: 500 }}>
+              {c.paperTitle}
+            </a>
+            {shortCitation && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{shortCitation}</span>
+              </>
+            )}
+            {c.journal && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{c.journal}</span>
+              </>
+            )}
+            {c.year > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{c.year}</span>
+              </>
+            )}
+            <span aria-hidden="true">·</span>
+            <span>DOI {c.doi}</span>
+          </p>
 
           {c.editorialUpdate && <p><strong>Clarification · <time dateTime={c.editorialUpdate.date}>{c.editorialUpdate.date}</time></strong> {c.editorialUpdate.clarification} The original evidence download retains the earlier wording.</p>}
           <EvidenceRecord item={c} data={data} fair={fair} citation={citation}>
@@ -1084,6 +1170,19 @@ export default async function Page({ params }: Props) {
             <p role="status" className="notice">
               Discussion temporarily unavailable. Reload to try again.
             </p>
+          )}
+
+          {matchingCalc && (
+            <section className="case-related">
+              <h2>Check similar numbers</h2>
+              <p>
+                <a href={"/tools/" + matchingCalc.slug}>
+                  Try the {matchingCalc.title} on your own numbers
+                </a>
+                {" · "}
+                {matchingCalc.summary}
+              </p>
+            </section>
           )}
 
           {related.length > 0 && (

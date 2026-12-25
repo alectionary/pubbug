@@ -1,4 +1,5 @@
 import styles from "@/app/investigations/reading.module.css";
+import { paperLink } from "@/lib/community";
 import { caseReading } from "@/lib/domain/case-reading";
 import { STATUS_LABELS, unifiedCases, caseDecision } from "@/lib/ledger";
 import { community } from "@/lib/store";
@@ -33,6 +34,7 @@ export default async function Desk(){
     {items.slice(0,12).map(({c,responses})=><article className="card" key={c.caseId}>
       <small>{c.group} · {c.journal} · {STATUS_LABELS[c.status]}</small>
       <h3><a href={c.canonicalPath}>{caseReading(c).title}</a></h3>
+      {c.doi && <p><a href={paperLink(c.doi)}>{c.paperTitle || c.doi}{c.journal ? ` (${c.journal}${c.year > 0 ? `, ${c.year}` : ""})` : ""}</a></p>}
       <p>{c.question}</p>
       <p><a href={c.source}>Open the source</a> · {c.location}</p>
       {c.response && <p>{c.response}</p>}

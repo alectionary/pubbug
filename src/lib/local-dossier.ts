@@ -53,6 +53,7 @@ export const LOCAL_DOSSIER_EXTENSIONS = new Set([
   ".do",
   ".ado",
   ".m",
+  ".jl",
   ".cif",
   ".sdf",
   ".mol",
@@ -1533,6 +1534,20 @@ export async function runLocalDossierAudit(
       const { auditMatlabCodeFile } = await import("./forensics/matlab-code-audit");
       const content = decoder.decode(bytes);
       for (const f of auditMatlabCodeFile({ name: filePath, content })) {
+        findings.push({
+          file: filePath,
+          kind: "code",
+          severity: normalizeSeverity(f.severity),
+          location: `${f.file}:${f.line}`,
+          detail: `${f.rule}: ${f.explanation}`,
+          ruleId: `code.${f.rule}`,
+        });
+      }
+    } else if (ext === ".jl") {
+      codeFilesAudited++;
+      const { auditJuliaCodeFile } = await import("./forensics/julia-code-audit");
+      const content = decoder.decode(bytes);
+      for (const f of auditJuliaCodeFile({ name: filePath, content })) {
         findings.push({
           file: filePath,
           kind: "code",

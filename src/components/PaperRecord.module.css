@@ -85,7 +85,15 @@
 .observations .byline {margin-bottom: 12px}
 .observations .case {padding-block: 20px}
 .observations time {color: var(--dim)}
-.math {font-variant-numeric: tabular-nums; background: var(--paper); border-inline-start: 3px solid var(--accent); padding: 8px 14px; font-size: 17px}
+.math {font-variant-numeric: tabular-nums; background: var(--paper); border-inline-start: 3px solid var(--accent); padding: 8px 14px; font-size: 17px; overflow-wrap: anywhere}
 .replay pre {max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; font-size: 14px; line-height: 1.6; background: var(--paper); border: 1px solid var(--control)}
 .sourceHashes {color: var(--dim); font-size: 13px; overflow-wrap: anywhere}
 .math + p {margin-top: 12px}
+.bibLine {display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; color: var(--dim); margin: 0 0 12px; overflow-wrap: anywhere}
+.related {margin-top: 32px; border-top: 1px solid var(--line); padding-top: 24px}
+.relatedList {list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 14px}
+.relatedItem {display: flex; flex-direction: column; gap: 4px; padding-bottom: 14px; border-bottom: 1px solid var(--control); min-width: 0}
+.relatedItem:last-child {border-bottom: none; padding-bottom: 0}
+.relatedTitle {font-weight: 550; color: var(--ink); text-decoration: none; overflow-wrap: anywhere}
+.relatedTitle:hover {color: var(--accent); text-decoration: underline}
+.relatedMeta {font-size: 14px; color: var(--dim); line-height: 1.45; overflow-wrap: anywhere}

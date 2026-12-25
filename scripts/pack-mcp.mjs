@@ -21,6 +21,7 @@ const MODULES = [
   "stata-code-audit",
   "r-general-code-audit",
   "matlab-code-audit",
+  "julia-code-audit",
   "bids-audit",
   "chem-structure-audit",
   "code-audit",
