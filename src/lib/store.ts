@@ -7,48 +7,10 @@ export type StorePayload = Record<string, unknown>;
 
 const CITATION_HIT_TTL_MS = 60 * 60 * 1000;
 const CITATION_MISS_TTL_MS = 15 * 60 * 1000;
-const OPENALEX_BACKOFF_MS = 15 * 60 * 1000;
 
 const citationCache = new Map<string, { citations: number | null; fetchedAt: number }>();
-let citationVersion = 0;
-let citationRefreshInFlight = false;
-let openAlexBackoffUntil = 0;
 
-function scheduleCitationRefresh(missing: Array<[string, string]>) {
-  if (citationRefreshInFlight || !missing.length || Date.now() < openAlexBackoffUntil) return;
-  citationRefreshInFlight = true;
-  void (async () => {
-    try {
-      const works = await fetchOpenAlexBatch(missing.map(([, id]) => id), 2500);
-      const now = Date.now();
-      if (works.size === 0) {
-        openAlexBackoffUntil = now + OPENALEX_BACKOFF_MS;
-        for (const [key] of missing) {
-          citationCache.set(key, { citations: null, fetchedAt: now });
-        }
-        return;
-      }
-      let updated = false;
-      for (const [key] of missing) {
-        const citations = works.get(key)?.cited_by_count;
-        if (typeof citations === "number" && Number.isFinite(citations)) {
-          const prev = citationCache.get(key);
-          if (!prev || prev.citations !== citations) updated = true;
-          citationCache.set(key, { citations, fetchedAt: now });
-        } else {
-          citationCache.set(key, { citations: null, fetchedAt: now });
-        }
-      }
-      if (updated) citationVersion++;
-    } catch {
-      openAlexBackoffUntil = Date.now() + OPENALEX_BACKOFF_MS;
-    } finally {
-      citationRefreshInFlight = false;
-    }
-  })();
-}
-
-function applyCommunityCitations(entries: Entry[]): Entry[] {
+async function enrichCommunityCitations(entries: Entry[]): Promise<Entry[]> {
   if (process.env.PUBBUG_LIVE === "0") return entries;
   const now = Date.now();
   const identifiers = new Map<string, string>();
@@ -63,8 +25,25 @@ function applyCommunityCitations(entries: Entry[]): Entry[] {
       citationCache.delete(key);
     }
   }
-  const missing = [...identifiers].filter(([key]) => !citationCache.has(key)).slice(0, 40);
-  if (missing.length) scheduleCitationRefresh(missing);
+  const allMissing = [...identifiers].filter(([key]) => !citationCache.has(key));
+  const batch = allMissing.slice(0, 40);
+  if (batch.length) {
+    const works = await fetchOpenAlexBatch(batch.map(([, id]) => id), 2500);
+    const fetchedAt = Date.now();
+    if (works.size === 0) {
+      for (const [key] of allMissing) {
+        citationCache.set(key, { citations: null, fetchedAt });
+      }
+    } else {
+      for (const [key] of batch) {
+        const citations = works.get(key)?.cited_by_count;
+        citationCache.set(key, {
+          citations: typeof citations === "number" && Number.isFinite(citations) ? citations : null,
+          fetchedAt,
+        });
+      }
+    }
+  }
   return entries.map((entry) => {
     if (!entry.draft || typeof entry.draft.meta?.citations === "number") return entry;
     const key = normalizeIdentifier(entry.draft.doi).toLowerCase();
@@ -116,7 +95,7 @@ async function buildSnapshot(raw: {
   registrations30d: number | null;
   viaInvite30d: number | null;
 }) {
-  const enrichedEntries = await publishedAssessments(applyCommunityCitations(raw.entries));
+  const enrichedEntries = await publishedAssessments(await enrichCommunityCitations(raw.entries));
   return {
     ...publicData(enrichedEntries),
     editorialCount: enrichedEntries.filter((e) => "editorial" in e && e.editorial).length,
@@ -134,7 +113,6 @@ let cachedCommunity:
   | {
       storeVersion: string;
       editorialKey: string;
-      citationVersion: number;
       raw: {
         profiles: Array<{ handle: string; orcid: string }>;
         entries: Entry[];
@@ -158,17 +136,13 @@ async function loadCommunity(): Promise<BuiltCommunity> {
   }
   const payload = (await res.json()) as CommunityStoreResponse;
   if (payload.unchanged && cachedCommunity) {
-    if (
-      cachedCommunity.editorialKey === editorialKey &&
-      cachedCommunity.citationVersion === citationVersion
-    ) {
+    if (cachedCommunity.editorialKey === editorialKey) {
       return cachedCommunity.value;
     }
     const rebuilt = await buildSnapshot(cachedCommunity.raw);
     cachedCommunity = {
       ...cachedCommunity,
       editorialKey,
-      citationVersion,
       value: rebuilt,
     };
     return rebuilt;
@@ -185,7 +159,6 @@ async function loadCommunity(): Promise<BuiltCommunity> {
     cachedCommunity = {
       storeVersion: payload.version,
       editorialKey,
-      citationVersion,
       raw,
       value,
     };
