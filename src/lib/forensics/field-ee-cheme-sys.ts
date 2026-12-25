@@ -21,7 +21,7 @@ interface ParsedTable {
 }
 
 const SUMMARY_ROW_RE =
-  /^(?:mean|average|avg\.?|grand\s+mean|overall\s+mean|arithmetic\s+mean|min(?:imum)?|max(?:imum)?|median|sd|s\.d\.|std\.?\s*dev\.?|se|s\.e\.|sem|iqr|range|cv|c\.v\.|rsd|summary|rank|count|n|quartile\s*[123]|p25|p50|p75|diff(?:erence)?|delta|Δ|δ|gain|change|%\s*change|improv(?:e|ement)|p[- ]?val(?:ue)?|f[- ]?val(?:ue)?)\b/i;
+  /^(?:mean|average|avg\.?|grand\s+mean|overall\s+mean|arithmetic\s+mean|min(?:imum)?|max(?:imum)?|median|sd|s\.d\.|std\.?\s*dev\.?|se|s\.e\.|sem|se\s*\([md]\)|c\.?d\.?(?:\s*\(|$)|l\.?s\.?d\.?|iqr|range|cv|c\.v\.|rsd|summary|rank|count|n|quartile\s*[123]|p25|p50|p75|diff(?:erence)?|delta|Δ|δ|gain|change|%\s*change|improv(?:e|ement)|p[- ]?val(?:ue)?|f[- ]?val(?:ue)?)\b/i;
 
 const TOTAL_ROW_RE =
   /^(?:total(?:\s+(?:mass|weight|mole|molar|volume|vol|composition|fraction|share|percentage|stream|feed|product|sum))?|sum(?:\s+of\s+components)?|overall\s+total|grand\s+total)(?:\s*\([^)]*\))?$/i;
@@ -595,7 +595,7 @@ const EE_DOC_RE =
   /\b(?:power\s+factor|apparent\s+power|reactive\s+power|active\s+power|real\s+power|kva\b|kvar\b|mva\b|mvar\b|inverter|converter|rectifier|transformer|amplifier|pae\b|antenna|wireless\s+power|db\b|snr\b|sinr\b|awgn|shannon|channel\s+capacity|spectral\s+efficiency|bandwidth|mhz\b|ghz\b|buck|boost|microgrid|ac\s+power)\b/i;
 
 const EE_EFF_GUARD_RE =
-  /\b(?:heat\s+pump|cop\b|coefficient\s+of\s+performance|refrigerat|chiller|condensing\s+boiler|lhv\b|lower\s+heating|relative\s+efficiency|normalized\s+efficiency|efficiency\s+(?:improvement|gain|increase|enhancement|ratio)|luminous\s+efficacy|lm\s*\/\s*w|spectral\s+efficiency|bps\s*\/\s*hz|coding\s+efficiency|carnot|quantum\s+efficiency|external\s+quantum|faradaic)\b/i;
+  /\b(?:heat\s+pump|cop\b|coefficient\s+of\s+performance|refrigerat|chiller|condensing\s+boiler|lhv\b|lower\s+heating|relative\s+efficiency|normalized\s+efficiency|efficiency\s+(?:improvement|gain|increase|enhancement|ratio)|luminous\s+efficacy|lm\s*\/\s*w|spectral\s+efficiency|bps\s*\/\s*hz|coding\s+efficiency|carnot|quantum\s+efficiency|external\s+quantum|faradaic|amplification\s+efficiency|pcr\s+efficiency|q?rt[- ]?pcr|qpcr|primers?|amplicon|transfection|transformation|knockdown|editing\s+efficiency|encapsulation\s+efficiency|loading\s+efficiency|extraction\s+efficiency|removal\s+efficiency|degradation\s+efficiency|adsorption\s+efficiency|capture\s+efficiency|collection\s+efficiency|coulombic\s+efficiency|irrigation\s+efficiency|water\s+use\s+efficiency|photosynthetic|feed\s+efficiency|growth\s+efficiency|sleep\s+efficiency|diagnostic\s+efficiency|screening\s+efficiency)\b/i;
 
 const EE_EFF_CTX_RE =
   /\b(?:converter|inverter|rectifier|buck|boost|flyback|transformer|amplifier|pae\b|power[- ]added\s+efficiency|drain\s+efficiency|antenna|radiation\s+efficiency|wireless\s+power|wpt\b|dc-?dc|ac-?dc|dc-?ac|motor|generator|power\s+supply|power\s+stage|power\s+transfer|power\s+conversion|rf\b|microgrid|smps)\b/i;
@@ -1655,7 +1655,10 @@ const CHEME_REACTOR_DOC_RE =
   /(?:\b(?:conversion|selectivity|yield|reactor|catalyst|catalytic|syngas|biogas|flue\s+gas|mass\s+fraction|mole\s+fraction|heat\s+exchanger|effectiveness|ntu|exergy|exergetic|second[- ]?law|distillation|pyrolysis|gasification|reforming|feed\s+composition|product\s+composition)\b|\b(?:mol|wt|vol)\.?\s*%)/i;
 
 const NON_MOLAR_YIELD_RE =
-  /\b(?:sty\b|space[- ]?time\s+yield|mass\s+yield|weight\s+yield|wt\.?\s*%\s*yield|g\s*\/\s*(?:l|kg|h)|mg\s*\/\s*g|mol\s*\/\s*h|tof\b|quantum\s+yield|separation\s+factor|selectivity\s+factor|membrane\s+selectivity|ideal\s+selectivity|enantioselectivity|\bee\b|diastereoselectivity|crop\s+yield|grain\s+yield|biomass\s+yield|biogas\s+yield|bio-?oil\s+yield)\b/i;
+  /\b(?:sty\b|space[- ]?time\s+yield|mass\s+yield|weight\s+yield|wt\.?\s*%\s*yield|g\s*\/\s*(?:l|kg|h|m2|plant)|mg\s*\/\s*g|mol\s*\/\s*h|t\s*\/?\s*ha|kg\s*\/?\s*ha|tons?\s*\/?\s*ha|tonnes?\s*\/?\s*ha|tof\b|quantum\s+yield|separation\s+factor|selectivity\s+factor|membrane\s+selectivity|ideal\s+selectivity|enantioselectivity|\bee\b|diastereoselectivity|crop\s+yield|grain\s+yield|biomass\s+yield|biogas\s+yield|bio-?oil\s+yield|plant\s+yield|fruit\s+yield|seed\s+yield|tuber\s+yield|head\s+yield|forage\s+yield|milk\s+yield|carcass\s+yield|harvest(?:ed)?\s+(?:weight|yield)|mulch(?:ing)?|cultivar)\b/i;
+
+const NON_FRACTION_YIELD_UNIT_RE =
+  /(?:\(\s*(?:k?g|mg|μg|µg|ug|t|tons?|tonnes?|ha|m2|bu|lbs?|ml|l)\b|\b(?:t\s+ha|kg\s+ha|g\s+plant|g\s+pot|mg\s+g|g\s+l)\b)/i;
 
 const HX_CTX_RE =
   /(?:\b(?:heat\s+exchanger|ntu|counter[- ]?flow|parallel[- ]?flow|cross[- ]?flow|shell[- ]and[- ]tube|plate\s+heat|lmtd|recuperator|regenerator|thermal\s+effectiveness)\b|ε-?ntu|ntu-?ε)/i;
@@ -1667,7 +1670,13 @@ const COMP_UNIT_RE =
   /(?:\b(?:wt|weight|mass|mol|mole|molar|vol|volume)\.?\s*%|\b(?:mass|mole|molar|volume)\s+fraction\b)/i;
 
 const COMP_EXCLUDE_RE =
-  /(?:\b(?:mg\s*\/\s*kg|mg\s*\/\s*l|ug\s*\/|ppm|ppb|ppt|mol\s*\/\s*l|g\s*\/\s*l|leach|heavy\s+metal)\b|[μµ]g)/i;
+  /(?:\b(?:mg\s*\/\s*kg|mg\s*\/\s*l|ug\s*\/|ppm|ppb|ppt|mol\s*\/\s*l|g\s*\/\s*l|leach|heavy\s+metal|crystallite|diffraction|xrd|raman|photophysical|photoluminescence|pholeds?|oleds?|rate\s+constants?|doped\s+films?|device\s+performances?)\b|[μµ]g)/i;
+
+const COMP_CAPTION_CUE_RE =
+  /\b(?:composition|fractions?|distribution|proximate|ultimate|content|component|species|elemental|syngas|biogas|flue\s+gas|feed\s+gas|product\s+gas|exhaust|stream|alloy)\b/i;
+
+const COMP_NON_SPECIES_COL_RE =
+  /(?:\b(?:temp|pressure|flow|rate|time|yield|conversion|selectivity|ratio|hhv|lhv|density|viscosity|energy|power|cost|fwhm|d002|lc\b|la\b|eqe|plqy|cie|homo|lumo|roll[- ]?off|lifetime|tau|kr\b|knr\b|kisc|krisc|band\s*gap|wavelength|onset|peak|graphitization|crystallite|degree\s+of|nm|μm|µm|um|mm|cm|deg|ev|kev|mev|mv|kv|ma|ns|μs|µs|us|ms|ps|fs|hz|khz|mhz|ghz|cd\s*\/\s*a|lm\s*\/\s*w)\b|[Å°τΦλ]|\[\s*(?:a°|å|nm|deg|v|ev|ns|µs|μs)\s*\]|\(\s*(?:nm|ev|ns|µs|μs|v|k|°c|s\s*-\s*1|10\s*\d+\s*s)\b)/i;
 
 const XPS_ONLY_RE = /\b(?:xps|eds|edx|xrf|chns)\b/i;
 
@@ -1718,6 +1727,7 @@ export function scanEngChemeReactorBalance(text: string): AdvancedFinding[] {
         yieldCol === -1 &&
         /\b(?:yield)\b/i.test(h) &&
         !NON_MOLAR_YIELD_RE.test(h) &&
+        !NON_FRACTION_YIELD_UNIT_RE.test(h) &&
         !/\b(?:strength|stress|point|mpa|gpa|kn)\b/i.test(h)
       ) {
         yieldCol = c;
@@ -1871,8 +1881,15 @@ export function scanEngChemeReactorBalance(text: string): AdvancedFinding[] {
       }
     }
 
+    const dataHdrCtx = cleanHdrs.slice(1).join(" ");
+    const captionHasPureAdditiveLoading =
+      COMP_UNIT_RE.test(tbl.caption) &&
+      !COMP_UNIT_RE.test(dataHdrCtx) &&
+      !COMP_CAPTION_CUE_RE.test(tbl.caption) &&
+      /\b\d+(?:\.\d+)?\s*(?:wt|vol|mol)\.?\s*%/i.test(tbl.caption);
     const isCompTable =
-      COMP_UNIT_RE.test(tblCtx) &&
+      (COMP_UNIT_RE.test(tbl.caption) || COMP_UNIT_RE.test(dataHdrCtx)) &&
+      !captionHasPureAdditiveLoading &&
       !COMP_EXCLUDE_RE.test(tblCtx) &&
       !/\b(?:major\s+components|main\s+components|selected\s+species|top\s+\d+)\b/i.test(tblCtx);
 
@@ -1996,18 +2013,19 @@ export function scanEngChemeReactorBalance(text: string): AdvancedFinding[] {
           }
         } else {
           const speciesCols: number[] = [];
+          let nonSpeciesCols = 0;
           for (let c = 1; c < cleanHdrs.length; c++) {
             if (c === totalColIdx) continue;
             const h = cleanHdrs[c] ?? "";
-            if (
-              /\b(?:temp|pressure|flow|rate|time|yield|conversion|selectivity|ratio|hhv|lhv|density|viscosity|energy|power|cost)\b/i.test(h)
-            ) {
+            if (COMP_NON_SPECIES_COL_RE.test(h)) {
+              nonSpeciesCols++;
               continue;
             }
             speciesCols.push(c);
           }
           const hasOtherCol = speciesCols.some((c) => EXHAUSTIVE_OTHER_RE.test(leafHdrs[c] ?? ""));
-          if (speciesCols.length >= 3) {
+          const totalDataCols = speciesCols.length + nonSpeciesCols;
+          if (speciesCols.length >= 3 && (totalColIdx !== -1 || speciesCols.length / Math.max(1, totalDataCols) >= 0.6)) {
             const tblIsPct = /%/.test(tblCtx);
             for (let r = 0; r < tbl.rows.length; r++) {
               const row = tbl.rows[r] ?? [];
