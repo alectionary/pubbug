@@ -2423,12 +2423,12 @@ export function scanMolbioStructTable1Closure(text: string): AdvancedFinding[] {
 }
 
 const VIAB_CONC_OR_PROSE_HDR_RE =
-  /\b(?:mic|mbc|mfc|ic\s*\d+|ec\s*\d+|gi\s*\d+|cc\s*\d+|lc\s*\d+|ld\s*\d+|ed\s*\d+|ki\b|kd\b|km\b|conc(?:entration)?s?|dose|dosage|effects?|mg\s*\/|μg\s*\/|µg\s*\/|ug\s*\/|ng\s*\/|pg\s*\/|[μµu]m\b|mm\b|nm\b|cm\b|diameter|zone(?:\s+of)?\s+inhibition|inhibition\s+zone|halo|relative\s+(?:zone|inhibition))\b/i;
+  /(?:\b(?:mic|mbc|mfc|ic\s*\d+|ec\s*\d+|gi\s*\d+|cc\s*\d+|lc\s*\d+|ld\s*\d+|ed\s*\d+|inhibition\s+constant|inhibitory\s+constant|ki\b|kd\b|km\b|conc(?:entration)?s?|dose|dosage|effects?|mg\s*\/|ug\s*\/|ng\s*\/|pg\s*\/|mm\b|nm\b|cm\b|diameter|zone(?:\s+of)?\s+inhibition|inhibition\s+zone|halo|relative\s+(?:zone|inhibition))\b|(?:^|[\s([/,;])(?:[μµu]m|[μµ]g\s*\/)(?:\b|[\s)\]/,;]|$))/i;
 
 function isNarrativeOrConcCell(raw: string): boolean {
   const s = raw.trim();
   if (s.length > 40) return true;
-  if (/\b(?:[μµu]m|mm|nm|mg\s*\/|[μµu]g\s*\/|ng\s*\/|ml\b|hours?|hrs?|days?)\b/i.test(s)) return true;
+  if (/(?:\b(?:um|mm|nm|mg\s*\/|ug\s*\/|ng\s*\/|ml\b|hours?|hrs?|days?)\b|(?:^|[\s([/,;\d])(?:[μµ]m|[μµ]g\s*\/)(?:\b|[\s)\]/,;]|$))/i.test(s)) return true;
   const words = s.match(/[A-Za-z]{3,}/g);
   return (words?.length ?? 0) >= 3;
 }
@@ -3113,8 +3113,15 @@ export function scanMolbioReagentCelllineCheck(text: string): AdvancedFinding[] 
     /\b(?:ICLAC|register\s+of\s+misidentified|misidentified\s+cell\s+lines?|cell\s+line\s+misidentification|cross[- ]?contaminated\s+cell\s+lines?)\b/i.test(
       norm,
     );
+  const docIsReviewArticle =
+    /\b(?:this\s+review|review\s+article|narrative\s+review|systematic\s+review|scoping\s+review|literature\s+review|in\s+this\s+review|reviewed\s+herein)\b/i.test(
+      norm,
+    ) &&
+    !/\b(?:cells?\s+were\s+(?:purchased|obtained|acquired|cultured|maintained|grown|seeded|treated)|were\s+purchased\s+from\s+(?:atcc|the\s+cell\s+bank|chinese\s+academy))\b/i.test(
+      norm,
+    );
 
-  if (!docHasGlobalAuthCaveat) {
+  if (!docHasGlobalAuthCaveat && !docIsReviewArticle) {
     const authNearRe =
       /\b(?:STR\s+(?:profil\w*|authenticat\w*|verif\w*|genotyp\w*)|short\s+tandem\s+repeat|authenticat(?:ed|ion)\s+(?:by|via|using)\s+STR|misidentif\w*|cross[- ]?contaminat\w*|contaminat(?:ed|ion)\s+(?:with|by))\b/i;
     const thirdPartyCiteRe =

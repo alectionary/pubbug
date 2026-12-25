@@ -1748,14 +1748,15 @@ export function scanBayesIcLooWaic(text: string): AdvancedFinding[] {
   return findings;
 }
 
-type RecistField = "cr" | "pr" | "sd" | "pd" | "ne" | "orr" | "dcr" | "cbr";
+type RecistField = "cr" | "pr" | "sd" | "noncrpd" | "pd" | "ne" | "orr" | "dcr" | "cbr";
 
 function classifyRecistLabel(raw: string): RecistField | null {
   const s = cleanHdr(raw);
   if (!s) return null;
-  if (/\b(?:unconfirmed|ratio|ci|95%|p[- ]?val|diff|delta|duration|time\s+to|median|mean|hr|or\b|s\s*cr|vgpr|cri|crh|mlfs|minor\s+response|non-cr)\b/i.test(s)) {
+  if (/\b(?:unconfirmed|ratio|ci|95%|p[- ]?val|diff|delta|duration|time\s+to|median|mean|hr|or\b|s\s*cr|vgpr|cri|crh|mlfs|minor\s+response)\b/i.test(s)) {
     return null;
   }
+  if (/^(?:non[- ]?cr\s*\/\s*non[- ]?pd)(?:\s*,?\s*(?:n\s*\(%?\)|%|\(%\)|\(n\)))?$/i.test(s)) return "noncrpd";
   if (/^(?:cr|complete\s+response(?:\s*\(cr\))?)(?:\s*,?\s*(?:n\s*\(%?\)|%|\(%\)|\(n\)))?$/i.test(s)) return "cr";
   if (/^(?:pr|partial\s+response(?:\s*\(pr\))?)(?:\s*,?\s*(?:n\s*\(%?\)|%|\(%\)|\(n\)))?$/i.test(s)) return "pr";
   if (/^(?:sd|stable\s+disease(?:\s*\(sd\))?)(?:\s*,?\s*(?:n\s*\(%?\)|%|\(%\)|\(n\)))?$/i.test(s)) return "sd";
@@ -1820,6 +1821,7 @@ export function scanTrialOncologyRecist(text: string): AdvancedFinding[] {
     const cr = vals.cr?.cp;
     const pr = vals.pr?.cp;
     const sd = vals.sd?.cp;
+    const nonCrPd = vals.noncrpd?.cp;
     const pd = vals.pd?.cp;
     const ne = vals.ne?.cp;
     const orr = vals.orr?.cp;
@@ -1877,8 +1879,9 @@ export function scanTrialOncologyRecist(text: string): AdvancedFinding[] {
     if (cr && pr && sd && dcr && !durableDcrCue) {
       if (cr.count && pr.count && sd.count && dcr.count) {
         const expN = computeRecistDcr(cr.count.val, pr.count.val, sd.count.val);
-        if (Math.abs(dcr.count.val - expN) > 0.5) {
-          const key = `recist-dcr-n:${tblId}:${armLabel}:${expN}:${dcr.count.raw}`;
+        const expWithNonCrPd = nonCrPd?.count ? expN + nonCrPd.count.val : expN;
+        if (Math.abs(dcr.count.val - expN) > 0.5 && Math.abs(dcr.count.val - expWithNonCrPd) > 0.5) {
+          const key = `recist-dcr-n:${tblId}:${armLabel}:${expWithNonCrPd}:${dcr.count.raw}`;
           if (!seen.has(key)) {
             seen.add(key);
             findings.push({
@@ -1887,30 +1890,32 @@ export function scanTrialOncologyRecist(text: string): AdvancedFinding[] {
               label: `RECIST DCR count contradicts CR + PR + SD (${armLabel})`,
               severity: "CRITICAL",
               excerpt,
-              reported: `CR = ${cr.count.raw}, PR = ${pr.count.raw}, SD = ${sd.count.raw}, DCR = ${dcr.count.raw}`,
-              computed: `DCR = CR + PR + SD = ${expN}`,
-              explanation: `Under RECIST, Disease Control Rate count equals CR + PR + SD = ${expN}, contradicting reported DCR count ${dcr.count.raw}.`,
-              assumption: "Applies to standard RECIST DCR = CR + PR + SD without duration-restricted SD.",
+              reported: `CR = ${cr.count.raw}, PR = ${pr.count.raw}, SD = ${sd.count.raw}${nonCrPd?.count ? `, Non-CR/non-PD = ${nonCrPd.count.raw}` : ""}, DCR = ${dcr.count.raw}`,
+              computed: `DCR = CR + PR + SD${nonCrPd?.count ? " (+ Non-CR/non-PD)" : ""} = ${expWithNonCrPd}`,
+              explanation: `Under RECIST, Disease Control Rate count equals CR + PR + SD${nonCrPd?.count ? " (+ Non-CR/non-PD)" : ""} = ${expWithNonCrPd}, contradicting reported DCR count ${dcr.count.raw}.`,
+              assumption: "Applies to standard RECIST DCR = CR + PR + SD (+ Non-CR/non-PD) without duration-restricted SD.",
             });
           }
         }
       } else if (cr.pct && pr.pct && sd.pct && dcr.pct) {
         const expPct = computeRecistDcr(cr.pct.val, pr.pct.val, sd.pct.val);
-        const tol = cr.pct.halfUlp + pr.pct.halfUlp + sd.pct.halfUlp + dcr.pct.halfUlp + 0.35;
-        if (Math.abs(dcr.pct.val - expPct) > tol) {
-          const key = `recist-dcr-p:${tblId}:${armLabel}:${expPct.toFixed(1)}:${dcr.pct.raw}`;
+        const expWithNonCrPd = nonCrPd?.pct ? expPct + nonCrPd.pct.val : expPct;
+        const tol =
+          cr.pct.halfUlp + pr.pct.halfUlp + sd.pct.halfUlp + (nonCrPd?.pct ? nonCrPd.pct.halfUlp : 0) + dcr.pct.halfUlp + 0.35;
+        if (Math.abs(dcr.pct.val - expPct) > tol && Math.abs(dcr.pct.val - expWithNonCrPd) > tol) {
+          const key = `recist-dcr-p:${tblId}:${armLabel}:${expWithNonCrPd.toFixed(1)}:${dcr.pct.raw}`;
           if (!seen.has(key)) {
             seen.add(key);
             findings.push({
               id: `onco-recist-${findings.length + 1}`,
               detector: "trial_oncology_recist",
               label: `RECIST DCR percentage contradicts CR + PR + SD (${armLabel})`,
-              severity: Math.abs(dcr.pct.val - expPct) >= 2.0 ? "CRITICAL" : "HIGH",
+              severity: Math.abs(dcr.pct.val - expWithNonCrPd) >= 2.0 ? "CRITICAL" : "HIGH",
               excerpt,
-              reported: `CR = ${cr.pct.raw}%, PR = ${pr.pct.raw}%, SD = ${sd.pct.raw}%, DCR = ${dcr.pct.raw}%`,
-              computed: `DCR = CR + PR + SD = ${expPct.toFixed(1)}% (±${tol.toFixed(2)}% rounding)`,
-              explanation: `Under RECIST, DCR = CR + PR + SD = ${expPct.toFixed(1)}%, contradicting reported DCR = ${dcr.pct.raw}%.`,
-              assumption: "Applies to standard RECIST DCR = CR + PR + SD on the same denominator.",
+              reported: `CR = ${cr.pct.raw}%, PR = ${pr.pct.raw}%, SD = ${sd.pct.raw}%${nonCrPd?.pct ? `, Non-CR/non-PD = ${nonCrPd.pct.raw}%` : ""}, DCR = ${dcr.pct.raw}%`,
+              computed: `DCR = CR + PR + SD${nonCrPd?.pct ? " (+ Non-CR/non-PD)" : ""} = ${expWithNonCrPd.toFixed(1)}% (±${tol.toFixed(2)}% rounding)`,
+              explanation: `Under RECIST, DCR = CR + PR + SD${nonCrPd?.pct ? " (+ Non-CR/non-PD)" : ""} = ${expWithNonCrPd.toFixed(1)}%, contradicting reported DCR = ${dcr.pct.raw}%.`,
+              assumption: "Applies to standard RECIST DCR = CR + PR + SD (+ Non-CR/non-PD) on the same denominator.",
             });
           }
         }
@@ -2920,6 +2925,12 @@ export function scanClinicalPhysioMetabolic(text: string): AdvancedFinding[] {
     }
   };
 
+  const docHasIcuExtremaLabs =
+    /\b(?:mimic[- ]?(?:iii|iv|3|4)|eicu|icu\s+admission|intensive\s+care\s+unit)\b/i.test(norm) &&
+    /\b(?:most\s+severe|highest\s+or\s+lowest|maximum\s+or\s+minimum|worst\s+(?:value|laboratory|lab|result)|max(?:imum)?\s+anion\s+gap|min(?:imum)?\s+bicarbonate|extreme\s+value)\b/i.test(
+      norm,
+    );
+
   const checkAnionGapBundle = (
     tblId: number,
     tag: string,
@@ -2931,7 +2942,7 @@ export function scanClinicalPhysioMetabolic(text: string): AdvancedFinding[] {
     ctx: string,
     excerpt: string,
   ) => {
-    if (SUMMARY_STAT_CTX_RE.test(ctx)) return;
+    if (docHasIcuExtremaLabs || SUMMARY_STAT_CTX_RE.test(ctx)) return;
     if (
       /\b(?:albumin[- ]?corrected|corrected\s+anion\s+gap|\bcag\b|\bacag\b|k[- ]?inclusive|including\s+potassium|na\s*\+\s*k|strong\s+ion|\bsid\b|\bsig\b|delta\s+gap)\b/i.test(
         ctx,

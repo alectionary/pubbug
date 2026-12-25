@@ -280,3 +280,63 @@ test("7. clinical_physio_metabolic: exposure duration / half-life tables in days
     "must preserve genuine lipid conservation TP",
   );
 });
+
+test("8. Round 3 out-of-sample FP guards: Inhibition constant (uM), review-article ICLAC, RECIST Non-CR/non-PD DCR, and ICU 24h extrema anion gap", () => {
+  // PMC12771116 shape: "Inhibition constant (μM)" (Ki from docking, not % inhibition)
+  const kiDocking = [
+    "Table 3 Molecular docking results.",
+    "s.no.\tPDB ID\tBinding Energy (kcal/mol)\tInhibition constant (μM)",
+    "2\tStaphylococcus aureus\t-4.87\t270.39",
+  ].join("\n");
+  assert.equal(scanMolbioViabilityElisaBounds(kiDocking).length, 0);
+
+  // PMC12785003 shape: review article summarizing published SMMC-7721 studies without experimental culture methods
+  const reviewIclac =
+    "This review summarizes the pharmacology of hinokiflavone across cancer models. In SMMC-7721 and HepG2 HCC cell lines, exposure resulted in G0/G1 arrest [64].";
+  assert.equal(scanMolbioReagentCelllineCheck(reviewIclac).length, 0);
+
+  // PMC12752525 shape (C-533): RECIST 1.1 table with Non-CR/non-PD row
+  // Col 2 (Within RT): 3+6+4+2 = 15 (88.2%) is valid RECIST 1.1 DCR -> 0 FP
+  // Col 3 (Outside RT): 2+4+4+0 = 10 (58.8%) vs printed DCR 9 (52.9%) -> must still catch TP!
+  const nonCrPdTable = [
+    "Responses were assessed per RECIST v1.1.",
+    "Table 2 Objective response rate.",
+    "Response\tAll lesions (N = 17)\tWithin radiation field (N = 17)\tOutside radiation field (N = 17)",
+    "Complete response\t2 (11.8)\t3 (17.6)\t2 (11.8)",
+    "Partial response\t5 (29.4)\t6 (35.3)\t4 (23.5)",
+    "Stable disease\t4 (23.5)\t4 (23.5)\t4 (23.5)",
+    "Non-CR/non-PD\t0 (0)\t2 (11.8)\t0 (0)",
+    "PD\t6 (35.3)\t2 (11.8)\t7 (41.2)",
+    "ORR\t7 (41.2)\t9 (52.9)\t6 (35.3)",
+    "DCR\t11 (64.7)\t15 (88.2)\t9 (52.9)",
+  ].join("\n");
+  const dcrHits = scanTrialOncologyRecist(nonCrPdTable);
+  assert.equal(dcrHits.length, 1, "must pass Within RT (3+6+4+2=15) and flag only Outside RT (2+4+4+0=10 != 9)");
+  assert.match(dcrHits[0].label, /Outside radiation field/i);
+
+  // PMC12780399 shape: MIMIC-IV retrospective ICU table selecting most severe (highest/lowest) 24h lab values
+  const mimicAg = [
+    "Methods: From MIMIC-IV, laboratory indicators within the first 24 hours of ICU admission were selected to reflect the most severe degree of disease (highest or lowest value).",
+    "Table 1 Baseline characteristics.",
+    "Variable\tTotal\tNo steroid",
+    "Anion gap (mmol/L)\t16.00 (4.32)\t16.02 (4.31)",
+    "Bicarbonate (mmol/L)\t25.01 (6.02)\t24.78 (6.04)",
+    "Chloride (mmol/L)\t102.95 (6.66)\t103.33 (6.68)",
+    "Sodium (mEq/L)\t137.17 (5.32)\t137.30 (5.23)",
+  ].join("\n");
+  assert.equal(scanClinicalPhysioMetabolic(mimicAg).length, 0);
+
+  // TP retention: standard simultaneous BMP anion gap mismatch must still fire
+  const tpAg = [
+    "Table 1 Admission serum electrolytes.",
+    "Variable\tCohort A",
+    "Sodium (mEq/L)\t138.0",
+    "Chloride (mEq/L)\t103.0",
+    "Bicarbonate (mEq/L)\t24.0",
+    "Anion gap (mEq/L)\t18.5",
+  ].join("\n");
+  assert.ok(
+    scanClinicalPhysioMetabolic(tpAg).some((f) => /Anion gap contradicts/i.test(f.label)),
+    "must preserve standard simultaneous anion gap TP",
+  );
+});
