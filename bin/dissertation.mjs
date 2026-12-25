@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 const USAGE = [
   "Usage:",
   "  node bin/dissertation.mjs inventory <file.pdf|file.tex|file.md|file.txt> [--stub] [--stub-format yaml|json] [--out <file>]",
-  "  node bin/dissertation.mjs audit <file.pdf|file.tex|file.md|file.txt> [--plan <coverage.json>] [--out <file>]",
+  "  node bin/dissertation.mjs audit <file.pdf|file.tex|file.md|file.txt> [--chapter <id>] [--chapters <id1,id2>] [--plan <coverage.json>] [--out <file>]",
   "  node bin/dissertation.mjs validate [<source-inventory.json>] [--plan <coverage.json>] [--disagreements <file.json>] [--availability <file.json>] [--out <file>]",
   "  node bin/dissertation.mjs lean-audit <file.lean|dir> [--inventory <source-inventory.json>] [--theorem-map <map.json>] [--strict] [--out <file>]",
   "  node bin/dissertation.mjs pdf-links <file.pdf> [--flag-mutable-blobs] [--no-tex-tokens] [--strict] [--out <file>]",
@@ -21,6 +21,8 @@ const FLAGS_WITH_VALUES = new Set([
   "--out",
   "--plan",
   "--stub-format",
+  "--chapter",
+  "--chapters",
   "--disagreements",
   "--availability",
   "--inventory",
@@ -31,6 +33,25 @@ function getFlagValue(argv, flagName) {
   const idx = argv.indexOf(flagName);
   if (idx < 0 || idx + 1 >= argv.length) return undefined;
   return argv[idx + 1];
+}
+
+function getChapterFilterArgs(argv) {
+  const ids = [];
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i];
+    if (token === "--chapter" && i + 1 < argv.length) {
+      const value = argv[++i];
+      if (value && value.trim()) ids.push(value.trim());
+    } else if (token === "--chapters" && i + 1 < argv.length) {
+      const value = argv[++i];
+      if (value) {
+        for (const part of value.split(",")) {
+          if (part.trim()) ids.push(part.trim());
+        }
+      }
+    }
+  }
+  return ids;
 }
 
 function getPositionalArgs(argv) {
@@ -287,7 +308,6 @@ export async function runDissertationCli(argv) {
         ...(availabilityValidation ? { availabilityValidation } : {}),
       };
     }
-
     await emitOutput(outPath, `${JSON.stringify(payload, null, 2)}\n`);
     return allValid ? 0 : 2;
   }
@@ -371,13 +391,26 @@ export async function runDissertationCli(argv) {
     const rawPlan = await readFile(resolve(planPath), "utf8");
     coveragePlan = JSON.parse(rawPlan);
   }
+  const chapterIds = getChapterFilterArgs(rest);
 
   const report = await invMod.auditDissertationByChapter(loaded.input, {
     filename: loaded.filename,
     sourceSha256: loaded.sourceSha256,
     ...(coveragePlan ? { coveragePlan } : {}),
+    ...(chapterIds.length > 0 ? { chapterIds } : {}),
   });
   await emitOutput(outPath, `${JSON.stringify(report, null, 2)}\n`);
+  if (
+    chapterIds.length > 0 &&
+    report.totals.chaptersAudited === 0 &&
+    Array.isArray(report.unmatchedChapterIds) &&
+    report.unmatchedChapterIds.length > 0
+  ) {
+    console.error(
+      `No dissertation chapters matched requested filter: ${report.unmatchedChapterIds.join(", ")}`,
+    );
+    return 1;
+  }
   if (report.coverageValidation && !report.coverageValidation.valid) {
     return 2;
   }

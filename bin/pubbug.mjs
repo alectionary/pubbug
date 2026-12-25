@@ -1,8 +1,9 @@
 #!/usr/bin/env node
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { extname, join, resolve } from "node:path";
+import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const [cmd, ...args] = process.argv.slice(2);
@@ -24,6 +25,67 @@ async function exitClean(code = 0) {
     });
   }
   process.exit(code);
+}
+
+if (cmd === "version" || cmd === "--version" || cmd === "-v") {
+  const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const pkg = JSON.parse(await readFile(join(rootDir, "package.json"), "utf8"));
+  const hashInputs = [
+    "package.json",
+    "bin/pubbug.mjs",
+    "bin/dissertation.mjs",
+    "src/lib/forensics/audit.ts",
+    "src/lib/forensics/dissertation-inventory.ts",
+    "src/lib/forensics/offline-dossier.ts",
+    "src/lib/forensics/pdf-extract.ts",
+  ];
+  const hasher = createHash("sha256");
+  for (const relPath of hashInputs) {
+    const absPath = join(rootDir, relPath);
+    if (existsSync(absPath)) {
+      hasher.update(`${relPath}\0`);
+      hasher.update(await readFile(absPath));
+      hasher.update("\0");
+    }
+  }
+  const engineHash = hasher.digest("hex").slice(0, 16);
+  const capabilities = [
+    "verify",
+    "dissertation",
+    "dissertation-chapter-filter",
+    "reanalyze",
+    "reproduce",
+    "revision",
+    ...(existsSync(join(rootDir, "bin", "digitize.mjs")) ? ["digitize"] : []),
+    ...(existsSync(join(rootDir, "src", "lib", "forensics", "lean-audit.ts")) ? ["lean-audit"] : []),
+    ...(existsSync(join(rootDir, "src", "lib", "forensics", "pdf-links-audit.ts"))
+      ? ["pdf-links"]
+      : []),
+  ];
+  const payload = {
+    name: pkg.name || "pubbug",
+    pubbugVersion: pkg.version || "0.0.0",
+    engineHash,
+    schemaVersion: 1,
+    capabilities,
+  };
+  if (args.includes("--json")) {
+    console.log(JSON.stringify(payload, null, 2));
+  } else {
+    console.log(`${payload.name} ${payload.pubbugVersion} (engine ${payload.engineHash})`);
+  }
+  await exitClean(0);
+}
+
+if (cmd === "dissertation") {
+  try {
+    const mod = await import("./dissertation.mjs");
+    const code = await mod.runDissertationCli(args);
+    await exitClean(typeof code === "number" ? code : process.exitCode || 0);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    await exitClean(1);
+  }
 }
 
 if (cmd === "connect") {
@@ -188,26 +250,6 @@ if (cmd === "digitize") {
       process.stderr.write(`\n${DIGITIZE_USAGE}\n`);
     }
     await exitClean(2);
-  }
-}
-
-if (cmd === "dissertation") {
-  try {
-    const dissertationUrl = new URL("./dissertation.mjs", import.meta.url);
-    const dissertationSource = await readFile(dissertationUrl, "utf8");
-    if (dissertationSource.includes("runDissertationCli")) {
-      const mod = await import("./dissertation.mjs");
-      const code = await mod.runDissertationCli(args);
-      await exitClean(typeof code === "number" ? code : process.exitCode || 0);
-    } else {
-      process.argv = [process.argv[0], fileURLToPath(dissertationUrl), ...args];
-      await import("./dissertation.mjs");
-      await new Promise((resolveOnce) => process.once("beforeExit", resolveOnce));
-      await exitClean(process.exitCode || 0);
-    }
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    await exitClean(1);
   }
 }
 
@@ -602,7 +644,7 @@ if (
   (["audit", "check", "preflight", "drive", "lookup"].includes(cmd) && !input)
 ) {
   console.error(
-    "pubbug connect [--json] | screen-citations <file|doi...> [--live] | missions [topic] | verify|dossier <file|folder> [--ci] [--sarif] | dissertation <inventory|audit|validate> ... | digitize <vector|raster|compare> ... | reanalyze <method|derive> <v...> | reproduce <plan.json> | next [topic] | audit <doi|text> | preflight <file|folder> [--ci] [--sarif] | xray <file.xlsx|csv> | code-audit <github-url|file> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | compute [status|register] | list | queue | task",
+    "pubbug version [--json] | connect [--json] | screen-citations <file|doi...> [--live] | missions [topic] | verify|dossier <file|folder> [--ci] [--sarif] | dissertation <inventory|audit|validate> ... | digitize <vector|raster|compare> ... | reanalyze <method|derive> <v...> | reproduce <plan.json> | next [topic] | audit <doi|text> | preflight <file|folder> [--ci] [--sarif] | xray <file.xlsx|csv> | code-audit <github-url|file> | drive <folder-url> | lookup <doi> | check <draft.json> | replay <pubbug.json> | ideas [hot|top|new|discussed] | idea <id> | suggest --title ... --summary ... | comment <id> --body ... | vote <id> [up|down|clear] | compute [status|register] | list | queue | task",
   );
   process.exit(1);
 }

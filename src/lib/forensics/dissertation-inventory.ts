@@ -294,6 +294,7 @@ export interface DissertationAuditOptions extends BuildInventoryOptions {
   coveragePlan?: CoveragePlanInput | undefined;
   snapshot?: CommunitySnapshot | null | undefined;
   auditFrontMatter?: boolean | undefined;
+  chapterIds?: readonly string[] | undefined;
 }
 
 export interface DissertationAuditReport {
@@ -303,6 +304,8 @@ export interface DissertationAuditReport {
   charCount: number;
   inventory: SourceInventory;
   chapters: ChapterAuditResult[];
+  filteredChapterIds?: string[] | undefined;
+  unmatchedChapterIds?: string[] | undefined;
   coverageValidation?: InventoryCoverageValidation | undefined;
   totals: {
     chaptersTotal: number;
@@ -2342,6 +2345,28 @@ function locateFindingPage(
   return undefined;
 }
 
+function buildSegmentMatchKeys(segment: ChapterSegment): Set<string> {
+  const keys = new Set<string>();
+  const add = (value: string) => {
+    const normalized = value.trim().toLowerCase();
+    if (normalized) keys.add(normalized);
+  };
+  add(segment.id);
+  if (segment.number) {
+    add(segment.number);
+    add(`${segment.kind}-${segment.number}`);
+    add(`${segment.kind}${segment.number}`);
+    if (segment.kind === "chapter") {
+      add(`ch-${segment.number}`);
+      add(`ch${segment.number}`);
+    } else if (segment.kind === "appendix") {
+      add(`app-${segment.number}`);
+      add(`app${segment.number}`);
+    }
+  }
+  return keys;
+}
+
 export async function auditDissertationByChapter(
   input: DissertationDocumentInput,
   options?: DissertationAuditOptions,
@@ -2356,6 +2381,13 @@ export async function auditDissertationByChapter(
   const isTexSource =
     RAW_TEX_SIGNAL_RE.test(normalized.fullText) ||
     normalized.filename.toLowerCase().endsWith(".tex");
+
+  const requestedChapterIds = (options?.chapterIds ?? [])
+    .map((id) => id.trim())
+    .filter((id) => id.length > 0);
+  const hasChapterFilter = requestedChapterIds.length > 0;
+  const requestedSet = new Set(requestedChapterIds.map((id) => id.toLowerCase()));
+  const matchedRequested = new Set<string>();
 
   const chapterResults: ChapterAuditResult[] = [];
   let chaptersAudited = 0;
@@ -2377,7 +2409,19 @@ export async function auditDissertationByChapter(
       skipProseAudit: segment.skipProseAudit,
     };
 
+    let filteredOut = false;
+    if (hasChapterFilter) {
+      const matchKeys = buildSegmentMatchKeys(segment);
+      const matched = [...matchKeys].filter((key) => requestedSet.has(key));
+      if (matched.length > 0) {
+        for (const key of matched) matchedRequested.add(key);
+      } else {
+        filteredOut = true;
+      }
+    }
+
     const shouldSkip =
+      filteredOut ||
       segment.skipProseAudit ||
       segment.text.trim().length === 0 ||
       (segment.kind === "front_matter" && options?.auditFrontMatter === false);
@@ -2387,11 +2431,13 @@ export async function auditDissertationByChapter(
       chapterResults.push({
         chapter: summary,
         skipped: true,
-        skipReason: segment.skipProseAudit
-          ? "Bibliography/References section skipped to prevent reference-list prose drift false positives"
-          : segment.text.trim().length === 0
-            ? "Empty or front-matter listing segment"
-            : "Front matter auditing disabled by caller option",
+        skipReason: filteredOut
+          ? "Filtered out by requested chapterIds option"
+          : segment.skipProseAudit
+            ? "Bibliography/References section skipped to prevent reference-list prose drift false positives"
+            : segment.text.trim().length === 0
+              ? "Empty or front-matter listing segment"
+              : "Front matter auditing disabled by caller option",
         scannedCharCount: 0,
         totalFlags: 0,
         consistentChecks: 0,
@@ -2534,6 +2580,10 @@ export async function auditDissertationByChapter(
     ? validateInventoryCoverage(inventory, options.coveragePlan)
     : undefined;
 
+  const unmatchedChapterIds = hasChapterFilter
+    ? requestedChapterIds.filter((id) => !matchedRequested.has(id.toLowerCase()))
+    : [];
+
   return {
     filename: inventory.filename,
     sourceSha256: inventory.sourceSha256,
@@ -2541,6 +2591,8 @@ export async function auditDissertationByChapter(
     charCount: inventory.charCount,
     inventory,
     chapters: chapterResults,
+    ...(hasChapterFilter ? { filteredChapterIds: requestedChapterIds } : {}),
+    ...(unmatchedChapterIds.length > 0 ? { unmatchedChapterIds } : {}),
     ...(coverageValidation ? { coverageValidation } : {}),
     totals: {
       chaptersTotal: segments.length,
