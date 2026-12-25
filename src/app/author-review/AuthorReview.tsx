@@ -772,7 +772,7 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
         <>
           <p>
             Use a signed-in local agent (Codex, Claude Code, Antigravity, Gemini
-            CLI, or OpenCode) on this computer. Approve the connection in the
+            CLI, Grok Build, or OpenCode) on this computer. Approve the connection in the
             Companion window. Your manuscript stays here until you allow
             sharing.
           </p>

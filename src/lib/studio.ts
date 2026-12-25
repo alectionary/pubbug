@@ -14,7 +14,7 @@ import type { CrossrefUpdate, RetractedReference } from "./forensics/paper-fetch
 import { BUNDLED_MODEL_MANIFEST } from "./model-manifest";
 import type { Assignment } from "./assignment";
 
-export type CliProvider = "codex" | "claude" | "agy" | "gemini" | "opencode" | "acp";
+export type CliProvider = "codex" | "claude" | "agy" | "gemini" | "grok" | "opencode" | "acp";
 export type ApiProvider = "openai" | "anthropic" | "gemini-api" | "openrouter" | "custom";
 export type Provider = CliProvider | ApiProvider;
 
@@ -23,6 +23,7 @@ export const CLI_PROVIDERS: readonly CliProvider[] = [
   "claude",
   "agy",
   "gemini",
+  "grok",
   "opencode",
   "acp",
 ];
@@ -49,6 +50,7 @@ export const PROVIDER_NAMES: Record<Provider, string> = {
   claude: "Claude Code",
   agy: "Antigravity",
   gemini: "Gemini CLI",
+  grok: "Grok Build",
   opencode: "OpenCode",
   acp: "ACP Agent",
   openai: "OpenAI API",
@@ -63,6 +65,7 @@ export const PROVIDER_SHORT: Record<Provider, string> = {
   claude: "Claude",
   agy: "Antigravity",
   gemini: "Gemini",
+  grok: "Grok",
   opencode: "OpenCode",
   acp: "ACP",
   openai: "OpenAI",
@@ -1524,6 +1527,7 @@ const providerSchema = z.enum([
   "claude",
   "agy",
   "gemini",
+  "grok",
   "opencode",
   "acp",
   "openai",

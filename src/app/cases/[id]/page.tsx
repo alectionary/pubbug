@@ -938,6 +938,9 @@ export default async function Page({ params }: Props) {
               <div className="actions">
                 <a href={studioLink(c.slug) + "&agent=codex#load"}>Use Codex</a>
                 <a href={studioLink(c.slug) + "&agent=claude#load"}>Use Claude Code</a>
+                <a href={studioLink(c.slug) + "&agent=gemini#load"}>Use Gemini CLI</a>
+                <a href={studioLink(c.slug) + "&agent=grok#load"}>Use Grok Build</a>
+                <a href={studioLink(c.slug) + "&agent=agy#load"}>Use Antigravity</a>
               </div>
             </details>
           </section>

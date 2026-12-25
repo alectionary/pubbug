@@ -51,8 +51,16 @@ if (cmd === "connect") {
       command: `agy mcp add --type http pubbug ${mcpUrl}`,
     },
     {
-      client: "Cursor",
-      installed: existsSync(join(home, ".cursor")),
+      client: "Grok Build CLI",
+      installed: existsSync(join(home, ".grok")),
+      command: `grok mcp add --transport http pubbug ${mcpUrl}`,
+    },
+    {
+      client: "Grok Build (Cursor)",
+      installed:
+        existsSync(join(home, ".cursor")) ||
+        existsSync("/Applications/Cursor.app/Contents/Resources/app/bin/grok-build") ||
+        existsSync("/Applications/Grok Build.app/Contents/Resources/app/bin/grok-build"),
       configPath: join(home, ".cursor", "mcp.json"),
       config: { mcpServers: { pubbug: { url: mcpUrl } } },
     },

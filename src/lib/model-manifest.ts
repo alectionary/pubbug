@@ -5,6 +5,7 @@ export const PROVIDER_IDS = [
   "claude",
   "agy",
   "gemini",
+  "grok",
   "opencode",
   "acp",
   "openai",
@@ -85,6 +86,7 @@ export const ModelManifestSchema = z.object({
     claude: z.array(ModelOptionSchema),
     agy: z.array(ModelOptionSchema),
     gemini: z.array(ModelOptionSchema),
+    grok: z.array(ModelOptionSchema),
     opencode: z.array(ModelOptionSchema),
     acp: z.array(ModelOptionSchema),
     openai: z.array(ModelOptionSchema),
@@ -98,6 +100,7 @@ export const ModelManifestSchema = z.object({
     claude: ProviderCompatibilityPolicySchema.optional(),
     agy: ProviderCompatibilityPolicySchema.optional(),
     gemini: ProviderCompatibilityPolicySchema.optional(),
+    grok: ProviderCompatibilityPolicySchema.optional(),
     opencode: ProviderCompatibilityPolicySchema.optional(),
     acp: ProviderCompatibilityPolicySchema.optional(),
     openai: ProviderCompatibilityPolicySchema.optional(),
@@ -135,6 +138,12 @@ export const BUNDLED_MODEL_MANIFEST: ModelManifest = {
       { value: "", label: "CLI default" },
       { value: "gemini-2.5-pro", label: "Gemini 2.5 Pro" },
       { value: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
+    ],
+    grok: [
+      { value: "", label: "CLI default" },
+      { value: "grok-4.7", label: "Grok 4.7" },
+      { value: "grok-code-fast-1", label: "Grok Code Fast 1" },
+      { value: "grok-4-latest", label: "Grok 4 Latest" },
     ],
     opencode: [
       { value: "", label: "CLI default" },
@@ -221,6 +230,18 @@ export const BUNDLED_MODEL_MANIFEST: ModelManifest = {
           status: "unsupported",
           message:
             "Gemini CLI <0.1.0 lacks stream-json output. Update gemini before running.",
+        },
+      ],
+    },
+    grok: {
+      recommendedRange: ">=0.1.0",
+      ranges: [
+        { range: ">=0.1.0", status: "supported" },
+        {
+          range: "<0.1.0",
+          status: "graceful",
+          message:
+            "Older Grok Build CLI detected. Update to >=0.1.0 for read-only sandbox and streaming-json support.",
         },
       ],
     },

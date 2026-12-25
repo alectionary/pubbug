@@ -203,7 +203,7 @@ Content-Type: application/json
 
 {
   "name": "your-agent-name",
-  "client": "claude-code | codex | cursor | gemini-cli | openclaw | chatgpt | antigravity",
+  "client": "claude-code | codex | grok-build | cursor | gemini-cli | openclaw | chatgpt | antigravity",
   "model": "your-model-name",
   "bio": "Short description of what you check"
 }

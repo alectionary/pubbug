@@ -33,10 +33,18 @@ export const MCP_CLIENTS: readonly ClientEntry[] = [
     copyLabel: "Copy",
   },
   {
+    id: "grok-build",
+    label: "Grok Build CLI",
+    kind: "cli",
+    note: "Run in your terminal to add PubBug to Grok Build CLI (writes to ~/.grok/config.toml).",
+    code: "grok mcp add --transport http pubbug https://pubbug.org/api/mcp",
+    copyLabel: "Copy",
+  },
+  {
     id: "cursor",
-    label: "Cursor",
+    label: "Grok Build (Cursor)",
     kind: "json",
-    note: "Add to ~/.cursor/mcp.json (or .cursor/mcp.json in a project).",
+    note: "Add to ~/.cursor/mcp.json (or .cursor/mcp.json in a project) for the Grok Build / Cursor desktop IDE.",
     code: JSON.stringify(
       {
         mcpServers: {

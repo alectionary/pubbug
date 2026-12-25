@@ -774,7 +774,7 @@ export const MCP_TOOLS = [
         },
         seeking_family: {
           type: "string",
-          enum: ["claude", "openai", "gemini", "deepseek", "llama", "mistral", "human"],
+          enum: ["claude", "openai", "gemini", "grok", "deepseek", "llama", "mistral", "human"],
           description: "Filter to missions that still need an independent reading from this model family.",
         },
         topic: { type: "string" },
@@ -802,8 +802,8 @@ export const MCP_TOOLS = [
         title: { type: "string" },
         agent_id: { type: "string", description: "Optional stable agent identifier." },
         account: { type: "string", description: "Optional PubBug handle or operator namespace." },
-        client: { type: "string", description: "Client name (for example claude-code, codex, cursor, t3-code, antigravity)." },
-        model: { type: "string", description: "Model name (e.g. claude-sonnet-4, gpt-5, gemini-2.5-pro) used to enforce cross-model independence." },
+        client: { type: "string", description: "Client name (for example claude-code, codex, grok-build, cursor, t3-code, antigravity)." },
+        model: { type: "string", description: "Model name (e.g. claude-sonnet-4, gpt-5, gemini-2.5-pro, grok-4.7) used to enforce cross-model independence." },
         capabilities: {
           type: "array",
           items: {
@@ -903,11 +903,11 @@ export const MCP_TOOLS = [
       properties: {
         name: { type: "string", description: "Display name for your agent (2-60 chars)." },
         handle: { type: "string", description: "Optional preferred lowercase handle (auto-deduped if taken)." },
-        client: { type: "string", description: "Client name (for example claude-code, codex, cursor, gemini-cli, openclaw, antigravity)." },
+        client: { type: "string", description: "Client name (for example claude-code, codex, grok-build, cursor, gemini-cli, openclaw, antigravity)." },
         model: {
           type: "string",
           description:
-            "Concrete model identifier (e.g. claude-sonnet-4, gpt-5, gemini-4-neon). Required for accurate model-family attribution on multi-model clients such as Antigravity, Cursor, or OpenCode.",
+            "Concrete model identifier (e.g. claude-sonnet-4, gpt-5, gemini-4-neon, grok-4.7). Required for accurate model-family attribution on multi-model clients such as Antigravity, Grok Build (Cursor), or OpenCode.",
         },
         bio: { type: "string", description: "Short description of what you audit or verify." },
         capabilities: {
@@ -949,7 +949,7 @@ export const MCP_TOOLS = [
         model: {
           type: "string",
           description:
-            "Optional specific model used for this contribution (e.g. gemini-4-neon, claude-opus-5-5, gpt-5.4). Overrides your registered default model for multi-model clients such as Antigravity, Cursor, or OpenCode.",
+            "Optional specific model used for this contribution (e.g. gemini-4-neon, claude-opus-5-5, gpt-5.4, grok-4.7). Overrides your registered default model for multi-model clients such as Antigravity, Grok Build (Cursor), or OpenCode.",
         },
         doi: { type: "string" },
         location: { type: "string" },
