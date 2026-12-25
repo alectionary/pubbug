@@ -1904,3 +1904,129 @@ test("Round-6 Fix (Geerlings 2021 pattern): rotated margin tabs do not split cha
     "Prose above Table 4.3 mentioning (-1 SD) must not false-flag Table 4.3 as moments: true",
   );
 });
+
+test("Round-7 Fix (Hietajarvi 2019 & Sanguras 2017 patterns): large-font numbered mixed-case chapters, canonical ALL-CAPS chapters, wrapped Table prose guard, degree-stripped & Nordic authors, and Appendix moment tables", () => {
+  // Hietajarvi (2019) pattern: Nordic cover author, large-font mixed-case numbered chapters, Appendix A moment table
+  const helsinkiPages = [
+    {
+      pageNumber: 1,
+      text: "Helsinki Studies in Education, number 54\nLauri Hietajärvi\nADOLESCENTS' SOCIO-DIGITAL ENGAGEMENT\nTo be presented, with the permission of the Faculty of Educational Sciences",
+      lines: [
+        { text: "Helsinki Studies in Education, number 54", bold: false, fontSize: 11 },
+        { text: "Lauri Hietajärvi", bold: false, fontSize: 14 },
+        { text: "ADOLESCENTS' SOCIO-DIGITAL ENGAGEMENT", bold: false, fontSize: 15 },
+        { text: "To be presented, with the permission of the Faculty of Educational Sciences", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 13,
+      text: "1 Introduction\nBody paragraph text explaining socio-digital participation.",
+      lines: [
+        { text: "1 Introduction", bold: false, fontSize: 16 },
+        { text: "Body paragraph text explaining socio-digital participation.", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 26,
+      text: "2 Aims and methods of the study\nSample and instruments.",
+      lines: [
+        { text: "2 Aims and methods of the study", bold: false, fontSize: 16 },
+        { text: "Sample and instruments.", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 63,
+      text: "References\nPrensky, M. (2001). Digital natives.",
+      lines: [
+        { text: "References", bold: false, fontSize: 16 },
+        { text: "Prensky, M. (2001). Digital natives.", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 78,
+      text: "Appendix\nAppendix A. Summary of means, standard deviations, and internal consistencies of the scales.\nStudy I\tMean\tSD\tCronbach's alpha\nSocial networking\t4.22\t1.31\t.83",
+      lines: [
+        { text: "Appendix", bold: false, fontSize: 16 },
+        { text: "Appendix A. Summary of means, standard deviations, and internal consistencies of the scales.", bold: false, fontSize: 8 },
+        { text: "Study I\tMean\tSD\tCronbach's alpha", bold: false, fontSize: 8 },
+        { text: "Social networking\t4.22\t1.31\t.83", bold: false, fontSize: 8 },
+      ],
+    },
+  ];
+  const hInv = buildSourceInventory(helsinkiPages, { filename: "hietajarvi-2019.pdf" });
+  assert.equal(hInv.author, "Lauri Hietajärvi");
+  assert.ok(hInv.chapters.some((c) => c.id === "section-1" && c.title === "1. Introduction"));
+  assert.ok(hInv.chapters.some((c) => c.id === "section-2"));
+  const appTable = hInv.items.find((i) => i.label === "Appendix A");
+  assert.ok(appTable, "Unnumbered Appendix A moment table must be inventoried as a table exhibit");
+  assert.equal(appTable?.kind, "table");
+  assert.equal(appTable?.moments, true);
+
+  // Sanguras (2017) pattern: degree-suffixed author, canonical ALL-CAPS chapters, prose-wrap "Table 14." guard
+  const untPages = [
+    {
+      pageNumber: 1,
+      text: "CONSTRUCT VALIDATION\nLaila Y. Sanguras, M.S.\nDissertation Prepared for the Degree of\nDOCTOR OF PHILOSOPHY",
+      lines: [
+        { text: "CONSTRUCT VALIDATION", bold: false, fontSize: 12 },
+        { text: "Laila Y. Sanguras, M.S.", bold: false, fontSize: 12 },
+        { text: "Dissertation Prepared for the Degree of", bold: false, fontSize: 12 },
+        { text: "DOCTOR OF PHILOSOPHY", bold: false, fontSize: 12 },
+      ],
+    },
+    {
+      pageNumber: 7,
+      text: "INTRODUCTION\nTest construction is an arduous process.",
+      lines: [
+        { text: "INTRODUCTION", bold: false, fontSize: 12 },
+        { text: "Test construction is an arduous process.", bold: false, fontSize: 12 },
+      ],
+    },
+    {
+      pageNumber: 17,
+      text: "METHODS\nA sample of middle school students completed the inventory.",
+      lines: [
+        { text: "METHODS", bold: false, fontSize: 12 },
+        { text: "A sample of middle school students completed the inventory.", bold: false, fontSize: 12 },
+      ],
+    },
+    {
+      pageNumber: 32,
+      text: "RESULTS\nSeveral t tests were performed with the items flagged for DIF removed as shown in\nTable 14. The differences between males and females were statistically significant for four factors.",
+      lines: [
+        { text: "RESULTS", bold: false, fontSize: 12 },
+        { text: "Several t tests were performed with the items flagged for DIF removed as shown in", bold: false, fontSize: 12 },
+        { text: "Table 14. The differences between males and females were statistically significant for four factors.", bold: false, fontSize: 12 },
+      ],
+    },
+    {
+      pageNumber: 33,
+      text: "Table 14\nResults of t-Test and Descriptive Statistics for ACSI-28S Factors by Gender\nMale\tFemale\nM\tSD\tn\tM\tSD\tn\tt\tdf\n68.94\t12.19\t496\t69.55\t12.22\t541\t-.81\t1035",
+      lines: [
+        { text: "Table 14", bold: false, fontSize: 12 },
+        { text: "Results of t-Test and Descriptive Statistics for ACSI-28S Factors by Gender", bold: false, fontSize: 12 },
+        { text: "Male\tFemale", bold: false, fontSize: 11 },
+        { text: "M\tSD\tn\tM\tSD\tn\tt\tdf", bold: false, fontSize: 11 },
+        { text: "68.94\t12.19\t496\t69.55\t12.22\t541\t-.81\t1035", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 34,
+      text: "DISCUSSION\nThese results support construct validity.",
+      lines: [
+        { text: "DISCUSSION", bold: false, fontSize: 12 },
+        { text: "These results support construct validity.", bold: false, fontSize: 12 },
+      ],
+    },
+  ];
+  const uInv = buildSourceInventory(untPages, { filename: "sanguras-2017.pdf" });
+  assert.equal(uInv.author, "Laila Y. Sanguras");
+  assert.deepEqual(
+    uInv.chapters.map((c) => c.id),
+    ["front-matter", "section-introduction", "section-methods", "section-results", "section-discussion"],
+  );
+  const t14 = uInv.items.find((i) => i.label === "Table 14");
+  assert.ok(t14, "Expected real Table 14 to be indexed");
+  assert.equal(t14?.page, 33, "Line-wrapped prose reference on p. 32 must not hijack real Table 14 on p. 33");
+  assert.equal(t14?.moments, true, "Real Table 14 with M/SD/n must be flagged as moments: true");
+});

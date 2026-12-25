@@ -437,13 +437,25 @@ function detectDroppedEquationWarnings(
   return warnings;
 }
 
+const DEGREE_SUFFIX_RE =
+  /(?:,\s*(?:M\.?S\.?|M\.?A\.?|M\.?Sc\.?|M\.?Ed\.?|M\.?P\.?H\.?|M\.?Phil\.?|B\.?A\.?|B\.?S\.?|B\.?Sc\.?|Ph\.?D\.?|Ed\.?D\.?|J\.?D\.?|M\.?D\.?))+$/i;
+
+function stripDegreeSuffix(raw: string): string {
+  return raw.replace(DEGREE_SUFFIX_RE, "").trim();
+}
+
 function isPlausibleAuthorName(raw: string): boolean {
-  const s = raw.trim();
+  const s = stripDegreeSuffix(raw);
   if (s.length < 4 || s.length > 80) return false;
-  if (/all\s+rights\s+reserved|university|faculty|department|chapter|abstract|table|figure/i.test(s)) {
+  if (
+    /all\s+rights\s+reserved|university|faculty|department|chapter|abstract|table|figure|studies|education|dissertation|thesis|series|number|school|college|institute|committee|professor|chair|dean|provost/i.test(
+      s,
+    )
+  ) {
     return false;
   }
   if (!/^[A-Z][A-Za-zÀ-ÖØ-öø-ÿ.'’ -]+$/.test(s)) return false;
+  if (s === s.toUpperCase()) return false;
   const words = s.split(/\s+/);
   return words.length >= 2 && words.length <= 6 && !/^(?:by|submitted|under)\b/i.test(s);
 }
@@ -461,33 +473,48 @@ function extractTitlePageAuthor(pages: readonly NormalizedPage[]): string | unde
         const normalizedAuthor =
           commaParts.length === 2 ? `${commaParts[1]} ${commaParts[0]}` : rawAuthor;
         if (isPlausibleAuthorName(normalizedAuthor)) {
-          return normalizedAuthor;
+          return stripDegreeSuffix(normalizedAuthor);
         }
       }
       // Pattern 2: Inline copyright "© 2021 Jolien Geerlings"
       const inlineCopy = /^(?:©|\(c\)|copyright)\s*(?:19|20)\d{2}\s+(.+)$/i.exec(line);
       if (inlineCopy?.[1] && isPlausibleAuthorName(inlineCopy[1])) {
-        return inlineCopy[1].trim();
+        return stripDegreeSuffix(inlineCopy[1]);
       }
       // Pattern 3: "© 2014" followed by author name on next line
       if (/^(?:©|\(c\)|copyright)\s*(?:19|20)\d{2}\s*$/i.test(line)) {
         const next = lines[i + 1] ?? "";
         if (isPlausibleAuthorName(next)) {
-          return next;
+          return stripDegreeSuffix(next);
         }
       }
       // Pattern 4: Dutch/European thesis "door" followed by author name
       if (/^door$/i.test(line)) {
         const next = lines[i + 1] ?? "";
         if (isPlausibleAuthorName(next)) {
-          return next;
+          return stripDegreeSuffix(next);
         }
       }
-      // Pattern 5: "<Author Name>" immediately before "A thesis/dissertation submitted..."
-      if (/^A\s+(?:thesis|dissertation)\s+submitted\b/i.test(line) && i > 0) {
+      // Pattern 5: "<Author Name>[, M.S.]" immediately before submission/degree statement
+      if (
+        /^(?:A\s+)?(?:thesis|dissertation)\s+(?:submitted|prepared|presented)\b/i.test(line) &&
+        i > 0
+      ) {
         const prev = lines[i - 1] ?? "";
         if (isPlausibleAuthorName(prev)) {
-          return prev;
+          return stripDegreeSuffix(prev);
+        }
+      }
+      // Pattern 6: Nordic/European thesis cover ("Lauri Hietajärvi" above title & "To be presented...")
+      if (
+        /^(?:To\s+be\s+presented\b|(?:Academic|Doctoral)\s+dissertation\b)/i.test(line) &&
+        i > 0
+      ) {
+        for (let back = 1; back <= 6 && i - back >= 0; back++) {
+          const cand = lines[i - back] ?? "";
+          if (isPlausibleAuthorName(cand)) {
+            return stripDegreeSuffix(cand);
+          }
         }
       }
     }
@@ -524,6 +551,11 @@ const APPENDIX_HEADING_RE =
 const NUMBERED_SECTION_RE =
   /^\s*(?:#{1,2}\s+|\\section\*?\{)?(\d{1,2}|[IVXLCM]+)([.:])?\s+([A-Z][A-Za-z0-9 ,:()/&'’–—-]{2,90}\.?)\s*\}?\s*$/;
 const ALL_CAPS_TITLE_RE = /^[A-Z][A-Z0-9 ,:()/&'’–—-]{2,80}$/;
+const CANONICAL_ALLCAPS_CHAPTER_RE =
+  /^(?:INTRODUCTION|BACKGROUND|LITERATURE\s+REVIEW|THEORETICAL\s+FRAMEWORK|INSTRUMENT|INSTRUMENTS|METHOD|METHODS|METHODOLOGY|STUDY\s+DESIGN|RESULTS|FINDINGS|ANALYSIS|DISCUSSION|GENERAL\s+DISCUSSION|CONCLUSION|CONCLUSIONS)$/;
+const PROSE_WRAP_PREV_END_RE =
+  /(?:\b(?:in|see|from|of|by|to|on|at|with|and|or|as|for|into|under|above|below|shown|presented|reported|summarized|summarised|listed|displayed|illustrated|depicted|given|provided|found|comparing|between|than|vs\.?)\s*$|[,;(]\s*$)/i;
+const APPENDIX_TABLE_CAPTION_RE = /^\s*Appendix\s+([A-Z](?:\.\d+)?|\d+)\.\s+([A-Z].{8,})$/;
 const REFERENCES_HEADING_RE =
   /^\s*(?:#{1,3}\s+)?(?:References|Bibliography|Works\s+Cited)\s*$/i;
 const APPENDICES_HEADING_RE = /^\s*(?:#{1,3}\s+)?Appendices\s*$/i;
@@ -1157,6 +1189,7 @@ interface DetectedHeading {
 
 interface DetectHeadingOptions {
   allowNumberedSections: boolean;
+  allowCanonicalAllCapsSections?: boolean | undefined;
   medianFontSize: number | undefined;
   pageNumber?: number | undefined;
 }
@@ -1374,6 +1407,13 @@ function detectChapterHeading(
         accepted = true;
       } else if (sep === "" && hasEmphasis && allCaps) {
         accepted = true;
+      } else if (
+        sep === "" &&
+        isLargeFont &&
+        !/[.!?]$/.test(rawTitle) &&
+        rawTitle.length <= 80
+      ) {
+        accepted = true;
       } else if (sep !== "" && allCaps) {
         const nextText = nextLine?.text.trim() ?? "";
         if (
@@ -1394,6 +1434,21 @@ function detectChapterHeading(
         isNumberedSection: true,
       };
     }
+  }
+
+  if (opts.allowCanonicalAllCapsSections && CANONICAL_ALLCAPS_CHAPTER_RE.test(trimmed)) {
+    const slug = slugifyPart(trimmed);
+    const displayTitle = trimmed
+      .toLowerCase()
+      .replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+    return {
+      kind: "chapter",
+      number: slug,
+      title: displayTitle,
+      skipProseAudit: false,
+      strongOpening: true,
+      isNumberedSection: true,
+    };
   }
 
   return null;
@@ -1460,8 +1515,45 @@ export function segmentDissertationChapters(
     if (hasExplicitPrimaryHeading) break;
   }
 
+  let hasNumberedSectionHeading = false;
+  const canonicalAllCapsFound = new Set<string>();
+  if (!hasExplicitPrimaryHeading) {
+    const numberedProbeOpts: DetectHeadingOptions = {
+      allowNumberedSections: true,
+      medianFontSize,
+    };
+    for (const page of pages) {
+      if (isGlobalListingPage(page)) continue;
+      const dotLeaderBlock = hasDotLeaderTocBlock(page);
+      const pageProbeOpts: DetectHeadingOptions = {
+        ...numberedProbeOpts,
+        pageNumber: page.pageNumber,
+      };
+      const suppressed = getSuppressedOutlineKinds(page, multiPageDoc, pageProbeOpts);
+      for (let i = 0; i < page.lines.length; i++) {
+        const line = page.lines[i];
+        if (!line || line.rotated || line.text.includes("\t")) continue;
+        if (dotLeaderBlock && DOT_LEADER_LINE_RE.test(line.text)) continue;
+        const trimmed = line.text.trim();
+        if (CANONICAL_ALLCAPS_CHAPTER_RE.test(trimmed)) {
+          canonicalAllCapsFound.add(trimmed);
+        }
+        if (!hasNumberedSectionHeading) {
+          const heading = detectChapterHeading(line, page.lines[i + 1], pageProbeOpts);
+          if (heading?.isNumberedSection && !suppressed.has(heading.kind)) {
+            hasNumberedSectionHeading = true;
+          }
+        }
+      }
+    }
+  }
+
   const detectOpts: DetectHeadingOptions = {
     allowNumberedSections: !hasExplicitPrimaryHeading,
+    allowCanonicalAllCapsSections:
+      !hasExplicitPrimaryHeading &&
+      !hasNumberedSectionHeading &&
+      canonicalAllCapsFound.size >= 2,
     medianFontSize,
   };
 
@@ -1873,8 +1965,57 @@ export function buildSourceInventory(
       if (!entry) continue;
       const line = entry.text;
       const bold = entry.bold;
+      const prevText = k > 0 ? (page.lines[k - 1]?.text.trim() ?? "") : "";
+      const isWrappedProseRef = !bold && prevText.length > 0 && PROSE_WRAP_PREV_END_RE.test(prevText);
+
       const m = LABEL_RE.exec(line);
-      if (!m?.[1] || !m[2]) continue;
+      if (!m?.[1] || !m[2]) {
+        // Also inventory unnumbered appendix tables such as "Appendix A. Summary of means,
+        // standard deviations, and internal consistencies..." when they contain moment data.
+        const appMatch = !isWrappedProseRef ? APPENDIX_TABLE_CAPTION_RE.exec(line) : null;
+        if (appMatch?.[1] && appMatch[2]) {
+          const appId = appMatch[1];
+          const appRest = appMatch[2].trim();
+          if (
+            !DOT_LEADER_LINE_RE.test(line) &&
+            !(TRAILING_PAGE_NUM_RE.test(line) && !bold) &&
+            !(PROSE_VERB_RE.test(appRest) && !bold)
+          ) {
+            let tableEndIdx = page.lines.length;
+            for (let j = k + 1; j < page.lines.length; j++) {
+              const jl = page.lines[j];
+              if (jl && (LABEL_RE.test(jl.text) || APPENDIX_TABLE_CAPTION_RE.test(jl.text))) {
+                tableEndIdx = j;
+                break;
+              }
+            }
+            const tableSliceText = page.lines
+              .slice(k, tableEndIdx)
+              .map((l) => l.text)
+              .join("\n");
+            if (detectMomentTable(appRest, tableSliceText)) {
+              const label = `Appendix ${appId}`;
+              const score = (bold ? 2 : 0) + 1;
+              const prior = found.get(label);
+              if (!prior || prior.score < score) {
+                const chapterId = findChapterIdForPage(chapterSummaries, page.pageNumber);
+                found.set(label, {
+                  label,
+                  kind: "table",
+                  page: page.pageNumber,
+                  ...(chapterId ? { chapterId } : {}),
+                  title: appRest.replace(/\s+/g, " ").trim().slice(0, 220),
+                  moments: true,
+                  score,
+                });
+              }
+            }
+          }
+        }
+        continue;
+      }
+
+      if (isWrappedProseRef) continue;
 
       const kind = m[1].toLowerCase() as ExhibitKind;
       const number = m[2];
@@ -1925,7 +2066,10 @@ export function buildSourceInventory(
         contIdx++;
       }
       const title = rawTitle.slice(0, 220);
-      const score = (bold ? 2 : 0) + (rest && !PROSE_VERB_RE.test(rest) ? 1 : 0);
+      const isStandaloneApaCaption = !rest && Boolean(nextLine && /^[A-Z]/.test(nextLine.text));
+      const score =
+        (bold ? 2 : 0) +
+        (isStandaloneApaCaption ? 2 : rest && !PROSE_VERB_RE.test(rest) ? 1 : 0);
 
       const prior = found.get(label);
       if (prior && prior.score >= score) continue;
