@@ -29,6 +29,7 @@ type ReceiptContext = {
 };
 
 export function Guided({
+  inline = false,
   mapReference,
   target = "",
   scope,
@@ -40,6 +41,7 @@ export function Guided({
   initialReasoning = "",
   receiptContext,
 }: {
+  inline?: boolean;
   mapReference?: string | undefined;
   target?: string;
   scope?: { caseId: string; claimRevisionHash: string | undefined };
@@ -131,15 +133,15 @@ export function Guided({
   };
   return (
     <article id="evidence" className="card">
-      <h2>What did you find?</h2>
+      {!inline && <h2>What did you find?</h2>}
       {!sent && <>
-      <p>
+      {!inline && <p>
         Check{" "}
         <a href={source} target="_blank" rel="noreferrer">
           {location} ↗
         </a>{" "}
         yourself. Give another reader enough detail to repeat your check.
-      </p>
+      </p>}
       {mapReference && storage !== "loading" && <MapDraft key={mapReference} reference={mapReference} occupied={!!(excerpt || body || agent)} allowUnsure apply={(draft, observation) => {
         setDiscarded(null);
         setImported(true);
@@ -151,7 +153,7 @@ export function Guided({
         trackInput(draft.evidence, draft.reasoning);
         persist({ imported: true, outcome: observation, excerpt: draft.evidence, body: draft.reasoning, agent: draft.agent });
       }}/>}
-      {scope && <strong>What did you observe at the source?</strong>}
+      {scope && !inline && <strong>What did you observe at the source?</strong>}
       <div className="actions">
         {(["Verify", "Challenge", "Unsure"] as const).map((o, i) => (
           <button
