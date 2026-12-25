@@ -1,5 +1,113 @@
 [
   {
+    "doi": "10.1038/s41467-026-79605-3",
+    "pmid": "43108193",
+    "pmcid": "PMC13816937",
+    "journal": "Nature Communications",
+    "year": 2026,
+    "title": "Buried stochastic interfaces enabling depth-multiplexed optical physical unclonable functions",
+    "notes": [
+      {
+        "location": "Fig. 4f–g · 64-device block",
+        "text": "One truncated-normal sequence from NumPy seed 42 reproduces all 2,016 pairs (4,032 matrix cells) in the 64-device block.",
+        "detail": "Earlier reports on Blacklight, Metascience Observatory and Audit Science covered Fig. 4b, Fig. S8g and Fig. S8j (and Audit Science notes list S29a as pending review). We checked the 128 × 128 inter-device Hamming-distance matrix in sheet Fig.4f (and identical entries in Fig.4g and Fig.S29a column A).",
+        "calculation": "Drawing 2,016 values from SciPy truncnorm on [0.47, 0.53] with loc = 0.501, scale = 0.006 and NumPy default_rng(42), rounded to five decimals, matches all 2,016 of 2,016 upper-triangle pairs for devices 0–63 (4,032 symmetric matrix cells; seeds 41 and 43 match 2 and 0). Although Methods (page 11) states that the original 64-device values were retained unchanged for Supplementary Fig. 29, Fig.S29a column B (N = 64) has 0 of 2,016 positional matches with the 64-device submatrix of Fig.4f (multiset overlap 893 of 2,016).",
+        "context": "This check does not determine how the remaining 6,112 pairs (j ≥ 64) of Fig.4f or column B of Fig.S29a were obtained. Raw optical readout responses and the analysis script that assembled Source Data could clarify how these sheets were prepared.",
+        "anchor": "Fig4",
+        "page": 7,
+        "date": "2026-12-25",
+        "pdfHash": "abd45c013e1cb5507e4bf7533b5218daeb0ba255347c1f21802391cb8b212632",
+        "reports": [
+          {
+            "label": "Audit Science",
+            "url": "https://audit.science/finding/7639"
+          },
+          {
+            "label": "Metascience Observatory",
+            "url": "https://metascienceobservatory.org/scaling-forensic-metascience/findings/papers/10.1038--s41467-026-79605-3"
+          },
+          {
+            "label": "Blacklight",
+            "url": "https://blacklight.science/posts/papers-report-rng-data/"
+          }
+        ],
+        "workbook": {
+          "label": "Source Data",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13816937.1/41467_2026_79605_MOESM5_ESM.xlsx",
+          "hash": "8e89cc657f665509d3a46678bbd49d883cd402b677b6514f597e0d9e8690141a",
+          "packages": "NumPy, SciPy and openpyxl",
+          "code": [
+            "from collections import Counter",
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "from scipy.stats import truncnorm",
+            "",
+            "wb = load_workbook(\"source.xlsx\", read_only=True, data_only=True)",
+            "mat = np.array([[float(x) if isinstance(x, (int, float)) else np.nan for x in r] for r in wb[\"Fig.4f\"].iter_rows(values_only=True)])",
+            "upper = np.array([mat[i, j] for i in range(128) for j in range(i + 1, 128)])",
+            "sub64 = np.array([mat[i, j] for i in range(64) for j in range(i + 1, 64)])",
+            "g4 = np.array([r[0] for r in list(wb[\"Fig.4g\"].iter_rows(values_only=True))[1:] if r[0] is not None])",
+            "s29 = list(wb[\"Fig.S29a\"].iter_rows(values_only=True))[1:]",
+            "s29_128 = np.array([r[0] for r in s29 if r[0] is not None])",
+            "s29_64 = np.array([r[1] for r in s29 if len(r) > 1 and r[1] is not None])",
+            "assert np.array_equal(upper, g4) and np.array_equal(upper, s29_128)",
+            "a, b = (0.47 - 0.501) / 0.006, (0.53 - 0.501) / 0.006",
+            "pred = np.round(truncnorm.rvs(a, b, loc=0.501, scale=0.006, size=2016, random_state=np.random.default_rng(42)), 5)",
+            "overlap = sum((Counter(sub64.tolist()) & Counter(s29_64.tolist())).values())",
+            "print(f\"Seed 42 exact={(sub64 == pred).sum()}/2016; S29a col B pos={(sub64 == s29_64).sum()}/2016, multiset={overlap}/2016\")"
+          ]
+        }
+      },
+      {
+        "location": "Fig. 4b & Supp. Fig. 8g · Earlier reports",
+        "text": "We reproduced all 500 seeded values previously reported for Fig. 4b and Supplementary Fig. 8g.",
+        "detail": "Blacklight and Metascience Observatory reported 400 values in sheet Fig.4b and 100 values in sheet Fig.S8g (Audit Science finding 7639 separately reported 100 values in sheet Fig.S8j).",
+        "calculation": "NumPy default_rng(2025).normal(0.5, 0.05, 200) matches 200 of 200 impostor values in Fig.4b; draws 200–399 of default_rng(42).normal(0.02, 0.006) match 200 of 200 genuine values; and default_rng(7).normal(0.95, 0.025, 100) capped at 1.0 matches 100 of 100 values in Fig.S8g.",
+        "context": "These 500 matches repeat the published checks from Blacklight and Metascience Observatory. Raw optical readouts and AFM topography files would be needed to relate these sheets to experimental measurements.",
+        "anchor": "Fig4",
+        "page": 7,
+        "date": "2026-12-25",
+        "pdfHash": "abd45c013e1cb5507e4bf7533b5218daeb0ba255347c1f21802391cb8b212632",
+        "reports": [
+          {
+            "label": "Metascience Observatory",
+            "url": "https://metascienceobservatory.org/scaling-forensic-metascience/findings/papers/10.1038--s41467-026-79605-3"
+          },
+          {
+            "label": "Blacklight",
+            "url": "https://blacklight.science/posts/papers-report-rng-data/"
+          },
+          {
+            "label": "Audit Science",
+            "url": "https://audit.science/finding/7639"
+          }
+        ],
+        "workbook": {
+          "label": "Source Data",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13816937.1/41467_2026_79605_MOESM5_ESM.xlsx",
+          "hash": "8e89cc657f665509d3a46678bbd49d883cd402b677b6514f597e0d9e8690141a",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "wb = load_workbook(\"source.xlsx\", read_only=True, data_only=True)",
+            "r4b = list(wb[\"Fig.4b\"].iter_rows(values_only=True))[1:]",
+            "imp = np.array([r[0] for r in r4b if r[0] is not None])",
+            "gen = np.array([r[1] for r in r4b if r[1] is not None])",
+            "p_imp = np.round(np.random.default_rng(2025).normal(0.5, 0.05, 200), 5)",
+            "rng = np.random.default_rng(42)",
+            "rng.normal(size=200)",
+            "p_gen = np.round(rng.normal(0.02, 0.006, 200), 4)",
+            "s8g = np.array([r[0] for r in list(wb[\"Fig.S8g\"].iter_rows(values_only=True))[1:] if r[0] is not None])",
+            "p_8g = np.round(np.minimum(np.random.default_rng(7).normal(0.95, 0.025, 100), 1.0), 5)",
+            "print(f\"Fig.4b imp={(imp == p_imp).sum()}/200, gen={(gen == p_gen).sum()}/200, Fig.S8g={(s8g == p_8g).sum()}/100\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
     "doi": "10.1128/spectrum.00747-25",
     "pmid": "41489381",
     "pmcid": "PMC12889030",
