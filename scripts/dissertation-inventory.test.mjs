@@ -1670,3 +1670,252 @@ test("Round-4 Fix: raw LaTeX audit normalizes inline math, scientific notation, 
     "Expected statcheck locator resolved to page 1 on normalized LaTeX page",
   );
 });
+
+test("Direct runStatCheckSummary catches LaTeX inline math statistics while preserving exact match offsets", () => {
+  const { runStatCheckSummary } = tsReq("../src/lib/forensics/statcheck.ts");
+  const tex = [
+    "Budget was between $10 and $20 per participant.",
+    "The group test is \\(t(35) = 1.89\\), \\(p = 0.073\\).",
+    "Secondary check: $F(2, 45) = 4.12$, $p = 0.080$ and $t$(35) = 2.03, $p$ = 0.050.",
+    "Omnibus: $\\chi^2(4) = 12.3$, $p \\le 0.001$.",
+  ].join("\n");
+
+  const positions = [];
+  const res = runStatCheckSummary(tex, (reading, pos) => {
+    positions.push({ pos, raw: reading.rawMatch, sliced: tex.slice(pos, pos + reading.rawMatch.length) });
+  });
+
+  assert.equal(res.checked, 4, `Expected 4 checked LaTeX statistics, got ${res.checked}`);
+  assert.equal(res.findings.length, 3, `Expected 3 inconsistent LaTeX statistics, got ${JSON.stringify(res.findings)}`);
+  for (const item of positions) {
+    assert.equal(
+      item.raw,
+      item.sliced,
+      `Expected exact 1-to-1 offset preservation for ${item.raw}`,
+    );
+  }
+});
+test("Round-5 Fix (Quinn 2014 pattern): multiline appendix/table titles, non-moment MSE/PRMSE anti-FP, title-page author, and dropped-equation warnings", async () => {
+  const pages = [
+    {
+      pageNumber: 1,
+      text: "BIFACTOR MODELS AND ECV\nHally O'Connor Quinn\nA thesis submitted to the faculty of UNC\n2014",
+      lines: [
+        { text: "BIFACTOR MODELS AND ECV", bold: true, fontSize: 14 },
+        { text: "Hally O'Connor Quinn", bold: false, fontSize: 12 },
+        { text: "A thesis submitted to the faculty of UNC", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 10,
+      text: [
+        "CHAPTER 3. RESULTS",
+        "Table 3",
+        "Factor loading pattern 1: General dimension loadings = 0.50, secondary dimension loadings =",
+        "0.50, ECV = 0.50",
+        "PUC\tECV\tPRMSE ratio\tMean PRMSE ratio",
+        "0.88\t0.50\t1.68\t0.90",
+        "Note: PUC = percentage of uncontaminated correlations; PRMSE = proportional reduction in mean squared error.",
+        "Figure 7. Relation between ECV and PRMSE ratio for bifactor models with 3 secondary",
+        "dimensions.",
+      ].join("\n"),
+      lines: [
+        { text: "CHAPTER 3. RESULTS", bold: true, fontSize: 12 },
+        { text: "Table 3", bold: false, fontSize: 11 },
+        {
+          text: "Factor loading pattern 1: General dimension loadings = 0.50, secondary dimension loadings =",
+          bold: false,
+          fontSize: 11,
+        },
+        { text: "0.50, ECV = 0.50", bold: false, fontSize: 11 },
+        { text: "PUC\tECV\tPRMSE ratio\tMean PRMSE ratio", bold: false, fontSize: 10 },
+        { text: "0.88\t0.50\t1.68\t0.90", bold: false, fontSize: 10 },
+        {
+          text: "Note: PUC = percentage of uncontaminated correlations; PRMSE = proportional reduction in mean squared error.",
+          bold: false,
+          fontSize: 10,
+        },
+        {
+          text: "Figure 7. Relation between ECV and PRMSE ratio for bifactor models with 3 secondary",
+          bold: false,
+          fontSize: 11,
+        },
+        { text: "dimensions.", bold: false, fontSize: 11 },
+      ],
+      drawingOpCount: 120,
+    },
+    {
+      pageNumber: 12,
+      text: [
+        "APPENDIX B. PROPORTIONAL REDUCTION IN",
+        "MEAN SQUARED ERROR (PRMSE)",
+        "The reliability estimate for the general factor is:",
+        "(22)",
+        "Using this reliability estimate, we compute subscore PRMSE from its regression on [",
+        "\t] for subscale k:",
+        "(23)",
+        "Next the error variance is computed:",
+        "(24)",
+      ].join("\n"),
+      lines: [
+        { text: "APPENDIX B. PROPORTIONAL REDUCTION IN", bold: true, fontSize: 12 },
+        { text: "MEAN SQUARED ERROR (PRMSE)", bold: true, fontSize: 12 },
+        { text: "The reliability estimate for the general factor is:", bold: false, fontSize: 11 },
+        { text: "(22)", bold: false, fontSize: 11 },
+        { text: "Using this reliability estimate, we compute subscore PRMSE [\t]:", bold: false, fontSize: 11 },
+        { text: "(23)", bold: false, fontSize: 11 },
+        { text: "Next the error variance is computed:", bold: false, fontSize: 11 },
+        { text: "(24)", bold: false, fontSize: 11 },
+      ],
+    },
+  ];
+
+  const inv = buildSourceInventory(pages, { filename: "quinn-2014.pdf" });
+  assert.equal(inv.author, "Hally O'Connor Quinn");
+
+  const appB = inv.chapters.find((c) => c.id === "appendix-b");
+  assert.equal(
+    appB?.title,
+    "Appendix B: PROPORTIONAL REDUCTION IN MEAN SQUARED ERROR (PRMSE)",
+    "Multi-line ALL-CAPS/bold appendix title must not be truncated",
+  );
+
+  const tab3 = inv.items.find((i) => i.label === "Table 3");
+  assert.equal(
+    tab3?.title,
+    "Factor loading pattern 1: General dimension loadings = 0.50, secondary dimension loadings = 0.50, ECV = 0.50",
+    "Multi-line table caption must join wrapped continuation line",
+  );
+  assert.equal(
+    tab3?.moments,
+    false,
+    "Mean squared error / Mean PRMSE ratio / uncontaminated correlations must not false-flag moments: true",
+  );
+
+  const fig7 = inv.items.find((i) => i.label === "Figure 7");
+  assert.equal(
+    fig7?.title,
+    "Relation between ECV and PRMSE ratio for bifactor models with 3 secondary dimensions.",
+  );
+
+  const report = await auditDissertationByChapter(pages, { filename: "quinn-2014.pdf" });
+  assert.ok(
+    Array.isArray(report.extractionWarnings) &&
+      report.extractionWarnings.some(
+        (w) => w.code === "dropped_math_equations" && w.chapterId === "appendix-b" && w.blankEquationCount >= 3,
+      ),
+    `Expected dropped_math_equations extractionWarning for appendix-b, got ${JSON.stringify(report.extractionWarnings)}`,
+  );
+});
+
+test("Round-6 Fix (Geerlings 2021 pattern): rotated margin tabs do not split chapters, plural Appendices, multi-line large-font titles, Dutch author, and scoped table moments", () => {
+  const pages = [
+    {
+      pageNumber: 1,
+      text: "Utrecht University Repository\nAuthors\tGeerlings, Jolien\nPublication Date\t2021-02-10",
+      lines: [
+        { text: "Utrecht University Repository", bold: true, fontSize: 12 },
+        { text: "Authors\tGeerlings, Jolien", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 11,
+      text: "Chapter 1\nIntroduction and discussion\nBody paragraph explaining multilevel classrooms.",
+      lines: [
+        { text: "Chapter 1", bold: true, fontSize: 16 },
+        { text: "Introduction and discussion", bold: false, fontSize: 12 },
+        { text: "Body paragraph explaining multilevel classrooms.", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 49,
+      text: "Chapter 1\nIntroduction and discussion\n39",
+      lines: [
+        { text: "Chapter 1", bold: false, fontSize: 9, rotated: true },
+        { text: "Introduction and discussion", bold: false, fontSize: 9, rotated: true },
+        { text: "39", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 51,
+      text: "Chapter 2\nTeaching in ethnically diverse classrooms: Examining individual\ndifferences in teacher self-efficacy\nAbstract\nUsing data of 40 teachers...",
+      lines: [
+        { text: "Chapter 2", bold: true, fontSize: 16 },
+        { text: "Teaching in ethnically diverse classrooms: Examining individual", bold: false, fontSize: 12 },
+        { text: "differences in teacher self-efficacy", bold: false, fontSize: 12 },
+        { text: "Abstract", bold: false, fontSize: 10 },
+        { text: "Using data of 40 teachers...", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 122,
+      text: [
+        "Additional analyses showed means are not significantly different for younger children (-1 SD) vs older children.",
+        "Table 4.3 Study 2: Multilevel effects of student-teacher relationships on outgroup attitudes.",
+        "Model 1\tModel 2\tModel 3",
+        "B\tSE\tB\tSE",
+        "0.11\t0.04\t0.10\t0.04",
+      ].join("\n"),
+      lines: [
+        {
+          text: "Additional analyses showed means are not significantly different for younger children (-1 SD) vs older children.",
+          bold: false,
+          fontSize: 10,
+        },
+        {
+          text: "Table 4.3 Study 2: Multilevel effects of student-teacher relationships on outgroup attitudes.",
+          bold: true,
+          fontSize: 10,
+        },
+        { text: "Model 1\tModel 2\tModel 3", bold: false, fontSize: 9 },
+        { text: "B\tSE\tB\tSE", bold: false, fontSize: 9 },
+        { text: "0.11\t0.04\t0.10\t0.04", bold: false, fontSize: 9 },
+      ],
+    },
+    {
+      pageNumber: 165,
+      text: "Appendices\nTable S3.1 Factor loadings and intercepts of items.",
+      lines: [
+        { text: "Appendices", bold: true, fontSize: 16 },
+        { text: "Table S3.1 Factor loadings and intercepts of items.", bold: true, fontSize: 10 },
+      ],
+    },
+  ];
+
+  const inv = buildSourceInventory(pages, { filename: "geerlings-2021.pdf" });
+  assert.equal(inv.author, "Jolien Geerlings");
+  assert.equal(
+    inv.chapters.filter((c) => c.id.startsWith("chapter-1")).length,
+    1,
+    "Rotated margin thumb-tab on blank separator page must not create chapter-1-2",
+  );
+  const ch2 = inv.chapters.find((c) => c.id === "chapter-2");
+  assert.equal(
+    ch2?.title,
+    "Chapter 2: Teaching in ethnically diverse classrooms: Examining individual differences in teacher self-efficacy",
+  );
+  const app = inv.chapters.find((c) => c.kind === "appendix");
+  assert.ok(app, "Plural 'Appendices' heading must open an appendix chapter");
+  const t43 = inv.items.find((i) => i.label === "Table 4.3");
+  assert.equal(
+    t43?.moments,
+    false,
+    "Prose above Table 4.3 mentioning (-1 SD) must not false-flag Table 4.3 as moments: true",
+  );
+});
+
+test("Rotated labels and interior numbers survive without splicing into data rows", () => {
+  const { extractLayoutLines } = tsReq("../src/lib/forensics/pdf-extract.ts");
+  const items = Array.from({length: 9}, (_, i) => ({
+    str: String(i + 1), fontName: "Regular", transform: [10, 0, 0, 10, 100, 400 - i * 20],
+  }));
+  for (const [str, x] of [["Treatment", 100], ["42", 200], ["91", 590]]) {
+    items.push({str, fontName: "Regular", transform: [0, 10, -10, 0, x, 400]});
+  }
+  const lines = extractLayoutLines({view: [0, 0, 600, 800]}, {items, styles: {}});
+  const rotated = lines.filter(line => line.rotated).map(line => line.text).join(" ");
+  assert.match(rotated, /Treatment/);
+  assert.match(rotated, /42/);
+  assert.doesNotMatch(rotated, /91/);
+  assert.deepEqual(lines.filter(line => !line.rotated).map(line => line.text), items.slice(0, 9).map(item => item.str));
+});

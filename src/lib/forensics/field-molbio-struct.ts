@@ -581,14 +581,14 @@ function extractHeaderPower10(header: string): number[] {
 }
 
 function parseTimeRateToSec(text: string): number | null {
-  const s = text.replace(/[−–—]/g, "-");
-  if (/(?:\bs\s*\^?\s*-\s*1\b|\bs⁻¹|\/\s*s\b|per\s+s(?:ec)?\b|\bsec\s*\^?\s*-\s*1\b)/i.test(s)) {
+  const s = text.replace(/[−–—]/g, "-").replace(/·/g, " ");
+  if (/(?:(?:^|[^A-Za-z])s\s*\^?\s*-\s*1\b|(?:^|[^A-Za-z])s⁻¹|\/\s*s\b|per\s+s(?:ec)?\b|(?:^|[^A-Za-z])sec\s*\^?\s*-\s*1\b)/i.test(s)) {
     return 1;
   }
-  if (/(?:\bmin\s*\^?\s*-\s*1\b|\bmin⁻¹|\/\s*min\b|per\s+min\b)/i.test(s)) {
+  if (/(?:(?:^|[^A-Za-z])min\s*\^?\s*-\s*1\b|(?:^|[^A-Za-z])min⁻¹|\/\s*min\b|per\s+min\b)/i.test(s)) {
     return 1 / 60;
   }
-  if (/(?:\bh(?:r)?\s*\^?\s*-\s*1\b|\bh(?:r)?⁻¹|\/\s*h(?:r)?\b|per\s+h(?:our)?\b)/i.test(s)) {
+  if (/(?:(?:^|[^A-Za-z])h(?:r)?\s*\^?\s*-\s*1\b|(?:^|[^A-Za-z])h(?:r)?⁻¹|\/\s*h(?:r)?\b|per\s+h(?:our)?\b)/i.test(s)) {
     return 1 / 3600;
   }
   return null;
@@ -599,8 +599,15 @@ interface ConcUnitInfo {
   toBase: number;
 }
 
+function stripKineticSymbolPrefix(text: string): string {
+  return text
+    .replace(/\bk\s*_?\s*cat\s*\/\s*k\s*_?\s*m(?:\s*,?\s*app\b|\s*,\s*[A-Za-z0-9]+)?/gi, " ")
+    .replace(/\bK\s*_?\s*[MmIiDd](?:\s*,?\s*app\b|\s*,\s*[A-Za-z0-9]+)?\b/g, " ")
+    .replace(/\bk\s*_?\s*(?:cat|m|i|d)(?:\s*,?\s*app\b)?\b/gi, " ");
+}
+
 function parseConcUnit(text: string): ConcUnitInfo | null {
-  const s = text
+  const s = stripKineticSymbolPrefix(text)
     .replace(/[\u00a0\u2009\u202f]/g, " ")
     .replace(/μ|µ/g, "u")
     .replace(/[−–—]/g, "-");
@@ -617,6 +624,13 @@ function parseConcUnit(text: string): ConcUnitInfo | null {
   const molSym = s.match(/(?:^|[\s(/[,;])(f|p|n|u|m)?M(?:\s*\^?\s*-\s*1|⁻¹)?(?:$|[\s)/\].,;])/);
   if (molSym) {
     const sc = molarMap[molSym[1] ?? ""];
+    if (sc !== undefined) return { dim: "molar", toBase: sc };
+  }
+
+  // Handle JATS small-caps molar abbreviations such as "(m m)" or "(mm)" in Km/Ki headers.
+  const smallCapsMol = s.match(/(?:[([]\s*)(f|p|n|u|m)\s*m(?:\s*\^?\s*-\s*1|⁻¹)?(?:\s*[)\]])/);
+  if (smallCapsMol) {
+    const sc = molarMap[smallCapsMol[1] ?? ""];
     if (sc !== undefined) return { dim: "molar", toBase: sc };
   }
 
@@ -642,7 +656,7 @@ function parseConcUnit(text: string): ConcUnitInfo | null {
 }
 
 function parseEfficiencyUnit(text: string): { dim: "molar" | "mass_vol"; toPerBasePerSec: number } | null {
-  const s = text
+  const s = stripKineticSymbolPrefix(text)
     .replace(/[\u00a0\u2009\u202f]/g, " ")
     .replace(/μ|µ/g, "u")
     .replace(/[−–—]/g, "-")
@@ -660,11 +674,22 @@ function parseEfficiencyUnit(text: string): { dim: "molar" | "mass_vol"; toPerBa
   };
 
   const invMol = s.match(
-    /(?:^|[\s(/[,;])(f|p|n|u|m)?M\s*(?:\^?\s*-\s*1|⁻¹)|\/\s*(f|p|n|u|m)?M(?:$|[\s)/\].,;])|\/\s*\(\s*(f|p|n|u|m)?M/,
+    /(?:^|[\s(/[,;*]|(?<=1))(f|p|n|u|m)?M\s*(?:\^?\s*-\s*1|⁻¹)|\/\s*(f|p|n|u|m)?M(?:$|[\s)/\].,;])|\/\s*\(\s*(f|p|n|u|m)?M/,
   );
   if (invMol) {
     const pref = invMol[1] ?? invMol[2] ?? invMol[3] ?? "";
     const sc = molarMap[pref];
+    if (sc !== undefined) {
+      return { dim: "molar", toPerBasePerSec: timeToSec / sc };
+    }
+  }
+
+  // Handle JATS small-caps inverse molar units such as "s-1 · m m-1" or "s-1 mm-1".
+  const smallCapsInvMol = s.match(
+    /(?:^|[\s(/[,;*]|(?<=1))(f|p|n|u|m)\s*m\s*(?:\^?\s*-\s*1|⁻¹)/,
+  );
+  if (smallCapsInvMol) {
+    const sc = molarMap[smallCapsInvMol[1] ?? ""];
     if (sc !== undefined) {
       return { dim: "molar", toPerBasePerSec: timeToSec / sc };
     }
@@ -851,15 +876,18 @@ export function scanMolbioEnzymeKinetics(text: string): AdvancedFinding[] {
       const cScale = kmConc?.toBase ?? 1;
       const eScale = effUnit?.toPerBasePerSec ?? 1;
       if (kmConc && effUnit && kmConc.dim !== effUnit.dim) return;
-      const base = tScale / cScale / eScale;
-      for (const kp of kcatPows) {
-        for (const mp of kmPows) {
-          for (const ep of effPows) {
-            for (const mult of [1, 1e3, 1e6, 1e-3, 1e-6, 60, 1 / 60]) {
-              scaleCandidates.push({
-                factor: (base * kp * mult) / (mp * ep),
-                desc: "partial unit conversion",
-              });
+      const bases = [tScale / cScale / eScale];
+      if (effUnit === null) bases.push(1);
+      for (const base of bases) {
+        for (const kp of kcatPows) {
+          for (const mp of kmPows) {
+            for (const ep of effPows) {
+              for (const mult of [1, 1e3, 1e6, 1e-3, 1e-6, 60, 1 / 60]) {
+                scaleCandidates.push({
+                  factor: (base * kp * mult) / (mp * ep),
+                  desc: "partial unit conversion",
+                });
+              }
             }
           }
         }
@@ -2394,26 +2422,43 @@ export function scanMolbioStructTable1Closure(text: string): AdvancedFinding[] {
   return findings;
 }
 
+const VIAB_CONC_OR_PROSE_HDR_RE =
+  /(?:\b(?:mic|mbc|mfc|ic\s*\d+|ec\s*\d+|gi\s*\d+|cc\s*\d+|lc\s*\d+|ld\s*\d+|ed\s*\d+|inhibition\s+constant|inhibitory\s+constant|ki\b|kd\b|km\b|conc(?:entration)?s?|dose|dosage|effects?|mg\s*\/|ug\s*\/|ng\s*\/|pg\s*\/|mm\b|nm\b|cm\b|diameter|zone(?:\s+of)?\s+inhibition|inhibition\s+zone|halo|relative\s+(?:zone|inhibition))\b|(?:^|[\s([/,;])(?:[μµu]m|[μµ]g\s*\/)(?:\b|[\s)\]/,;]|$))/i;
+
+function isNarrativeOrConcCell(raw: string): boolean {
+  const s = raw.trim();
+  if (s.length > 40) return true;
+  if (/(?:\b(?:um|mm|nm|mg\s*\/|ug\s*\/|ng\s*\/|ml\b|hours?|hrs?|days?)\b|(?:^|[\s([/,;\d])(?:[μµ]m|[μµ]g\s*\/)(?:\b|[\s)\]/,;]|$))/i.test(s)) return true;
+  const words = s.match(/[A-Za-z]{3,}/g);
+  return (words?.length ?? 0) >= 3;
+}
+
 function isViabHdr(h: string): boolean {
+  if (h.length > 80) return false;
   return (
     !STAT_OR_DIFF_HEADER_RE.test(h) &&
-    !/\b(?:change|diff|delta|Δ|reduction|decrease|increase|log|ic50|ec50|cc50|ld50)\b/i.test(h) &&
+    !VIAB_CONC_OR_PROSE_HDR_RE.test(h) &&
+    !/\b(?:change|diff|delta|Δ|reduction|decrease|increase|log)\b/i.test(h) &&
     /\b(?:cell\s+viabilit\w*|viabilit\w*|viable\s+cells?|live\s+cells?|cell\s+survival|survival\s+rate)\b/i.test(h)
   );
 }
 
 function isMortHdr(h: string): boolean {
+  if (h.length > 80) return false;
   return (
     !STAT_OR_DIFF_HEADER_RE.test(h) &&
-    !/\b(?:change|diff|delta|Δ|log|ic50|ec50|ld50|hazard|odds|ratio|index)\b/i.test(h) &&
+    !VIAB_CONC_OR_PROSE_HDR_RE.test(h) &&
+    !/\b(?:change|diff|delta|Δ|log|hazard|odds|ratio|index)\b/i.test(h) &&
     /\b(?:mortalit\w*|cell\s+death|dead\s+cells?|death\s+rate|lethality)\b/i.test(h)
   );
 }
 
 function isCytoInhibHdr(h: string): boolean {
+  if (h.length > 80) return false;
   return (
     !STAT_OR_DIFF_HEADER_RE.test(h) &&
-    !/\b(?:change|diff|delta|Δ|log|ic50|ec50|gi50|ki\b|ratio|index)\b/i.test(h) &&
+    !VIAB_CONC_OR_PROSE_HDR_RE.test(h) &&
+    !/\b(?:change|diff|delta|Δ|log|ratio|index)\b/i.test(h) &&
     /\b(?:cytotox\w*|inhibit(?:ion|ory)?(?:\s+rate)?|lysis|hemolys\w*|haemolys\w*)\b/i.test(h)
   );
 }
@@ -2476,9 +2521,15 @@ export function scanMolbioViabilityElisaBounds(text: string): AdvancedFinding[] 
     const hdrs = tbl.mergedHeaders;
     const leafs = tbl.leafHeaders;
 
-    const viabCol = hdrs.findIndex((h, i) => isViabHdr(leafs[i] ?? "") || isViabHdr(h));
-    const mortCol = hdrs.findIndex((h, i) => isMortHdr(leafs[i] ?? "") || isMortHdr(h));
-    const cytoCol = hdrs.findIndex((h, i) => isCytoInhibHdr(leafs[i] ?? "") || isCytoInhibHdr(h));
+    const viabCol = hdrs.findIndex(
+      (h, i) => !VIAB_CONC_OR_PROSE_HDR_RE.test(h) && (isViabHdr(leafs[i] ?? "") || isViabHdr(h)),
+    );
+    const mortCol = hdrs.findIndex(
+      (h, i) => i !== viabCol && !VIAB_CONC_OR_PROSE_HDR_RE.test(h) && (isMortHdr(leafs[i] ?? "") || isMortHdr(h)),
+    );
+    const cytoCol = hdrs.findIndex(
+      (h, i) => i !== viabCol && !VIAB_CONC_OR_PROSE_HDR_RE.test(h) && (isCytoInhibHdr(leafs[i] ?? "") || isCytoInhibHdr(h)),
+    );
     const compCol = mortCol >= 0 ? mortCol : cytoCol;
 
     const dualAssayGuard =
@@ -2489,9 +2540,12 @@ export function scanMolbioViabilityElisaBounds(text: string): AdvancedFinding[] 
       const label = (row[0] ?? "").trim() || `Row ${r + 1}`;
       if (SUMMARY_OR_STAT_ROW_RE.test(label)) continue;
 
-      const vNum = viabCol >= 0 ? parseLeadingNum(row[viabCol] ?? "") : null;
-      const mNum = mortCol >= 0 ? parseLeadingNum(row[mortCol] ?? "") : null;
-      const cNum = cytoCol >= 0 ? parseLeadingNum(row[cytoCol] ?? "") : null;
+      const vRaw = viabCol >= 0 ? (row[viabCol] ?? "") : "";
+      const mRaw = mortCol >= 0 ? (row[mortCol] ?? "") : "";
+      const cRaw = cytoCol >= 0 ? (row[cytoCol] ?? "") : "";
+      const vNum = viabCol >= 0 && !isNarrativeOrConcCell(vRaw) ? parseLeadingNum(vRaw) : null;
+      const mNum = mortCol >= 0 && !isNarrativeOrConcCell(mRaw) ? parseLeadingNum(mRaw) : null;
+      const cNum = cytoCol >= 0 && !isNarrativeOrConcCell(cRaw) ? parseLeadingNum(cRaw) : null;
 
       if (vNum) {
         const negThresh = vNum.sd !== undefined ? -Math.max(2.0, vNum.sd) : -0.5;
@@ -2808,6 +2862,7 @@ function extractOligoSequence(cell: string, isExplicitOligoCol: boolean): { seq:
     .replace(/\/[35][^/]{1,20}\//g, "")
     .replace(/^(?:FAM|HEX|VIC|ROX|CY[35]|TAMRA|JOE|TET|BIO|PHOS|DIG)[-–—_\s]+/i, "")
     .replace(/[-–—_\s]+(?:TAMRA|BHQ-?[123]|MGB|NFQ|IABkFQ|DABCYL|CY[35]|SH|NH2|PHOS)$/i, "")
+    .replace(/^(?:F(?:orward|wd)?|R(?:everse|ev)?|Sense|Antisense|Probe|F\d+|R\d+)\s*[-–—:]\s*/i, "")
     .trim();
 
   const endpointM = s.match(
@@ -2834,6 +2889,29 @@ function extractOligoSequence(cell: string, isExplicitOligoCol: boolean): { seq:
   }
   if (acgtu / bare.length < 0.7) return null;
   return { seq: bare, hasEndpoints: false };
+}
+
+function extractOligoSequences(cell: string, isExplicitOligoCol: boolean): Array<{ seq: string; hasEndpoints: boolean }> {
+  const s = cell.trim();
+  if (!s || s.length < 12) return [];
+  // Split paired F-/R- primer cells (including JATS break-stripped "F-ACGT...R-TGCA...").
+  const dirRe = /(?:^|[\s,;]+|(?<=[ACGTUacgtu3'′’]))(?:F(?:orward|wd)?|R(?:everse|ev)?|Sense|Antisense|Probe)\s*[-–—:]\s*/gi;
+  const matches = [...s.matchAll(dirRe)];
+  if (matches.length >= 2) {
+    const out: Array<{ seq: string; hasEndpoints: boolean }> = [];
+    for (let i = 0; i < matches.length; i++) {
+      const m = matches[i];
+      if (!m || m.index === undefined) continue;
+      const start = m.index + m[0].length;
+      const end = matches[i + 1]?.index ?? s.length;
+      const part = s.slice(start, end).trim();
+      const parsed = extractOligoSequence(part, isExplicitOligoCol);
+      if (parsed) out.push(parsed);
+    }
+    if (out.length > 0) return out;
+  }
+  const single = extractOligoSequence(s, isExplicitOligoCol);
+  return single ? [single] : [];
 }
 
 function isOligoSeqHdr(h: string): boolean {
@@ -2941,84 +3019,88 @@ export function scanMolbioReagentCelllineCheck(text: string): AdvancedFinding[] 
         const sc = activeSeqCols[sIdx] ?? -1;
         if (sc < 0) continue;
         const explicitCol = seqCols.includes(sc);
-        const extracted = extractOligoSequence(row[sc] ?? "", explicitCol);
-        if (!extracted) continue;
+        const extractedList = extractOligoSequences(row[sc] ?? "", explicitCol);
+        if (extractedList.length === 0) continue;
 
-        const stats = computeOligoStats(extracted.seq);
-        if (stats.invalidChars.length > 0 && (extracted.hasEndpoints || stats.length >= 12)) {
-          pushFinding(`oligo-iupac:${tIdx}:${r}:${sc}`, {
-            id: `molbio-oligo-iupac-${findings.length + 1}`,
-            detector: "molbio_reagent_cellline_check",
-            label: `Non-IUPAC base characters in oligonucleotide sequence (${label})`,
-            severity: "HIGH",
-            excerpt: `${label}: ${row[sc]}`.slice(0, 220),
-            reported: `${row[sc]} (invalid characters: ${stats.invalidChars.join(", ")})`,
-            computed: "Valid IUPAC nucleotide alphabet: A, C, G, T, U, R, Y, S, W, K, M, B, D, H, V, N, I",
-            explanation: `Oligonucleotide sequence "${extracted.seq}" contains non-IUPAC character(s) (${stats.invalidChars.join(", ")}), indicating a typographical or OCR corruption in the primer table.`,
-            assumption: "Column contains nucleotide primer/probe sequences rather than peptide sequences.",
-          });
-        }
+        for (let pIdx = 0; pIdx < extractedList.length; pIdx++) {
+          const extracted = extractedList[pIdx];
+          if (!extracted) continue;
+          const stats = computeOligoStats(extracted.seq);
+          if (stats.invalidChars.length > 0 && (extracted.hasEndpoints || stats.length >= 12)) {
+            pushFinding(`oligo-iupac:${tIdx}:${r}:${sc}:${pIdx}`, {
+              id: `molbio-oligo-iupac-${findings.length + 1}`,
+              detector: "molbio_reagent_cellline_check",
+              label: `Non-IUPAC base characters in oligonucleotide sequence (${label})`,
+              severity: "HIGH",
+              excerpt: `${label}: ${row[sc]}`.slice(0, 220),
+              reported: `${row[sc]} (invalid characters: ${stats.invalidChars.join(", ")})`,
+              computed: "Valid IUPAC nucleotide alphabet: A, C, G, T, U, R, Y, S, W, K, M, B, D, H, V, N, I",
+              explanation: `Oligonucleotide sequence "${extracted.seq}" contains non-IUPAC character(s) (${stats.invalidChars.join(", ")}), indicating a typographical or OCR corruption in the primer table.`,
+              assumption: "Column contains nucleotide primer/probe sequences rather than peptide sequences.",
+            });
+          }
 
-        if (stats.invalidChars.length > 0 || stats.length < 12) continue;
+          if (extractedList.length > 1 || stats.invalidChars.length > 0 || stats.length < 12) continue;
 
-        const pairedLenCol =
-          validLenCols.length === 1 && activeSeqCols.length === 1
-            ? (validLenCols[0] ?? -1)
-            : (validLenCols.find((lc) => lc > sc && lc <= sc + 3) ?? -1);
+          const pairedLenCol =
+            validLenCols.length === 1 && activeSeqCols.length === 1
+              ? (validLenCols[0] ?? -1)
+              : (validLenCols.find((lc) => lc > sc && lc <= sc + 3) ?? -1);
 
-        if (pairedLenCol >= 0) {
-          const repLen = parseLeadingNum(row[pairedLenCol] ?? "");
-          if (repLen && Number.isInteger(repLen.val) && repLen.val >= 8 && repLen.val <= 200) {
-            if (repLen.val !== stats.length) {
-              pushFinding(`oligo-len:${tIdx}:${r}:${sc}`, {
-                id: `molbio-oligo-len-${findings.length + 1}`,
-                detector: "molbio_reagent_cellline_check",
-                label: `Primer/oligo reported length contradicts base count (${label})`,
-                severity: Math.abs(repLen.val - stats.length) >= 2 ? "CRITICAL" : "HIGH",
-                excerpt: row.join(" | ").slice(0, 220),
-                reported: `Length = ${repLen.raw} nt, Sequence = ${extracted.seq}`,
-                computed: `Exact base count = ${stats.length} nt`,
-                explanation: `The printed oligonucleotide sequence "${extracted.seq}" has ${stats.length} nucleotides, contradicting reported length ${repLen.raw} nt.`,
-                assumption: "Length column reports the nucleotide length of the paired primer/oligo sequence rather than PCR amplicon size.",
-              });
+          if (pairedLenCol >= 0) {
+            const repLen = parseLeadingNum(row[pairedLenCol] ?? "");
+            if (repLen && Number.isInteger(repLen.val) && repLen.val >= 8 && repLen.val <= 200) {
+              if (repLen.val !== stats.length) {
+                pushFinding(`oligo-len:${tIdx}:${r}:${sc}`, {
+                  id: `molbio-oligo-len-${findings.length + 1}`,
+                  detector: "molbio_reagent_cellline_check",
+                  label: `Primer/oligo reported length contradicts base count (${label})`,
+                  severity: Math.abs(repLen.val - stats.length) >= 2 ? "CRITICAL" : "HIGH",
+                  excerpt: row.join(" | ").slice(0, 220),
+                  reported: `Length = ${repLen.raw} nt, Sequence = ${extracted.seq}`,
+                  computed: `Exact base count = ${stats.length} nt`,
+                  explanation: `The printed oligonucleotide sequence "${extracted.seq}" has ${stats.length} nucleotides, contradicting reported length ${repLen.raw} nt.`,
+                  assumption: "Length column reports the nucleotide length of the paired primer/oligo sequence rather than PCR amplicon size.",
+                });
+              }
             }
           }
-        }
 
-        const pairedGcCol =
-          gcCols.length === 1 && activeSeqCols.length === 1
-            ? (gcCols[0] ?? -1)
-            : (gcCols.find((gc) => gc > sc && gc <= sc + 4) ?? -1);
+          const pairedGcCol =
+            gcCols.length === 1 && activeSeqCols.length === 1
+              ? (gcCols[0] ?? -1)
+              : (gcCols.find((gc) => gc > sc && gc <= sc + 4) ?? -1);
 
-        if (pairedGcCol >= 0) {
-          const repGc = parseLeadingNum(row[pairedGcCol] ?? "");
-          if (repGc) {
-            const isFrac = gcIsFraction.get(pairedGcCol) ?? false;
-            const gcVal = isFrac ? repGc.val * 100 : repGc.val;
-            const gcHalf = isFrac ? repGc.halfUlp * 100 : repGc.halfUlp;
-            if (gcVal >= 0 && gcVal <= 100) {
-              const gap = intervalGap(
-                stats.gcMinPct,
-                stats.gcMaxPct,
-                gcVal - gcHalf,
-                gcVal + gcHalf,
-              );
-              if (gap > 0.15) {
-                const expStr =
-                  stats.degenerateCount > 0
-                    ? `[${stats.gcMinPct.toFixed(2)}%, ${stats.gcMaxPct.toFixed(2)}%]`
-                    : `${stats.gcExactPct.toFixed(2)}% (${stats.gcCount}/${stats.length})`;
-                pushFinding(`oligo-gc:${tIdx}:${r}:${sc}`, {
-                  id: `molbio-oligo-gc-${findings.length + 1}`,
-                  detector: "molbio_reagent_cellline_check",
-                  label: `Primer/oligo GC% contradicts sequence composition (${label})`,
-                  severity: gap > 5 ? "CRITICAL" : "HIGH",
-                  excerpt: row.join(" | ").slice(0, 220),
-                  reported: `GC = ${repGc.raw}, Sequence = ${extracted.seq}`,
-                  computed: `Exact GC% = ${expStr}`,
-                  explanation: `From "${extracted.seq}" (length ${stats.length}), GC content is ${expStr}, contradicting reported ${repGc.raw} by ${gap.toFixed(2)} percentage points beyond ±0.5 ULP rounding.`,
-                  assumption: "GC% is computed as 100 × (G + C) / length over the printed oligonucleotide sequence.",
-                });
+          if (pairedGcCol >= 0) {
+            const repGc = parseLeadingNum(row[pairedGcCol] ?? "");
+            if (repGc) {
+              const isFrac = gcIsFraction.get(pairedGcCol) ?? false;
+              const gcVal = isFrac ? repGc.val * 100 : repGc.val;
+              const gcHalf = isFrac ? repGc.halfUlp * 100 : repGc.halfUlp;
+              if (gcVal >= 0 && gcVal <= 100) {
+                const gap = intervalGap(
+                  stats.gcMinPct,
+                  stats.gcMaxPct,
+                  gcVal - gcHalf,
+                  gcVal + gcHalf,
+                );
+                if (gap > 0.15) {
+                  const expStr =
+                    stats.degenerateCount > 0
+                      ? `[${stats.gcMinPct.toFixed(2)}%, ${stats.gcMaxPct.toFixed(2)}%]`
+                      : `${stats.gcExactPct.toFixed(2)}% (${stats.gcCount}/${stats.length})`;
+                  pushFinding(`oligo-gc:${tIdx}:${r}:${sc}`, {
+                    id: `molbio-oligo-gc-${findings.length + 1}`,
+                    detector: "molbio_reagent_cellline_check",
+                    label: `Primer/oligo GC% contradicts sequence composition (${label})`,
+                    severity: gap > 5 ? "CRITICAL" : "HIGH",
+                    excerpt: row.join(" | ").slice(0, 220),
+                    reported: `GC = ${repGc.raw}, Sequence = ${extracted.seq}`,
+                    computed: `Exact GC% = ${expStr}`,
+                    explanation: `From "${extracted.seq}" (length ${stats.length}), GC content is ${expStr}, contradicting reported ${repGc.raw} by ${gap.toFixed(2)} percentage points beyond ±0.5 ULP rounding.`,
+                    assumption: "GC% is computed as 100 × (G + C) / length over the printed oligonucleotide sequence.",
+                  });
+                }
               }
             }
           }
@@ -3031,33 +3113,55 @@ export function scanMolbioReagentCelllineCheck(text: string): AdvancedFinding[] 
     /\b(?:ICLAC|register\s+of\s+misidentified|misidentified\s+cell\s+lines?|cell\s+line\s+misidentification|cross[- ]?contaminated\s+cell\s+lines?)\b/i.test(
       norm,
     );
+  const docIsReviewArticle =
+    /\b(?:this\s+review|review\s+article|narrative\s+review|systematic\s+review|scoping\s+review|literature\s+review|in\s+this\s+review|reviewed\s+herein)\b/i.test(
+      norm,
+    ) &&
+    !/\b(?:cells?\s+were\s+(?:purchased|obtained|acquired|cultured|maintained|grown|seeded|treated)|were\s+purchased\s+from\s+(?:atcc|the\s+cell\s+bank|chinese\s+academy))\b/i.test(
+      norm,
+    );
 
-  if (!docHasGlobalAuthCaveat) {
+  if (!docHasGlobalAuthCaveat && !docIsReviewArticle) {
     const authNearRe =
       /\b(?:STR\s+(?:profil\w*|authenticat\w*|verif\w*|genotyp\w*)|short\s+tandem\s+repeat|authenticat(?:ed|ion)\s+(?:by|via|using)\s+STR|misidentif\w*|cross[- ]?contaminat\w*|contaminat(?:ed|ion)\s+(?:with|by))\b/i;
+    const thirdPartyCiteRe =
+      /\b(?:et\s+al\.?|previous(?:ly)?\s+(?:study|studies|report\w*|shown|demonstrated)|prior\s+stud(?:y|ies)|reported\s+that|showed\s+that|demonstrated\s+that|found\s+that|observed\s+that|according\s+to)\b/i;
 
     for (const entry of ICLAC_CELL_LINES) {
-      const m = entry.nameRe.exec(norm);
-      if (!m) continue;
-      const idx = m.index;
-      const localCtx = norm.slice(Math.max(0, idx - 260), Math.min(norm.length, idx + m[0].length + 260));
-      const wideCtx = norm.slice(Math.max(0, idx - 650), Math.min(norm.length, idx + m[0].length + 650));
+      const globalRe = new RegExp(entry.nameRe.source, "gi");
+      for (const m of norm.matchAll(globalRe)) {
+        const idx = m.index ?? 0;
+        const sentStart = Math.max(0, norm.lastIndexOf(".", idx) + 1, norm.lastIndexOf("\n", idx) + 1);
+        const nextDot = norm.indexOf(".", idx + m[0].length);
+        const nextNl = norm.indexOf("\n", idx + m[0].length);
+        const sentEnd = Math.min(
+          norm.length,
+          nextDot === -1 ? norm.length : nextDot + 1,
+          nextNl === -1 ? norm.length : nextNl,
+        );
+        const sentence = norm.slice(sentStart, sentEnd);
+        if (thirdPartyCiteRe.test(sentence)) continue;
 
-      if (!entry.claimedOriginRe.test(localCtx)) continue;
-      if (entry.specificCaveatRe.test(wideCtx) || authNearRe.test(wideCtx)) continue;
+        const localCtx = norm.slice(Math.max(0, idx - 260), Math.min(norm.length, idx + m[0].length + 260));
+        const wideCtx = norm.slice(Math.max(0, idx - 650), Math.min(norm.length, idx + m[0].length + 650));
 
-      pushFinding(`iclac:${entry.name}`, {
-        id: `molbio-iclac-${findings.length + 1}`,
-        detector: "molbio_reagent_cellline_check",
-        label: `ICLAC commonly misidentified cell line "${entry.name}" described as ${entry.claimedLabel} without caveat`,
-        severity: "MEDIUM",
-        excerpt: snippetAt(norm, idx, m[0].length).slice(0, 220),
-        reported: `"${m[0]}" presented in context of ${entry.claimedLabel}`,
-        computed: `ICLAC Register: ${entry.name} is widely documented as misidentified / cross-contaminated (${entry.actualIdentity})`,
-        explanation: `The cell line ${entry.name} is listed in the ICLAC Register of Misidentified Cell Lines as ${entry.actualIdentity}, yet is described here as ${entry.claimedLabel} without mentioning misidentification, ${entry.actualIdentity.split(" ")[0]}, or STR authentication caveats.`,
-        assumption:
-          "Advisory reagent-integrity check; confirm whether authentic original stock or STR profiling documentation exists in supplementary methods.",
-      });
+        if (!entry.claimedOriginRe.test(localCtx)) continue;
+        if (entry.specificCaveatRe.test(wideCtx) || authNearRe.test(wideCtx)) continue;
+
+        pushFinding(`iclac:${entry.name}`, {
+          id: `molbio-iclac-${findings.length + 1}`,
+          detector: "molbio_reagent_cellline_check",
+          label: `ICLAC commonly misidentified cell line "${entry.name}" described as ${entry.claimedLabel} without caveat`,
+          severity: "MEDIUM",
+          excerpt: snippetAt(norm, idx, m[0].length).slice(0, 220),
+          reported: `"${m[0]}" presented in context of ${entry.claimedLabel}`,
+          computed: `ICLAC Register: ${entry.name} is widely documented as misidentified / cross-contaminated (${entry.actualIdentity})`,
+          explanation: `The cell line ${entry.name} is listed in the ICLAC Register of Misidentified Cell Lines as ${entry.actualIdentity}, yet is described here as ${entry.claimedLabel} without mentioning misidentification, ${entry.actualIdentity.split(" ")[0]}, or STR authentication caveats.`,
+          assumption:
+            "Advisory reagent-integrity check; confirm whether authentic original stock or STR profiling documentation exists in supplementary methods.",
+        });
+        break;
+      }
     }
   }
 

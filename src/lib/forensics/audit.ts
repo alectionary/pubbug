@@ -105,8 +105,24 @@ export async function runDeterministicAudit(
     scanBody,
     runIsolated,
   );
+  const statCheckChi2Keys = statChecks
+    .filter((s) => s.testType === "chi2" && Number.isFinite(s.df1) && Number.isFinite(s.statistic))
+    .map((s) => ({ df: s.df1, stat: s.statistic }));
+  const dedupedRegisteredAdvanced = registeredAdvancedChecks.filter((finding) => {
+    if (finding.detector !== "psych_little_mcar_replay" || statCheckChi2Keys.length === 0) {
+      return true;
+    }
+    const m = /χ²\((\d+(?:\.\d+)?)\)\s*=\s*(\d+(?:\.\d+)?)/.exec(finding.reported);
+    if (!m?.[1] || !m[2]) return true;
+    const df = Number(m[1]);
+    const stat = Number(m[2]);
+    const alreadyInStatcheck = statCheckChi2Keys.some(
+      (sc) => Math.abs(sc.df - df) < 1e-6 && Math.abs(sc.stat - stat) < 1e-3,
+    );
+    return !alreadyInStatcheck;
+  });
   const advancedChecks = [
-    ...registeredAdvancedChecks,
+    ...dedupedRegisteredAdvanced,
     ...clinicalResult.findings,
     ...regTableResult.findings,
   ];

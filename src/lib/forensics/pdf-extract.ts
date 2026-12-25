@@ -14,6 +14,7 @@ export interface PdfLineInfo {
   bold: boolean;
   y: number;
   fontSize: number;
+  rotated?: boolean | undefined;
 }
 
 export interface ExtractedPdfPageMeta {
@@ -74,6 +75,7 @@ interface PositionedSpan {
   width: number;
   fontSize: number;
   bold: boolean;
+  rotated: boolean;
 }
 
 function multiplyMatrix(m1: AffineMatrix, m2: AffineMatrix): AffineMatrix {
@@ -166,11 +168,12 @@ function countDingbatsGlyphs(
   return glyphCount;
 }
 
-function extractLayoutLines(
+export function extractLayoutLines(
   page: PdfJsDist.PDFPageProxy,
   content: Awaited<ReturnType<PdfJsDist.PDFPageProxy["getTextContent"]>>,
 ): PdfLineInfo[] {
-  const spans: PositionedSpan[] = [];
+  const horizontalSpans: PositionedSpan[] = [];
+  const rotatedSpans: PositionedSpan[] = [];
   for (const item of content.items) {
     if (!("str" in item)) continue;
     if (item.str.trim().length === 0) continue;
@@ -194,15 +197,29 @@ function extractLayoutLines(
         ? item.width
         : item.str.length * fontSize * 0.5;
     const bold = detectBoldFont(page, item.fontName, content.styles);
-    spans.push({
+    const isRotated = Math.abs(b) > Math.abs(a) * 2 && Math.abs(c) > Math.abs(d) * 2;
+    const span: PositionedSpan = {
       str: item.str,
       x,
       y,
       width,
       fontSize,
       bold,
-    });
+      rotated: isRotated,
+    };
+    if (isRotated) {
+      rotatedSpans.push(span);
+    } else {
+      horizontalSpans.push(span);
+    }
   }
+
+  const [pageLeft = 0, , pageRight = 0] = page.view;
+  const edge = (pageRight - pageLeft) * 0.05;
+  const spans = [...horizontalSpans, ...rotatedSpans.filter((span) =>
+    !horizontalSpans.length || !/^\d{1,4}$/.test(span.str.trim()) ||
+    (span.x > pageLeft + edge && span.x < pageRight - edge)
+  )];
 
   if (spans.length === 0) return [];
 
@@ -216,6 +233,7 @@ function extractLayoutLines(
     let target: { y: number; fontSize: number; items: PositionedSpan[] } | undefined;
     let bestDist = Number.POSITIVE_INFINITY;
     for (const bucket of buckets) {
+      if (bucket.items[0]?.rotated !== span.rotated) continue;
       const tol = Math.max(2.5, Math.min(bucket.fontSize, span.fontSize) * 0.45);
       const dist = Math.abs(span.y - bucket.y);
       if (dist <= tol && dist < bestDist) {
@@ -237,6 +255,7 @@ function extractLayoutLines(
     let target: { y: number; fontSize: number; items: PositionedSpan[] } | undefined;
     let bestDist = Number.POSITIVE_INFINITY;
     for (const bucket of buckets) {
+      if (bucket.items[0]?.rotated !== span.rotated) continue;
       const refSize = Math.max(bucket.fontSize, span.fontSize);
       const dy = span.y - bucket.y;
       const lowerTol = Math.max(2.5, Math.min(bucket.fontSize, span.fontSize) * 0.45);
@@ -265,6 +284,7 @@ function extractLayoutLines(
     let prev: PositionedSpan | undefined;
     let firstNonEmptyBold: boolean | undefined;
     let boldChars = 0;
+    let rotatedChars = 0;
     let totalChars = 0;
 
     for (const span of bucket.items) {
@@ -275,6 +295,7 @@ function extractLayoutLines(
         }
         totalChars += trimmedLen;
         if (span.bold) boldChars += trimmedLen;
+        if (span.rotated) rotatedChars += trimmedLen;
       }
 
       if (prev) {
@@ -303,11 +324,13 @@ function extractLayoutLines(
     if (!cleaned) continue;
     const isBold =
       firstNonEmptyBold === true || (totalChars > 0 && boldChars / totalChars >= 0.6);
+    const isLineRotated = totalChars > 0 && rotatedChars / totalChars > 0.5;
     lines.push({
       text: cleaned,
       bold: isBold,
       y: bucket.y,
       fontSize: Math.round(bucket.fontSize * 100) / 100,
+      ...(isLineRotated ? { rotated: true } : {}),
     });
   }
 

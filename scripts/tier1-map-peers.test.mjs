@@ -154,6 +154,33 @@ test("ElectionForensics.jl: Rozenas coarse fractions, calibrated last-digit guar
   const wideZeroFive = Array.from({ length: 200 }, (_, i) => 100 + i * 5);
   const zfRes = calibratedLastDigitTest(wideZeroFive, { position: "last" });
   assert.ok(zfRes !== null && zfRes.nullValid === true && zfRes.freq05 === 1 && zfRes.pValue < 0.001);
+  assert.equal(zfRes.designEffect, 1);
+  assert.equal(zfRes.effectiveN, 200);
+
+  // Panel-repeated long-format counts (same 400 clean counts repeated 5x across estimators):
+  // Raw Pearson chi2 inflates 5x, but Rao-Scott DEFF adjustment prevents false positives.
+  const basePanel = Array.from({ length: 400 }, (_, i) => 120 + ((i * 73 + 19) % 850));
+  // Bias 18 of the 400 base values slightly to simulate natural sample fluctuation (~chi2=10)
+  for (let i = 0; i < 18; i++) basePanel[i] = 200 + i * 10;
+  const panelRepeated = basePanel.flatMap((v) => [v, v, v, v, v]);
+  const panelRes = calibratedLastDigitTest(panelRepeated, { position: "last" });
+  assert.ok(panelRes !== null && panelRes.designEffect >= 5);
+  assert.ok(
+    panelRes.rawChi2 > 33.72 && panelRes.pValue > 1e-4,
+    `Expected Rao-Scott DEFF to suppress 5x panel inflation (rawChi2=${panelRes.rawChi2}, adjChi2=${panelRes.chi2}, p=${panelRes.pValue})`,
+  );
+
+  // Floor-spiked Monte Carlo counts (hard lower bound at 50 + smooth interior counts):
+  const mcCounts = [
+    ...Array.from({ length: 240 }, () => 50),
+    ...Array.from({ length: 1200 }, (_, i) => 51 + ((i * 53 + 7) % 620)),
+  ];
+  const mcRes = calibratedLastDigitTest(mcCounts, { position: "last" });
+  assert.ok(mcRes !== null && mcRes.designEffect > 20);
+  assert.ok(
+    mcRes.rawChi2 > 33.72 && mcRes.pValue > 1e-4,
+    `Expected Rao-Scott DEFF to suppress floor-spike FP (rawChi2=${mcRes.rawChi2}, adjChi2=${mcRes.chi2}, p=${mcRes.pValue})`,
+  );
 
   // Resampled 2nd-digit Benford stays calibrated on homogeneous clean counts where asymptotic 2BL over-rejects:
   const homog = Array.from({ length: 150 }, (_, i) => 410 + ((i * 37) % 180));

@@ -7,11 +7,23 @@ import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const [cmd, ...args] = process.argv.slice(2);
+const OFFLINE_ONLY = /^(?:1|true|yes)$/i.test(
+  String(process.env.PUBBUG_OFFLINE_ONLY || "").trim(),
+);
 const base =
   process.env.PUBBUG_API_URL ||
   process.env.PAPERCVE_API_URL ||
   "https://pubbug.org";
 const input = args.join(" ");
+
+async function apiFetch(url, init) {
+  if (OFFLINE_ONLY) {
+    throw new Error(
+      `PUBBUG_OFFLINE_ONLY=1 blocked remote network request to ${url}. Use offline commands (version, verify, dissertation, reanalyze, reproduce, revision, digitize) or unset PUBBUG_OFFLINE_ONLY.`,
+    );
+  }
+  return fetch(url, init);
+}
 
 process.stdout.on("error", (err) => {
   if (err && err.code === "EPIPE") process.exit(0);
@@ -53,6 +65,7 @@ if (cmd === "version" || cmd === "--version" || cmd === "-v") {
     "verify",
     "dissertation",
     "dissertation-chapter-filter",
+    "offline-lock",
     "reanalyze",
     "reproduce",
     "revision",
@@ -170,7 +183,7 @@ if (cmd === "screen-citations" && input) {
       const ids = args.filter((a) => !a.startsWith("--"));
       payload = { identifiers: ids, live: args.includes("--live") };
     }
-    const res = await fetch(base + "/api/citations/screen", {
+    const res = await apiFetch(base + "/api/citations/screen", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -455,7 +468,7 @@ if (cmd === "xray" && input) {
 if (cmd === "code-audit" && input) {
   try {
     if (/^https?:\/\//i.test(input)) {
-      const res = await fetch(base + "/api/code-audit", {
+      const res = await apiFetch(base + "/api/code-audit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ repoUrl: input }),
@@ -563,7 +576,7 @@ if (cmd === "ideas" || cmd === "idea" || cmd === "suggest" || cmd === "comment" 
         }),
       };
     }
-    const res = await fetch(url, init);
+    const res = await apiFetch(url, init);
     const raw = await res.text();
     try {
       console.log(JSON.stringify(JSON.parse(raw), null, 2));
@@ -612,7 +625,7 @@ if (cmd === "compute") {
     } else {
       throw Error("Usage: pubbug compute status | pubbug compute register [--name Name] [--runtime colab-pro] [--accelerator L4] [--concurrency 2] [--max-shards 50] [--max-minutes 120]");
     }
-    const res = await fetch(url, init);
+    const res = await apiFetch(url, init);
     const raw = await res.text();
     try {
       console.log(JSON.stringify(JSON.parse(raw), null, 2));
@@ -656,12 +669,18 @@ const body =
       ? JSON.stringify({ input })
       : undefined;
 
-const res = await fetch(
-  base + endpoints[cmd],
-  body
-    ? { method: "POST", headers: { "Content-Type": "application/json" }, body }
-    : {},
-);
+let res;
+try {
+  res = await apiFetch(
+    base + endpoints[cmd],
+    body
+      ? { method: "POST", headers: { "Content-Type": "application/json" }, body }
+      : {},
+  );
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  await exitClean(1);
+}
 const raw = await res.text();
 if (cmd === "task") {
   console.log(raw);

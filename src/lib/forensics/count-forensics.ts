@@ -281,6 +281,9 @@ export interface CalibratedDigitResult {
   freq05: number;
   sd: number;
   ordersOfMagnitude: number;
+  designEffect: number;
+  effectiveN: number;
+  rawChi2: number;
   nullValid: boolean;
   warnings: string[];
 }
@@ -305,17 +308,31 @@ export function calibratedLastDigitTest(
   if (n === 0) return null;
 
   const counts = Array.from({ length: 10 }, () => 0);
+  const valueCounts = new Map<number, number>();
   for (const v of valid) {
     const d = position === "last" ? v % 10 : Math.floor(v / 10) % 10;
     counts[d] = (counts[d] ?? 0) + 1;
+    valueCounts.set(v, (valueCounts.get(v) ?? 0) + 1);
   }
+
+  let sumSqMult = 0;
+  for (const m of valueCounts.values()) {
+    sumSqMult += m * m;
+  }
+  const designEffect = sumSqMult / n;
+  const effectiveN = n / designEffect;
 
   const observed = counts.map((c) => c / n);
   const expected = n / 10;
-  let chi2 = 0;
+  let rawChi2 = 0;
   for (const c of counts) {
-    chi2 += ((c - expected) * (c - expected)) / expected;
+    rawChi2 += ((c - expected) * (c - expected)) / expected;
   }
+  // Rao–Scott / Kish design-effect adjustment for exact-value multiplicity
+  // (e.g., long-format panel rows repeated across estimators or Monte Carlo
+  // replicates concentrated at boundary/floor values). When all values are
+  // distinct, designEffect === 1 and chi2 === rawChi2 identically.
+  const chi2 = rawChi2 / designEffect;
   const pValue = pFromChi2(chi2, 9);
   const freq05 = (observed[0] ?? 0) + (observed[5] ?? 0);
 
@@ -327,9 +344,15 @@ export function calibratedLastDigitTest(
 
   const warnings: string[] = [];
   let nullValid = true;
+  const effectiveExpected = effectiveN / 10;
   if (expected < minExpected) {
     nullValid = false;
     warnings.push(`Expected cell count (${expected.toFixed(1)}) < ${minExpected}.`);
+  } else if (effectiveExpected < minExpected) {
+    nullValid = false;
+    warnings.push(
+      `Effective expected cell count (${effectiveExpected.toFixed(1)}, N_eff = ${effectiveN.toFixed(1)}, DEFF = ${designEffect.toFixed(2)}) < ${minExpected} after repeated-value adjustment.`,
+    );
   }
   if (position === "last" && sd < 40) {
     nullValid = false;
@@ -356,6 +379,9 @@ export function calibratedLastDigitTest(
     freq05,
     sd,
     ordersOfMagnitude,
+    designEffect,
+    effectiveN,
+    rawChi2,
     nullValid,
     warnings,
   };

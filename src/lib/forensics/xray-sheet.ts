@@ -3031,6 +3031,10 @@ function analyzeSheets(
         for (const ref of flagged) {
           cellLookup.get(ref)?.flags.push("terminal_digit");
         }
+        const deffNote =
+          lastRes.designEffect > 1.05
+            ? `, N_eff=${lastRes.effectiveN.toFixed(1)}, DEFF=${lastRes.designEffect.toFixed(2)}`
+            : "";
         anomalies.push({
           id: `digit-last-${sheet.name}-${entry.col.letter}`,
           kind: "terminal_digit",
@@ -3038,7 +3042,7 @@ function analyzeSheets(
           sheet: sheet.name,
           location: `${sheet.name}!${entry.col.letter}:${entry.col.letter}`,
           title: `Non-uniform last digits in count column "${entry.col.header}" (χ²=${lastRes.chi2.toFixed(1)}, p=${lastRes.pValue.toExponential(2)})`,
-          detail: `Across n=${lastRes.n} literal integer counts (SD=${lastRes.sd.toFixed(1)} ≥ 40, span=${lastRes.ordersOfMagnitude.toFixed(2)} decades) in column ${entry.col.letter} ("${entry.col.header}"), terminal digits deviate sharply from uniformity (Beber–Scacco calibrated χ²(9)=${lastRes.chi2.toFixed(2)}, p=${lastRes.pValue.toExponential(2)}, 0/5 share=${(lastRes.freq05 * 100).toFixed(1)}% vs 20% expected). Verify whether counts were rounded, heaped, or hand-entered.`,
+          detail: `Across n=${lastRes.n} literal integer counts (SD=${lastRes.sd.toFixed(1)} ≥ 40, span=${lastRes.ordersOfMagnitude.toFixed(2)} decades${deffNote}) in column ${entry.col.letter} ("${entry.col.header}"), terminal digits deviate sharply from uniformity (Beber–Scacco calibrated χ²(9)=${lastRes.chi2.toFixed(2)}, p=${lastRes.pValue.toExponential(2)}, 0/5 share=${(lastRes.freq05 * 100).toFixed(1)}% vs 20% expected). Verify whether counts were rounded, heaped, or hand-entered.`,
           cells: flagged,
           meta: { literalOnly: true },
         });
@@ -3060,6 +3064,10 @@ function analyzeSheets(
         for (const ref of flagged) {
           cellLookup.get(ref)?.flags.push("terminal_digit");
         }
+        const deffNote =
+          penultRes.designEffect > 1.05
+            ? `, N_eff=${penultRes.effectiveN.toFixed(1)}, DEFF=${penultRes.designEffect.toFixed(2)}`
+            : "";
         anomalies.push({
           id: `digit-penult-${sheet.name}-${entry.col.letter}`,
           kind: "terminal_digit",
@@ -3067,7 +3075,7 @@ function analyzeSheets(
           sheet: sheet.name,
           location: `${sheet.name}!${entry.col.letter}:${entry.col.letter}`,
           title: `Non-uniform penultimate digits in count column "${entry.col.header}" (χ²=${penultRes.chi2.toFixed(1)}, p=${penultRes.pValue.toExponential(2)})`,
-          detail: `Across n=${penultRes.n} literal integer counts spanning ${penultRes.ordersOfMagnitude.toFixed(2)} decades (≥ 2.0) in column ${entry.col.letter} ("${entry.col.header}"), penultimate digits deviate sharply from uniformity (Beber–Scacco calibrated χ²(9)=${penultRes.chi2.toFixed(2)}, p=${penultRes.pValue.toExponential(2)}).`,
+          detail: `Across n=${penultRes.n} literal integer counts spanning ${penultRes.ordersOfMagnitude.toFixed(2)} decades (≥ 2.0${deffNote}) in column ${entry.col.letter} ("${entry.col.header}"), penultimate digits deviate sharply from uniformity (Beber–Scacco calibrated χ²(9)=${penultRes.chi2.toFixed(2)}, p=${penultRes.pValue.toExponential(2)}).`,
           cells: flagged,
           meta: { literalOnly: true },
         });
