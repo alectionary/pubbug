@@ -318,7 +318,7 @@ export function PaperDirectory({
           {!publicSource(query) && !/^https?:\/\//i.test(trimmedQuery) && trimmedQuery.length >= 4 && trimmedQuery.length <= 300 && !/\d+\s+(?:of|out of)\s+\d+\s*\(/i.test(trimmedQuery) && <TitleLookup key={query} query={trimmedQuery}/>}
         </div> : <>
         <div className={styles.bar}>
-          <h2 aria-live="polite">{!results.length ? id ? "No matching case or discussion" : "No matching papers" : results.length + (results.length === 1 ? " paper" : " papers")}</h2>
+          <h2 aria-live="polite">{rowsLoading ? "Searching papers…" : !results.length ? id ? "No matching case or discussion" : "No matching papers" : results.length + (results.length === 1 ? " paper" : " papers")}</h2>
           {!id && <div className={styles.filters} role="group" aria-label="Filter papers">
             <a className={styles.passed} href="/passed">Passed checks</a>
             {["All papers","Several cases","Awaiting review","Disputed"].map(name =>
