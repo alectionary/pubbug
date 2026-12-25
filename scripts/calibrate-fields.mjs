@@ -1,15 +1,4 @@
 #!/usr/bin/env node
-/**
- * Field-level negative-control calibration harness for PubBug's Map of Science.
- *
- * Computes exact Clopper-Pearson 95% upper confidence bounds for both in-domain
- * false-positive rates and cross-field bleed across clean control excerpts or a
- * local OA full-text corpus directory.
- *
- * Usage:
- *   node scripts/calibrate-fields.mjs --self-check
- *   node scripts/calibrate-fields.mjs --corpus-dir /path/to/oa-texts [--json out.json]
- */
 
 import fs from "node:fs";
 import path from "node:path";
@@ -99,9 +88,6 @@ function regularizedIncompleteBeta(x, a, b) {
   return 1 - (bt * betacf(b, a, 1 - x)) / b;
 }
 
-/**
- * Exact two-sided 95% Clopper-Pearson upper confidence bound (alpha = 0.05 -> 0.975 quantile).
- */
 export function clopperPearsonUpper95(k, n) {
   if (!Number.isInteger(k) || !Number.isInteger(n) || n <= 0 || k < 0 || k > n) {
     return null;

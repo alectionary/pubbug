@@ -1,10 +1,4 @@
-// Pure-TypeScript chemical structure sanity checker adapted from
 // chembl/ChEMBL_Structure_Pipeline @ d252cd2 (MIT, "Copyright (c) 2019 Greg Landrum"):
-//   - V2000 MOL/SDF parser (atom coordinates, formal charge, bond orders)
-//   - Neutral covalent valence ceiling checks (checker.py)
-//   - Overlapping 2D/3D atomic coordinate detection (checker.py)
-//   - Unstripped multi-fragment / salt detection (standardizer.py / exclude_flag.py)
-//   - Molecular formula & monoisotopic/average MW computation + SMILES syntax/valence checks
 
 import type { CodeAuditFinding } from "./code-audit";
 
@@ -36,7 +30,6 @@ const ATOMIC_WEIGHTS: Record<string, number> = {
   Br: 79.904, I: 126.904,
 };
 
-// Conservative maximum explicit covalent bond-order sum for neutral atoms
 const MAX_NEUTRAL_VALENCE: Record<string, number> = {
   H: 1,
   F: 1,
@@ -124,7 +117,6 @@ export function parseMolV2000(block: string): ParsedMolV2000 | null {
     }
   }
 
-  // Apply M  CHG overrides if present
   for (let i = countsIdx + 1 + nAtoms + nBonds; i < lines.length; i++) {
     const l = lines[i] ?? "";
     if (/^M\s+END/.test(l)) break;
@@ -179,7 +171,6 @@ export function computeMolFormulaAndMw(mol: ParsedMolV2000): {
     }
   }
 
-  // Count connected components
   const visited = new Uint8Array(mol.atoms.length);
   let fragmentCount = 0;
   for (let i = 0; i < mol.atoms.length; i++) {
@@ -199,7 +190,6 @@ export function computeMolFormulaAndMw(mol: ParsedMolV2000): {
     }
   }
 
-  // Hill system formula: C first, H second, then alphabetical
   const keys = Object.keys(counts).toSorted();
   const ordered = [
     ...(counts.C ? ["C"] : []),
@@ -263,7 +253,6 @@ export function checkSmilesSanity(smiles: string): string[] {
   for (const [tag, cnt] of ringCounts) {
     if (cnt % 2 !== 0) issues.push(`Unclosed ring closure digit '${tag}'`);
   }
-  // Obvious hypervalent unbracketed carbon patterns: C(=O)(=O)(=O) or C(C)(C)(C)(C)C
   if (/C(?:\([^)]*\)){4,}[A-Za-z]/.test(s) || /C\(=[A-Z]\)\(=[A-Z]\)\(=[A-Z]\)/.test(s)) {
     issues.push("Explicit valence on neutral carbon exceeds 4");
   }
@@ -309,7 +298,6 @@ export function auditChemStructureFile(file: {
     const mol = parseMolV2000(blockText);
     if (!mol) continue;
 
-    // 1. Valence check
     const bondOrderSum = Array.from({ length: mol.atoms.length }, () => 0);
     for (const b of mol.bonds) {
       const eff = b.order === 4 ? 1.5 : b.order;
@@ -340,7 +328,6 @@ export function auditChemStructureFile(file: {
       });
     }
 
-    // 2. Coordinate overlap check (skip all-zero coordinate templates)
     const hasCoords = mol.atoms.some(
       (a) => Math.abs(a.x) > 1e-4 || Math.abs(a.y) > 1e-4 || Math.abs(a.z) > 1e-4,
     );
@@ -373,7 +360,6 @@ export function auditChemStructureFile(file: {
       }
     }
 
-    // 3. Disconnected unstripped salt / multi-fragment check
     const summary = computeMolFormulaAndMw(mol);
     if (summary.fragmentCount > 1) {
       findings.push({

@@ -1,10 +1,3 @@
-/**
- * Single-source-of-truth registry for all text-level advanced forensic scanners.
- *
- * Pure TypeScript with zero Node-only imports so server routes (`audit.ts`),
- * offline CLI/local dossiers (`local-dossier.ts`), browser Notebook (`notebook/check.ts`),
- * and Forensic Lab (`ForensicLab.tsx`) stay permanently in sync.
- */
 
 import {
   scanAnovaEta,
@@ -67,7 +60,6 @@ export type IsolatedScannerRunner = <T>(
 ) => T;
 
 export const TEXT_ADVANCED_SCANNERS: readonly RegisteredAdvancedScanner[] = [
-  // Core advanced text scanners (10)
   { id: "ml_metrics", scan: scanMlMetrics },
   { id: "anova_eta", scan: scanAnovaEta },
   { id: "anova_omega", scan: scanAnovaOmega },
@@ -78,7 +70,6 @@ export const TEXT_ADVANCED_SCANNERS: readonly RegisteredAdvancedScanner[] = [
   { id: "sem_fit", scan: scanSemFitIndices },
   { id: "sem_advanced", scan: scanSemAdvanced },
   { id: "closure_feasibility", scan: scanClosureFeasibility },
-  // Psychometric waves (16)
   { id: "psychometrics", scan: scanPsychometrics },
   { id: "psychometrics_wave2", scan: scanPsychometricsWave2 },
   { id: "psychometrics_wave3", scan: scanPsychometricsWave3 },
@@ -95,7 +86,6 @@ export const TEXT_ADVANCED_SCANNERS: readonly RegisteredAdvancedScanner[] = [
   { id: "psychometrics_wave14_effects", scan: scanPsychometricsWave14Effects },
   { id: "psychometrics_wave15_mixture", scan: scanPsychometricsWave15Mixture },
   { id: "psychometrics_wave16_corr", scan: scanPsychometricsWave16Corr },
-  // Field-specific Map-of-Science suites (18)
   { id: "field_industrial_eng", scan: scanIndustrialEngineering },
   { id: "field_sociology", scan: scanFieldSociology },
   { id: "field_personality_psych", scan: scanFieldPersonalityPsych },
@@ -114,7 +104,6 @@ export const TEXT_ADVANCED_SCANNERS: readonly RegisteredAdvancedScanner[] = [
   { id: "field_physics_astro", scan: scanFieldPhysicsAstro },
   { id: "field_ee_cheme_sys", scan: scanFieldEeChemeSys },
   { id: "field_bayesian_trials", scan: scanFieldBayesianTrials },
-  // Genomics accession QC (ffq)
   { id: "genomics_accessions", scan: scanGenomicsAccessions },
 ];
 

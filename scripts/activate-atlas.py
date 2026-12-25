@@ -1,0 +1,141 @@
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+ROOT = Path("/opt/pubbug-web")
+CONFIG = "/etc/caddy/Caddyfile"
+PORTS = ("3279", "3280")
+
+
+def run(*args):
+    subprocess.run(args, check=True)
+
+
+def link(path, target):
+    temporary = path.with_name(path.name + ".next")
+    temporary.unlink(missing_ok=True)
+    temporary.symlink_to(target)
+    temporary.replace(path)
+
+
+def unit(port):
+    return f"pubbug-web@{port}.service"
+
+
+def fetch(base, path):
+    return subprocess.check_output([
+        "curl", "--noproxy", "*", "--resolve", "pubbug.org:443:127.0.0.1",
+        "-fsS", "--max-time", "15", "--connect-timeout", "2",
+        "--write-out", "%{response_code}", base + path,
+    ])
+
+
+def check(base, path):
+    data = fetch(base, path)
+    if not data.endswith(b"200") or len(data) == 3:
+        raise ValueError(f"{path} failed with HTTP {data[-3:]!r}")
+    return data[:-3]
+
+
+def ready(base, sha, attempts=8):
+    for attempt in range(attempts):
+        try:
+            if json.loads(check(base, "/api/version"))["sha"] != sha:
+                raise ValueError("Unexpected PubBug revision")
+            check(base, "/")
+            community = json.loads(check(base, "/api/community"))
+            if not all(isinstance(community[k], list) for k in ("queue", "comments", "reviews")):
+                raise ValueError("Invalid community response")
+            return
+        except (subprocess.CalledProcessError, ValueError, TypeError, KeyError):
+            if attempt + 1 == attempts:
+                raise
+            time.sleep(1)
+
+
+def routed(port, sha):
+    headers = subprocess.check_output([
+        "curl", "--noproxy", "*", "-fsS", "--max-time", "5", "-D", "-", "-o", "/dev/null",
+        "http://127.0.0.1:3278/api/version",
+    ]).decode().lower().splitlines()
+    if f"x-pubbug-port: {port}" not in headers:
+        raise RuntimeError("Caddy is serving an unexpected PubBug slot")
+    ready("https://pubbug.org", sha, 2)
+
+
+def prepare(slot, release, sha):
+    slot.mkdir(parents=True, exist_ok=True)
+    (slot / "upstream.caddy").write_text(f"to 127.0.0.1:{slot.name}\n")
+    (release / "release.env").write_text(f"PUBBUG_SHA={sha}\n")
+    static = release / ".next/static"
+    snapshot = slot / "static"
+    if snapshot.exists():
+        shutil.rmtree(snapshot)
+    shutil.copytree(static, snapshot)
+    previous = ROOT / "active/static"
+    if previous.exists():
+        run("cp", "-an", str(previous) + "/.", static)
+    link(slot / "release", release)
+
+
+def activate(sha, release):
+    if (release.parent != ROOT or release.is_symlink() or
+            not re.fullmatch(r"[a-f0-9]{40}\.[A-Za-z0-9]{8}", release.name) or
+            release.name[:40] != sha or (release / "revision").read_text().strip() != sha or
+            not (release / "server.js").is_file() or release.stat().st_uid != os.geteuid() or release.stat().st_mode & 0o022):
+        raise ValueError("Unexpected release directory")
+    active = ROOT / "active"
+    previous = active.resolve(strict=True)
+    old = previous.name
+    if old not in PORTS or previous != ROOT / "slots" / old or (ROOT / "current").readlink() != Path("active/release"):
+        raise ValueError("Inconsistent PubBug slot layout")
+    current = (previous / "release").resolve(strict=True)
+    if release == current:
+        raise ValueError("Cannot deploy over the serving release")
+    prior = (current / "revision").read_text().strip()
+    routed(old, prior)
+    new = next(port for port in PORTS if port != old)
+    slot = ROOT / "slots" / new
+    run("systemctl", "stop", unit(new))
+    prepare(slot, release, sha)
+    reload_started = False
+    try:
+        run("systemctl", "enable", "--now", unit(new))
+        ready("http://127.0.0.1:" + new, sha, 20)
+        print(f"Candidate {sha} ready on {new}", flush=True)
+        link(active, slot)
+        run("python3", "/usr/local/sbin/atlas-https-bind-check.py", CONFIG)
+        run("caddy", "validate", "--config", CONFIG)
+        reload_started = True
+        run("systemctl", "reload", "caddy")
+        routed(new, sha)
+    except BaseException:
+        if active.resolve() != previous:
+            link(active, previous)
+            if reload_started:
+                run("systemctl", "reload", "caddy")
+            routed(old, prior)
+        run("systemctl", "disable", "--now", unit(new))
+        raise
+    print(f"Caddy verified {sha} on {new}, draining {old}", flush=True)
+    time.sleep(10)
+    run("systemctl", "disable", "--now", unit(old))
+
+
+def interrupted(signum, frame):
+    raise InterruptedError(signum)
+
+
+if __name__ == "__main__":
+    for sig in (signal.SIGHUP, signal.SIGTERM):
+        signal.signal(sig, interrupted)
+    with (ROOT / ".deploy.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        activate(sys.argv[1], Path(sys.argv[2]))

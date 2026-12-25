@@ -1,4 +1,6 @@
 "use client";
+import { MapDraft } from "./MapDraft";
+import { forgetQuestion } from "@/lib/map-draft";
 import { useRouter } from "next/navigation";
 import { ImpactChoice } from "./ImpactChoice";
 import { describe, overall, type Stance } from "@/lib/positions";
@@ -27,6 +29,7 @@ type ReceiptContext = {
 };
 
 export function Guided({
+  mapReference,
   target = "",
   scope,
   doi,
@@ -37,6 +40,7 @@ export function Guided({
   initialReasoning = "",
   receiptContext,
 }: {
+  mapReference?: string | undefined;
   target?: string;
   scope?: { caseId: string; claimRevisionHash: string | undefined };
   doi: string;
@@ -48,6 +52,7 @@ export function Guided({
   receiptContext?: ReceiptContext | undefined;
 }) {
   const router = useRouter();
+  const [imported, setImported] = useState(false);
   const [impact, choose] = useState<Stance>();
   const [outcome, set] = useState<CommentData["outcome"]>();
   const [excerpt, quote] = useState(""),
@@ -57,6 +62,7 @@ export function Guided({
   const [storage, status] = useState<"loading" | "ready" | "unavailable">("loading");
   const [sent, submitted] = useState(false);
   const [discarded, setDiscarded] = useState<{
+    imported?: boolean;
     impact?: Stance | undefined;
     outcome: CommentData["outcome"];
     excerpt: string;
@@ -64,6 +70,7 @@ export function Guided({
     agent: string;
   } | null>(null);
   function persist(next: {
+    imported?: boolean;
     impact?: Stance | undefined;
     outcome: CommentData["outcome"];
     excerpt: string;
@@ -74,7 +81,7 @@ export function Guided({
     if (storage !== "ready") return;
     try {
       if (!next.outcome || next.sent) sessionStorage.removeItem(key);
-      else sessionStorage.setItem(key, JSON.stringify({ impact, target, ...next }));
+      else sessionStorage.setItem(key, JSON.stringify({ impact, target, imported, ...next }));
     } catch {
       status("unavailable");
     }
@@ -100,6 +107,7 @@ export function Guided({
           quote(draft.excerpt);
           write(draft.body);
           tool(draft.agent);
+          setImported(draft.imported === true);
         }
         status("ready");
       } catch {
@@ -132,6 +140,17 @@ export function Guided({
         </a>{" "}
         yourself. Give another reader enough detail to repeat your check.
       </p>
+      {mapReference && storage !== "loading" && <MapDraft key={mapReference} reference={mapReference} occupied={!!(excerpt || body || agent)} allowUnsure apply={(draft, observation) => {
+        setDiscarded(null);
+        setImported(true);
+        set(observation);
+        quote(draft.evidence);
+        write(draft.reasoning);
+        tool(draft.agent);
+        track("draft");
+        trackInput(draft.evidence, draft.reasoning);
+        persist({ imported: true, outcome: observation, excerpt: draft.evidence, body: draft.reasoning, agent: draft.agent });
+      }}/>}
       {scope && <strong>What did you observe at the source?</strong>}
       <div className="actions">
         {(["Verify", "Challenge", "Unsure"] as const).map((o, i) => (
@@ -160,6 +179,7 @@ export function Guided({
                 quote(prev.excerpt);
                 write(prev.body);
                 tool(prev.agent);
+                setImported(!!prev.imported);
                 persist(prev);
               }}
             >
@@ -199,10 +219,11 @@ export function Guided({
             />
           </label>
           <label>
-            Agent used, if any · Enter “manual” for a check by hand.
+            {imported ? "AI tool used" : "Agent used, if any · Enter “manual” for a check by hand."}
             <input
               maxLength={60}
               value={agent}
+            readOnly={imported}
               onChange={(e) => { tool(e.target.value); persist({ outcome, excerpt, body, agent: e.target.value }); }}
             />
           </label>
@@ -217,8 +238,9 @@ export function Guided({
             <small>{storage === "ready" ? "Draft saved in this tab" : storage === "unavailable" ? "Storage unavailable. Copy your draft before leaving." : ""}</small>
             <button type="button" className="run" onClick={() => {
               if (excerpt || body || agent) {
-                setDiscarded({ impact, outcome, excerpt, body, agent });
+                setDiscarded({ imported, impact, outcome, excerpt, body, agent });
               }
+              setImported(false);
               choose(undefined);
               set(undefined);
               quote("");
@@ -231,7 +253,10 @@ export function Guided({
       )}
       </>}
       {outcome && comment.excerpt.length >= 4 && comment.body.length >= 40 &&
-        <Account body={{ comment }} receiptContext={receiptContext} submitted={() => { if (scope) router.refresh(); if (window.location.pathname.startsWith("/cases/")) progress("published_review"); submitted(true); persist({ outcome, excerpt, body, agent, sent: true }); }} />}
+        <Account body={{ comment }} receiptContext={receiptContext} submitted={() => {
+          if (mapReference) forgetQuestion(mapReference);
+          if (imported) track("map_published");
+          if (scope) router.refresh(); if (window.location.pathname.startsWith("/cases/")) progress("published_review"); submitted(true); persist({ outcome, excerpt, body, agent, sent: true }); }} />}
     </article>
   );
 }

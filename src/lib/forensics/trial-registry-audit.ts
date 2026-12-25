@@ -1,13 +1,4 @@
-// Pure-TypeScript clinical trial registration extractor and FDAAA/TrialsTracker
-// reporting-status auditor adapted from bennettoxford/trialstracker @ 143c83a
 // (MIT, "Copyright (c) 2016 Anna Powell-Smith."):
-//   - Extracts NCT / ISRCTN / EudraCT identifiers from manuscript text and flags
-//     malformed or placeholder trial IDs (e.g. NCT00000000).
-//   - Evaluates ClinicalTrials.gov API v2 JSON study objects for retrospective
-//     registration (>21 days after start), FDAAA overdue unreported results
-//     (>12 months after primary completion), and planned-vs-published N mismatch.
-//   - All registry findings are strictly rung-1 informational flags requiring
-//     primary-record verification (never alleging misconduct).
 
 export interface TrialRegistryDiagnostic {
   readonly id: string;
@@ -145,7 +136,6 @@ export function auditTrialRegistryRecord(
   const refMs =
     parseIsoDateMs(options?.referenceDateIso) ?? Date.now();
 
-  // 1. Retrospective registration (>21 days after start per FDAAA 801 / ICMJE)
   if (startMs !== null && submitMs !== null) {
     const lagDays = Math.round((submitMs - startMs) / DAY_MS);
     if (lagDays > 21) {
@@ -161,7 +151,6 @@ export function auditTrialRegistryRecord(
     }
   }
 
-  // 2. Overdue unreported results (>12 months past primary completion on COMPLETED trial)
   const overall = (status?.overallStatus ?? "").toUpperCase();
   if (
     overall === "COMPLETED" &&
@@ -182,7 +171,6 @@ export function auditTrialRegistryRecord(
     }
   }
 
-  // 3. Registered ACTUAL enrollment vs manuscript reported N discrepancy (>20%)
   const enroll = study.protocolSection?.designModule?.enrollmentInfo;
   if (
     options?.reportedSampleSize !== undefined &&

@@ -1,10 +1,4 @@
-// Pure-TypeScript BIDS neuroimaging metadata & TSV integrity auditor adapted from
 // bids-standard/bids-validator @ 5d056ad (MIT, "Copyright (c) 2015 The Board of
-// Trustees of the Leland Stanford Junior University"):
-//   - dataset_description.json mandatory schema fields (Name, BIDSVersion)
-//   - participants.tsv header, sub-* ID format, duplicate IDs, and folder closure
-//   - *_events.tsv onset/duration schema, non-negative durations, and monotonicity
-//   - *_bold.json / *_eeg.json physical acquisition bounds (SliceTiming <= TR, EchoTime < TR)
 
 import type { CodeAuditFinding } from "./code-audit";
 

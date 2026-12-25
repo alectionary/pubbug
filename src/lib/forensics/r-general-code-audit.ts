@@ -55,7 +55,6 @@ export function auditRGeneralCodeFile(file: {
     const code = (lines[i] ?? "").replace(/#.*$/, "").trim();
     if (!code) continue;
 
-    // 1. Classic R factor-to-numeric coercion bug: as.numeric(factor_var) without as.character()
     const directFac = /\bas\.numeric\s*\(\s*(?:as\.)?factor\s*\(/.test(code);
     let coercedVar: string | null = null;
     if (!directFac && /\bas\.numeric\s*\(/.test(code) && !/\bas\.character\s*\(/.test(code)) {
@@ -82,7 +81,6 @@ export function auditRGeneralCodeFile(file: {
       });
     }
 
-    // 2. Pre-split preprocessing / scaling / SMOTE leakage in caret / tidymodels / base R
     const upcomingSplit = splitLines.find((s) => s > i);
     if (upcomingSplit !== undefined) {
       const preSplitHit =
@@ -102,7 +100,6 @@ export function auditRGeneralCodeFile(file: {
       }
     }
 
-    // 3. Omics DESeq2/edgeR raw p-value mislabeled/filtered as FDR/padj
     if (/\b(?:DESeq2?|edgeR|limma|topTable|exactTest|glmQLFTest)\b/.test(code)) {
       hasOmicsPkg = true;
     }
@@ -118,7 +115,6 @@ export function auditRGeneralCodeFile(file: {
       rawPFilterSnippet = code.slice(0, 160);
     }
 
-    // 4. `set.seed()` inside model-fitting loop
     if (/^\s*for\s*\(/.test(code)) {
       inLoop = true;
       loopStart = i + 1;

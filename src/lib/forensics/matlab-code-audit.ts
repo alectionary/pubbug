@@ -4,7 +4,6 @@ const MATLAB_EXT_RE = /\.m$/i;
 
 export function isMatlabFile(name: string, content: string): boolean {
   if (MATLAB_EXT_RE.test(name)) {
-    // Avoid Objective-C .m files
     if (/@interface\b|@implementation\b|#import\s+</.test(content)) return false;
     return true;
   }
@@ -39,7 +38,6 @@ export function auditMatlabCodeFile(file: {
 
     const upcomingSplit = splitLines.find((s) => s > i);
 
-    // 1. Pre-split preprocessing / feature selection before cvpartition
     if (upcomingSplit !== undefined) {
       if (
         /\b(?:zscore|normalize|pca|mapminmax|mapstd|rankfeatures|fscmrmr|fscchi2|relieff)\s*\(/.test(
@@ -59,7 +57,6 @@ export function auditMatlabCodeFile(file: {
         });
       }
 
-      // 2. Non-causal zero-phase `filtfilt` across full signal before split
       if (/\bfiltfilt\s*\(/.test(code) && !/\b(?:train|epoch|trial)\b/i.test(code)) {
         findings.push({
           id: `matlab-filtfilt-${file.name}-${i + 1}`,
@@ -74,7 +71,6 @@ export function auditMatlabCodeFile(file: {
       }
     }
 
-    // 3. Circular ROI / voxel / channel selection ("double-dipping") before classifier fit
     const selMatch = code.match(
       /^([a-zA-Z]\w*)\s*=\s*(?:find\s*\()?\s*(?:p|pval|pvals|p_val|p_values)\s*<\s*0?\.\d+/i,
     );

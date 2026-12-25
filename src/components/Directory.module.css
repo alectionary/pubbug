@@ -9,7 +9,7 @@
   margin: 0 auto clamp(12px, 2vw, 24px);
   text-align: center;
 }
-.finder h1, .story h3, .row strong, .bar h2 {
+.finder h1, .finder h2, .story h3, .row strong, .bar h2 {
   font: 500 clamp(31px, 5vw, 54px)/1.08 var(--serif);
   letter-spacing: -.025em;
   text-wrap: pretty;
@@ -185,3 +185,6 @@
 .readChoice {display:flex;align-items:baseline;gap:0 20px;flex-wrap:wrap}
 .readChoice .resultLink {flex:1 1 420px;min-width:0;overflow-wrap:anywhere}
 .worksheet {display:inline-flex;align-items:center;min-height:44px;font:550 14px var(--sans);color:var(--green-dark);text-underline-offset:4px}
+
+.finder h2 {font-size:clamp(29px,3vw,36px)}
+.tools > button:first-child {color:var(--green-dark);font-weight:650}

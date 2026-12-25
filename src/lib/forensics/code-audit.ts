@@ -69,7 +69,18 @@ export interface CodeAuditFinding {
     | "chem_mol_valence_violation"
     | "chem_mol_atom_overlap"
     | "chem_mol_disconnected_salt"
-    | "chem_smiles_syntax_or_valence";
+    | "chem_smiles_syntax_or_valence"
+    | "reproai_absolute_path"
+    | "reproai_parent_dir_escape"
+    | "reproai_unpinned_git_install"
+    | "reproai_llm_provenance_incomplete"
+    | "reproai_stata_console_prompt"
+    | "reproai_stata_hash_comment"
+    | "reproai_stata_empty_cd"
+    | "reproai_stata_reghdfe_iv_syntax"
+    | "reproai_stata_rdrobust_deprecated_bw"
+    | "reproai_r_deprecated_package"
+    | "reproai_r_nonreproducible_dopar";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   title: string;
   snippet: string;

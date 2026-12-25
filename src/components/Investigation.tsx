@@ -64,7 +64,7 @@ export function Investigation({items,live}:{items:Finding[];live:boolean}) {
           </div>}
         </> : mode==="agent" ? <>
           <p>Ask your agent to repeat the check and test another explanation. Inspect its sources before sharing a result.</p>
-          <div className={s.links}>{["Codex","Claude"].map(name=><a key={name} className="cta" onClick={()=>count("agent_open")} href={studioLink(item.slug)+"&agent="+name.toLowerCase()+"#load"}>Open in {name}</a>)}</div>
+          <div className={s.links}>{([["codex","Codex"],["claude","Claude"],["gemini","Gemini"],["grok","Grok Build"],["agy","Antigravity"]] as const).map(([agent,name])=><a key={agent} className="cta" onClick={()=>count("agent_open")} href={studioLink(item.slug)+"&agent="+agent+"#load"}>Open in {name}</a>)}</div>
         </> : <>
           <p>{item.question}</p><p>Start at {item.location}. Write down what you find before comparing it with the original check.</p>
           <a className="cta" href={item.path+item.target}>Compare the evidence</a>

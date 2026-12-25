@@ -319,6 +319,45 @@ test("Disjoint -FP lane hardening (grim.ts & inline-stats.ts): eliminates scient
   assert.ok(scanInlineStats(trueBadPairedT).some((f) => f.detector === "inline_paired_t_bounds"));
 });
 
+test("chem_bet_porosity & chem_gibbs_vant_hoff: suppress Micromeritics t-plot negative-intercept FPs (PMC13164738) and negated (-) ΔS° headers (PMC12769694) while preserving true TPs", () => {
+  const pmc13164738Table1 = [
+    "Table 1. The parameters of N2 adsorption-desorption isotherm.",
+    "Sample\tS_BET (m²/g)\tS_micro (m²/g)\tS_ext (m²/g)\tV_total (cm³/g)\tD_average (nm)",
+    "BBC\t49.44\t-\t63.01\t0.10\t8.01",
+    "WSBC\t24.49\t4.57\t19.92\t0.04\t6.14",
+    "RSBC\t496.77\t446.60\t50.17\t0.31\t2.50",
+  ].join("\n");
+  assert.equal(scanChemBetPorosity(pmc13164738Table1).length, 0);
+
+  const trueBadSextLargeOvershoot = [
+    "Table 1. N2 adsorption-desorption parameters",
+    "Sample\tS_BET (m²/g)\tS_micro (m²/g)\tS_ext (m²/g)\tV_total (cm³/g)\tD_average (nm)",
+    "BadOvershoot\t49.44\t-\t95.00\t0.10\t8.01",
+    "BadHighArea\t250.0\t-\t310.0\t0.40\t6.40",
+    "BadPositiveMicro\t49.44\t15.00\t63.01\t0.10\t8.01",
+    "BadMicroporous\t49.44\t-\t63.01\t0.02\t1.90",
+  ].join("\n");
+  const betHits = scanChemBetPorosity(trueBadSextLargeOvershoot);
+  assert.equal(betHits.length, 4);
+  assert.ok(betHits.every((h) => h.detector === "chem_bet_porosity" && /S_ext > S_BET/.test(h.label)));
+
+  const pmc12769694Table3 = [
+    "Table 3. Thermodynamic parameters for MB adsorption onto natural zeolite.",
+    "Dye\tΔH° (kJ/mol)\t(-) ΔS° (J/mol.K)\tΔG° (kJ/mol)\t\t",
+    "\t\t\t298 K\t308 K\t318 K",
+    "MB\t-44.081\t64.65\t-24.85\t-24.08\t-23.56",
+  ].join("\n");
+  assert.equal(scanChemGibbsVantHoff(pmc12769694Table3).length, 0);
+
+  const trueBadNegHeaderGibbs = [
+    "Table 3. Thermodynamic parameters for adsorption",
+    "Dye\tΔH° (kJ/mol)\t(-) ΔS° (J/mol.K)\tΔG° (kJ/mol)\t\t",
+    "\t\t\t298 K\t308 K\t318 K",
+    "MB\t-44.081\t64.65\t-63.35\t-64.00\t-64.64",
+  ].join("\n");
+  assert.equal(scanChemGibbsVantHoff(trueBadNegHeaderGibbs).length, 3);
+});
+
 test("field-chemistry-materials.ts: pure MIT TypeScript with zero external imports and zero inline comments", () => {
   const srcPath = path.resolve(import.meta.dirname, "../src/lib/forensics/field-chemistry-materials.ts");
   const src = fs.readFileSync(srcPath, "utf8");

@@ -43,7 +43,6 @@ export function auditStataCodeFile(file: {
     const code = rawLine.replace(/\/\/.*$/, "").trim();
     if (!code || code.startsWith("*") || code.startsWith("/*")) continue;
 
-    // 1. Stata missing-as-infinity trap: `if x > 0` without `< .` or `!missing(x)`
     const gtMatch = code.match(
       /\b(?:gen(?:erate)?|replace|keep|drop|egen)\b[^#\n]*?\bif\s+([a-zA-Z_]\w*)\s*(>=?)\s*(-?\d+(?:\.\d+)?)\b(?!\s*&\s*(?:!?\s*(?:mi|missing)\s*\(\s*\1\s*\)|\1\s*(?:<|!=|~=)\s*\.))/i,
     );
@@ -67,7 +66,6 @@ export function auditStataCodeFile(file: {
       }
     }
 
-    // 2. Hardcoded single-row data edit: `replace var = literal in 42`
     const rowReplace = code.match(
       /^\s*replace\s+([a-zA-Z_]\w*)\s*=\s*(-?\d+(?:\.\d+)?|"[^"]*")\s+in\s+(\d+(?:\/\d+)?)\s*$/i,
     );
@@ -88,7 +86,6 @@ export function auditStataCodeFile(file: {
       }
     }
 
-    // 3. Full-sample `egen std()/mean()` before train/test split
     const upcomingSplit = splitLineIndices.find((idx) => idx > i);
     if (
       upcomingSplit !== undefined &&
@@ -107,7 +104,6 @@ export function auditStataCodeFile(file: {
       });
     }
 
-    // 4. `set seed` inside a loop containing estimation commands
     if (LOOP_START_RE.test(code)) {
       inLoop = true;
       loopStartLine = i + 1;

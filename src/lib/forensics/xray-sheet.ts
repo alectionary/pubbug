@@ -2965,7 +2965,6 @@ function analyzeSheets(
       }
     }
 
-    // Calibrated count-table & coarse-fraction forensics (ElectionForensics.jl)
     const eligibleIntCols: Array<{
       col: (typeof numericCols)[number];
       intMap: Map<number, number>;

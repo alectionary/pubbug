@@ -1,5 +1,114 @@
-import { auditMlCodeFiles, type CodeAuditReport } from "./code-audit";
+import {
+  auditMlCodeFiles,
+  extractNotebookCode,
+  type CodeAuditFinding,
+  type CodeAuditReport,
+} from "./code-audit";
 import { isLikelyBidsFile } from "./bids-audit";
+import {
+  auditReplicationScript,
+  type ReplicationDiagnostic,
+} from "./replication-sensitivity";
+
+type WiredReproAiRule = Extract<
+  CodeAuditFinding["rule"],
+  | "reproai_absolute_path"
+  | "reproai_parent_dir_escape"
+  | "reproai_unpinned_git_install"
+  | "reproai_llm_provenance_incomplete"
+  | "reproai_stata_console_prompt"
+  | "reproai_stata_hash_comment"
+  | "reproai_stata_empty_cd"
+  | "reproai_stata_reghdfe_iv_syntax"
+  | "reproai_stata_rdrobust_deprecated_bw"
+  | "reproai_r_deprecated_package"
+  | "reproai_r_nonreproducible_dopar"
+>;
+
+const WIRED_REPROAI_RULES: Record<WiredReproAiRule, { title: string; severity: CodeAuditFinding["severity"] }> = {
+  reproai_absolute_path: {
+    title: "Hardcoded machine-specific path breaks portability",
+    severity: "HIGH",
+  },
+  reproai_parent_dir_escape: {
+    title: "Multi-level parent path escapes repository root",
+    severity: "MEDIUM",
+  },
+  reproai_unpinned_git_install: {
+    title: "Unpinned Git package installation",
+    severity: "MEDIUM",
+  },
+  reproai_llm_provenance_incomplete: {
+    title: "LLM API/data usage missing pinned model snapshot or generation parameters",
+    severity: "MEDIUM",
+  },
+  reproai_stata_console_prompt: {
+    title: "Stata interactive console prompt artifact halts batch execution",
+    severity: "HIGH",
+  },
+  reproai_stata_hash_comment: {
+    title: "Invalid '#' comment syntax in Stata script",
+    severity: "HIGH",
+  },
+  reproai_stata_empty_cd: {
+    title: "Empty placeholder cd \"\" requires manual edit",
+    severity: "HIGH",
+  },
+  reproai_stata_reghdfe_iv_syntax: {
+    title: "Invalid reghdfe parenthesized IV syntax (requires ivreghdfe)",
+    severity: "HIGH",
+  },
+  reproai_stata_rdrobust_deprecated_bw: {
+    title: "Deprecated rdrobust bwselect(CCT|IK) option",
+    severity: "HIGH",
+  },
+  reproai_r_deprecated_package: {
+    title: "Archived/retired R package cannot install from CRAN",
+    severity: "HIGH",
+  },
+  reproai_r_nonreproducible_dopar: {
+    title: "Parallel %dopar% loop lacks reproducible doRNG stream",
+    severity: "MEDIUM",
+  },
+};
+
+function isWiredReproAiRule(checkType: string): checkType is WiredReproAiRule {
+  return Object.prototype.hasOwnProperty.call(WIRED_REPROAI_RULES, checkType);
+}
+
+export function auditReplicationFindingsForGithub(
+  files: Array<{ name: string; content: string }>,
+): CodeAuditFinding[] {
+  const out: CodeAuditFinding[] = [];
+  for (const f of files) {
+    if (!/\.(?:py|ipynb|r|do)$/i.test(f.name)) continue;
+    const diags: ReplicationDiagnostic[] = auditReplicationScript({
+      path: f.name,
+      content: f.content,
+    });
+    const codeText = f.name.toLowerCase().endsWith(".ipynb")
+      ? extractNotebookCode(f.content)
+      : f.content;
+    const codeLines = codeText.split(/\r?\n/);
+    for (const d of diags) {
+      if (!isWiredReproAiRule(d.checkType)) continue;
+      const meta = WIRED_REPROAI_RULES[d.checkType];
+      const lineNo = d.line ?? 1;
+      const snippet = (codeLines[lineNo - 1] ?? d.message).trim().slice(0, 160);
+      out.push({
+        id: `${d.checkType}-${f.name}-${lineNo}-${out.length + 1}`,
+        file: f.name,
+        line: lineNo,
+        rule: d.checkType,
+        severity: meta.severity,
+        title: meta.title,
+        snippet,
+        explanation: `${d.message} (reproai/reproai rule).`,
+      });
+    }
+  }
+  return out;
+}
 
 export interface ParsedGithubTarget {
   owner: string;
@@ -177,6 +286,7 @@ export async function auditGithubRepository(
     ? `${gh.owner}/${gh.repo}@${branch}/${gh.subdir}`
     : `${gh.owner}/${gh.repo}@${branch}`;
   const report = auditMlCodeFiles(sortedFiles, sourceLabel);
+  report.findings.push(...auditReplicationFindingsForGithub(sortedFiles));
   return {
     status: 200,
     report,

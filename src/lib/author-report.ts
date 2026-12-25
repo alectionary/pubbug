@@ -1,3 +1,4 @@
+import { changes as compareLocal, concerns, coverageNotes, type Checks } from "../app/author-review/results";
 import { mapText } from "./evidence-map";
 import { derive } from "./author-derivation";
 import { replay } from "./author-arithmetic";
@@ -116,7 +117,26 @@ function math(result: string, work: ReturnType<typeof derive>) {
   return '<div class="math">' + rows.join("") + "</div>";
 }
 
-export function formattedReview(v: Version, previous: Issue[], draft: number) {
+function localResults(files: Source[], checks: Checks, previous: ReturnType<typeof concerns> | undefined) {
+  const review = concerns(checks, files);
+  const delta = previous && compareLocal(previous, review);
+  const show = (title: string, list: typeof review) => list.length
+    ? heading(title + " · " + list.length) + list.map(row =>
+        tag(row.where) + " " + tag(row.label) + paragraph(row.quote) + paragraph(row.reason) + note(row.advice)
+      ).join("")
+    : "";
+  return section("local", "On-device checks",
+    paragraph(review.length + " to review · " + checks.matches.length + " passed · " + checks.inconclusive + " inconclusive") +
+    (delta ? paragraph(delta.fresh + " new · " + delta.repeated + " repeated · " + delta.missing +
+      " no longer flagged. Missing flags may reflect changes to wording or extraction.") : "") +
+    paragraph(coverageNotes(checks, files).join("\n")) +
+    show("To review", review) + show("Passed", checks.matches) + show("Inconclusive", checks.unresolved));
+}
+
+export function formattedReview(v: Version, previous: Issue[], draft: number, local?: {
+  checks: Checks;
+  previous: ReturnType<typeof concerns> | undefined;
+}) {
   const summary = assessment(v);
   const manuscript = v.files[0];
   if (!manuscript) throw Error("Missing manuscript");
@@ -318,6 +338,7 @@ export function formattedReview(v: Version, previous: Issue[], draft: number) {
       "Findings",
       index.length ? '<ol class="index">' + index.join("") + "</ol>" : "",
     ),
+    local ? localResults(v.files, local.checks, local.previous) : "",
     findings.join(""),
     section(
       "claims",

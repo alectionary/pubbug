@@ -1,0 +1,1549 @@
+[
+  {
+    "doi": "10.1002/ece3.72436",
+    "pmid": "41229702",
+    "pmcid": "PMC12604898",
+    "journal": "Ecology and Evolution",
+    "year": 2025,
+    "title": "Weaning Age in Yunnan Snub-Nosed Monkeys: Effects of Interbirth Interval, Seasonality and Sex-Biased Maternal Investment",
+    "notes": [
+      {
+        "location": "Sec. 3.3 · Nursing durations",
+        "text": "Two denominator cells retain live RAND() formulas, two rows exceed observation time, and all three sex-bias tests reverse.",
+        "detail": "In Data S2 (s004.xlsx), column E (Record duration in hours) is the denominator of formulas H = G/E (nursing frequency) and I = F/E (nursing duration). Cells E749 and E757 contain live =RAND() formulas (cached 0.691 and 0.726 h vs 3 and 5.164 h in Table S2, s002.xlsx). All 1,619 non-zero values in E lie strictly in (0, 10) with 0 of 1,619 exact multiples of 1/3600 h despite stopwatch timing to the nearest second, four exact 15-digit cross-infant duplicates, and three exact-tail integer shifts (+5, −5, +7 h) against s002.xlsx.",
+        "calculation": "Two rows in s004.xlsx list nursing seconds exceeding total observation time: row 94 (1,042 s in 0.281 h = 1,010.6 s) and row 737 (the −7 h shifted row: 889 s in 0.150 h = 541.1 s). Deposited totals (7,840.66 h, 5,527 bouts, 156.75 h nursing in s004; 2,397 refusals in s002) differ from Section 3.1 (5,808.18 h, 7,171, 212.79 h, 2,657). Across paired monthly means for ages 1–23 (E > 0), nursing frequency reverses significantly (F 0.881 vs M 1.057, t = −2.730, p = 0.0122 vs reported F 1.297 > M 1.192, t = 2.081, p < 0.05), nursing duration reverses (F 100.19 vs M 103.49, t = −0.266, p = 0.793 vs p = 0.021) and refusal rate reverses (F 0.518 vs M 0.476, t = 1.318, p = 0.201 vs F 0.692 < M 0.916, t = 3.436, p = 0.002).",
+        "context": "Because the deposited s004 and s002 totals differ from Section 3.1 while Data S1 (s003.xlsx) reproduces the weaning-age and IBI statistics, the uploaded nursing files may not be the exact dataset analyzed for Section 3.3. The original stopwatch logs and analysis scripts could clarify which observation durations entered the published tests.",
+        "anchor": "ece372436-sec-0011",
+        "page": 5,
+        "date": "2026-12-25",
+        "pdfHash": "d9b1548ba761f7d8a0762cd88d95a79ed7dff8f2f28e489487f9e707976b64bc",
+        "workbook": {
+          "label": "Data S2 (s004.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12604898.1/ECE3-15-e72436-s004.xlsx",
+          "hash": "8c61ece7652003b53713f2cbf875ec28ef4b63d92707df822dc73afdce6d0e35",
+          "packages": "NumPy, SciPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "from scipy.stats import ttest_rel",
+            "",
+            "wf4 = load_workbook(\"source.xlsx\", data_only=False)[\"Sheet1\"]",
+            "wv4 = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "wv2 = load_workbook(\"table2.xlsx\", data_only=True)[\"Sheet1\"]",
+            "rands = [wf4.cell(r, 5).coordinate for r in range(2, wf4.max_row + 1) if wf4.cell(r, 5).value == \"=RAND()\"]",
+            "v4 = list(wv4.iter_rows(values_only=True))[1:]",
+            "v2 = list(wv2.iter_rows(values_only=True))[1:]",
+            "nz = np.array([float(r[4]) for r in v4 if isinstance(r[4], (int, float)) and r[4] > 0])",
+            "sec = int(np.sum(np.abs(nz * 3600 - np.round(nz * 3600)) < 1e-4))",
+            "imp = [i for i, r in enumerate(v4, 2) if isinstance(r[4], (int, float)) and isinstance(r[5], (int, float)) and r[5] > r[4] * 3600]",
+            "fh, mh, fi, mi, fr, mr = [], [], [], [], [], []",
+            "for age in range(1, 24):",
+            "    f4 = [r for r in v4 if r[1] == \"雌\" and r[3] == age and isinstance(r[4], (int, float)) and r[4] > 0]",
+            "    m4 = [r for r in v4 if r[1] == \"雄\" and r[3] == age and isinstance(r[4], (int, float)) and r[4] > 0]",
+            "    fh.append(np.mean([float(r[7]) for r in f4])); mh.append(np.mean([float(r[7]) for r in m4]))",
+            "    fi.append(np.mean([float(r[8]) for r in f4])); mi.append(np.mean([float(r[8]) for r in m4]))",
+            "    f2 = [r for r in v2 if r[1] == \"雌\" and r[4] == age and isinstance(r[5], (int, float)) and r[5] > 0]",
+            "    m2 = [r for r in v2 if r[1] == \"雄\" and r[4] == age and isinstance(r[5], (int, float)) and r[5] > 0]",
+            "    fr.append(np.mean([float(r[7]) for r in f2])); mr.append(np.mean([float(r[7]) for r in m2]))",
+            "th, ph = ttest_rel(fh, mh); ti, pi = ttest_rel(fi, mi); tr, pr = ttest_rel(fr, mr)",
+            "print(f\"RAND={rands}, sec={sec}/{len(nz)}, impossible={imp}, freq t={th:.3f} p={ph:.4f}, dur t={ti:.3f} p={pi:.4f}, ref t={tr:.3f} p={pr:.4f}\")"
+          ],
+          "comparison": {
+            "label": "Table S2 (s002.xlsx)",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12604898.1/ECE3-15-e72436-s002.xlsx",
+            "hash": "8e87f61d915f9cd52e41b7368af8fb2c0e3639e40c6886e1fe494b47c9021fbe"
+          }
+        }
+      },
+      {
+        "location": "Sec. 3.3 · Weaning age by sex",
+        "text": "Data S1 reproduces the overall weaning mean and IBI correlation to six decimals, but gives p = 0.120 rather than 0.751 by sex.",
+        "detail": "In Data S1 (s003.xlsx, n = 68), overall weaning age (18.16 ± 3.46 months) and correlation with interbirth interval (R = 0.525167) match Section 3.1 exactly. Section 3.3 reports male weaning age 18.78 ± 3.20 (n = 36) and female 17.47 ± 3.65 (n = 32), labelled Mean ± SE with p = 0.751.",
+        "calculation": "The printed spreads (3.20 and 3.65) are the sample standard deviations (SEs are 0.53 and 0.65). An independent-samples t-test on Data S1 gives t = 1.575, p = 0.120 (Welch p = 0.123), rather than p = 0.751.",
+        "context": "Both p = 0.120 and p = 0.751 remain above 0.05, so the non-significant weaning-age conclusion does not change. The statistical script could clarify how p = 0.751 was computed.",
+        "anchor": "ece372436-sec-0011",
+        "page": 5,
+        "date": "2026-12-25",
+        "pdfHash": "d9b1548ba761f7d8a0762cd88d95a79ed7dff8f2f28e489487f9e707976b64bc",
+        "workbook": {
+          "label": "Data S1 (s003.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12604898.1/ECE3-15-e72436-s003.xlsx",
+          "hash": "e66ca79e8eee6491ee26b57f2d6e85c44379fab6fdfe952d943d650729e5ef82",
+          "packages": "NumPy, SciPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "from scipy.stats import ttest_ind",
+            "",
+            "ws = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "rows = [r for r in list(ws.iter_rows(values_only=True))[1:] if r[2] is not None]",
+            "wa = np.array([float(r[2]) for r in rows])",
+            "ibi = np.array([float(r[4]) for r in rows])",
+            "m = np.array([float(r[2]) for r in rows if r[3] == 1])",
+            "f = np.array([float(r[2]) for r in rows if r[3] == 2])",
+            "t, p = ttest_ind(m, f, equal_var=True)",
+            "print(f\"All {wa.mean():.2f}+/-{wa.std(ddof=1):.2f}, R={np.corrcoef(wa, ibi)[0,1]:.6f}; M {m.mean():.2f}+/-{m.std(ddof=1):.2f} vs F {f.mean():.2f}+/-{f.std(ddof=1):.2f}, t={t:.4f}, p={p:.4f}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.7717/peerj.21877",
+    "pmid": "43036679",
+    "pmcid": "PMC13770415",
+    "journal": "PeerJ",
+    "year": 2026,
+    "title": "Learning curve analysis of artificial intelligence-assisted ultrasound for teaching popliteal fossa sciatic nerve block to novice anesthesiologists: a pilot randomized educational study",
+    "notes": [
+      {
+        "location": "Appendix Table A1 · Coder timings",
+        "text": "One NumPy uniform sequence around six workbook blocks reproduces all 126 coder timings (63 pairs) and the published ICC.",
+        "detail": "Appendix Table A1 (s002.docx) lists 63 pairs of trainee speaking times described as independent blinded ELAN annotations of a random 20% sample of 315 debriefing sessions, supporting the published ICC(C,1) = 0.86 (95% CI 0.78–0.91) on page 7.",
+        "calculation": "The 63 pair midpoints match six contiguous whole-cohort session blocks from s001.xlsx (AI S1, Conv S2, AI S3, Conv S4, AI S4, Conv S8; 62 of 63 exact and row 63 = 262.8 s). Adding and subtracting np.random.RandomState(123).uniform(-77.7, 77.7, 63) around those 63 workbook durations and rounding to integers reproduces all 63 rows (126 of 126 cells, max error 0; r = 0.999967 vs |r| ≤ 0.16 for seeds 121–125). Table A1 yields ICC(C,1) = 0.859 (95% CI 0.777–0.912), and six pairs differ by 122–150 s, exceeding the Appendix’s >2-minute adjudication rule.",
+        "context": "This check applies to Appendix Table A1 and its reliability statistic; it does not evaluate the primary ultrasound CUSUM learning curves in s001.xlsx. Original ELAN annotation files and the sampling script could clarify how Table A1 was produced.",
+        "anchor": "table-3",
+        "page": 7,
+        "date": "2026-12-25",
+        "pdfHash": "9736d6c19a29b9d90b4405be9da8740b72f46948ef81b2de57711c0e90e33757",
+        "workbook": {
+          "label": "Raw dataset (s001.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13770415.1/peerj-14-21877-s001.xlsx",
+          "hash": "f19cfb365ffeab9f0ca30454724489bf7e4fb344bc7061d82491ff9af38b62f2",
+          "packages": "NumPy, SciPy and openpyxl",
+          "code": [
+            "import xml.etree.ElementTree as ET",
+            "import zipfile",
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "from scipy import stats",
+            "",
+            "ws = load_workbook(\"source.xlsx\", data_only=True)[\"debreifing & active discussion\"]",
+            "vals = list(ws.iter_rows(values_only=True))[1:]",
+            "ai = np.array([float(r[1]) * float(r[5]) * 0.6 for r in vals if r[1] is not None and r[5] is not None])",
+            "conv = np.array([float(r[2]) * float(r[6]) * 0.6 for r in vals if r[2] is not None and r[6] is not None])",
+            "s001_avg = np.concatenate([ai[0:10], conv[11:22], ai[20:30], conv[33:44], ai[30:40], conv[77:88]])",
+            "with zipfile.ZipFile(\"appendix.docx\") as zf:",
+            "    root = ET.fromstring(zf.read(\"word/document.xml\"))",
+            "ns = {\"w\": \"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}",
+            "rows = [[\"\".join(t.text or \"\" for t in tc.findall(\".//w:t\", ns)).strip() for tc in tr.findall(\"w:tc\", ns)] for tr in root.find(\".//w:tbl\", ns).findall(\"w:tr\", ns)][1:]",
+            "a = np.array([int(r[1]) for r in rows])",
+            "b = np.array([int(r[2]) for r in rows])",
+            "d = np.random.RandomState(123).uniform(-77.7, 77.7, 63)",
+            "pa, pb = np.round(s001_avg + d).astype(int), np.round(s001_avg - d).astype(int)",
+            "y = np.column_stack([a, b]).astype(float)",
+            "n, k = y.shape",
+            "msr = k * np.sum((y.mean(1) - y.mean())**2) / (n - 1)",
+            "mse = (np.sum((y - y.mean())**2) - k * np.sum((y.mean(1) - y.mean())**2) - n * np.sum((y.mean(0) - y.mean())**2)) / ((n - 1) * (k - 1))",
+            "icc = (msr - mse) / (msr + (k - 1) * mse)",
+            "f = msr / mse",
+            "lo = (f / stats.f.ppf(0.975, n - 1, n - 1) - 1) / (f / stats.f.ppf(0.975, n - 1, n - 1) + 1)",
+            "hi = (f * stats.f.ppf(0.975, n - 1, n - 1) - 1) / (f * stats.f.ppf(0.975, n - 1, n - 1) + 1)",
+            "print(f\"Exact cells={(pa == a).sum() + (pb == b).sum()}/126, ICC(C,1)={icc:.3f} ({lo:.3f}-{hi:.3f}), >120s={(np.abs(a - b) > 120).sum()}/63\")"
+          ],
+          "comparison": {
+            "label": "Appendix Table A1 (s002.docx)",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13770415.1/peerj-14-21877-s002.docx",
+            "hash": "8e35c46274a8e35d7c5d286dde15dc6e4ce2aa61c7410fa686ab794a2c28b9fc",
+            "filename": "appendix.docx"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.7554/eLife.110703",
+    "pmid": "42765984",
+    "pmcid": "PMC13592816",
+    "journal": "eLife",
+    "year": 2026,
+    "title": "MATR3 is essential for oocyte growth and maturation quality through a dual molecular mechanism",
+    "notes": [
+      {
+        "location": "Fig. 2—supp. 1B · Oocyte diameters",
+        "text": "The seed-42 sequence reported by Audit Science for controls continues through all 50 knockout values (100 of 100).",
+        "detail": "Audit Science finding 6551 reported that all 50 control PD14 oocyte diameters in Fig2-S1B (A2–A51) match NumPy RandomState(42) normal draws. We checked the adjacent knockout column (cKO, B2–B51) in the same source-data workbook.",
+        "calculation": "Drawing 100 standard normal values from NumPy RandomState(42) matches 50 of 50 control values (64 + 5z, draws 0–49) and 50 of 50 knockout values (63 + 6z, draws 50–99) to all two printed decimals (max error 0.0; seeds 41 and 43 match 0 of 50 on both columns). On Fig2-S1C, five of six replicate columns satisfy PrF + GF = TF, while the third cKO column lists 3,425 + 485 = 3,910 against TF 3,905.",
+        "context": "Scanning all ten other Excel source-data files in PMC13592816 returned no additional matches. This check is limited to Figure 2—figure supplement 1 source data; raw PD14 oocyte microscopy measurements could clarify how sheet Fig2-S1B was prepared.",
+        "anchor": "fig2s1",
+        "page": 7,
+        "date": "2026-12-25",
+        "pdfHash": "f02d354e9ecc8a64ed03c3b8e737853e1b73b19eb5436647f5d73a86b21d6a52",
+        "reports": [
+          {
+            "label": "Audit Science",
+            "url": "https://audit.science/finding/6551"
+          }
+        ],
+        "workbook": {
+          "label": "Figure 2—figure supplement 1 source data",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13592816.1/elife-110703-fig2-figsupp1-data1.xlsx",
+          "hash": "6b6fb015811a275700e19296ec8ef279250684409eadbd52c09098fac67444db",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "wb = load_workbook(\"source.xlsx\", data_only=True)",
+            "ws = wb[\"Fig2-S1B\"]",
+            "ctrl = np.array([ws.cell(r, 1).value for r in range(2, 52)], float)",
+            "cko = np.array([ws.cell(r, 2).value for r in range(2, 52)], float)",
+            "z = np.random.RandomState(42).normal(0, 1, 100)",
+            "p_ctrl = np.round(64 + 5 * z[:50], 2)",
+            "p_cko = np.round(63 + 6 * z[50:], 2)",
+            "ws_c = wb[\"Fig2-S1C\"]",
+            "c_sum = int(ws_c.cell(2, 7).value) + int(ws_c.cell(3, 7).value)",
+            "print(f\"Ctrl={(ctrl == p_ctrl).sum()}/50, cKO={(cko == p_cko).sum()}/50, total={(ctrl == p_ctrl).sum() + (cko == p_cko).sum()}/100; Fig2-S1C col7 {c_sum} vs {ws_c.cell(4, 7).value}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1038/s41467-026-79605-3",
+    "pmid": "43108193",
+    "pmcid": "PMC13816937",
+    "journal": "Nature Communications",
+    "year": 2026,
+    "title": "Buried stochastic interfaces enabling depth-multiplexed optical physical unclonable functions",
+    "notes": [
+      {
+        "location": "Fig. 4f–g · 64-device block",
+        "text": "One truncated-normal sequence from NumPy seed 42 reproduces all 2,016 pairs (4,032 matrix cells) in the 64-device block.",
+        "detail": "Earlier reports on Blacklight, Metascience Observatory and Audit Science covered Fig. 4b, Fig. S8g, Fig. S8j and Supplementary Fig. 29a. We checked the 128 × 128 inter-device Hamming-distance matrix in sheet Fig.4f (and identical entries in Fig.4g and Fig.S29a column A).",
+        "calculation": "Drawing 2,016 values from SciPy truncnorm on [0.47, 0.53] with loc = 0.501, scale = 0.006 and NumPy default_rng(42), rounded to five decimals, matches all 2,016 of 2,016 upper-triangle pairs for devices 0–63 (4,032 symmetric matrix cells; seeds 41 and 43 match 2 and 0). Although Methods (page 11) states that the original 64-device values were retained unchanged for Supplementary Fig. 29, Fig.S29a column B (N = 64) has 0 of 2,016 positional matches with the 64-device submatrix of Fig.4f (multiset overlap 893 of 2,016).",
+        "context": "This check does not determine how the remaining 6,112 pairs (j ≥ 64) of Fig.4f or column B of Fig.S29a were obtained. Raw optical readout responses and the analysis script that assembled Source Data could clarify how these sheets were prepared.",
+        "anchor": "Fig4",
+        "page": 7,
+        "date": "2026-12-25",
+        "pdfHash": "abd45c013e1cb5507e4bf7533b5218daeb0ba255347c1f21802391cb8b212632",
+        "reports": [
+          {
+            "label": "Audit Science (#53)",
+            "url": "https://audit.science/finding/53"
+          },
+          {
+            "label": "Audit Science (#7639)",
+            "url": "https://audit.science/finding/7639"
+          },
+          {
+            "label": "Metascience Observatory",
+            "url": "https://metascienceobservatory.org/scaling-forensic-metascience/findings/papers/10.1038--s41467-026-79605-3"
+          },
+          {
+            "label": "Blacklight",
+            "url": "https://blacklight.science/posts/papers-report-rng-data/"
+          }
+        ],
+        "workbook": {
+          "label": "Source Data",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13816937.1/41467_2026_79605_MOESM5_ESM.xlsx",
+          "hash": "8e89cc657f665509d3a46678bbd49d883cd402b677b6514f597e0d9e8690141a",
+          "packages": "NumPy, SciPy and openpyxl",
+          "code": [
+            "from collections import Counter",
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "from scipy.stats import truncnorm",
+            "",
+            "wb = load_workbook(\"source.xlsx\", read_only=True, data_only=True)",
+            "mat = np.array([[float(x) if isinstance(x, (int, float)) else np.nan for x in r] for r in wb[\"Fig.4f\"].iter_rows(values_only=True)])",
+            "upper = np.array([mat[i, j] for i in range(128) for j in range(i + 1, 128)])",
+            "sub64 = np.array([mat[i, j] for i in range(64) for j in range(i + 1, 64)])",
+            "g4 = np.array([r[0] for r in list(wb[\"Fig.4g\"].iter_rows(values_only=True))[1:] if r[0] is not None])",
+            "s29 = list(wb[\"Fig.S29a\"].iter_rows(values_only=True))[1:]",
+            "s29_128 = np.array([r[0] for r in s29 if r[0] is not None])",
+            "s29_64 = np.array([r[1] for r in s29 if len(r) > 1 and r[1] is not None])",
+            "assert np.array_equal(upper, g4) and np.array_equal(upper, s29_128)",
+            "a, b = (0.47 - 0.501) / 0.006, (0.53 - 0.501) / 0.006",
+            "pred = np.round(truncnorm.rvs(a, b, loc=0.501, scale=0.006, size=2016, random_state=np.random.default_rng(42)), 5)",
+            "overlap = sum((Counter(sub64.tolist()) & Counter(s29_64.tolist())).values())",
+            "print(f\"Seed 42 exact={(sub64 == pred).sum()}/2016; S29a col B pos={(sub64 == s29_64).sum()}/2016, multiset={overlap}/2016\")"
+          ]
+        }
+      },
+      {
+        "location": "Fig. 4b & Supp. Fig. 8g · Earlier reports",
+        "text": "We reproduced all 500 seeded values previously reported for Fig. 4b and Supplementary Fig. 8g.",
+        "detail": "Blacklight and Metascience Observatory reported 400 values in sheet Fig.4b and 100 values in sheet Fig.S8g (Audit Science finding 7639 separately reported 100 values in sheet Fig.S8j).",
+        "calculation": "NumPy default_rng(2025).normal(0.5, 0.05, 200) matches 200 of 200 impostor values in Fig.4b; draws 200–399 of default_rng(42).normal(0.02, 0.006) match 200 of 200 genuine values; and default_rng(7).normal(0.95, 0.025, 100) capped at 1.0 matches 100 of 100 values in Fig.S8g.",
+        "context": "These 500 matches repeat the published checks from Blacklight and Metascience Observatory. Raw optical readouts and AFM topography files would be needed to relate these sheets to experimental measurements.",
+        "anchor": "Fig4",
+        "page": 7,
+        "date": "2026-12-25",
+        "pdfHash": "abd45c013e1cb5507e4bf7533b5218daeb0ba255347c1f21802391cb8b212632",
+        "reports": [
+          {
+            "label": "Metascience Observatory",
+            "url": "https://metascienceobservatory.org/scaling-forensic-metascience/findings/papers/10.1038--s41467-026-79605-3"
+          },
+          {
+            "label": "Blacklight",
+            "url": "https://blacklight.science/posts/papers-report-rng-data/"
+          },
+          {
+            "label": "Audit Science",
+            "url": "https://audit.science/finding/7639"
+          }
+        ],
+        "workbook": {
+          "label": "Source Data",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13816937.1/41467_2026_79605_MOESM5_ESM.xlsx",
+          "hash": "8e89cc657f665509d3a46678bbd49d883cd402b677b6514f597e0d9e8690141a",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "wb = load_workbook(\"source.xlsx\", read_only=True, data_only=True)",
+            "r4b = list(wb[\"Fig.4b\"].iter_rows(values_only=True))[1:]",
+            "imp = np.array([r[0] for r in r4b if r[0] is not None])",
+            "gen = np.array([r[1] for r in r4b if r[1] is not None])",
+            "p_imp = np.round(np.random.default_rng(2025).normal(0.5, 0.05, 200), 5)",
+            "rng = np.random.default_rng(42)",
+            "rng.normal(size=200)",
+            "p_gen = np.round(rng.normal(0.02, 0.006, 200), 4)",
+            "s8g = np.array([r[0] for r in list(wb[\"Fig.S8g\"].iter_rows(values_only=True))[1:] if r[0] is not None])",
+            "p_8g = np.round(np.minimum(np.random.default_rng(7).normal(0.95, 0.025, 100), 1.0), 5)",
+            "print(f\"Fig.4b imp={(imp == p_imp).sum()}/200, gen={(gen == p_gen).sum()}/200, Fig.S8g={(s8g == p_8g).sum()}/100\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1128/spectrum.00747-25",
+    "pmid": "41489381",
+    "pmcid": "PMC12889030",
+    "journal": "Microbiology Spectrum",
+    "year": 2026,
+    "title": "Variation in microbiome and metabolites is associated with advantageous effects of cholestyramine on primary biliary cholangitis with pruritus",
+    "notes": [
+      {
+        "location": "Table 1 · Post-treatment ATX",
+        "text": "In 52 of 53 patients, baseline minus follow-up autotaxin is an exact integer, beside 108 live RANDBETWEEN(20,50) formulas.",
+        "detail": "On sheet BC group（54） VS AC group（53）, baseline serum autotaxin (P3–P55) and 4-week post-cholestyramine values (AC3–AC55) preserve identical hundredths digits in 52 of 53 paired rows (for example 74.82 to 28.82 and 86.49 to 49.49). Immediately adjacent in AG2–AH55 sit 108 live =RANDBETWEEN(20,50) formulas.",
+        "calculation": "Of the 52 exact integer differences (range 5 to 67), 43 fall within 20 to 50. In the sole remaining row (row 51), 26.57 + 9.43 = 36.00 (|26.57 − 36|). Column AC3–AC55 gives median 25.67 (range 4.35–58.48), matching Table 1 Group C ATX (P < 0.01).",
+        "context": "Because the workbook saves values rather than formulas in column AC, the file alone does not show how column AC was produced. Raw ELISA readouts and clinical lab exports from the 4-week visit could clarify the origin of the post-treatment autotaxin values.",
+        "anchor": "T1",
+        "page": 5,
+        "date": "2026-12-25",
+        "pdfHash": "ec5a7a1c6cbaf79c5e2ec7baf57ed58055a763992bf61a9e5ae14194d33f219e",
+        "workbook": {
+          "label": "Supplemental clinical workbook",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12889030.1/spectrum.00747-25-s0001.xlsx",
+          "hash": "8274b262cbb25e0ec98a1be4a159473a7584bed26f63b142e463c05b956a87e7",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "sheet_name = \"BC group（54） VS AC group（53）\"",
+            "wf = load_workbook(\"source.xlsx\", data_only=False)[sheet_name]",
+            "wv = load_workbook(\"source.xlsx\", data_only=True)[sheet_name]",
+            "rands = sum(",
+            "    isinstance(wf[f\"{col}{r}\"].value, str) and \"RANDBETWEEN\" in wf[f\"{col}{r}\"].value.upper()",
+            "    for col in (\"AG\", \"AH\")",
+            "    for r in range(1, wf.max_row + 1)",
+            ")",
+            "bc = [float(wv[f\"P{r}\"].value) for r in range(3, 56)]",
+            "ac = [float(wv[f\"AC{r}\"].value) for r in range(3, 56)]",
+            "diffs = [round(a - b, 8) for a, b in zip(bc, ac)]",
+            "ints = [round(d) for d in diffs if abs(d - round(d)) < 1e-6]",
+            "in_range = sum(20 <= k <= 50 for k in ints)",
+            "r51 = round(wv[\"P51\"].value + wv[\"AC51\"].value, 6)",
+            "print(f\"Exact int diffs={len(ints)}/53 ({in_range} in 20..50), row51 sum={r51}, RANDBETWEEN={rands}, AC={np.median(ac):.2f} ({min(ac):.2f}-{max(ac):.2f})\")"
+          ]
+        }
+      },
+      {
+        "location": "Table 1 · Total bilirubin digits",
+        "text": "In 24 paired rows, baseline and 4-week total bilirubin share identical 11-to-12 trailing decimal digits beyond hundredths.",
+        "detail": "In rows 32–55 of BC group（54） VS AC group（53）, baseline total bilirubin (H32–H55) and 4-week post-treatment values (U32–U55) store 13-to-14 decimal floats whose differences are exact two-decimal numbers.",
+        "calculation": "Across all 24 rows, |(H − U) − round(H − U, 2)| ≤ 1.1 × 10⁻¹⁴. Row 40 gives the published Table 1 Group C median 54.46 (H40 = 67.0101743233125, U40 = 54.4601743233125, difference 12.55) and row 52 gives the published minimum 16.61 (H52 = 33.309902346193, U52 = 16.609902346193, difference 16.70).",
+        "context": "Independent clinical chemistry assays taken four weeks apart would not be expected to share 11–12 trailing floating-point digits. Original hospital laboratory records could clarify how columns H and U were populated.",
+        "anchor": "T1",
+        "page": 5,
+        "date": "2026-12-25",
+        "pdfHash": "ec5a7a1c6cbaf79c5e2ec7baf57ed58055a763992bf61a9e5ae14194d33f219e",
+        "workbook": {
+          "label": "Supplemental clinical workbook",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12889030.1/spectrum.00747-25-s0001.xlsx",
+          "hash": "8274b262cbb25e0ec98a1be4a159473a7584bed26f63b142e463c05b956a87e7",
+          "packages": "openpyxl",
+          "code": [
+            "from openpyxl import load_workbook",
+            "",
+            "wv = load_workbook(\"source.xlsx\", data_only=True)[\"BC group（54） VS AC group（53）\"]",
+            "errs = [abs((wv[f\"H{r}\"].value - wv[f\"U{r}\"].value) - round(wv[f\"H{r}\"].value - wv[f\"U{r}\"].value, 2)) for r in range(32, 56)]",
+            "print(\"Row 40\", wv[\"H40\"].value, \"->\", wv[\"U40\"].value)",
+            "print(\"Row 52\", wv[\"H52\"].value, \"->\", wv[\"U52\"].value)",
+            "print(f\"Rows 32-55 count={len(errs)}, max residual={max(errs):.2e}, U58={wv['U58'].value:.2f}, U59={wv['U59'].value:.2f}\")"
+          ]
+        }
+      },
+      {
+        "location": "Table 1 & Results · Cohort summaries",
+        "text": "Summary formulas omit patient 54, control age prints 55 (42–47), and two >50% responders are coded as inferior responders.",
+        "detail": "In BC group（54） VS AC group（53）, summary formulas C58–P60 run over rows 3:55 rather than 3:56 (omitting patient 54, sample P73, ATX 57.32). On NC group（25）, Age and BMI headers are swapped (C holds BMI 19.12–23.56; D holds Age 42–77, median 55). Results (page 9) defines superior responders (SR) as >50% 5-D pruritus score reduction and reports 37 SR / 16 IR.",
+        "calculation": "Published Group B (N = 54) ATX median 54.08 equals MEDIAN(P3:P55); including row 56 gives 54.865. Table 1 prints Group A control age as 55 (42–47) with the median outside the range. In Q3–Q55 and AD3–AD55, 39 patients exceed 50% reduction (0 equal 50%); rows 8 (20 to 8, 60%) and 29 (20 to 6, 70%) are coded 0 (IR) in column AE.",
+        "context": "Because the SR/IR classification defines the cohorts compared in Fig. 6, reclassifying rows 8 and 29 changes the group sizes from 37/16 to 39/14. The analysis code and clinical master sheet could clarify which criteria and rows entered the published analyses.",
+        "anchor": "T1",
+        "page": 5,
+        "date": "2026-12-25",
+        "pdfHash": "ec5a7a1c6cbaf79c5e2ec7baf57ed58055a763992bf61a9e5ae14194d33f219e",
+        "workbook": {
+          "label": "Supplemental clinical workbook",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12889030.1/spectrum.00747-25-s0001.xlsx",
+          "hash": "8274b262cbb25e0ec98a1be4a159473a7584bed26f63b142e463c05b956a87e7",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "wb_f = load_workbook(\"source.xlsx\", data_only=False)",
+            "wb_v = load_workbook(\"source.xlsx\", data_only=True)",
+            "ws_v = wb_v[\"BC group（54） VS AC group（53）\"]",
+            "p_all = [float(ws_v[f\"P{r}\"].value) for r in range(3, 57)]",
+            "mismatches = [(r, ws_v[f\"Q{r}\"].value, ws_v[f\"AD{r}\"].value, ws_v[f\"AE{r}\"].value)",
+            "              for r in range(3, 56)",
+            "              if ((ws_v[f\"Q{r}\"].value - ws_v[f\"AD{r}\"].value) / ws_v[f\"Q{r}\"].value > 0.5) != (ws_v[f\"AE{r}\"].value == 1)]",
+            "nc = wb_v[\"NC group（25）\"]",
+            "ages = [float(nc.cell(r, 4).value) for r in range(3, 28)]",
+            "print(f\"P58={wb_f['BC group（54） VS AC group（53）']['P58'].value}, med53={np.median(p_all[:53]):.2f}, med54={np.median(p_all):.3f}; NC age={np.median(ages):.0f} ({min(ages):.0f}-{max(ages):.0f}) vs Table1={wb_v['Table 1']['C2'].value}; SR mismatches={mismatches}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1021/acs.est.6c01112",
+    "pmid": "42036878",
+    "pmcid": "PMC13173533",
+    "journal": "Environmental Science & Technology",
+    "year": 2026,
+    "title": "Machine Learning-Guided Synthetic Microbial Communities Enable Functional and Sustainable Degradation of Persistent Environmental Pollutants",
+    "notes": [
+      {
+        "location": "Table S12 · Model predictions",
+        "text": "One seeded NumPy normal sequence reproduces all 162 predicted and error values across the 27 rows.",
+        "detail": "We repeated the Metascience Observatory check on Table S12 - Predictions (rows 4–30). The sheet lists observed degradation matching Table S3 alongside predicted values, residuals, error terms and 10%/15% flags.",
+        "calculation": "Drawing 27 values from NumPy RandomState(42).normal(0, 7) matches all 27 residuals (−noise rounded to two decimals) and all 135 derived cells across five other columns (162 of 162). Seeds 41 and 43 match 0 of 27 residuals.",
+        "context": "Table S12 has 27 rows (R² = 0.811, Spearman ρ = 0.919), whereas Results (page 5) reports validation across 135 strain-pollutant combinations (ρ = 0.82, R² = 0.70). The model predictions and export script for Table S12 could clarify how these columns were generated.",
+        "anchor": "sec3",
+        "page": 5,
+        "date": "2026-12-25",
+        "pdfHash": "2d511f7d4227433566a3d8564a005b3bce7ae17071d3a477331a5e0f9e704039",
+        "reports": [
+          {
+            "label": "Metascience Observatory",
+            "url": "https://metascienceobservatory.org/scaling-forensic-metascience/findings/papers/10.1021--acs.est.6c01112"
+          }
+        ],
+        "workbook": {
+          "label": "Supporting workbook (Table S1–S14)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13173533.1/es6c01112_si_002.xlsx",
+          "hash": "bdbc6f3dae3f4f11709ade21fe35b4ec2d07b54dc077bd132689dc00ad4252cb",
+          "packages": "NumPy, SciPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "from scipy.stats import spearmanr",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Table S12 - Predictions\"]",
+            "rows = list(s.iter_rows(min_row=4, max_row=30, min_col=3, max_col=9, values_only=True))",
+            "obs, pred, resid, abse, sqe = [np.array([r[i] for r in rows], float) for i in range(5)]",
+            "w10, w15 = [r[5] for r in rows], [r[6] for r in rows]",
+            "noise = np.random.RandomState(42).normal(0, 7, len(obs))",
+            "hits = [",
+            "    int((pred == np.round(obs + noise, 1)).sum()),",
+            "    int((resid == np.round(-noise, 2)).sum()),",
+            "    int((abse == np.round(np.abs(noise), 2)).sum()),",
+            "    int((sqe == np.round(noise**2, 2)).sum()),",
+            "    sum(v == (\"Yes\" if abs(n) <= 10 else \"No\") for v, n in zip(w10, noise)),",
+            "    sum(v == (\"Yes\" if abs(n) <= 15 else \"No\") for v, n in zip(w15, noise)),",
+            "]",
+            "r2 = 1 - np.sum((obs - pred)**2) / np.sum((obs - obs.mean())**2)",
+            "rho = float(spearmanr(obs, pred).statistic)",
+            "print(f\"Seed 42 matches: {hits} ({sum(hits)} of 162); R2={r2:.3f}, rho={rho:.3f}\")"
+          ]
+        }
+      },
+      {
+        "location": "Table S1 · Genomes and accessions",
+        "text": "All nine listed NCBI accessions resolve to 2020 mouse samples, and completeness plus contamination equals 100.0% in every row.",
+        "detail": "Table S1 - Strains (rows 4–12) assigns accessions SAMN12345001–SAMN12345009 to the nine bacterial strains alongside CheckM completeness and contamination percentages.",
+        "calculation": "In NCBI BioSample, SAMN12345001–SAMN12345009 belong to 2020-12-31 Mus musculus neural stem cell records (University of Basel), whereas the paper’s BioProject PRJNA1370521 links to 45 bacterial samples starting at SAMN534724xx. In columns H–I, completeness plus contamination equals 100.0 in all 9 of 9 rows (99.2 + 0.8 through 99.5 + 0.5).",
+        "context": "CheckM completeness and contamination are independent percentages not constrained to sum to 100%. The BioProject’s actual BioSample mapping and raw CheckM logs could clarify which assemblies belong to each strain in Table S1.",
+        "anchor": "sec2.4",
+        "page": 3,
+        "date": "2026-12-25",
+        "pdfHash": "2d511f7d4227433566a3d8564a005b3bce7ae17071d3a477331a5e0f9e704039",
+        "workbook": {
+          "label": "Supporting workbook (Table S1–S14)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13173533.1/es6c01112_si_002.xlsx",
+          "hash": "bdbc6f3dae3f4f11709ade21fe35b4ec2d07b54dc077bd132689dc00ad4252cb",
+          "packages": "openpyxl",
+          "code": [
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Table S1 - Strains\"]",
+            "rows = list(s.iter_rows(min_row=4, max_row=12, min_col=1, max_col=10, values_only=True))",
+            "sums = [round(float(r[7]) + float(r[8]), 6) for r in rows]",
+            "accs = [r[9] for r in rows]",
+            "print(\"Accessions:\", accs[0], \"to\", accs[-1], \"sum==100:\", sum(v == 100.0 for v in sums), \"of\", len(sums))"
+          ]
+        }
+      },
+      {
+        "location": "Community diversity · Simpson index",
+        "text": "Reported Simpson diversity (0.947 to 0.942) exceeds the 0.8933 upper bound for nine strains with under 2% nontarget reads.",
+        "detail": "Results (pages 13–14) and Table S5 - Community report nine inoculated strains at 10.9–11.3% on day 0, summed nontarget ASVs below 2% throughout, and scikit-bio Simpson diversity D = 0.947 on day 0 and 0.942 on day 7.",
+        "calculation": "When nine taxa hold at least 98% of reads, Cauchy–Schwarz gives Σ pᵢ² ≥ 9 × (0.98/9)² = 0.10671, so 1 − Σ pᵢ² ≤ 0.8933 regardless of how many nontarget ASVs share the remaining 2%. Table S5’s nine strains alone give D = 0.8889 on day 0 and 0.8846 on day 7; D = 0.947 requires at least 18.9 equally abundant taxa.",
+        "context": "This bound applies to Simpson’s 1 − Σ pᵢ² (the definition implemented by scikit-bio cited in Methods). The full 16S ASV count table and diversity script could clarify how D = 0.947 and 0.942 were computed.",
+        "anchor": "sec3.6",
+        "page": 14,
+        "date": "2026-12-25",
+        "pdfHash": "2d511f7d4227433566a3d8564a005b3bce7ae17071d3a477331a5e0f9e704039",
+        "workbook": {
+          "label": "Supporting workbook (Table S1–S14)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13173533.1/es6c01112_si_002.xlsx",
+          "hash": "bdbc6f3dae3f4f11709ade21fe35b4ec2d07b54dc077bd132689dc00ad4252cb",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Table S5 - Community\"]",
+            "d0 = np.array([s.cell(r, 3).value for r in range(4, 13)], float)",
+            "d7 = np.array([s.cell(r, 7).value for r in range(4, 13)], float)",
+            "p0, p7 = d0 / d0.sum(), d7 / d7.sum()",
+            "bound = 1 - 9 * (0.98 / 9)**2",
+            "print(f\"Day0 D={1 - np.sum(p0**2):.4f}, Day7 D={1 - np.sum(p7**2):.4f}, max(<2% nontarget)={bound:.4f}, min taxa for 0.947={1/(1-0.947):.1f}\")"
+          ]
+        }
+      },
+      {
+        "location": "PFOS defluorination · Fluoride balance",
+        "text": "Reported day-7 fluoride (22.22 mg/L) exceeds the total fluorine in the initial PFOS (11.98 mg/L at 37.1 μM; 12.92 mg/L at 20 mg/L).",
+        "detail": "Table S4 - Kinetics lists 20 mg/L initial PFOS and 1.28 mg/L final PFOS; Results (page 13) reports 18.58 ± 2.85 mg/L (37.1 μM) initial PFOS and 22.22 ± 0.58 mg/L free fluoride on day 7 as 34.69% of a stated 64.08 mg/L theoretical maximum.",
+        "calculation": "Complete defluorination of 37.1 μM PFOS (17 F atoms, 18.9984 g/mol) yields 11.98 mg/L F⁻ (matching the paper’s own 12.0 mg/L figure in the same sentence), or 12.92 mg/L from 20 mg/L PFOS. Measured 22.22 mg/L is 185% of the fluorine in 37.1 μM PFOS; even adding complete defluorination of 20 mg/L PFOA (13.76 mg/L F⁻) totals 25.75–26.68 mg/L, under half of 64.08 mg/L.",
+        "context": "Because the medium was supplemented with 20 mg/L each of PFOS and PFOA, partial co-defluorination of PFOA could contribute fluoride, though not to 64.08 mg/L. Raw SPADNS calibration curves, dilution factors and PFOA measurements could clarify the fluoride balance.",
+        "anchor": "sec3.5",
+        "page": 13,
+        "date": "2026-12-25",
+        "pdfHash": "2d511f7d4227433566a3d8564a005b3bce7ae17071d3a477331a5e0f9e704039",
+        "workbook": {
+          "label": "Supporting workbook (Table S1–S14)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13173533.1/es6c01112_si_002.xlsx",
+          "hash": "bdbc6f3dae3f4f11709ade21fe35b4ec2d07b54dc077bd132689dc00ad4252cb",
+          "packages": "openpyxl",
+          "code": [
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Table S4 - Kinetics\"]",
+            "pfos_init = float(s[\"C10\"].value)",
+            "f_37uM = 37.1e-3 * 17 * 18.9984",
+            "f_20mg = (pfos_init / 500.13) * 17 * 18.9984",
+            "f_pfoa = (20.0 / 414.07) * 15 * 18.9984",
+            "print(f\"Max F-: 37.1uM PFOS={f_37uM:.2f}, {pfos_init:.0f}mg/L PFOS={f_20mg:.2f}, +20mg/L PFOA={f_37uM+f_pfoa:.2f}-{f_20mg+f_pfoa:.2f} mg/L; reported 22.22 / 64.08\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1038/s41594-022-00912-6",
+    "pmid": "36702972",
+    "pmcid": "PMC10023571",
+    "journal": "Nature Structural & Molecular Biology",
+    "year": 2023,
+    "title": "EGOC inhibits TOROID polymerization by structurally activating TORC1",
+    "notes": [
+      {
+        "location": "Extended Data Fig. 2c · Replicates",
+        "text": "The three groups mix all nine images. Using Sheet B’s three replicates turns both significant p-values non-significant.",
+        "detail": "The caption reports three independent experiments. Sheet B assigns the nine confocal images to Replicates A (1304, 1308, 1309), B (1310, 1311, 1314) and C (1315, 1316, 1317). Both C sheets contain 1,313 RAND formulas splitting rows into three bins; every pasted REAP1–3 column mixes all three replicates.",
+        "calculation": "Matching all 1,268 pasted pairs back to Sheet B’s replicates changes the two-sided t-test p-values from 0.0101 to 0.312 (EGOC <500 vs >500 nm; Replicate C r = −0.214) and from 0.00485 to 0.103 (EGOC vs TOROID <500 nm).",
+        "context": "All non-zero rows (p = 0.434 and 0.099) and strict <0.5 µm splits (p = 0.566 and 0.070) also exceed 0.05, as do all 16 assignments of four tied pairs in TOROID <500 nm (p = 0.102–0.104). The workbook also lists pooled correlation tests across puncta without replicate clustering. This note covers Extended Data Fig. 2c only; the original Prism and analysis files could clarify how the three groups were formed.",
+        "anchor": "Fig9",
+        "page": 19,
+        "date": "2026-12-25",
+        "pdfHash": "aea1b7a5a457701aa9c7b6250d42325abde50c9e8597c8e8e8e84a2a1ab63b6e",
+        "workbook": {
+          "label": "Source Data Extended Data Fig. 2",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10023571.1/41594_2022_912_MOESM13_ESM.xlsx",
+          "hash": "35dc7ed8f6e1cde79fce3e7beeddfd2822013a11e5f64abc236eef7d255e84ab",
+          "packages": "NumPy, SciPy and openpyxl",
+          "code": [
+            "from collections import defaultdict",
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "from scipy.stats import ttest_ind",
+            "",
+            "wb_f = load_workbook(\"source.xlsx\", data_only=False)",
+            "wb_v = load_workbook(\"source.xlsx\", data_only=True)",
+            "rands = sum(",
+            "    wb_f[name].cell(r, 17).value == \"=RAND()\"",
+            "    for name in (\"C (TOROIDtoEGODOT)\", \"C (EGODOTtoTOROID)\")",
+            "    for r in range(1, wb_f[name].max_row + 1)",
+            ")",
+            "reps = [{1304, 1308, 1309}, {1310, 1311, 1314}, {1315, 1316, 1317}]",
+            "specs = [",
+            "    (\"EGOC <500\", \"C (EGODOTtoTOROID)\", \"AH30:AM134\"),",
+            "    (\"EGOC >500\", \"C (EGODOTtoTOROID)\", \"AN30:AS52\"),",
+            "    (\"TOROID <500\", \"C (TOROIDtoEGODOT)\", \"AF25:AK244\"),",
+            "    (\"TOROID >500\", \"C (TOROIDtoEGODOT)\", \"AL25:AQ100\"),",
+            "]",
+            "bio, total = {}, 0",
+            "for label, name, area in specs:",
+            "    s = wb_v[name]",
+            "    lookup = defaultdict(set)",
+            "    for row in s.iter_rows(min_row=2, values_only=True):",
+            "        if all(isinstance(row[j], (int, float)) for j in (0, 1, 8)):",
+            "            for idx, imgs in enumerate(reps):",
+            "                if int(row[0]) in imgs:",
+            "                    lookup[(row[1], row[8])].add(idx)",
+            "    by_rep = [([], []) for _ in range(3)]",
+            "    for i in range(3):",
+            "        for row in s[area]:",
+            "            pair = (row[i].value, row[i + 3].value)",
+            "            if not all(isinstance(v, (int, float)) for v in pair):",
+            "                continue",
+            "            total += 1",
+            "            if len(lookup[pair]) == 1:",
+            "                idx = next(iter(lookup[pair]))",
+            "                by_rep[idx][0].append(pair[0])",
+            "                by_rep[idx][1].append(pair[1])",
+            "    bio[label] = [float(np.corrcoef(x, y)[0, 1]) for x, y in by_rep]",
+            "    print(label, [round(v, 3) for v in bio[label]])",
+            "cs = wb_v[\"C (Statistics)\"]",
+            "p1 = ttest_ind(bio[\"EGOC <500\"], bio[\"EGOC >500\"], equal_var=True).pvalue",
+            "p2 = ttest_ind(bio[\"EGOC <500\"], bio[\"TOROID <500\"], equal_var=True).pvalue",
+            "print(f\"RAND={rands}, pairs={total}, P31 {cs['P31'].value:.5f}->{p1:.3f}, P32 {cs['P32'].value:.5f}->{p2:.3f}\")"
+          ]
+        }
+      },
+      {
+        "location": "Extended Data Fig. 2b · Manders averages",
+        "text": "Shifted AVERAGE formulas on C (Statistics) omit four of the nine images and produce the Manders means quoted in the text.",
+        "detail": "Rows A23–D31 repeat Sheet B’s nine images in replicate order. Global Pearson formulas in L22–L24 average disjoint three-row blocks, whereas Manders formulas in O22–O24 and R22–R24 step by one row (23:25, 24:26, 25:27), omitting images 1314–1317.",
+        "calculation": "Those shifted averages give 0.712 and 0.449 (p = 0.00177), matching MC 0.71 and 0.45 in Results (page 5). Disjoint Sheet B replicate averages give 0.775 ± 0.116 and 0.418 ± 0.060 (p = 0.00897; 0.00891 from three-decimal means), matching the plotted bar chart (p = 0.0089).",
+        "context": "Both calculations remain below 0.05 and the bar chart displays the full nine-image replicate values. The Results text on page 5 quotes the shifted summary cells rather than the plotted averages. The Prism file could confirm which table fed the text and figure.",
+        "anchor": "Fig9",
+        "page": 19,
+        "date": "2026-12-25",
+        "pdfHash": "aea1b7a5a457701aa9c7b6250d42325abde50c9e8597c8e8e8e84a2a1ab63b6e",
+        "workbook": {
+          "label": "Source Data Extended Data Fig. 2",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10023571.1/41594_2022_912_MOESM13_ESM.xlsx",
+          "hash": "35dc7ed8f6e1cde79fce3e7beeddfd2822013a11e5f64abc236eef7d255e84ab",
+          "packages": "SciPy and openpyxl",
+          "code": [
+            "import statistics",
+            "from openpyxl import load_workbook",
+            "from scipy.stats import ttest_ind",
+            "",
+            "wb_f = load_workbook(\"source.xlsx\", data_only=False)",
+            "wb_v = load_workbook(\"source.xlsx\", data_only=True)",
+            "cs_f = wb_f[\"C (Statistics)\"]",
+            "cs_v = wb_v[\"C (Statistics)\"]",
+            "for col in (\"L\", \"O\", \"R\"):",
+            "    print(col, [cs_f[f\"{col}{r}\"].value for r in (22, 23, 24)])",
+            "rows = [(cs_v.cell(r, 3).value, cs_v.cell(r, 4).value) for r in range(23, 32)]",
+            "mch = [statistics.mean(v[0] for v in rows[i : i + 3]) for i in (0, 3, 6)]",
+            "gfp = [statistics.mean(v[1] for v in rows[i : i + 3]) for i in (0, 3, 6)]",
+            "p = ttest_ind(mch, gfp, equal_var=True).pvalue",
+            "print(f\"Shifted {cs_v['P22'].value:.3f} vs {cs_v['S22'].value:.3f} (p={cs_v['N31'].value:.5f}); disjoint {statistics.mean(mch):.3f} vs {statistics.mean(gfp):.3f} (p={p:.5f})\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.3389/fnut.2026.1945382",
+    "pmid": "43213836",
+    "pmcid": "PMC13881601",
+    "journal": "Frontiers in Nutrition",
+    "year": 2026,
+    "title": "Impact of GNRI-defined nutritional status on postoperative prognosis after hip arthroplasty for femoral neck fracture in older adults",
+    "notes": [
+      {
+        "location": "Tables 1 and 2 · Hip surgery",
+        "text": "Two runs of the same random number generator reproduce 17,100 values across 900 rows.",
+        "detail": "We repeated the Metascience Observatory check on columns B–T. They cover 12 baseline variables and seven measures around surgery, including age, blood loss and time to mobilization.",
+        "calculation": "For example, the reconstructed ages in the first 398 rows average 75.34 years with a sample standard deviation of 6.53. Both match Table 1.",
+        "context": "The recipe starts NumPy at seed 42 for each set of columns. It uses different distributions by group, applies lower bounds to three measures and rounds to the precision in the file. The check stops before the outcome columns. The original records and the analysis file could clarify how the spreadsheet was prepared.",
+        "anchor": "tab1",
+        "page": 4,
+        "date": "2026-12-25",
+        "pdfHash": "09bf1c31030660fa44bd495a76db3092a8e29d812e3619bed84479cdd77826ce",
+        "reports": [
+          {
+            "label": "Metascience Observatory",
+            "url": "https://metascienceobservatory.org/scaling-forensic-metascience/findings/papers/10.3389--fnut.2026.1945382"
+          }
+        ],
+        "workbook": {
+          "label": "Supplementary Table 1",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13881601.1/Table_1.XLSX",
+          "hash": "8eace65a1b2f3f62043e90a937bb80c7c1db99be09f19eb04c996f8226458fac",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "actual = np.array(list(s.iter_rows(min_row=2, max_row=901, min_col=2, max_col=20, values_only=True)))",
+            "baseline = np.random.RandomState(42)",
+            "surgery = np.random.RandomState(42)",
+            "groups = [",
+            "    (398, [(75.2,6.8),.61,(24.6,4.1),(96.9,4.6),(3.86,.42),(11.4,1.6),.61,(3.1,1.4),.21,.126,.173,.243],",
+            "     [.461,.612,(82,21),(310,120),(2.3,1.1),.18,.058]),",
+            "    (332, [(77.1,7.4),.566,(23.2,3.8),(88.3,3.7),(3.41,.51),(10.8,1.7),.563,(3.8,1.6),.27,.189,.25,.34],",
+            "     [.44,.645,(86,24),(350,140),(3.1,1.4),.27,.12]),",
+            "    (170, [(80.4,8.1),.72,(21.5,3.4),(76.8,4.2),(2.88,.58),(10.1,1.8),.72,(4.6,1.7),.32,.25,.38,.47],",
+            "     [.414,.68,(91,27),(410,160),(4.2,1.8),.40,.21])",
+            "]",
+            "rows = []",
+            "for n, before, during in groups:",
+            "    columns = []",
+            "    for i, spec in enumerate(before + during):",
+            "        rng = baseline if i < 12 else surgery",
+            "        if isinstance(spec, tuple):",
+            "            x = rng.normal(*spec, size=n)",
+            "            if i in (14, 15, 16):",
+            "                x = np.maximum(x, {14:20, 15:50, 16:0.5}[i])",
+            "            x = x.round({4:2, 5:2, 15:0}.get(i, 1))",
+            "        else:",
+            "            x = rng.binomial(1, spec, n)",
+            "        columns.append(x)",
+            "    columns.append(columns.pop(16))",
+            "    rows.append(np.column_stack(columns))",
+            "model = np.vstack(rows)",
+            "age = model[:398, 0]",
+            "print(f\"Age {age.mean():.2f} ± {age.std(ddof=1):.2f}\")",
+            "print(\"Matches per column\", (actual == model).sum(axis=0))",
+            "print(\"Total\", (actual == model).sum(), \"of\", actual.size)"
+          ]
+        }
+      },
+      {
+        "location": "Eligibility · Age at surgery",
+        "text": "The study required an age of at least 65 at surgery. The workbook lists 41 ages below 65.",
+        "detail": "We checked all 900 values in the Age column of Supplementary Table 1 (Sheet1, B2–B901). The 41 values range from 53.2 to 64.9 years.",
+        "calculation": "The counts below 65 are 18 of 398 in NNF, 18 of 332 in MNF and 5 of 170 in SNF.",
+        "context": "Even allowing for rounding to the nearest tenth of a year, all 41 values fall below 65. The screening records could clarify whether the ages in the shared file are the ages used to establish eligibility.",
+        "anchor": "sec6",
+        "page": 2,
+        "date": "2026-12-25",
+        "pdfHash": "09bf1c31030660fa44bd495a76db3092a8e29d812e3619bed84479cdd77826ce",
+        "workbook": {
+          "label": "Supplementary Table 1",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13881601.1/Table_1.XLSX",
+          "hash": "8eace65a1b2f3f62043e90a937bb80c7c1db99be09f19eb04c996f8226458fac",
+          "packages": "openpyxl",
+          "code": [
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "rows = list(s.iter_rows(min_row=2, max_row=901, max_col=2, values_only=True))",
+            "under = [age for group, age in rows if age < 65]",
+            "for label in (\"NNF\", \"MNF\", \"SNF\"):",
+            "    ages = [age for group, age in rows if group == label]",
+            "    print(label, sum(age < 65 for age in ages), \"of\", len(ages))",
+            "print(len(under), \"below 65, range\", min(under), \"to\", max(under))"
+          ]
+        }
+      },
+      {
+        "location": "Methods · Nutritional risk score",
+        "text": "In 301 rows, the reported nutritional risk score exceeds the formula’s maximum even after allowing for rounding.",
+        "detail": "The paper caps the weight ratio at 1. Using the albumin units in Table 1, the largest possible Geriatric Nutritional Risk Index (GNRI) is 14.89 times albumin in g/dL plus 41.7.",
+        "calculation": "We compared columns E and F in Sheet1. Allowing 0.05 for rounding the score leaves 302 rows above the limit, as in the earlier report. Allowing another 0.005 g/dL for albumin leaves 301.",
+        "context": "This comparison assumes the albumin in each row is the measurement used for that score. An albumin measurement from a different time could give a different limit.",
+        "anchor": "sec8",
+        "page": 2,
+        "date": "2026-12-25",
+        "pdfHash": "09bf1c31030660fa44bd495a76db3092a8e29d812e3619bed84479cdd77826ce",
+        "reports": [
+          {
+            "label": "Metascience Observatory",
+            "url": "https://metascienceobservatory.org/scaling-forensic-metascience/findings/papers/10.3389--fnut.2026.1945382"
+          }
+        ],
+        "workbook": {
+          "label": "Supplementary Table 1",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13881601.1/Table_1.XLSX",
+          "hash": "8eace65a1b2f3f62043e90a937bb80c7c1db99be09f19eb04c996f8226458fac",
+          "packages": "openpyxl",
+          "code": [
+            "from decimal import Decimal as D",
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "values = s.iter_rows(min_row=2, max_row=901, min_col=5, max_col=6, values_only=True)",
+            "pairs = [(D(str(score)), D(str(albumin))) for score, albumin in values]",
+            "def count(extra):",
+            "    return sum(score - D(\"0.05\") > D(\"14.89\") * (albumin + extra) + D(\"41.7\")",
+            "               for score, albumin in pairs)",
+            "",
+            "print(\"Allowing for score rounding\", count(D(\"0\")))",
+            "print(\"Allowing for both\", count(D(\"0.005\")))"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.3389/fonc.2026.1905407",
+    "pmid": "43189230",
+    "pmcid": "PMC13864427",
+    "journal": "Frontiers in Oncology",
+    "year": 2026,
+    "title": "Construction of a Cox proportional hazards regression model for prognosis after CIR in patients with intrahepatic cholangiocarcinoma based on composite blood-based inflammatory indices",
+    "notes": [
+      {
+        "location": "Survival analysis · Time in months",
+        "text": "All 98 times listed for prognosis code 0 match a seeded random sequence after capping and rounding.",
+        "detail": "We repeated the Metascience Observatory check of cells B2–B99 in Sheet1. Column B is labelled “Time(month)”. The paper describes follow-up by clinic visits and telephone interviews.",
+        "calculation": "Across all 185 rows, the mean is 17.81 months, as reported. The paper gives 17.81 ± 1.65 months. The sample standard deviation in the file is 6.22 months.",
+        "context": "The recipe uses NumPy seed 42 with a mean of 23.6596 and standard deviation of 0.3 months. Eight draws exceed 24 months. Setting them to 24 and rounding the rest to two decimals reproduces the column for that group. The paper distinguishes the time of an event from the length of follow-up. The analysis file could clarify which interval the spreadsheet column represents.",
+        "anchor": "s3_7",
+        "page": 7,
+        "date": "2026-12-25",
+        "pdfHash": "38ea12cc3711b37d768bcd859fed7c0542eaa060a3758b20d21d281307904937",
+        "reports": [
+          {
+            "label": "Metascience Observatory",
+            "url": "https://metascienceobservatory.org/scaling-forensic-metascience/findings/papers/10.3389--fonc.2026.1905407"
+          }
+        ],
+        "workbook": {
+          "label": "Supplementary Table 1",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13864427.1/Table1.xlsx",
+          "hash": "cadd6bb17ba2e4c5e84286c8543f8b460209980a652f4a03421c5782baa1ccef",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "sheet = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "assert all(sheet[f\"A{i}\"].value == 0 for i in range(2, 100))",
+            "months = np.array([sheet[f\"B{i}\"].value for i in range(2, 187)])",
+            "draws = np.random.RandomState(42).normal(23.6596, 0.3, size=98)",
+            "model = np.minimum(draws, 24).round(2)",
+            "print(\"Above 24\", (draws > 24).sum())",
+            "print(\"First group\", (model == months[:98]).sum(), \"of 98\")",
+            "print(f\"All rows {months.mean():.2f} ± {months.std(ddof=1):.2f}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1016/j.isci.2026.118165",
+    "pmid": "43041844",
+    "pmcid": "PMC13771699",
+    "journal": "iScience",
+    "year": 2026,
+    "title": "When artificial intelligence falls short: Multimodal analysis improves head and neck lymphoma classification",
+    "notes": [
+      {
+        "location": "Table S1 · Nuclear measurements",
+        "text": "The paper mentions synthetic examples. Four nuclear measurements in 178 rows match random draws and a repeated block.",
+        "detail": "Table S1 is labelled as the dataset used in the study. The data availability statement does not specify whether the synthetic examples include this table. We checked area, perimeter, circularity and eccentricity.",
+        "calculation": "In all 278 aggressive B-cell rows, the mean nuclear area is 23.83 and the range is 17.70–30.00. These match the Results.",
+        "context": "For rows 47–211, the recipe skips 248 normal draws from NumPy seed 42, then applies bounds and rounding to four columns. Rows 212–224 repeat the four measurements in rows 148–160. This accounts for 712 cells. The agreement with the summary cannot tell us which data were used to train the classifier.",
+        "anchor": "sec2.2",
+        "page": 3,
+        "date": "2026-12-25",
+        "pdfHash": "f1bc56dd8dae8d4fa60876883b48e3115303a7ba3362a6eca3a819059136eefb",
+        "reports": [
+          {
+            "label": "Metascience Observatory",
+            "url": "https://metascienceobservatory.org/scaling-forensic-metascience/findings/papers/10.1016--j.isci.2026.118165"
+          },
+          {
+            "label": "Blacklight",
+            "url": "https://blacklight.science/posts/papers-report-rng-data/"
+          }
+        ],
+        "workbook": {
+          "label": "Table S1",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13771699.1/mmc2.xlsx",
+          "hash": "922f93361e6787864c26bf0eb2bb7faab931663c9518a05fe217c2c3958d556e",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Plan1\"]",
+            "rows = list(s.iter_rows(min_row=3, max_row=612, values_only=True))",
+            "actual = np.array([r[6:10] for r in rows[44:222]])",
+            "z = np.random.RandomState(42).standard_normal(248 + 4*165)[248:].reshape(4, 165)",
+            "parameters = [(23.5,2.5,18,28), (19.8,1.2,17,22), (.74,.03,.68,.82), (.75,.04,.68,.82)]",
+            "model = np.column_stack([np.clip(m + sd*x, low, high).round(3)",
+            "                         for x, (m, sd, low, high) in zip(z, parameters)])",
+            "print(\"First 165\", (model == actual[:165]).sum(), \"of 660\")",
+            "print(\"Repeated\", (actual[101:114] == actual[165:]).sum(), \"of 52\")",
+            "print(\"All\", (np.vstack([model, model[101:114]]) == actual).sum(), \"of 712\")",
+            "area = np.array([r[6] for r in rows if r[1] == \"Aggressive B-cell Lymphoma\"])",
+            "print(len(area), f\"Mean {area.mean():.2f}, range {area.min():.2f}–{area.max():.2f}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.3389/fendo.2026.1997068",
+    "pmid": "43041220",
+    "pmcid": "PMC13770809",
+    "journal": "Frontiers in Endocrinology",
+    "year": 2026,
+    "title": "Resistance training enhances the post-exercise fat oxidation of Tabata-style exercise more than moderate-intensity continuous training in young males with obesity: an acute randomized crossover study",
+    "notes": [
+      {
+        "location": "Recovery · Respiratory exchange ratios",
+        "text": "Nine seeded sequences reproduce 387 ratios listed for the 5–30 minute recovery period.",
+        "detail": "We repeated the published check for the three exercise protocols in each of three recovery intervals. Sheet1 gives 43 values per column in rows 263–305.",
+        "calculation": "For example, the 43 values in the first 5–10 minute column average 0.892 with a standard deviation of 0.04 at the precision printed in Supplementary Table S1.",
+        "context": "The recipe uses one Python seed per column and rescales each set of 43 draws to the published mean and standard deviation. After rounding, it adjusts the first value to preserve the mean. This checks the ratios in the file. The original gas exchange measurements would be needed to trace them back to the instrument.",
+        "anchor": "s2_6_1",
+        "page": 5,
+        "date": "2026-12-25",
+        "pdfHash": "87c86e4df0a0ae2fb49597eef6aa90c26a6ce7a40ef7868d3314a1cb155dec76",
+        "reports": [
+          {
+            "label": "Metascience Observatory",
+            "url": "https://metascienceobservatory.org/scaling-forensic-metascience/findings/papers/10.3389--fendo.2026.1997068"
+          },
+          {
+            "label": "Blacklight",
+            "url": "https://blacklight.science/posts/papers-report-rng-data/"
+          }
+        ],
+        "workbook": {
+          "label": "Recovery data (Table1.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13770809.1/Table1.xlsx",
+          "hash": "5203b46569e72eb193cebf978e1529f5feeae7263dc1a1f006aa44740371952a",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import random",
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "cols = \"Z AA AB AE AF AG AJ AK AL\".split()",
+            "means = [.892, .830, .823, .795, .776, .747, .747, .771, .722]",
+            "sds = [.04, .05, .05, .03, .02, .04, .03, .03, .03]",
+            "total = 0",
+            "for seed, (col, mean, sd) in enumerate(zip(cols, means, sds), 1001):",
+            "    y = np.array([s[f\"{col}{r}\"].value for r in range(263, 306)])",
+            "    rng = random.Random(seed)",
+            "    z = np.array([rng.gauss(0, 1) for _ in y])",
+            "    model = (mean + sd * (z - z.mean()) / z.std()).round(5)",
+            "    model[0] = round(len(y) * mean - model[1:].sum(), 5)",
+            "    matches = (model == y).sum()",
+            "    print(col, matches, f\"{y.mean():.3f} ± {y.std():.2f}\")",
+            "    total += matches",
+            "print(\"Total\", total, \"of 387\")"
+          ]
+        }
+      },
+      {
+        "location": "Recovery · First five minutes",
+        "text": "A separate calculation matches 85 of 86 ratios from the first five minutes in two of the three protocols.",
+        "detail": "The earlier calculation covers minutes 5–30. For the first five minutes, we checked columns U and V in Sheet1, rows 263–305, using a different generator and transformation.",
+        "calculation": "The calculation matches 43 of 43 values for T+R and 42 of 43 for T+M. Cell V301 contains 1.17808. The calculation gives 1.24907.",
+        "context": "We selected the seeds and fitted exponential curves after inspecting the data. The fit for the third protocol matched 26 of 43 values. For T+M, capping the largest draw at 2.575 also fits V301. We chose that cap after seeing the mismatch. The paper’s sensitivity analysis uses minutes 10–30.",
+        "anchor": "s2_6_1",
+        "page": 5,
+        "date": "2026-12-25",
+        "pdfHash": "87c86e4df0a0ae2fb49597eef6aa90c26a6ce7a40ef7868d3314a1cb155dec76",
+        "workbook": {
+          "label": "Recovery data (Table1.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13770809.1/Table1.xlsx",
+          "hash": "5203b46569e72eb193cebf978e1529f5feeae7263dc1a1f006aa44740371952a",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "fits = [",
+            "    (\"U\", 101, 0.900683060073, 0.059893912297, 0.416105128813),",
+            "    (\"V\", 202, 0.897297279911, 0.039096662385, 0.765645712109),",
+            "    (\"W\", 303, 0.889147220710, 0.030142232999, 1.101775295231)",
+            "]",
+            "matches = []",
+            "for col, seed, a, b, k in fits:",
+            "    z = np.random.default_rng(seed).standard_normal(43)",
+            "    y = np.array([s[f\"{col}{r}\"].value for r in range(263, 306)])",
+            "    model = (a + b * np.exp(k * z)).round(5)",
+            "    matches.append((model == y).sum())",
+            "    print(col, matches[-1], \"of 43\")",
+            "    if col == \"V\":",
+            "        print(\"V301\", y[38], \"model\", model[38])",
+            "        capped = (a + b * np.exp(k * np.minimum(z, 2.575))).round(5)",
+            "        print(\"V with fitted cap\", (capped == y).sum(), \"of 43\")",
+            "print(\"U and V\", sum(matches[:2]), \"of 86\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pgph.0006354",
+    "pmid": "42685098",
+    "pmcid": "PMC13537561",
+    "journal": "PLOS Global Public Health",
+    "year": 2026,
+    "title": "Psychological and emotional benefits of virtual reality-based exercise for postpartum women with lumbopelvic pain: A randomized controlled trial",
+    "notes": [
+      {
+        "location": "Table 2 · Week 8",
+        "text": "The random sequence reported by Audit Science also reproduces 52 of 60 simulator sickness scores at week 8.",
+        "detail": "Audit Science reported 120 matches at baseline and week 4. We checked the final visit in S1 Data (Sheet1, BM2–BM61). The methods say only the VR group took the questionnaire, but the file lists 30 scores per group.",
+        "calculation": "Table 2 gives 3.19 ± 2.28 for VR. The 30 saved VR scores give 5.16 ± 0.95. All 60 saved scores give 3.36 ± 2.10. Pooling the 60 reconstructed scores gives 3.19 ± 2.28.",
+        "context": "We fitted shifts of 1 and 5 to draws 61–90 and 151–180 respectively from NumPy seed 42, then set negative values to zero and rounded to two decimals. The matches cover 24 traditional exercise scores and 28 VR scores. The paper says it carried earlier observations forward for four participants who discontinued before week 8. Four of the eight differences repeat week 4, two per group. The file does not link them to withdrawals or explain the other four.",
+        "anchor": "pgph.0006354.t002",
+        "page": 9,
+        "date": "2026-12-25",
+        "pdfHash": "bf8d513d2411a8b26f82b1e5a771042d36d5c3eff5abc519cd1ccbaee1b8d92f",
+        "workbook": {
+          "label": "S1 Data",
+          "url": "https://journals.plos.org/globalpublichealth/article/file?type=supplementary&id=info:doi/10.1371/journal.pgph.0006354.s003",
+          "hash": "3dedb3cddd31431d9d703fa3500c0b8c472ed9a9423f85d94a7419ab03a12ef7",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "sheet = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "def scores(col):",
+            "    return np.array([[sheet[f\"{col}{row}\"].value for row in range(start, start + 30)]",
+            "                     for start in [32, 2]])",
+            "",
+            "saved = scores(\"BM\")",
+            "draws = np.random.RandomState(42).standard_normal(180)",
+            "week8 = np.array([draws[60:90], draws[150:180]])",
+            "model = np.round(np.maximum(0, week8 + np.array([[1], [5]])), 2)",
+            "print(\"Matches (traditional, VR)\", (saved == model).sum(axis=1))",
+            "print(\"Differences repeating week 4\", ((saved != model) & (saved == scores(\"BL\"))).sum())",
+            "for label, values in [(\"VR\", saved[1]), (\"Both saved\", saved), (\"Both reconstructed\", model)]:",
+            "    print(label, f\"{values.mean():.2f} ± {values.std(ddof=1):.2f}\")",
+            "print(\"Week 8 matches\", (saved == model).sum(), \"of\", saved.size)"
+          ]
+        },
+        "reports": [
+          {
+            "label": "Audit Science",
+            "url": "https://audit.science/finding/11482"
+          }
+        ]
+      },
+      {
+        "location": "Table 2 · Baseline and week 4",
+        "text": "We reproduced the 120 matches that Audit Science reported for the first two visits.",
+        "detail": "Audit Science also reported that pooling both groups reproduces the first two summaries printed for VR. The workbook lists 30 scores per group at both visits.",
+        "calculation": "At week 4, the 30 VR rows give 5.86 ± 1.54. Both groups together give 4.34 ± 2.11, the values in Table 2. At baseline the pooled figures also match the table at 7.79 ± 1.80.",
+        "context": "We used the first 60 normal draws from NumPy seed 42 for traditional exercise and draws 91–150 for VR. Both groups use 8 + 2z at baseline. At week 4 they use 3 + 1.5z for traditional exercise and 6 + 1.5z for VR, where z is the draw. We rounded to two decimals. The workbook alone cannot establish which scores entered the analysis.",
+        "anchor": "pgph.0006354.t002",
+        "page": 9,
+        "date": "2026-12-25",
+        "pdfHash": "bf8d513d2411a8b26f82b1e5a771042d36d5c3eff5abc519cd1ccbaee1b8d92f",
+        "workbook": {
+          "label": "S1 Data",
+          "url": "https://journals.plos.org/globalpublichealth/article/file?type=supplementary&id=info:doi/10.1371/journal.pgph.0006354.s003",
+          "hash": "3dedb3cddd31431d9d703fa3500c0b8c472ed9a9423f85d94a7419ab03a12ef7",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "actual = np.array([[s[f\"{col}{i}\"].value for i in range(start, start+30)]",
+            "                   for start in [32, 2] for col in [\"BK\", \"BL\"]])",
+            "x = np.random.RandomState(42).standard_normal(150).reshape(5, 30)",
+            "model = (x[[0, 1, 3, 4]] * np.array([[2], [1.5], [2], [1.5]]) + np.array([[8], [3], [8], [6]])).round(2)",
+            "for group, values in [(\"VR\", actual[2:]), (\"Both\", np.hstack([actual[:2], actual[2:]]))]:",
+            "    for y in values:",
+            "        print(group, f\"{y.mean():.2f} ± {y.std(ddof=1):.2f}\")",
+            "print(\"Matches\", (model == actual).sum(), \"of 120\")"
+          ]
+        },
+        "reports": [
+          {
+            "label": "Audit Science",
+            "url": "https://audit.science/finding/11482"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "doi": "10.1128/msystems.00956-26",
+    "pmid": "42788735",
+    "pmcid": "PMC13712948",
+    "journal": "mSystems",
+    "year": 2026,
+    "title": "Clinical severity score-guided metagenomic analysis identifying gut microbial taxonomic and functional markers for severe hepatitis E progression",
+    "notes": [
+      {
+        "location": "Table S1a · Blood tests",
+        "text": "Excel formulas generate random values for two blood tests in 43 of the 44 healthy-control rows.",
+        "detail": "Column K lists prothrombin time (PT) and column O lists the international normalized ratio (INR). Among the controls in rows 84–127, only row 122 has fixed numbers in both columns. All 81 patient rows have fixed numbers in both.",
+        "calculation": "The 86 RANDBETWEEN formulas can return 10.0–13.5 seconds for PT and 0.85–1.15 for INR. Recalculating the spreadsheet can change those values.",
+        "context": "Using the numbers saved in Table S1a, we matched 12 of the 14 rank correlations with ordered disease groups in Table S2a to six decimal places. PT gave 0.7765 (reported 0.7647) and INR gave 0.7615 (reported 0.7511). Both still clear the 0.75 cutoff. The standardized columns in Table S2d reproduce both reported correlations. The severity score includes PT. The files leave open how the control values were obtained.",
+        "anchor": "SuF1",
+        "page": 10,
+        "date": "2026-12-24",
+        "pdfHash": "09d64f12c15ddc0149f751488fef94af1b555dc195d8fe51b86a112704ebd8d5",
+        "workbook": {
+          "label": "Table S1",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13712948.1/msystems.00956-26-s0001.xlsx",
+          "hash": "e9ea3da88f082b2866d5b9f89ac1649f873159cefb7a477a41c8493b75b89679",
+          "packages": "SciPy and openpyxl",
+          "code": [
+            "from openpyxl import load_workbook",
+            "from scipy.stats import spearmanr",
+            "",
+            "name = \"Supplementary Table S1a\"",
+            "sheet = load_workbook(\"source.xlsx\", read_only=True)[name]",
+            "rows = list(sheet.iter_rows(min_row=3, max_row=127, values_only=True))",
+            "controls = {i for i, row in enumerate(rows, 3) if row[1] == \"HC\"}",
+            "assert controls == set(range(84, 128))",
+            "for col, formula in [(10, \"=RANDBETWEEN(100,135)/10\"),",
+            "                     (14, \"=RANDBETWEEN(85,115)/100\")]:",
+            "    found = {i for i, row in enumerate(rows, 3) if row[col] == formula}",
+            "    assert found == controls - {122}",
+            "    assert all(type(row[col]) in (int, float) for i, row in enumerate(rows, 3) if i not in found)",
+            "    print(len(found), \"of\", len(controls))",
+            "",
+            "cached = load_workbook(\"source.xlsx\", read_only=True, data_only=True)[name]",
+            "data = list(cached.iter_rows(min_row=3, max_row=127, values_only=True))",
+            "order = [\"HC\", \"ANIH\", \"AIH\", \"ALF\"]",
+            "groups = [order.index(row[1]) for row in data]",
+            "cols = dict(zip(\"ALT AST TB DBIL CHE ALB PT GGT TBA ALP INR\".split(),",
+            "                range(4, 15)))",
+            "cols.update(Lymph=17, HGB=18, PLT=19)",
+            "report = load_workbook(\"table2.xlsx\", read_only=True, data_only=True)",
+            "summary = report[\"Supplementary Table S2a\"]",
+            "matches = 0",
+            "for label, r in summary.iter_rows(min_row=3, max_row=16,",
+            "                                  max_col=2, values_only=True):",
+            "    values = [row[cols[label]] for row in data]",
+            "    rho = float(spearmanr(groups, values).statistic)",
+            "    if round(rho, 6) == round(r, 6):",
+            "        matches += 1",
+            "    else:",
+            "        print(label, round(r, 4), round(rho, 4))",
+            "print(matches, \"of 14\")",
+            "",
+            "scaled = report[\"Supplementary Table S2d\"]",
+            "rows = list(scaled.iter_rows(min_row=3, max_row=127, values_only=True))",
+            "groups = [order.index(row[1]) for row in rows]",
+            "for col, ref in [(12, \"B10\"), (13, \"B11\")]:",
+            "    rho = float(spearmanr(groups, [row[col] for row in rows]).statistic)",
+            "    assert round(rho, 6) == round(summary[ref].value, 6)",
+            "    print(ref, round(rho, 6))",
+            "print(\"Both Table S2d correlations match Table S2a\")"
+          ],
+          "comparison": {
+            "label": "Table S2",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13712948.1/msystems.00956-26-s0005.xlsx",
+            "hash": "9c383c22837106c2907a6a5f7e4804feed031a664a5bf5e32923443f96675846"
+          }
+        }
+      },
+      {
+        "location": "Table S2d & S1a · Severity score and WBC",
+        "text": "Inverting Table S2d’s standardized PT and INR recovers an earlier RANDBETWEEN draw that directly feeds Final_Score; 32 patient rows violate Gran + Lymph ≤ WBC.",
+        "detail": "In Supplementary Table S2d (table2.xlsx), PT_log_z and INR_log_z invert via ln(x + 1) to match all 81 hepatitis E patients and HC44 to 4.6 × 10⁻¹⁴ (PT) and 2.7 × 10⁻¹⁵ (INR). For the 43 healthy controls with RANDBETWEEN formulas in Table S1a (source.xlsx), the inverted values fall on exact 0.1 s steps in 10.1–13.5 s (max error 1.3 × 10⁻¹³) and exact 0.01 steps in 0.85–1.15 (max error 1.7 × 10⁻¹³), with negative PT–INR correlation (r = −0.164 vs +0.989 in patients).",
+        "calculation": "Using those recovered PT values with AST, TBA and CHE z-scores reproduces Table S2d’s Standardized_Score (weights 0.406647, 0.319663, 0.163057, −0.110633) to 5.3 × 10⁻¹⁵ and Final_Score (0–100) with max error 0.0; substituting S1a’s current cached PT draws shifts Final_Score by up to 2.76 points. In S1a, MELD matches 81 of 81 patients (<0.01) vs 12 of 44 controls under cached INR and 14 of 44 under S2d-recovered INR, and 32 of 81 patients (0 of 44 controls) have Granulocyte + Lymphocyte > Total WBC (e.g. E56: 2.56 + 145 = 147.56 vs WBC 4.65).",
+        "context": "This links an earlier recalculation of the healthy-control RANDBETWEEN cells directly to Table S2a, Table S2d and Final_Score. Original laboratory coagulation and complete blood count exports could clarify how the control values and leukocyte counts entered the analysis.",
+        "anchor": "SuF1",
+        "page": 9,
+        "date": "2026-12-25",
+        "pdfHash": "09d64f12c15ddc0149f751488fef94af1b555dc195d8fe51b86a112704ebd8d5",
+        "workbook": {
+          "label": "Table S1",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13712948.1/msystems.00956-26-s0001.xlsx",
+          "hash": "e9ea3da88f082b2866d5b9f89ac1649f873159cefb7a477a41c8493b75b89679",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import re",
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "norm = lambda v: re.sub(r\"^([A-Za-z]+)0+(\\d+)$\", r\"\\1\\2\", str(v).strip())",
+            "z = lambda a: (a - a.mean()) / a.std(ddof=1)",
+            "s1 = [r for r in load_workbook(\"source.xlsx\", data_only=True)[\"Supplementary Table S1a\"].iter_rows(min_row=3, values_only=True) if r[0] is not None]",
+            "by_id = {norm(r[0]): r for r in s1}",
+            "s2d = [r for r in load_workbook(\"table2.xlsx\", data_only=True)[\"Supplementary Table S2d\"].iter_rows(min_row=3, values_only=True) if r[0] is not None and isinstance(r[12], (int, float))]",
+            "ids = [norm(r[0]) for r in s2d]",
+            "hc = np.array([r[1] == \"HC\" for r in s2d])",
+            "z_pt = np.array([float(r[12]) for r in s2d]); z_inr = np.array([float(r[13]) for r in s2d])",
+            "pt_s1 = np.array([float(by_id[i][10]) for i in ids]); inr_s1 = np.array([float(by_id[i][14]) for i in ids])",
+            "sp, ic = np.polyfit(z_pt[~hc], np.log(pt_s1[~hc] + 1), 1); pt_rec = np.exp(sp * z_pt + ic) - 1",
+            "si, ii = np.polyfit(z_inr[~hc], np.log(inr_s1[~hc] + 1), 1); inr_rec = np.exp(si * z_inr + ii) - 1",
+            "x = np.column_stack([z(np.array([float(by_id[i][c]) for i in ids])) for c in (5, 12)] + [z(pt_rec), z(np.array([float(by_id[i][8]) for i in ids]))])",
+            "std = np.array([float(r[2]) for r in s2d])",
+            "coef, *_ = np.linalg.lstsq(x, std, rcond=None)",
+            "wbc = sum(float(r[16]) + float(r[17]) > float(r[15]) + 0.05 for r in s1)",
+            "hc43 = np.array([hc[k] and ids[k] != \"HC44\" for k in range(len(ids))])",
+            "print(f\"PT step err={np.max(np.abs(pt_rec[hc]*10-np.round(pt_rec[hc]*10))):.2e}, HC43 r={np.corrcoef(pt_rec[hc43], inr_rec[hc43])[0,1]:.3f}, Score max_res={np.max(np.abs(std-x@coef)):.2e}, WBC>={wbc}/81\")"
+          ],
+          "comparison": {
+            "label": "Table S2",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13712948.1/msystems.00956-26-s0005.xlsx",
+            "hash": "9c383c22837106c2907a6a5f7e4804feed031a664a5bf5e32923443f96675846"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.ppat.1014830",
+    "pmid": "43084597",
+    "pmcid": "PMC13828072",
+    "title": "Viral envelope protein engagement of host integrin signaling for intestinal peritrophic matrix disruption",
+    "journal": "PLOS Pathogens",
+    "year": 2026,
+    "notes": [
+      {
+        "location": "Figure 2e · S2 Data",
+        "text": "One random number sequence reproduces all 72 source values after a fitted shift and scale for each group of six, then rounding.",
+        "detail": "The caption on page 7 describes six independent prawns per tissue and time point. The “fig 2” sheet lists viral DNA copy numbers in B19–E36.",
+        "calculation": "For cells B25 and B26, multiplying two draws by 200, adding 1,000 and rounding gives 891.1235 and 1022.185. Both match.",
+        "context": "We used NumPy seed 42, skipped 24 draws and took the next 72 in order. We read down columns B to E in rows 25–30, then 31–36, then 19–24. The original qPCR records and the steps used to calculate copy numbers would show how these values relate to the measurements.",
+        "anchor": "ppat.1014830.g002",
+        "page": 7,
+        "date": "2026-12-24",
+        "pdfHash": "eb57555c272cea807bbebf181c26a33d8942ea495aab7f7336eb63fe809cb8ef",
+        "workbook": {
+          "label": "S2 Data",
+          "url": "https://journals.plos.org/plospathogens/article/file?type=supplementary&id=info:doi/10.1371/journal.ppat.1014830.s012",
+          "hash": "a3bbefc7552cdc270a773ac9fcd676eec990b4237bcd71aafcf5e5f3f8a06c66",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "sheet = load_workbook(\"source.xlsx\", data_only=True)[\"fig 2\"]",
+            "draws = np.random.RandomState(42).standard_normal(96)[24:]",
+            "blocks = [",
+            "    (25, [1000, 150000, 38e6, 280e6], [200, 40000, 9e6, 50e6]),",
+            "    (31, [1000, 80000, 18e6, 200e6], [200, 25000, 5e6, 35e6]),",
+            "    (19, [1000, 15e6, 12e6, 150e6], [200, 3e6, 2.5e6, 30e6]),",
+            "]",
+            "",
+            "def rounded(x):",
+            "    if x >= 1e8:",
+            "        return round(x, -6)",
+            "    if x >= 1e7:",
+            "        return round(x)",
+            "    return float(format(x, \".7g\"))",
+            "",
+            "values = iter(draws)",
+            "matches = 0",
+            "for row, shifts, scales in blocks:",
+            "    for col, a, b in zip(\"BCDE\", shifts, scales):",
+            "        for i in range(6):",
+            "            expected = rounded(a + b * next(values))",
+            "            matches += int(sheet[f\"{col}{row+i}\"].value == expected)",
+            "print(matches, \"of 72\")"
+          ],
+          "packages": "NumPy and openpyxl"
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1016/j.isci.2026.118461",
+    "pmid": "43214764",
+    "pmcid": "PMC13885058",
+    "title": "Snow phenology dynamics on the Qinghai-Tibetan plateau reveal dual elevation thresholds and LST control",
+    "journal": "iScience",
+    "year": 2027,
+    "notes": [
+      {
+        "location": "Annual weather data · Data S4",
+        "text": "One random number sequence plus two linear trends reproduces all 20 temperatures and 20 precipitation totals.",
+        "detail": "Data S4 lists annual mean temperature and total precipitation for 2001–2020 in cells B2–C21 of SolidLiquid_Precip. Data S5 repeats all 20 temperatures.",
+        "calculation": "With NumPy seed 123, we skipped 20 draws and used the next 20 for temperature and the following 20 for precipitation. For 2001, the fitted trends and scaled draws give −4.62 °C and 425.8 mm. Both match.",
+        "context": "The paper describes using daily temperature and precipitation from TPDC to distinguish snow from rain. The daily records and the analysis code would show whether these annual columns were used.",
+        "anchor": "tbl6",
+        "page": 9,
+        "date": "2026-12-24",
+        "pdfHash": "2d2054c16ac50e949e820829ff0a856ff1a1c6061df76b42500e8cc200733b73",
+        "workbook": {
+          "label": "Data S4",
+          "url": "https://ars.els-cdn.com/content/image/1-s2.0-S2589004226038447-mmc5.xlsx",
+          "hash": "78534f4326468b284d258d219dc0f70d3a185d82577582216ce24287b0bed001",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "sheet = load_workbook(\"source.xlsx\", data_only=True)[\"SolidLiquid_Precip\"]",
+            "z = np.random.RandomState(123).standard_normal(60)",
+            "temp = np.round(np.linspace(-4.8, -3.5, 20) + 0.25 * z[20:40], 2)",
+            "rain_snow = np.round(np.linspace(450, 420, 20) + 30 * z[40:60], 1)",
+            "matches = 0",
+            "for i in range(20):",
+            "    assert sheet[f\"A{i+2}\"].value == 2001 + i",
+            "    matches += int(sheet[f\"B{i+2}\"].value == temp[i])",
+            "    matches += int(sheet[f\"C{i+2}\"].value == rain_snow[i])",
+            "print(matches, \"of 40\")"
+          ],
+          "packages": "NumPy and openpyxl"
+        }
+      },
+      {
+        "location": "Table 6 · Snow cover duration",
+        "text": "The table reports a correlation of −0.42 between the Pacific Decadal Oscillation and snow cover duration. The annual rows give −0.29.",
+        "detail": "Table 6 (printed page 8) and the summary in Data S6 (D52–E52) mark the correlation as significant. We paired columns D and H by year in rows 2–21 of Circulation_Indices.",
+        "calculation": "For 20 annual pairs, Pearson’s r = −0.294 and the two-sided p = 0.208. Even r = −0.42 gives p = 0.065 for 20 pairs, above the paper’s 0.05 cutoff.",
+        "context": "The exact inputs, time intervals and sample size for Table 6 would clarify whether the analysis used a different series or processing step.",
+        "anchor": "tbl6",
+        "page": 9,
+        "date": "2026-12-24",
+        "pdfHash": "2d2054c16ac50e949e820829ff0a856ff1a1c6061df76b42500e8cc200733b73",
+        "workbook": {
+          "label": "Data S6",
+          "url": "https://ars.els-cdn.com/content/image/1-s2.0-S2589004226038447-mmc7.xlsx",
+          "hash": "b50fd8061e645b95354185b0c6ceff1dff44b0fde93a0da8bb013a5b3c93dccb",
+          "code": [
+            "from scipy.stats import pearsonr, t",
+            "from openpyxl import load_workbook",
+            "",
+            "sheet = load_workbook(\"source.xlsx\", data_only=True)[\"Circulation_Indices\"]",
+            "rows = range(2, 22)",
+            "assert [sheet[f\"A{i}\"].value for i in rows] == list(range(2001, 2021))",
+            "pdo = [sheet[f\"D{i}\"].value for i in rows]",
+            "duration = [sheet[f\"H{i}\"].value for i in rows]",
+            "r, p = pearsonr(pdo, duration)",
+            "printed = -0.42",
+            "df = len(pdo) - 2",
+            "stat = abs(printed) * (df / (1 - printed**2))**0.5",
+            "print(round(float(r), 3), round(float(p), 3))",
+            "print(round(float(2 * t.sf(stat, df)), 3))"
+          ],
+          "packages": "SciPy and openpyxl"
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0357378",
+    "pmid": "42842545",
+    "pmcid": "PMC13645036",
+    "journal": "PLOS One",
+    "year": 2026,
+    "title": "Integrative methylome and transcriptome analyses identify LHX3 as an epigenetically downregulated marker with tumor suppressive properties in breast cancer",
+    "notes": [
+      {
+        "location": "Fig 2b · Breast tissue qRT-PCR",
+        "text": "Seeded NumPy random draws rescaled to row means and SDs reproduce 14 of 16 eight-sample gene rows (112 of 128 values).",
+        "detail": "In S1 Raw Images (pone.0357378.s005.xlsx), sheet S-Fig2b lists eight normal and eight tumor qRT-PCR values for each of eight shortlisted genes, and sheet S-Fig 2a repeats the same eight normal rows. Six of eight normal rows and all eight tumor rows align with consecutive eight-draw slices from NumPy RandomState(42).",
+        "calculation": "Standard-normal slices at offsets 8, 24, 32, 40, 48 and 56 reproduce six normal rows (48 cells, r ≥ 0.99999999, max |err| = 6.2×10⁻⁵); lognormal(0, 0.5) slices at offsets 0, 8, 16, 24, 32, 40, 56 and 64 reproduce all eight tumor rows (64 cells, r ≥ 0.99999949, max |err| = 4.7×10⁻⁵). Across S-Fig 2a and S-Fig2b, 13 tumor or cell-line rows also share sample SD ÷ Mean ≈ 0.750 (0.7495–0.7503).",
+        "context": "Adjacent seeds 40, 41, 43 and 44 yield mean |r| = 0.32–0.43 across the same 14 rows versus 1.000000 at seed 42. The Methods (pages 4–5) describe RNA extraction and SYBR Green 2^−ΔΔCt qRT-PCR on breast tissues and cell lines, with no mention of simulated or rescaled draws. The raw Ct tables and instrument exports could clarify how the workbook sheets were compiled.",
+        "anchor": "pone.0357378.g002",
+        "page": 9,
+        "date": "2026-12-25",
+        "pdfHash": "324ec409d8ff1f08462f90bfb78b62c79d09b34831ae1cc93d936f8731ce85e1",
+        "workbook": {
+          "label": "S1 Raw Images (pone.0357378.s005.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13645036.1/pone.0357378.s005.xlsx",
+          "hash": "a7a32c4c403f018ded0de3b615edb44dd4e9c23a6d64420403870ec1683fbead",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "wb = load_workbook(\"source.xlsx\", data_only=True)",
+            "ws2a, ws2b = wb[\"S-Fig 2a\"], wb[\"S-Fig2b\"]",
+            "z_norm = np.random.RandomState(42).standard_normal(64)",
+            "z_logn = np.random.RandomState(42).lognormal(0.0, 0.5, 72)",
+            "norm_rows = [(4, 8), (6, 24), (7, 32), (8, 40), (9, 48), (10, 56)]",
+            "tum_rows = [(14, 0), (15, 8), (16, 16), (17, 24), (18, 32), (19, 40), (20, 56), (21, 64)]",
+            "def fit(row, z):",
+            "    y = np.array([ws2b.cell(row, c).value for c in range(2, 10)], float)",
+            "    pred = y.mean() + y.std(ddof=1) * (z - z.mean()) / z.std(ddof=1)",
+            "    return float(np.corrcoef(y, pred)[0, 1]), float(np.max(np.abs(y - pred)))",
+            "norm_res = [fit(r, z_norm[o:o + 8]) for r, o in norm_rows]",
+            "tum_res = [fit(r, z_logn[o:o + 8]) for r, o in tum_rows]",
+            "ratio_hits = sum(",
+            "    abs(np.std(vals, ddof=1) / np.mean(vals) - 0.75) < 0.001",
+            "    for ws in (ws2a, ws2b)",
+            "    for r in range(1, ws.max_row + 1)",
+            "    for vals in [[ws.cell(r, c).value for c in range(2, 10) if isinstance(ws.cell(r, c).value, (int, float))]]",
+            "    if len(vals) >= 3 and np.mean(vals) > 0",
+            ")",
+            "print(f\"Normal 6/8 min_r={min(r for r, _ in norm_res):.8f} max_err={max(e for _, e in norm_res):.6f}; Tumor 8/8 min_r={min(r for r, _ in tum_res):.8f} max_err={max(e for _, e in tum_res):.6f}; SD/Mean=0.75 rows={ratio_hits}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0329119",
+    "pmid": "41004505",
+    "pmcid": "PMC12469112",
+    "journal": "PLOS One",
+    "year": 2025,
+    "title": "Evaluation of urban green space plant landscape quality in Zhengzhou city using the AHP-SBE method",
+    "notes": [
+      {
+        "location": "Table 12 · SBE reviewer scores",
+        "text": "Eighteen of 30 reviewer columns contain live =RANDBETWEEN formulas across all 40 plots (720 cells) that feed Mean Zi.",
+        "detail": "In S1 File (pone.0329119.s001.zip), Consolidated assessed value.xlsx sheet Scores and results for 30 perso stores hardcoded integers for Reviewers 1–12 and live =RANDBETWEEN(...) formulas for Reviewers 13–30 across all 40 landscape plots. Every formula column in a given row shares the same bounds, and column BJ averages all 30 standardized columns.",
+        "calculation": "720 of 720 cells in Reviewers 13–30 (columns Z–BH) are live =RANDBETWEEN formulas; 10 rows use fractional bounds and 5 collapse to a constant across all 18 formula columns (0 in GY3, GC3, QY3; 1 in GY4, QY4). Cached column BJ correlates with published Table 12 SBE scores at r = 0.959 (Reviewers 13–30 alone: r = 0.940; Reviewers 1–12: r = 0.868), and scores span −3 to 3 rather than 1 to 7.",
+        "context": "Methods (page 14) describe 30 recruited adults rating 40 photographs online on a 1-to-7 scale after written informed consent (page 3). Table 12 lists 17 of 40 plots (42.5%) above zero (Abstract reports 40%), and Spearman rank correlation between published Table 10 and Table 12 is 0.699 versus 0.738 in Table 14 (0.7381 for Reviewers 1–12 alone). The original questionnaire export could clarify how the workbook was assembled.",
+        "anchor": "pone.0329119.t012",
+        "page": 18,
+        "date": "2026-12-25",
+        "pdfHash": "1a2d551cf807cb596d5c4e1c847875660379c5c9974ee3bb842bce4b369dbc04",
+        "workbook": {
+          "label": "S1 File (pone.0329119.s001.zip)",
+          "filename": "source.zip",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12469112.1/pone.0329119.s001.zip",
+          "hash": "326ccc6ba197cdd984d4e78b2410734ac5eac12c2444b984fd2a6bf704aeb5a6",
+          "packages": "NumPy, SciPy and openpyxl",
+          "code": [
+            "import io, zipfile",
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "from scipy.stats import spearmanr",
+            "",
+            "with zipfile.ZipFile(\"source.zip\") as zf:",
+            "    raw = zf.read(\"Consolidated assessed value.xlsx\")",
+            "wb_f = load_workbook(io.BytesIO(raw), data_only=False)",
+            "wb_v = load_workbook(io.BytesIO(raw), data_only=True)",
+            "ws_f = wb_f[\"Scores and results for 30 perso\"]",
+            "ws_v = wb_v[\"Scores and results for 30 perso\"]",
+            "rand_cols = list(range(26, 62, 2))",
+            "hard_cols = list(range(2, 26, 2))",
+            "rand_n = sum(isinstance(ws_f.cell(r, c).value, str) and \"RANDBETWEEN\" in ws_f.cell(r, c).value.upper() for r in range(2, 42) for c in rand_cols)",
+            "hard_rand = sum(isinstance(ws_f.cell(r, c).value, str) and \"RANDBETWEEN\" in ws_f.cell(r, c).value.upper() for r in range(2, 42) for c in hard_cols)",
+            "const_rows = sum(len({ws_v.cell(r, c).value for c in rand_cols}) == 1 for r in range(2, 42))",
+            "vals = [ws_v.cell(r, c).value for r in range(2, 42) for c in hard_cols + rand_cols]",
+            "sbe = {str(wb_v[\"SBE result\"].cell(r, 2).value).strip(): float(wb_v[\"SBE result\"].cell(r, 1).value) for r in range(2, 42)}",
+            "ahp = {str(wb_v[\"AHP results 1\"].cell(r, 1).value).strip(): float(wb_v[\"AHP results 1\"].cell(r, 2).value) for r in range(2, 42)}",
+            "plots = [str(ws_v.cell(r, 1).value).strip() for r in range(2, 42)]",
+            "bj = np.array([float(ws_v.cell(r, 62).value) for r in range(2, 42)])",
+            "r12 = np.array([np.mean([float(ws_v.cell(r, c + 1).value) for c in hard_cols]) for r in range(2, 42)])",
+            "r18 = np.array([np.mean([float(ws_v.cell(r, c + 1).value) for c in rand_cols]) for r in range(2, 42)])",
+            "pub = np.array([sbe[p] for p in plots])",
+            "ahp_v = np.array([ahp[p] for p in plots])",
+            "print(f\"RANDBETWEEN Rev1-12={hard_rand} Rev13-30={rand_n}/720 const_rows={const_rows} range=[{min(vals)},{max(vals)}] r_BJ={np.corrcoef(bj,pub)[0,1]:.3f} r_13_30={np.corrcoef(r18,pub)[0,1]:.3f} r_1_12={np.corrcoef(r12,pub)[0,1]:.3f} rho_pub={spearmanr(ahp_v,pub).statistic:.3f} rho_1_12={spearmanr(ahp_v,r12).statistic:.4f}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0344618",
+    "pmid": "42447161",
+    "pmcid": "PMC13367666",
+    "journal": "PLOS One",
+    "year": 2026,
+    "title": "Sustainable L2 writing pedagogy in Turkish higher education: Effects of AI-mediated feedback on self-regulated learning and writing performance",
+    "notes": [
+      {
+        "location": "S1 File · L2 writing dataset",
+        "text": "One uninterrupted NumPy RandomState(42) stream reproduces all 4,032 measurement cells (84 rows × 48 columns) with zero error.",
+        "detail": "In S1 File (pone.0344618.s002.xlsx, Sheet1), every entry across columns C–AX for all 84 students (IMF n = 27, AF n = 29, GenAI-F n = 28) matches one sequential np.random.RandomState(42) call sequence: proficiency labels (84/84), Pre_Overall and Post_Overall (168/168), all 10 writing subcomponents (840/840), and all 35 SRL Likert items (2,940/2,940).",
+        "calculation": "Exact cell matches: 84/84 Proficiency, 1,008/1,008 writing scores to two decimals (max |err| = 0.0), and 2,940/2,940 integers in SRL_1–SRL_35 (4,032/4,032 total). Adjacent seeds 40, 41, 43 and 44 yield |r| ≤ 0.140 on Pre_Overall versus +0.99999975 at seed 42; 35-item SRL Cronbach’s alpha is 0.279 versus 0.75–0.84 reported on page 7.",
+        "context": "Methods (pages 5–8) report N = 86 (GenAI-F n = 30) collected prospectively in February–May 2025 and describe S1 File as anonymized participant-level data underlying all analyses, whereas S1 File lists N = 84 (GenAI-F n = 28), one SRL time point, different Pre_Overall group means (74.68, 75.53, 75.00 vs 75.18, 75.41, 75.66 on page 9), and S4 File (R script, pone.0344618.s005.docx) reads PLoS_dataset_simulated.xlsx. The original classroom dataset could clarify which file fed the reported ANOVAs.",
+        "anchor": "pone.0344618.t001",
+        "page": 9,
+        "date": "2026-12-25",
+        "pdfHash": "47e7de2f6553e0de7906ecb45e74a471a9acec215d27f52973ea5613d101a676",
+        "workbook": {
+          "label": "S1 File (pone.0344618.s002.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13367666.1/pone.0344618.s002.xlsx",
+          "hash": "15d0d4c0b3d396161f1a274276724e66573349934b38088ac8d5e866084fc27b",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "ws = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "rows = list(ws.iter_rows(min_row=2, max_row=85, values_only=True))",
+            "groups = [r[1] for r in rows]",
+            "rs = np.random.RandomState(42)",
+            "prof = rs.choice([\"B1-B2\", \"B2-C1\"], size=84)",
+            "pre_raw = rs.normal(75.4, 4.5, size=84)",
+            "mu = np.array([{\"IMF\": 2.0, \"AF\": 3.0, \"GenAI-F\": 5.5}[g] for g in groups])",
+            "sd = np.array([{\"IMF\": 1.0, \"AF\": 1.2, \"GenAI-F\": 1.5}[g] for g in groups])",
+            "post_raw = pre_raw + mu + sd * rs.normal(0.0, 1.0, size=84)",
+            "cols = [np.round(pre_raw, 2), np.round(post_raw, 2)]",
+            "for i in range(10):",
+            "    base = pre_raw if i % 2 == 0 else post_raw",
+            "    cols.append(np.round(base + rs.normal(0.0, 1.5, size=84), 2))",
+            "srl_pred = rs.randint(1, 8, size=(35, 84)).T",
+            "prof_ok = sum(str(r[2]) == str(p) for r, p in zip(rows, prof))",
+            "num_actual = np.array([[float(r[c]) for c in range(3, 15)] for r in rows])",
+            "num_pred = np.column_stack(cols)",
+            "num_ok = int(np.sum(np.isclose(num_actual, num_pred, atol=1e-9)))",
+            "srl_actual = np.array([[int(r[c]) for c in range(15, 50)] for r in rows])",
+            "srl_ok = int(np.sum(srl_actual == srl_pred))",
+            "k = srl_actual.shape[1]",
+            "alpha = (k / (k - 1)) * (1.0 - srl_actual.var(axis=0, ddof=1).sum() / srl_actual.sum(axis=1).var(ddof=1))",
+            "print(f\"Exact {prof_ok + num_ok + srl_ok}/4032 (prof={prof_ok}/84 writing={num_ok}/1008 srl={srl_ok}/2940) alpha={alpha:.3f}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0356536",
+    "pmid": "42607085",
+    "pmcid": "PMC13480654",
+    "journal": "PLOS One",
+    "year": 2026,
+    "title": "Exploring fashion designers’ acceptance of AIGC: A dual-pathway analysis from the stimulus–organism–response perspective",
+    "notes": [
+      {
+        "location": "Tables 2–3 · AIGC survey items",
+        "text": "Latent factors and item errors from NumPy RandomState(30) correlate at r = 0.917 with PR and FC means across 318 respondents.",
+        "detail": "In S1 Data (pone.0356536.s002.xlsx, Sheet1), 318 seven-point Likert responses across 21 items (PR1–BI3) align with draws from np.random.RandomState(30).standard_normal(). PR1–PR3 correlate with z30[0:318] (PR_mean r = 0.9171, t = 40.9) and FC1–FC3 correlate with z30[2536:2854] (FC_mean r = 0.9175, t = 41.0).",
+        "calculation": "Combining each latent draw with its item-error draw (z30[634:952] for PR2; z30[3178:3496] for FC2) and rounding to 1–7 reproduces 312/318 (98.1%) exact PR2 integers and 310/318 (97.5%) exact FC2 integers (318/318 within ±1). Downstream AUT, COMP, REL and BI means correlate with z30[0:318] at r = −0.417, −0.471, −0.322 and −0.401 (all p < 10⁻⁸), and s002.xlsx reproduces Table 2 Cronbach’s alphas (e.g. AUT 0.917 vs 0.918, COMP 0.932 vs 0.933, BI 0.929 vs 0.930).",
+        "context": "Adjacent seeds 28, 29, 31 and 32 give |r| ≤ 0.049 on PR_mean and FC_mean versus 0.917 at seed 30. Methods (page 7) and Section 5.1 (page 11) describe 318 responses collected on Questionnaire Star in February–March 2025 with electronic informed consent and no mention of simulated data. Raw platform exports and timestamps could clarify how S1 Data was compiled.",
+        "anchor": "pone.0356536.t002",
+        "page": 9,
+        "date": "2026-12-25",
+        "pdfHash": "8e7fa2cc3104317b9f4f05d714551d4abde973fdbba8856869bd0822fefb0575",
+        "workbook": {
+          "label": "S1 Data (pone.0356536.s002.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13480654.1/pone.0356536.s002.xlsx",
+          "hash": "6c798b3331b023d24642c002fe156fc1dee0385c2a43d07329dfde4afc5ae04f",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "ws = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "headers = [ws.cell(1, c).value for c in range(1, 22)]",
+            "data = {h: np.array([float(ws.cell(r, c).value) for r in range(2, 320)]) for c, h in enumerate(headers, 1)}",
+            "z = np.random.RandomState(30).standard_normal(11000)",
+            "z_pr, z_fc = z[0:318], z[2536:2854]",
+            "pr_m = (data[\"PR1\"] + data[\"PR2\"] + data[\"PR3\"]) / 3.0",
+            "fc_m = (data[\"FC1\"] + data[\"FC2\"] + data[\"FC3\"]) / 3.0",
+            "def fit_int(y, a, b):",
+            "    beta = np.linalg.lstsq(np.column_stack([np.ones(len(y)), a, b]), y, rcond=None)[0]",
+            "    pred = np.clip(np.rint(beta[0] + beta[1] * a + beta[2] * b), 1, 7)",
+            "    return int(np.sum(pred == y))",
+            "pr2_ok = fit_int(data[\"PR2\"], z_pr, z[634:952])",
+            "fc2_ok = fit_int(data[\"FC2\"], z_fc, z[3178:3496])",
+            "def alpha(prefix):",
+            "    x = np.column_stack([data[f\"{prefix}{i}\"] for i in (1, 2, 3)])",
+            "    return float(1.5 * (1.0 - x.var(axis=0, ddof=1).sum() / x.sum(axis=1).var(ddof=1)))",
+            "print(f\"r(PR,z0)={np.corrcoef(pr_m,z_pr)[0,1]:.4f} r(FC,z2536)={np.corrcoef(fc_m,z_fc)[0,1]:.4f} PR2={pr2_ok}/318 FC2={fc2_ok}/318 alpha(AUT,COMP,BI)=({alpha('AUT'):.3f},{alpha('COMP'):.3f},{alpha('BI'):.3f})\")"
+          ]
+        }
+      }
+    ]
+  }
+]

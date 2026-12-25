@@ -17,6 +17,7 @@ func tool(_ name: String, _ arguments: [String]) -> Process {
     let extraPaths = [
         root.path,
         home + "/.local/bin",
+        home + "/.grok/bin",
         home + "/.npm-global/bin",
         home + "/.opencode/bin",
         home + "/.claude/local",

@@ -27,10 +27,6 @@ export interface GenomicsDiagnostic {
   details?: Record<string, string | number | boolean>;
 }
 
-// ============================================================================
-// 1. qcbc: Synthetic Barcode / Oligo Whitelist QC
-// ============================================================================
-
 export interface BarcodeEntry {
   sequence: string;
   name: string;
@@ -714,10 +710,6 @@ export function auditBarcodeList(
   };
 }
 
-// ============================================================================
-// 2. seqspec: Sequencing Assay Specification Validator (`seqspec check`)
-// ============================================================================
-
 export interface SeqspecFile {
   file_id?: string;
   filename?: string;
@@ -825,8 +817,6 @@ const IGVF_SCHEMA_TARGETS = new Set([
   "'sequence_kit'",
   "'md5'",
 ]);
-
-// --- Zero-dependency YAML subset parser tailored to seqspec YAML/JSON files ---
 
 interface YamlLine {
   indent: number;
@@ -1015,7 +1005,6 @@ function parseYamlKeyVal(
     return [null, nextIdx];
   }
 
-  // Handle wrapped multi-line quoted or plain scalar continuations (common in yaml.dump).
   const isDoubleStart = cleaned.startsWith('"') && !cleaned.endsWith('"');
   const isSingleStart = cleaned.startsWith("'") && !cleaned.endsWith("'");
   if (isDoubleStart || isSingleStart) {
@@ -1164,7 +1153,6 @@ export function checkSeqspec(
     }
   }
 
-  // 1. Schema validation (mirrors seqspec.schema.json)
   if (typeof spec.seqspec_version !== "string" || !SEMVER_RE.test(spec.seqspec_version)) {
     pushDiag(
       "error",
@@ -1298,7 +1286,6 @@ export function checkSeqspec(
   };
   for (const root of libSpecs) checkRegionSchema(root);
 
-  // 2. check_unique_modalities
   if (new Set(modalities).size !== modalities.length) {
     pushDiag(
       "error",
@@ -1308,7 +1295,6 @@ export function checkSeqspec(
     );
   }
 
-  // 3. check_region_ids_modalities
   const modalitySet = new Set(modalities);
   for (const r of libSpecs) {
     if (!modalitySet.has(r.region_id)) {
@@ -1321,7 +1307,6 @@ export function checkSeqspec(
     }
   }
 
-  // 4. Offline local empty-URL checks (mirrors seqspec local_onlist_locator & local_resource_url)
   for (const m of modalities) {
     const root = libByModality.get(m);
     if (!root) continue;
@@ -1352,7 +1337,6 @@ export function checkSeqspec(
     }
   }
 
-  // 5. check_unique_read_ids
   const seenReadIds = new Set<string>();
   for (const read of reads) {
     if (seenReadIds.has(read.read_id)) {
@@ -1367,7 +1351,6 @@ export function checkSeqspec(
     }
   }
 
-  // 6. check_unique_read_primer_strand_pairs
   const seenPrimerStrand = new Set<string>();
   for (const read of reads) {
     const key = `${read.primer_id}\u0000${read.strand}`;
@@ -1383,7 +1366,6 @@ export function checkSeqspec(
     }
   }
 
-  // 7. check_unique_region_ids (across all leaf regions)
   const leafRegionIds = new Set<string>();
   let totalLeafCount = 0;
   for (const m of modalities) {
@@ -1404,7 +1386,6 @@ export function checkSeqspec(
     }
   }
 
-  // 8. check_read_modalities
   for (const read of reads) {
     if (!modalitySet.has(read.modality)) {
       pushDiag(
@@ -1416,7 +1397,6 @@ export function checkSeqspec(
     }
   }
 
-  // 9. check_primer_ids_in_region_ids
   const allRegionIds = new Set<string>(leafRegionIds);
   const collectAllIds = (rgn: SeqspecRegion): void => {
     allRegionIds.add(rgn.region_id);
@@ -1435,8 +1415,6 @@ export function checkSeqspec(
     }
   }
 
-  // 10. check_sequence_types, 11. check_region_lengths, 12. check_sequence_lengths,
-  // 13. check_region_against_subregion_length, 14. check_region_against_subregion_sequence
   const checkRegionRecursive = (rgn: SeqspecRegion): void => {
     const children = rgn.regions ?? [];
     const hasChildren = children.length > 0;
@@ -1540,7 +1518,6 @@ export function checkSeqspec(
     if (root) checkRegionRecursive(root);
   }
 
-  // 15. check_read_file_count
   if (reads.length > 0) {
     const fileCounts = new Set(reads.map((r) => (r.files ?? []).length));
     if (fileCounts.size !== 1) {
@@ -1553,7 +1530,6 @@ export function checkSeqspec(
     }
   }
 
-  // 16. check_read_length_against_library
   for (const read of reads) {
     const root = libByModality.get(read.modality);
     if (!root) continue;
@@ -1581,7 +1557,6 @@ export function checkSeqspec(
     }
   }
 
-  // 17. check_overlapping_read_regions (warning severity, seqspec 0.4.0)
   for (const m of modalities) {
     const root = libByModality.get(m);
     if (!root) continue;
@@ -1630,7 +1605,6 @@ export function checkSeqspec(
     }
   }
 
-  // Optional filter mirroring seqspec_check.py::filter_errors
   let filtered = diagnostics;
   if (options?.filter === "structural") {
     filtered = diagnostics.filter((d) => !SEQSPEC_STRUCTURAL_CHECKS.has(d.checkType));
@@ -1664,10 +1638,6 @@ export function checkSeqspec(
     diagnostics: filtered,
   };
 }
-
-// ============================================================================
-// 3. ffq: Genomics Sequencing Accession Validator, Range Expander & Auditor
-// ============================================================================
 
 export type GenomicsRepository =
   | "SRA"
@@ -1796,7 +1766,6 @@ const ACCESSION_SPECS: AccessionPrefixSpec[] = [
   { prefix: "E-GEOD-", repository: "ArrayExpress", level: "study", pattern: /^E-GEOD-\d{3,7}$/, metadataUrl: (acc) => `https://www.ebi.ac.uk/biostudies/api/v1/studies/${acc}`, webUrl: (acc) => `https://www.ebi.ac.uk/biostudies/arrayexpress/studies/${acc}` },
 ];
 
-// Sort longest-prefix first so PRJNA/SAMEA/ENCSR match before shorter prefixes.
 const ORDERED_ACCESSION_SPECS = ACCESSION_SPECS.toSorted(
   (a, b) => b.prefix.length - a.prefix.length,
 );
@@ -2056,7 +2025,6 @@ export function auditGenomicsAccessionsInText(text: string): AccessionAuditRepor
     const token = m[1];
     if (!token) continue;
     const upper = token.toUpperCase();
-    // Skip ordinary non-accession biomedical tokens (e.g., ISO9001, COVID19, SARS2, DNA10).
     if (!/^(?:SR[A-Z]|ER[A-Z]|DR[A-Z]|GS[A-Z]|GP[A-Z]|PRJ[A-Z]{2}|SAM[A-Z]{1,2}|ENC[A-Z]{2})\d/.test(upper)) {
       continue;
     }
@@ -2086,10 +2054,6 @@ export function auditGenomicsAccessionsInText(text: string): AccessionAuditRepor
   };
 }
 
-// ============================================================================
-// 4. Pipeline Wrappers (Text Scanner & Code/Dossier File Auditors)
-// ============================================================================
-
 function snippetAroundToken(text: string, token: string): string {
   const idx = text.indexOf(token);
   if (idx < 0) return token.slice(0, 180);
@@ -2098,13 +2062,6 @@ function snippetAroundToken(text: string, token: string): string {
   return text.slice(start, end).replace(/\s+/g, " ").trim();
 }
 
-/**
- * High-signal text scanner wrapping `auditGenomicsAccessionsInText` (ffq).
- * Emits `AdvancedFinding`s ONLY for genuine high-signal errors:
- * - unfilled placeholder accessions (e.g., GSEXXXXX, PRJNA000000)
- * - inverted or mixed-prefix accession ranges (e.g., SRR4340045-SRR4340020)
- * - explicitly contextualized malformed/corrupted accession IDs in uppercase
- */
 export function scanGenomicsAccessions(text: string): AdvancedFinding[] {
   if (text.length < 8) return [];
   const report = auditGenomicsAccessionsInText(text);
@@ -2143,8 +2100,6 @@ export function scanGenomicsAccessions(text: string): AdvancedFinding[] {
           "Sequencing accession ranges (e.g., SRR start-end) must share a single repository prefix and have start <= end.",
       });
     } else if (diag.checkType === "ffq_malformed_accession") {
-      // Guard against lowercase prose words matched via case-insensitive context regex
-      // and require either a known accession prefix or >= 4 digits to prevent false positives.
       const prefixLetters = diag.target.replace(/\d.*$/, "");
       const hasKnownPrefix = KNOWN_PREFIX_SET.has(prefixLetters);
       const hasFourDigits = /\d{4,}/.test(diag.target);
@@ -2174,10 +2129,6 @@ const SEQSPEC_VERSION_LINE_RE = /^\s*seqspec_version\s*:/m;
 const SEQSPEC_ASSAY_LINE_RE = /^\s*assay_id\s*:/m;
 const SEQSPEC_LIBRARY_LINE_RE = /^\s*library_spec\s*:/m;
 
-/**
- * Returns true only when a `.yaml`/`.yml` file clearly looks like a `seqspec`
- * sequencing assay manifest (preventing noise on CI, Docker, Conda, or config YAMLs).
- */
 export function isLikelySeqspecYaml(fileName: string, content: string): boolean {
   if (!SEQSPEC_EXT_RE.test(fileName)) return false;
   if (SEQSPEC_VERSION_LINE_RE.test(content)) return true;
@@ -2217,11 +2168,6 @@ const BARCODE_FILENAME_HINT_RE =
   /(?:barcode|whitelist|onlist|cellhash|multiseq|clicktag|oligo|sgrna|guide)/i;
 const BARCODE_CANDIDATE_STRICT_RE = /^[ACGTN]+$/i;
 
-/**
- * Returns true only when a `.txt`/`.tsv`/`.csv` file is clearly a DNA barcode
- * whitelist (1-2 columns, >= 4 rows, >= 80% pure DNA sequences of barcode length
- * with >= 3 distinct nucleotide bases). Ordinary manuscripts and numeric tables return false.
- */
 export function isLikelyBarcodeWhitelistFile(
   fileName: string,
   content: string,

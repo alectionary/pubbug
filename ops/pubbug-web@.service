@@ -1,0 +1,26 @@
+[Unit]
+Description=PubBug web on loopback port %i
+After=network.target pubbug.service
+
+[Service]
+DynamicUser=yes
+User=pubbug-web-%i
+WorkingDirectory=/opt/pubbug-web/slots/%i/release
+Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=127.0.0.1 PORT=%i
+EnvironmentFile=/etc/pubbug.env
+EnvironmentFile=/opt/pubbug-web/slots/%i/release/release.env
+CacheDirectory=pubbug-web-%i
+ExecStartPre=+/usr/bin/ln -sfnT /var/cache/pubbug-web-%i /opt/pubbug-web/slots/%i/release/.next/cache
+ExecStart=/usr/local/bin/node --max-old-space-size=448 server.js
+SuccessExitStatus=143
+Restart=always
+RestartSec=3
+MemoryHigh=512M
+MemoryMax=768M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

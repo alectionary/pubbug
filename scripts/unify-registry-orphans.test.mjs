@@ -121,7 +121,6 @@ test("scanner-registry: single source of truth contains all 10 core + 16 psych +
 });
 
 test("unified entry points all catch field_neuroscience and genomics_accessions defects with 0 FPs on clean text", async () => {
-  // Planted field_neuroscience defect (DTI MD != (AD + 2*RD)/3) + genomics placeholder & inverted range
   const plantedText = [
     "Table 2. White matter diffusion tensor imaging (DTI) metrics (×10⁻³ mm²/s)",
     "Tract\tFA\tMD\tAD\tRD",
@@ -154,12 +153,10 @@ test("unified entry points all catch field_neuroscience and genomics_accessions 
     "Notebook inspect() must catch genomics_accessions defect via unified registry",
   );
 
-  // Clean genomics text + lowercase English word after "deposited in" must yield 0 genomics_accessions FPs
   const cleanGenomicsText =
     "Data Availability: Raw sequencing reads are deposited in NCBI GEO under accession GSE179572 (samples GSM5420751-GSM5420754), SRA BioProject PRJNA744512 (runs SRR15064100-SRR15064102), and ENCODE ENCSR998WNE. Earlier samples were deposited in era2020 under ISO9001 guidelines.";
   assert.equal(scanGenomicsAccessions(cleanGenomicsText).length, 0);
 
-  // Contextualized uppercase typo accession must fire
   const typoText = "Sequencing files were deposited under SRA accession SRT44322 for replication.";
   const typoHits = scanGenomicsAccessions(typoText);
   assert.equal(typoHits.length, 1);
@@ -430,7 +427,6 @@ test("seqspec.yaml and qcbc barcode whitelists are wired into code-audit and loc
 });
 
 test("count-forensics in xray-sheet catches fabricated last digits and coarse fractions while staying 0 FPs on valid/narrow counts", () => {
-  // 1. Fabricated wide non-monotonic count column ending exclusively in 0 or 5 (n=120, SD >> 40)
   const heapedRows = ["unit,counts"];
   for (let i = 0; i < 120; i++) {
     const val = 100 + (((i * 37 + 13) % 100) * 5);
@@ -442,10 +438,9 @@ test("count-forensics in xray-sheet catches fabricated last digits and coarse fr
     "Expected terminal_digit anomaly on heaped 0/5 wide count column",
   );
 
-  // 2. Narrow-dispersion integer column (SD < 40) ending in 0/5 must NOT fire (fails nullValid gate)
   const narrowRows = ["unit,counts"];
   for (let i = 0; i < 100; i++) {
-    const val = 15 + ((i * 7) % 10) * 5; // 15..60 => SD ~ 14.4 < 40
+    const val = 15 + ((i * 7) % 10) * 5;
     narrowRows.push(`U${i + 1},${val}`);
   }
   const narrowRep = analyzeCsvText(narrowRows.join("\n"), "narrow_counts.csv");
@@ -455,7 +450,6 @@ test("count-forensics in xray-sheet catches fabricated last digits and coarse fr
     "Narrow dispersion column (SD < 40) must not trigger terminal_digit",
   );
 
-  // 3. Clean uniform last-digit counts must NOT fire terminal_digit
   const cleanCountRows = ["unit,counts"];
   for (let i = 0; i < 120; i++) {
     const val = 123 + ((i * 73 + 19) % 850);
@@ -468,7 +462,6 @@ test("count-forensics in xray-sheet catches fabricated last digits and coarse fr
     "Clean count column must not trigger terminal_digit",
   );
 
-  // 4. Planted Rozenas exact coarse-fraction spikes (1/2, 2/3, 3/4 across varying totals)
   const rozenasBadRows = ["precinct,votes,turnout"];
   for (let i = 0; i < 120; i++) {
     const total = 200 + (((i * 5 + 1) % 6) * 60);
@@ -486,7 +479,6 @@ test("count-forensics in xray-sheet catches fabricated last digits and coarse fr
     "Expected coarse_fraction_spike anomaly on planted 1/2, 2/3, 3/4 fraud",
   );
 
-  // 5. Clean smooth paired count/total table must NOT fire coarse_fraction_spike
   const rozenasCleanRows = ["precinct,votes,turnout"];
   for (let i = 0; i < 120; i++) {
     const total = 317 + ((i * 53 + 11) % 700);

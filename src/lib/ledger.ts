@@ -226,7 +226,9 @@ type LedgerEntryRaw = {
   evidenceBlocks?: EvidenceBlock[];
   triage?: TriageAssessment;
   proofStandard?: ProofStandard;
-  investigationPacket?: InvestigationPacket;
+  investigationPacket?: Omit<InvestigationPacket, "sourceArtifacts"> & {
+    sourceArtifacts?: (SourceArtifact | string | null)[] | null;
+  };
 };
 
 export type UnifiedCase = {
@@ -355,6 +357,16 @@ function slugFromCredit(credit?: string) {
   return credit.replace(/\/+$/, "").split("/").pop() || "";
 }
 
+function sourceArtifacts(packet: LedgerEntryRaw["investigationPacket"]): SourceArtifact[] {
+  if (!Array.isArray(packet?.sourceArtifacts)) return [];
+  return packet.sourceArtifacts.flatMap((source): SourceArtifact[] => {
+    if (!source) return [];
+    if (typeof source !== "string") return [source];
+    if (!/^https?:\/\//i.test(source) || !URL.canParse(source)) return [];
+    return [{ name: null, url: source, sha256: null }];
+  });
+}
+
 function buildStaticCases(): UnifiedCase[] {
   const ledgerList = (rawLedger.cases || []) as LedgerEntryRaw[];
   const checkBySlug = new Map(leads.map((c) => [c.slug, c]));
@@ -410,18 +422,19 @@ function buildStaticCases(): UnifiedCase[] {
     ];
 
     const corrected = Boolean(pb?.corrected) || entry.status === "corrected";
-    const original: InvestigationPacket = entry.investigationPacket || {
+    const original = entry.investigationPacket || {
       question: check?.question || pb?.question || entry.headline || "",
       location: check?.location || pb?.location || "Published result",
-      sourceArtifacts: [],
       reproducerUrl: null,
       evidenceUrl: null,
     };
 
-    const packet = answer ? {
-      ...original, question: answer.next,
-      sourceArtifacts: [answer.source, ...original.sourceArtifacts],
-    } : original;
+    const artifacts = sourceArtifacts(entry.investigationPacket);
+    const packet: InvestigationPacket = {
+      ...original,
+      question: answer ? answer.next : original.question,
+      sourceArtifacts: answer ? [answer.source, ...artifacts] : artifacts,
+    };
     const works: ScholarlyWorkRef[] =
       entry.works && entry.works.length > 0
         ? entry.works

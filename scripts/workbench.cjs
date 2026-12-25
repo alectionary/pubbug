@@ -111,7 +111,7 @@ async function checkOpenResult(page) {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.goto(base + "/second-reading",{waitUntil:"networkidle"});
       await page.getByLabel("Find a question").fill("BSN-P-20055E30");
-      await page.getByText("Give a question to Codex or Claude").click();
+      await page.getByText("Give a question to Codex, Claude, Gemini, or Grok Build").click();
       await page.getByRole("button",{name:"Copy review instructions"}).click();
       await page.waitForFunction(async () => (await navigator.clipboard.readText()).includes("/second-reading/BSN-P-20055E30"));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
