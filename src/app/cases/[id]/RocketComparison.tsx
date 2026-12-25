@@ -7,7 +7,7 @@ export function RocketComparison() {
       <p>Table 16 calls these annual rates. The figures match the percentage of patients who had a bleed over the entire ROCKET AF trial.</p>
       <table>
         <thead>
-          <tr><td/><th scope="col">Rivaroxaban</th><th scope="col">Warfarin</th></tr>
+          <tr><th scope="col">Measure</th><th scope="col">Rivaroxaban</th><th scope="col">Warfarin</th></tr>
         </thead>
         <tbody>
           <tr><th scope="row">Guideline <small>Labelled per year</small></th><td>0.80%</td><td>1.20%</td></tr>

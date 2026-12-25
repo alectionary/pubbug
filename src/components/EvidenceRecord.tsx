@@ -131,7 +131,7 @@ export function EvidenceRecord({
         </details>
       )}
       {children}
-      {compact ? <details><summary>Review privately, invite a colleague or report how you used this result</summary>{support}</details> : support}
+      {compact ? <details><summary>Private review and collaboration</summary>{support}</details> : support}
       <details>
         <summary>
           {source} · {standing}
