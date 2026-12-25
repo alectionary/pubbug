@@ -5,10 +5,6 @@ import { require } from "./load-engine.mjs";
 const { parseIdentifier } = require("../src/lib/forensics/paper-fetch.ts");
 const { runStatCheck } = require("../src/lib/forensics/statcheck.ts");
 
-// ============================================================================
-// 1. paper-fetch: PMC URL & bare PMCID identifier parsing
-// ============================================================================
-
 test("paper-fetch: parses pmc.ncbi.nlm.nih.gov, legacy ncbi.nlm.nih.gov/pmc, europepmc, and bare PMCIDs", () => {
   assert.deepEqual(
     parseIdentifier("https://pmc.ncbi.nlm.nih.gov/articles/PMC4059926/"),
@@ -30,7 +26,6 @@ test("paper-fetch: parses pmc.ncbi.nlm.nih.gov, legacy ncbi.nlm.nih.gov/pmc, eur
     source: "pmcid",
     value: "PMC5889788",
   });
-  // Existing formats unaffected
   assert.deepEqual(parseIdentifier("10.1038/ncomms5006"), {
     source: "doi",
     value: "10.1038/ncomms5006",
@@ -45,13 +40,7 @@ test("paper-fetch: parses pmc.ncbi.nlm.nih.gov, legacy ncbi.nlm.nih.gov/pmc, eur
   });
 });
 
-// ============================================================================
-// 2. statcheck: non-APA df = k notation (PNAS / Nature / Ecology / Medicine)
-//    Benchmarked against petergpt/big-paper-audit@7611748
-// ============================================================================
-
 test("statcheck: catches non-APA chi2, t, and F decision/value errors while passing consistent reports", () => {
-  // Real big-paper-audit error patterns (10.1073/pnas.0905620106, 10.1073/pnas.1800042115)
   const chiErr = runStatCheck("Group proportions differed (χ² = 5.9, df = 2, P < 0.002).");
   assert.equal(chiErr.length, 1);
   assert.equal(chiErr[0].testType, "chi2");
@@ -72,7 +61,6 @@ test("statcheck: catches non-APA chi2, t, and F decision/value errors while pass
   assert.equal(fErr[0].testType, "F");
   assert.equal(fErr[0].isDecisionError, true);
 
-  // Consistent non-APA statements produce 0 flags
   assert.equal(
     runStatCheck(
       "Consistent tests: χ² = 5.9, df = 2, P = 0.052; t = 2.50, df = 31, P = 0.018; F = 4.81, df = 2, 18, P = 0.021.",
@@ -82,46 +70,35 @@ test("statcheck: catches non-APA chi2, t, and F decision/value errors while pass
 });
 
 test("statcheck: non-APA anti-FP guards suppress Bonferroni-adjusted, one-tailed, PERMANOVA, and Monte Carlo exact p-values", () => {
-  // Multi-test Bonferroni adjusted p > raw computed p must NOT flag
   assert.equal(
     runStatCheck("After Bonferroni correction, t = 3.20, df = 30, P = 0.032.").length,
     0,
   );
-  // One-tailed test matching compP / 2 must NOT flag (t=1.96, df=31 => 2-tail 0.059, 1-tail 0.0295 < 0.05)
   assert.equal(
     runStatCheck("A one-tailed test confirmed the directional hypothesis (t = 1.96, df = 31, P < 0.05).").length,
     0,
   );
-  // PERMANOVA pseudo-F must NOT flag
   assert.equal(
     runStatCheck("PERMANOVA on Bray-Curtis dissimilarities gave F = 1.15, df = 2, 18, P = 0.001.").length,
     0,
   );
-  // Monte Carlo / permutation chi2 p-value must NOT flag
   assert.equal(
     runStatCheck("Using a Monte Carlo permutation test, χ² = 5.9, df = 2, P = 0.002.").length,
     0,
   );
 });
 
-// ============================================================================
-// 3. statcheck: guarded bivariate R² + n check + multivariable/mixed/pseudo anti-FP guards
-// ============================================================================
-
 test("statcheck: catches bivariate R² + n inconsistencies while suppressing adjusted, pseudo, mixed-model, and multivariable R²", () => {
-  // Real big-paper-audit pattern (10.1186/s40663-017-0103-1): R² = 0.082, n = 173 -> p = 0.000136 (contradicts P < 0.0001)
   const r2Err = runStatCheck(
     "Simple linear fit: R² = 0.082, n = 173, P < 0.0001 and R² = 0.026, P = 0.01, n = 173.",
   );
   assert.equal(r2Err.length, 2);
 
-  // Consistent simple bivariate R² produces 0 flags
   assert.equal(
     runStatCheck("Simple correlation: R² = 0.082, n = 173, P = 0.00014.").length,
     0,
   );
 
-  // Anti-FP guards: adjusted R², pseudo-R², marginal/conditional R², mixed models, and multiple regression MUST NOT flag!
   assert.equal(
     runStatCheck("Adjusted R² = 0.082, n = 173, P < 0.0001.").length,
     0,

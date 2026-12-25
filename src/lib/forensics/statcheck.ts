@@ -688,8 +688,6 @@ export function runStatCheckSummary(
     }
   }
 
-  // Non-APA clause-bounded notation (PNAS/Nature/Ecology/Medicine):
-  //   t = 1.96, df = 31, P < 0.05   or   df = 31, t = 1.96, P < 0.05
   const nonApaTRegex = new RegExp(
     String.raw`(?:\bt\s*=\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*d\.?f\.?\s*=\s*(\d+(?:\.\d+)?)|\bd\.?f\.?\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*t\s*=\s*(-?\d+(?:\.\d+)?))\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
     "gi",
@@ -772,7 +770,6 @@ export function runStatCheckSummary(
     }
   }
 
-  // Non-APA F notation: F = 4.81, df = 2, 18, P = 0.001  (or df = 2/18)
   const nonApaFRegex = new RegExp(
     String.raw`\bF\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*d\.?f\.?\s*=\s*(\d+(?:\.\d+)?)\s*[,;/]\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
     "gi",
@@ -859,7 +856,6 @@ export function runStatCheckSummary(
     }
   }
 
-  // Non-APA χ² notation: χ² = 5.9, df = 2, P < 0.002  or  df = 2, χ² = 5.9, P < 0.002
   const nonApaChiRegex = new RegExp(
     String.raw`(?:(?:χ2|χ²|chi2|chi-square|chi-squared)\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*d\.?f\.?\s*=\s*(\d+)|\bd\.?f\.?\s*=\s*(\d+)\s*[,;]\s*(?:χ2|χ²|chi2|chi-square|chi-squared)\s*=\s*(\d+(?:\.\d+)?))(?:\s*[,;]\s*N\s*=\s*\d+)?\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
     "gi",
@@ -929,8 +925,6 @@ export function runStatCheckSummary(
     }
   }
 
-  // Guarded bivariate R² + n check (F(1, n-2) = R²*(n-2)/(1-R²)):
-  // Strictly excludes adjusted/pseudo/marginal/conditional R² and multivariable/mixed/GLM contexts.
   const bivariateR2Regex = new RegExp(
     String.raw`(?<![A-Za-z_])R\s*(?:2|²)\s*=\s*(0?\.\d+)\s*[,;]\s*(?:n\s*=\s*(\d+)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})|p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})\s*[,;]\s*n\s*=\s*(\d+))`,
     "gi",
