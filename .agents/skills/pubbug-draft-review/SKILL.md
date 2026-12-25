@@ -37,6 +37,22 @@ Run deterministic checks locally before forming qualitative judgments:
   node bin/pubbug.mjs verify <path-to-draft-or-folder> --ci
   ```
   Runs the full multi-format offline engine across `.pdf`, `.docx`, `.tex`, `.qmd`, `.rmd`, `.xml`, `.xlsx`, `.csv`, `.r`, `.sas`, `.inp`, `.out`, `.py`, `.ipynb`, `.bib`, and `.ris`.
+- **Dissertation, PDF link, Lean 4 proof & replication-gate CLI (`bin/dissertation.mjs`):**
+  ```bash
+  node bin/dissertation.mjs inventory <file.pdf|file.tex|file.md|file.txt> [--stub] [--out inventory.json]
+  node bin/dissertation.mjs audit <file.pdf|file.tex|file.md|file.txt> [--plan coverage.json]
+  node bin/dissertation.mjs validate [inventory.json] [--plan coverage.json] [--disagreements disagreements.json] [--availability availability.json]
+  node bin/dissertation.mjs pdf-links <file.pdf> [--flag-mutable-blobs] [--strict]
+  node bin/dissertation.mjs lean-audit <file.lean|dir> [--inventory inventory.json] [--theorem-map map.json] [--strict]
+  ```
+  Builds a full exhibit/statement/seed inventory, audits long manuscripts chapter-by-chapter, validates exhibit coverage plus **self-error-first disagreement records** (`--disagreements`) and **dated 5-place availability ledgers** (`--availability`), audits compiled PDFs for **broken named destinations, leaked local/placeholder URIs, and unresolved LaTeX `??` / `[?]` references** (`pdf-links`), and statically audits Lean 4 formalizations for `sorry`/`admit`, custom `axiom` declarations, `native_decide`, `@[implemented_by]`/`@[extern]`/`unsafe`, unpinned `lake-manifest.json` revisions, and theorem-to-paper cross-checks (`lean-audit`).
+- **Calibrated figure digitization (`bin/digitize.mjs`):**
+  ```bash
+  node bin/digitize.mjs vector <file.pdf> <page> --x-refs p1:v1,p2:v2 --y-refs p1:v1,p2:v2
+  node bin/digitize.mjs raster <image.png|jpg|webp> --rgb r,g,b --x-refs p1:v1,p2:v2 --y-refs p1:v1,p2:v2
+  node bin/digitize.mjs compare --reported <val> --digitized <val> --reading-error <err>
+  ```
+  Extracts calibrated numerical values from vector PDF plots or raster chart images with explicit reading-error bounds to reconcile plotted curves against tabulated numbers.
 - **Local stdio MCP tools (only if installed locally with no remote fallback):**
   - `audit_local_dossier` (`targetPath`): offline stdio MCP dossier check covering text manuscripts, spreadsheets, images, Python scripts, and BibTeX (prefer `node bin/pubbug.mjs verify` when inspecting `.pdf`, `.docx`, `.qmd`, `.rmd`, `.r`, `.sas`, or `.inp`/`.out` files).
   - `scan_local_folder` (`folderPath`): inventories draft files and supplements.
@@ -77,7 +93,7 @@ Apply the matching deterministic identity when the manuscript supplies the requi
 - `paired` `[meanBefore, sdBefore, meanAfter, sdAfter, nPaired]`: paired mean-change SE bounds across correlations `r ∈ [-1, +1]` (plus `r = 0.5` reference).
 - `combined` `[mean1, sd1, n1, mean2, sd2, n2, ...]`: exact pooled mean and sample SD (including between-group variance) for disjoint subgroups.
 - `diagnostic` `[totalTested, refPos, sensPct, specPct]`: reconstructed `TP / FN / TN / FP`, PPV, NPV, and Youden `J` for one cutoff and sample.
-- Additional built-ins when applicable: `table` (independent contingency Pearson chi-squared, crude 2x2 OR, Fisher exact), `logit` (log-odds coefficient + SE to OR, Wald CI, two-sided p), `proportionSize` (finite-population sample size), `interval` / `logInterval` (Wald 95% CI symmetry and approximate two-sided p).
+- Additional built-ins when applicable: `table` (independent contingency Pearson chi-squared, crude 2x2 OR, Fisher exact), `logit` (log-odds coefficient + SE to OR, Wald CI, two-sided p), `proportionSize` (finite-population sample size), `interval` / `logInterval` (Wald 95% CI symmetry and approximate two-sided p), plus **sufficient-statistics moment matrix & Monte Carlo MCSE checks** (`ols2`, `mediation3`, `mcseProp`, and `node bin/reanalyze-matrix.mjs` when full correlation/covariance matrices, means, SDs, and `N` are printed).
 
 ### Grounded Multi-Step Derivation (`src/lib/author-derivation.ts`)
 When a decisive study-specific identity is not covered by a built-in method, use `derive` (`values` + `work: { inputs, steps }`):
