@@ -214,9 +214,9 @@ export function ScanIndexExplorer({
               setCurrency(e.target.value as ScanCurrencyFilter);
               setPage(1);
             }}>
-              <option value="all">All passes</option>
+              <option value="all">All papers</option>
               <option value="multi">Passed 2+ checks</option>
-              <option value="latest">Latest versions only</option>
+              <option value="latest">Only current checks</option>
               <option value="outdated">Checks updated since scan</option>
             </select>
           </label>
@@ -242,8 +242,8 @@ export function ScanIndexExplorer({
       <div className={s.statusBar} aria-live="polite">
         <span>
           <strong>{fmt(result.total)}</strong> {result.total === 1 ? "paper" : "papers"}
+          {query.trim() ? ` matching “${query.trim()}”` : ""}
           {" "}passed {suite ? `the ${checkNames[suite]} check` : "at least one check"}
-          {query.trim() ? ` matching “${query.trim()}”` : ""}{" "}
         </span>
         <span>
           {hasFilters && (
@@ -302,10 +302,7 @@ export function ScanIndexExplorer({
         ) : (
           <div className={s.empty}>
             <p>
-              No scanned papers match this filter yet.
-              {directId
-                ? ` ${directId} has not been added to the automated pass index yet — it may not have been swept yet, or it may have an open PubBug record.`
-                : " Try fewer terms, a journal name, or a DOI/PMCID."}
+              No recorded passes match these filters. A missing result doesn’t mean the paper failed.
             </p>
             <div className={s.emptyActions}>
               {directId && (
@@ -364,7 +361,7 @@ export function ScanIndexExplorer({
                 <th scope="col">Latest version</th>
                 <th scope="col">Papers passed</th>
                 <th scope="col">What it checks</th>
-                <th scope="col">Outside automated scope</th>
+                <th scope="col">What it can miss</th>
               </tr>
             </thead>
             <tbody>

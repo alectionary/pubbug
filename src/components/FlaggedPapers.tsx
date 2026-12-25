@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Search } from "lucide-react";
+import { searchIdentifier } from "@/lib/domain/paper-directory";
 import type { FlaggedPaper } from "@/lib/flagged-papers";
 import { ScanHeading } from "./ScanHeading";
 import s from "./ScanIndexExplorer.module.css";
@@ -10,7 +11,7 @@ export function FlaggedPapers({ papers, initialQuery, initialTopic }: {
   initialQuery: string;
   initialTopic: string;
 }) {
-  const topics = [...new Set(papers.flatMap(p => p.findings.map(f => f.topic)))].sort();
+  const topics = [...new Set(papers.flatMap(p => p.findings.map(f => f.topic)))].toSorted();
   const [query, setQuery] = useState(initialQuery);
   const [topic, setTopic] = useState(topics.includes(initialTopic) ? initialTopic : "");
   const [limit, setLimit] = useState(20);
@@ -23,7 +24,7 @@ export function FlaggedPapers({ papers, initialQuery, initialTopic }: {
     if (t) params.set("topic", t);
     history.replaceState(history.state, "", "/scans?" + params.toString());
   }
-  const terms = query.toLowerCase().replace(/^https?:\/\/doi.org\/|^pmid:\s*/i, "").trim().split(/\s+/);
+  const terms = (searchIdentifier(query) || query).toLowerCase().replace(/^https?:\/\/doi.org\/|^pmid:\s*/i, "").trim().split(/\s+/);
   const matches = papers.flatMap(p => {
     const findings = p.findings.filter(f => !topic || f.topic === topic);
     const text = [p.title, p.journal, p.doi, p.identifiers, ...findings.map(f => f.text)].join(" ").toLowerCase();
@@ -49,7 +50,7 @@ export function FlaggedPapers({ papers, initialQuery, initialTopic }: {
         </div>
       </div>
       <div className={s.statusBar} role="status">
-        <strong>{matches.length.toLocaleString("en-US")} {matches.length === 1 ? "paper" : "papers"} with published findings</strong>
+        <strong>{matches.length.toLocaleString("en-US")} {matches.length === 1 ? "paper" : "papers"} with {matches.length === 1 ? "a published finding" : "published findings"}</strong>
         <a href="/cases">Browse all cases</a>
       </div>
       {matches.slice(0, limit).map(p => (

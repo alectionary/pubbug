@@ -47,5 +47,5 @@ export function flaggedPapers() {
       identifiers: [item.pmcid, item.pmid].join(" "),
     }, { topic, text: item.lead, path: item.path });
   }
-  return [...papers.values()].sort((a, b) => b.year - a.year || a.title.localeCompare(b.title));
+  return [...papers.values()].toSorted((a, b) => b.year - a.year || a.title.localeCompare(b.title));
 }
