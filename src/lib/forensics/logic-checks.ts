@@ -219,6 +219,38 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
     });
   }
 
+  // Impossible zero degrees of freedom in a chi-square / delta-chi-square test
+  // reporting a positive statistic and significant/non-trivial p-value
+  // (e.g., Δχ²(0) = 156.008, p < .001 from comparing non-nested equal-df models).
+  const zeroDfChi2Pattern =
+    /(?:Δ|∆)?\s*(?:χ\s*[2²]|chi[- ]?(?:2|square))\s*\(\s*0\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
+  for (const m of text.matchAll(zeroDfChi2Pattern)) {
+    const statRaw = m[1];
+    const opRaw = m[2];
+    const pRaw = m[3];
+    if (!statRaw || !opRaw || !pRaw) continue;
+    const statVal = Number(statRaw);
+    const pVal = Number(pRaw);
+    if (!Number.isFinite(statVal) || statVal <= 0.001 || !Number.isFinite(pVal) || pVal >= 0.99) {
+      continue;
+    }
+    const key = `zero-df-chi2:${statRaw}:${opRaw}:${pRaw}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    findings.push({
+      id: `logic-zero-df-${findings.length + 1}`,
+      detector: "impossible_metric_bound",
+      label: "Zero degrees of freedom in χ² test",
+      severity: "HIGH",
+      excerpt: snippetAt(text, m.index ?? 0, m[0].length),
+      reported: m[0].trim(),
+      expected: "df ≥ 1 (positive degrees of freedom)",
+      explanation: `Reported ${m[0].trim()} specifies df = 0 with a non-zero test statistic (${statRaw}) and p ${opRaw} ${pRaw}. A chi-square test with 0 degrees of freedom is mathematically undefined (typically caused by running a Δχ² test between non-nested models with identical df).`,
+      assumption:
+        "Chi-square and nested-model Δχ² likelihood-ratio tests require strictly positive degrees of freedom (df ≥ 1).",
+    });
+  }
+
   const ciPattern =
     /(?:95%|90%|99%)\s*(?:CI|confidence\s+interval)\s*(?:=|:|of)?\s*[[(]?\s*(-?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?))(?!\d)(?!\.\s*\d)\s*(to|,|;)\s*(-?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?))(?!\d)(?!\.\s*\d)(?!,\d{3})(?!\s+\d{3}\b)\s*[\])]?/gi;
   for (const m of text.matchAll(ciPattern)) {
