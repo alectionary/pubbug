@@ -1,5 +1,338 @@
 [
   {
+    "doi": "10.3389/fnut.2026.1945382",
+    "pmid": "43213836",
+    "pmcid": "PMC13881601",
+    "journal": "Frontiers in Nutrition",
+    "year": 2026,
+    "title": "Impact of GNRI-defined nutritional status on postoperative prognosis after hip arthroplasty for femoral neck fracture in older adults",
+    "notes": [
+      {
+        "location": "Tables 1 and 2 · Hip surgery",
+        "text": "Two runs of the same random number generator reproduce 17,100 values across 900 rows.",
+        "detail": "We repeated the Metascience Observatory check on columns B–T. They cover 12 baseline variables and seven measures around surgery, including age, blood loss and time to mobilization.",
+        "calculation": "For example, the reconstructed ages in the first 398 rows average 75.34 years with a sample standard deviation of 6.53. Both match Table 1.",
+        "context": "The recipe starts NumPy at seed 42 for each set of columns. It uses different distributions by group, applies lower bounds to three measures and rounds to the precision in the file. The check stops before the outcome columns. The original records and the analysis file could clarify how the spreadsheet was prepared.",
+        "anchor": "tab1",
+        "page": 4,
+        "date": "2026-12-25",
+        "pdfHash": "09bf1c31030660fa44bd495a76db3092a8e29d812e3619bed84479cdd77826ce",
+        "reports": [
+          {
+            "label": "Metascience Observatory",
+            "url": "https://metascienceobservatory.org/scaling-forensic-metascience/findings/papers/10.3389--fnut.2026.1945382"
+          }
+        ],
+        "workbook": {
+          "label": "Supplementary Table 1",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13881601.1/Table_1.XLSX",
+          "hash": "8eace65a1b2f3f62043e90a937bb80c7c1db99be09f19eb04c996f8226458fac",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "actual = np.array(list(s.iter_rows(min_row=2, max_row=901, min_col=2, max_col=20, values_only=True)))",
+            "baseline = np.random.RandomState(42)",
+            "surgery = np.random.RandomState(42)",
+            "groups = [",
+            "    (398, [(75.2,6.8),.61,(24.6,4.1),(96.9,4.6),(3.86,.42),(11.4,1.6),.61,(3.1,1.4),.21,.126,.173,.243],",
+            "     [.461,.612,(82,21),(310,120),(2.3,1.1),.18,.058]),",
+            "    (332, [(77.1,7.4),.566,(23.2,3.8),(88.3,3.7),(3.41,.51),(10.8,1.7),.563,(3.8,1.6),.27,.189,.25,.34],",
+            "     [.44,.645,(86,24),(350,140),(3.1,1.4),.27,.12]),",
+            "    (170, [(80.4,8.1),.72,(21.5,3.4),(76.8,4.2),(2.88,.58),(10.1,1.8),.72,(4.6,1.7),.32,.25,.38,.47],",
+            "     [.414,.68,(91,27),(410,160),(4.2,1.8),.40,.21])",
+            "]",
+            "rows = []",
+            "for n, before, during in groups:",
+            "    columns = []",
+            "    for i, spec in enumerate(before + during):",
+            "        rng = baseline if i < 12 else surgery",
+            "        if isinstance(spec, tuple):",
+            "            x = rng.normal(*spec, size=n)",
+            "            if i in (14, 15, 16):",
+            "                x = np.maximum(x, {14:20, 15:50, 16:0.5}[i])",
+            "            x = x.round({4:2, 5:2, 15:0}.get(i, 1))",
+            "        else:",
+            "            x = rng.binomial(1, spec, n)",
+            "        columns.append(x)",
+            "    columns.append(columns.pop(16))",
+            "    rows.append(np.column_stack(columns))",
+            "model = np.vstack(rows)",
+            "age = model[:398, 0]",
+            "print(f\"Age {age.mean():.2f} ± {age.std(ddof=1):.2f}\")",
+            "print(\"Matches per column\", (actual == model).sum(axis=0))",
+            "print(\"Total\", (actual == model).sum(), \"of\", actual.size)"
+          ]
+        }
+      },
+      {
+        "location": "Eligibility · Age at surgery",
+        "text": "The study required an age of at least 65 at surgery. The workbook lists 41 ages below 65.",
+        "detail": "We checked all 900 values in the Age column of Supplementary Table 1 (Sheet1, B2–B901). The 41 values range from 53.2 to 64.9 years.",
+        "calculation": "The counts below 65 are 18 of 398 in NNF, 18 of 332 in MNF and 5 of 170 in SNF.",
+        "context": "Even allowing for rounding to the nearest tenth of a year, all 41 values fall below 65. The screening records could clarify whether the ages in the shared file are the ages used to establish eligibility.",
+        "anchor": "sec6",
+        "page": 2,
+        "date": "2026-12-25",
+        "pdfHash": "09bf1c31030660fa44bd495a76db3092a8e29d812e3619bed84479cdd77826ce",
+        "workbook": {
+          "label": "Supplementary Table 1",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13881601.1/Table_1.XLSX",
+          "hash": "8eace65a1b2f3f62043e90a937bb80c7c1db99be09f19eb04c996f8226458fac",
+          "packages": "openpyxl",
+          "code": [
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "rows = list(s.iter_rows(min_row=2, max_row=901, max_col=2, values_only=True))",
+            "under = [age for group, age in rows if age < 65]",
+            "for label in (\"NNF\", \"MNF\", \"SNF\"):",
+            "    ages = [age for group, age in rows if group == label]",
+            "    print(label, sum(age < 65 for age in ages), \"of\", len(ages))",
+            "print(len(under), \"below 65, range\", min(under), \"to\", max(under))"
+          ]
+        }
+      },
+      {
+        "location": "Methods · Nutritional risk score",
+        "text": "In 301 rows, the reported nutritional risk score exceeds the formula’s maximum even after allowing for rounding.",
+        "detail": "The paper caps the weight ratio at 1. Using the albumin units in Table 1, the largest possible Geriatric Nutritional Risk Index (GNRI) is 14.89 times albumin in g/dL plus 41.7.",
+        "calculation": "We compared columns E and F in Sheet1. Allowing 0.05 for rounding the score leaves 302 rows above the limit, as in the earlier report. Allowing another 0.005 g/dL for albumin leaves 301.",
+        "context": "This comparison assumes the albumin in each row is the measurement used for that score. An albumin measurement from a different time could give a different limit.",
+        "anchor": "sec8",
+        "page": 2,
+        "date": "2026-12-25",
+        "pdfHash": "09bf1c31030660fa44bd495a76db3092a8e29d812e3619bed84479cdd77826ce",
+        "reports": [
+          {
+            "label": "Metascience Observatory",
+            "url": "https://metascienceobservatory.org/scaling-forensic-metascience/findings/papers/10.3389--fnut.2026.1945382"
+          }
+        ],
+        "workbook": {
+          "label": "Supplementary Table 1",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13881601.1/Table_1.XLSX",
+          "hash": "8eace65a1b2f3f62043e90a937bb80c7c1db99be09f19eb04c996f8226458fac",
+          "packages": "openpyxl",
+          "code": [
+            "from decimal import Decimal as D",
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "values = s.iter_rows(min_row=2, max_row=901, min_col=5, max_col=6, values_only=True)",
+            "pairs = [(D(str(score)), D(str(albumin))) for score, albumin in values]",
+            "def count(extra):",
+            "    return sum(score - D(\"0.05\") > D(\"14.89\") * (albumin + extra) + D(\"41.7\")",
+            "               for score, albumin in pairs)",
+            "",
+            "print(\"Allowing for score rounding\", count(D(\"0\")))",
+            "print(\"Allowing for both\", count(D(\"0.005\")))"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.3389/fonc.2026.1905407",
+    "pmid": "43189230",
+    "pmcid": "PMC13864427",
+    "journal": "Frontiers in Oncology",
+    "year": 2026,
+    "title": "Construction of a Cox proportional hazards regression model for prognosis after CIR in patients with intrahepatic cholangiocarcinoma based on composite blood-based inflammatory indices",
+    "notes": [
+      {
+        "location": "Survival analysis · Time in months",
+        "text": "All 98 times listed for prognosis code 0 match a seeded random sequence after capping and rounding.",
+        "detail": "We repeated the Metascience Observatory check of cells B2–B99 in Sheet1. Column B is labelled “Time(month)”. The paper describes follow-up by clinic visits and telephone interviews.",
+        "calculation": "Across all 185 rows, the mean is 17.81 months, as reported. The paper gives 17.81 ± 1.65 months. The sample standard deviation in the file is 6.22 months.",
+        "context": "The recipe uses NumPy seed 42 with a mean of 23.6596 and standard deviation of 0.3 months. Eight draws exceed 24 months. Setting them to 24 and rounding the rest to two decimals reproduces the column for that group. The paper distinguishes the time of an event from the length of follow-up. The analysis file could clarify which interval the spreadsheet column represents.",
+        "anchor": "s3_7",
+        "page": 7,
+        "date": "2026-12-25",
+        "pdfHash": "38ea12cc3711b37d768bcd859fed7c0542eaa060a3758b20d21d281307904937",
+        "reports": [
+          {
+            "label": "Metascience Observatory",
+            "url": "https://metascienceobservatory.org/scaling-forensic-metascience/findings/papers/10.3389--fonc.2026.1905407"
+          }
+        ],
+        "workbook": {
+          "label": "Supplementary Table 1",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13864427.1/Table1.xlsx",
+          "hash": "cadd6bb17ba2e4c5e84286c8543f8b460209980a652f4a03421c5782baa1ccef",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "sheet = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "assert all(sheet[f\"A{i}\"].value == 0 for i in range(2, 100))",
+            "months = np.array([sheet[f\"B{i}\"].value for i in range(2, 187)])",
+            "draws = np.random.RandomState(42).normal(23.6596, 0.3, size=98)",
+            "model = np.minimum(draws, 24).round(2)",
+            "print(\"Above 24\", (draws > 24).sum())",
+            "print(\"First group\", (model == months[:98]).sum(), \"of 98\")",
+            "print(f\"All rows {months.mean():.2f} ± {months.std(ddof=1):.2f}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1016/j.isci.2026.118165",
+    "pmid": "43041844",
+    "pmcid": "PMC13771699",
+    "journal": "iScience",
+    "year": 2026,
+    "title": "When artificial intelligence falls short: Multimodal analysis improves head and neck lymphoma classification",
+    "notes": [
+      {
+        "location": "Table S1 · Nuclear measurements",
+        "text": "The paper mentions synthetic examples. Four nuclear measurements in 178 rows match random draws and a repeated block.",
+        "detail": "Table S1 is labelled as the dataset used in the study. The data availability statement does not specify whether the synthetic examples include this table. We checked area, perimeter, circularity and eccentricity.",
+        "calculation": "In all 278 aggressive B-cell rows, the mean nuclear area is 23.83 and the range is 17.70–30.00. These match the Results.",
+        "context": "For rows 47–211, the recipe skips 248 normal draws from NumPy seed 42, then applies bounds and rounding to four columns. Rows 212–224 repeat the four measurements in rows 148–160. This accounts for 712 cells. The agreement with the summary cannot tell us which data were used to train the classifier.",
+        "anchor": "sec2.2",
+        "page": 3,
+        "date": "2026-12-25",
+        "pdfHash": "f1bc56dd8dae8d4fa60876883b48e3115303a7ba3362a6eca3a819059136eefb",
+        "reports": [
+          {
+            "label": "Metascience Observatory",
+            "url": "https://metascienceobservatory.org/scaling-forensic-metascience/findings/papers/10.1016--j.isci.2026.118165"
+          },
+          {
+            "label": "Blacklight",
+            "url": "https://blacklight.science/posts/papers-report-rng-data/"
+          }
+        ],
+        "workbook": {
+          "label": "Table S1",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13771699.1/mmc2.xlsx",
+          "hash": "922f93361e6787864c26bf0eb2bb7faab931663c9518a05fe217c2c3958d556e",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Plan1\"]",
+            "rows = list(s.iter_rows(min_row=3, max_row=612, values_only=True))",
+            "actual = np.array([r[6:10] for r in rows[44:222]])",
+            "z = np.random.RandomState(42).standard_normal(248 + 4*165)[248:].reshape(4, 165)",
+            "parameters = [(23.5,2.5,18,28), (19.8,1.2,17,22), (.74,.03,.68,.82), (.75,.04,.68,.82)]",
+            "model = np.column_stack([np.clip(m + sd*x, low, high).round(3)",
+            "                         for x, (m, sd, low, high) in zip(z, parameters)])",
+            "print(\"First 165\", (model == actual[:165]).sum(), \"of 660\")",
+            "print(\"Repeated\", (actual[101:114] == actual[165:]).sum(), \"of 52\")",
+            "print(\"All\", (np.vstack([model, model[101:114]]) == actual).sum(), \"of 712\")",
+            "area = np.array([r[6] for r in rows if r[1] == \"Aggressive B-cell Lymphoma\"])",
+            "print(len(area), f\"Mean {area.mean():.2f}, range {area.min():.2f}–{area.max():.2f}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.3389/fendo.2026.1997068",
+    "pmid": "43041220",
+    "pmcid": "PMC13770809",
+    "journal": "Frontiers in Endocrinology",
+    "year": 2026,
+    "title": "Resistance training enhances the post-exercise fat oxidation of Tabata-style exercise more than moderate-intensity continuous training in young males with obesity: an acute randomized crossover study",
+    "notes": [
+      {
+        "location": "Recovery · Respiratory exchange ratios",
+        "text": "Nine seeded sequences reproduce 387 ratios listed for the 5–30 minute recovery period.",
+        "detail": "We repeated the published check for the three exercise protocols in each of three recovery intervals. Sheet1 gives 43 values per column in rows 263–305.",
+        "calculation": "For example, the 43 values in the first 5–10 minute column average 0.892 with a standard deviation of 0.04 at the precision printed in Supplementary Table S1.",
+        "context": "The recipe uses one Python seed per column and rescales each set of 43 draws to the published mean and standard deviation. After rounding, it adjusts the first value to preserve the mean. This checks the ratios in the file. The original gas exchange measurements would be needed to trace them back to the instrument.",
+        "anchor": "s2_6_1",
+        "page": 5,
+        "date": "2026-12-25",
+        "pdfHash": "87c86e4df0a0ae2fb49597eef6aa90c26a6ce7a40ef7868d3314a1cb155dec76",
+        "reports": [
+          {
+            "label": "Metascience Observatory",
+            "url": "https://metascienceobservatory.org/scaling-forensic-metascience/findings/papers/10.3389--fendo.2026.1997068"
+          },
+          {
+            "label": "Blacklight",
+            "url": "https://blacklight.science/posts/papers-report-rng-data/"
+          }
+        ],
+        "workbook": {
+          "label": "Recovery data (Table1.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13770809.1/Table1.xlsx",
+          "hash": "5203b46569e72eb193cebf978e1529f5feeae7263dc1a1f006aa44740371952a",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import random",
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "cols = \"Z AA AB AE AF AG AJ AK AL\".split()",
+            "means = [.892, .830, .823, .795, .776, .747, .747, .771, .722]",
+            "sds = [.04, .05, .05, .03, .02, .04, .03, .03, .03]",
+            "total = 0",
+            "for seed, (col, mean, sd) in enumerate(zip(cols, means, sds), 1001):",
+            "    y = np.array([s[f\"{col}{r}\"].value for r in range(263, 306)])",
+            "    rng = random.Random(seed)",
+            "    z = np.array([rng.gauss(0, 1) for _ in y])",
+            "    model = (mean + sd * (z - z.mean()) / z.std()).round(5)",
+            "    model[0] = round(len(y) * mean - model[1:].sum(), 5)",
+            "    matches = (model == y).sum()",
+            "    print(col, matches, f\"{y.mean():.3f} ± {y.std():.2f}\")",
+            "    total += matches",
+            "print(\"Total\", total, \"of 387\")"
+          ]
+        }
+      },
+      {
+        "location": "Recovery · First five minutes",
+        "text": "A separate calculation matches 85 of 86 ratios from the first five minutes in two of the three protocols.",
+        "detail": "The earlier calculation covers minutes 5–30. For the first five minutes, we checked columns U and V in Sheet1, rows 263–305, using a different generator and transformation.",
+        "calculation": "The calculation matches 43 of 43 values for T+R and 42 of 43 for T+M. Cell V301 contains 1.17808. The calculation gives 1.24907.",
+        "context": "We selected the seeds and fitted exponential curves after inspecting the data. The fit for the third protocol matched 26 of 43 values. For T+M, capping the largest draw at 2.575 also fits V301. We chose that cap after seeing the mismatch. The paper’s sensitivity analysis uses minutes 10–30.",
+        "anchor": "s2_6_1",
+        "page": 5,
+        "date": "2026-12-25",
+        "pdfHash": "87c86e4df0a0ae2fb49597eef6aa90c26a6ce7a40ef7868d3314a1cb155dec76",
+        "workbook": {
+          "label": "Recovery data (Table1.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13770809.1/Table1.xlsx",
+          "hash": "5203b46569e72eb193cebf978e1529f5feeae7263dc1a1f006aa44740371952a",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "fits = [",
+            "    (\"U\", 101, 0.900683060073, 0.059893912297, 0.416105128813),",
+            "    (\"V\", 202, 0.897297279911, 0.039096662385, 0.765645712109),",
+            "    (\"W\", 303, 0.889147220710, 0.030142232999, 1.101775295231)",
+            "]",
+            "matches = []",
+            "for col, seed, a, b, k in fits:",
+            "    z = np.random.default_rng(seed).standard_normal(43)",
+            "    y = np.array([s[f\"{col}{r}\"].value for r in range(263, 306)])",
+            "    model = (a + b * np.exp(k * z)).round(5)",
+            "    matches.append((model == y).sum())",
+            "    print(col, matches[-1], \"of 43\")",
+            "    if col == \"V\":",
+            "        print(\"V301\", y[38], \"model\", model[38])",
+            "        capped = (a + b * np.exp(k * np.minimum(z, 2.575))).round(5)",
+            "        print(\"V with fitted cap\", (capped == y).sum(), \"of 43\")",
+            "print(\"U and V\", sum(matches[:2]), \"of 86\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
     "doi": "10.1371/journal.pgph.0006354",
     "pmid": "42685098",
     "pmcid": "PMC13537561",
@@ -10,9 +343,9 @@
       {
         "location": "Table 2 · Week 8",
         "text": "The random sequence reported by Audit Science also reproduces 52 of 60 simulator sickness scores at week 8.",
-        "detail": "We checked the final visit in S1 Data (Sheet1, BM2–BM61). The methods say only the virtual reality group took the questionnaire. The file lists 30 scores for each group.",
+        "detail": "Audit Science reported 120 matches at baseline and week 4. We checked the final visit in S1 Data (Sheet1, BM2–BM61). The methods say only the VR group took the questionnaire, but the file lists 30 scores per group.",
         "calculation": "Table 2 gives 3.19 ± 2.28 for VR. The 30 saved VR scores give 5.16 ± 0.95. All 60 saved scores give 3.36 ± 2.10. Pooling the 60 reconstructed scores gives 3.19 ± 2.28.",
-        "context": "We used draws 61–90 and 151–180 from NumPy seed 42, fitted a shift for each group, set negative values to zero and rounded to two decimals. The matches cover 24 traditional exercise scores and 28 VR scores. Four of the eight differences repeat the week 4 score, consistent with carrying the last observation forward. The file does not link these repeats to withdrawals or explain the other four differences. The original questionnaires and analysis file would show which scores were used.",
+        "context": "We fitted shifts of 1 and 5 to draws 61–90 and 151–180 respectively from NumPy seed 42, then set negative values to zero and rounded to two decimals. The matches cover 24 traditional exercise scores and 28 VR scores. The paper says it carried earlier observations forward for four participants who discontinued before week 8. Four of the eight differences repeat week 4, two per group. The file does not link them to withdrawals or explain the other four.",
         "anchor": "pgph.0006354.t002",
         "page": 9,
         "date": "2026-12-25",
@@ -42,10 +375,49 @@
             "print(\"Week 8 matches\", (saved == model).sum(), \"of\", saved.size)"
           ]
         },
-        "prior": {
-          "label": "Audit Science’s baseline and week 4 analysis",
-          "url": "https://audit.science/finding/11482"
-        }
+        "reports": [
+          {
+            "label": "Audit Science",
+            "url": "https://audit.science/finding/11482"
+          }
+        ]
+      },
+      {
+        "location": "Table 2 · Baseline and week 4",
+        "text": "We reproduced the 120 matches that Audit Science reported for the first two visits.",
+        "detail": "Audit Science also reported that pooling both groups reproduces the first two summaries printed for VR. The workbook lists 30 scores per group at both visits.",
+        "calculation": "At week 4, the 30 VR rows give 5.86 ± 1.54. Both groups together give 4.34 ± 2.11, the values in Table 2. At baseline the pooled figures also match the table at 7.79 ± 1.80.",
+        "context": "We used the first 60 normal draws from NumPy seed 42 for traditional exercise and draws 91–150 for VR. Both groups use 8 + 2z at baseline. At week 4 they use 3 + 1.5z for traditional exercise and 6 + 1.5z for VR, where z is the draw. We rounded to two decimals. The workbook alone cannot establish which scores entered the analysis.",
+        "anchor": "pgph.0006354.t002",
+        "page": 9,
+        "date": "2026-12-25",
+        "pdfHash": "bf8d513d2411a8b26f82b1e5a771042d36d5c3eff5abc519cd1ccbaee1b8d92f",
+        "workbook": {
+          "label": "S1 Data",
+          "url": "https://journals.plos.org/globalpublichealth/article/file?type=supplementary&id=info:doi/10.1371/journal.pgph.0006354.s003",
+          "hash": "3dedb3cddd31431d9d703fa3500c0b8c472ed9a9423f85d94a7419ab03a12ef7",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "s = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "actual = np.array([[s[f\"{col}{i}\"].value for i in range(start, start+30)]",
+            "                   for start in [32, 2] for col in [\"BK\", \"BL\"]])",
+            "x = np.random.RandomState(42).standard_normal(150).reshape(5, 30)",
+            "model = (x[[0, 1, 3, 4]] * np.array([[2], [1.5], [2], [1.5]]) + np.array([[8], [3], [8], [6]])).round(2)",
+            "for group, values in [(\"VR\", actual[2:]), (\"Both\", np.hstack([actual[:2], actual[2:]]))]:",
+            "    for y in values:",
+            "        print(group, f\"{y.mean():.2f} ± {y.std(ddof=1):.2f}\")",
+            "print(\"Matches\", (model == actual).sum(), \"of 120\")"
+          ]
+        },
+        "reports": [
+          {
+            "label": "Audit Science",
+            "url": "https://audit.science/finding/11482"
+          }
+        ]
       }
     ]
   },

@@ -16,7 +16,7 @@ export type Observation = {
 } & (
   | { reported: string }
   | {
-      prior?: { label: string; url: string };
+      reports?: { label: string; url: string }[];
       detail: string;
       context: string;
       workbook: SourceFile & { packages: string; code: string[]; comparison?: SourceFile };

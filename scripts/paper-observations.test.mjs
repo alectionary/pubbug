@@ -27,9 +27,13 @@ test("reviewed observations resolve by title and paper identifiers", () => {
         const { url, hash, code, label } = note.workbook;
         assert.match(hash, /^[a-f0-9]{64}$/);
         assert.equal(new URL(url).protocol, "https:");
-        if (note.prior) {
-          assert.ok(note.prior.label);
-          assert.equal(new URL(note.prior.url).protocol, "https:");
+        if (note.reports) {
+          assert.ok(note.reports.length > 0);
+          assert.equal(new Set(note.reports.map(r => r.url)).size, note.reports.length);
+          for (const report of note.reports) {
+            assert.ok(report.label);
+            assert.equal(new URL(report.url).protocol, "https:");
+          }
         }
         assert.ok(label && note.context && note.detail && note.calculation);
         assert.ok(code.some(line => line.includes('load_workbook("source.xlsx"')));

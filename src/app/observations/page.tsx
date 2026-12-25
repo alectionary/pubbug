@@ -21,7 +21,11 @@ export default async function Observations({ searchParams }: { searchParams: Pro
     <h1>Statistical observations in published papers</h1>
     <p>{papers.reduce((sum, p) => sum + p.notes.length, 0)} observations across {papers.length} papers. Open a paper to see the calculation and the source.</p>
     {papers.slice((page-1)*size, page*size).map(p => <article key={p.doi} className={styles.case}>
-      <div className={styles.byline}>{p.journal} · {p.year}</div>
+      <div className={styles.byline}>{p.journal} · {p.year}
+        {p.notes[0] && "workbook" in p.notes[0] && p.notes[0].reports && <>
+          {" · Earlier work by "}{p.notes[0].reports.map(r => r.label).join(" and ")}
+        </>}
+      </div>
       <h2 className={styles.sectionTitle}><a href={paperLink(p.doi) + "#observations"}>{p.title}</a></h2>
       <p>{p.notes[0]?.text}</p>
       <div className={styles.caseFoot}><a href={paperLink(p.doi) + "#observations"}>{p.notes.length === 1 ? "See calculation" : "See all " + p.notes.length + " observations"} →</a><span>{p.doi}</span></div>
