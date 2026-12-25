@@ -1,5 +1,5 @@
 "use client";
-import { checkNames } from "./scanCheckNames";
+import { checkNames } from "@/lib/domain/scan-check-names";
 import dynamic from "next/dynamic";
 import { ManuscriptStart } from "./ManuscriptStart";
 import type { Start } from "@/app/author-review/quick";

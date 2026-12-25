@@ -6,7 +6,7 @@ import {
   type ScanSuiteId,
 } from "@/lib/domain/scan-registry";
 import type { PaperScanPass, ScannedPaperRecord } from "@/lib/scan-index";
-import { checkNames } from "./scanCheckNames";
+import { checkNames } from "@/lib/domain/scan-check-names";
 import s from "./PaperScanMatrix.module.css";
 
 function formatArtifactLine(pass: PaperScanPass): string {

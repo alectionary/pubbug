@@ -16,7 +16,8 @@ import type {
   ScanSortMode,
   ScannedPaperRecord,
 } from "@/lib/scan-index";
-import { checkNames } from "./scanCheckNames";
+import { checkNames } from "@/lib/domain/scan-check-names";
+import { ScanHeading } from "./ScanHeading";
 import s from "./ScanIndexExplorer.module.css";
 
 type ApiPaper = ScannedPaperRecord & { paperPath?: string };
@@ -147,43 +148,7 @@ export function ScanIndexExplorer({
 
   return (
     <div className={s.page}>
-      <section className={s.hero}>
-        <div className={s.eyebrow}>
-          <span className={s.dot} aria-hidden="true" />
-          Bunsen Forensics
-        </div>
-        <h1>Scanned papers</h1>
-        <p className={s.lead}>
-          Search {fmt(stats.totalPapers)} papers by title or identifier. Each paper passed at least
-          one automated check. Other checks may still find problems.
-        </p>
-
-        <div className={s.suitesGrid} role="group" aria-label="Filter by check">
-          {SCAN_SUITE_ORDER.map((sid) => {
-            const st = stats.bySuite[sid];
-            const active = suite === sid;
-            return (
-              <button
-                key={sid}
-                type="button"
-                className={s.suiteCard}
-                aria-pressed={active}
-                onClick={() => {
-                  setSuite(active ? "" : sid);
-                  setPage(1);
-                }}
-              >
-                <span className={s.suiteTitle}>{checkNames[sid]}</span>
-                <span className={s.suiteCount}>
-                  {fmt(st.passedCount)}
-                  <small>{st.passedCount === 1 ? "paper" : "papers"}</small>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
+      <ScanHeading query={query} />
       <div className={s.searchShell}>
         <form
           role="search"
@@ -231,30 +196,30 @@ export function ScanIndexExplorer({
         </form>
 
         <div className={s.controls}>
-          <div className={s.chips} role="group" aria-label="Filter papers">
-            {(
-              [
-                ["all", "All papers"],
-                ["latest", "Latest checks only"],
-                ["outdated", "Checks updated since scan"],
-                ["multi", "Passed 2+ checks"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                className={s.chip}
-                aria-pressed={currency === key}
-                onClick={() => {
-                  setCurrency(key);
-                  setPage(1);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
+          <label className={s.sortWrap}>
+            Check
+            <select value={suite} onChange={e => {
+              setSuite(e.target.value as ScanSuiteId | "");
+              setPage(1);
+            }}>
+              <option value="">All checks</option>
+              {SCAN_SUITE_ORDER.map(sid => (
+                <option key={sid} value={sid}>{checkNames[sid]} · {fmt(stats.bySuite[sid].passedCount)} papers passed</option>
+              ))}
+            </select>
+          </label>
+          <label className={s.sortWrap}>
+            Show
+            <select value={currency} onChange={e => {
+              setCurrency(e.target.value as ScanCurrencyFilter);
+              setPage(1);
+            }}>
+              <option value="all">All passes</option>
+              <option value="multi">Passed 2+ checks</option>
+              <option value="latest">Latest versions only</option>
+              <option value="outdated">Checks updated since scan</option>
+            </select>
+          </label>
           <label className={s.sortWrap}>
             <span>Sort</span>
             <select
@@ -277,7 +242,7 @@ export function ScanIndexExplorer({
       <div className={s.statusBar} aria-live="polite">
         <span>
           <strong>{fmt(result.total)}</strong> {result.total === 1 ? "paper" : "papers"}
-          {suite ? ` · ${checkNames[suite]}` : ""}
+          {" "}passed {suite ? `the ${checkNames[suite]} check` : "at least one check"}
           {query.trim() ? ` matching “${query.trim()}”` : ""}{" "}
         </span>
         <span>
@@ -415,7 +380,7 @@ export function ScanIndexExplorer({
                       <code>{spec.latestVersion}</code>
                     </td>
                     <td>
-                      {fmt(st.passedCount)} ({fmt(st.latestCount)} latest)
+                      {fmt(st.passedCount)}
                     </td>
                     <td>{spec.whatItChecks}</td>
                     <td>{spec.whatItDoesNotCover}</td>
@@ -429,8 +394,7 @@ export function ScanIndexExplorer({
         {runs.length > 0 && (
           <details className={s.runsDetails}>
             <summary>
-              Inspect {runs.length} recorded scan {runs.length === 1 ? "run" : "runs"} (JSON API:{" "}
-              <code>/api/scans?runs=1</code>)
+              View scan history
             </summary>
             <div className={s.tableWrap}>
               <table className={s.table}>
