@@ -75,8 +75,8 @@ const filters = {
 export function useDiscovery(
   items: Finding[],
   observations: FindingObservation[] = [],
-  observationCounts?: Partial<Record<FindingTypeId, number>> | undefined,
-  loadObservations?: (() => void) | undefined,
+  observationCounts?: Partial<Record<FindingTypeId, number>>,
+  loadObservations?: () => void,
 ) {
   const [view,setView] = useState<keyof typeof filters>("Featured");
   const [findingType,setFindingType] = useState<"all" | FindingTypeId>("all");
