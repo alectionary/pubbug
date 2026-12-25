@@ -3,7 +3,7 @@ import { mergeFeed } from "./observation-feed";
 import records from "../../data/paper-observations.json";
 import workbooks from "../../data/workbook-observations.json";
 
-type SourceFile = { label: string; url: string; hash: string };
+type SourceFile = { label: string; url: string; hash: string; filename?: string };
 
 export type Observation = {
   location: string;

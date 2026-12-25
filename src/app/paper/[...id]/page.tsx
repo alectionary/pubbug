@@ -228,7 +228,7 @@ function ObservationList({ paper }: { paper: ObservedPaper }) {
       <p>{note.context}</p>
       <details className={styles.replay}>
         <summary>Repeat the calculation in Python</summary>
-        <p>Save <a href={note.workbook.url}>{note.workbook.label}</a> as <code>source.xlsx</code>{note.workbook.comparison && <> and <a href={note.workbook.comparison.url}>{note.workbook.comparison.label}</a> as <code>table2.xlsx</code></>}. Run this code in the same folder with {note.workbook.packages} installed.</p>
+        <p>Save <a href={note.workbook.url}>{note.workbook.label}</a> as <code>{note.workbook.filename ?? "source.xlsx"}</code>{note.workbook.comparison && <> and <a href={note.workbook.comparison.url}>{note.workbook.comparison.label}</a> as <code>{note.workbook.comparison.filename ?? "table2.xlsx"}</code></>}. Run this code in the same folder with {note.workbook.packages} installed.</p>
         <pre><code>{note.workbook.code.join("\n")}</code></pre>
         <div className={styles.sourceHashes}>
           <div>{note.workbook.label} SHA-256 <code>{note.workbook.hash}</code></div>
@@ -237,8 +237,8 @@ function ObservationList({ paper }: { paper: ObservedPaper }) {
       </details>
     </>}
     <div className={styles.caseFoot}>
-      {"workbook" in note && <a href={note.workbook.url}>{note.workbook.label} (Excel) ↗</a>}
-      {"workbook" in note && note.workbook.comparison && <a href={note.workbook.comparison.url}>{note.workbook.comparison.label} (Excel) ↗</a>}
+      {"workbook" in note && <a href={note.workbook.url}>{note.workbook.label} ({(note.workbook.filename ?? "source.xlsx").endsWith(".docx") ? "Word" : "Excel"}) ↗</a>}
+      {"workbook" in note && note.workbook.comparison && <a href={note.workbook.comparison.url}>{note.workbook.comparison.label} ({(note.workbook.comparison.filename ?? "table2.xlsx").endsWith(".docx") ? "Word" : "Excel"}) ↗</a>}
       <a href={"https://pmc.ncbi.nlm.nih.gov/articles/" + paper.pmcid + "/#" + note.anchor}>{"workbook" in note ? "View in paper" : "View table"} ↗</a>
       <a href={"https://pmc-oa-opendata.s3.amazonaws.com/" + paper.pmcid + ".1/" + paper.pmcid + ".1.pdf#page=" + note.page}>PDF p. {note.page} ↗</a>
       <time dateTime={note.date}>{note.date}</time>

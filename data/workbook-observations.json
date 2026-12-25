@@ -1,5 +1,68 @@
 [
   {
+    "doi": "10.7717/peerj.21877",
+    "pmid": "43036679",
+    "pmcid": "PMC13770415",
+    "journal": "PeerJ",
+    "year": 2026,
+    "title": "Learning curve analysis of artificial intelligence-assisted ultrasound for teaching popliteal fossa sciatic nerve block to novice anesthesiologists: a pilot randomized educational study",
+    "notes": [
+      {
+        "location": "Appendix Table A1 · Coder timings",
+        "text": "One NumPy uniform sequence around six workbook blocks reproduces all 126 coder timings (63 pairs) and the published ICC.",
+        "detail": "Appendix Table A1 (s002.docx) lists 63 pairs of trainee speaking times described as independent blinded ELAN annotations of a random 20% sample of 315 debriefing sessions, supporting the published ICC(C,1) = 0.86 (95% CI 0.78–0.91) on page 7.",
+        "calculation": "The 63 pair midpoints match six contiguous whole-cohort session blocks from s001.xlsx (AI S1, Conv S2, AI S3, Conv S4, AI S4, Conv S8; 62 of 63 exact and row 63 = 262.8 s). Adding and subtracting np.random.RandomState(123).uniform(-77.7, 77.7, 63) around those 63 workbook durations and rounding to integers reproduces all 63 rows (126 of 126 cells, max error 0; r = 0.999967 vs |r| ≤ 0.16 for seeds 121–125). Table A1 yields ICC(C,1) = 0.859 (95% CI 0.777–0.912), and six pairs differ by 122–150 s, exceeding the Appendix’s >2-minute adjudication rule.",
+        "context": "This check applies to Appendix Table A1 and its reliability statistic; it does not evaluate the primary ultrasound CUSUM learning curves in s001.xlsx. Original ELAN annotation files and the sampling script could clarify how Table A1 was produced.",
+        "anchor": "table-3",
+        "page": 7,
+        "date": "2026-12-25",
+        "pdfHash": "9736d6c19a29b9d90b4405be9da8740b72f46948ef81b2de57711c0e90e33757",
+        "workbook": {
+          "label": "Raw dataset (s001.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13770415.1/peerj-14-21877-s001.xlsx",
+          "hash": "f19cfb365ffeab9f0ca30454724489bf7e4fb344bc7061d82491ff9af38b62f2",
+          "packages": "NumPy, SciPy and openpyxl",
+          "code": [
+            "import xml.etree.ElementTree as ET",
+            "import zipfile",
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "from scipy import stats",
+            "",
+            "ws = load_workbook(\"source.xlsx\", data_only=True)[\"debreifing & active discussion\"]",
+            "vals = list(ws.iter_rows(values_only=True))[1:]",
+            "ai = np.array([float(r[1]) * float(r[5]) * 0.6 for r in vals if r[1] is not None and r[5] is not None])",
+            "conv = np.array([float(r[2]) * float(r[6]) * 0.6 for r in vals if r[2] is not None and r[6] is not None])",
+            "s001_avg = np.concatenate([ai[0:10], conv[11:22], ai[20:30], conv[33:44], ai[30:40], conv[77:88]])",
+            "with zipfile.ZipFile(\"appendix.docx\") as zf:",
+            "    root = ET.fromstring(zf.read(\"word/document.xml\"))",
+            "ns = {\"w\": \"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}",
+            "rows = [[\"\".join(t.text or \"\" for t in tc.findall(\".//w:t\", ns)).strip() for tc in tr.findall(\"w:tc\", ns)] for tr in root.find(\".//w:tbl\", ns).findall(\"w:tr\", ns)][1:]",
+            "a = np.array([int(r[1]) for r in rows])",
+            "b = np.array([int(r[2]) for r in rows])",
+            "d = np.random.RandomState(123).uniform(-77.7, 77.7, 63)",
+            "pa, pb = np.round(s001_avg + d).astype(int), np.round(s001_avg - d).astype(int)",
+            "y = np.column_stack([a, b]).astype(float)",
+            "n, k = y.shape",
+            "msr = k * np.sum((y.mean(1) - y.mean())**2) / (n - 1)",
+            "mse = (np.sum((y - y.mean())**2) - k * np.sum((y.mean(1) - y.mean())**2) - n * np.sum((y.mean(0) - y.mean())**2)) / ((n - 1) * (k - 1))",
+            "icc = (msr - mse) / (msr + (k - 1) * mse)",
+            "f = msr / mse",
+            "lo = (f / stats.f.ppf(0.975, n - 1, n - 1) - 1) / (f / stats.f.ppf(0.975, n - 1, n - 1) + 1)",
+            "hi = (f * stats.f.ppf(0.975, n - 1, n - 1) - 1) / (f * stats.f.ppf(0.975, n - 1, n - 1) + 1)",
+            "print(f\"Exact cells={(pa == a).sum() + (pb == b).sum()}/126, ICC(C,1)={icc:.3f} ({lo:.3f}-{hi:.3f}), >120s={(np.abs(a - b) > 120).sum()}/63\")"
+          ],
+          "comparison": {
+            "label": "Appendix Table A1 (s002.docx)",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13770415.1/peerj-14-21877-s002.docx",
+            "hash": "8e35c46274a8e35d7c5d286dde15dc6e4ce2aa61c7410fa686ab794a2c28b9fc",
+            "filename": "appendix.docx"
+          }
+        }
+      }
+    ]
+  },
+  {
     "doi": "10.7554/eLife.110703",
     "pmid": "42765984",
     "pmcid": "PMC13592816",
