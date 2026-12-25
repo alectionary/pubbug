@@ -15,6 +15,7 @@ const staticRoutes: readonly {
   priority: number;
 }[] = [
   { path: "/", changeFrequency: "daily", priority: 1.0 },
+  { path: "/scans", changeFrequency: "daily", priority: 0.95 },
   { path: "/assessments", changeFrequency: "daily", priority: 0.95 },
   { path: "/patterns", changeFrequency: "daily", priority: 0.92 },
   { path: "/cases", changeFrequency: "daily", priority: 0.95 },

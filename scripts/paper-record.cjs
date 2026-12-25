@@ -336,6 +336,21 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.getByRole("link", {name:"View 1 paper with passed checks"}).click();
       await summary.waitFor();
       assert.equal(new URL(page.url()).searchParams.get("q"), "22232535");
+      await page.goto(base + "/scans", {waitUntil:"networkidle"});
+      await page.getByRole("heading", {name: "Scanned papers index", exact: true}).waitFor();
+      await fit();
+      const scanSearch = page.getByRole("searchbox", {name: "Search scanned papers"});
+      await scanSearch.fill("10.1136/bmj.d7894");
+      await page.locator('a[href*="/paper/10.1136%2Fbmj.d7894#scans"]').first().waitFor();
+      const scanApi = await page.evaluate(async () => (await fetch("/api/scans?id=10.1136/bmj.d7894")).json());
+      assert.equal(scanApi.found, true);
+      assert.ok(scanApi.paper.passedSuitesCount >= 1);
+      const badgeSvg = await page.evaluate(async () => (await fetch("/api/badge?doi=10.1136/bmj.d7894")).text());
+      assert.match(badgeSvg, /#15803d/);
+      assert.match(badgeSvg, /scan(?:s)? passed/);
+      await page.goto(base + "/paper/10.1136/bmj.d7894#scans", {waitUntil:"networkidle"});
+      await page.locator("#scans").waitFor();
+      await fit();
       await page.goto(base + "/observations?type=rng", {waitUntil:"networkidle"});
       assert.equal(
         await page.getByRole("group",{name:"Filter observations by finding type"})

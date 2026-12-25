@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { casesByDoi } from "@/lib/ledger";
 import { community } from "@/lib/store";
 import { normalizeIdentifier } from "@/lib/proof";
+import { formatScanBadgeSummary, lookupPaperScans } from "@/lib/scan-index";
 
 export const dynamic = "force-dynamic";
 
@@ -23,15 +24,19 @@ export async function GET(req: NextRequest) {
         (e) => normalizeIdentifier(e.comment.doi).toLowerCase() === norm,
       )
     : [];
+  const scanRecord = raw ? lookupPaperScans(raw) : null;
 
   const parts = [];
   if (findings.length) parts.push(findings.length + (findings.length === 1 ? " finding" : " findings"));
   if (findings.some(c=>c.corrected)) parts.push("corrected");
   if (findings.some(c=>c.challenges)) parts.push("challenged");
+  if (!findings.length && scanRecord && scanRecord.passedSuitesCount > 0) {
+    parts.push(formatScanBadgeSummary(scanRecord));
+  }
   if (commComments.length) parts.push(commComments.length + (commComments.length === 1 ? " comment" : " comments"));
-  if (!data) parts.push("community unavailable");
+  if (!data && !scanRecord) parts.push("community unavailable");
   const status = parts.join(" · ") || "no reports";
-  const color = findings.length ? "#1d4ed8" : "#4d626b";
+  const color = findings.length ? "#1d4ed8" : scanRecord && scanRecord.passedSuitesCount > 0 ? "#15803d" : "#4d626b";
 
   const left = "PubBug";
   const leftW = 58;

@@ -1,0 +1,60 @@
+import { ScanIndexExplorer } from "@/components/ScanIndexExplorer";
+import { isScanSuiteId, type ScanSuiteId } from "@/lib/domain/scan-registry";
+import {
+  getScanIndexStats,
+  getScanRuns,
+  searchScanIndex,
+  type ScanCurrencyFilter,
+  type ScanSortMode,
+} from "@/lib/scan-index";
+import { buildMetadata } from "@/lib/seo";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "Scanned papers index",
+  description:
+    "Look up published papers across tens of thousands of Bunsen Forensics scans. See which PRNG, image forensics, spreadsheet, PDF, and statistical checks passed and which scanner versions ran.",
+  path: "/scans",
+});
+
+const VALID_CURRENCIES = new Set<ScanCurrencyFilter>(["all", "latest", "outdated", "multi"]);
+const VALID_SORTS = new Set<ScanSortMode>(["checks", "citations", "recent", "year"]);
+
+export default async function ScansPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    q?: string;
+    suite?: string;
+    currency?: string;
+    sort?: string;
+    page?: string;
+  }>;
+}) {
+  const params = await searchParams;
+  const q = String(params.q || "").trim().slice(0, 240);
+  const rawSuite = String(params.suite || "").trim();
+  const suite: ScanSuiteId | "" = rawSuite && isScanSuiteId(rawSuite) ? rawSuite : "";
+  const rawCurrency = String(params.currency || "all").trim() as ScanCurrencyFilter;
+  const currency: ScanCurrencyFilter = VALID_CURRENCIES.has(rawCurrency) ? rawCurrency : "all";
+  const rawSort = String(params.sort || "checks").trim() as ScanSortMode;
+  const sort: ScanSortMode = VALID_SORTS.has(rawSort) ? rawSort : "checks";
+  const page = Math.max(1, Number.parseInt(String(params.page || "1"), 10) || 1);
+
+  const stats = getScanIndexStats();
+  const runs = getScanRuns(50);
+  const initialResult = searchScanIndex({ q, suite, currency, sort, page, limit: 20 });
+
+  return (
+    <ScanIndexExplorer
+      stats={stats}
+      runs={runs}
+      initialResult={initialResult}
+      initialQuery={q}
+      initialSuite={suite}
+      initialCurrency={currency}
+      initialSort={sort}
+    />
+  );
+}

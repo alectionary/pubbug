@@ -10,6 +10,8 @@ import { reviewLine, reviewStanding } from "@/lib/domain/result-check";
 import { hasAuthorReply } from "@/lib/domain/accountability";
 import { savedChecks, original, type CheckedPaper } from "@/lib/paper-checks";
 import { SavedPaperChecks } from "@/components/SavedPaperChecks";
+import { PaperScanMatrix } from "@/components/PaperScanMatrix";
+import { lookupPaperScans } from "@/lib/scan-index";
 import { PaperView } from "@/components/Findings";
 import { CitationTrail } from "@/components/CitationTrail";
 import { caseReading } from "@/lib/domain/case-reading";
@@ -464,9 +466,15 @@ export async function generateMetadata({ params }: Props) {
     ),
   ).length;
 
+  const scanRecord = lookupPaperScans(canonicalDoi, {
+    doi: canonicalDoi,
+    pmid: meta?.pmid ?? saved?.pmid ?? null,
+    pmcid: meta?.pmcid ?? saved?.pmcid ?? null,
+  });
   const hasContent =
     casesForPaper.length > 0 ||
     Boolean(observed) ||
+    Boolean(scanRecord) ||
     Boolean(saved && saved.matches.length > 0) ||
     commentCount > 0;
 
@@ -481,6 +489,7 @@ export async function generateMetadata({ params }: Props) {
     meta?.title ||
     work?.title ||
     firstCase?.paperTitle ||
+    scanRecord?.title ||
     saved?.title ||
     canonicalDoi;
   const journal =
@@ -488,12 +497,14 @@ export async function generateMetadata({ params }: Props) {
     meta?.journal ||
     work?.journal ||
     firstCase?.journal ||
+    scanRecord?.journal ||
     saved?.journal;
   const year =
     observed?.year ||
     meta?.year ||
     work?.year ||
     (firstCase && firstCase.year > 0 ? firstCase.year : undefined) ||
+    (scanRecord?.year || undefined) ||
     (saved?.year ? Number(saved.year) || undefined : undefined);
 
   const { seoTitle, seoDescription } = buildPaperSeoContext({
@@ -810,6 +821,11 @@ export default async function Page({ params }: Props) {
   );
   const shortCitation =
     work?.shortCitation || firstCase?.works[0]?.shortCitation;
+  const scanRecord = lookupPaperScans(canonicalDoi, {
+    doi: canonicalDoi,
+    pmid: observed?.pmid || meta?.pmid || work?.pmid || firstCase?.pmid || saved?.pmid || null,
+    pmcid: observed?.pmcid || meta?.pmcid || work?.pmcid || firstCase?.pmcid || saved?.pmcid || null,
+  });
   const showSaved =
     !observed && saved && !casesForPaper.length && !meta?.isRetracted;
   const title =
@@ -818,6 +834,7 @@ export default async function Page({ params }: Props) {
     work?.title ||
     firstCase?.paperTitle ||
     paperComments[0]?.comment.meta?.paperTitle ||
+    scanRecord?.title ||
     saved?.title ||
     canonicalDoi;
   const journal =
@@ -826,6 +843,7 @@ export default async function Page({ params }: Props) {
     work?.journal ||
     firstCase?.journal ||
     paperComments[0]?.comment.meta?.journal ||
+    scanRecord?.journal ||
     saved?.journal ||
     "";
   const year =
@@ -834,6 +852,7 @@ export default async function Page({ params }: Props) {
     work?.year ||
     (firstCase && firstCase.year > 0 ? firstCase.year : undefined) ||
     paperComments[0]?.comment.meta?.year ||
+    (scanRecord?.year || undefined) ||
     Number(saved?.year) ||
     undefined;
   const pmid =
@@ -841,12 +860,14 @@ export default async function Page({ params }: Props) {
     meta?.pmid ||
     work?.pmid ||
     firstCase?.pmid ||
+    scanRecord?.pmid ||
     saved?.pmid;
   const pmcid =
     observed?.pmcid ||
     meta?.pmcid ||
     work?.pmcid ||
     firstCase?.pmcid ||
+    scanRecord?.pmcid ||
     saved?.pmcid;
   const sourceUrl =
     meta?.sourceUrl ||
@@ -884,6 +905,7 @@ export default async function Page({ params }: Props) {
       : "PubPeer ↗";
   const citedCount =
     meta?.citedByCount ??
+    (scanRecord && scanRecord.citations > 0 ? scanRecord.citations : undefined) ??
     casesForPaper.reduce((max, c) => Math.max(max, caseCitations(c) ?? 0), 0);
   const crossrefUpdates = (meta?.updates || []).map((u) => ({
     type: u.type,
@@ -1069,6 +1091,12 @@ export default async function Page({ params }: Props) {
           {paperRecord?.epistemic_standing === "corrected" && (
             <b className="pill pill-corrected">Correction recorded</b>
           )}
+          {!casesForPaper.length && !meta?.isRetracted && scanRecord && scanRecord.passedSuitesCount > 0 && (
+            <b className="pill pill-verified">
+              {scanRecord.passedSuitesCount} {scanRecord.passedSuitesCount === 1 ? "scan" : "scans"} passed
+              {scanRecord.outdatedSuitesCount === 0 ? " · latest" : ""}
+            </b>
+          )}
           {meta?.isRetracted && (
             <b className="pill pill-retracted">Retracted</b>
           )}
@@ -1252,6 +1280,13 @@ export default async function Page({ params }: Props) {
         </p>
       )}
       <PaperView />
+      {scanRecord && !meta?.isRetracted && (
+        <PaperScanMatrix
+          record={scanRecord}
+          identifier={canonicalDoi}
+          hasFindings={casesForPaper.length > 0 || Boolean(observed)}
+        />
+      )}
       {showSaved && (
         <section id="checks" className={styles.checks}>
           <h2 className={styles.sectionTitle}>Recorded checks</h2>
@@ -1260,6 +1295,9 @@ export default async function Page({ params }: Props) {
         </section>
       )}
       <div className={styles.tabs} aria-label="On this paper">
+        {scanRecord && !meta?.isRetracted && (
+          <a href="#scans">Automated scans ({scanRecord.passedSuitesCount})</a>
+        )}
         {observed && (
           <a href="#observations">Observations ({observed.notes.length})</a>
         )}

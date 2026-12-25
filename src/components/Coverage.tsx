@@ -49,12 +49,14 @@ export function Coverage({
   published,
   corrected,
   retracted = 0,
+  cleanPasses = 0,
   groups = EMPTY_GROUPS,
   years = EMPTY_YEARS,
 }: {
   published: number;
   corrected: number;
   retracted?: number;
+  cleanPasses?: number;
   groups?: CoverageGroups;
   years?: YearBucket[];
 }) {
@@ -93,10 +95,17 @@ export function Coverage({
               <span className={s.metricValue}>{fmt(totalPapers)}</span>
               <span className={s.metricLabel}>Paper scans</span>
             </span>
-            <span className={s.metric}>
-              <span className={s.metricValue}>{fmt(totalFlags)}</span>
-              <span className={s.metricLabel}>Flagged leads</span>
-            </span>
+            {cleanPasses > 0 ? (
+              <span className={s.metric}>
+                <span className={`${s.metricValue} ${s.metricGreen}`}>{fmt(cleanPasses)}</span>
+                <span className={s.metricLabel}>Clean passes</span>
+              </span>
+            ) : (
+              <span className={s.metric}>
+                <span className={s.metricValue}>{fmt(totalFlags)}</span>
+                <span className={s.metricLabel}>Flagged leads</span>
+              </span>
+            )}
           </span>
           <span className={s.metricGroup}>
             <span className={s.metric}>
@@ -288,6 +297,10 @@ export function Coverage({
               {retracted > 0 ? `, and ${fmt(retracted)} retractions` : ""}.
             </p>
             <div className={s.footLinks}>
+              <a href="/scans">Scan index</a>
+              <span className={s.sep} aria-hidden="true">
+                ·
+              </span>
               <a href="/campaigns">Campaigns</a>
               <span className={s.sep} aria-hidden="true">
                 ·

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { Coverage } from "@/components/Coverage";
 import { PaperDirectory } from "@/components/PaperDirectory";
 import { getHomeRows, getHomeSnapshotBundle, getObservedBundle } from "@/lib/home-data";
+import { getScanIndexStats } from "@/lib/scan-index";
 import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -36,15 +37,18 @@ export default async function Page({ searchParams }: {
   const initialQuery = filters.get("q") || "";
   const needsRowsOnSsr = params.papers === "1" || params.claim === "1" || Boolean(initialQuery);
   const rows = needsRowsOnSsr ? getHomeRows(snapshot, observed) : undefined;
+  const scanStats = getScanIndexStats();
   return (
     <PaperDirectory
       checkClaim={params.claim === "1"}
       browsePapers={params.papers === "1"}
+      scanStats={scanStats}
       coverage={
         <Coverage
           published={bundle.cases.length}
           corrected={bundle.correctedCount}
           retracted={bundle.retractedCount}
+          cleanPasses={scanStats.totalPapers}
           groups={bundle.groups}
           years={bundle.yearBuckets}
         />
