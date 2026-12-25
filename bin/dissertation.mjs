@@ -8,7 +8,7 @@ const USAGE = [
   "Usage:",
   "  node bin/dissertation.mjs inventory <file.pdf|file.tex|file.md|file.txt> [--stub] [--stub-format yaml|json] [--out <file>]",
   "  node bin/dissertation.mjs audit <file.pdf|file.tex|file.md|file.txt> [--chapter <id>] [--chapters <id1,id2>] [--plan <coverage.json>] [--out <file>]",
-  "  node bin/dissertation.mjs validate [<source-inventory.json>] [--plan <coverage.json>] [--disagreements <file.json>] [--availability <file.json>] [--out <file>]",
+  "  node bin/dissertation.mjs validate [<source-inventory.json>] [--plan <coverage.json>] [--disagreements <file.json>] [--availability <file.json>] [--mode external_replication|author_draft] [--out <file>]",
   "  node bin/dissertation.mjs lean-audit <file.lean|dir> [--inventory <source-inventory.json>] [--theorem-map <map.json>] [--strict] [--out <file>]",
   "  node bin/dissertation.mjs pdf-links <file.pdf> [--flag-mutable-blobs] [--no-tex-tokens] [--strict] [--out <file>]",
 ].join("\n");
@@ -27,6 +27,7 @@ const FLAGS_WITH_VALUES = new Set([
   "--availability",
   "--inventory",
   "--theorem-map",
+  "--mode",
 ]);
 
 function getFlagValue(argv, flagName) {
@@ -252,6 +253,13 @@ export async function runDissertationCli(argv) {
     const planPath = getFlagValue(rest, "--plan");
     const disagreementsPath = getFlagValue(rest, "--disagreements");
     const availabilityPath = getFlagValue(rest, "--availability");
+    const rawMode = getFlagValue(rest, "--mode");
+    const mode =
+      rawMode === "author_draft" || rawMode === "external_replication" ? rawMode : undefined;
+    if (rawMode !== undefined && !mode) {
+      console.error(`Invalid --mode "${rawMode}". Expected "external_replication" or "author_draft".`);
+      return 1;
+    }
 
     if (!planPath && !disagreementsPath && !availabilityPath) {
       console.error(USAGE);
@@ -276,7 +284,9 @@ export async function runDissertationCli(argv) {
     const disagreementsValidation = disagreementsPath
       ? invMod.validateDisagreementRecords(
           JSON.parse(await readFile(resolve(disagreementsPath), "utf8")),
-          rawInventory ? { inventory: rawInventory } : undefined,
+          rawInventory || mode
+            ? { ...(rawInventory ? { inventory: rawInventory } : {}), ...(mode ? { mode } : {}) }
+            : undefined,
         )
       : undefined;
 
