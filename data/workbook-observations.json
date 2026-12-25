@@ -1,5 +1,110 @@
 [
   {
+    "doi": "10.1128/spectrum.00747-25",
+    "pmid": "41489381",
+    "pmcid": "PMC12889030",
+    "journal": "Microbiology Spectrum",
+    "year": 2026,
+    "title": "Variation in microbiome and metabolites is associated with advantageous effects of cholestyramine on primary biliary cholangitis with pruritus",
+    "notes": [
+      {
+        "location": "Table 1 · Post-treatment ATX",
+        "text": "In 52 of 53 patients, baseline minus follow-up autotaxin is an exact integer, beside 108 live RANDBETWEEN(20,50) formulas.",
+        "detail": "On sheet BC group（54） VS AC group（53）, baseline serum autotaxin (P3–P55) and 4-week post-cholestyramine values (AC3–AC55) preserve identical hundredths digits in 52 of 53 paired rows (for example 74.82 to 28.82 and 86.49 to 49.49). Immediately adjacent in AG2–AH55 sit 108 live =RANDBETWEEN(20,50) formulas.",
+        "calculation": "Of the 52 exact integer differences (range 5 to 67), 43 fall within 20 to 50. In the sole remaining row (row 51), 26.57 + 9.43 = 36.00 (|26.57 − 36|). Column AC3–AC55 gives median 25.67 (range 4.35–58.48), matching Table 1 Group C ATX (P < 0.01).",
+        "context": "Because the workbook saves values rather than formulas in column AC, the file alone does not show how column AC was produced. Raw ELISA readouts and clinical lab exports from the 4-week visit could clarify the origin of the post-treatment autotaxin values.",
+        "anchor": "T1",
+        "page": 5,
+        "date": "2026-12-25",
+        "pdfHash": "ec5a7a1c6cbaf79c5e2ec7baf57ed58055a763992bf61a9e5ae14194d33f219e",
+        "workbook": {
+          "label": "Supplemental clinical workbook",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12889030.1/spectrum.00747-25-s0001.xlsx",
+          "hash": "8274b262cbb25e0ec98a1be4a159473a7584bed26f63b142e463c05b956a87e7",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "sheet_name = \"BC group（54） VS AC group（53）\"",
+            "wf = load_workbook(\"source.xlsx\", data_only=False)[sheet_name]",
+            "wv = load_workbook(\"source.xlsx\", data_only=True)[sheet_name]",
+            "rands = sum(",
+            "    isinstance(wf[f\"{col}{r}\"].value, str) and \"RANDBETWEEN\" in wf[f\"{col}{r}\"].value.upper()",
+            "    for col in (\"AG\", \"AH\")",
+            "    for r in range(1, wf.max_row + 1)",
+            ")",
+            "bc = [float(wv[f\"P{r}\"].value) for r in range(3, 56)]",
+            "ac = [float(wv[f\"AC{r}\"].value) for r in range(3, 56)]",
+            "diffs = [round(a - b, 8) for a, b in zip(bc, ac)]",
+            "ints = [round(d) for d in diffs if abs(d - round(d)) < 1e-6]",
+            "in_range = sum(20 <= k <= 50 for k in ints)",
+            "r51 = round(wv[\"P51\"].value + wv[\"AC51\"].value, 6)",
+            "print(f\"Exact int diffs={len(ints)}/53 ({in_range} in 20..50), row51 sum={r51}, RANDBETWEEN={rands}, AC={np.median(ac):.2f} ({min(ac):.2f}-{max(ac):.2f})\")"
+          ]
+        }
+      },
+      {
+        "location": "Table 1 · Total bilirubin digits",
+        "text": "In 24 paired rows, baseline and 4-week total bilirubin share identical 11-to-12 trailing decimal digits beyond hundredths.",
+        "detail": "In rows 32–55 of BC group（54） VS AC group（53）, baseline total bilirubin (H32–H55) and 4-week post-treatment values (U32–U55) store 13-to-14 decimal floats whose differences are exact two-decimal numbers.",
+        "calculation": "Across all 24 rows, |(H − U) − round(H − U, 2)| ≤ 1.1 × 10⁻¹⁴. Row 40 gives the published Table 1 Group C median 54.46 (H40 = 67.0101743233125, U40 = 54.4601743233125, difference 12.55) and row 52 gives the published minimum 16.61 (H52 = 33.309902346193, U52 = 16.609902346193, difference 16.70).",
+        "context": "Independent clinical chemistry assays taken four weeks apart would not be expected to share 11–12 trailing floating-point digits. Original hospital laboratory records could clarify how columns H and U were populated.",
+        "anchor": "T1",
+        "page": 5,
+        "date": "2026-12-25",
+        "pdfHash": "ec5a7a1c6cbaf79c5e2ec7baf57ed58055a763992bf61a9e5ae14194d33f219e",
+        "workbook": {
+          "label": "Supplemental clinical workbook",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12889030.1/spectrum.00747-25-s0001.xlsx",
+          "hash": "8274b262cbb25e0ec98a1be4a159473a7584bed26f63b142e463c05b956a87e7",
+          "packages": "openpyxl",
+          "code": [
+            "from openpyxl import load_workbook",
+            "",
+            "wv = load_workbook(\"source.xlsx\", data_only=True)[\"BC group（54） VS AC group（53）\"]",
+            "errs = [abs((wv[f\"H{r}\"].value - wv[f\"U{r}\"].value) - round(wv[f\"H{r}\"].value - wv[f\"U{r}\"].value, 2)) for r in range(32, 56)]",
+            "print(\"Row 40\", wv[\"H40\"].value, \"->\", wv[\"U40\"].value)",
+            "print(\"Row 52\", wv[\"H52\"].value, \"->\", wv[\"U52\"].value)",
+            "print(f\"Rows 32-55 count={len(errs)}, max residual={max(errs):.2e}, U58={wv['U58'].value:.2f}, U59={wv['U59'].value:.2f}\")"
+          ]
+        }
+      },
+      {
+        "location": "Table 1 & Results · Cohort summaries",
+        "text": "Summary formulas omit patient 54, control age prints 55 (42–47), and two >50% responders are coded as inferior responders.",
+        "detail": "In BC group（54） VS AC group（53）, summary formulas C58–P60 run over rows 3:55 rather than 3:56 (omitting patient 54, sample P73, ATX 57.32). On NC group（25）, Age and BMI headers are swapped (C holds BMI 19.12–23.56; D holds Age 42–77, median 55). Results (page 9) defines superior responders (SR) as >50% 5-D pruritus score reduction and reports 37 SR / 16 IR.",
+        "calculation": "Published Group B (N = 54) ATX median 54.08 equals MEDIAN(P3:P55); including row 56 gives 54.865. Table 1 prints Group A control age as 55 (42–47) with the median outside the range. In Q3–Q55 and AD3–AD55, 39 patients exceed 50% reduction (0 equal 50%); rows 8 (20 to 8, 60%) and 29 (20 to 6, 70%) are coded 0 (IR) in column AE.",
+        "context": "Because the SR/IR classification defines the cohorts compared in Fig. 6, reclassifying rows 8 and 29 changes the group sizes from 37/16 to 39/14. The analysis code and clinical master sheet could clarify which criteria and rows entered the published analyses.",
+        "anchor": "T1",
+        "page": 5,
+        "date": "2026-12-25",
+        "pdfHash": "ec5a7a1c6cbaf79c5e2ec7baf57ed58055a763992bf61a9e5ae14194d33f219e",
+        "workbook": {
+          "label": "Supplemental clinical workbook",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12889030.1/spectrum.00747-25-s0001.xlsx",
+          "hash": "8274b262cbb25e0ec98a1be4a159473a7584bed26f63b142e463c05b956a87e7",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "wb_f = load_workbook(\"source.xlsx\", data_only=False)",
+            "wb_v = load_workbook(\"source.xlsx\", data_only=True)",
+            "ws_v = wb_v[\"BC group（54） VS AC group（53）\"]",
+            "p_all = [float(ws_v[f\"P{r}\"].value) for r in range(3, 57)]",
+            "mismatches = [(r, ws_v[f\"Q{r}\"].value, ws_v[f\"AD{r}\"].value, ws_v[f\"AE{r}\"].value)",
+            "              for r in range(3, 56)",
+            "              if ((ws_v[f\"Q{r}\"].value - ws_v[f\"AD{r}\"].value) / ws_v[f\"Q{r}\"].value > 0.5) != (ws_v[f\"AE{r}\"].value == 1)]",
+            "nc = wb_v[\"NC group（25）\"]",
+            "ages = [float(nc.cell(r, 4).value) for r in range(3, 28)]",
+            "print(f\"P58={wb_f['BC group（54） VS AC group（53）']['P58'].value}, med53={np.median(p_all[:53]):.2f}, med54={np.median(p_all):.3f}; NC age={np.median(ages):.0f} ({min(ages):.0f}-{max(ages):.0f}) vs Table1={wb_v['Table 1']['C2'].value}; SR mismatches={mismatches}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
     "doi": "10.1021/acs.est.6c01112",
     "pmid": "42036878",
     "pmcid": "PMC13173533",
