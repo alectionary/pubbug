@@ -4,7 +4,15 @@ import type { Observation, ObservedPaper } from "./paper-observations";
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const numeric = z.string().regex(/^-?(?:\d{1,10}(?:\.\d{1,8})?|\.\d{1,8})$/);
 const rowSchema = z.object({
-  rule: z.enum(["mean_square", "coefficient", "outside", "fraction"]),
+  rule: z.enum([
+    "mean_square",
+    "coefficient",
+    "outside",
+    "fraction",
+    "ml_accuracy",
+    "ml_f1",
+    "meta_i2",
+  ]),
   nums: z.tuple([numeric, numeric, numeric]),
   anchor: z.string().regex(/^[a-zA-Z0-9_.:-]{1,90}$/),
   table: z.string().regex(/^Table \d{1,3}[a-z]?$/),
@@ -42,6 +50,55 @@ function observation(row: z.infer<typeof rowSchema>, paper: z.infer<typeof schem
     return { ...evidence, reported: a,
       text: `The estimate of ${a} falls ${below ? "below" : "above"} its reported 95% confidence interval (${b}–${c}).`,
       calculation: below ? `${a} < ${b}` : `${a} > ${c}` };
+  }
+  if (rule === "ml_accuracy") {
+    if (row.cols.length !== 3 || new Set(row.cols).size !== 3) return null;
+    const scale = Math.max(x, y, third) > 1 ? 100 : 1;
+    if (x < 0 || y < 0 || third < 0 || x > scale || y > scale || third > scale || x === y) return null;
+    const loBound = Math.min(Math.max(0, x - 0.5 * unit(a)), Math.max(0, y - 0.5 * unit(b)));
+    const hiBound = Math.max(Math.min(scale, x + 0.5 * unit(a)), Math.min(scale, y + 0.5 * unit(b)));
+    const accLo = Math.max(0, third - 0.5 * unit(c));
+    const accHi = Math.min(scale, third + 0.5 * unit(c));
+    const tol = scale === 100 ? 1 : 0.01;
+    const below = accHi < loBound - 1e-12 && Math.min(x, y) - third > tol;
+    const above = accLo > hiBound + 1e-12 && third - Math.max(x, y) > tol;
+    if (!below && !above) return null;
+    const pct = scale === 100 ? "%" : "";
+    return { ...evidence, reported: c,
+      text: `The reported accuracy (${c}${pct}) lies ${below ? "below" : "above"} both sensitivity (${a}${pct}) and specificity (${b}${pct}).`,
+      calculation: below ? `${c}${pct} < min(${a}${pct}, ${b}${pct})` : `${c}${pct} > max(${a}${pct}, ${b}${pct})` };
+  }
+  if (rule === "ml_f1") {
+    if (row.cols.length !== 3 || new Set(row.cols).size !== 3) return null;
+    const scale = Math.max(x, y, third) > 1 ? 100 : 1;
+    if (x <= 0 || y <= 0 || third <= 0 || x > scale || y > scale || third > scale) return null;
+    const pHi = Math.min(scale, x + 0.5 * unit(a));
+    const rHi = Math.min(scale, y + 0.5 * unit(b));
+    const fLo = Math.max(0, third - 0.5 * unit(c));
+    const hHi = (2 * pHi * rHi) / (pHi + rHi);
+    const hObs = (2 * x * y) / (x + y);
+    const tol = scale === 100 ? 1 : 0.01;
+    if (fLo <= hHi + 1e-12 || third - hObs <= tol) return null;
+    const pct = scale === 100 ? "%" : "";
+    const maxF1 = scale === 100 ? hObs.toFixed(2) : hObs.toFixed(4);
+    return { ...evidence, reported: c,
+      text: `The reported F1 (${c}${pct}) exceeds the maximum possible from precision (${a}${pct}) and recall (${b}${pct}), which is ${maxF1}${pct}.`,
+      calculation: `2 × ${a} × ${b} ÷ (${a} + ${b}) ≈ ${maxF1}${pct} < ${c}${pct}` };
+  }
+  if (rule === "meta_i2") {
+    if ((row.cols.length !== 1 && row.cols.length !== 3) || new Set(row.cols).size !== row.cols.length || x <= 0 || !Number.isInteger(y) || y < 1 || third < 0 || third > 100) return null;
+    const qLo = Math.max(0, x - 0.5 * unit(a));
+    const qHi = x + 0.5 * unit(a);
+    const i2Lo = Math.max(0, third - 0.5 * unit(c));
+    const i2Hi = Math.min(100, third + 0.5 * unit(c));
+    const expLo = qLo > 0 ? Math.max(0, (100 * (qLo - y)) / qLo) : 0;
+    const expHi = Math.max(0, (100 * (qHi - y)) / qHi);
+    const expected = Math.max(0, (100 * (x - y)) / x);
+    if ((i2Hi >= expLo - 1e-12 && i2Lo <= expHi + 1e-12) || Math.abs(third - expected) <= 5) return null;
+    const value = expected.toFixed(1);
+    return { ...evidence, reported: c,
+      text: `The table reports I² = ${c}%. From Q = ${a} and df = ${b}, max(0, 100 × (Q − df) ÷ Q) gives ${value}%.`,
+      calculation: `max(0, 100 × (${a} − ${b}) ÷ ${a}) ≈ ${value}%` };
   }
   if (y <= 0) return null;
   if (rule === "fraction") {

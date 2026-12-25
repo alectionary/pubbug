@@ -88,22 +88,60 @@ const automatic = {
     { rule: "mean_square", nums: ["1.109","3","0.327"], cols: [1,2,3] },
     { rule: "coefficient", nums: ["-8.220","4.301","-2.256"], cols: [1,2,4] },
     { rule: "fraction", nums: ["5","20","50.0"], cols: [1] },
+    { rule: "ml_accuracy", nums: ["80.0","85.0","91.2"], cols: [1,2,3] },
+    { rule: "ml_f1", nums: ["0.80","0.82","0.86"], cols: [1,2,3] },
+    { rule: "meta_i2", nums: ["20.0","5","40.0"], cols: [1,2,3] },
   ].map((row,i) => Object.assign(row,{ anchor:"T3", table:"Table 3", page:5, row:i+1, subject:"Group A"})),
 };
 
 test("only complete, nonduplicate records with reproducible arithmetic enter the feed", () => {
   const [record] = mergeFeed([], [automatic,automatic]);
-  assert.equal(record.notes.length,4);
+  assert.equal(record.notes.length,7);
   assert.equal(record.notes[0].calculation,"0.60 < 0.80");
   assert.equal(record.notes[3].calculation,"100 × 5 ÷ 20 ≈ 25.00%");
+  assert.equal(record.notes[4].calculation,"91.2% > max(80.0%, 85.0%)");
+  assert.equal(record.notes[5].calculation,"2 × 0.80 × 0.82 ÷ (0.80 + 0.82) ≈ 0.8099 < 0.86");
+  assert.equal(record.notes[6].calculation,"max(0, 100 × (20.0 − 5) ÷ 20.0) ≈ 75.0%");
   for (const change of [{doi:"bad"}, {pmid:""}, {xmlHash:"X"}, {rows:[]}, {rows: [automatic.rows[0],automatic.rows[0]]}]) {
     assert.deepEqual(mergeFeed([], [{...automatic,...change}]), []);
   }
   for (const id of ["doi","pmcid","pmid"]) {
     assert.deepEqual(mergeFeed(observedPapers, [{...automatic,[id]:observedPapers[0][id]}]),observedPapers);
   }
-  const corrected = [["0.85","0.80","0.93"],["1.109","3","0.370"],["-8.220","4.301","-1.911"],["5","20","25.0"]];
+  const corrected = [
+    ["0.85","0.80","0.93"],
+    ["1.109","3","0.370"],
+    ["-8.220","4.301","-1.911"],
+    ["5","20","25.0"],
+    ["80.0","85.0","82.5"],
+    ["0.80","0.82","0.81"],
+    ["20.0","5","74.0"],
+  ];
   assert.deepEqual(mergeFeed([], [{...automatic,rows:automatic.rows.map((r,i)=>Object.assign({},r,{nums:corrected[i]}))}]),[]);
+  const guarded = [
+    { rule: "ml_accuracy", nums: ["80.0","80.0","91.2"], cols: [1,2,3] },
+    { rule: "ml_accuracy", nums: ["80.0","85.0","85.8"], cols: [1,2,3] },
+    { rule: "ml_accuracy", nums: ["0.80","0.85","0.858"], cols: [1,2,3] },
+    { rule: "ml_f1", nums: ["0.80","0.90","0.75"], cols: [1,2,3] },
+    { rule: "ml_f1", nums: ["0.80","0.82","0.819"], cols: [1,2,3] },
+    { rule: "ml_f1", nums: ["0.8","0.8","0.9"], cols: [1,2,3] },
+    { rule: "meta_i2", nums: ["20.0","5","71.0"], cols: [1,2,3] },
+    { rule: "meta_i2", nums: ["20.0","5.5","40.0"], cols: [1,2,3] },
+    { rule: "meta_i2", nums: ["4.0","5","4.0"], cols: [1,2,3] },
+  ].map((row,i) => Object.assign(row,{ anchor:"T3", table:"Table 3", page:5, row:i+1, subject:"Group A"}));
+  assert.deepEqual(mergeFeed([], [{...automatic, rows: guarded}]), []);
+  const belowAndPct = [
+    { rule: "ml_accuracy", nums: ["0.75","0.88","0.60"], cols: [1,2,3] },
+    { rule: "ml_f1", nums: ["80.0","82.0","86.0"], cols: [1,2,3] },
+    { rule: "meta_i2", nums: ["4.0","5","25.0"], cols: [1,2,3] },
+    { rule: "meta_i2", nums: ["20.0","5","40.0"], cols: [2] },
+  ].map((row,i) => Object.assign(row,{ anchor:"T3", table:"Table 3", page:5, row:i+1, subject:"Group A"}));
+  const [extra] = mergeFeed([], [{...automatic, rows: belowAndPct}]);
+  assert.equal(extra.notes.length, 4);
+  assert.equal(extra.notes[0].calculation, "0.60 < min(0.75, 0.88)");
+  assert.equal(extra.notes[1].calculation, "2 × 80.0 × 82.0 ÷ (80.0 + 82.0) ≈ 80.99% < 86.0%");
+  assert.equal(extra.notes[2].calculation, "max(0, 100 × (4.0 − 5) ÷ 4.0) ≈ 0.0%");
+  assert.equal(extra.notes[3].calculation, "max(0, 100 × (20.0 − 5) ÷ 20.0) ≈ 75.0%");
 });
 
 test("replacing or withdrawing a feed updates all identifier lookups without restarting", async () => {
@@ -115,7 +153,7 @@ test("replacing or withdrawing a feed updates all identifier lookups without res
   process.env.PUBBUG_OBSERVATIONS_FILE = path;
   try {
     await writeFile(path, JSON.stringify([automatic]));
-    for (const id of [automatic.doi,automatic.pmcid,"PMID:"+automatic.pmid]) assert.equal(observationsFor(id).notes.length,4);
+    for (const id of [automatic.doi,automatic.pmcid,"PMID:"+automatic.pmid]) assert.equal(observationsFor(id).notes.length,7);
     for (const replacement of ["[]","{broken"]) {
       await writeFile(dir+"/pending",replacement);
       await rename(dir+"/pending",path);
