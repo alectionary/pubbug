@@ -210,7 +210,7 @@
       {
         "location": "Fig. 4f–g · 64-device block",
         "text": "One truncated-normal sequence from NumPy seed 42 reproduces all 2,016 pairs (4,032 matrix cells) in the 64-device block.",
-        "detail": "Earlier reports on Blacklight, Metascience Observatory and Audit Science covered Fig. 4b, Fig. S8g and Fig. S8j (and Audit Science notes list S29a as pending review). We checked the 128 × 128 inter-device Hamming-distance matrix in sheet Fig.4f (and identical entries in Fig.4g and Fig.S29a column A).",
+        "detail": "Earlier reports on Blacklight, Metascience Observatory and Audit Science covered Fig. 4b, Fig. S8g, Fig. S8j and Supplementary Fig. 29a. We checked the 128 × 128 inter-device Hamming-distance matrix in sheet Fig.4f (and identical entries in Fig.4g and Fig.S29a column A).",
         "calculation": "Drawing 2,016 values from SciPy truncnorm on [0.47, 0.53] with loc = 0.501, scale = 0.006 and NumPy default_rng(42), rounded to five decimals, matches all 2,016 of 2,016 upper-triangle pairs for devices 0–63 (4,032 symmetric matrix cells; seeds 41 and 43 match 2 and 0). Although Methods (page 11) states that the original 64-device values were retained unchanged for Supplementary Fig. 29, Fig.S29a column B (N = 64) has 0 of 2,016 positional matches with the 64-device submatrix of Fig.4f (multiset overlap 893 of 2,016).",
         "context": "This check does not determine how the remaining 6,112 pairs (j ≥ 64) of Fig.4f or column B of Fig.S29a were obtained. Raw optical readout responses and the analysis script that assembled Source Data could clarify how these sheets were prepared.",
         "anchor": "Fig4",
@@ -219,7 +219,11 @@
         "pdfHash": "abd45c013e1cb5507e4bf7533b5218daeb0ba255347c1f21802391cb8b212632",
         "reports": [
           {
-            "label": "Audit Science",
+            "label": "Audit Science (#53)",
+            "url": "https://audit.science/finding/53"
+          },
+          {
+            "label": "Audit Science (#7639)",
             "url": "https://audit.science/finding/7639"
           },
           {
@@ -1433,6 +1437,110 @@
             "pub = np.array([sbe[p] for p in plots])",
             "ahp_v = np.array([ahp[p] for p in plots])",
             "print(f\"RANDBETWEEN Rev1-12={hard_rand} Rev13-30={rand_n}/720 const_rows={const_rows} range=[{min(vals)},{max(vals)}] r_BJ={np.corrcoef(bj,pub)[0,1]:.3f} r_13_30={np.corrcoef(r18,pub)[0,1]:.3f} r_1_12={np.corrcoef(r12,pub)[0,1]:.3f} rho_pub={spearmanr(ahp_v,pub).statistic:.3f} rho_1_12={spearmanr(ahp_v,r12).statistic:.4f}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0344618",
+    "pmid": "42447161",
+    "pmcid": "PMC13367666",
+    "journal": "PLOS One",
+    "year": 2026,
+    "title": "Sustainable L2 writing pedagogy in Turkish higher education: Effects of AI-mediated feedback on self-regulated learning and writing performance",
+    "notes": [
+      {
+        "location": "S1 File · L2 writing dataset",
+        "text": "One uninterrupted NumPy RandomState(42) stream reproduces all 4,032 measurement cells (84 rows × 48 columns) with zero error.",
+        "detail": "In S1 File (pone.0344618.s002.xlsx, Sheet1), every entry across columns C–AX for all 84 students (IMF n = 27, AF n = 29, GenAI-F n = 28) matches one sequential np.random.RandomState(42) call sequence: proficiency labels (84/84), Pre_Overall and Post_Overall (168/168), all 10 writing subcomponents (840/840), and all 35 SRL Likert items (2,940/2,940).",
+        "calculation": "Exact cell matches: 84/84 Proficiency, 1,008/1,008 writing scores to two decimals (max |err| = 0.0), and 2,940/2,940 integers in SRL_1–SRL_35 (4,032/4,032 total). Adjacent seeds 40, 41, 43 and 44 yield |r| ≤ 0.140 on Pre_Overall versus +0.99999975 at seed 42; 35-item SRL Cronbach’s alpha is 0.279 versus 0.75–0.84 reported on page 7.",
+        "context": "Methods (pages 5–8) report N = 86 (GenAI-F n = 30) collected prospectively in February–May 2025 and describe S1 File as anonymized participant-level data underlying all analyses, whereas S1 File lists N = 84 (GenAI-F n = 28), one SRL time point, different Pre_Overall group means (74.68, 75.53, 75.00 vs 75.18, 75.41, 75.66 on page 9), and S4 File (R script, pone.0344618.s005.docx) reads PLoS_dataset_simulated.xlsx. The original classroom dataset could clarify which file fed the reported ANOVAs.",
+        "anchor": "pone.0344618.t001",
+        "page": 9,
+        "date": "2026-12-25",
+        "pdfHash": "47e7de2f6553e0de7906ecb45e74a471a9acec215d27f52973ea5613d101a676",
+        "workbook": {
+          "label": "S1 File (pone.0344618.s002.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13367666.1/pone.0344618.s002.xlsx",
+          "hash": "15d0d4c0b3d396161f1a274276724e66573349934b38088ac8d5e866084fc27b",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "ws = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "rows = list(ws.iter_rows(min_row=2, max_row=85, values_only=True))",
+            "groups = [r[1] for r in rows]",
+            "rs = np.random.RandomState(42)",
+            "prof = rs.choice([\"B1-B2\", \"B2-C1\"], size=84)",
+            "pre_raw = rs.normal(75.4, 4.5, size=84)",
+            "mu = np.array([{\"IMF\": 2.0, \"AF\": 3.0, \"GenAI-F\": 5.5}[g] for g in groups])",
+            "sd = np.array([{\"IMF\": 1.0, \"AF\": 1.2, \"GenAI-F\": 1.5}[g] for g in groups])",
+            "post_raw = pre_raw + mu + sd * rs.normal(0.0, 1.0, size=84)",
+            "cols = [np.round(pre_raw, 2), np.round(post_raw, 2)]",
+            "for i in range(10):",
+            "    base = pre_raw if i % 2 == 0 else post_raw",
+            "    cols.append(np.round(base + rs.normal(0.0, 1.5, size=84), 2))",
+            "srl_pred = rs.randint(1, 8, size=(35, 84)).T",
+            "prof_ok = sum(str(r[2]) == str(p) for r, p in zip(rows, prof))",
+            "num_actual = np.array([[float(r[c]) for c in range(3, 15)] for r in rows])",
+            "num_pred = np.column_stack(cols)",
+            "num_ok = int(np.sum(np.isclose(num_actual, num_pred, atol=1e-9)))",
+            "srl_actual = np.array([[int(r[c]) for c in range(15, 50)] for r in rows])",
+            "srl_ok = int(np.sum(srl_actual == srl_pred))",
+            "k = srl_actual.shape[1]",
+            "alpha = (k / (k - 1)) * (1.0 - srl_actual.var(axis=0, ddof=1).sum() / srl_actual.sum(axis=1).var(ddof=1))",
+            "print(f\"Exact {prof_ok + num_ok + srl_ok}/4032 (prof={prof_ok}/84 writing={num_ok}/1008 srl={srl_ok}/2940) alpha={alpha:.3f}\")"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1371/journal.pone.0356536",
+    "pmid": "42607085",
+    "pmcid": "PMC13480654",
+    "journal": "PLOS One",
+    "year": 2026,
+    "title": "Exploring fashion designers’ acceptance of AIGC: A dual-pathway analysis from the stimulus–organism–response perspective",
+    "notes": [
+      {
+        "location": "Tables 2–3 · AIGC survey items",
+        "text": "Latent factors and item errors from NumPy RandomState(30) correlate at r = 0.917 with PR and FC means across 318 respondents.",
+        "detail": "In S1 Data (pone.0356536.s002.xlsx, Sheet1), 318 seven-point Likert responses across 21 items (PR1–BI3) align with draws from np.random.RandomState(30).standard_normal(). PR1–PR3 correlate with z30[0:318] (PR_mean r = 0.9171, t = 40.9) and FC1–FC3 correlate with z30[2536:2854] (FC_mean r = 0.9175, t = 41.0).",
+        "calculation": "Combining each latent draw with its item-error draw (z30[634:952] for PR2; z30[3178:3496] for FC2) and rounding to 1–7 reproduces 312/318 (98.1%) exact PR2 integers and 310/318 (97.5%) exact FC2 integers (318/318 within ±1). Downstream AUT, COMP, REL and BI means correlate with z30[0:318] at r = −0.417, −0.471, −0.322 and −0.401 (all p < 10⁻⁸), and s002.xlsx reproduces Table 2 Cronbach’s alphas (e.g. AUT 0.917 vs 0.918, COMP 0.932 vs 0.933, BI 0.929 vs 0.930).",
+        "context": "Adjacent seeds 28, 29, 31 and 32 give |r| ≤ 0.049 on PR_mean and FC_mean versus 0.917 at seed 30. Methods (page 7) and Section 5.1 (page 11) describe 318 responses collected on Questionnaire Star in February–March 2025 with electronic informed consent and no mention of simulated data. Raw platform exports and timestamps could clarify how S1 Data was compiled.",
+        "anchor": "pone.0356536.t002",
+        "page": 9,
+        "date": "2026-12-25",
+        "pdfHash": "8e7fa2cc3104317b9f4f05d714551d4abde973fdbba8856869bd0822fefb0575",
+        "workbook": {
+          "label": "S1 Data (pone.0356536.s002.xlsx)",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13480654.1/pone.0356536.s002.xlsx",
+          "hash": "6c798b3331b023d24642c002fe156fc1dee0385c2a43d07329dfde4afc5ae04f",
+          "packages": "NumPy and openpyxl",
+          "code": [
+            "import numpy as np",
+            "from openpyxl import load_workbook",
+            "",
+            "ws = load_workbook(\"source.xlsx\", data_only=True)[\"Sheet1\"]",
+            "headers = [ws.cell(1, c).value for c in range(1, 22)]",
+            "data = {h: np.array([float(ws.cell(r, c).value) for r in range(2, 320)]) for c, h in enumerate(headers, 1)}",
+            "z = np.random.RandomState(30).standard_normal(11000)",
+            "z_pr, z_fc = z[0:318], z[2536:2854]",
+            "pr_m = (data[\"PR1\"] + data[\"PR2\"] + data[\"PR3\"]) / 3.0",
+            "fc_m = (data[\"FC1\"] + data[\"FC2\"] + data[\"FC3\"]) / 3.0",
+            "def fit_int(y, a, b):",
+            "    beta = np.linalg.lstsq(np.column_stack([np.ones(len(y)), a, b]), y, rcond=None)[0]",
+            "    pred = np.clip(np.rint(beta[0] + beta[1] * a + beta[2] * b), 1, 7)",
+            "    return int(np.sum(pred == y))",
+            "pr2_ok = fit_int(data[\"PR2\"], z_pr, z[634:952])",
+            "fc2_ok = fit_int(data[\"FC2\"], z_fc, z[3178:3496])",
+            "def alpha(prefix):",
+            "    x = np.column_stack([data[f\"{prefix}{i}\"] for i in (1, 2, 3)])",
+            "    return float(1.5 * (1.0 - x.var(axis=0, ddof=1).sum() / x.sum(axis=1).var(ddof=1)))",
+            "print(f\"r(PR,z0)={np.corrcoef(pr_m,z_pr)[0,1]:.4f} r(FC,z2536)={np.corrcoef(fc_m,z_fc)[0,1]:.4f} PR2={pr2_ok}/318 FC2={fc2_ok}/318 alpha(AUT,COMP,BI)=({alpha('AUT'):.3f},{alpha('COMP'):.3f},{alpha('BI'):.3f})\")"
           ]
         }
       }
