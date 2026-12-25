@@ -14,8 +14,69 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  validate:
-    name: Static & Unit Checks
+  changes:
+    name: Detect affected jobs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      web_e2e: ${{ steps.filter.outputs.web_e2e }}
+      formal: ${{ steps.filter.outputs.formal }}
+      unit: ${{ steps.filter.outputs.unit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Classify changed paths
+        id: filter
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "web_e2e=true" >> "$GITHUB_OUTPUT"
+            echo "formal=true" >> "$GITHUB_OUTPUT"
+            echo "unit=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed="$(git diff --name-only HEAD~1 HEAD 2>/dev/null || true)"
+          if [ -z "$changed" ]; then
+            echo "web_e2e=true" >> "$GITHUB_OUTPUT"
+            echo "formal=true" >> "$GITHUB_OUTPUT"
+            echo "unit=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          web_e2e=false
+          formal=false
+          unit=false
+          while IFS= read -r path; do
+            case "$path" in
+              companion/*|docs/*|*.md)
+                ;;
+              formal/*|scripts/formal-verify.mjs)
+                formal=true
+                unit=true
+                ;;
+              extension/*)
+                unit=true
+                ;;
+              src/*|data/*|public/*|store/*|bin/*|scripts/*|package.json|pnpm-lock.yaml|next.config.ts|postcss.config.mjs|tsconfig.json|.github/workflows/ci.yml)
+                web_e2e=true
+                formal=true
+                unit=true
+                ;;
+              *)
+                web_e2e=true
+                formal=true
+                unit=true
+                ;;
+            esac
+          done <<< "$changed"
+          echo "web_e2e=$web_e2e" >> "$GITHUB_OUTPUT"
+          echo "formal=$formal" >> "$GITHUB_OUTPUT"
+          echo "unit=$unit" >> "$GITHUB_OUTPUT"
+
+  static:
+    name: Static, Lint & Registry Checks
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -30,7 +91,8 @@ jobs:
         run: |
           corepack enable
           echo "path=$(corepack pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: pnpm-cache
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -38,13 +100,26 @@ jobs:
             pnpm-${{ runner.os }}-
       - name: Install dependencies
         run: corepack pnpm install --frozen-lockfile
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: github.ref == 'refs/heads/main' && steps.pnpm-cache.outputs.cache-hit != 'true'
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Type-aware lint and TypeScript
         run: corepack pnpm check
-      - name: Unit, registry, package & moderation tests
+      - name: Registry, package, article & moderation checks
         env:
           NEXT_TELEMETRY_DISABLED: "1"
           PUBBUG_LIVE: "0"
-        run: corepack pnpm test
+        run: |
+          node scripts/check-articles.mjs
+          python3 scripts/test-activate-atlas.py
+          python3 scripts/test-moderation-intake.py
+          python3 scripts/netcheck.py NET.md
+          python3 scripts/package-extension.py --check
+          node scripts/check-packages.mjs
+          node scripts/verify-registry.mjs
+          node scripts/moderation.mjs
       - name: Syntax check standalone scripts
         run: |
           for f in bin/*.mjs store/*.mjs; do
@@ -52,8 +127,46 @@ jobs:
           done
           python3 -m py_compile store/replay.py scripts/package-extension.py scripts/netcheck.py
 
+  unit:
+    name: Unit Tests (${{ matrix.shard }}/4)
+    needs: [changes]
+    if: needs.changes.outputs.unit == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+      - name: Locate pnpm store
+        id: pnpm-store
+        run: |
+          corepack enable
+          echo "path=$(corepack pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-${{ runner.os }}-
+      - name: Install dependencies
+        run: corepack pnpm install --frozen-lockfile
+      - name: Run unit test shard ${{ matrix.shard }}/4
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          PUBBUG_LIVE: "0"
+        run: node --test --test-shard=${{ matrix.shard }}/4 scripts/*.test.mjs
+
   build:
     name: Next.js Build
+    needs: [changes]
+    if: needs.changes.outputs.web_e2e == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -68,13 +181,14 @@ jobs:
         run: |
           corepack enable
           echo "path=$(corepack pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
             pnpm-${{ runner.os }}-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: nextjs-cache
         with:
           path: .next/cache
           key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('next.config.ts', 'src/**/*', 'data/**/*') }}
@@ -88,6 +202,11 @@ jobs:
           NEXT_TELEMETRY_DISABLED: "1"
           PUBBUG_LIVE: "0"
         run: node_modules/.bin/next build
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: github.ref == 'refs/heads/main' && steps.nextjs-cache.outputs.cache-hit != 'true'
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('next.config.ts', 'src/**/*', 'data/**/*') }}
       - name: Archive build output
         run: tar -cf /tmp/next-build.tar --exclude='.next/cache' .next
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -100,13 +219,14 @@ jobs:
 
   e2e:
     name: E2E (${{ matrix.suite }})
-    needs: [build]
+    needs: [changes, build]
+    if: needs.changes.outputs.web_e2e == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        suite: [contributions, reading, workbench, studio]
+        suite: [contributions, reading-core, reading-pages, workbench, studio-core, studio-review]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -119,7 +239,7 @@ jobs:
         run: |
           corepack enable
           echo "path=$(corepack pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -158,7 +278,9 @@ jobs:
           mkdir -p .browsertest
           unset PUBBUG_STORE_URL PUBBUG_STORE_KEY PUBBUG_WORKER_KEY PUBBUG_CHECKS_ONLY
           case "$SUITE" in
-            reading|contributions) bash scripts/check-contributions.sh --prepared "$SUITE" ;;
+            reading-core|reading-pages|contributions) bash scripts/check-contributions.sh --prepared "$SUITE" ;;
+            studio-core) bash scripts/check-studio.sh --prepared core ;;
+            studio-review) bash scripts/check-studio.sh --prepared review ;;
             *) bash "scripts/check-${SUITE}.sh" --prepared ;;
           esac 2>&1 | tee /tmp/e2e.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -171,6 +293,8 @@ jobs:
 
   formal:
     name: Formal Verification (TLA+ & Z3)
+    needs: [changes]
+    if: needs.changes.outputs.formal == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -215,25 +339,31 @@ jobs:
   status:
     name: All Checks Passed
     if: ${{ always() && !cancelled() }}
-    needs: [validate, build, e2e, formal, dependency-review]
+    needs: [changes, static, unit, build, e2e, formal, dependency-review]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       - name: Verify required checks
         env:
-          VALIDATE_RESULT: ${{ needs.validate.result }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          STATIC_RESULT: ${{ needs.static.result }}
+          UNIT_RESULT: ${{ needs.unit.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           E2E_RESULT: ${{ needs.e2e.result }}
           FORMAL_RESULT: ${{ needs.formal.result }}
           DEP_REVIEW_RESULT: ${{ needs.dependency-review.result }}
         run: |
-          echo "validate: $VALIDATE_RESULT"
+          echo "changes: $CHANGES_RESULT"
+          echo "static: $STATIC_RESULT"
+          echo "unit: $UNIT_RESULT"
           echo "build: $BUILD_RESULT"
           echo "e2e: $E2E_RESULT"
           echo "formal: $FORMAL_RESULT"
           echo "dependency-review: $DEP_REVIEW_RESULT"
-          [ "$VALIDATE_RESULT" = "success" ]
-          [ "$BUILD_RESULT" = "success" ]
-          [ "$E2E_RESULT" = "success" ]
-          [ "$FORMAL_RESULT" = "success" ]
+          [ "$CHANGES_RESULT" = "success" ]
+          [ "$STATIC_RESULT" = "success" ]
+          [ "$UNIT_RESULT" = "success" ] || [ "$UNIT_RESULT" = "skipped" ]
+          [ "$BUILD_RESULT" = "success" ] || [ "$BUILD_RESULT" = "skipped" ]
+          [ "$E2E_RESULT" = "success" ] || [ "$E2E_RESULT" = "skipped" ]
+          [ "$FORMAL_RESULT" = "success" ] || [ "$FORMAL_RESULT" = "skipped" ]
           [ "$DEP_REVIEW_RESULT" = "success" ] || [ "$DEP_REVIEW_RESULT" = "skipped" ]
