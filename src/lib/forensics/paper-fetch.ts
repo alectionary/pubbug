@@ -13,7 +13,7 @@ export interface CrossrefUpdate {
 }
 
 export interface ResolvedPaper {
-  source: "doi" | "arxiv" | "pmid" | "raw";
+  source: "doi" | "arxiv" | "pmid" | "pmcid" | "raw";
   identifier: string;
   title: string;
   authors: string[];
@@ -140,8 +140,8 @@ function reconstructAbstract(
     .join(" ");
 }
 
-function parseIdentifier(input: string): {
-  source: "doi" | "arxiv" | "pmid" | "raw";
+export function parseIdentifier(input: string): {
+  source: "doi" | "arxiv" | "pmid" | "pmcid" | "raw";
   value: string;
 } {
   const trimmed = input.trim();
@@ -151,6 +151,13 @@ function parseIdentifier(input: string): {
   const doiVal = doiMatch?.[1];
   if (doiVal !== undefined) {
     return { source: "doi", value: doiVal };
+  }
+  const pmcMatch = trimmed.match(
+    /^(?:https?:\/\/(?:pmc\.ncbi\.nlm\.nih\.gov\/articles|www\.ncbi\.nlm\.nih\.gov\/pmc\/articles|ncbi\.nlm\.nih\.gov\/pmc\/articles|europepmc\.org\/articles?\/PMC)\/|pmcid[:\s]*)?(PMC\d{4,10})(?:\/.*)?$/i,
+  );
+  const pmcVal = pmcMatch?.[1];
+  if (pmcVal !== undefined) {
+    return { source: "pmcid", value: pmcVal.toUpperCase() };
   }
   const arxivUrlMatch = trimmed.match(
     /^https?:\/\/arxiv\.org\/(?:abs|pdf|html)\/(\d{4}\.\d{4,5}(?:v\d+)?)/i,
@@ -644,13 +651,15 @@ async function resolveArxiv(arxivId: string): Promise<ResolvedPaper> {
 }
 
 async function resolveDoiOrPmid(
-  source: "doi" | "pmid",
+  source: "doi" | "pmid" | "pmcid",
   value: string,
 ): Promise<ResolvedPaper> {
   const oaUrl =
     source === "doi"
       ? `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(value)}`
-      : `https://api.openalex.org/works/pmid:${encodeURIComponent(value)}`;
+      : source === "pmcid"
+        ? `https://api.openalex.org/works/pmcid:${encodeURIComponent(value)}`
+        : `https://api.openalex.org/works/pmid:${encodeURIComponent(value)}`;
   const deadline = Date.now() + 47000;
   const oa = await fetchJsonWithTimeout(oaUrl);
 
@@ -725,7 +734,8 @@ async function resolveDoiOrPmid(
     (source === "pmid" ? value : undefined) ||
     ids?.pmid?.match(/(\d{5,9})\/?$/)?.[1];
   const digits = ids?.pmcid?.match(/(?:^|\/)(?:PMC)?(\d+)\/?$/i)?.[1];
-  let pmcid = digits ? "PMC" + digits : undefined;
+  let pmcid =
+    source === "pmcid" ? value : digits ? "PMC" + digits : undefined;
 
   if (!pmcid) pmcid = await resolvePmcidFallback(doi, pmidDigits);
   if (pmcid) {
@@ -771,7 +781,7 @@ async function resolveDoiOrPmid(
     authors,
     journal,
     publishedYear,
-    doi: doi || "PMID:" + value,
+    doi: doi || (source === "pmcid" ? value : "PMID:" + value),
     pmid: pmidDigits,
     pmcid,
     openAccessUrl,
@@ -792,11 +802,19 @@ async function resolveDoiOrPmid(
 
 export async function lookupPaperMetadata(identifier: string) {
   const parsed = parseIdentifier(identifier);
-  if (parsed.source !== "doi" && parsed.source !== "pmid") return undefined;
+  if (
+    parsed.source !== "doi" &&
+    parsed.source !== "pmid" &&
+    parsed.source !== "pmcid"
+  ) {
+    return undefined;
+  }
   const oaUrl =
     parsed.source === "doi"
       ? `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(parsed.value)}`
-      : `https://api.openalex.org/works/pmid:${encodeURIComponent(parsed.value)}`;
+      : parsed.source === "pmcid"
+        ? `https://api.openalex.org/works/pmcid:${encodeURIComponent(parsed.value)}`
+        : `https://api.openalex.org/works/pmid:${encodeURIComponent(parsed.value)}`;
   const oa = await fetchJsonWithTimeout(oaUrl, 3000);
   if (!oa) return undefined;
   const ids = oa.ids as { pmcid?: string; pmid?: string } | undefined;
@@ -804,7 +822,12 @@ export async function lookupPaperMetadata(identifier: string) {
     (parsed.source === "pmid" ? parsed.value : undefined) ||
     ids?.pmid?.match(/(\d{5,9})\/?$/)?.[1];
   const pmcDigits = ids?.pmcid?.match(/(?:^|\/)(?:PMC)?(\d+)\/?$/i)?.[1];
-  const pmcid = pmcDigits ? "PMC" + pmcDigits : undefined;
+  const pmcid =
+    parsed.source === "pmcid"
+      ? parsed.value
+      : pmcDigits
+        ? "PMC" + pmcDigits
+        : undefined;
   const primaryLoc = oa.primary_location as
     | { source?: { display_name?: string } }
     | undefined;
@@ -833,7 +856,11 @@ export async function resolvePaperInput(
   let resolved: ResolvedPaper;
   if (parsed.source === "arxiv") {
     resolved = await resolveArxiv(parsed.value);
-  } else if (parsed.source === "doi" || parsed.source === "pmid") {
+  } else if (
+    parsed.source === "doi" ||
+    parsed.source === "pmid" ||
+    parsed.source === "pmcid"
+  ) {
     resolved = await resolveDoiOrPmid(parsed.source, parsed.value);
   } else {
     resolved = {
@@ -1005,7 +1032,9 @@ export async function fetchPaperDossier(
   const oaUrl =
     parsed.source === "doi"
       ? `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(parsed.value)}`
-      : `https://api.openalex.org/works/pmid:${encodeURIComponent(parsed.value)}`;
+      : parsed.source === "pmcid"
+        ? `https://api.openalex.org/works/pmcid:${encodeURIComponent(parsed.value)}`
+        : `https://api.openalex.org/works/pmid:${encodeURIComponent(parsed.value)}`;
   const [oa, crDirect, pubpeerDirect] = await Promise.all([
     fetchJsonWithTimeout(oaUrl, 4500),
     parsed.source === "doi"
@@ -1023,7 +1052,9 @@ export async function fetchPaperDossier(
       ? parsed.value
       : typeof oa?.doi === "string"
         ? oa.doi.replace("https://doi.org/", "")
-        : "PMID:" + parsed.value;
+        : parsed.source === "pmcid"
+          ? parsed.value
+          : "PMID:" + parsed.value;
   const [cr, pubpeer] = await Promise.all([
     crDirect !== null
       ? Promise.resolve(crDirect)
@@ -1077,7 +1108,12 @@ export async function fetchPaperDossier(
     (parsed.source === "pmid" ? parsed.value : undefined) ||
     ids?.pmid?.match(/(\d{5,9})\/?$/)?.[1];
   const pmcDigits = ids?.pmcid?.match(/(?:^|\/)(?:PMC)?(\d+)\/?$/i)?.[1];
-  const pmcid = pmcDigits ? "PMC" + pmcDigits : undefined;
+  const pmcid =
+    parsed.source === "pmcid"
+      ? parsed.value
+      : pmcDigits
+        ? "PMC" + pmcDigits
+        : undefined;
   const updates = extractCrossrefUpdates(crMsg);
   const isRetracted =
     Boolean(oa?.is_retracted) ||
