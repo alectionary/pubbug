@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { onMap, reviewReference } from "@/lib/research-map";
 import { Correspondence } from "@/components/Correspondence";
 import { interpretation, journalLabel, revisionLabel, sourceLinks } from "@/lib/domain/finding-context";
@@ -105,9 +106,11 @@ function formatFpr(value: number): string {
   return pct < 0.1 ? `${pct.toFixed(3)}%` : `${pct.toFixed(2)}%`;
 }
 
+const loadCommunity = cache(() => community().catch(() => null));
+
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
-  const data = await community().catch(() => null);
+  const data = await loadCommunity();
   const c = findUnifiedCase(decodeURIComponent(id), data);
   if (!c) return {};
   const reading = caseReading(c);
@@ -143,7 +146,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function Page({ params }: Props) {
   const { id } = await params;
   const decoded = decodeURIComponent(id);
-  const data = await community().catch(() => null);
+  const data = await loadCommunity();
   const c = findUnifiedCase(decoded, data);
   if (!c) notFound();
   if (c.slug !== decoded) permanentRedirect(c.canonicalPath);

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, Search, Tag, X } from "lucide-react";
 import {
   ASSESSMENT_SORTS,
@@ -11,6 +11,7 @@ import {
   DEFAULT_ASSESSMENT_QUERY,
   filterAssessments,
   hasActiveAssessmentFilters,
+  type AssessmentFacets,
   type AssessmentItem,
   type AssessmentQuery,
   type AssessmentSort,
@@ -22,9 +23,12 @@ import s from "./AssessmentsExplorer.module.css";
 type Props = {
   items: AssessmentItem[];
   mode: "home" | "full";
-  initialQuery?: Partial<AssessmentQuery>;
-  initialPage?: number;
-  live?: boolean;
+  initialQuery?: Partial<AssessmentQuery> | undefined;
+  initialPage?: number | undefined;
+  initialFacets?: AssessmentFacets | undefined;
+  totalCount?: number | undefined;
+  lazySource?: string | undefined;
+  live?: boolean | undefined;
 };
 
 const HOME_PAGE_SIZE = 8;
@@ -36,8 +40,14 @@ export function AssessmentsExplorer({
   mode,
   initialQuery,
   initialPage = 1,
+  initialFacets,
+  totalCount,
+  lazySource,
   live = true,
 }: Props) {
+  const needsLazy = Boolean(lazySource && typeof totalCount === "number" && totalCount > items.length);
+  const [loadedItems, setLoadedItems] = useState<AssessmentItem[] | null>(needsLazy ? null : items);
+  const fetchRef = useRef<Promise<void> | null>(null);
   const [query, setQuery] = useState<AssessmentQuery>({
     ...DEFAULT_ASSESSMENT_QUERY,
     ...initialQuery,
@@ -46,10 +56,38 @@ export function AssessmentsExplorer({
   const [homeLimit, setHomeLimit] = useState(HOME_PAGE_SIZE);
   const [showAllTags, setShowAllTags] = useState(false);
 
-  const filtered = useMemo(() => filterAssessments(items, query), [items, query]);
-  const facets = useMemo(() => computeAssessmentFacets(items, query), [items, query]);
+  function ensureLoaded() {
+    if (!lazySource || loadedItems !== null || fetchRef.current) return;
+    fetchRef.current = (async () => {
+      try {
+        const res = await fetch(lazySource);
+        if (!res.ok) return;
+        const data = (await res.json()) as { items?: AssessmentItem[] };
+        if (Array.isArray(data.items)) setLoadedItems(data.items);
+      } catch {
+      } finally {
+        fetchRef.current = null;
+      }
+    })();
+  }
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / FULL_PAGE_SIZE));
+  const effectiveItems = loadedItems ?? items;
+  const hasFilters = hasActiveAssessmentFilters(query);
+  const usingSummary =
+    loadedItems === null &&
+    Boolean(initialFacets) &&
+    !hasFilters &&
+    query.sort === DEFAULT_ASSESSMENT_QUERY.sort;
+
+  const filtered = useMemo(() => filterAssessments(effectiveItems, query), [effectiveItems, query]);
+  const facets = useMemo(
+    () => (usingSummary && initialFacets ? initialFacets : computeAssessmentFacets(effectiveItems, query)),
+    [usingSummary, initialFacets, effectiveItems, query],
+  );
+  const filteredTotal = usingSummary && typeof totalCount === "number" ? totalCount : filtered.length;
+  const headerTotal = loadedItems ? loadedItems.length : (totalCount ?? items.length);
+
+  const totalPages = Math.max(1, Math.ceil(filteredTotal / FULL_PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
 
   useEffect(() => {
@@ -62,6 +100,7 @@ export function AssessmentsExplorer({
   }, [mode, query, safePage]);
 
   function updateQuery(patch: Partial<AssessmentQuery>) {
+    ensureLoaded();
     setQuery((prev) => ({ ...prev, ...patch }));
     setPage(1);
     setHomeLimit(HOME_PAGE_SIZE);
@@ -87,12 +126,11 @@ export function AssessmentsExplorer({
       : filtered.slice((safePage - 1) * FULL_PAGE_SIZE, safePage * FULL_PAGE_SIZE);
 
   const visibleTags = showAllTags ? facets.tags : facets.tags.slice(0, INITIAL_TAG_LIMIT);
-  const hasFilters = hasActiveAssessmentFilters(query);
   const fullHref = buildAssessmentUrl(query, 1);
-  const rangeStart = filtered.length ? (mode === "home" ? 1 : (safePage - 1) * FULL_PAGE_SIZE + 1) : 0;
+  const rangeStart = filteredTotal ? (mode === "home" ? 1 : (safePage - 1) * FULL_PAGE_SIZE + 1) : 0;
   const rangeEnd = mode === "home"
-    ? Math.min(homeLimit, filtered.length)
-    : Math.min(safePage * FULL_PAGE_SIZE, filtered.length);
+    ? Math.min(homeLimit, visibleItems.length)
+    : Math.min(safePage * FULL_PAGE_SIZE, filteredTotal);
 
   return (
     <section
@@ -105,7 +143,7 @@ export function AssessmentsExplorer({
           <div className={s.headingGroup}>
             <div className={s.headingRow}>
               <h2 id="evidence-assessments-heading">Evidence assessments</h2>
-              <span className={s.totalBadge}>{items.length}</span>
+              <span className={s.totalBadge}>{headerTotal}</span>
             </div>
             <p className={s.lead}>
               What PubBug checked across public submissions, what the evidence supports, and what still needs checking.
@@ -123,9 +161,9 @@ export function AssessmentsExplorer({
         </p>
       )}
 
-      {items.length > 0 && (
+      {headerTotal > 0 && (
         <>
-          <div className={s.controlsPanel}>
+          <div className={s.controlsPanel} onMouseEnter={ensureLoaded} onFocus={ensureLoaded}>
             <div className={s.searchRow}>
               <div className={s.searchWrap}>
                 <Search size={17} className={s.searchIcon} aria-hidden="true" />
@@ -302,8 +340,8 @@ export function AssessmentsExplorer({
 
           <div className={s.statusBar}>
             <span aria-live="polite">
-              {filtered.length
-                ? `${rangeStart}–${rangeEnd} of ${filtered.length}`
+              {filteredTotal
+                ? `${rangeStart}–${rangeEnd} of ${filteredTotal}`
                 : "No matching assessments"}
               {!hasFilters && " · Discrepancies first"}
             </span>
@@ -477,21 +515,26 @@ export function AssessmentsExplorer({
             </div>
           )}
 
-          {mode === "home" && filtered.length > 0 && (
+          {mode === "home" && filteredTotal > 0 && (
             <div className={s.footerActions}>
-              {filtered.length > homeLimit ? (
+              {filteredTotal > homeLimit ? (
                 <button
                   type="button"
                   className="run"
-                  onClick={() => setHomeLimit((prev) => prev + 10)}
+                  onMouseEnter={ensureLoaded}
+                  onFocus={ensureLoaded}
+                  onClick={() => {
+                    ensureLoaded();
+                    setHomeLimit((prev) => prev + 10);
+                  }}
                 >
-                  Show 10 more assessments ({filtered.length - homeLimit} remaining)
+                  Show 10 more assessments ({filteredTotal - homeLimit} remaining)
                 </button>
               ) : (
                 <span />
               )}
               <a className={s.fullLink} href={fullHref}>
-                Browse all {filtered.length} matching assessments{" "}
+                Browse all {filteredTotal} matching assessments{" "}
                 <ArrowRight size={15} aria-hidden="true" />
               </a>
             </div>

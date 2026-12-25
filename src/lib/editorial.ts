@@ -1,10 +1,23 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { z } from "zod";
 import type { Entry } from "./community";
 import { STATIC_CASES } from "./ledger";
 import pins from "../../data/review-pins.json";
 import { appliesTo } from "./review-scope";
+
+const REVIEWS_PATH = "/var/lib/pubbug-editorial/reviews.json";
+
+let cachedReviews: { key: string; data: Record<string, unknown> } | undefined;
+
+export async function editorialFileKey(): Promise<string> {
+  try {
+    const info = await stat(REVIEWS_PATH);
+    return `${info.ino}:${info.mtimeMs}:${info.size}`;
+  } catch {
+    return "";
+  }
+}
 
 const assessment = z.object({
   fingerprint: z.string().length(64),
@@ -37,8 +50,13 @@ export function attachAssessments(entries: Entry[], reports: Record<string, unkn
 
 export async function publishedAssessments(entries: Entry[]) {
   try {
-    const contents = await readFile("/var/lib/pubbug-editorial/reviews.json", "utf8");
-    return attachAssessments(entries, JSON.parse(contents));
+    const key = await editorialFileKey();
+    if (!key) return attachAssessments(entries, {});
+    if (cachedReviews?.key !== key) {
+      const contents = await readFile(REVIEWS_PATH, "utf8");
+      cachedReviews = { key, data: JSON.parse(contents) as Record<string, unknown> };
+    }
+    return attachAssessments(entries, cachedReviews.data);
   } catch {
     return attachAssessments(entries, {});
   }

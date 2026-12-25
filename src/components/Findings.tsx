@@ -89,8 +89,27 @@ function activityCues(item: Finding, live: boolean) {
 
 const EMPTY_OBSERVATIONS: FindingObservation[] = [];
 
-export function Findings({items, observations = EMPTY_OBSERVATIONS, live, weekly}: {weekly:{slug:string;question:string}|null; items: Finding[]; observations?: FindingObservation[]; live: boolean}) {
-  const {view,controls,visible,visibleObservations,limit,setLimit,opened} = useDiscovery(items, observations);
+export function Findings({
+  items,
+  observations = EMPTY_OBSERVATIONS,
+  observationCounts,
+  loadObservations,
+  live,
+  weekly,
+}: {
+  weekly: { slug: string; question: string } | null;
+  items: Finding[];
+  observations?: FindingObservation[] | undefined;
+  observationCounts?: Partial<Record<FindingTypeId, number>> | undefined;
+  loadObservations?: (() => void) | undefined;
+  live: boolean;
+}) {
+  const { view, controls, visible, visibleObservations, limit, setLimit, opened } = useDiscovery(
+    items,
+    observations,
+    observationCounts,
+    loadObservations,
+  );
   const following = useList();
   useEffect(() => { count("feed"); }, []);
   const [expanded,expand] = useState<string[]>([]);

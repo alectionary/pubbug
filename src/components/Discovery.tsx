@@ -72,7 +72,12 @@ const filters = {
   "Challenges": (item:Finding) => Boolean(item.challenges),
 };
 
-export function useDiscovery(items:Finding[], observations: FindingObservation[] = []) {
+export function useDiscovery(
+  items: Finding[],
+  observations: FindingObservation[] = [],
+  observationCounts?: Partial<Record<FindingTypeId, number>> | undefined,
+  loadObservations?: (() => void) | undefined,
+) {
   const [view,setView] = useState<keyof typeof filters>("Featured");
   const [findingType,setFindingType] = useState<"all" | FindingTypeId>("all");
   const [topic,setTopic] = useState("");
@@ -152,9 +157,12 @@ export function useDiscovery(items:Finding[], observations: FindingObservation[]
         <span className={s.typeCount}>{topicMatched.length}</span>
       </button>
       {FINDING_TYPES.map(item => {
+        const obsCount = observations.length
+          ? observations.filter(obs => obs.findingTypes.includes(item.id)).length
+          : (observationCounts?.[item.id] ?? 0);
         const countForType =
           topicMatched.filter(entry => entry.findingTypes.includes(item.id)).length +
-          (includeObs ? observations.filter(obs => obs.findingTypes.includes(item.id)).length : 0);
+          (includeObs ? obsCount : 0);
         return (
           <button
             key={item.id}
@@ -162,8 +170,12 @@ export function useDiscovery(items:Finding[], observations: FindingObservation[]
             title={item.description}
             aria-pressed={findingType === item.id}
             className={s.typeChip}
+            onMouseEnter={loadObservations}
+            onFocus={loadObservations}
             onClick={() => {
-              setFindingType(findingType === item.id ? "all" : item.id);
+              const next = findingType === item.id ? "all" : item.id;
+              if (next !== "all") loadObservations?.();
+              setFindingType(next);
               reset();
             }}
           >
