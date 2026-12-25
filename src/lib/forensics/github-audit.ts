@@ -4,7 +4,7 @@ import {
   type CodeAuditFinding,
   type CodeAuditReport,
 } from "./code-audit";
-import { auditCifFile } from "./cif-audit";
+import { isLikelyBidsFile } from "./bids-audit";
 import {
   auditReplicationScript,
   type ReplicationDiagnostic,
@@ -139,7 +139,18 @@ export function parseGithubRepo(
   return { owner: parsed.owner, repo: parsed.repo };
 }
 
-const AUDITABLE_CODE_EXT_RE = /\.(?:py|ipynb|r|rmd|sas|inp|out|cif)$/i;
+const AUDITABLE_CODE_EXT_RE = /\.(?:py|ipynb|r|rmd|qmd|sas|inp|out|do|ado|m|cif|sdf|mol|smi|smiles|ya?ml)$/i;
+const BARCODE_LIST_PATH_RE =
+  /(?:barcode|whitelist|onlist|cellhash|multiseq|clicktag|oligo)[^/]*\.(?:txt|tsv|csv)$/i;
+const SKIP_YAML_PATH_RE = /(?:^|\/)(?:\.github\/|docker-compose|mkdocs|pre-commit)/i;
+
+function isAuditableRepoPath(path: string): boolean {
+  if (isLikelyBidsFile(path)) return true;
+  if (BARCODE_LIST_PATH_RE.test(path)) return true;
+  if (!AUDITABLE_CODE_EXT_RE.test(path)) return false;
+  if (/\.ya?ml$/i.test(path) && SKIP_YAML_PATH_RE.test(path)) return false;
+  return true;
+}
 
 function filePriority(path: string): number {
   const lower = path.toLowerCase();
@@ -156,6 +167,10 @@ function filePriority(path: string): number {
   }
   let score = 50;
   if (lower.endsWith(".ipynb") || lower.endsWith(".out")) score -= 20;
+  if (/\.ya?ml$/.test(lower)) {
+    score += /(?:seqspec|spec\.ya?ml|assay)/.test(base) ? -15 : 35;
+  }
+  if (BARCODE_LIST_PATH_RE.test(lower)) score -= 5;
   if (
     /(?:train|eval|model|pipeline|experiment|classify|predict|benchmark|main|run|analysis|ml|sem|calis|lavaan|sim|mplus|cfa|efa|bic)/.test(
       base,
@@ -235,7 +250,7 @@ export async function auditGithubRepository(
       (n) =>
         n.type === "blob" &&
         typeof n.path === "string" &&
-        AUDITABLE_CODE_EXT_RE.test(n.path) &&
+        isAuditableRepoPath(n.path) &&
         (!subdirPrefix ||
           n.path === gh.subdir ||
           n.path.startsWith(subdirPrefix)) &&
@@ -271,11 +286,6 @@ export async function auditGithubRepository(
     ? `${gh.owner}/${gh.repo}@${branch}/${gh.subdir}`
     : `${gh.owner}/${gh.repo}@${branch}`;
   const report = auditMlCodeFiles(sortedFiles, sourceLabel);
-  for (const f of sortedFiles) {
-    if (f.name.toLowerCase().endsWith(".cif")) {
-      report.findings.push(...auditCifFile(f));
-    }
-  }
   report.findings.push(...auditReplicationFindingsForGithub(sortedFiles));
   return {
     status: 200,

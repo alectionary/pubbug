@@ -5,6 +5,7 @@ import {
   DETECTOR_CALIBRATIONS,
   unifiedCases,
 } from "@/lib/ledger";
+import { getScienceMapSummary } from "@/lib/forensics/science-map";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -69,6 +70,8 @@ export default async function MethodologyPage() {
   const cases = unifiedCases(data);
   const totalCases = cases.length;
   const calibratedCount = DETECTOR_CALIBRATIONS.length;
+  const scienceMapRows = getScienceMapSummary(DETECTOR_CALIBRATIONS);
+  const totalMappedDetectors = scienceMapRows.reduce((s, r) => s + r.detectorCount, 0);
   const reproducedCount = data ? cases.filter(c => reviewStanding(c, data)?.independent).length : "—";
 
   return (
@@ -171,6 +174,54 @@ export default async function MethodologyPage() {
                     <span className={calibrationStatusClass(cal.status)}>
                       {cal.status}
                     </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="section-block">
+        <h2>Map of Science coverage ({totalMappedDetectors} detectors across {scienceMapRows.length} domains)</h2>
+        <p className="method-sub">
+          Every discipline module below runs deterministically over rounding intervals.
+          Domains marked <code>uncalibrated</code> have synthetic unit suites and await empirical negative-control corpus sweeps via <code>scripts/calibrate-fields.mjs</code>.
+        </p>
+        <div className="method-table-wrap">
+          <table className="method-table">
+            <thead>
+              <tr>
+                <th>Discipline</th>
+                <th>Checks</th>
+                <th>Formats</th>
+                <th>Proof replay</th>
+                <th>Calibration</th>
+              </tr>
+            </thead>
+            <tbody>
+              {scienceMapRows.map((row) => (
+                <tr key={row.id}>
+                  <td>
+                    <div>{row.discipline}</div>
+                    <div className="method-cell-sub">{row.subfields.slice(0, 4).join(" · ")}</div>
+                  </td>
+                  <td>{row.detectorCount}</td>
+                  <td>{row.supportedFormats.join(", ")}</td>
+                  <td>
+                    <span className={row.proofCoverage === "none" ? "pill pill-challenge" : "pill pill-verified"}>
+                      {row.proofCoverage}
+                    </span>
+                  </td>
+                  <td>
+                    <span className={calibrationStatusClass(row.calibrationStatus)}>
+                      {row.calibrationStatus}
+                    </span>
+                    {row.negativeControlsTested !== null && (
+                      <div className="method-cell-sub">
+                        n={row.negativeControlsTested.toLocaleString()} · 95% CI ≤ {formatRate(row.fprUpper95Ci)}
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}

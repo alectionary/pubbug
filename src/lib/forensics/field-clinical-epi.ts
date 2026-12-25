@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 
 interface NumVal {
   val: number;
@@ -868,6 +869,7 @@ export function scanEpiDiagnosticLrDor(text: string): AdvancedFinding[] {
               computed: `DOR = LR+ / LR− = ${expDor.toFixed(2)} (rounding range [${dorLo.toFixed(2)}, ${dorHi.toFixed(2)}])`,
               explanation: `Diagnostic odds ratio satisfies DOR = LR+ / LR− = ${expDor.toFixed(2)}, contradicting printed DOR = ${dorNum.raw} (${ratio.toFixed(2)}× discrepancy).`,
               assumption: "Applies to single-study diagnostic tables where LR+, LR−, and DOR derive from the same 2×2 table without continuity-correction mismatch.",
+              proof: buildVerifiedProof("ratio", [lrpNum.val, lrnNum.val], dorNum.raw),
             });
           }
         }

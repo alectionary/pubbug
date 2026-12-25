@@ -17,41 +17,10 @@ import {
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import { reviewCalculations } from "@/lib/domain/calculation-review";
 import { runPhraseScan } from "@/lib/forensics/phrases";
-import {
-  scanAnovaEta,
-  scanCarlisleBaseline,
-  scanContextGuardrails,
-  scanMlMetrics,
-  scanRegressionCi,
-} from "@/lib/forensics/advanced";
+import { scanContextGuardrails } from "@/lib/forensics/advanced";
 import { scanClinicalAndMatrixTables } from "@/lib/forensics/clinical-tables";
 import { scanRegressionTables } from "@/lib/forensics/stat-table";
-import { scanSemFitIndices } from "@/lib/forensics/sem-fit";
-import { scanSemAdvanced } from "@/lib/forensics/sem-advanced";
-import { scanPsychometrics } from "@/lib/forensics/psychometrics";
-import { scanPsychometricsWave2 } from "@/lib/forensics/psychometrics-wave2";
-import { scanPsychometricsWave3 } from "@/lib/forensics/psychometrics-wave3";
-import { scanPsychometricsWave4 } from "@/lib/forensics/psychometrics-wave4";
-import { scanPsychometricsWave5 } from "@/lib/forensics/psychometrics-wave5";
-import { scanPsychometricsWave6 } from "@/lib/forensics/psychometrics-wave6";
-import { scanPsychometricsWave7Revelle } from "@/lib/forensics/psychometrics-wave7-revelle";
-import { scanPsychometricsWave8Preacher } from "@/lib/forensics/psychometrics-wave8-preacher";
-import { scanPsychometricsWave9Reise } from "@/lib/forensics/psychometrics-wave9-reise";
-import { scanPsychometricsWave10Borsboom } from "@/lib/forensics/psychometrics-wave10-borsboom";
-import { scanPsychometricsWave11Thissen } from "@/lib/forensics/psychometrics-wave11-thissen";
-import { scanPsychometricsWave12Enders } from "@/lib/forensics/psychometrics-wave12-enders";
-import { scanPsychometricsWave13Icc } from "@/lib/forensics/psychometrics-wave13-icc";
-import { scanPsychometricsWave14Effects } from "@/lib/forensics/psychometrics-wave14-effects";
-import { scanPsychometricsWave15Mixture } from "@/lib/forensics/psychometrics-wave15-mixture";
-import { scanPsychometricsWave16Corr } from "@/lib/forensics/psychometrics-wave16-corr";
-import { scanIndustrialEngineering } from "@/lib/forensics/field-industrial-eng";
-import { scanFieldSociology } from "@/lib/forensics/field-sociology";
-import { scanFieldPersonalityPsych } from "@/lib/forensics/field-personality-psych";
-import { scanFieldPsychometricsCapstone } from "@/lib/forensics/field-psychometrics-capstone";
-import { scanFieldOrgPsych } from "@/lib/forensics/field-org-psych";
-import { scanFieldClinicalEpi } from "@/lib/forensics/field-clinical-epi";
-import { scanFieldEcologyGenetics } from "@/lib/forensics/field-ecology-genetics";
-import { scanFieldEarthEnv } from "@/lib/forensics/field-earth-env";
+import { runRegisteredAdvancedScanners } from "@/lib/forensics/scanner-registry";
 import { runLogicChecks } from "@/lib/forensics/logic-checks";
 import {
   analyzeCsvText,
@@ -236,18 +205,6 @@ function buildLocalTextAudit(
 
   const { numberChecks, statChecks, grimChecks, calculationReview } = reviewCalculations(text, runIsolated);
   const phraseChecks = runIsolated("phrases", () => runPhraseScan(text), []);
-  const mlChecks = runIsolated("ml_metrics", () => scanMlMetrics(text), []);
-  const anovaChecks = runIsolated("anova_eta", () => scanAnovaEta(text), []);
-  const regChecks = runIsolated(
-    "regression_ci",
-    () => scanRegressionCi(text),
-    [],
-  );
-  const carlisleChecks = runIsolated(
-    "carlisle_rct",
-    () => scanCarlisleBaseline(text),
-    [],
-  );
   const clinicalResult = runIsolated(
     "clinical_tables",
     () => scanClinicalAndMatrixTables(text),
@@ -258,169 +215,10 @@ function buildLocalTextAudit(
     () => scanRegressionTables(text),
     { tablesParsed: 0, findings: [] },
   );
-  const semFitChecks = runIsolated(
-    "sem_fit",
-    () => scanSemFitIndices(text),
-    [],
-  );
-  const semAdvancedChecks = runIsolated(
-    "sem_advanced",
-    () => scanSemAdvanced(text),
-    [],
-  );
-  const psychometricChecks = runIsolated(
-    "psychometrics",
-    () => scanPsychometrics(text),
-    [],
-  );
-  const psychometricWave2Checks = runIsolated(
-    "psychometrics_wave2",
-    () => scanPsychometricsWave2(text),
-    [],
-  );
-  const psychWave3Checks = runIsolated(
-    "psychometrics_wave3",
-    () => scanPsychometricsWave3(text),
-    [],
-  );
-  const psychWave4Checks = runIsolated(
-    "psychometrics_wave4",
-    () => scanPsychometricsWave4(text),
-    [],
-  );
-  const psychWave5Checks = runIsolated(
-    "psychometrics_wave5",
-    () => scanPsychometricsWave5(text),
-    [],
-  );
-  const psychWave6Checks = runIsolated(
-    "psychometrics_wave6",
-    () => scanPsychometricsWave6(text),
-    [],
-  );
-  const psychWave7RevelleChecks = runIsolated(
-    "psychometrics_wave7_revelle",
-    () => scanPsychometricsWave7Revelle(text),
-    [],
-  );
-  const psychWave8PreacherChecks = runIsolated(
-    "psychometrics_wave8_preacher",
-    () => scanPsychometricsWave8Preacher(text),
-    [],
-  );
-  const psychWave9ReiseChecks = runIsolated(
-    "psychometrics_wave9_reise",
-    () => scanPsychometricsWave9Reise(text),
-    [],
-  );
-  const psychWave10BorsboomChecks = runIsolated(
-    "psychometrics_wave10_borsboom",
-    () => scanPsychometricsWave10Borsboom(text),
-    [],
-  );
-  const psychWave11ThissenChecks = runIsolated(
-    "psychometrics_wave11_thissen",
-    () => scanPsychometricsWave11Thissen(text),
-    [],
-  );
-  const psychWave12EndersChecks = runIsolated(
-    "psychometrics_wave12_enders",
-    () => scanPsychometricsWave12Enders(text),
-    [],
-  );
-  const psychWave13IccChecks = runIsolated(
-    "psychometrics_wave13_icc",
-    () => scanPsychometricsWave13Icc(text),
-    [],
-  );
-  const psychWave14EffectsChecks = runIsolated(
-    "psychometrics_wave14_effects",
-    () => scanPsychometricsWave14Effects(text),
-    [],
-  );
-  const psychWave15MixtureChecks = runIsolated(
-    "psychometrics_wave15_mixture",
-    () => scanPsychometricsWave15Mixture(text),
-    [],
-  );
-  const psychWave16CorrChecks = runIsolated(
-    "psychometrics_wave16_corr",
-    () => scanPsychometricsWave16Corr(text),
-    [],
-  );
-  const industrialEngChecks = runIsolated(
-    "field_industrial_eng",
-    () => scanIndustrialEngineering(text),
-    [],
-  );
-  const fieldSociologyChecks = runIsolated(
-    "field_sociology",
-    () => scanFieldSociology(text),
-    [],
-  );
-  const fieldPersonalityPsychChecks = runIsolated(
-    "field_personality_psych",
-    () => scanFieldPersonalityPsych(text),
-    [],
-  );
-  const fieldPsychCapstoneChecks = runIsolated(
-    "field_psychometrics_capstone",
-    () => scanFieldPsychometricsCapstone(text),
-    [],
-  );
-  const fieldOrgPsychChecks = runIsolated(
-    "field_org_psych",
-    () => scanFieldOrgPsych(text),
-    [],
-  );
-  const fieldClinicalEpiChecks = runIsolated(
-    "field_clinical_epi",
-    () => scanFieldClinicalEpi(text),
-    [],
-  );
-  const fieldEcologyGeneticsChecks = runIsolated(
-    "field_ecology_genetics",
-    () => scanFieldEcologyGenetics(text),
-    [],
-  );
-  const fieldEarthEnvChecks = runIsolated(
-    "field_earth_env",
-    () => scanFieldEarthEnv(text),
-    [],
-  );
   const advancedChecks = [
-    ...mlChecks,
-    ...anovaChecks,
-    ...regChecks,
-    ...carlisleChecks,
+    ...runRegisteredAdvancedScanners(text, runIsolated),
     ...clinicalResult.findings,
     ...regTableResult.findings,
-    ...semFitChecks,
-    ...semAdvancedChecks,
-    ...psychometricChecks,
-    ...psychometricWave2Checks,
-    ...psychWave3Checks,
-    ...psychWave4Checks,
-    ...psychWave5Checks,
-    ...psychWave6Checks,
-    ...psychWave7RevelleChecks,
-    ...psychWave8PreacherChecks,
-    ...psychWave9ReiseChecks,
-    ...psychWave10BorsboomChecks,
-    ...psychWave11ThissenChecks,
-    ...psychWave12EndersChecks,
-    ...psychWave13IccChecks,
-    ...psychWave14EffectsChecks,
-    ...psychWave15MixtureChecks,
-    ...psychWave16CorrChecks,
-    ...industrialEngChecks,
-    ...fieldSociologyChecks,
-    ...fieldPersonalityPsychChecks,
-    ...fieldPsychCapstoneChecks,
-    ...fieldOrgPsychChecks,
-    ...fieldClinicalEpiChecks,
-    ...fieldEcologyGeneticsChecks,
-    ...fieldEarthEnvChecks,
   ];
   const logicChecks = runIsolated("logic_checks", () => runLogicChecks(text), []);
   const contextGuardrails = runIsolated(

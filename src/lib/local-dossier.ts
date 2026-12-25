@@ -12,43 +12,13 @@ import {
   type PreflightReceipt,
 } from "./domain/preflight-gate";
 import {
-  scanAnovaEta,
-  scanAnovaOmega,
-  scanCarlisleBaseline,
   scanContextGuardrails,
-  scanMlMetrics,
-  scanRegressionCi,
-  scanSymmetricCiMidpoint,
   type AdvancedFinding,
   type ContextGuardrail,
 } from "./forensics/advanced";
-import { scanInlineStats } from "./forensics/inline-stats";
 import { scanClinicalAndMatrixTables } from "./forensics/clinical-tables";
 import { scanRegressionTables } from "./forensics/stat-table";
-import { scanSemFitIndices } from "./forensics/sem-fit";
-import { scanSemAdvanced } from "./forensics/sem-advanced";
-import { scanClosureFeasibility } from "./forensics/closure";
-import { scanPsychometrics } from "./forensics/psychometrics";
-import { scanPsychometricsWave2 } from "./forensics/psychometrics-wave2";
-import { scanPsychometricsWave3 } from "./forensics/psychometrics-wave3";
-import { scanPsychometricsWave4 } from "./forensics/psychometrics-wave4";
-import { scanPsychometricsWave5 } from "./forensics/psychometrics-wave5";
-import { scanPsychometricsWave6 } from "./forensics/psychometrics-wave6";
-import { scanPsychometricsWave7Revelle } from "./forensics/psychometrics-wave7-revelle";
-import { scanPsychometricsWave8Preacher } from "./forensics/psychometrics-wave8-preacher";
-import { scanPsychometricsWave9Reise } from "./forensics/psychometrics-wave9-reise";
-import { scanPsychometricsWave10Borsboom } from "./forensics/psychometrics-wave10-borsboom";
-import { scanPsychometricsWave11Thissen } from "./forensics/psychometrics-wave11-thissen";
-import { scanPsychometricsWave12Enders } from "./forensics/psychometrics-wave12-enders";
-import { scanPsychometricsWave13Icc } from "./forensics/psychometrics-wave13-icc";
-import { scanPsychometricsWave14Effects } from "./forensics/psychometrics-wave14-effects";
-import { scanPsychometricsWave15Mixture } from "./forensics/psychometrics-wave15-mixture";
-import { scanPsychometricsWave16Corr } from "./forensics/psychometrics-wave16-corr";
-import { scanIndustrialEngineering } from "./forensics/field-industrial-eng";
-import { scanFieldSociology } from "./forensics/field-sociology";
-import { scanFieldPersonalityPsych } from "./forensics/field-personality-psych";
-import { scanFieldPsychometricsCapstone } from "./forensics/field-psychometrics-capstone";
-import { scanFieldOrgPsych } from "./forensics/field-org-psych";
+import { runRegisteredAdvancedScanners } from "./forensics/scanner-registry";
 import { runLogicChecks, type LogicFinding } from "./forensics/logic-checks";
 import { runPhraseScan, type PhraseFinding } from "./forensics/phrases";
 import type { SpreadsheetAnomaly } from "./forensics/xray-sheet";
@@ -80,6 +50,17 @@ export const LOCAL_DOSSIER_EXTENSIONS = new Set([
   ".sas",
   ".inp",
   ".out",
+  ".do",
+  ".ado",
+  ".m",
+  ".cif",
+  ".sdf",
+  ".mol",
+  ".smi",
+  ".smiles",
+  ".json",
+  ".yaml",
+  ".yml",
   ".bib",
   ".ris",
 ]);
@@ -747,95 +728,9 @@ export function scanAdvancedAndLogicText(text: string): {
   );
 
   const advancedChecks: AdvancedFinding[] = [
-    ...runIsolated("ml_metrics", () => scanMlMetrics(text), []),
-    ...runIsolated("anova_eta", () => scanAnovaEta(text), []),
-    ...runIsolated("anova_omega", () => scanAnovaOmega(text), []),
-    ...runIsolated("regression_ci", () => scanRegressionCi(text), []),
-    ...runIsolated(
-      "symmetric_ci_midpoint",
-      () => scanSymmetricCiMidpoint(text),
-      [],
-    ),
-    ...runIsolated("inline_stats", () => scanInlineStats(text), []),
-    ...runIsolated("carlisle_rct", () => scanCarlisleBaseline(text), []),
+    ...runRegisteredAdvancedScanners(text, runIsolated),
     ...clinicalResult.findings,
     ...regTableResult.findings,
-    ...runIsolated("sem_fit", () => scanSemFitIndices(text), []),
-    ...runIsolated("sem_advanced", () => scanSemAdvanced(text), []),
-    ...runIsolated("closure_feasibility", () => scanClosureFeasibility(text), []),
-    ...runIsolated("psychometrics", () => scanPsychometrics(text), []),
-    ...runIsolated("psychometrics_wave2", () => scanPsychometricsWave2(text), []),
-    ...runIsolated("psychometrics_wave3", () => scanPsychometricsWave3(text), []),
-    ...runIsolated("psychometrics_wave4", () => scanPsychometricsWave4(text), []),
-    ...runIsolated("psychometrics_wave5", () => scanPsychometricsWave5(text), []),
-    ...runIsolated("psychometrics_wave6", () => scanPsychometricsWave6(text), []),
-    ...runIsolated(
-      "psychometrics_wave7_revelle",
-      () => scanPsychometricsWave7Revelle(text),
-      [],
-    ),
-    ...runIsolated(
-      "psychometrics_wave8_preacher",
-      () => scanPsychometricsWave8Preacher(text),
-      [],
-    ),
-    ...runIsolated(
-      "psychometrics_wave9_reise",
-      () => scanPsychometricsWave9Reise(text),
-      [],
-    ),
-    ...runIsolated(
-      "psychometrics_wave10_borsboom",
-      () => scanPsychometricsWave10Borsboom(text),
-      [],
-    ),
-    ...runIsolated(
-      "psychometrics_wave11_thissen",
-      () => scanPsychometricsWave11Thissen(text),
-      [],
-    ),
-    ...runIsolated(
-      "psychometrics_wave12_enders",
-      () => scanPsychometricsWave12Enders(text),
-      [],
-    ),
-    ...runIsolated(
-      "psychometrics_wave13_icc",
-      () => scanPsychometricsWave13Icc(text),
-      [],
-    ),
-    ...runIsolated(
-      "psychometrics_wave14_effects",
-      () => scanPsychometricsWave14Effects(text),
-      [],
-    ),
-    ...runIsolated(
-      "psychometrics_wave15_mixture",
-      () => scanPsychometricsWave15Mixture(text),
-      [],
-    ),
-    ...runIsolated(
-      "psychometrics_wave16_corr",
-      () => scanPsychometricsWave16Corr(text),
-      [],
-    ),
-    ...runIsolated(
-      "field_industrial_eng",
-      () => scanIndustrialEngineering(text),
-      [],
-    ),
-    ...runIsolated("field_sociology", () => scanFieldSociology(text), []),
-    ...runIsolated(
-      "field_personality_psych",
-      () => scanFieldPersonalityPsych(text),
-      [],
-    ),
-    ...runIsolated(
-      "field_psychometrics_capstone",
-      () => scanFieldPsychometricsCapstone(text),
-      [],
-    ),
-    ...runIsolated("field_org_psych", () => scanFieldOrgPsych(text), []),
   ];
 
   const logicChecks = runIsolated("logic_checks", () => runLogicChecks(text), []);
@@ -1413,6 +1308,8 @@ export async function runLocalDossierAudit(
   let imagesAudited = 0;
 
   const decoder = new TextDecoder("utf-8", { fatal: false });
+  const bidsFiles: Array<{ name: string; content: string }> = [];
+  const { isLikelyBidsFile, auditBidsFiles } = await import("./forensics/bids-audit");
 
   for (const entry of inputs) {
     const filePath = entry.filePath;
@@ -1460,53 +1357,75 @@ export async function runLocalDossierAudit(
         });
       }
     } else if (ext === ".csv" || ext === ".tsv") {
-      spreadsheetsAudited++;
-      const { analyzeCsvText } = await import("./forensics/xray-sheet");
-      const { analyzeColumns, parseDelimitedText } = await import(
-        "./forensics/supplement"
-      );
-      const { parseCsvCurves, sweepSpectraPairs } = await import(
-        "./forensics/spectra"
-      );
       const text = decoder.decode(bytes);
-      const parsed = analyzeCsvText(text, filePath);
-      for (const a of parsed.anomalies) {
-        if (!shouldKeepCsvAnomaly(filePath, a)) continue;
-        findings.push({
-          file: filePath,
-          kind: "spreadsheet",
-          severity: normalizeSeverity(a.severity),
-          location: a.location,
-          detail: a.detail,
-          ruleId: `sheet.${a.kind}`,
-        });
+      if (isLikelyBidsFile(filePath)) {
+        codeFilesAudited++;
+        bidsFiles.push({ name: filePath, content: text });
+        continue;
       }
-      const prng = analyzeColumns(parseDelimitedText(text, filePath), {
-        fileName: filePath,
-        sheetCount: 1,
-      });
-      for (const p of prng.prngHits) {
-        findings.push({
-          file: filePath,
-          kind: "prng",
-          severity: "HIGH",
-          location: p.column || filePath,
-          detail: `Matched seeded PRNG (${p.familyLabel || p.family} seed ${p.seed})`,
-          ruleId: `prng.${p.family}`,
-        });
-      }
-      const curves = parseCsvCurves(text, filePath);
-      if (shouldSweepCsvSpectra(text, curves)) {
-        const sweep = sweepSpectraPairs(curves);
-        for (const pair of sweep.flaggedPairs) {
+      const { auditBarcodeFile, isLikelyBarcodeWhitelistFile } = await import(
+        "./forensics/genomics-qc"
+      );
+      if (isLikelyBarcodeWhitelistFile(filePath, text)) {
+        codeFilesAudited++;
+        for (const f of auditBarcodeFile({ name: filePath, content: text })) {
+          findings.push({
+            file: filePath,
+            kind: "code",
+            severity: normalizeSeverity(f.severity),
+            location: `${f.file}:${f.line}`,
+            detail: `${f.rule}: ${f.explanation}`,
+            ruleId: `code.${f.rule}`,
+          });
+        }
+      } else {
+        spreadsheetsAudited++;
+        const { analyzeCsvText } = await import("./forensics/xray-sheet");
+        const { analyzeColumns, parseDelimitedText } = await import(
+          "./forensics/supplement"
+        );
+        const { parseCsvCurves, sweepSpectraPairs } = await import(
+          "./forensics/spectra"
+        );
+        const parsed = analyzeCsvText(text, filePath);
+        for (const a of parsed.anomalies) {
+          if (!shouldKeepCsvAnomaly(filePath, a)) continue;
           findings.push({
             file: filePath,
             kind: "spreadsheet",
-            severity: pair.verdict === "LIKELY_CLONED_NOISE" ? "HIGH" : "MEDIUM",
-            location: `${pair.curveA} vs ${pair.curveB}`,
-            detail: `Spectra pair ${pair.verdict} (r=${pair.pearsonR.toFixed(4)}, d2_r=${pair.secondDiffR.toFixed(4)}, relMaxResidual=${pair.relMaxResidual.toExponential(2)})`,
-            ruleId: "spectra.cloned_noise",
+            severity: normalizeSeverity(a.severity),
+            location: a.location,
+            detail: a.detail,
+            ruleId: `sheet.${a.kind}`,
           });
+        }
+        const prng = analyzeColumns(parseDelimitedText(text, filePath), {
+          fileName: filePath,
+          sheetCount: 1,
+        });
+        for (const p of prng.prngHits) {
+          findings.push({
+            file: filePath,
+            kind: "prng",
+            severity: "HIGH",
+            location: p.column || filePath,
+            detail: `Matched seeded PRNG (${p.familyLabel || p.family} seed ${p.seed})`,
+            ruleId: `prng.${p.family}`,
+          });
+        }
+        const curves = parseCsvCurves(text, filePath);
+        if (shouldSweepCsvSpectra(text, curves)) {
+          const sweep = sweepSpectraPairs(curves);
+          for (const pair of sweep.flaggedPairs) {
+            findings.push({
+              file: filePath,
+              kind: "spreadsheet",
+              severity: pair.verdict === "LIKELY_CLONED_NOISE" ? "HIGH" : "MEDIUM",
+              location: `${pair.curveA} vs ${pair.curveB}`,
+              detail: `Spectra pair ${pair.verdict} (r=${pair.pearsonR.toFixed(4)}, d2_r=${pair.secondDiffR.toFixed(4)}, relMaxResidual=${pair.relMaxResidual.toExponential(2)})`,
+              ruleId: "spectra.cloned_noise",
+            });
+          }
         }
       }
     } else if (ext === ".xml" || ext === ".nxml") {
@@ -1579,8 +1498,12 @@ export async function runLocalDossierAudit(
     } else if (ext === ".r" || ext === ".sas" || ext === ".inp" || ext === ".out") {
       codeFilesAudited++;
       const { auditSemCodeFile } = await import("./forensics/sem-code-audit");
+      const { auditRGeneralCodeFile } = await import("./forensics/r-general-code-audit");
       const content = decoder.decode(bytes);
-      const semFindings = auditSemCodeFile({ name: filePath, content });
+      const semFindings = [
+        ...auditSemCodeFile({ name: filePath, content }),
+        ...(ext === ".r" ? auditRGeneralCodeFile({ name: filePath, content }) : []),
+      ];
       for (const f of semFindings) {
         findings.push({
           file: filePath,
@@ -1590,6 +1513,85 @@ export async function runLocalDossierAudit(
           detail: `${f.rule}: ${f.explanation}`,
           ruleId: `code.${f.rule}`,
         });
+      }
+    } else if (ext === ".do" || ext === ".ado") {
+      codeFilesAudited++;
+      const { auditStataCodeFile } = await import("./forensics/stata-code-audit");
+      const content = decoder.decode(bytes);
+      for (const f of auditStataCodeFile({ name: filePath, content })) {
+        findings.push({
+          file: filePath,
+          kind: "code",
+          severity: normalizeSeverity(f.severity),
+          location: `${f.file}:${f.line}`,
+          detail: `${f.rule}: ${f.explanation}`,
+          ruleId: `code.${f.rule}`,
+        });
+      }
+    } else if (ext === ".m") {
+      codeFilesAudited++;
+      const { auditMatlabCodeFile } = await import("./forensics/matlab-code-audit");
+      const content = decoder.decode(bytes);
+      for (const f of auditMatlabCodeFile({ name: filePath, content })) {
+        findings.push({
+          file: filePath,
+          kind: "code",
+          severity: normalizeSeverity(f.severity),
+          location: `${f.file}:${f.line}`,
+          detail: `${f.rule}: ${f.explanation}`,
+          ruleId: `code.${f.rule}`,
+        });
+      }
+    } else if (ext === ".sdf" || ext === ".mol" || ext === ".smi" || ext === ".smiles") {
+      codeFilesAudited++;
+      const { auditChemStructureFile } = await import("./forensics/chem-structure-audit");
+      const content = decoder.decode(bytes);
+      for (const f of auditChemStructureFile({ name: filePath, content })) {
+        findings.push({
+          file: filePath,
+          kind: "code",
+          severity: normalizeSeverity(f.severity),
+          location: `${f.file}:${f.line}`,
+          detail: `${f.rule}: ${f.explanation}`,
+          ruleId: `code.${f.rule}`,
+        });
+      }
+    } else if (ext === ".json") {
+      if (isLikelyBidsFile(filePath)) {
+        codeFilesAudited++;
+        bidsFiles.push({ name: filePath, content: decoder.decode(bytes) });
+      }
+    } else if (ext === ".cif") {
+      codeFilesAudited++;
+      const { auditCifFile } = await import("./forensics/cif-audit");
+      const content = decoder.decode(bytes);
+      for (const f of auditCifFile({ name: filePath, content })) {
+        findings.push({
+          file: filePath,
+          kind: "code",
+          severity: normalizeSeverity(f.severity),
+          location: `${f.file}:${f.line}`,
+          detail: `${f.rule}: ${f.explanation}`,
+          ruleId: `code.${f.rule}`,
+        });
+      }
+    } else if (ext === ".yaml" || ext === ".yml") {
+      const content = decoder.decode(bytes);
+      const { auditSeqspecFile, isLikelySeqspecYaml } = await import(
+        "./forensics/genomics-qc"
+      );
+      if (isLikelySeqspecYaml(filePath, content)) {
+        codeFilesAudited++;
+        for (const f of auditSeqspecFile({ name: filePath, content })) {
+          findings.push({
+            file: filePath,
+            kind: "code",
+            severity: normalizeSeverity(f.severity),
+            location: `${f.file}:${f.line}`,
+            detail: `${f.rule}: ${f.explanation}`,
+            ruleId: `code.${f.rule}`,
+          });
+        }
       }
     } else if (ext === ".bib" || ext === ".ris") {
       const { parseReferenceFile } = await import("./forensics/bibtex");
@@ -1670,8 +1672,27 @@ export async function runLocalDossierAudit(
         }
       }
     } else if (ext === ".tex" || ext === ".md" || ext === ".txt") {
-      manuscriptsAudited++;
       const rawContent = decoder.decode(bytes);
+      if (ext === ".txt") {
+        const { auditBarcodeFile, isLikelyBarcodeWhitelistFile } = await import(
+          "./forensics/genomics-qc"
+        );
+        if (isLikelyBarcodeWhitelistFile(filePath, rawContent)) {
+          codeFilesAudited++;
+          for (const f of auditBarcodeFile({ name: filePath, content: rawContent })) {
+            findings.push({
+              file: filePath,
+              kind: "code",
+              severity: normalizeSeverity(f.severity),
+              location: `${f.file}:${f.line}`,
+              detail: `${f.rule}: ${f.explanation}`,
+              ruleId: `code.${f.rule}`,
+            });
+          }
+          continue;
+        }
+      }
+      manuscriptsAudited++;
       const content = ext === ".tex" ? normalizeLatexForAudit(rawContent) : rawContent;
       const audit = await auditLocalManuscriptText(content, {
         maxChunkChars: options.maxChunkChars,
@@ -1709,6 +1730,19 @@ export async function runLocalDossierAudit(
         }
       } catch {
       }
+    }
+  }
+
+  if (bidsFiles.length > 0) {
+    for (const f of auditBidsFiles(bidsFiles)) {
+      findings.push({
+        file: f.file,
+        kind: "code",
+        severity: normalizeSeverity(f.severity),
+        location: `${f.file}:${f.line}`,
+        detail: `${f.rule}: ${f.explanation}`,
+        ruleId: `code.${f.rule}`,
+      });
     }
   }
 

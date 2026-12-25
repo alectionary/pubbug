@@ -1,4 +1,5 @@
 import type { AdvancedFinding } from "./advanced";
+import { buildVerifiedProof } from "./field-proofs";
 
 interface NumVal {
   val: number;
@@ -684,6 +685,7 @@ export function scanConcreteMixClosure(text: string): AdvancedFinding[] {
               computed: `Water / ${bestDesc} = ${bestRatio.toFixed(3)} (band [${bestBand[0].toFixed(3)}, ${bestBand[1].toFixed(3)}])`,
               explanation: `Dividing printed water mass (${wNum.raw}) by ${bestDesc.toLowerCase()} mass yields ${wbIsStrictWc ? "w/c" : "w/b"} = ${bestRatio.toFixed(3)}, contradicting reported ${wbNum.raw} beyond rounding and admixture tolerances.`,
               assumption: "Applies to concrete/mortar mix-proportion tables where Water and Cement/Binder share matching mass units.",
+              proof: buildVerifiedProof("ratio", [wNum.val, wNum.val / bestRatio], wbNum.raw),
             },
           });
         }
@@ -1584,6 +1586,7 @@ export function scanMechanicalLcaClosure(text: string): AdvancedFinding[] {
                 computed: `${bestName} / σ_max = ${bestFs.toFixed(2)}`,
                 explanation: `Computing the static factor of safety ${bestName} / σ_max gives ${bestFs.toFixed(2)}, contradicting printed FS = ${fs.raw}.`,
                 assumption: "Applies to static strength safety factors computed from co-reported yield/UTS and maximum stress.",
+                proof: buildVerifiedProof("ratio", [bestFs * st.val, st.val], fs.raw),
               });
             }
           }
@@ -1881,6 +1884,7 @@ export function scanOmicsDegFdrClosure(text: string): AdvancedFinding[] {
                   : `2^(${lVal.raw}) = ${expRatio.toFixed(3)}`,
               explanation: `From log2FC = ${lVal.raw}, exact linear fold-change is ${expRatio.toFixed(3)}${lVal.val < 0 ? ` (or ${expSigned.toFixed(3)} under signed linear convention)` : ""}, contradicting printed FC = ${fVal.raw}.`,
               assumption: "Applies when FC and log2FC represent the same unshrunk expression contrast.",
+              proof: buildVerifiedProof("log2FoldChange", [lVal.val], fVal.raw),
             },
           });
         }
