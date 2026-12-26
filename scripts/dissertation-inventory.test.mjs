@@ -2322,4 +2322,35 @@ test("Round-10 Fix (Hamilton 2018 & Halonen 2026 patterns): ALL-CAPS TABLE/FIGUR
     !spInv.items.some((i) => i.label === "Table 2"),
     `Expected prose continuation "Table 2 / shows..." to remain excluded, got ${JSON.stringify(spInv.items)}`,
   );
+
+  // Ohio State ETD cover page ("By\nInhan Kang,") and chapter-supplementary figures ("Figure 2S.1", "Figure 3S.3")
+  const osuPages = [
+    {
+      pageNumber: 1,
+      text: "Psychometric Process Modeling\nDissertation\nBy\nInhan Kang,\nGraduate Program in Department of Psychology\nThe Ohio State University\n2022",
+      lines: [
+        { text: "Psychometric Process Modeling", bold: true, fontSize: 16 },
+        { text: "Dissertation", bold: false, fontSize: 12 },
+        { text: "By", bold: false, fontSize: 12 },
+        { text: "Inhan Kang,", bold: false, fontSize: 12 },
+        { text: "Graduate Program in Department of Psychology", bold: false, fontSize: 12 },
+        { text: "The Ohio State University", bold: false, fontSize: 12 },
+        { text: "2022", bold: false, fontSize: 12 },
+      ],
+    },
+    {
+      pageNumber: 95,
+      text: "Chapter 2\nFigure 2S.1: Parameter Recovery of the Diffusion IRT Models.",
+      lines: [
+        { text: "Chapter 2", bold: true, fontSize: 18 },
+        { text: "Figure 2S.1: Parameter Recovery of the Diffusion IRT Models.", bold: true, fontSize: 11 },
+      ],
+    },
+  ];
+  const osuInv = buildSourceInventory(osuPages, { filename: "kang-2022.pdf" });
+  assert.equal(osuInv.author, "Inhan Kang");
+  assert.ok(
+    osuInv.items.some((i) => i.label === "Figure 2S.1" && i.kind === "figure"),
+    `Expected Figure 2S.1 to be indexed, got ${JSON.stringify(osuInv.items)}`,
+  );
 });
