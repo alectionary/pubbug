@@ -131,7 +131,8 @@ test("failed notice lookups keep available records, never cache a partial result
   t.mock.method(store,"community",async()=>({comments:[],queue:[],reviews:[],people:[]}));
   t.mock.method(globalThis,"fetch",async()=>{throw new Error("offline");});
   const route = require("../src/app/feed.xml/route.ts");
-  const read = id=>route.GET({nextUrl:new URL("https://pubbug.org/feed.xml?doi="+encodeURIComponent(id))});
+  const { NextRequest } = require("next/server");
+  const read = id=>route.GET(new NextRequest("https://pubbug.org/feed.xml?doi="+encodeURIComponent(id)));
   const partial = await read(doi);
   assert.equal(partial.status,200);
   assert.equal(partial.headers.get("cache-control"),"no-store");
