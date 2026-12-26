@@ -22,12 +22,14 @@ export function RevisionNotice({ item }: { item: UnifiedCase }) {
 }
 
 export function EvidenceRecord({
+  compact = false,
   item: c,
   data,
   fair,
   citation,
   children,
 }: {
+  compact?: boolean;
   children: React.ReactNode;
   item: UnifiedCase;
   data: CommunitySnapshot | null;
@@ -49,6 +51,33 @@ export function EvidenceRecord({
       ? "Independent human reproduction recorded"
       : "No independent human confirmation yet";
   const check = e.context?.check || fair?.check || "";
+  const support = <>
+      {onMap(c) ? <div>
+        <strong>What do you get from the source?</strong>
+        <p>{task.place} · {task.question}</p>
+        <div className="actions">
+          <a className="cta" href={task.path}>Review the source privately</a>
+          <Copy label="Copy invitation for a colleague" value={readingInvitation(task)}/>
+          <a href={"/map?case="+encodeURIComponent(c.slug)}>Check with an agent</a>
+        </div>
+      </div> : <a href={task.path}>Review the source privately</a>}
+      <ResearchSupport
+        key={c.caseId + (e.revision || "")}
+        item={{
+          caseId: c.caseId,
+          revision: e.revision || "original",
+          source: links.paper,
+          update: links.update,
+          impactWithdrawn: e.impactWithdrawn,
+          location: c.location,
+          journal: journalLabel(c),
+          inactive: e.inactive,
+          check,
+          citation,
+          live: Boolean(data),
+        }}
+      />
+  </>;
   return (
     <section className="result-check" id="evidence-record" aria-label="Evidence and limits">
       {(e.response || Boolean(e.authorResponses?.length)) && (
@@ -102,31 +131,7 @@ export function EvidenceRecord({
         </details>
       )}
       {children}
-      {onMap(c) ? <div>
-        <strong>What do you get from the source?</strong>
-        <p>{task.place} · {task.question}</p>
-        <div className="actions">
-          <a className="cta" href={task.path}>Review the source privately</a>
-          <Copy label="Copy invitation for a colleague" value={readingInvitation(task)}/>
-          <a href={"/map?case="+encodeURIComponent(c.slug)}>Check with an agent</a>
-        </div>
-      </div> : <a href={task.path}>Review the source privately</a>}
-      <ResearchSupport
-        key={c.caseId + (e.revision || "")}
-        item={{
-          caseId: c.caseId,
-          revision: e.revision || "original",
-          source: links.paper,
-          update: links.update,
-          impactWithdrawn: e.impactWithdrawn,
-          location: c.location,
-          journal: journalLabel(c),
-          inactive: e.inactive,
-          check,
-          citation,
-          live: Boolean(data),
-        }}
-      />
+      {compact ? <details><summary>Private review and collaboration</summary>{support}</details> : support}
       <details>
         <summary>
           {source} · {standing}
@@ -160,7 +165,7 @@ export function EvidenceRecord({
           <a href={r.statement}>Public assessment · {r.date}</a>
         </details>
       ))}
-      {data && <ReviewActions />}
+      {data && !compact && <ReviewActions />}
       {c.origin === "bunsen" && c.credit && (
         <RevisionCompare id={c.caseId} history={e.prior} current={c.summary} source={c.credit} />
       )}
