@@ -91,15 +91,14 @@ export function QuestionUpdates() {
     if (!rows?.length) return;
     let active = true;
     const refresh = async () => {
-      if (document.hidden) return;
-      const feed = await fetchCommunity();
+      const feed = await fetchCommunity(true);
       if (active) {
         setCheckedAt(Date.now());
         setData(feed && Array.isArray(feed.comments) ? feed : null);
       }
     };
-    const load = () => { void refresh(); };
-    load();
+    const load = () => { if (!document.hidden) void refresh(); };
+    void refresh();
     window.addEventListener("focus", load);
     window.addEventListener("pageshow", load);
     document.addEventListener("visibilitychange", load);

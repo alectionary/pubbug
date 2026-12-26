@@ -29,8 +29,8 @@ export function fetchCommunity(force = false): Promise<CommunityFeed | null> {
   if (!force && communityCache && Date.now() - communityCache.fetchedAt < COMMUNITY_CACHE_TTL_MS) {
     return Promise.resolve(communityCache.data);
   }
-  if (!force && communityInFlight) return communityInFlight;
-  const req = fetch("/api/community")
+  if (communityInFlight) return communityInFlight;
+  const req = fetch("/api/community", {cache:"no-store"})
     .then(async (res) => {
       if (!res.ok) return null;
       const data = (await res.json()) as CommunityFeed;

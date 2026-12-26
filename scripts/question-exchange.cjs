@@ -33,8 +33,13 @@ module.exports = async function exchange(page, base, root, post, width) {
     await reader.locator("article").filter({hasText:root}).getByText(reply,{exact:true}).waitFor();
     await reader.goto(base+"/discussions?view=unanswered");
     assert.equal(await link.count(),0);
+    await page.bringToFront();
     await page.goto(base+"/me#questions");
-    await page.locator("#questions").getByText(reply,{exact:true}).waitFor();
+    const questions = page.locator("#questions");
+    await questions.getByText(reply,{exact:true}).waitFor().catch(async error=>{
+      console.error("Followed questions",await questions.innerText(),await page.evaluate(()=>document.visibilityState));
+      throw error;
+    });
     await page.locator("#questions").getByText("New reply",{exact:true}).first().waitFor();
     console.log(width,"public question, distinct reader reply, discussion filters and local alert passed");
   } finally {
