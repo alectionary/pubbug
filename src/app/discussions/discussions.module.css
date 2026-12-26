@@ -104,3 +104,5 @@
   .tabs a[aria-current=page] {background: var(--wash); border-color: transparent; border-radius: var(--radius-sm)}
   .starters {padding: 18px 17px 12px}
 }
+
+.feed > .search {margin-bottom:16px}

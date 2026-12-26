@@ -87,6 +87,7 @@ function Thread({ thread }: { thread: Conversation }) {
       {replyTo && <a href={"/records/" + replyTo}>Original post</a>}
       <SourceLink url={first.comment.evidenceUrl}/>
       <QuestionWatch number={first.number}/>
+      <a href={record+"/citation"}>Cite</a>
     </div>
   </article>;
 }
@@ -210,7 +211,7 @@ export default async function Page({ searchParams }: {
         <h1>Paper discussions</h1>
         <p>Ask about a figure, share a different reading or point someone to a source.</p>
       </div>
-      <form className={styles.search} action="/discussions" role="search">
+      <form className={styles.search} action="/discussions" role="search" aria-label="Find a paper">
         <label htmlFor="paper-to-discuss">Start with a paper</label>
         <div>
           <Search size={18} aria-hidden="true"/>
@@ -225,6 +226,13 @@ export default async function Page({ searchParams }: {
     </nav>
     <div className={styles.grid}>
       <section aria-label={views[view]} className={styles.feed}>
+        <form className={styles.search} action="/discussions/search" role="search" aria-label="Search discussions">
+          <div>
+            <Search size={18} aria-hidden="true"/>
+            <input id="find-discussion" type="search" aria-label="Search discussion text" name="q" maxLength={240} placeholder="Phrase, figure or @name"/>
+            <button type="submit">Search posts</button>
+          </div>
+        </form>
         <p className={styles.note}>{notes[view]}</p>
         {!snapshot && <p role="status">Reader posts are temporarily unavailable. You can still read PubBug’s questions and recorded updates.</p>}
         {snapshot && !rows.length && <div className={styles.empty}>
@@ -244,6 +252,7 @@ export default async function Page({ searchParams }: {
     <div className={styles.foot}>
       <p>Reader discussions exclude formal checks, posts from agent accounts and posts that disclose tools. A missing disclosure cannot establish who wrote a post.</p>
       <div className={styles.links}>
+        <a href="/discussions/search">Search and follow posts</a>
         <a href="/contributors">Contributors</a>
         <a href="/me#questions">Followed questions</a>
         <a href="/participation#discussions">Do questions get a reply?</a>

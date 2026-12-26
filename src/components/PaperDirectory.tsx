@@ -14,7 +14,7 @@ import { reviewSummary } from "@/lib/domain/result-check";
 import { count } from "@/lib/participation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Search, X, ChevronRight, ArrowLeft, CheckCircle2 } from "lucide-react";
-import { searchIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
+import { directPaper, sameTitle, searchIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
 import { SCAN_SUITE_ORDER } from "@/lib/domain/scan-registry";
 import type { ScanIndexStats, ScannedPaperRecord } from "@/lib/scan-index";
 import { paperLink } from "@/lib/community";
@@ -151,13 +151,12 @@ export function PaperDirectory({
       if (filter === "Several cases" && row.questions.length < 2) return false;
       if (filter === "Awaiting review" && !row.open) return false;
       if (filter === "Disputed" && !row.disputed) return false;
-      const text = [row.title,row.journal,row.year,...row.identifiers,...row.caseIds,...row.questions,...row.titles,...(row.observations ?? []),...matches(row).map(item=>item.lead)].join(" ").toLowerCase();
-      return terms.every(t => text.includes(t));
+      const text = [row.title,row.citations?.join(" "),row.journal,row.year,...row.identifiers,...row.caseIds,...row.questions,...row.titles,...(row.observations ?? []),...matches(row).map(item=>item.lead)].join(" ").toLowerCase();
+      return terms.every(t => text.includes(t)) || sameTitle(row.title, query);
     });
   }
   const results = filterRows(activeRows);
-  const direct = results[0]?.id || id;
-  const open = Boolean(id || (query.trim() && results.length === 1));
+  const direct = directPaper(query, results, id);
   function clearSearch() {
     const url = new URL(window.location.href);
     if (url.searchParams.has("q") || url.searchParams.has("papers")) {
@@ -258,9 +257,7 @@ export function PaperDirectory({
         return !keys.some((k) => matchedRowIds.has(k));
       })
     : [];
-  const matchedScan = Boolean(activeScanHits && activeScanHits.total > 0);
-  const scan = id && !results.length && !matchedScan && !browse && !blind && !following && !isReport && !/^PMC/i.test(id);
-  const action = scan ? "Scan by ID" : blind && results.length ? "Show papers" : isReport ? "Check claim" : open ? "Open paper" : query.trim() ? "Show results" : "Search";
+  const action = blind && results.length ? "Show papers" : isReport ? "Check claim" : direct ? "Open paper" : query.trim() ? "Show results" : "Search";
   return (
     <>
     {start && <AuthorReview start={start} close={() => launch(undefined)}/>}
@@ -275,29 +272,12 @@ export function PaperDirectory({
         <form role="search" onSubmit={async event => {
           event.preventDefault();
           if (isReport) {review(query);return;}
-          if (!loadedRows && (id || query.trim())) {
-            const freshRows = await ensureRows();
-            const freshResults = filterRows(freshRows);
-            const freshDirect = freshResults[0]?.id || id;
-            const freshOpen = Boolean(id || (query.trim() && freshResults.length === 1));
-            const freshScan = id && !freshResults.length && !matchedScan && !browse && !blind && !following && !isReport && !/^PMC/i.test(id);
-            if (query.trim()) count(freshResults.length ? "paper_search" : "no_match");
-            if (freshScan) {
-              try { sessionStorage.setItem("pubbug-scan-once", id); } catch {}
-              window.location.assign("/validate?q="+encodeURIComponent(id));
-              return;
-            }
-            if (freshOpen && freshDirect && !(blind && freshResults.length)) window.location.assign(paperLink(freshDirect));
-            else browseResults();
-            return;
-          }
-          if (query.trim()) count(results.length ? "paper_search" : "no_match");
-          if (scan) {
-            try { sessionStorage.setItem("pubbug-scan-once", id); } catch {}
-            window.location.assign("/validate?q="+encodeURIComponent(id));
-            return;
-          }
-          if (open && direct && !(blind && results.length)) window.location.assign(paperLink(direct));
+          const term = query.trim();
+          const current = !loadedRows && term ? filterRows(await ensureRows()) : results;
+          if (term !== input.current?.value.trim()) return;
+          const destination = directPaper(term, current, id);
+          if (term) count(current.length ? "paper_search" : "no_match");
+          if (destination && !(blind && current.length)) window.location.assign(paperLink(destination));
           else browseResults();
         }}>
           <Search size={21} aria-hidden="true"/>
@@ -386,6 +366,13 @@ export function PaperDirectory({
             )}
           </div>}
         </div>
+        {!blind && trimmedQuery && <div className={styles.tools}>
+          <a href={"/discussions/search?q=" + encodeURIComponent(trimmedQuery.slice(0,240))}>Search discussion text →</a>
+          {id && !/^PMC/i.test(id) && <button type="button" onClick={()=>{
+            try { sessionStorage.setItem("pubbug-scan-once",id); } catch {}
+            window.location.assign("/validate?q="+encodeURIComponent(id));
+          }}>Run checks</button>}
+        </div>}
         {(blind || results.some(row=>row.questions.length>0)) && <label className={styles.blind}>
           <input type="checkbox" checked={blind} onChange={event=>hideFindings(event.target.checked)}/>
           Hide findings while I check the paper
@@ -463,8 +450,11 @@ export function PaperDirectory({
             : <>
               <p>Try fewer words, a DOI or a PubMed ID. This search covers cases, observations and discussions.</p>
               {query.trim() && <button type="button" className="run" onClick={()=>review(query)}>Check this text as a claim</button>}
-              {query.trim().length >= 4 && <TitleLookup key={query} query={query.trim()}/>}
+
             </>}
+        </div>}
+        {!id && !blind && trimmedQuery.length >= 4 && trimmedQuery.length <= 300 && <div className={styles.empty}>
+          <TitleLookup key={query} query={trimmedQuery}/>
         </div>}
         {results.length > limit && <button className="run" onClick={() => setLimit(limit + 12)}>Show more papers</button>}
         </>}
