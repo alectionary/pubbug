@@ -10,10 +10,22 @@ import {
 import { CopyUrlButton } from "./CopyUrlButton";
 import styles from "./extension.module.css";
 
+const askBookmark = String.raw`javascript:(()=>{
+  const zotero = /^(www\.)?zotero\.org$/.test(location.hostname);
+  const selector = zotero ? 'a[href^="https://doi.org/"]' : 'head meta[name="citation_doi" i], head meta[name="dc.identifier.doi" i], head meta[name="prism.doi" i]';
+  const ids = new Set();
+  for (const node of document.querySelectorAll(selector)) {
+    const id = (zotero ? node.href : node.content).trim().toLowerCase().replace(/^(doi:\s*|https?:\/\/(dx\.)?doi\.org\/)/, "");
+    if (/^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/.test(id)) ids.add(id);
+  }
+  if (ids.size !== 1) return window.alert("No single DOI found. Open the paper on the journal site or paste its DOI at pubbug.org/screen.");
+  window.open("https://pubbug.org/paper/" + encodeURIComponent([...ids][0]) + "?ask=1#compose-comment", "_blank", "noopener,noreferrer");
+})()`.replace(/\n\s*/g, "");
+
 export const metadata = buildMetadata({
   title: "Chrome extension for PubMed and Google Scholar",
   description:
-    "See PubBug findings inline on Google Scholar, PubMed, Europe PMC, arXiv and 35+ journal sites, with a local watchlist and unread badge. Matching stays in your browser.",
+    "Ask about a paper from PubMed, Google Scholar, arXiv or a journal page. Read replies and see checks as you browse. Includes a bookmark for Zotero readers.",
   path: "/extension",
   ogImage: {
     url: "/api/og/page-extension",
@@ -57,9 +69,9 @@ export default function Page() {
             Local matching · Private watchlist
           </a>
         </div>
-        <h1 className={styles.title}>See research checks while you read</h1>
+        <h1 className={styles.title}>Ask about a paper as you read</h1>
         <p className={styles.lead}>
-          See questions, corrections and replies on Google Scholar, PubMed, arXiv and journal pages. Your watchlist stays in this browser. Choosing “Check this paper” sends the paper ID to PubBug.
+          Read questions, replies and checks on PubMed, Google Scholar, arXiv and journal pages. Even if nobody has checked a paper, you can open the PubBug icon and choose <b>Ask about this paper</b> to draft a question.
         </p>
         <div className={styles.actionBar}>
           <a className="cta" href="/pubbug-extension.zip" download>
@@ -69,8 +81,8 @@ export default function Page() {
           <a className="run" href="#install">
             Install steps
           </a>
-          <a className={styles.subtleLink} href="/screen">
-            <span>Screen Zotero without installing</span>
+          <a className={styles.subtleLink} href="#zotero">
+            <span>Use Zotero without an extension</span>
             <ArrowRight size={14} aria-hidden="true" />
           </a>
         </div>
@@ -108,7 +120,7 @@ export default function Page() {
                   <a className={styles.popupLink} href="/cases/PB-003">
                     Inspect calculation ↗
                   </a>
-                  <span className={styles.watchPill}>Watch paper</span>
+                  <a className={styles.watchPill} href="/paper/10.1055%2Fa-2870-7457?ask=1#compose-comment">Ask about this paper ↗</a>
                 </div>
               </div>
             </div>
@@ -153,7 +165,7 @@ export default function Page() {
                 >
                   this PubMed paper ↗
                 </a>
-                . Click <b>Watch paper</b> in the popup to track updates locally.
+                . Click the PubBug icon and choose <b>Ask about this paper</b>. Nothing is posted until you submit.
               </span>
             </li>
           </ol>
@@ -161,11 +173,47 @@ export default function Page() {
       </div>
 
       <p className={styles.pinNote}>
-        Pin PubBug in Chrome’s Extensions menu to spot the ambient unread badge when a watched paper changes and to check any paper even without an alert. To update, overwrite the files in that folder and click Reload on{" "}
+        Pin PubBug in Chrome’s Extensions menu for quick access. Choose <b>Watch paper</b> to see updates in your browser. To update the extension, replace the files in its folder and click Reload on{" "}
         <code>chrome://extensions</code>.
       </p>
 
       <div className={styles.infoGrid}>
+        <section className={styles.infoCard} id="zotero" aria-labelledby="zotero-heading">
+          <h2 id="zotero-heading">Ask from a paper in Zotero</h2>
+          <p>
+            Copy the bookmarklet below. Create a browser bookmark called <b>Ask PubBug</b> on your bookmarks bar and paste the code into its URL field.
+          </p>
+          <div>
+            <CopyUrlButton value={askBookmark} label="Copy bookmarklet" />
+          </div>
+          <p>
+            Open the paper’s journal page from Zotero, or open a single item in the Zotero web library. Click <b>Ask PubBug</b> to draft a question in a new tab.
+          </p>
+          <p>
+            The bookmark looks for a single DOI in the article metadata or Zotero’s DOI links. It sends only that ID, with no page address, browsing history or selected text.
+          </p>
+          <details>
+            <summary>Inspect or copy the bookmark code</summary>
+            <code style={{ overflowWrap: "anywhere" }}>{askBookmark}</code>
+          </details>
+        </section>
+
+        <section className={styles.infoCard} aria-labelledby="library-heading">
+          <h2 id="library-heading">Discuss one paper from a Zotero export</h2>
+          <p>
+            If the page blocks bookmarklets or you have several papers, export the items as BibTeX or RIS. Drop the file into the reference screener and choose one ID.
+          </p>
+          <p>
+            Select <b>Start discussion</b> to open just that paper. The file stays in your browser. Choose <b>Screen papers</b> only if you want to send the full list of IDs for checks.
+          </p>
+          <div className={styles.infoFooter}>
+            <a className={styles.infoLink} href="/screen">
+              Open reference screener
+              <ArrowRight size={14} aria-hidden="true" />
+            </a>
+          </div>
+        </section>
+
         <section className={styles.infoCard} aria-labelledby="coverage-heading">
           <h2 id="coverage-heading">Which papers are covered?</h2>
           <p>
@@ -192,8 +240,7 @@ export default function Page() {
             and sends no paper IDs during automatic checks.
           </p>
           <p>
-            Your <b>Watch paper</b> list, snapshots, and unread badge updates stay strictly in{" "}
-            <code>chrome.storage.local</code> inside your browser. Watched DOIs are never uploaded to PubBug servers; each 12-hour refresh downloads the public index and compares it locally on your device.
+            Chrome saves your watchlist and unread updates in this browser. The extension compares the list with a public index on your device.
           </p>
           <p>
             Chrome stores the public index and its update time. It refreshes every
@@ -201,8 +248,7 @@ export default function Page() {
             downloads reveal your IP address to PubBug and its host.
           </p>
           <p>
-            Clicking a finding opens its page on PubBug. Clicking “Check this paper”
-            sends that paper’s ID to the <a href="/audit">paper checker</a>.
+            Choosing <b>Ask about this paper</b> or <b>Run automated checks</b> sends that paper’s ID to PubBug. The extension never includes your selected text in a link.
           </p>
           <div className={styles.infoFooter}>
             <a className={styles.infoLink} href={repo + "/tree/main/extension"}>

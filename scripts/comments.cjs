@@ -52,6 +52,8 @@ const { chromium } = require("playwright");
       await thread.locator(".thread-child").getByText("Table 5." + width,{exact:true}).first().waitFor();
       assert.equal(await editor.inputValue(),"Independent draft");
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
+      await require("./question-exchange.cjs")(page,base,root,post,width);
+      await require("./reply-check.cjs")(page,base);
       await page.close();
       console.log(width,"comment, short reply, cancel, drafts, reload and folding passed");
     }

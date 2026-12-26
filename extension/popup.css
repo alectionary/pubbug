@@ -47,6 +47,9 @@ p {
   border-radius: 8px;
   font-size: 14px;
 }
+.button[hidden] {
+  display: none;
+}
 .button.secondary {
   background: #fffefa;
   color: #141413;
@@ -70,6 +73,7 @@ button {
 #results a {
   display: block;
   margin: 10px 0;
+  overflow-wrap: anywhere;
 }
 .watch-toggle {
   width: 100%;

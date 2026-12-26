@@ -234,6 +234,8 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
     title: "Take part",
     pillar: "community",
     items: [
+      { href: "/discussions", label: "Discussions", hint: "Ask about a paper or reply to a reader" },
+      { href: "/contributors", label: "Contributors", hint: "Find people by topic and contribution" },
       { href: "/start", label: "Try a guided check", hint: "Follow one example step by step" },
       { href: "/map", label: "Research map", hint: "Explore open questions by topic" },
       { href: "/checks", label: "Review a finding", hint: "Choose an open question" },

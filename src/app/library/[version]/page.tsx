@@ -1,3 +1,4 @@
+import { AskAboutPassage } from "@/components/AskAboutPassage";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
@@ -94,6 +95,7 @@ export default async function Page({ params }: Props) {
         isBasedOn: p.source, sameAs: "https://doi.org/" + p.doi, isAccessibleForFree: true } }}/>
     <a href="/library">← Open paper library</a>
     <h1>{p.title}</h1>
+    {p.doi && <AskAboutPassage doi={p.doi}/> }
     <p>{p.authors.join(", ")}</p>
     <p className="library-meta">{p.citation} · <a href={"https://doi.org/"+p.doi}>Publisher</a> · <a href={"https://pmc.ncbi.nlm.nih.gov/articles/"+p.pmcid+"/"}>PMC</a></p>
     <p>{p.copyright} · <a href={p.license}>CC BY 4.0</a> · <a href="#rights">Reuse and provenance</a></p>

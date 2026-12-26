@@ -269,9 +269,9 @@ export function PaperDirectory({
       <div hidden={audit}>
       <div className={styles.introGrid} data-home={!searching && !following}>
       <section className={styles.finder}>
-        {following || browse ? <h1>{following && !browse ? "Following" : "Find a paper"}</h1> : <h1>Does the result hold up?</h1>}
+        {following || browse ? <h1>{following && !browse ? "Following" : "Find a paper"}</h1> : <h1>What do you make of this paper?</h1>}
         {following && !browse && <p>See new findings and corrections for the topics you follow in this browser.</p>}
-        {!following && !browse && <p>Look up a paper to see the evidence, reviews and journal corrections.</p>}
+        {!following && !browse && <p>Ask a question, compare interpretations and check the evidence together.</p>}
         <form role="search" onSubmit={async event => {
           event.preventDefault();
           if (isReport) {review(query);return;}
@@ -305,7 +305,11 @@ export function PaperDirectory({
           {query && <button type="button" className={styles.clear} aria-label="Clear search" onClick={()=>{clearSearch(); input.current?.focus();}}><X size={17}/></button>}
           <button className={styles.searchAction} type="submit">{action}</button>
         </form>
+        {id && !isReport && !blind && <div className={styles.tools}>
+          <a className={styles.talk} href={paperLink(id)+"?ask=1#compose-comment"}>Ask about this paper →</a>
+        </div>}
         {!searching && !following && <div className={styles.tools}>
+          <a href="/discussions" className={styles.talk}>Join a discussion</a>
           <button type="button" onMouseEnter={() => { void ensureRows(); }} onFocus={() => { void ensureRows(); }} onClick={()=>review(draft || "")}>{draft !== null ? "Resume review" : "Check a claim"}</button>
           <button type="button" onMouseEnter={() => { void ensureRows(); }} onFocus={() => { void ensureRows(); }} onClick={browseResults}>All papers</button>
           <a href="/tools">More tools</a>
@@ -402,6 +406,7 @@ export function PaperDirectory({
             </span>
             <ChevronRight size={18} aria-hidden="true"/>
           </a>
+          {!blind && <a className={styles.worksheet} href={paperLink(row.id)+"?ask=1#compose-comment"}>Ask about this paper →</a>}
           {[...new Set(matches(row))].map((item,index)=><div key={item.path} className={styles.readChoice}>
             {!blind && <a className={styles.resultLink} href={item.path}>
               <span>{item.match ? reviewSummary(item.standing ?? null, true) : item.status}</span>{item.title}

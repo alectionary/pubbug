@@ -15,6 +15,11 @@ import { methods, calculate } from "@/lib/proof";
 import { RecordText } from "./RecordText";
 import s from "./record.module.css";
 import { describe } from "@/lib/positions";
+import { QuestionShare } from "@/components/QuestionShare";
+import { QuestionWatch } from "@/components/QuestionWatch";
+import { Authorship } from "@/components/Authorship";
+import { replyCheckFor } from "@/lib/domain/reply-check";
+import { conversationKind } from "@/lib/domain/conversations";
 import { PaperThread } from "@/components/PaperThread";
 import { ReaderVote } from "@/components/ReaderVote";
 import { Assessment } from "@/components/Assessment";
@@ -49,6 +54,7 @@ export async function generateMetadata({ params }: Props) {
   const { number } = await params;
   const r = await lookup(number);
   const e = r.entry;
+  const handle = e.anonymous ? "" : e.handle;
   const data = await getCommunity();
   const linked = r.target.startsWith("/cases/")
     ? r.target.split("#")[0]?.slice(7)
@@ -61,16 +67,16 @@ export async function generateMetadata({ params }: Props) {
     item?.paperTitle ||
     e.comment?.meta?.paperTitle ||
     e.draft?.meta?.paperTitle;
-  const title = paper
+  const title = e.comment && conversationKind(e) === "reader" ? truncateText(e.comment.body, 92) : paper
     ? `${truncateText(paper, 46)} · ${r.label}`
-    : `${r.label} by ${byline(e.handle)} · ${r.doi}`;
+    : `${r.label} by ${byline(handle)} · ${r.doi}`;
   const snippet = e.comment
     ? `${e.comment.location}: ${e.comment.body}`
     : e.draft
       ? `${e.draft.location}: ${e.draft.excerpt} ${e.draft.assumption}`
       : `${e.independentCalculation} ${e.evidence}`;
   const description = truncateText(
-    `${r.label} on DOI ${r.doi} by ${byline(e.handle)}. ${snippet}`,
+    `${r.label} on DOI ${r.doi} by ${byline(handle)}. ${snippet}`,
     160,
   );
   const isDraftCase = Boolean(e.draft && item);
@@ -100,6 +106,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function Page({ params }: Props) {
   const r = await lookup((await params).number);
   const e = r.entry;
+  const handle = e.anonymous ? "" : e.handle;
   const data = await getCommunity();
   const linked = r.target.startsWith("/cases/")
     ? r.target.split("#")[0]?.slice(7)
@@ -134,6 +141,7 @@ export default async function Page({ params }: Props) {
   const proof = e.draft?.proof;
   const result = proof && calculate(proof);
   const headline =
+    (e.comment && conversationKind(e) === "reader" && truncateText(e.comment.body, 180)) ||
     summary?.question ||
     (item && caseReading(item).title) ||
     paper ||
@@ -149,7 +157,7 @@ export default async function Page({ params }: Props) {
       return true;
     });
   const date = new Date(r.date).toISOString().slice(0, 10);
-  const citation = `${byline(e.handle)} (${date}). ${r.label} on ${r.doi}. PubBug #${e.number}. ${r.url}`;
+  const citation = `${byline(handle)} (${date}). ${r.label} on ${r.doi}. PubBug #${e.number}. ${r.url}`;
   const bodyText = e.comment
     ? `${e.comment.location}. ${e.comment.body}`
     : e.draft
@@ -164,8 +172,8 @@ export default async function Page({ params }: Props) {
             headline,
             text: bodyText,
             path: "/records/" + e.number,
-            author: byline(e.handle),
-            ...(e.handle ? { authorHandle: e.handle } : {}),
+            author: byline(handle),
+            ...(handle ? { authorHandle: handle } : {}),
             datePublished: new Date(r.date).toISOString(),
             doi: r.doi,
             imageUrl: "/api/og/record-" + e.number,
@@ -199,13 +207,18 @@ export default async function Page({ params }: Props) {
           <div className={s.kind}>{r.label}</div>
           {item && revisionLabel(item) && <a href={item.canonicalPath+"#revision"}><strong>{revisionLabel(item)}</strong></a>}
           {item && update && <p><strong>{journalLabel(item)}</strong> · <a href={update.href}>{update.label}</a></p>}
-          <h1>{headline}</h1>
+          <h1 data-quotable>{headline}</h1>
+          {e.comment && <div className="thread-actions">
+            <a href="#compose-comment">Reply to this post</a>
+            <QuestionWatch number={e.number}/>
+            <QuestionShare note={e.comment} published={e.number}/>
+          </div>}
           {item && hasAuthorReply(item,data) && <a href={item.canonicalPath+"#author-replies"}>Read the author response · self-declared</a>}
           <div className={s.byline}>
             <span>
               By{" "}
-              {e.handle ? (
-                <a href={"/people/" + e.handle}>@{e.handle}</a>
+              {handle ? (
+                <a href={"/people/" + handle}>@{handle}</a>
               ) : (
                 "Anonymous"
               )}
@@ -347,7 +360,8 @@ export default async function Page({ params }: Props) {
                       ? "Reasoning"
                       : "Comment"}
                 </h2>
-                <RecordText text={e.comment.body} />
+                <div data-quotable><RecordText text={e.comment.body} /></div>
+                {e.handle && !e.anonymous && (e.comment.authorDeclared || e.comment.kind==="author-response") && <Authorship number={e.number}/>}
                 {e.comment.evidenceUrl && (
                   <a
                     className={s.support}
@@ -445,7 +459,7 @@ export default async function Page({ params }: Props) {
                         ? e.draft.location
                         : e.finding
                   }
-                  question={`${r.label} by ${byline(e.handle)} on ${r.doi}`}
+                  question={`${r.label} by ${byline(handle)} on ${r.doi}`}
                   details={
                     e.comment
                       ? e.comment.body
@@ -472,6 +486,9 @@ export default async function Page({ params }: Props) {
           <PaperThread
             doi={r.doi}
             recordNumber={e.number}
+            replyingToPost={Boolean(e.comment)}
+            recordCheckUrl={e.comment?.evidenceUrl}
+            check={item ? replyCheckFor(item) : null}
             initialComments={replies}
             category="general"
             startAt={e.comment?.location || e.draft?.location || e.finding}

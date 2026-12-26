@@ -48,7 +48,7 @@ export function QuoteSelection({ quote }: {quote: (text: string) => void}) {
   useEffect(() => {
     function changed() {
       const current = window.getSelection();
-      const node = current?.anchorNode?.parentElement?.closest(".case-story, .thread-text, .case-report");
+      const node = current?.anchorNode?.parentElement?.closest(".case-story, .thread-post .thread-text, .case-report, [data-quotable], #case-evidence :is(p,table,figure,figcaption)");
       const text = node && node.contains(current?.focusNode ?? null) ? current?.toString().trim() : "";
       select(text && text.length <= 500 ? text : "");
     }

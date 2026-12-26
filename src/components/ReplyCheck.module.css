@@ -1,0 +1,123 @@
+.panel {
+  margin: 0;
+  scroll-margin-top: 6rem;
+  container-type: inline-size;
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.panel summary {
+  padding: 12px 0;
+  min-height: 44px;
+  color: var(--green-dark);
+  font: 600 14px/1.45 var(--sans);
+}
+.content {
+  background: var(--well);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  font: 400 15px/1.5 var(--sans);
+}
+.content h4 {
+  font: 550 22px/1.24 var(--serif);
+  margin: 0 0 10px;
+  text-wrap: pretty;
+}
+.content p {
+  color: var(--dim);
+  margin: 8px 0;
+  font: inherit;
+}
+.content p.notice {
+  color: var(--green-dark);
+  font-weight: 600;
+  margin-top: 0;
+}
+.content p[role="alert"] {color: var(--amber)}
+.actions, .rules, .chart {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 14px;
+}
+.content button {
+  font: 600 14px/1.3 var(--sans);
+  white-space: normal;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  cursor: pointer;
+}
+.content .secondary, .rules button {
+  background: var(--surface);
+  color: var(--green-dark);
+  border: 1px solid var(--control);
+}
+.rules button {flex: auto}
+.content .attach, .rules button[aria-pressed=true] {
+  background: var(--action);
+  color: var(--action-ink);
+  border: 1px solid var(--action);
+}
+.content button:disabled {opacity: .65; cursor: default}
+.content button:not(:disabled):hover {text-decoration: underline; text-underline-offset: 3px}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+  margin: 14px 0;
+  align-items: end;
+}
+.fields label {margin: 0; min-width: 0}
+.fields label input {
+  margin: 4px 0;
+  color: var(--ink);
+  background: var(--surface);
+  font: 500 16px/1.5 var(--sans);
+  font-variant-numeric: tabular-nums;
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+}
+.fields label small, .content p.detail {
+  font: 400 13px/1.45 var(--sans);
+  color: var(--dim);
+  margin-bottom: 0;
+}
+.output {
+  background: var(--surface);
+  padding: 12px;
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--radius-sm);
+}
+.output span {font-size: 13px; font-weight: 600; color: var(--dim)}
+.output p {margin-bottom: 0}
+.chart {
+  font-size: 14px;
+  gap: 12px 20px;
+}
+.chart strong, .output strong {
+  display: block;
+  font: 550 28px/1.25 var(--serif);
+  color: var(--green-dark);
+}
+.dots {
+  display: grid;
+  flex: 1 1 240px;
+  gap: 3px;
+  grid-template-columns: repeat(25, minmax(0, 1fr));
+}
+.dots i {aspect-ratio: 1; background: var(--green); border-radius: 2px}
+.dots i.miss {background: var(--surface); outline: 2px solid var(--amber); outline-offset: -1px}
+@container (max-width: 450px) {
+  .content {padding: 12px; font-size: 14px}
+  .chart strong {display: inline; font-size: 21px}
+  .rules, .actions {display: grid; grid-template-columns: minmax(0, 1fr)}
+  .dots {flex-basis: 100%; gap: 2px}
+}

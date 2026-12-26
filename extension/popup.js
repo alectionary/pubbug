@@ -70,17 +70,26 @@ async function show() {
     ? await chrome.tabs.sendMessage(tab.id, "paper").catch(() => null)
     : null;
   const rows = state?.matches || [];
+  const id = state?.identifier;
+  const discuss = el("discuss");
+  discuss.hidden = !id;
+  if (id) {
+    discuss.href = "https://pubbug.org/paper/" + encodeURIComponent(id) + "?ask=1#compose-comment";
+  } else {
+    discuss.removeAttribute("href");
+  }
+  el("audit").classList.toggle("secondary", Boolean(id));
   el("summary").textContent = rows.length
     ? "PubBug records on this paper"
-    : state?.keys.length
-      ? "No matching record yet"
+    : id
+      ? "Start a discussion"
       : state?.count
-        ? "Findings marked in search results"
+        ? "PubBug records in search results"
         : "No paper identified";
   el("results").replaceChildren();
   const detail = document.createElement("p");
-  detail.textContent = state?.keys.length
-    ? state.keys[0]
+  detail.textContent = id
+    ? id
     : "Open a supported article or Google Scholar / PubMed results, or enter a DOI on PubBug.";
   el("results").append(detail);
   for (const row of rows) {
@@ -94,24 +103,11 @@ async function show() {
         : row.id.startsWith("CHK-")
           ? "https://pubbug.org/checks/" + encodeURIComponent(row.id.slice(4))
           : "https://pubbug.org/pcve/" + row.id;
-    a.textContent =
-      (row.corrected
-        ? "Corrected · "
-        : row.challenged
-          ? "Challenge published · "
-          : row.kind === "comment"
-            ? "Comment · "
-            : row.kind === "check"
-              ? "Open check · "
-              : "") + row.title;
+    a.textContent = [row.label, row.title].filter(Boolean).join(" · ");
     a.target = "_blank";
     a.rel = "noreferrer";
     el("results").append(a);
   }
-  const id =
-    state?.keys.find((k) => !k.startsWith("pmc")) ??
-    rows[0]?.doi ??
-    rows[0]?.keys.find((k) => k.startsWith("10."));
   const watchState = await chrome.runtime.sendMessage("watch-state").catch(() => ({ watched: [], watchUpdates: [] }));
   const watched = Array.isArray(watchState?.watched) ? watchState.watched : [];
   const watchUpdates = Array.isArray(watchState?.watchUpdates) ? watchState.watchUpdates : [];
@@ -139,9 +135,6 @@ async function show() {
         encodeURIComponent(id.replace(/^10\.48550\/arxiv\./, "arxiv:"));
       el("lab").textContent = "Inspect in Forensic Lab ↗";
     }
-    el("discuss").href =
-      "https://pubbug.org/paper/" + encodeURIComponent(id);
-    el("discuss").textContent = "Open dossier & comment ↗";
     const key = norm(id);
     const active = watched.some((w) => norm(w.doi) === key);
     watchBtn.hidden = false;
@@ -161,13 +154,15 @@ async function show() {
       watchBtn.disabled = false;
     };
   } else {
+    el("audit").href = "https://pubbug.org/audit";
+    el("audit").textContent = "Check a paper ↗";
+    el("lab").href = "https://pubbug.org/lab";
+    el("lab").textContent = "Open in Forensic Lab ↗";
     watchBtn.hidden = true;
     watchBtn.onclick = null;
   }
-  if (state?.keys.length && !rows.length)
-    detail.append(
-      " · Coverage is incomplete. An absent finding does not establish accuracy.",
-    );
+  if (id && !rows.length)
+    detail.append(" · No match in this index. You can ask a question before anyone has published a check.");
   const { synced } = await chrome.storage.local.get("synced");
   el("status").textContent = synced
     ? "Index updated " + new Date(synced).toLocaleDateString()

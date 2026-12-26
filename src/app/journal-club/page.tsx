@@ -1,3 +1,4 @@
+import { paperLink } from "@/lib/community";
 import { feature, workbook } from "@/lib/challenge";
 import { Copy } from "@/components/Submit";
 import { pilot, readings } from "@/lib/domain/second-reading";
@@ -36,6 +37,7 @@ export default function Page() {
       <p>When everyone is ready, choose “Compare with PubBug”. Which reading fits the paper best? What evidence could change your minds? Keep disagreements visible.</p>
       <h2>20–30 minutes · Suggest an edit</h2>
       <p>Invite each reader to suggest one sentence to keep, change or remove. Let them decide whether to download their notes, send a private reply or prepare a public response.</p>
+      {task && <a href={paperLink(task.doi)+"?ask=1#compose-comment"}>Draft a question about this paper</a>}
       <p>Get permission for the exact text and credit before sharing anyone’s words. Don’t imply institutional endorsement. A joint note is one contribution. A meeting alone cannot establish independent confirmation.</p>
       {task && <a href="/journal-club/host-guide.pdf" download>Host guide for the swallowing study (PDF, reveals the finding)</a>}
     </section>

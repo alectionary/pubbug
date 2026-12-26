@@ -53,6 +53,11 @@ const questions: Partial<Record<Proof["method"], string>> = {
     "Were these scores averaged across multiple items, adjusted for covariates, or missing responses from some participants?",
 };
 
+export function isXrayArchive(c: UnifiedCase) {
+  return c.caseId === "BSN-P-18D730A1" &&
+    c.claimRevisionHash === "e8fc764ebc5d64df8eede019c6c129ced80639f3272f29d1a615550f4cf71476";
+}
+
 export function interpretation(c: UnifiedCase) {
   const scope = scopeOfFinding(c);
   if (scope.inactive || scope.sourceStatus === "retracted") return null;
@@ -61,6 +66,12 @@ export function interpretation(c: UnifiedCase) {
       alternative: "The observation alone cannot support the conclusion we withdrew.",
       stands: scope.caution,
       check: "Check the decision and its sources before citing the earlier interpretation.",
+    };
+  if (isXrayArchive(c))
+    return {
+      alternative: "Could the two archives have saved their X-rays at different sizes?",
+      stands: scope.limit,
+      check: "Compare the original image dimensions with the sizes used for training. A test with both groups from the same hospitals could help separate clues about the source from clues about disease.",
     };
   if (
     c.caseId === "BSN-P-D61AEB14" &&
@@ -95,7 +106,10 @@ export function interpretation(c: UnifiedCase) {
     !/^can you verify whether/i.test(question) &&
     question.length <= 240;
   const figure = c.evidenceBlocks.some((b) => b.kind === "figure_image");
-  const workbook = c.evidenceBlocks.some((b) => b.kind === "data_workbook");
+  const workbook = c.evidenceBlocks.some((b) => b.kind === "data_workbook" && (
+    b.sheet?.trim() || [b.url, ...b.locations ?? [], ...c.investigationPacket.sourceArtifacts.map(a => a.name)]
+      .some(value => value && /\b(?:workbook|spreadsheet|xlsx?|xlsm|ods)\b/i.test(value))
+  ));
   const possibleCause =
     specific &&
     /^(?:could|might|can)\b|different|shared|reference|underlying|processed|transcri|labelled|export|adjusted|rounding|scal(?:e|ing)|definitions?|denominator/i.test(

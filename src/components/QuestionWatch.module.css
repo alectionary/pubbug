@@ -1,0 +1,65 @@
+button.toggle,
+.actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  width: auto;
+  padding: 4px 3px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--dim);
+  font: 550 13px/1.35 var(--sans);
+  cursor: pointer;
+}
+button.toggle[aria-pressed="true"], .actions button, .meta strong {
+  color: var(--green-dark);
+}
+button.toggle:hover, .actions button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.section {
+  scroll-margin-top: 6rem;
+  margin-block: 24px;
+  padding-block: 18px 10px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.section h2 { margin: 0 0 6px; }
+.section p, .section summary {
+  margin: 0 0 12px;
+  font-size: 15px;
+  color: var(--dim);
+}
+.section summary { cursor: pointer; }
+.note, .meta {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--dim);
+}
+.meta, .actions, .follow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+}
+.actions, .follow { justify-content: space-between; }
+.actions {
+  background: var(--wash);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+}
+.list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.reply, .follow { border-top: 1px solid var(--line); }
+.reply { padding-block: 14px; }
+.reply > a { display: block; margin-block: 4px; }
+.follow { padding-block: 8px; font-size: 14px; }
+.follow > :first-child { flex: 1 1 17rem; min-width: 0; }
