@@ -1,0 +1,80 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { require } from "./load-engine.mjs";
+const { discussionIndex, searchOptions, searchPosts, searchPath, excerpt } = require("../src/lib/domain/discussion-search.ts");
+const { directPaper } = require("../src/lib/domain/paper-directory.ts");
+const { publisherItems, searchRss } = require("../src/lib/domain/discussion-rss.ts");
+const { records } = require("../src/lib/challenge.ts");
+const { STATIC_CASES } = require("../src/lib/ledger.ts");
+const { buildFindingBrief } = require("../src/lib/domain/finding-brief.ts");
+
+const doi = "10.1016/j.chemosphere.2024.143319";
+const question = {number:2000, handle:"wren", status:"published", created:50, comment:{
+  doi, kind:"general", body:"Which numbers?", excerpt:"A sample", location:"Table 1", meta:{pmid:"12345678"},
+}};
+const reply = { ...question, number:2001, anonymous:true, handle:"private-handle", publishedAt:80, comment:{
+  ...question.comment, replyTo:2000, body:"See the second\n panel <img src=x>", authorDeclared:true, evidenceUrl:"https://example.org/a",
+}};
+const review = {number:117, created:60, publishedAt:65, status:"published", handle:"robin", finding:"PB-001", action:"Verify", independentCalculation:"Independent calculation", evidence:"source"};
+const data = {comments:[question,reply,{...reply,number:2002,status:"pending"},{...reply,number:2003,publishedAt:200}],queue:[],reviews:[review]};
+const index = discussionIndex(records(data),STATIC_CASES,100);
+const search = (q,type)=>searchPosts(index,searchOptions(q,type)).map(r=>r.number);
+
+test("search reaches nested replies, sources, exact phrases, aliases and dated formal reviews",()=>{
+  assert.deepEqual(search('“second panel” table'),[2001]);
+  assert.deepEqual(search('"see panel"'),[]);
+  assert.deepEqual(search('example.org','sources'),[2001]);
+  assert.deepEqual(search('','authors'),[2001]);
+  assert.deepEqual(search('12345678'),[2001,2000]);
+  assert.deepEqual(search('@wren'),[2000]);
+  assert.deepEqual(search('private-handle'),[]);
+  assert.deepEqual(search('https://doi.org/'+doi),[2001,117,2000]);
+  assert.deepEqual(search(doi,'checks'),[117]);
+  assert.equal(index.find(r=>r.number===2000).replies,1);
+  assert.match(excerpt("x".repeat(900)+"needle",["needle"]),/needle/);
+  assert.equal(searchPath(searchOptions("table & figure","sources"),2),"/discussions/search?q=table+%26+figure&type=sources&page=2");
+});
+
+test("feeds include review permalinks and publication timestamps without hidden handles or executable markup",()=>{
+  const rss = searchRss(index,searchOptions("A&B","all"));
+  assert.match(rss,/A&amp;B/);
+  assert.match(rss,/https:\/\/pubbug.org\/records\/117/);
+  assert.match(rss,/Anonymous/);
+  assert.doesNotMatch(rss,/private-handle|<img|records\/200[23]/);
+  assert.equal(index.find(r=>r.number===117).date,65);
+});
+
+test("one update per notice per requested paper, even with multiple upstream sources",()=>{
+  const original = "10.1186/s13287-023-03495-1";
+  const correction = {DOI:"10.1186/s13287-024-03663-x",label:"Correction",updated:{timestamp:1707868800000}};
+  const retraction = {DOI:"10.1186/s13287-026-05440-4",label:"Retraction",updated:{timestamp:1796169600000}};
+  const row = {DOI:original, "updated-by":[correction,retraction,correction,retraction]};
+  const updates = publisherItems([row,{...row,DOI:"10.1234/other"}],new Set([original]),"");
+  assert.equal(updates.length,2);
+  assert.match(updates[0],/Retraction/);
+  assert.match(updates[0],/02 Dec 2026/);
+  assert.match(updates[1],/Correction/);
+  assert.match(updates[1],/https:\/\/doi.org\/10.1186\/s13287-024-03663-x/);
+});
+
+test("DOI, PMID, title and case number converge without opening lone partial matches",()=>{
+  const row = {title:"Sample title",id:doi,identifiers:[doi,"pmid:12345678"],caseIds:["PB-001"]};
+  for (const q of [doi,"12345678","Sample title.","PB-001"]) assert.equal(directPaper(q,[row]),doi);
+  assert.equal(directPaper("Sample",[row]),undefined);
+  assert.equal(directPaper(row.title,[row,{...row,id:"10.1000/a"}]),undefined);
+  assert.equal(directPaper("10.1000/a",[]),"10.1000/a");
+});
+
+test("workbook calibration needs a workbook in the reader evidence",()=>{
+  for (const id of ["BSN-P-18D730A1","BSN-P-C1627500"]) {
+    const item = STATIC_CASES.find(c=>c.caseId===id);
+    assert.equal(item.proofStandard.calibration.detectorId,"supp_xlsx_affine_clone");
+    const {technical} = buildFindingBrief(item);
+    assert.equal(technical.detectorId,null);
+    assert.equal(technical.negativeControlsTested,null);
+    assert.equal(technical.empiricalFpr,null);
+    assert.equal(technical.fprUpper95Ci,null);
+    assert.equal(technical.calibrationStatus,null);
+    assert.equal(buildFindingBrief({...item,investigationPacket:{...item.investigationPacket,sourceArtifacts:[{name:"source.xlsx"}]}}).technical.detectorId,"supp_xlsx_affine_clone");
+  }
+});

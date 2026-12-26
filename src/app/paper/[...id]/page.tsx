@@ -1292,7 +1292,9 @@ export default async function Page({ params, searchParams }: Props) {
                   discussion.
                 </p>
               )}
-              <PaperThread doi={canonicalDoi} initialComments={paperComments} />
+              <PaperThread doi={canonicalDoi} initialComments={paperComments} introduction={pubpeerUrl && (
+                <p>Elsewhere on this paper · <a href={pubpeerUrl} rel="noreferrer" target="_blank">{pubpeerLabel}</a>. Cite an outside comment by adding its link as a source.</p>
+              )}/>
             </>
           )}
           <section data-quotable id="sources">

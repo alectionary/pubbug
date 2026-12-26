@@ -588,9 +588,20 @@ function buildEvidenceMap(c: UnifiedCase): EvidenceMapEntry[] {
   return entries;
 }
 
+const workbook = (name?: string | null) => Boolean(name && /\.xlsx(?:[?#]|$)/i.test(name));
+
+function readerCalibration(c: UnifiedCase) {
+  const value = c.proofStandard?.calibration;
+  if (value?.detectorId !== "supp_xlsx_affine_clone") return value;
+  if (c.investigationPacket.sourceArtifacts.some(a => workbook(a.name) || workbook(a.url)) ||
+      c.evidenceBlocks.some(block => block.kind === "data_workbook" && workbook(block.url))) return value;
+  return undefined;
+}
+
 export function buildFindingBrief(c: UnifiedCase): FindingBrief {
   const triage = c.triage;
   const proofStandard = c.proofStandard;
+  const calibration = readerCalibration(c);
   const impactTest = proofStandard?.impactTest;
   const outcomeMeta = impactTest ? IMPACT_OUTCOME_META[impactTest.outcome] : null;
 
@@ -649,13 +660,11 @@ export function buildFindingBrief(c: UnifiedCase): FindingBrief {
     technical: {
       completenessScore: proofStandard?.completeness.score ?? null,
       completenessTotal: proofStandard?.completeness.total ?? 5,
-      detectorId: cleanText(proofStandard?.calibration.detectorId),
-      negativeControlsTested: proofStandard
-        ? proofStandard.calibration.negativeControlsTested
-        : null,
-      empiricalFpr: proofStandard?.calibration.empiricalFpr ?? null,
-      fprUpper95Ci: proofStandard?.calibration.fprUpper95Ci ?? null,
-      calibrationStatus: cleanText(proofStandard?.calibration.status),
+      detectorId: cleanText(calibration?.detectorId),
+      negativeControlsTested: calibration?.negativeControlsTested ?? null,
+      empiricalFpr: calibration?.empiricalFpr ?? null,
+      fprUpper95Ci: calibration?.fprUpper95Ci ?? null,
+      calibrationStatus: cleanText(calibration?.status),
       clusterScopeLabel: proofStandard
         ? CLUSTER_SCOPE_LABELS[proofStandard.clusterCheck.scope]
         : null,
