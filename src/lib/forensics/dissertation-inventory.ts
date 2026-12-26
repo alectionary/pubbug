@@ -345,6 +345,13 @@ const LABEL_RE =
   /^\s*(?:Appendix\s+)?(Figure|Table)\s+((?:[A-Z]\.?)?\d+(?:\.\d+)*)(?=\b|[A-Z][a-z])\.?:?\s*(.*)$/;
 const PROSE_VERB_RE =
   /^(?:\(?[a-z]\)?\s*)?(?:shows?|displays?|depicts?|presents?|illustrates?|gives?|summari[sz]es?|lists?|reports?|provides?|contains?|indicates?|demonstrates?|compares?|plots?|charts?|details?|outlines?|reveals?|highlights?|examines?|investigates?|evaluates?|tests?|explores?|states?|holds?|implies?|proves?|establishes?|asserts?|guarantees?|follows?|requires?|assumes?|yields?|applies?|enrolled|recruited|included|analyzed|consisted|used|is|are|was|were|has|have|had|can|may|will|would|and|or|to|in|of|for|with|as|from|on|at|by|that|which|also|below|above|,|;|\))(?:\b|$)/i;
+const CAPTION_NOUN_LEAD_RE =
+  /^(?:Tests?|Lists?|Reports?|Plots?|Charts?|Displays?|Details?|Outlines?|States?)\s+(?:of|for|in|on|by|with|between|across|from|and|to)\b/;
+
+function isProseVerbLead(text: string): boolean {
+  if (CAPTION_NOUN_LEAD_RE.test(text)) return false;
+  return PROSE_VERB_RE.test(text);
+}
 const NON_MOMENT_PHRASES_RE =
   /\b(?:root\s+mean\s+square(?:d)?(?:\s+error)?|mean\s+square(?:d)?(?:\s+error)?|mean\s+absolute\s+(?:error|deviation)|mean\s+prmse(?:\s+ratio)?|mean\s+ratio|mean\s+difference|uncontaminated\s+correlations?|explained\s+common\s+variance)\b|[+-]?\d+(?:\.\d+)?\s*SD\b/gi;
 const EXPLICIT_MOMENT_TITLE_RE =
@@ -371,9 +378,23 @@ function detectMomentTable(title: string, pageText: string): boolean {
   return false;
 }
 
-const STANDALONE_EQ_NUM_RE = /^\.?\s*\(\d{1,3}\)\.?$/;
+const STANDALONE_EQ_NUM_RE = /^\.?\s*\(\s*\d{1,3}(?:\s+\d{1,2})?\s*\)\.?$/;
+const EXTRACTED_MATH_OP_RE = /[=≈≤≥<>∑∫∏√±×÷]|[\u{1D400}-\u{1D7FF}]/u;
 const INLINE_FORMULA_GAP_RE =
   /\[\t\]|\b(?:is|are|of|equals?|ratio\s*=|between|calculation\s+of)\s*\t|\t\s*(?:=|correlations|for\s+this|increases|decreases|remains)/i;
+
+function hasStackedExtractedEquationBefore(lines: readonly string[], eqIdx: number): boolean {
+  for (let j = eqIdx - 1; j >= Math.max(0, eqIdx - 10); j--) {
+    const candidate = (lines[j] ?? "").trim();
+    if (!candidate) continue;
+    if (STANDALONE_EQ_NUM_RE.test(candidate)) return false;
+    if (EXTRACTED_MATH_OP_RE.test(candidate)) return true;
+    // Stop scanning once we cross back into a regular multi-word prose sentence.
+    const asciiWords = candidate.match(/\b[A-Za-z]{2,}\b/g)?.length ?? 0;
+    if (candidate.length >= 45 && asciiWords >= 6) return false;
+  }
+  return false;
+}
 
 function detectDroppedEquationWarnings(
   pages: readonly NormalizedPage[],
@@ -397,8 +418,12 @@ function detectDroppedEquationWarnings(
       if (STANDALONE_EQ_NUM_RE.test(trimmed)) {
         const prev = (lines[i - 1] ?? "").trim();
         // Standalone "(12)" line preceded by prose ending in ":" or text without "="
-        // indicates an unextracted display equation (e.g., Word Equation Editor).
-        if (!prev || (!/[=≈≤≥<>]/.test(prev) && !STANDALONE_EQ_NUM_RE.test(prev))) {
+        // (and without an extracted stacked math block above it) indicates an
+        // unextracted display equation (e.g., Word Equation Editor).
+        if (
+          !prev ||
+          (!STANDALONE_EQ_NUM_RE.test(prev) && !hasStackedExtractedEquationBefore(lines, i))
+        ) {
           pageBlankEq++;
         }
       }
@@ -448,7 +473,7 @@ function isPlausibleAuthorName(raw: string): boolean {
   const s = stripDegreeSuffix(raw);
   if (s.length < 4 || s.length > 80) return false;
   if (
-    /all\s+rights\s+reserved|university|faculty|department|chapter|abstract|table|figure|studies|education|dissertation|thesis|series|number|school|college|institute|committee|professor|chair|dean|provost/i.test(
+    /all\s+rights\s+reserved|university|faculty|department|chapter|abstract|table|figure|studies|education|dissertation|thesis|series|number|school|college|institute|committee|professor|chair|dean|provost|\b(?:approach|analysis|invariance|measurement|model(?:s|ing)?|evaluation|assessment|validation|examination|investigation|comparison|effects?|impact|theory|framework|method(?:s|ology)?|system|design|estimation|bayesian|psychometric|factor|multilevel|structural|latent|longitudinal|engagement|achievement|motivation)\b/i.test(
       s,
     )
   ) {
@@ -461,7 +486,9 @@ function isPlausibleAuthorName(raw: string): boolean {
 }
 
 function extractTitlePageAuthor(pages: readonly NormalizedPage[]): string | undefined {
-  for (const page of pages.slice(0, 5)) {
+  const frontPages = pages.slice(0, 5);
+  // Pass 1: Explicit author markers ("Authors\t...", copyright, "door", "by")
+  for (const page of frontPages) {
     const lines = page.lines.map((l) => l.text.trim()).filter(Boolean);
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] ?? "";
@@ -488,13 +515,24 @@ function extractTitlePageAuthor(pages: readonly NormalizedPage[]): string | unde
           return stripDegreeSuffix(next);
         }
       }
-      // Pattern 4: Dutch/European thesis "door" followed by author name
-      if (/^door$/i.test(line)) {
+      // Pattern 4: Dutch/European "door" or English "by" followed by author name
+      if (/^(?:door|by)$/i.test(line)) {
         const next = lines[i + 1] ?? "";
         if (isPlausibleAuthorName(next)) {
           return stripDegreeSuffix(next);
         }
       }
+      const inlineBy = /^by\s+(.+)$/i.exec(line);
+      if (inlineBy?.[1] && isPlausibleAuthorName(inlineBy[1])) {
+        return stripDegreeSuffix(inlineBy[1]);
+      }
+    }
+  }
+  // Pass 2: Positional cover-page heuristics when no explicit "by"/"©"/"door" marker exists
+  for (const page of frontPages) {
+    const lines = page.lines.map((l) => l.text.trim()).filter(Boolean);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i] ?? "";
       // Pattern 5: "<Author Name>[, M.S.]" immediately before submission/degree statement
       if (
         /^(?:A\s+)?(?:thesis|dissertation)\s+(?:submitted|prepared|presented)\b/i.test(line) &&
@@ -2023,12 +2061,12 @@ export function buildSourceInventory(
 
       if (DOT_LEADER_LINE_RE.test(line)) continue;
       if (TRAILING_PAGE_NUM_RE.test(line) && !bold) continue;
-      if (rest && PROSE_VERB_RE.test(rest) && !bold) continue;
+      if (rest && isProseVerbLead(rest) && !bold) continue;
       if (rest && !/^[A-Z]/.test(rest) && !bold) continue;
 
       const nextLine = page.lines[k + 1];
       if (!bold && !rest) {
-        if (!nextLine || !/^[A-Z]/.test(nextLine.text) || PROSE_VERB_RE.test(nextLine.text)) {
+        if (!nextLine || !/^[A-Z]/.test(nextLine.text) || isProseVerbLead(nextLine.text)) {
           continue;
         }
       }
