@@ -189,18 +189,18 @@
     }
   ],
   "summary": {
-    "totalCases": 209,
-    "paperCases": 187,
+    "totalCases": 216,
+    "paperCases": 194,
     "softwareCases": 22,
     "p0Cases": 61,
     "p1Cases": 119,
-    "p2Cases": 29,
+    "p2Cases": 36,
     "p3Cases": 0,
-    "withOpenScript": 209,
-    "withExactCoordinates": 205,
-    "withStamps": 0,
+    "withOpenScript": 216,
+    "withExactCoordinates": 212,
+    "withStamps": 194,
     "revisedCases": 82,
-    "unstampedCases": 209,
+    "unstampedCases": 22,
     "driftedRevisionStamps": 0
   },
   "cases": [
@@ -44575,6 +44575,1749 @@
           "detail": "reproduced",
           "revision": "c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b",
           "date": "2026-12-26T13:44:25.882436+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-8F51FF42",
+      "type": "paper",
+      "slug": "cai-2026-language-survey-counts",
+      "publicSlug": "cai-2026-language-survey-counts",
+      "canonicalUrl": "https://bunsen.science/audits/cai-2026-language-survey-counts/",
+      "aliases": [
+        "/audits/cai-2026-language-survey-counts/"
+      ],
+      "doi": "10.3389/fpsyg.2026.1843623",
+      "pmcid": "PMC13223158",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.3389/fpsyg.2026.1843623",
+          "pmcid": "PMC13223158",
+          "pmid": "42233082",
+          "shortCitation": "Cai and Wu (2026)",
+          "title": "The influence of metalinguistic awareness on cross-contextual communication effectiveness: a perspective on instructional intervention design",
+          "journal": "Frontiers in Psychology",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13223158/",
+            "https://pubmed.ncbi.nlm.nih.gov/42233082/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-26",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "The language survey counts differ across all three gender groups",
+      "summary": "The paper and file both count 709 people. Table 3 lists 432 female respondents, but the code for female appears 388 times. A simple scoring check also gives a weaker positive link between language awareness and communication.",
+      "claimRevisionHash": "944fa2c0b914b982bb29966ed2ce4abd76296bbfab61a8860dca47365395ae7e",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Count respondents by code"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "other",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.129,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The scores still tend to rise together under equal weighting. This check cannot establish which file or scoring rules the researchers used.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in other (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-8F51FF42/944fa2c0b914b982bb29966ed2ce4abd76296bbfab61a8860dca47365395ae7e/reproduce.py",
+          "runtime": "python3.10+-stdlib",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "Data_Sheet_1.ZIP",
+              "artifactSha256": "3d676e6e878d4beafa8551d41c7d769e14fa8244a56d47ac9249cb2ab08a0135",
+              "artifactType": "zip",
+              "location": "Tables 3 and 5. Main_Study_Data.csv and Data Analysis Codebook.docx.",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Tables 3 and 5",
+              "figurePanel": null,
+              "member": "Main_Study_Data.csv"
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The scores still tend to rise together under equal weighting. This check cannot establish which file or scoring rules the researchers used.",
+          "whatStillStands": "The scores still tend to rise together under equal weighting. This check cannot establish which file or scoring rules the researchers used.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "The language survey counts differ across all three gender groups",
+        "location": "Tables 3 and 5. Main_Study_Data.csv and Data Analysis Codebook.docx.",
+        "whatStillStands": "The scores still tend to rise together under equal weighting. This check cannot establish which file or scoring rules the researchers used.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13223158&retmode=xml",
+            "sha256": "881ea1a23ea801d38dea86c5f300adb8fc7cffee5c6f564a8a8a6e3f30dcf69b"
+          },
+          {
+            "name": "Data_Sheet_1.ZIP",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13223158.1/Data_Sheet_1.ZIP",
+            "sha256": "3d676e6e878d4beafa8551d41c7d769e14fa8244a56d47ac9249cb2ab08a0135"
+          },
+          {
+            "name": "PMC13223158.1.xml",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13223158.1/PMC13223158.1.xml",
+            "sha256": "450c5d94e7b435edd106c19d898010896588f6e33ee306b5eeb24886a323bcc1"
+          },
+          {
+            "name": "PMC13223158.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13223158.1/PMC13223158.1.pdf",
+            "sha256": "8d3cbec48b20bf53f7400fa3481cd3f1afa0b23ddd548e0de37f92ae28c2710a"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/cai-2026-language-survey-counts/comparison.mp4",
+            "sha256": "2ed552425a2d4695645864fceca0a82d30fb65e0498dc67c9030ce68d17e972c"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/cai-2026-language-survey-counts/comparison.jpg",
+            "sha256": "916dd2774928a9434216ba9e11df8593564986f13eccbabef46ff78e8f7ca6cf"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://pubbug.org/proof/BSN-P-8F51FF42/944fa2c0b914b982bb29966ed2ce4abd76296bbfab61a8860dca47365395ae7e/reproduce.py",
+            "sha256": "477807a996db4aa7319ef883d72572442bf9666ad8db1dd10925483f09b29b09"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-8F51FF42/944fa2c0b914b982bb29966ed2ce4abd76296bbfab61a8860dca47365395ae7e/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-8F51FF42/944fa2c0b914b982bb29966ed2ce4abd76296bbfab61a8860dca47365395ae7e/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": true,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "633264637e81da27f5be46659262ecb5f5d7b03670e0020f15cfc612eb307568",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-8F51FF42/944fa2c0b914b982bb29966ed2ce4abd76296bbfab61a8860dca47365395ae7e/proof.zip",
+        "sha256": "9fa0166c182a2511e7dd4b607d596c8a060ef8c5c40ddbe906a2326225e10e0e"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "The language survey counts differ across all three gender groups",
+          "revision": "944fa2c0b914b982bb29966ed2ce4abd76296bbfab61a8860dca47365395ae7e",
+          "date": "2026-12-26T13:56:09.229487+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "944fa2c0b914b982bb29966ed2ce4abd76296bbfab61a8860dca47365395ae7e",
+          "date": "2026-12-26T13:56:09.229487+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "944fa2c0b914b982bb29966ed2ce4abd76296bbfab61a8860dca47365395ae7e",
+          "date": "2026-12-26T13:56:09.229487+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-FB5520FC",
+      "type": "paper",
+      "slug": "islam-2023-grid-scores",
+      "publicSlug": "islam-2023-grid-scores",
+      "canonicalUrl": "https://bunsen.science/audits/islam-2023-grid-scores/",
+      "aliases": [
+        "/audits/islam-2023-grid-scores/"
+      ],
+      "doi": "10.1038/s41467-023-43958-w",
+      "pmcid": "PMC10739971",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41467-023-43958-w",
+          "pmcid": "PMC10739971",
+          "pmid": "38129376",
+          "shortCitation": "Islam et al. (2023)",
+          "title": "Revealing hidden patterns in deep neural network feature space continuum via manifold learning",
+          "journal": "Nature Communications",
+          "year": 2023,
+          "citations": 36,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC10739971/",
+            "https://pubmed.ncbi.nlm.nih.gov/38129376/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-26",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Two sequences match all 24 scores in Figure S38",
+      "summary": "The paper checks whether a way of mapping complex data works across different settings. Two sequences of random draws reproduce all 24 scores in its supplementary chart, in order, without using either dataset.",
+      "claimRevisionHash": "a86971a049fcfc01279950f2ff99c5d51b4b33ba4b1216d56aa36c44fd1b18f2",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Supplement, page 39, Figure S38. Figure S38 sheet, B5 to M5 and B8 to M8."
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Replay both rows in column order"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 36,
+          "citationsPerYear": 9
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.725,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The chart agrees with the file. The match alone cannot tell us whether the scores illustrate a pattern or came from separate runs of the method.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (36 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-FB5520FC/a86971a049fcfc01279950f2ff99c5d51b4b33ba4b1216d56aa36c44fd1b18f2/reproduce.py",
+          "runtime": "python3-numpy",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "41467_2023_43958_MOESM4_ESM.xlsx",
+              "artifactSha256": "d7d4c69c13a841d9e405bf62196315c38f82d9de9b529153135ba6c3f0733eea",
+              "artifactType": "xlsx",
+              "location": "Supplement, page 39, Figure S38. Figure S38 sheet, B5 to M5 and B8 to M8.",
+              "sheet": "Figure S38",
+              "cellRange": "B5:M5, B8:M8",
+              "tableRef": null,
+              "figurePanel": "Figure S38",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The chart agrees with the file. The match alone cannot tell us whether the scores illustrate a pattern or came from separate runs of the method.",
+          "whatStillStands": "The chart agrees with the file. The match alone cannot tell us whether the scores illustrate a pattern or came from separate runs of the method.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Two sequences match all 24 scores in Figure S38",
+        "location": "Supplement, page 39, Figure S38. Figure S38 sheet, B5 to M5 and B8 to M8.",
+        "whatStillStands": "The chart agrees with the file. The match alone cannot tell us whether the scores illustrate a pattern or came from separate runs of the method.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10739971&retmode=xml",
+            "sha256": "482cb6489916af6613d76ad1fee04a6272d066566052d2accedcb7e212cbe7de"
+          },
+          {
+            "name": "PMC10739971.1.xml",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10739971.1/PMC10739971.1.xml",
+            "sha256": "6b1c9f5c2335d64cc5fb8ce7ab2d42caa37db26bb2347db239136ced5bb64231"
+          },
+          {
+            "name": "41467_2023_43958_MOESM1_ESM.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10739971.1/41467_2023_43958_MOESM1_ESM.pdf",
+            "sha256": "5d2736e7605a45fdd3c98a5b7e03c3fc3d804f287aff278a2fa44f0c2828f56f"
+          },
+          {
+            "name": "41467_2023_43958_MOESM4_ESM.xlsx",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10739971.1/41467_2023_43958_MOESM4_ESM.xlsx",
+            "sha256": "d7d4c69c13a841d9e405bf62196315c38f82d9de9b529153135ba6c3f0733eea"
+          },
+          {
+            "name": "41467_2023_43958_MOESM3_ESM.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10739971.1/41467_2023_43958_MOESM3_ESM.pdf",
+            "sha256": "b33f9de8f6bf1e2ee8d477714234380ae9a9f2604e31f5541619635bb66c7f7d"
+          },
+          {
+            "name": "41467_2023_43958_MOESM2_ESM.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10739971.1/41467_2023_43958_MOESM2_ESM.pdf",
+            "sha256": "02aa96d9a102494dc127b04fa4cc3c84f8d18daca5c82e4d243394e2fa52fe72"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/islam-2023-grid-scores/comparison.mp4",
+            "sha256": "e5a239bc6c2e056da6daac07e76861c3e65f148af723c4cece2fe7fdbb5400db"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/islam-2023-grid-scores/comparison.jpg",
+            "sha256": "4b0305885bf060423bcb2a2f68155cdd9cf15745a185de48aed1987c8a6634a2"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://pubbug.org/proof/BSN-P-FB5520FC/a86971a049fcfc01279950f2ff99c5d51b4b33ba4b1216d56aa36c44fd1b18f2/reproduce.py",
+            "sha256": "9b58ebd8f393015e386227341f7824c517b18a699ddc46d28a580c0a932fada9"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-FB5520FC/a86971a049fcfc01279950f2ff99c5d51b4b33ba4b1216d56aa36c44fd1b18f2/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-FB5520FC/a86971a049fcfc01279950f2ff99c5d51b4b33ba4b1216d56aa36c44fd1b18f2/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": true,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "8ed083b3d844c9737e6ef71c7f3c0c408c5fc98b39b72addb9b14cebcddd346d",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-FB5520FC/a86971a049fcfc01279950f2ff99c5d51b4b33ba4b1216d56aa36c44fd1b18f2/proof.zip",
+        "sha256": "519a6fb4497493c7562e4bc7fa2dfc642b602e0be16c1ac8b830838ac70684e7"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Two sequences match all 24 scores in Figure S38",
+          "revision": "a86971a049fcfc01279950f2ff99c5d51b4b33ba4b1216d56aa36c44fd1b18f2",
+          "date": "2026-12-26T13:56:09.231182+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "a86971a049fcfc01279950f2ff99c5d51b4b33ba4b1216d56aa36c44fd1b18f2",
+          "date": "2026-12-26T13:56:09.231182+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "a86971a049fcfc01279950f2ff99c5d51b4b33ba4b1216d56aa36c44fd1b18f2",
+          "date": "2026-12-26T13:56:09.231182+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-F8EFCEDB",
+      "type": "paper",
+      "slug": "liu-2026-protein-error-scores",
+      "publicSlug": "liu-2026-protein-error-scores",
+      "canonicalUrl": "https://bunsen.science/audits/liu-2026-protein-error-scores/",
+      "aliases": [
+        "/audits/liu-2026-protein-error-scores/"
+      ],
+      "doi": "10.1038/s42003-026-10725-8",
+      "pmcid": "PMC13877913",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s42003-026-10725-8",
+          "pmcid": "PMC13877913",
+          "pmid": "43199462",
+          "shortCitation": "Liu et al. (2026)",
+          "title": "Enhancing protein structure prediction accuracy by prioritizing important residues using protein language models",
+          "journal": "Communications Biology",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13877913/",
+            "https://pubmed.ncbi.nlm.nih.gov/43199462/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-26",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "One error score falls below its mathematical minimum of zero",
+      "summary": "The spreadsheet reports a distance error of -0.112 angstroms. A root mean square deviation cannot be negative. A numerical replay also matches all 508 regional scores using just two overall scores per row and a random number generator.",
+      "claimRevisionHash": "8c6d227cdfe1f7cf4a39fc508357e4e086a8987bff81922d245766795577b891",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Results, page 3. Supplementary Table 5, cells B3 to G129, especially G46."
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Replay the four regional columns"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.135,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Both average differences point in the published direction. The replay shows a numerical relationship in the released table. It cannot establish how the original benchmark ran.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-F8EFCEDB/8c6d227cdfe1f7cf4a39fc508357e4e086a8987bff81922d245766795577b891/reproduce.py",
+          "runtime": "python3-numpy-scipy",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "42003_2026_10725_MOESM5_ESM.xlsx",
+              "artifactSha256": "c880f343a218f0ab9cfae3c387803f3799a463898d3dbc391cdf1ce9dffcc1cd",
+              "artifactType": "xlsx",
+              "location": "Results, page 3. Supplementary Table 5, cells B3 to G129, especially G46.",
+              "sheet": "Supplementary Table 5",
+              "cellRange": "B3:G129",
+              "tableRef": "Supplementary Table 5",
+              "figurePanel": null,
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Both average differences point in the published direction. The replay shows a numerical relationship in the released table. It cannot establish how the original benchmark ran.",
+          "whatStillStands": "Both average differences point in the published direction. The replay shows a numerical relationship in the released table. It cannot establish how the original benchmark ran.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "One error score falls below its mathematical minimum of zero",
+        "location": "Results, page 3. Supplementary Table 5, cells B3 to G129, especially G46.",
+        "whatStillStands": "Both average differences point in the published direction. The replay shows a numerical relationship in the released table. It cannot establish how the original benchmark ran.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13877913&retmode=xml",
+            "sha256": "e83b03fafc9f0061b3acf21b10ccfef9cec87a7b5ca97752361f0fab33e3b76d"
+          },
+          {
+            "name": "PMC13877913.1.xml",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13877913.1/PMC13877913.1.xml",
+            "sha256": "efc966b2a407e70c166785b814ecf9142aad9a980c910370e20fc40fabd0a788"
+          },
+          {
+            "name": "PMC13877913.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13877913.1/PMC13877913.1.pdf",
+            "sha256": "9bb0db74c6dcc410c4a8cb3b493a3a0066e720a7da9143cd0f9106ce7a1c0fa2"
+          },
+          {
+            "name": "42003_2026_10725_MOESM5_ESM.xlsx",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13877913.1/42003_2026_10725_MOESM5_ESM.xlsx",
+            "sha256": "c880f343a218f0ab9cfae3c387803f3799a463898d3dbc391cdf1ce9dffcc1cd"
+          },
+          {
+            "name": "42003_2026_10725_MOESM1_ESM.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13877913.1/42003_2026_10725_MOESM1_ESM.pdf",
+            "sha256": "d7e7789d5620e943db9b0e5a3774d11a8b22834aebab45050e35c14eba4b0625"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/liu-2026-protein-error-scores/comparison.mp4",
+            "sha256": "4b54b5f099b29bc898e53ab5bc3a9f126740e5533cec984fdaa2d2fbc34051d7"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/liu-2026-protein-error-scores/comparison.jpg",
+            "sha256": "93739b7f32353eeb59a6ee970a680378fbbdafdc90619d855843e6a8b15f72ca"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://pubbug.org/proof/BSN-P-F8EFCEDB/8c6d227cdfe1f7cf4a39fc508357e4e086a8987bff81922d245766795577b891/reproduce.py",
+            "sha256": "cdf66a70914a4998395ee8e4327b50e40b2c1062306b8915318faead4126db30"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-F8EFCEDB/8c6d227cdfe1f7cf4a39fc508357e4e086a8987bff81922d245766795577b891/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-F8EFCEDB/8c6d227cdfe1f7cf4a39fc508357e4e086a8987bff81922d245766795577b891/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": true,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "832c750bf6902dfada393faa243c611990d816b5f4995e2c6505821b68b5abfd",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-F8EFCEDB/8c6d227cdfe1f7cf4a39fc508357e4e086a8987bff81922d245766795577b891/proof.zip",
+        "sha256": "0a01d66a0bd2e50108010137564258d4df0cdd6bf1131a0d2127e89e40a82eec"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "One error score falls below its mathematical minimum of zero",
+          "revision": "8c6d227cdfe1f7cf4a39fc508357e4e086a8987bff81922d245766795577b891",
+          "date": "2026-12-26T13:56:09.234911+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "8c6d227cdfe1f7cf4a39fc508357e4e086a8987bff81922d245766795577b891",
+          "date": "2026-12-26T13:56:09.234911+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "8c6d227cdfe1f7cf4a39fc508357e4e086a8987bff81922d245766795577b891",
+          "date": "2026-12-26T13:56:09.234911+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-94D1C789",
+      "type": "paper",
+      "slug": "makarenko-2024-imaging-error-series",
+      "publicSlug": "makarenko-2024-imaging-error-series",
+      "canonicalUrl": "https://bunsen.science/audits/makarenko-2024-imaging-error-series/",
+      "aliases": [
+        "/audits/makarenko-2024-imaging-error-series/"
+      ],
+      "doi": "10.1038/s41467-024-51406-6",
+      "pmcid": "PMC11327253",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41467-024-51406-6",
+          "pmcid": "PMC11327253",
+          "pmid": "39147787",
+          "shortCitation": "Makarenko et al. (2024)",
+          "title": "Hardware-accelerated integrated optoelectronic platform towards real-time high-resolution hyperspectral video understanding",
+          "journal": "Nature Communications",
+          "year": 2024,
+          "citations": 4,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC11327253/",
+            "https://pubmed.ncbi.nlm.nih.gov/39147787/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-26",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "One sequence reproduces all 616 values in Figure 3b's files",
+      "summary": "An imaging paper compares how well four designs recover colours. One sequence of random draws matches all 616 values in the four error files, in order. The average error still falls with more encoders.",
+      "claimRevisionHash": "bc18203e62c2ce214796fbd313a764f51eabee0377f0bc000b801a88158bc411",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Compare the four error distributions"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "drug-or-diagnostics",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 4,
+          "citationsPerYear": 1.3
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.456,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The average error falls at every step. A fitted distribution or an illustrative simulation could explain the match. The check covers Figure 3b alone.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in drug-or-diagnostics (4 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-94D1C789/bc18203e62c2ce214796fbd313a764f51eabee0377f0bc000b801a88158bc411/reproduce.py",
+          "runtime": "python3-numpy",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "41467_2024_51406_MOESM3_ESM.zip",
+              "artifactSha256": "50f5e6ef50b93074e2c1f2ecef239d2b9535af2746e8b05ef6cd549481ed7949",
+              "artifactType": "zip",
+              "location": "Figure 3b, page 4. Figures_data/Fig. 3 data, four normalized spectral difference files.",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 3b",
+              "member": "Figures_data/Fig. 3 data/"
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The average error falls at every step. A fitted distribution or an illustrative simulation could explain the match. The check covers Figure 3b alone.",
+          "whatStillStands": "The average error falls at every step. A fitted distribution or an illustrative simulation could explain the match. The check covers Figure 3b alone.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "One sequence reproduces all 616 values in Figure 3b's files",
+        "location": "Figure 3b, page 4. Figures_data/Fig. 3 data, four normalized spectral difference files.",
+        "whatStillStands": "The average error falls at every step. A fitted distribution or an illustrative simulation could explain the match. The check covers Figure 3b alone.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11327253/fullTextXML",
+            "sha256": "2739bc7b8f45239242d0861a1fc88f03a7e0cf188d61c2473bbabacbfd1f637d"
+          },
+          {
+            "name": "41467_2024_51406_MOESM3_ESM.zip",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11327253.1/41467_2024_51406_MOESM3_ESM.zip",
+            "sha256": "50f5e6ef50b93074e2c1f2ecef239d2b9535af2746e8b05ef6cd549481ed7949"
+          },
+          {
+            "name": "PMC11327253.1.xml",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11327253.1/PMC11327253.1.xml",
+            "sha256": "63c0f9a3affaf0cd06dfb38c5ffdd5f10a037a58ce27538ddb32dc86fffeaa21"
+          },
+          {
+            "name": "PMC11327253.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11327253.1/PMC11327253.1.pdf",
+            "sha256": "c0f92bcd22fc87748aec40264324987cf7dac45cfab6dc715e6afd69b9390c37"
+          },
+          {
+            "name": "41467_2024_51406_MOESM1_ESM.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11327253.1/41467_2024_51406_MOESM1_ESM.pdf",
+            "sha256": "5676b9bc89e0e41222859bf78356068043face9cd3d6e36ee39f9a47be4c08e3"
+          },
+          {
+            "name": "41467_2024_51406_MOESM2_ESM.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11327253.1/41467_2024_51406_MOESM2_ESM.pdf",
+            "sha256": "4ed66ff1cc55672736e5d40a21fe2fb2899063806a82897bd50c0b3a9f16c419"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/makarenko-2024-imaging-error-series/comparison.mp4",
+            "sha256": "fa38174bffa695d35cdc71c3f9376c3c4c3749db08149f3063bc625781bf1166"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/makarenko-2024-imaging-error-series/comparison.jpg",
+            "sha256": "3eca6ef93c59124efb180764b0d414ea061683a9878ab963064045bb33ce6c54"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://pubbug.org/proof/BSN-P-94D1C789/bc18203e62c2ce214796fbd313a764f51eabee0377f0bc000b801a88158bc411/reproduce.py",
+            "sha256": "4e710ca801214579cc620a48e510679e9f0371e0d001e5a3074058eee04fb747"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-94D1C789/bc18203e62c2ce214796fbd313a764f51eabee0377f0bc000b801a88158bc411/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-94D1C789/bc18203e62c2ce214796fbd313a764f51eabee0377f0bc000b801a88158bc411/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": true,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "fffafd537791839992dd9fe9f584260c5c96fb1aee088e48fd68439dfc7927f3",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-94D1C789/bc18203e62c2ce214796fbd313a764f51eabee0377f0bc000b801a88158bc411/proof.zip",
+        "sha256": "9378efc80d495d543c36699691dd11ee5ab86ae4290bf84c847dd481fafcbc1a"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "One sequence reproduces all 616 values in Figure 3b's files",
+          "revision": "bc18203e62c2ce214796fbd313a764f51eabee0377f0bc000b801a88158bc411",
+          "date": "2026-12-26T13:56:09.236626+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "bc18203e62c2ce214796fbd313a764f51eabee0377f0bc000b801a88158bc411",
+          "date": "2026-12-26T13:56:09.236626+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "bc18203e62c2ce214796fbd313a764f51eabee0377f0bc000b801a88158bc411",
+          "date": "2026-12-26T13:56:09.236626+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-F608BB23",
+      "type": "paper",
+      "slug": "yague-sanz-2023-yeast-chart-points",
+      "publicSlug": "yague-sanz-2023-yeast-chart-points",
+      "canonicalUrl": "https://bunsen.science/audits/yague-sanz-2023-yeast-chart-points/",
+      "aliases": [
+        "/audits/yague-sanz-2023-yeast-chart-points/"
+      ],
+      "doi": "10.1038/s41467-023-39387-4",
+      "pmcid": "PMC10276017",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41467-023-39387-4",
+          "pmcid": "PMC10276017",
+          "pmid": "37328480",
+          "shortCitation": "Yague-Sanz et al. (2023)",
+          "title": "Chromatin remodeling by Pol II primes efficient Pol III transcription",
+          "journal": "Nature Communications",
+          "year": 2023,
+          "citations": 21,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC10276017/",
+            "https://pubmed.ncbi.nlm.nih.gov/37328480/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-26",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Random formulas supply 12 chart points in the yeast workbook",
+      "summary": "The last two pairs of bars in Figure 1f have 12 dots. In the workbook, random formulas supply those dots. The saved dots differ from the printed ones, and one saved test falls below the cutoff where the paper says the difference was not significant.",
+      "claimRevisionHash": "f322ae72dd4c97dd667fe104cb2083f23f2b5a4bbf1d6ae99283da35dc0fc381",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "The last two bars and their dots"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 21,
+          "citationsPerYear": 5.3
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.627,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The workbook cannot tell us which measurements went into the printed test. A separate plotting file or a later recalculation could account for the difference.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (21 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-F608BB23/f322ae72dd4c97dd667fe104cb2083f23f2b5a4bbf1d6ae99283da35dc0fc381/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "41467_2023_39387_MOESM6_ESM.zip",
+              "artifactSha256": "ccaf749f120cf8d118b5495410f51d6e0b45e41da5ce06ad8993874f249848c4",
+              "artifactType": "zip",
+              "location": "Figure 1f, page 3. Source Data.xlsx, Figure 1 sheet, T45 to U50 and AB49.",
+              "sheet": "Figure 1",
+              "cellRange": "T45:U50, B33:C34, AB49",
+              "tableRef": null,
+              "figurePanel": "Figure 1f",
+              "member": "Source data file/Source Data.xlsx"
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The workbook cannot tell us which measurements went into the printed test. A separate plotting file or a later recalculation could account for the difference.",
+          "whatStillStands": "The workbook cannot tell us which measurements went into the printed test. A separate plotting file or a later recalculation could account for the difference.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Random formulas supply 12 chart points in the yeast workbook",
+        "location": "Figure 1f, page 3. Source Data.xlsx, Figure 1 sheet, T45 to U50 and AB49.",
+        "whatStillStands": "The workbook cannot tell us which measurements went into the printed test. A separate plotting file or a later recalculation could account for the difference.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10276017&retmode=xml",
+            "sha256": "ac5618222828113aa5190c2b3a3ef196b9107f4e41d4eeb6ef9cab12e99164a1"
+          },
+          {
+            "name": "PMC10276017.1.xml",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10276017.1/PMC10276017.1.xml",
+            "sha256": "b3f42edb1574f8c923e71a04cc07ad5b66cd2e1d0f24fd6681355c471662bb89"
+          },
+          {
+            "name": "41467_2023_39387_MOESM6_ESM.zip",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10276017.1/41467_2023_39387_MOESM6_ESM.zip",
+            "sha256": "ccaf749f120cf8d118b5495410f51d6e0b45e41da5ce06ad8993874f249848c4"
+          },
+          {
+            "name": "PMC10276017.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10276017.1/PMC10276017.1.pdf",
+            "sha256": "7af5119ea1bf18c7302576ed476ff142b6b522df929e032cfe3cc55a033395ee"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/yague-sanz-2023-yeast-chart-points/comparison.mp4",
+            "sha256": "367ab45b3c6b60fe6b0d7e9e196ada7a4c3fe615c0fa3be87bab48e01708d8ec"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/yague-sanz-2023-yeast-chart-points/comparison.jpg",
+            "sha256": "c16eb8ccd3e207a5edac66e35c19e1511f8f1e07edbfb1062c4162dbd81cbbfb"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://pubbug.org/proof/BSN-P-F608BB23/f322ae72dd4c97dd667fe104cb2083f23f2b5a4bbf1d6ae99283da35dc0fc381/reproduce.py",
+            "sha256": "e34cd8a7e5025a1d57276c186bd562ce870429df2a7c0d648f359936cf24a73f"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-F608BB23/f322ae72dd4c97dd667fe104cb2083f23f2b5a4bbf1d6ae99283da35dc0fc381/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-F608BB23/f322ae72dd4c97dd667fe104cb2083f23f2b5a4bbf1d6ae99283da35dc0fc381/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": true,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "4a2668ff6faf5d3e059b44d6ea8ce982e7550273db576b95f744e0423766cf2b",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-F608BB23/f322ae72dd4c97dd667fe104cb2083f23f2b5a4bbf1d6ae99283da35dc0fc381/proof.zip",
+        "sha256": "6c48aeb71aab369d65de3e77acf3552e0fea3d0bf7fdad8db4548a408d415160"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Random formulas supply 12 chart points in the yeast workbook",
+          "revision": "f322ae72dd4c97dd667fe104cb2083f23f2b5a4bbf1d6ae99283da35dc0fc381",
+          "date": "2026-12-26T13:56:09.238082+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "f322ae72dd4c97dd667fe104cb2083f23f2b5a4bbf1d6ae99283da35dc0fc381",
+          "date": "2026-12-26T13:56:09.238082+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "f322ae72dd4c97dd667fe104cb2083f23f2b5a4bbf1d6ae99283da35dc0fc381",
+          "date": "2026-12-26T13:56:09.238082+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-FF8465FC",
+      "type": "paper",
+      "slug": "yi-2026-stomach-cancer-gene-counts",
+      "publicSlug": "yi-2026-stomach-cancer-gene-counts",
+      "canonicalUrl": "https://bunsen.science/audits/yi-2026-stomach-cancer-gene-counts/",
+      "aliases": [
+        "/audits/yi-2026-stomach-cancer-gene-counts/"
+      ],
+      "doi": "10.3389/fonc.2026.1951255",
+      "pmcid": "PMC13714815",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.3389/fonc.2026.1951255",
+          "pmcid": "PMC13714815",
+          "pmid": "42953621",
+          "shortCitation": "Yi et al. (2026)",
+          "title": "Integrated bioinformatics and machine learning identify key hub genes in early-onset gastric cancer",
+          "journal": "Frontiers in Oncology",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13714815/",
+            "https://pubmed.ncbi.nlm.nih.gov/42953621/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-26",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Only 62 genes meet both cutoffs for lower activity",
+      "summary": "A study of early and later onset stomach cancer reports 99 genes with lower activity in the early group. Only 83 rows in the spreadsheet clear the first cutoff. The second leaves 62 distinct gene names.",
+      "claimRevisionHash": "61f0eeb03195c2c0795475ab3e0fa4d9227b188615ec9e1b464886de1613ebf1",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Results, page 4. Figure 2C, page 6. SupplementaryFile5.xlsx, Sheet1, A2 to C15225."
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Count each direction separately"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.176,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "All five genes highlighted by the study have a row that passes both cutoffs for higher activity. The check leaves their selection possible.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in clinical-guideline (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-FF8465FC/61f0eeb03195c2c0795475ab3e0fa4d9227b188615ec9e1b464886de1613ebf1/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "SupplementaryFile5.xlsx",
+              "artifactSha256": "9535d5700d51b48b85cab4d006e067d490245dbdb1c31745369d81990c97b0d3",
+              "artifactType": "xlsx",
+              "location": "Results, page 4. Figure 2C, page 6. SupplementaryFile5.xlsx, Sheet1, A2 to C15225.",
+              "sheet": "Sheet1",
+              "cellRange": "A2:C15225",
+              "tableRef": null,
+              "figurePanel": "Figure 2C",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "All five genes highlighted by the study have a row that passes both cutoffs for higher activity. The check leaves their selection possible.",
+          "whatStillStands": "All five genes highlighted by the study have a row that passes both cutoffs for higher activity. The check leaves their selection possible.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Only 62 genes meet both cutoffs for lower activity",
+        "location": "Results, page 4. Figure 2C, page 6. SupplementaryFile5.xlsx, Sheet1, A2 to C15225.",
+        "whatStillStands": "All five genes highlighted by the study have a row that passes both cutoffs for higher activity. The check leaves their selection possible.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13714815&retmode=xml",
+            "sha256": "9e449acbf609de32d665cf8d5e6b1f2982941f9a21b30a4da9aa4f8e6ad3f4b6"
+          },
+          {
+            "name": "PMC13714815.1.xml",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13714815.1/PMC13714815.1.xml",
+            "sha256": "186655ad4177e84e9b90e2086d988066012a2f08fc96a23ddff0ced3d30e5e5c"
+          },
+          {
+            "name": "PMC13714815.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13714815.1/PMC13714815.1.pdf",
+            "sha256": "d01d7aafe35180f36ddb4d3f924c6e51612a776bfcb1a9e8aee3f729f34b7bab"
+          },
+          {
+            "name": "SupplementaryFile5.xlsx",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13714815.1/SupplementaryFile5.xlsx",
+            "sha256": "9535d5700d51b48b85cab4d006e067d490245dbdb1c31745369d81990c97b0d3"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/yi-2026-stomach-cancer-gene-counts/comparison.mp4",
+            "sha256": "45c39f39a6bbdaff8ad76584946fd1c242599582c4b18108d6899ef244feb514"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/yi-2026-stomach-cancer-gene-counts/comparison.jpg",
+            "sha256": "83ce9a937371d4d413fa11d68f5ab88bdec1c860209e76a482e4cdf64906353d"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://pubbug.org/proof/BSN-P-FF8465FC/61f0eeb03195c2c0795475ab3e0fa4d9227b188615ec9e1b464886de1613ebf1/reproduce.py",
+            "sha256": "af34a1a10dda68857794b4e6ec1de8ce1233062dd2944c173d1076a85c1e7cf9"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-FF8465FC/61f0eeb03195c2c0795475ab3e0fa4d9227b188615ec9e1b464886de1613ebf1/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-FF8465FC/61f0eeb03195c2c0795475ab3e0fa4d9227b188615ec9e1b464886de1613ebf1/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": true,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "30fcfda7de4fba4adedd9aee8ab1a1c1ac27ee77850b29a1f68f552ada0dd787",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-FF8465FC/61f0eeb03195c2c0795475ab3e0fa4d9227b188615ec9e1b464886de1613ebf1/proof.zip",
+        "sha256": "5648d0ca27f754a652d98ae58d58216cab17bae9a8f6c4e850e809007e63149f"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Only 62 genes meet both cutoffs for lower activity",
+          "revision": "61f0eeb03195c2c0795475ab3e0fa4d9227b188615ec9e1b464886de1613ebf1",
+          "date": "2026-12-26T13:56:09.239353+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "61f0eeb03195c2c0795475ab3e0fa4d9227b188615ec9e1b464886de1613ebf1",
+          "date": "2026-12-26T13:56:09.239353+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "61f0eeb03195c2c0795475ab3e0fa4d9227b188615ec9e1b464886de1613ebf1",
+          "date": "2026-12-26T13:56:09.239353+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-9F1A53C7",
+      "type": "paper",
+      "slug": "zang-2026-school-survey-counts",
+      "publicSlug": "zang-2026-school-survey-counts",
+      "canonicalUrl": "https://bunsen.science/audits/zang-2026-school-survey-counts/",
+      "aliases": [
+        "/audits/zang-2026-school-survey-counts/"
+      ],
+      "doi": "10.3389/fpsyg.2026.1802893",
+      "pmcid": "PMC13105935",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.3389/fpsyg.2026.1802893",
+          "pmcid": "PMC13105935",
+          "pmid": "42039059",
+          "shortCitation": "Zang and Chen (2026)",
+          "title": "The influence of family cultural capital on student learning engagement: a study on the mediating role of parental educational involvement",
+          "journal": "Frontiers in Psychology",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13105935/",
+            "https://pubmed.ncbi.nlm.nih.gov/42039059/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-26",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "The school survey assigns different numbers to all three stages",
+      "summary": "The study asks whether school stage changes the link between family resources and learning. Both sources count 610 responses. The published tables agree with each other, but the data file puts 36 fewer responses in the junior high group.",
+      "claimRevisionHash": "5aeca9aa8039c2e47fa150e303fe02f4a399ac0a00d872ee6a85c75342dbd5ff",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Rebuild the average school stage code"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "other",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.129,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The two published tables agree. A different file version or a later recoding could explain the gap. These counts do not measure how the study's conclusions would change.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in other (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-9F1A53C7/5aeca9aa8039c2e47fa150e303fe02f4a399ac0a00d872ee6a85c75342dbd5ff/reproduce.py",
+          "runtime": "python3.10+-stdlib",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "data_sheet_1.zip",
+              "artifactSha256": "65328930131ea5f034a42c07ee2d42031867805f010ad2c765bf44e7db748b99",
+              "artifactType": "zip",
+              "location": "Tables 1 and 2, page 5. Cleaned_Survey_Data_610.csv, Grade column.",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Tables 1 and 2",
+              "figurePanel": null,
+              "member": "Cleaned_Survey_Data_610.csv"
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The two published tables agree. A different file version or a later recoding could explain the gap. These counts do not measure how the study's conclusions would change.",
+          "whatStillStands": "The two published tables agree. A different file version or a later recoding could explain the gap. These counts do not measure how the study's conclusions would change.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "The school survey assigns different numbers to all three stages",
+        "location": "Tables 1 and 2, page 5. Cleaned_Survey_Data_610.csv, Grade column.",
+        "whatStillStands": "The two published tables agree. A different file version or a later recoding could explain the gap. These counts do not measure how the study's conclusions would change.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13105935&retmode=xml",
+            "sha256": "1a8884bcf16e9c809c11f54b39f8aaf4504ee2b892de7aa6bd883a7729e27433"
+          },
+          {
+            "name": "data_sheet_1.zip",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13105935.1/data_sheet_1.zip",
+            "sha256": "65328930131ea5f034a42c07ee2d42031867805f010ad2c765bf44e7db748b99"
+          },
+          {
+            "name": "PMC13105935.1.xml",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13105935.1/PMC13105935.1.xml",
+            "sha256": "60907282057b82a37ab3187617aae8c66f90069bb2f6cc2cb68cb9e892315d17"
+          },
+          {
+            "name": "PMC13105935.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13105935.1/PMC13105935.1.pdf",
+            "sha256": "94d505a2e9958a6dcb311e83ef3d6c7b098919df2924d6f98493b7dd132f21e1"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/zang-2026-school-survey-counts/comparison.mp4",
+            "sha256": "3f6c2567febd82260d73f6511021b2116f64f1346f0dae84f9dcd6e5ef6a4c84"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/zang-2026-school-survey-counts/comparison.jpg",
+            "sha256": "100ba30c79dbdef3e0da639305e1201b748268bb18206b2b61564ecdac36677f"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://pubbug.org/proof/BSN-P-9F1A53C7/5aeca9aa8039c2e47fa150e303fe02f4a399ac0a00d872ee6a85c75342dbd5ff/reproduce.py",
+            "sha256": "def78ab1baff7b0b4e4f728b22124a010aec4b9167761df3ecd1fd916fc5012f"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-9F1A53C7/5aeca9aa8039c2e47fa150e303fe02f4a399ac0a00d872ee6a85c75342dbd5ff/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-9F1A53C7/5aeca9aa8039c2e47fa150e303fe02f4a399ac0a00d872ee6a85c75342dbd5ff/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": true,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "a7dd7fb3106f06498e2b404ec671a9d6615e7c4d9febf5a9dff854a2009783bd",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-9F1A53C7/5aeca9aa8039c2e47fa150e303fe02f4a399ac0a00d872ee6a85c75342dbd5ff/proof.zip",
+        "sha256": "266524d00ebc333cc0196ec1105c89a5f991cf8e5f0e66ea11499734edc9ed58"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "The school survey assigns different numbers to all three stages",
+          "revision": "5aeca9aa8039c2e47fa150e303fe02f4a399ac0a00d872ee6a85c75342dbd5ff",
+          "date": "2026-12-26T13:56:09.240668+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "5aeca9aa8039c2e47fa150e303fe02f4a399ac0a00d872ee6a85c75342dbd5ff",
+          "date": "2026-12-26T13:56:09.240668+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "5aeca9aa8039c2e47fa150e303fe02f4a399ac0a00d872ee6a85c75342dbd5ff",
+          "date": "2026-12-26T13:56:09.240668+00:00"
         }
       ]
     }

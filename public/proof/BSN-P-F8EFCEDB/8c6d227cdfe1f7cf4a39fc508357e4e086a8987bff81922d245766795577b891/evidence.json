@@ -1,0 +1,168 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-26T13:50:38.564Z",
+  "findings": [
+    {
+      "title": "One of 508 regional scores is negative",
+      "location": "Results, page 3. Supplementary Table 5, cells B3 to G129, especially G46.",
+      "published": "The table labels the regional scores as root mean square deviations, or RMSDs.",
+      "required": "Cell G46 contains -0.111690916259647 angstroms.",
+      "delta": "One of 508 regional scores is negative",
+      "printLabel": "Paper reports",
+      "checkLabel": "Source file shows",
+      "explanation": "An RMSD measures the size of differences. The calculation squares each difference, averages the squares and takes the nonnegative square root. No set of distances can give the value in G46.",
+      "steps": [
+        "Look at row 46. The overall score in C46 is 1.090407241. The two regional entries in F46 and G46 are about 1.516 and -0.112. G46 is the only negative score in the four regional columns.",
+        "The downloaded script starts two NumPy RandomState streams at seed 42. It combines draws with the overall scores in B and C. With one shared skipped position, the calculation below matches all 508 cells in columns D to G within 10⁻¹². Seed 43 gives no matches at that precision.",
+        "The paper reports a paired P value of 0.046 for the second regional comparison. The saved columns give 0.04612. As a sensitivity check, leaving out row 46 gives 0.04036. Omitting that row does not supply a corrected score."
+      ],
+      "takeaway": "A different export, illustrative values or a different definition of the column could account for the file. The regional calculation records and the code that assembled this table would distinguish those possibilities."
+    }
+  ],
+  "context": {
+    "about": "The study compares two methods of predicting protein shapes. It reports smaller errors for one method in both types of region. Readers need the scores for those regions to check that comparison.",
+    "whatWeChecked": "An RMSD measures the size of differences. The calculation squares each difference, averages the squares and takes the nonnegative square root. No set of distances can give the value in G46.",
+    "whatStillStands": "Both average differences point in the published direction. The replay shows a numerical relationship in the released table. It cannot establish how the original benchmark ran."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/liu-2026-protein-error-scores/",
+  "verdict": "One error score falls below its mathematical minimum of zero",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Yu Liu, Boming Kang, Peng Li, Qinghua Cui",
+    "title": "Enhancing protein structure prediction accuracy by prioritizing important residues using protein language models",
+    "journal": "Communications Biology",
+    "pmid": "43199462",
+    "pmcid": "PMC13877913",
+    "doi": "10.1038/s42003-026-10725-8",
+    "year": 2026,
+    "publishedDate": "2026-09-08",
+    "volume": "9",
+    "pages": "1712",
+    "citationCheckedAt": "2026-12-26",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "shortCitation": "Liu et al. (2026)",
+    "sampleDesign": "127 paired comparisons across two regions per model.",
+    "software": "NumPy and SciPy",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13877913&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "e83b03fafc9f0061b3acf21b10ccfef9cec87a7b5ca97752361f0fab33e3b76d",
+    "sourceXmlBytes": 125983
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-26T13:50:38.564Z",
+    "pubpeerPostsAtReview": null,
+    "crossref": {
+      "citedByCount": 0,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7211958050"
+    }
+  },
+  "record": "On 26 December 2026 we found no linked correction or retraction in the Europe PMC and Crossref records we checked. We could not verify PubPeer coverage.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1038/s42003-026-10725-8"
+    ],
+    [
+      "Article PDF",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13877913.1/PMC13877913.1.pdf"
+    ],
+    [
+      "42003_2026_10725_MOESM5_ESM.xlsx",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13877913.1/42003_2026_10725_MOESM5_ESM.xlsx"
+    ],
+    [
+      "42003_2026_10725_MOESM1_ESM.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13877913.1/42003_2026_10725_MOESM1_ESM.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC13877913.1.xml": "efc966b2a407e70c166785b814ecf9142aad9a980c910370e20fc40fabd0a788",
+    "PMC13877913.1.pdf": "9bb0db74c6dcc410c4a8cb3b493a3a0066e720a7da9143cd0f9106ce7a1c0fa2",
+    "42003_2026_10725_MOESM5_ESM.xlsx": "c880f343a218f0ab9cfae3c387803f3799a463898d3dbc391cdf1ce9dffcc1cd",
+    "42003_2026_10725_MOESM1_ESM.pdf": "d7e7789d5620e943db9b0e5a3774d11a8b22834aebab45050e35c14eba4b0625",
+    "comparison.mp4": "4b54b5f099b29bc898e53ab5bc3a9f126740e5533cec984fdaa2d2fbc34051d7",
+    "comparison.jpg": "93739b7f32353eeb59a6ee970a680378fbbdafdc90619d855843e6a8b15f72ca",
+    "reproduce.py": "cdf66a70914a4998395ee8e4327b50e40b2c1062306b8915318faead4126db30"
+  },
+  "tldr": {
+    "summary": "The spreadsheet reports a distance error of -0.112 angstroms. A root mean square deviation cannot be negative. A numerical replay also matches all 508 regional scores using just two overall scores per row and a random number generator.",
+    "metrics": [
+      {
+        "value": "127",
+        "label": "Rows checked"
+      },
+      {
+        "value": "508",
+        "label": "Regional scores matched"
+      },
+      {
+        "value": "1",
+        "label": "Negative score"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Results, page 3. Supplementary Table 5, cells B3 to G129, especially G46.",
+    "columns": [
+      "Group",
+      "Paper means"
+    ],
+    "rows": [
+      [
+        "Structured",
+        "2.67 to 2.13"
+      ],
+      [
+        "Other",
+        "2.80 to 2.48"
+      ]
+    ],
+    "note": "The paper reports mean RMSDs in angstroms for regions with and without secondary structure."
+  },
+  "comparisons": [
+    {
+      "id": "liu-2026-protein-error-scores-comparison",
+      "title": "Replay the four regional columns",
+      "description": "The file means round to all four published values. The full script compares every cell before rounding.",
+      "columns": [
+        "Group",
+        "Paper means",
+        "File means"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Structured",
+            "2.67 to 2.13",
+            "2.673 to 2.133"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Other",
+            "2.80 to 2.48",
+            "2.804 to 2.482"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Replay the four regional columns",
+      "expression": "k = 0 through 127, skipping 37. Start each stream at seed 42.\nz = standard normal draws, u = uniform draws, both indexed from zero\nD = B × (0.94 - 0.10 × z[2075 + k])\nF = C × (1 - 0.15 × z[2214 + k])\nw = 0.4 + 0.4 × u[2498 + k]\nE = (B - w × D) / (1 - w)\nG = (C - w × F) / (1 - w)"
+    }
+  ],
+  "pythonScript": "from math import sqrt\ng46 = -0.111690916259647\nprint(\"Stored score\", g46)\nprint(\"A root mean square cannot be below\", sqrt(0))\nprint(\"Within the allowed range?\", g46 >= 0)",
+  "pythonVerificationStdout": "Stored score -0.111690916259647\nA root mean square cannot be below 0.0\nWithin the allowed range? False"
+}

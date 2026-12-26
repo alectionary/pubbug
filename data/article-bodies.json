@@ -1738,5 +1738,62 @@
       "Converting the same scores to floating point restored the result. A local change also passed the focused tests by sorting the original values and then reversing the order. The project requires human review before a contribution, so the change remains unsubmitted.",
       "The citation links the software archive. The tested release is 0.28.0. Two public analyses we checked passed floating-point predictions at the calls we examined. We found no published reversal."
     ]
+  },
+  "BSN-P-F608BB23": {
+    "revision": "f322ae72dd4c97dd667fe104cb2083f23f2b5a4bbf1d6ae99283da35dc0fc381",
+    "paragraphs": [
+      "Open the saved copy without recalculating it. On the Figure 1 sheet, cells T45 through U50 draw values from a normal distribution using RAND(). The chart takes those 12 dots from these cells and its bars from separate values in columns B and C. The saved dots for the last two pairs do not match the dots on the printed page.",
+      "Look at the seventh pair. The three saved values in T48 through T50 average 2.060, while the corresponding bar uses 1.771 from B34. The paired test in AB49 uses those three points and their partners in column U. Its saved p-value is 0.03035, below the caption’s 0.05 cutoff. The adjacent cell and the published figure both mark that comparison “ns”, or not significant.",
+      "These are results from one saved version of the workbook. The chart may have been prepared separately from the analysis, and the labels beside the points and tests do not all agree. The original measurements and the file used for the published test would show which values belong to that comparison. The spreadsheet alone cannot settle the biological result."
+    ]
+  },
+  "BSN-P-FF8465FC": {
+    "revision": "61f0eeb03195c2c0795475ab3e0fa4d9227b188615ec9e1b464886de1613ebf1",
+    "paragraphs": [
+      "Start with the size of the change. The paper requires the log₂ fold change, a measure of how much gene activity differs between groups, to fall below −0.585 for a decrease. Only 83 rows clear that bar. Requiring an adjusted p-value below 0.05 leaves 62. Even before that second step, the file falls 16 short of 99.",
+      "The saved values matter because nine cells use RAND(), a function that draws a new number when the spreadsheet recalculates. Seven supply the size of the change, but those rows all have fixed adjusted p-values above 0.05. The other two give adjusted p-values for ZMYND12 and TRAP1. Both saved values exceed 0.05, but either formula can also return a value below it.",
+      "All five genes the study later highlights have a row that passes both cutoffs for an increase. The mismatch concerns the larger list used to select candidates. A different export or filtering step could explain the counts. The original analysis output and the code that selected genes for Figure 2C would let readers retrace that step."
+    ]
+  },
+  "BSN-P-8F51FF42": {
+    "revision": "944fa2c0b914b982bb29966ed2ce4abd76296bbfab61a8860dca47365395ae7e",
+    "paragraphs": [
+      "The accompanying codebook assigns 1 to male, 2 to female and 3 to other or prefer not to say. In Main_Study_Data.csv those codes appear 302, 388 and 19 times. Table 3 gives 272, 432 and 5 for its three gender categories. Changing the order of the labels cannot reconcile the counts.",
+      "The study asks whether people who notice how language works also find it easier to communicate across settings. Table 5 gives a correlation of 0.739 between the two scores. Give each item equal weight, average the 22 language ratings and the 20 communication ratings separately for each of the 709 IDs, and the correlation is 0.607.",
+      "The two scores still tend to rise together. The strength of that link depends on how the scores were built. Different scoring rules could change the correlation, though they would leave the gender counts untouched. The survey version used for Table 3 and the scoring instructions for Table 5 would let readers check both results."
+    ]
+  },
+  "BSN-P-9F1A53C7": {
+    "revision": "5aeca9aa8039c2e47fa150e303fe02f4a399ac0a00d872ee6a85c75342dbd5ff",
+    "paragraphs": [
+      "The paper codes lower primary as 1, upper primary as 2 and junior high as 3. Count those codes in the Grade column of Cleaned_Survey_Data_610.csv and the groups contain 202, 226 and 182 responses. Table 1 gives 174, 218 and 218 in the same order.",
+      "A second table helps check the arithmetic. Multiply each group’s size by its code, add the three products and divide by 610. Table 1 gives an average code of 2.07, matching Table 2. The file gives 1.97. These averages summarize the three school stages.",
+      "The published tables agree with each other. A different version of the survey file or a later recoding could explain why the download differs. The final group assignments and the script used for the analysis would show which responses went into each comparison. The counts alone cannot tell us whether the pattern across school stages changes."
+    ]
+  },
+  "BSN-P-94D1C789": {
+    "revision": "bc18203e62c2ce214796fbd313a764f51eabee0377f0bc000b801a88158bc411",
+    "paragraphs": [
+      "Start NumPy’s RandomState generator at seed 1. A seed fixes the sequence so another reader can repeat it. Draw 154 numbers from a gamma distribution, a way to generate positive values. Keep the sequence running through four batches. Use shape and scale pairs of (2.5, 0.03), (2.1, 0.02), (2, 0.02) and (1.8, 0.02) in that order. All 616 results agree with the files to within 10⁻¹⁴. Starting at seed 2 gives no matches at that precision.",
+      "Average the errors in each file. The mean falls from 0.07775 for four encoders to 0.04480 for nine, 0.04055 for 16 and 0.03780 for 25. The paper describes a steady drop of about 0.0032 per added encoder up to 16. The overall drop from four to 16 averages about 0.0031 per encoder, but the first step gives 0.00659 per encoder and the next gives 0.00061.",
+      "The files support the downward trend. They cannot tell us whether the numbers illustrate an error model or came from reconstructing each patch. The reference spectra, reconstructed spectra and plotting code would connect the patches to the four lists. This check covers Figure 3b alone."
+    ]
+  },
+  "BSN-P-FB5520FC": {
+    "revision": "a86971a049fcfc01279950f2ff99c5d51b4b33ba4b1216d56aa36c44fd1b18f2",
+    "paragraphs": [
+      "Each score is a correlation. It measures how closely distances on the map track distances in the original data. The bars stay near 0.75 for the first dataset and 0.61 for the second as the setting changes. The paper uses the comparison to argue that the method is insensitive to the choice of setting.",
+      "On the Figure S38 sheet, the scores run from B5 to M5 and from B8 to M8. Use the accompanying script to generate standard normal draws with a starting value, or seed, of 5489. Skip 12 draws, multiply each of the next 12 by 0.01 and add 0.75. For the second row, start at seed 12, use the first 12 draws and add 0.61 after scaling. Every value agrees to within 10⁻¹⁴. Shifting by one place leaves no matches among the 22 overlapping pairs.",
+      "The method itself uses randomness. The question here is how the plotted scores relate to distances computed from each dataset. An illustrative series could have been supplied with the figure. The run outputs for each setting and the code that turned distances into correlations would let readers check that link. The match alone cannot establish which experiments ran."
+    ]
+  },
+  "BSN-P-F8EFCEDB": {
+    "revision": "8c6d227cdfe1f7cf4a39fc508357e4e086a8987bff81922d245766795577b891",
+    "paragraphs": [
+      "The study compares two methods of predicting protein shapes. Each of the 127 rows lists an overall error for each method in columns B and C. Columns D through G break the comparison down by region. In row 46, the overall error for one method is 1.090 angstroms. Its two regional scores are 1.516 and −0.112. That last value is the only negative entry among the 508 regional scores.",
+      "The negative entry follows a pattern that extends across all four columns. The accompanying script reads the overall errors and combines them with two sequences of random numbers, each started at seed 42. It skips the same position in both sequences. This calculation reproduces all 508 regional scores to within 10⁻¹², including G46. Changing the seed to 43 leaves no matches at that precision.",
+      "The four column averages round to the values on page 3 of the paper. The two methods average 2.67 and 2.13 angstroms in regions with secondary structure, and 2.80 and 2.48 elsewhere. For that second comparison, a paired test gives P = 0.0461. Leaving out row 46 gives P = 0.0404. The difference still points in the same direction. Omitting a row cannot tell us the correct value.",
+      "An illustrative export or a column containing a different kind of score could explain the discrepancy. Readers need the original regional scores and the calculation that produced the table to check the comparison. The numerical match alone cannot establish how the two methods were evaluated."
+    ]
   }
 }

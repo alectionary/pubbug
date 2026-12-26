@@ -68,5 +68,54 @@
     "question": "Did the study measure actual vaccination?",
     "limit": "People reported intentions. The reanalysis narrows the possible explanations for those answers. It cannot show who later got vaccinated.",
     "check": "Separate the difference in reported intentions from the proposed reasons for it. To measure uptake, researchers would need follow-up observations."
+  },
+  "BSN-P-F608BB23": {
+    "revision": "f322ae72dd4c97dd667fe104cb2083f23f2b5a4bbf1d6ae99283da35dc0fc381",
+    "topic": "Yeast genetics",
+    "question": "Do the saved points recover the seventh comparison?",
+    "limit": "The workbook cannot establish which measurements went into the published test.",
+    "check": "Compare the bars and dots in the saved workbook with Figure 1f before recalculating the sheet."
+  },
+  "BSN-P-FF8465FC": {
+    "revision": "61f0eeb03195c2c0795475ab3e0fa4d9227b188615ec9e1b464886de1613ebf1",
+    "topic": "Gene expression",
+    "question": "Which genes pass the published cutoffs?",
+    "limit": "All five genes highlighted later in the paper still have a row that passes both cutoffs.",
+    "check": "Apply the fold change cutoff first, then the adjusted p-value cutoff. Keep the spreadsheet’s saved values for this comparison."
+  },
+  "BSN-P-8F51FF42": {
+    "revision": "944fa2c0b914b982bb29966ed2ce4abd76296bbfab61a8860dca47365395ae7e",
+    "topic": "Language research",
+    "question": "How closely do the two survey scores track each other?",
+    "limit": "The association stays positive under equal weighting. The scoring rules could change its strength.",
+    "check": "Use the codebook to count the gender groups. Then average the two sets of survey items separately for each ID."
+  },
+  "BSN-P-9F1A53C7": {
+    "revision": "5aeca9aa8039c2e47fa150e303fe02f4a399ac0a00d872ee6a85c75342dbd5ff",
+    "topic": "Education",
+    "question": "Can the survey file recover the school groups?",
+    "limit": "The counts alone cannot tell us whether the findings about school stage would change.",
+    "check": "Count the responses at each school stage and compare their average code with the value in Table 2."
+  },
+  "BSN-P-94D1C789": {
+    "revision": "bc18203e62c2ce214796fbd313a764f51eabee0377f0bc000b801a88158bc411",
+    "topic": "Imaging",
+    "question": "What do the error lists tell us about each camera design?",
+    "limit": "The average error falls across the four files. The match does not establish how the values were produced.",
+    "check": "Compare the 154 values per design in their original order. Check the change in mean error per added encoder at each step."
+  },
+  "BSN-P-FB5520FC": {
+    "revision": "a86971a049fcfc01279950f2ff99c5d51b4b33ba4b1216d56aa36c44fd1b18f2",
+    "topic": "Machine learning",
+    "question": "Can the scores be traced to the two datasets?",
+    "limit": "The match concerns one supplementary figure. It cannot establish which model runs took place.",
+    "check": "Check the twelve settings in each panel against the workbook. The distance calculations for each setting would connect the scores to the datasets."
+  },
+  "BSN-P-F8EFCEDB": {
+    "revision": "8c6d227cdfe1f7cf4a39fc508357e4e086a8987bff81922d245766795577b891",
+    "topic": "Model evaluation",
+    "question": "What does the negative score in cell G46 measure?",
+    "limit": "The means agree with the paper to two decimal places. The comparison leaves the origin of the regional scores unresolved.",
+    "check": "Check G46 against the definition of RMSD, then run the script to compare all 508 scores with the numerical replay."
   }
 }

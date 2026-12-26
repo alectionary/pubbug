@@ -1,0 +1,175 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-26T13:46:35.188Z",
+  "findings": [
+    {
+      "title": "A test result depends on six changing points",
+      "location": "Figure 1f, page 3. Source Data.xlsx, Figure 1 sheet, T45 to U50 and AB49.",
+      "published": "The seventh pair is labelled ns, meaning the result was not significant.",
+      "required": "The saved paired test gives P = 0.03035. Its inputs can change.",
+      "delta": "A test result depends on six changing points",
+      "printLabel": "Paper reports",
+      "checkLabel": "Source file shows",
+      "explanation": "The caption says each bar averages three biological repeats. In the last pair, the three saved dots for the first bar average 2.060. The bar itself is at 1.771.",
+      "steps": [
+        "Inspect the saved values before opening Excel. The chart reads its dots from columns T and U. Each cell from T45 to U50 calls RAND(), which draws another number when the sheet recalculates. The bars use separate fixed values in B and C.",
+        "Average T48 to T50 and compare the result with B34. Repeat with U48 to U50 and C34. The bar heights agree with the printed bars, but the saved sets of dots for the final two pairs differ from the printed sets.",
+        "Cell AB49 pairs the three T values with the three U values in row order. Its two-sided P value is below the caption's 0.05 cutoff. Cell AC49 and the printed figure both say ns. Some identifiers beside the tests differ from those beside the points, so we compare by position."
+      ],
+      "takeaway": "The original three pairs of measurements and the file used to plot them would let a reader check the label without drawing new values."
+    }
+  ],
+  "context": {
+    "about": "The study tests how yeast cells make DNA accessible. Figure 1f compares a protein signal with and without an inhibitor.",
+    "whatWeChecked": "The caption says each bar averages three biological repeats. In the last pair, the three saved dots for the first bar average 2.060. The bar itself is at 1.771.",
+    "whatStillStands": "The workbook cannot tell us which measurements went into the printed test. A separate plotting file or a later recalculation could account for the difference."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/yague-sanz-2023-yeast-chart-points/",
+  "verdict": "Random formulas supply 12 chart points in the yeast workbook",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Carlo Yague-Sanz, Valérie Migeot, Marc Larochelle, François Bachand, Maxime Wéry, Antonin Morillon, Damien Hermand",
+    "title": "Chromatin remodeling by Pol II primes efficient Pol III transcription",
+    "journal": "Nature Communications",
+    "pmid": "37328480",
+    "pmcid": "PMC10276017",
+    "doi": "10.1038/s41467-023-39387-4",
+    "year": 2023,
+    "publishedDate": "2023-06-16",
+    "volume": "14",
+    "pages": "3587",
+    "citationCheckedAt": "2026-12-26",
+    "citations": 21,
+    "citationSource": "Europe PMC",
+    "shortCitation": "Yague-Sanz et al. (2023)",
+    "sampleDesign": "Three biological replicates per condition in Figure 1f.",
+    "software": "Excel",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10276017&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "ac5618222828113aa5190c2b3a3ef196b9107f4e41d4eeb6ef9cab12e99164a1",
+    "sourceXmlBytes": 115098
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-26T13:46:35.188Z",
+    "pubpeerPostsAtReview": null,
+    "crossref": {
+      "citedByCount": 25,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 24,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4380991720"
+    }
+  },
+  "record": "On 26 December 2026 we found no linked correction or retraction in the Europe PMC and Crossref records we checked. We could not verify PubPeer coverage.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1038/s41467-023-39387-4"
+    ],
+    [
+      "41467_2023_39387_MOESM6_ESM.zip",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC10276017.1/41467_2023_39387_MOESM6_ESM.zip"
+    ],
+    [
+      "Article PDF",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC10276017.1/PMC10276017.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC10276017.1.xml": "b3f42edb1574f8c923e71a04cc07ad5b66cd2e1d0f24fd6681355c471662bb89",
+    "41467_2023_39387_MOESM6_ESM.zip": "ccaf749f120cf8d118b5495410f51d6e0b45e41da5ce06ad8993874f249848c4",
+    "PMC10276017.1.pdf": "7af5119ea1bf18c7302576ed476ff142b6b522df929e032cfe3cc55a033395ee",
+    "comparison.mp4": "367ab45b3c6b60fe6b0d7e9e196ada7a4c3fe615c0fa3be87bab48e01708d8ec",
+    "comparison.jpg": "c16eb8ccd3e207a5edac66e35c19e1511f8f1e07edbfb1062c4162dbd81cbbfb",
+    "reproduce.py": "e34cd8a7e5025a1d57276c186bd562ce870429df2a7c0d648f359936cf24a73f"
+  },
+  "tldr": {
+    "summary": "The last two pairs of bars in Figure 1f have 12 dots. In the workbook, random formulas supply those dots. The saved dots differ from the printed ones, and one saved test falls below the cutoff where the paper says the difference was not significant.",
+    "metrics": [
+      {
+        "value": "12",
+        "label": "Dots that can change"
+      },
+      {
+        "value": "2.060",
+        "label": "Saved first dot group mean, pair 7"
+      },
+      {
+        "value": "1.771",
+        "label": "First bar, pair 7"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Figure 1f, page 3. Source Data.xlsx, Figure 1 sheet, T45 to U50 and AB49.",
+    "columns": [
+      "Pair 7",
+      "Figure or bar"
+    ],
+    "rows": [
+      [
+        "First mean",
+        "1.771"
+      ],
+      [
+        "Second mean",
+        "1.349"
+      ],
+      [
+        "Paired test",
+        "ns"
+      ]
+    ],
+    "note": "Bar values come from B34 and C34, rounded to three decimals. The test label appears on page 3."
+  },
+  "comparisons": [
+    {
+      "id": "yague-sanz-2023-yeast-chart-points-comparison",
+      "title": "The last two bars and their dots",
+      "description": "The fixed bars and the saved dots are separate chart series.",
+      "columns": [
+        "Pair 7",
+        "Figure or bar",
+        "Saved dots or test"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "First mean",
+            "1.771",
+            "2.060"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Second mean",
+            "1.349",
+            "1.360"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Paired test",
+            "ns",
+            "P = 0.03035"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "The last two bars and their dots",
+      "expression": "mean = sum of the three values / 3\nt = mean of paired differences × sqrt(3) / sample SD of differences"
+    }
+  ],
+  "pythonScript": "from statistics import mean, stdev\nfrom math import sqrt\na = [1.881165, 2.064173, 2.2349961]\nb = [1.3381621, 1.4541848, 1.2887396]\nd = [x - y for x, y in zip(a, b)]\nt = mean(d) * sqrt(3) / stdev(d)\np = 1 - abs(t) / sqrt(t*t + 2)\nprint(\"Saved means\", mean(a), mean(b))\nprint(\"Paired two-sided P with 2 degrees of freedom\", p)",
+  "pythonVerificationStdout": "Saved means 2.060111366666667 1.3603621666666665\nPaired two-sided P with 2 degrees of freedom 0.030349145147544165"
+}

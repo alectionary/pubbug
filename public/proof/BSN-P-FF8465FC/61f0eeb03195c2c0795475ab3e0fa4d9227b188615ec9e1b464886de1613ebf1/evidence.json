@@ -1,0 +1,175 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-26T13:46:58.710Z",
+  "findings": [
+    {
+      "title": "37 fewer genes with lower activity",
+      "location": "Results, page 4. Figure 2C, page 6. SupplementaryFile5.xlsx, Sheet1, A2 to C15225.",
+      "published": "128 genes with higher activity and 99 with lower activity.",
+      "required": "162 higher and 62 lower at the stated cutoffs.",
+      "delta": "37 fewer genes with lower activity",
+      "printLabel": "Paper reports",
+      "checkLabel": "Source file shows",
+      "explanation": "The paper applies two tests to each gene. The change must be large enough, and the adjusted P value must fall below 0.05. The gap on the lower side is already present before that second test.",
+      "steps": [
+        "In column B, count values below -0.585. Only 83 rows qualify. Keep the rows where column C is below 0.05. That leaves 62. Repeat above 0.585 for higher activity and 162 qualify.",
+        "All 224 passing names are distinct, even though 185 names occur twice in the full sheet. Keeping one row per name cannot raise 83 to 99.",
+        "Nine cells call RAND(). Seven have fixed adjusted P values above 0.05. The other two, C15150 and C15183, can each move a row across 0.05. That could raise the lower count to 64, still short of 99."
+      ],
+      "takeaway": "An earlier export or a different mapping from measurements to gene names could matter. The original analysis output and the code for Figure 2C would settle which list the researchers used."
+    }
+  ],
+  "context": {
+    "about": "The researchers looked for genes that differed between younger and older patients. They used the list to select candidates for further study.",
+    "whatWeChecked": "The paper applies two tests to each gene. The change must be large enough, and the adjusted P value must fall below 0.05. The gap on the lower side is already present before that second test.",
+    "whatStillStands": "All five genes highlighted by the study have a row that passes both cutoffs for higher activity. The check leaves their selection possible."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/yi-2026-stomach-cancer-gene-counts/",
+  "verdict": "Only 62 genes meet both cutoffs for lower activity",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Shaoxiong Yi, Qiuxia Chen, Jiaxin Wu, Haobin Hou, Huanjie Chen, Weiliang Zhang, Kaiyu Zhu, Baoyi Liu, Peiwen Liang, Shijun Zhang, Dongjie Yang",
+    "title": "Integrated bioinformatics and machine learning identify key hub genes in early-onset gastric cancer",
+    "journal": "Frontiers in Oncology",
+    "pmid": "42953621",
+    "pmcid": "PMC13714815",
+    "doi": "10.3389/fonc.2026.1951255",
+    "year": 2026,
+    "publishedDate": "2026-10-14",
+    "volume": "16",
+    "pages": "1951255",
+    "citationCheckedAt": "2026-12-26",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "shortCitation": "Yi et al. (2026)",
+    "sampleDesign": "15,224 rows comparing gene activity in early and later onset gastric cancer.",
+    "software": "Excel",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13714815&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "9e449acbf609de32d665cf8d5e6b1f2982941f9a21b30a4da9aa4f8e6ad3f4b6",
+    "sourceXmlBytes": 129080
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-26T13:46:58.710Z",
+    "pubpeerPostsAtReview": null,
+    "crossref": {
+      "citedByCount": 0,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 0,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7221777648"
+    }
+  },
+  "record": "On 26 December 2026 we found no linked correction or retraction in the Europe PMC and Crossref records we checked. We could not verify PubPeer coverage.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.3389/fonc.2026.1951255"
+    ],
+    [
+      "Article PDF",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13714815.1/PMC13714815.1.pdf"
+    ],
+    [
+      "SupplementaryFile5.xlsx",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13714815.1/SupplementaryFile5.xlsx"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC13714815.1.xml": "186655ad4177e84e9b90e2086d988066012a2f08fc96a23ddff0ced3d30e5e5c",
+    "PMC13714815.1.pdf": "d01d7aafe35180f36ddb4d3f924c6e51612a776bfcb1a9e8aee3f729f34b7bab",
+    "SupplementaryFile5.xlsx": "9535d5700d51b48b85cab4d006e067d490245dbdb1c31745369d81990c97b0d3",
+    "comparison.mp4": "45c39f39a6bbdaff8ad76584946fd1c242599582c4b18108d6899ef244feb514",
+    "comparison.jpg": "83ce9a937371d4d413fa11d68f5ab88bdec1c860209e76a482e4cdf64906353d",
+    "reproduce.py": "af34a1a10dda68857794b4e6ec1de8ce1233062dd2944c173d1076a85c1e7cf9"
+  },
+  "tldr": {
+    "summary": "A study of early and later onset stomach cancer reports 99 genes with lower activity in the early group. Only 83 rows in the spreadsheet clear the first cutoff. The second leaves 62 distinct gene names.",
+    "metrics": [
+      {
+        "value": "99",
+        "label": "Lower in the paper"
+      },
+      {
+        "value": "83",
+        "label": "Below the size cutoff"
+      },
+      {
+        "value": "62",
+        "label": "Below both cutoffs"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Results, page 4. Figure 2C, page 6. SupplementaryFile5.xlsx, Sheet1, A2 to C15225.",
+    "columns": [
+      "Activity",
+      "Paper"
+    ],
+    "rows": [
+      [
+        "Higher",
+        "128"
+      ],
+      [
+        "Lower",
+        "99"
+      ],
+      [
+        "Total",
+        "227"
+      ]
+    ],
+    "note": "The results text gives the two counts. The total is their sum."
+  },
+  "comparisons": [
+    {
+      "id": "yi-2026-stomach-cancer-gene-counts-comparison",
+      "title": "Count each direction separately",
+      "description": "The file counts use the values saved before any spreadsheet recalculation.",
+      "columns": [
+        "Activity",
+        "Paper",
+        "Saved file"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Higher",
+            "128",
+            "162"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Lower",
+            "99",
+            "62"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Total",
+            "227",
+            "224"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Count each direction separately",
+      "expression": "Lower: log2 fold change < -0.585 and adjusted P < 0.05\nHigher: log2 fold change > 0.585 and adjusted P < 0.05"
+    }
+  ],
+  "pythonScript": "paper = [128, 99]\nsaved = [162, 62]\nprint(\"Paper total and saved total\", sum(paper), sum(saved))\nprint(\"Gap before P filter\", paper[1] - 83)\nprint(\"Gap after P filter\", paper[1] - saved[1])\nprint(\"Maximum lower count after recalculation\", saved[1] + 2)",
+  "pythonVerificationStdout": "Paper total and saved total 227 224\nGap before P filter 16\nGap after P filter 37\nMaximum lower count after recalculation 64"
+}

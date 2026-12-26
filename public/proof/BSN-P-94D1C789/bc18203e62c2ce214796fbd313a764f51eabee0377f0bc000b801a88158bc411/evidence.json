@@ -1,0 +1,197 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-26T13:46:27.923Z",
+  "findings": [
+    {
+      "title": "Four files match one continuous sequence",
+      "location": "Figure 3b, page 4. Figures_data/Fig. 3 data, four normalized spectral difference files.",
+      "published": "Four distributions of reconstruction errors for patches on a colour chart.",
+      "required": "One sequence matches all four files without taking spectra as inputs.",
+      "delta": "Four files match one continuous sequence",
+      "printLabel": "Paper reports",
+      "checkLabel": "Numerical replay",
+      "explanation": "The paper uses the size of the errors to judge how much each extra encoder helps. Readers can reproduce the lists numerically without reconstructing any colour patches.",
+      "steps": [
+        "Start the NumPy RandomState generator with seed 1. A seed fixes the order of the draws. Draw 154 positive values from each of four gamma distributions, keeping the generator running between groups.",
+        "Use the shape and scale pairs below in order. Compare each draw with the same line in the corresponding file. Every difference is smaller than 10⁻¹⁴. Seed 2 gives no matches at that precision.",
+        "The paper describes a linear drop of about 0.0032 per added encoder from 4 to 16. The endpoints average 0.00310. The two steps differ. The drop per extra encoder is 0.00659 from 4 to 9, then 0.00061 from 9 to 16."
+      ],
+      "takeaway": "Reference spectra, reconstructed spectra and plotting code would show how the individual colour patches relate to the four lists."
+    }
+  ],
+  "context": {
+    "about": "The paper describes each error as a comparison between the light spectrum of a colour patch and a reconstruction of it. It compares designs using 4, 9, 16 and 25 encoders.",
+    "whatWeChecked": "The paper uses the size of the errors to judge how much each extra encoder helps. Readers can reproduce the lists numerically without reconstructing any colour patches.",
+    "whatStillStands": "The average error falls at every step. A fitted distribution or an illustrative simulation could explain the match. The check covers Figure 3b alone."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/makarenko-2024-imaging-error-series/",
+  "verdict": "One sequence reproduces all 616 values in Figure 3b's files",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Maksim Makarenko, Arturo Burguete-Lopez, Qizhou Wang, Silvio Giancola, Bernard Ghanem, Luca Passone, Andrea Fratalocchi",
+    "title": "Hardware-accelerated integrated optoelectronic platform towards real-time high-resolution hyperspectral video understanding",
+    "journal": "Nature Communications",
+    "pmid": "39147787",
+    "pmcid": "PMC11327253",
+    "doi": "10.1038/s41467-024-51406-6",
+    "year": 2024,
+    "publishedDate": "2024-08-15",
+    "volume": "15",
+    "pages": "7051",
+    "citationCheckedAt": "2026-12-26",
+    "citations": 4,
+    "citationSource": "Europe PMC",
+    "shortCitation": "Makarenko et al. (2024)",
+    "sampleDesign": "Four encoder layouts with 154 error values each.",
+    "software": "NumPy",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11327253/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "2739bc7b8f45239242d0861a1fc88f03a7e0cf188d61c2473bbabacbfd1f637d",
+    "sourceXmlBytes": 137229
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-26T13:46:27.923Z",
+    "pubpeerPostsAtReview": null,
+    "crossref": {
+      "citedByCount": 14,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 16,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4401606968"
+    }
+  },
+  "record": "On 26 December 2026 we found no linked correction or retraction in the Europe PMC and Crossref records we checked. We could not verify PubPeer coverage.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1038/s41467-024-51406-6"
+    ],
+    [
+      "41467_2024_51406_MOESM3_ESM.zip",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC11327253.1/41467_2024_51406_MOESM3_ESM.zip"
+    ],
+    [
+      "Article PDF",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC11327253.1/PMC11327253.1.pdf"
+    ],
+    [
+      "41467_2024_51406_MOESM1_ESM.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC11327253.1/41467_2024_51406_MOESM1_ESM.pdf"
+    ],
+    [
+      "41467_2024_51406_MOESM2_ESM.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC11327253.1/41467_2024_51406_MOESM2_ESM.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2024_51406_MOESM3_ESM.zip": "50f5e6ef50b93074e2c1f2ecef239d2b9535af2746e8b05ef6cd549481ed7949",
+    "PMC11327253.1.xml": "63c0f9a3affaf0cd06dfb38c5ffdd5f10a037a58ce27538ddb32dc86fffeaa21",
+    "PMC11327253.1.pdf": "c0f92bcd22fc87748aec40264324987cf7dac45cfab6dc715e6afd69b9390c37",
+    "41467_2024_51406_MOESM1_ESM.pdf": "5676b9bc89e0e41222859bf78356068043face9cd3d6e36ee39f9a47be4c08e3",
+    "41467_2024_51406_MOESM2_ESM.pdf": "4ed66ff1cc55672736e5d40a21fe2fb2899063806a82897bd50c0b3a9f16c419",
+    "comparison.mp4": "fa38174bffa695d35cdc71c3f9376c3c4c3749db08149f3063bc625781bf1166",
+    "comparison.jpg": "3eca6ef93c59124efb180764b0d414ea061683a9878ab963064045bb33ce6c54",
+    "reproduce.py": "4e710ca801214579cc620a48e510679e9f0371e0d001e5a3074058eee04fb747"
+  },
+  "tldr": {
+    "summary": "An imaging paper compares how well four designs recover colours. One sequence of random draws matches all 616 values in the four error files, in order. The average error still falls with more encoders.",
+    "metrics": [
+      {
+        "value": "616",
+        "label": "Values checked"
+      },
+      {
+        "value": "616",
+        "label": "Matches with seed 1"
+      },
+      {
+        "value": "0",
+        "label": "Matches with seed 2"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Figure 3b, page 4. Figures_data/Fig. 3 data, four normalized spectral difference files.",
+    "columns": [
+      "Encoders",
+      "File mean"
+    ],
+    "rows": [
+      [
+        "4",
+        "0.07775"
+      ],
+      [
+        "9",
+        "0.04480"
+      ],
+      [
+        "16",
+        "0.04055"
+      ],
+      [
+        "25",
+        "0.03780"
+      ]
+    ],
+    "note": "Means calculated from the four source files, rounded to five decimal places."
+  },
+  "comparisons": [
+    {
+      "id": "makarenko-2024-imaging-error-series-comparison",
+      "title": "Compare the four error distributions",
+      "description": "The full script compares each value before rounding. Matching the means alone would be a weaker check.",
+      "columns": [
+        "Encoders",
+        "File mean",
+        "Replay mean"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "4",
+            "0.07775",
+            "0.07775"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "9",
+            "0.04480",
+            "0.04480"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "16",
+            "0.04055",
+            "0.04055"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "25",
+            "0.03780",
+            "0.03780"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Compare the four error distributions",
+      "expression": "Gamma (shape, scale) in file order\n(2.5, 0.03), (2.1, 0.02), (2, 0.02), (1.8, 0.02)\nDrop per added encoder = change in mean / number added"
+    }
+  ],
+  "pythonScript": "means = [0.07775419184784092, 0.0447991625371083,\n         0.04054899157493684, 0.03779723927550066]\ncounts = [4, 9, 16, 25]\nfor a, b in [(0, 1), (1, 2), (0, 2), (2, 3)]:\n    change = (means[a] - means[b]) / (counts[b] - counts[a])\n    print(counts[a], \"to\", counts[b], round(change, 6))",
+  "pythonVerificationStdout": "4 to 9 0.006591\n9 to 16 0.000607\n4 to 16 0.0031\n16 to 25 0.000306"
+}

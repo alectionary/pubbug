@@ -1048,5 +1048,40 @@
     "revision": "c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b",
     "title": "A perfect ranking got a score of zero",
     "lead": "In a five-person example every early event ranked above every later one. Scikit-survival 0.28.0 scored all six comparisons the wrong way when the scores were unsigned integers."
+  },
+  "BSN-P-F608BB23": {
+    "revision": "f322ae72dd4c97dd667fe104cb2083f23f2b5a4bbf1d6ae99283da35dc0fc381",
+    "title": "Twelve points in a yeast study’s source chart can change on recalculation",
+    "lead": "Figure 1f compares a protein signal in yeast with and without an inhibitor. The caption describes three biological repeats per condition. In the accompanying spreadsheet, random-number formulas supply the points for the last two pairs of bars."
+  },
+  "BSN-P-FF8465FC": {
+    "revision": "61f0eeb03195c2c0795475ab3e0fa4d9227b188615ec9e1b464886de1613ebf1",
+    "title": "A stomach cancer study reports 99 genes with lower activity. Only 83 rows clear the first cutoff.",
+    "lead": "The study reports that 128 genes were more active and 99 less active in early-onset stomach cancer than in later-onset disease. Applying the paper’s two cutoffs to the saved spreadsheet gives 162 increases and 62 decreases."
+  },
+  "BSN-P-8F51FF42": {
+    "revision": "944fa2c0b914b982bb29966ed2ce4abd76296bbfab61a8860dca47365395ae7e",
+    "title": "A language survey reports 432 female respondents. Its file lists 388.",
+    "lead": "The study and its download both cover 709 responses, but the counts differ in all three gender categories. A simple scoring method also gives a weaker link between language awareness and communication than the paper reports."
+  },
+  "BSN-P-9F1A53C7": {
+    "revision": "5aeca9aa8039c2e47fa150e303fe02f4a399ac0a00d872ee6a85c75342dbd5ff",
+    "title": "The school survey lists 218 junior high responses. Its data file has 182.",
+    "lead": "The study examines how the link between family resources and learning varies by school stage. Both Table 1 and the downloadable file cover 610 responses, but they divide them differently among the three stages."
+  },
+  "BSN-P-94D1C789": {
+    "revision": "bc18203e62c2ce214796fbd313a764f51eabee0377f0bc000b801a88158bc411",
+    "title": "A random number generator reproduces all 616 values in an imaging comparison",
+    "lead": "Figure 3b compares how well four camera designs reconstruct the spectrum of light from each patch of a colour chart. A short calculation reproduces all four lists of errors in order, without using the chart or any spectra."
+  },
+  "BSN-P-FB5520FC": {
+    "revision": "a86971a049fcfc01279950f2ff99c5d51b4b33ba4b1216d56aa36c44fd1b18f2",
+    "title": "Two random number sequences reproduce all 24 scores in a model check",
+    "lead": "Supplementary Figure S38 asks whether a method for drawing a map of complex data works across different settings. The source file lists 12 scores for each of two datasets. Two sequences of random draws reproduce every score in order without using either dataset."
+  },
+  "BSN-P-F8EFCEDB": {
+    "revision": "8c6d227cdfe1f7cf4a39fc508357e4e086a8987bff81922d245766795577b891",
+    "title": "A protein prediction study reports a distance error below zero",
+    "lead": "Cell G46 in Supplementary Table 5 gives an error of −0.112 angstroms. The study calls this a root mean square deviation, or RMSD. Squaring the differences, averaging them and taking the square root can never give a negative value."
   }
 }
