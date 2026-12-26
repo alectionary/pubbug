@@ -205,6 +205,8 @@
   background: var(--well);
 }
 
+.section h2 {scroll-margin-top: 6rem}
+
 .section {
   margin-top: 38px;
 }
@@ -286,10 +288,6 @@
     text-decoration: none;
   }
 
-  .card:hover .cardArrow {
-    color: var(--ink);
-    transform: translateX(2px);
-  }
 }
 
 .card:active {
@@ -299,20 +297,6 @@
 .card:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 2px;
-}
-
-.cardTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.cardStatus {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
 }
 
 .iconTile {
@@ -328,32 +312,35 @@
   flex-shrink: 0;
 }
 
-.localBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--ok-bg);
-  border: 1px solid var(--ok-line);
-  color: var(--ok);
-  font: 500 11.5px / 1 var(--sans);
-  letter-spacing: -0.005em;
-  white-space: nowrap;
+.page .results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(24px, 5vw, 72px);
 }
 
-.localDot {
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-  background: currentColor;
-  flex-shrink: 0;
+.tool {
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  text-decoration: none;
 }
 
-.cardArrow {
-  color: var(--muted);
-  transition: color 150ms var(--ease), transform 150ms var(--ease);
-  flex-shrink: 0;
+.tool .cardTitle {
+  font-size: 18px;
+  color: var(--green-dark);
+}
+
+.tool:hover .cardTitle {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.tool .cardDesc {
+  font-size: 15px;
+  max-width: 54ch;
+}
+
+@media (max-width: 720px) {
+  .page .results { grid-template-columns: minmax(0, 1fr); }
 }
 
 .cardBody {
@@ -375,10 +362,6 @@
   margin: 0;
   font: 400 13.5px / 1.5 var(--sans);
   color: var(--dim);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .workbenchHead {

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, ChevronDown, Search, Tag, X } from "lucide-react";
+import { ArrowRight, Search, Tag, X } from "lucide-react";
 import {
   ASSESSMENT_SORTS,
   ASSESSMENT_STATE_BADGES,
@@ -33,7 +33,6 @@ type Props = {
 
 const HOME_PAGE_SIZE = 8;
 const FULL_PAGE_SIZE = 20;
-const INITIAL_TAG_LIMIT = 10;
 
 export function AssessmentsExplorer({
   items,
@@ -54,7 +53,6 @@ export function AssessmentsExplorer({
   });
   const [page, setPage] = useState(Math.max(1, initialPage));
   const [homeLimit, setHomeLimit] = useState(HOME_PAGE_SIZE);
-  const [showAllTags, setShowAllTags] = useState(false);
 
   function ensureLoaded() {
     if (!lazySource || loadedItems !== null || fetchRef.current) return;
@@ -125,7 +123,6 @@ export function AssessmentsExplorer({
       ? filtered.slice(0, homeLimit)
       : filtered.slice((safePage - 1) * FULL_PAGE_SIZE, safePage * FULL_PAGE_SIZE);
 
-  const visibleTags = showAllTags ? facets.tags : facets.tags.slice(0, INITIAL_TAG_LIMIT);
   const fullHref = buildAssessmentUrl(query, 1);
   const rangeStart = filteredTotal ? (mode === "home" ? 1 : (safePage - 1) * FULL_PAGE_SIZE + 1) : 0;
   const rangeEnd = mode === "home"
@@ -230,59 +227,23 @@ export function AssessmentsExplorer({
             </div>
 
             <div className={s.facetRows}>
-              <div className={s.chipGroup} role="group" aria-label="Filter by topic">
-                <span className={s.groupLabel}>Topic</span>
-                <button
-                  type="button"
-                  className={s.chip}
-                  aria-pressed={query.topic === ""}
-                  onClick={() => updateQuery({ topic: "" })}
-                >
-                  All
-                </button>
-                {facets.topics
-                  .filter((topic) => topic.count > 0 || query.topic === topic.value)
-                  .map((topic) => (
-                    <button
-                      key={topic.value}
-                      type="button"
-                      className={s.chip}
-                      aria-pressed={query.topic === topic.value}
-                      onClick={() => toggleTopic(topic.value)}
-                    >
-                      {topic.label} <span>{topic.count}</span>
-                    </button>
-                  ))}
-              </div>
-
-              {facets.tags.length > 0 && (
-                <div className={s.chipGroup} role="group" aria-label="Filter by tag">
-                  <span className={s.groupLabel}>Tags</span>
-                  {visibleTags.map((tag) => (
-                    <button
-                      key={tag.value}
-                      type="button"
-                      className={s.chip}
-                      aria-pressed={query.tag.toLowerCase() === tag.value.toLowerCase()}
-                      onClick={() => toggleTag(tag.value)}
-                    >
-                      <Tag size={11} aria-hidden="true" />
-                      {tag.label} <span>{tag.count}</span>
-                    </button>
-                  ))}
-                  {facets.tags.length > INITIAL_TAG_LIMIT && (
-                    <button
-                      type="button"
-                      className={s.moreTagsBtn}
-                      onClick={() => setShowAllTags((prev) => !prev)}
-                    >
-                      {showAllTags ? "Fewer tags" : `All ${facets.tags.length} tags`}
-                    </button>
-                  )}
-                </div>
-              )}
-
               <div className={s.selectGrid}>
+                <label className={s.selectLabel}>
+                  Topic
+                  <select aria-label="Filter by topic" value={query.topic} onChange={event => updateQuery({ topic: event.target.value as AssessmentTopic | "" })}>
+                    <option value="">All topics</option>
+                    {facets.topics.filter(topic => topic.count > 0 || query.topic === topic.value).map(topic =>
+                      <option key={topic.value} value={topic.value}>{topic.label} ({topic.count})</option>
+                    )}
+                  </select>
+                </label>
+                {facets.tags.length > 0 && <label className={s.selectLabel}>
+                  Tag
+                  <select aria-label="Filter by tag" value={query.tag} onChange={event => updateQuery({ tag: event.target.value })}>
+                    <option value="">All tags</option>
+                    {facets.tags.map(tag => <option key={tag.value} value={tag.value}>{tag.label} ({tag.count})</option>)}
+                  </select>
+                </label>}
                 <label className={s.selectLabel}>
                   Submission type
                   <select
@@ -450,6 +411,13 @@ export function AssessmentsExplorer({
 
                   {item.reason && <p className={s.reason}>{item.reason}</p>}
 
+                  {(item.location || item.excerpt) && <p className={s.sourceQuote}>
+                    {item.location && <strong>{item.location}</strong>}
+                    {item.location && item.excerpt ? " · " : ""}
+                    {item.excerpt}
+                  </p>}
+                  {item.next && <p className={s.nextBox}><strong>Next check</strong> {item.next}</p>}
+
                   <div className={s.cardTags}>
                     <button
                       type="button"
@@ -476,31 +444,6 @@ export function AssessmentsExplorer({
                       </button>
                     ))}
                   </div>
-
-                  {(item.next || item.location || item.reason) && (
-                    <details className={s.details}>
-                      <summary>
-                        Next check &amp; evidence details
-                        <ChevronDown size={15} aria-hidden="true" />
-                      </summary>
-                      <div className={s.detailsBody}>
-                        {item.reason && <p className={s.fullReason}>{item.reason}</p>}
-                        {item.next && (
-                          <div className={s.nextBox}>
-                            <b>Next check</b>
-                            {item.next}
-                          </div>
-                        )}
-                        {(item.location || item.excerpt) && (
-                          <p className={s.sourceQuote}>
-                            {item.location && <strong>{item.location}</strong>}
-                            {item.location && item.excerpt ? " — " : ""}
-                            {item.excerpt}
-                          </p>
-                        )}
-                      </div>
-                    </details>
-                  )}
 
                   <div className={s.cardActions}>
                     <a href={item.recordUrl}>

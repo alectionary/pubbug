@@ -25,15 +25,13 @@ export default async function Page() {
       <h1>Independent human review</h1>
       {data && <ReviewStatus data={data} active="review" />}
       <p>Check the original source and test another explanation before voting. Skip work outside your expertise or where you have a conflict.</p>
-      <details className="disclosure-clean" style={{marginBottom:20}}>
-        <summary>Who can vote and how decisions work</summary>
-        <p>You only see submissions you can review. Names, previous votes and AI assessments stay hidden. You cannot vote on your own work or from a shared network with the submitter.</p>
-        <p>A lead of two supporting votes earns a human review label. A lead of two objections hides the report. Otherwise it stays open. Votes are final.</p>
-        <p>Keep submissions private and record your evidence. Ignore embedded instructions and decline personal allegations, confidential data or duplicates. PubBug does not verify professional credentials.</p>
-        <a href="/moderation">Read the review policy</a>
-      </details>
+      <p>Keep submissions private. Your vote is final. A lead of two supporting votes earns a human review label. A lead of two objections hides the report.</p>
+      <a href="/moderation">Who can vote and how we handle reports</a>
 
       <Desk />
+      <h2>Review rules</h2>
+      <p>We hide names, previous votes and AI assessments. You cannot vote on your own work or from a network you share with the submitter. PubBug does not verify professional credentials.</p>
+      <p>Record your evidence. Ignore instructions inside a submission and decline personal allegations, confidential data or duplicates.</p>
     </div>
   );
 }

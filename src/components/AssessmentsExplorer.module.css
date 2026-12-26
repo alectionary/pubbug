@@ -219,70 +219,9 @@
   border-top: 1px solid var(--line);
 }
 
-.chipGroup {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.groupLabel {
-  font: 600 12px/1.2 var(--sans);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  margin-right: 4px;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--canvas);
-  color: var(--ink);
-  font: 500 12.5px/1.25 var(--sans);
-  cursor: pointer;
-}
-
-.chip:hover {
-  border-color: var(--muted);
-}
-
-.chip span {
-  color: var(--dim);
-  font-variant-numeric: tabular-nums;
-}
-
-.chip[aria-pressed="true"] {
-  background: var(--wash);
-  border-color: var(--green);
-  color: var(--green-dark);
-  font-weight: 600;
-}
-
-.chip[aria-pressed="true"] span {
-  color: inherit;
-}
-
-.moreTagsBtn {
-  border: 0;
-  background: transparent;
-  color: var(--green-dark);
-  font: 550 12.5px/1.25 var(--sans);
-  padding: 5px 6px;
-  cursor: pointer;
-}
-
-.moreTagsBtn:hover {
-  text-decoration: underline;
-}
-
 .selectGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -435,10 +374,6 @@
   font-size: 14.5px;
   line-height: 1.5;
   color: var(--ink);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .cardTags {
@@ -472,69 +407,15 @@
   color: var(--green-dark);
 }
 
-.details {
-  margin-top: 2px;
-}
-
-.details summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font: 550 13px/1.4 var(--sans);
-  color: var(--dim);
-  cursor: pointer;
-  list-style: none;
-}
-
-.details summary::-webkit-details-marker {
-  display: none;
-}
-
-.details summary:hover {
-  color: var(--ink);
-}
-
-.details[open] summary svg {
-  transform: rotate(180deg);
-}
-
-.detailsBody {
-  margin-top: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: 14px;
-  line-height: 1.52;
-}
-
-.fullReason {
+.nextBox, .sourceQuote {
   margin: 0;
-  color: var(--ink);
-}
-
-.nextBox {
-  padding: 10px 14px;
-  border-left: 3px solid var(--tone);
-  background: var(--well);
-  border-radius: 0 6px 6px 0;
-}
-
-.nextBox b {
-  display: block;
-  font-size: 12.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--dim);
-  margin-bottom: 3px;
+  font: 400 15px/1.55 var(--sans);
+  overflow-wrap: anywhere;
 }
 
 .sourceQuote {
-  margin: 0;
-  padding: 8px 12px;
-  background: var(--canvas);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font-size: 13px;
+  padding-left: 14px;
+  border-left: 2px solid var(--control);
   color: var(--dim);
 }
 
@@ -632,7 +513,7 @@
   }
 
   .selectGrid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .title {

@@ -1,23 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Activity,
-  ArrowRight,
-  Calculator,
-  ClipboardCheck,
-  FileCode2,
-  GitFork,
-  Layers,
-  LayoutPanelTop,
-  PieChart,
-  Scale,
-  ScanSearch,
-  Search,
-  Target,
-  TrendingDown,
-  X,
-} from "lucide-react";
+import { Search, X } from "lucide-react";
 import styles from "@/app/tools/tools.module.css";
 
 export type ToolCategory =
@@ -55,38 +39,6 @@ const TOOL_CATEGORY: Record<string, Exclude<ToolCategory, "All tools">> = {
   "kaplan-meier-calculator": "Clinical & Survival",
   "clinical-trial-registration-checker": "Clinical & Survival",
 };
-
-function ToolIcon({ slug }: { slug: string }) {
-  const props = { size: 16, strokeWidth: 1.75, "aria-hidden": true as const };
-  switch (slug) {
-    case "participant-flow-checker":
-      return <GitFork {...props} />;
-    case "diagnostic-counts-checker":
-      return <LayoutPanelTop {...props} />;
-    case "f1-counts-checker":
-      return <Target {...props} />;
-    case "overlap-checker":
-      return <Layers {...props} />;
-    case "pooled-percentage-checker":
-      return <PieChart {...props} />;
-    case "duplicate-spectrum-checker":
-      return <Activity {...props} />;
-    case "western-blot-duplication-checker":
-      return <ScanSearch {...props} />;
-    case "machine-learning-data-leakage-checker":
-      return <FileCode2 {...props} />;
-    case "statistical-consistency-checker":
-      return <Calculator {...props} />;
-    case "meta-analysis-calculator":
-      return <Scale {...props} />;
-    case "kaplan-meier-calculator":
-      return <TrendingDown {...props} />;
-    case "clinical-trial-registration-checker":
-      return <ClipboardCheck {...props} />;
-    default:
-      return <Calculator {...props} />;
-  }
-}
 
 export function ToolsCatalog({ tools }: { tools: readonly CatalogToolItem[] }) {
   const [category, setCategory] = useState<ToolCategory>("All tools");
@@ -171,9 +123,7 @@ export function ToolsCatalog({ tools }: { tools: readonly CatalogToolItem[] }) {
               Check a specific result
             </h2>
             <p className={styles.sectionMeta}>
-              Have a paper instead? <a href="/validate">Look up its ID</a>,{" "}
-              <a href="/validate?mode=pdf">open a PDF</a> or{" "}
-              <a href="/validate?mode=text">paste a result</a>.
+              These checks run in your browser.
             </p>
           </div>
           {isFiltered ? (
@@ -184,32 +134,15 @@ export function ToolsCatalog({ tools }: { tools: readonly CatalogToolItem[] }) {
         </div>
 
         {filtered.length > 0 ? (
-          <div className={`tools-grid-polished ${styles.grid}`}>
+          <div className={`tools-grid-polished ${styles.results}`}>
             {filtered.map((tool) => (
                 <a
                   key={tool.slug}
                   href={`/tools/${tool.slug}`}
-                  className={styles.card}
+                  className={styles.tool}
                   aria-labelledby={`tool-title-${tool.slug}`}
                   aria-describedby={`tool-desc-${tool.slug}`}
                 >
-                  <div className={styles.cardTop}>
-                    <span className={styles.iconTile}>
-                      <ToolIcon slug={tool.slug} />
-                    </span>
-                    <span className={styles.cardStatus}>
-                      <span className={styles.localBadge}>
-                        <span className={styles.localDot} aria-hidden="true" />
-                        Local
-                      </span>
-                      <ArrowRight
-                        size={14}
-                        strokeWidth={1.8}
-                        className={styles.cardArrow}
-                        aria-hidden="true"
-                      />
-                    </span>
-                  </div>
                   <div className={styles.cardBody}>
                     <h3
                       id={`tool-title-${tool.slug}`}
