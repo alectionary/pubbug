@@ -210,10 +210,6 @@ export default async function Page({ params }: Props) {
   const note = surveyNotes.find((item) => item.slug === c.slug);
   const hasCitations =
     brief.study.citations !== null && brief.study.citations > 0;
-  const hasTriagePills = Boolean(
-          hasCitations ||
-      brief.study.domainRiskLabel,
-  );
   const hasRichStudyContext = Boolean(
     brief.study.rationale ||
       brief.study.domainRiskLabel ||
@@ -417,13 +413,14 @@ export default async function Page({ params }: Props) {
   const reviewForm = (
     <section id="verify" className="case-pane case-review" aria-label="Review this finding">
       <span id="repeat" aria-hidden="true" />
+      <PrivateNotes taskKey={c.slug} />
       <h2 className="question">{rocket ? "Which rates do the tables report?" : c.question}</h2>
       <p className="review-source">
         <a href={guidedSource} target="_blank" rel="noreferrer">{rocket ? "Guideline, Table 16" : c.location || "Open the source"} ↗</a>
         {rocket && <a href={trial} target="_blank" rel="noreferrer">ROCKET AF, Table 3 ↗</a>}
       </p>
       {c.steps && <p>{c.steps}</p>}
-      <p className="review-privacy">{debate ? "Your draft stays private until you publish. Sign in to post anonymously or under your name." : "Community review is temporarily unavailable."}</p>
+      <p className="review-privacy">{debate ? "Only you can see your draft. Sign in to post under your name or anonymously." : "Community review is temporarily unavailable."}</p>
             {isProofCase && c.pbId ? (
               <Review
                 mapReference={mapReference}
@@ -530,7 +527,7 @@ export default async function Page({ params }: Props) {
           {debate?.label && <aside className="dispute-note">
             <strong>{debate.label}</strong>
             <p>{debate.summary?.agreement || debate.questions.find(q=>q.open)?.wording || "Read the original reports and review history."}</p>
-            <a href="#discussion">Read the discussion ↓</a>
+            <a href="#discussion">Read the discussion →</a>
           </aside>}
           <div className="story-actions">
             <a className="cta" href="#verify">Share your review</a>
@@ -599,12 +596,11 @@ export default async function Page({ params }: Props) {
             <div>Journal action — {bounds.sourceStatus === "corrected" ? "Correction" : bounds.sourceStatus === "retracted" ? "Retraction" : "None recorded"}</div>
             <Correspondence item={c}/>
             {c.publicUpdates?.map((link, index) => <a key={link} href={link}>Public update {index + 1}</a>)}
-            <details>
-              <summary>Publication history and downloads</summary>
+            <div className="publication-history">
             <div>Bunsen’s impact assessment — {bounds.impactWithdrawn ? "Impact statement withdrawn" : bounds.clinicalInterpretation ? "Clinical implications awaiting specialist review" : IMPACT_OUTCOME_LABELS[c.impact.impactOutcome]} {debate?.questions.some(q=>q.subject==="impact" && q.open) && <a href="#discussion">Impact disputed</a>}</div>
             <div><a href={c.publication.archive} download>Download proof and timestamp receipts</a> · <a href={"/api/v1/cases/" + c.caseId + "/packet"}>Case data</a></div>
             {c.history?.map(rev => <a key={rev} href={"/proof/" + c.caseId + "/" + rev + "/record.json"}>Earlier revision {rev.slice(0,10)}</a>)}
-            </details>
+            </div>
           </section>
         )}
 
@@ -804,37 +800,10 @@ export default async function Page({ params }: Props) {
 
             </section>
 
-            <details className="brief-technical">
-              <summary className="brief-technical-summary">
-                <span>
-                  Methods, sources and review criteria
-                  {brief.technical.completenessScore !== null
-                    ? ` · ${brief.technical.completenessScore}/${brief.technical.completenessTotal} checks`
-                    : ""}
-                </span>
-                <span className="brief-technical-score">
-                  {brief.technical.completenessScore !== null
-                    ? `${brief.technical.completenessScore}/${brief.technical.completenessTotal}`
-                    : `${c.investigationPacket.sourceArtifacts.length} artifacts`}
-                </span>
-              </summary>
-
+            <section className="brief-technical">
+              <h2>Methods and review criteria</h2>
               <div className="brief-technical-body">
-        {hasTriagePills && (
-          <div className="case-triage-strip">
-            {hasCitations && brief.study.citations !== null && (
-              <span className="pill brief-citation-pill">
-                {brief.study.citations.toLocaleString()} citations
-              </span>
-            )}
-            {brief.study.domainRiskLabel && (
-              <span className="pill brief-domain-pill">
-                {brief.study.domainRiskLabel}
-              </span>
-            )}
-          </div>
-        )}
-
+                {brief.technical.completenessScore !== null && <p>Evidence checks completed · {brief.technical.completenessScore} of {brief.technical.completenessTotal}</p>}
             {hasRichStudyContext && (
               <section
                 className="brief-act brief-act-study"
@@ -895,13 +864,13 @@ export default async function Page({ params }: Props) {
                       )}
                       {brief.technical.empiricalFpr !== null && (
                         <div className="brief-tech-metric">
-                          <dt>Empirical FPR</dt>
+                          <dt>Observed false positive rate</dt>
                           <dd>{formatFpr(brief.technical.empiricalFpr)}</dd>
                         </div>
                       )}
                       {brief.technical.fprUpper95Ci !== null && (
                         <div className="brief-tech-metric">
-                          <dt>FPR 95% upper CI</dt>
+                          <dt>Upper 95% confidence limit</dt>
                           <dd>{formatFpr(brief.technical.fprUpper95Ci)}</dd>
                         </div>
                       )}
@@ -972,7 +941,7 @@ export default async function Page({ params }: Props) {
 
                 {replayMatch && (
                   <div className="brief-tech-section">
-                    <h3>Bunsen workbook reproducer</h3>
+                    <h3>Repeat the workbook calculation</h3>
                     <p>
                       Calculate independently first. Then inspect{" "}
                       <a href={replayScript} target="_blank" rel="noreferrer">
@@ -997,7 +966,7 @@ export default async function Page({ params }: Props) {
                   <pre>{packetJson}</pre>
                 </details>
               </div>
-            </details>
+            </section>
           </article>
 
           {c.slug === first && <NumericCheck id="figure7a" />}
@@ -1058,7 +1027,6 @@ export default async function Page({ params }: Props) {
                 url={c.canonicalUrl}
               />
               <Copy label="Copy reply for X" value={[revisionLabel(c) || journalLabel(c),bounds.context?.limit || bounds.caution,c.canonicalUrl+"#evidence-record"].filter(Boolean).join("\n")} />
-              <a href={"/api/og/"+encodeURIComponent(c.slug)+"?v="+encodeURIComponent(c.claimRevisionHash || c.status)} download={c.slug+".png"}>Download evidence card</a>
               <Copy label="Copy link" value={c.canonicalUrl} />
 
             </div>
@@ -1083,7 +1051,6 @@ export default async function Page({ params }: Props) {
             </div>
           </div>
 
-          <PrivateNotes taskKey={c.slug} />
         </aside>
       </div>
         </div>

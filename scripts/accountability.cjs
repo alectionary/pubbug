@@ -135,13 +135,13 @@ const inbox = (...args) =>
       assert.ok(!inbox().includes(receipt));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     }
-    await record.getByText("Author response", { exact: true }).click();
+    await record.getByRole("link", { name: "Author response", exact: true }).click();
     await page
       .locator("#compose-comment")
       .getByText(/self-declared author/)
       .waitFor();
     await view("verify");
-    await record.getByText("Appeal", { exact: true }).click();
+    await record.getByRole("link", { name: "Appeal", exact: true }).click();
     assert.match(await page.locator("#compose-comment textarea").first().inputValue(), /^Appeal request/);
     const feed = await (await page.request.get(base + "/api/changes?case=PB-001")).json();
     assert.equal(feed.items.length, 1);

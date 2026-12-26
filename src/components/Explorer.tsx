@@ -183,7 +183,7 @@ function orderScore(c: ExplorerCase): number {
 }
 
 const SHORT_STATUS: Record<CaseStatus, string> = {
-  open: "Awaiting review",
+  open: "Open",
   reproduced: "Match reported",
   disputed: "Disputed",
   overturned: "Overturned",
@@ -959,7 +959,7 @@ export function Explorer({
                     <div className="tracker-meta">
                       {c.doi && <a className="case-source-link" title={c.paperTitle} href={paperLink(c.doi)}>{[c.journal, c.year || null].filter(Boolean).join(" · ") || "Paper record"}</a>}
                       {c.proofMethod && <span>· {methods[c.proofMethod][0]}</span>}
-                      <span>{reviewSummary(c.reviews)}</span>
+                      {(c.status !== "open" || !c.reviews || c.reviews.human > 0 || c.reviews.agentReports > 0) && <span>{reviewSummary(c.reviews)}</span>}
                       {c.origin === "community" && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -1003,7 +1003,7 @@ export function Explorer({
                   <span
                     className={statusPillClass(c.status) + " tracker-status"}
                   >
-                    {statusLabel}
+                    {c.status === "open" && c.reviews && !c.reviews.human && !c.reviews.agentReports ? "Awaiting human review" : statusLabel}
                   </span>
                 </article>
               );

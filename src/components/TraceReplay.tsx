@@ -37,7 +37,7 @@ export function TraceReplay({ trace }: {trace: Trace}) {
       <label>Inspect a {trace.pdf?"vertex":"row"}<input style={{width:"100%"}} type="range" min="0" max={rows.length-1} value={index} onChange={e=>seek(Number(e.target.value))}/></label>
       {point && <p><code>{x}{point.row+shift} = {point.source}</code> · <code>{y}{point.row} = {point.raw}</code> · Difference {point.difference}</p>}
       <p>A match covers only these numbers. It does not explain why they match or whether a conclusion changes.</p>
-      <a href="#review">Report an independent check or challenge ↓</a>
+      <a href="#verify">Share your review →</a>
     </>}
     <details><summary>Source and verification</summary>
       <p>{trace.pdf ? <>Vertices from the <a href={trace.url}>archived paper PDF</a>, in drawing order at matching horizontal positions.</> : <>Selected stored cells from the <a href={trace.url}>publisher workbook</a>. Formulas were not recalculated.</>} Download and check the original file before reporting a reproduction.</p>

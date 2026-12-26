@@ -8,7 +8,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
     const firstPaint = await browser.newPage({javaScriptEnabled:false, viewport:{width:390,height:844}});
     for (const route of ["/ci", "/"]) {
       await firstPaint.goto(base + route, {waitUntil:"load"});
-      const frame = await firstPaint.locator(route === "/" ? "[data-home-checker]" : ".pb-revision").boundingBox();
+      const frame = await firstPaint.locator(route === "/" ? "[data-home=true]" : ".pb-revision").boundingBox();
       assert.ok(frame && frame.x >= 0 && frame.x + frame.width <= 390, route + " manuscript outside phone before hydration " + JSON.stringify(frame));
       assert.equal(await firstPaint.evaluate(() => document.documentElement.scrollWidth), 390, route + " page overflow before hydration");
     }
@@ -55,7 +55,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       assert.ok(await search.isVisible());
       await page.getByRole("heading",{name:"Does the result hold up?"}).waitFor();
       if (local) {
-        const doi = "10.3389/fpsyg.2023.1261955";
+        const doi = "10.1234/isolated-test-unlisted";
         let scans = 0;
         await page.route("**/api/audit",async route=>{
           assert.equal(route.request().postDataJSON().input,doi);

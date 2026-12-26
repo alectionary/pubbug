@@ -213,14 +213,14 @@ function editAndResubmit(e: Entry) {
           agent: e.agent,
         }),
       );
-      location.href = link(e.finding) + "#review";
+      location.href = link(e.finding) + "#verify";
     }
   } catch {
     location.href = e.draft
       ? "/contribute"
       : e.comment
         ? paperLink(e.comment.doi) + "#compose-comment"
-        : link(e.finding) + "#review";
+        : link(e.finding) + "#verify";
   }
 }
 
@@ -1129,7 +1129,7 @@ function Responses({
         number: e.number,
         handle: e.handle,
         created: e.publishedAt || e.created,
-        url: link(e.finding) + "#review",
+        url: link(e.finding) + "#review-" + e.number,
         label: "reviewed your finding",
       })),
   ]

@@ -29,6 +29,16 @@ export function PaperView() {
 export function FindingView() {
   useEffect(() => {
     progress("finding");
+    function markSection() {
+      const current = document.querySelector(":target")?.closest(".case-pane");
+      const id = current?.classList.contains("case-conversation") ? "discussion" : current?.id || "review";
+      for (const link of document.querySelectorAll<HTMLAnchorElement>(".case-primary-actions a")) {
+        if (link.hash === "#" + id) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      }
+    }
+    markSection();
+    window.addEventListener("hashchange", markSection);
     function trackLink(event: MouseEvent) {
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest("a");
@@ -36,7 +46,10 @@ export function FindingView() {
       else if (link?.closest(".case-primary-actions, .result-check") && !["#discussion","#investigation"].includes(link.hash)) progress("evidence_open");
     }
     document.addEventListener("click", trackLink);
-    return () => document.removeEventListener("click", trackLink);
+    return () => {
+      window.removeEventListener("hashchange", markSection);
+      document.removeEventListener("click", trackLink);
+    };
   }, []);
   useEffect(() => {
     const end = document.querySelector(".case-story > :last-child");
@@ -126,7 +139,7 @@ export function Findings({
       return <article key={item.path} className={styles.story}>
       <div className={styles.byline}>
         <span>{[item.journal,item.year || null].filter(Boolean).join(" · ")}</span>
-        {(!live || !item.standing || !item.status.startsWith("Open ·")) && <span>{item.status}</span>}
+        {(!live || !item.standing || !item.open) && <span>{item.status}</span>}
         {cues.length > 0 && <span>{cues.join(" · ")}</span>}
         {opened.has(item.path) && <span style={{color:"var(--dim)",fontWeight:400}}>Read</span>}
       </div>
