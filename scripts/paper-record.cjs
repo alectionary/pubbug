@@ -73,7 +73,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         await page.waitForURL(/\/paper\//,{waitUntil:"networkidle"});
         await page.locator("#compose-comment").waitFor();
         assert.equal(scans,0);
-        stages.length = 0;
+        await expectStages(["paper_open"]);
         await page.goto(base,{waitUntil:"networkidle"});
         await search.fill(doi);
         await page.getByRole("button",{name:"Run checks",exact:true}).click();

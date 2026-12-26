@@ -10,7 +10,7 @@ const { buildFindingBrief } = require("../src/lib/domain/finding-brief.ts");
 
 const doi = "10.1016/j.chemosphere.2024.143319";
 const question = {number:2000, handle:"wren", status:"published", created:50, comment:{
-  doi, kind:"general", body:"Which numbers?", excerpt:"A sample", location:"Table 1", meta:{pmid:"30044858"},
+  doi, kind:"general", body:"Which numbers?", excerpt:"A sample", location:"Table 1", meta:{pmid:"12345678"},
 }};
 const reply = { ...question, number:2001, anonymous:true, handle:"private-handle", publishedAt:80, comment:{
   ...question.comment, replyTo:2000, body:"See the second\n panel <img src=x>", authorDeclared:true, evidenceUrl:"https://example.org/a",
@@ -25,7 +25,7 @@ test("search reaches nested replies, sources, exact phrases, aliases and dated f
   assert.deepEqual(search('"see panel"'),[]);
   assert.deepEqual(search('example.org','sources'),[2001]);
   assert.deepEqual(search('','authors'),[2001]);
-  assert.deepEqual(search('30044858'),[2001,2000]);
+  assert.deepEqual(search('12345678'),[2001,2000]);
   assert.deepEqual(search('@wren'),[2000]);
   assert.deepEqual(search('private-handle'),[]);
   assert.deepEqual(search('https://doi.org/'+doi),[2001,117,2000]);
