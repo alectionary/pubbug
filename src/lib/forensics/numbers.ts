@@ -40,18 +40,50 @@ export function checkNumbers(text: string) {
   }
   scanPercentOfN(text, add);
   for (const m of text.matchAll(
-    /(?<![\d.,-])(\d{1,12}(?:\.\d+)?)\s*[×*]\s*(\d{1,12}(?:\.\d+)?)\s*=\s*(\d{1,12}(?:\.\d+)?)(?![\d,eE])/g,
+    /(?<![\d.,×*-])(\d{1,12}(?:\.\d+)?(?:\s*[×*]\s*\d{1,12}(?:\.\d+)?)+)\s*=\s*(\d{1,12}(?:\.\d+)?)(?![\d,eE])/g,
   )) {
-    const reported = m[3];
-    if (reported === undefined) continue;
-    add(
-      m[0],
-      {
+    const expr = m[1];
+    const reported = m[2];
+    if (expr === undefined || reported === undefined) continue;
+    const factors = expr.split(/\s*[×*]\s*/).map(Number);
+    const [f0, f1, f2] = factors;
+    if (f0 === undefined || f1 === undefined || factors.some((n) => !Number.isFinite(n))) {
+      continue;
+    }
+    let proof: Proof;
+    if (factors.length === 2) {
+      proof = {
         method: "product",
-        inputs: [Number(m[1]), Number(m[2])],
+        inputs: [f0, f1],
         operator: "=",
         reported,
-      },
+      };
+    } else if (factors.length === 3 && f2 !== undefined) {
+      proof = {
+        method: "product3",
+        inputs: [f0, f1, f2],
+        operator: "=",
+        reported,
+      };
+    } else {
+      const lastFactor = factors[factors.length - 1];
+      const headProd = Number(
+        factors
+          .slice(0, -1)
+          .reduce((acc, v) => acc * v, 1)
+          .toPrecision(12),
+      );
+      if (lastFactor === undefined || !Number.isFinite(headProd)) continue;
+      proof = {
+        method: "product",
+        inputs: [headProd, lastFactor],
+        operator: "=",
+        reported,
+      };
+    }
+    add(
+      m[0],
+      proof,
       "Assumes exact input factors, matching units and no omitted power of ten.",
     );
   }

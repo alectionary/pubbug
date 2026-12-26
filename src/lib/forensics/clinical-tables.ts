@@ -74,6 +74,16 @@ const EST_NON_SE_LOCAL_CTX_RE =
   /(?:\bs\.d\.(?![a-z])|\bstandard\s+deviations?\b|\bmean\s*±\s*s\.?d\.?(?![a-z])|±\s*s\.?d\.?(?![a-z])|\b95%\s*ci\b|\bconfidence\s+interval\b|\binterquartile\b|\biqr\b)/i;
 const EST_SE_Z_RE =
   /(?<![\d.])([+-−–]?\d+(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:\.\d+)?)\s*%?(?:(?!±|\+\/-)[^.;\n]){0,90}?\(\s*[Zz]\s*=\s*([+-−–]?\d+(?:\.\d+)?)\s*\)/g;
+const TABLE_EST_HEAD_RE =
+  /^(?:est(?:\.|imate)?|b|unstd\.?\s*b|unstandardized(?:\s+est(?:\.|imate)?)?|std\.?\s*(?:est(?:\.|imate)?|β|beta|all|yx)?|standardi[sz]ed(?:\s+est(?:\.|imate)?)?|coef(?:f(?:\.|icient)?)?|β|beta|loading|slope|γ|gamma|λ|lambda)$/i;
+const TABLE_SE_HEAD_RE =
+  /^(?:s\.?e\.?|std\.?\s*err(?:or|\.)?|standard\s+err(?:or)?)$/i;
+const TABLE_RATIO_HEAD_RE =
+  /^(?:est\.?\s*\/\s*s\.?e\.?|est\s*\/\s*se|b\s*\/\s*s\.?e\.?|z(?:[- ]?(?:val(?:ue)?|stat(?:istic)?|score|ratio))?|t(?:[- ]?(?:val(?:ue)?|stat(?:istic)?|ratio))?|c\.?r\.?|critical\s+ratio|wald\s*z)$/i;
+const TABLE_EXPLICIT_RATIO_HEAD_RE =
+  /^(?:est\.?\s*\/\s*s\.?e\.?|est\s*\/\s*se|b\s*\/\s*s\.?e\.?)$/i;
+const TABLE_EST_SE_STOP_LINE_RE =
+  /^(?:\(?\s*table\s+continues\s*\)?|note[.: ]|notes[.: ]|table\s+[a-z0-9]+|figure\s+[a-z0-9]+|\d{1,4})$/i;
 const PROSE_WORD_NUM: Record<string, number> = {
   zero: 0,
   one: 1,
@@ -2237,6 +2247,24 @@ export function scanTablePointOutsideCi(
           Math.max(roundingHalfStep(m[2]), roundingHalfStep(m[3]));
         const tol = Math.max(0.002, 0.005 * (hi - lo), roundTol + 1e-6);
         if (est >= lo - tol && est <= hi + tol) continue;
+        const priorCellText =
+          cIdx >= 2 ? (row[cIdx - 1] ?? "").trim().replace(/[−–—]/g, "-") : "";
+        const priorEstMatch =
+          beforeMatch.match(/(?:^|[\s;,])([+-]?\d+(?:\.\d+)?)$/) ??
+          priorCellText.match(/^([+-]?\d+(?:\.\d+)?)$/);
+        if (priorEstMatch?.[1] && est > 0) {
+          const priorEst = Number(priorEstMatch[1]);
+          const impliedZ = (hi - lo) / (2 * est);
+          if (
+            Number.isFinite(priorEst) &&
+            priorEst >= lo - tol &&
+            priorEst <= hi + tol &&
+            impliedZ >= 1.55 &&
+            impliedZ <= 2.65
+          ) {
+            continue;
+          }
+        }
         const key = `inl:${tbl.id}:${rIdx}:${cIdx}:${est}:${lo}:${hi}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -4209,6 +4237,394 @@ export function scanEstimateSeZMismatch(text: string): AdvancedFinding[] {
   return findings;
 }
 
+interface ParsedTableNum {
+  value: number;
+  digits: string;
+  raw: string;
+}
+
+function parseTableNumToken(raw: string): ParsedTableNum | null {
+  const trimmed = raw
+    .trim()
+    .replace(/[−–—]/g, "-")
+    .replace(/[*†‡§¶]+$/g, "")
+    .trim();
+  if (!trimmed || /^[.\-—–]+$/.test(trimmed)) return null;
+  if (/^-?(?:\d+,\d{1,2}|0,\d{3})$/.test(trimmed)) return null;
+  const noThousands = trimmed.replace(/(\d),(?=\d{3}(?:\b|\.))/g, "$1");
+  if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(noThousands)) return null;
+  const value = Number(noThousands);
+  if (!Number.isFinite(value)) return null;
+  return {
+    value,
+    digits: noThousands.replace(/^[+-]/, ""),
+    raw: trimmed,
+  };
+}
+
+function detectTableDelimiterMode(line: string): "tab" | "pipe" | "spaces" | null {
+  if (line.includes("\t")) return "tab";
+  const pipeDelimCount = line.match(/(?:^\s*\||\|\s*$|\s\|\s)/g)?.length ?? 0;
+  if (pipeDelimCount >= 2) return "pipe";
+  if (/\S\s{2,}\S/.test(line) && line.trim().split(/\s{2,}/).length >= 3) return "spaces";
+  return null;
+}
+
+function trimTrailingEmptyCells(cells: string[]): string[] {
+  const out = [...cells];
+  while (out.length > 0 && out[out.length - 1] === "") {
+    out.pop();
+  }
+  return out;
+}
+
+interface EstSePanelSpec {
+  estCol: number;
+  seCol: number;
+  ratioCol: number;
+  explicitRatio: boolean;
+  ratioHeader: string;
+  label: string;
+}
+
+function detectEstSePanels(headers: string[]): EstSePanelSpec[] {
+  const panels: EstSePanelSpec[] = [];
+  for (let c = 0; c + 2 < headers.length; c++) {
+    const hEst = (headers[c] ?? "").trim();
+    const hSe = (headers[c + 1] ?? "").trim();
+    const hRatio = (headers[c + 2] ?? "").trim();
+    if (
+      TABLE_EST_HEAD_RE.test(hEst) &&
+      TABLE_SE_HEAD_RE.test(hSe) &&
+      TABLE_RATIO_HEAD_RE.test(hRatio)
+    ) {
+      panels.push({
+        estCol: c,
+        seCol: c + 1,
+        ratioCol: c + 2,
+        explicitRatio: TABLE_EXPLICIT_RATIO_HEAD_RE.test(hRatio),
+        ratioHeader: hRatio,
+        label: "",
+      });
+      c += 2;
+    }
+  }
+  return panels;
+}
+
+export function scanEstimateSeRatioTables(text: string): AdvancedFinding[] {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+
+  let i = 0;
+  while (i < lines.length) {
+    const rawHeader = lines[i] ?? "";
+    const mode = detectTableDelimiterMode(rawHeader);
+    if (!mode) {
+      i++;
+      continue;
+    }
+    const headerCells = trimTrailingEmptyCells(splitDelimitedRow(rawHeader, mode));
+    const panels = detectEstSePanels(headerCells);
+    if (panels.length === 0) {
+      i++;
+      continue;
+    }
+
+    if (i > 0) {
+      const prevLine = lines[i - 1] ?? "";
+      const prevMode = detectTableDelimiterMode(prevLine);
+      const prevCells = prevMode
+        ? trimTrailingEmptyCells(splitDelimitedRow(prevLine, prevMode)).filter(Boolean)
+        : prevLine.includes("\t")
+          ? prevLine.split("\t").map((c) => c.trim()).filter(Boolean)
+          : prevLine.trim().split(/\s{2,}/).map((c) => c.trim()).filter(Boolean);
+      if (
+        prevCells.length === panels.length &&
+        prevCells.every((c) => c.length <= 36 && parseTableNumToken(c) === null)
+      ) {
+        for (let p = 0; p < panels.length; p++) {
+          const panel = panels[p];
+          const label = prevCells[p];
+          if (panel && label) panel.label = label;
+        }
+      }
+    }
+
+    let tableTitle = "";
+    for (let k = Math.max(0, i - 4); k < i; k++) {
+      const cand = (lines[k] ?? "").trim();
+      if (/^table\s+[a-z0-9]/i.test(cand)) {
+        tableTitle = cand.slice(0, 60);
+        break;
+      }
+    }
+
+    const firstPanel = panels[0];
+    const headerOmitsRowLabel = firstPanel !== undefined && firstPanel.estCol === 0;
+
+    interface CollectedRow {
+      rowLabel: string;
+      section: string;
+      cells: string[];
+      shift: number;
+    }
+    const collectedRows: CollectedRow[] = [];
+    let currentSection = "";
+    let nonDataStreak = 0;
+
+    let j = i + 1;
+    while (j < lines.length) {
+      const line = lines[j] ?? "";
+      const trimmed = line.trim();
+      if (!trimmed || TABLE_EST_SE_STOP_LINE_RE.test(trimmed)) {
+        break;
+      }
+
+      const lineMode = detectTableDelimiterMode(line);
+      if (lineMode) {
+        const probeCells = trimTrailingEmptyCells(splitDelimitedRow(line, lineMode));
+        if (detectEstSePanels(probeCells).length > 0) {
+          break;
+        }
+      }
+
+      const matchesDelim =
+        mode === "tab"
+          ? line.includes("\t")
+          : mode === "pipe"
+            ? line.includes("|")
+            : line.trim().split(/\s{2,}/).length >= 2;
+
+      if (!matchesDelim) {
+        if (
+          trimmed.length <= 55 &&
+          !/[.?!]$/.test(trimmed) &&
+          nonDataStreak < 2
+        ) {
+          currentSection = trimmed;
+          nonDataStreak++;
+          j++;
+          continue;
+        }
+        break;
+      }
+
+      const cells = trimTrailingEmptyCells(splitDelimitedRow(line, mode));
+      if (isSeparatorRow(cells)) {
+        j++;
+        continue;
+      }
+      if (cells.length === 1) {
+        const only = cells[0] ?? "";
+        if (only.length <= 55 && !/[.?!]$/.test(only) && nonDataStreak < 2) {
+          currentSection = only;
+          nonDataStreak++;
+          j++;
+          continue;
+        }
+        break;
+      }
+
+      let shift: number | null = null;
+      if (headerOmitsRowLabel && cells.length === headerCells.length + 1) {
+        shift = 1;
+      } else if (cells.length === headerCells.length) {
+        shift = 0;
+      } else if (
+        cells.length === headerCells.length + 1 &&
+        parseTableNumToken(cells[0] ?? "") === null
+      ) {
+        shift = 1;
+      } else if (cells.length === headerCells.length - 1 && !headerOmitsRowLabel) {
+        shift = -1;
+      }
+
+      if (shift === null) {
+        nonDataStreak++;
+        if (nonDataStreak >= 2) break;
+        j++;
+        continue;
+      }
+
+      nonDataStreak = 0;
+      const rawLabel =
+        shift === 1 || !headerOmitsRowLabel ? (cells[0] ?? "").trim() : "";
+      collectedRows.push({
+        rowLabel: rawLabel || `Row ${collectedRows.length + 1}`,
+        section: currentSection,
+        cells,
+        shift,
+      });
+      j++;
+    }
+
+    for (const panel of panels) {
+      interface TestableRow {
+        rowLabel: string;
+        section: string;
+        est: ParsedTableNum;
+        se: ParsedTableNum;
+        ratio: ParsedTableNum;
+        de: number;
+        ds: number;
+        dz: number;
+        estLo: number;
+        estHi: number;
+        seLo: number;
+        seHi: number;
+        zLo: number;
+        zHi: number;
+        pointZ: number;
+        consistentMag: boolean;
+        matchesWaldSq: boolean;
+      }
+      const testable: TestableRow[] = [];
+
+      for (const row of collectedRows) {
+        const eIdx = panel.estCol + row.shift;
+        const sIdx = panel.seCol + row.shift;
+        const rIdx = panel.ratioCol + row.shift;
+        if (
+          eIdx < 0 ||
+          sIdx < 0 ||
+          rIdx < 0 ||
+          eIdx >= row.cells.length ||
+          sIdx >= row.cells.length ||
+          rIdx >= row.cells.length
+        ) {
+          continue;
+        }
+        const est = parseTableNumToken(row.cells[eIdx] ?? "");
+        const se = parseTableNumToken(row.cells[sIdx] ?? "");
+        const ratio = parseTableNumToken(row.cells[rIdx] ?? "");
+        if (!est || !se || !ratio) continue;
+        if (se.value <= 0) continue;
+        if (Math.abs(ratio.value) >= 998.9 && Math.abs(ratio.value) <= 999.1) continue;
+
+        const de = roundingHalfStep(est.digits);
+        const ds = roundingHalfStep(se.digits);
+        const dz = roundingHalfStep(ratio.digits);
+        const estAbs = Math.abs(est.value);
+        const estLo = Math.max(0, estAbs - de);
+        const estHi = estAbs + de;
+        const seLo = se.value - ds;
+        const seHi = se.value + ds;
+        const zLo = estLo / seHi;
+        const zHi = seLo > 0 ? estHi / seLo : Number.POSITIVE_INFINITY;
+        const zAbs = Math.abs(ratio.value);
+        const pointZ = estAbs / se.value;
+
+        const consistentMag = zAbs + dz >= zLo - 0.05 && zAbs - dz <= zHi + 0.05;
+        const matchesWaldSq =
+          ratio.value >= 0 &&
+          ratio.value + dz >= zLo * zLo - 0.1 &&
+          ratio.value - dz <= zHi * zHi + 0.1;
+
+        testable.push({
+          rowLabel: row.rowLabel,
+          section: row.section,
+          est,
+          se,
+          ratio,
+          de,
+          ds,
+          dz,
+          estLo,
+          estHi,
+          seLo,
+          seHi,
+          zLo,
+          zHi,
+          pointZ,
+          consistentMag,
+          matchesWaldSq,
+        });
+      }
+
+      const minRows = panel.explicitRatio ? 2 : 3;
+      const minConsistentShare = panel.explicitRatio ? 0.5 : 0.6;
+      if (testable.length < minRows) continue;
+
+      let consistentCount = 0;
+      let waldOnlyCount = 0;
+      let negRatioCount = 0;
+      let negEstPosRatioCount = 0;
+      for (const r of testable) {
+        if (r.consistentMag) consistentCount++;
+        else if (r.matchesWaldSq) waldOnlyCount++;
+        if (r.ratio.value < -0.05) negRatioCount++;
+        if (r.est.value < -0.05 && r.ratio.value >= 0.5) negEstPosRatioCount++;
+      }
+
+      if (waldOnlyCount > consistentCount) continue;
+      if (consistentCount / testable.length < minConsistentShare) continue;
+      const isUnsignedRatioCol = negRatioCount === 0 && negEstPosRatioCount >= 2;
+
+      for (const r of testable) {
+        if (r.seLo <= 0) continue;
+        const zAbs = Math.abs(r.ratio.value);
+        const estAbs = Math.abs(r.est.value);
+
+        const signFlip =
+          !isUnsignedRatioCol &&
+          r.est.value * r.ratio.value < 0 &&
+          estAbs > 2 * r.de &&
+          zAbs >= 1.0;
+
+        const outsideLow = zAbs + r.dz < r.zLo;
+        const outsideHigh = zAbs - r.dz > r.zHi;
+        const gap = outsideHigh
+          ? zAbs - r.dz - r.zHi
+          : outsideLow
+            ? r.zLo - (zAbs + r.dz)
+            : 0;
+        const relGap = gap / Math.max(1, r.pointZ, zAbs);
+        const magMismatch =
+          Math.max(zAbs, r.pointZ) >= 1.0 && gap >= 0.5 && relGap >= 0.04;
+
+        if (!signFlip && !magMismatch) continue;
+
+        const key = `${r.section}|${r.rowLabel}|${panel.label}|${r.est.raw}|${r.se.raw}|${r.ratio.raw}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+
+        const scopeParts = [
+          tableTitle,
+          panel.label,
+          r.section,
+          r.rowLabel,
+        ].filter(Boolean);
+        const scope = scopeParts.join(" · ").slice(0, 110);
+        const signedPoint = r.est.value / r.se.value;
+
+        findings.push({
+          id: `est-se-tbl-${findings.length + 1}`,
+          detector: "estimate_se_z",
+          label: signFlip
+            ? `Reported ${panel.ratioHeader} sign contradicts Estimate in parameter table`
+            : `Reported ${panel.ratioHeader} incompatible with Estimate / SE in parameter table`,
+          severity:
+            gap >= 1.5 || (signFlip && zAbs >= 1.5) ? "CRITICAL" : "HIGH",
+          excerpt: `${scope}: Estimate = ${r.est.raw}, SE = ${r.se.raw}, ${panel.ratioHeader} = ${r.ratio.raw}`,
+          reported: `Estimate = ${r.est.raw}, SE = ${r.se.raw}, ${panel.ratioHeader} = ${r.ratio.raw}`,
+          computed: `Estimate / SE = ${signedPoint.toFixed(3)} (rounding-feasible |${panel.ratioHeader}| ∈ [${r.zLo.toFixed(2)}, ${r.zHi.toFixed(2)}])`,
+          explanation: signFlip
+            ? `In ${scope}, Estimate = ${r.est.raw} and SE = ${r.se.raw} imply ${panel.ratioHeader} = ${signedPoint.toFixed(3)}, which has the opposite sign from the printed ${panel.ratioHeader} = ${r.ratio.raw} while ${consistentCount}/${testable.length} other rows in this panel obey Estimate / SE.`
+            : `In ${scope}, even allowing full half-ULP rounding on both Estimate (${r.est.raw} ∈ [${r.estLo.toFixed(4)}, ${r.estHi.toFixed(4)}]) and SE (${r.se.raw} ∈ [${r.seLo.toFixed(4)}, ${r.seHi.toFixed(4)}]), |Estimate|/SE must lie in [${r.zLo.toFixed(2)}, ${r.zHi.toFixed(2)}], excluding the printed ${panel.ratioHeader} = ${r.ratio.raw} (gap ${gap.toFixed(2)} beyond rounding bounds; ${consistentCount}/${testable.length} rows in this panel obey Estimate / SE).`,
+          assumption:
+            "Assumes Estimate, SE, and Est/SE (or z/t/C.R.) in this table panel are on the same scale and from the same estimator (e.g., Mplus, lavaan, AMOS, or regression output).",
+        });
+      }
+    }
+
+    i = Math.max(i + 1, j);
+  }
+
+  return findings;
+}
+
 export function scanProseTwoArmPValue(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
@@ -4459,6 +4875,7 @@ export function scanClinicalAndMatrixTables(text: string): {
       : []),
     ...scanProseRatioCiBounds(text),
     ...scanEstimateSeZMismatch(text),
+    ...scanEstimateSeRatioTables(text),
     ...scanProseTwoArmPValue(text),
     ...scanMannWhitneyGrimu(text),
   ];
