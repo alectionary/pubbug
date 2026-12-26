@@ -459,7 +459,6 @@ function scanIcConsistency(text: string): AdvancedFinding[] {
       }
     }
 
-    // Tab/pipe-delimited model-comparison tables with AIC, BIC, and Adjusted BIC (SABIC/aBIC)
     if (/[\t|]/.test(line) && /\bAIC\b/i.test(line) && /\bBIC\b/i.test(line)) {
       const delim = line.includes("\t") ? "\t" : "|";
       const headerCells = line
@@ -494,8 +493,6 @@ function scanIcConsistency(text: string): AdvancedFinding[] {
           if (!Number.isFinite(aic) || !Number.isFinite(bic) || !Number.isFinite(sabic)) continue;
           const rowLabel = (rowCells[0] || `Row ${r - i}`).slice(0, 60);
 
-          // Theorem: SABIC = -2lnL + k*ln((N+2)/24), AIC = -2lnL + 2k, BIC = -2lnL + k*ln(N).
-          // For any integer N >= 1 and BIC - AIC >= 20, |SABIC - AIC| >= 0.012 > 0.005 (even at N=175/176).
           if (bic - aic >= 20 && Math.abs(sabic - aic) <= 0.005) {
             const key = `sabic-eq-aic:${rowLabel}:${aic}:${bic}:${sabic}`;
             if (seen.has(key)) continue;

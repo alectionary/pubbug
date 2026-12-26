@@ -5,7 +5,6 @@ import { require as tsReq } from "./load-engine.mjs";
 const { scanSemFitIndices } = tsReq("../src/lib/forensics/sem-fit.ts");
 
 test("scanSemFit detects Adjusted BIC (SABIC) copy-pasted from AIC and SABIC >= BIC while passing valid SABIC rows", () => {
-  // Brown (2024) Table 5 (p. 26): 4 rows have Adjusted BIC === AIC; Higher Order has valid SABIC
   const brownTable5 = [
     "Table 5",
     "Structural Models Fit Summary – GPCM Models",
@@ -33,7 +32,6 @@ test("scanSemFit detects Adjusted BIC (SABIC) copy-pasted from AIC and SABIC >= 
     "Valid Higher Order SABIC row (19582.663 between 19470.185 and 19830.343) must not be flagged",
   );
 
-  // Also catch impossible SABIC >= BIC
   const invertedTable = [
     "Model\tAIC\tBIC\tSABIC",
     "Model A\t1200.0\t1260.0\t1280.0",
