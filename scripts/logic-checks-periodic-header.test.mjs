@@ -125,3 +125,39 @@ test("duplicate_numeric_row suppresses unlabeled/SD 0.5-step scatter plot axis t
     "Named rows sharing identical values must still be flagged",
   );
 });
+
+test("duplicate_numeric_row suppresses Mplus 999.000 fixed-parameter sentinels and verbatim Mplus/lavaan console listings while preserving real table duplicates", () => {
+  // Mplus fixed-parameter marker rows inside a regular APA table
+  const mplusFixed = [
+    "Table 4. Model Estimates",
+    "ETA1\t1.000\t0.000\t999.000\t999.000",
+    "NUE1\t1.000\t0.000\t999.000\t999.000",
+  ].join("\n");
+  assert.equal(
+    runLogicChecks(mplusFixed).filter((f) => f.detector === "duplicate_numeric_row").length,
+    0,
+    "Mplus 999.000 fixed-parameter sentinel rows must not false-flag duplicate_numeric_row",
+  );
+
+  // Verbatim Mplus / lavaan console appendix followed by a real APA table containing a true copy-paste duplicate
+  const verbatimAndRealTable = [
+    "7.3.2 Scenario 1: Mplus results",
+    "MODEL RESULTS",
+    "X2\t0.700\t0.025\t27.786\t0.000",
+    "X3\t0.700\t0.025\t27.786\t0.000",
+    "7.3.4 Scenario 1: lavaan results",
+    "Estimator\tML",
+    "Optimization method\tNLMINB",
+    "x2\t1.000\t0.064\t15.610\t0.000\t0.700\t0.700",
+    "x3\t1.000\t0.064\t15.610\t0.000\t0.700\t0.700",
+    "Table 9. Empirical cohort results",
+    "Hospital A\t42.18\t11.34\t0.812\t19.45",
+    "Hospital B\t42.18\t11.34\t0.812\t19.45",
+  ].join("\n");
+  const hits = runLogicChecks(verbatimAndRealTable).filter(
+    (f) => f.detector === "duplicate_numeric_row",
+  );
+  assert.equal(hits.length, 1, "Expected 0 hits inside Mplus/lavaan console blocks and 1 hit on Table 9");
+  assert.match(hits[0].excerpt, /Hospital A/);
+  assert.match(hits[0].excerpt, /Hospital B/);
+});
