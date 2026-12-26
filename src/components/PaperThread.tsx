@@ -45,6 +45,7 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
   const [preview, showPreview] = useState(false);
   const [notice, notify] = useState("");
   const [ready, setReady] = useState(false);
+  const [discarding, confirmDiscard] = useState(false);
   const [conflict, setConflict] = useState<IncomingDraft>();
   const input = useRef<HTMLTextAreaElement>(null);
   const { contribution, body, location, excerpt, evidenceUrl, agent, kind } = draft;
@@ -187,6 +188,19 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
         {kind !== "author-response" && <button type="button" disabled={busy} onClick={()=>{edit({kind:"author-response",contribution:""});expand(true);input.current?.focus();}}>Respond as an author</button>}
         <button type="button" disabled={busy} aria-expanded={details} onClick={() => expand(!details)}>{details ? "Hide details" : "Add source or details"}</button>
         </>}
+        {(body || excerpt || evidenceUrl || agent || location !== start) && !discarding && <button type="button" disabled={busy} onClick={()=>confirmDiscard(true)}>Discard draft</button>}
+        {discarding && <>
+          <button type="button" disabled={busy} onClick={()=>{
+            try { sessionStorage.removeItem(key); } catch {}
+            setDraft(empty);
+            confirmDiscard(false);
+            showPreview(false);
+            expand(false);
+            notify("Draft discarded");
+            requestAnimationFrame(()=>input.current?.focus());
+          }}>Confirm discard</button>
+          <button type="button" onClick={()=>confirmDiscard(false)}>Keep writing</button>
+        </>}
         {cancel && <button type="button" disabled={busy} onClick={cancel}>Cancel</button>}
         {notice && <small role="status">{notice}</small>}
         {body.length > 1600 && <small>{2000 - body.length} left</small>}
@@ -200,7 +214,9 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
         </select></label>
         <label>Tool used, if any<input maxLength={60} value={agent} onChange={e => edit({agent:e.target.value})}/></label>
       </fieldset>}
+      {scope && !parent && <p className="thread-private">Only for the editor? <a href="#respond">Send evidence privately</a></p>}
       {kind === "author-response" && <p>You’re posting as a self-declared author. Identify the disputed result, explain what changes and link to a public correction or replacement file. Keep confidential data private.</p>}
+      {comment.body && /[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(body + " " + excerpt) && <p role="status">This draft looks like it includes an email address. Remove it unless you intend to make it public.</p>}
       {comment.body && (invalid ? <p role="alert">{invalid} {(!details || preview) && <button type="button" onClick={()=>{showPreview(false);expand(true);}}>Edit details</button>}</p> :
         <Account body={{comment}} quick={{ label, pending: setBusy, posted: (number, handle) => {
           try { sessionStorage.removeItem(key); } catch {}

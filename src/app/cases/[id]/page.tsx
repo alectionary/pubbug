@@ -353,7 +353,7 @@ export default async function Page({ params }: Props) {
     question: c.question,
     epistemicClass: c.epistemicClass,
     auditKind: c.auditKind,
-    detectorId: c.proofStandard?.calibration?.detectorId,
+    detectorId: brief.technical.detectorId ?? undefined,
     proofMethod: c.proof?.method,
     findingTypes: c.findingTypes,
     evidenceBlockKinds: c.evidenceBlocks.map((b) => b.kind),
@@ -1071,9 +1071,10 @@ export default async function Page({ params }: Props) {
                         Bunsen audit ↗
                       </a>
                     )}
+                    <a href={"/api/cases/" + encodeURIComponent(c.slug)} target="_blank" rel="noreferrer">Evidence JSON ↗</a>
                     {c.investigationPacket.evidenceUrl && (
                       <a href={c.investigationPacket.evidenceUrl} target="_blank" rel="noreferrer">
-                        Evidence JSON ↗
+                        Original evidence ↗
                       </a>
                     )}
                     <a href={"/feed.xml?doi=" + encodeURIComponent(c.doi)}>Follow via RSS</a>

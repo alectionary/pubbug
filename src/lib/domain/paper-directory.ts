@@ -24,6 +24,7 @@ export type PaperRow = {
   journal: string;
   year: number;
   identifiers: string[];
+  citations?: string[];
   questions: string[];
   titles: string[];
   caseIds: string[];
@@ -51,7 +52,9 @@ export function paperDirectory(cases: UnifiedCase[], data: CommunitySnapshot | n
     const primary = c.works.find(w => w.doi?.toLowerCase() === c.doi.toLowerCase());
     add(c.doi, primary?.title || c.paperTitle, primary?.journal || c.journal, primary?.year || c.year, c.pmid || primary?.pmid, c.pmcid || primary?.pmcid);
     for (const w of c.works) {
-      if (w.doi) add(w.doi, w.title || w.doi, w.journal || "", w.year || 0, w.pmid, w.pmcid);
+      if (!w.doi) continue;
+      const row = add(w.doi, w.title || w.doi, w.journal || "", w.year || 0, w.pmid, w.pmcid);
+      if (w.shortCitation && !row.citations?.includes(w.shortCitation)) (row.citations ??= []).push(w.shortCitation);
     }
   }
   for (const c of cases) {
@@ -72,10 +75,11 @@ export function paperDirectory(cases: UnifiedCase[], data: CommunitySnapshot | n
     const row = add(paper.doi, paper.title, paper.journal, paper.year, paper.pmid, paper.pmcid);
     row.observations = paper.notes.map(note => note.location + " · " + note.text);
   }
-  for (const { comment } of data?.comments ?? []) {
+  for (const { comment, status } of data?.comments ?? []) {
+    if (status && status !== "published") continue;
     const id = normalizeIdentifier(comment.doi);
     const key = aliases.get(id.toLowerCase());
-    const row = (key && rows.get(key)) || add(id, comment.meta?.paperTitle || id, comment.meta?.journal || "", comment.meta?.year || 0);
+    const row = (key && rows.get(key)) || add(id, comment.meta?.paperTitle || id, comment.meta?.journal || "", comment.meta?.year || 0, comment.meta?.pmid, comment.meta?.pmcid);
     row.comments++;
   }
   return [...rows.values()].filter(r => r.id).toSorted((a,b) =>
@@ -93,4 +97,16 @@ export function searchIdentifier(raw:string) {
   if (ids.length!==1 || !ids[0]) return direct;
   if (!direct && !link && !/\b(?:doi\s*:|10\.\d{4,9}\/|pmid\s*[:=]|arxiv\s*:)/i.test(text)) return "";
   return ids[0];
+}
+
+const cleanTitle = (s: string) => s.normalize("NFKC").toLowerCase().replace(/\s+/gu, " ").trim().replace(/[.]$/, "");
+
+export function sameTitle(a: string, b: string) {
+  return Boolean(b.trim()) && cleanTitle(a) === cleanTitle(b);
+}
+
+export function directPaper(query: string, rows: PaperRow[], identifier = searchIdentifier(query)) {
+  if (identifier) return rows.find(row => row.identifiers.includes(identifier.toLowerCase()))?.id || identifier;
+  const exact = rows.filter(row => sameTitle(row.title,query) || row.caseIds.some(id => id && id.toLowerCase() === query.trim().toLowerCase()));
+  return exact.length === 1 ? exact[0]?.id : undefined;
 }

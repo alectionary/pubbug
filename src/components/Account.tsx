@@ -244,6 +244,17 @@ export function Account({
   const [anonymous, setAnonymous] = useState(false);
   const [assist,allow]=useState(false);
   const pwId = useId();
+  const nameInput = useRef<HTMLInputElement>(null);
+  function suggestName() {
+    const input = nameInput.current;
+    if (!input) return;
+    const words = ["Cedar","Ash","Aspen","Fennel","Pine","Moss","Birch","Oak","Pear","Iris"];
+    const animals = ["Finch","Swift","Kite","Robin","Hare","Pipit","Wren","Moth","Lark","Otter"];
+    const [first=0,second=0,number=0] = crypto.getRandomValues(new Uint32Array(3));
+    input.value = [words[first % words.length],animals[second % animals.length],1000 + number % 9000].join("");
+    input.focus();
+    input.select();
+  }
   const [user, set] = useState<AccountState>(),
     [localWatch, setLocalWatch] = useState<WatchItem[]>([]),
     [localDrafts, setLocalDrafts] = useState<LocalDraftSummary[]>([]),
@@ -616,7 +627,7 @@ export function Account({
       <button type="button" className="cta" disabled={busy} onClick={() => perform({
         op: anonymous ? "submitAnonymous" : "submit", consent: true, aiReview: false, numeric: false, body, as: handle
       })}>{busy ? "Posting…" : quick.label}</button>
-      <small>{anonymous ? "Public as Anonymous. PubBug keeps the account link." : "Public as @" + handle} · AI checks public comments after posting. <a href="/moderation" target="_blank" rel="noreferrer">How review works</a></small>
+      <small>{anonymous ? "Public as Anonymous. PubBug keeps the account link." : "Public as @" + handle} · Appears immediately as unverified. PubBug sends public evidence to OpenAI for review without account details. Remove identifying details from the text and links. <a href="/privacy#byline" target="_blank" rel="noreferrer">Privacy</a> · <a href="/moderation" target="_blank" rel="noreferrer">How review works</a></small>
       {error && <p role="alert">{error}</p>}
     </div>
   );
@@ -742,6 +753,7 @@ export function Account({
               ? "Use your PubBug name and password."
               : quick ? "No email needed. Save your password. There’s no email reset." : "You can publish anonymously or use a pseudonym. No email or external account needed. Save your password in a password manager. There's no email reset."}
           </p>
+          {quick && <p>Creating an account or signing in won’t post your draft. Next, choose a public name or “Anonymous”. PubBug keeps the account link. <a href="/privacy" target="_blank" rel="noreferrer">Privacy when posting</a></p>}
           <div className="credentials">
             <div className="field-group">
               <label>
@@ -751,12 +763,14 @@ export function Account({
                   autoCapitalize="none"
                   autoComplete="username"
                   name="handle"
+                  ref={nameInput}
                   pattern="[A-Za-z][A-Za-z0-9\-]{2,23}"
                   title="Start with a letter, then use letters, numbers or hyphens."
                   placeholder="e.g. datafinch"
                   maxLength={24}
                 />
               </label>
+              {!login && <button className="run" disabled={busy} type="button" onClick={suggestName}>Suggest a pseudonym</button>}
             </div>
             <div className="field-group">
               <label htmlFor={pwId}>Password</label>

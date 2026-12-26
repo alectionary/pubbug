@@ -4,15 +4,11 @@ import { unifiedCases, type UnifiedCase } from "@/lib/ledger";
 import { items } from "@/lib/registry";
 import { community } from "@/lib/store";
 import { methods, normalizeIdentifier } from "@/lib/proof";
-import { byline, commentKinds, paperLink } from "@/lib/community";
+import { byline } from "@/lib/community";
 
-const xml = (s: string) =>
-  s
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
+import { records } from "@/lib/challenge";
+import { discussionIndex } from "@/lib/domain/discussion-search";
+import { postItem, publisherFeed, rssItem, xml } from "@/lib/domain/discussion-rss";
 
 const toUtcDate = (raw?: string | number | null): string => {
   if (typeof raw === "number") {
@@ -109,6 +105,7 @@ export async function GET(req: NextRequest) {
   const matchesGroup = (group: string) =>
     !normGroup || group.toLowerCase() === normGroup;
 
+  const notices = normGroup || process.env.PUBBUG_LIVE === "0" ? [] : publisherFeed(doiSet,normJournal);
   const communityData = await community().catch(() => null);
   const allCases = unifiedCases(communityData);
   const caseByKey = new Map<string, UnifiedCase>();
@@ -125,14 +122,15 @@ export async function GET(req: NextRequest) {
   const seenCaseIds = new Set<string>();
 
   const communityLinks = (communityData?.queue || [])
-    .filter(({ draft }) => {
+    .filter(({ draft, status }) => {
+      if (status !== "published") return false;
       if (!matchesGroup("Community")) return false;
       if (!matchesId(draft.doi, draft.meta?.pmid, draft.meta?.pmcid))
         return false;
       if (!matchesJournal(draft.meta?.journal || "")) return false;
       return true;
     })
-    .map(({ number, handle, created, draft }) => {
+    .map(({ number, handle, anonymous, created, publishedAt, draft }) => {
       const id = "C-" + number;
       const matched = caseByKey.get(id);
       if (matched) seenCaseIds.add(matched.caseId);
@@ -140,29 +138,21 @@ export async function GET(req: NextRequest) {
       const cat = methods[draft.proof.method][0];
       const title = cat + " · " + (draft.meta?.paperTitle || draft.doi);
       const rev = caseRevision(matched);
-      return `<item><title>${xml(title)}</title><link>${url}</link>${guidTag(url, rev)}<pubDate>${new Date(created).toUTCString()}</pubDate><description>${xml([draft.doi, draft.location, draft.excerpt, draft.assumption, "Reported by " + byline(handle)].join(" · "))}</description></item>`;
+      return `<item><title>${xml(title)}</title><link>${url}</link>${guidTag(url, rev)}<pubDate>${new Date(publishedAt ?? created).toUTCString()}</pubDate><description>${xml([draft.doi, draft.location, draft.excerpt, draft.assumption, "Reported by " + byline(anonymous ? "" : handle)].join(" · "))}</description></item>`;
     });
 
-  const commentLinks = (communityData?.comments || [])
-    .filter(({ comment }) => {
-      if (normGroup) {
-        const groups = groupsByDoi.get(
-          normalizeIdentifier(comment.doi).toLowerCase(),
-        );
-        if (!groups?.has(normGroup)) return false;
-      }
-      if (!matchesId(comment.doi, comment.meta?.pmid, comment.meta?.pmcid))
-        return false;
-      if (!matchesJournal(comment.meta?.journal || "")) return false;
-      return true;
-    })
-    .map(({ number, handle, created, comment }) => {
-      const url =
-        "https://pubbug.org" + paperLink(comment.doi) + "#comment-" + number;
-      const label = commentKinds[comment.kind] || "Comment";
-      const title = label + " · " + (comment.meta?.paperTitle || comment.doi);
-      return `<item><title>${xml(title)}</title><link>${url}</link><guid>${url}</guid><pubDate>${new Date(created).toUTCString()}</pubDate><description>${xml([comment.doi, comment.location, comment.body, "By " + byline(handle)].join(" · "))}</description></item>`;
-    });
+  const publicPosts = communityData ? records(communityData).filter(row => !row.entry.draft) : [];
+  const commentLinks = discussionIndex(publicPosts,allCases,Date.now())
+    .filter(post => {
+      if (normGroup && !groupsByDoi.get(normalizeIdentifier(post.doi).toLowerCase())?.has(normGroup)) return false;
+      if (!matchesJournal(post.journal)) return false;
+      return !doiSet.size || post.identifiers.split(" ").some(id => doiSet.has(id) || doiSet.has(id.replace(/^pmid:/,"")));
+    }).map(post => postItem(post));
+
+  const journalLinks = allCases
+    .filter(c => matchesGroup(c.group) && matchesId(c.doi,c.pmid,c.pmcid) && matchesJournal(c.journal))
+    .flatMap(c => (c.journalEvents || []).map(event => rssItem(c.canonicalUrl, event.kind + " · " + c.paperTitle,
+      event.detail, Date.parse(event.date), [c.caseId,event.kind,event.date,event.revision].join("/"))));
 
   const curatedLinks = [...items]
     .filter((c) => {
@@ -230,7 +220,7 @@ export async function GET(req: NextRequest) {
           : "PubBug findings & discussion";
 
   return new Response(
-    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${xml(feedTitle)}</title><link>https://pubbug.org/</link><description>Reproducible calculations and post-publication peer review on PubBug</description>${[...communityLinks, ...commentLinks, ...questions, ...curatedLinks, ...ledgerLinks].join("")}</channel></rss>`,
+    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${xml(feedTitle)}</title><link>https://pubbug.org/</link><description>Reproducible calculations and post-publication peer review on PubBug</description>${[...commentLinks, ...await notices, ...journalLinks, ...communityLinks, ...questions, ...curatedLinks, ...ledgerLinks].join("")}</channel></rss>`,
     {
       headers: {
         "Content-Type": "application/rss+xml; charset=utf-8",

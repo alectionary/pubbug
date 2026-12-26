@@ -1,0 +1,72 @@
+import type { Hit, Options } from "./discussion-search";
+import { excerpt, filters, searchPath } from "./discussion-search";
+
+const origin = "https://pubbug.org";
+
+export function xml(s: string) {
+  return s.toWellFormed().replace(/\p{Cc}|[\ufffe\uffff]/gu, c => ["\t","\r","\n"].includes(c) ? c : "")
+    .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;").replaceAll("'","&apos;");
+}
+
+export function rssItem(url: string, title: string, detail: string, time: number, id = url) {
+  return '<item><title>' + xml(title) + '</title><link>' + xml(url) + '</link><guid isPermaLink="false">' +
+    xml(id) + '</guid>' + (Number.isFinite(time) ? '<pubDate>' + new Date(time).toUTCString() + '</pubDate>' : '') +
+    '<description>' + xml(xml(detail)) + '</description></item>';
+}
+
+export function postItem(post: Hit) {
+  const title = [post.type,post.disclosure,post.title].filter(Boolean).join(" · ");
+  const detail = [post.name,post.location,excerpt(post.body,[],600),post.source].filter(Boolean).join(" · ");
+  return rssItem(post.url,title,detail,post.date);
+}
+
+export function searchRss(results: Hit[], options: Options) {
+  const title = ["PubBug",filters[options.filter],options.query].filter(Boolean).join(" · ");
+  return '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>' + xml(title) +
+    '</title><link>' + xml(origin + searchPath(options)) + '</link><description>Published contributions on PubBug</description>' +
+    results.slice(0,100).map(postItem).join("") + '</channel></rss>';
+}
+
+type CrossrefRow = {
+  DOI?: string; title?: string[]; "container-title"?: string[];
+  "updated-by"?: {DOI?:string; label?:string; type?:string; updated?:{timestamp?:number}}[];
+};
+
+export function publisherItems(rows: CrossrefRow[], requested: Set<string>, journal: string) {
+  const updates = new Map<string,{date:number; item:string}>();
+  for (const row of rows) {
+    const doi = row.DOI?.toLowerCase();
+    if (!doi || !requested.has(doi) || (journal && !row["container-title"]?.[0]?.toLowerCase().includes(journal))) continue;
+    for (const notice of row["updated-by"] || []) {
+      const id = notice.DOI?.toLowerCase();
+      if (!id || !/^10\.\d{4,9}\/\S+$/u.test(id)) continue;
+      const key = doi + "/notice/" + id;
+      if (updates.has(key)) continue;
+      const date = notice.updated?.timestamp ?? NaN;
+      const title = (notice.label || notice.type || "Publisher update") + " · " + (row.title?.[0] || doi);
+      updates.set(key,{date, item:rssItem("https://doi.org/" + id,title,"Crossref records an update to " + doi + ". Read the notice for its scope.",date,key)});
+    }
+  }
+  return [...updates.values()].toSorted((a,b)=>b.date - a.date).map(update=>update.item);
+}
+
+export async function publisherFeed(ids: Set<string>, journal: string) {
+  const dois = [...ids].filter(id => id.length <= 250 && /^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/iu.test(id));
+  const requests = [];
+  for (let offset=0; offset<dois.length; offset+=20) {
+    const batch = dois.slice(offset,offset+20);
+    const params = new URLSearchParams({filter:batch.map(id=>"doi:"+id).join(","),select:"DOI,updated-by,title,container-title",rows:String(batch.length)});
+    requests.push(fetch("https://api.crossref.org/works?" + params, {
+      headers:{"User-Agent":"PubBug/1 (https://pubbug.org)"}, signal:AbortSignal.timeout(4500), next:{revalidate:3600},
+    }).then(async response=>{
+      if (!response.ok) {
+        await response.body?.cancel();
+        return [];
+      }
+      const payload = await response.json();
+      return publisherItems(payload.message.items,new Set(batch),journal);
+    }).catch(()=>[]));
+  }
+  return (await Promise.all(requests)).flat();
+}
