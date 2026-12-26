@@ -13,6 +13,7 @@ import {
   type EpistemicClass,
 } from "@/lib/ledger";
 import { JsonLd } from "@/components/JsonLd";
+import { ScrollRegion } from "@/components/ScrollRegion";
 import { SyncStatus } from "@/components/SurfaceChrome";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
@@ -293,8 +294,7 @@ export default async function Page() {
           <p><strong>{live.weeklyReviewers ?? "—"}</strong> named accounts posted a verification or challenge in the past seven days. These are posts, not independent confirmations. {live.enrolled ?? "—"} accounts accepted the reviewer terms.</p>
           <p>Each browser event counts once per source, tab and UTC day. Events can come from different tasks. “Direct” includes unknown referrers.</p>
           {!!inactiveChannels.length && <p>No recorded activity from {inactiveChannels.join(", ")}.</p>}
-          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-          {!!activeChannels.length && <div className="worksheet activity-sources" tabIndex={0} role="region" aria-label="Participation by source">
+          {!!activeChannels.length && <ScrollRegion className="worksheet activity-sources" label="Participation by source">
             <table>
               <caption>Activity by referral source</caption>
               <thead>
@@ -318,7 +318,7 @@ export default async function Page() {
                 ))}
               </tbody>
             </table>
-          </div>}
+          </ScrollRegion>}
         </section>
       ) : (
         <section className="card">

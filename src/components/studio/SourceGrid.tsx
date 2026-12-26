@@ -1,16 +1,6 @@
 import type {SourceTable} from "@/lib/studio-tables";
+import { ScrollRegion } from "../ScrollRegion";
 import styles from "./SourceGrid.module.css";
-
-function observeOverflow(target: HTMLDivElement | null) {
-  if (!target) return;
-  const observer = new ResizeObserver(()=>{
-    if (target.scrollWidth > target.clientWidth) target.tabIndex = 0;
-    else target.removeAttribute("tabindex");
-  });
-  observer.observe(target);
-  if (target.firstElementChild) observer.observe(target.firstElementChild);
-  return () => observer.disconnect();
-}
 
 export function SourceGrid({table, compact = false}: {table:SourceTable; compact?:boolean}) {
   const {labels,rows,active,unit} = table;
@@ -29,7 +19,7 @@ export function SourceGrid({table, compact = false}: {table:SourceTable; compact
   const slice = rows.slice(first,first+5);
   return (
     <div className={styles.source}>
-      <div className={styles.wrap} role="region" aria-label="Source values" ref={observeOverflow}>
+      <ScrollRegion className={styles.wrap} label="Source values">
         <table aria-label={location + " and nearby values"}>
           <thead><tr>
             <th scope="col">{unit === "row" ? "Row" : "Line"}</th>
@@ -40,7 +30,7 @@ export function SourceGrid({table, compact = false}: {table:SourceTable; compact
             {columns.map(({id},i)=><td key={id}>{item.cells[i] || "—"}</td>)}
           </tr>)}</tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p>{location} · {rows.length === slice.length ? "All rows shown" : "Showing " + slice.length + " of " + rows.length + " rows"}</p>
     </div>
   );
