@@ -1,0 +1,19 @@
+{
+  "addons": {
+    "discussion@pubbug.org": {
+      "updates": [
+        {
+          "version": "1.0.0",
+          "update_link": "https://pubbug.org/pubbug-zotero.xpi",
+          "update_hash": "sha256:f12fd85bbb48809eaff031e524ab7b61cd6ce49d7e31544fe3eefdc05712e79a",
+          "applications": {
+            "zotero": {
+              "strict_min_version": "11.0",
+              "strict_max_version": "11.*"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
