@@ -28,6 +28,8 @@ async function score(browser,width) {
     await search.fill(text);
     await record.first().waitFor({state:"visible"});
     check("Discovery",name,await record.count()===1 && decodeURIComponent(await record.first().getAttribute("href")).includes(doi));
+    const discuss = page.getByRole("link",{name:/^Ask about this paper/});
+    check("Discuss",name,await discuss.count()===1 && decodeURIComponent(await discuss.getAttribute("href"))==="/paper/"+doi+"?ask=1#compose-comment");
   }
   check("Layout","search",await fit());
   await search.fill(doi);
