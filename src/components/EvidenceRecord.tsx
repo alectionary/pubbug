@@ -1,3 +1,4 @@
+import { currentDurability } from "@/lib/domain/durability";
 import { currentRocket, type ReadingSource } from "@/lib/domain/reading-sources";
 import { Copy } from "./Submit";
 import { onMap } from "@/lib/research-map";
@@ -13,11 +14,20 @@ import { Authorship } from "./Authorship";
 export function RevisionNotice({ item }: { item: UnifiedCase }) {
   const label = revisionLabel(item);
   if (!label) return null;
+  const compact = currentDurability(item) && item.revisionNote;
   return (
     <aside id="revision" className="case-revision">
       <strong>{label}</strong>
-      {item.revisionNote && <p>{item.revisionNote}</p>}
-      <a href="#investigation">See the case history</a>
+      {compact ? (
+        <>
+          <p>We withdrew our inference about intent and responsibility. Five of the 345 pairs also fell outside our original error limit.</p>
+          <details>
+            <summary>Read the full correction</summary>
+            <p>{item.revisionNote}</p>
+          </details>
+        </>
+      ) : item.revisionNote && <p>{item.revisionNote}</p>}
+      <a href="#investigation">{compact ? "Case history" : "See the case history"}</a>
     </aside>
   );
 }

@@ -361,8 +361,8 @@
   },
   "BSN-P-B4A510EA": {
     "revision": "a0afcabed8a6cd77ec6ad7a3720a304c8f07d14e9de80f9e2851de5abe73080f",
-    "title": "Two traces from a 100-hour test move almost in lockstep",
-    "lead": "Figure 6e compares tests at 1,000 and 2,000 mA/cm\u00b2 at the same times. Multiplying one series by a constant and adding a fixed amount puts every prediction within about 0.00000723 of the second series."
+    "title": "Two 100-hour curves share every rise and dip",
+    "lead": "Lu and colleagues tested a device that splits water into hydrogen and oxygen. Figure 6e shows it running at two current levels. Even the small fluctuations match so closely that the chart alone cannot confirm two independent tests."
   },
   "BSN-P-6A6ECFF6": {
     "revision": "a50a826e8f878cf93fda21a886a3a31312ba7295b7d36ea07c504b423a282d81",

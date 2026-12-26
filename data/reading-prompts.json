@@ -776,8 +776,8 @@
   "BSN-P-B4A510EA": {
     "revision": "a0afcabed8a6cd77ec6ad7a3720a304c8f07d14e9de80f9e2851de5abe73080f",
     "field": "Electrochemistry",
-    "place": "Fig. 6e · 100 h AEMWE durability (1,000 vs 2,000 mA/cm²)",
-    "question": "How does the voltage evolve over 100 hours at each current density?"
+    "place": "Figure 6e · Current density over 100 hours",
+    "question": "How does the current density change over time in each of the two curves in Figure 6e?"
   },
   "BSN-P-1231DCDC": {
     "revision": "5cc67f779fad756f66e5aee35e497c7df0805c4a89cdd1cde4340a225b295214",
