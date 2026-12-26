@@ -2328,4 +2328,31 @@ test("Round-10 Fix (Hamilton 2018 & Halonen 2026 patterns): ALL-CAPS TABLE/FIGUR
     osuInv.items.some((i) => i.label === "Figure 2S.1" && i.kind === "figure"),
     `Expected Figure 2S.1 to be indexed, got ${JSON.stringify(osuInv.items)}`,
   );
+
+  // Parenthesized preferred name + M.A.S. suffix (Li 2022) and "Copyrighted by\n<Author>"
+  const liPages = [
+    {
+      pageNumber: 1,
+      text: "Filling Gaps in the Research on IRTree\nBy\nZhaojun (Ivory) Li, M.A., M.A.S.\nThe Ohio State University",
+      lines: [
+        { text: "Filling Gaps in the Research on IRTree", bold: true, fontSize: 16 },
+        { text: "By", bold: false, fontSize: 12 },
+        { text: "Zhaojun (Ivory) Li, M.A., M.A.S.", bold: false, fontSize: 12 },
+        { text: "The Ohio State University", bold: false, fontSize: 12 },
+      ],
+    },
+  ];
+  assert.equal(buildSourceInventory(liPages, { filename: "li-2022.pdf" }).author, "Zhaojun (Ivory) Li");
+  const copyByPages = [
+    {
+      pageNumber: 2,
+      text: "Copyrighted by\nZhaojun Li\n2022",
+      lines: [
+        { text: "Copyrighted by", bold: false, fontSize: 12 },
+        { text: "Zhaojun Li", bold: false, fontSize: 12 },
+        { text: "2022", bold: false, fontSize: 12 },
+      ],
+    },
+  ];
+  assert.equal(buildSourceInventory(copyByPages, { filename: "copy-by.pdf" }).author, "Zhaojun Li");
 });

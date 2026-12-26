@@ -463,7 +463,7 @@ function detectDroppedEquationWarnings(
 }
 
 const DEGREE_SUFFIX_RE =
-  /(?:,\s*(?:M\.?S\.?|M\.?A\.?|M\.?Sc\.?|M\.?Ed\.?|M\.?P\.?H\.?|M\.?Phil\.?|B\.?A\.?|B\.?S\.?|B\.?Sc\.?|Ph\.?D\.?|Ed\.?D\.?|J\.?D\.?|M\.?D\.?))+$/i;
+  /(?:,\s*(?:M\.?A\.?S\.?|M\.?S\.?W\.?|M\.?S\.?|M\.?A\.?|M\.?Sc\.?|M\.?Ed\.?|M\.?P\.?H\.?|M\.?Phil\.?|M\.?B\.?A\.?|M\.?F\.?A\.?|B\.?A\.?|B\.?S\.?|B\.?Sc\.?|Ph\.?D\.?|Psy\.?D\.?|Ed\.?D\.?|J\.?D\.?|M\.?D\.?))+$/i;
 
 function stripDegreeSuffix(raw: string): string {
   return raw.replace(DEGREE_SUFFIX_RE, "").replace(/[,;]+\s*$/, "").trim();
@@ -479,10 +479,11 @@ function isPlausibleAuthorName(raw: string): boolean {
   ) {
     return false;
   }
-  if (!/^[A-Z][A-Za-zÀ-ÖØ-öø-ÿ.'’ -]+$/.test(s)) return false;
-  if (s === s.toUpperCase()) return false;
-  const words = s.split(/\s+/);
-  return words.length >= 2 && words.length <= 6 && !/^(?:by|submitted|under)\b/i.test(s);
+  const cleanForCheck = s.replace(/\s*\([A-Z][A-Za-zÀ-ÖØ-öø-ÿ.'’-]{1,24}\)/g, "").trim();
+  if (!/^[A-Z][A-Za-zÀ-ÖØ-öø-ÿ.'’ -]+$/.test(cleanForCheck)) return false;
+  if (cleanForCheck === cleanForCheck.toUpperCase()) return false;
+  const words = cleanForCheck.split(/\s+/);
+  return words.length >= 2 && words.length <= 6 && !/^(?:by|submitted|under)\b/i.test(cleanForCheck);
 }
 
 function extractTitlePageAuthor(pages: readonly NormalizedPage[]): string | undefined {
@@ -513,8 +514,8 @@ function extractTitlePageAuthor(pages: readonly NormalizedPage[]): string | unde
       if (inlineCopyBy?.[1] && isPlausibleAuthorName(inlineCopyBy[1])) {
         return stripDegreeSuffix(inlineCopyBy[1]);
       }
-      // Pattern 3: "© 2014" followed by author name on next line
-      if (/^(?:©|\(c\)|copyright)\s*(?:19|20)\d{2}\s*$/i.test(line)) {
+      // Pattern 3: "© 2014" or "Copyrighted by" followed by author name on next line
+      if (/^(?:(?:©|\(c\)|copyright)\s*(?:19|20)\d{2}|copyright(?:ed)?\s+by)\s*$/i.test(line)) {
         const next = lines[i + 1] ?? "";
         if (isPlausibleAuthorName(next)) {
           return stripDegreeSuffix(next);
