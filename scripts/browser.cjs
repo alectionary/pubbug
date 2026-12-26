@@ -200,7 +200,9 @@ async function main() {
             "https://pubbug.org/cases/liu-2024-bivo4-esr-lsv-scaling",
           ),
         );
-        await page.locator(".case-primary-actions a[href='#discussion']").click();
+        const discussionLink = page.locator(".case-primary-actions a[href='#discussion']");
+        await discussionLink.click();
+        const previousLabel = await discussionLink.innerText();
         const discussion = page.locator("#discussion");
         await page.locator("#investigation").getByText("Connected research").click();
         await fit();
@@ -223,6 +225,11 @@ async function main() {
         await discussion.getByText("Isolated check of aligned rows for browser test " + width).waitFor();
         const receipt = await page.getByText(/Published #\d+/).innerText();
         await consensus.publish(Number(receipt.match(/#(\d+)/)[1]));
+        await page.waitForFunction(label => {
+          const link = document.querySelector(".case-primary-actions a[href='#discussion']");
+          return link && link.innerText !== label;
+        }, previousLabel);
+        assert.equal(new URL(page.url()).hash, "#discussion");
         await accountPage(page);
         await discussion
           .getByText("Isolated check of aligned rows for browser test " + width)

@@ -38,8 +38,12 @@ export function FindingView() {
         else link.removeAttribute("aria-current");
       }
     }
+    function syncSection() {
+      window.history.replaceState(null, "", window.location.href);
+      markSection();
+    }
     markSection();
-    window.addEventListener("hashchange", markSection);
+    window.addEventListener("hashchange", syncSection);
     function trackLink(event: MouseEvent) {
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest("a");
@@ -50,7 +54,7 @@ export function FindingView() {
     document.addEventListener("click", trackLink);
     document.addEventListener("auxclick", trackLink);
     return () => {
-      window.removeEventListener("hashchange", markSection);
+      window.removeEventListener("hashchange", syncSection);
       document.removeEventListener("click", trackLink);
       document.removeEventListener("auxclick", trackLink);
     };
