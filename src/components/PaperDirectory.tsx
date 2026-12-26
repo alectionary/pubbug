@@ -368,7 +368,10 @@ export function PaperDirectory({
         </div>
         {!blind && trimmedQuery && <div className={styles.tools}>
           <a href={"/discussions/search?q=" + encodeURIComponent(trimmedQuery.slice(0,240))}>Search discussion text →</a>
-          {id && <a href={"/validate?q="+encodeURIComponent(id)}>Run checks</a>}
+          {id && !/^PMC/i.test(id) && <button type="button" onClick={()=>{
+            try { sessionStorage.setItem("pubbug-scan-once",id); } catch {}
+            window.location.assign("/validate?q="+encodeURIComponent(id));
+          }}>Run checks</button>}
         </div>}
         {(blind || results.some(row=>row.questions.length>0)) && <label className={styles.blind}>
           <input type="checkbox" checked={blind} onChange={event=>hideFindings(event.target.checked)}/>
