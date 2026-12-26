@@ -2237,6 +2237,27 @@ export function scanTablePointOutsideCi(
           Math.max(roundingHalfStep(m[2]), roundingHalfStep(m[3]));
         const tol = Math.max(0.002, 0.005 * (hi - lo), roundTol + 1e-6);
         if (est >= lo - tol && est <= hi + tol) continue;
+        // Guard against "Est. | SE | [95% CI]" layouts (merged into one cell or adjacent cells)
+        // where m[1] is the standard error immediately preceding [lo, hi] and the preceding
+        // number is the true point estimate sitting inside [lo, hi] with Wald z ∈ [1.55, 2.65].
+        const priorCellText =
+          cIdx >= 2 ? (row[cIdx - 1] ?? "").trim().replace(/[−–—]/g, "-") : "";
+        const priorEstMatch =
+          beforeMatch.match(/(?:^|[\s;,])([+-]?\d+(?:\.\d+)?)$/) ??
+          priorCellText.match(/^([+-]?\d+(?:\.\d+)?)$/);
+        if (priorEstMatch?.[1] && est > 0) {
+          const priorEst = Number(priorEstMatch[1]);
+          const impliedZ = (hi - lo) / (2 * est);
+          if (
+            Number.isFinite(priorEst) &&
+            priorEst >= lo - tol &&
+            priorEst <= hi + tol &&
+            impliedZ >= 1.55 &&
+            impliedZ <= 2.65
+          ) {
+            continue;
+          }
+        }
         const key = `inl:${tbl.id}:${rIdx}:${cIdx}:${est}:${lo}:${hi}`;
         if (seen.has(key)) continue;
         seen.add(key);
