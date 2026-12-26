@@ -23,9 +23,9 @@ const askBookmark = String.raw`javascript:(()=>{
 })()`.replace(/\n\s*/g, "");
 
 export const metadata = buildMetadata({
-  title: "Chrome extension for PubMed and Google Scholar",
+  title: "PubBug for Zotero, PubMed and Google Scholar",
   description:
-    "Ask about a paper from PubMed, Google Scholar, arXiv or a journal page. Read replies and see checks as you browse. Includes a bookmark for Zotero readers.",
+    "Ask about a paper from PubMed, Google Scholar, arXiv or a journal page. Read replies and see checks as you browse. Match your Zotero library locally.",
   path: "/extension",
   ogImage: {
     url: "/api/og/page-extension",
@@ -82,7 +82,7 @@ export default function Page() {
             Install steps
           </a>
           <a className={styles.subtleLink} href="#zotero">
-            <span>Use Zotero without an extension</span>
+            <span>Get PubBug for Zotero</span>
             <ArrowRight size={14} aria-hidden="true" />
           </a>
         </div>
@@ -179,7 +179,12 @@ export default function Page() {
 
       <div className={styles.infoGrid}>
         <section className={styles.infoCard} id="zotero" aria-labelledby="zotero-heading">
-          <h2 id="zotero-heading">Ask from a paper in Zotero</h2>
+          <h2 id="zotero-heading">See discussions in Zotero 11</h2>
+          <p>Find papers with questions, replies or checks across your library. Open the PubBug section of an item to read recent posts or ask a question.</p>
+          <p><a className="cta" href="/pubbug-zotero.xpi" download><Download size={15} aria-hidden="true"/> Download for Zotero</a></p>
+          <p>In Zotero, open Tools → Plugins. Use the gear menu to install the downloaded file. Right-click a column heading and select PubBug to see counts in the items list.</p>
+          <p>The plugin downloads the public index at startup and once an hour. It matches identifiers on your device. Your library stays in Zotero. Opening a paper or post sends that ID to PubBug.</p>
+          <h3>Prefer a bookmark?</h3>
           <p>
             Copy the bookmarklet below. Create a browser bookmark called <b>Ask PubBug</b> on your bookmarks bar and paste the code into its URL field.
           </p>
