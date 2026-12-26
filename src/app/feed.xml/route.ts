@@ -105,7 +105,7 @@ export async function GET(req: NextRequest) {
   const matchesGroup = (group: string) =>
     !normGroup || group.toLowerCase() === normGroup;
 
-  const notices = normGroup || process.env.PUBBUG_LIVE === "0" ? [] : publisherFeed(doiSet,normJournal);
+  const notices = normGroup || process.env.PUBBUG_LIVE === "0" ? {items:[],incomplete:false} : publisherFeed(doiSet,normJournal);
   const communityData = await community().catch(() => null);
   const allCases = unifiedCases(communityData);
   const caseByKey = new Map<string, UnifiedCase>();
@@ -219,12 +219,21 @@ export async function GET(req: NextRequest) {
           ? "PubBug · " + journalFilter
           : "PubBug findings & discussion";
 
+  const publisher = await notices;
+  const entries = [...commentLinks, ...publisher.items, ...journalLinks, ...communityLinks, ...questions, ...curatedLinks, ...ledgerLinks];
+  const missing = [!communityData && "public posts", publisher.incomplete && "publisher notices"].filter(Boolean);
+  if (missing.length && !entries.length) {
+    return new Response("Updates are temporarily unavailable. Please try again.",{
+      status:503,headers:{"Cache-Control":"no-store","Retry-After":"60"},
+    });
+  }
+  const caution = missing.length ? " Some " + missing.join(" and ") + " may be missing. Try again shortly." : "";
   return new Response(
-    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${xml(feedTitle)}</title><link>https://pubbug.org/</link><description>Reproducible calculations and post-publication peer review on PubBug</description>${[...commentLinks, ...await notices, ...journalLinks, ...communityLinks, ...questions, ...curatedLinks, ...ledgerLinks].join("")}</channel></rss>`,
+    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${xml(feedTitle)}</title><link>https://pubbug.org/</link><description>Reproducible calculations and post-publication peer review on PubBug${caution}</description>${entries.join("")}</channel></rss>`,
     {
       headers: {
         "Content-Type": "application/rss+xml; charset=utf-8",
-        "Cache-Control": "public, s-maxage=300",
+        "Cache-Control": missing.length ? "no-store" : "public, s-maxage=300",
       },
     },
   );

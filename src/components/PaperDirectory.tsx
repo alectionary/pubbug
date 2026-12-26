@@ -212,8 +212,9 @@ export function PaperDirectory({
   const trimmedQuery = query.trim();
   const isReport = publicSource(query) || (!id && (/^https?:\/\//i.test(trimmedQuery) || /[.!?]\s+[A-Z]/.test(trimmedQuery) || /\d+\s+(?:of|out of)\s+\d+\s*\(/i.test(trimmedQuery) || trimmedQuery.length>180) && !results.length);
   const searching = browse || Boolean(query.trim());
+  const knownPaper = Boolean(direct && results.length);
   useEffect(() => {
-    if (!trimmedQuery || trimmedQuery.length < 2 || isReport || blind) {
+    if (!trimmedQuery || trimmedQuery.length < 2 || isReport || blind || knownPaper) {
       return;
     }
     const ctrl = new AbortController();
@@ -245,9 +246,9 @@ export function PaperDirectory({
       window.clearTimeout(timer);
       ctrl.abort();
     };
-  }, [trimmedQuery, isReport, blind]);
+  }, [trimmedQuery, isReport, blind, knownPaper]);
   const activeScanHits =
-    trimmedQuery.length >= 2 && !isReport && !blind && scanHits && scanHits.query === trimmedQuery
+    trimmedQuery.length >= 2 && !isReport && !blind && !knownPaper && scanHits && scanHits.query === trimmedQuery
       ? scanHits
       : null;
   const matchedRowIds = new Set(results.flatMap((row) => row.identifiers));
