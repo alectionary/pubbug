@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import http from "node:http";
 import path from "node:path";
 import test from "node:test";
 import { require } from "./load-engine.mjs";
@@ -98,8 +99,40 @@ test("/api/cases supports pagination and status=unresolved filter", async () => 
 });
 
 test("/api/community?mode=inbox returns a slimmed payload with required inbox fields", async () => {
-  const prevLive = process.env.PUBBUG_LIVE;
-  process.env.PUBBUG_LIVE = "0";
+  const prevUrl = process.env.PUBBUG_STORE_URL;
+  const prevKey = process.env.PUBBUG_STORE_KEY;
+  const server = http.createServer((_req, res) => {
+    res.setHeader("content-type", "application/json");
+    res.end(
+      JSON.stringify({
+        version: "test-v1",
+        entries: [
+          {
+            number: 1,
+            handle: "alice",
+            kind: "comment",
+            status: "published",
+            created: 1700000000000,
+            publishedAt: 1700000000000,
+            comment: {
+              doi: "10.1055/a-2870-7457",
+              kind: "question",
+              location: "Table 1",
+              excerpt: "Very long excerpt text that should not be sent to inbox",
+              body: "Very long comment body that should not be sent to inbox",
+            },
+          },
+        ],
+        people: [{ handle: "alice", created: 1700000000000 }],
+        votes: {},
+        registrations30d: 1,
+      }),
+    );
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  process.env.PUBBUG_STORE_URL = `http://127.0.0.1:${address.port}/`;
+  process.env.PUBBUG_STORE_KEY = "test-inbox-key";
   try {
     const res = await communityRoute.GET(
       new NextRequest("https://pubbug.org/api/community?mode=inbox"),
@@ -107,12 +140,17 @@ test("/api/community?mode=inbox returns a slimmed payload with required inbox fi
     assert.equal(res.status, 200);
     const data = await res.json();
     assert.ok(Array.isArray(data.comments));
+    assert.equal(data.comments.length, 1);
+    assert.equal(data.comments[0].comment.body, undefined);
     assert.ok(Array.isArray(data.reviews));
     assert.ok(Array.isArray(data.updates));
     assert.ok(Array.isArray(data.curatedUpdates));
-    assert.equal(data.queue, undefined);
+    assert.equal(data.reviewQueue, undefined);
   } finally {
-    if (prevLive === undefined) delete process.env.PUBBUG_LIVE;
-    else process.env.PUBBUG_LIVE = prevLive;
+    await new Promise((resolve) => server.close(resolve));
+    if (prevUrl === undefined) delete process.env.PUBBUG_STORE_URL;
+    else process.env.PUBBUG_STORE_URL = prevUrl;
+    if (prevKey === undefined) delete process.env.PUBBUG_STORE_KEY;
+    else process.env.PUBBUG_STORE_KEY = prevKey;
   }
 });
