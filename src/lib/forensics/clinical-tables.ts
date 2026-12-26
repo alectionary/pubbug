@@ -4314,7 +4314,6 @@ export function scanEstimateSeRatioTables(text: string): AdvancedFinding[] {
       continue;
     }
 
-    // Optional group-header line directly above (e.g. "Unstandardized\tStandardized")
     if (i > 0) {
       const prevLine = lines[i - 1] ?? "";
       const prevMode = detectTableDelimiterMode(prevLine);
@@ -4335,7 +4334,6 @@ export function scanEstimateSeRatioTables(text: string): AdvancedFinding[] {
       }
     }
 
-    // Capture a short table title from up to 4 lines above
     let tableTitle = "";
     for (let k = Math.max(0, i - 4); k < i; k++) {
       const cand = (lines[k] ?? "").trim();
@@ -4366,7 +4364,6 @@ export function scanEstimateSeRatioTables(text: string): AdvancedFinding[] {
         break;
       }
 
-      // Stop before a repeated header line so the outer loop handles it cleanly
       const lineMode = detectTableDelimiterMode(line);
       if (lineMode) {
         const probeCells = trimTrailingEmptyCells(splitDelimitedRow(line, lineMode));
@@ -4383,7 +4380,6 @@ export function scanEstimateSeRatioTables(text: string): AdvancedFinding[] {
             : line.trim().split(/\s{2,}/).length >= 2;
 
       if (!matchesDelim) {
-        // Short single-cell section headers inside Mplus/lavaan tables (e.g. "PS BY", "PD ON", "F1")
         if (
           trimmed.length <= 55 &&
           !/[.?!]$/.test(trimmed) &&
@@ -4486,7 +4482,6 @@ export function scanEstimateSeRatioTables(text: string): AdvancedFinding[] {
         const se = parseTableNumToken(row.cells[sIdx] ?? "");
         const ratio = parseTableNumToken(row.cells[rIdx] ?? "");
         if (!est || !se || !ratio) continue;
-        // Skip fixed parameters (SE = 0) and Mplus 999.000 fixed-parameter sentinels
         if (se.value <= 0) continue;
         if (Math.abs(ratio.value) >= 998.9 && Math.abs(ratio.value) <= 999.1) continue;
 

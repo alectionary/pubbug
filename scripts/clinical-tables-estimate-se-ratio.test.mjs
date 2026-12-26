@@ -31,7 +31,6 @@ test("scanEstimateSeRatioTables catches dual-panel Mplus Est/SE transcription er
   assert.match(hits[0].reported, /21\.870/);
   assert.match(hits[0].computed, /31\.333/);
 
-  // Also wired into scanClinicalAndMatrixTables
   const viaWrapper = scanClinicalAndMatrixTables(mplusDualPanel).findings.filter(
     (f) => f.detector === "estimate_se_z",
   );
@@ -54,7 +53,6 @@ test("scanEstimateSeRatioTables catches lavaan single-panel magnitude and sign e
   assert.ok(hits.some((h) => h.excerpt.includes("X4") && /sign/i.test(h.label)));
   assert.ok(hits.some((h) => h.excerpt.includes("X5") && h.severity === "CRITICAL"));
 
-  // Markdown pipe table
   const pipeTable = [
     "| Parameter | Estimate | SE | Est/SE | p |",
     "| --- | --- | --- | --- | --- |",
@@ -66,7 +64,6 @@ test("scanEstimateSeRatioTables catches lavaan single-panel magnitude and sign e
   assert.equal(pipeHits.length, 1);
   assert.match(pipeHits[0].excerpt, /Item 3/);
 
-  // Space-aligned console output
   const spaceTable = [
     "Parameter      Estimate    Std.Err   z-value   P(>|z|)",
     "Item 1         1.100       0.055     20.000    0.000",
@@ -79,7 +76,6 @@ test("scanEstimateSeRatioTables catches lavaan single-panel magnitude and sign e
 });
 
 test("scanEstimateSeRatioTables skips standardized-beta-with-unstandardized-SE, Wald chi2, unsigned |t|, and rounding-feasible rows", () => {
-  // 1. Standardized beta next to unstandardized SE and t (panel consistency gate skips)
   const mixedScale = [
     "Predictor\tβ\tSE\tt\tp",
     "Age\t0.24\t0.04\t2.15\t.032",
@@ -89,7 +85,6 @@ test("scanEstimateSeRatioTables skips standardized-beta-with-unstandardized-SE, 
   ].join("\n");
   assert.equal(scanEstimateSeRatioTables(mixedScale).length, 0);
 
-  // 2. Wald chi-square = (B / SE)^2 placed in a t/z/C.R. column
   const waldSq = [
     "Predictor\tB\tSE\tz\tp",
     "Var1\t0.60\t0.20\t9.00\t.003",
@@ -99,7 +94,6 @@ test("scanEstimateSeRatioTables skips standardized-beta-with-unstandardized-SE, 
   ].join("\n");
   assert.equal(scanEstimateSeRatioTables(waldSq).length, 0);
 
-  // 3. Unsigned |t| column where all negative b have positive |t|
   const unsignedT = [
     "Predictor\tb\tSE\tt\tp",
     "X1\t-0.40\t0.10\t4.00\t.000",
@@ -109,7 +103,6 @@ test("scanEstimateSeRatioTables skips standardized-beta-with-unstandardized-SE, 
   ].join("\n");
   assert.equal(scanEstimateSeRatioTables(unsignedT).length, 0);
 
-  // 4. Rounding-feasible coarse precision and SE = .00 precision floor
   const coarseRounding = [
     "Parameter\tEstimate\tSE\tEst/SE\tp",
     "Item 1\t0.85\t0.03\t30.00\t.000",
