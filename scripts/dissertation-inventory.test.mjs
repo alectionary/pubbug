@@ -2204,4 +2204,64 @@ test("Round-10 Fix (Hamilton 2018 & Halonen 2026 patterns): ALL-CAPS TABLE/FIGUR
     bInv.items.some((i) => i.label === "Appendix E Table 1" && i.chapterId === "appendix-e"),
     `Expected Appendix E Table 1 to be preserved separately, got ${JSON.stringify(bInv.items)}`,
   );
+
+  // Wrapped 2-line TOC continuation entry, numbered References, and multi-study Table 1 restart
+  const multiStudyPages = [
+    {
+      pageNumber: 6,
+      text: [
+        "3.7. Results ......................................................... 28",
+        "3.8. Discussion ...................................................... 35",
+        "4. Study 2: A Practical Guide to SEM Forests in Structural",
+        "Equation Modeling .................................................... 49",
+        "4.1. Abstract ........................................................ 49",
+      ].join("\n"),
+      lines: [
+        { text: "3.7. Results ......................................................... 28", bold: false, fontSize: 11 },
+        { text: "3.8. Discussion ...................................................... 35", bold: false, fontSize: 11 },
+        { text: "4. Study 2: A Practical Guide to SEM Forests in Structural", bold: true, fontSize: 11 },
+        { text: "Equation Modeling .................................................... 49", bold: false, fontSize: 11 },
+        { text: "4.1. Abstract ........................................................ 49", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 23,
+      text: "3. Study 1: Simulation Evaluation\nTable 1\nSimulation Design Conditions\nN\tBias",
+      lines: [
+        { text: "3. Study 1: Simulation Evaluation", bold: true, fontSize: 14 },
+        { text: "Table 1", bold: false, fontSize: 11 },
+        { text: "Simulation Design Conditions", bold: false, fontSize: 11 },
+        { text: "N\tBias", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 56,
+      text: "4. Study 2: Practical Guide\nTable 1\nModel Fit Comparison Across Five Models\nCFI\tRMSEA",
+      lines: [
+        { text: "4. Study 2: Practical Guide", bold: true, fontSize: 14 },
+        { text: "Table 1", bold: false, fontSize: 11 },
+        { text: "Model Fit Comparison Across Five Models", bold: false, fontSize: 11 },
+        { text: "CFI\tRMSEA", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 89,
+      text: "6. References for the General Introduction and Conclusions\nBollen, K. A. (1989).",
+      lines: [
+        { text: "6. References for the General Introduction and Conclusions", bold: true, fontSize: 14 },
+        { text: "Bollen, K. A. (1989).", bold: false, fontSize: 11 },
+      ],
+    },
+  ];
+  const mInv = buildSourceInventory(multiStudyPages, { filename: "multi-study.pdf" });
+  assert.deepEqual(
+    mInv.chapters.map((c) => [c.id, c.skipProseAudit]),
+    [
+      ["section-3", false],
+      ["section-4", false],
+      ["references", true],
+    ],
+  );
+  assert.ok(mInv.items.some((i) => i.label === "Table 1" && i.chapterId === "section-3"));
+  assert.ok(mInv.items.some((i) => i.label === "Ch. 4 Table 1" && i.chapterId === "section-4"));
 });

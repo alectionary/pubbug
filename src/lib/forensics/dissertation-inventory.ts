@@ -598,7 +598,7 @@ const PROSE_WRAP_PREV_END_RE =
   /(?:\b(?:in|see|from|of|by|to|on|at|with|and|or|as|for|into|under|above|below|shown|presented|reported|summarized|summarised|listed|displayed|illustrated|depicted|given|provided|found|comparing|between|than|vs\.?)\s*$|[,;(]\s*$)/i;
 const APPENDIX_TABLE_CAPTION_RE = /^\s*Appendix\s+([A-Z](?:\.\d+)?|\d+)\.\s+([A-Z].{8,})$/;
 const REFERENCES_HEADING_RE =
-  /^\s*(?:#{1,3}\s+)?(?:References|Bibliography|Works\s+Cited)\s*$/i;
+  /^\s*(?:#{1,3}\s+)?(?:\d{1,2}\.?\s+)?(?:References|Bibliography|Works\s+Cited)(?:\s+(?:for|of)\s+[A-Za-z0-9 ,&'-]{3,70})?\s*$/i;
 const APPENDICES_HEADING_RE = /^\s*(?:#{1,3}\s+)?Appendices\s*$/i;
 const RAW_TEX_SIGNAL_RE = /\\(?:begin\{|caption(?:\[|\{|of\{))/;
 const TEX_FLOAT_ENV_RE =
@@ -1704,7 +1704,12 @@ export function segmentDissertationChapters(
     for (let i = 0; i < page.lines.length; i++) {
       const line = page.lines[i];
       if (!line) continue;
-      if (dotLeaderBlock && DOT_LEADER_LINE_RE.test(line.text)) {
+      const nextLineText = page.lines[i + 1]?.text;
+      if (
+        dotLeaderBlock &&
+        (DOT_LEADER_LINE_RE.test(line.text) ||
+          (nextLineText !== undefined && DOT_LEADER_LINE_RE.test(nextLineText)))
+      ) {
         if (current) {
           current.endPage = page.pageNumber;
         }
@@ -2144,14 +2149,24 @@ export function buildSourceInventory(
       const existingBase = found.get(label);
       if (
         existingBase &&
-        chapterId?.startsWith("appendix-") &&
+        chapterId &&
         existingBase.chapterId &&
         existingBase.chapterId !== chapterId &&
         existingBase.title.toLowerCase().slice(0, 24) !== title.toLowerCase().slice(0, 24)
       ) {
         const chObj = chapterSummaries.find((c) => c.id === chapterId);
-        const appNum = chObj?.number && chObj.number !== "all" ? ` ${chObj.number}` : "";
-        effectiveLabel = `Appendix${appNum} ${label}`;
+        if (chapterId.startsWith("appendix-")) {
+          const appNum = chObj?.number && chObj.number !== "all" ? ` ${chObj.number}` : "";
+          effectiveLabel = `Appendix${appNum} ${label}`;
+        } else if (score >= 2 && chObj?.number) {
+          const prefix =
+            chObj.kind === "paper"
+              ? `Paper ${chObj.number}`
+              : chObj.kind === "study"
+                ? `Study ${chObj.number}`
+                : `Ch. ${chObj.number}`;
+          effectiveLabel = `${prefix} ${label}`;
+        }
       }
 
       const prior = found.get(effectiveLabel);
