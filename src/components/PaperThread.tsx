@@ -93,8 +93,8 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
   }
 
   const importDraft = useEffectEvent((value: IncomingDraft) => {
-    if ((value.body && body) || (value.excerpt && excerpt) || busy) setConflict(value);
-    else edit({body: value.body || body, excerpt: value.excerpt || excerpt});
+    if ((value.body && body) || (value.excerpt && excerpt) || (value.source && evidenceUrl) || busy) setConflict(value);
+    else edit({body: value.body || body, excerpt: value.excerpt || excerpt, evidenceUrl: value.source || evidenceUrl});
     showPreview(false);
     if (value.excerpt) expand(true);
     consumed();
@@ -150,7 +150,7 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
         <strong>You already have a draft here.</strong>
         <p>{conflict.excerpt}</p><p>{conflict.body}</p>
         <button type="button" disabled={busy} onClick={()=>{
-          edit({body:conflict.body || body, excerpt:conflict.excerpt || excerpt});
+          edit({body:conflict.body || body, excerpt:conflict.excerpt || excerpt, evidenceUrl:conflict.source || evidenceUrl});
           setConflict(undefined);
         }}>Use incoming {conflict.body ? "draft" : "quote"}</button>
         <button type="button" onClick={()=>setConflict(undefined)}>Keep mine</button>
@@ -230,6 +230,8 @@ export function PaperThread(thread: Thread) {
   const [issue, warn] = useState("");
   const [watching, setWatching] = useState(false);
   const [watchHandle, setWatchHandle] = useState("");
+  const [watchBusy, setWatchBusy] = useState(false);
+  const [watchError, setWatchError] = useState("");
   const [watchTitle, setWatchTitle] = useState("");
   const saved = new Set(thread.initialComments.map(c => c.number));
   const comments = [...thread.initialComments, ...added.filter(c => !saved.has(c.number))];
@@ -244,28 +246,19 @@ export function PaperThread(thread: Thread) {
       window.removeEventListener(watchKey, sync);
     };
   }, [thread.doi]);
-  function toggleWatch() {
-    if (!thread.doi) return;
+  async function toggleWatch() {
+    if (!thread.doi || watchBusy) return;
     const title = watchTitle || thread.doi;
-    if (watching) {
-      try {
-        storeWatches(readWatches().filter(x => !samePaper(x.doi, thread.doi)));
-      } catch {}
-      setWatching(false);
-      if (watchHandle) {
-        void api({ op: "unwatch", as: watchHandle, doi: thread.doi }).catch(() => {});
-      }
-    } else {
-      try {
-        const list = readWatches();
-        if (!list.some(x => samePaper(x.doi, thread.doi))) {
-          storeWatches([{ doi: thread.doi, title, created: Date.now() }, ...list]);
-        }
-      } catch {}
-      setWatching(true);
-      if (watchHandle) {
-        void api({ op: "watch", as: watchHandle, doi: thread.doi, title }).catch(() => {});
-      }
+    setWatchBusy(true);
+    setWatchError("");
+    try {
+      if (watchHandle) await api({ op: watching ? "unwatch" : "watch", as: watchHandle, doi: thread.doi, title });
+      const others = readWatches().filter(x => !samePaper(x.doi, thread.doi));
+      storeWatches(watching ? others : [{ doi: thread.doi, title, created: Date.now() }, ...others]);
+    } catch {
+      setWatchError("Couldn’t update your watchlist. Check My papers before trying again.");
+    } finally {
+      setWatchBusy(false);
     }
   }
   const {roots, children, hits, descendants, ids} = discussionTree(comments, filter, query, order);
@@ -383,13 +376,14 @@ export function PaperThread(thread: Thread) {
     {added.length > 0 && (
       <div className="thread-options" role="status">
         <small>
-          Published #{added.at(-1)?.number} · {comments.length === 1 ? "1st community note on this paper" : `Joins ${comments.length - 1} ${comments.length - 1 === 1 ? "note" : "notes"} on this paper`}
+          <a href={"#comment-" + added.at(-1)?.number}>Published #{added.at(-1)?.number}</a>
         </small>
         {thread.doi && (
-          <button type="button" onClick={toggleWatch}>
+          <button type="button" disabled={watchBusy} onClick={toggleWatch}>
             {watching ? "Watching for replies · Unwatch" : "Watch for replies"}
           </button>
         )}
+        {watchError && <small>{watchError}</small>}
       </div>
     )}
     {roots.map(item=>render(item))}
