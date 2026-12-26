@@ -2094,14 +2094,15 @@ export function buildSourceInventory(
       const number = m[2];
       const rest = (m[3] ?? "").trim();
 
+      const captionStartRe = /^(?:[A-Z]|[a-z]-[A-Za-z]|[α-ωΑ-Ω])/;
       if (DOT_LEADER_LINE_RE.test(line)) continue;
       if (TRAILING_PAGE_NUM_RE.test(line) && !bold) continue;
       if (rest && isProseVerbLead(rest) && !bold) continue;
-      if (rest && !/^[A-Z]/.test(rest) && !bold) continue;
+      if (rest && !captionStartRe.test(rest) && !bold) continue;
 
       const nextLine = page.lines[k + 1];
       if (!bold && !rest) {
-        if (!nextLine || !/^[A-Z]/.test(nextLine.text) || isProseVerbLead(nextLine.text)) {
+        if (!nextLine || !captionStartRe.test(nextLine.text) || isProseVerbLead(nextLine.text)) {
           continue;
         }
       }
