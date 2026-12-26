@@ -18,7 +18,7 @@ function observeOverflow(target: HTMLDivElement | null) {
 
 export function ScrollRegion({ label, className, children }: {
   label: string;
-  className: string;
+  className: string | undefined;
   children: ReactNode;
 }) {
   return (
