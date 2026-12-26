@@ -2437,4 +2437,20 @@ test("segmentDissertationChapters recognizes large-font bold numbered Appendix c
       ["references", "References", 274],
     ],
   );
+
+  // Numbered subsection headings (e.g. '4.1 Introduction') must not be joined onto chapter titles
+  const subPages = [
+    {
+      pageNumber: 82,
+      text: "CHAPTER 4\nSOFT-LABEL MEMORIZATION-GENERALIZATION\n4.1 Introduction\nBody text.",
+      lines: [
+        { text: "CHAPTER 4", bold: true, fontSize: 16 },
+        { text: "SOFT-LABEL MEMORIZATION-GENERALIZATION", bold: true, fontSize: 16 },
+        { text: "4.1 Introduction", bold: true, fontSize: 14 },
+        { text: "Body text.", bold: false, fontSize: 12 },
+      ],
+    },
+  ];
+  const subSegs = segmentDissertationChapters(subPages);
+  assert.equal(subSegs[0]?.title, "Chapter 4: SOFT-LABEL MEMORIZATION-GENERALIZATION");
 });
