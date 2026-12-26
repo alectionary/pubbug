@@ -12,7 +12,7 @@ const { chromium } = require("playwright");
       const page = await browser.newPage({viewport:{width,height:844}});
       await page.setExtraHTTPHeaders({"x-real-ip":"192.0.2." + (width === 390 ? 65 : 66)});
       page.setDefaultTimeout(30000);
-      await page.goto(base + "/cases/PB-007",{waitUntil:"networkidle"});
+      await page.goto(base + "/cases/PB-007#discussion",{waitUntil:"networkidle"});
       const thread = page.locator("#discussion");
       const editor = thread.getByLabel("Add a comment");
       const root = "Which row? " + width;

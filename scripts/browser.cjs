@@ -190,6 +190,7 @@ async function main() {
         await page.locator(".check-row h3 a").click();
         await page.waitForLoadState("networkidle");
         await fit();
+        await page.locator('.case-primary-actions a[href="#case-evidence"]').click();
         await page.getByRole("button", { name: "Invite a reviewer" }).click();
         const invite = await page.evaluate(() =>
           navigator.clipboard.readText(),
@@ -291,9 +292,11 @@ async function main() {
       await page.waitForURL(/\/paper\//);
       await page.goBack({ waitUntil: "networkidle" });
       await comfort.locator("h3 a").click();
+      await page.getByText("Run the calculation",{exact:true}).first().click();
       await page.locator(".math-check").getByText("98.1 or 100.0", { exact: true }).waitFor();
       await fit();
-      await page.getByText("Write a verification or challenge").waitFor();
+      await page.locator('.case-primary-actions a[href="#verify"]').click();
+      await page.getByLabel("Independent calculation").waitFor();
       await page.waitForLoadState("networkidle");
       await page
         .getByLabel("Independent calculation")

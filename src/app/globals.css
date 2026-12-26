@@ -35,20 +35,20 @@
 }
 
 :root {
-  --ink: #09090b;
-  --dim: #52525b;
-  --muted: #63636b;
-  --canvas: #fdfdfc;
+  --ink: #162322;
+  --dim: #485b58;
+  --muted: #596a67;
+  --canvas: #fbfaf7;
   --surface: #ffffff;
-  --line: #e4e4e7;
-  --well: #f4f4f5;
-  --control: #d4d4d8;
-  --green: #2563eb;
-  --green-dark: #1d4ed8;
-  --wash: #eff6ff;
-  --action: #18181b;
+  --line: #dfe3dd;
+  --well: #f0f3ef;
+  --control: #c5cfc9;
+  --green: #096c63;
+  --green-dark: #075e56;
+  --wash: #e5f3ee;
+  --action: #134f48;
   --action-ink: #ffffff;
-  --action-hover: #27272a;
+  --action-hover: #0c403b;
   --amber: #92400e;
   --amber-bg: #fffbeb;
   --amber-line: #fde68a;
@@ -74,20 +74,20 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --ink: #f4f4f5;
-    --dim: #a1a1aa;
-    --muted: #8f8f99;
-    --canvas: #09090b;
-    --surface: #111113;
-    --line: #232327;
-    --well: #18181b;
-    --control: #323238;
-    --green: #60a5fa;
-    --green-dark: #3b82f6;
-    --wash: #141c2e;
-    --action: #f4f4f5;
-    --action-ink: #09090b;
-    --action-hover: #ffffff;
+    --ink: #f2f4ef;
+    --dim: #b2beb9;
+    --muted: #9babA6;
+    --canvas: #111716;
+    --surface: #18201e;
+    --line: #303b37;
+    --well: #1e2926;
+    --control: #45534f;
+    --green: #86d5bf;
+    --green-dark: #95dcc7;
+    --wash: #203b34;
+    --action: #a4e1ce;
+    --action-ink: #111716;
+    --action-hover: #c1efdf;
     --amber: #fbbf24;
     --amber-bg: #1f1910;
     --amber-line: #423318;
@@ -108,7 +108,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 ::selection {
@@ -155,9 +155,7 @@ header {
   top: 0;
   z-index: 40;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--canvas) 90%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--canvas);
 }
 
 nav,
@@ -9409,7 +9407,7 @@ button.idea-tag.active {
 }
 
 @media (min-width: 390px) and (max-width: 760px) {
-  nav > a.nav-main[href="/map"]:not(.cta) { display:inline-flex; padding-inline:4px }
+  header nav { gap: 8px }
 }
 
 @media (min-width: 390px) and (max-width: 440px) {

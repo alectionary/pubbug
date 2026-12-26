@@ -692,9 +692,9 @@
   "BSN-P-EE25C8D0": {
     "revision": "e3a6cd2999061dcebc7c4b470d353989713bb6c0c8337782a4ed63e4a10523ec",
     "paragraphs": [
-      "Of the 7,111 people who took rivaroxaban, 55 had a bleed inside the skull. Divide 55 by 7,111 and round to one decimal place. That gives 0.8%. For warfarin, 84 of 7,125 people had a bleed, or 1.2%.",
-      "To calculate a rate, the researchers counted how long they followed each person. Two people followed for six months each contribute one patient-year.",
-      "Read as yearly figures, the guideline numbers suggest a gap of 0.4 bleeds per 100 patient-years. The trial reports a gap of 0.2 (0.7 minus 0.5). Rivaroxaban had the lower rate either way."
+      "In the rivaroxaban group, 55 of 7,111 patients had a bleed inside the skull. That’s 0.8%. In the warfarin group, 84 of 7,125 patients did, or 1.2%.",
+      "The next column in the trial accounts for how long the researchers followed each patient. Two people followed for six months each contribute one patient-year.",
+      "Read as yearly rates, the guideline figures suggest a difference of 0.4 bleeds per 100 patient-years. The trial’s rates give a difference of 0.2 (0.7 minus 0.5). Both comparisons put rivaroxaban lower."
     ]
   },
   "BSN-P-DECC0C7E": {

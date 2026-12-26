@@ -8,7 +8,7 @@ import { NAV_MENU_GROUPS, type SurfacePillar } from "@/lib/domain/surface-archit
 import { repo } from "@/lib/proof";
 
 const icons = { ledger: BookOpen, workbench: FileCheck2, community: Users, infrastructure: Bot };
-const primary = [["/", "Discover"], ["/scans", "Scans"], ["/assessments", "Assessments"], ["/map", "Map"], ["/studio", "Investigate"], ["/?following=1", "Following"]] as const;
+const primary = [["/", "Find a paper"], ["/cases", "Findings"], ["/scans", "Scans"], ["/tools", "Tools"], ["/?following=1", "Following"]] as const;
 
 export function Nav() {
   return <Suspense fallback={<Navigation search="" />}><CurrentNavigation /></Suspense>;
@@ -116,7 +116,7 @@ function Navigation({search}: {search: string}) {
           <ChevronDown size={14} className="nav-chevron" aria-hidden="true" />
         </summary>
         <div className="nav-menu-panel">
-          <div className="nav-shortcuts">{primary.map(([href,label]) => navLink(href,label))}</div>
+          {!terms.length && <div className="nav-shortcuts">{primary.map(([href,label]) => navLink(href,label))}</div>}
           <div className="nav-finder">
             <input type="search" aria-label="Filter menu links" placeholder="Find a tool or page" value={filter}
               onChange={event => setFilter(event.target.value)} />
@@ -128,7 +128,7 @@ function Navigation({search}: {search: string}) {
               </a>)}
             </div>}
           </div>
-          {NAV_MENU_GROUPS.map(({title,pillar,items}) => {
+          {!terms.length && NAV_MENU_GROUPS.map(({title,pillar,items}) => {
             const Icon = icons[pillar];
             const active = expanded === pillar;
             const label = <><Icon size={17} strokeWidth={1.8} aria-hidden="true"/>{title}</>;

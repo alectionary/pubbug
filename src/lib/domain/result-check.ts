@@ -34,6 +34,14 @@ export function reviewStanding(c: UnifiedCase, data?: CommunitySnapshot | null) 
   return { human, automated, independent, agentReports };
 }
 
+export function reviewSummary(standing: ReturnType<typeof reviewStanding>) {
+  if (!standing) return "Review status unavailable";
+  if (standing.independent) return "Independently reproduced by people";
+  if (standing.human) return "Human review recorded · No independent reproduction";
+  if (standing.agentReports) return "AI-assisted report · No human review recorded";
+  return "No human review recorded";
+}
+
 export function reviewLine(standing: ReturnType<typeof reviewStanding>) {
   if (!standing) return "Review data unavailable";
   return [

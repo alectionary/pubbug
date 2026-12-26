@@ -486,22 +486,119 @@
 #evidence-record #interpretation {scroll-margin-top: 5rem}
 #author-replies {margin-block: 6px 12px; scroll-margin-top: 5rem}
 
-.rocket, .rocket-response {scroll-margin-top: 84px; min-width: 0}
-.rocket h2, .rocket-response h2 {font: 500 clamp(24px, 4vw, 32px)/1.15 var(--serif); margin: 0 0 10px}
-.rocket p {font: 400 17px/1.5 var(--sans); margin: 0}
-.rocket table {width:100%; border-collapse:collapse; margin:16px 0; font: 500 clamp(14px, 2vw, 17px)/1.4 var(--sans); font-variant-numeric:tabular-nums}
-.rocket th, .rocket td {padding: 10px 5px; border-bottom:1px solid var(--line); text-align:right; white-space:normal; overflow-wrap:normal}
-.rocket th {font-size:clamp(12px, 3.4vw, 15px); text-transform:none; letter-spacing:normal}
-.rocket tr th:first-child {text-align:left}
-.rocket small {display:block; color:var(--dim); font-size:.92em; font-weight:400}
-.rocket tbody tr:last-child {background:color-mix(in srgb,var(--green-dark) 8%,transparent); font-weight:650}
-.rocket .actions {justify-content:space-between}
-.rocket-response {border-top:1px solid var(--line); padding-block:20px}
-.rocket-response #evidence {border:0; background:none; box-shadow:none; padding:0; margin:12px 0}
-@media (max-width:500px) {
-  .rocket-response #evidence > .actions {display:grid; grid-template-columns:minmax(0,1fr)}
-  .rocket th, .rocket td {padding-inline:2px}
+.case-shell, .case-shell #evidence-record {scroll-margin-top: 100px}
+.case-heading, .case-article, .case-review, .case-conversation, .source-info {
+  max-width: 720px;
+  margin-inline: auto;
 }
-.rocket-response .actions button {white-space:normal; height:auto; min-height:44px}
-.rocket-response > p {margin:8px 0}
-.rocket-response details {margin-top:12px}
+.case-heading h1 {
+  margin: 20px 0 16px;
+  font: 500 clamp(34px, 4.7vw, 56px)/1.04 var(--serif);
+  letter-spacing: -.032em;
+  text-wrap: pretty;
+}
+.case-byline, .case-topics, .source-heading, .story-actions, .review-source {
+  display:flex;
+  align-items:center;
+  gap:8px 18px;
+  flex-wrap:wrap;
+  color:var(--dim);
+  font:500 14px/1.5 var(--sans);
+}
+.case-byline a {color:inherit; text-decoration:none}
+.case-byline .case-back {color:var(--green-dark); font-weight:600}
+.case-byline .pill {font:550 13px/1.35 var(--sans); background:none; padding:0; border:none}
+.case-byline a:hover {text-decoration:underline}
+.case-shell .case-primary-actions {
+  width:100%;
+  margin:0;
+  padding:0;
+  border-bottom:1px solid var(--control);
+  gap:clamp(16px,3vw,32px);
+  flex-wrap:nowrap;
+}
+.case-primary-actions a[href] {
+  padding:12px 0;
+  border-radius:0;
+  color:var(--dim);
+  background:none;
+  text-decoration:none;
+  font-size:15px;
+  line-height:1.4;
+  border-bottom:2px solid transparent;
+  margin-bottom:-1px;
+}
+.case-primary-actions a[href]:hover {color:var(--ink);border-color:var(--control)}
+.case-pane {min-width:0; padding-top:28px; scroll-margin-top:144px}
+.case-pane :where([id]) {scroll-margin-top:96px}
+@supports selector(:has(:target)) {
+  .case-shell .case-pane:not(.case-article) {display:none}
+  .case-shell:has(.case-pane:not(.case-article):target, .case-pane:not(.case-article) :target) .case-article {display:none}
+  .case-shell .case-pane.case-pane:is(:target,:has(:target)) {display:block}
+  .case-shell:not(:has(.case-pane:not(.case-article):target, .case-pane:not(.case-article) :target)) .case-primary-actions a[href="#review"],
+  .case-shell:has(.case-review:target, .case-review :target) .case-primary-actions a[href="#verify"],
+  .case-shell:has(.case-sources:target, .case-sources :target) .case-primary-actions a[href="#case-evidence"],
+  .case-shell:has(.case-conversation :target) .case-primary-actions a[href="#discussion"] {
+    color:var(--green-dark);
+    border-color:currentColor;
+    font-weight:650;
+  }
+}
+.case-story .case-lead {font:400 clamp(18px,2vw,21px)/1.52 var(--sans); color:var(--ink); text-wrap:pretty; margin:0 0 28px}
+.case-story .case-body {font:400 clamp(20px,1.9vw,22px)/1.58 var(--serif); margin:28px 0 16px; max-width:62ch}
+.case-story h2, .case-review h2, .source-heading h2, .case-conversation h2 {
+  display:block;
+  font:550 clamp(25px,3vw,32px)/1.2 var(--serif);
+  letter-spacing:-.02em;
+  margin:0 0 12px;
+}
+.story-caution, .story-limit, .story-reference, .review-privacy {font:400 16px/1.62 var(--sans); color:var(--dim)}
+.story-caution {border-inline-start:3px solid var(--control); padding-inline-start:16px; margin:22px 0}
+.story-limit {margin:36px 0 26px}
+.story-limit h2 {color:var(--ink)}
+.story-reference {display:grid; gap:4px; padding:20px 0; border-top:1px solid var(--line); font-size:15px}
+.story-reference a {font-weight:550; text-decoration:none}
+.story-reference a:hover {text-decoration:underline}
+.story-actions {gap:12px; margin:16px 0}
+.story-actions button {white-space:normal; height:auto}
+.story-evidence > * {max-width:100%; min-width:0}
+.source-heading {justify-content:space-between}
+.case-topics {margin:10px 0 24px}
+.case-review #evidence {border:none; box-shadow:none; padding:0; background:none}
+.case-review > .question {color:var(--ink); padding:0; border:none; background:none}
+.case-review .actions button {height:auto; min-height:44px; white-space:normal}
+.case-review #evidence > .actions:has(> button[aria-pressed]) {display:grid; gap:8px; grid-template-columns:minmax(0,1fr)}
+.case-review #evidence > .actions button[aria-pressed] {justify-content:start; text-align:left; padding:14px 18px}
+.case-review #evidence > .actions button[aria-pressed]::before {content:""; width:14px; height:14px; border:1.5px solid currentColor; flex-shrink:0; border-radius:50%}
+.case-review #evidence > .actions button[aria-pressed=true]::before {background:currentColor; box-shadow:inset 0 0 0 3px var(--action)}
+.story-history {border-top:1px solid var(--line); margin-top:32px; padding:24px 0}
+.rocket {margin:26px 0 32px; font-family:var(--sans)}
+.rocket table {width:100%; border-collapse:separate; border-spacing:0; margin:0; font-variant-numeric:tabular-nums}
+.rocket caption {font:600 16px/1.4 var(--sans); text-align:left; padding-bottom:12px}
+.rocket th, .rocket td {text-align:right; padding:12px 16px; color:var(--ink); border:none; border-bottom:1px solid var(--line); white-space:normal; overflow-wrap:normal; letter-spacing:normal; text-transform:none; line-height:1.3}
+.rocket th:first-child {text-align:left; width:45%}
+.rocket thead th {font-size:14px; font-weight:500; color:var(--dim); background:var(--well)}
+.rocket thead th:first-child {border-top-left-radius:9px}
+.rocket thead th:last-child {border-top-right-radius:9px}
+.rocket tbody th {font-size:16px; font-weight:600}
+.rocket td {font-size:clamp(18px,2.4vw,25px); font-weight:500}
+.rocket small {display:block; font-size:14px; color:var(--dim); font-weight:400; margin-top:3px}
+.rocket tbody tr:last-child > * {background:var(--wash); color:var(--green-dark); border:none; font-weight:650}
+.rocket tbody tr:last-child th {border-bottom-left-radius:9px}
+.rocket tbody tr:last-child td:last-child {border-bottom-right-radius:9px}
+.rocket figcaption {display:flex; gap:4px 20px; flex-wrap:wrap; padding-block:12px; font-size:14px}
+.rocket figcaption a {color:var(--dim); text-decoration-color:var(--control)}
+@media(max-width:600px) {
+  .case-heading h1 {margin:14px 0 6px}
+  .case-byline {font-size:13px; gap:4px 12px}
+  .case-shell .case-primary-actions {justify-content:space-between; gap:5px}
+  .case-primary-actions a[href] {font-size:clamp(12px,3.55vw,14px)}
+  .case-pane {padding-top:20px}
+  .case-story .case-lead {margin-bottom:20px}
+  .rocket {margin:16px 0 24px}
+  .rocket th, .rocket td {padding:10px 6px}
+  .rocket th:first-child {width:auto}
+  .rocket thead th, .rocket small {font-size:clamp(12px,3.2vw,14px)}
+  .rocket tbody th {font-size:14px}
+  .rocket figcaption {font-size:13px; justify-content:space-between; gap:8px}
+}

@@ -40,23 +40,29 @@ const inbox = (...args) =>
       console.log(path, await page.locator("h1").first().innerText());
     }
     const record = page.locator("#evidence-record");
+    const view = async hash => page.locator(`.case-primary-actions a[href="#${hash}"]`).click();
+    await view("discussion");
     await record.getByText("Challenge", { exact: true }).click();
     assert.equal(
       await page.locator('#verify select:has(option[value="Challenge"])').first().inputValue(),
       "Challenge",
     );
+    await view("discussion");
     await record.getByText("Reproduce", { exact: true }).click();
     assert.equal(
       await page.locator('#verify select:has(option[value="Challenge"])').first().inputValue(),
       "Verify",
     );
+    await view("discussion");
     await record.getByText("Explain", { exact: true }).click();
     assert.equal(
       await page.locator('#compose-comment select[aria-label="Contribution"]').inputValue(),
       "explanation",
     );
-    await record.locator("#interpretation summary").click();
+    await view("review");
+    await record.locator("#interpretation h2").waitFor();
     await record.getByText(/corrected 420,000/).waitFor();
+    await view("verify");
     await record.locator("#reliance summary").click();
     await record.getByLabel("I used a number").check();
     await record.getByLabel("Original estimate").fill("0.3");
@@ -134,6 +140,7 @@ const inbox = (...args) =>
       .locator("#compose-comment")
       .getByText(/self-declared author/)
       .waitFor();
+    await view("verify");
     await record.getByText("Appeal", { exact: true }).click();
     assert.match(await page.locator("#compose-comment textarea").first().inputValue(), /^Appeal request/);
     const feed = await (await page.request.get(base + "/api/changes?case=PB-001")).json();
