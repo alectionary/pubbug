@@ -1,3 +1,5 @@
+import { questionActivity } from "./question-watch";
+import type { PublishedComment } from "./discussion";
 import type { Hit, Options } from "./discussion-search";
 import { excerpt, filters, searchPath } from "./discussion-search";
 
@@ -26,6 +28,18 @@ export function searchRss(results: Hit[], options: Options) {
   return '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>' + xml(title) +
     '</title><link>' + xml(origin + searchPath(options)) + '</link><description>Published contributions on PubBug</description>' +
     results.slice(0,100).map(postItem).join("") + '</channel></rss>';
+}
+
+export function threadRss(number: number, posts: PublishedComment[], index: Hit[], now: number) {
+  const {posts: visible, updates} = questionActivity([{number, since:0, read:[]}],posts,now);
+  const root = index.find(post => post.number === number);
+  if (!root || !visible.has(number)) return null;
+  const replies = new Set(updates.map(update => update.post.number));
+  const items = index.filter(row => replies.has(row.number)).slice(0,99);
+  const title = "PubBug #" + number + " · " + excerpt(root.body,[],100);
+  return '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>' + xml(title) +
+    '</title><link>' + xml(root.url) + '</link><description>Original post and the latest public replies on this thread</description>' +
+    [...items,root].map(postItem).join("") + '</channel></rss>';
 }
 
 type CrossrefRow = {

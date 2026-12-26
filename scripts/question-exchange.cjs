@@ -20,6 +20,8 @@ module.exports = async function exchange(page, base, root, post, width) {
     assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
     await reader.goto(base+url.pathname+url.search,{waitUntil:"networkidle"});
     assert.equal(await reader.locator("h1").first().innerText(),root);
+    const feed = await reader.getByRole("link",{name:"Thread RSS"}).getAttribute("href");
+    assert.equal(feed,url.pathname+"/feed.xml");
     await reader.getByRole("link",{name:"Reply to this post"}).click();
     const composer = reader.locator("#compose-comment");
     const reply = "Table 5 gives the total for all rows, including the final group. " + width;
@@ -41,7 +43,13 @@ module.exports = async function exchange(page, base, root, post, width) {
       throw error;
     });
     await page.locator("#questions").getByText("New reply",{exact:true}).first().waitFor();
-    console.log(width,"public question, distinct reader reply, discussion filters and local alert passed");
+    assert.equal(await questions.getByRole("link",{name:/RSS for discussion/}).getAttribute("href"),feed);
+    const rss = await reader.request.get(base+feed);
+    assert.equal(rss.status(),200);
+    assert.match(rss.headers()["content-type"],/application\/rss\+xml/);
+    const xml = await rss.text();
+    assert.ok(xml.includes(root) && xml.includes(reply));
+    console.log(width,"public question, distinct reader reply, filters, local alert and thread RSS passed");
   } finally {
     await reader.close();
   }

@@ -186,7 +186,7 @@ export default async function Page({ params }: Props) {
             year: item?.year || e.comment?.meta?.year || e.draft?.meta?.year,
             comments: replies.map((reply) => ({
               id: reply.number,
-              author: byline(reply.handle),
+              author: byline(reply.anonymous ? "" : reply.handle),
               body: reply.comment.body,
               created: reply.created,
             })),
@@ -212,6 +212,7 @@ export default async function Page({ params }: Props) {
             <a href="#compose-comment">Reply to this post</a>
             <QuestionWatch number={e.number}/>
             <QuestionShare note={e.comment} published={e.number}/>
+            <a href={"/records/" + e.number + "/feed.xml"}>Thread RSS</a>
           </div>}
           {item && hasAuthorReply(item,data) && <a href={item.canonicalPath+"#author-replies"}>Read the author response · self-declared</a>}
           <div className={s.byline}>

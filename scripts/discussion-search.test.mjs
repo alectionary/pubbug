@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { require } from "./load-engine.mjs";
 const { discussionIndex, searchOptions, searchPosts, searchPath, excerpt } = require("../src/lib/domain/discussion-search.ts");
 const { directPaper } = require("../src/lib/domain/paper-directory.ts");
-const { publisherItems, searchRss } = require("../src/lib/domain/discussion-rss.ts");
+const { publisherItems, searchRss, threadRss } = require("../src/lib/domain/discussion-rss.ts");
 const { records } = require("../src/lib/challenge.ts");
 const { STATIC_CASES } = require("../src/lib/ledger.ts");
 const { buildFindingBrief } = require("../src/lib/domain/finding-brief.ts");
@@ -77,4 +77,20 @@ test("workbook calibration needs a workbook in the reader evidence",()=>{
     assert.equal(technical.calibrationStatus,null);
     assert.equal(buildFindingBrief({...item,investigationPacket:{...item.investigationPacket,sourceArtifacts:[{name:"source.xlsx"}]}}).technical.detectorId,"supp_xlsx_affine_clone");
   }
+});
+
+test("thread feeds include only a visible root and its public descendants on the same paper",()=>{
+  const more = [...data.comments,
+    {...reply,number:2004,created:85,publishedAt:85,comment:{...reply.comment,replyTo:2001}},
+    {...reply,number:2005,comment:{...reply.comment,doi:"10.1000/unrelated"}},
+    {...reply,number:2006,comment:{...reply.comment,replyTo:2002}},
+    {...question,number:2007},
+  ];
+  const all = discussionIndex(records({...data,comments:more}),STATIC_CASES,100);
+  const feed = threadRss(2000,more,all,100);
+  assert.match(feed,/<link>https:\/\/pubbug.org\/records\/2000<\/link>/);
+  assert.deepEqual(Array.from(feed.matchAll(/<item>.*?<link>.*?records\/(\d+)</g),r=>r[1]),["2004","2001","2000"]);
+  assert.doesNotMatch(feed,/private-handle|<img/);
+  assert.equal(threadRss(2002,more,all,100),null);
+  assert.equal(threadRss(2003,more,all,100),null);
 });

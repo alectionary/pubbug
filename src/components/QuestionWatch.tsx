@@ -53,7 +53,7 @@ export function QuestionWatch({ number }: { number: number }) {
     </button>
     {removing ? <button className={styles.toggle} type="button" onClick={() => setConfirm(0)}>Cancel</button> : null}
     {saved && following && !removing ? <span role="status" className={styles.note}>
-      Saved in this browser · <a href="/me#questions">See replies</a>
+      Saved in this browser · <a href="/me#questions">See replies</a> · <a href={"/records/" + number + "/feed.xml"}>RSS</a>
     </span> : null}
     {error && <span role="alert" className={styles.note}>Couldn’t save changes. Check browser storage.</span>}
   </>;
@@ -146,6 +146,7 @@ export function QuestionUpdates() {
               {post ? <a href={"/records/" + row.number}>#{row.number} · {truncateText(post.comment.body, 155)}</a>
                 : <span>#{row.number}{data ? " · Not in the current public list" : ""}</span>}
               <QuestionWatch number={row.number}/>
+              {post && <a href={"/records/" + row.number + "/feed.xml"} aria-label={"RSS for discussion #" + row.number}>RSS</a>}
             </li>;
           })}
         </ul>
