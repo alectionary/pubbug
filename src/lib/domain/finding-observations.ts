@@ -33,6 +33,16 @@ export function buildFindingObservations(
         : undefined;
     const targetPaper = paperLink(paper.doi);
 
+    const extraParts: string[] = [];
+    for (let i = 0; i < paper.notes.length; i += 1) {
+      const note = paper.notes[i];
+      if (!note) continue;
+      if (note.location) extraParts.push(note.location);
+      if (i > 0 && note.text) extraParts.push(note.text);
+      if (note.calculation) extraParts.push(note.calculation);
+      if ("detail" in note && note.detail) extraParts.push(note.detail);
+    }
+
     items.push({
       id: "obs:" + paper.doi.toLowerCase(),
       kind: isWorkbook ? "workbook-observation" : "table-observation",
@@ -50,7 +60,7 @@ export function buildFindingObservations(
       noteCount: paper.notes.length,
       priorWork,
       findingTypes,
-      searchText: "",
+      searchText: extraParts.join(" "),
     });
   }
 
@@ -72,7 +82,9 @@ export function buildFindingObservations(
       noteCount: 1,
       priorWork: ["Blacklight"],
       findingTypes: ["rng", "spreadsheets"],
-      searchText: "",
+      searchText: [replay.id, replay.question, ...replay.paragraphs.slice(1)]
+        .filter(Boolean)
+        .join(" "),
     });
   }
 

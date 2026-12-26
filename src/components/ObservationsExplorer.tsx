@@ -22,6 +22,7 @@ function observationHaystack(item: FindingObservation): string {
     item.journal,
     item.year > 0 ? String(item.year) : "",
     item.kindLabel,
+    item.searchText,
     ...(item.priorWork ?? []),
     ...item.findingTypes.map((id) => {
       const meta = findingTypeMeta(id);

@@ -193,6 +193,7 @@ function filterSsrObservations(
       obs.journal,
       obs.year > 0 ? String(obs.year) : "",
       obs.kindLabel,
+      obs.searchText,
       ...(obs.priorWork ?? []),
       ...obs.findingTypes.map((id) => {
         const meta = findingTypeMeta(id);

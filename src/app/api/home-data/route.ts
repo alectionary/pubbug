@@ -19,8 +19,8 @@ export async function GET(request: Request) {
   const part = searchParams.get("part");
 
   if (part === "observations") {
-    const { homeObservations } = getObservedBundle(observationCatalog().papers);
-    return NextResponse.json({ observations: homeObservations }, { headers: CACHE_HEADERS });
+    const { observations } = getObservedBundle(observationCatalog().papers);
+    return NextResponse.json({ observations }, { headers: CACHE_HEADERS });
   }
 
   if (part === "assessments") {

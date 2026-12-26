@@ -23,7 +23,7 @@ export const FINDING_TYPES = [
     label: "RNG & synthetic",
     shortLabel: "RNG",
     description:
-      "Seeded random-number streams (NumPy, R, MATLAB), live Excel RAND/RANDBETWEEN formulas, and Blacklight PRNG replays.",
+      "Numbers that match a computer random-number generator (Python, R, MATLAB, or live Excel RAND/RANDBETWEEN formulas) and Blacklight random-number checks.",
     searchHints: "rng prng random seed mersenne mt19937 randbetween synthetic",
   },
   {

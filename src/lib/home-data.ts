@@ -211,7 +211,28 @@ export function getObservedBundle(observed: readonly ObservedPaper[]): ObservedB
   const cached = observedBundleCache.get(observed);
   if (cached) return cached;
   const observations = buildFindingObservations(observed);
-  const homeObservations = observations;
+  const homeObservations: FindingObservation[] = [];
+  for (const obs of observations) {
+    homeObservations.push({
+      id: obs.id,
+      kind: obs.kind,
+      kindLabel: obs.kindLabel,
+      path: obs.path,
+      paperPath: obs.paperPath,
+      doi: obs.doi,
+      pmcid: obs.pmcid,
+      pmid: obs.pmid,
+      title: obs.title,
+      lead: obs.lead,
+      journal: obs.journal,
+      year: obs.year,
+      date: obs.date,
+      noteCount: obs.noteCount,
+      priorWork: obs.priorWork,
+      findingTypes: obs.findingTypes,
+      searchText: "",
+    });
+  }
   const observationCounts = Object.fromEntries(
     FINDING_TYPES.map((t) => [
       t.id,

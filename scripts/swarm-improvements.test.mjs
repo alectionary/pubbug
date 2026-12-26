@@ -8,6 +8,8 @@ import { require } from "./load-engine.mjs";
 const { NextRequest } = require("next/server");
 const casesRoute = require("../src/app/api/cases/route.ts");
 const communityRoute = require("../src/app/api/community/route.ts");
+const { buildFindingObservations } = require("../src/lib/domain/finding-observations.ts");
+const { observedPapers } = require("../src/lib/paper-observations.ts");
 const nextConfig = require("../next.config.ts").default;
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -153,4 +155,12 @@ test("/api/community?mode=inbox returns a slimmed payload with required inbox fi
     if (prevKey === undefined) delete process.env.PUBBUG_STORE_KEY;
     else process.env.PUBBUG_STORE_KEY = prevKey;
   }
+});
+
+test("buildFindingObservations preserves later note text, locations, and calculations in searchText", () => {
+  const obs = buildFindingObservations(observedPapers);
+  const handwashing = obs.find((item) => item.doi === "10.3389/fpubh.2026.1958243");
+  assert.ok(handwashing, "expected 10.3389/fpubh.2026.1958243 observation");
+  assert.match(handwashing.searchText.toLowerCase(), /unemployed/);
+  assert.match(handwashing.searchText.toLowerCase(), /table 1/);
 });
