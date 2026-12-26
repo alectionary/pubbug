@@ -1314,7 +1314,10 @@ function detectChapterHeading(
     const number = (m[1] ?? defaultNumber).toUpperCase();
     const sep = m[2] ?? "";
     const rawTail = m[3] ?? "";
-    if (sep === "." && /^\d/.test(rawTail)) {
+    if (
+      sep === "." &&
+      (/^\d/.test(rawTail) || (!line.bold && !isMarkdownOrTexHeading && /^[A-Z]\b/.test(rawTail)))
+    ) {
       return null;
     }
     const rest = cleanHeadingTitle(rawTail);
@@ -1707,9 +1710,21 @@ export function segmentDissertationChapters(
         continue;
       }
 
+      const prevLine = i > 0 ? page.lines[i - 1] : undefined;
       const nextLine = page.lines[i + 1];
       const nextNextLine = page.lines[i + 2];
-      const heading = detectChapterHeading(line, nextLine, pageDetectOpts, nextNextLine);
+      const isLineLargeFont =
+        typeof line.fontSize === "number" &&
+        medianFontSize !== undefined &&
+        line.fontSize >= medianFontSize * 1.25;
+      const isWrappedProseHeading =
+        !line.bold &&
+        !isLineLargeFont &&
+        prevLine !== undefined &&
+        PROSE_WRAP_PREV_END_RE.test(prevLine.text.trim());
+      const heading = isWrappedProseHeading
+        ? null
+        : detectChapterHeading(line, nextLine, pageDetectOpts, nextNextLine);
       if (heading && !suppressedKinds.has(heading.kind)) {
         const isSameAsCurrent =
           current !== null &&
@@ -1743,6 +1758,7 @@ export function segmentDissertationChapters(
           const earlierIdx = segments.findIndex(
             (seg) => seg.kind === heading.kind && seg.number === heading.number,
           );
+          let isRunningHeaderRepeat = false;
           if (earlierIdx >= 0) {
             const earlier = segments[earlierIdx];
             if (earlier) {
@@ -1754,19 +1770,30 @@ export function segmentDissertationChapters(
                   earlier.endPage - earlier.startPage <= 1);
               if (isTinyEarlierStub && (heading.strongOpening || page.pageNumber > earlier.endPage + 1)) {
                 demoteSegmentIntoPrevious(earlierIdx);
+              } else if (
+                heading.kind === "chapter" &&
+                i <= 2 &&
+                !line.bold &&
+                !isLineLargeFont &&
+                !heading.title.includes(": ") &&
+                (earlier.strongOpening || earlierCharCount >= 1800 || earlier.endPage > earlier.startPage)
+              ) {
+                isRunningHeaderRepeat = true;
               }
             }
           }
-          foundStructuralHeading = true;
-          current = pushSegment(
-            heading.kind,
-            heading.number,
-            heading.title,
-            page.pageNumber,
-            heading.skipProseAudit,
-            heading.strongOpening,
-            heading.isNumberedSection,
-          );
+          if (!isRunningHeaderRepeat) {
+            foundStructuralHeading = true;
+            current = pushSegment(
+              heading.kind,
+              heading.number,
+              heading.title,
+              page.pageNumber,
+              heading.skipProseAudit,
+              heading.strongOpening,
+              heading.isNumberedSection,
+            );
+          }
         }
       }
 
