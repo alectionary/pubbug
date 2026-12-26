@@ -1919,3 +1919,67 @@ test("Rotated labels and interior numbers survive without splicing into data row
   assert.doesNotMatch(rotated, /91/);
   assert.deepEqual(lines.filter(line => !line.rotated).map(line => line.text), items.slice(0, 9).map(item => item.str));
 });
+
+test("Exhibit caption indexing handles hyphen/en-dash separators, space-after-dot, hyphenated chapter-table numbers, and skips mid-sentence wraps", () => {
+  const pages = [
+    {
+      pageNumber: 1,
+      text: "CHAPTER 4: RESULTS",
+      lines: [{ text: "CHAPTER 4: RESULTS", bold: true, fontSize: 14 }],
+    },
+    {
+      pageNumber: 2,
+      text: [
+        "Table 4.1- Descriptive statistics for Engage Subscales",
+        "Table 4.9 –Models 4, 5 and 6 estimated parameters",
+        "Figure 4.2a- Distribution of residuals for ACT composite score",
+        "Table 4. 1. Summary descriptive statistics of the b-parameters",
+        "Table 2-1",
+        "Review of MIRT Equating Literature",
+        "Table 2-1 – continued",
+        "The weighted results are summarized in",
+        "Table 4-12. The performance of CE gets slightly improved with weighted statistics.",
+        "Table 4-12",
+        "Study 4 Weighted Summary Statistics",
+      ].join("\n"),
+      lines: [
+        { text: "Table 4.1- Descriptive statistics for Engage Subscales", bold: false, fontSize: 11 },
+        { text: "Table 4.9 –Models 4, 5 and 6 estimated parameters", bold: false, fontSize: 11 },
+        { text: "Figure 4.2a- Distribution of residuals for ACT composite score", bold: false, fontSize: 11 },
+        { text: "Table 4. 1. Summary descriptive statistics of the b-parameters", bold: false, fontSize: 11 },
+        { text: "Table 2-1", bold: false, fontSize: 11 },
+        { text: "Review of MIRT Equating Literature", bold: false, fontSize: 11 },
+        { text: "Table 2-1 – continued", bold: false, fontSize: 11 },
+        { text: "The weighted results are summarized in", bold: false, fontSize: 11 },
+        { text: "Table 4-12. The performance of CE gets slightly improved with weighted statistics.", bold: false, fontSize: 11 },
+        { text: "Table 4-12", bold: false, fontSize: 11 },
+        { text: "Study 4 Weighted Summary Statistics", bold: false, fontSize: 11 },
+      ],
+    },
+  ];
+
+  const inv = buildSourceInventory(pages, { filename: "caption-variants.pdf" });
+  const byLabel = new Map(inv.items.map((i) => [i.label, i]));
+  assert.equal(byLabel.get("Table 4.1")?.title, "Descriptive statistics for Engage Subscales");
+  assert.equal(byLabel.get("Table 4.9")?.title, "Models 4, 5 and 6 estimated parameters");
+  assert.equal(byLabel.get("Figure 4.2a")?.title, "Distribution of residuals for ACT composite score");
+  assert.equal(byLabel.get("Table 2-1")?.title, "Review of MIRT Equating Literature");
+  assert.equal(
+    byLabel.get("Table 4-12")?.title,
+    "Study 4 Weighted Summary Statistics",
+    "Mid-sentence wrapped prose reference must not steal Table 4-12 from the real caption",
+  );
+  // Also test space-after-dot normalization independently
+  const liuInv = buildSourceInventory(
+    [
+      {
+        pageNumber: 1,
+        text: "Table 4. 2. Means (SDs) of item pool performance",
+        lines: [{ text: "Table 4. 2. Means (SDs) of item pool performance", bold: false, fontSize: 11 }],
+      },
+    ],
+    { filename: "space-dot.pdf" },
+  );
+  assert.equal(liuInv.items[0]?.label, "Table 4.2");
+  assert.equal(liuInv.items[0]?.title, "Means (SDs) of item pool performance");
+});

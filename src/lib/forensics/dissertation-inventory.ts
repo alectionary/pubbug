@@ -342,7 +342,7 @@ const REVIEW_STATUS_DEFAULT =
   "Automatically detected heading or mention; not individually verified";
 
 const LABEL_RE =
-  /^\s*(?:Appendix\s+)?(Figure|Table)\s+((?:[A-Z]\.?)?\d+(?:\.\d+)*)(?=\b|[A-Z][a-z])\.?:?\s*(.*)$/;
+  /^\s*(?:Appendix\s+)?(Figure|Table)\s+((?:[A-Z]\.?)?\d+(?:(?:\.\s?|-)\d+)*[a-z]?)(?=\b|[A-Z][a-z]|[-–—])(?:\s*[-–—]|\.:?|:)?\s*(.*)$/;
 const PROSE_VERB_RE =
   /^(?:\(?[a-z]\)?\s*)?(?:shows?|displays?|depicts?|presents?|illustrates?|gives?|summari[sz]es?|lists?|reports?|provides?|contains?|indicates?|demonstrates?|compares?|plots?|charts?|details?|outlines?|reveals?|highlights?|examines?|investigates?|evaluates?|tests?|explores?|states?|holds?|implies?|proves?|establishes?|asserts?|guarantees?|follows?|requires?|assumes?|yields?|applies?|enrolled|recruited|included|analyzed|consisted|used|is|are|was|were|has|have|had|can|may|will|would|and|or|to|in|of|for|with|as|from|on|at|by|that|which|also|below|above|,|;|\))(?:\b|$)/i;
 const NON_MOMENT_PHRASES_RE =
@@ -1877,13 +1877,24 @@ export function buildSourceInventory(
       if (!m?.[1] || !m[2]) continue;
 
       const kind = m[1].toLowerCase() as ExhibitKind;
-      const number = m[2];
+      const number = m[2].replace(/\.\s+/g, ".");
       const rest = (m[3] ?? "").trim();
 
       if (DOT_LEADER_LINE_RE.test(line)) continue;
       if (TRAILING_PAGE_NUM_RE.test(line) && !bold) continue;
+      if (rest && /^continued\b/i.test(rest)) continue;
       if (rest && PROSE_VERB_RE.test(rest) && !bold) continue;
       if (rest && !/^[A-Z]/.test(rest) && !bold) continue;
+      const prevLineText = k > 0 ? (page.lines[k - 1]?.text ?? "").trim() : "";
+      if (
+        !bold &&
+        prevLineText &&
+        /(?:\b(?:in|of|to|from|by|on|at|as|see|and|or|with|for|under|into|than|shows|presents|summarizes|lists|reports)|[,(])\s*$/i.test(
+          prevLineText,
+        )
+      ) {
+        continue;
+      }
 
       const nextLine = page.lines[k + 1];
       if (!bold && !rest) {
