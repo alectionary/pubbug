@@ -8,6 +8,7 @@ const sites = new Set(["https://bunsen.science", "https://www.bunsen.science", "
 export type IncomingDraft = {
   body: string;
   excerpt: string;
+  source?: string;
   replyTo?: number;
 };
 
@@ -28,7 +29,9 @@ export function DiscussionBridge({ caseId, claimRevisionHash, receive }: {
         typeof data.excerpt !== "string" || data.excerpt.length > 500 ||
         (data.replyTo !== undefined && (!Number.isSafeInteger(data.replyTo) || data.replyTo < 1))) return;
       window.removeEventListener("message", message);
-      transfer({ body: data.body, excerpt: data.excerpt, replyTo: data.replyTo });
+      const source = data.excerpt && typeof data.path === "string" && /^\/audits\/[a-z0-9-]+\/?$/.test(data.path) && data.path.length < 260
+        ? event.origin + data.path : "";
+      transfer({ body: data.body, excerpt: data.excerpt, source, replyTo: data.replyTo });
       opener.postMessage({ type: "pubbug-received", caseId, claimRevisionHash }, event.origin);
       window.opener = null;
     }
