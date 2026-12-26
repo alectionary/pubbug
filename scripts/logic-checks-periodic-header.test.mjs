@@ -161,3 +161,36 @@ test("duplicate_numeric_row suppresses Mplus 999.000 fixed-parameter sentinels a
   assert.match(hits[0].excerpt, /Hospital A/);
   assert.match(hits[0].excerpt, /Hospital B/);
 });
+
+test("duplicate_numeric_row suppresses glued-prefix fractional tails (ICC0.10) and periodic decimal grid subheaders", () => {
+  // Kessels (2022) Chapter 4 simulation tables: glued prefix ICC0.10 + repeating decimal grid
+  const kesselsHeaders = [
+    "Table 4.2: Admissible solution rates",
+    "ICC0.10\t0.25\t0.10\t0.25",
+    "Table 4.4: Power",
+    "ICC0.10\t0.25\t0.10\t0.25\t= within-level residual variance; ICC = intraclass correlation;",
+    "Table 4.5: Standard error",
+    "ICC\t0.10\t0.25\t0.50\t0.10\t0.25\t0.50",
+    "Table 4.6: Relative bias",
+    "ICC\t0.10\t0.25\t0.50\t0.10\t0.25\t0.50\tNote. ML = Multilevel model",
+  ].join("\n");
+  const fpHits = runLogicChecks(kesselsHeaders).filter(
+    (f) => f.detector === "duplicate_numeric_row",
+  );
+  assert.equal(
+    fpHits.length,
+    0,
+    `Glued-prefix decimal grid headers must not false-flag duplicate_numeric_row, got ${JSON.stringify(fpHits)}`,
+  );
+
+  // Non-periodic real decimal rows with distinct labels MUST still be flagged
+  const realDup = [
+    "Model A\t0.10\t0.25\t0.50\t0.72",
+    "Model B\t0.10\t0.25\t0.50\t0.72",
+  ].join("\n");
+  assert.equal(
+    runLogicChecks(realDup).filter((f) => f.detector === "duplicate_numeric_row").length,
+    1,
+    "Non-periodic duplicated empirical decimal rows must still be flagged",
+  );
+});
