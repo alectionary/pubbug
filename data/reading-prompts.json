@@ -1078,5 +1078,47 @@
     "field": "Exposure assessment",
     "place": "Discussion · Reference dose for a 60 kg adult",
     "question": "How does the estimated exposure compare with the reference dose?"
+  },
+  "BSN-P-F608BB23": {
+    "revision": "f322ae72dd4c97dd667fe104cb2083f23f2b5a4bbf1d6ae99283da35dc0fc381",
+    "field": "Yeast genetics",
+    "place": "Figure 1f and the Figure 1 sheet in Source Data.xlsx",
+    "question": "Where does the workbook get each bar and its three dots, and which values enter the paired test?"
+  },
+  "BSN-P-FF8465FC": {
+    "revision": "61f0eeb03195c2c0795475ab3e0fa4d9227b188615ec9e1b464886de1613ebf1",
+    "field": "Gene expression",
+    "place": "Figure 2C and the complete gene expression results",
+    "question": "How many rows meet each cutoff, and what happens when you apply both to the same gene?"
+  },
+  "BSN-P-8F51FF42": {
+    "revision": "944fa2c0b914b982bb29966ed2ce4abd76296bbfab61a8860dca47365395ae7e",
+    "field": "Language research",
+    "place": "Tables 3 and 5, survey data and codebook",
+    "question": "What are the group sizes, and how would you score the two scales before computing their correlation?"
+  },
+  "BSN-P-9F1A53C7": {
+    "revision": "5aeca9aa8039c2e47fa150e303fe02f4a399ac0a00d872ee6a85c75342dbd5ff",
+    "field": "Education",
+    "place": "Tables 1 and 2 and the Grade column",
+    "question": "Using the grade codes in the methods, what mean do the published counts give, and what mean does the data file give?"
+  },
+  "BSN-P-94D1C789": {
+    "revision": "bc18203e62c2ce214796fbd313a764f51eabee0377f0bc000b801a88158bc411",
+    "field": "Imaging",
+    "place": "Figure 3b and its four spectral difference files",
+    "question": "How does the average error change with each design, and how can the file entries be traced to individual colour patches?"
+  },
+  "BSN-P-FB5520FC": {
+    "revision": "a86971a049fcfc01279950f2ff99c5d51b4b33ba4b1216d56aa36c44fd1b18f2",
+    "field": "Machine learning",
+    "place": "Supplementary Figure S38 and its source sheet",
+    "question": "How would you calculate each correlation from distances in the two spaces, and what files would you need to repeat it?"
+  },
+  "BSN-P-F8EFCEDB": {
+    "revision": "8c6d227cdfe1f7cf4a39fc508357e4e086a8987bff81922d245766795577b891",
+    "field": "Model evaluation",
+    "place": "Results on page 3 and Supplementary Table 5, cells B3 through G129",
+    "question": "How can the four means agree with the paper while one of the values used to calculate them falls outside the possible range?"
   }
 }

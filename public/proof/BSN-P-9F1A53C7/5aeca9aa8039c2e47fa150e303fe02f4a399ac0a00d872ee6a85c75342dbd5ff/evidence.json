@@ -1,0 +1,187 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-26T13:47:30.535Z",
+  "findings": [
+    {
+      "title": "36 fewer junior high responses in the file",
+      "location": "Tables 1 and 2, page 5. Cleaned_Survey_Data_610.csv, Grade column.",
+      "published": "174 lower primary, 218 upper primary and 218 junior high.",
+      "required": "202 lower primary, 226 upper primary and 182 junior high.",
+      "delta": "36 fewer junior high responses in the file",
+      "printLabel": "Paper reports",
+      "checkLabel": "Source file shows",
+      "explanation": "The study gives each school stage a number. The average of those numbers provides a second way to check which distribution the tables describe.",
+      "steps": [
+        "Use the codes in the methods. Lower primary is 1, upper primary is 2 and junior high is 3. All 610 distinct IDs in the file have one of those values.",
+        "Multiply each count in Table 1 by its code. Add the products and divide by 610. The average is 2.07, matching Table 2.",
+        "Count the Grade entries in the download and repeat the calculation. The average is 1.97. These are averages of category codes, not years of education."
+      ],
+      "takeaway": "The group assignments and analysis script used for the paper would show which responses contributed to the school stage comparisons."
+    }
+  ],
+  "context": {
+    "about": "The researchers compared families with children at different stages of school. The number in each group matters when checking whether the relationships differ by stage.",
+    "whatWeChecked": "The study gives each school stage a number. The average of those numbers provides a second way to check which distribution the tables describe.",
+    "whatStillStands": "The two published tables agree. A different file version or a later recoding could explain the gap. These counts do not measure how the study's conclusions would change."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/zang-2026-school-survey-counts/",
+  "verdict": "The school survey assigns different numbers to all three stages",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Juanjuan Zang, Pengfei Chen",
+    "title": "The influence of family cultural capital on student learning engagement: a study on the mediating role of parental educational involvement",
+    "journal": "Frontiers in Psychology",
+    "pmid": "42039059",
+    "pmcid": "PMC13105935",
+    "doi": "10.3389/fpsyg.2026.1802893",
+    "year": 2026,
+    "publishedDate": "2026-04-10",
+    "volume": "17",
+    "pages": "1802893",
+    "citationCheckedAt": "2026-12-26",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "shortCitation": "Zang and Chen (2026)",
+    "sampleDesign": "610 parent responses across three school stages.",
+    "software": "CSV",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13105935&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "1a8884bcf16e9c809c11f54b39f8aaf4504ee2b892de7aa6bd883a7729e27433",
+    "sourceXmlBytes": 121011
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-26T13:47:30.535Z",
+    "pubpeerPostsAtReview": null,
+    "crossref": {
+      "citedByCount": 3,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 5,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7153220564"
+    }
+  },
+  "record": "On 26 December 2026 we found no linked correction or retraction in the Europe PMC and Crossref records we checked. We could not verify PubPeer coverage.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.3389/fpsyg.2026.1802893"
+    ],
+    [
+      "data_sheet_1.zip",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13105935.1/data_sheet_1.zip"
+    ],
+    [
+      "Article PDF",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13105935.1/PMC13105935.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "data_sheet_1.zip": "65328930131ea5f034a42c07ee2d42031867805f010ad2c765bf44e7db748b99",
+    "PMC13105935.1.xml": "60907282057b82a37ab3187617aae8c66f90069bb2f6cc2cb68cb9e892315d17",
+    "PMC13105935.1.pdf": "94d505a2e9958a6dcb311e83ef3d6c7b098919df2924d6f98493b7dd132f21e1",
+    "comparison.mp4": "3f6c2567febd82260d73f6511021b2116f64f1346f0dae84f9dcd6e5ef6a4c84",
+    "comparison.jpg": "100ba30c79dbdef3e0da639305e1201b748268bb18206b2b61564ecdac36677f",
+    "reproduce.py": "def78ab1baff7b0b4e4f728b22124a010aec4b9167761df3ecd1fd916fc5012f"
+  },
+  "tldr": {
+    "summary": "The study asks whether school stage changes the link between family resources and learning. Both sources count 610 responses. The published tables agree with each other, but the data file puts 36 fewer responses in the junior high group.",
+    "metrics": [
+      {
+        "value": "610",
+        "label": "Responses in both sources"
+      },
+      {
+        "value": "2.07",
+        "label": "Mean code in Table 2"
+      },
+      {
+        "value": "1.97",
+        "label": "Mean code in the file"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Tables 1 and 2, page 5. Cleaned_Survey_Data_610.csv, Grade column.",
+    "columns": [
+      "School stage",
+      "Table 1"
+    ],
+    "rows": [
+      [
+        "Lower primary",
+        "174"
+      ],
+      [
+        "Upper primary",
+        "218"
+      ],
+      [
+        "Junior high",
+        "218"
+      ],
+      [
+        "Total",
+        "610"
+      ]
+    ],
+    "note": "Table 1 reports the three group sizes. Table 2 gives the mean code."
+  },
+  "comparisons": [
+    {
+      "id": "zang-2026-school-survey-counts-comparison",
+      "title": "Rebuild the average school stage code",
+      "description": "The same three codes and denominator apply to each calculation.",
+      "columns": [
+        "School stage",
+        "Table 1",
+        "Data file"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Lower primary",
+            "174",
+            "202"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Upper primary",
+            "218",
+            "226"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Junior high",
+            "218",
+            "182"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Total",
+            "610",
+            "610"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Rebuild the average school stage code",
+      "expression": "Table = (174 + 2 × 218 + 3 × 218) / 610\nFile = (202 + 2 × 226 + 3 × 182) / 610"
+    }
+  ],
+  "pythonScript": "for source, groups in [(\"Table\", [174, 218, 218]), (\"File\", [202, 226, 182])]:\n    total = sum(groups)\n    average = sum(i * n for i, n in enumerate(groups, 1)) / total\n    print(source, total, round(average, 2))",
+  "pythonVerificationStdout": "Table 610 2.07\nFile 610 1.97"
+}

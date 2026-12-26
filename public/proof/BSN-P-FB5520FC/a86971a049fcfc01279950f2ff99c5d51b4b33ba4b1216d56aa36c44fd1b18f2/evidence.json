@@ -1,0 +1,173 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-26T13:45:56.694Z",
+  "findings": [
+    {
+      "title": "12 matches in each panel",
+      "location": "Supplement, page 39, Figure S38. Figure S38 sheet, B5 to M5 and B8 to M8.",
+      "published": "The supplement describes correlations from testing 12 settings on each of two datasets.",
+      "required": "Two short sequences of normal draws match all 24 scores.",
+      "delta": "12 matches in each panel",
+      "printLabel": "Paper reports",
+      "checkLabel": "Numerical replay",
+      "explanation": "The paper uses this comparison to argue that the choice of setting makes little difference. The bars match the spreadsheet, including bars that overlap at the left of the chart.",
+      "steps": [
+        "Read row 5 for TCGA and row 8 for ISIC-2019. Keep the order of the 12 settings. The cells contain values without formulas.",
+        "Use the script to generate standard normal draws with a MATLAB-compatible generator. For the first row start at seed 5489, skip 12 draws and use the next 12. For the second start at seed 12 and use the first 12.",
+        "Multiply by 0.01 and add the centre for each row. Every result differs from the saved score by less than 10⁻¹⁴. Shift the sequences by one place and none of the 22 overlapping pairs match at that precision."
+      ],
+      "takeaway": "The distance calculations for each setting and the code that turned them into correlations would let readers check how the scores relate to each dataset."
+    }
+  ],
+  "context": {
+    "about": "The method draws a map that aims to keep similar examples close together. A correlation score measures how well distances on the map track distances in the original data.",
+    "whatWeChecked": "The paper uses this comparison to argue that the choice of setting makes little difference. The bars match the spreadsheet, including bars that overlap at the left of the chart.",
+    "whatStillStands": "The chart agrees with the file. The match alone cannot tell us whether the scores illustrate a pattern or came from separate runs of the method."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/islam-2023-grid-scores/",
+  "verdict": "Two sequences match all 24 scores in Figure S38",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Md Tauhidul Islam, Zixia Zhou, Hongyi Ren, Masoud Badiei Khuzani, Daniel Kapp, James Zou, Lu Tian, Joseph C. Liao, Lei Xing",
+    "title": "Revealing hidden patterns in deep neural network feature space continuum via manifold learning",
+    "journal": "Nature Communications",
+    "pmid": "38129376",
+    "pmcid": "PMC10739971",
+    "doi": "10.1038/s41467-023-43958-w",
+    "year": 2023,
+    "publishedDate": "2023-12-21",
+    "volume": "14",
+    "pages": "8506",
+    "citationCheckedAt": "2026-12-26",
+    "citations": 36,
+    "citationSource": "Europe PMC",
+    "shortCitation": "Islam et al. (2023)",
+    "sampleDesign": "Two datasets with twelve settings per dataset.",
+    "software": "NumPy",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=10739971&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "482cb6489916af6613d76ad1fee04a6272d066566052d2accedcb7e212cbe7de",
+    "sourceXmlBytes": 315433
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-26T13:45:56.694Z",
+    "pubpeerPostsAtReview": null,
+    "crossref": {
+      "citedByCount": 71,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 89,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4390061288"
+    }
+  },
+  "record": "On 26 December 2026 we found no linked correction or retraction in the Europe PMC and Crossref records we checked. We could not verify PubPeer coverage.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1038/s41467-023-43958-w"
+    ],
+    [
+      "41467_2023_43958_MOESM1_ESM.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC10739971.1/41467_2023_43958_MOESM1_ESM.pdf"
+    ],
+    [
+      "41467_2023_43958_MOESM4_ESM.xlsx",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC10739971.1/41467_2023_43958_MOESM4_ESM.xlsx"
+    ],
+    [
+      "41467_2023_43958_MOESM3_ESM.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC10739971.1/41467_2023_43958_MOESM3_ESM.pdf"
+    ],
+    [
+      "41467_2023_43958_MOESM2_ESM.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC10739971.1/41467_2023_43958_MOESM2_ESM.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC10739971.1.xml": "6b1c9f5c2335d64cc5fb8ce7ab2d42caa37db26bb2347db239136ced5bb64231",
+    "41467_2023_43958_MOESM1_ESM.pdf": "5d2736e7605a45fdd3c98a5b7e03c3fc3d804f287aff278a2fa44f0c2828f56f",
+    "41467_2023_43958_MOESM4_ESM.xlsx": "d7d4c69c13a841d9e405bf62196315c38f82d9de9b529153135ba6c3f0733eea",
+    "41467_2023_43958_MOESM3_ESM.pdf": "b33f9de8f6bf1e2ee8d477714234380ae9a9f2604e31f5541619635bb66c7f7d",
+    "41467_2023_43958_MOESM2_ESM.pdf": "02aa96d9a102494dc127b04fa4cc3c84f8d18daca5c82e4d243394e2fa52fe72",
+    "comparison.mp4": "e5a239bc6c2e056da6daac07e76861c3e65f148af723c4cece2fe7fdbb5400db",
+    "comparison.jpg": "4b0305885bf060423bcb2a2f68155cdd9cf15745a185de48aed1987c8a6634a2",
+    "reproduce.py": "9b58ebd8f393015e386227341f7824c517b18a699ddc46d28a580c0a932fada9"
+  },
+  "tldr": {
+    "summary": "The paper checks whether a way of mapping complex data works across different settings. Two sequences of random draws reproduce all 24 scores in its supplementary chart, in order, without using either dataset.",
+    "metrics": [
+      {
+        "value": "24",
+        "label": "Values checked"
+      },
+      {
+        "value": "24",
+        "label": "Matches in order"
+      },
+      {
+        "value": "0",
+        "label": "Matches after a shift"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Supplement, page 39, Figure S38. Figure S38 sheet, B5 to M5 and B8 to M8.",
+    "columns": [
+      "Dataset",
+      "File maximum"
+    ],
+    "rows": [
+      [
+        "TCGA",
+        "0.766302"
+      ],
+      [
+        "ISIC-2019",
+        "0.628016"
+      ]
+    ],
+    "note": "Maxima calculated from each row, rounded to six decimal places."
+  },
+  "comparisons": [
+    {
+      "id": "islam-2023-grid-scores-comparison",
+      "title": "Replay both rows in column order",
+      "description": "The maxima are a quick check. The download compares each score separately using the same settings throughout each row.",
+      "columns": [
+        "Dataset",
+        "File maximum",
+        "Replay maximum"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "TCGA",
+            "0.766302",
+            "0.766302"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "ISIC-2019",
+            "0.628016",
+            "0.628016"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Replay both rows in column order",
+      "expression": "TCGA = 0.75 + 0.01 × draw, seed 5489, draws 13 to 24\nISIC-2019 = 0.61 + 0.01 × draw, seed 12, draws 1 to 12"
+    }
+  ],
+  "pythonScript": "from math import isclose\ncases = [(0.757254042249461, 0.75, 0.7254042249461),\n         (0.628015581091303, 0.61, 1.80155810913028)]\nfor saved, centre, draw in cases:\n    result = centre + 0.01 * draw\n    print(saved, result, isclose(result, saved, rel_tol=0, abs_tol=1e-14))",
+  "pythonVerificationStdout": "0.757254042249461 0.757254042249461 True\n0.628015581091303 0.6280155810913027 True"
+}

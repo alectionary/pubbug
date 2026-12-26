@@ -2495,6 +2495,97 @@
     "kind": "check"
   },
   {
+    "id": "CHK-cai-2026-language-survey-counts",
+    "doi": "10.3389/fpsyg.2026.1843623",
+    "paperTitle": "The influence of metalinguistic awareness on cross-contextual communication effectiveness: a perspective on instructional intervention design",
+    "keys": [
+      "10.3389/fpsyg.2026.1843623",
+      "pmid:42233082",
+      "pmc13223158"
+    ],
+    "title": "A language survey reports 432 female respondents. Its file lists 388.",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-islam-2023-grid-scores",
+    "doi": "10.1038/s41467-023-43958-w",
+    "paperTitle": "Revealing hidden patterns in deep neural network feature space continuum via manifold learning",
+    "keys": [
+      "10.1038/s41467-023-43958-w",
+      "pmid:38129376",
+      "pmc10739971"
+    ],
+    "title": "Two random number sequences reproduce all 24 scores in a model check",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-liu-2026-protein-error-scores",
+    "doi": "10.1038/s42003-026-10725-8",
+    "paperTitle": "Enhancing protein structure prediction accuracy by prioritizing important residues using protein language models",
+    "keys": [
+      "10.1038/s42003-026-10725-8",
+      "pmid:43199462",
+      "pmc13877913"
+    ],
+    "title": "A protein prediction study reports a distance error below zero",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-makarenko-2024-imaging-error-series",
+    "doi": "10.1038/s41467-024-51406-6",
+    "paperTitle": "Hardware-accelerated integrated optoelectronic platform towards real-time high-resolution hyperspectral video understanding",
+    "keys": [
+      "10.1038/s41467-024-51406-6",
+      "pmid:39147787",
+      "pmc11327253"
+    ],
+    "title": "A random number generator reproduces all 616 values in an imaging comparison",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-yague-sanz-2023-yeast-chart-points",
+    "doi": "10.1038/s41467-023-39387-4",
+    "paperTitle": "Chromatin remodeling by Pol II primes efficient Pol III transcription",
+    "keys": [
+      "10.1038/s41467-023-39387-4",
+      "pmid:37328480",
+      "pmc10276017"
+    ],
+    "title": "Twelve points in a yeast study’s source chart can change on recalculation",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-yi-2026-stomach-cancer-gene-counts",
+    "doi": "10.3389/fonc.2026.1951255",
+    "paperTitle": "Integrated bioinformatics and machine learning identify key hub genes in early-onset gastric cancer",
+    "keys": [
+      "10.3389/fonc.2026.1951255",
+      "pmid:42953621",
+      "pmc13714815"
+    ],
+    "title": "A stomach cancer study reports 99 genes with lower activity. Only 83 rows clear the first cutoff.",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-zang-2026-school-survey-counts",
+    "doi": "10.3389/fpsyg.2026.1802893",
+    "paperTitle": "The influence of family cultural capital on student learning engagement: a study on the mediating role of parental educational involvement",
+    "keys": [
+      "10.3389/fpsyg.2026.1802893",
+      "pmid:42039059",
+      "pmc13105935"
+    ],
+    "title": "The school survey lists 218 junior high responses. Its data file has 182.",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
     "id": "PB-001",
     "doi": "10.1016/j.chemosphere.2024.143319",
     "paperTitle": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling",

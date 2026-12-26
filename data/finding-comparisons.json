@@ -966,5 +966,61 @@
     "rightLabel": "Accuracy",
     "right": "11 estimates",
     "note": "Supplementary figures 15–17 combine different sets of results. The rule for a single set of photographs does not apply."
+  },
+  "BSN-P-F608BB23": {
+    "revision": "f322ae72dd4c97dd667fe104cb2083f23f2b5a4bbf1d6ae99283da35dc0fc381",
+    "leftLabel": "Bar at position 7",
+    "left": "1.771",
+    "rightLabel": "Mean of three saved dots",
+    "right": "2.060",
+    "note": "The bar reads B34. Its three dots come from T48 to T50, which can change when the workbook recalculates."
+  },
+  "BSN-P-FF8465FC": {
+    "revision": "61f0eeb03195c2c0795475ab3e0fa4d9227b188615ec9e1b464886de1613ebf1",
+    "leftLabel": "Reported decreases",
+    "left": "99 genes",
+    "rightLabel": "Rows passing both cutoffs",
+    "right": "62 decreases",
+    "note": "Only 83 rows pass the size cutoff for a decrease. Applying the adjusted p-value cutoff removes another 21."
+  },
+  "BSN-P-8F51FF42": {
+    "revision": "944fa2c0b914b982bb29966ed2ce4abd76296bbfab61a8860dca47365395ae7e",
+    "leftLabel": "Female respondents in Table 3",
+    "left": "432 of 709",
+    "rightLabel": "Gender code 2 in the file",
+    "right": "388 of 709",
+    "note": "The codebook defines code 2 as female. Both records have 709 responses, but the count in this category differs by 44."
+  },
+  "BSN-P-9F1A53C7": {
+    "revision": "5aeca9aa8039c2e47fa150e303fe02f4a399ac0a00d872ee6a85c75342dbd5ff",
+    "leftLabel": "Junior high in Table 1",
+    "left": "218 of 610",
+    "rightLabel": "Grade code 3 in the file",
+    "right": "182 of 610",
+    "note": "The paper assigns code 3 to junior high. The other two groups account for the difference of 36 responses."
+  },
+  "BSN-P-94D1C789": {
+    "revision": "bc18203e62c2ce214796fbd313a764f51eabee0377f0bc000b801a88158bc411",
+    "leftLabel": "Matches at seed 1",
+    "left": "616 of 616",
+    "rightLabel": "Matches at seed 2",
+    "right": "0 of 616",
+    "note": "Each replay uses the same four distributions. A match means the values differ by less than 10⁻¹⁴ in the corresponding position."
+  },
+  "BSN-P-FB5520FC": {
+    "revision": "a86971a049fcfc01279950f2ff99c5d51b4b33ba4b1216d56aa36c44fd1b18f2",
+    "leftLabel": "Scores matching the replay",
+    "left": "24 of 24",
+    "rightLabel": "Shift by one draw",
+    "right": "0 of 22",
+    "note": "Shifting by one draw leaves 11 pairs per panel. No pair matches within 10⁻¹⁴ after the shift."
+  },
+  "BSN-P-F8EFCEDB": {
+    "revision": "8c6d227cdfe1f7cf4a39fc508357e4e086a8987bff81922d245766795577b891",
+    "leftLabel": "Lowest possible RMSD",
+    "left": "0 Å",
+    "rightLabel": "Cell G46",
+    "right": "−0.112 Å",
+    "note": "The workbook stores −0.111690916259647 in G46. Rounding to three decimals preserves the minus sign."
   }
 }

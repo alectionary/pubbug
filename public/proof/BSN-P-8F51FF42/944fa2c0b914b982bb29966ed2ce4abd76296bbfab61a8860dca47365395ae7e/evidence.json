@@ -1,0 +1,187 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-26T13:45:23.962Z",
+  "findings": [
+    {
+      "title": "44 fewer female respondents in the file",
+      "location": "Tables 3 and 5. Main_Study_Data.csv and Data Analysis Codebook.docx.",
+      "published": "Table 3 lists 272 male and 432 female respondents, with 5 in the third group.",
+      "required": "The file counts are 302, 388 and 19 in codebook order.",
+      "delta": "44 fewer female respondents in the file",
+      "printLabel": "Paper reports",
+      "checkLabel": "Source file shows",
+      "explanation": "Every row has a distinct ID and a gender code. Both sources reach the same total, but even rearranging the three labels cannot make the groups match.",
+      "steps": [
+        "Count the values in the Gender column. The codebook defines 1 as male, 2 as female and 3 as other or prefer not to say. There are 388 entries with code 2.",
+        "For a separate check, give each question the same weight. Average the 22 language awareness items and the 20 communication items separately for each respondent. The codebook lists no reversed items.",
+        "Calculate the Pearson correlation, a measure of how closely the two scores rise and fall together. The result is 0.607. Table 5 reports 0.739. Different scoring or weights could change the correlation, but scoring alone cannot change the gender counts."
+      ],
+      "takeaway": "The survey version behind Table 3 and the scoring rules for Table 5 would let readers check the composition of the sample and the strength of the link."
+    }
+  ],
+  "context": {
+    "about": "The study asks whether people who notice how language works also find it easier to communicate in different settings.",
+    "whatWeChecked": "Every row has a distinct ID and a gender code. Both sources reach the same total, but even rearranging the three labels cannot make the groups match.",
+    "whatStillStands": "The scores still tend to rise together under equal weighting. This check cannot establish which file or scoring rules the researchers used."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/cai-2026-language-survey-counts/",
+  "verdict": "The language survey counts differ across all three gender groups",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Jie Cai, Mengmeng Wu",
+    "title": "The influence of metalinguistic awareness on cross-contextual communication effectiveness: a perspective on instructional intervention design",
+    "journal": "Frontiers in Psychology",
+    "pmid": "42233082",
+    "pmcid": "PMC13223158",
+    "doi": "10.3389/fpsyg.2026.1843623",
+    "year": 2026,
+    "publishedDate": "2026-05-18",
+    "volume": "17",
+    "pages": "1843623",
+    "citationCheckedAt": "2026-12-26",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "shortCitation": "Cai and Wu (2026)",
+    "sampleDesign": "709 responses to a questionnaire on language and communication.",
+    "software": "CSV",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13223158&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "881ea1a23ea801d38dea86c5f300adb8fc7cffee5c6f564a8a8a6e3f30dcf69b",
+    "sourceXmlBytes": 137402
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-26T13:45:23.962Z",
+    "pubpeerPostsAtReview": null,
+    "crossref": {
+      "citedByCount": 0,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 0,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7161592559"
+    }
+  },
+  "record": "On 26 December 2026 we found no linked correction or retraction in the Europe PMC and Crossref records we checked. We could not verify PubPeer coverage.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.3389/fpsyg.2026.1843623"
+    ],
+    [
+      "Data_Sheet_1.ZIP",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13223158.1/Data_Sheet_1.ZIP"
+    ],
+    [
+      "Article PDF",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13223158.1/PMC13223158.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "Data_Sheet_1.ZIP": "3d676e6e878d4beafa8551d41c7d769e14fa8244a56d47ac9249cb2ab08a0135",
+    "PMC13223158.1.xml": "450c5d94e7b435edd106c19d898010896588f6e33ee306b5eeb24886a323bcc1",
+    "PMC13223158.1.pdf": "8d3cbec48b20bf53f7400fa3481cd3f1afa0b23ddd548e0de37f92ae28c2710a",
+    "comparison.mp4": "2ed552425a2d4695645864fceca0a82d30fb65e0498dc67c9030ce68d17e972c",
+    "comparison.jpg": "916dd2774928a9434216ba9e11df8593564986f13eccbabef46ff78e8f7ca6cf",
+    "reproduce.py": "477807a996db4aa7319ef883d72572442bf9666ad8db1dd10925483f09b29b09"
+  },
+  "tldr": {
+    "summary": "The paper and file both count 709 people. Table 3 lists 432 female respondents, but the code for female appears 388 times. A simple scoring check also gives a weaker positive link between language awareness and communication.",
+    "metrics": [
+      {
+        "value": "709",
+        "label": "Responses in each source"
+      },
+      {
+        "value": "432",
+        "label": "Female in Table 3"
+      },
+      {
+        "value": "388",
+        "label": "Female in the file"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Tables 3 and 5. Main_Study_Data.csv and Data Analysis Codebook.docx.",
+    "columns": [
+      "Gender",
+      "Table 3"
+    ],
+    "rows": [
+      [
+        "Male",
+        "272"
+      ],
+      [
+        "Female",
+        "432"
+      ],
+      [
+        "Third group",
+        "5"
+      ],
+      [
+        "Total",
+        "709"
+      ]
+    ],
+    "note": "The third code groups other responses with people who preferred not to say."
+  },
+  "comparisons": [
+    {
+      "id": "cai-2026-language-survey-counts-comparison",
+      "title": "Count respondents by code",
+      "description": "The group totals give a direct check that does not depend on how anyone scored the survey.",
+      "columns": [
+        "Gender",
+        "Table 3",
+        "Data file"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Male",
+            "272",
+            "302"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Female",
+            "432",
+            "388"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Third group",
+            "5",
+            "19"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Total",
+            "709",
+            "709"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Count respondents by code",
+      "expression": "Paper total = 272 + 432 + 5 = 709\nFile total = 302 + 388 + 19 = 709"
+    }
+  ],
+  "pythonScript": "from itertools import permutations\ntable = (272, 432, 5)\ncounts = (302, 388, 19)\nprint(\"Totals\", sum(table), sum(counts))\nprint(\"File minus table\", [x-y for x, y in zip(counts, table)])\nprint(\"Any matching order?\", table in permutations(counts))",
+  "pythonVerificationStdout": "Totals 709 709\nFile minus table [30, -44, 14]\nAny matching order? False"
+}
