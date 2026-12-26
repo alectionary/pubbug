@@ -1372,6 +1372,7 @@ function detectChapterHeading(
         APPENDICES_HEADING_RE.test(candidate) ||
         REFERENCES_HEADING_RE.test(candidate) ||
         /^(?:abstract|introduction|summary|contents)$/i.test(candidate) ||
+        /^(?:[A-Z]|\d+)\.\d+(?:\.\d+)?\s+/.test(candidate) ||
         PROSE_VERB_RE.test(candidate) ||
         /[.!?]\s+[A-Z]/.test(candidate)
       ) {
