@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { require } from "./load-engine.mjs";
 const { discussionIndex, searchOptions, searchPosts, searchPath, excerpt } = require("../src/lib/domain/discussion-search.ts");
 const { directPaper } = require("../src/lib/domain/paper-directory.ts");
-const { publisherItems, searchRss, threadRss } = require("../src/lib/domain/discussion-rss.ts");
+const { publisherItems, searchRss, threadRss, publisherFeed } = require("../src/lib/domain/discussion-rss.ts");
 const { records } = require("../src/lib/challenge.ts");
 const { STATIC_CASES } = require("../src/lib/ledger.ts");
 const { buildFindingBrief } = require("../src/lib/domain/finding-brief.ts");
@@ -93,4 +93,54 @@ test("thread feeds include only a visible root and its public descendants on the
   assert.doesNotMatch(feed,/private-handle|<img/);
   assert.equal(threadRss(2002,more,all,100),null);
   assert.equal(threadRss(2003,more,all,100),null);
+});
+
+test("an upstream outage cannot masquerade as an empty publisher feed, and a retry recovers the notice",async t=>{
+  const id = "10.1234/record";
+  const update = {DOI:id,"updated-by":[{DOI:"10.1234/notice",label:"Correction",updated:{timestamp:1707868800000}}]};
+  let down = true;
+  const calls = [];
+  t.mock.method(globalThis,"fetch",async url=>{
+    calls.push(url);
+    if (down) return new Response("Busy",{status:429});
+    return Response.json({message:{...update,items:[update]}});
+  });
+  const result = await publisherFeed(new Set([id]),"");
+  assert.equal(result.incomplete,true);
+  assert.equal(calls.length,1);
+  down=false;
+  const restored = await publisherFeed(new Set([id]),"");
+  assert.equal(restored.incomplete,false);
+  assert.match(restored.items[0],/10\.1234\/notice/);
+  assert.equal(calls[1],"https://api.crossref.org/works/"+encodeURIComponent(id));
+  const two = await publisherFeed(new Set([id,"10.1234/b"]),"");
+  assert.equal(two.items.length,1);
+  assert.equal(two.incomplete,true);
+  assert.equal(calls.length,3);
+  assert.match(calls[2],/works\?filter=/);
+});
+
+test("failed notice lookups keep available records, never cache a partial result and signal a retry for an empty feed",async t=>{
+  const previous = process.env.PUBBUG_LIVE;
+  t.after(()=>{
+    if (previous === undefined) delete process.env.PUBBUG_LIVE;
+    else process.env.PUBBUG_LIVE=previous;
+  });
+  process.env.PUBBUG_LIVE="1";
+  const store = require("../src/lib/store.ts");
+  t.mock.method(store,"community",async()=>({comments:[],queue:[],reviews:[],people:[]}));
+  t.mock.method(globalThis,"fetch",async()=>{throw new Error("offline");});
+  const route = require("../src/app/feed.xml/route.ts");
+  const { NextRequest } = require("next/server");
+  const read = id=>route.GET(new NextRequest("https://pubbug.org/feed.xml?doi="+encodeURIComponent(id)));
+  const partial = await read(doi);
+  assert.equal(partial.status,200);
+  assert.equal(partial.headers.get("cache-control"),"no-store");
+  const xml = await partial.text();
+  assert.match(xml,/publisher notices may be missing/);
+  assert.match(xml,/cases\/PB-001/);
+  const retry = await read("10.1234/record");
+  assert.equal(retry.status,503);
+  assert.equal(retry.headers.get("retry-after"),"60");
+  assert.equal(retry.headers.get("cache-control"),"no-store");
 });

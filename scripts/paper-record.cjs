@@ -276,11 +276,16 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.goto(base,{waitUntil:"networkidle"});
       await page.getByRole("button", {name:"All papers",exact:true}).click();
       await page.getByRole("button", {name:"Several cases"}).click();
+      const lookups = [];
+      page.on("request",request=>{
+        if (new URL(request.url()).pathname === "/api/scans") lookups.push(request.url());
+      });
       await search.fill("https://doi.org/10.1016/S1473-3099(20)30831-8");
       await page.locator("#papers a").filter({hasText:/2 cases/}).waitFor();
       await page.getByRole("button", { name: "Open paper", exact: true }).waitFor();
       await search.press("Enter");
       await page.waitForURL(/\/paper\//,{waitUntil:"networkidle"});
+      assert.deepEqual(lookups.filter(url=>url.includes("30831-8")),[]);
       await page.locator("#cases").waitFor();
       await page.getByRole("link",{name:"Authors and paper IDs",exact:true}).click();
       await page.locator("#authors:target").waitFor();
