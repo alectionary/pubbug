@@ -189,18 +189,18 @@
     }
   ],
   "summary": {
-    "totalCases": 205,
+    "totalCases": 209,
     "paperCases": 187,
-    "softwareCases": 18,
-    "p0Cases": 57,
+    "softwareCases": 22,
+    "p0Cases": 61,
     "p1Cases": 119,
     "p2Cases": 29,
     "p3Cases": 0,
-    "withOpenScript": 205,
-    "withExactCoordinates": 201,
+    "withOpenScript": 209,
+    "withExactCoordinates": 205,
     "withStamps": 0,
     "revisedCases": 82,
-    "unstampedCases": 205,
+    "unstampedCases": 209,
     "driftedRevisionStamps": 0
   },
   "cases": [
@@ -43960,6 +43960,623 @@
         "archive": "https://pubbug.org/proof/BSN-P-97E62CED/71d76e6f098735a810e4d1b2c9e86a02b5283e1afb1231813f2b56715148638f/proof.zip",
         "sha256": "1a7b2b9dc905fac6867873cc2b2bf00ead7fc11bd1aa58bd7d780454d2a247e1"
       }
+    },
+    {
+      "caseId": "BSN-S-536F2662",
+      "type": "software",
+      "slug": "lifelines-cox-before-first-observation",
+      "publicSlug": "lifelines-cox-before-first-observation",
+      "canonicalUrl": "https://bunsen.science/audits/software/lifelines-cox-before-first-observation/",
+      "aliases": [
+        "/audits/software/lifelines-cox-before-first-observation/"
+      ],
+      "package": "lifelines",
+      "publishedAt": "2026-12-26",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "open",
+      "headline": "In lifelines, waiting zero days doubled the predicted median",
+      "doi": "10.21105/joss.01317",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.21105/joss.01317",
+          "title": "lifelines: survival analysis in Python",
+          "journal": "Journal of Open Source Software",
+          "year": 2019,
+          "openAccessUrls": [
+            "https://doi.org/10.21105/joss.01317"
+          ]
+        }
+      ],
+      "summary": "In a test with eight observations, the same Cox model gave a median of two days or four days depending on how we asked about day zero.",
+      "investigationPacket": {
+        "question": "What happens when the start time is zero?",
+        "location": "lifelines/fitters/coxph_fitter.py#L2354-L2385 at 7a8fc34a013ecd79fa405017b89e1697c1cc6e17",
+        "whatStillStands": "The ordinary median on the observed timeline agrees with the hand calculation. The issue concerns predictions or conditioning before the first recorded time when the first hazard increment is positive.",
+        "sourceArtifacts": [
+          "https://github.com/CamDavidsonPilon/lifelines/blob/7a8fc34a013ecd79fa405017b89e1697c1cc6e17/lifelines/fitters/coxph_fitter.py#L2354-L2385",
+          "https://github.com/CamDavidsonPilon/lifelines/pull/1770",
+          "https://lifelines.readthedocs.io/en/latest/Survival%20Regression.html",
+          "https://pubbug.org/reports/software-checks/replays.zip"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-536F2662/a06025b3c0ebb644e557da0acae4e9a687bb5d582d2e2430e2bffc7d5020264e/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-536F2662/a06025b3c0ebb644e557da0acae4e9a687bb5d582d2e2430e2bffc7d5020264e/evidence.json"
+      },
+      "postCorrections": [
+        "https://github.com/CamDavidsonPilon/lifelines/pull/1770"
+      ],
+      "claimRevisionHash": "a06025b3c0ebb644e557da0acae4e9a687bb5d582d2e2430e2bffc7d5020264e",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "A median of two days became four",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/lifelines-cox-before-first-observation/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "lifelines",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "lifelines@0.30.3",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": "No events had occurred by day zero. Conditioning on reaching that day should leave the curve unchanged. Instead the software subtracted the first increase in risk from the entire curve.",
+          "whatStillStands": "The ordinary median on the observed timeline agrees with the hand calculation. The issue concerns predictions or conditioning before the first recorded time when the first hazard increment is positive.",
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-26T13:33:13Z",
+        "archive": "https://pubbug.org/proof/BSN-S-536F2662/a06025b3c0ebb644e557da0acae4e9a687bb5d582d2e2430e2bffc7d5020264e/proof.zip",
+        "sha256": "f195828f7b12fd2ea43df6bd5a0ace3ac6ba67fcf56f6dd62e9fd0b584a2238a"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "In lifelines, waiting zero days doubled the predicted median",
+          "revision": "a06025b3c0ebb644e557da0acae4e9a687bb5d582d2e2430e2bffc7d5020264e",
+          "date": "2026-12-26T13:44:25.880477+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "a06025b3c0ebb644e557da0acae4e9a687bb5d582d2e2430e2bffc7d5020264e",
+          "date": "2026-12-26T13:44:25.880477+00:00"
+        },
+        {
+          "kind": "Public update",
+          "detail": "https://github.com/CamDavidsonPilon/lifelines/pull/1770",
+          "revision": "a06025b3c0ebb644e557da0acae4e9a687bb5d582d2e2430e2bffc7d5020264e",
+          "date": "2026-12-26T13:44:25.880477+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-7FE1DA77",
+      "type": "software",
+      "slug": "scikit-bio-simpson-pair-counts",
+      "publicSlug": "scikit-bio-simpson-pair-counts",
+      "canonicalUrl": "https://bunsen.science/audits/software/scikit-bio-simpson-pair-counts/",
+      "aliases": [
+        "/audits/software/scikit-bio-simpson-pair-counts/"
+      ],
+      "package": "scikit-bio",
+      "publishedAt": "2026-12-26",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "open",
+      "headline": "How scikit-bio ranked a 17 to 1 split above an even split",
+      "doi": "10.1038/s41592-025-02981-z",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41592-025-02981-z",
+          "title": "Scikit-bio: a fundamental Python library for biological omic data analysis",
+          "journal": "Nature Methods",
+          "year": 2025,
+          "openAccessUrls": [
+            "https://doi.org/10.1038/s41592-025-02981-z"
+          ]
+        }
+      ],
+      "summary": "In a test with two species, storing counts as eight-bit integers reversed the diversity ranking when we enabled the finite sample correction.",
+      "investigationPacket": {
+        "question": "Which sample has more mixed pairs?",
+        "location": "skbio/diversity/alpha/_base.py#L208-L215 at 95809e9f41e9ef97d7831f848aa8205d12f7fb87",
+        "whatStillStands": "The default setting gave consistent results across storage types. For the small counts here, switching to 64-bit integers also restores the finite calculation. The patch widens the calculation before multiplication.",
+        "sourceArtifacts": [
+          "https://github.com/scikit-bio/scikit-bio/blob/95809e9f41e9ef97d7831f848aa8205d12f7fb87/skbio/diversity/alpha/_base.py#L208-L215",
+          "https://github.com/scikit-bio/scikit-bio/pull/2821",
+          "https://scikit.bio/docs/latest/generated/skbio.diversity.alpha.simpson.html",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC13762766.1/foods-15-03902-s001.zip",
+          "https://pubbug.org/reports/software-checks/replays.zip"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-7FE1DA77/1d9241f4c80f0f66e8f2431c7ca915e98d401485beb203100b270170ecfc9eba/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-7FE1DA77/1d9241f4c80f0f66e8f2431c7ca915e98d401485beb203100b270170ecfc9eba/evidence.json"
+      },
+      "postCorrections": [
+        "https://github.com/scikit-bio/scikit-bio/pull/2821"
+      ],
+      "claimRevisionHash": "1d9241f4c80f0f66e8f2431c7ca915e98d401485beb203100b270170ecfc9eba",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "An uneven sample ranked first",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/scikit-bio-simpson-pair-counts/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "scikit-bio",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "scikit-bio@0.7.4",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": "The uneven sample has just 17 mixed pairs. The even sample has 81. A multiplication that exceeds the storage limit makes the program count too few same-species pairs.",
+          "whatStillStands": "The default setting gave consistent results across storage types. For the small counts here, switching to 64-bit integers also restores the finite calculation. The patch widens the calculation before multiplication.",
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-26T13:31:05Z",
+        "archive": "https://pubbug.org/proof/BSN-S-7FE1DA77/1d9241f4c80f0f66e8f2431c7ca915e98d401485beb203100b270170ecfc9eba/proof.zip",
+        "sha256": "9703b38a80f79b76066de0c73044aa9fd34023eb51ab2a373a5fb58c861eb54e"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "How scikit-bio ranked a 17 to 1 split above an even split",
+          "revision": "1d9241f4c80f0f66e8f2431c7ca915e98d401485beb203100b270170ecfc9eba",
+          "date": "2026-12-26T13:44:25.881327+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "1d9241f4c80f0f66e8f2431c7ca915e98d401485beb203100b270170ecfc9eba",
+          "date": "2026-12-26T13:44:25.881327+00:00"
+        },
+        {
+          "kind": "Public update",
+          "detail": "https://github.com/scikit-bio/scikit-bio/pull/2821",
+          "revision": "1d9241f4c80f0f66e8f2431c7ca915e98d401485beb203100b270170ecfc9eba",
+          "date": "2026-12-26T13:44:25.881327+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-FDA1386F",
+      "type": "software",
+      "slug": "scikit-posthocs-page-category-order",
+      "publicSlug": "scikit-posthocs-page-category-order",
+      "canonicalUrl": "https://bunsen.science/audits/software/scikit-posthocs-page-category-order/",
+      "aliases": [
+        "/audits/software/scikit-posthocs-page-category-order/"
+      ],
+      "package": "scikit-posthocs",
+      "publishedAt": "2026-12-26",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "open",
+      "headline": "When scikit-posthocs reads an increasing trend backwards",
+      "doi": "10.21105/joss.01169",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.21105/joss.01169",
+          "title": "scikit-posthocs: Pairwise multiple comparison tests in Python",
+          "journal": "Journal of Open Source Software",
+          "year": 2019,
+          "openAccessUrls": [
+            "https://doi.org/10.21105/joss.01169"
+          ]
+        }
+      ],
+      "summary": "With the category order set explicitly, the same ten rising rows gave a one-sided p-value near one in a wide table and below 0.00001 in a long one.",
+      "investigationPacket": {
+        "question": "How does the one-sided p-value change?",
+        "location": "scikit_posthocs/_posthocs.py#L232-L244 at ea3678e8aea0d055d7560b6707292c6f66c7b417",
+        "whatStillStands": "The long categorical table and the explicitly ordered array agree. The reported reversal concerns a one-sided test with sorting enabled and category order different from alphabetical order.",
+        "sourceArtifacts": [
+          "https://github.com/maximtrp/scikit-posthocs/blob/ea3678e8aea0d055d7560b6707292c6f66c7b417/scikit_posthocs/_posthocs.py#L232-L244",
+          "https://github.com/maximtrp/scikit-posthocs/pull/153",
+          "https://itl.nist.gov/div898/software/dataplot/refman1/auxillar/page.htm",
+          "https://doi.org/10.1002/nbm.70447",
+          "https://pubbug.org/reports/software-checks/replays.zip"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-FDA1386F/6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-FDA1386F/6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895/evidence.json"
+      },
+      "postCorrections": [
+        "https://github.com/maximtrp/scikit-posthocs/pull/153"
+      ],
+      "claimRevisionHash": "6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "A trend read backwards",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/scikit-posthocs-page-category-order/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "scikit-posthocs",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "scikit-posthocs@0.20.0",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": "The column labels were C, B, A. That was the intended order. Asking the program to sort them discarded the category order and tested A, B, C instead.",
+          "whatStillStands": "The long categorical table and the explicitly ordered array agree. The reported reversal concerns a one-sided test with sorting enabled and category order different from alphabetical order.",
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-26T13:33:00Z",
+        "archive": "https://pubbug.org/proof/BSN-S-FDA1386F/6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895/proof.zip",
+        "sha256": "cb8ab516f94024351fb84f25e5cace43d72e5cce1fc888c5a0952dc7b581db38"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "When scikit-posthocs reads an increasing trend backwards",
+          "revision": "6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895",
+          "date": "2026-12-26T13:44:25.881957+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895",
+          "date": "2026-12-26T13:44:25.881957+00:00"
+        },
+        {
+          "kind": "Public update",
+          "detail": "https://github.com/maximtrp/scikit-posthocs/pull/153",
+          "revision": "6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895",
+          "date": "2026-12-26T13:44:25.881957+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-S-1FFF3B19",
+      "type": "software",
+      "slug": "scikit-survival-unsigned-auc",
+      "publicSlug": "scikit-survival-unsigned-auc",
+      "canonicalUrl": "https://bunsen.science/audits/software/scikit-survival-unsigned-auc/",
+      "aliases": [
+        "/audits/software/scikit-survival-unsigned-auc/"
+      ],
+      "package": "scikit-survival",
+      "publishedAt": "2026-12-26",
+      "status": "reproduced",
+      "epistemicClass": "software-defect",
+      "statusBucket": "reproduced",
+      "headline": "How scikit-survival gave a perfect ranking a score of zero",
+      "doi": "10.5281/zenodo.3352342",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.5281/zenodo.3352342",
+          "title": "scikit-survival",
+          "journal": "Zenodo",
+          "year": 2026,
+          "openAccessUrls": [
+            "https://doi.org/10.5281/zenodo.3352342"
+          ]
+        }
+      ],
+      "summary": "Two early events outrank all three later events in a five-person example. Using unsigned eight-bit risk scores changes the time-dependent AUC from 1 to 0.",
+      "investigationPacket": {
+        "question": "How many comparisons count towards the AUC?",
+        "location": "sksurv/metrics.py#L478-L505 at 9f70e2c27bca926eb819cdce1ce268818f7b564d",
+        "whatStillStands": "Ordinary floating-point scores retained their ranking. Adding one is a control for this particular example, not a general repair.",
+        "sourceArtifacts": [
+          "https://github.com/sebp/scikit-survival/blob/9f70e2c27bca926eb819cdce1ce268818f7b564d/sksurv/metrics.py#L478-L505",
+          "https://github.com/paper-support-materials/llm-driven-survival-prediction/blob/9c4e1625d2630b0218b5357ca081d3ff3e958d41/evaluation/res_evaluation.py#L158-L161",
+          "https://github.com/reznik-lab/cachexia/blob/5d63b83a7ca3915949d4a0131e8b0c7ec52f8903/figures/Fig5_nomogram_performance.py#L140-L153",
+          "https://pubbug.org/reports/software-checks/replays.zip"
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-S-1FFF3B19/c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-S-1FFF3B19/c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b/evidence.json"
+      },
+      "claimRevisionHash": "c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b",
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "foundational-method-or-software",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": null,
+          "citationsPerYear": null
+        },
+        "priorityTier": "P0",
+        "impactTier": "major",
+        "impactRank": 2.2,
+        "impactOutcome": "alters-effect-size",
+        "coreOverturn": false,
+        "impactNote": "Six correct comparisons scored as zero",
+        "xEligible": true,
+        "rationale": "headline-reversing in foundational-method-or-software -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/software/scikit-survival-unsigned-auc/",
+          "runtime": "python3-env-pinned",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "scikit-survival",
+              "artifactSha256": null,
+              "artifactType": "source-code",
+              "location": "scikit-survival@0.28.0",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "software_counterexample",
+          "detectorVersion": "1.0.0",
+          "benchmarkCorpusId": "bunsen-software-deterministic-v1",
+          "benchmarkRef": "https://bunsen.science/audits/software/",
+          "negativeControlsTested": 100,
+          "empiricalFpr": 0,
+          "fprUpper95Ci": 0.0362,
+          "status": "deterministic-identity"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "alters-effect-size",
+          "counterfactualSummary": "The routine changes the sign of each score before sorting. An unsigned byte represents minus one as 255, putting zero ahead of one. Converting the scores to floating point restores the order.",
+          "whatStillStands": "Ordinary floating-point scores retained their ranking. Adding one is a control for this particular example, not a general repair.",
+          "scriptTested": true
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "drift": [],
+      "publication": {
+        "discoveredAt": "2026-12-26T13:30:43Z",
+        "archive": "https://pubbug.org/proof/BSN-S-1FFF3B19/c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b/proof.zip",
+        "sha256": "b8dd75a02573a9daf93300a1f6d3073133c568c3088dd01f95fb5bf98888c7f2"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "How scikit-survival gave a perfect ranking a score of zero",
+          "revision": "c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b",
+          "date": "2026-12-26T13:44:25.882436+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b",
+          "date": "2026-12-26T13:44:25.882436+00:00"
+        }
+      ]
     }
   ]
 }

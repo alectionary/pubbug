@@ -50,7 +50,7 @@ for case in selected:
             "repository": sw.get("repository"),
             "testedCommit": sw.get("testedCommit"),
             "publishedAt": sw.get("publishedAt"),
-            "discoveredAtUtc": f"{sw.get('publishedAt')}T12:00:00Z",
+            "discoveredAtUtc": sw.get("discoveredAtUtc") or f"{sw.get('publishedAt')}T12:00:00Z",
             "doi": sw.get("doi"),
             "headline": sw.get("headline"),
             "prUrls": sw.get("prUrls") or [],

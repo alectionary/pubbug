@@ -1,0 +1,25 @@
+{
+  "caseId": "BSN-S-536F2662",
+  "slug": "lifelines-cox-before-first-observation",
+  "package": "lifelines",
+  "repository": "CamDavidsonPilon/lifelines",
+  "testedCommit": "7a8fc34a013e",
+  "publishedAt": "2026-12-26",
+  "discoveredAtUtc": "2026-12-26T13:33:13Z",
+  "doi": "10.21105/joss.01317",
+  "headline": "In lifelines, waiting zero days doubled the predicted median",
+  "prUrls": [
+    "https://github.com/CamDavidsonPilon/lifelines/pull/1770"
+  ],
+  "relatedLinks": [
+    {
+      "label": "Source at 7a8fc34a013e",
+      "url": "https://github.com/CamDavidsonPilon/lifelines/blob/7a8fc34a013ecd79fa405017b89e1697c1cc6e17/lifelines/fitters/coxph_fitter.py#L2354-L2385"
+    },
+    {
+      "label": "Prediction documentation",
+      "url": "https://lifelines.readthedocs.io/en/latest/Survival%20Regression.html"
+    }
+  ],
+  "claimRevisionHash": "a06025b3c0ebb644e557da0acae4e9a687bb5d582d2e2430e2bffc7d5020264e"
+}
