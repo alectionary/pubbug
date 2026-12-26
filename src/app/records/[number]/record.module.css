@@ -127,8 +127,17 @@
   margin-bottom: 6px;
   font-weight: 550;
 }
+.paper > a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+}
+.paper > a + a {
+  margin-top: 6px;
+}
 .paper a svg {
-  vertical-align: middle;
+  flex: none;
 }
 .caseLink {
   border-top: 1px solid var(--line);

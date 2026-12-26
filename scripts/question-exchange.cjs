@@ -22,6 +22,13 @@ module.exports = async function exchange(page, base, root, post, width) {
     assert.equal(await reader.locator("h1").first().innerText(),root);
     const feed = await reader.getByRole("link",{name:"Thread RSS"}).getAttribute("href");
     assert.equal(feed,url.pathname+"/feed.xml");
+    const actions = await reader.locator("#paper-details > a").evaluateAll(anchors =>
+      anchors.map(anchor => {
+        const { top, bottom, height } = anchor.getBoundingClientRect();
+        return { top, bottom, height };
+      }));
+    assert.ok(actions.length >= 2);
+    assert.ok(actions.every((link,i) => link.height >= 44 && (!i || link.top >= actions[i-1].bottom)));
     const header = reader.locator("[data-reader]");
     assert.equal(await header.getByText(root,{exact:true}).count(),1);
     await header.getByRole("button",{name:"Follow replies",exact:true}).click();
