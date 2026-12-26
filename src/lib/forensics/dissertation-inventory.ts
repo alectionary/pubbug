@@ -1259,7 +1259,24 @@ function detectChapterHeading(
   const trimmed = line.text.trim();
   if (!trimmed || trimmed.length > 140) return null;
   if (DOT_LEADER_LINE_RE.test(trimmed)) return null;
-  if (LEADING_PAGE_NUM_RE.test(trimmed)) return null;
+
+  const isLargeFont =
+    typeof line.fontSize === "number" &&
+    opts.medianFontSize !== undefined &&
+    line.fontSize >= opts.medianFontSize * 1.25;
+
+  if (LEADING_PAGE_NUM_RE.test(trimmed)) {
+    const leadMatch = /^\s*(\d+)\s+/.exec(trimmed);
+    const leadNum = leadMatch?.[1] ? Number(leadMatch[1]) : NaN;
+    const isNumberedChapterHeading =
+      isLargeFont &&
+      line.bold &&
+      Number.isInteger(leadNum) &&
+      leadNum >= 1 &&
+      leadNum <= 30 &&
+      (opts.pageNumber === undefined || leadNum !== opts.pageNumber);
+    if (!isNumberedChapterHeading) return null;
+  }
 
   const isMarkdownHeading = /^#{1,3}\s+/.test(trimmed);
   const isTexChapter = /^\\chapter\*?\{/.test(trimmed);
@@ -1269,11 +1286,6 @@ function detectChapterHeading(
   if (TRAILING_PAGE_NUM_RE.test(trimmed) && !isMarkdownOrTexHeading) {
     return null;
   }
-
-  const isLargeFont =
-    typeof line.fontSize === "number" &&
-    opts.medianFontSize !== undefined &&
-    line.fontSize >= opts.medianFontSize * 1.25;
 
   if (REFERENCES_HEADING_RE.test(trimmed)) {
     return {
