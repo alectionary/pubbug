@@ -14,7 +14,7 @@ export function QuestionShare({ note, published }: { note: QuestionNote; publish
       open(!dialog);
     }}>{dialog ? "Close invitation" : published ? "Share with a colleague" : "Ask a colleague privately"}</button>
     {dialog && <div>
-      <p>{published ? "Share a link to this public post." : "Edit the message to send in your own chat. The link opens the public source. Your draft stays off PubBug."}</p>
+      <p>{published ? "Share a link to this public post." : "Edit before pasting into your chat. The link opens the public source; your draft stays off PubBug."}</p>
       <textarea aria-label="Invitation message" rows={5} value={message} onChange={event=>{setMessage(event.target.value); setCopied("");}}/>
       <button type="button" disabled={!message.trim()} onClick={async event=>{
         const area = event.currentTarget.parentElement?.querySelector("textarea");

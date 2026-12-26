@@ -77,7 +77,7 @@ export function EvidencePane({
     <div className="inspector-pane evidence-pane">
       <div className="inspector-lead-bar">
         <small>
-          Attach spreadsheets, figures, code or references. This browser saves a summary. Reattach the files after reloading to inspect them again.
+          Attach spreadsheets, figures, code, or references. Only a summary persists across reloads; reattach files to inspect them again.
         </small>
         <div className="forensic-actions">
           <label className="chip-btn evidence-upload-btn">
@@ -228,7 +228,7 @@ export function EvidencePane({
                 <BookOpen size={20} />
                 <strong>Drop a Zotero .bib or .ris file</strong>
                 <p>
-                  Extract DOIs, PMIDs, and arXiv IDs locally to screen your bibliography for retractions or known PubBug findings.
+                  Extract DOIs, PMIDs, and arXiv IDs locally to check for retractions or PubBug findings.
                 </p>
                 <a className="run" href="/screen">
                   Open bulk reference screener
@@ -244,7 +244,7 @@ export function EvidencePane({
                     </strong>
                   </div>
                   <p style={{ margin: "6px 0" }}>
-                    Identifiers extracted locally. Open the reference screener to check them against OpenAlex retractions and PubBug findings.
+                    Extracted locally. Open the screener to check OpenAlex retractions and PubBug findings.
                   </p>
                   <div className="forensic-actions">
                     <button

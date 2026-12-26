@@ -44,7 +44,7 @@ function remLabel(bucket: RemediationBucket): { text: string; className: string 
 }
 
 function fmtCompact(n: number | null): string {
-  if (n === null) return "—";
+  if (n === null) return "-";
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + "M";
   if (n >= 1_000) return Math.round(n / 1_000) + "k";
   return n.toLocaleString("en");
@@ -161,7 +161,7 @@ export function PatternsExplorer({
     e.preventDefault();
     const q = researcherInput.trim();
     if (q.length < 2) {
-      setResearcherError("Enter at least 2 characters, an ORCID, or an OpenAlex author ID.");
+      setResearcherError("Enter at least 2 characters, an ORCID, or an OpenAlex ID.");
       return;
     }
     setResearcherLoading(true);
@@ -172,7 +172,7 @@ export function PatternsExplorer({
       const json = (await res.json()) as { researchers?: ResearcherContext[] };
       setResearcherResults(json.researchers ?? []);
     } catch {
-      setResearcherError("Could not search the author index right now.");
+      setResearcherError("Author search is offline.");
     } finally {
       setResearcherLoading(false);
     }
@@ -223,8 +223,7 @@ export function PatternsExplorer({
         <span className="patterns-kicker">Structured Research Ledger · {report.generatedAt}</span>
         <h1>Patterns in checked research</h1>
         <p className="patterns-lead">
-          See which failure modes recur across disciplines, how scientific workflows accidentally introduce them,
-          how journals and authors respond after a check, and which local tools catch each pattern before submission.
+          See which errors recur across fields, how journals respond, and which local tools catch them before submission.
         </p>
         <div className="patterns-caveat" role="note">
           <span>
@@ -292,7 +291,7 @@ export function PatternsExplorer({
           <div className="patterns-panel">
             <h2>Recurring failure modes</h2>
             <p className="patterns-panel-sub">
-              Records can carry more than one mode. Select any pattern to inspect how it happens, where it clusters, and how to test for it locally.
+              Select a pattern to see how it happens, where it clusters, and how to test for it locally.
             </p>
             <div className="mode-list">
               {report.failureModes.map((m) => {
@@ -405,7 +404,7 @@ export function PatternsExplorer({
           <div className="patterns-panel" style={{ marginBottom: 14 }}>
             <h2>Which issues appeared in each field?</h2>
             <p className="patterns-panel-sub">
-              Each number counts records with that issue in an OpenAlex field. Select a field or number to filter the records below. Scroll across for more issues.
+              Counts show records per OpenAlex field and issue. Select any field or cell to filter below.
             </p>
           </div>
           <div className="matrix-wrap">
@@ -479,7 +478,7 @@ export function PatternsExplorer({
           <div className="patterns-panel" style={{ marginBottom: 14 }}>
             <h2>Remediation &amp; venue context</h2>
             <p className="patterns-panel-sub">
-              High-volume open-access journals naturally appear more often in PubBug&apos;s checks. Total published output from OpenAlex is shown alongside every journal so volume is never confused with quality. What matters most is whether questions get answered and corrected.
+              High-volume open-access journals appear more often here. Total OpenAlex output sits beside each journal to separate volume from quality. Responses and corrections matter most.
             </p>
             <div className="entity-toolbar" style={{ marginBottom: 0 }}>
               <div className="chip-row">
@@ -635,7 +634,7 @@ export function PatternsExplorer({
           <div className="patterns-panel" style={{ marginBottom: 14 }}>
             <h2>Funding &amp; grant landscape</h2>
             <p className="patterns-panel-sub">
-              Major national science agencies fund millions of papers, so seeing a funder here reflects research volume and open-access coverage—not portfolio error rate. Use this lens to see which pre-submission checks are most useful in each funded field.
+              Major agencies fund millions of papers, so counts here reflect volume and open-access coverage, rather than error rate. Use this view to pick pre-submission checks for each field.
             </p>
             <div className="entity-toolbar" style={{ marginBottom: 0 }}>
               <input
@@ -726,7 +725,7 @@ export function PatternsExplorer({
           <div className="patterns-panel" style={{ marginBottom: 14 }}>
             <h2>Research software &amp; package defects</h2>
             <p className="patterns-panel-sub">
-              A single bug in an upstream bioinformatics, statistics, or scientific computing package can quietly affect hundreds of studies. Search below to check tools in your own pipeline.
+              One bug in a shared stats or bioinformatics package can affect hundreds of studies. Search for tools in your pipeline.
             </p>
             <div className="entity-toolbar" style={{ marginBottom: 0 }}>
               <input
@@ -765,7 +764,7 @@ export function PatternsExplorer({
           <div className="patterns-panel" style={{ marginBottom: 14 }}>
             <h2>Author &amp; ORCID lookup</h2>
             <p className="patterns-panel-sub">
-              PubBug does not publish researcher rankings or leaderboards. Use this opt-in lookup to check whether an ORCID or canonical OpenAlex author ID appears on any checked work—useful for checking your own papers, collaborators, or method lineages.
+              PubBug does not rank researchers. Look up an ORCID or OpenAlex ID to see if it appears on any checked work.
             </p>
             <form onSubmit={runResearcherLookup} className="entity-toolbar" style={{ marginBottom: 0 }}>
               <input

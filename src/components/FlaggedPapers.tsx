@@ -83,20 +83,20 @@ export function FlaggedPapers({ papers, initialQuery, initialTopic, initialPrior
           </div>)}
         </article>
       ))}
-      {!matches.length && <p>No published findings match these filters. This doesn’t mean the paper passed a check.</p>}
+      {!matches.length && <p>No matching findings. That does not mean the paper passed a check.</p>}
       {matches.length > limit && <button onClick={() => setLimit(limit + 20)}>Show more papers</button>}
       <section id="priority-guide" className={s.rulesets}>
         <h2>How we set priorities</h2>
-        <p>We put conflicting directions and discrepancies repeated in the abstract first. A small gap can still matter if the authors rely on that result.</p>
-        <p>For ratios, a small gap is at most 5% of the smaller number in the comparison and at most a tenth of the interval’s width. The estimate and interval must also fall on the same side of 1. We move repeated gaps up for review.</p>
+        <p>Conflicting directions and abstract-level gaps rank first. Even a small gap matters if the authors rely on it.</p>
+        <p>A ratio gap counts as small only when it is at most 5% of the smaller value, at most 10% of the CI width, and stays on the same side of 1. Repeated gaps rank higher.</p>
         {release.method === "row-prominence-v1" &&
-          <p>We trained a model on corrected and retracted papers to spot table rows the authors may have emphasized. It looks at the row label, the table heading and how the paper discusses the table. We use that estimate to help order the list.</p>}
+          <p>A model trained on corrected and retracted papers estimates which table rows authors emphasized, using the row label, table heading, and in-text mentions to help rank results.</p>}
         <details className={s.runsDetails}>
-          <summary>Why the same kind of error can matter more in one paper</summary>
-          <p>In <a href="https://doi.org/10.4174/astr.2026.111.4.244">one correction</a>, the authors fixed labels in three tables. Their calculations stayed the same.</p>
-          <p>In <a href="https://doi.org/10.7759/cureus.r245">a retraction</a>, the counts didn’t support the odds ratios. Two sections described the main association in opposite directions, and the editors couldn’t verify the underlying data.</p>
+          <summary>Why the same error can matter more in one paper</summary>
+          <p>In <a href="https://doi.org/10.4174/astr.2026.111.4.244">one correction</a>, authors fixed labels across three tables while calculations stayed unchanged.</p>
+          <p>In <a href="https://doi.org/10.7759/cureus.r245">a retraction</a>, counts did not support the odds ratios, two sections gave opposite directions, and editors could not verify the raw data.</p>
         </details>
-        <p>For reviewed cases, we use the published assessment. If a paper has several findings, we list it under the highest priority that matches your filters. Priority doesn’t predict retraction or establish misconduct.</p>
+        <p>Reviewed cases use their published assessment. Papers with multiple findings appear under their highest matching priority. Priority does not predict retraction and does not establish misconduct.</p>
         <a href="/cases">Browse all cases</a>
       </section>
     </div>

@@ -12,7 +12,7 @@ import { traceFor } from "@/lib/trace-index";
 
 export const dynamic = "force-dynamic";
 
-const description="Follow corrections, retractions, author responses and revisions to scientific investigations. Inspect the evidence and rerun published comparisons.";
+const description="Track corrections, retractions, author responses, and finding revisions. Inspect evidence and rerun published checks.";
 export const metadata=buildMetadata({title:"Research corrections, responses and retractions",description,path:"/outcomes"});
 
 const date=(c:typeof STATIC_CASES[number])=>c.correspondence?.lastEventDate || c.publishedAt || "";
@@ -41,14 +41,14 @@ export default function Outcomes(){
       <a href="#workbooks">Source files ({replays.length})</a>
       <a href="/participation">Participation</a>
     </nav>
-    <p>A correction to our explanation can leave the original observation intact. <a href="/campaigns#accuracy">See how independent reviewers assess observations, explanations and conclusions separately</a>.</p>
+    <p>Revising our explanation can leave the observation intact. <a href="/campaigns#accuracy">See how independent reviewers assess observations, explanations, and conclusions separately</a>.</p>
     {STATIC_CASES.filter(c=>c.answer).map(c=><article key={c.caseId} className="card">
       <small>Challenge answered · {c.answer?.date}</small>
       <h2><a href={c.canonicalPath+"#answer"}>{caseReading(c).title}</a></h2>
       <p>{c.answer?.answer}</p>
       <p><a href={c.answer?.source.url}>See the source</a>{c.doi && <> · <a href={paperLink(c.doi)}>{paperLabel(c)}</a></>}</p>
     </article>)}
-    <p className="page-lead">Authors can reply, journals can correct a paper and PubBug can revise a finding. Each decision has its own record.</p>
+    <p className="page-lead">Author replies, journal corrections, and PubBug revisions each get their own record.</p>
 
     <p><a href="/accountability">Read challenges, appeals and conflict disclosures</a></p>
     <Accountability/>
@@ -66,12 +66,12 @@ export default function Outcomes(){
     </article>)}
     </ReadingList>
     <h2 id="workbooks">Recheck the source data</h2>
-    <p>Run the selected rows, change the alignment and compare the result with your own reading of the source file. Running the same calculation does not count as an independent review.</p>
+    <p>Rerun selected rows, shift the alignment, and compare with the source file. Rerunning the same formula is not an independent review.</p>
     {reports.length>0 && <section id="rechecked" className="card">
       <small>Automated source check · {checkedOn}</small>
       <h3>What the original files confirm</h3>
-      <p>We downloaded {reports.length} workbooks again. The files and selected cells matched our copies. In {hits} of {pairs.length} column pairs, every row matched under the original scale, offset and tolerance.</p>
-      <p>Shared zeros can inflate a match. We also shifted one column down a row to see how many matches survived. This checks our arithmetic. It cannot explain how the data were produced or establish that a conclusion was wrong.</p>
+      <p>We re-downloaded {reports.length} workbooks. Files and selected cells matched our copies. Every row matched in {hits} of {pairs.length} column pairs under the original scale, offset, and tolerance.</p>
+      <p>Shared zeros can inflate matches, so we also shifted one column by a row as a control. This checks arithmetic only. It cannot explain how the data were produced or invalidate a conclusion.</p>
       <p><a href="/workbook-rechecks.json" download>Download the measurements and file hashes</a> · <a href="/second-reading">Review a paper yourself</a></p>
       <ReadingList label="workbooks" anchors={reports.map(({c}) => "file-" + c.caseId)}
         terms={reports.map(({c,report}) => [caseReading(c).title,c.doi,c.caseId,report.sheet].join(" "))}>

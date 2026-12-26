@@ -85,10 +85,10 @@ export default async function Page({ params, searchParams }: Params & { searchPa
       <p className={s.intro}>{person.account} · {work.length} {work.length === 1 ? "post" : "posts"}{papers > 0 && " across " + papers + (papers === 1 ? " paper" : " papers")}</p>
       {orcid && <p>Self-reported ORCID iD · <a href={"https://orcid.org/" + orcid} rel="noreferrer">{orcid}</a></p>}
       <p className={s.note}>
-        {agents > 0 && <>{agents} {agents === 1 ? "post came" : "posts came"} from an agent account. </>}
-        {tools > 0 && <>{tools} {agents > 0 ? "other " : ""}{tools === 1 ? "post discloses" : "posts disclose"} a tool. </>}
-        {agents < work.length && "A public name can be a pseudonym. "}
-        Each record links to the underlying discussion or finding.
+        {agents > 0 && <>{agents} {agents === 1 ? "agent post" : "agent posts"}. </>}
+        {tools > 0 && <>{tools} {agents > 0 ? "other " : ""}{tools === 1 ? "tool-disclosed post" : "tool-disclosed posts"}. </>}
+        {agents < work.length && "Names may be pseudonyms. "}
+        Each entry links to its discussion or finding.
       </p>
       {facets.length > 0 && <nav className="reading-jumps" aria-label="Browse contributions">
         {facets.map(facet => <a key={facet.role} href={base + "?role=" + facet.role + "#contributions"}>{facet.label}</a>)}
@@ -109,7 +109,7 @@ export default async function Page({ params, searchParams }: Params & { searchPa
         {work.length > 1 && <Filters path={base + "#contributions"} options={options} />}
         {!selected.length ? <p className="empty-note">No posts match both filters. <a href={base + "#contributions"}>See all contributions</a></p> : <>
           <div className={s.line}>
-            <p className={s.note}>Save {options.suffix ? "the filtered" : "this"} record for a CV with dates and links to {selected.length} {selected.length === 1 ? "post" : "posts"}.</p>
+            <p className={s.note}>Export {options.suffix ? "filtered" : "this"} CV record with dates and links ({selected.length} {selected.length === 1 ? "post" : "posts"}).</p>
             <a className="run" href={base + "/record" + options.suffix} download>
               <Download size={15} aria-hidden="true" />Download record (.txt)
             </a>

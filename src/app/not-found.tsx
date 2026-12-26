@@ -1,9 +1,9 @@
 export default function NotFound() {
   return (
     <div className="not-found-box">
-      <h1>We couldn't find that record</h1>
+      <h1>Record not found</h1>
       <p>
-        Check the link or look up the paper by title or DOI.
+        Check the link, or search by title or DOI.
       </p>
       <div className="actions">
         <a className="cta" href="/cases">

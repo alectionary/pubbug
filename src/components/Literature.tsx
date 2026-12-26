@@ -7,17 +7,17 @@ const number = (value:number) => value.toLocaleString("en");
 export function CitingPapers({scan, communityAvailable}: {scan:Literature | null; communityAvailable:boolean}) {
   if (!scan) return <section id="citing-papers">
     <h2>Later papers</h2>
-    <p>No current scan is available for this claim. Other papers may still use the result.</p>
+    <p>No current citation scan for this claim. Later papers may still rely on it.</p>
   </section>;
   const leads = scan.examples.filter(row => row.kind !== "citation");
   const references = scan.examples.filter(row => row.kind === "citation");
   return <section id="citing-papers" aria-labelledby="later-heading">
     <h2 id="later-heading">Later papers</h2>
-    <p>{scan.candidates ? <><strong>{number(scan.candidates)} possible {scan.candidates===1?"use":"uses"}</strong> in {number(scan.checked)} full texts. A paper may cite the study without using the result in question.</> : <>No matching passage found in {number(scan.checked)} full texts so far. Unavailable text and indirect references can hide a dependency.</>} {scan.partial && "The citation search is incomplete."}</p>
+    <p>{scan.candidates ? <><strong>{number(scan.candidates)} possible {scan.candidates===1?"use":"uses"}</strong> in {number(scan.checked)} full texts. Citing the study does not mean relying on this result.</> : <>No matching passage in {number(scan.checked)} full texts yet. Paywalled text or indirect references can hide a dependency.</>} {scan.partial && "Citation search incomplete."}</p>
     <details className="scan-method">
       <summary>How PubBug checked these citations</summary>
-      <p>{scan.provider} listed {number(scan.total)} citing works on {scan.updated.slice(0,10)}. PubBug indexed {number(scan.indexed)} and checked {number(scan.checked)} full texts from PubMed Central.{scan.pending>0 && " "+number(scan.pending)+" await checking."}</p>
-      <p>PubBug looks for words about reuse near a reference to the original paper. [source] marks that reference. Check the original passage before reporting a dependency.</p>
+      <p>{scan.provider} listed {number(scan.total)} citing works on {scan.updated.slice(0,10)}. PubBug indexed {number(scan.indexed)} and checked {number(scan.checked)} PMC full texts.{scan.pending>0 && " "+number(scan.pending)+" pending."}</p>
+      <p>PubBug scans for reuse terms near [source] citations. Check the passage before reporting a dependency.</p>
     </details>
     <ReadingList label="passages" terms={leads.map(row => [row.title,row.pmc,row.excerpt,row.year].join(" "))}>
     {leads.map(row => <article className="citation-entry" key={row.work}>
@@ -38,6 +38,6 @@ export function CitingPapers({scan, communityAvailable}: {scan:Literature | null
     {references.length>0 && <details className="scan-method"><summary>Sample citations</summary><ul>
       {references.slice(0,5).map(row => <li key={row.work}><a href={(row.work.startsWith("W") ? "https://openalex.org/" : "https://w3id.org/oc/meta/")+row.work}>{row.title}</a> {row.year}</li>)}
     </ul></details>}
-    {communityAvailable && <a className="add-citation" href="#compose-comment">Add evidence about a later paper →</a>}
+    {communityAvailable && <a className="add-citation" href="#compose-comment">Add a later paper →</a>}
   </section>;
 }

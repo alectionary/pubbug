@@ -29,25 +29,25 @@ const VERIFICATION_STAGES = [
     step: "01",
     title: "Repeat the calculation",
     detail:
-      "Could rounding explain the difference? If a paper reports 3.2, the original value might have been 3.18. PubBug checks the range of values that could round to the printed number.",
+      "Test whether rounding explains the gap. A printed 3.2 could be 3.18; PubBug checks every value that rounds to it.",
   },
   {
     step: "02",
     title: "Show where the numbers came from",
     detail:
-      "A case points to the table row, figure panel or spreadsheet cells to check, and notes which conclusions still hold. A SHA-256 fingerprint lets you confirm you have the same archived file.",
+      "Each case cites the exact table row, figure panel, or cells and notes what holds. SHA-256 hashes verify archived files.",
   },
   {
     step: "03",
     title: "Invite another explanation",
     detail:
-      "Anyone can challenge a finding. A percentage might make sense, for example, if the authors counted only patients who came back for follow-up.",
+      "Anyone can challenge a finding. A percentage may fit if only patients returning for follow-up were counted.",
   },
   {
     step: "04",
     title: "Check automated reports",
     detail:
-      "Before a person signs off on an automated report, other AI models look for ways the authors’ methods could explain the result.",
+      "Before human sign-off, independent AI models test whether the authors’ methods explain the gap.",
   },
 ] as const;
 
@@ -89,9 +89,7 @@ export default async function MethodologyPage() {
         </div>
         <h1>How PubBug checks a paper</h1>
         <p className="page-lead">
-          Say a table reports that 3 of 8 patients improved, yet the text says 75%.
-          Three divided by eight is 37.5%. If only four patients came back for
-          follow-up, both figures could describe the same three people.
+          If a table lists 3 of 8 patients improved (37.5%) while the text says 75%, both fit if only 4 returned for follow-up. PubBug checks the math, cites the source, and invites counter-explanations.
         </p>
         <p><a href="/accountability">Ownership, appeals and independent checks</a> · <a href="/campaigns">Search audit campaigns</a> · <a href="/api/changes">Revision feed</a></p>
       </section>
@@ -132,9 +130,7 @@ export default async function MethodologyPage() {
       <section className="section-block">
         <h2>Detector calibrations</h2>
         <p className="method-sub">
-          We run each check on clean examples that should pass. Every flag there
-          counts as a false positive. The table lists how often that happened and
-          the upper 95% Clopper-Pearson confidence bound for that rate.
+          Each detector runs on clean controls; every flag is a false positive. Observed rates and 95% Clopper-Pearson upper bounds appear below.
         </p>
         <div className="method-table-wrap">
           <table className="method-table reading-table">
@@ -185,8 +181,7 @@ export default async function MethodologyPage() {
       <section className="section-block">
         <h2>Map of Science coverage ({totalMappedDetectors} detectors across {scienceMapRows.length} domains)</h2>
         <p className="method-sub">
-          Each check allows for rounding. For fields marked “uncalibrated”, we’ve tested
-          invented examples and still need to measure false alarms on real papers.
+          All checks allow for rounding. “Uncalibrated” fields pass synthetic tests and still need real-paper false-positive rates.
         </p>
         <div className="method-table-wrap">
           <table className="method-table reading-table">
@@ -232,20 +227,16 @@ export default async function MethodologyPage() {
 
       <section className="section-block">
         <h2>What can these tests tell us?</h2>
-        <p>These controls test individual checks under specific assumptions. A low false alarm rate here cannot tell us how often a published interpretation is wrong.</p>
+        <p>Controls test single detectors under stated assumptions; low false-alarm rates do not measure how often published claims are wrong.</p>
       </section>
       <section className="section-block">
         <div className="card method-policy">
           <h2>Evidence and intent</h2>
           <p>
-            A mismatch alone says nothing about intent. A typo, a software bug or
-            an omitted method step can look the same. PubBug cases never allege
-            misconduct.
+            A mismatch never shows intent; typos, bugs, and omitted steps look identical. PubBug cases never allege misconduct.
           </p>
           <p>
-            Check the paper, its supplements and any publisher notices first. If
-            you spot a correction or get a different answer, post the link or
-            your working on the paper or case.
+            Check the paper, supplements, and publisher notices first, then post corrections or alternate working on the case.
           </p>
           <div className="actions">
             <a className="cta" href="/cases">

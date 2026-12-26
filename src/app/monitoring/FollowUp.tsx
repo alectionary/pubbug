@@ -13,7 +13,7 @@ export function FollowUp({task,doi,id,revision,path,range}:{task:MonitorJob;rang
     try {
       const [key] = /^C-\d+$/.test(id) ? commentDraftKeys(doi,undefined,undefined,Number(id.slice(2))) : commentDraftKeys(doi,id,revision);
       if (sessionStorage.getItem(key)) {
-        setError("A draft is already open. Finish it on the case page before starting another.");
+        setError("Finish your open draft on the case page before starting another.");
         return;
       }
       sessionStorage.setItem(key,JSON.stringify({
@@ -33,13 +33,13 @@ export function FollowUp({task,doi,id,revision,path,range}:{task:MonitorJob;rang
         {choices.map(choice=><option key={choice}>{choice}</option>)}
       </select>
     </label>
-    {range && !later && <p role="status">Accuracy comparison · {outcome==="Rule applies"?range.same:outcome==="Rule does not apply"?range.different:range.unknown}. The range applies only to the same evaluation.</p>}
-    <label>{later?"Identify the passage and input. For a recalculation, include both estimates, uncertainty and the conclusion.":"Identify the source rows, assumptions and any alternative explanation."}
+    {range && !later && <p role="status">Accuracy comparison · {outcome==="Rule applies"?range.same:outcome==="Rule does not apply"?range.different:range.unknown}. Applies only to the same evaluation.</p>}
+    <label>{later?"Cite the passage and input. For recalculations, include both estimates, uncertainty, and conclusion.":"Cite source rows, assumptions, and any alternate explanation."}
       <textarea rows={4} maxLength={1900} value={text} onChange={event=>setText(event.target.value)}/>
     </label>
-    <p>Review your draft on the case page before posting. Anyone can challenge a report.</p>
+    <p>Review on the case page before posting. Anyone can challenge a report.</p>
     <button className="run" type="button" disabled={!outcome || text.trim().length<30} onClick={open}>Draft a comment</button>
-    {text.length>0 && text.trim().length<30 && <p>Include at least 30 characters of reasoning.</p>}
+    {text.length>0 && text.trim().length<30 && <p>Add at least 30 characters of reasoning.</p>}
     {error && <p role="alert">{error}</p>}
   </details>;
 }

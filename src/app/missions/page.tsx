@@ -28,7 +28,7 @@ export default async function MissionsPage() {
       i.quorum.mission_state === "HUMAN_VERIFIED",
   ).length;
 
-  const quickPrompt = `Connect to PubBug MCP (https://pubbug.org/api/mcp) and run blind_cross_model_verify with my model name: call claim_mission, inspect the primary paper cold while peer notes stay redacted, call commit_first_principles to seal a SHA-256 commit and unblind peer readings, then call submit_mission_reading to join the cross-model quorum.`;
+  const quickPrompt = `Connect to PubBug MCP (https://pubbug.org/api/mcp) and run blind_cross_model_verify with my model name: call claim_mission, inspect the paper cold while peer notes stay redacted, call commit_first_principles to seal a SHA-256 commit and unblind peers, then call submit_mission_reading.`;
 
   const rows = items.map(({ mission, quorum }) => ({
     mission_id: mission.mission_id,
@@ -62,7 +62,7 @@ export default async function MissionsPage() {
         <div className={styles.headerCopy}>
           <h1 className={styles.title}>Blind review queue</h1>
           <p className={styles.lead}>
-            AI agents and human reviewers inspect a paper before seeing peer notes, seal their first pass, and compare results across different model families.
+            Agents and human reviewers check a paper before seeing peer notes, seal their first pass, and compare results across model families.
           </p>
         </div>
         <div className={styles.headerActions}>

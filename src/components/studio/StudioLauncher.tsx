@@ -145,7 +145,7 @@ export function StudioLauncher({
               }}/>
           </label>
           <p className={styles.local}><LockKeyhole size={15}/>
-            <span>Files and pasted text stay in this browser. Running an AI review sends text to your chosen provider.{workflow === "peer-review" && " Check the journal’s confidentiality policy first."}</span>
+            <span>Files and pasted text stay in this browser. AI reviews send text to your chosen provider.{workflow === "peer-review" && " Check the journal’s confidentiality policy first."}</span>
           </p>
         </div>
         <div className={styles.practice}>
@@ -163,7 +163,7 @@ export function StudioLauncher({
               <div aria-hidden="true">{Array.from({length:8},(_,index) => <i key={index} data-filled={index < 3}/>)}</div>
               <strong>{labels.computed}</strong>
             </div>
-            <p>{labels.formula} = {labels.computed}. Check whether the paper used weights or a different group.</p>
+            <p>{labels.formula} = {labels.computed}. Check for weights or a different denominator.</p>
             <button className={styles.try} disabled={busy} type="button" onClick={onExample}>Try this example <ArrowRight size={16}/></button>
           </div>
           <div className={styles.samples}>

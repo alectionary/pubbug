@@ -417,8 +417,7 @@ export default async function Page({ params }: Props) {
       <h2 className="question">{rocket ? "Which column matches the guideline?" : c.question}</h2>
       {rocket ? (
         <p>
-          In Table 3, look for “Intracranial hemorrhage”. Compare both columns for each drug with the figures
-          in Table 16.
+          In Table 3, find “Intracranial hemorrhage” and compare both columns per drug against Table 16.
         </p>
       ) : (
         c.steps && c.steps !== c.question && <p>{c.steps}</p>
@@ -434,7 +433,7 @@ export default async function Page({ params }: Props) {
       <p className="review-privacy">
         {debate
           ? "Your draft stays in this tab. Sign in to post by name or anonymously."
-          : "Community review is temporarily unavailable."}
+          : "Community review unavailable."}
       </p>
       {isProofCase && c.pbId ? (
         <Review
@@ -544,7 +543,7 @@ export default async function Page({ params }: Props) {
                 <strong>
                   Clarification · <time dateTime={c.editorialUpdate.date}>{c.editorialUpdate.date}</time>
                 </strong>{" "}
-                {c.editorialUpdate.clarification} The original evidence download retains the earlier wording.
+                {c.editorialUpdate.clarification} The evidence download keeps the earlier wording.
               </p>
             )}
           </div>
@@ -619,7 +618,7 @@ export default async function Page({ params }: Props) {
                 {visual?.kind === "durability" && (
                   <li>
                     <a href="#walkthrough">Explore the 345 pairs of readings</a>
-                    <p>In the source data for Figure 6, open the Fig. 6e sheet. Rows 3 to 347 give times in columns A and D and current densities in B and E.</p>
+                    <p>Open the Fig. 6e sheet in the Figure 6 source data. Rows 3-347 list time in columns A and D, and current density in B and E.</p>
                   </li>
                 )}
                 {sources.map(({ label, href, hint }) => (
@@ -635,7 +634,7 @@ export default async function Page({ params }: Props) {
               {trace && <TraceReplay trace={trace} />}
               {recheck && (
                 <p>
-                  PubBug rechecked these cells against the original workbook on {checkedOn}.{" "}
+                  Rechecked against the original workbook on {checkedOn}.{" "}
                   <a href={"/outcomes#file-" + c.caseId}>Inspect the automated check and shifted rows</a>.
                 </p>
               )}
@@ -781,7 +780,7 @@ export default async function Page({ params }: Props) {
                           )}
                         </div>
                         <div>
-                          Journal action —{" "}
+                          Journal action:{" "}
                           {bounds.sourceStatus === "corrected"
                             ? "Correction"
                             : bounds.sourceStatus === "retracted"
@@ -796,7 +795,7 @@ export default async function Page({ params }: Props) {
                         ))}
                         <div className="publication-history">
                           <div>
-                            Bunsen’s impact assessment —{" "}
+                            Bunsen’s impact assessment:{" "}
                             {bounds.impactWithdrawn
                               ? "Impact statement withdrawn"
                               : bounds.clinicalInterpretation
@@ -1054,7 +1053,7 @@ export default async function Page({ params }: Props) {
                           (item) => item.label + " · " + new URL(item.href, c.canonicalUrl).href,
                         ),
                         "Find: " + c.location,
-                        "Work independently for ten minutes. Record the source values, your result and one explanation that might change it. Compare notes before reading the original method.",
+                        "Work independently for 10 minutes. Note the source values, your result, and one alternative explanation before reading the original method.",
                         "Discuss and respond: " + c.canonicalUrl + "#repeat",
                       ].join("\n")}
                     />
@@ -1100,7 +1099,7 @@ export default async function Page({ params }: Props) {
           <div className="case-pane case-conversation">
             {!comments && (
               <p id="discussion" role="status">
-                Discussion is temporarily unavailable.
+                Discussion unavailable.
               </p>
             )}
             {comments && (

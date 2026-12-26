@@ -45,6 +45,6 @@ export function ReaderVote({number, score = 0}: {number:number; score?:number | 
     <button type="button" aria-label="Upvote" aria-pressed={choice===1} disabled={busy} onClick={()=>vote(1)}><ArrowBigUp size={21}/></button>
     <output aria-label="Reader score">{total}</output>
     <button type="button" aria-label="Downvote" aria-pressed={choice===-1} disabled={busy} onClick={()=>vote(-1)}><ArrowBigDown size={21}/></button>
-    {error && <span role="status">{error==="Sign in" ? <a href={signInHref}>Sign in to vote — returns here</a> : error}</span>}
+    {error && <span role="status">{error==="Sign in" ? <a href={signInHref}>Sign in to vote (returns here)</a> : error}</span>}
   </span>;
 }

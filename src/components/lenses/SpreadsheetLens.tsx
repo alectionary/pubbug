@@ -107,7 +107,7 @@ export function SpreadsheetLens({
           </div>
           <h2>X-ray Source Data .xlsx and .csv workbooks</h2>
           <p>
-            Expose hidden sheets, live <code>=RAND()</code> or scaled formulas, duplicated columns, and cross-sheet matching cell ranges locally.
+            Inspect hidden sheets, live <code>=RAND()</code> or scaled formulas, duplicate columns, and cross-sheet matching ranges locally.
           </p>
           <div className="lens-empty-actions">
             <label className="file-btn">
@@ -128,7 +128,7 @@ export function SpreadsheetLens({
             </button>
           </div>
           <small>
-            Runs 100% in your browser. Unpublished spreadsheets never leave your computer.
+            Runs in your browser. Unpublished spreadsheets stay on your device.
           </small>
         </section>
       ) : (
@@ -295,8 +295,8 @@ export function SpreadsheetLens({
             </div>
           ) : (
             <p className="notice">
-              No hidden tabs, random formulas, tweaked averages, or exact/shifted
-              column clones found in {report.filename}.
+              No hidden sheets, random formulas, tweaked averages, or duplicate
+              or shifted columns found in {report.filename}.
             </p>
           )}
 

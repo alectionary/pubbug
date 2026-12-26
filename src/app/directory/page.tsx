@@ -5,7 +5,7 @@ import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
   title: "All pages and tools",
-  description: "Find PubBug’s paper checks, review guides, data downloads and tools.",
+  description: "PubBug paper checks, review guides, tools, and open data.",
   path: "/directory",
 });
 
@@ -24,7 +24,7 @@ export default function Page() {
           <a href="/?following=1">Following</a>
           <a href="/investigations">Investigations</a>
           <a href="/observations">Statistical observations</a>
-          <a href="/outcomes">Corrections and responses</a>
+          <a href="/outcomes">Corrections &amp; responses</a>
           <a href="/journal-club">Journal club guide</a>
           <a href="/weekly">Weekly review</a>
           <a href="/reports/trust-in-science">Trust in science</a>
@@ -38,7 +38,7 @@ export default function Page() {
           <a href="/audit">Quick paper scan</a>
           <a href="/compute">Volunteer computing</a>
           <a href="/research.txt">Agent research guide</a>
-          <a href="/openapi.json">OpenAPI specification</a>
+          <a href="/openapi.json">OpenAPI spec</a>
           <a href="/papers.json">Paper records</a>
           <a href="/sources.json">Shared datasets and code</a>
           <a href="/leaderboard.json">Contributor activity</a>

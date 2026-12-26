@@ -76,8 +76,8 @@ export default function CheckReport({ checks, files, previous, draft, edit, uplo
       <span>{diff.fresh} new · {diff.repeated} repeated · {diff.missing} no longer flagged</span>
       {!!diff.missing && <details>
         <summary>Review earlier flags</summary>
-        <p>Wording, extraction or file order may have changed. A missing flag alone cannot confirm a fix.</p>
-        {rows(diff.absent, f => f.label).map(({key, value}) => <p key={key}><b>{value.where} · {value.label}</b><br/>{value.quote} — {value.reason}</p>)}
+        <p>Wording, extraction, or file order may have changed; a cleared flag alone does not confirm a fix.</p>
+        {rows(diff.absent, f => f.label).map(({key, value}) => <p key={key}><b>{value.where} · {value.label}</b><br/>{value.quote} · {value.reason}</p>)}
       </details>}
     </div>}
     <div className={s.groups} role="group" aria-label="Show checks">
@@ -92,7 +92,7 @@ export default function CheckReport({ checks, files, previous, draft, edit, uplo
       {rows(coverageNotes(checks, files), line => line).map(({value, key}) => <p key={key}>{value}</p>)}
     </details>
     {group && <div key={picked} className={s.list} data-tone={group.tone}>
-      <small>{picked === 0 ? "Check these passages against your original data before editing." : picked === 1 ? "These calculations agree under the stated assumptions. Other results may be unchecked." : "These calculations need more context. Other unsupported formats may go undetected."}</small>
+      <small>{picked === 0 ? "Verify these passages against your raw data before editing." : picked === 1 ? "Matches under the stated assumptions; other results may be unchecked." : "Needs more context; unsupported formats may go undetected."}</small>
       {rows(group.items.slice(0, limit), f => f.label).map(({key, value}, n) =>
         <details key={key} open={n === 0}>
           <summary>{value.label}{picked === 0 && diff && <em>{diff.added[n] ? "New" : "Repeated"}</em>}<span>{value.quote}</span></summary>

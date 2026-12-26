@@ -2,126 +2,126 @@
   "BSN-P-3FB31568": {
     "revision": "123a9356e46f7aff6b6f3eddf81cc6b858af79fb5d326ab300fa39378608cf35",
     "topic": "Cancer research",
-    "question": "What do the matching liver cancer plots establish?",
-    "limit": "The dots match. That leaves Figure 4A unable to support the single-gene claim on its own. The match cannot establish intent.",
-    "check": "Compare the isolated dots in Figures 3A and 4A. The original plotting data and the intended caption could distinguish a misplaced panel from a problem with the analysis."
+    "question": "What do the matching liver cancer plots show?",
+    "limit": "The dots match, so Figure 4A cannot support the single-gene claim alone. The match does not show intent.",
+    "check": "Compare the isolated dots in Figures 3A and 4A. Original plotting data and the intended caption would separate a misplaced panel from an analysis error."
   },
   "BSN-P-23D59126": {
     "revision": "ceec465e2f18af41b3b4d5c5dc07451bf48a55f8b016313db94d0104d1976101",
     "topic": "Cancer research",
-    "question": "What does the overlap in the bowel cancer images tell us?",
-    "limit": "The overlap concerns one tissue example. It cannot tell us whether the other samples were scored correctly or why the images match.",
-    "check": "Compare the small clusters of nuclei in Figure 8A, Case 1. Nearby tissue sections can look alike. The slides and stain records could distinguish separate sections from a labeling error."
+    "question": "What does the bowel cancer image overlap show?",
+    "limit": "The overlap affects one tissue example. It leaves open whether other samples were scored accurately and why the images match.",
+    "check": "Compare the nuclei clusters in Figure 8A, Case 1. Adjacent sections can look alike; original slides and stain logs would separate nearby cuts from a labeling error."
   },
   "BSN-P-86450DD0": {
     "revision": "746bc39445f576d15418a6e535ebd58f2fb64d3777050a7f8052a5bea96a8d85",
     "topic": "Vaccine trials",
-    "question": "What did the AZD1222 trial find about protection?",
+    "question": "What did the AZD1222 trial show about protection?",
     "limit": "The trial estimated 74% efficacy against symptomatic COVID-19 (95% confidence interval 65.3% to 80.5%). One ICU admission leaves that separate outcome uncertain.",
-    "check": "Read the interval for ICU admission alongside the interval for symptomatic disease. The single admission gives little precision about intensive care. It cannot settle the other outcome."
+    "check": "Compare the ICU confidence interval with the symptomatic COVID-19 interval. One admission gives little precision on intensive care and leaves symptomatic protection unchanged."
   },
   "BSN-P-D58EA847": {
     "revision": "8caf3f54796beb339b311a7192051112a0f04851caee9962cebb22989ff7a6b0",
     "topic": "Vaccine trials",
     "question": "Whose counts disagree in the BBIBP-CorV trial?",
-    "limit": "Both counts are for placebo groups. The discrepancy cannot tell us how many vaccine recipients had severe events.",
-    "check": "In Table 5, compare the four placebo rows with their total. Ask for a tally of people and a separate tally of events over the same 28 days. One person can have several events."
+    "limit": "Both counts are for placebo groups. This gap does not show how many vaccine recipients had severe events.",
+    "check": "In Table 5, compare the four placebo rows with their total. Separate people from events over the same 28 days, since one person can report multiple events."
   },
   "BSN-P-6D6418CF": {
     "revision": "2cfed878a0491adcbe984ac18634ad876ef1ec3a8c6a601de5cb155000f8ea35",
     "topic": "Vaccine trials",
     "question": "Was the pain more severe?",
-    "limit": "The schedules differed in how often people reported pain. All the pain reports were grade 1. These counts do not measure protection.",
-    "check": "Compare the grade as well as the number of reports in each group of 84. Keep pain and fever separate."
+    "limit": "Pain frequency varied by schedule, yet every pain report was grade 1. These counts do not measure protection.",
+    "check": "Check both severity grade and report counts in each group of 84, keeping pain and fever separate."
   },
   "BSN-P-77CF7457": {
     "revision": "9d7e67e9dee04cce9451f194f5670187cad28b0cb1ae4bcfdd2a3a7cdf8d977c",
     "topic": "Vaccine trials",
     "question": "What did the early BCG results show?",
-    "limit": "The early results favored BCG but missed the trial’s stricter interim threshold. That leaves the later analysis a separate question.",
-    "check": "Compare 0.039 with the prespecified interim threshold of 0.0054. A final analysis needs its own follow-up and decision rule."
+    "limit": "Early results favored BCG but missed the stricter interim threshold. The final analysis remains a separate question.",
+    "check": "Compare 0.039 with the preset interim cutoff of 0.0054. Final results need their own follow-up and stopping rule."
   },
   "BSN-P-BD0593E9": {
     "revision": "1499841b2f398ed55590a0cfda63efbbcf09afc3bccaa51c2c992b861c6ab83b",
     "topic": "Preclinical research",
-    "question": "How much of the animal study depends on that cell?",
-    "limit": "The formula concerns one swab measurement. The check found no corresponding problem in the transmission experiment or the monkey data.",
-    "check": "Trace the day 3 formula back to the day 1 value. The original swab measurement would allow a new calculation."
+    "question": "How much of the animal study rests on that cell?",
+    "limit": "The formula affects one swab reading. No matching issue appeared in the transmission test or monkey data.",
+    "check": "Trace the day 3 formula back to day 1. The raw day 3 swab reading is needed to recalculate."
   },
   "BSN-P-A2AF22C3": {
     "revision": "66cebe970f77b5cc07e899f01f43a52a073aac8890e8aaa93e0b01e64064aecc",
     "topic": "Vaccine surveys",
-    "question": "Does the survey total also fail to add up?",
-    "limit": "The inconsistent counts concern part-time workers. The overall survey totals add up. The survey measured intentions, not vaccine performance.",
-    "check": "Add the two responses for part-time workers and compare them with the group size. The adjusted analysis needs the original regression output."
+    "question": "Does the overall survey total add up?",
+    "limit": "Only the part-time worker counts conflict; overall survey totals add up. The survey measured vaccination intent, with no data on vaccine effectiveness.",
+    "check": "Sum the two part-time worker responses against the group size. Checking the adjusted model needs the original regression output."
   },
   "BSN-P-2381B32D": {
     "revision": "c48ff0ee8e6534180400c2c903bdd0fdd249b36f2c20db9f002037caa67b2f66",
     "topic": "Vaccine surveys",
-    "question": "Does the discrepancy change overall acceptance?",
-    "limit": "The comparison between mortality groups needs clarification. The overall acceptance rate and pooled association with trust reproduce.",
-    "check": "Check the reference group and statistical adjustments before comparing the published estimate with the raw counts. Check which comparison the journal correction covers."
+    "question": "Does this mismatch change overall acceptance?",
+    "limit": "Only the mortality-group comparison needs clarification. Overall acceptance and the pooled link with trust reproduce.",
+    "check": "Check the reference group and adjustments before comparing printed estimates with raw counts, and see which comparison the journal correction covers."
   },
   "BSN-P-6C65F64A": {
     "revision": "cbd79fc6747fa1221f4e96e7a5b5adb154f01c452cd1956a4b3b2d796e0e7349",
     "topic": "Vaccine surveys",
     "question": "Did the study measure actual vaccination?",
-    "limit": "People reported intentions. The reanalysis narrows the possible explanations for those answers. It cannot show who later got vaccinated.",
-    "check": "Separate the difference in reported intentions from the proposed reasons for it. To measure uptake, researchers would need follow-up observations."
+    "limit": "Participants reported vaccination intent. Reanalysis narrows why their answers shifted, without tracking who later got vaccinated.",
+    "check": "Separate the shift in stated intent from its proposed causes. Measuring real uptake requires follow-up data."
   },
   "BSN-P-F608BB23": {
     "revision": "f322ae72dd4c97dd667fe104cb2083f23f2b5a4bbf1d6ae99283da35dc0fc381",
     "topic": "Yeast genetics",
     "question": "Do the saved points recover the seventh comparison?",
-    "limit": "The workbook cannot establish which measurements went into the published test.",
-    "check": "Compare the bars and dots in the saved workbook with Figure 1f before recalculating the sheet."
+    "limit": "The workbook does not show which measurements entered the published test.",
+    "check": "Match the saved workbook bars and dots to Figure 1f before letting the sheet recalculate."
   },
   "BSN-P-FF8465FC": {
     "revision": "61f0eeb03195c2c0795475ab3e0fa4d9227b188615ec9e1b464886de1613ebf1",
     "topic": "Gene expression",
     "question": "Which genes pass the published cutoffs?",
-    "limit": "All five genes highlighted later in the paper still have a row that passes both cutoffs.",
-    "check": "Apply the fold change cutoff first, then the adjusted p-value cutoff. Keep the spreadsheet’s saved values for this comparison."
+    "limit": "All five genes highlighted later in the paper still have a row passing both cutoffs.",
+    "check": "Apply the fold-change cutoff first, then the adjusted p-value cutoff, using the sheet's saved values."
   },
   "BSN-P-8F51FF42": {
     "revision": "944fa2c0b914b982bb29966ed2ce4abd76296bbfab61a8860dca47365395ae7e",
     "topic": "Language research",
     "question": "How closely do the two survey scores track each other?",
-    "limit": "The association stays positive under equal weighting. The scoring rules could change its strength.",
-    "check": "Use the codebook to count the gender groups. Then average the two sets of survey items separately for each ID."
+    "limit": "The link stays positive under equal weights, though exact scoring rules could shift its strength.",
+    "check": "Count gender groups with the codebook, then average each item set separately per ID."
   },
   "BSN-P-9F1A53C7": {
     "revision": "5aeca9aa8039c2e47fa150e303fe02f4a399ac0a00d872ee6a85c75342dbd5ff",
     "topic": "Education",
     "question": "Can the survey file recover the school groups?",
-    "limit": "The counts alone cannot tell us whether the findings about school stage would change.",
-    "check": "Count the responses at each school stage and compare their average code with the value in Table 2."
+    "limit": "The counts alone do not show whether the school-stage findings would change.",
+    "check": "Count responses by school stage and compare their mean code with Table 2."
   },
   "BSN-P-94D1C789": {
     "revision": "bc18203e62c2ce214796fbd313a764f51eabee0377f0bc000b801a88158bc411",
     "topic": "Imaging",
-    "question": "What do the error lists tell us about each camera design?",
-    "limit": "The average error falls across the four files. The match does not establish how the values were produced.",
-    "check": "Compare the 154 values per design in their original order. Check the change in mean error per added encoder at each step."
+    "question": "What do the error lists show about each camera design?",
+    "limit": "Mean error drops across the four files. The match does not establish how the values were produced.",
+    "check": "Compare all 154 values per design in order, checking the mean-error drop for each added encoder."
   },
   "BSN-P-FB5520FC": {
     "revision": "a86971a049fcfc01279950f2ff99c5d51b4b33ba4b1216d56aa36c44fd1b18f2",
     "topic": "Machine learning",
-    "question": "Can the scores be traced to the two datasets?",
-    "limit": "The match concerns one supplementary figure. It cannot establish which model runs took place.",
-    "check": "Check the twelve settings in each panel against the workbook. The distance calculations for each setting would connect the scores to the datasets."
+    "question": "Can these scores be traced to the two datasets?",
+    "limit": "The match covers one supplementary figure and does not show which model runs occurred.",
+    "check": "Check all twelve settings per panel against the workbook. Per-setting distance data would tie the scores to the datasets."
   },
   "BSN-P-F8EFCEDB": {
     "revision": "8c6d227cdfe1f7cf4a39fc508357e4e086a8987bff81922d245766795577b891",
     "topic": "Model evaluation",
     "question": "What does the negative score in cell G46 measure?",
-    "limit": "The means agree with the paper to two decimal places. The comparison leaves the origin of the regional scores unresolved.",
-    "check": "Check G46 against the definition of RMSD, then run the script to compare all 508 scores with the numerical replay."
+    "limit": "The means match the paper to two decimals, leaving the origin of the regional scores open.",
+    "check": "Check G46 against the definition of RMSD, then run the script to compare all 508 scores with the replay."
   },
   "BSN-P-68F929EF": {
     "revision": "86c394dcba363695fa114ac87c6292cda668197908d97e71a05c16503d81b99d",
     "topic": "Heart failure follow-up",
-    "question": "How does the comparison change when the denominator includes every participant?",
+    "question": "How does the test change when every participant enters the denominator?",
     "limit": "Among the 28 who died, Pearson gives 0.04 after rounding.",
     "check": "Compare 11 of 123 with 7 of 125, then 11 of 13 with 7 of 15."
   },
@@ -129,36 +129,36 @@
     "revision": "05f839c147ad80ac663ee8e52802d8319196d5eb4a110b8538f7a3300a0048a9",
     "topic": "Heart protection during surgery",
     "question": "Do the two groups of 40 support the probability in Figure 1?",
-    "limit": "The drug group had fewer events. The two-sided test leaves uncertainty.",
-    "check": "Put 8 events beside 32 non-events and 15 beside 25. Compare both groups."
+    "limit": "The drug group had fewer events, while the two-sided test remains uncertain.",
+    "check": "Compare 8 events and 32 non-events against 15 events and 25 non-events."
   },
   "BSN-P-A2C87CEB": {
     "revision": "35348bfa62ec4d86eb5ad94eade14173830d56bd1a78a2e47232039a545c3043",
     "topic": "Ticagrelor after a heart attack",
-    "question": "How much of the reported difference can we check from event counts alone?",
-    "limit": "The count comparison assumes one event per person. Event times may matter.",
-    "check": "Compare 20 of 186 with 10 of 188. Check separately whether each person counted once."
+    "question": "How much of the gap can event counts check alone?",
+    "limit": "Count tests assume one event per person; event timing can also matter.",
+    "check": "Compare 20 of 186 against 10 of 188, and check whether each person counted once."
   },
   "BSN-P-B0A13D04": {
     "revision": "ca3f9efa9fd424e608924700b453619d44692da0d5e4e2fc215cc325b4964734",
     "topic": "Delirium after bypass surgery",
-    "question": "What does the test under Table 4 give for the occurrence of delirium?",
-    "limit": "Five fewer cases with the sedative. The test concerns occurrence only.",
-    "check": "Compare the 9 cases and 35 non-cases with 4 cases and 40 non-cases."
+    "question": "What does the Table 4 test give for delirium?",
+    "limit": "Five fewer cases occurred with the sedative; the test checks occurrence only.",
+    "check": "Compare 9 cases and 35 non-cases against 4 cases and 40 non-cases."
   },
   "BSN-P-7151231A": {
     "revision": "ca622af107b15382e2b686925edb65e1f21606ee75fdaedc84cecb29d9ae7c21",
     "topic": "Cardiac resynchronization devices",
-    "question": "Which rows count complications and which describe their treatment?",
-    "limit": "Adding the care rows also gives 23. The patient count remains open.",
-    "check": "Add the four main rows in each column before looking at the entries under them."
+    "question": "Which rows count complications and which list treatments?",
+    "limit": "The care rows also sum to 23, leaving the patient count open.",
+    "check": "Sum the four main rows in each column before reading the sub-rows underneath."
   },
   "BSN-P-86095DCE": {
     "revision": "ed986f3feec126cf2eb5dec6454673ad900e506fc201dea862b485d5cfe7493d",
     "topic": "Blood counts and heart disease",
     "question": "How many survivors crossed the same cutoff as the four people who died?",
     "limit": "The count follows from the reported rates in this group of 100.",
-    "check": "Find the whole number out of 96 that rounds to 72.9%, then count the survivors left over."
+    "check": "Find the whole number out of 96 that rounds to 72.9%, then count the remaining survivors."
   },
   "BSN-P-D7F1B64A": {
     "revision": "75c51d69e1a2ddd384c10ec9aab0342286c58fdb5577285ede8faff354c5498f",
@@ -170,7 +170,7 @@
   "BSN-P-C28777B7": {
     "revision": "6d947e8efb03bfbf93912a87511ae402d51ad610db91006d150e3305b5a910ad",
     "topic": "Heart scans before ablation",
-    "question": "How often did ultrasound confirm a negative scan in this sample?",
+    "question": "How often did ultrasound confirm a negative scan here?",
     "limit": "Only two people in the study had a clot on ultrasound.",
     "check": "Compare the 156 negative scans with the 170 negative ultrasound results."
   },
@@ -179,48 +179,48 @@
     "topic": "Kidney injury after heart surgery",
     "question": "How many negative urine tests missed an injury at the first-day cutoff of 0.4?",
     "limit": "The counts follow from one cutoff for the first 24 hours.",
-    "check": "Apply sensitivity to 26 patients with injury and specificity to 24 without it."
+    "check": "Apply sensitivity to 26 patients with injury and specificity to 24 without."
   },
   "BSN-P-451B7706": {
     "revision": "2381b262a50cab59b5a0c07174a02d6ce593947a8486f1a7e76562447afb2c45",
     "topic": "A blood test for heart attacks",
-    "question": "Can the two group scores yield the reported accuracy for this type of heart attack?",
+    "question": "Can the two group scores yield the reported heart-attack accuracy?",
     "limit": "The bound allows for rounding if both rates use the same test.",
-    "check": "Find the lowest overall accuracy possible when both group scores round to 100%."
+    "check": "Find the lowest possible overall accuracy when both group scores round to 100%."
   },
   "BSN-P-349CEF33": {
     "revision": "6466c86d0f9f53db2c05ee1658d9031cfa2720458a4f5059a5e3e6e42b38b264",
     "topic": "CT scans of coronary stents",
-    "question": "What range of accuracy is possible in the row for three or more stents?",
-    "limit": "The same observations must supply all three rates.",
-    "check": "Allow for rounding, then compare overall accuracy with the lower of the two rates."
+    "question": "What accuracy range fits the row for three or more stents?",
+    "limit": "All three rates must come from the same observations.",
+    "check": "Allow for rounding, then compare overall accuracy with the lower group rate."
   },
   "BSN-P-FF234941": {
     "revision": "6ce2714af95e3b1c1eb52dbc08ce23aa7070b469ed66be0b2b8b07c1c7402d23",
     "topic": "Coronary calcium after bypass",
-    "question": "Can the calcium score figures describe one group at a cutoff of 120?",
-    "limit": "Changing 0.8 to 0.08 still leaves a discrepancy.",
-    "check": "Read across the left main artery row for any narrowing after bypass surgery."
+    "question": "Can these calcium figures describe one group at cutoff 120?",
+    "limit": "Even changing 0.8 to 0.08 leaves a discrepancy.",
+    "check": "Check the left main artery row for any narrowing after bypass surgery."
   },
   "BSN-P-E13CCF71": {
     "revision": "b16a50215bccf8a01c855f918353e79fabd2b1c5b8e65a5212189bda18546fe3",
     "topic": "Heart muscle disease on an ECG",
-    "question": "Can all four rates for one angle come from the same heart tracings?",
+    "question": "Can all four rates for one angle come from the same tracings?",
     "limit": "A consistency check only. Equal groups give a different estimate.",
-    "check": "Calculate the diagnostic odds ratio independently from each pair of rates."
+    "check": "Compute the diagnostic odds ratio from each pair of rates separately."
   },
   "BSN-P-B1B97D62": {
     "revision": "9f2acaa068aaf3ebe06a4f90d669772de702a1403f64890361a02cdc3dcf5a11",
     "topic": "Heart markers after death",
-    "question": "Can the four percentages for this heart marker describe a single set of results?",
+    "question": "Can these four heart-marker percentages describe one set of results?",
     "limit": "The other three rates imply this value for the same cases.",
-    "check": "Use the figures for CK-MB above 80 ng/ml in group 1b. Check both readings of the column labels."
+    "check": "Check CK-MB above 80 ng/ml in group 1b under both readings of the column labels."
   },
   "BSN-P-66649A9D": {
     "revision": "74db5ec4e0d0c505e3dd654a6555d45871f2610d733a743779cae71d9c0ff86a",
     "topic": "Heart attacks and lung disease",
-    "question": "Does sorting the same patients three ways change the count in the male row?",
-    "limit": "The last count may describe women. The label needs checking.",
-    "check": "Sum the low, middle and high groups for each ratio. Compare each sum with the remaining patients."
+    "question": "Does grouping the same patients three ways change the male count?",
+    "limit": "The third count may describe women; the row label needs checking.",
+    "check": "Sum low, middle, and high groups for each ratio and compare with the remaining patients."
   }
 }

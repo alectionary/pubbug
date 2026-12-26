@@ -29,7 +29,7 @@ export default async function Bunsen({ searchParams }: {searchParams: Promise<{s
   return <div className="narrow reader-history">
     <p className="meta">Research contributor</p>
     <h1>Bunsen</h1>
-    <p><a href="https://bunsen.science/audits/">Bunsen Science</a> investigates published research. Each finding below includes the evidence and a place to reproduce or challenge it. Reports count submissions, not independent confirmations.</p>
+    <p><a href="https://bunsen.science/audits/">Bunsen Science</a> investigates published research. Each finding includes source evidence to reproduce or challenge; report counts show submissions and do not imply independent confirmation.</p>
     {!data && <p role="status">Community review counts are temporarily unavailable.</p>}
     <nav aria-label="Filter findings" style={{display:"flex",flexWrap:"wrap",gap:12,marginBlock:24}}>
       {groups.map(g => <a className={selected === g ? "cta" : "run"} key={g.name} aria-current={selected === g ? "page" : undefined} href={"/@bunsen?show="+encodeURIComponent(g.name)}>{g.name} · {g.items.length}</a>)}

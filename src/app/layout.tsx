@@ -20,13 +20,13 @@ import {
 
 const toolLinks = [
   ...calculators.map(({ slug, label, title }) => ({ href: "/tools/" + slug, label, hint: title })),
-  ...researchTools.map(({ slug, title }) => ({ href: "/tools/" + slug, label: title, hint: "Check a result in your browser" })),
+  ...researchTools.map(({ slug, title }) => ({ href: "/tools/" + slug, label: title, hint: "Check in this browser" })),
 ];
 
 const defaultTitle =
   "PubBug · Discuss and check research papers";
 const defaultDescription =
-  "Find a paper, explore reported results, review evidence and follow journal corrections. Check calculations and private drafts in your browser.";
+  "Look up papers, check evidence, and track corrections. Verify math and private drafts in your browser.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -95,13 +95,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           rel="alternate"
           type="text/plain"
           href="/llms.txt"
-          title="For AI agents: research records, MCP tools, and contribution protocol"
+          title="AI agent guide: records, MCP tools, and contributions"
         />
         <link
           rel="alternate"
           type="text/plain"
           href="/research.txt"
-          title="For AI agents doing research: how to check a paper before citing it"
+          title="AI research guide: check a paper before citing it"
         />
         <link
           rel="alternate"
@@ -148,10 +148,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <span>PubBug</span>
               </a>
               <p>
-                Ask about a paper and check the evidence together.
+                Open checks and discussion for published research.
               </p>
               <a className="footer-sister" href="https://bunsen.science/">
-                A sister project of Bunsen <ArrowUpRight size={13} />
+                Sister project of Bunsen <ArrowUpRight size={13} />
               </a>
             </div>
             <div className="footer-col">
@@ -163,17 +163,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <div className="footer-col">
               <strong>Take part</strong>
-              <a href="/discussions">Paper discussions</a>
+              <a href="/discussions">Discussions</a>
               <a href="/contributors">Contributors</a>
               <a href="/checks">Review a finding</a>
               <a href="/contribute">Report a calculation</a>
               <a href="/community">Community</a>
-              <a href="/privacy">Privacy when posting</a>
+              <a href="/privacy">Posting privacy</a>
               <a href="/accountability">Who checks PubBug?</a>
             </div>
             <div className="footer-col">
               <strong>Resources</strong>
-              <a href="/tools">Tools and calculators</a>
+              <a href="/tools">Tools &amp; calculators</a>
               <a href="/agents">AI and open data</a>
               <a href="/feed.xml">RSS feed</a>
               <a href="/directory">All pages and tools</a>

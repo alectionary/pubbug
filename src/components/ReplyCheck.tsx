@@ -71,11 +71,11 @@ function CheckPanel({ check, parentUrl, reply, disabled, onAttach }: Props) {
       <summary>{parentUrl && isReplyCheckUrl(parentUrl) ? "Try the shared check" : heading}</summary>
       <div className={s.content}>
         {!values && <>
-          <p role="alert">This link doesn’t match the current check or contains invalid inputs. Nothing was added to your draft.</p>
+          <p role="alert">This link does not match the current check or has invalid inputs. Nothing was added.</p>
           <button type="button" className={s.secondary} onClick={reset}>Use the current check</button>
         </>}
         {values && <>
-          {shared && <p className={s.notice} role="status">Shared inputs loaded. Check them against the paper or try your own.</p>}
+          {shared && <p className={s.notice} role="status">Shared inputs loaded. Compare against the paper or try your own.</p>}
           {check.kind === "images" && run?.kind === "images" && <>
             <h4>Can you pick out all the COVID-labelled files by shape alone?</h4>
             <div className={s.rules} role="group" aria-label="Select images by dimensions">
@@ -92,13 +92,13 @@ function CheckPanel({ check, parentUrl, reply, disabled, onAttach }: Props) {
               <div role="status"><strong>{run.selectedText}</strong> COVID-labelled files<br/>{run.otherText}</div>
             </div>
             <p>{values[0] === "shape"
-              ? "The empty square is a file measuring 1,218 × 1,218 pixels. The shape rule misses it."
-              : "The size rule also picks up the 1,218 × 1,218 image. We chose the rule after seeing the labels."}</p>
-            <p>The team resized the X-rays before training. Neither rule tells us what the model learned. <a href={check.evidence} target="_blank" rel="noreferrer">Evidence record ↗</a></p>
+              ? "The empty square is 1,218 × 1,218 px, which the shape rule misses."
+              : "The size rule catches the 1,218 × 1,218 image, but was chosen after seeing the labels."}</p>
+            <p>The team resized the X-rays before training; neither rule shows what the model learned. <a href={check.evidence} target="_blank" rel="noreferrer">Evidence record ↗</a></p>
           </>}
           {check.kind === "calculation" && <>
             <h4>{check.title}</h4>
-            <p>Change an input to see what the result depends on. The published record stays the same.</p>
+            <p>Change an input to test sensitivity. The published record stays unchanged.</p>
             <div className={s.fields}>
               {check.labels.map((label, index) =>
                 <label key={label}>{label}
@@ -124,7 +124,7 @@ function CheckPanel({ check, parentUrl, reply, disabled, onAttach }: Props) {
             </>}
             {check.kind === "calculation" && <button type="button" className={s.secondary} disabled={blocked} onClick={reset}>Reset inputs</button>}
           </div>
-          <p className={s.detail}>The link includes this case and your inputs. Your draft stays in this tab.</p>
+          <p className={s.detail}>Link stores this case and inputs only. Your draft stays in this tab.</p>
         </>}
       </div>
     </details>

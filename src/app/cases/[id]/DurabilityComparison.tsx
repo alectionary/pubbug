@@ -100,12 +100,12 @@ export function DurabilityComparison({ readings }: { readings: Reading[] }) {
       </label>
       <figcaption>
         {detail
-          ? "Look at the dip just before hour 83. Both lines rebound at the very next reading."
-          : "Both lines decline over 100 hours. Even the small rises along the way line up."} Each plot uses its own vertical scale.
+          ? "Watch the dip just before hour 83: both lines rebound on the next reading."
+          : "Both lines drop over 100 hours, and small rises align."} Each plot uses its own y-axis.
       </figcaption>
       <details className={s.math}>
         <summary>Check the calculation for these readings</summary>
-        <p>On the Fig. 6e sheet, columns A and D give the same time for all 345 pairs. Divide the higher reading in B by 2.16 and add 78.55825. Compare the result with the lower reading in E.</p>
+        <p>On the Fig. 6e sheet, columns A and D share timestamps across all 345 pairs. Divide B by 2.16, add 78.55825, and compare with E.</p>
         <dl aria-live="polite">
           <div><dt>Row {row} at {selected.hour.toFixed(5)} h</dt><dd>mA/cm²</dd></div>
           <div><dt>Higher reading (B{row})</dt><dd>{selected.higher.toFixed(5)}</dd></div>
@@ -113,7 +113,7 @@ export function DurabilityComparison({ readings }: { readings: Reading[] }) {
           <div><dt>Lower reading (E{row})</dt><dd>{selected.lower.toFixed(5)}</dd></div>
           <div><dt>Absolute difference</dt><dd>{gap.toFixed(9)}</dd></div>
         </dl>
-        <p>The rule fits all 345 pairs to within 0.00000723 mA/cm². Five rows tie for the largest gap, just above the original limit of 0.000007 mA/cm². The first is row 73.</p>
+        <p>This rule fits all 345 pairs within 0.00000723 mA/cm². Five rows tie for the largest gap, just over the original 0.000007 mA/cm² limit. Row 73 is first.</p>
         <button type="button" onClick={() => { setDetail(false); select(73 - firstRow); }}>Inspect row 73</button>
         <a download="Lu-2023-Fig-6e.csv" href={csv}>Download all 345 pairs (CSV)</a>
         <a href="#case-evidence">Sources and methods →</a>

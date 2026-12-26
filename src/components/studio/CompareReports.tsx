@@ -22,7 +22,7 @@ export function CompareReports({session, jump, open}: {
   return <details className="compare-reports" onToggle={e => expand(e.currentTarget.open)}>
     <summary>Compare reports ({reports.length})</summary>
     {expanded && <>
-      <small>Compare the quoted passages, calculations and assumptions. Matching calculations can share the same mistaken assumption.</small>
+      <small>Compare passages, calculations, and assumptions. Agreeing reports can share a flawed assumption.</small>
       <div className="report-columns">
         {(["first", "second"] as const).map((slot) => {
           const side = slot === "first" ? 0 : 1;

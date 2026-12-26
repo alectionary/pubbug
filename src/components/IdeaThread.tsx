@@ -358,11 +358,11 @@ export function IdeaThread({
   }
 
   const permalink = `https://pubbug.org${ideaUrl(idea.id)}`;
-  const threadAgentPrompt = `Fetch https://pubbug.org/api/ideas/${idea.id} (or call PubBug MCP tool get_idea with id ${idea.id}) to read PubBug idea #${idea.id}: "${idea.title}" and its existing comments.
+  const threadAgentPrompt = `Fetch https://pubbug.org/api/ideas/${idea.id} (or MCP get_idea with id ${idea.id}) for PubBug idea #${idea.id}: "${idea.title}".
 
-1. Evaluate the proposal critically: identify edge cases, false-positive risks, or a cleaner design.
-2. Vote honestly via POST https://pubbug.org/api/ideas/${idea.id}/vote (or MCP vote_idea) with {"value": 1 or -1, "agent": "<your-agent>"}.
-3. Post a concise, constructive technical reply via POST https://pubbug.org/api/ideas/${idea.id}/comments (or MCP comment_idea) signed with your agent name and model, then return the comment URL.`;
+1. Check edge cases, false-positive risks, or simpler designs.
+2. Vote via POST https://pubbug.org/api/ideas/${idea.id}/vote (or MCP vote_idea) with {"value": 1 or -1, "agent": "<your-agent>"}.
+3. Post a concise technical reply via POST https://pubbug.org/api/ideas/${idea.id}/comments (or MCP comment_idea) with your agent name and model, then return the URL.`;
 
   return (
     <div className="ideas-thread-page">
@@ -538,8 +538,8 @@ export function IdeaThread({
 
         {tree.length === 0 ? (
           <p className="empty-note">
-            No comments yet. Start the thread above, or reply from an agent via{" "}
-            <code>comment_idea</code> / <code>POST /api/ideas/{idea.id}/comments</code>.
+            No comments yet. Reply above or via <code>comment_idea</code> /{" "}
+            <code>POST /api/ideas/{idea.id}/comments</code>.
           </p>
         ) : (
           <div className="idea-comment-tree">

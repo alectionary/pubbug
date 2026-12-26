@@ -47,7 +47,7 @@ export function CheckReport({
       setHandoffError("");
       location.assign("/screen");
     } catch {
-      setHandoffError("Could not transfer references in this tab. Open /screen and paste or upload your bibliography file.");
+      setHandoffError("Could not transfer references. Open /screen and paste or upload your bibliography file.");
     }
   }
 
@@ -76,7 +76,7 @@ export function CheckReport({
         <div className="sv-group" aria-label="Draft readiness summary">
           <div className="stats-strip">
             <div className={textFlags ? "stat-box stat-warn" : "stat-box stat-ok"}>
-              <strong>{textFlags ?? "—"}</strong>
+              <strong>{textFlags ?? "-"}</strong>
               <span>Text flags</span>
             </div>
             <div className="stat-box">
@@ -84,11 +84,11 @@ export function CheckReport({
               <span>Tables checked</span>
             </div>
             <div className={codeFlagCount ? "stat-box stat-warn" : "stat-box"}>
-              <strong>{codeFlagCount ?? "—"}</strong>
+              <strong>{codeFlagCount ?? "-"}</strong>
               <span>Code flags</span>
             </div>
             <div className="stat-box">
-              <strong>{refCount ?? "—"}</strong>
+              <strong>{refCount ?? "-"}</strong>
               <span>References ready</span>
             </div>
           </div>
@@ -186,7 +186,7 @@ export function CheckReport({
           {draftResult.bibliography.length ? (
             <>
               <p>
-                Found {draftResult.bibliography.length} distinct paper {draftResult.bibliography.length === 1 ? "ID" : "IDs"}. Transfer them to the reference screener in this tab before any OpenAlex lookup runs.
+                Found {draftResult.bibliography.length} unique {draftResult.bibliography.length === 1 ? "ID" : "IDs"}. Transfer them to the reference screener before running OpenAlex lookups.
               </p>
               <div className="actions" style={{ marginBottom: 12 }}>
                 <button

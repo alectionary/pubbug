@@ -39,7 +39,7 @@ function Assignment({item,remember}:{item:MapCase,remember:()=>void}) {
         <button aria-pressed={connected} onClick={()=>{setConnected(true);setCopy("");}}>Connected MCP</button>
       </div>
       <button className={s.copy} onClick={()=>send("prompt")}>{copy==="prompt"?<Check size={17}/>:<Copy size={17}/>}{copy==="prompt"?"Prompt copied":connected?"Copy mission prompt":"Copy prompt for my agent"}</button>
-      <p role="status">{connected?<>Paste into your <a href="/agents">connected agent</a> to reserve this question. The prompt asks for approval before sharing results.</>:copy==="prompt"?"Paste it into your agent. Bring the draft back here to check the source and choose your conclusion.":"Paste into ChatGPT, Claude, Codex or another agent with web access. You decide what to publish."}</p>
+      <p role="status">{connected?<>Paste into your <a href="/agents">connected agent</a> to claim this question; it asks approval before sharing.</>:copy==="prompt"?"Paste into your agent, then bring the draft back to verify the source and choose your conclusion.":"Paste into ChatGPT, Claude, Codex, or another web-capable agent. You decide what to publish."}</p>
       <details open={copy==="prompt-manual" || undefined}>
         <summary>{copy==="prompt-manual"?"Select and copy the prompt":"Read the prompt"}</summary>
         <textarea readOnly onCopy={()=>{if(!connected) remember();}} aria-label="Agent prompt" rows={8} onFocus={e=>e.target.select()} value={brief}/>
@@ -119,7 +119,7 @@ export default function Explorer({items, live, initial}:{items:MapCase[],live:bo
     <div className={s.heading}>
       <div>
         <h1>Research map</h1>
-        <p>Check one question against the paper. Work by hand or bring back an agent’s draft.</p>
+        <p>Check one question against the paper by hand or with an agent draft.</p>
       </div>
       <button className={s.random} disabled={rows.length<2} onClick={()=>{const row=rows[(index+1+Math.floor(Math.random()*(rows.length-1)))%rows.length];if(row) select(row);}}><Shuffle size={16}/>Pick for me</button>
     </div>
@@ -169,7 +169,7 @@ export default function Explorer({items, live, initial}:{items:MapCase[],live:bo
       </div>}
     </div>
     <div className={s.foot}>
-      <p>Dots are questions grouped by method. Select a label to narrow the map. An assessment can confirm or challenge a finding.</p>
+      <p>Dots group questions by method. Select a label to narrow the map. Assessments can confirm or challenge a finding.</p>
       <div><a href="/agents">Connect an agent</a><a href="/missions">Blind reviews</a></div>
     </div>
   </div>;

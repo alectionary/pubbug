@@ -213,7 +213,7 @@ export async function read(
       throw Error("Could not read the Word document. Export as text or PDF.");
     text = extractDocxXmlText(new TextDecoder().decode(bytes));
     coverage =
-      "Word body text and tables extracted (tab-delimited). Check equations, footnotes and tracked changes separately.";
+      "Word body text and tab-delimited tables extracted. Check equations, footnotes, and tracked changes separately.";
   } else text = await file.text();
   if (!text.trim() || text.includes("\0"))
     throw Error("No readable text in " + name + ".");
@@ -287,7 +287,7 @@ export async function pair(code: string): Promise<CompanionSession> {
     !provider
   ) {
     throw Error(
-      "Check the pairing code and make sure at least one local agent (Codex, Claude Code, Antigravity, Gemini CLI, Grok Build, OpenCode, or ACP) is signed in.",
+      "Check the pairing code and sign in to at least one local agent.",
     );
   }
   return {
@@ -878,7 +878,7 @@ export function approveCompanion(
       const provider = defaultCompanionProvider(providers);
       if (!provider) {
         finish(
-          "Sign in to a local agent (Codex, Claude Code, Antigravity, Gemini CLI, Grok Build, OpenCode, or ACP) first and reconnect.",
+          "Sign in to a local CLI agent first, then reconnect.",
         );
         return;
       }

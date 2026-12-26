@@ -75,12 +75,12 @@ export default async function Page({searchParams}:{searchParams:Promise<{case?:s
       <p>{item.state.replay} · {item.checked===null?"No current citation scan":count(item.checked)+" later texts checked · "+item.possible+" possible uses"}{item.partial?" · Partial search":""}</p>
       <div className="mon-actions"><a href={link("changes")}>View check history</a><a href={item.path+"#investigation"}>Review the evidence</a><WatchButton doi={item.doi} title={item.title} /></div>
       <details><summary>Related cases and sources</summary>
-        <p>Sharing a method or dataset alone says nothing about whether results are affected.</p>
+        <p>Sharing a method or dataset alone does not show whether results are affected.</p>
         {item.peers.length===0 && !item.sources.length && <p>No linked checks found.</p>}
         {item.peers.map(key=><p key={key}><a href={caseLink(key)}>{byId.get(key)?.title}</a> · Same method</p>)}
         {shared.filter(g=>item.sources.includes(g.canonicalKey)).map(g=><p key={g.canonicalKey}><a href={g.url}>{g.registry} · {g.id}</a> · {g.papers.map(p=>p.title).join(" / ")}</p>)}
       </details></> :
-      <p className="mon-lead">When a finding changes, check who used the result and where the same assumption might matter. <a href="/monitoring?view=mine">Monitor my references →</a></p>}
+      <p className="mon-lead">When a finding changes, trace who used it and where the same assumption applies. <a href="/monitoring?view=mine">Monitor my references →</a></p>}
     {!available && <p role="status">Live reviews are unavailable. Some cases and reports may be missing.</p>}
     {id && !item && <p role="alert">This case is unavailable. <a href="/monitoring">Browse all cases</a></p>}
     {!id && <dl className="mon-totals">
@@ -98,25 +98,25 @@ export default async function Page({searchParams}:{searchParams:Promise<{case?:s
         <a href="#register">Case register</a>
       </nav>
       <h2 id="runs">What ran</h2>
-      <p>Every 30 minutes the worker compares case revisions, decisions, reviews, methods and available citation passages. It reruns supported calculations on published inputs. It cannot verify the underlying data.</p>
-      {latest && latest.count>0 ? <p>{latest.count} cases checked · {latest.scans} citation scans loaded · {latest.replayed} calculations rerun. {latest.count-latest.replayed} cases had no completed calculation.</p> : <p>No successful latest run.</p>}
-      <p>{cases.filter(c=>c.partial).length} partial citation searches · {cases.filter(c=>c.indexed===null).length} missing scans · {cases.filter(c=>c.state.replay==="Run failed").length} failed calculations.</p>
-      {log && <p>Crossref metadata checked for {log.sources.recent} of {log.sources.total} registered DOIs in the last 25 hours. {log.sources.failed} lookups need a retry. {log.sources.pending} changes await private review. A deposit can be a routine metadata edit.</p>}
+      <p>Runs every 30 minutes: compares revisions, decisions, reviews, methods, and citation passages, and reruns supported math on published inputs. Cannot verify raw data.</p>
+      {latest && latest.count>0 ? <p>{latest.count} cases · {latest.scans} citation scans · {latest.replayed} calculations rerun ({latest.count-latest.replayed} without a completed calculation).</p> : <p>No successful latest run.</p>}
+      <p>{cases.filter(c=>c.partial).length} partial searches · {cases.filter(c=>c.indexed===null).length} missing scans · {cases.filter(c=>c.state.replay==="Run failed").length} failed calculations.</p>
+      {log && <p>Crossref checked {log.sources.recent}/{log.sources.total} DOIs in 25h ({log.sources.failed} retries, {log.sources.pending} awaiting private review; deposits may be routine edits).</p>}
       <details><summary>Recent scheduled runs</summary>{log?.runs.map(r=><p key={r.stamp}>{date(r.stamp)} · {r.count?r.count+" cases, "+r.scans+" scans, "+r.replayed+" calculations":"Case check failed"}</p>)}</details>
       <h2 id="timing">How long follow-up takes</h2>
-      <p>{log?.timing?.observed ? "For "+log.timing.observed+" metadata changes with dates, PubBug first saw the change an average of "+log.timing.hours+" hours after the Crossref deposit." : "No timed metadata changes yet."} This measures discovery of a deposit, not discovery of an error.</p>
-      <p>{log?.decisions?.resolved ? "From the start of monitoring to a recorded decision, "+log.decisions.resolved+" resolutions took an average of "+log.decisions.days+" days." : "No transitions to a resolution observed yet."}</p>
+      <p>{log?.timing?.observed ? "Detected "+log.timing.observed+" dated metadata changes averaging "+log.timing.hours+"h after Crossref deposit." : "No timed metadata changes yet."} Measures deposit detection speed separately from error discovery.</p>
+      <p>{log?.decisions?.resolved ? log.decisions.resolved+" monitored cases resolved in "+log.decisions.days+" days on average." : "No resolved transitions yet."}</p>
       <h2 id="feedback">What reviewers reported</h2>
-      <p>{checks.filter(t=>t.task.reports.length).length} of {checks.length} later-paper questions have a report. Readers reported {reports.filter(r=>r.outcome==="Conclusion changed").length} changed conclusions and {reports.filter(r=>r.outcome==="Conclusion unchanged").length} unchanged. These are contributor reports and can conflict.</p>
-      <p>{delays.length?"Median time from publication on PubBug to a recorded independent human reproduction was "+median+" days across "+delays.length+" cases.":"No timed independent human reproductions available."} {cases.filter(c=>c.state.decision==="overturned").length} findings overturned. <a href="/outcomes">Read corrections and withdrawals</a>.</p>
+      <p>{checks.filter(t=>t.task.reports.length).length}/{checks.length} later-paper questions have reports ({reports.filter(r=>r.outcome==="Conclusion changed").length} changed, {reports.filter(r=>r.outcome==="Conclusion unchanged").length} unchanged). Reports can conflict.</p>
+      <p>{delays.length?"Median time to independent human reproduction: "+median+" days ("+delays.length+" cases).":"No timed independent human reproductions yet."} {cases.filter(c=>c.state.decision==="overturned").length} overturned. <a href="/outcomes">Corrections and withdrawals</a>.</p>
       <h2>How checks improve</h2>
       {lessons.map(l=><div key={l.id}><h3>Accuracy comparison · rule {l.version}</h3>
         <p><a href={byId.get(l.id)?.path}>A challenge changed this comparison</a>. {l.question}</p>
-        <p>{controls.filter(t=>t.passed).length} of {controls.length} test examples passed. These examples test the rule, not its accuracy across the literature.</p>
+        <p>{controls.filter(t=>t.passed).length} of {controls.length} test examples passed. Controls verify the rule in isolation and cannot estimate literature-wide accuracy.</p>
         {controls.map(t=><p key={t.name}>{t.name} · {t.result} · {t.passed?"Passed":"Failed"}</p>)}
         <a href="/monitoring?view=method">Recheck related assumptions →</a></div>)}
       <h2 id="methods">Which checks did PubBug use?</h2>
-      <p>Choose a method to see its test results, limits and cases. A false alarm on a test example doesn’t tell us how often the check is wrong in published papers. <a href="/campaigns">See independent audits</a>.</p>
+      <p>Select a method for controls, limits, and cases. Control false alarms do not predict real-paper error rates. <a href="/campaigns">Independent audits</a>.</p>
       <div className="mon-methods">
         {registry.map(rule => (
           <a key={rule.detectorId} href={"/monitoring?view=health&detector=" + encodeURIComponent(rule.detectorId) + "#register"}
@@ -155,7 +155,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{case?:s
         <input aria-label="Search follow-up questions" name="q" defaultValue={term} placeholder="Paper, DOI or method"/>
         <button className="run">Search</button>
       </form>
-      <p><strong>{matches.length ? `${(page-1)*10+1}–${Math.min(page*10,matches.length)} of ` : ""}{matches.length} questions</strong> {term && <a href={link(view,1,"")}>Clear search</a>} · {view==="later"?"A citation alone doesn’t establish reliance.":"Priority goes to changed methods and possible uses of corrected results."}</p>
+      <p><strong>{matches.length ? `${(page-1)*10+1}-${Math.min(page*10,matches.length)} of ` : ""}{matches.length} questions</strong> {term && <a href={link(view,1,"")}>Clear search</a>} · {view==="later"?"A citation alone does not establish reliance.":"Priority goes to changed methods and possible uses of corrected results."}</p>
       {!matches.length && <p>No matching questions. {item && <a href={item.path+"#investigation"}>See the case history.</a>}</p>}
       {matches.slice((page-1)*10,page*10).map(({c,task})=><article key={task.key} id={task.key}>
         <small>{kinds[task.kind]} · {c.location}</small>
@@ -174,6 +174,6 @@ export default async function Page({searchParams}:{searchParams:Promise<{case?:s
       </article>)}
       <div className="mon-actions">{page>1 && <a href={link(view,page-1)+"#questions"}>← Previous</a>}{matches.length>10 && <span>Page {page} of {Math.ceil(matches.length/10)}</span>}{page*10<matches.length && <a href={link(view,page+1)+"#questions"}>Next →</a>}</div>
     </>}
-    <div className="mon-foot">¹ Counts checks of citing texts per source paper. A text can cite several sources. Passages are leads, limited to 30 per case. <a href="/literature">Coverage and sources</a> · <a href={"/api/monitoring"+(id?"?case="+encodeURIComponent(id):"")}>Download data</a></div>
+    <div className="mon-foot">¹ Citing texts checked per source paper (texts can cite multiple sources). Leads capped at 30/case. <a href="/literature">Coverage and sources</a> · <a href={"/api/monitoring"+(id?"?case="+encodeURIComponent(id):"")}>Download data</a></div>
   </div>;
 }

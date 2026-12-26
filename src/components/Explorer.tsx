@@ -874,7 +874,7 @@ export function Explorer({
                 </select>
               </div>
             {group !== "comments" && <p style={{margin:"0 14px 12px",fontSize:14}}>
-              {review && !allCases.some(c=>c.reviews) ? "Review history is unavailable. Clear the review filter to see saved findings." : "A review can agree or disagree. An independent human match means another person reproduced this result. The match applies only to that result."}
+              {review && !allCases.some(c=>c.reviews) ? "Review history offline. Clear the review filter to see saved cases." : "An independent human match means another person reproduced that one result."}
               {" "}<a href="/tools">Check your own numbers</a>
             </p>}
           <div className="result-tools">
@@ -899,7 +899,7 @@ export function Explorer({
               const pool = matchingCases.filter(c=>!seen.has(c.canonicalPath));
               const pick = pool[Math.floor(Math.random()*pool.length)];
               if (pick) window.location.assign(pick.canonicalPath);
-              else setCopy({key:searchKey,message:"You’ve opened all matching cases."});
+              else setCopy({key:searchKey,message:"All matching cases opened."});
             }}>Random unread</button>}
             {journalFilter && <button type="button" aria-pressed={journalFollowed} onClick={()=>{
               if (journalFollowed) following.save(journalKey);
@@ -911,9 +911,8 @@ export function Explorer({
             <details className="impact-explainer" hidden={group === "comments"}>
               <summary>How impact tiers and sorting work</summary>
               <p>
-                PubBug estimates how much a finding could change a conclusion. The ranking also weighs
-                citations and possible effects on care or guidelines. A higher rank tells you where to
-                look first. It doesn’t tell you whether the finding is correct.
+                Impact ranks estimate how much a finding could affect a conclusion, weighing citations and
+                clinical relevance. Higher rank sets reading order; it does not mean a finding is correct.
               </p>
             </details>
             </div>
@@ -1019,7 +1018,7 @@ export function Explorer({
                   Paper &amp; workbook observations ({matchingObservations.length})
                 </strong>
                 <span>
-                  These automated observations link to the original paper for verification.
+                  Automated observations linked to the paper for verification.
                 </span>
               </div>
             )}

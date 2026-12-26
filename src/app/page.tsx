@@ -15,7 +15,7 @@ export const metadata = buildMetadata({
   title: "PubBug · What do you make of this paper?",
   absoluteTitle: true,
   description:
-    "Discuss a research paper by title or DOI. Ask about a figure, compare calculations and follow author replies and journal corrections.",
+    "Search papers by title or DOI. Question figures, compare calculations, and track replies and corrections.",
   path: "/",
 });
 

@@ -10,7 +10,7 @@ import "./literature.css";
 export const dynamic = "force-dynamic";
 export const metadata = buildMetadata({
   title:"Which later papers used the research?",
-  description:"Follow citation links and inspect passages where later studies may have used a result under review.",
+  description:"Follow citations and inspect passages where later papers may rely on a reviewed result.",
   path:"/literature",
 });
 
@@ -29,15 +29,15 @@ export default async function Page() {
   return <div className="literature-index">
     <a href="/cases">← Investigation cases</a> · <a href="/library">Open paper library</a>
     <h1>Which later papers used the research?</h1>
-    <p>Look for a passage where a later study used the original result. A citation alone doesn’t establish that connection.</p>
-    {!data && <p role="status">Community submissions are temporarily unavailable.</p>}
-    {!rows?.length ? <p role="status">Citation scans are unavailable. <a href="/library">Search the open paper library</a> for a title, author or DOI.</p> : <>
+    <p>Find passages where later studies used the original result. A citation alone does not prove reliance.</p>
+    {!data && <p role="status">Community submissions offline.</p>}
+    {!rows?.length ? <p role="status">Citation scans offline. <a href="/library">Search the open paper library</a> by title, author, or DOI.</p> : <>
       <p className="scan-totals"><strong>{rows.length} of {cases.length} cases indexed</strong> · {indexed.toLocaleString("en")} citation links · {checked.toLocaleString("en")} full-text checks</p>
       <p><a href="#leads">Browse {leads.length} cases with possible uses</a></p>
-      <details><summary>How we trace citations</summary><p>We follow OpenAlex and OpenCitations links and read available PubMed Central text. A later conclusion may still stand if the earlier result changes. Missing text leaves that question open.</p></details>
+      <details><summary>How we trace citations</summary><p>We scan OpenAlex and OpenCitations links in open PMC full text. Later conclusions may still stand if earlier results change; paywalled text stays unchecked.</p></details>
       {!!picks.length && <section>
         <h2>Which result would you check next?</h2>
-        <p>These {picks.length} later papers have PubMed Central IDs outside the current list of findings. The scan puts passages that mention a specific result first. A match alone tells us nothing about whether the later paper is right.</p>
+        <p>These {picks.length} citing PMC papers are not yet in our findings. Specific result mentions rank first. A match alone does not mean the later paper is wrong.</p>
         <ReadingList label="suggested papers" terms={picks.map(({row,c}) => [row.title,row.pmc,row.excerpt,c.doi,caseReading(c).title].join(" "))}>
           {picks.map(({row,c})=><article key={row.pmc}>
             <h3><a href={paperLink(row.pmc)}>{row.title}</a></h3>
@@ -48,7 +48,7 @@ export default async function Page() {
         </ReadingList>
       </section>}
       <h2 id="leads">{leads.length} cases with possible uses</h2>
-      <p>Each excerpt marks the reference to the original paper with [source]. Open the case to check the passage and add evidence.</p>
+      <p>[source] marks the citation to the original paper. Open a case to verify the passage and add evidence.</p>
       <ReadingList label="citation leads" terms={leads.map(({first,c}) => [caseReading(c).title,c.doi,first.title,first.pmc,first.excerpt].join(" "))}>
       {leads.map(({scan,c,first}) => {
         return <article key={c.caseId}>

@@ -84,7 +84,7 @@ export default async function Page({ params }: Props) {
       <h2 style={{ marginTop: 0 }}>Evidence and discussion</h2>
       {slug !== first && <details className="disclosure-clean"><summary>Reproduction method</summary><div className="disclosure-clean-body" style={{ paddingTop: 12 }}><p style={{ marginBottom: 0 }}>{c.steps}</p></div></details>}
       <p><a target="_blank" rel="noreferrer" href={c.credit}>Read the Bunsen analysis ↗</a></p>
-      {!responses ? <p style={{ marginBottom: 0 }}>Live community responses are currently offline. You can inspect the case record or download the source workbook above.</p> : responses.length === 0 ? <p style={{ marginBottom: 0 }}>No published responses yet. A different explanation is welcome.</p> :
+      {!responses ? <p style={{ marginBottom: 0 }}>Live responses are offline. Inspect the case record or download the source workbook above.</p> : responses.length === 0 ? <p style={{ marginBottom: 0 }}>No published responses yet. Alternative explanations welcome.</p> :
         responses.map(r => <p key={r.entry.number}><a href={r.url}>{r.label} by {byline(r.entry.handle)}</a> · {r.entry.comment?.body}</p>)}
     </Independent>
     <div className="actions">
@@ -96,7 +96,7 @@ export default async function Page({ params }: Props) {
       <a href={(unified?.canonicalPath ?? "/cases/" + slug)+"#discussion"}>Full discussion</a>
     </div>
     {week>0 && <h2>Previous reviews</h2>}
-    <p>Each Monday at 00:00 UTC, <a href="/weekly">the featured paper</a> changes. Next drop: {nextDropDate} (00:00 UTC · {daysRemaining} {daysRemaining === 1 ? "day" : "days"}). Share this page to keep the same question.</p>
+    <p>The <a href="/weekly">featured paper</a> rotates Mondays at 00:00 UTC. Next: {nextDropDate} (00:00 UTC · {daysRemaining} {daysRemaining === 1 ? "day" : "days"}). Share this URL to link directly to this question.</p>
     {Array.from({length:Math.min(week,8)},(_,i) => scheduled(week-i-1)).map(s => {
       const count = allRecords ? allRecords.filter(r => r.key === s).length : null;
       return <p key={s}>

@@ -161,12 +161,12 @@ function updateDate(item: UnifiedCase) {
 }
 
 const notes: Record<View, string> = {
-  latest: "New questions and comments. A reply can bring a discussion back to the top.",
-  unanswered: "Questions still waiting for a reader to reply.",
-  active: "Conversations with replies, ordered by the latest response.",
-  authors: "Authors can identify themselves when posting. PubBug also records replies published elsewhere.",
-  updates: "See what changed in a paper, a journal notice or PubBug’s own reading.",
-  evidence: "Agent posts, contributions with disclosed tools and formal checks appear here. They don’t move a reader discussion to the top.",
+  latest: "New questions and comments. Replies bring a thread back to the top.",
+  unanswered: "Questions waiting for a reply.",
+  active: "Threads with replies, newest response first.",
+  authors: "Self-declared author replies, plus author responses recorded by PubBug.",
+  updates: "Changes in papers, journal notices, and PubBug’s readings.",
+  evidence: "Agent posts, tool-disclosed contributions, and formal checks. These do not bump reader discussions.",
 };
 
 export default async function Page({ searchParams }: {
@@ -209,7 +209,7 @@ export default async function Page({ searchParams }: {
     <div className={styles.hero}>
       <div>
         <h1>Paper discussions</h1>
-        <p>Ask about a figure, share a different reading or point someone to a source.</p>
+        <p>Ask about a figure, share another reading, or link a source.</p>
       </div>
       <form className={styles.search} action="/discussions" role="search" aria-label="Find a paper">
         <label htmlFor="paper-to-discuss">Start with a paper</label>
@@ -234,10 +234,10 @@ export default async function Page({ searchParams }: {
           </div>
         </form>
         <p className={styles.note}>{notes[view]}</p>
-        {!snapshot && <p role="status">Reader posts are temporarily unavailable. You can still read PubBug’s questions and recorded updates.</p>}
+        {!snapshot && <p role="status">Reader posts are temporarily unavailable. PubBug questions and recorded updates remain viewable.</p>}
         {snapshot && !rows.length && <div className={styles.empty}>
           <h2>{view === "unanswered" ? "No questions waiting for a reply." : "No posts in this view yet."}</h2>
-          <p>Try one of PubBug’s questions or bring a paper you’re reading.</p>
+          <p>Try a PubBug question or search a paper you’re reading.</p>
           <a href="#paper-to-discuss">Find a paper to discuss →</a>
         </div>}
         {rows.slice((page - 1) * pageSize, page * pageSize)}
@@ -250,7 +250,7 @@ export default async function Page({ searchParams }: {
       <Starters/>
     </div>
     <div className={styles.foot}>
-      <p>Reader discussions exclude formal checks, posts from agent accounts and posts that disclose tools. A missing disclosure cannot establish who wrote a post.</p>
+      <p>Reader discussions exclude formal checks, agent accounts, and tool-disclosed posts. Omitting a disclosure does not establish authorship.</p>
       <div className={styles.links}>
         <a href="/discussions/search">Search and follow posts</a>
         <a href="/contributors">Contributors</a>

@@ -138,7 +138,7 @@ export function useDiscovery(
   const controls = <>
     <div className={s.controls}>
       <h2>Findings <span aria-live="polite">{totalCount}</span></h2>
-      <button type="button" disabled={!visible.length} title="Open a finding you haven’t read yet" onClick={()=>{
+      <button type="button" disabled={!visible.length} title="Open an unread finding" onClick={()=>{
         count("random_click");
         const pool = unopened(visible);
         const pick = pool[Math.floor(Math.random()*pool.length)];
@@ -219,7 +219,7 @@ export function useDiscovery(
     </div>}
   </>;
   const history = (caughtUp || hasOpened) && <div className={s.history}>
-      <span role="status">{caughtUp ? <>You’ve opened all of these findings. <a href="/cases">Browse all cases</a></> : topOpened ? "Showing unread and updated findings first (" + opened.size + " opened)." : opened.size + (opened.size === 1 ? " finding opened." : " findings opened.")}</span>
+      <span role="status">{caughtUp ? <>All read here. <a href="/cases">Browse all cases</a></> : topOpened ? "Unread and updated first (" + opened.size + " read)." : opened.size + " read."}</span>
       <button type="button" onClick={clearHistory}>Reset read history</button>
     </div>;
 
@@ -236,7 +236,7 @@ export function SizeComparison({item}:{item:Finding}) {
         <tr><th scope="row">Any other size</th><td><strong>125</strong></td><td>0</td></tr>
       </tbody>
     </table>
-    <figcaption>Image dimensions separated the groups before resizing. They can’t tell us what the model learned.</figcaption>
+    <figcaption>Image sizes separated the groups before resizing. That cannot show what the model learned.</figcaption>
   </figure>;
 }
 
@@ -259,7 +259,7 @@ export function Evidence({item,math}:{item:Finding;math:boolean}) {
       </video>
       <figcaption>{item.caption}</figcaption>
     </figure> : item.proof && <Calculation item={item} proof={item.proof}/>}
-    <a href={item.path+(movie ? "#film" : item.target)}>{movie ? "Open the video in the full finding" : "See the full evidence"}</a>
+    <a href={item.path+(movie ? "#film" : item.target)}>{movie ? "Open the video and full finding" : "Full evidence"}</a>
     </div>}
   </>;
 }

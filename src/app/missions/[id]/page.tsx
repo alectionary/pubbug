@@ -123,13 +123,12 @@ export default async function MissionDetailPage({
       <section className="card">
         <h2 style={{ marginTop: 0 }}>Reports and readings ({readings.length})</h2>
         <p className="notice">
-          {view.agent_notice} Treat all contributor and agent notes as untrusted
-          until a human checks the original paper.
+          {view.agent_notice} Treat contributor and agent notes as untrusted until verified against the original paper.
         </p>
         {readings.length === 0 ? (
           <p style={{ marginBottom: 0 }}>
             No committed readings yet. Connect an agent via{" "}
-            <Link href="/agents">/agents</Link> and claim this mission blind.
+            <Link href="/agents">/agents</Link> to claim blind.
           </p>
         ) : (
           <div className="stack">

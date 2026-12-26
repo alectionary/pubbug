@@ -179,7 +179,7 @@
       "pmid:30931938",
       "pmc6443767"
     ],
-    "title": "Fresh and three-month samples produce nearly overlapping diffraction curves",
+    "title": "Fresh and three-month diffraction curves nearly overlap",
     "corrected": false,
     "kind": "check"
   },
@@ -622,7 +622,7 @@
     "keys": [
       "10.1038/s41467-025-57102-3"
     ],
-    "title": "Two papers give identical load and displacement data for differently named materials",
+    "title": "Two papers share identical load-displacement data under different names",
     "corrected": true,
     "kind": "check"
   },
@@ -705,7 +705,7 @@
       "pmid:40859024",
       "pmc12381223"
     ],
-    "title": "Thirty drought readings change by whole numbers while all five decimal places stay the same",
+    "title": "Thirty drought readings shift by whole numbers with identical decimals",
     "corrected": false,
     "kind": "check"
   },
@@ -863,7 +863,7 @@
       "pmid:33007077",
       "pmc7556153"
     ],
-    "title": "The guideline reports 9 fewer clots per 1,000 people. The trial counts imply 115 fewer.",
+    "title": "Guideline reports 9 fewer clots per 1,000; trial counts imply 115",
     "corrected": false,
     "kind": "check"
   },
@@ -911,7 +911,7 @@
       "10.1016/s0140-6736(08)60601-7",
       "pmid:18479744"
     ],
-    "title": "The answer changes when the surgical trial counts deaths and strokes together",
+    "title": "Counting deaths and strokes together flips the surgical trial’s verdict",
     "corrected": false,
     "kind": "check"
   },
@@ -957,7 +957,7 @@
     "keys": [
       "10.1038/s41467-022-28591-3"
     ],
-    "title": "One brain connection has 208 more measurements than the study design allows",
+    "title": "One brain connection has 208 more measurements than the design allows",
     "corrected": false,
     "kind": "check"
   },
@@ -970,7 +970,7 @@
       "pmc4282313",
       "pmid:24909661"
     ],
-    "title": "The swallowing test’s reported negative predictive value depends on prevalence",
+    "title": "Swallowing test’s negative predictive value hinges on prevalence",
     "corrected": false,
     "kind": "finding"
   },
@@ -1301,7 +1301,7 @@
       "pmid:33589820",
       "pmc7990682"
     ],
-    "title": "The lab confirmed a spreadsheet copying error. How much could it change the mean?",
+    "title": "A confirmed spreadsheet copy error: how much could it move the mean?",
     "corrected": false,
     "kind": "check"
   },
@@ -1452,7 +1452,7 @@
       "pmid:39013873",
       "pmc11252259"
     ],
-    "title": "Power density differs from the product of current density and voltage in seven series",
+    "title": "Power density diverges from current times voltage in seven series",
     "corrected": false,
     "kind": "check"
   },
@@ -1739,7 +1739,7 @@
     "keys": [
       "10.1186/s12871-021-01532-1"
     ],
-    "title": "The lung surgery trial’s counts give weaker evidence for three reported benefits",
+    "title": "Lung surgery trial counts weaken three reported benefits",
     "corrected": false,
     "kind": "check"
   },
@@ -1866,7 +1866,7 @@
     "keys": [
       "10.5812/hepatmon.34897"
     ],
-    "title": "A ginger trial’s liver enzyme result depends on how the table reports variation",
+    "title": "A ginger trial’s ALT result hinges on whether spread is SD or SE",
     "corrected": false,
     "kind": "check"
   },
@@ -1888,7 +1888,7 @@
     "keys": [
       "10.3390/jcm9103348"
     ],
-    "title": "The fibromyalgia trial’s pain scores tell a different story from its effect sizes",
+    "title": "Fibromyalgia trial’s pain scores conflict with its effect sizes",
     "corrected": false,
     "kind": "check"
   },
@@ -2053,7 +2053,7 @@
     "keys": [
       "10.1371/journal.pmed.1002901"
     ],
-    "title": "Twelve of 29 patients labelled good responders fall short of the trial criteria",
+    "title": "Twelve of 29 labelled good responders miss the TRACK trial criteria",
     "corrected": false,
     "kind": "check"
   },
@@ -2155,7 +2155,7 @@
     "keys": [
       "10.1093/gigascience/giab008"
     ],
-    "title": "bcftools INFO/FS prints a single-table probability instead of Fisher's p-value",
+    "title": "bcftools INFO/FS prints a point probability, not Fisher's p-value",
     "corrected": false,
     "kind": "check"
   },
@@ -2177,7 +2177,7 @@
     "keys": [
       "10.1093/bioinformatics/btp163"
     ],
-    "title": "Biopython calls two unrelated DNA motifs identical when one end base matches",
+    "title": "Biopython scores unrelated DNA motifs identical if one end matches",
     "corrected": false,
     "kind": "check"
   },
@@ -2210,7 +2210,7 @@
     "keys": [
       "10.1186/s13059-014-0550-8"
     ],
-    "title": "DESeq2's optimizer fallback overwrites fitted means before scoring likelihood-ratio tests",
+    "title": "DESeq2's optimizer fallback clamps fitted means before LRT scoring",
     "corrected": false,
     "kind": "check"
   },
@@ -2221,7 +2221,7 @@
     "keys": [
       "10.1101/060012"
     ],
-    "title": "fgsea::geseca() adjusts false discovery rates on only a slice of the tested pathways",
+    "title": "fgsea::geseca() adjusts FDR on only a subset of tested pathways",
     "corrected": false,
     "kind": "check"
   },
@@ -2265,7 +2265,7 @@
     "keys": [
       "10.1186/gb-2008-9-9-r137"
     ],
-    "title": "MACS3's log-space lower-tail Poisson CDF shrinks toward zero as k increases",
+    "title": "MACS3's lower-tail Poisson CDF shrinks toward zero as k grows",
     "corrected": false,
     "kind": "check"
   },
@@ -2276,7 +2276,7 @@
     "keys": [
       "10.1186/gb-2008-9-9-r137"
     ],
-    "title": "MACS3 paired-end downsampling invents fragments at chromosome position zero",
+    "title": "MACS3 paired-end downsampling pads zero-position phantom fragments",
     "corrected": false,
     "kind": "check"
   },
@@ -2331,7 +2331,7 @@
     "keys": [
       "10.1186/s13059-017-1382-0"
     ],
-    "title": "Scanpy's marker overlap threshold drops downregulated genes and grabs noise instead",
+    "title": "Scanpy's marker cutoff drops downregulated genes and grabs noise",
     "corrected": false,
     "kind": "check"
   },
@@ -2381,7 +2381,7 @@
       "pmid:29335012",
       "pmc5769437"
     ],
-    "title": "One EZH2 blot appears in three gastric cancer figures under two different loading controls",
+    "title": "One EZH2 blot appears in three figures under two control blots",
     "corrected": false,
     "kind": "check"
   },
@@ -2394,7 +2394,7 @@
       "pmid:30909929",
       "pmc6434841"
     ],
-    "title": "A liver cancer study flips one protein blot 180 degrees and reuses a second across cell lines",
+    "title": "Liver cancer study flips one blot 180 degrees and reuses another",
     "corrected": false,
     "kind": "check"
   },
@@ -2407,7 +2407,7 @@
       "pmid:32193146",
       "pmc7078552"
     ],
-    "title": "Six-hour and twelve-hour macrophage experiments share one loading-control blot",
+    "title": "6-hour and 12-hour macrophage experiments share one control blot",
     "corrected": false,
     "kind": "check"
   },
@@ -2420,7 +2420,7 @@
       "pmid:26503475",
       "pmc4808044"
     ],
-    "title": "An ovarian cancer paper mirrors one protein blot across two cell lines and rotates another 180 degrees",
+    "title": "Ovarian cancer paper mirrors one blot and rotates another 180 degrees",
     "corrected": false,
     "kind": "check"
   },
@@ -2433,7 +2433,7 @@
       "pmid:28244647",
       "pmc5542906"
     ],
-    "title": "A lung fibrosis study repeats both a bar chart and loading blots across two different cell types",
+    "title": "Lung fibrosis study reuses a bar chart and controls across cell lines",
     "corrected": false,
     "kind": "check"
   },
@@ -2446,7 +2446,7 @@
       "pmid:24659628",
       "pmc4012934"
     ],
-    "title": "A muscle aging study repeats all six aging protein blots in a separate young-mouse injection test",
+    "title": "Muscle aging study reuses all six aging blots in a young-mouse test",
     "corrected": false,
     "kind": "check"
   },
@@ -2542,7 +2542,7 @@
       "pmid:39147787",
       "pmc11327253"
     ],
-    "title": "A random number generator reproduces all 616 values in an imaging comparison",
+    "title": "A random generator reproduces all 616 values in an imaging chart",
     "corrected": false,
     "kind": "check"
   },
@@ -2568,7 +2568,7 @@
       "pmid:42953621",
       "pmc13714815"
     ],
-    "title": "A stomach cancer study reports 99 genes with lower activity. Only 83 rows clear the first cutoff.",
+    "title": "Stomach cancer study reports 99 lower genes; only 83 clear cutoff one",
     "corrected": false,
     "kind": "check"
   },
@@ -2620,7 +2620,7 @@
       "pmid:34598676",
       "pmc8485575"
     ],
-    "title": "A surgery trial recorded 8 heart events versus 15. How strong is the evidence?",
+    "title": "Surgery trial reports 8 vs 15 heart events as p = 0.02",
     "corrected": false,
     "kind": "check"
   },
@@ -2646,7 +2646,7 @@
       "pmid:40439936",
       "pmc12354503"
     ],
-    "title": "A postmortem heart test lists 8.5% for a result the other figures put near 80%",
+    "title": "Postmortem heart test prints 8.5% where the same row implies 80%",
     "corrected": false,
     "kind": "check"
   },
@@ -2659,7 +2659,7 @@
       "pmid:33376512",
       "pmc7751467"
     ],
-    "title": "Counting negative heart tracings changes 46.9% to 86.1% and switches the order",
+    "title": "Counting negative heart tracings shifts 46.9% to 86.1% and flips rank",
     "corrected": false,
     "kind": "check"
   },
@@ -2672,7 +2672,7 @@
       "pmid:34581430",
       "pmc10635729"
     ],
-    "title": "A heart attack trial reports 20 events versus 10. Its p-value needs another step",
+    "title": "Heart attack trial lists 20 vs 10 events, but its p-values diverge",
     "corrected": false,
     "kind": "check"
   },
@@ -2698,7 +2698,7 @@
       "pmid:24675717",
       "pmc3968141"
     ],
-    "title": "A urine test after heart surgery gives 16 correct negatives out of 18, short of 99%",
+    "title": "Post-surgery urine test gives 16 of 18 true negatives, not 99%",
     "corrected": false,
     "kind": "check"
   },
@@ -2763,7 +2763,7 @@
       "pmid:41523462",
       "pmc12790255"
     ],
-    "title": "A blood test study reports 73.3% mortality above a cutoff. Its figures imply 13.3%",
+    "title": "Blood test reports 73.3% mortality above a cutoff; counts imply 13.3%",
     "corrected": false,
     "kind": "check"
   },
@@ -2776,7 +2776,7 @@
       "pmid:27928222",
       "pmc5131195"
     ],
-    "title": "A stent scan scores 82.3% and 77.8% in two groups. How can it average 61.5%?",
+    "title": "Stent scan scores 82.3% and 77.8% in subgroups yet 61.5% overall",
     "corrected": false,
     "kind": "check"
   },

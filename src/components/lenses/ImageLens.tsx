@@ -684,7 +684,7 @@ export function ImageLens({
             </button>
           </div>
           <small>
-            Upload PNG or JPEG panels. For full PDF pages, open the <a href="/lab?lens=images">Forensic Lab</a>.
+            Upload PNG or JPEG panels, or open <a href="/lab?lens=images">Forensic Lab</a> for full PDF pages.
           </small>
         </section>
       ) : (
@@ -1044,10 +1044,7 @@ export function ImageLens({
             </div>
           ) : scanDone ? (
             <p className="notice" role="status">
-              Auto-scan checked non-overlapping patches (direct, horizontal flip,
-              and vertical flip) with 16-shift displaced controls and found no
-              matches above threshold. Use Blink, Pixel diff, or Challenge A vs B
-              pixels to compare Panel A against Panel B.
+              No direct or flipped patch matches cleared the 16-shift control threshold. Use Blink, Pixel diff, or Challenge A vs B pixels to compare panels directly.
             </p>
           ) : null}
         </>

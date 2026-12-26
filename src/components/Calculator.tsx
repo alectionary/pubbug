@@ -207,8 +207,7 @@ function CalculatorView({ tool, slug }: { tool: CalculatorTool; slug: string }) 
         )}
       </div>
       <small>
-        Calculations run on this device. Anyone with a copied link can read the
-        numbers. Nothing is posted automatically.
+        Runs in your browser. Copied links include your inputs. Nothing posts automatically.
       </small>
       {open && result?.mismatch && <Submit initial={{ ...blank, proof: p }} />}
     </section>

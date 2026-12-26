@@ -59,7 +59,7 @@ export default async function Page() {
           </div>
           <h1>Find a case to review</h1>
           <p className={styles.checksLead}>
-            Choose a question and check the original source. You can compare answers before deciding whether to publish yours.
+            Pick a question, check the original source, and compare answers before deciding whether to publish.
           </p>
         </div>
         <div className={styles.checksActions}>

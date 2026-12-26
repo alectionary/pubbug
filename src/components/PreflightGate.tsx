@@ -228,7 +228,7 @@ export function PreflightGate() {
       setSavedLocal(null);
       setStorageError(null);
     } catch {
-      setStorageError("This browser could not remove the saved fingerprint. Try again or clear site data.");
+      setStorageError("Could not clear the saved fingerprint. Try again or clear site data.");
     }
   }
 
@@ -262,7 +262,7 @@ export function PreflightGate() {
 
       <h1>Pre-submission check</h1>
       <p className="page-lead">
-        Check JATS XML, Excel, CSV, and PRNG sequences in your browser before you submit. Your files stay here. You can download a receipt or save file hashes and check summaries in this browser to compare revisions.
+        Check JATS XML, Excel, CSV, and PRNG sequences in your browser before submitting. Files stay on this device. Download a receipt or save a local fingerprint to compare revisions.
       </p>
 
       <div className="segmented-tabs" role="tablist" aria-label="Preflight mode" style={{ marginBottom: 18 }}>
@@ -290,15 +290,15 @@ export function PreflightGate() {
             <div>
               <h2 style={{ margin: "0 0 4px" }}>Check a JATS XML / NXML manuscript</h2>
               <p style={{ margin: 0, fontSize: 14 }}>
-                Pulls <code>&lt;table-wrap&gt;</code> blocks and statistics from the file, then runs GRIM, Statcheck, and arithmetic checks.
+                Extracts <code>&lt;table-wrap&gt;</code> blocks and statistics, then runs GRIM, Statcheck, and arithmetic checks.
               </p>
             </div>
           </div>
 
           <label className="dropzone-box">
             <Upload size={20} aria-hidden="true" />
-            <span className="dropzone-title">Drop a .xml or .nxml file, or click to pick one</span>
-            <span className="dropzone-sub">Choose a file to see its numerical checks</span>
+            <span className="dropzone-title">Drop a .xml or .nxml file, or click to select</span>
+            <span className="dropzone-sub">Runs in your browser</span>
             <input
               type="file"
               accept=".xml,.nxml,application/xml,text/xml"

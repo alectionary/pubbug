@@ -180,7 +180,7 @@ export function DeepAuditRunner({
         <div>
           <h3>Review the evidence with AI</h3>
           <p>
-            The first review looks for discrepancies. The same model then checks for other explanations.
+            Pass 1 looks for discrepancies; Pass 2 tests benign explanations with the same model.
           </p>
         </div>
         <div className="actions">
@@ -198,7 +198,7 @@ export function DeepAuditRunner({
         <section className="card sv-exec-card" aria-label="Connect your own agent">
           <h4>Use your own agent</h4>
           <p className="sv-muted">
-            Copy the source and review instructions into your agent. Ask it to check the evidence and challenge each finding. Only share material you have permission to send.
+            Copy the source and instructions into your agent to verify the evidence and test each finding. Share only material you have permission to send.
           </p>
           <div className="sv-agent-shortcuts">
             <button type="button" className="run" onClick={copyExternalPrompt}>
@@ -218,7 +218,7 @@ export function DeepAuditRunner({
         <section className="card sv-exec-card" aria-label="Use an API key or local model">
           <h4>Use an API key or local model</h4>
           <p className="sv-muted">
-            Your browser sends both requests directly to your provider. Its prices and privacy policy apply. PubBug does not receive your key or publish this review.
+            Your browser sends both passes straight to your provider under its pricing and privacy terms. PubBug never sees your key or publishes this review.
           </p>
           <div className="sv-byok-box">
             <div className="sv-byok-row">
@@ -348,7 +348,7 @@ export function DeepAuditRunner({
             </div>
           ) : (
             <p className="notice">
-              No unresolved findings were returned. Check the source and coverage limits before relying on this review.
+              No unresolved findings returned. Check the source and coverage limits before relying on this review.
             </p>
           )}
 

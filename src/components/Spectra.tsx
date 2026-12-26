@@ -74,14 +74,14 @@ export function Spectra({source}:{source:string}) {
   }
   return <div className={s.box} role="region" aria-label="Rice straw calculation">
     {typeof state==="string" ? <>
-      <button type="button" disabled={!ready || state==="busy"} onClick={run}>{!ready?"Loading calculation…":state==="busy"?"Checking the readings…":state==="failed"?"Try again":"Recheck 59,744 offsets"}</button>
-      {state==="failed" ? <p role="alert">We couldn’t verify the readings. Try again or use the original workbook and Python script below.</p> :
-      <p>Run Blacklight’s sequence and a control in your browser using a 570 KB extract from four sheets.</p>}
+      <button type="button" disabled={!ready || state==="busy"} onClick={run}>{!ready?"Loading calculation…":state==="busy"?"Checking readings…":state==="failed"?"Try again":"Recheck 59,744 offsets"}</button>
+      {state==="failed" ? <p role="alert">Verification failed. Try again or use the original workbook and Python script below.</p> :
+      <p>Run Blacklight’s sequence and a shifted control in your browser on a 570 KB four-sheet extract.</p>}
     </> : <Results result={state}/>}
     <details>
       <summary>Check the source data</summary>
-      <p>We extracted columns B–D, rows 2–7470 from the four FTIR sheets in <a href={source}>the original workbook</a> by <a href={paper}>Senadheera et al.</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Your browser verifies the <a href="/spectra.csv.gz" download>compressed CSV</a> against our saved checksum after decompression.</p>
-      <p>To rebuild the extract, save the workbook as <code>0</code> beside <a href="/replay-blacklight.py" download>the script</a>. With NumPy and openpyxl installed, run <code>python3 replay-blacklight.py --spectra</code>. It verifies the original workbook and writes <code>spectra.csv.gz</code>.</p>
+      <p>Extracted from columns B to D, rows 2 to 7470 of the four FTIR sheets in <a href={source}>the original workbook</a> by <a href={paper}>Senadheera et al.</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Your browser verifies the <a href="/spectra.csv.gz" download>compressed CSV</a> against our checksum after decompression.</p>
+      <p>To rebuild the extract, save the workbook as <code>0</code> beside <a href="/replay-blacklight.py" download>the script</a> and run <code>python3 replay-blacklight.py --spectra</code> (requires NumPy and openpyxl).</p>
     </details>
   </div>;
 }

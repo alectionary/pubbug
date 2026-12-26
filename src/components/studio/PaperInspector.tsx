@@ -505,7 +505,7 @@ export function PaperInspector({
           {session.dossierSummary && !countDossierAttachments(dossierAssets) && (
             <details className="saved-file-summary" open>
               <summary>Saved file summary</summary>
-              <p>Reattach the original files to inspect them again. Attaching files replaces the saved summary in this browser.</p>
+              <p>Reattach original files to inspect them again; attaching replaces the saved summary.</p>
               <pre>{session.dossierSummary}</pre>
             </details>
           )}
@@ -523,7 +523,7 @@ export function PaperInspector({
           <div className="inspector-pane">
             <div className="review-heading">
               <h3>Review the evidence</h3>
-              <p>Check each quote and assumption. Retain the comparisons you can support, or mark them explained.</p>
+              <p>Verify each quote and assumption, then retain supported items or mark them explained.</p>
               {session.practice && <p>Practice data stays out of public submissions.</p>}
               {retained > 0 && <Copy key={ledgerVersion} label="Copy retained evidence" value={() => exportDossierMarkdown(session, true)} />}
             </div>
@@ -549,7 +549,7 @@ export function PaperInspector({
                 <ClipboardCheck size={20} />
                 <strong>No calculations to review yet</strong>
                 <p>
-                  Pin a calculation from Checks, or add one with the calculator. Agent suggestions also appear here.
+                  Pin a calculation from Checks or add one in Calc. Agent findings also appear here.
                 </p>
                 <button className="run" onClick={() => switchTab("forensics")}>View checks</button>
               </div>
@@ -659,7 +659,7 @@ export function PaperInspector({
           <div className="inspector-pane calc-pane">
             <div className="inspector-lead-bar">
               <small>
-                Enter the numbers as printed. Include trailing zeros and leave off the percent sign.
+                Enter values as printed, keeping trailing zeros and omitting % signs.
               </small>
             </div>
             <label>
@@ -845,9 +845,9 @@ function ReviewExports({session, scan, retained, ledgerVersion}: {
           <option value="pubpeer">PubPeer neutral draft</option>
         </select>
       </label>
-      <p>{!canExport ? "Retain a source-backed calculation to prepare this draft." :
-        external ? "Includes retained evidence only. Check it before sharing. Nothing is sent." :
-        "Private export. Includes your notes and file summaries." + (exportFormat === "dossier" ? " Also includes agent reports and unreviewed items." : "")}</p>
+      <p>{!canExport ? "Retain a source-backed calculation to build this draft." :
+        external ? "Exports retained evidence only. Review before sharing; nothing is sent." :
+        "Private export with your notes and file summaries" + (exportFormat === "dossier" ? ", plus agent reports and unreviewed items." : ".")}</p>
       {canExport && <div className="forensic-actions">
         <button type="button" className="run" aria-expanded={preview} onClick={() => setPreview(!preview)}>{preview ? "Hide preview" : "Preview"}</button>
         <Copy key={exportFormat + ledgerVersion} label={exportFormat === "dossier" ? "Copy full dossier" : "Copy template"} value={formattedExport} />

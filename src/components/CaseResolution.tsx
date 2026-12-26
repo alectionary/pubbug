@@ -12,11 +12,11 @@ export function CaseResolution({ record }: {record: Investigation}) {
     <p>{record.next}</p>
     <section>
       <h3>What the evidence shows</h3>
-      <p><strong>Observation</strong> · {evidence.arithmetic ? "Reported "+evidence.reported+" · Calculated "+evidence.computed+" · "+evidence.arithmetic.replaceAll("_"," ") : "Check the original source. No automatic calculation is available here."}</p>
-      <p><strong>Is it an error?</strong> · {record.resolution === "outstanding" ? "The question remains open." : "Recorded outcome: "+record.resolution}</p>
-      <p><strong>What changes?</strong> · {record.impact || "The effect on the conclusion remains open."}</p>
+      <p><strong>Observation</strong> · {evidence.arithmetic ? "Reported "+evidence.reported+" · Calculated "+evidence.computed+" · "+evidence.arithmetic.replaceAll("_"," ") : "Check the original source; no automated calculation here."}</p>
+      <p><strong>Is it an error?</strong> · {record.resolution === "outstanding" ? "Open." : "Recorded outcome: "+record.resolution}</p>
+      <p><strong>What changes?</strong> · {record.impact || "Impact on the conclusion is open."}</p>
       {record.unaffected && <p><strong>What still holds?</strong> · {record.unaffected}</p>}
-      <p><strong>Why did it happen?</strong> · A calculation alone can’t establish cause or intent. Check the methods and any replies.</p>
+      <p><strong>Why did it happen?</strong> · A calculation alone cannot show cause or intent. Check the methods and replies.</p>
       {events.filter(e=>e.kind.startsWith("Author response")).map(e=><p key={e.id}><a href={e.url}>{e.kind} · {e.date?.slice(0,10)}</a></p>)}
     </section>
     <div className="actions">
@@ -29,10 +29,10 @@ export function CaseResolution({ record }: {record: Investigation}) {
       <div><dt>Response</dt><dd>{record.engagement}</dd></div>
     </dl>
 
-    {independence ? <p>{independence.summary}</p> : <p role="status">Community checks are unavailable right now.</p>}
+    {independence ? <p>{independence.summary}</p> : <p role="status">Community checks unavailable.</p>}
     {(explanations.length > 0 || substitutions.length > 0) && <section>
       <h3>Explanations to test</h3>
-      {substitutions.map(s => <p key={s.slot_index+":"+s.candidate_value}>Using {s.candidate_value} instead of {s.original_value} for {s.slot_label} gives {s.recomputed_result}. Check which value the paper specifies.</p>)}
+      {substitutions.map(s => <p key={s.slot_index+":"+s.candidate_value}>Replacing {s.original_value} with {s.candidate_value} for {s.slot_label} gives {s.recomputed_result}. Check which value the paper uses.</p>)}
       {explanations.map(item => <div key={item.id}>
         <p><a href={"#comment-"+item.id}>{item.text}</a></p>
         {item.evidence.map(e => <p key={e.id}><a href={"#comment-"+e.id}>{e.stance === "supports" ? "Supporting evidence" : "Counterevidence"}</a> · {e.text}</p>)}
@@ -47,15 +47,15 @@ export function CaseResolution({ record }: {record: Investigation}) {
         {e.detail && <p>{e.detail}</p>}
       </li>)}</ol>
     </section>}
-    <p><a href={"/monitoring?case="+encodeURIComponent(record.caseId)}>See scheduled checks and follow up on this result →</a></p>
+    <p><a href={"/monitoring?case="+encodeURIComponent(record.caseId)}>Scheduled checks and follow-up →</a></p>
     <details>
       <summary>Connected research</summary>
       {graph.works.map(work => <p key={[work.role, work.doi, work.pmid, work.pmcid].join(":")}>{work.role === "primary" ? "Primary paper" : "Companion paper"} · <a href={"/paper/"+encodeURIComponent(work.doi || work.pmid || work.pmcid || "")}>{work.title || work.doi}</a></p>)}
       {graph.sources.map(s => <p key={s.canonicalKey}>{s.registry} · <a href={s.url}>{s.id}</a></p>)}
       {graph.edges.map(e => <p key={e.caseId}><a href={e.url}>{e.title}</a><br/>{e.reasons.join(" · ")}</p>)}
-      <p>Shared sources and citations alone cannot establish that a conclusion depends on this result.</p>
+      <p>Shared sources or citations alone do not show dependency.</p>
       {graph.downstream.map(item => <p key={item.id}><a href={item.url}>{item.relationship === "cites" ? "Reported citation" : "Proposed dependency"}</a> · <a href={"#comment-"+item.id}>{item.reason}</a></p>)}
-      {communityAvailable && <a href="#compose-comment">Link later work and explain which result it uses</a>}
+      {communityAvailable && <a href="#compose-comment">Link later work using this result</a>}
     </details>
   </section>
   <CitingPapers scan={graph.literature} communityAvailable={communityAvailable}/>

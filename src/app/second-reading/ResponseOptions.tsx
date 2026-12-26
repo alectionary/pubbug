@@ -63,7 +63,7 @@ function PublicDraft({ item, comparison, note, evidence, response }: Props) {
   </div>;
   return <div className={s.fields}>
     <h3>Prepare a public response</h3>
-    <p>Only the fields below go into the public record. Choose a pseudonym or publish anonymously with a PubBug account. Anyone can copy a public post. Leave out private details and claims about intent.</p>
+    <p>Only fields below go public. Use a pseudonym or post anonymously. Anyone can copy public posts; omit private details and intent claims.</p>
     <label>Evidence from the paper
       <textarea rows={2} maxLength={500} value={excerpt} onChange={e => quote(e.target.value)}/>
     </label>
@@ -113,7 +113,7 @@ function PublicDraft({ item, comparison, note, evidence, response }: Props) {
       </label>
       <ImpactChoice target={comparison.target} value={impact} change={choose}/>
     </> : interest && <p>This will be a discussion comment. It won’t count as a reproduction or challenge.</p>}
-    <small>Include at least 4 characters of evidence and 40 of reasoning. Complete the disclosures before previewing. Publication alone cannot establish independence.</small>
+    <small>Min. 4 characters of evidence, 40 of reasoning, and all disclosures before previewing. Publication alone does not establish independence.</small>
     <button className="cta" disabled={!ready} onClick={() => show(comment)}>Preview public response</button>
   </div>;
 }
@@ -127,7 +127,7 @@ export function ResponseOptions(props: Props) {
   return <div className={s.options}>
     <span className={s.kicker}>03 / Your choice</span>
     <h2>Keep it private or respond</h2>
-    <p>You can finish here. A private reply goes only to PubBug’s operator. A public response appears on the case. Neither grants permission to use your name in publicity.</p>
+    <p>You can stop here. Private replies go only to PubBug’s operator; public posts appear on the case. Neither permits publicity use of your name.</p>
     <div className="actions">
       <button className="run" onClick={save}>Download notes</button>
       {!receipt && <button className="run" aria-pressed={mode === "private"} onClick={() => {
@@ -139,7 +139,7 @@ export function ResponseOptions(props: Props) {
     {receipt && <p role="status">Received privately · Nothing was published. Keep this reference for follow-up. <code>{receipt}</code></p>}
     <div hidden={mode !== "private" || !!receipt}>
       {initial && !receipt && <>
-        <p>Review this copy of your notes. Only the message and optional email below will be sent. Mention relevant ties, previous exposure and tools if useful.</p>
+        <p>Check your copied notes below. Only this message and optional email are sent; note ties, prior exposure, and tools.</p>
         <PrivateReply item={{caseId:item.id,revision:item.revision}} initial={initial} onReceipt={record}/>
       </>}
     </div>

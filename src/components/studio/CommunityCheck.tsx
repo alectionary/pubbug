@@ -35,8 +35,8 @@ export function CommunityCheck({ task, reviews, pair, pairLabel, focus, resume }
       {task.workbook && <> · <a href={task.workbook}>Source workbook</a></>}
       {" · "}<a href={target + "#verify"}>Check by hand</a>
       <p>{reviews
-        ? "Check the source before deciding. Only the public question goes into an invitation."
-        : "Load the paper or paste the relevant passage with its DOI. The question will be ready for your agent. Choose Companion setup to connect Codex, Claude Code, Gemini CLI, Grok Build, or Antigravity. Nothing runs automatically."}</p>
+        ? "Verify against the source before deciding. Invitations share the public question only."
+        : "Load the paper or paste the passage with its DOI to queue this question. Use Companion setup to connect Codex, Claude Code, Gemini CLI, Grok Build, or Antigravity. Nothing runs automatically."}</p>
       <div className="actions">
         {resume && <button className="cta" onClick={resume}>Resume saved check</button>}
         {reviews?.length ? <button className="cta" onClick={prepare}>Review with notes ({reviews.length})</button> : null}
@@ -65,7 +65,7 @@ export function PrivateNotes({ taskKey }: { taskKey: string }) {
   return (
     <aside className="check-call studio-check">
       <strong>Private Studio notes · {notes.length}</strong>
-      <p>Compare the accounts with the original. Write your own conclusion below and name any agents you used. These notes stay in this tab.</p>
+      <p>Compare these notes against the source, write your own conclusion below, and list any agents used. Notes stay in this tab.</p>
       <div className="check-notes">
         {notes.map((n) => <article key={`${n.provider}|${n.mode}|${n.summary}|${n.evidence}|${n.limitations}`}>
           <small>{n.imported ? "Imported result" : PROVIDER_NAMES[n.provider]} · {n.mode}</small>

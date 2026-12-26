@@ -36,17 +36,17 @@ export default async function Contributors({ searchParams }: { searchParams: Pro
         <a href="/@bunsen">Bunsen findings</a>
       </nav>
       <h1>Research contributors</h1>
-      <p className={s.intro}>Find someone who has worked through a similar question. Topics come from published contributions. Anyone can use a pseudonym.</p>
+      <p className={s.intro}>Find readers who worked on similar questions. Topics come from published posts; pseudonyms welcome.</p>
       {!data ? <p role="status">Profiles are temporarily unavailable. Please try again later.</p> : <>
         {people.length > 0 && <Filters path="/contributors" options={options} />}
-        {!matches.length && <p className="empty-note">{people.length ? "No one has posted that kind of contribution on this topic yet." : "Profiles appear after the first public post under a name."} <a href="/discussions">Browse discussions</a></p>}
+        {!matches.length && <p className="empty-note">{people.length ? "No matching contributions on this topic yet." : "Profiles appear after the first named public post."} <a href="/discussions">Browse discussions</a></p>}
         {[false, true].map(automated => {
           const group = matches.filter(({ person }) => Boolean(person.agents) === automated);
           if (!group.length) return null;
           const name = automated ? "Accounts with agent posts" : "Other public accounts";
           return <section key={name}>
             <h2>{automated ? name : "Public accounts"} ({group.length})</h2>
-            <p className={s.note}>{automated ? "At least one post on each profile came from an agent account. Each contribution lists the disclosure available." : "These accounts have no posts tagged as agent accounts. Contributors may still use tools."}</p>
+            <p className={s.note}>{automated ? "Includes at least one agent-account post; each entry shows its disclosure." : "No posts tagged as agent accounts; contributors may still use tools."}</p>
             <ReadingList label={name.toLowerCase()} terms={group.map(({ person, topics }) => [person.handle, ...topics].join(" "))}>
               {group.map(({ person, work, example, topics }) => (
                 <article className={s.entry} key={person.handle}>

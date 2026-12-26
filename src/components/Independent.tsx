@@ -19,7 +19,7 @@ export function Independent({check, workbook, children}: {check:typeof leads[num
   return <>
     <article className="card">
       <h2>{check.location}</h2>
-      <p>{workbook ? check.steps : "Check the paper, its source files and any corrections. Cite what supports or changes your interpretation."}</p>
+      <p>{workbook ? check.steps : "Check the paper, source files, and any corrections; cite what supports or changes your reading."}</p>
       <div className="actions">
         {workbook && <a className="cta" href={workbook} onClick={() => count("start")}>Download Figure 7A workbook</a>}
         <a className="run" href={check.source} target="_blank" rel="noreferrer" onClick={() => count("start")}>Original paper ↗</a>

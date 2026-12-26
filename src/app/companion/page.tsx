@@ -23,7 +23,7 @@ import styles from "./companion.module.css";
 export const metadata = buildMetadata({
   title: "PubBug desktop app for Mac and Windows",
   description:
-    "Download PubBug for Mac or Windows to pair Codex, Claude Code, Gemini CLI, Grok Build, OpenCode or Antigravity locally. Includes privacy and signing details.",
+    "Download PubBug for Mac or Windows to pair local AI coding agents with Audit Studio. Includes privacy and signing details.",
   path: "/companion",
   ogImage: {
     url: "/api/og/page-companion",
@@ -73,13 +73,12 @@ export default function Page() {
         </div>
         <h1 className={styles.title}>PubBug desktop and companion</h1>
         <p className={styles.lead}>
-          Connect Studio to your signed-in <strong>Codex</strong>,{" "}
+          Pair Studio with your signed-in <strong>Codex</strong>,{" "}
           <strong>Claude Code</strong>, <strong>Gemini CLI</strong>,{" "}
           <strong>Grok Build</strong>, <strong>OpenCode</strong>, or{" "}
-          <strong>Antigravity</strong> account.
-          The companion runs locally on your computer. When you request a cloud
-          review, your AI provider receives the paper text and any reviews you
-          include. <a href="#privacy">What gets shared?</a>
+          <strong>Antigravity</strong> account. Runs locally; cloud reviews send
+          paper text and included notes to your chosen AI provider.{" "}
+          <a href="#privacy">What gets shared?</a>
         </p>
       </header>
 
@@ -87,8 +86,8 @@ export default function Page() {
         <div className={styles.sectionHeader}>
           <h2 className={styles.sectionTitle}>Download for your computer</h2>
           <p className={styles.sectionSub}>
-            Each installer bundles Node and Codex and automatically detects
-            Claude Code, Gemini CLI, Grok Build, OpenCode, or Antigravity when installed.
+            Bundles Node and Codex; auto-detects Claude Code, Gemini CLI, Grok
+            Build, OpenCode, and Antigravity.
           </p>
         </div>
 
@@ -161,8 +160,7 @@ export default function Page() {
         <div className={styles.sectionHeader}>
           <h2 className={styles.sectionTitle}>Run from a terminal</h2>
           <p className={styles.sectionSub}>
-            Launch the companion without an installer or run deterministic
-            manuscript checks directly in CI.
+            Start the companion with no installer, or run deterministic checks in CI.
           </p>
         </div>
 
@@ -173,8 +171,8 @@ export default function Page() {
               Start &amp; pair in one command
             </h3>
             <p className={styles.cmdDesc}>
-              With Node 22.13+ and a signed-in agent CLI, starts the local bridge
-              and opens Studio already paired via URL fragment.
+              Requires Node 22.13+ and a signed-in agent CLI. Starts the local
+              bridge and opens Studio paired via URL fragment.
             </p>
             <div className={styles.terminal}>
               <code className={styles.terminalCode}>
@@ -193,9 +191,9 @@ export default function Page() {
               Offline pre-submission check (CI)
             </h3>
             <p className={styles.cmdDesc}>
-              Verify a local folder (<code>.tex</code>, <code>.md</code>,{" "}
+              Check a local folder (<code>.tex</code>, <code>.md</code>,{" "}
               <code>.xlsx</code>, <code>.csv</code>, <code>.py</code>,{" "}
-              <code>.ipynb</code>, <code>.bib</code>) offline and emit a JSON
+              <code>.ipynb</code>, <code>.bib</code>) offline and write a JSON
               receipt.
             </p>
             <div className={styles.terminal}>
@@ -218,37 +216,25 @@ export default function Page() {
             Privacy policy
           </h2>
           <p className={styles.policyText}>
-            Studio reads PDFs, Excel/CSV files, images, spectra and Zotero{" "}
-            <code>.bib</code> files inside your browser. It saves papers and
-            reviews in your browser&rsquo;s IndexedDB. Clear site data for
-            pubbug.org to erase them. Uninstalling the companion leaves browser
-            data and tool logins alone.
+            Studio parses PDFs, Excel/CSV, images, spectra, and Zotero{" "}
+            <code>.bib</code> locally in IndexedDB. Clear pubbug.org site data
+            to erase them; uninstalling keeps browser data and logins intact.
           </p>
           <p className={styles.policyText}>
-            When you look up a DOI, PubMed ID or arXiv ID, PubBug sends that ID
-            to public research services. Our host,{" "}
+            DOI, PubMed, and arXiv lookups hit public APIs.{" "}
             <a href="https://www.digitalocean.com/legal/privacy-policy">
               DigitalOcean
-            </a>
-            , processes web requests, and PubBug uses IP addresses to rate-limit
-            traffic.
+            </a>{" "}
+            hosts requests; PubBug rate-limits by IP.
           </p>
           <p className={styles.policyText}>
-            The companion runs only on your computer at{" "}
-            <code>127.0.0.1:3976</code>. It pairs with a one-time 6-digit code
-            in the URL fragment (<code>#pair=…</code>), which browsers never
-            send over HTTP, then rotates the code right away. When you run an AI
-            review, that tool sends your paper text, summaries and any included
-            prior reviews straight to its provider under your account. Read the
-            privacy policies for{" "}
-            <a href="https://openai.com/policies/privacy-policy/">OpenAI</a>,{" "}
-            <a href="https://www.anthropic.com/legal/privacy">Anthropic</a> and{" "}
-            <a href="https://policies.google.com/privacy">Google</a>. Only share
-            files you are allowed to upload.
-          </p>
-          <p className={styles.policyText}>
-            Quit from the tray or menu bar icon to stop the companion. Reviews
-            stay private until you export or share them.
+            Listens only on <code>127.0.0.1:3976</code>, pairing via a one-time
+            6-digit URL fragment (<code>#pair=…</code>, never sent over HTTP).
+            AI reviews send text and included notes to your provider (<a href="https://openai.com/policies/privacy-policy/">OpenAI</a>,{" "}
+            <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>,{" "}
+            <a href="https://policies.google.com/privacy">Google</a>). Share
+            only authorized files. Quit from the tray or menu bar; reviews stay
+            private until exported.
           </p>
         </section>
 
@@ -258,35 +244,29 @@ export default function Page() {
             Code signing policy
           </h2>
           <p className={styles.policyText}>
-            The Windows 1.1.0 installer is unsigned. Check its SHA-256 against
-            the{" "}
-            <a href={repo + "/releases/tag/windows-v1.1.0"}>release record</a>{" "}
-            before running it. The Mac 1.1.0 download is signed and notarized.
+            Mac 1.1.0 is signed and notarized. Windows 1.1.0 is unsigned; verify
+            SHA-256 against the{" "}
+            <a href={repo + "/releases/tag/windows-v1.1.0"}>release</a>.
           </p>
           <div className={styles.hashBox}>
             <span className={styles.hashLabel}>Windows installer SHA-256</span>
             <code className={styles.hashValue}>{windowsSha}</code>
           </div>
           <p className={styles.policyText}>
-            We are seeking free Windows code signing from{" "}
-            <a href="https://signpath.io/">SignPath.io</a> with a certificate
-            from <a href="https://signpath.org/">SignPath Foundation</a>. No
-            Windows release currently carries that signature.
+            Free Windows signing via{" "}
+            <a href="https://signpath.io/">SignPath.io</a> /{" "}
+            <a href="https://signpath.org/">SignPath Foundation</a> is pending;
+            current Windows builds are unsigned.
           </p>
           <p className={styles.policyText}>
-            <a href="https://github.com/dnncha">Donncha (dnncha)</a> is the
-            committer, reviewer and release approver. External changes require
-            maintainer review, including changes to dependencies and build
-            scripts. Only builds from the{" "}
+            <a href="https://github.com/dnncha">Donncha (dnncha)</a> approves
+            all code, dependency, and build changes. Only{" "}
             <a href={repo + "/actions/workflows/windows.yml"}>
               public Windows workflow
             </a>{" "}
-            qualify for Windows release signing.
-          </p>
-          <p className={styles.policyText}>
-            For support or privacy questions,{" "}
-            <a href={repo + "/issues/new"}>open an issue</a> without including
-            paper text, private identifiers or credentials.
+            builds qualify for signing. For help,{" "}
+            <a href={repo + "/issues/new"}>open an issue</a> without private
+            text, IDs, or secrets.
           </p>
         </section>
       </div>

@@ -31,8 +31,7 @@ export default async function AccountabilityPage() {
     <div className={styles.page}>
       <h1>Who checks PubBug?</h1>
       <p className="page-lead">
-        Start with the cases where a reader disagreed. You can inspect the evidence, offer a different
-        explanation or ask us to withdraw a claim.
+        Start where readers disagreed. Inspect the evidence, offer another explanation, or ask us to withdraw a claim.
       </p>
       <p>
         <a href="#challenges">Challenges</a> · <a href="#decisions">Decisions</a> ·{" "}
@@ -41,48 +40,27 @@ export default async function AccountabilityPage() {
       <p><a href="/second-reading">Check our work privately</a> or <a href="/journal-club">run a journal club</a>. <a href="/right-to-check">Why we invite scrutiny</a>.</p>
       <h2 id="private-replies">Send evidence privately</h2>
       <p>
-        Open a <a href="/cases">finding</a> and choose “Respond to this finding”. Use the private form at the top.
-        Donncha reads the private inbox. Your message and optional email stay separate from public replies
-        and automated reviews. Keep the receipt if you need to follow up.
+        On any <a href="/cases">finding</a>, open “Respond to this finding” and use the top private form. Only Donncha reads this inbox; messages and optional emails stay off public threads and AI reviews. Keep your receipt.
       </p>
       <p>
-        Messages travel over HTTPS. The inbox removes messages after 30 days. Backups may last longer.
-        Leave out identifying patient details, confidential files and links that grant access to restricted data.
-        To make a public statement, post a separate author response.
+        Sent over HTTPS and deleted after 30 days (backups may persist). Omit patient data, confidential files, and restricted links. Post an author response for public replies.
       </p>
       <h2>Ownership and conflicts</h2>
-      <p>
-        <a href="https://github.com/dnncha">Donncha (dnncha)</a> runs Bunsen and maintains PubBug in a personal capacity.
-        His views are his own. He does not speak for his employer.
-      </p>
-      <p>
-        Bunsen publishes investigations and contributes them
-        here. The two projects share editorial control. A Bunsen report cannot serve as its own independent
-        confirmation.
-      </p>
-      <p>
-        Bunsen has paused requests for new contributions. Existing supporters can still manage their subscriptions.
-        PubBug does not charge for paper checks. Optional AI reviews use the reader’s own agent, API key or local model. A complete funding and interests register is unavailable. Readers
-        should consider that gap when assessing independence.
-      </p>
-      <p>
-        Investigators choose topics, including leads that already look unusual. The home page includes
-        editorial selections. <a href="/campaigns">Campaign records</a> describe which material was eligible
-        and what was checked. The published cases cannot estimate how often papers contain errors.
-      </p>
+      <ul>
+        <li><a href="https://github.com/dnncha">Donncha (dnncha)</a> runs Bunsen and maintains PubBug personally (views are his own, separate from his employer). Shared editorial control means a Bunsen report never counts as independent confirmation.</li>
+        <li>Paper checks are free; optional AI checks use your own agent, API key, or local model. Bunsen paused new supporter requests (existing subscribers can manage plans). No full funding/interests register exists; weigh that gap.</li>
+        <li>Leads are non-random and the home page includes editorial picks. <a href="/campaigns">Campaign records</a> log scope; published cases cannot estimate literature-wide error rates.</li>
+      </ul>
       <SourceDifferences />
       <h2>What counts as review?</h2>
       <p>
-        Running the original code checks repeatability. Different AI models can share mistakes. A human
-        assessment of a report is separate from an independent human reproduction. An author reply or a
-        journal notice may concern only one part of a finding.
+        Rerunning code tests repeatability; distinct AI models can share errors. Human review of a report differs from independent human reproduction, and author or journal notices may cover only one part.
       </p>
       {data ? (
         <p>
-          {rows.filter((r) => r.e.standing?.independent).length} cases have an independently reproduced human
-          match. {rows.filter((r) => r.e.standing?.human).length} have human assessment of a report.{" "}
-          {rows.filter((r) => r.e.agentMatches).length} have matches with disclosed agent use. Counts can
-          overlap.
+          {rows.filter((r) => r.e.standing?.independent).length} independent human reproductions ·{" "}
+          {rows.filter((r) => r.e.standing?.human).length} human-reviewed reports ·{" "}
+          {rows.filter((r) => r.e.agentMatches).length} agent-disclosed matches (counts overlap).
         </p>
       ) : (
         <p role="status">Live reports are unavailable. Challenges and appeals may be missing.</p>
@@ -101,15 +79,10 @@ export default async function AccountabilityPage() {
       ))}
       <h2>Review decisions and appeals</h2>
       <p>
-        Use Appeal on the case page. Cite the decision, disputed wording, proposed remedy and source. An
-        author can respond directly. Anyone may post under a name or anonymously under the{" "}
-        <a href="/moderation">moderation rules</a>. Votes cannot settle a dispute.
+        Use Appeal on the case page with the decision, disputed text, remedy, and source. Authors can reply directly; anyone may post named or anonymously under <a href="/moderation">moderation rules</a>. Votes never settle disputes.
       </p>
       <p>
-        For a panel decision, publish the affected revision, supporting reports, reasons and sources, with two
-        distinct reviewer statements and conflict disclosures. Investigators and the operator must stand
-        aside. These records require human checks of identity and conflicts. The maintainer still controls
-        publication.
+        Panel decisions publish revision, supporting reports, reasons, sources, and two independent reviewer conflict disclosures; investigators and the operator step aside. Identity/conflict checks are human-verified; the maintainer controls publication.
       </p>
       {!decisions.length && <p>No panel decisions recorded. No independent board has been established.</p>}
       {decisions.map((d) => (

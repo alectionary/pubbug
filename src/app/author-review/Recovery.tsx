@@ -137,8 +137,8 @@ export function Recovery({
     return (
       <p role="alert">
         {mode === "conflict"
-          ? "Another tab changed the saved copy. Saving is paused here."
-          : "Browser storage is unavailable or full. Changes may not be saved."}{" "}
+          ? "Another tab updated the saved copy; saving paused here."
+          : "Browser storage is unavailable or full."}{" "}
         Download private history before closing.{" "}
         {mode === "error" && (
           <button className={s.textButton} onClick={forget}>
@@ -192,7 +192,7 @@ export function Recovery({
         </div>
         {hasDraft && (
           <small>
-            The current work is separate and will not replace your saved review.
+            Current work stays separate and will not overwrite your saved review.
           </small>
         )}
       </div>

@@ -143,7 +143,7 @@ export function AssessmentsExplorer({
               <span className={s.totalBadge}>{headerTotal}</span>
             </div>
             <p className={s.lead}>
-              What PubBug checked across public submissions, what the evidence supports, and what still needs checking.
+              What PubBug checked in public submissions, what the evidence supports, and what needs checking next.
             </p>
           </div>
           <a className={s.fullLink} href={fullHref}>
@@ -302,7 +302,7 @@ export function AssessmentsExplorer({
           <div className={s.statusBar}>
             <span aria-live="polite">
               {filteredTotal
-                ? `${rangeStart}–${rangeEnd} of ${filteredTotal}`
+                ? `${rangeStart}-${rangeEnd} of ${filteredTotal}`
                 : "No matching assessments"}
               {!hasFilters && " · Discrepancies first"}
             </span>

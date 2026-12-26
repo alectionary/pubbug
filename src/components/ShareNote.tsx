@@ -20,7 +20,7 @@ export function ShareNote({ doi, location, question, details, url }: Props) {
     "",
     details,
     "",
-    `Please check the source, replies and any revisions at ${url}`,
+    `Source, replies, and revisions: ${url}`,
   ].join("\n");
 
   const authorEmailText = [
@@ -34,7 +34,7 @@ export function ShareNote({ doi, location, question, details, url }: Props) {
     "",
     details,
     "",
-    "Is there a source, correction or alternative explanation we should take into account? The public discussion is here. Please leave out private information.",
+    "Is there a source, correction, or alternative explanation we missed? Public discussion (omit private details):",
     url,
     "",
     "Best regards,",

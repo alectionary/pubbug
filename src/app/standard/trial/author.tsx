@@ -125,12 +125,12 @@ export function Author() {
       {text && <button type="button" className={s.secondary} onClick={() => { clear(); setText("") }}>Clear passage</button>}
     </div>
     <div aria-live="polite">
-      {text && !found.length && <p>PubBug couldn’t find a percentage written like “13 of 21 (62%)”. You can enter the numbers below.</p>}
+      {text && !found.length && <p>No “13 of 21 (62%)” pattern found. Enter the numbers manually below.</p>}
       {found.map(row => <div key={row.position} className={s.receipt}>
         <strong>{row.excerpt}</strong>
-        {row.calculated === null ? <p>This wording gives an estimate or a limit. Find the exact counts before checking the percentage.</p> : <>
+        {row.calculated === null ? <p>This wording gives an estimate or bound. Find the exact counts first.</p> : <>
         <p>{row.count} out of {row.total} is {percentage(row.calculated, row.reported)}. {row.status === "compatible" ? "Agrees after rounding." :
-          row.truncated ? "The printed number fits if the extra digits were dropped. Check the rounding convention." : "The percentage differs. Check which total the authors used and whether they gave some observations more weight."}</p>
+          row.truncated ? "Matches if extra digits were dropped. Check the rounding rule." : "The percentage differs. Check the denominator and any weighting."}</p>
         <button type="button" className={s.secondary} onClick={() => {
           clear()
           setOp("percent")
@@ -175,7 +175,7 @@ export function Author() {
           {title: "Who should get credit?", fields: <>
             <label>Your name or pseudonym<input required name="author" /></label>
             <label>Intended URL for this record<input required type="url" name="address" placeholder="https://example.org/my-check" /></label>
-            <p className={s.note}>You can plan an address for later. These files stay private until you share them.</p>
+            <p className={s.note}>Files stay private until you share them; you can set a future URL.</p>
           </>},
         ]} />
     </details>
@@ -190,7 +190,7 @@ export function Author() {
     {error && <p className={s.error} role="alert">{error}</p>}
     {report && <div role="status" className={s.receipt}>
       <strong>{report.summary}</strong>
-      <p>These are transcribed numbers. Read the original passage before drawing a conclusion.</p>
+      <p>Transcribed numbers only. Verify the original passage before drawing conclusions.</p>
       <div className={s.links}>
         {report.test && <a download="comparison.json" href={data(report.test)}>Save comparison</a>}
         <a download="receipt.json" href={data(report.receipt)}>Save receipt</a>

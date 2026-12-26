@@ -51,8 +51,8 @@ export default async function Page({
       <div className="page-head">
         <div>
           <h1>Report a calculation</h1>
-          <p className="page-lead">Show where you got the numbers and how you calculated the result. Published reports are open for anyone to repeat or challenge.</p>
-          <p>Have a sentence from the paper? <a href="/validate?mode=text">Paste it to fill in the numbers</a>. For a figure or spreadsheet, <a href="/lab">inspect the source file</a>.</p>
+          <p className="page-lead">Cite the source numbers and show your calculation. Published reports are open for anyone to repeat or challenge.</p>
+          <p>Have a sentence from the paper? <a href="/validate?mode=text">Paste it to auto-fill</a>. For figures or spreadsheets, <a href="/lab">inspect the file</a>.</p>
         </div>
       </div>
       {initial ? <Submit persist={false} initial={initial} /> : <Submit persist={true} />}

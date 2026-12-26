@@ -13,9 +13,9 @@ export function SourceDifferences() {
     <section>
       <h2>Do the Bunsen records match?</h2>
       <p>
-        PubBug compares the DOI, claim revision and publication status against the{" "}
-        <a href="https://bunsen.science/audits/ledger.json">Bunsen catalogue</a>. A mismatch needs review
-        before the archived evidence changes.
+        PubBug checks each DOI, revision, and status against the{" "}
+        <a href="https://bunsen.science/audits/ledger.json">Bunsen catalogue</a>. Mismatches need review
+        before archived evidence changes.
       </p>
       {results ? (
         <details>

@@ -16,7 +16,7 @@ export default function Page() {
   return <div className={s.page}>
     <span className={s.kicker}>Journal club · 30 minutes</span>
     <h1>One paper, two readings</h1>
-    <p className={s.lead}>Give everyone the same source and a chance to think before the group hears our interpretation. No sign-up, recording or public post required.</p>
+    <p className={s.lead}>Read the source and form your own view before seeing PubBug’s take. No sign-up, recording, or public post needed.</p>
     {task && <section className={s.source}>
       <span className={s.kicker}>Start here · {task.field}</span>
       <h2>{task.question}</h2>
@@ -30,20 +30,20 @@ export default function Page() {
     <a href="/second-reading">Choose another paper by subject →</a>
     <section className={s.step}>
       <h2>Before the meeting</h2>
-      <p>Send only the reader link or blank sheet. Tell the group that AI helped PubBug examine the paper. Ask privately about conflicts, previous exposure to the finding and any role in the study or audit. Let people pass.</p>
-      <h2>0–10 minutes · Read separately</h2>
-      <p>Everyone opens the paper and writes a first interpretation on their own device. Note the source, method, uncertainties and any tools used. Allow more time if needed.</p>
-      <h2>10–20 minutes · Compare</h2>
-      <p>When everyone is ready, choose “Compare with PubBug”. Which reading fits the paper best? What evidence could change your minds? Keep disagreements visible.</p>
-      <h2>20–30 minutes · Suggest an edit</h2>
-      <p>Invite each reader to suggest one sentence to keep, change or remove. Let them decide whether to download their notes, send a private reply or prepare a public response.</p>
+      <p>Share only the reader link or blank sheet and note AI assisted PubBug’s check. Ask privately about conflicts, prior exposure, or roles in the study/audit; let anyone pass.</p>
+      <h2>0-10 minutes · Read separately</h2>
+      <p>Read the paper independently and note source, method, uncertainties, and tools used. Take extra time if needed.</p>
+      <h2>10-20 minutes · Compare</h2>
+      <p>Click “Compare with PubBug”. Ask which reading fits best and what evidence would change minds; keep disagreements visible.</p>
+      <h2>20-30 minutes · Suggest an edit</h2>
+      <p>Ask each person for one sentence to keep, change, or cut. Each reader chooses whether to download notes, reply privately, or draft a public post.</p>
       {task && <a href={paperLink(task.doi)+"?ask=1#compose-comment"}>Draft a question about this paper</a>}
-      <p>Get permission for the exact text and credit before sharing anyone’s words. Don’t imply institutional endorsement. A joint note is one contribution. A meeting alone cannot establish independent confirmation.</p>
+      <p>Get permission for exact wording and credit before sharing anyone’s notes. Never imply institutional endorsement. A joint note is one contribution; one meeting cannot establish independent confirmation.</p>
       {task && <a href="/journal-club/host-guide.pdf" download>Host guide for the swallowing study (PDF, reveals the finding)</a>}
     </section>
     <details className={s.details}>
       <summary>Another exercise · Read a spectroscopy workbook</summary>
-      <p>Open Figure 1G of <a href="https://doi.org/10.1038/s41467-024-49308-8">Feng et al. (2024)</a>. One person can compare the energy axes in the workbook. Another can check how the caption and methods describe calibration. Compare notes before reading our case.</p>
+      <p>Open Figure 1G of <a href="https://doi.org/10.1038/s41467-024-49308-8">Feng et al. (2024)</a>. One reader checks workbook energy axes while another checks caption/methods calibration, then compare before viewing our case.</p>
       <div className="actions">
         <a href={workbook}>Download workbook</a>
         <a href={"/cases/"+feature+"#evidence"}>Compare the finding</a>

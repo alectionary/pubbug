@@ -39,7 +39,7 @@ export function NumericCheck({id}:{id:Figure}) {
     <details className="disclosure-clean" id="numerical">
       <summary>Reproduce the calculation from the {figure} workbook</summary>
       <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
-        <p><a href={evidenceUrl}>Download the original workbook</a> and select the unedited file below. Your browser checks the file hash and {id==="figure7a"?"compares W with X and V with W across all 51 wavelengths":"calculates C − E and D − F for all 501 rows"}. The file stays on this device.</p>
+        <p><a href={evidenceUrl}>Download the original workbook</a> and select the unedited file below. Your browser checks the hash and {id==="figure7a"?"compares W with X and V with W across 51 wavelengths":"computes C − E and D − F across 501 rows"}. Nothing leaves this device.</p>
         <label>Source workbook (.xlsx)
           <input type="file" accept=".xlsx" disabled={state==="checking"} onChange={async event=>{
             const file=event.target.files?.[0];
@@ -56,7 +56,7 @@ export function NumericCheck({id}:{id:Figure}) {
           }}/>
         </label>
         {state==="checking" && <p role="status">Reading {figure}…</p>}
-        {state==="error" && <p role="alert">Couldn't verify this workbook. Check the file version. If the published data changed, describe the difference in your evidence.</p>}
+        {state==="error" && <p role="alert">Could not verify this workbook. Check the file version, or note any published data change in your evidence.</p>}
         {state==="verified" && <>
           <h3>Calculation reproduced locally</h3>
           <p>{excerpt}</p><p>{body}</p>

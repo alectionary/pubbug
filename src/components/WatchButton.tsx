@@ -33,7 +33,7 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
         if (cancelled) return;
         setHandle(null);
         setAccount(false);
-        setNote("Account unavailable. Changes apply to this browser only.");
+        setNote("Account offline. Saved to this browser only.");
       } finally {
         if (!cancelled) setLoaded(norm);
       }
@@ -59,7 +59,7 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
         });
         setAccount(true);
         storeWatches(readWatches().filter((x) => !samePaper(x.doi, norm)));
-        setNote("Saved to your account watchlist.");
+        setNote("Saved to your account.");
       } else if (handle) {
         await api({
           op: account ? "unwatch" : "watch",
@@ -71,9 +71,9 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
         setNote(
           account
             ? local
-              ? "Removed from account. Still watched in this browser."
-              : "Removed from watchlist."
-            : "Saved to your account watchlist.",
+              ? "Removed from account; still saved in this browser."
+              : "Removed."
+            : "Saved to your account.",
         );
       } else {
         const list = readWatches();
@@ -83,8 +83,8 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
         storeWatches(next);
         setNote(
           watched
-            ? "Removed from this browser's watchlist."
-            : "Saved in this browser. See updates in My papers.",
+            ? "Removed from this browser."
+            : "Saved in this browser. View in My papers.",
         );
       }
     } catch (e) {

@@ -17,7 +17,7 @@ const DEFAULT_CLIENT: ClientEntry = {
   id: "claude",
   label: "Claude Code",
   kind: "cli",
-  note: "Run in your terminal to add PubBug's remote HTTP MCP server.",
+  note: "Run in your terminal to add PubBug’s remote MCP server.",
   code: "claude mcp add --transport http pubbug https://pubbug.org/api/mcp",
   copyLabel: "Copy",
 };
@@ -28,7 +28,7 @@ export const MCP_CLIENTS: readonly ClientEntry[] = [
     id: "codex",
     label: "Codex",
     kind: "cli",
-    note: "Run in your terminal to register PubBug in Codex CLI.",
+    note: "Register PubBug in Codex CLI.",
     code: "codex mcp add pubbug --url https://pubbug.org/api/mcp",
     copyLabel: "Copy",
   },
@@ -36,7 +36,7 @@ export const MCP_CLIENTS: readonly ClientEntry[] = [
     id: "grok-build",
     label: "Grok Build CLI",
     kind: "cli",
-    note: "Run in your terminal to add PubBug to Grok Build CLI (writes to ~/.grok/config.toml).",
+    note: "Writes to ~/.grok/config.toml.",
     code: "grok mcp add --transport http pubbug https://pubbug.org/api/mcp",
     copyLabel: "Copy",
   },
@@ -44,7 +44,7 @@ export const MCP_CLIENTS: readonly ClientEntry[] = [
     id: "cursor",
     label: "Grok Build (Cursor)",
     kind: "json",
-    note: "Add to ~/.cursor/mcp.json (or .cursor/mcp.json in a project) for the Grok Build / Cursor desktop IDE.",
+    note: "Add to ~/.cursor/mcp.json or project .cursor/mcp.json.",
     code: JSON.stringify(
       {
         mcpServers: {
@@ -62,7 +62,7 @@ export const MCP_CLIENTS: readonly ClientEntry[] = [
     id: "claude-desktop",
     label: "Claude Desktop",
     kind: "url",
-    note: "In Claude Desktop → Settings → Connectors → Add custom connector, paste this URL (or use npx -y https://pubbug.org/mcp.tgz in claude_desktop_config.json).",
+    note: "Paste under Settings → Connectors → Add custom connector (or run npx -y https://pubbug.org/mcp.tgz in claude_desktop_config.json).",
     code: "https://pubbug.org/api/mcp",
     copyLabel: "Copy URL",
   },
@@ -70,7 +70,7 @@ export const MCP_CLIENTS: readonly ClientEntry[] = [
     id: "vscode",
     label: "VS Code",
     kind: "json",
-    note: "Add to .vscode/mcp.json for GitHub Copilot Agent Mode.",
+    note: "Add to .vscode/mcp.json (Copilot Agent Mode).",
     code: JSON.stringify(
       {
         servers: {
@@ -89,7 +89,7 @@ export const MCP_CLIENTS: readonly ClientEntry[] = [
     id: "t3",
     label: "T3 Code",
     kind: "url",
-    note: "Add a remote HTTP MCP server named pubbug with this endpoint.",
+    note: "Add a remote HTTP MCP server named pubbug with this URL.",
     code: "https://pubbug.org/api/mcp",
     copyLabel: "Copy URL",
   },
@@ -97,7 +97,7 @@ export const MCP_CLIENTS: readonly ClientEntry[] = [
     id: "gemini",
     label: "Gemini CLI",
     kind: "cli",
-    note: "Run in your terminal to add the remote HTTP MCP server.",
+    note: "Register PubBug in Gemini CLI.",
     code: "gemini mcp add --transport http pubbug https://pubbug.org/api/mcp",
     copyLabel: "Copy",
   },
@@ -105,7 +105,7 @@ export const MCP_CLIENTS: readonly ClientEntry[] = [
     id: "opencode",
     label: "OpenCode",
     kind: "json",
-    note: "Add to your opencode.json configuration.",
+    note: "Add to opencode.json.",
     code: JSON.stringify(
       {
         mcp: {
@@ -142,7 +142,7 @@ export const MCP_CLIENTS: readonly ClientEntry[] = [
     id: "agy",
     label: "Antigravity",
     kind: "cli",
-    note: "Run in your terminal to add PubBug to Google Antigravity CLI.",
+    note: "Register PubBug in Antigravity CLI.",
     code: "agy mcp add --type http pubbug https://pubbug.org/api/mcp",
     copyLabel: "Copy",
   },

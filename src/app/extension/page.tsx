@@ -71,7 +71,7 @@ export default function Page() {
         </div>
         <h1 className={styles.title}>Ask about a paper as you read</h1>
         <p className={styles.lead}>
-          Read questions, replies and checks on PubMed, Google Scholar, arXiv and journal pages. Even if nobody has checked a paper, you can open the PubBug icon and choose <b>Ask about this paper</b> to draft a question.
+          See questions, replies, and checks inline on PubMed, Google Scholar, arXiv, and journal sites. On unchecked papers, click the PubBug icon and pick <b>Ask about this paper</b> to start a thread.
         </p>
         <div className={styles.actionBar}>
           <a className="cta" href="/pubbug-extension.zip" download>
@@ -134,7 +134,7 @@ export default function Page() {
           <ol className={styles.stepList}>
             <li className={styles.stepItem}>
               <span className={styles.stepNumber} aria-hidden="true">1</span>
-              <span>Unzip the download into a folder you can keep.</span>
+              <span>Unzip into a permanent folder.</span>
             </li>
             <li className={styles.stepItem}>
               <span className={styles.stepNumber} aria-hidden="true">2</span>
@@ -144,20 +144,20 @@ export default function Page() {
                   <code>chrome://extensions</code>
                   <CopyUrlButton value="chrome://extensions" label="Copy URL" />
                 </span>{" "}
-                and turn on <b>Developer mode</b>.
+                and enable <b>Developer mode</b>.
               </span>
             </li>
             <li className={styles.stepItem}>
               <span className={styles.stepNumber} aria-hidden="true">3</span>
               <span>
-                Choose <b>Load unpacked</b> and pick the folder with{" "}
+                Click <b>Load unpacked</b> and select the folder containing{" "}
                 <code>manifest.json</code>.
               </span>
             </li>
             <li className={styles.stepItem}>
               <span className={styles.stepNumber} aria-hidden="true">4</span>
               <span>
-                Reload an article tab, e.g.{" "}
+                Reload any article, e.g.{" "}
                 <a
                   href="https://pubmed.ncbi.nlm.nih.gov/42344379/"
                   target="_blank"
@@ -165,7 +165,7 @@ export default function Page() {
                 >
                   this PubMed paper ↗
                 </a>
-                . Click the PubBug icon and choose <b>Ask about this paper</b>. Nothing is posted until you submit.
+                , click the PubBug icon, and pick <b>Ask about this paper</b>. Nothing posts until you submit.
               </span>
             </li>
           </ol>
@@ -173,29 +173,26 @@ export default function Page() {
       </div>
 
       <p className={styles.pinNote}>
-        Pin PubBug in Chrome’s Extensions menu for quick access. Choose <b>Watch paper</b> to see updates in your browser. To update the extension, replace the files in its folder and click Reload on{" "}
+        Pin PubBug in Chrome and click <b>Watch paper</b> for update alerts. Update by overwriting the folder and clicking Reload in{" "}
         <code>chrome://extensions</code>.
       </p>
 
       <div className={styles.infoGrid}>
         <section className={styles.infoCard} id="zotero" aria-labelledby="zotero-heading">
           <h2 id="zotero-heading">See discussions in Zotero 11</h2>
-          <p>Find papers with questions, replies or checks across your library. Open the PubBug section of an item to read recent posts or ask a question.</p>
+          <p>See checks across your library, or open an item’s PubBug pane to read and ask.</p>
           <p><a className="cta" href="/pubbug-zotero.xpi" download><Download size={15} aria-hidden="true"/> Download for Zotero</a></p>
-          <p>In Zotero, open Tools → Plugins. Use the gear menu to install the downloaded file. Right-click a column heading and select PubBug to see counts in the items list.</p>
-          <p>The plugin downloads the public index at startup and once an hour. It matches identifiers on your device. Your library stays in Zotero. Opening a paper or post sends that ID to PubBug.</p>
+          <p>Install via Tools → Plugins (gear menu), then right-click a column header to enable PubBug counts.</p>
+          <p>Refreshes the public index at startup and hourly; matches stay local in Zotero until you open a paper.</p>
           <h3>Prefer a bookmark?</h3>
           <p>
-            Copy the bookmarklet below. Create a browser bookmark called <b>Ask PubBug</b> on your bookmarks bar and paste the code into its URL field.
+            Copy the bookmarklet into a new <b>Ask PubBug</b> bookmark URL.
           </p>
           <div>
             <CopyUrlButton value={askBookmark} label="Copy bookmarklet" />
           </div>
           <p>
-            Open the paper’s journal page from Zotero, or open a single item in the Zotero web library. Click <b>Ask PubBug</b> to draft a question in a new tab.
-          </p>
-          <p>
-            The bookmark looks for a single DOI in the article metadata or Zotero’s DOI links. It sends only that ID, with no page address, browsing history or selected text.
+            Click <b>Ask PubBug</b> on any journal page or Zotero web item to draft a question. Sends one DOI only (no URL, history, or selection).
           </p>
           <details>
             <summary>Inspect or copy the bookmark code</summary>
@@ -206,10 +203,7 @@ export default function Page() {
         <section className={styles.infoCard} aria-labelledby="library-heading">
           <h2 id="library-heading">Discuss one paper from a Zotero export</h2>
           <p>
-            If the page blocks bookmarklets or you have several papers, export the items as BibTeX or RIS. Drop the file into the reference screener and choose one ID.
-          </p>
-          <p>
-            Select <b>Start discussion</b> to open just that paper. The file stays in your browser. Choose <b>Screen papers</b> only if you want to send the full list of IDs for checks.
+            Export BibTeX or RIS, drop it in the screener, and pick one ID. <b>Start discussion</b> opens that paper locally; <b>Screen papers</b> sends the full list.
           </p>
           <div className={styles.infoFooter}>
             <a className={styles.infoLink} href="/screen">
@@ -222,12 +216,12 @@ export default function Page() {
         <section className={styles.infoCard} aria-labelledby="coverage-heading">
           <h2 id="coverage-heading">Which papers are covered?</h2>
           <p>
-            Works on Google Scholar, PubMed, Europe PMC, Semantic Scholar, PMC,
-            arXiv, bioRxiv, medRxiv and major publishers including Nature, Science,
-            Cell, The Lancet, NEJM, JAMA, BMJ, Circulation, JACC, PLOS, Springer,
-            Elsevier/ScienceDirect, Oxford, Wiley, Cambridge, Taylor &amp; Francis,
-            SAGE, IEEE, ACS, MDPI and eLife. Missing metadata or index gaps can hide
-            a match. An alert flags one claim or discussion, not the whole paper.
+            Google Scholar, PubMed, Europe PMC, Semantic Scholar, PMC, arXiv,
+            bioRxiv, medRxiv, Nature, Science, Cell, The Lancet, NEJM, JAMA, BMJ,
+            Circulation, JACC, PLOS, Springer, Elsevier/ScienceDirect, Oxford,
+            Wiley, Cambridge, Taylor &amp; Francis, SAGE, IEEE, ACS, MDPI, and
+            eLife. Metadata gaps can miss papers; alerts cover one claim, never
+            a whole paper.
           </p>
           <div className={styles.infoFooter}>
             <a className={styles.infoLink} href={repo + "/blob/main/extension/manifest.json"}>
@@ -240,20 +234,15 @@ export default function Page() {
         <section className={styles.infoCard} id="privacy" aria-labelledby="privacy-heading">
           <h2 id="privacy-heading">Privacy and permissions</h2>
           <p>
-            Matching stays in your browser. PubBug reads article IDs on supported
-            sites and adds links to matching findings. It keeps no browsing history
-            and sends no paper IDs during automatic checks.
+            Matching runs locally with zero browsing history or automatic ID
+            uploads. Watchlists, unread counts, and the public index live in
+            Chrome storage.
           </p>
           <p>
-            Chrome saves your watchlist and unread updates in this browser. The extension compares the list with a public index on your device.
-          </p>
-          <p>
-            Chrome stores the public index and its update time. It refreshes every
-            12 hours, plus on install, browser startup and manual refresh. Those
-            downloads reveal your IP address to PubBug and its host.
-          </p>
-          <p>
-            Choosing <b>Ask about this paper</b> or <b>Run automated checks</b> sends that paper’s ID to PubBug. The extension never includes your selected text in a link.
+            The index refreshes every 12 hours, on install, startup, and manual
+            sync (exposing your IP to PubBug and its host). Only clicking{" "}
+            <b>Ask about this paper</b> or <b>Run automated checks</b> sends a
+            paper ID; selected text is never sent.
           </p>
           <div className={styles.infoFooter}>
             <a className={styles.infoLink} href={repo + "/tree/main/extension"}>

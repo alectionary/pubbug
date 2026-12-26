@@ -1347,7 +1347,7 @@ export function Studio({
       setMobilePane("inspector");
     }
     if (assignment && !next.assignment) {
-      warn("Opened as a separate audit. The DOI is missing or does not match the community check. Choose New audit and load the matching DOI to return.");
+      warn("Opened as a separate audit because the DOI does not match the community check. Select New audit and load the matching DOI to return.");
     }
   }
 
@@ -1614,7 +1614,7 @@ export function Studio({
     const targetProvider = opts?.provider || provider;
     if (!targetSession || !agents[targetProvider]) return;
     if (!targetSession.text.trim()) {
-      warn("This audit has no manuscript text. Start a new audit with the paper to request a review.");
+      warn("No manuscript text loaded. Start a new audit with the paper to run a review.");
       return;
     }
     const usingApi = isApiProvider(targetProvider);
@@ -2450,7 +2450,7 @@ export function Studio({
                   Forensic Lab
                 </a>
                 {countDossierAttachments(dossierBySession[session.id]) > 0 && (
-                  <small>Attached files stay in memory until reload; export session JSON to save the summary</small>
+                  <small>Attached files clear on reload; export session JSON to keep the summary.</small>
                 )}
               </div>}
             </div>
@@ -2470,7 +2470,7 @@ export function Studio({
           {session && initialAgent && !connected && !showSetup && !pending && (
             <div className="audit-next">
               <strong>Review with {PROVIDER_NAMES[provider]}</strong>
-              <p>Browser checks are ready. Connect your account, then click Run audit to send the text. This uses your provider allowance.</p>
+              <p>Local checks are ready. Connect your account, then select Run audit to send the text (uses your provider allowance).</p>
               <button onClick={() => {
                 setShowSetup(true);
                 document.getElementById("agent-setup")?.scrollIntoView({block: "start"});

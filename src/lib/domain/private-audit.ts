@@ -29,7 +29,7 @@ export const AUDIT_FOCUSES: readonly AuditFocusSpec[] = [
     label: "Pre-submission self-check",
     shortLabel: "Pre-submit",
     description:
-      "Check your own draft for arithmetic slips, N-drift, table-vs-text contradictions, missing controls, and Reviewer #2 objections.",
+      "Check your draft for math slips, N-drift, table-vs-text conflicts, missing controls, and reviewer objections.",
     instruction:
       "Act as a rigorous, constructive co-author doing a pre-submission audit on an unpublished manuscript. Check every printed number, percentage, count sum, sample size across Abstract/Methods/Tables/degrees-of-freedom, test statistic vs p-value, confidence interval, ML/diagnostic metric, and prose-vs-table claim. Test benign explanations first (rounding, exclusions, adjusted models, weighting, one-sided vs two-sided tests). Distinguish genuine errors the author must fix before submission from harmless reporting conventions.",
   },
@@ -38,7 +38,7 @@ export const AUDIT_FOCUSES: readonly AuditFocusSpec[] = [
     label: "Peer review co-pilot",
     shortLabel: "Peer review",
     description:
-      "Audit quantitative claims, test benign explanations first, and draft neutral, actionable questions for the authors.",
+      "Check numbers, test benign explanations first, and draft neutral questions for the authors.",
     instruction:
       "Act as a careful, fair peer reviewer examining an unpublished manuscript. Recalculate reported numbers, test statistics, confidence intervals, and denominators. Always test benign explanations first before flagging a discrepancy. Separate reproducible numerical/logical issues from items that simply need author clarification. Keep every note strictly neutral and constructive.",
   },
@@ -47,7 +47,7 @@ export const AUDIT_FOCUSES: readonly AuditFocusSpec[] = [
     label: "Statistics & tables deep check",
     shortLabel: "Stats & tables",
     description:
-      "Focus exhaustively on test statistics, p-values, CIs, effect sizes, denominators, row/column sums, and multiplicity.",
+      "Focus on test statistics, p-values, CIs, effect sizes, denominators, totals, and multiplicity.",
     instruction:
       "Focus exhaustively on all tables, counts, percentages, test statistics (t, F, chi-squared, r, z, Fisher exact, odds ratios), p-values, confidence intervals, partial eta-squared, GRIM integer means, and multiple-comparison adjustments. Check whether reported numbers reconcile internally across tables and text.",
   },
@@ -56,7 +56,7 @@ export const AUDIT_FOCUSES: readonly AuditFocusSpec[] = [
     label: "Methods, cohort flow & claims",
     shortLabel: "Methods & flow",
     description:
-      "Track participant/sample N across every section, check exclusions, leakage, controls, and whether conclusions overreach the data.",
+      "Track sample N across sections, check exclusions, leakage, controls, and claim scope.",
     instruction:
       "Focus on sample sizes (N and subgroup n) across Abstract, Methods, flow counts, tables, and degrees of freedom; undocumented exclusions; control-group validity; data leakage or evaluation flaws; and places where abstract or discussion claims overreach the reported quantitative results.",
   },
@@ -69,7 +69,7 @@ const DEFAULT_AUDIT_FOCUS: AuditFocusSpec = {
   label: "Pre-submission self-check",
   shortLabel: "Pre-submit",
   description:
-    "Check your own draft for arithmetic slips, N-drift, table-vs-text contradictions, missing controls, and Reviewer #2 objections.",
+    "Check your draft for math slips, N-drift, table-vs-text conflicts, missing controls, and reviewer objections.",
   instruction:
     "Act as a rigorous, constructive co-author doing a pre-submission audit on an unpublished manuscript. Check every printed number, percentage, count sum, sample size across Abstract/Methods/Tables/degrees-of-freedom, test statistic vs p-value, confidence interval, ML/diagnostic metric, and prose-vs-table claim. Test benign explanations first (rounding, exclusions, adjusted models, weighting, one-sided vs two-sided tests). Distinguish genuine errors the author must fix before submission from harmless reporting conventions.",
 };
@@ -85,15 +85,15 @@ export const CUSTODY_DESCRIPTIONS: Record<
   "browser-only": {
     badge: "Offline · Browser math only",
     summary:
-      "Deterministic arithmetic, Statcheck, GRIM, ML bounds, and wording checks run strictly inside this browser tab.",
+      "Arithmetic, Statcheck, GRIM, ML bounds, and wording checks run inside this tab.",
     retention: "Zero network requests. Nothing leaves this tab.",
   },
   "user-managed-ai": {
     badge: "Private AI · Your agent or model",
     summary:
-      "Your manuscript goes directly from your browser or local companion to your chosen AI provider or local Ollama model.",
+      "Draft text goes straight from your browser or local companion to your chosen AI provider or Ollama.",
     retention:
-      "PubBug does not receive or publish your draft. Your provider’s data policy applies.",
+      "PubBug never receives or publishes your draft. Your provider’s policy applies.",
   },
 };
 
@@ -370,7 +370,7 @@ export function parsePrivateAiAudit(
       verdict: "needs_review",
       summary: rawText.trim().slice(0, 1800) || "The AI returned an unstructured response.",
       limitations:
-        "Model output did not match PubBug's structured JSON schema, so automated math verification could not replay individual claims. Inspect the response manually.",
+        "Model output did not match the JSON schema, so math checks could not replay individual claims. Inspect manually.",
       verifiedMathFindings: [],
       qualitativeFindings: [],
       preScanTriage: [],
@@ -497,7 +497,7 @@ export function parsePrivateAiAudit(
     summary: parsed.summary,
     limitations:
       parsed.limitations ||
-      "AI review is limited to the supplied text; inspect figures, raw data files, and code separately.",
+      "AI review covers only the supplied text. Check figures, raw files, and code separately.",
     verifiedMathFindings,
     qualitativeFindings,
     preScanTriage,
@@ -579,7 +579,7 @@ export function synthesizeCrossModelAudit(
 
   const agreedVerdict = first.verdict === second.verdict;
   const agreementSummary = agreedVerdict
-    ? `Both model families reached the same overall assessment (${first.verdict.replace("_", " ")}), with ${agreedMathCount} independently matched deterministic math finding(s).`
+    ? `Both model families agreed (${first.verdict.replace("_", " ")}), matching on ${agreedMathCount} verified math finding(s).`
     : `Model families differed (${modelA.label}: ${first.verdict.replace("_", " ")} vs. ${modelB.label}: ${second.verdict.replace("_", " ")}). Review the combined findings below.`;
 
   const verdict: PrivateAiAuditResult["verdict"] =

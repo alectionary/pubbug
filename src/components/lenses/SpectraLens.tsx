@@ -212,7 +212,7 @@ export function SpectraLens({
             </button>
           </div>
           <small>
-            You can also drop a vector PDF or Source Data .xlsx anywhere on this page to extract curves automatically.
+            Or drop a vector PDF or Source Data .xlsx here to extract curves automatically.
           </small>
         </section>
       ) : (
@@ -365,8 +365,7 @@ export function SpectraLens({
               ) : (
                 <small style={{ display: "block", marginBottom: 10 }}>
                   Load 3+ curves from the same panel or sheet to calibrate r₂
-                  and relMaxResidual against sibling controls before packaging a
-                  proof.
+                  and relMaxResidual against sibling controls first.
                 </small>
               )}
 

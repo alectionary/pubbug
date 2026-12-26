@@ -11,10 +11,10 @@ const examples = [
     id: "wei-2023",
     label: "F-test p-value",
     text: sampleParagraph,
-    source: "Wei (2023), Table 2 and accompanying text",
+    source: "Wei (2023), Table 2 and text",
     doiUrl: "https://doi.org/10.3389/fpsyg.2023.1261955",
     casePath: "/cases/PB-002",
-    note: "The group difference still meets the 0.05 threshold. The printed test gives p ≈ 0.00134, above the reported cutoff of 0.001.",
+    note: "Still below p = 0.05, but the printed test gives p ≈ 0.00134, above the reported 0.001 cutoff.",
   },
   {
     id: "pb-001",
@@ -23,7 +23,7 @@ const examples = [
     source: "Liu et al. (2024)",
     doiUrl: "https://doi.org/10.1016/j.chemosphere.2024.143319",
     casePath: "/cases/PB-001",
-    note: "The paper addressed this 10× unit conversion error in a published corrigendum.",
+    note: "The journal corrected this 10× unit error in a published corrigendum.",
   },
   {
     id: "pb-004",
@@ -32,7 +32,7 @@ const examples = [
     source: "Khubchandani et al. (2021), Table 1",
     doiUrl: "https://doi.org/10.1007/s10900-020-00958-x",
     casePath: "/cases/PB-004",
-    note: "The sum alone cannot tell which cell is wrong. Check the table totals and percentages together.",
+    note: "The sum alone cannot show which cell is off. Check totals and percentages together.",
   },
 ] as const;
 
@@ -66,7 +66,7 @@ export function HomeChecker() {
       `PubBug quick check: ${checked} ${checked === 1 ? "check" : "checks"}, ${flagged.length} ${flagged.length === 1 ? "discrepancy" : "discrepancies"}`,
       ...results
         .filter(item => item.excerpt)
-        .map(item => `- ${item.comparison?.label ?? item.excerpt}: reported ${item.comparison?.reported ?? "—"}, computed ${item.comparison?.computed ?? "unchecked"} (${item.message})`),
+        .map(item => `- ${item.comparison?.label ?? item.excerpt}: reported ${item.comparison?.reported ?? "-"}, computed ${item.comparison?.computed ?? "unchecked"} (${item.message})`),
     ];
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
@@ -106,7 +106,7 @@ export function HomeChecker() {
           {text.slice(lastFlag ? lastFlag.start + lastFlag.excerpt.length : 0)}{"\u200b"}
         </div>
         <textarea id="reported-result" ref={input} spellCheck={false} autoComplete="off" autoCorrect="off" value={text}
-          placeholder="Paste text from a paper or manuscript…"
+          placeholder="Stats, counts, or equations from any draft…"
           onScroll={event => {if (mirror.current) mirror.current.scrollTop = event.currentTarget.scrollTop;}}
           onPaste={event => {
             count("home_checker_paste");
@@ -119,7 +119,7 @@ export function HomeChecker() {
       <div className={styles.cite}>{matchedExample ? <>
         <span>Adapted from <a href={matchedExample.doiUrl}>{matchedExample.source}</a></span>
         <a href={matchedExample.casePath}>PubBug analysis ↗</a>
-      </> : "Checked locally in this browser"}</div>
+      </> : "Stays in this browser"}</div>
     </div>
     <div className={styles.report} data-outcome={passed ? "passed" : undefined}>
       <div role="status" className={styles.summary}>
@@ -144,7 +144,7 @@ export function HomeChecker() {
             input.current?.setSelectionRange(start, start + excerpt.length);
           }}>
             <span><span className={styles.instruction}>Select result {index + 1} in paragraph. </span>{comparison?.label ?? excerpt}</span>
-            <span>{comparison?.reported ?? "—"}</span>
+            <span>{comparison?.reported ?? "-"}</span>
             <span data-flag={state === "flag"}>
               {state === "match" && <Check size={16} strokeWidth={3} aria-hidden="true"/>}
               {state === "flag" && <TriangleAlert size={14} aria-hidden="true"/>}
@@ -162,14 +162,14 @@ export function HomeChecker() {
       {matchedExample && <>
         <p className={styles.note}>{matchedExample.note}</p>
         <div className={styles.nextRow}>
-          <span>Paste your own paragraph above to check locally</span>
+          <span>Paste your own text above; runs locally.</span>
           <a href="/notebook">Private draft checker</a>
         </div>
       </>}
       {!example && checked > 0 && <div className={styles.nextRow}>
-        <a href="/notebook">Continue in private draft checker</a>
-        <button type="button" onClick={() => void copySummary()}>{copied ? "Copied" : "Copy check summary"}</button>
-        <a href="/?papers=1">Look up a paper by DOI</a>
+        <a href="/notebook">Open private draft checker</a>
+        <button type="button" onClick={() => void copySummary()}>{copied ? "Copied" : "Copy summary"}</button>
+        <a href="/?papers=1">Look up by DOI</a>
       </div>}
     </div>
   </div>;

@@ -79,7 +79,7 @@ export const ASSESSMENT_SORTS: readonly { value: AssessmentSort; label: string }
   { value: "priority", label: "Discrepancies first" },
   { value: "newest", label: "Newest first" },
   { value: "number", label: "Record # (high to low)" },
-  { value: "journal", label: "Journal (A–Z)" },
+  { value: "journal", label: "Journal (A-Z)" },
 ];
 
 export type AssessmentItem = {

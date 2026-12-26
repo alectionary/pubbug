@@ -30,8 +30,7 @@ export default async function Observations({
       </div>
       <h1>Statistical checks</h1>
       <p>
-        {noteTotal} observations across {papers.length} papers, plus three replays of a random number generator.
-        Filter by finding type or search by DOI, seed, formula or method.
+        {noteTotal} observations across {papers.length} papers, plus three PRNG replays. Filter by type or search by DOI, seed, formula, or method.
       </p>
       <Suspense fallback={<p role="status">Loading observations…</p>}>
         <ObservationsExplorer

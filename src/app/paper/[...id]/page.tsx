@@ -1096,14 +1096,12 @@ export default async function Page({ params, searchParams }: Props) {
       )}
       {!meta && (
         <p role="status">
-          Publisher details could not be retrieved. Check the original source
-          for updates.
+          Publisher metadata unavailable. Check the original source for updates.
         </p>
       )}
       {!data && (
         <p role="status">
-          Live reviews and discussion are unavailable. Only saved cases are
-          shown.
+          Live reviews and discussion are offline. Showing saved cases only.
         </p>
       )}
       <PaperView />
@@ -1159,8 +1157,8 @@ export default async function Page({ params, searchParams }: Props) {
               <div>
                 <b>Retraction recorded</b>
                 <p>
-                  Scholarly indexes mark this paper as retracted. Verify the
-                  publisher's official retraction notice before citing.
+                  Indexes mark this paper as retracted. Check the publisher&apos;s
+                  retraction notice before citing.
                 </p>
               </div>
             </div>
@@ -1217,8 +1215,8 @@ export default async function Page({ params, searchParams }: Props) {
               {casesForPaper.length === 0 && (
                 <p>
                   {data
-                    ? "We haven’t published a finding on this paper yet. Its results may still need checking."
-                    : "No saved cases are available."}{" "}
+                    ? "We haven’t published a finding on this paper yet."
+                    : "No saved cases."}{" "}
                   <a href={"/validate?q=" + query}>Check a result</a> ·{" "}
                   <a href={"/studio?q=" + query}>Investigate with AI</a>
                 </p>
@@ -1256,8 +1254,8 @@ export default async function Page({ params, searchParams }: Props) {
               !meta?.isRetracted && (
                 <p>
                   {meta
-                    ? "We found no publisher notices for this paper."
-                    : "Publisher notices could not be checked."}
+                    ? "No publisher notices found."
+                    : "Could not check publisher notices."}
                 </p>
               )}
             {crossrefUpdates.length > 0 && (
@@ -1293,7 +1291,7 @@ export default async function Page({ params, searchParams }: Props) {
                 </p>
               )}
               <PaperThread doi={canonicalDoi} initialComments={paperComments} introduction={pubpeerUrl && (
-                <p>Elsewhere on this paper · <a href={pubpeerUrl} rel="noreferrer" target="_blank">{pubpeerLabel}</a>. Cite an outside comment by adding its link as a source.</p>
+                <p>Also on <a href={pubpeerUrl} rel="noreferrer" target="_blank">{pubpeerLabel}</a>. Add its URL as a source to cite an outside comment.</p>
               )}/>
             </>
           )}
@@ -1513,14 +1511,13 @@ export default async function Page({ params, searchParams }: Props) {
                   )}
                   {paperRecord.shares_source_with.length > 0 && (
                     <p className="empty-note">
-                      Shares a referenced dataset or codebase with{" "}
+                      Shares a dataset or codebase with{" "}
                       {paperRecord.shares_source_with.length} other audited
                       paper
                       {paperRecord.shares_source_with.length === 1
                         ? ""
                         : "s"}{" "}
-                      (count shared-dataset papers as one piece of evidence, not
-                      independent replications):{" "}
+                      (treat as one source, not independent replications):{" "}
                       {paperRecord.shares_source_with.map((peer, idx) => (
                         <span key={peer.paper_id}>
                           {idx > 0 ? ", " : ""}

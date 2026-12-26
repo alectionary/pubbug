@@ -133,10 +133,10 @@ function Navigation({search, tools}: MenuProps & {search: string}) {
         <div className="nav-menu-panel">
           {!terms.length && <div className="nav-shortcuts">{primary.map(([href,label]) => navLink(href,label))}</div>}
           <div className="nav-finder">
-            <input type="search" aria-label="Filter menu links" placeholder="Find a tool or page" value={filter}
+            <input type="search" aria-label="Filter menu links" placeholder="Filter tools and pages" value={filter}
               onChange={event => setFilter(event.target.value)} />
             {terms.length > 0 && <div>
-              <span role="status">{links.length ? links.length + (links.length === 1 ? " link" : " links") : "No matching links. Try PDF, review or references."}</span>
+              <span role="status">{links.length ? links.length + (links.length === 1 ? " link" : " links") : "No matching links. Try PDF or references."}</span>
               {links.map(item => <a key={item.href} href={item.href} className="nav-menu-item" onClick={closeMenu}>
                 <span className="nav-item-label">{item.label}</span>
                 <span className="nav-item-hint">{item.hint}</span>

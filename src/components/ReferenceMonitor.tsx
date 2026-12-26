@@ -144,22 +144,22 @@ export function ReferenceMonitor({ids, watchedDois}:{ids?:string[]; watchedDois?
     {error && <p role="alert">{error}</p>}
     {account && (list ? <>
       <p>{list.ids.length} identifiers on @{account.handle}. {list.checked ? "Last lookup "+date(list.checked)+"." : "Waiting for the first successful lookup."}</p>
-      {list.attempted>list.checked ? <p role="status">Last attempt failed. We kept your earlier results and will retry.</p>
-        : list.checked>0 && list.missing>0 ? <p role="status">Some records were unavailable for {list.missing} references. We’ll retry those checks.</p> : null}
+      {list.attempted>list.checked ? <p role="status">Last check failed; earlier results kept, will retry.</p>
+        : list.checked>0 && list.missing>0 ? <p role="status">Records unavailable for {list.missing} references; will retry.</p> : null}
       {list.due>0 && <p>Next check due {date(list.due)}.</p>}
       <details><summary>View monitored references</summary>{list.ids.map(id=><p key={id}><a href={paperLink(id)}>{id}</a></p>)}</details>
-      <p>{list.alerts.length ? "Updates to review" : list.checked ? "No unread updates. A missing notice doesn’t rule out a correction." : "Come back here for updates."}</p>
+      <p>{list.alerts.length ? "Updates to review" : list.checked ? "No unread updates (missing notices do not rule out corrections)." : "Come back here for updates."}</p>
       {list.alerts.map(item=><p key={item.id+item.time}><a href={paperLink(item.id)}>{item.id}</a> · {date(item.time)}<br/>{item.changes.join(" · ")}</p>)}
-      <p>Used a number? Check the row and units, then rerun your analysis. For a background citation, check whether you used the affected result.</p>
+      <p>Used a number? Check row/units and rerun. Background citation? Verify whether you relied on the affected result.</p>
       {list.alerts.length>0 && <button className="run" disabled={busy} onClick={()=>send("monitor_read")}>Mark updates as read</button>}
-      {confirm ? <><p>Remove the list, saved comparisons and alerts from your account? Local copies stay on this device.</p>
+      {confirm ? <><p>Delete this list, comparisons, and alerts from your account? Local copies stay on this device.</p>
         <button className="run" disabled={busy} onClick={()=>send("monitor_stop")}>Stop and remove list</button>{" "}
         <button className="run" disabled={busy} onClick={()=>setConfirm(false)}>Keep monitoring</button></> :
         <button className="run" onClick={()=>setConfirm(true)}>Stop daily checks</button>}
     </> : <>
-      <p>Get updates here when PubBug findings or discussions change, or OpenAlex flags a retraction. Checks run daily even when you’re away.</p>
-      <p>PubBug saves only the identifiers, comparison results and alerts in your account until you stop. OpenAlex receives the identifiers. Your file stays on this device.</p>
-      {!account.handle && <p><a href={signInHref} onClick={onSignInClick}>Sign in or create an account</a> before starting daily checks.</p>}
+      <p>Daily alerts when PubBug findings/discussions change or OpenAlex flags a retraction.</p>
+      <p>Your account stores only IDs, comparisons, and alerts until stopped. IDs go to OpenAlex; files stay local.</p>
+      {!account.handle && <p><a href={signInHref} onClick={onSignInClick}>Sign in or create an account</a> to start daily checks.</p>}
       {ids && supported.length<ids.length && <p>{supported.length} distinct DOIs or PubMed IDs can be monitored out of {ids.length} entries.</p>}
       {ids?.length ? (
         account.handle && (

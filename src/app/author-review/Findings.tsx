@@ -36,9 +36,8 @@ function Sensitivity({ demo }: { demo: boolean }) {
     <details open={demo} className={styles.box}>
       <summary>Test an assumption about missing outcomes</summary>
       <p>
-        For a binary outcome with missing scores in one group only. Enter counts
-        from your records. These scenarios describe possible rates, without
-        estimating uncertainty or causality.
+        Binary outcomes with missing scores in one group only. Enter your
+        counts to explore possible rates (descriptive only).
       </p>
       <div className={styles.inputs}>
         {[
@@ -369,14 +368,14 @@ function IssueView({
             )}
           </div>
           <small>
-            Only accepted edits appear in the revised text download. The
-            original stays intact.
+            Revised text downloads include accepted edits only; the original
+            stays unchanged.
           </small>
         </details>
       ) : (
         <p>
-          {i.edit} Review this change manually. It needs one unique passage in
-          the manuscript.
+          {i.edit} Review manually: edits require one unique passage in the
+          manuscript.
         </p>
       )}
       <details

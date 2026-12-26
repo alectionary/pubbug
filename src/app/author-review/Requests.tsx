@@ -15,9 +15,9 @@ export default function Requests({
     <details className={s.changes}>
       <summary>Check a revision against reviewer comments</summary>
       <p>
-        Paste one request per paragraph. Remove identifying details and check
-        that you have permission to share the comments. Deep investigation looks
-        for a passage answering each request. Unmatched requests stay open.
+        Paste one request per paragraph after removing identifying details and
+        confirming permission to share. Deep investigation matches each request
+        to an answering passage; unmatched requests stay open.
       </p>
       <textarea
         aria-label="Reviewer comments"

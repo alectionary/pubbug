@@ -399,11 +399,11 @@ export function Account({
     let receiptNote =
       "Published as " +
       bylineText +
-      " with an Open · Unverified label. Peers can reproduce or challenge it.";
+      " (Open · Unverified). Peers can reproduce or challenge it.";
     if (isReview && body && !("draft" in body) && !("comment" in body)) {
       if (priorChecks === 0) {
         receiptNote =
-          "1st independent check on this case — moved off the unreviewed queue. Published as " +
+          "1st independent check on this case (moved off the unreviewed queue). Published as " +
           bylineText +
           ".";
       } else if (body.action === "Verify" && priorMatches !== undefined && priorMatches > 0) {
@@ -421,7 +421,7 @@ export function Account({
           priorMatches +
           " prior " +
           (priorMatches === 1 ? "match" : "matches") +
-          " — flags an open disagreement for peers. Published as " +
+          "; flags an open disagreement for peers. Published as " +
           bylineText +
           ".";
       } else if (priorChecks !== undefined && priorChecks > 0) {
@@ -462,7 +462,7 @@ export function Account({
           <p>
             <a href="/me">
               {isDraft
-                ? "Queued for 3-model check — follow the verdict in /me"
+                ? "Queued for 3-model check; follow the verdict in /me"
                 : "Follow your AI review and see feedback"}
             </a>
           </p>
@@ -627,7 +627,7 @@ export function Account({
       <button type="button" className="cta" disabled={busy} onClick={() => perform({
         op: anonymous ? "submitAnonymous" : "submit", consent: true, aiReview: false, numeric: false, body, as: handle
       })}>{busy ? "Posting…" : quick.label}</button>
-      <small>{anonymous ? "Public as Anonymous. PubBug keeps the account link." : "Public as @" + handle} · Appears immediately as unverified. PubBug sends public evidence to OpenAI for review without account details. Remove identifying details from the text and links. <a href="/privacy#byline" target="_blank" rel="noreferrer">Privacy</a> · <a href="/moderation" target="_blank" rel="noreferrer">How review works</a></small>
+      <small>{anonymous ? "Public as Anonymous (account link kept internally)." : "Public as @" + handle} · Publishes unverified; public evidence goes to OpenAI without account details. Omit identifying info. <a href="/privacy#byline" target="_blank" rel="noreferrer">Privacy</a> · <a href="/moderation" target="_blank" rel="noreferrer">How review works</a></small>
       {error && <p role="alert">{error}</p>}
     </div>
   );
@@ -637,7 +637,7 @@ export function Account({
       {!body && localDrafts.length > 0 && (
         <section className="section-block">
           <h2>Resume private checks</h2>
-          <p>Stored only in this browser. Nothing here is shared unless you submit it.</p>
+          <p>Stored locally in this browser; never shared unless you submit.</p>
           <div className="actions">
             {localDrafts.map((d) => (
               <a key={d.key} className="run" href={d.href}>
@@ -751,9 +751,9 @@ export function Account({
           <p>
             {login
               ? "Use your PubBug name and password."
-              : quick ? "No email needed. Save your password. There’s no email reset." : "You can publish anonymously or use a pseudonym. No email or external account needed. Save your password in a password manager. There's no email reset."}
+              : quick ? "No email needed. Save your password (no email reset)." : "Pseudonyms welcome; publish named or anonymously. No email required; save your password (no email reset)."}
           </p>
-          {quick && <p>Creating an account or signing in won’t post your draft. Next, choose a public name or “Anonymous”. PubBug keeps the account link. <a href="/privacy" target="_blank" rel="noreferrer">Privacy when posting</a></p>}
+          {quick && <p>Signing in keeps your draft private; next, post named or as “Anonymous” (account link kept internally). <a href="/privacy" target="_blank" rel="noreferrer">Privacy when posting</a></p>}
           <div className="credentials">
             <div className="field-group">
               <label>
@@ -843,11 +843,11 @@ export function Account({
               </label>
               <p>
                 Public byline · <b>{anonymous ? "Anonymous" : byline(handle)}</b>.{" "}
-                {anonymous && "Your profile won't link to this post. PubBug keeps your account linked privately for peer review. "}
-                Your submission appears immediately as Open · Unverified. Readers can check it or challenge it. PubBug checks public posts with AI after publication. We send the public evidence to OpenAI without your account details. Remove private details and claims about intent before you submit.
+                {anonymous && "Unlinked from your profile; account link kept privately for moderation. "}
+                Publishes immediately as Open · Unverified for peer check or challenge. Public evidence (no account details) goes to OpenAI for review. Omit private details and intent claims.
               </p>
-              {numeric ? <p>PubBug sends the statement to OpenAI and may also send it to Anthropic, without your account name. If the workbook and calculation match and all three reviewers agree, PubBug may label this check <a href="/moderation">AI reviewed</a>.</p> :
-              <label className="attest"><input type="checkbox" checked={assist} onChange={e=>allow(e.target.checked)}/>Request additional AI feedback. PubBug sends your submission to OpenAI and may also send it to Anthropic, without your account name. Only people vote on your report.</label>}
+              {numeric ? <p>Sent without your handle to OpenAI (and optionally Anthropic). Matching workbook, math, and unanimous 3-reviewer sign-off can earn <a href="/moderation">AI reviewed</a>.</p> :
+              <label className="attest"><input type="checkbox" checked={assist} onChange={e=>allow(e.target.checked)}/>Request extra AI feedback (sent without your handle to OpenAI and optionally Anthropic; only humans vote).</label>}
               <button
                 type="button"
                 disabled={busy}
@@ -881,7 +881,7 @@ export function Account({
               </a>
               <details>
                 <summary>Public ORCID iD{user.orcid ? " · " + user.orcid : " (optional)"}</summary>
-                <p>Linking an ORCID iD can reveal your identity. It will appear as self-reported on your profile after a named publication. Clear the field and save to remove it.</p>
+                <p>Linking an ORCID iD can identify you; it displays as self-reported after a named post. Clear and save to remove.</p>
                 <form onSubmit={e => {
                   e.preventDefault();
                   void perform({op:"profile",as:handle,orcid:String(new FormData(e.currentTarget).get("orcid")).trim().toUpperCase()});

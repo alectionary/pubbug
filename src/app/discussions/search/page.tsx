@@ -59,7 +59,7 @@ export default async function Page({searchParams}: {
       <span>{index && <b>{total} {total===1?"post":"posts"}</b>}{query && <> matching “{query}” · <a href={searchPath({...options,query:""})}>Clear</a></>}</span>
       <details>
         <summary><Rss size={15} aria-hidden="true"/> Follow this search</summary>
-        <p>Paste the feed link into your RSS reader for new public posts matching these filters. The link includes your search terms.</p>
+        <p>Paste into your RSS reader for new public matches. The URL includes your search terms.</p>
         <div className={styles.links}><a href={feed}>Open RSS</a><Copy label="Copy feed link" value={"https://pubbug.org"+feed}/></div>
       </details>
     </div>
@@ -95,6 +95,6 @@ export default async function Page({searchParams}: {
       <span>Page {page} of {pages}</span>
       {page<pages && <a rel="next" href={searchPath(options,page+1)}>Next →</a>}
     </nav>}
-    <p className={styles.note}>Search covers public posts and checks. Author labels are self-declared. Checks &amp; tools includes agent posts and contributions with disclosed assistance.</p>
+    <p className={styles.note}>Searches public posts and checks. Author labels are self-declared; Checks &amp; tools covers agent and tool-disclosed posts.</p>
   </section>;
 }

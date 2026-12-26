@@ -49,8 +49,8 @@ export function Investigation({items,live}:{items:Finding[];live:boolean}) {
         </select>
         {options.length>1 && <button className="run" onClick={()=>pick((index+1)%options.length)}><Shuffle size={14}/>Another question</button>}
       </div>
-      {!live && <p>Showing saved cases. Review status may have changed.</p>}
-      {!item ? <p>No matching questions. Try another option.</p> : <div key={item.path} aria-live="polite">
+      {!live && <p>Saved cases only. Status may have changed.</p>}
+      {!item ? <p>No matching questions. Try another filter.</p> : <div key={item.path} aria-live="polite">
         <small>{item.journal} · {item.location} · {item.status}</small>
         {item.change && <a href={item.path+"#revision"}>{item.change}</a>}
         <h2><a href={item.path}>{item.title}</a></h2>
@@ -59,14 +59,14 @@ export function Investigation({items,live}:{items:Finding[];live:boolean}) {
           {item.boundary && <p>{item.boundary}</p>}
           <Replay proof={item.proof} onRun={()=>{count("start"); count("finish"); complete(item.path);}}/>
           {checked===item.path && <div className={s.draft}>
-            <p>Can you get the same answer from the <a href={item.source} target="_blank" rel="noreferrer">original source</a>? Check units, rounding and assumptions. Write your own calculation here before signing in. You can publish anonymously with an account.</p>
+            <p>Check units, rounding, and assumptions in the <a href={item.source} target="_blank" rel="noreferrer">original source</a>. Draft your calculation here; you can publish anonymously after signing in.</p>
             <Review target={item.impact} id={item.id} source={item.source} location={item.location} question={item.question} published={[]} {...(item.community ? {} : {scope:{caseId:item.caseId,claimRevisionHash:item.hash}})}/>
           </div>}
         </> : mode==="agent" ? <>
-          <p>Ask your agent to repeat the check and test another explanation. Inspect its sources before sharing a result.</p>
+          <p>Have your agent rerun the check and test alternatives. Verify its sources before sharing.</p>
           <div className={s.links}>{([["codex","Codex"],["claude","Claude"],["gemini","Gemini"],["grok","Grok Build"],["agy","Antigravity"]] as const).map(([agent,name])=><a key={agent} className="cta" onClick={()=>count("agent_open")} href={studioLink(item.slug)+"&agent="+agent+"#load"}>Open in {name}</a>)}</div>
         </> : <>
-          <p>{item.question}</p><p>Start at {item.location}. Write down what you find before comparing it with the original check.</p>
+          <p>{item.question}</p><p>Start at {item.location}. Record your reading before comparing with PubBug’s check.</p>
           <a className="cta" href={item.path+item.target}>Compare the evidence</a>
         </>}
         <div className={s.links}><a href={item.source} rel="noreferrer" target="_blank">Open source ↗</a><a href={item.path+"#verify"}>Verify or challenge</a></div>

@@ -9,11 +9,11 @@ import {
 export const metadata = buildMetadata({
   title: "Supplement and PRNG seed screener (.xlsx, .csv, .tsv)",
   description:
-    "Screen .xlsx, .csv, and .tsv source data 100% locally in your browser for NumPy/Python PRNG seeds, identical or constant-shifted columns, live RAND() formulas, and hidden sheets.",
+    "Check .xlsx, .csv, and .tsv source data in your browser for PRNG seeds, duplicate or shifted columns, live RAND() formulas, and hidden sheets.",
   path: "/supplements",
   ogTitle: "Screen source spreadsheets & PRNG seeds locally · PubBug",
   ogDescription:
-    "Check .xlsx or .csv source data locally for NumPy/Python PRNG seeds, identical curves, and live RAND() formulas. Nothing leaves your browser.",
+    "Check .xlsx or .csv source data in your browser for PRNG seeds, identical curves, and live RAND() formulas. Files stay on your device.",
   ogImage: {
     url: "/api/og/supplements",
     width: 1200,

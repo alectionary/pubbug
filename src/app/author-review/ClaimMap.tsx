@@ -22,14 +22,13 @@ export default function ClaimMap({ v }: { v: Version }) {
         </span>
       </summary>
       <p>
-        Each quotation occurs once in its source. The links and judgements are
-        interpretations. A match alone cannot establish that the claim is
-        true.
+        Each quote appears once in its source. Links and judgements are
+        interpretations; a match does not prove a claim.
       </p>
       {!!map.omitted && (
         <small>
-          {map.omitted} proposed claim groups omitted because they were
-          incomplete, duplicated, ambiguous or beyond the review limit.
+          Omitted {map.omitted} claim groups (incomplete, duplicate, ambiguous,
+          or over the limit).
         </small>
       )}
       {map.entries.map(({ claim, links, assumption, review }, n) => (

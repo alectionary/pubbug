@@ -38,8 +38,8 @@ export function RocketComparison() {
       </table>
       <figcaption>
         <p>
-          Read as yearly rates, the guideline figures suggest a gap of <strong>0.4</strong> bleeds per 100
-          patient-years. The trial’s rates give <strong>0.2</strong>. Both put rivaroxaban lower.
+          As yearly rates, the guideline shows a <strong>0.4</strong> bleed gap per 100 patient-years. The
+          trial shows <strong>0.2</strong>. Both favor rivaroxaban.
         </p>
         <div className="source-links">
           {rocketTables.map(({ href, label }) => (

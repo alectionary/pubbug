@@ -98,7 +98,7 @@ export function Submit({
           const item = sessionStorage.getItem(key);
           history.replaceState(history.state, "", location.pathname + location.search);
           if (!item) {
-            warn("That calculation expired. Paste the result again to start a new report.");
+            warn("Calculation expired. Paste the result again to start a new report.");
             return;
           }
           const draft = JSON.parse(item) as Draft;
@@ -300,12 +300,12 @@ export function Submit({
           } catch {}
           setDossierRedirect(paperLink(cleanDoi) + "#compose-comment");
           warn(
-            "This form holds one calculation. Share your finding as a paper comment instead. Review the draft before you post.",
+            "This form accepts one calculation. Share this finding as a paper comment and review the draft before posting.",
           );
           return;
         }
         throw Error(
-          "No calculation found in that draft. Look up the paper by DOI and add your finding as a comment.",
+          "No calculation found in that draft. Look up the paper by DOI and post as a comment.",
         );
       }
       const clean = {
@@ -337,7 +337,7 @@ export function Submit({
   return (
     <section className="panel">
       <h2>Build a reproducible report</h2>
-      {transferred && <p role="status">Your calculation is filled in. Check the original numbers, add the paper ID and tell readers where to find the result.</p>}
+      {transferred && <p role="status">Your calculation is filled in. Verify the source numbers, add the paper ID, and cite the location.</p>}
       {restored && (
         <p className="notice">
           Restored your saved draft.{" "}
@@ -441,15 +441,14 @@ export function Submit({
         </label>
       </div>
       <small>
-        Keep trailing zeros (enter 3.00 if the paper prints 3.00). GRIM expects
-        one whole number per participant. Use 0 to 100 for percentages.{" "}
+        Keep trailing zeros (e.g. 3.00). GRIM expects whole-number counts per participant; use 0-100 for percentages.{" "}
         {p.method === "accuracyRange" &&
-          "Use the same scale for all rates (0 to 1 or 0 to 100) and a single binary confusion matrix."}
+          "Use one scale (0-1 or 0-100) and a single binary confusion matrix."}
         {p.method === "f1Bound" &&
-          "Use fractions for all three metrics and the same weights across observations."}
+          "Use fractions for all three metrics with identical weights."}
       </small>
       <div className="output" data-state={calcState} role="status">
-        {p.reported ? calcMessage || calcError : "Enter the source numbers and the value printed in the paper."}
+        {p.reported ? calcMessage || calcError : "Enter source numbers and the paper’s reported value."}
       </div>
       {(
         [
@@ -589,11 +588,11 @@ export function Submit({
         <>
           <small role="status">
             {calcState === "consistent"
-              ? "Calculation is compatible with the reported value; only discrepancies can be submitted."
+              ? "Compatible with the reported value; only discrepancies can be submitted."
               : calcState === "inconclusive"
-                ? "Calculation is inconclusive at this precision and cannot be submitted."
+                ? "Inconclusive at this precision; cannot submit."
                 : !calcMismatch
-                  ? (p.reported ? calcError : "") || "Enter valid source numbers and a reported value that disagrees."
+                  ? (p.reported ? calcError : "") || "Enter source numbers and a conflicting reported value."
                   : ""}
             {missing.length > 0
               ? `${!calcMismatch ? " " : ""}Still needed: ${missing.join(", ")}.`

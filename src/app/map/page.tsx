@@ -22,7 +22,7 @@ export async function generateMetadata({searchParams}: Props) {
     path: "/map?case=" + encodeURIComponent(item.slug),
   } : {
     title: "Research map · Check a paper with your AI agent",
-    description: "Explore open research questions by method. Read the source, copy a task to your agent or contribute a review yourself.",
+    description: "Explore open research questions by method, verify sources, copy an agent prompt, or post a review.",
     path: "/map",
   });
   return item ? { ...metadata, alternates: { ...metadata.alternates, canonical: absoluteUrl("/map") } } : metadata;

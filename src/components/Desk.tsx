@@ -183,9 +183,9 @@ export function Desk() {
           void run({op:"qualify",confidentiality:fields.has("confidentiality"),scope:fields.has("scope")});
         }}>
           <h2>Before reviewing a report</h2>
-          <p>Reviewers can see private submissions. Only review work you can assess independently. You can skip any submission.</p>
-          <label className="attest"><input required type="checkbox" name="confidentiality"/>I will keep submissions private and won't paste them into external tools.</label>
-          <label className="attest"><input required type="checkbox" name="scope"/>I will check primary sources, disclose conflicts by stepping aside and stay within my expertise.</label>
+          <p>Queue items may be private. Review only work you can verify independently, and skip anything outside your scope.</p>
+          <label className="attest"><input required type="checkbox" name="confidentiality"/>I will keep submissions private and will not paste them into external tools.</label>
+          <label className="attest"><input required type="checkbox" name="scope"/>I will verify primary sources, step aside for conflicts, and stay within my expertise.</label>
           <button disabled={busy}>Open moderation queue</button>
         </form>
       ) : item ? (
@@ -286,7 +286,7 @@ export function Desk() {
               )}
             </>
           ) : (
-            <p role="status">The original version of {item.finding} is unavailable. Skip this submission until the source can be checked.</p>
+            <p role="status">The original version of {item.finding} is unavailable. Skip until the source can be verified.</p>
           )}
           {unavailable ? <button type="button" disabled={busy || data?.available === 1} onClick={skip}>Skip</button> : <form
             onSubmit={(e) => {
@@ -342,8 +342,8 @@ export function Desk() {
         <section className="panel">
           <h2>You're caught up</h2>
           <p>
-            No eligible submissions are waiting for moderation. You can still
-            verify or challenge a published finding.
+            No submissions are waiting for moderation. You can still verify or
+            challenge published findings.
           </p>
           <a href="/community">Browse open findings</a>
         </section>

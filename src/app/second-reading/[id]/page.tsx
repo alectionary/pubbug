@@ -53,7 +53,7 @@ export default async function Page({params}: Props) {
     <Worksheet key={item.id + item.revision} item={item}/>
     <details className={s.details}>
       <summary>Reading with colleagues?</summary>
-      <p>Use a separate device or tab for each reader. Compare only after everyone has written their own assessment. A group discussion is one contribution.</p>
+      <p>Use one device or tab per reader. Compare only after everyone writes their assessment; a group discussion counts as one contribution.</p>
       <div className="actions">
         <Copy label="Copy invitation" value={readingInvitation(item)}/>
         <Copy label="Copy question link" value={"https://pubbug.org"+item.path}/>
