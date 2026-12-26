@@ -38,3 +38,40 @@ test("duplicate_numeric_row suppresses periodic factorial/simulation column subh
     "True duplicated empirical decimal rows must still be flagged by duplicate_numeric_row",
   );
 });
+
+test("duplicate_numeric_row suppresses embedded R/lavaan model syntax while keeping real starred table duplicates", () => {
+  // Chambers (2022) Appendix C: lavaan ordered-threshold population simulation syntax
+  const lavaanCode = [
+    '"sp16 | (-1.387)*t1 + (-\t"cp24 | (-1.883)*t1 + (-1.1)*t2 + (-0.483)*t3 +',
+    '.68)*t2 + (-0.05)*t3 +\t"cp26 | (-1.883)*t1 + (-1.1)*t2 + (-0.483)*t3 +',
+    '"sp18 | (-1.387)*t1 + (-\t"cp27 | (-1.883)*t1 + (-1.1)*t2 + (-0.483)*t3 +',
+    '.68)*t2 + (-0.05)*t3 +\t"cp29 | (-1.883)*t1 + (-1.1)*t2 + (-0.483)*t3 +',
+    "tp1 | (-1.79)*t1\t+ (-.985)*t2\t+ (-0.54)*t3 +\t(0.49)*t4",
+    "tp2 | (-1.79)*t1\t+ (-.985)*t2\t+ (-0.54)*t3 +\t(0.49)*t4",
+    "f1 =~ 0.70*x1 + 0.65*x2 + 0.80*x3 + 0.75*x4",
+    "f2 =~ 0.70*x1 + 0.65*x2 + 0.80*x3 + 0.75*x4",
+  ].join("\n");
+
+  const codeFindings = runLogicChecks(lavaanCode).filter(
+    (f) => f.detector === "duplicate_numeric_row",
+  );
+  assert.equal(
+    codeFindings.length,
+    0,
+    `Embedded lavaan/R syntax must not false-flag duplicate_numeric_row, got ${JSON.stringify(codeFindings)}`,
+  );
+
+  // Real copy-pasted empirical row with significance stars (including `)*\tText` cell boundary) MUST still be flagged
+  const starredDuplicate = [
+    "Factor A\t12.48 (0.12)*\t14.46 (0.09)**\t16.42 (0.11)\t18.14 (0.04)*\tHigh",
+    "Factor B\t12.48 (0.12)*\t14.46 (0.09)**\t16.42 (0.11)\t18.14 (0.04)*\tHigh",
+  ].join("\n");
+  const starredFindings = runLogicChecks(starredDuplicate).filter(
+    (f) => f.detector === "duplicate_numeric_row",
+  );
+  assert.equal(
+    starredFindings.length,
+    1,
+    "True duplicated empirical rows with significance stars must still be flagged",
+  );
+});

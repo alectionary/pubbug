@@ -372,12 +372,17 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
 
   const DUP_NONDATA_LINE_RE =
     /^(?:note\b|notes\b|table\s+\d|fig(?:ure)?\.?\s+\d|source\b|abbreviation|values\s+are\b|characteristics\s+of\b|prevalence\s+of\b|pooled\s+prevalence\b|proportion\s+of\b)|\*\s*p\s*[<≤]|0\.05.*0\.01.*0\.001|[≤≥]\s*(?:CFI|TLI|NNFI|RMSEA|SRMR|GFI|AGFI|NFI)\s*[≤≥]/i;
+  // Embedded R / lavaan / SEM simulation syntax (e.g. `tp1 | (-1.79)*t1 + (-.985)*t2 + ...`,
+  // `f1 =~ 0.70*x1 + ...`, or `x <- ...`) uses `|` and `*` as code operators, not table cells.
+  const DUP_CODE_SYNTAX_RE =
+    /(?:=~|~~|<-|:=|%>%|\|>)|\) *\* *[A-Za-z_]\w*|(?:\d|\)) *\* *[A-Za-z_]\w*[ \t]*\+|\b[A-Za-z_]\w* *\| *\(?\s*-?(?:\d|\.\d)+\s*\)? *\*/;
   const DUP_EQUIV_ROW_RE =
     /^(?:mean|medium\s*\(\s*m\s*\)|moderate(?:\s+\w+)?|simple\s+slope\b|conditional\s+indirect\b|indirect\s+association\s+at\s+mean|index\s+of\s+moderated\s+mediation|first[-‐‑ ]?order\b|second[-‐‑ ]?order\b|total\b|number\b|over\s*all\b|all\s+studies\b|pooled\b|full\s+analytic\b|adjusted\s+model\b|structural\s+model\b|corrected\s+model\b|observed\b|actual\b|measured\b|reference\b|current\s+study\b|this\s+study\b|present\s+study\b|min(?:imum)?\b|max(?:imum)?\b|control\b|baseline\b|rfd)/i;
 
   for (let i = 0; i < lines.length; i++) {
     const raw = (lines[i] ?? "").trim();
     if (raw.length < 16 || raw.length > 500) continue;
+    if (DUP_CODE_SYNTAX_RE.test(raw)) continue;
     const hasExplicitDelim = raw.includes("\t") || raw.includes("|");
     const hasMultiSpaceCols =
       !hasExplicitDelim &&
