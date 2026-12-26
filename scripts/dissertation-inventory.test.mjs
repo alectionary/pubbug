@@ -1919,3 +1919,79 @@ test("Rotated labels and interior numbers survive without splicing into data row
   assert.doesNotMatch(rotated, /91/);
   assert.deepEqual(lines.filter(line => !line.rotated).map(line => line.text), items.slice(0, 9).map(item => item.str));
 });
+
+test("Letter-spaced LaTeX chapter and Roman-numeral appendix headings exit per-chapter References", async () => {
+  const pages = [
+    {
+      pageNumber: 1,
+      text: "C h a p t e r 1\nINTRODUCTION\nOverview of climate circulation.",
+      lines: [
+        { text: "C h a p t e r 1", bold: false, fontSize: 18 },
+        { text: "INTRODUCTION", bold: true, fontSize: 16 },
+        { text: "Overview of climate circulation.", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 2,
+      text: "References\n[1] Smith (2020) Journal of Climate.",
+      lines: [
+        { text: "References", bold: true, fontSize: 14 },
+        { text: "[1] Smith (2020) Journal of Climate.", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 3,
+      text: "C h a p t e r 2\nARCTIC SEA ICE\nA total of 200 simulations gave t(198) = 4.50, p = .610.",
+      lines: [
+        { text: "C h a p t e r 2", bold: false, fontSize: 18 },
+        { text: "ARCTIC SEA ICE", bold: true, fontSize: 16 },
+        { text: "A total of 200 simulations gave t(198) = 4.50, p = .610.", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 4,
+      text: "R e f e r e n c e s\n[1] Doe (2021) Nature.",
+      lines: [
+        { text: "R e f e r e n c e s", bold: true, fontSize: 14 },
+        { text: "[1] Doe (2021) Nature.", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 5,
+      text: "A p p e n d i x I I\nFIELD CALIBRATION\nCalibration details for methane chamber.",
+      lines: [
+        { text: "A p p e n d i x I I", bold: false, fontSize: 18 },
+        { text: "FIELD CALIBRATION", bold: true, fontSize: 16 },
+        { text: "Calibration details for methane chamber.", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 6,
+      text: "A p p e n d i x A\nQUALIFYING EXAM OUTCOMES\nAppendix Mild discussion must not open a fake appendix.",
+      lines: [
+        { text: "A p p e n d i x A", bold: false, fontSize: 18 },
+        { text: "QUALIFYING EXAM OUTCOMES", bold: true, fontSize: 16 },
+        { text: "Appendix Mild discussion must not open a fake appendix.", bold: false, fontSize: 11 },
+      ],
+    },
+  ];
+
+  const report = await auditDissertationByChapter(pages, { filename: "caltech-thesis.pdf" });
+  const ids = report.chapters.map((c) => `${c.chapter.id}:${c.skipped}`);
+  assert.deepEqual(ids, [
+    "chapter-1:false",
+    "references:true",
+    "chapter-2:false",
+    "references-2:true",
+    "appendix-ii:false",
+    "appendix-a:false",
+  ]);
+  const ch2 = report.chapters.find((c) => c.chapter.id === "chapter-2");
+  assert.ok(ch2 && !ch2.skipped, "Chapter 2 after per-chapter References must be audited");
+  assert.ok(
+    ch2.findings.statChecks.length >= 1,
+    "Planted statcheck error in letter-spaced Chapter 2 must be detected",
+  );
+  const appII = report.chapters.find((c) => c.chapter.id === "appendix-ii");
+  assert.equal(appII?.chapter.title, "Appendix II: FIELD CALIBRATION");
+});
