@@ -304,6 +304,59 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
     }
   }
 
+  // Inverted / empty chained numerical inequalities: e.g. "0.1 < SP <= -1" or "1.5 >= x > 2.0"
+  // Normalizes Unicode minus (−) and en-dash (–) and excludes fractions, powers, and scientific notation.
+  const chainedInequalityPatterns: Array<{
+    re: RegExp;
+    dir: "asc" | "desc";
+  }> = [
+    {
+      re: /(?<![\d.\w−–/^-])(?<![-−–]\s)((?:[-−–]\s?)?\d+(?:\.\d+)?)\s*(<=|≤|<)\s*([A-Za-z][A-Za-z0-9_.-]{0,18})\s*(<=|≤|<)\s*((?:[-−–]\s?)?\d+(?:\.\d+)?)(?![\d%eE/*^²³])(?!\.\d)(?!\s*[×x]\s*10)/g,
+      dir: "asc",
+    },
+    {
+      re: /(?<![\d.\w−–/^-])(?<![-−–]\s)((?:[-−–]\s?)?\d+(?:\.\d+)?)\s*(>=|≥|>)\s*([A-Za-z][A-Za-z0-9_.-]{0,18})\s*(>=|≥|>)\s*((?:[-−–]\s?)?\d+(?:\.\d+)?)(?![\d%eE/*^²³])(?!\.\d)(?!\s*[×x]\s*10)/g,
+      dir: "desc",
+    },
+  ];
+  for (const { re, dir } of chainedInequalityPatterns) {
+    for (const m of text.matchAll(re)) {
+      const loRaw = m[1];
+      const op1 = m[2];
+      const varName = m[3];
+      const op2 = m[4];
+      const hiRaw = m[5];
+      if (!loRaw || !op1 || !varName || !op2 || !hiRaw) continue;
+      const a = Number(loRaw.replace(/[−–]/g, "-").replace(/\s+/g, ""));
+      const b = Number(hiRaw.replace(/[−–]/g, "-").replace(/\s+/g, ""));
+      if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+      const strict = op1 === "<" || op2 === "<" || op1 === ">" || op2 === ">";
+      const inverted =
+        dir === "asc"
+          ? a > b + 1e-9 || (Math.abs(a - b) <= 1e-9 && strict)
+          : a < b - 1e-9 || (Math.abs(a - b) <= 1e-9 && strict);
+      if (!inverted) continue;
+      const key = `chained:${dir}:${a}:${varName}:${b}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      findings.push({
+        id: `logic-ineq-${findings.length + 1}`,
+        detector: "impossible_metric_bound",
+        label: "Inverted chained inequality (empty interval)",
+        severity: "HIGH",
+        excerpt: snippetAt(text, m.index ?? 0, m[0].length),
+        reported: m[0],
+        expected:
+          dir === "asc"
+            ? `${Math.min(a, b)} ${op1} ${varName} ${op2} ${Math.max(a, b)}`
+            : `${Math.max(a, b)} ${op1} ${varName} ${op2} ${Math.min(a, b)}`,
+        explanation: `Chained inequality "${m[0]}" defines an empty interval (${loRaw} ${dir === "asc" ? ">" : "<"} ${hiRaw}).`,
+        assumption:
+          "Check for reversed lower/upper cutoff endpoints or a dropped minus sign.",
+      });
+    }
+  }
+
   return findings;
 }
 
