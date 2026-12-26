@@ -97,6 +97,13 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       assert.equal(await page.getByLabel("Reported value").inputValue(), "75.0");
       assert.ok(!page.url().includes("75.0"));
       await visit("/");
+      await page.locator('button[aria-controls="finding-filters"]').click();
+      const lines = await page.locator("#finding-filters label").evaluateAll(labels => labels.map(label => {
+        const range = document.createRange();
+        range.selectNodeContents(label.firstChild);
+        return range.getClientRects().length;
+      }));
+      assert.deepEqual(lines, [1, 1], "Short filter labels must fit on one line");
       const nav = page.getByRole("navigation", { name: "Primary" });
       await nav.locator("summary").click();
       await nav.getByRole("link", { name: "All tools", exact: true }).click();

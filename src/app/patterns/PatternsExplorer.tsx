@@ -403,9 +403,9 @@ export function PatternsExplorer({
       {tab === "fields" && (
         <section aria-label="Fields by failure mode matrix">
           <div className="patterns-panel" style={{ marginBottom: 14 }}>
-            <h2>Do different branches of science fail in different ways?</h2>
+            <h2>Which issues appeared in each field?</h2>
             <p className="patterns-panel-sub">
-              Each cell counts checked records in an OpenAlex field carrying that failure mode. Click any field or cell to filter the records below.
+              Each number counts records with that issue in an OpenAlex field. Select a field or number to filter the records below. Scroll across for more issues.
             </p>
           </div>
           <div className="matrix-wrap">
