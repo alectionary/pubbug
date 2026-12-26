@@ -401,7 +401,7 @@ async function main() {
       await page.close();
       page = await openJourney("calculators", accountState);
       await accountPage(page, base + "/tools");
-      await page.locator('.calc-directory a[href="/tools/grim-test"]').click();
+      await page.locator('main a[href="/tools/grim-test"]').click();
       const output = page.locator(".calculator .output");
       assert.match(await output.innerText(), /3.42 or 3.50/);
       await page.getByLabel("Reported mean").fill("3.42");

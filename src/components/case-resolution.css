@@ -97,31 +97,10 @@
 #citing-papers p { margin: 10px 0; line-height: 1.6; }
 #citing-papers .scan-method { margin: 0; padding: 8px 0 20px; }
 .scan-method summary { color: var(--dim); font-weight: 500; }
-.citation-entry {
-  margin: 0;
+#citing-papers .citation-entry {
   border-top: 1px solid var(--line);
+  padding: 20px 0;
 }
-.citation-entry > summary {
-  display: grid;
-  grid-template-columns: 32px minmax(0,1fr) 20px;
-  gap: 14px;
-  align-items: baseline;
-  padding: 22px 0;
-  color: var(--ink);
-  list-style: none;
-}
-.citation-entry > summary::-webkit-details-marker { display: none; }
-.citation-entry > summary::after {
-  content: "";
-  width: 9px;
-  height: 9px;
-  border-right: 1.6px solid var(--dim);
-  border-bottom: 1.6px solid var(--dim);
-  transform: rotate(45deg) translateY(-3px);
-}
-.citation-entry[open] > summary::after { transform: rotate(225deg); }
-.citation-index { font: 500 14px var(--mono); color: var(--dim); }
-.citation-entry[open] .citation-index { color: var(--blue); }
 .citation-meta, .citation-body small, .case-report small {
   display: block;
   font: 450 14px/1.5 var(--sans);
@@ -133,8 +112,8 @@
   font: 530 clamp(20px,2vw,24px)/1.24 var(--serif);
   text-wrap: pretty;
 }
-.citation-entry summary:hover .citation-title, .case-jumps a:hover { color: var(--blue); }
-.citation-body { margin: -6px 32px 24px 46px; }
+.case-jumps a:hover { color: var(--blue); }
+.citation-body { margin: 12px 0 0; }
 .citation-body blockquote {
   background: none;
   border: 0;
@@ -158,9 +137,4 @@
     text-align: center;
     white-space: normal;
   }
-}
-@media (max-width: 600px) {
-  .citation-entry > summary { grid-template-columns: 21px minmax(0,1fr) 14px; gap: 8px; padding-block: 18px; }
-  .citation-body { margin: 0 0 20px; }
-
 }

@@ -61,13 +61,12 @@ export default function StandardPage() {
             <li><strong>Repeat the check.</strong> You can see which steps a computer can repeat and which assumptions you have to judge for yourself.</li>
             <li><strong>See what changes.</strong> If someone corrects a count, you can find the conclusions that used it. The original, the correction and who did the work stay on record.</li>
           </ol>
-          <details className={s.fold}>
-            <summary>What should authors publish?</summary>
+          <section><h2>What should authors publish?</h2>
             <p>State one finding. Say who or what you studied and where the finding may stop applying.
               Link the evidence and explain how you got from what you observed to what you concluded.</p>
             <p>Name a result that would change your mind. That gives another team a specific test to run.
               They can cite the exact version they checked and get credit whether they agree or disagree.</p>
-          </details>
+          </section>
         </section>
 
         <section>
@@ -78,8 +77,7 @@ export default function StandardPage() {
           </div>
         </section>
 
-        <details className={s.fold}>
-          <summary>Another example · Does smiling make cartoons funnier?</summary>
+        <section><h2>Does smiling make cartoons funnier?</h2>
           <div id="example">
             <p>In <a href="https://pubmed.ncbi.nlm.nih.gov/3379579/">a 1988 experiment</a>, people held a pen
               between their teeth to engage the muscles we use to smile. They rated cartoons 5.14 out of 9 on average.
@@ -93,7 +91,7 @@ export default function StandardPage() {
             <p className={s.note}>The 2016 estimate had a 95% confidence interval from −0.11 to 0.16.
               We copied the published numbers for this example. We didn’t rerun the model or collect new data.</p>
           </div>
-        </details>
+        </section>
 
         <details className={s.fold}>
           <summary>Write a result or check a saved file</summary>
@@ -102,8 +100,7 @@ export default function StandardPage() {
             <Editor example={example} />
           </div>
         </details>
-        <details className={s.fold}>
-          <summary>Get the specification, code and examples</summary>
+        <section><h2>Get the specification, code and examples</h2>
           <div id="files">
             <p>Draft 0.1 describes how to record a claim. <a href="/standard/0.2/spec.md">Draft 0.2</a> adds more ways to check the numbers.</p>
             <div className={s.links}>
@@ -126,7 +123,7 @@ export default function StandardPage() {
               <a href="https://github.com/dnncha/pubbug/issues/new"> Show us a result this draft cannot express</a> or
               share an independent implementation. Use public or invented examples only.</p>
           </div>
-        </details>
+        </section>
       </div>
     </div>
   )

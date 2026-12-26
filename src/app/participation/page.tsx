@@ -58,6 +58,8 @@ export default async function Page() {
     byStatus.set(c.status, 1 + (byStatus.get(c.status) ?? 0));
   }
 
+  const activeChannels = channels.filter(channel => live?.totals.some(row => row.source === channel && row.n > 0));
+  const inactiveChannels = channels.filter(channel => !activeChannels.includes(channel));
   const events = [...stages, "registered", "submitted"] as const;
   const labels: Record<typeof events[number], string> = {
     visit: "Visited",
@@ -290,13 +292,14 @@ export default async function Page() {
           </p>
           <p><strong>{live.weeklyReviewers ?? "—"}</strong> named accounts posted a verification or challenge in the past seven days. These are posts, not independent confirmations. {live.enrolled ?? "—"} accounts accepted the reviewer terms.</p>
           <p>Each browser event counts once per source, tab and UTC day. Events can come from different tasks. “Direct” includes unknown referrers.</p>
-          <div className="worksheet" style={{ overflowX: "auto" }} role="region" aria-label="Participation by source">
+          {!!inactiveChannels.length && <p>No recorded activity from {inactiveChannels.join(", ")}.</p>}
+          {!!activeChannels.length && <div className="worksheet activity-sources" tabIndex={0} role="region" aria-label="Participation by source">
             <table>
               <caption>Activity by referral source</caption>
               <thead>
                 <tr>
                   <th>Activity</th>
-                  {channels.map((c) => (
+                  {activeChannels.map((c) => (
                     <th key={c}>{c}</th>
                   ))}
                 </tr>
@@ -305,7 +308,7 @@ export default async function Page() {
                 {events.map(event => (
                   <tr key={event}>
                     <th>{labels[event]}</th>
-                    {channels.map((c) => (
+                    {activeChannels.map((c) => (
                       <td key={c}>
                         {live.totals.find((r) => r.source === c && r.stage === event)?.n || 0}
                       </td>
@@ -314,7 +317,7 @@ export default async function Page() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </div>}
         </section>
       ) : (
         <section className="card">

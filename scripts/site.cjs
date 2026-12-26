@@ -100,13 +100,31 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       const nav = page.getByRole("navigation", { name: "Primary" });
       await nav.locator("summary").click();
       await nav.getByRole("link", { name: "All tools", exact: true }).click();
-      const grids = page.locator(".tools-grid-polished");
-      await grids.locator('a[href="/tools/duplicate-spectrum-checker"]').waitFor();
-      const workbench = grids.filter({ has: page.locator(".tool-tile-head") });
-      await workbench.waitFor();
-      assert.ok(await workbench.locator("a").count() >= 6);
-      assert.equal(await page.locator(".calc-directory a").count(), 8);
-      await page.locator('.calc-directory a[href="/tools/percentage-checker"]').click();
+      const calculators = page.getByRole("region", { name: "Statistical calculators" });
+      const workbench = page.getByRole("region", { name: "Files and manuscripts" });
+      const checks = page.getByRole("region", { name: "Check a specific result" });
+      await checks.locator('a[href="/tools/duplicate-spectrum-checker"]').waitFor();
+      assert.ok(await workbench.locator(".privacy-badge").count() >= 6);
+      assert.equal(await calculators.locator("a").count(), 8);
+      for (const directory of [calculators, workbench, checks]) {
+        const crushed = await directory.locator("a").evaluateAll(links => links.filter(link => {
+          const label = link.querySelector("h3, strong");
+          const summary = link.querySelector("p") ?? label?.nextElementSibling;
+          return !label || !summary || [label, summary].some(el => el.getBoundingClientRect().width < link.clientWidth / 2);
+        }).map(link => link.pathname));
+        assert.deepEqual(crushed, [], "Tool names and summaries must use the available line width at " + width);
+      }
+      const filter = page.getByRole("searchbox", { name: "Filter tools" });
+      await filter.fill("GRIM");
+      await calculators.getByRole("link", { name: "GRIM test" }).waitFor();
+      await workbench.waitFor({ state: "detached" });
+      await filter.fill("xlsx");
+      await calculators.waitFor({ state: "detached" });
+      await workbench.getByRole("link", { name: "Check submission files" }).waitFor();
+      await filter.fill("absent tool xyz");
+      await page.getByText("No tools match these filters.").waitFor();
+      await page.getByRole("button", { name: "Show all tools" }).click();
+      await calculators.getByRole("link", { name: "Percentages", exact: true }).click();
       await page.getByLabel("Group size").waitFor();
 
       await visit("/checks");

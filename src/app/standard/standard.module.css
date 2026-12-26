@@ -19,16 +19,14 @@
 .takeaway {font:450 clamp(21px,3vw,25px)/1.42 var(--serif)}
 .page strong {font-weight:600; color:var(--ink)}
 .rules li strong {display:block}
-.fold, .papers details {margin:0; border-top:1px solid var(--line); font-size:16px}
-.fold > summary, .papers summary {display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding:18px 0; list-style:none; color:var(--ink); font-size:17px; line-height:1.45; font-weight:550; text-wrap:pretty}
-.fold > summary::-webkit-details-marker, .papers summary::-webkit-details-marker {display:none}
-.fold > summary::after, .papers summary::after {content:"+"; display:block; font:400 22px/1 var(--sans); color:var(--blue)}
-.fold[open] > summary::after, .papers details[open] summary::after {content:"−"}
-.fold[open] > summary, .fold > summary:hover, .papers summary:hover, .papers details[open] summary {color:var(--blue)}
+.fold {margin:0; border-top:1px solid var(--line); font-size:16px}
+.fold > summary {display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding:18px 0; list-style:none; color:var(--ink); font-size:17px; line-height:1.45; font-weight:550; text-wrap:pretty}
+.fold > summary::-webkit-details-marker {display:none}
+.fold > summary::after {content:"+"; display:block; font:400 22px/1 var(--sans); color:var(--blue)}
+.fold[open] > summary::after {content:"−"}
+.fold[open] > summary, .fold > summary:hover {color:var(--blue)}
 .fold[open] {padding-bottom:18px}
-.papers summary {font-size:15px; padding:12px 0; font-weight:500}
 .papers p {margin:6px 0; font-size:15px}
-.papers details[open] {padding-bottom:12px}
 .papers small {margin-top:10px; font:13px/1.6 var(--mono); color:var(--dim)}
 .example {display:grid; grid-template-columns:auto 1fr; gap:clamp(24px,5vw,50px); align-items:center; background:var(--well); border-radius:14px; padding:clamp(20px,4vw,32px); margin:24px 0}
 .figures {display:grid; grid-template-columns:repeat(7,1fr); gap:7px; width:clamp(160px,24vw,200px)}
@@ -102,3 +100,7 @@
   .links {gap:4px 16px}
   .calculation {font-size:30px}
 }
+.papers article {padding: 20px 0; border-top: 1px solid var(--line)}
+.papers article:target {border-top: 2px solid var(--green)}
+.papers h4 {font-size: 18px; line-height: 1.35; margin: 0 0 10px}
+.page section > h3:first-child {margin-top: 0}

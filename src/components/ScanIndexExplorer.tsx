@@ -354,7 +354,7 @@ export function ScanIndexExplorer({
           and what it could detect. A newer version may catch problems the earlier one missed.
         </p>
         <div className={s.tableWrap}>
-          <table className={s.table}>
+          <table className={s.table + " reading-table"}>
             <thead>
               <tr>
                 <th scope="col">Check</th>
@@ -370,17 +370,17 @@ export function ScanIndexExplorer({
                 const st = stats.bySuite[sid];
                 return (
                   <tr key={sid}>
-                    <td>
+                    <td data-label="Check">
                       <strong>{spec.name}</strong>
                     </td>
-                    <td>
+                    <td data-label="Latest version">
                       <code>{spec.latestVersion}</code>
                     </td>
-                    <td>
+                    <td data-label="Papers passed">
                       {fmt(st.passedCount)}
                     </td>
-                    <td>{spec.whatItChecks}</td>
-                    <td>{spec.whatItDoesNotCover}</td>
+                    <td data-label="What it checks">{spec.whatItChecks}</td>
+                    <td data-label="What it can miss">{spec.whatItDoesNotCover}</td>
                   </tr>
                 );
               })}
@@ -394,7 +394,7 @@ export function ScanIndexExplorer({
               View scan history
             </summary>
             <div className={s.tableWrap}>
-              <table className={s.table}>
+              <table className={s.table + " reading-table"}>
                 <thead>
                   <tr>
                     <th scope="col">Run</th>
@@ -408,14 +408,14 @@ export function ScanIndexExplorer({
                 <tbody>
                   {runs.map((run) => (
                     <tr key={run.runId}>
-                      <td>{run.sourceLabel}</td>
-                      <td>{SCAN_SUITES[run.suiteId].shortName}</td>
-                      <td>
+                      <td data-label="Run">{run.sourceLabel}</td>
+                      <td data-label="Check">{SCAN_SUITES[run.suiteId].shortName}</td>
+                      <td data-label="Version">
                         <code>{run.scannerVersion}</code>
                       </td>
-                      <td>{run.scannedAt}</td>
-                      <td>{fmt(run.papersPassed)}</td>
-                      <td>
+                      <td data-label="Date">{run.scannedAt}</td>
+                      <td data-label="Papers passed">{fmt(run.papersPassed)}</td>
+                      <td data-label="Code or digest">
                         <code>{run.codeHash || run.digest}</code>
                       </td>
                     </tr>

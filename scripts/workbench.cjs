@@ -7,7 +7,7 @@ async function checkOpenResult(page) {
   const picture = page.getByAltText(/Each square stands for one experiment/);
   assert.ok(await picture.evaluate(image => image.complete && image.naturalWidth > 0));
   assert.equal(await page.locator("main input:visible").count(), 0);
-  await page.getByText("Get the specification, code and examples").click();
+  await page.getByRole("heading", { name: "Get the specification, code and examples" }).waitFor();
   const kitDownload = page.waitForEvent("download");
   await page.getByRole("link", {name: "Download the kit"}).click();
   const kit = await kitDownload;
@@ -15,7 +15,7 @@ async function checkOpenResult(page) {
   const { unzipSync, strFromU8 } = require("fflate");
   const files = unzipSync(require("node:fs").readFileSync(await kit.path()));
   assert.equal(JSON.parse(strFromU8(files["open-result-0.1/example.json"])).format, "open-result/0.1");
-  await page.getByText(/Another example · Does smiling/).click();
+  await page.getByRole("heading", {name: /Does smiling/}).waitFor();
   await page.getByRole("button", {name: "Try a larger result"}).click();
   await page.getByText(/Now the average could reach/).waitFor();
   await page.getByRole("button", {name: "Published estimates"}).click();
@@ -127,11 +127,11 @@ async function checkOpenResult(page) {
       assert.equal(await page.locator("main [data-counted=true]").count(), 12);
       await page.getByRole("button", {name:"Restore the published count"}).click();
       await page.getByText("13 out of 21 ≈ 61.9%").waitFor();
-      assert.equal(await page.locator("#papers").isVisible(), false);
-      await page.getByText("How we tested the checker on 42 papers").click();
+      assert.equal(await page.locator("#papers").isVisible(), true);
+      await page.getByRole("heading", {name:"How we tested the checker on 42 papers"}).waitFor();
       await page.getByText("34 of 42", {exact: true}).waitFor();
       await page.getByText("42 of 42", {exact: true}).waitFor();
-      await page.getByText("Try another paper or check a spreadsheet").click();
+      await page.locator("#rerun").waitFor();
       await page.getByLabel("Choose a calculation").selectOption("BSN-P-36F657D3");
       const workbook = page.getByLabel("Original workbook");
       await workbook.setInputFiles({name:"changed.xlsx", mimeType:"application/octet-stream", buffer:Buffer.from("different")});
@@ -177,14 +177,28 @@ async function checkOpenResult(page) {
       await page.getByText("Open a saved calculation").click();
       await page.getByLabel("Printed comparison JSON").setInputFiles(savedPath);
       await page.getByText(/The numbers agree under these assumptions/).waitFor();
-      await page.getByText("Download the tests and run them offline").click();
+      await page.getByRole("link", {name:"Get the tests"}).click();
       const trialDownload = page.waitForEvent("download");
       await page.getByRole("link", {name:"Download the trial kit"}).click();
       assert.equal((await trialDownload).suggestedFilename(), "open-result-trial-0.2.zip");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.goto(base + "/standard/trial#BSN-P-36F657D3", {waitUntil:"networkidle"});
       await page.locator("#BSN-P-36F657D3").getByRole("link", {name:"Read the paper"}).waitFor();
-      assert.equal(await page.locator("#papers details").count(), 45);
+      assert.equal(await page.locator("#papers details").count(), 0);
+      for (const [kind, total] of [["xlsx", 21], ["print", 20], ["pdf", 1], ["control", 3]]) {
+        const group = page.locator("#papers #" + kind);
+        if (total > 8) {
+          const previous = group.getByRole("button", { name: "Previous", exact: true });
+          while (await previous.isEnabled()) await previous.click();
+        }
+        const seen = new Set();
+        for (let offset = 0; offset < total; offset += 8) {
+          if (offset > 0) await group.getByRole("button", { name: "Next", exact: true }).click();
+          if (total > 8) await group.getByRole("status").filter({hasText: (offset + 1) + "–"}).waitFor();
+          for (const item of await group.locator("article").evaluateAll(rows => rows.map(row => row.id))) seen.add(item);
+        }
+        assert.equal(seen.size, total);
+      }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.close();
       console.log("Workbench comparison round trip passed", width);

@@ -143,25 +143,29 @@ export default async function AccountabilityPage() {
         .filter(
           ({ e, comments }) => e.challenges || comments.some((r) => r.comment.contribution === "explanation"),
         )
-        .map(({ c, e, comments }) => (
-          <article key={c.caseId} className="card">
-            <h3>
-              <a href={c.canonicalPath + "#discussion"}>{caseReading(c).title}</a>
-            </h3>
-            <p>
-              {e.challenges} challenges ·{" "}
-              {comments.filter((r) => r.comment.contribution === "explanation").length} proposed explanations
-            </p>
-            {caseParticipation(c, data)
-              .assessments.filter((r) => r.outcome === "Challenge")
-              .map(({ entry }) => (
-                <p key={entry.number}>
-                  <a href={"/records/" + entry.number}>Challenge #{entry.number}</a> ·{" "}
-                  {entry.anonymous || !entry.handle ? "Anonymous" : "@" + entry.handle}
-                </p>
-              ))}
-          </article>
-        ))}
+        .map(({ c, e, comments }) => {
+          const explanations = comments.filter(r => r.comment.contribution === "explanation").length;
+          return (
+            <article key={c.caseId} className="card">
+              <h3>
+                <a href={c.canonicalPath + "#discussion"}>{caseReading(c).title}</a>
+              </h3>
+              <p>
+                {e.challenges > 0 && <>{e.challenges} {e.challenges === 1 ? "challenge" : "challenges"}</>}
+                {e.challenges > 0 && explanations > 0 && " · "}
+                {explanations > 0 && <>{explanations} proposed {explanations === 1 ? "explanation" : "explanations"}</>}
+              </p>
+              {caseParticipation(c, data)
+                .assessments.filter((r) => r.outcome === "Challenge")
+                .map(({ entry }) => (
+                  <p key={entry.number}>
+                    <a href={"/records/" + entry.number}>Challenge #{entry.number}</a> ·{" "}
+                    {entry.anonymous || !entry.handle ? "Anonymous" : "@" + entry.handle}
+                  </p>
+                ))}
+            </article>
+          );
+        })}
       <a href="/api/changes">Download current scopes, responses and revision histories</a>
     </div>
   );

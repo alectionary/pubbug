@@ -364,12 +364,7 @@
   background: var(--well);
   border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
   max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.tablist::-webkit-scrollbar {
-  display: none;
+  flex-wrap: wrap;
 }
 
 .tabBtn.tabBtn {
@@ -687,6 +682,16 @@
 
   .tablist {
     width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tabBtn.tabBtn {
+    height: auto;
+    min-height: 44px;
+    padding: 6px;
+    white-space: normal;
+    line-height: 1.3;
   }
 
   .formatHint {

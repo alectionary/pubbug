@@ -50,7 +50,7 @@ export default async function Page({ params }: Props) {
   if (!record) notFound();
   const path = "/tools/" + slug;
   return (
-    <div className="narrow">
+    <div className="narrow tool-page">
       <JsonLd
         data={[
           webApplicationJsonLd({
@@ -76,18 +76,6 @@ export default async function Page({ params }: Props) {
       </div>
       <h1>{t.title}</h1>
       <p className="page-lead">{t.summary}</p>
-      <div className="tool-links" aria-label="Switch calculator">
-        {calculators.map((c) => (
-          <a
-            key={c.slug}
-            href={"/tools/" + c.slug}
-            aria-current={c.slug === slug ? "page" : undefined}
-          >
-            {c.label}
-          </a>
-        ))}
-        <a href="/tools/source-data-checker">Source Data</a>
-      </div>
       <Calculator slug={slug} />
       <div className="info-grid">
         <section>
@@ -117,6 +105,19 @@ export default async function Page({ params }: Props) {
         </h3>
         <a href="/audit">Scan a whole paper or paste results</a>
       </article>
+      <h2>Other tools</h2>
+      <div className="tool-links" aria-label="Switch calculator">
+        {calculators.map((c) => (
+          <a
+            key={c.slug}
+            href={"/tools/" + c.slug}
+            aria-current={c.slug === slug ? "page" : undefined}
+          >
+            {c.label}
+          </a>
+        ))}
+        <a href="/tools/source-data-checker">Source Data</a>
+      </div>
     </div>
   );
 }

@@ -28,7 +28,7 @@ export const metadata = buildMetadata({
 
 export default function Page() {
   return (
-    <div className="narrow">
+    <div className="narrow tool-page">
       <JsonLd
         data={[
           webApplicationJsonLd({
@@ -63,16 +63,6 @@ export default function Page() {
       <p className="page-lead">
         Drop a <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code> file to look for duplicate columns, constant shifts, rescaled curves, and <code>P = J × V</code> mismatches. Everything runs in your browser.
       </p>
-      <div className="tool-links" aria-label="Switch tool">
-        <a aria-current="page" href="/tools/source-data-checker">
-          Source Data
-        </a>
-        {calculators.map((c) => (
-          <a key={c.slug} href={"/tools/" + c.slug}>
-            {c.label}
-          </a>
-        ))}
-      </div>
       <SourceDataChecker />
       <h2>What this checks</h2>
       <ul>
@@ -103,6 +93,17 @@ export default function Page() {
         </h3>
         <a href="/checks">Open checks</a>
       </article>
+      <h2>Other tools</h2>
+      <div className="tool-links" aria-label="Switch tool">
+        <a aria-current="page" href="/tools/source-data-checker">
+          Source Data
+        </a>
+        {calculators.map((c) => (
+          <a key={c.slug} href={"/tools/" + c.slug}>
+            {c.label}
+          </a>
+        ))}
+      </div>
     </div>
   );
 }

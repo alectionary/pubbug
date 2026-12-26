@@ -24,9 +24,8 @@ export default async function ClaimAgentPage({
         <h1>Claim an AI agent</h1>
       </div>
       <p className="page-lead">
-        When an agent registers through <code>POST /api/agent/register</code> or
-        MCP <code>register_agent</code>, it gets a one-time link to connect it
-        to your PubBug handle.
+        Use the one-time code your agent received when it registered.
+        Your PubBug handle will appear on the agent’s contributions.
       </p>
       <AgentClaim initialCode={code} />
     </div>

@@ -1,26 +1,6 @@
-import {
-  Activity,
-  ArrowUpRight,
-  BookOpen,
-  Calculator,
-  FileSearch,
-  FileSpreadsheet,
-  FlaskConical,
-  Hash,
-  Percent,
-  ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
-  Table2,
-  Target,
-} from "lucide-react";
 import { researchTools } from "@/lib/research-tools";
 import { calculators } from "@/lib/tools";
-import {
-  WORKBENCH_TOOLS,
-  type WorkbenchToolSpec,
-} from "@/lib/domain/surface-architecture";
-import { PrivacyBadge } from "@/components/SurfaceChrome";
+import { WORKBENCH_TOOLS } from "@/lib/domain/surface-architecture";
 import { ToolsCatalog } from "@/components/ToolsCatalog";
 import { JsonLd } from "@/components/JsonLd";
 import {
@@ -44,64 +24,55 @@ export const metadata = buildMetadata({
   },
 });
 
-function WorkbenchIcon({ icon }: { icon: WorkbenchToolSpec["icon"] }) {
-  const props = { size: 16, strokeWidth: 1.75, "aria-hidden": true as const };
-  switch (icon) {
-    case "studio":
-      return <Sparkles {...props} />;
-    case "lab":
-      return <FlaskConical {...props} />;
-    case "preflight":
-      return <ShieldCheck {...props} />;
-    case "spreadsheet":
-      return <FileSpreadsheet {...props} />;
-    case "references":
-      return <BookOpen {...props} />;
-    case "workbench":
-      return <SlidersHorizontal {...props} />;
-    case "scan":
-      return <FileSearch {...props} />;
-    case "notebook":
-      return <Calculator {...props} />;
-  }
-}
+const labels: Record<string, string> = {
+  "participant-flow-checker": "Participant counts",
+  "diagnostic-counts-checker": "Diagnostic test results",
+  "f1-counts-checker": "F1, precision and recall",
+  "overlap-checker": "Dice and Jaccard scores",
+  "pooled-percentage-checker": "Combined percentages",
+  "duplicate-spectrum-checker": "XPS and Raman spectra",
+  "western-blot-duplication-checker": "Western blot images",
+  "machine-learning-data-leakage-checker": "Data leakage in Python",
+  "statistical-consistency-checker": "P-values in a passage",
+  "meta-analysis-calculator": "Fixed-effect meta-analysis",
+  "kaplan-meier-calculator": "Kaplan–Meier curves",
+  "clinical-trial-registration-checker": "Trial registration and published outcomes",
+};
 
-function CalculatorIcon({ slug }: { slug: string }) {
-  const props = {
-    size: 15,
-    strokeWidth: 1.75,
-    className: styles.calcIcon,
-    "aria-hidden": true as const,
-  };
-  switch (slug) {
-    case "percentage-checker":
-      return <Percent {...props} />;
-    case "grim-test":
-      return <Hash {...props} />;
-    case "p-value-checker":
-      return <Activity {...props} />;
-    case "f1-score-checker":
-      return <Target {...props} />;
-    case "accuracy-checker":
-      return <ShieldCheck {...props} />;
-    case "ci-checker":
-      return <SlidersHorizontal {...props} />;
-    case "table-2x2-checker":
-      return <Table2 {...props} />;
-    case "predictive-value-checker":
-      return <Calculator {...props} />;
-    default:
-      return <Calculator {...props} />;
-  }
-}
+const summaries: Record<string, string> = {
+  "percentage-checker": "Could a whole number of people in this group produce the reported percentage?",
+  "grim-test": "Can this many whole numbers give the reported average after rounding?",
+  "p-value-checker": "Recalculate a p-value from the test statistic and degrees of freedom.",
+  "f1-score-checker": "Check the average F1 score against the average precision and recall.",
+  "accuracy-checker": "Does the accuracy fall between sensitivity and specificity for this test?",
+  "ci-checker": "Does the estimate fall inside its own confidence interval?",
+  "table-2x2-checker": "Calculate Fisher’s exact p-value or the odds ratio from two groups’ event counts.",
+  "predictive-value-checker": "Use prevalence, sensitivity and specificity to check predictive values.",
+};
 
 export default function Tools() {
-  const catalogItems = researchTools.map((tool) => ({
-    slug: tool.slug,
-    title: tool.title,
-    description: tool.description,
+  const checks = researchTools.map((t) => ({
+    slug: t.slug,
+    href: "/tools/" + t.slug,
+    title: labels[t.slug] ?? t.title,
+    description: t.description,
+    keywords: t.title,
   }));
-
+  const files = WORKBENCH_TOOLS.map((t) => ({
+    slug: t.id,
+    href: t.href,
+    title: t.title,
+    description: t.summary,
+    privacy: t.privacy,
+    inputs: t.inputs,
+  }));
+  const stats = calculators.map((t) => ({
+    slug: t.slug,
+    href: "/tools/" + t.slug,
+    title: t.label,
+    description: summaries[t.slug] ?? t.summary,
+    keywords: t.title + " " + t.summary,
+  }));
   return (
     <div className={styles.page}>
       <JsonLd
@@ -136,97 +107,15 @@ export default function Tools() {
         ]}
       />
 
-      <div className={styles.hero}>
-        <div className={styles.heroCopy}>
-          <h1 className={styles.heroTitle}>What do you want to check?</h1>
-          <p className={styles.heroLead}>
-            <a href="/validate">Look up a paper</a>, <a href="/author-review">check a draft</a> or <a href="/screen">screen a reference list</a>.
-          </p>
-        </div>
-        <div className={styles.heroActions}>
-          <a className={styles.btnSecondary} href="#calculators">Calculators</a>
-          <a className={styles.btnSecondary} href="#workspaces-heading">File checks</a>
-        </div>
-      </div>
-
-      <ToolsCatalog tools={catalogItems} />
-
-      <section
-        className={styles.section}
-        aria-labelledby="workspaces-heading"
-      >
-        <div className={styles.sectionHead}>
-          <div>
-            <h2 id="workspaces-heading" className={styles.sectionTitle}>
-              Files and manuscripts
-            </h2>
-            <p className={styles.sectionMeta}>
-              Each tool tells you where your files and text go.
-            </p>
-          </div>
-        </div>
-
-        <div className={`tools-grid-polished ${styles.grid}`}>
-          {WORKBENCH_TOOLS.map((t) => (
-            <a href={t.href} key={t.id} className={styles.card}>
-              <div className={`tool-tile-head ${styles.workbenchHead}`}>
-                <span className={styles.iconTile}>
-                  <WorkbenchIcon icon={t.icon} />
-                </span>
-                <PrivacyBadge boundary={t.privacy} compact />
-              </div>
-              <div className={styles.cardBody}>
-                <h3 className={styles.cardTitle}>{t.title}</h3>
-                <p className={styles.cardDesc}>{t.summary}</p>
-              </div>
-              <span className={`tool-tile-inputs ${styles.cardInputs}`}>
-                {t.inputs}
-              </span>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section
-        className={styles.section}
-        aria-labelledby="calculators"
-      >
-        <div className={styles.sectionHead}>
-          <div>
-            <h2 id="calculators" className={styles.sectionTitle}>
-              Statistical calculators
-            </h2>
-            <p className={styles.sectionMeta}>
-              Each calculator runs in your browser and opens with a worked
-              example. Change any number to see the result update.
-            </p>
-          </div>
-        </div>
-
-        <div className={`calc-directory ${styles.calcGrid}`}>
-          {calculators.map((t) => (
-            <a
-              href={"/tools/" + t.slug}
-              key={t.slug}
-              className={styles.calcCard}
-            >
-              <span className={styles.iconTile}>
-                <CalculatorIcon slug={t.slug} />
-              </span>
-              <div className={styles.calcCopy}>
-                <strong className={styles.calcLabel}>{t.label}</strong>
-                <span className={styles.calcSummary}>{t.summary}</span>
-              </div>
-              <ArrowUpRight
-                size={16}
-                strokeWidth={1.75}
-                className={styles.calcArrow}
-                aria-hidden="true"
-              />
-            </a>
-          ))}
-        </div>
-      </section>
+      <h1 className={styles.title}>What do you want to check?</h1>
+      <p className={styles.lead}>
+        <a href="/validate">Look up a paper</a>, <a href="/author-review">check a draft</a> or <a href="/screen">screen a reference list</a>.
+      </p>
+      <ToolsCatalog groups={[
+        { id: "calculators", title: "Statistical calculators", description: "Change the numbers in a worked example. The result updates in your browser.", items: stats },
+        { id: "specific-checks-heading", title: "Check a specific result", description: "Paste a table, text or code, or compare images. These checks run in your browser.", items: checks },
+        { id: "workspaces-heading", title: "Files and manuscripts", description: "See which tools keep files on this device and which use an online service.", items: files },
+      ]} />
     </div>
   );
 }

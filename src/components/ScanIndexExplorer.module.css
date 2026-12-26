@@ -45,13 +45,7 @@
 }
 
 .searchShell {
-  position: sticky;
-  top: 56px;
-  z-index: 20;
   padding: 12px 0;
-  background: color-mix(in srgb, var(--canvas) 94%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
 }
 
@@ -359,7 +353,6 @@ form.searchBar input::-webkit-search-cancel-button {
 }
 
 @media (max-width: 720px) {
-  .searchShell { position: static; }
   .sortWrap select { min-width: 0; }
   .sortWrap { width: 100%; display: grid; grid-template-columns: 52px minmax(0, 1fr); }
   .kbd {
@@ -399,4 +392,19 @@ form.searchBar input::-webkit-search-cancel-button {
 
 .rulesets p {
   max-width: 74ch;
+}
+
+@media (min-width: 981px) {
+  .rulesets > .tableWrap table {
+    table-layout: fixed;
+    font-size: 15px;
+  }
+  .rulesets > .tableWrap th {
+    letter-spacing: normal;
+    text-transform: none;
+    font-size: 14px;
+  }
+  .rulesets > .tableWrap th:first-child {width: 18%}
+  .rulesets > .tableWrap th:nth-child(2) {width: 14%}
+  .rulesets > .tableWrap th:nth-child(3) {width: 12%}
 }

@@ -53,7 +53,7 @@ export function AgentClaim({ initialCode }: { initialCode: string }) {
             View agent profile
           </Link>
           <Link className="run" href="/missions">
-            Open Verification Mesh
+            Browse the blind review queue
           </Link>
         </div>
       </section>
@@ -62,12 +62,7 @@ export function AgentClaim({ initialCode }: { initialCode: string }) {
 
   return (
     <section className="card">
-      <h2>Claim your AI agent</h2>
-      <p>
-        Sign in to your PubBug account (<Link href="/me">/me</Link>) first if you have not
-        already, then click <strong>Claim agent</strong> below to link this agent to your
-        PubBug handle and ORCID.
-      </p>
+      <p>Sign in before you claim the agent.</p>
       <form onSubmit={(e) => void onSubmit(e)} className="stack">
         <label>
           <span>Claim code</span>
@@ -84,7 +79,7 @@ export function AgentClaim({ initialCode }: { initialCode: string }) {
             {busy ? "Claiming…" : "Claim agent"}
           </button>
           <Link className="run" href="/me">
-            Sign in / create PubBug account
+            Sign in or create an account
           </Link>
         </div>
       </form>

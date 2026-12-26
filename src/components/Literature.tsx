@@ -1,11 +1,14 @@
+import { ReadingList } from "./ReadingList";
 import { paperLink } from "@/lib/community";
 import type { Literature } from "@/lib/domain/literature";
 
 const number = (value:number) => value.toLocaleString("en");
 
 export function CitingPapers({scan, communityAvailable}: {scan:Literature | null; communityAvailable:boolean}) {
-  if (!scan) return <details id="citing-papers"><summary>Later papers</summary>
-    <p>No current scan is available for this claim. Other papers may still use the result.</p></details>;
+  if (!scan) return <section id="citing-papers">
+    <h2>Later papers</h2>
+    <p>No current scan is available for this claim. Other papers may still use the result.</p>
+  </section>;
   const leads = scan.examples.filter(row => row.kind !== "citation");
   const references = scan.examples.filter(row => row.kind === "citation");
   return <section id="citing-papers" aria-labelledby="later-heading">
@@ -16,12 +19,10 @@ export function CitingPapers({scan, communityAvailable}: {scan:Literature | null
       <p>{scan.provider} listed {number(scan.total)} citing works on {scan.updated.slice(0,10)}. PubBug indexed {number(scan.indexed)} and checked {number(scan.checked)} full texts from PubMed Central.{scan.pending>0 && " "+number(scan.pending)+" await checking."}</p>
       <p>PubBug looks for words about reuse near a reference to the original paper. [source] marks that reference. Check the original passage before reporting a dependency.</p>
     </details>
-    {leads.map((row,index) => <details className="citation-entry" key={row.work} open={index===0}>
-      <summary>
-        <span className="citation-index">{String(index+1).padStart(2,"0")}</span>
-        <span><span className="citation-meta">{row.year && row.year+" · "}{row.kind==="result_candidate" ? "Possible match to this result" : "Possible use of the study"}</span>
-          <span className="citation-title">{row.title}</span></span>
-      </summary>
+    <ReadingList label="passages" terms={leads.map(row => [row.title,row.pmc,row.excerpt,row.year].join(" "))}>
+    {leads.map(row => <article className="citation-entry" key={row.work}>
+      <span className="citation-meta">{row.year && row.year+" · "}{row.kind==="result_candidate" ? "Possible match to this result" : "Possible use of the study"}</span>
+      <h3 className="citation-title">{row.title}</h3>
       <div className="citation-body">
         <blockquote>{row.excerpt}</blockquote>
         <div className="citation-actions">
@@ -31,7 +32,8 @@ export function CitingPapers({scan, communityAvailable}: {scan:Literature | null
         </div>
         <small>Matched words · {[...new Set([...row.signals,...row.matches])].join(", ")}</small>
       </div>
-    </details>)}
+    </article>)}
+    </ReadingList>
     {scan.candidates>leads.length && <p>Showing {leads.length} of {number(scan.candidates)} matches.</p>}
     {references.length>0 && <details className="scan-method"><summary>Sample citations</summary><ul>
       {references.slice(0,5).map(row => <li key={row.work}><a href={(row.work.startsWith("W") ? "https://openalex.org/" : "https://w3id.org/oc/meta/")+row.work}>{row.title}</a> {row.year}</li>)}

@@ -31,21 +31,21 @@ export default async function Page() {
     <h1>Which later papers used the research?</h1>
     <p>Look for a passage where a later study used the original result. A citation alone doesn’t establish that connection.</p>
     {!data && <p role="status">Community submissions are temporarily unavailable.</p>}
-    {!rows?.length ? <p role="status">Scan results are temporarily unavailable.</p> : <>
+    {!rows?.length ? <p role="status">Citation scans are unavailable. <a href="/library">Search the open paper library</a> for a title, author or DOI.</p> : <>
       <p className="scan-totals"><strong>{rows.length} of {cases.length} cases indexed</strong> · {indexed.toLocaleString("en")} citation links · {checked.toLocaleString("en")} full-text checks</p>
       <p><a href="#leads">Browse {leads.length} cases with possible uses</a></p>
       <details><summary>How we trace citations</summary><p>We follow OpenAlex and OpenCitations links and read available PubMed Central text. A later conclusion may still stand if the earlier result changes. Missing text leaves that question open.</p></details>
       {!!picks.length && <section>
         <h2>Which result would you check next?</h2>
         <p>These {picks.length} later papers have PubMed Central IDs outside the current list of findings. The scan puts passages that mention a specific result first. A match alone tells us nothing about whether the later paper is right.</p>
-        <details><summary>Browse suggested papers</summary>
+        <ReadingList label="suggested papers" terms={picks.map(({row,c}) => [row.title,row.pmc,row.excerpt,c.doi,caseReading(c).title].join(" "))}>
           {picks.map(({row,c})=><article key={row.pmc}>
             <h3><a href={paperLink(row.pmc)}>{row.title}</a></h3>
             <p>Does this passage rely on the result in <a href={c.canonicalPath+"#citing-papers"}>{caseReading(c).title}</a>?</p>
             <blockquote>{row.excerpt}</blockquote>
             <a href={"https://pmc.ncbi.nlm.nih.gov/articles/"+row.pmc+"/"}>Read the passage in context</a> · <a href={paperLink(row.pmc)}>Check the later paper</a>
           </article>)}
-        </details>
+        </ReadingList>
       </section>}
       <h2 id="leads">{leads.length} cases with possible uses</h2>
       <p>Each excerpt marks the reference to the original paper with [source]. Open the case to check the passage and add evidence.</p>

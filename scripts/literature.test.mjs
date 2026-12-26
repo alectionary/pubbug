@@ -26,3 +26,22 @@ test("later-paper suggestions prefer specific results and skip known, duplicate 
   const picks=nextInvestigations([{c,scan:{examples}}],[c]);
   assert.deepEqual(picks.map(x=>x.row),[examples[5]]);
 });
+
+test("the public citation files resolve independently of the private store address", async t => {
+  const { literatureIndex } = require("../src/lib/domain/literature.ts");
+  const original = process.env;
+  process.env = { ...original, PUBBUG_LIVE: "1", PUBBUG_STORE_URL: "http://127.0.0.1:3978/", PUBBUG_STORE_KEY: "test" };
+  delete process.env.PUBBUG_LITERATURE_URL;
+  t.after(() => { process.env = original; });
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async url => {
+    calls.push(String(url));
+    return Response.json([]);
+  });
+  await literatureIndex([]);
+  await literatureIndex([], "monitoring");
+  assert.deepEqual(calls, [
+    "https://store.pubbug.org/literature/index.json",
+    "https://store.pubbug.org/literature/monitoring.json",
+  ]);
+});

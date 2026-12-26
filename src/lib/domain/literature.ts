@@ -35,7 +35,7 @@ export function parseLiterature(c: UnifiedCase, payload: unknown) {
 async function loadScan(name:string):Promise<unknown> {
   if (process.env.PUBBUG_LIVE === "0" || !process.env.PUBBUG_STORE_KEY || !/^[a-zA-Z0-9_-]+$/.test(name)) return null;
   try {
-    const url = new URL("/literature/"+name+".json",process.env.PUBBUG_STORE_URL || "https://store.pubbug.org/");
+    const url = new URL("/literature/"+name+".json",process.env.PUBBUG_LITERATURE_URL || "https://store.pubbug.org/");
     const response = await fetch(url,{next:{revalidate:300},signal:AbortSignal.timeout(1800),redirect:"error"});
     return response.ok ? await response.json() : null;
   } catch {

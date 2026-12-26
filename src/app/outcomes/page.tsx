@@ -73,11 +73,14 @@ export default function Outcomes(){
       <p>We downloaded {reports.length} workbooks again. The files and selected cells matched our copies. In {hits} of {pairs.length} column pairs, every row matched under the original scale, offset and tolerance.</p>
       <p>Shared zeros can inflate a match. We also shifted one column down a row to see how many matches survived. This checks our arithmetic. It cannot explain how the data were produced or establish that a conclusion was wrong.</p>
       <p><a href="/workbook-rechecks.json" download>Download the measurements and file hashes</a> · <a href="/second-reading">Review a paper yourself</a></p>
-      {reports.map(({c,report})=><details key={c.caseId} id={"file-"+c.caseId}>
-        <summary>{caseReading(c).title}</summary>
+      <ReadingList label="workbooks" anchors={reports.map(({c}) => "file-" + c.caseId)}
+        terms={reports.map(({c,report}) => [caseReading(c).title,c.doi,c.caseId,report.sheet].join(" "))}>
+      {reports.map(({c,report})=><article className={styles.workbook} key={c.caseId} id={"file-"+c.caseId}>
+        <h3><a href={c.canonicalPath}>{caseReading(c).title}</a></h3>
         <p><a href={report.url}>{report.sheet} · Original workbook</a> · <a href={c.canonicalPath+"#replay"}>Try another alignment</a>{c.doi && <> · <a href={paperLink(c.doi)}>{paperLabel(c)}</a></>}</p>
         {report.comparisons.map(p=><p key={p.columns}>Columns {p.columns} · {p.matches} of {p.rows} matched, including {p.sharedZeros} shared zeros. After shifting, {p.shifted} of {p.rows-1} matched.</p>)}
-      </details>)}
+      </article>)}
+      </ReadingList>
     </section>}
     {replays.filter(c=>!workbookRecheck(c)).map(c=><p key={c.caseId}><a href={c.canonicalPath+"#replay"}>{c.title}</a>{c.doi ? <> · <a href={paperLink(c.doi)}>{paperLabel(c)}</a></> : <> · {c.journal} {c.year}</>}</p>)}
     <a href="/tools/duplicate-spectrum-checker">Compare two other traces →</a>
