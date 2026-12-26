@@ -229,7 +229,7 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
   return <section className={s.updates} aria-label="Followed research">
     {choices.length > 0 && (!names.length || choosing) && <div className={s.followTopics}>
       <h2>Follow a topic</h2>
-      <p>Choose a topic to see its findings here. To follow one paper or journal, open a finding and choose <strong>Follow updates</strong>.</p>
+      <p>Choose a topic to see its findings here. For one paper or journal, open a finding and choose <strong>Sources</strong>, then <strong>Follow updates</strong>.</p>
       <div>
         {choices.map(([topic,versions])=>{
           const name = "Topic · " + topic;
@@ -259,9 +259,9 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
         </button>
       </span>}
       <a href="/cases">Browse findings</a>
-      <a href="/me">Watched papers and replies</a>
+
     </div>
-    {!names.length && !choices.length && <p>Open a finding and choose Follow updates to track it here.</p>}
+    {!names.length && !choices.length && <p>Open a finding and select Sources, then Follow updates.</p>}
     {!live && <p>Live review activity is unavailable.</p>}
     {names.length>0 && <>
       <h2 className={s.feedTitle}>Updates</h2>

@@ -363,3 +363,24 @@
 @media (max-width: 560px) {
   .scanStrip { padding: 14px 16px; }
 }
+
+.introGrid[data-home=true] {
+  display:grid;
+  grid-template-columns:minmax(0,1.9fr) minmax(285px,1fr);
+  gap:clamp(28px,5vw,68px);
+  align-items:center;
+  padding:clamp(12px,3vw,36px) 0 clamp(30px,5vw,62px);
+}
+.introGrid[data-home=true] .finder {margin:0; text-align:left; width:100%}
+.introGrid[data-home=true] .finder p {margin-inline:0; max-width:52ch; text-wrap:pretty}
+.introGrid[data-home=true] .finder h1 {font-size:clamp(36px,4.6vw,54px); letter-spacing:-.034em}
+.introGrid .tools {display:flex; gap:4px 20px; justify-content:start}
+.introGrid .tools a {text-decoration:none}
+.introGrid .tools button:hover,.introGrid .tools a:hover {color:var(--green-dark); text-decoration:underline}
+.investigate p {color:var(--dim); font-size:15px; margin:0}
+.feedback {display:flex; gap:6px 16px; flex-wrap:wrap; align-items:center; border-bottom:none}
+.feedback button {margin:0; padding:4px 0; border:none; box-shadow:none; color:var(--green-dark); background:none}
+.feedback button:hover {background:none; text-decoration:underline}
+@media(max-width:800px) {
+  .introGrid[data-home=true] {grid-template-columns:minmax(0,1fr); gap:14px; padding-top:0}
+}

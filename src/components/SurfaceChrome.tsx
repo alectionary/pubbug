@@ -42,10 +42,10 @@ export function SyncStatus({
   const text =
     label ||
     (state === "live"
-      ? "Live ledger synced"
+      ? "Records up to date"
       : state === "static-ledger"
-        ? "Synced ledger · live community counts offline"
-        : "Live store offline");
+        ? "Showing saved records. Live reviews are unavailable."
+        : "Live updates unavailable");
   return (
     <span className={`sync-pill sync-pill-${state}`} role="status">
       <span className="sync-dot" aria-hidden="true" />

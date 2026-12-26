@@ -138,3 +138,5 @@
   .controls {column-gap: 10px}
   .controls h2 {font-size: 23px}
 }
+
+.typeStrip[hidden] {display:none}

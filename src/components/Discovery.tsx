@@ -15,7 +15,7 @@ import s from "./Discovery.module.css";
 
 const key = "pubbug:opened:";
 export const openedEvent = "pubbug:opened:changed";
-const defaultLimit = 6;
+const defaultLimit = 4;
 
 export function MarkOpened({path, hash}: {path:string; hash:string}) {
   useEffect(() => {
@@ -150,7 +150,7 @@ export function useDiscovery(
       </button>
       <a href="/?following=1">{followingUnread > 0 ? `Following (${followingUnread})` : "Following"}</a>
     </div>
-    <div className={s.typeStrip} role="group" aria-label="Filter by finding type">
+    <div className={s.typeStrip} hidden={!expanded} role="group" aria-label="Filter by finding type">
       <button
         type="button"
         aria-pressed={findingType === "all"}

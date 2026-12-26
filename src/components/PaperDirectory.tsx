@@ -3,13 +3,12 @@ import dynamic from "next/dynamic";
 import { ManuscriptStart } from "./ManuscriptStart";
 import type { Start } from "@/app/author-review/quick";
 import { HomeChecker } from "./HomeChecker";
+import { FollowNavigation } from "./FollowNavigation";
 import { TitleLookup } from "./TitleLookup";
 import { publicSource } from "@/lib/domain/audit-desk";
 import { Following, Investigation } from "./Investigation";
 import type { FindingObservation, FindingTypeId } from "@/lib/domain/finding-types";
 import { Findings, type Finding } from "./Findings";
-import { AssessmentsExplorer } from "./AssessmentsExplorer";
-import type { AssessmentFacets, AssessmentItem } from "@/lib/domain/assessments";
 import { count } from "@/lib/participation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Search, X, ChevronRight, ArrowLeft, CheckCircle2, Clock3 } from "lucide-react";
@@ -29,7 +28,6 @@ const AuthorReview = dynamic(() => import("@/app/author-review/AuthorReview"), {
 });
 
 const EMPTY_OBSERVATIONS: FindingObservation[] = [];
-const EMPTY_ASSESSMENTS: AssessmentItem[] = [];
 const EMPTY_ROWS: PaperRow[] = [];
 
 export function PaperDirectory({
@@ -42,9 +40,6 @@ export function PaperDirectory({
   findings,
   observations,
   observationCounts,
-  assessments = EMPTY_ASSESSMENTS,
-  assessmentFacets,
-  assessmentTotal,
   rows,
   initial,
   live,
@@ -58,13 +53,11 @@ export function PaperDirectory({
   findings: Finding[];
   observations?: FindingObservation[] | undefined;
   observationCounts?: Partial<Record<FindingTypeId, number>> | undefined;
-  assessments?: AssessmentItem[] | undefined;
-  assessmentFacets?: AssessmentFacets | undefined;
-  assessmentTotal?: number | undefined;
   rows?: PaperRow[] | undefined;
   initial: string;
   live: boolean;
 }) {
+  const [paragraph, setParagraph] = useState(false);
   const [start, launch] = useState<Start>();
   const [audit,show] = useState(checkClaim);
   const [query, setQuery] = useState(initial);
@@ -213,7 +206,7 @@ export function PaperDirectory({
     protect(dirty);
     reset();
     show(false);
-    requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('input[type="search"]')?.focus());
+    requestAnimationFrame(()=>input.current?.focus());
   }
   const trimmedQuery = query.trim();
   const isReport = publicSource(query) || (!id && (/^https?:\/\//i.test(trimmedQuery) || /[.!?]\s+[A-Z]/.test(trimmedQuery) || /\d+\s+(?:of|out of)\s+\d+\s*\(/i.test(trimmedQuery) || trimmedQuery.length>180) && !results.length);
@@ -264,19 +257,19 @@ export function PaperDirectory({
       })
     : [];
   const matchedScan = Boolean(activeScanHits && activeScanHits.total > 0);
-  const scan = id && !results.some(row => row.observations?.length) && !matchedScan && !browse && !blind && !following && !isReport && !/^PMC/i.test(id);
-  const action = scan ? "Check paper" : blind && results.length ? "Show papers" : isReport ? "Check claim" : open ? "Open paper" : query.trim() ? "Show results" : "Check paper";
+  const scan = id && !results.length && !matchedScan && !browse && !blind && !following && !isReport && !/^PMC/i.test(id);
+  const action = scan ? "Scan by ID" : blind && results.length ? "Show papers" : isReport ? "Check claim" : open ? "Open paper" : query.trim() ? "Show results" : "Search";
   return (
     <>
     {start && <AuthorReview start={start} close={() => launch(undefined)}/>}
     <div hidden={!!start} className={styles.directory}>
       {draft !== null && <div hidden={!audit}><AuditDesk key={draft} initial={draft} rows={activeRows} items={findings} close={back}/></div>}
       <div hidden={audit}>
-      {!following && !searching && <ManuscriptStart launch={launch}/>}
+      <div className={styles.introGrid} data-home={!searching && !following}>
       <section className={styles.finder}>
-        {following || browse ? <h1>{following && !browse ? "Following" : "Find a paper"}</h1> : <h2>Does the result hold up?</h2>}
-        {following && !browse && <p>Track new findings, corrections and replies in this browser.</p>}
-        {!following && !browse && <p>Find a paper or paste a public X post to check a claim.</p>}
+        {following || browse ? <h1>{following && !browse ? "Following" : "Find a paper"}</h1> : <h1>Does the result hold up?</h1>}
+        {following && !browse && <p>See new findings and corrections for the topics you follow in this browser.</p>}
+        {!following && !browse && <p>Look up a paper to see what readers found, how they checked it and what changed.</p>}
         <form role="search" onSubmit={async event => {
           event.preventDefault();
           if (isReport) {review(query);return;}
@@ -285,7 +278,7 @@ export function PaperDirectory({
             const freshResults = filterRows(freshRows);
             const freshDirect = freshResults[0]?.id || id;
             const freshOpen = Boolean(id || (query.trim() && freshResults.length === 1));
-            const freshScan = id && !freshResults.some(row => row.observations?.length) && !matchedScan && !browse && !blind && !following && !isReport && !/^PMC/i.test(id);
+            const freshScan = id && !freshResults.length && !matchedScan && !browse && !blind && !following && !isReport && !/^PMC/i.test(id);
             if (query.trim()) count(freshResults.length ? "paper_search" : "no_match");
             if (freshScan) {
               try { sessionStorage.setItem("pubbug-scan-once", id); } catch {}
@@ -306,42 +299,24 @@ export function PaperDirectory({
           else browseResults();
         }}>
           <Search size={21} aria-hidden="true"/>
-          <input ref={input} aria-keyshortcuts="/" onFocus={() => { void ensureRows(); }} onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !searchIdentifier(value)) {e.preventDefault();review(value);}}} type="search" aria-label="Find a paper" placeholder="Title, DOI, PubMed ID or X link" autoComplete="off" value={query} onChange={event => { if (event.target.value.trim()) { count("searching"); void ensureRows(); } setQuery(event.target.value); setLimit(12); }} />
+          <input ref={input} aria-keyshortcuts="/" onFocus={() => { void ensureRows(); }} onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !searchIdentifier(value)) {e.preventDefault();review(value);}}} type="search" aria-label="Find a paper" placeholder="Title, DOI or PubMed ID" autoComplete="off" value={query} onChange={event => { if (event.target.value.trim()) { count("searching"); void ensureRows(); } setQuery(event.target.value); setLimit(12); }} />
           {query && <button type="button" className={styles.clear} aria-label="Clear search" onClick={()=>{clearSearch(); input.current?.focus();}}><X size={17}/></button>}
           <button className={styles.searchAction} type="submit">{action}</button>
         </form>
         {!searching && !following && <div className={styles.tools}>
-          <a className={styles.passed} href="/scans">Scan index{scanStats && scanStats.totalPapers > 0 ? ` (${scanStats.totalPapers.toLocaleString("en-US")})` : ""}</a>
-          <a href="#evidence-assessments">Evidence assessments{(assessmentTotal ?? assessments.length) > 0 ? ` (${assessmentTotal ?? assessments.length})` : ""}</a>
-          <a href="/observations">Statistical observations</a>
           <button type="button" onMouseEnter={() => { void ensureRows(); }} onFocus={() => { void ensureRows(); }} onClick={()=>review(draft || "")}>{draft !== null ? "Resume review" : "Check a claim"}</button>
           <button type="button" onMouseEnter={() => { void ensureRows(); }} onFocus={() => { void ensureRows(); }} onClick={browseResults}>All papers</button>
-          <a href="/passed">Abstract checks</a>
-          <details>
-            <summary>More tools</summary>
-            <div>
-              <a href="/second-reading">Check PubBug’s work</a>
-              <a href="/validate?mode=pdf">Check a PDF</a>
-              <a href="/screen">Check references</a>
-              <a href="/context">How to read an AI audit</a>
-              <a href="/agents">Connect my AI</a>
-            </div>
-          </details>
+          <a href="/tools">More tools</a>
         </div>}
       </section>
-      {!following && !searching && (
-        <AssessmentsExplorer
-          items={assessments}
-          initialFacets={assessmentFacets}
-          totalCount={assessmentTotal}
-          lazySource="/api/home-data?part=assessments"
-          mode="home"
-          live={live}
-        />
-      )}
-      {!following && <div hidden={searching}>
+      {!following && !searching && <ManuscriptStart launch={launch} openParagraph={() => {
+        setParagraph(true);
+        requestAnimationFrame(() => document.getElementById("draft-check")?.focus());
+      }}/>}
+      </div>
+      {!following && paragraph && <div hidden={searching}>
         <section className={styles.author} aria-labelledby="draft-check">
-          <h2 id="draft-check">Check a results section</h2>
+          <h2 id="draft-check" tabIndex={-1}>Check a results section</h2>
           <HomeChecker/>
           <div className={styles.draftLinks}>
             <a href="/author-review">Check a full draft</a>
@@ -350,7 +325,15 @@ export function PaperDirectory({
           </div>
         </section>
       </div>}
-      {!searching ? following ? <Following items={findings} live={live}/> : <>
+      {!searching ? following ? <><FollowNavigation active="topics"/><Following items={findings} live={live}/></> : <>
+        <Findings
+          weekly={weekly}
+          items={findings}
+          observations={loadedObservations}
+          observationCounts={observationCounts}
+          loadObservations={ensureObservations}
+          live={live}
+        />
         {scanStats && scanStats.totalPapers > 0 && (
           <section className={styles.scanStrip} aria-label="Automated scan index overview">
             <div className={styles.scanStripHead}>
@@ -381,14 +364,6 @@ export function PaperDirectory({
             </div>
           </section>
         )}
-        <Findings
-          weekly={weekly}
-          items={findings}
-          observations={loadedObservations}
-          observationCounts={observationCounts}
-          loadObservations={ensureObservations}
-          live={live}
-        />
         {coverage}
         <Investigation items={findings} live={live}/>
       </> : <section id="papers" tabIndex={-1} aria-label="Paper records">

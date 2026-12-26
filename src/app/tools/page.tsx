@@ -140,19 +140,12 @@ export default function Tools() {
         <div className={styles.heroCopy}>
           <h1 className={styles.heroTitle}>What do you want to check?</h1>
           <p className={styles.heroLead}>
-            Run deterministic checks in your browser, or open a full manuscript
-            workspace.{" "}
-            <a href="#calculators">Skip to the calculators</a> or{" "}
-            <a href="/validate">look up a paper by ID</a>.
+            <a href="/validate">Look up a paper</a>, <a href="/author-review">check a draft</a> or <a href="/screen">screen a reference list</a>.
           </p>
         </div>
         <div className={styles.heroActions}>
-          <a className={styles.btnSecondary} href="/preflight">
-            Check submission files
-          </a>
-          <a className={styles.btnPrimary} href="/studio">
-            Open Audit Studio
-          </a>
+          <a className={styles.btnSecondary} href="#calculators">Calculators</a>
+          <a className={styles.btnSecondary} href="#workspaces-heading">File checks</a>
         </div>
       </div>
 
@@ -165,11 +158,10 @@ export default function Tools() {
         <div className={styles.sectionHead}>
           <div>
             <h2 id="workspaces-heading" className={styles.sectionTitle}>
-              Full workspaces &amp; file review
+              Files and manuscripts
             </h2>
             <p className={styles.sectionMeta}>
-              Inspect manuscripts, spreadsheets, figures, and reference lists end
-              to end.
+              Each tool tells you where your files and text go.
             </p>
           </div>
         </div>

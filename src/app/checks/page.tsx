@@ -59,11 +59,11 @@ export default async function Page() {
           </div>
           <h1>Find a case to review</h1>
           <p className={styles.checksLead}>
-            Pick a question, inspect the original table, figure or file, then post a reproduction or challenge.
+            Choose a question and check the original source. You can compare answers before deciding whether to publish yours.
           </p>
         </div>
         <div className={styles.checksActions}>
-          <a className="run" href="/map">Research map</a>
+          <a className="run" href="/second-reading">Start a blind review</a>
           <a className="run" href="/cases">
             Browse all cases
           </a>
@@ -76,6 +76,7 @@ export default async function Page() {
       <div className={styles.checksFooter}>
         <span className={styles.checksFooterLabel}>Related</span>
         <a href="/cases">All cases</a>
+        <a href="/map">Research map</a>
         <a href="/missions">Review missions</a>
         <a href="/review">Moderation queue</a>
         <a href="/api/checks">JSON for agents</a>

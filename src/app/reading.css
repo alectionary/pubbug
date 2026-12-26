@@ -97,3 +97,15 @@
 }
 .reading-more[open] > summary span:first-child,
 .reading-more:not([open]) > summary span:last-child { display: none }
+.follow-navigation {
+  display:flex;
+  width:100%;
+  justify-content:center;
+  gap:clamp(12px,2.4vw,28px);
+  flex-wrap:wrap;
+  padding:0;
+  margin:16px auto 28px;
+  border-bottom:1px solid var(--line);
+}
+.follow-navigation a[href] {padding:10px 0; border-radius:0; color:var(--dim); font-size:clamp(13px,3vw,15px)}
+.follow-navigation a[aria-current] {color:var(--green-dark); border-bottom:2px solid currentColor; background:none}

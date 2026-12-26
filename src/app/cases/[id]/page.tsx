@@ -723,7 +723,6 @@ export default async function Page({ params }: Props) {
               </ul>
             )}
             <section className="case-original">
-              <h3>Interpretation and evidence</h3>
             <section
               className="brief-act brief-act-scope"
               aria-labelledby="act-scope-heading"
@@ -772,7 +771,7 @@ export default async function Page({ params }: Props) {
               </div>
               {brief.scope.evidenceMap.length > 0 && (
                 <section className="case-original">
-                  <summary>Evidence for each claim</summary>
+                  <h3>Evidence for each claim</h3>
                   <ul className="brief-evidence-map">
                     {brief.scope.evidenceMap.map((entry) => (
                       <li
@@ -803,7 +802,7 @@ export default async function Page({ params }: Props) {
 
             </section>
 
-            </details>
+            </section>
 
             <details className="brief-technical">
               <summary className="brief-technical-summary">

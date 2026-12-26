@@ -1,5 +1,6 @@
 "use client";
 
+import { FollowNavigation } from "./FollowNavigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ReferenceMonitor } from "./ReferenceMonitor";
 import { Download, FileUp, ListChecks, ShieldAlert } from "lucide-react";
@@ -340,6 +341,7 @@ export function Screener({
           <span className={s.metaPill}>Up to 100 papers at a time</span>
         </div>
         <h1 className={s.title}>Screen a reference list</h1>
+        <FollowNavigation active="references"/>
         <p className={s.lead}>
           Paste citations or drop a reference file. Your browser extracts the identifiers. When you select Screen papers, PubBug receives the IDs and checks OpenAlex for retractions.
         </p>

@@ -80,6 +80,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         await page.unroute("**/api/audit");
         await page.goto(base,{waitUntil:"networkidle"});
       }
+      await page.getByRole("button",{name:"Check a results section"}).click();
       const draftCheck = page.getByRole("region", {name:"Check a results section"});
       const sentence = draftCheck.getByRole("textbox", {name:"Paste a paragraph"});
       const feedback = draftCheck.locator("[data-home-checker]");
@@ -154,6 +155,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.locator("#revision[open] p").filter({hasText:/We withdraw/}).waitFor();
       await fit();
       await page.goto(base,{waitUntil:"networkidle"});
+      await page.getByRole("button",{name:"Check a results section"}).click();
       assert.ok(await page.locator('main a[href="/notebook"]').first().isVisible());
       await page.locator('main a[href="/ci"]').click();
       await page.getByRole("heading", {name: "Check every manuscript revision"}).waitFor();
@@ -181,12 +183,12 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       assert.match(workflow, /github.event.pull_request.base.sha/);
       assert.match(workflow, /node ..\/checker\/bin\/revision.mjs/);
       await page.goto(base,{waitUntil:"networkidle"});
-      const tools = page.getByText("More tools",{exact:true});
-      await tools.click();
-      for (const href of ["/validate?mode=pdf","/screen","/agents"]) {
-        assert.ok(await page.locator('main details a[href="'+href+'"]').first().isVisible(),href);
+      await page.getByRole("link",{name:"More tools",exact:true}).click();
+      await page.waitForURL("**/tools");
+      for (const href of ["/validate","/screen","/studio"]) {
+        await page.locator('main a[href="'+href+'"]').first().waitFor();
       }
-      await tools.click();
+      await page.goto(base,{waitUntil:"networkidle"});
       const stories = page.getByRole("region",{name:"Findings"}).locator("article");
       const feature = stories.first();
       assert.equal(await feature.locator(".math-check, button:not([aria-pressed])").count(),0);
@@ -212,6 +214,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         await page.getByRole("button",{name:"Filter",exact:true}).click();
         await page.getByRole("button",{name:"Clear filters",exact:true}).click();
         await feature.getByText("Watch the comparison",{exact:true}).waitFor();
+        await page.getByRole("button",{name:"Filter",exact:true}).click();
         const homeTypes = page.getByRole("group",{name:"Filter by finding type"});
         await homeTypes.getByRole("button",{name:/RNG & synthetic/}).click();
         assert.ok((await stories.count()) >= 1);

@@ -58,9 +58,6 @@ export default async function Page({ searchParams }: {
       findings={bundle.findings}
       observations={initialHomeObservations}
       observationCounts={observationCounts}
-      assessments={bundle.homeAssessments.initialItems}
-      assessmentFacets={bundle.homeAssessments.initialFacets}
-      assessmentTotal={bundle.homeAssessments.totalCount}
       rows={rows}
       live={Boolean(snapshot)}
       initial={initialQuery}
