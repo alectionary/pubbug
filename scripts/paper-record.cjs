@@ -406,6 +406,10 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         await plot.getByText("899.25", {exact:true}).waitFor();
         await plot.getByText("Check the calculation for these readings").click();
         await plot.getByText(/Row 288 at 82.94486/).waitFor();
+        for (const tick of ["1,860", "940", "88h"]) {
+          const label = plot.getByText(tick, {exact:true});
+          assert.ok(await label.evaluate(el => el.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight))), tick);
+        }
         const slider = plot.getByRole("slider");
         await slider.press("ArrowRight");
         await plot.getByText(/Row 289 at 83.23286/).waitFor();

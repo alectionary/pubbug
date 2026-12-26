@@ -359,7 +359,7 @@
 .case-shell :is(#reliance,#respond) {scroll-margin-top:24rem}
 .case-heading .case-lead {margin: 1rem 0}
 .case-heading .case-lead + .case-revision {margin-bottom: 0}
-.case-revision details + a {display: inline; border: 0; padding: 0; background: none; color: var(--green); font-weight: 500}
+.case-revision details + a {display: inline-block; margin: 0; border: 0; padding: 0; background: none; color: var(--green); font-weight: 500}
 .case-revision details + a:hover {text-decoration: underline}
 .case-revision details {margin: 0 1rem 0 0; display: inline-block}
 .case-revision details[open] {display: block; margin-bottom: .5rem}

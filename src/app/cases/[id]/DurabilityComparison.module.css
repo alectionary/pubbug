@@ -28,6 +28,7 @@
 .label span {font-size: 1.05rem}
 .plot {position: relative; margin-left: var(--gutter); height: clamp(6.5rem,15vw,8.5rem)}
 .plot svg {position: absolute; inset: 0; width: 100%; height: 100%}
+.grid, .axis span {white-space: nowrap}
 .grid {
   position: absolute;
   right: calc(100% + .5rem);

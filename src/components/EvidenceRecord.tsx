@@ -14,10 +14,11 @@ import { Authorship } from "./Authorship";
 export function RevisionNotice({ item }: { item: UnifiedCase }) {
   const label = revisionLabel(item);
   if (!label) return null;
+  const compact = currentDurability(item) && item.revisionNote;
   return (
     <aside id="revision" className="case-revision">
       <strong>{label}</strong>
-      {currentDurability(item) && item.revisionNote ? (
+      {compact ? (
         <>
           <p>We withdrew our inference about intent and responsibility. Five of the 345 pairs also fell outside our original error limit.</p>
           <details>
@@ -26,7 +27,7 @@ export function RevisionNotice({ item }: { item: UnifiedCase }) {
           </details>
         </>
       ) : item.revisionNote && <p>{item.revisionNote}</p>}
-      <a href="#investigation">See the case history</a>
+      <a href="#investigation">{compact ? "Case history" : "See the case history"}</a>
     </aside>
   );
 }

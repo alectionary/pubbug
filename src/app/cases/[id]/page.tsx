@@ -614,6 +614,12 @@ export default async function Page({ params }: Props) {
             <div className="source-info">
               <h2 id="act-finding-heading">{rocket ? "Compare the two tables" : "Where to look"}</h2>
               <ul className="source-list">
+                {visual?.kind === "durability" && (
+                  <li>
+                    <a href="#walkthrough">Explore the 345 pairs of readings</a>
+                    <p>In the source data for Figure 6, open the Fig. 6e sheet. Rows 3 to 347 give times in columns A and D and current densities in B and E.</p>
+                  </li>
+                )}
                 {sources.map(({ label, href, hint }) => (
                   <li key={href}>
                     <a href={href} target="_blank" rel="noreferrer">
@@ -923,7 +929,7 @@ export default async function Page({ params }: Props) {
                                 target="_blank"
                                 rel="noopener noreferrer"
                               >
-                                Open reproducer script <ExternalLink size={13} aria-hidden="true" />
+                                {visual?.kind === "durability" ? "Open the archived six-row example" : "Open reproducer script"} <ExternalLink size={13} aria-hidden="true" />
                               </a>
                             </div>
                           )}
