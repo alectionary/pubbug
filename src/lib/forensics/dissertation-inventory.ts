@@ -592,7 +592,7 @@ const NUMBERED_SECTION_RE =
   /^\s*(?:#{1,2}\s+|\\section\*?\{)?(\d{1,2}|[IVXLCM]+)([.:])?\s+([A-Z][A-Za-z0-9 ,:()/&'’–—-]{2,90}\.?)\s*\}?\s*$/;
 const ALL_CAPS_TITLE_RE = /^[A-Z][A-Z0-9 ,:()/&'’–—-]{2,80}$/;
 const CANONICAL_ALLCAPS_CHAPTER_RE =
-  /^(?:INTRODUCTION|BACKGROUND|LITERATURE\s+REVIEW|THEORETICAL\s+FRAMEWORK|INSTRUMENT|INSTRUMENTS|METHOD|METHODS|METHODOLOGY|STUDY\s+DESIGN|RESULTS|FINDINGS|ANALYSIS|DISCUSSION|GENERAL\s+DISCUSSION|CONCLUSION|CONCLUSIONS)$/;
+  /^(?:INTRODUCTION|BACKGROUND|LITERATURE\s+REVIEW|THEORETICAL\s+FRAMEWORK|INSTRUMENT|INSTRUMENTS|METHOD|METHODS|METHODOLOGY|STUDY\s+DESIGN|RESULTS|FINDINGS|ANALYSIS|DISCUSSION|GENERAL\s+DISCUSSION|DISCUSSION\s+AND\s+CONCLUSIONS?|CONCLUSIONS?\s+AND\s+DISCUSSION|CONCLUSION|CONCLUSIONS)$/;
 const PROSE_WRAP_PREV_END_RE =
   /(?:\b(?:in|see|from|of|by|to|on|at|with|and|or|as|for|into|under|above|below|shown|presented|reported|summarized|summarised|listed|displayed|illustrated|depicted|given|provided|found|comparing|between|than|vs\.?)\s*$|[,;(]\s*$)/i;
 const APPENDIX_TABLE_CAPTION_RE = /^\s*Appendix\s+([A-Z](?:\.\d+)?|\d+)\.\s+([A-Z].{8,})$/;
