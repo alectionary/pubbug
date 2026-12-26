@@ -75,3 +75,53 @@ test("duplicate_numeric_row suppresses embedded R/lavaan model syntax while keep
     "True duplicated empirical rows with significance stars must still be flagged",
   );
 });
+
+test("impossible_metric_bound suppresses IRT Persons/Items panel labels (P=500 I=20) while flagging impossible p-values", () => {
+  // Kang (2022) Figure 3S.3: panel correlation r = 0.963 followed by facet label P=500 I=20
+  const irtPlot =
+    "r = 0.963 1 4 -0.5 0.0 2.0 True -0.5 -1 3 -1.0 0.4 P=500 I=20 -1.0 1.0 P=150 I=35 SD 2";
+  const irtFindings = runLogicChecks(irtPlot).filter(
+    (f) => f.detector === "impossible_metric_bound",
+  );
+  assert.equal(
+    irtFindings.length,
+    0,
+    `IRT P=500 I=20 facet labels must not flag impossible p-value, got ${JSON.stringify(irtFindings)}`,
+  );
+
+  // Genuine impossible p-value MUST still be flagged
+  const realBadP = "Independent t-test showed t(48) = 2.41, p = 1.45 between groups.";
+  const realFindings = runLogicChecks(realBadP).filter(
+    (f) => f.detector === "impossible_metric_bound",
+  );
+  assert.equal(realFindings.length, 1, "Genuine impossible p = 1.45 must still be flagged");
+});
+
+test("duplicate_numeric_row suppresses unlabeled/SD 0.5-step scatter plot axis tick grids while keeping named table duplicates", () => {
+  const plotTicks = [
+    "−1.0\t−1.5\t1.5\t−2",
+    "SD −1.0\t−1.5\t1.5\t−2",
+  ].join("\n");
+  const tickFindings = runLogicChecks(plotTicks).filter(
+    (f) => f.detector === "duplicate_numeric_row",
+  );
+  assert.equal(
+    tickFindings.length,
+    0,
+    `Coarse 0.5-step scatter plot axis ticks must not false-flag duplicate_numeric_row, got ${JSON.stringify(tickFindings)}`,
+  );
+
+  // Distinct named empirical groups with identical coarse 0.5-step scores MUST still be flagged
+  const namedDup = [
+    "Cohort A\t−1.0\t−1.5\t1.5\t−2.0",
+    "Cohort B\t−1.0\t−1.5\t1.5\t−2.0",
+  ].join("\n");
+  const namedFindings = runLogicChecks(namedDup).filter(
+    (f) => f.detector === "duplicate_numeric_row",
+  );
+  assert.equal(
+    namedFindings.length,
+    1,
+    "Named rows sharing identical values must still be flagged",
+  );
+});

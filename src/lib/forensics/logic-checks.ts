@@ -65,6 +65,17 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
       const beforeShort = text.slice(Math.max(0, idx - 40), idx);
       if (pLogOrEffectBeforeRe.test(beforeShort.trimEnd())) continue;
       if (/(?:^|[\s(,;])(?:[A-Za-zρσμτθλγ]|RPD)$/.test(beforeShort)) continue;
+      // Psychometric/IRT simulation panel labels such as "P=500 I=20" or "I=35, P=150"
+      // (uppercase P = number of Persons paired with I/J/K/N/M = Items/Groups/Trials).
+      if (
+        !raw.includes(".") &&
+        val >= 2 &&
+        m[0].includes("P") &&
+        (/^\s*[,;]?\s*[IJKNM]\s*=\s*\d+\b/.test(after) ||
+          /\b[IJKNM]\s*=\s*\d+\s*[,;]?\s*$/.test(beforeShort))
+      ) {
+        continue;
+      }
       const ctx = text.slice(
         Math.max(0, idx - 90),
         Math.min(text.length, idx + m[0].length + 90),
@@ -556,6 +567,18 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
         }
       }
       if (isPeriodicGridHeader) continue;
+    }
+
+    // Coarse 0.5-increment plot axis tick rows (e.g. "−1.0\t−1.5\t1.5\t−2" vs "SD −1.0\t−1.5\t1.5\t−2")
+    // extracted from multi-panel scatter/recovery figures are axis grids, not empirical data tables.
+    if (
+      nums.length >= 4 &&
+      nums.every((n) => /^-?\d+(?:\.[05])?$/.test(n) && Math.abs(Number(n)) <= 10)
+    ) {
+      const rowLabel = normalizeRowLabelForDup(raw);
+      if (rowLabel === "" || rowLabel === "sd" || rowLabel === "true" || rowLabel === "estimate") {
+        continue;
+      }
     }
 
     const hasSparseSlots =
