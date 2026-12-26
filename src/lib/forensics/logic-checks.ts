@@ -565,6 +565,42 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       ) {
         continue;
       }
+      // SAS PROC LOGISTIC 1-df concordance summary rows:
+      // e.g. "Model 12 | 74.4 | 25.6 | 0.74" where Concordant + Discordant <= 100
+      // and c-statistic == (Concordant + 0.5 * Tied) / 100.
+      if (
+        n0 !== undefined &&
+        n1 !== undefined &&
+        n2 !== undefined &&
+        n3 !== undefined &&
+        !nums[0]?.includes(".") &&
+        /^\s*(?:model|step|block)\s+\d+/i.test(raw) &&
+        n1 >= 50 &&
+        n1 <= 100 &&
+        n2 >= 0 &&
+        n2 <= 50 &&
+        n1 + n2 >= 85 &&
+        n1 + n2 <= 100.2 &&
+        n3 >= 0.5 &&
+        n3 <= 1.0 &&
+        Math.abs(n3 - (n1 + 0.5 * Math.max(0, 100 - n1 - n2)) / 100) <= 0.015
+      ) {
+        continue;
+      }
+      // Low-entropy 1-df regression parameter rows (DF=1 plus three coarse 2dp
+      // near-zero values like Estimate/SE/StdEst = -0.01, 0.00, -0.01) collide
+      // across large regression tables by pigeonhole principle.
+      if (
+        nums[0] === "1" &&
+        n1 !== undefined &&
+        n2 !== undefined &&
+        n3 !== undefined &&
+        nums.slice(1).every((v) => /^-?\d+\.\d{1,2}$/.test(v)) &&
+        Math.max(Math.abs(n1), Math.abs(n2), Math.abs(n3)) <= 0.15 &&
+        [n1, n2, n3].filter((v) => Math.abs(v) <= 0.03).length >= 2
+      ) {
+        continue;
+      }
     }
     if (
       nums.length <= 5 &&

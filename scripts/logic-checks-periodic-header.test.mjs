@@ -183,3 +183,34 @@ test("duplicate_numeric_row suppresses glued-prefix fractional tails (ICC0.10) a
     "Non-periodic duplicated empirical decimal rows must still be flagged",
   );
 });
+
+test("duplicate_numeric_row suppresses SAS PROC LOGISTIC 1-df concordance rows and DF=1 2dp near-zero regression collisions while keeping real DF=1 duplicates", () => {
+  const sasLogisticAndZeros = [
+    "Model 12\t74.4\t25.6\t0.74",
+    "Model 12.a\t74.4\t25.6\t0.74",
+    "Model 12\t69.3\t30.7\t0.69",
+    "Model 12.a\t69.3\t30.7\t0.69",
+    "Commitment to School (CS)\t1\t-0.01\t0.01\t-0.01",
+    "Thinking Before Acting (TA)\t1\t-0.01\t0.01\t-0.01",
+    "CS* African American\t1\t-0.01\t-0.14\t0.00",
+    "TA* Hispanic\t1\t-0.01\t-0.14\t0.00",
+    "Academic Discipline (AD)\t1\t0.03\t0.00\t0.05",
+    "Managing Feeling (MF)\t1\t0.03\t0.00\t0.05",
+  ].join("\n");
+  assert.equal(
+    runLogicChecks(sasLogisticAndZeros).filter((f) => f.detector === "duplicate_numeric_row")
+      .length,
+    0,
+    "SAS concordance 1-df summaries and DF=1 2dp near-zero rows must not false-flag",
+  );
+
+  const realDf1Dup = [
+    "Predictor A\t1\t1.33\t0.84\t0.12",
+    "Predictor B\t1\t1.33\t0.84\t0.12",
+  ].join("\n");
+  assert.equal(
+    runLogicChecks(realDf1Dup).filter((f) => f.detector === "duplicate_numeric_row").length,
+    1,
+    "Genuine duplicated DF=1 regression rows with non-trivial estimates must still be flagged",
+  );
+});
