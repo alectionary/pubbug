@@ -40,9 +40,9 @@ test("card checks limit parallel renders and finish every ID after failures", as
     },
   );
   assert.ok(peak <= 4);
-  assert.deepEqual(seen.sort(), [
+  assert.deepEqual(seen.toSorted(), [
     ...cases.map(({ id }) => id), "PB-021", "challenge", "supplements", "lab",
     "tool-grim-test", "tool-p-value-checker", "tool-source-data-checker",
     "page-audit", "page-cases", "page-studio",
-  ].sort());
+  ].toSorted());
 });
