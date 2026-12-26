@@ -1,0 +1,29 @@
+{
+  "caseId": "BSN-S-7FE1DA77",
+  "slug": "scikit-bio-simpson-pair-counts",
+  "package": "scikit-bio",
+  "repository": "scikit-bio/scikit-bio",
+  "testedCommit": "95809e9f41e9",
+  "publishedAt": "2026-12-26",
+  "discoveredAtUtc": "2026-12-26T13:31:05Z",
+  "doi": "10.1038/s41592-025-02981-z",
+  "headline": "How scikit-bio ranked a 17 to 1 split above an even split",
+  "prUrls": [
+    "https://github.com/scikit-bio/scikit-bio/pull/2821"
+  ],
+  "relatedLinks": [
+    {
+      "label": "Source at 95809e9f41e9",
+      "url": "https://github.com/scikit-bio/scikit-bio/blob/95809e9f41e9ef97d7831f848aa8205d12f7fb87/skbio/diversity/alpha/_base.py#L208-L215"
+    },
+    {
+      "label": "Definition of Simpson diversity",
+      "url": "https://scikit.bio/docs/latest/generated/skbio.diversity.alpha.simpson.html"
+    },
+    {
+      "label": "Tables S4 and S5",
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13762766.1/foods-15-03902-s001.zip"
+    }
+  ],
+  "claimRevisionHash": "1d9241f4c80f0f66e8f2431c7ca915e98d401485beb203100b270170ecfc9eba"
+}

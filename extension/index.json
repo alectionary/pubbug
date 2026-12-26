@@ -2451,6 +2451,50 @@
     "kind": "check"
   },
   {
+    "id": "CHK-lifelines-cox-before-first-observation",
+    "doi": "10.21105/joss.01317",
+    "paperTitle": "lifelines: survival analysis in Python",
+    "keys": [
+      "10.21105/joss.01317"
+    ],
+    "title": "Waiting zero days changed the predicted median",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-scikit-bio-simpson-pair-counts",
+    "doi": "10.1038/s41592-025-02981-z",
+    "paperTitle": "Scikit-bio: a fundamental Python library for biological omic data analysis",
+    "keys": [
+      "10.1038/s41592-025-02981-z"
+    ],
+    "title": "The sample with fewer mixed pairs scored higher",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-scikit-posthocs-page-category-order",
+    "doi": "10.21105/joss.01169",
+    "paperTitle": "scikit-posthocs: Pairwise multiple comparison tests in Python",
+    "keys": [
+      "10.21105/joss.01169"
+    ],
+    "title": "A table of rising values became a falling trend",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-scikit-survival-unsigned-auc",
+    "doi": "10.5281/zenodo.3352342",
+    "paperTitle": "scikit-survival",
+    "keys": [
+      "10.5281/zenodo.3352342"
+    ],
+    "title": "A perfect ranking got a score of zero",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
     "id": "PB-001",
     "doi": "10.1016/j.chemosphere.2024.143319",
     "paperTitle": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling",

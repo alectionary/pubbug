@@ -1028,5 +1028,25 @@
     "revision": "71d76e6f098735a810e4d1b2c9e86a02b5283e1afb1231813f2b56715148638f",
     "title": "A muscle aging study repeats all six aging protein blots in a separate young-mouse injection test",
     "lead": "Figure 1D prints six protein strips comparing young and old mouse muscle with lanes marked Y O Y O. Figure 3C describes a separate experiment injecting a miR-29a mimic into 4-month-old mice, yet prints the exact same six-strip panel and Y O Y O labels."
+  },
+  "BSN-S-536F2662": {
+    "revision": "a06025b3c0ebb644e557da0acae4e9a687bb5d582d2e2430e2bffc7d5020264e",
+    "title": "Waiting zero days changed the predicted median",
+    "lead": "When the first event happens two days into a study, everyone has made it to day zero. Yet telling lifelines 0.30.3 that a person had made it that far changed a predicted wait from two days to four."
+  },
+  "BSN-S-7FE1DA77": {
+    "revision": "1d9241f4c80f0f66e8f2431c7ca915e98d401485beb203100b270170ecfc9eba",
+    "title": "The sample with fewer mixed pairs scored higher",
+    "lead": "Two samples each contain 18 individuals. One is evenly divided between two species. In the other, a single individual belongs to the second species. With a particular choice of storage, scikit-bio 0.7.4 gave the second sample a much higher diversity score."
+  },
+  "BSN-S-FDA1386F": {
+    "revision": "6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895",
+    "title": "A table of rising values became a falling trend",
+    "lead": "We gave scikit-posthocs 0.20.0 ten rows of rising measurements. The one-sided test gave a p-value of 0.999998 in one table layout and 0.00000649 in another."
+  },
+  "BSN-S-1FFF3B19": {
+    "revision": "c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b",
+    "title": "A perfect ranking got a score of zero",
+    "lead": "In a five-person example every early event ranked above every later one. Scikit-survival 0.28.0 scored all six comparisons the wrong way when the scores were unsigned integers."
   }
 }

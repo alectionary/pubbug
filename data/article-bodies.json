@@ -1702,5 +1702,41 @@
       "As an internal control, we tested the exact same six protein strips from Figure 1D against the separate six-protein blot panel printed in Supplement 5 for cultured muscle progenitor cells. Those six control pairs scored between minus 0.2153 and 0.5351 in fine detail, with eight-pixel shifted controls exceeding unshifted alignment on RB and GAPDH. Off-diagonal comparisons among the 30 mismatched protein pairs between Figure 1D and Figure 3C reached at most 0.3198 in fine detail.",
       "The bar chart printed beside Figure 3C reports distinct fold-changes from Figure 1D, and the rest of the paper checked here (Figures 1A to 1C, 2, 3D, 3E, 4, 5 and Supplements 1, 3, 4 and 5) showed no image duplications. Because the Y O Y O labels remained untouched under Figure 3C, the overlap is consistent with an unswapped composite panel during figure layout rather than evidence of intent. As published, however, Figure 3C contains no primary Western blot images from the 4-month-old miR-29a mouse muscles, and publishing the original 2014 membranes would supply the missing evidence."
     ]
+  },
+  "BSN-S-536F2662": {
+    "revision": "a06025b3c0ebb644e557da0acae4e9a687bb5d582d2e2430e2bffc7d5020264e",
+    "paragraphs": [
+      "In our eight-person example, six events occur on day two and two on day four. The first step in cumulative hazard is six divided by eight. The estimated chance of staying event-free past day two is about 47%, so the median falls on day two.",
+      "The default Cox model carries the first hazard value back to day zero. When asked to condition on reaching that day, it subtracts this step from the whole curve. Day two now shows a 100% chance of remaining event-free. The curve first falls below half on day four.",
+      "The proposed change sets the cumulative hazard to zero before the first observation. It preserves a real event at time zero. With five distinct event times starting on day one, we also confirmed that the ordinary median and the prediction given day zero agree after the change.",
+      "The linked article describes the package. To establish an effect on an actual study we would need its first recorded times, fitted model and prediction call. We found no published result that we could show had changed."
+    ]
+  },
+  "BSN-S-7FE1DA77": {
+    "revision": "1d9241f4c80f0f66e8f2431c7ca915e98d401485beb203100b270170ecfc9eba",
+    "paragraphs": [
+      "Imagine drawing two individuals without replacement. There are 153 possible pairs in each sample. In the even split, nine times nine gives 81 pairs of different species. In the uneven split there are just 17. The shares are 0.5294 and 0.1111.",
+      "With the finite sample correction turned on, the software first counts ordered pairs of the same species. It multiplies 17 by 16. The answer is 272, but the unsigned eight-bit format stores only the remainder after division by 256. That leaves 16. The uneven sample scores 0.9477.",
+      "Storing these counts in 64 bits gives the expected answers. The proposed change widens the calculation before it multiplies. We found consistent results across both storage types with the default formula.",
+      "The software citation identifies the package. We separately checked a study in Foods that used this release. All 18 published scores matched the default formula, and its adjusted comparisons held up. This example establishes a change in the software output only."
+    ]
+  },
+  "BSN-S-FDA1386F": {
+    "revision": "6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895",
+    "paragraphs": [
+      "Each row read 1, 2, 3. The treatments were named C, B, A and that was the order we asked the program to test. Page’s test multiplies the ranks by their positions. Each row contributes 14 to the total of 140.",
+      "The wide table kept each treatment in its own column. With sorting enabled, the program lost the category order and read the columns alphabetically. The same row contributed just 10. The direction of the test changed.",
+      "Keeping the order on a single category column restored the original result. So did supplying an array already in the intended order. The proposed fix preserves the column categories.",
+      "The citation identifies the software. A paper we traced used exact permutations for Page’s test. We reproduced its reported significance from the ranks. We have no evidence that the wide table calculation changed a published conclusion."
+    ]
+  },
+  "BSN-S-1FFF3B19": {
+    "revision": "c2db0a43e0fcc83c512c9781f0d26b3d52eba9402768fb5d395cb58b8bbb703b",
+    "paragraphs": [
+      "The first two people had events by day two. They each had a score of one. The other three had later events and scores of zero. With no censoring, the time-dependent AUC at day two is the share of those six comparisons that the scores got right. It should be one.",
+      "To put larger numbers first the program negates each score and sorts the results. An unsigned eight-bit integer cannot hold minus one. It stores 255 instead. Zero now sorts before the higher risk score.",
+      "Converting the same scores to floating point restored the result. A local change also passed the focused tests by sorting the original values and then reversing the order. The project requires human review before a contribution, so the change remains unsubmitted.",
+      "The citation links the software archive. The tested release is 0.28.0. Two public analyses we checked passed floating-point predictions at the calls we examined. We found no published reversal."
+    ]
   }
 }

@@ -1,0 +1,29 @@
+{
+  "caseId": "BSN-S-FDA1386F",
+  "slug": "scikit-posthocs-page-category-order",
+  "package": "scikit-posthocs",
+  "repository": "maximtrp/scikit-posthocs",
+  "testedCommit": "ea3678e8aea0",
+  "publishedAt": "2026-12-26",
+  "discoveredAtUtc": "2026-12-26T13:33:00Z",
+  "doi": "10.21105/joss.01169",
+  "headline": "When scikit-posthocs reads an increasing trend backwards",
+  "prUrls": [
+    "https://github.com/maximtrp/scikit-posthocs/pull/153"
+  ],
+  "relatedLinks": [
+    {
+      "label": "Source at ea3678e8aea0",
+      "url": "https://github.com/maximtrp/scikit-posthocs/blob/ea3678e8aea0d055d7560b6707292c6f66c7b417/scikit_posthocs/_posthocs.py#L232-L244"
+    },
+    {
+      "label": "NIST reference data",
+      "url": "https://itl.nist.gov/div898/software/dataplot/refman1/auxillar/page.htm"
+    },
+    {
+      "label": "Exact test in section 3.1",
+      "url": "https://doi.org/10.1002/nbm.70447"
+    }
+  ],
+  "claimRevisionHash": "6831f6346a4d031c4bb95db2c847373f5936de07be099b41e0d39ee5e7e97895"
+}
