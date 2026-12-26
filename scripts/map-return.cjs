@@ -28,6 +28,7 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
       const text = await question.innerText();
       assert.ok((await question.boundingBox()).y < 440);
       assert.equal(await page.locator('meta[property="og:url"]').getAttribute("content"),"https://pubbug.org/map?case="+slug);
+      assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"),"https://pubbug.org/map");
       assert.ok((await page.title()).includes(text.slice(0,25)));
       if (process.env.MAP_CAPTURE) console.log("linked"+width+" "+(await page.screenshot({type:"jpeg",quality:80})).toString("base64"));
       const reading = await page.getByRole("link",{name:"Check privately by hand"}).getAttribute("href");
@@ -62,7 +63,7 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
       assert.ok(await fill.isDisabled());
       const choice = rail.getByLabel("What did you find when you checked the source?");
       await choice.selectOption("Challenge");
-      assert.equal(await rail.getByRole("combobox").count(),1);
+      assert.equal(await rail.locator("details").filter({has:page.getByText("Paste an agent draft",{exact:true})}).getByRole("combobox").count(),1);
       if (process.env.MAP_CAPTURE) {
         await fill.evaluate(e=>e.closest("details").scrollIntoView({behavior:"instant",block:"center"}));
         console.log("draft"+width+" "+(await page.screenshot({type:"jpeg",quality:80})).toString("base64"));

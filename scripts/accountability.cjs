@@ -21,7 +21,7 @@ const inbox = (...args) =>
     assert.ok(copied.includes("https://doi.org/") && copied.includes("#evidence-record"));
     await example.getByRole("link", { name: "Inspect or challenge this check" }).click();
     await page
-      .locator("#evidence-record")
+      .locator("#evidence-record .case-story")
       .getByText(/Both counts are for placebo groups/)
       .waitFor();
     assert.match(
@@ -40,24 +40,29 @@ const inbox = (...args) =>
       console.log(path, await page.locator("h1").first().innerText());
     }
     const record = page.locator("#evidence-record");
+    const view = async hash => page.locator(`.case-primary-actions a[href="#${hash}"]`).click();
+    await view("discussion");
     await record.getByText("Challenge", { exact: true }).click();
     assert.equal(
       await page.locator('#verify select:has(option[value="Challenge"])').first().inputValue(),
       "Challenge",
     );
+    await view("discussion");
     await record.getByText("Reproduce", { exact: true }).click();
     assert.equal(
       await page.locator('#verify select:has(option[value="Challenge"])').first().inputValue(),
       "Verify",
     );
+    await view("discussion");
     await record.getByText("Explain", { exact: true }).click();
     assert.equal(
       await page.locator('#compose-comment select[aria-label="Contribution"]').inputValue(),
       "explanation",
     );
-    await record.locator("#interpretation summary").click();
-    await record.getByText(/corrected 420,000/).waitFor();
-    await record.locator("#reliance summary").click();
+    await view("review");
+    await record.locator("#interpretation h2").waitFor();
+    await record.locator("#interpretation").getByText(/corrected 420,000/).waitFor();
+    await record.getByRole("link", { name: "I used this result", exact: true }).click();
     await record.getByLabel("I used a number").check();
     await record.getByLabel("Original estimate").fill("0.3");
     await record.getByLabel("After rerunning").fill("0.1");
@@ -74,8 +79,8 @@ const inbox = (...args) =>
         text.includes("Journal correction"),
     );
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-    await record.locator("#respond > summary").click();
-    await record.getByText("Send evidence privately", { exact: true }).click();
+    await record.locator('#reliance a[href="#respond"]').click();
+    await record.getByRole("heading", { name:"Send evidence privately" }).waitFor();
     if (
       base === "http://127.0.0.1:3973" &&
       process.env.PUBBUG_STORE_KEY === "isolated-test" &&
@@ -129,12 +134,14 @@ const inbox = (...args) =>
       assert.ok(!inbox().includes(receipt));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     }
-    await record.getByText("Author response", { exact: true }).click();
+    await record.getByRole("link", { name: "Author response", exact: true }).click();
     await page
       .locator("#compose-comment")
       .getByText(/self-declared author/)
       .waitFor();
-    await record.getByText("Appeal", { exact: true }).click();
+    await view("verify");
+    await record.getByRole("link", { name:"Respond to this finding", exact:true }).click();
+    await record.getByRole("link", { name: "Appeal", exact: true }).click();
     assert.match(await page.locator("#compose-comment textarea").first().inputValue(), /^Appeal request/);
     const feed = await (await page.request.get(base + "/api/changes?case=PB-001")).json();
     assert.equal(feed.items.length, 1);
@@ -142,16 +149,16 @@ const inbox = (...args) =>
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto(base + "/cases/PB-021#reliance", { waitUntil: "domcontentloaded" });
-      await page.locator("#reliance[open]").getByLabel("I relied on the conclusion").check();
+      await page.locator("#reliance:visible").getByLabel("I relied on the conclusion").check();
       await page
         .locator("#reliance")
         .getByText(/remaining evidence/)
         .waitFor();
       await page
-        .locator("#revision[open] p")
+        .locator("#revision p")
         .filter({ hasText: /We withdraw/ })
         .waitFor();
-      assert.match(await page.locator("#revision summary").innerText(), /Part of our claim withdrawn/);
+      assert.match(await page.locator("#revision strong").innerText(), /Part of our claim withdrawn/);
       assert.match(await page.locator("#answer").innerText(), /11 estimates for accuracy/);
       assert.equal(await page.locator("#calculation").count(),0);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
@@ -161,7 +168,9 @@ const inbox = (...args) =>
         .getByText(/sentence around your citation/)
         .waitFor();
       await page.goto(base + "/cases/PB-001#respond", { waitUntil: "domcontentloaded" });
-      await page.locator("#respond[open]").getByText("Send evidence privately", { exact: true }).click();
+      await page.locator("#respond").getByLabel(/What should we recheck/).waitFor();
+      assert.equal(await page.locator(".case-pane:visible").count(), 1);
+      assert.equal(await page.locator(".case-pane details:visible").count(), 0);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       console.log("Private reply, reliance and correction layout passed at", width);
     }

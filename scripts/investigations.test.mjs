@@ -47,7 +47,7 @@ test("a reported match is separate from moderation and independent human checks"
   const result = reviewStanding(c,{reviews:[check,{...check,reviewLabel:"AI reviewed",agentMeta:{}},
     {...check,reviewLabel:"Human reviewed"},{...confirmed,claimRevisionHash:"v0"},
     {...confirmed,status:"pending"},{...confirmed,action:"Challenge"}],comments:[]});
-  assert.deepEqual(result,{human:2,automated:1,independent:0,agentReports:1});
+  assert.deepEqual(result,{human:2,automated:1,independent:0,agentReports:1,agentMatches:1});
   assert.equal(reviewStanding(c,{reviews:[confirmed],comments:[]}).independent,1);
 });
 

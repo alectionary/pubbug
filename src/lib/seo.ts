@@ -55,7 +55,6 @@ export function buildMetadata(input: PageMetaInput): Metadata {
   const ogDescription = truncateText(input.ogDescription ?? description, 200);
   const canonicalPath = input.canonical ?? input.path;
   const canonicalUrl = absoluteUrl(canonicalPath);
-  const pageUrl = absoluteUrl(input.path);
 
   const imageObj =
     typeof input.ogImage === "string"
@@ -91,7 +90,7 @@ export function buildMetadata(input: PageMetaInput): Metadata {
       type: input.ogType ?? "website",
       locale: "en_US",
       siteName: SITE_NAME,
-      url: pageUrl,
+      url: canonicalUrl,
       title: ogTitle,
       description: ogDescription,
       images: [imageObj],
@@ -217,6 +216,15 @@ export function scholarlyPaperJsonLd(input: {
   sourceUrl?: string | undefined;
   pmid?: string | undefined;
   pmcid?: string | undefined;
+  description?: string | undefined;
+  imageUrl?: string | undefined;
+  dateModified?: string | undefined;
+  findings?: readonly {
+    name: string;
+    description?: string | undefined;
+    path: string;
+    datePublished?: string | undefined;
+  }[] | undefined;
   comments?: readonly {
     id: number;
     author: string;
@@ -242,49 +250,92 @@ export function scholarlyPaperJsonLd(input: {
     });
   }
 
+  const doiSameAs = /^10\.\d{4,9}\//i.test(input.doi)
+    ? `https://doi.org/${input.doi}`
+    : undefined;
+  const sameAsList = [doiSameAs, input.sourceUrl].filter(
+    (v, i, arr): v is string => Boolean(v) && arr.indexOf(v) === i,
+  );
+
+  const scholarlyArticle: JsonLdNode = {
+    "@type": "ScholarlyArticle",
+    name: input.title,
+    headline: input.title,
+    identifier: identifiers,
+    ...(sameAsList.length === 1
+      ? { sameAs: sameAsList[0] }
+      : sameAsList.length > 1
+        ? { sameAs: sameAsList }
+        : {}),
+    ...(input.year && input.year > 0 ? { datePublished: String(input.year) } : {}),
+    ...(input.abstract ? { abstract: truncateText(input.abstract, 600) } : {}),
+    ...(input.journal
+      ? {
+          isPartOf: {
+            "@type": "Periodical",
+            name: input.journal,
+          },
+        }
+      : {}),
+    ...(input.authors && input.authors.length > 0
+      ? {
+          author: input.authors.slice(0, 12).map((name) => ({
+            "@type": "Person",
+            name,
+          })),
+        }
+      : {}),
+    ...(input.comments && input.comments.length > 0
+      ? {
+          commentCount: input.comments.length,
+          comment: input.comments.slice(0, 20).map((c) => ({
+            "@type": "Comment",
+            url: `${absoluteUrl(input.path)}#comment-${c.id}`,
+            text: truncateText(c.body, 500),
+            dateCreated: new Date(c.created).toISOString(),
+            author: { "@type": "Person", name: c.author },
+          })),
+        }
+      : {}),
+  };
+
+  const findings = input.findings ?? [];
+  const hasFindings = findings.length > 0;
+
   return {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: `${input.title} · Paper Verification`,
+    name: `${input.title} · Post-publication review`,
+    ...(input.description ? { description: truncateText(input.description, 260) } : {}),
     url: absoluteUrl(input.path),
+    ...(input.imageUrl ? { image: absoluteUrl(input.imageUrl) } : {}),
+    ...(input.dateModified ? { dateModified: input.dateModified } : {}),
+    inLanguage: "en",
     isPartOf: { "@id": `${SITE_URL}/#website` },
-    mainEntity: {
-      "@type": "ScholarlyArticle",
-      name: input.title,
-      headline: input.title,
-      identifier: identifiers,
-      ...(input.sourceUrl ? { sameAs: input.sourceUrl } : {}),
-      ...(input.year ? { datePublished: String(input.year) } : {}),
-      ...(input.abstract ? { abstract: truncateText(input.abstract, 600) } : {}),
-      ...(input.journal
-        ? {
-            isPartOf: {
-              "@type": "Periodical",
-              name: input.journal,
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    about: scholarlyArticle,
+    mainEntity: hasFindings
+      ? {
+          "@type": "ItemList",
+          name: `Findings and statistical checks for ${truncateText(input.title, 80)}`,
+          numberOfItems: findings.length,
+          itemListElement: findings.slice(0, 25).map((finding, idx) => ({
+            "@type": "ListItem",
+            position: idx + 1,
+            item: {
+              "@type": "TechArticle",
+              name: finding.name,
+              headline: finding.name,
+              url: absoluteUrl(finding.path),
+              ...(finding.description
+                ? { description: truncateText(finding.description, 220) }
+                : {}),
+              ...(finding.datePublished ? { datePublished: finding.datePublished } : {}),
+              publisher: { "@id": `${SITE_URL}/#organization` },
             },
-          }
-        : {}),
-      ...(input.authors && input.authors.length > 0
-        ? {
-            author: input.authors.slice(0, 12).map((name) => ({
-              "@type": "Person",
-              name,
-            })),
-          }
-        : {}),
-      ...(input.comments && input.comments.length > 0
-        ? {
-            commentCount: input.comments.length,
-            comment: input.comments.slice(0, 20).map((c) => ({
-              "@type": "Comment",
-              url: `${absoluteUrl(input.path)}#comment-${c.id}`,
-              text: truncateText(c.body, 500),
-              dateCreated: new Date(c.created).toISOString(),
-              author: { "@type": "Person", name: c.author },
-            })),
-          }
-        : {}),
-    },
+          })),
+        }
+      : scholarlyArticle,
   };
 }
 
@@ -301,17 +352,47 @@ export function findingReportJsonLd(input: {
   imageUrl: string;
   category: string;
   author?: string | undefined;
+  datePublished?: string | undefined;
+  dateModified?: string | undefined;
+  pmid?: string | undefined;
+  pmcid?: string | undefined;
+  paperAuthors?: readonly string[] | undefined;
+  keywords?: readonly string[] | undefined;
 }): JsonLdNode {
+  const identifiers: Record<string, string>[] = [
+    { "@type": "PropertyValue", propertyID: "DOI", value: input.doi },
+  ];
+  if (input.pmid) {
+    identifiers.push({ "@type": "PropertyValue", propertyID: "PMID", value: input.pmid });
+  }
+  if (input.pmcid) {
+    identifiers.push({ "@type": "PropertyValue", propertyID: "PMCID", value: input.pmcid });
+  }
+  const doiSameAs = /^10\.\d{4,9}\//i.test(input.doi)
+    ? `https://doi.org/${input.doi}`
+    : input.sourceUrl;
+  const url = absoluteUrl(input.path);
+
   return {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    headline: input.title,
+    headline: truncateText(input.title, 110),
     name: input.title,
     description: truncateText(input.description, 260),
-    url: absoluteUrl(input.path),
+    url,
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
     image: absoluteUrl(input.imageUrl),
     articleSection: input.category,
     inLanguage: "en",
+    ...(input.datePublished ? { datePublished: input.datePublished } : {}),
+    ...(input.dateModified
+      ? { dateModified: input.dateModified }
+      : input.datePublished
+        ? { dateModified: input.datePublished }
+        : {}),
+    ...(input.keywords && input.keywords.length > 0
+      ? { keywords: input.keywords.join(", ") }
+      : {}),
     author: input.author
       ? { "@type": "Person", name: input.author }
       : { "@id": `${SITE_URL}/#organization` },
@@ -319,17 +400,26 @@ export function findingReportJsonLd(input: {
     about: {
       "@type": "ScholarlyArticle",
       name: input.paperTitle,
-      identifier: {
-        "@type": "PropertyValue",
-        propertyID: "DOI",
-        value: input.doi,
-      },
-      sameAs: input.sourceUrl,
-      datePublished: String(input.year),
-      isPartOf: {
-        "@type": "Periodical",
-        name: input.journal,
-      },
+      headline: input.paperTitle,
+      identifier: identifiers.length === 1 ? identifiers[0] : identifiers,
+      sameAs: doiSameAs,
+      ...(input.year > 0 ? { datePublished: String(input.year) } : {}),
+      ...(input.journal
+        ? {
+            isPartOf: {
+              "@type": "Periodical",
+              name: input.journal,
+            },
+          }
+        : {}),
+      ...(input.paperAuthors && input.paperAuthors.length > 0
+        ? {
+            author: input.paperAuthors.slice(0, 10).map((name) => ({
+              "@type": "Person",
+              name,
+            })),
+          }
+        : {}),
     },
   };
 }
@@ -343,6 +433,7 @@ export function checkQaJsonLd(input: {
   journal: string;
   year: number;
   sourceUrl: string;
+  dateCreated?: string | undefined;
   answers?: readonly {
     id: number;
     author: string;
@@ -360,6 +451,8 @@ export function checkQaJsonLd(input: {
       "@type": "Question",
       name: input.question,
       text: truncateText(input.text, 500),
+      ...(input.dateCreated ? { dateCreated: input.dateCreated } : {}),
+      author: { "@id": `${SITE_URL}/#organization` },
       answerCount: answers.length,
       about: {
         "@type": "ScholarlyArticle",
@@ -370,7 +463,7 @@ export function checkQaJsonLd(input: {
           value: input.doi,
         },
         sameAs: input.sourceUrl,
-        datePublished: String(input.year),
+        ...(input.year > 0 ? { datePublished: String(input.year) } : {}),
         isPartOf: {
           "@type": "Periodical",
           name: input.journal,
@@ -435,6 +528,15 @@ export function recordPostingJsonLd(input: {
   doi: string;
   imageUrl: string;
   score?: number | undefined;
+  paperTitle?: string | undefined;
+  journal?: string | undefined;
+  year?: number | undefined;
+  comments?: readonly {
+    id: number;
+    author: string;
+    body: string;
+    created: number;
+  }[] | undefined;
 }): JsonLdNode {
   return {
     "@context": "https://schema.org",
@@ -454,12 +556,32 @@ export function recordPostingJsonLd(input: {
     publisher: { "@id": `${SITE_URL}/#organization` },
     about: {
       "@type": "ScholarlyArticle",
+      ...(input.paperTitle ? { name: input.paperTitle } : {}),
       identifier: {
         "@type": "PropertyValue",
         propertyID: "DOI",
         value: input.doi,
       },
+      ...(/^10\.\d{4,9}\//i.test(input.doi)
+        ? { sameAs: `https://doi.org/${input.doi}` }
+        : {}),
+      ...(input.year && input.year > 0 ? { datePublished: String(input.year) } : {}),
+      ...(input.journal
+        ? { isPartOf: { "@type": "Periodical", name: input.journal } }
+        : {}),
     },
+    ...(input.comments && input.comments.length > 0
+      ? {
+          commentCount: input.comments.length,
+          comment: input.comments.slice(0, 20).map((c) => ({
+            "@type": "Comment",
+            url: `${absoluteUrl(input.path)}#comment-${c.id}`,
+            text: truncateText(c.body, 500),
+            dateCreated: new Date(c.created).toISOString(),
+            author: { "@type": "Person", name: c.author },
+          })),
+        }
+      : {}),
     ...(typeof input.score === "number"
       ? {
           interactionStatistic: {
@@ -496,6 +618,194 @@ export function profilePageJsonLd(input: {
   };
 }
 
+function compactShortCitation(shortCitation?: string | null): string {
+  if (!shortCitation) return "";
+  return shortCitation
+    .replace(/\s+et\s+al\.?/i, "")
+    .replace(/[()]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function leadingPaperTag(paperTitle: string): string {
+  const clean = paperTitle
+    .replace(/^(?:RETRACTED|CORRIGENDUM|ERRATUM|WITHDRAWN):\s*/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const colonIdx = clean.indexOf(":");
+  if (colonIdx >= 4 && colonIdx <= 26) {
+    return clean.slice(0, colonIdx).trim();
+  }
+  return truncateText(clean, 28);
+}
+
+export function paperSeoTitle(input: {
+  paperTitle: string;
+  shortCitation?: string | null | undefined;
+  journal?: string | undefined;
+  year?: number | undefined;
+  caseCount?: number | undefined;
+  observationCount?: number | undefined;
+  passedCount?: number | undefined;
+  retracted?: boolean | undefined;
+  corrected?: boolean | undefined;
+  findingHeadline?: string | undefined;
+}): string {
+  const cleanTitle = input.paperTitle
+    .replace(/^(?:RETRACTED|WITHDRAWN):\s*/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const caseCount = input.caseCount ?? 0;
+  const obsCount = input.observationCount ?? 0;
+  const passedCount = input.passedCount ?? 0;
+
+  let suffix = "Paper record";
+  if (input.retracted) {
+    suffix = caseCount > 0 ? "Retracted · Evidence review" : "Retracted paper";
+  } else if (input.corrected) {
+    suffix = caseCount > 0 ? "Corrected · Finding check" : "Correction recorded";
+  } else if (caseCount > 1) {
+    suffix = `${caseCount} findings checked`;
+  } else if (caseCount === 1) {
+    const hook = input.findingHeadline
+      ? truncateText(input.findingHeadline, 34)
+      : "Finding & calculation check";
+    suffix = hook;
+  } else if (obsCount > 0) {
+    suffix =
+      obsCount === 1
+        ? "Statistical observation"
+        : `${obsCount} statistical observations`;
+  } else if (passedCount > 0) {
+    suffix = `${passedCount} compatibility ${passedCount === 1 ? "check" : "checks"} passed`;
+  }
+
+  const maxTitleLen = Math.max(26, Math.min(48, 70 - suffix.length - 3));
+  const shortPaper = truncateText(cleanTitle, maxTitleLen);
+  return `${shortPaper} · ${suffix}`;
+}
+
+export function paperSeoDescription(input: {
+  paperTitle: string;
+  doi: string;
+  journal?: string | undefined;
+  year?: number | undefined;
+  shortCitation?: string | null | undefined;
+  retracted?: boolean | undefined;
+  corrected?: boolean | undefined;
+  caseCount?: number | undefined;
+  findingSummary?: string | undefined;
+  observationLocation?: string | undefined;
+  observationText?: string | undefined;
+  observationCount?: number | undefined;
+  passedCount?: number | undefined;
+}): string {
+  const shortJournal = input.journal ? truncateText(input.journal, 26) : "";
+  const citationParts = [
+    shortJournal,
+    input.year && input.year > 0 ? String(input.year) : "",
+    input.doi ? `DOI ${input.doi}` : "",
+  ].filter(Boolean);
+  let citation = citationParts.length ? `(${citationParts.join(", ")})` : "";
+  if (citation.length > 68 && input.doi) {
+    citation = `(DOI ${input.doi})`;
+  }
+
+  let lead = "";
+  const statusTag = input.retracted
+    ? "Retracted: "
+    : input.corrected
+      ? "Corrected: "
+      : "";
+
+  if (input.observationText) {
+    const countPrefix =
+      input.observationCount && input.observationCount > 1
+        ? `${input.observationCount} checks. `
+        : "";
+    const loc = input.observationLocation
+      ? input.observationLocation.split(" · ")[0] + ": "
+      : "";
+    lead = `${countPrefix}${loc}${input.observationText}`;
+  } else if (input.findingSummary) {
+    const countPrefix =
+      input.caseCount && input.caseCount > 1
+        ? `${input.caseCount} findings: `
+        : "";
+    lead = `${statusTag}${countPrefix}${input.findingSummary}`;
+  } else if (input.passedCount && input.passedCount > 0) {
+    lead = `${input.passedCount} compatibility ${input.passedCount === 1 ? "check" : "checks"} passed in this paper with no discrepancies flagged.`;
+  } else {
+    lead = `${statusTag}Post-publication check and evidence record for ${truncateText(input.paperTitle, 64)}.`;
+  }
+
+  if (!citation) return truncateText(lead, 160);
+  const leadBudget = Math.max(48, 160 - citation.length - 1);
+  const trimmedLead = truncateText(lead, leadBudget);
+  const sep = /[.!?…]$/.test(trimmedLead) ? " " : ". ";
+  if (trimmedLead.length + sep.length + citation.length <= 160) {
+    return `${trimmedLead}${sep}${citation}`;
+  }
+  return `${truncateText(lead, Math.max(40, 160 - citation.length - 2))} ${citation}`;
+}
+
+export function caseSeoTitle(input: {
+  headline: string;
+  paperTitle: string;
+  shortCitation?: string | null | undefined;
+  journal?: string | undefined;
+  year?: number | undefined;
+  statusTag?: string | undefined;
+}): string {
+  const cleanHeadline = input.headline.replace(/\s+/g, " ").trim();
+  const compactAuthor = compactShortCitation(input.shortCitation);
+  const paperPrefix = leadingPaperTag(input.paperTitle);
+  const shortJournal = input.journal ? truncateText(input.journal, 24) : "";
+
+  const headlineLower = cleanHeadline.toLowerCase();
+  const prefixAlreadyInHeadline =
+    paperPrefix.length > 0 && headlineLower.includes(paperPrefix.toLowerCase());
+  const authorAlreadyInHeadline =
+    compactAuthor.length > 0 &&
+    headlineLower.includes(compactAuthor.split(" ")[0]?.toLowerCase() ?? "");
+
+  let paperRef = "";
+  if (compactAuthor && !authorAlreadyInHeadline) {
+    if (
+      !prefixAlreadyInHeadline &&
+      paperPrefix.length <= 18 &&
+      !paperPrefix.endsWith("…") &&
+      paperPrefix.length + compactAuthor.length + 3 <= 34
+    ) {
+      paperRef = `${paperPrefix} (${compactAuthor})`;
+    } else if (shortJournal && compactAuthor.length + shortJournal.length + 2 <= 34) {
+      paperRef = `${compactAuthor}, ${shortJournal}`;
+    } else {
+      paperRef = truncateText(compactAuthor, 32);
+    }
+  } else if (!prefixAlreadyInHeadline && paperPrefix) {
+    const withYear =
+      input.year && input.year > 0
+        ? `${paperPrefix} (${input.year})`
+        : paperPrefix;
+    paperRef = truncateText(withYear, 32);
+  } else if (shortJournal) {
+    const withYear =
+      input.year && input.year > 0
+        ? `${shortJournal}, ${input.year}`
+        : shortJournal;
+    paperRef = truncateText(withYear, 32);
+  }
+
+  const prefix = input.statusTag ? `${input.statusTag}: ` : "";
+  if (!paperRef) {
+    return truncateText(`${prefix}${cleanHeadline}`, 72);
+  }
+  const suffix = ` · ${paperRef}`;
+  const headlineBudget = Math.max(28, 74 - suffix.length - prefix.length);
+  return `${prefix}${truncateText(cleanHeadline, headlineBudget)}${suffix}`;
+}
+
 export function checkSeoTitle(c: {
   title: string;
   journal: string;
@@ -530,19 +840,27 @@ export function caseSeoDescription(c: {
   location: string;
   summary: string;
   question: string;
+  lead?: string | undefined;
 }): string {
-  const shortJournal = truncateText(c.journal, 32);
+  const shortJournal = truncateText(c.journal, 26);
   const citationParts = [
     shortJournal,
     c.year > 0 ? String(c.year) : "",
     c.doi ? `DOI ${c.doi}` : "",
   ].filter(Boolean);
-  const citation = citationParts.length ? `(${citationParts.join(", ")})` : "";
-  const titleBudget = Math.max(24, Math.min(52, 128 - citation.length));
-  const shortPaper = truncateText(c.paperTitle, titleBudget);
-  const detail = c.summary || c.question || c.location;
-  return truncateText(
-    `${shortPaper}${citation ? " " + citation : ""}. ${detail}`,
-    160,
-  );
+  let citation = citationParts.length ? `(${citationParts.join(", ")})` : "";
+  if (citation.length > 68 && c.doi) {
+    citation = `(DOI ${c.doi})`;
+  }
+  const detail = (c.lead || c.summary || c.question || c.location || c.paperTitle)
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!citation) return truncateText(detail, 160);
+  const detailBudget = Math.max(44, 160 - citation.length - 1);
+  const trimmed = truncateText(detail, detailBudget);
+  const sep = /[.!?…]$/.test(trimmed) ? " " : ". ";
+  if (trimmed.length + sep.length + citation.length <= 160) {
+    return `${trimmed}${sep}${citation}`;
+  }
+  return `${truncateText(detail, Math.max(36, 160 - citation.length - 2))} ${citation}`;
 }

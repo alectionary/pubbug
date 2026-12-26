@@ -219,7 +219,7 @@ function countDingbatsGlyphs(
   return glyphCount;
 }
 
-function extractLayoutLines(
+export function extractLayoutLines(
   page: PdfJsDist.PDFPageProxy,
   content: Awaited<ReturnType<PdfJsDist.PDFPageProxy["getTextContent"]>>,
 ): PdfLineInfo[] {
@@ -272,12 +272,12 @@ function extractLayoutLines(
     }
   }
 
-  // On predominantly horizontal pages (including landscape tables with rotated
-  // portrait-margin page numbers), keep rotated margin page numbers out of
-  // horizontal Y-buckets so they never splice into table data rows.
-  const mostlyHorizontal =
-    horizontalSpans.length > 0 && horizontalSpans.length >= rotatedSpans.length * 3;
-  const spans = mostlyHorizontal ? horizontalSpans : [...horizontalSpans, ...rotatedSpans];
+  const [pageLeft = 0, , pageRight = 0] = page.view;
+  const edge = (pageRight - pageLeft) * 0.05;
+  const spans = [...horizontalSpans, ...rotatedSpans.filter((span) =>
+    !horizontalSpans.length || !/^\d{1,4}$/.test(span.str.trim()) ||
+    (span.x > pageLeft + edge && span.x < pageRight - edge)
+  )];
 
   if (spans.length === 0) return [];
 
@@ -291,6 +291,7 @@ function extractLayoutLines(
     let target: { y: number; fontSize: number; items: PositionedSpan[] } | undefined;
     let bestDist = Number.POSITIVE_INFINITY;
     for (const bucket of buckets) {
+      if (bucket.items[0]?.rotated !== span.rotated) continue;
       const tol = Math.max(2.5, Math.min(bucket.fontSize, span.fontSize) * 0.45);
       const dist = Math.abs(span.y - bucket.y);
       if (dist <= tol && dist < bestDist) {
@@ -312,6 +313,7 @@ function extractLayoutLines(
     let target: { y: number; fontSize: number; items: PositionedSpan[] } | undefined;
     let bestDist = Number.POSITIVE_INFINITY;
     for (const bucket of buckets) {
+      if (bucket.items[0]?.rotated !== span.rotated) continue;
       const refSize = Math.max(bucket.fontSize, span.fontSize);
       const dy = span.y - bucket.y;
       const lowerTol = Math.max(2.5, Math.min(bucket.fontSize, span.fontSize) * 0.45);

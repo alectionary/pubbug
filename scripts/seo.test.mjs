@@ -9,12 +9,15 @@ const {
   buildMetadata,
   breadcrumbJsonLd,
   caseSeoDescription,
+  caseSeoTitle,
   checkQaJsonLd,
   checkSeoDescription,
   checkSeoTitle,
   collectionListJsonLd,
   findingReportJsonLd,
   organizationAndWebsiteJsonLd,
+  paperSeoDescription,
+  paperSeoTitle,
   profilePageJsonLd,
   recordPostingJsonLd,
   scholarlyPaperJsonLd,
@@ -26,6 +29,7 @@ const robotsRoute = require("../src/app/robots.txt/route.ts");
 const sitemap = require("../src/app/sitemap.ts").default;
 const { calculators } = require("../src/lib/tools.ts");
 const { unifiedCases } = require("../src/lib/ledger.ts");
+const { observationCatalog } = require("../src/lib/paper-observations.ts");
 const checks = require("../data/checks.json");
 
 const appRoot = path.resolve(import.meta.dirname, "..", "src", "app");
@@ -89,9 +93,18 @@ test("buildMetadata outputs canonical, RSS alternate, Open Graph, and Twitter ta
   assert.equal(meta.openGraph?.url, `${SITE_URL}/tools/grim-test`);
   assert.equal(meta.twitter?.card, "summary_large_image");
   assert.ok((meta.description ?? "").length <= 160);
+
+  const canonicalized = buildMetadata({
+    title: "Weekly review",
+    description: "Check summary",
+    path: "/weekly/example",
+    canonical: "/cases/example",
+  });
+  assert.equal(canonicalized.alternates?.canonical, `${SITE_URL}/cases/example`);
+  assert.equal(canonicalized.openGraph?.url, `${SITE_URL}/cases/example`);
 });
 
-test("check and case SEO descriptions preserve DOI and stay within 160 chars", () => {
+test("check, case, and paper SEO titles and descriptions stay concise, clear, and preserve DOIs", () => {
   for (const check of checks) {
     const title = checkSeoTitle(check);
     const desc = checkSeoDescription(check);
@@ -104,6 +117,61 @@ test("check and case SEO descriptions preserve DOI and stay within 160 chars", (
     const desc = caseSeoDescription(item);
     assert.ok(desc.includes(item.doi), item.slug);
     assert.ok(desc.length <= 160, `${item.slug} desc length ${desc.length}`);
+
+    const shortCitation = item.works.find((w) => w.shortCitation)?.shortCitation;
+    const cTitle = caseSeoTitle({
+      headline: item.title,
+      paperTitle: item.paperTitle,
+      shortCitation,
+      journal: item.journal,
+      year: item.year,
+      statusTag: item.status === "retracted" ? "Retracted" : item.corrected ? "Corrected" : undefined,
+    });
+    assert.ok(cTitle.length <= 80, `${item.slug} caseSeoTitle length ${cTitle.length}: ${cTitle}`);
+
+    const pTitle = paperSeoTitle({
+      paperTitle: item.paperTitle,
+      shortCitation,
+      journal: item.journal,
+      year: item.year,
+      caseCount: 1,
+      retracted: item.status === "retracted",
+      corrected: item.corrected,
+      findingHeadline: item.title,
+    });
+    assert.ok(pTitle.length <= 82, `${item.slug} paperSeoTitle length ${pTitle.length}: ${pTitle}`);
+
+    const pDesc = paperSeoDescription({
+      paperTitle: item.paperTitle,
+      doi: item.doi,
+      journal: item.journal,
+      year: item.year,
+      caseCount: 1,
+      findingSummary: item.summary,
+    });
+    assert.ok(pDesc.includes(item.doi), `${item.slug} paperSeoDescription missing DOI`);
+    assert.ok(pDesc.length <= 160, `${item.slug} paperSeoDescription length ${pDesc.length}`);
+  }
+  for (const paper of observationCatalog().papers) {
+    const pTitle = paperSeoTitle({
+      paperTitle: paper.title,
+      journal: paper.journal,
+      year: paper.year,
+      observationCount: paper.notes.length,
+    });
+    assert.ok(pTitle.length <= 82, `${paper.doi} observed title length ${pTitle.length}`);
+    assert.match(pTitle, /statistical observation/i);
+    const pDesc = paperSeoDescription({
+      paperTitle: paper.title,
+      doi: paper.doi,
+      journal: paper.journal,
+      year: paper.year,
+      observationCount: paper.notes.length,
+      observationLocation: paper.notes[0]?.location,
+      observationText: paper.notes[0]?.text,
+    });
+    assert.ok(pDesc.includes(paper.doi), `${paper.doi} observed desc missing DOI`);
+    assert.ok(pDesc.length <= 160, `${paper.doi} observed desc length ${pDesc.length}`);
   }
 });
 
@@ -182,30 +250,42 @@ test("JSON-LD builders produce valid schema.org payloads and escape HTML tags", 
   assert.equal(truncateText("short text", 20), "short text");
 });
 
-test("robots.txt allows pages, OG cards, and AI search crawlers while blocking private routes", async () => {
+test("robots.txt allows pages, OG cards, and AI search crawlers while blocking private and crawl-trap routes", async () => {
   const res = robotsRoute.GET();
   assert.equal(res.status, 200);
   const text = await res.text();
   assert.match(text, /Sitemap: https:\/\/pubbug\.org\/sitemap\.xml/);
+  assert.doesNotMatch(text, /Sitemap: https:\/\/pubbug\.org\/library-sitemap\.xml/);
   assert.match(text, /Host: https:\/\/pubbug\.org/);
   assert.match(text, /Allow: \//);
   assert.match(text, /Allow: \/api\/og\//);
   assert.match(text, /Disallow: \/me/);
   assert.match(text, /Disallow: \/review/);
+  assert.match(text, /Disallow: \/assessments/);
   assert.match(text, /Disallow: \/api\/account/);
+  assert.match(text, /Disallow: \/api\/library/);
 });
 
-test("sitemap.ts emits DDD canonical /cases URLs and DOIs without redirecting or private URLs", async () => {
+test("sitemap.ts emits DDD canonical /cases URLs, finding DOIs with lastmod, and excludes non-HTML or redirecting URLs", async () => {
   const prevUrl = process.env.PUBBUG_STORE_URL;
   delete process.env.PUBBUG_STORE_URL;
   try {
     const entries = await sitemap();
-    const urls = new Set(entries.map((e) => e.url));
-    assert.equal(urls.size, entries.length, "sitemap URLs must be unique");
-    assert.equal(urls.has(`${SITE_URL}/weekly`), false, "redirecting /weekly must not be in sitemap");
-    assert.equal(urls.has(`${SITE_URL}/me`), false, "private /me must not be in sitemap");
-    assert.equal(urls.has(`${SITE_URL}/review`), false, "noindex /review must not be in sitemap");
-    for (const url of urls) {
+    const byUrl = new Map(entries.map((e) => [e.url, e]));
+    assert.equal(byUrl.size, entries.length, "sitemap URLs must be unique");
+    for (const excluded of [
+      "/weekly",
+      "/me",
+      "/review",
+      "/llms.txt",
+      "/agent",
+      "/research.txt",
+      "/join.txt",
+      "/openapi.json",
+    ]) {
+      assert.equal(byUrl.has(`${SITE_URL}${excluded}`), false, `excluded URL in sitemap: ${excluded}`);
+    }
+    for (const url of byUrl.keys()) {
       assert.equal(url.startsWith(`${SITE_URL}/bug/`), false, `redirecting /bug/ in sitemap: ${url}`);
       assert.equal(url.startsWith(`${SITE_URL}/pcve/`), false, `redirecting /pcve/ in sitemap: ${url}`);
       assert.equal(url.startsWith(`${SITE_URL}/checks/`), false, `redirecting /checks/ in sitemap: ${url}`);
@@ -215,6 +295,9 @@ test("sitemap.ts emits DDD canonical /cases URLs and DOIs without redirecting or
       "/",
       "/audit",
       "/cases",
+      "/observations",
+      "/literature",
+      "/@bunsen",
       "/tools",
       "/tools/source-data-checker",
       "/studio",
@@ -225,19 +308,33 @@ test("sitemap.ts emits DDD canonical /cases URLs and DOIs without redirecting or
       "/agents",
       "/moderation",
     ]) {
-      assert.equal(urls.has(SITE_URL + required), true, `missing ${required} in sitemap`);
+      assert.equal(byUrl.has(SITE_URL + required), true, `missing ${required} in sitemap`);
     }
     for (const calc of calculators) {
-      assert.equal(urls.has(`${SITE_URL}/tools/${calc.slug}`), true, calc.slug);
+      assert.equal(byUrl.has(`${SITE_URL}/tools/${calc.slug}`), true, calc.slug);
     }
     for (const item of unifiedCases(null)) {
       assert.equal(item.canonicalPath.startsWith("/cases/"), true, item.canonicalPath);
-      assert.equal(urls.has(SITE_URL + item.canonicalPath), true, item.canonicalPath);
-      assert.equal(
-        urls.has(`${SITE_URL}/paper/${encodeURIComponent(item.doi)}`),
-        true,
-        `missing paper dossier for DOI ${item.doi}`,
-      );
+      const caseEntry = byUrl.get(SITE_URL + item.canonicalPath);
+      assert.ok(caseEntry, item.canonicalPath);
+      if (item.publishedAt) {
+        assert.ok(caseEntry.lastModified instanceof Date, `missing lastModified for ${item.canonicalPath}`);
+      }
+      const paperEntry = byUrl.get(`${SITE_URL}/paper/${encodeURIComponent(item.doi)}`);
+      assert.ok(paperEntry, `missing paper dossier for DOI ${item.doi}`);
+      for (const work of item.works) {
+        if (work.doi) {
+          assert.ok(
+            byUrl.has(`${SITE_URL}/paper/${encodeURIComponent(work.doi)}`),
+            `missing companion work DOI ${work.doi}`,
+          );
+        }
+      }
+    }
+    for (const paper of observationCatalog().papers) {
+      const obsEntry = byUrl.get(`${SITE_URL}/paper/${encodeURIComponent(paper.doi)}`);
+      assert.ok(obsEntry, `missing observed paper DOI ${paper.doi}`);
+      assert.ok(obsEntry.lastModified instanceof Date, `missing lastModified for observed DOI ${paper.doi}`);
     }
   } finally {
     if (prevUrl !== undefined) process.env.PUBBUG_STORE_URL = prevUrl;

@@ -17,7 +17,6 @@ export function CommunityCheck({ task, reviews, pair, pairLabel, focus, resume }
 }) {
   const [error, setError] = useState(false);
   const target = "/cases/" + encodeURIComponent(task.key);
-  const anchor = task.kind === "checks" ? "#evidence" : "#review";
   function prepare() {
     try {
       const notes = reviews?.map(({ imported, provider, mode, summary, evidence, limitations }) =>
@@ -34,7 +33,7 @@ export function CommunityCheck({ task, reviews, pair, pairLabel, focus, resume }
       <h2>{task.question}</h2>
       <a href={"https://doi.org/" + task.doi} target="_blank" rel="noreferrer">Original paper ↗</a>
       {task.workbook && <> · <a href={task.workbook}>Source workbook</a></>}
-      {" · "}<a href={target + anchor}>Check by hand</a>
+      {" · "}<a href={target + "#verify"}>Check by hand</a>
       <p>{reviews
         ? "Check the source before deciding. Only the public question goes into an invitation."
         : "Load the paper or paste the relevant passage with its DOI. The question will be ready for your agent. Choose Companion setup to connect Codex, Claude Code, Gemini CLI, Grok Build, or Antigravity. Nothing runs automatically."}</p>
@@ -62,9 +61,9 @@ export function PrivateNotes({ taskKey }: { taskKey: string }) {
     }, 0);
     return () => clearTimeout(timer);
   }, [taskKey]);
-  if (!notes.length) return <div id="studio-notes" />;
+  if (!notes.length) return null;
   return (
-    <aside id="studio-notes" className="check-call studio-check">
+    <aside className="check-call studio-check">
       <strong>Private Studio notes · {notes.length}</strong>
       <p>Compare the accounts with the original. Write your own conclusion below and name any agents you used. These notes stay in this tab.</p>
       <div className="check-notes">

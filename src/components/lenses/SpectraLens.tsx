@@ -305,7 +305,7 @@ export function SpectraLens({
 
           {comparison && (
             <>
-              <div className="stats-strip">
+              <div className="stats-strip spectra-stats">
                 <div
                   className={
                     siblingBaseline
@@ -405,6 +405,23 @@ export function SpectraLens({
               </div>
 
               <div className="lens-stage">
+                <div className="spectrum-labels">
+                  {view === "residual" ? (
+                    <span data-curve="residual">
+                      A minus aligned B · Largest absolute difference {yBounds.maxAbsRes.toExponential(2)} ({((yBounds.maxAbsRes / yBounds.span) * 100).toFixed(2)}% of span)
+                    </span>
+                  ) : view === "blink" ? (
+                    <>
+                      <span aria-current={!showB}>A · {comparison.curveA.label}</span>
+                      <span aria-current={showB} data-curve="b">Aligned B · {comparison.curveB.label}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Solid blue · {comparison.curveA.label}</span>
+                      <span data-curve="b">Dashed coral · {comparison.curveB.label} (aligned)</span>
+                    </>
+                  )}
+                </div>
                 <svg
                   viewBox={`0 0 ${width} ${height}`}
                   className="spectra-svg"
@@ -435,15 +452,6 @@ export function SpectraLens({
                         stroke="#ffc06e"
                         strokeWidth={2}
                       />
-                      <text
-                        x={pad}
-                        y={20}
-                        fill="#ffc06e"
-                        fontSize={12}
-                        fontFamily="monospace"
-                      >
-                        {`Residual (A − B_aligned) · max |res| = ${yBounds.maxAbsRes.toExponential(2)} (${((yBounds.maxAbsRes / yBounds.span) * 100).toFixed(2)}% of span)`}
-                      </text>
                     </>
                   ) : (
                     <>
@@ -480,19 +488,6 @@ export function SpectraLens({
                           strokeDasharray={view === "overlay" ? "6,3" : undefined}
                         />
                       )}
-                      <text
-                        x={pad}
-                        y={20}
-                        fill={view === "blink" && showB ? "#ff8c96" : "#aec6ff"}
-                        fontSize={12}
-                        fontFamily="monospace"
-                      >
-                        {view === "blink"
-                          ? showB
-                            ? `BLINK: Curve B aligned (${comparison.curveB.label})`
-                            : `BLINK: Curve A (${comparison.curveA.label})`
-                          : `Blue: ${comparison.curveA.label} · Coral dashed: ${comparison.curveB.label} aligned`}
-                      </text>
                     </>
                   )}
                 </svg>

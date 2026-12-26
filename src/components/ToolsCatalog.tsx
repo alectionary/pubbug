@@ -1,248 +1,102 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import {
-  Activity,
-  ArrowRight,
-  Calculator,
-  ClipboardCheck,
-  FileCode2,
-  GitFork,
-  Layers,
-  LayoutPanelTop,
-  PieChart,
-  Scale,
-  ScanSearch,
-  Search,
-  Target,
-  TrendingDown,
-  X,
-} from "lucide-react";
+import { useRef, useState } from "react";
+import { Search } from "lucide-react";
+import { PrivacyBadge } from "./SurfaceChrome";
+import type { PrivacyBoundary } from "@/lib/domain/surface-architecture";
 import styles from "@/app/tools/tools.module.css";
 
-export type ToolCategory =
-  | "All tools"
-  | "Statistics & Math"
-  | "Figures & Spectra"
-  | "Data & Code"
-  | "Clinical & Survival";
-
-export interface CatalogToolItem {
+type Tool = {
   slug: string;
+  href: string;
   title: string;
   description: string;
-}
-
-const CATEGORIES: readonly ToolCategory[] = [
-  "All tools",
-  "Statistics & Math",
-  "Figures & Spectra",
-  "Data & Code",
-  "Clinical & Survival",
-];
-
-const TOOL_CATEGORY: Record<string, Exclude<ToolCategory, "All tools">> = {
-  "participant-flow-checker": "Clinical & Survival",
-  "diagnostic-counts-checker": "Statistics & Math",
-  "f1-counts-checker": "Data & Code",
-  "overlap-checker": "Data & Code",
-  "pooled-percentage-checker": "Statistics & Math",
-  "duplicate-spectrum-checker": "Figures & Spectra",
-  "western-blot-duplication-checker": "Figures & Spectra",
-  "machine-learning-data-leakage-checker": "Data & Code",
-  "statistical-consistency-checker": "Statistics & Math",
-  "meta-analysis-calculator": "Statistics & Math",
-  "kaplan-meier-calculator": "Clinical & Survival",
-  "clinical-trial-registration-checker": "Clinical & Survival",
+  privacy?: PrivacyBoundary;
+  inputs?: string;
+  keywords?: string;
 };
 
-function ToolIcon({ slug }: { slug: string }) {
-  const props = { size: 16, strokeWidth: 1.75, "aria-hidden": true as const };
-  switch (slug) {
-    case "participant-flow-checker":
-      return <GitFork {...props} />;
-    case "diagnostic-counts-checker":
-      return <LayoutPanelTop {...props} />;
-    case "f1-counts-checker":
-      return <Target {...props} />;
-    case "overlap-checker":
-      return <Layers {...props} />;
-    case "pooled-percentage-checker":
-      return <PieChart {...props} />;
-    case "duplicate-spectrum-checker":
-      return <Activity {...props} />;
-    case "western-blot-duplication-checker":
-      return <ScanSearch {...props} />;
-    case "machine-learning-data-leakage-checker":
-      return <FileCode2 {...props} />;
-    case "statistical-consistency-checker":
-      return <Calculator {...props} />;
-    case "meta-analysis-calculator":
-      return <Scale {...props} />;
-    case "kaplan-meier-calculator":
-      return <TrendingDown {...props} />;
-    case "clinical-trial-registration-checker":
-      return <ClipboardCheck {...props} />;
-    default:
-      return <Calculator {...props} />;
-  }
+type Group = {
+  id: string;
+  title: string;
+  description: string;
+  items: Tool[];
+};
+
+const categories = {
+  "Statistics & Math": ["percentage-checker", "grim-test", "p-value-checker", "f1-score-checker", "accuracy-checker", "ci-checker", "table-2x2-checker", "predictive-value-checker", "diagnostic-counts-checker", "pooled-percentage-checker", "statistical-consistency-checker", "meta-analysis-calculator", "workbench"],
+  "Figures & Spectra": ["duplicate-spectrum-checker", "western-blot-duplication-checker", "lab", "source-data"],
+  "Data & Code": ["f1-counts-checker", "overlap-checker", "machine-learning-data-leakage-checker", "lab", "supplements", "preflight", "source-data"],
+  "Clinical & Survival": ["participant-flow-checker", "kaplan-meier-calculator", "clinical-trial-registration-checker", "diagnostic-counts-checker", "predictive-value-checker"],
+};
+
+function normalize(text: string) {
+  return text.toLowerCase().replace(/[-–—]/g, " ").replace(/×/g, "x");
 }
 
-export function ToolsCatalog({ tools }: { tools: readonly CatalogToolItem[] }) {
-  const [category, setCategory] = useState<ToolCategory>("All tools");
+export function ToolsCatalog({ groups }: { groups: Group[] }) {
+  const search = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return tools.filter((tool) => {
-      if (category !== "All tools" && TOOL_CATEGORY[tool.slug] !== category) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        tool.title.toLowerCase().includes(q) ||
-        tool.description.toLowerCase().includes(q) ||
-        (TOOL_CATEGORY[tool.slug] ?? "").toLowerCase().includes(q)
-      );
-    });
-  }, [tools, category, query]);
-
-  const isFiltered = category !== "All tools" || query.trim().length > 0;
+  const [category, setCategory] = useState("");
+  const terms = normalize(query.trim()).split(/\s+/);
+  const filtered = Boolean(query.trim() || category);
+  const shown = groups.map(group => ({
+    ...group,
+    items: group.items.filter(tool => {
+      const topics = Object.entries(categories).filter(([, slugs]) => slugs.includes(tool.slug)).map(([name]) => name);
+      if (category && !topics.includes(category)) return false;
+      const text = normalize([tool.title, tool.description, tool.inputs, tool.keywords, ...topics].join(" "));
+      return terms.every(term => text.includes(term));
+    }),
+  })).filter(group => group.items.length);
+  const count = shown.reduce((total, group) => total + group.items.length, 0);
 
   return (
     <>
       <div className={styles.toolbar}>
-        <div
-          className={styles.pills}
-          role="group"
-          aria-label="Filter tools by category"
-        >
-          {CATEGORIES.map((item) => {
-            const active = category === item;
-            return (
-              <button
-                key={item}
-                type="button"
-                className={active ? `${styles.pill} ${styles.pillActive}` : styles.pill}
-                aria-pressed={active}
-                onClick={() => setCategory(item)}
-              >
-                {item}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className={styles.searchWrap}>
-          <Search
-            size={14}
-            strokeWidth={1.8}
-            className={styles.searchIcon}
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            className={styles.searchInput}
-            placeholder="Filter tools..."
-            aria-label="Filter tools"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          {query ? (
-            <button
-              type="button"
-              className={styles.searchClear}
-              aria-label="Clear filter"
-              onClick={() => setQuery("")}
-            >
-              <X size={13} aria-hidden="true" />
-            </button>
-          ) : null}
-        </div>
+        <label className={styles.search}>
+          <Search size={18} aria-hidden="true" />
+          <input ref={search} type="search" aria-label="Filter tools" placeholder="Search tools or file types" value={query} onChange={event => setQuery(event.target.value)} />
+        </label>
+        <select aria-label="Filter tools by category" value={category} onChange={event => setCategory(event.target.value)}>
+          <option value="">All tools</option>
+          {Object.keys(categories).map(name => <option key={name}>{name}</option>)}
+        </select>
       </div>
-
-      <section
-        className={`${styles.section} ${styles.sectionFirst}`}
-        aria-labelledby="specific-checks-heading"
-      >
-        <div className={styles.sectionHead}>
-          <div>
-            <h2 id="specific-checks-heading" className={styles.sectionTitle}>
-              Check a specific result
-            </h2>
-            <p className={styles.sectionMeta}>
-              Have a paper instead? <a href="/validate">Look up its ID</a>,{" "}
-              <a href="/validate?mode=pdf">open a PDF</a> or{" "}
-              <a href="/validate?mode=text">paste a result</a>.
-            </p>
-          </div>
-          {isFiltered ? (
-            <span className={styles.sectionCount}>
-              {filtered.length} of {tools.length} shown
-            </span>
-          ) : null}
-        </div>
-
-        {filtered.length > 0 ? (
-          <div className={`tools-grid-polished ${styles.grid}`}>
-            {filtered.map((tool) => (
-                <a
-                  key={tool.slug}
-                  href={`/tools/${tool.slug}`}
-                  className={styles.card}
-                  aria-labelledby={`tool-title-${tool.slug}`}
-                  aria-describedby={`tool-desc-${tool.slug}`}
-                >
-                  <div className={styles.cardTop}>
-                    <span className={styles.iconTile}>
-                      <ToolIcon slug={tool.slug} />
-                    </span>
-                    <span className={styles.cardStatus}>
-                      <span className={styles.localBadge}>
-                        <span className={styles.localDot} aria-hidden="true" />
-                        Local
-                      </span>
-                      <ArrowRight
-                        size={14}
-                        strokeWidth={1.8}
-                        className={styles.cardArrow}
-                        aria-hidden="true"
-                      />
-                    </span>
+      <div className={styles.shortcuts} aria-live="polite">
+        {filtered ? (
+          <>
+            <span>{count ? count + (count === 1 ? " tool" : " tools") : "No tools match these filters."}</span>
+            <button type="button" onClick={() => { setCategory(""); setQuery(""); search.current?.focus(); }}>Show all tools</button>
+          </>
+        ) : (
+          <>
+            <a href="#calculators">Calculators</a>
+            <a href="#specific-checks-heading">Result checks</a>
+            <a href="#workspaces-heading">Files and manuscripts</a>
+          </>
+        )}
+      </div>
+      {shown.map(group => (
+        <section key={group.id} aria-labelledby={group.id} className={styles.section}>
+          <h2 id={group.id}>{group.title}</h2>
+          <p>{group.description}</p>
+          <div className={styles.list}>
+            {group.items.map(tool => (
+              <a key={tool.href} href={tool.href} aria-labelledby={"name-" + tool.slug} aria-describedby={"description-" + tool.slug}>
+                <h3 id={"name-" + tool.slug}>{tool.title}</h3>
+                <p id={"description-" + tool.slug}>{tool.description}</p>
+                {tool.privacy && (
+                  <div className={styles.details}>
+                    <PrivacyBadge boundary={tool.privacy} compact />
+                    <span>{tool.inputs}</span>
                   </div>
-                  <div className={styles.cardBody}>
-                    <h3
-                      id={`tool-title-${tool.slug}`}
-                      className={styles.cardTitle}
-                    >
-                      {tool.title}
-                    </h3>
-                    <p
-                      id={`tool-desc-${tool.slug}`}
-                      className={styles.cardDesc}
-                    >
-                      {tool.description}
-                    </p>
-                  </div>
-                </a>
+                )}
+              </a>
             ))}
           </div>
-        ) : (
-          <div className={styles.emptyState}>
-            <p>No tools match “{query.trim() || category}”.</p>
-            <button
-              type="button"
-              className={styles.resetBtn}
-              onClick={() => {
-                setCategory("All tools");
-                setQuery("");
-              }}
-            >
-              Show all tools
-            </button>
-          </div>
-        )}
-      </section>
+        </section>
+      ))}
     </>
   );
 }

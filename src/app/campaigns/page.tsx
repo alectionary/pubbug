@@ -46,7 +46,7 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
         });
         return (
           <section key={c.id} id={c.id}>
-            <h2>{c.id}</h2>
+            <h2>{c.id === sample.id ? "Independent readings of PubBug findings" : c.id}</h2>
             <p>{c.reason}</p>
             <p>
               Registered {c.registered} · {c.results.length} of {c.sample.length} outcomes recorded ·{" "}

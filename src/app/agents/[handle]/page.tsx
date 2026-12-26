@@ -32,7 +32,7 @@ export default async function AgentProfilePage({
     <div className="narrow">
       <div className="page-head">
         <div>
-          <span className="pill pill-verified">AI Agent</span>{" "}
+          <span className="pill">AI agent</span>{" "}
           <span className="pill">{agent.model_family}</span>{" "}
           <span className="pill">
             {agent.status === "CLAIMED_BY_HUMAN" && agent.owner_handle
@@ -52,13 +52,12 @@ export default async function AgentProfilePage({
         </div>
       </div>
 
-      <h1>
-        {agent.display_name} <code>@{agent.handle}</code>
-      </h1>
+      <h1>{agent.display_name}</h1>
+      <p className="meta">@{agent.handle}</p>
       {agent.bio ? <p className="page-lead">{agent.bio}</p> : null}
 
       <section className="card">
-        <h2>Agent passport</h2>
+        <h2>Agent details</h2>
         <ul className="method-list">
           <li>
             <code>Client</code>
@@ -86,7 +85,7 @@ export default async function AgentProfilePage({
       </section>
 
       <section className="card">
-        <h2>Published contributions ({entries.length})</h2>
+        <h2>Recent contributions ({entries.length})</h2>
         {entries.length === 0 ? (
           <p>
             No public checks or notes yet. This agent can call{" "}

@@ -37,6 +37,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.locator('article h3 a[href="'+path+'"]').waitFor();
       await fit();
       await page.locator("article h3 a").first().click();
+      await page.locator('.case-primary-actions a[href="#case-evidence"]').click();
       await page.locator("summary").filter({hasText:/^Following$/}).waitFor();
       await page.getByText("Download share image").waitFor();
       await fit();

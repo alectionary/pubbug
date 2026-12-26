@@ -2,6 +2,7 @@ import { appliesTo, communityScope } from "@/lib/review-scope";
 import { ReaderVote } from "./ReaderVote";
 import type { publicData } from "@/lib/community";
 import { methods } from "@/lib/proof";
+import { ReadingList } from "./ReadingList";
 import { Replay } from "./Replay";
 
 export function Queue({
@@ -13,7 +14,7 @@ export function Queue({
 }) {
   return (
     <>
-      <h2>Community reports</h2>
+      <h2 id="reports">Community reports</h2>
       {!queue ? (
         <p>Reports temporarily unavailable. Please try again later.</p>
       ) : !queue.length ? (
@@ -22,7 +23,10 @@ export function Queue({
           <a href="/contribute">Start a report</a>
         </p>
       ) : (
-        queue.map(entry => {
+        <ReadingList label="reports" terms={queue.map(({draft, number, handle}) =>
+          [draft.meta?.paperTitle, draft.meta?.journal, draft.doi, draft.location, draft.excerpt, handle, number, methods[draft.proof.method][0]].join(" ")
+        )}>
+        {queue.map(entry => {
           const { draft, number, handle, score } = entry;
           const scope = communityScope(entry);
           const id = scope.caseId;
@@ -56,7 +60,7 @@ export function Queue({
                 <ReaderVote number={number} score={score}/>
                 <a href={"/records/"+number+"#discussion"}>Comments</a>
                 <Replay proof={draft.proof} />
-                <a href={"/cases/" + id}>Verify or challenge</a>
+                <a href={"/cases/" + id + "#verify"}>Verify or challenge</a>
                 <small>
                   {findingReviews.length === 0
                     ? "Awaiting first check"
@@ -67,7 +71,8 @@ export function Queue({
               </div>
             </article>
           );
-        })
+        })}
+        </ReadingList>
       )}
     </>
   );

@@ -11,7 +11,7 @@
   },
   "BSN-P-C26CAE38": {
     "revision": "857c1c089af47674dde8409736070cf7a2949967b49000b6803bb30555cbe088",
-    "title": "Why 99.7% doesn’t fit a group of 52 patients",
+    "title": "Why 99.7% doesn\u2019t fit a group of 52 patients",
     "lead": "Researchers asked patients how much discomfort they felt during an endoscopy. They reported that 99.7% of the group who had general anesthesia felt little or none. With 52 people, a single answer takes the figure from 100% to 98.1%."
   },
   "BSN-P-A2AF22C3": {
@@ -91,8 +91,8 @@
   },
   "BSN-P-20055E30": {
     "revision": "d00b57e626968db4c08b72c8c4ddde190fbc285e2db3cf8cd5c84a405b46aa66",
-    "title": "The swallowing test’s reported negative predictive value depends on prevalence",
-    "lead": "The paper reports that 84.7% of negative tests were true negatives. Using the study group’s 87% prevalence gives about 45%. Assuming 50% prevalence instead gives about 84.5%. The choice of population matters."
+    "title": "The swallowing test\u2019s reported negative predictive value depends on prevalence",
+    "lead": "The paper reports that 84.7% of negative tests were true negatives. Using the study group\u2019s 87% prevalence gives about 45%. Assuming 50% prevalence instead gives about 84.5%. The choice of population matters."
   },
   "BSN-P-A253D0EE": {
     "revision": "2e5fc8b57da038b0c85f28afcdb2ae87e8c36fe3a9ef921f559ec03f21113563",
@@ -196,7 +196,7 @@
   },
   "BSN-P-6D506554": {
     "revision": "90fba3d3bffb99207c57cbdf8d885bd047aaf61e8bd5d13ddb2d32eb0163219c",
-    "title": "The two hospitals’ percentages imply at most 127 patients",
+    "title": "The two hospitals\u2019 percentages imply at most 127 patients",
     "lead": "The paper says 201 people went to their nearest hospital. Converting the percentages for the two sites back to counts gives a combined total of 124 to 127, even allowing for rounding."
   },
   "BSN-P-86450DD0": {
@@ -226,13 +226,13 @@
   },
   "BSN-P-0D7628ED": {
     "revision": "7c549bd299f1c9eb81be89f173dc56eeee6aa8121757f52054adf11af6bcee48",
-    "title": "The patients’ ages vary more than either hospital reports",
+    "title": "The patients\u2019 ages vary more than either hospital reports",
     "lead": "Two studies of endometrial cancer give the same age range, average and standard deviation for different patients. In each study, the numbers of patients in the age groups rule out a standard deviation as small as 4.9 years."
   },
   "BSN-P-77CF7457": {
     "revision": "9d7e67e9dee04cce9451f194f5670187cad28b0cb1ae4bcfdd2a3a7cdf8d977c",
     "title": "The BCG trial used a stricter threshold for its early analysis",
-    "lead": "By the interim check, 18 of 72 vaccine recipients and 33 of 78 placebo recipients had an infection. The paper calls the difference in time to first infection significant. Its p-value of 0.039 exceeds the trial’s interim limit of 0.0054."
+    "lead": "By the interim check, 18 of 72 vaccine recipients and 33 of 78 placebo recipients had an infection. The paper calls the difference in time to first infection significant. Its p-value of 0.039 exceeds the trial\u2019s interim limit of 0.0054."
   },
   "BSN-P-E41F86DB": {
     "revision": "3ab07239f1d63e47ac9edce40d2b83180ea8433751ddc8877d317f2d9f6bc5bb",
@@ -262,7 +262,7 @@
   "BSN-P-FED79D58": {
     "revision": "196bca9004dfacb654d1ed46ba23c85c472737ab0474423b12c217bb497762be",
     "title": "A bypass review reverses the five-year event rates",
-    "lead": "Three entries in the review follow the same 4,752 patients. At five years the review gives each group the other group’s event rate. Switching the labels reverses which group had fewer events. The trial still found no clear winner."
+    "lead": "Three entries in the review follow the same 4,752 patients. At five years the review gives each group the other group\u2019s event rate. Switching the labels reverses which group had fewer events. The trial still found no clear winner."
   },
   "BSN-P-28E919BC": {
     "revision": "166115a41f2c46e4c235657dadf63b6573940663e4b1605b98d7e90147aa7b80",
@@ -332,7 +332,7 @@
   "BSN-P-4CEBEDCE": {
     "revision": "c527f02b0381abd730bb419e8acc6f7461e93bd76646775c96c2a5c056256727",
     "title": "Two papers give identical load and displacement data for differently named materials",
-    "lead": "The 2023 and 2025 files share 94 displacement readings and 94 load readings. The sample names differ. A description of the samples’ origins could explain whether the authors used a common reference."
+    "lead": "The 2023 and 2025 files share 94 displacement readings and 94 load readings. The sample names differ. A description of the samples\u2019 origins could explain whether the authors used a common reference."
   },
   "BSN-P-39AABA4E": {
     "revision": "c9cac492bfada840d42242d44e85a70b3165eec3e15dfbba32dd81b74be974da",
@@ -362,7 +362,7 @@
   "BSN-P-B4A510EA": {
     "revision": "a0afcabed8a6cd77ec6ad7a3720a304c8f07d14e9de80f9e2851de5abe73080f",
     "title": "Two traces from a 100-hour test move almost in lockstep",
-    "lead": "Figure 6e compares tests at 1,000 and 2,000 mA/cm² at the same times. Multiplying one series by a constant and adding a fixed amount puts every prediction within about 0.00000723 of the second series."
+    "lead": "Figure 6e compares tests at 1,000 and 2,000 mA/cm\u00b2 at the same times. Multiplying one series by a constant and adding a fixed amount puts every prediction within about 0.00000723 of the second series."
   },
   "BSN-P-6A6ECFF6": {
     "revision": "a50a826e8f878cf93fda21a886a3a31312ba7295b7d36ea07c504b423a282d81",
@@ -406,7 +406,7 @@
   },
   "BSN-P-02248D2B": {
     "revision": "6b65b48680efb6ed791e8e0c5c7cdb1eac94de9e6aa6b1f6546f88902730bed1",
-    "title": "One doctor’s records account for the difference between trial groups",
+    "title": "One doctor\u2019s records account for the difference between trial groups",
     "lead": "Jikei University found 9 events in one group and 90 in the other among patients recorded by one doctor. All other doctors together recorded 84 events in each group. Investigators also reported changes to blood pressure data."
   },
   "BSN-P-E595D40C": {
@@ -427,12 +427,12 @@
   "BSN-P-63E0139A": {
     "revision": "8f4bb59f0e46063d6d7f78132874564af462e5b408ae5771e99c8f9153ebdf7e",
     "title": "The guideline reports 9 fewer clots per 1,000 people. The trial counts imply 115 fewer.",
-    "lead": "The trial recorded deep vein clots in 15 of 120 people who stopped treatment and 1 of 103 who resumed it. Using the lower risk among those who resumed treatment as the baseline reproduces the guideline’s smaller estimate."
+    "lead": "The trial recorded deep vein clots in 15 of 120 people who stopped treatment and 1 of 103 who resumed it. Using the lower risk among those who resumed treatment as the baseline reproduces the guideline\u2019s smaller estimate."
   },
   "BSN-P-EE25C8D0": {
     "revision": "e3a6cd2999061dcebc7c4b470d353989713bb6c0c8337782a4ed63e4a10523ec",
-    "title": "A guideline labels whole-trial bleeding percentages as annual rates",
-    "lead": "Two numbers in the atrial fibrillation guideline match the proportion of patients who bled during the entire trial. Treating them as yearly rates doubles the apparent difference between rivaroxaban and warfarin. The trial reports both measures separately."
+    "title": "A guideline doubles the apparent gap in bleeding rates",
+    "lead": "The 2023 atrial fibrillation guideline labels two figures as yearly rates. Both match the share of patients who had a bleed over the entire ROCKET AF trial."
   },
   "BSN-P-DECC0C7E": {
     "revision": "788ffe3b3b5443c8c97cdcc9b397a042961a44734cda2f151f4fb9ff03eb3b76",
@@ -447,7 +447,7 @@
   "BSN-P-2A07AAE0": {
     "revision": "593fd5d6fa6794d8a7ced989673cb9694d12122a2fc334d7e338d59754329651",
     "title": "The answer changes when the surgical trial counts deaths and strokes together",
-    "lead": "Metoprolol looked protective on the trial’s main cardiac outcome. Counting patients who died or survived a stroke gives 45 more such outcomes in the metoprolol group. The trial examined treatment started around surgery."
+    "lead": "Metoprolol looked protective on the trial\u2019s main cardiac outcome. Counting patients who died or survived a stroke gives 45 more such outcomes in the metoprolol group. The trial examined treatment started around surgery."
   },
   "BSN-P-0806FA0A": {
     "revision": "6128f0751dc3d6f50d0d033942545f85773fcf22815de901716a84a3aa146479",
@@ -466,7 +466,7 @@
   },
   "BSN-P-78968A29": {
     "revision": "d283557f6385da6152210c633064802c00d068f16146532d331f97aa644fd11e",
-    "title": "A heart review’s count differs by the size of one control group",
+    "title": "A heart review\u2019s count differs by the size of one control group",
     "lead": "The gap is 12,468 entries, exactly the size of a control group. Another group appears twice. Removing the repeat still leaves an association between atrial fibrillation and heart attack."
   },
   "BSN-P-837CF85B": {
@@ -532,7 +532,7 @@
   "BSN-P-8CB6C4F1": {
     "revision": "f10496d314f86808750a9826482c6e6f0643dd6ca9bb50bba505a8418be92745",
     "title": "Two figures for years of life lost differ by about two million",
-    "lead": "The American Heart Association’s 2021 table lists 286,800 years of life lost to opioid use disorders in 2019. Working backwards from the reported increase gives about 2.29 million. The discrepancy recurs in later editions."
+    "lead": "The American Heart Association\u2019s 2021 table lists 286,800 years of life lost to opioid use disorders in 2019. Working backwards from the reported increase gives about 2.29 million. The discrepancy recurs in later editions."
   },
   "BSN-P-E494F121": {
     "revision": "d118ba1d1ae2346b534fc826b3855c4285f4311b4e10a0b6fe440943864c1aa6",
@@ -557,7 +557,7 @@
   "BSN-P-ABD97C5E": {
     "revision": "597fc3fa15e8c14c7376121fcb1c7510b3d9663d2a58a59f15ede0002a3f58d6",
     "title": "Two Raman curves move together over part of Figure 2a",
-    "lead": "Across much of the plot of the two O–H spectra, the gap between the curves changes at a nearly constant rate. How much of the figure counts as a match depends on how large a difference the comparison allows."
+    "lead": "Across much of the plot of the two O\u2013H spectra, the gap between the curves changes at a nearly constant rate. How much of the figure counts as a match depends on how large a difference the comparison allows."
   },
   "BSN-P-0ED8D9E5": {
     "revision": "468aaee30bcaa6f181ddfdaa1359d43a627f6cff8cc6f4fcf6a3e6ad467d6e46",
@@ -582,7 +582,7 @@
   "BSN-P-771F60B2": {
     "revision": "d10ccee11a93a27fee4cdd4c503a3a54ba4522196694a999d235e9533123086b",
     "title": "Two of five reported risk categories appear across all four outcomes",
-    "lead": "The review lists five categories shared across the survey outcomes. Using the source tables’ 95% intervals, only poor self-rated health and the group of three physical symptoms consistently accompany higher scores."
+    "lead": "The review lists five categories shared across the survey outcomes. Using the source tables\u2019 95% intervals, only poor self-rated health and the group of three physical symptoms consistently accompany higher scores."
   },
   "BSN-P-08981C9D": {
     "revision": "2df1ed7c7691c6f1270d3cb0d0ceebfd669e94defb07f77cb50a42a74f628887",
@@ -611,7 +611,7 @@
   },
   "BSN-P-7B74D4F1": {
     "revision": "ca185519749f4f7d8ae6508361b7f352889aa510ad0470cec00c36239739a875",
-    "title": "A membrane’s readings match before and after 15 days in ethanol",
+    "title": "A membrane\u2019s readings match before and after 15 days in ethanol",
     "lead": "The black curve represents a fresh membrane and the red curve represents the soaked sample. Align the curves and all 2,351 readings coincide."
   },
   "BSN-P-252D0B62": {
@@ -697,7 +697,7 @@
   "BSN-P-902A6C28": {
     "revision": "90448125a469c796b751c0495cf872b7a80903f13b56e1636674372e72755b84",
     "title": "Two infrared curves stay about 14 units apart",
-    "lead": "Subtract the PAAm readings from the VH5 readings in Figure 1d. Across 7,468 points the result stays near −14, even as the intensities change."
+    "lead": "Subtract the PAAm readings from the VH5 readings in Figure 1d. Across 7,468 points the result stays near \u221214, even as the intensities change."
   },
   "BSN-P-50D2A902": {
     "revision": "12be7b398d01a4ec7d59f5cbf3404476e95d18dcb28c523d6d0f8faee7536948",
@@ -721,7 +721,7 @@
   },
   "BSN-P-EDEFA460": {
     "revision": "a23b3e6f05b9b0ae825d5246041f595b9275d371538b31e0bdf67683181fc894",
-    "title": "The lung surgery trial’s counts give weaker evidence for three reported benefits",
+    "title": "The lung surgery trial\u2019s counts give weaker evidence for three reported benefits",
     "lead": "Recalculating the comparisons from the tables puts three delirium and recovery results above the usual significance threshold. One group also totals 180 patients where the trial lists 170. The analysis needs a consistent set of counts."
   },
   "BSN-P-44A8E8AF": {
@@ -746,13 +746,13 @@
   },
   "BSN-P-B4C4EEA2": {
     "revision": "787ea506c741e0c800f8a633f2ed404080b1ab6b821bf7b0142b81e3bae901f3",
-    "title": "The knee trial’s function scores repeat stiffness values",
+    "title": "The knee trial\u2019s function scores repeat stiffness values",
     "lead": "Twelve cells in Table 3 appear to put stiffness measurements in rows for physical function. The distinction changes the direction of one comparison between ozone and platelet-rich plasma. The underlying scores would clarify which treatment the row favours."
   },
   "BSN-P-F497A2BE": {
     "revision": "884a09c3b3747551cefd483d51416696065834884808031ae129a940c52a0fe9",
-    "title": "The cervical cancer trial’s recurrence counts give a p-value of 0.157",
-    "lead": "The paper reports 0.029 for the difference in systemic recurrence after extra chemotherapy. Applying the trial’s stated chi-square test to the counts gives 0.157. A separate comparison of complete tumour response also differs from the published result."
+    "title": "The cervical cancer trial\u2019s recurrence counts give a p-value of 0.157",
+    "lead": "The paper reports 0.029 for the difference in systemic recurrence after extra chemotherapy. Applying the trial\u2019s stated chi-square test to the counts gives 0.157. A separate comparison of complete tumour response also differs from the published result."
   },
   "BSN-P-A4DA33A8": {
     "revision": "7095aba20124ab1e5f351bc090b7277669d47b51511cc3730017a7e5e7dd4355",
@@ -772,11 +772,11 @@
   "BSN-P-158341CF": {
     "revision": "0145d9571db8efffa01865d11ce66fb388057a60d968acbd2e2fd2e703f4ce68",
     "title": "The placebo estimate falls outside its own confidence interval",
-    "lead": "The probiotic trial reports a small rise of 0.009 in the placebo group’s BDNF measurement. Both ends of the accompanying interval show a fall, from −0.047 to −0.039."
+    "lead": "The probiotic trial reports a small rise of 0.009 in the placebo group\u2019s BDNF measurement. Both ends of the accompanying interval show a fall, from \u22120.047 to \u22120.039."
   },
   "BSN-P-612384B0": {
     "revision": "7fe012730e6cb0b02898c4178a6f45c957aec45a8b056d75a175656ae9994a5a",
-    "title": "A ginger trial’s liver enzyme result depends on how the table reports variation",
+    "title": "A ginger trial\u2019s liver enzyme result depends on how the table reports variation",
     "lead": "The study describes the spread of its measurements as standard deviations. Reading them as standard errors resolves one discrepancy, but the recalculated comparison for the liver enzyme ALT then gives a p-value of 0.058."
   },
   "BSN-P-C568F0B2": {
@@ -786,12 +786,12 @@
   },
   "BSN-P-7018E8C8": {
     "revision": "78bc09db2b1eb2847e595e6244be2384a4319b9e8e563b7b082b42fe32950345",
-    "title": "The fibromyalgia trial’s pain scores tell a different story from its effect sizes",
+    "title": "The fibromyalgia trial\u2019s pain scores tell a different story from its effect sizes",
     "lead": "A nature-based treatment trial reports a pain difference of 5.62 standard deviations. The published group results do not support an effect that large. Other scores still favor the treatment."
   },
   "BSN-P-0F21B1AB": {
     "revision": "f7323dfc6cc679ac2c661f99181bf3a242a1cb608a5cf22dc6167dc84467d6bb",
-    "title": "Sixteen subgroup comparisons fall short of the trial’s reported threshold",
+    "title": "Sixteen subgroup comparisons fall short of the trial\u2019s reported threshold",
     "lead": "A prediabetes trial reports 17 unusually strong differences in how groups responded to anthocyanins. Recalculating the comparisons supports a p-value below 0.001 for just one of them."
   },
   "BSN-P-934C7723": {
@@ -802,7 +802,7 @@
   "BSN-P-2680D016": {
     "revision": "881486c385227bb254c81ec5a5d1a903170eaf4ea28ab2f1950605b77ec16117",
     "title": "Two ICU trial columns share 22 of 25 lab results",
-    "lead": "The control group’s results at admission match the omega-3 group’s results after treatment for 22 of 25 measures. The tables describe different patients at different times."
+    "lead": "The control group\u2019s results at admission match the omega-3 group\u2019s results after treatment for 22 of 25 measures. The tables describe different patients at different times."
   },
   "BSN-P-23B39DAC": {
     "revision": "ce5a7d82be6ff5821f984bca63dd6f4a00f64c94a5751d93fd0c8e4a67df44f6",
@@ -826,8 +826,8 @@
   },
   "BSN-P-F993534E": {
     "revision": "895068456f97bc99a365e05ad189452342a2d16a2e0e743d401e426ff51d3b22",
-    "title": "The vitamin D trial’s blood sugar results look less certain in the tables",
-    "lead": "The PREVENT-WIN trial reported improvements in three measures of blood sugar. For each comparison, the paper’s own 95% confidence interval leaves room for no difference between the groups."
+    "title": "The vitamin D trial\u2019s blood sugar results look less certain in the tables",
+    "lead": "The PREVENT-WIN trial reported improvements in three measures of blood sugar. For each comparison, the paper\u2019s own 95% confidence interval leaves room for no difference between the groups."
   },
   "BSN-P-BFE038FC": {
     "revision": "53f4047db74b13c0f06cd6c45f831f1efbcecebaded6b250b50741474847f4ae",
@@ -867,7 +867,7 @@
   "BSN-P-82FB5E91": {
     "revision": "45f4dc7a9f1cd35f96fd9425f4e94683b34c578ca0b236fed2b65f4f2ae992e2",
     "title": "File headers revealed all 622 test labels in a COVID-19 X-ray study",
-    "lead": "A simple rule sorted every test file in the authors’ released split into COVID-19 or bacterial pneumonia without looking at a single pixel. That raises a question about what the study’s high scores can tell us about disease."
+    "lead": "A simple rule sorted every test file in the authors\u2019 released split into COVID-19 or bacterial pneumonia without looking at a single pixel. That raises a question about what the study\u2019s high scores can tell us about disease."
   },
   "BSN-P-18D730A1": {
     "revision": "e8fc764ebc5d64df8eede019c6c129ced80639f3272f29d1a615550f4cf71476",
@@ -896,7 +896,7 @@
   },
   "BSN-P-9DAB8993": {
     "revision": "ad5d71a63010ef28e6990fd4cc219ff3b1096c246808c1a4bb44a4bb0f883ebe",
-    "title": "Four numbers in a microplastics study don’t add up",
+    "title": "Four numbers in a microplastics study don\u2019t add up",
     "lead": "When researchers stirred bits of polystyrene into yellow dye, the colour faded. To explain why, they turned to a computer model. Four results disagree with the energy pairs beside them. Recalculating them changes the shape of the graph but leaves the main finding intact."
   },
   "BSN-S-8168AC78": {
@@ -1013,5 +1013,20 @@
     "revision": "e7c364fd50988e7172ee714285567a68b24529a80fe4ebeb85a2df39d8c1b4ab",
     "title": "One EZH2 blot appears in three gastric cancer figures under two different loading controls",
     "lead": "Figures 2A, 3D and 4A display the same two-lane MKN-45 EZH2 strip across separate experiments on gastric cancer cells. Figure 2A pairs that strip with thick, straight beta-actin bands, while Figures 3D and 4A pair it with thin, curved beta-actin bands from a different blot."
+  },
+  "BSN-P-DD5165A4": {
+    "revision": "80b0f563d7c47bb2957c9eadf356fb434e0c761c2c24bd513b82e6e44d562586",
+    "title": "An ovarian cancer paper mirrors one protein blot across two cell lines and rotates another 180 degrees",
+    "lead": "Figure 3C prints four bands as BCL-2 in SKOV3 ovarian cancer cells exposed to simvastatin. Figure 4C prints the same four-lane strip flipped left-to-right as the alpha-tubulin loading control in a different cell line, Hey, and a second blot repeats rotated 180 degrees between Figures 1B and 3C."
+  },
+  "BSN-P-9F906209": {
+    "revision": "673fe9ff84bd9842a05e8e0295cc8b800a0e0e4febd64db3602ec4c5ed48d026",
+    "title": "A lung fibrosis study repeats both a bar chart and loading blots across two different cell types",
+    "lead": "Figure 5A reports Smad2/3 levels in HELF lung fibroblasts after ICG-001 treatment, yet displays the exact four-bar densitometry chart and GAPDH loading blot from Figure 4C beta-catenin in A549 cancer cells, while Figure 5B shares its beta-actin strip with Figure 3B."
+  },
+  "BSN-P-97E62CED": {
+    "revision": "71d76e6f098735a810e4d1b2c9e86a02b5283e1afb1231813f2b56715148638f",
+    "title": "A muscle aging study repeats all six aging protein blots in a separate young-mouse injection test",
+    "lead": "Figure 1D prints six protein strips comparing young and old mouse muscle with lanes marked Y O Y O. Figure 3C describes a separate experiment injecting a miR-29a mimic into 4-month-old mice, yet prints the exact same six-strip panel and Y O Y O labels."
   }
 }

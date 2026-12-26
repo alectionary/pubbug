@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Shuffle, SlidersHorizontal } from "lucide-react";
+import { Calculator, Play, Shuffle, SlidersHorizontal, X } from "lucide-react";
 import {
   FINDING_TYPES,
   findingTypeMeta,
@@ -72,7 +72,12 @@ const filters = {
   "Challenges": (item:Finding) => Boolean(item.challenges),
 };
 
-export function useDiscovery(items:Finding[], observations: FindingObservation[] = []) {
+export function useDiscovery(
+  items: Finding[],
+  observations: FindingObservation[] = [],
+  observationCounts?: Partial<Record<FindingTypeId, number>>,
+  loadObservations?: () => void,
+) {
   const [view,setView] = useState<keyof typeof filters>("Featured");
   const [findingType,setFindingType] = useState<"all" | FindingTypeId>("all");
   const [topic,setTopic] = useState("");
@@ -112,7 +117,11 @@ export function useDiscovery(items:Finding[], observations: FindingObservation[]
   const topOpened = matching.slice(0, defaultLimit).some(item => opened.has(item.path));
   const scoreItem = (item: Finding) => (opened.has(item.path) ? 2 : 0) + (hasActivity(item) ? 0 : 1);
   const visible = topOpened ? matching.toSorted((a, b) => scoreItem(a) - scoreItem(b)) : matching;
-  const totalCount = visible.length + matchingObservations.length;
+  const totalCount =
+    visible.length +
+    (includeObs && findingType !== "all"
+      ? Math.max(matchingObservations.length, observationCounts?.[findingType] ?? 0)
+      : matchingObservations.length);
   function reset() {
     setLimit(defaultLimit);
     setCaughtUp(false);
@@ -141,7 +150,7 @@ export function useDiscovery(items:Finding[], observations: FindingObservation[]
       </button>
       <a href="/?following=1">{followingUnread > 0 ? `Following (${followingUnread})` : "Following"}</a>
     </div>
-    <div className={s.typeStrip} role="group" aria-label="Filter by finding type">
+    <div className={s.typeStrip} hidden={!expanded} role="group" aria-label="Filter by finding type">
       <button
         type="button"
         aria-pressed={findingType === "all"}
@@ -152,9 +161,12 @@ export function useDiscovery(items:Finding[], observations: FindingObservation[]
         <span className={s.typeCount}>{topicMatched.length}</span>
       </button>
       {FINDING_TYPES.map(item => {
+        const obsCount =
+          observationCounts?.[item.id] ??
+          observations.filter(obs => obs.findingTypes.includes(item.id)).length;
         const countForType =
           topicMatched.filter(entry => entry.findingTypes.includes(item.id)).length +
-          (includeObs ? observations.filter(obs => obs.findingTypes.includes(item.id)).length : 0);
+          (includeObs ? obsCount : 0);
         return (
           <button
             key={item.id}
@@ -162,8 +174,12 @@ export function useDiscovery(items:Finding[], observations: FindingObservation[]
             title={item.description}
             aria-pressed={findingType === item.id}
             className={s.typeChip}
+            onMouseEnter={loadObservations}
+            onFocus={loadObservations}
             onClick={() => {
-              setFindingType(findingType === item.id ? "all" : item.id);
+              const next = findingType === item.id ? "all" : item.id;
+              if (next !== "all") loadObservations?.();
+              setFindingType(next);
               reset();
             }}
           >
@@ -201,12 +217,13 @@ export function useDiscovery(items:Finding[], observations: FindingObservation[]
         <button type="button" onClick={()=>{setFindingType("all");setView("Featured");setTopic("");reset();}}>Clear filters</button>
       </div>
     </div>}
-    {(caughtUp || hasOpened) && <div className={s.history}>
+  </>;
+  const history = (caughtUp || hasOpened) && <div className={s.history}>
       <span role="status">{caughtUp ? <>You’ve opened all of these findings. <a href="/cases">Browse all cases</a></> : topOpened ? "Showing unread and updated findings first (" + opened.size + " opened)." : opened.size + (opened.size === 1 ? " finding opened." : " findings opened.")}</span>
       <button type="button" onClick={clearHistory}>Reset read history</button>
-    </div>}
-  </>;
-  return {view,controls,visible,visibleObservations:matchingObservations,limit,setLimit,opened};
+    </div>;
+
+  return {view,controls,history,visible,visibleObservations:matchingObservations,limit,setLimit,opened};
 }
 
 export function SizeComparison({item}:{item:Finding}) {
@@ -229,16 +246,22 @@ export function Evidence({item,math}:{item:Finding;math:boolean}) {
   if (!movie && !(item.proof && item.eligible)) return item.walkthrough
     ? <a className={s.jump} href={item.path+"#walkthrough"}>View walkthrough</a>
     : null;
-  return <details className={s.preview} onToggle={event=>setOpen(event.currentTarget.open)}>
-    <summary>{movie ? "Watch the comparison" : "Run the calculation"}</summary>
-    {open && (movie ? <figure data-wide={item.aspect==="1280 / 720"}>
+  const Icon = open ? X : movie ? Play : Calculator;
+  return <>
+    <button className={s.play} type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Icon aria-hidden="true" size={16}/>
+      {open ? (movie ? "Close video" : "Close calculation") : movie ? "Watch the comparison" : "Run the calculation"}
+    </button>
+    {open && <div className={s.preview}>
+    {movie ? <figure data-wide={item.aspect==="1280 / 720"}>
       <video style={{aspectRatio:item.aspect}} controls autoPlay muted playsInline preload="metadata" poster={movie+".jpg"} src={movie+".mp4"} aria-label={item.title}>
         <track kind="captions" src={movie+".vtt"} srcLang="en" label="English"/>
       </video>
       <figcaption>{item.caption}</figcaption>
-    </figure> : item.proof && <Calculation item={item} proof={item.proof}/>)}
+    </figure> : item.proof && <Calculation item={item} proof={item.proof}/>}
     <a href={item.path+(movie ? "#film" : item.target)}>{movie ? "Open the video in the full finding" : "See the full evidence"}</a>
-  </details>;
+    </div>}
+  </>;
 }
 
 function Calculation({item,proof}:{item:Finding;proof:NonNullable<Finding["proof"]>}) {

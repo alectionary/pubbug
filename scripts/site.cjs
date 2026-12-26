@@ -13,6 +13,53 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         assert.equal(res.status(), 200, path);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path);
       };
+      const local = base.startsWith("http://127.0.0.1:");
+      const stages = [];
+      if (local) {
+        await page.addInitScript(() => {
+          if (location.search === "?via=bunsen") Object.defineProperty(navigator, "webdriver", { get: () => false });
+        });
+        await page.route("**/api/participation", async route => {
+          stages.push(route.request().postDataJSON().stage);
+          await route.fulfill({ status: 204 });
+        });
+      }
+      await visit("/cases/patel-2011-rocket-af-bleeding?via=bunsen#review");
+      const comparison = page.locator("#review .rocket table");
+      assert.deepEqual(await comparison.locator("tbody td").allTextContents(), ["0.80%", "1.20%", "0.8%", "1.2%", "0.5", "0.7"]);
+      assert.ok(await comparison.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight && el.getBoundingClientRect().top >= 0));
+      assert.match(await page.locator(".case-body").innerText(), /7,111/);
+      assert.equal(await page.locator(".case-shell details:visible").count(), 0);
+      const section = async (id, target) => {
+        await page.locator('.case-primary-actions a[href="#' + id + '"]').click();
+        await page.locator(target).waitFor();
+        assert.equal(await page.locator(".case-pane:visible").count(), 1);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      };
+      const sourceLinks = page.locator(".rocket a");
+      const targets = await sourceLinks.evaluateAll(links => links.map(link => link.href));
+      assert.match(targets[0], /heart\.org.*#page=47$/);
+      assert.match(targets[1], /ROCKET-AF.pdf#page=8$/);
+      if (local) {
+        await section("review", ".case-story");
+        assert.ok(!stages.includes("evidence_open"));
+        await sourceLinks.last().evaluate(a => a.addEventListener("click", event => event.preventDefault(), { once:true }));
+        await Promise.all([page.waitForResponse(r => r.url().endsWith("/api/participation") && r.request().postDataJSON().stage === "evidence_open"), sourceLinks.last().click()]);
+        assert.ok(stages.includes("evidence_open"));
+        await page.unroute("**/api/participation");
+      }
+      await section("verify", "#verify");
+      assert.deepEqual(await page.locator("#verify > .source-links a").evaluateAll(links => links.map(link => link.href)), targets);
+      await page.getByText("Still unclear", {exact:true}).click();
+      await section("case-evidence", ".case-citation");
+      assert.deepEqual(await page.locator(".source-list a").evaluateAll(links => links.map(link => link.href)), targets);
+      assert.ok(await page.locator(".source-list a").last().evaluate(a => a.getBoundingClientRect().bottom < innerHeight));
+      await section("discussion", "#discussion");
+      await section("review", ".case-body");
+      await page.goBack();
+      await page.locator("#discussion").waitFor();
+      await section("verify", "#verify");
+      assert.equal(await page.getByText("Still unclear", {exact:true}).getAttribute("aria-pressed"), "true");
       await visit("/validate");
       const paperId = page.locator("#paper-id");
       const prior = page.getByRole("region", { name: "Existing PubBug cases" });
@@ -30,10 +77,11 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await prior.getByText("Author response", { exact: true }).waitFor();
       await prior.getByText("Read the evidence").click();
       await page.locator(".case-story").waitFor();
-      await page.getByRole("link", {name:"Share your review",exact:true}).click();
+      await page.getByRole("link", {name:"Write a review",exact:true}).click();
       await page.locator("#verify").waitFor();
+      await page.locator('.case-primary-actions a[href="#review"]').click();
       await page.getByRole("button", { name: "Watch paper", exact: true }).first().click();
-      await page.locator("nav[aria-label=Primary] summary").click();
+      await page.getByRole("navigation", { name: "Primary" }).locator("summary").click();
       const explore = page.getByRole("button", { name: "Explore research", exact: true });
       if (await explore.isVisible() && await explore.getAttribute("aria-expanded") === "false") await explore.click();
       await page.getByRole("link", { name: "My papers", exact: true }).first().click();
@@ -48,17 +96,49 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.getByText(/Your calculation is filled in/).waitFor();
       assert.equal(await page.getByLabel("Reported value").inputValue(), "75.0");
       assert.ok(!page.url().includes("75.0"));
+      await visit("/patterns?tab=fields");
+      const totalColumn = page.locator(".matrix-table thead").getByText("Total", { exact: true });
+      assert.equal(await totalColumn.evaluate(cell => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        return range.getClientRects().length;
+      }), 1, "The Total label must fit on one line");
       await visit("/");
-      const nav = page.locator("nav[aria-label=Primary]");
+      await page.locator('button[aria-controls="finding-filters"]').click();
+      const lines = await page.locator("#finding-filters label").evaluateAll(labels => labels.map(label => {
+        const range = document.createRange();
+        range.selectNodeContents(label.firstChild);
+        return range.getClientRects().length;
+      }));
+      assert.deepEqual(lines, [1, 1], "Short filter labels must fit on one line");
+      const nav = page.getByRole("navigation", { name: "Primary" });
       await nav.locator("summary").click();
       await nav.getByRole("link", { name: "All tools", exact: true }).click();
-      const grids = page.locator(".tools-grid-polished");
-      await grids.locator('a[href="/tools/duplicate-spectrum-checker"]').waitFor();
-      const workbench = grids.filter({ has: page.locator(".tool-tile-head") });
-      await workbench.waitFor();
-      assert.ok(await workbench.locator("a").count() >= 6);
-      assert.equal(await page.locator(".calc-directory a").count(), 8);
-      await page.locator('.calc-directory a[href="/tools/percentage-checker"]').click();
+      const calculators = page.getByRole("region", { name: "Statistical calculators" });
+      const workbench = page.getByRole("region", { name: "Files and manuscripts" });
+      const checks = page.getByRole("region", { name: "Check a specific result" });
+      await checks.locator('a[href="/tools/duplicate-spectrum-checker"]').waitFor();
+      assert.ok(await workbench.locator(".privacy-badge").count() >= 6);
+      assert.equal(await calculators.locator("a").count(), 8);
+      for (const directory of [calculators, workbench, checks]) {
+        const crushed = await directory.locator("a").evaluateAll(links => links.filter(link => {
+          const label = link.querySelector("h3, strong");
+          const summary = link.querySelector("p") ?? label?.nextElementSibling;
+          return !label || !summary || [label, summary].some(el => el.getBoundingClientRect().width < link.clientWidth / 2);
+        }).map(link => link.pathname));
+        assert.deepEqual(crushed, [], "Tool names and summaries must use the available line width at " + width);
+      }
+      const filter = page.getByRole("searchbox", { name: "Filter tools" });
+      await filter.fill("GRIM");
+      await calculators.getByRole("link", { name: "GRIM test" }).waitFor();
+      await workbench.waitFor({ state: "detached" });
+      await filter.fill("xlsx");
+      await calculators.waitFor({ state: "detached" });
+      await workbench.getByRole("link", { name: "Check submission files" }).waitFor();
+      await filter.fill("absent tool xyz");
+      await page.getByText("No tools match these filters.").waitFor();
+      await page.getByRole("button", { name: "Show all tools" }).click();
+      await calculators.getByRole("link", { name: "Percentages", exact: true }).click();
       await page.getByLabel("Group size").waitFor();
 
       await visit("/checks");

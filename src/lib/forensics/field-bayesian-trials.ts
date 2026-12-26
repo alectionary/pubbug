@@ -270,7 +270,9 @@ function parseCountPct(raw: string, headerIsPct: boolean, headerIsCountOnly: boo
       return { count, pct };
     }
   }
-  const slashN = trimmed.match(/^(\d+(?:,\d{3})*)\s*\/\s*\d+(?:,\d{3})*(?:\s*\(\s*(\d+(?:\.\d+)?)\s*%?\s*\))?$/);
+  const slashN = trimmed.match(
+    /^(\d+(?:,\d{3})*)\s*\/\s*\d+(?:,\d{3})*(?:\s*\(\s*(?:(\d+(?:\.\d+)?)\s*%?|[-–—−]+)\s*\))?(?:\s*[*†‡a-c,]+)?$/,
+  );
   if (slashN?.[1]) {
     const count = parseNum(slashN[1]);
     const pct = slashN[2] ? parseNum(`${slashN[2]}%`) : null;
@@ -1746,14 +1748,15 @@ export function scanBayesIcLooWaic(text: string): AdvancedFinding[] {
   return findings;
 }
 
-type RecistField = "cr" | "pr" | "sd" | "pd" | "ne" | "orr" | "dcr" | "cbr";
+type RecistField = "cr" | "pr" | "sd" | "noncrpd" | "pd" | "ne" | "orr" | "dcr" | "cbr";
 
 function classifyRecistLabel(raw: string): RecistField | null {
   const s = cleanHdr(raw);
   if (!s) return null;
-  if (/\b(?:unconfirmed|ratio|ci|95%|p[- ]?val|diff|delta|duration|time\s+to|median|mean|hr|or\b|s\s*cr|vgpr|cri|crh|mlfs|minor\s+response|non-cr)\b/i.test(s)) {
+  if (/\b(?:unconfirmed|ratio|ci|95%|p[- ]?val|diff|delta|duration|time\s+to|median|mean|hr|or\b|s\s*cr|vgpr|cri|crh|mlfs|minor\s+response)\b/i.test(s)) {
     return null;
   }
+  if (/^(?:non[- ]?cr\s*\/\s*non[- ]?pd)(?:\s*,?\s*(?:n\s*\(%?\)|%|\(%\)|\(n\)))?$/i.test(s)) return "noncrpd";
   if (/^(?:cr|complete\s+response(?:\s*\(cr\))?)(?:\s*,?\s*(?:n\s*\(%?\)|%|\(%\)|\(n\)))?$/i.test(s)) return "cr";
   if (/^(?:pr|partial\s+response(?:\s*\(pr\))?)(?:\s*,?\s*(?:n\s*\(%?\)|%|\(%\)|\(n\)))?$/i.test(s)) return "pr";
   if (/^(?:sd|stable\s+disease(?:\s*\(sd\))?)(?:\s*,?\s*(?:n\s*\(%?\)|%|\(%\)|\(n\)))?$/i.test(s)) return "sd";
@@ -1818,6 +1821,7 @@ export function scanTrialOncologyRecist(text: string): AdvancedFinding[] {
     const cr = vals.cr?.cp;
     const pr = vals.pr?.cp;
     const sd = vals.sd?.cp;
+    const nonCrPd = vals.noncrpd?.cp;
     const pd = vals.pd?.cp;
     const ne = vals.ne?.cp;
     const orr = vals.orr?.cp;
@@ -1875,8 +1879,9 @@ export function scanTrialOncologyRecist(text: string): AdvancedFinding[] {
     if (cr && pr && sd && dcr && !durableDcrCue) {
       if (cr.count && pr.count && sd.count && dcr.count) {
         const expN = computeRecistDcr(cr.count.val, pr.count.val, sd.count.val);
-        if (Math.abs(dcr.count.val - expN) > 0.5) {
-          const key = `recist-dcr-n:${tblId}:${armLabel}:${expN}:${dcr.count.raw}`;
+        const expWithNonCrPd = nonCrPd?.count ? expN + nonCrPd.count.val : expN;
+        if (Math.abs(dcr.count.val - expN) > 0.5 && Math.abs(dcr.count.val - expWithNonCrPd) > 0.5) {
+          const key = `recist-dcr-n:${tblId}:${armLabel}:${expWithNonCrPd}:${dcr.count.raw}`;
           if (!seen.has(key)) {
             seen.add(key);
             findings.push({
@@ -1885,30 +1890,32 @@ export function scanTrialOncologyRecist(text: string): AdvancedFinding[] {
               label: `RECIST DCR count contradicts CR + PR + SD (${armLabel})`,
               severity: "CRITICAL",
               excerpt,
-              reported: `CR = ${cr.count.raw}, PR = ${pr.count.raw}, SD = ${sd.count.raw}, DCR = ${dcr.count.raw}`,
-              computed: `DCR = CR + PR + SD = ${expN}`,
-              explanation: `Under RECIST, Disease Control Rate count equals CR + PR + SD = ${expN}, contradicting reported DCR count ${dcr.count.raw}.`,
-              assumption: "Applies to standard RECIST DCR = CR + PR + SD without duration-restricted SD.",
+              reported: `CR = ${cr.count.raw}, PR = ${pr.count.raw}, SD = ${sd.count.raw}${nonCrPd?.count ? `, Non-CR/non-PD = ${nonCrPd.count.raw}` : ""}, DCR = ${dcr.count.raw}`,
+              computed: `DCR = CR + PR + SD${nonCrPd?.count ? " (+ Non-CR/non-PD)" : ""} = ${expWithNonCrPd}`,
+              explanation: `Under RECIST, Disease Control Rate count equals CR + PR + SD${nonCrPd?.count ? " (+ Non-CR/non-PD)" : ""} = ${expWithNonCrPd}, contradicting reported DCR count ${dcr.count.raw}.`,
+              assumption: "Applies to standard RECIST DCR = CR + PR + SD (+ Non-CR/non-PD) without duration-restricted SD.",
             });
           }
         }
       } else if (cr.pct && pr.pct && sd.pct && dcr.pct) {
         const expPct = computeRecistDcr(cr.pct.val, pr.pct.val, sd.pct.val);
-        const tol = cr.pct.halfUlp + pr.pct.halfUlp + sd.pct.halfUlp + dcr.pct.halfUlp + 0.35;
-        if (Math.abs(dcr.pct.val - expPct) > tol) {
-          const key = `recist-dcr-p:${tblId}:${armLabel}:${expPct.toFixed(1)}:${dcr.pct.raw}`;
+        const expWithNonCrPd = nonCrPd?.pct ? expPct + nonCrPd.pct.val : expPct;
+        const tol =
+          cr.pct.halfUlp + pr.pct.halfUlp + sd.pct.halfUlp + (nonCrPd?.pct ? nonCrPd.pct.halfUlp : 0) + dcr.pct.halfUlp + 0.35;
+        if (Math.abs(dcr.pct.val - expPct) > tol && Math.abs(dcr.pct.val - expWithNonCrPd) > tol) {
+          const key = `recist-dcr-p:${tblId}:${armLabel}:${expWithNonCrPd.toFixed(1)}:${dcr.pct.raw}`;
           if (!seen.has(key)) {
             seen.add(key);
             findings.push({
               id: `onco-recist-${findings.length + 1}`,
               detector: "trial_oncology_recist",
               label: `RECIST DCR percentage contradicts CR + PR + SD (${armLabel})`,
-              severity: Math.abs(dcr.pct.val - expPct) >= 2.0 ? "CRITICAL" : "HIGH",
+              severity: Math.abs(dcr.pct.val - expWithNonCrPd) >= 2.0 ? "CRITICAL" : "HIGH",
               excerpt,
-              reported: `CR = ${cr.pct.raw}%, PR = ${pr.pct.raw}%, SD = ${sd.pct.raw}%, DCR = ${dcr.pct.raw}%`,
-              computed: `DCR = CR + PR + SD = ${expPct.toFixed(1)}% (±${tol.toFixed(2)}% rounding)`,
-              explanation: `Under RECIST, DCR = CR + PR + SD = ${expPct.toFixed(1)}%, contradicting reported DCR = ${dcr.pct.raw}%.`,
-              assumption: "Applies to standard RECIST DCR = CR + PR + SD on the same denominator.",
+              reported: `CR = ${cr.pct.raw}%, PR = ${pr.pct.raw}%, SD = ${sd.pct.raw}%${nonCrPd?.pct ? `, Non-CR/non-PD = ${nonCrPd.pct.raw}%` : ""}, DCR = ${dcr.pct.raw}%`,
+              computed: `DCR = CR + PR + SD${nonCrPd?.pct ? " (+ Non-CR/non-PD)" : ""} = ${expWithNonCrPd.toFixed(1)}% (±${tol.toFixed(2)}% rounding)`,
+              explanation: `Under RECIST, DCR = CR + PR + SD${nonCrPd?.pct ? " (+ Non-CR/non-PD)" : ""} = ${expWithNonCrPd.toFixed(1)}%, contradicting reported DCR = ${dcr.pct.raw}%.`,
+              assumption: "Applies to standard RECIST DCR = CR + PR + SD (+ Non-CR/non-PD) on the same denominator.",
             });
           }
         }
@@ -1981,11 +1988,17 @@ export function scanTrialOncologyRecist(text: string): AdvancedFinding[] {
           }
         }
       }
-      if (cr.pct && pr.pct && sd.pct && pd.pct) {
-        const sumPct = cr.pct.val + pr.pct.val + sd.pct.val + pd.pct.val + (ne?.pct ? ne.pct.val : 0);
-        const halfSum =
-          cr.pct.halfUlp + pr.pct.halfUlp + sd.pct.halfUlp + pd.pct.halfUlp + (ne?.pct ? ne.pct.halfUlp : 0);
+      const pctParts: Array<{ name: string; pct: NumVal }> = [];
+      if (cr.pct) pctParts.push({ name: "CR", pct: cr.pct });
+      if (pr.pct) pctParts.push({ name: "PR", pct: pr.pct });
+      if (sd.pct) pctParts.push({ name: "SD", pct: sd.pct });
+      if (pd.pct) pctParts.push({ name: "PD", pct: pd.pct });
+      if (ne?.pct) pctParts.push({ name: "NE", pct: ne.pct });
+      if (pctParts.length >= 2) {
+        const sumPct = pctParts.reduce((acc, p) => acc + p.pct.val, 0);
+        const halfSum = pctParts.reduce((acc, p) => acc + p.pct.halfUlp, 0);
         if (sumPct > 100 + halfSum + 0.6) {
+          const partNames = pctParts.map((p) => p.name).join("+");
           const key = `recist-sum-p:${tblId}:${armLabel}:${sumPct.toFixed(1)}`;
           if (!seen.has(key)) {
             seen.add(key);
@@ -1995,9 +2008,9 @@ export function scanTrialOncologyRecist(text: string): AdvancedFinding[] {
               label: `RECIST response percentages exceed 100% (${armLabel})`,
               severity: "CRITICAL",
               excerpt,
-              reported: `CR+PR+SD+PD${ne?.pct ? "+NE" : ""} = ${sumPct.toFixed(1)}%`,
+              reported: `${partNames} = ${sumPct.toFixed(1)}%`,
               computed: `Mutually exclusive RECIST response percentages must sum to ≤ 100% (rounding slack ±${halfSum.toFixed(2)}%)`,
-              explanation: `Mutually exclusive best overall RECIST percentages sum to ${sumPct.toFixed(1)}%, exceeding 100% beyond rounding tolerance.`,
+              explanation: `Mutually exclusive best overall RECIST percentages (${partNames}) sum to ${sumPct.toFixed(1)}%, exceeding 100% beyond rounding tolerance.`,
               assumption: "Applies to mutually exclusive best overall RECIST response categories.",
             });
           }
@@ -2071,33 +2084,70 @@ export function scanTrialOncologyRecist(text: string): AdvancedFinding[] {
         checkRecistBundle(ti, rowLabel, armN, vals, tblCtx);
       }
     } else {
-      const rowRecist = new Map<number, RecistField>();
+      const RECIST_SKIP_COL_RE =
+        /\b(?:p[- ]?val|hr|or\b|rr\b|rd\b|diff|95%\s*ci|trials?|studies|study\s+count|k\b|i\s*[²2]|i2|heterogeneity|tau|τ|q[- ]?stat|egger|begg|weight|z[- ]?val|t[- ]?val|se\b|sd\b)\b/i;
+      const RECIST_SECTION_HDR_RE =
+        /\b(?:response|recist|clinical|biochemical|hormonal|radiological|symptomatic|metabolic|pathologic(?:al)?|molecular|cytogenetic|hematologic(?:al)?|best\s+overall|subgroup|cohort|arm\s+[a-z0-9]|phase\s+[123]|ars)\b/i;
+
+      interface RecistPanel {
+        name: string;
+        rows: Map<number, RecistField>;
+      }
+      const panels: RecistPanel[] = [];
+      let curPanel: RecistPanel = { name: "", rows: new Map<number, RecistField>() };
+      let curKinds = new Set<RecistField>();
+
+      const flushPanel = (nextName: string) => {
+        if (curPanel.rows.size >= 2) panels.push(curPanel);
+        curPanel = { name: nextName, rows: new Map<number, RecistField>() };
+        curKinds = new Set<RecistField>();
+      };
+
       for (let r = 0; r < tbl.rows.length; r++) {
         const row = tbl.rows[r];
         if (!row) continue;
-        const kind = classifyRecistLabel(row.cells[0] ?? "");
-        if (kind) rowRecist.set(r, kind);
-      }
-      if (rowRecist.size >= 2) {
-        const maxCols = Math.min(12, Math.max(...tbl.rows.map((r) => r.cells.length)));
-        for (let c = 1; c < maxCols; c++) {
-          const colHdr = tbl.rawHeaders[c] ?? `Col ${c}`;
-          if (/\b(?:p[- ]?val|hr|or\b|diff|95%\s*ci)\b/i.test(colHdr)) continue;
-          const armN = extractArmN(colHdr);
-          const hdrPct = /%|percent/i.test(colHdr);
-          const hdrCount = /\bn\b/i.test(colHdr) && !/%/.test(colHdr) && armN === null;
-          const vals: Partial<Record<RecistField, { cp: CountPctVal; line: string }>> = {};
-          for (const [rIdx, kind] of rowRecist.entries()) {
-            const row = tbl.rows[rIdx];
-            if (!row) continue;
-            const rowLbl = row.cells[0] ?? "";
-            const rowIsPct = hdrPct || /%|rate/i.test(rowLbl);
-            const cp = parseCountPct(row.cells[c] ?? "", rowIsPct, hdrCount);
-            if (cp.count || cp.pct) {
-              vals[kind] = { cp, line: row.line };
-            }
+        const lbl = (row.cells[0] ?? "").trim();
+        const kind = classifyRecistLabel(lbl);
+        if (!kind) {
+          const dataCellsEmpty = row.cells.slice(1).every((c) => !c.trim());
+          if (dataCellsEmpty || RECIST_SECTION_HDR_RE.test(lbl)) {
+            flushPanel(lbl.slice(0, 40));
           }
-          checkRecistBundle(ti, colHdr.slice(0, 60), armN, vals, tblCtx);
+          continue;
+        }
+        if (curKinds.has(kind)) {
+          flushPanel(curPanel.name);
+        }
+        curPanel.rows.set(r, kind);
+        curKinds.add(kind);
+      }
+      if (curPanel.rows.size >= 2) panels.push(curPanel);
+
+      if (panels.length > 0) {
+        const maxCols = Math.min(12, Math.max(...tbl.rows.map((r) => r.cells.length)));
+        for (let pIdx = 0; pIdx < panels.length; pIdx++) {
+          const panel = panels[pIdx];
+          if (!panel) continue;
+          const panelTag = panel.name ? ` [${panel.name}]` : "";
+          for (let c = 1; c < maxCols; c++) {
+            const colHdr = tbl.rawHeaders[c] ?? `Col ${c}`;
+            if (RECIST_SKIP_COL_RE.test(colHdr)) continue;
+            const armN = extractArmN(colHdr);
+            const hdrPct = /%|percent/i.test(colHdr);
+            const hdrCount = /\bn\b/i.test(colHdr) && !/%/.test(colHdr) && armN === null;
+            const vals: Partial<Record<RecistField, { cp: CountPctVal; line: string }>> = {};
+            for (const [rIdx, kind] of panel.rows.entries()) {
+              const row = tbl.rows[rIdx];
+              if (!row) continue;
+              const rowLbl = row.cells[0] ?? "";
+              const rowIsPct = hdrPct || /%|rate/i.test(rowLbl);
+              const cp = parseCountPct(row.cells[c] ?? "", rowIsPct, hdrCount);
+              if (cp.count || cp.pct) {
+                vals[kind] = { cp, line: row.line };
+              }
+            }
+            checkRecistBundle(ti * 100 + pIdx, `${colHdr.slice(0, 50)}${panelTag}`, armN, vals, tblCtx);
+          }
         }
       }
     }
@@ -2659,6 +2709,17 @@ const INDIVIDUAL_ROW_RE =
 const GROUP_SUMMARY_CUE_RE =
   /\b(?:mean|sd|s\.d\.|se|sem|median|iqr|group|arm|cohort|control|placebo|treatment|intervention|total|overall|all\s+patients|n\s*=|±)\b/i;
 
+const PHYSIO_NON_CONC_COL_RE =
+  /\b(?:p[- ]?val|diff|change|delta|Δ|t[- ]?stat|z[- ]?stat|ci\b|duration|half[- ]?life|lifespan|life\s+span|exposure[- ]?period|follow[- ]?up|time|window|lag|period|sample\s+size|\bn\b|correlation|beta|coef|odds\s+ratio|hazard\s+ratio|risk\s+ratio|irr\b|rr\b|hr\b|or\b|threshold|cutoff|cut-?off)\b/i;
+
+const PHYSIO_TIME_UNIT_RE =
+  /\b(?:days?|weeks?|wks?|months?|mos?|years?|yrs?|hours?|hrs?|min(?:utes?)?|sec(?:onds?)?)\b/i;
+
+function parsePhysioCellNum(raw: string): NumVal | null {
+  if (PHYSIO_TIME_UNIT_RE.test(raw)) return null;
+  return parseNumAllowUnitSuffix(raw);
+}
+
 export function scanClinicalPhysioMetabolic(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
@@ -2864,6 +2925,12 @@ export function scanClinicalPhysioMetabolic(text: string): AdvancedFinding[] {
     }
   };
 
+  const docHasIcuExtremaLabs =
+    /\b(?:mimic[- ]?(?:iii|iv|3|4)|eicu|icu\s+admission|intensive\s+care\s+unit)\b/i.test(norm) &&
+    /\b(?:most\s+severe|highest\s+or\s+lowest|maximum\s+or\s+minimum|worst\s+(?:value|laboratory|lab|result)|max(?:imum)?\s+anion\s+gap|min(?:imum)?\s+bicarbonate|extreme\s+value)\b/i.test(
+      norm,
+    );
+
   const checkAnionGapBundle = (
     tblId: number,
     tag: string,
@@ -2875,7 +2942,7 @@ export function scanClinicalPhysioMetabolic(text: string): AdvancedFinding[] {
     ctx: string,
     excerpt: string,
   ) => {
-    if (SUMMARY_STAT_CTX_RE.test(ctx)) return;
+    if (docHasIcuExtremaLabs || SUMMARY_STAT_CTX_RE.test(ctx)) return;
     if (
       /\b(?:albumin[- ]?corrected|corrected\s+anion\s+gap|\bcag\b|\bacag\b|k[- ]?inclusive|including\s+potassium|na\s*\+\s*k|strong\s+ion|\bsid\b|\bsig\b|delta\s+gap)\b/i.test(
         ctx,
@@ -3084,10 +3151,10 @@ export function scanClinicalPhysioMetabolic(text: string): AdvancedFinding[] {
     if (lipidCols.tc !== undefined && lipidCols.hdl !== undefined && lipidCols.ldl !== undefined && lipidCols.tg !== undefined) {
       const unitHint = `${tbl.context} ${tbl.rawHeaders[lipidCols.tc] ?? ""} ${tbl.rawHeaders[lipidCols.ldl] ?? ""}`;
       for (const row of tbl.rows) {
-        const tc = parseNumAllowUnitSuffix(row.cells[lipidCols.tc] ?? "");
-        const hdl = parseNumAllowUnitSuffix(row.cells[lipidCols.hdl] ?? "");
-        const ldl = parseNumAllowUnitSuffix(row.cells[lipidCols.ldl] ?? "");
-        const tg = parseNumAllowUnitSuffix(row.cells[lipidCols.tg] ?? "");
+        const tc = parsePhysioCellNum(row.cells[lipidCols.tc] ?? "");
+        const hdl = parsePhysioCellNum(row.cells[lipidCols.hdl] ?? "");
+        const ldl = parsePhysioCellNum(row.cells[lipidCols.ldl] ?? "");
+        const tg = parsePhysioCellNum(row.cells[lipidCols.tg] ?? "");
         if (!tc || !hdl || !ldl || !tg) continue;
         const rowLabel = (row.cells[0] || `Row ${row.lineIdx - tbl.headerIdx}`).slice(0, 50);
         checkLipidBundle(ti, rowLabel, tc, hdl, ldl, tg, unitHint, `${tblCtx} ${row.line}`, row.line.replace(/\s+/g, " ").trim());
@@ -3096,9 +3163,9 @@ export function scanClinicalPhysioMetabolic(text: string): AdvancedFinding[] {
 
     if (bpCols.sbp !== undefined && bpCols.dbp !== undefined && bpCols.map !== undefined) {
       for (const row of tbl.rows) {
-        const sbp = parseNumAllowUnitSuffix(row.cells[bpCols.sbp] ?? "");
-        const dbp = parseNumAllowUnitSuffix(row.cells[bpCols.dbp] ?? "");
-        const map = parseNumAllowUnitSuffix(row.cells[bpCols.map] ?? "");
+        const sbp = parsePhysioCellNum(row.cells[bpCols.sbp] ?? "");
+        const dbp = parsePhysioCellNum(row.cells[bpCols.dbp] ?? "");
+        const map = parsePhysioCellNum(row.cells[bpCols.map] ?? "");
         if (!sbp || !dbp || !map) continue;
         const rowLabel = (row.cells[0] || `Row ${row.lineIdx - tbl.headerIdx}`).slice(0, 50);
         checkBpBundle(ti, rowLabel, sbp, dbp, map, `${tblCtx} ${row.line}`, row.line.replace(/\s+/g, " ").trim());
@@ -3107,11 +3174,11 @@ export function scanClinicalPhysioMetabolic(text: string): AdvancedFinding[] {
 
     if (elecCols.na !== undefined && elecCols.cl !== undefined && elecCols.hco3 !== undefined && elecCols.ag !== undefined) {
       for (const row of tbl.rows) {
-        const na = parseNumAllowUnitSuffix(row.cells[elecCols.na] ?? "");
-        const cl = parseNumAllowUnitSuffix(row.cells[elecCols.cl] ?? "");
-        const hco3 = parseNumAllowUnitSuffix(row.cells[elecCols.hco3] ?? "");
-        const ag = parseNumAllowUnitSuffix(row.cells[elecCols.ag] ?? "");
-        const k = elecCols.k !== undefined ? parseNumAllowUnitSuffix(row.cells[elecCols.k] ?? "") : null;
+        const na = parsePhysioCellNum(row.cells[elecCols.na] ?? "");
+        const cl = parsePhysioCellNum(row.cells[elecCols.cl] ?? "");
+        const hco3 = parsePhysioCellNum(row.cells[elecCols.hco3] ?? "");
+        const ag = parsePhysioCellNum(row.cells[elecCols.ag] ?? "");
+        const k = elecCols.k !== undefined ? parsePhysioCellNum(row.cells[elecCols.k] ?? "") : null;
         if (!na || !cl || !hco3 || !ag) continue;
         const rowLabel = (row.cells[0] || `Row ${row.lineIdx - tbl.headerIdx}`).slice(0, 50);
         checkAnionGapBundle(ti, rowLabel, na, cl, hco3, ag, k, `${tblCtx} ${row.line}`, row.line.replace(/\s+/g, " ").trim());
@@ -3121,12 +3188,12 @@ export function scanClinicalPhysioMetabolic(text: string): AdvancedFinding[] {
     if (macroCols.kcal !== undefined && macroCols.carb !== undefined && macroCols.pro !== undefined && macroCols.fat !== undefined) {
       const kcalUnitText = `${tbl.rawHeaders[macroCols.kcal] ?? ""} ${tbl.context}`;
       for (const row of tbl.rows) {
-        const kcal = parseNumAllowUnitSuffix(row.cells[macroCols.kcal] ?? "");
-        const carb = parseNumAllowUnitSuffix(row.cells[macroCols.carb] ?? "");
-        const pro = parseNumAllowUnitSuffix(row.cells[macroCols.pro] ?? "");
-        const fat = parseNumAllowUnitSuffix(row.cells[macroCols.fat] ?? "");
-        const alc = macroCols.alc !== undefined ? parseNumAllowUnitSuffix(row.cells[macroCols.alc] ?? "") : null;
-        const fiber = macroCols.fiber !== undefined ? parseNumAllowUnitSuffix(row.cells[macroCols.fiber] ?? "") : null;
+        const kcal = parsePhysioCellNum(row.cells[macroCols.kcal] ?? "");
+        const carb = parsePhysioCellNum(row.cells[macroCols.carb] ?? "");
+        const pro = parsePhysioCellNum(row.cells[macroCols.pro] ?? "");
+        const fat = parsePhysioCellNum(row.cells[macroCols.fat] ?? "");
+        const alc = macroCols.alc !== undefined ? parsePhysioCellNum(row.cells[macroCols.alc] ?? "") : null;
+        const fiber = macroCols.fiber !== undefined ? parsePhysioCellNum(row.cells[macroCols.fiber] ?? "") : null;
         if (!kcal || !carb || !pro || !fat) continue;
         const rowLabel = (row.cells[0] || `Row ${row.lineIdx - tbl.headerIdx}`).slice(0, 50);
         checkAtwaterBundle(ti, rowLabel, kcal, carb, pro, fat, alc, fiber, kcalUnitText, `${tblCtx} ${row.line}`, row.line.replace(/\s+/g, " ").trim());
@@ -3193,11 +3260,11 @@ export function scanClinicalPhysioMetabolic(text: string): AdvancedFinding[] {
         const unitHint = `${tbl.context} ${rTc.cells[0] ?? ""} ${rLdl.cells[0] ?? ""}`;
         for (let c = 1; c < maxCols; c++) {
           const colHdr = tbl.rawHeaders[c] ?? `Col ${c}`;
-          if (/\b(?:p[- ]?val|diff|change|delta|Δ|t[- ]?stat|z[- ]?stat|ci)\b/i.test(colHdr)) continue;
-          const tc = parseNumAllowUnitSuffix(rTc.cells[c] ?? "");
-          const hdl = parseNumAllowUnitSuffix(rHdl.cells[c] ?? "");
-          const ldl = parseNumAllowUnitSuffix(rLdl.cells[c] ?? "");
-          const tg = parseNumAllowUnitSuffix(rTg.cells[c] ?? "");
+          if (PHYSIO_NON_CONC_COL_RE.test(colHdr)) continue;
+          const tc = parsePhysioCellNum(rTc.cells[c] ?? "");
+          const hdl = parsePhysioCellNum(rHdl.cells[c] ?? "");
+          const ldl = parsePhysioCellNum(rLdl.cells[c] ?? "");
+          const tg = parsePhysioCellNum(rTg.cells[c] ?? "");
           if (!tc || !hdl || !ldl || !tg) continue;
           checkLipidBundle(
             ti,
@@ -3221,10 +3288,10 @@ export function scanClinicalPhysioMetabolic(text: string): AdvancedFinding[] {
       if (rSbp && rDbp && rMap) {
         for (let c = 1; c < maxCols; c++) {
           const colHdr = tbl.rawHeaders[c] ?? `Col ${c}`;
-          if (/\b(?:p[- ]?val|diff|change|delta|Δ|ci)\b/i.test(colHdr)) continue;
-          const sbp = parseNumAllowUnitSuffix(rSbp.cells[c] ?? "");
-          const dbp = parseNumAllowUnitSuffix(rDbp.cells[c] ?? "");
-          const map = parseNumAllowUnitSuffix(rMap.cells[c] ?? "");
+          if (PHYSIO_NON_CONC_COL_RE.test(colHdr)) continue;
+          const sbp = parsePhysioCellNum(rSbp.cells[c] ?? "");
+          const dbp = parsePhysioCellNum(rDbp.cells[c] ?? "");
+          const map = parsePhysioCellNum(rMap.cells[c] ?? "");
           if (!sbp || !dbp || !map) continue;
           checkBpBundle(
             ti,
@@ -3248,12 +3315,12 @@ export function scanClinicalPhysioMetabolic(text: string): AdvancedFinding[] {
       if (rNa && rCl && rHco3 && rAg) {
         for (let c = 1; c < maxCols; c++) {
           const colHdr = tbl.rawHeaders[c] ?? `Col ${c}`;
-          if (/\b(?:p[- ]?val|diff|change|delta|Δ|ci)\b/i.test(colHdr)) continue;
-          const na = parseNumAllowUnitSuffix(rNa.cells[c] ?? "");
-          const cl = parseNumAllowUnitSuffix(rCl.cells[c] ?? "");
-          const hco3 = parseNumAllowUnitSuffix(rHco3.cells[c] ?? "");
-          const ag = parseNumAllowUnitSuffix(rAg.cells[c] ?? "");
-          const k = rK ? parseNumAllowUnitSuffix(rK.cells[c] ?? "") : null;
+          if (PHYSIO_NON_CONC_COL_RE.test(colHdr)) continue;
+          const na = parsePhysioCellNum(rNa.cells[c] ?? "");
+          const cl = parsePhysioCellNum(rCl.cells[c] ?? "");
+          const hco3 = parsePhysioCellNum(rHco3.cells[c] ?? "");
+          const ag = parsePhysioCellNum(rAg.cells[c] ?? "");
+          const k = rK ? parsePhysioCellNum(rK.cells[c] ?? "") : null;
           if (!na || !cl || !hco3 || !ag) continue;
           checkAnionGapBundle(
             ti,
@@ -3281,13 +3348,13 @@ export function scanClinicalPhysioMetabolic(text: string): AdvancedFinding[] {
         const kcalUnitText = `${rKcal.cells[0] ?? ""} ${tbl.context}`;
         for (let c = 1; c < maxCols; c++) {
           const colHdr = tbl.rawHeaders[c] ?? `Col ${c}`;
-          if (/\b(?:p[- ]?val|diff|change|delta|Δ|ci)\b/i.test(colHdr)) continue;
-          const kcal = parseNumAllowUnitSuffix(rKcal.cells[c] ?? "");
-          const carb = parseNumAllowUnitSuffix(rCarb.cells[c] ?? "");
-          const pro = parseNumAllowUnitSuffix(rPro.cells[c] ?? "");
-          const fat = parseNumAllowUnitSuffix(rFat.cells[c] ?? "");
-          const alc = rAlc ? parseNumAllowUnitSuffix(rAlc.cells[c] ?? "") : null;
-          const fib = rFib ? parseNumAllowUnitSuffix(rFib.cells[c] ?? "") : null;
+          if (PHYSIO_NON_CONC_COL_RE.test(colHdr)) continue;
+          const kcal = parsePhysioCellNum(rKcal.cells[c] ?? "");
+          const carb = parsePhysioCellNum(rCarb.cells[c] ?? "");
+          const pro = parsePhysioCellNum(rPro.cells[c] ?? "");
+          const fat = parsePhysioCellNum(rFat.cells[c] ?? "");
+          const alc = rAlc ? parsePhysioCellNum(rAlc.cells[c] ?? "") : null;
+          const fib = rFib ? parsePhysioCellNum(rFib.cells[c] ?? "") : null;
           if (!kcal || !carb || !pro || !fat) continue;
           checkAtwaterBundle(
             ti,

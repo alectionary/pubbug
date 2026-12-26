@@ -1,3 +1,4 @@
+import { assessRow } from "./flag-impact";
 import { z } from "zod";
 import type { Observation, ObservedPaper } from "./paper-observations";
 
@@ -130,7 +131,10 @@ export function mergeFeed(curated: ObservedPaper[], input: unknown): ObservedPap
     const { doi, pmid, pmcid, journal, title, year } = paper;
     const ids = [doi, pmid, pmcid];
     if (ids.some(id => known.has(id))) continue;
-    const notes = paper.rows.map(r => observation(r, paper)).filter(n => n !== null);
+    const notes = paper.rows.flatMap(row => {
+      const note = observation(row, paper);
+      return note ? [{ ...note, review: assessRow(paper.xmlHash, row) }] : [];
+    });
     if (!notes.length || new Set(notes.map(n => n.location)).size !== notes.length) continue;
     combined.push({ doi, pmid, pmcid, journal, title, year, notes });
     ids.forEach(id => known.add(id));

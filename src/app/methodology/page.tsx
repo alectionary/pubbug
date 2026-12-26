@@ -137,40 +137,40 @@ export default async function MethodologyPage() {
           the upper 95% Clopper-Pearson confidence bound for that rate.
         </p>
         <div className="method-table-wrap">
-          <table className="method-table">
+          <table className="method-table reading-table">
             <thead>
               <tr>
                 <th>Detector</th>
                 <th>Method &amp; caveats</th>
                 <th>Controls</th>
-                <th>FP</th>
-                <th>Empirical FPR</th>
-                <th>95% CI upper</th>
+                <th>False positives</th>
+                <th>Flag rate</th>
+                <th>95% upper bound</th>
                 <th>Status</th>
               </tr>
             </thead>
             <tbody>
               {DETECTOR_CALIBRATIONS.map((cal) => (
                 <tr key={cal.detectorId}>
-                  <td>
+                  <td data-label="Detector">
                     <code>{cal.detectorId}</code>
                     <div className="method-cell-sub">v{cal.version}</div>
                   </td>
-                  <td>
+                  <td data-label="Method and caveats">
                     <div>{cal.method || cal.benchmarkCorpusId}</div>
                     {cal.caveats && (
                       <div className="method-cell-sub">{cal.caveats}</div>
                     )}
                   </td>
-                  <td>{cal.negativeControlsTested.toLocaleString()}</td>
-                  <td>
+                  <td data-label="Controls">{cal.negativeControlsTested.toLocaleString()}</td>
+                  <td data-label="False positives">
                     {typeof cal.falsePositivesObserved === "number"
                       ? cal.falsePositivesObserved
                       : "—"}
                   </td>
-                  <td>{formatRate(cal.empiricalFpr)}</td>
-                  <td>{formatRate(cal.fprUpper95Ci)}</td>
-                  <td>
+                  <td data-label="False positive rate">{formatRate(cal.empiricalFpr)}</td>
+                  <td data-label="95% upper bound">{formatRate(cal.fprUpper95Ci)}</td>
+                  <td data-label="Status">
                     <span className={calibrationStatusClass(cal.status)}>
                       {cal.status}
                     </span>
@@ -185,11 +185,11 @@ export default async function MethodologyPage() {
       <section className="section-block">
         <h2>Map of Science coverage ({totalMappedDetectors} detectors across {scienceMapRows.length} domains)</h2>
         <p className="method-sub">
-          Every discipline module below runs deterministically over rounding intervals.
-          Domains marked <code>uncalibrated</code> have synthetic unit suites and await empirical negative-control corpus sweeps via <code>scripts/calibrate-fields.mjs</code>.
+          Each check allows for rounding. For fields marked “uncalibrated”, we’ve tested
+          invented examples and still need to measure false alarms on real papers.
         </p>
         <div className="method-table-wrap">
-          <table className="method-table">
+          <table className="method-table reading-table">
             <thead>
               <tr>
                 <th>Discipline</th>
@@ -202,18 +202,18 @@ export default async function MethodologyPage() {
             <tbody>
               {scienceMapRows.map((row) => (
                 <tr key={row.id}>
-                  <td>
+                  <td data-label="Discipline">
                     <div>{row.discipline}</div>
                     <div className="method-cell-sub">{row.subfields.slice(0, 4).join(" · ")}</div>
                   </td>
-                  <td>{row.detectorCount}</td>
-                  <td>{row.supportedFormats.join(", ")}</td>
-                  <td>
+                  <td data-label="Checks">{row.detectorCount}</td>
+                  <td data-label="Formats">{row.supportedFormats.join(", ")}</td>
+                  <td data-label="Proof replay">
                     <span className={row.proofCoverage === "none" ? "pill pill-challenge" : "pill pill-verified"}>
                       {row.proofCoverage}
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Calibration">
                     <span className={calibrationStatusClass(row.calibrationStatus)}>
                       {row.calibrationStatus}
                     </span>

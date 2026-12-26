@@ -8,7 +8,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
     const firstPaint = await browser.newPage({javaScriptEnabled:false, viewport:{width:390,height:844}});
     for (const route of ["/ci", "/"]) {
       await firstPaint.goto(base + route, {waitUntil:"load"});
-      const frame = await firstPaint.locator(route === "/" ? "[data-home-checker]" : ".pb-revision").boundingBox();
+      const frame = await firstPaint.locator(route === "/" ? "[data-home=true]" : ".pb-revision").boundingBox();
       assert.ok(frame && frame.x >= 0 && frame.x + frame.width <= 390, route + " manuscript outside phone before hydration " + JSON.stringify(frame));
       assert.equal(await firstPaint.evaluate(() => document.documentElement.scrollWidth), 390, route + " page overflow before hydration");
     }
@@ -55,7 +55,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       assert.ok(await search.isVisible());
       await page.getByRole("heading",{name:"Does the result hold up?"}).waitFor();
       if (local) {
-        const doi = "10.3389/fpsyg.2023.1261955";
+        const doi = "10.1234/isolated-test-unlisted";
         let scans = 0;
         await page.route("**/api/audit",async route=>{
           assert.equal(route.request().postDataJSON().input,doi);
@@ -80,6 +80,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         await page.unroute("**/api/audit");
         await page.goto(base,{waitUntil:"networkidle"});
       }
+      await page.getByRole("button",{name:"Check a results section"}).click();
       const draftCheck = page.getByRole("region", {name:"Check a results section"});
       const sentence = draftCheck.getByRole("textbox", {name:"Paste a paragraph"});
       const feedback = draftCheck.locator("[data-home-checker]");
@@ -151,9 +152,10 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         await search.fill("");
       }
       await page.locator('a[href="/cases/PB-021#revision"]').click();
-      await page.locator("#revision[open] p").filter({hasText:/We withdraw/}).waitFor();
+      await page.locator("#revision p").filter({hasText:/We withdraw/}).waitFor();
       await fit();
       await page.goto(base,{waitUntil:"networkidle"});
+      await page.getByRole("button",{name:"Check a results section"}).click();
       assert.ok(await page.locator('main a[href="/notebook"]').first().isVisible());
       await page.locator('main a[href="/ci"]').click();
       await page.getByRole("heading", {name: "Check every manuscript revision"}).waitFor();
@@ -181,15 +183,15 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       assert.match(workflow, /github.event.pull_request.base.sha/);
       assert.match(workflow, /node ..\/checker\/bin\/revision.mjs/);
       await page.goto(base,{waitUntil:"networkidle"});
-      const tools = page.getByText("More tools",{exact:true});
-      await tools.click();
-      for (const href of ["/validate?mode=pdf","/screen","/agents"]) {
-        assert.ok(await page.locator('main details a[href="'+href+'"]').first().isVisible(),href);
+      await page.getByRole("link",{name:"More tools",exact:true}).click();
+      await page.waitForURL("**/tools");
+      for (const href of ["/validate","/screen","/studio"]) {
+        await page.locator('main a[href="'+href+'"]').first().waitFor();
       }
-      await tools.click();
+      await page.goto(base,{waitUntil:"networkidle"});
       const stories = page.getByRole("region",{name:"Findings"}).locator("article");
       const feature = stories.first();
-      assert.equal(await feature.locator(".math-check, button:not([aria-pressed])").count(),0);
+      assert.equal(await feature.locator(".math-check, button:not([aria-pressed]):not([aria-expanded])").count(),0);
       assert.ok(await feature.getByRole("button",{name:"Follow this case"}).isVisible());
       assert.equal(await feature.getByText("Read the finding",{exact:true}).getAttribute("href"),await feature.locator("h3 a").getAttribute("href"));
       if (local) {
@@ -201,7 +203,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         assert.match(await feature.getByRole("link",{name:/Open the video/}).getAttribute("href"),/ozturk-2020-covid-xray-dimensions#film$/);
         await feature.locator("video[controls] track[kind=captions]").waitFor({state:"attached"});
         await fit();
-        await feature.getByText("Watch the comparison",{exact:true}).click();
+        await feature.getByRole("button",{name:"Close video"}).click();
         await feature.locator("video").waitFor({state:"detached"});
         await page.getByRole("button",{name:"Filter",exact:true}).click();
         const filter = page.getByLabel("Filter findings",{exact:true});
@@ -212,6 +214,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         await page.getByRole("button",{name:"Filter",exact:true}).click();
         await page.getByRole("button",{name:"Clear filters",exact:true}).click();
         await feature.getByText("Watch the comparison",{exact:true}).waitFor();
+        await page.getByRole("button",{name:"Filter",exact:true}).click();
         const homeTypes = page.getByRole("group",{name:"Filter by finding type"});
         await homeTypes.getByRole("button",{name:/RNG & synthetic/}).click();
         assert.ok((await stories.count()) >= 1);
@@ -232,7 +235,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       }
       const corrected = stories.filter({hasText:/black plastic/});
       assert.match(await corrected.innerText(), /black plastic/);
-      assert.equal(await corrected.locator(".math-check, button:not([aria-pressed])").count(),0);
+      assert.equal(await corrected.locator(".math-check, button:not([aria-pressed]):not([aria-expanded])").count(),0);
       await corrected.locator("h3 a").click();
       await page.waitForURL(/PB-001$/,{waitUntil:"networkidle"});
       await page.getByRole("button",{name:"Copy finding with evidence"}).waitFor();
@@ -250,7 +253,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         await page.getByRole("button",{name:"I need more context"}).click();
         await page.getByText("Thanks for the feedback.").waitFor();
       }
-      await page.getByRole("link",{name:"Share your review",exact:true}).click();
+      await page.getByRole("link",{name:"Write a review",exact:true}).click();
       await page.waitForURL(/PB-001#verify/);
       const fillStage = async (label, value, stage) => {
         const response = local && page.waitForResponse(r =>
@@ -272,7 +275,8 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await search.press("Enter");
       await page.waitForURL(/\/paper\//,{waitUntil:"networkidle"});
       await page.locator("#cases").waitFor();
-      await page.getByText("Authors and paper IDs",{exact:true}).click();
+      await page.getByRole("link",{name:"Authors and paper IDs",exact:true}).click();
+      await page.locator("#authors:target").waitFor();
       await page.locator(".id-strip code").filter({hasText:"30831-8"}).waitFor();
       await fit();
       await page.locator("#cases article").first().waitFor();
@@ -336,6 +340,44 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.getByRole("link", {name:"View 1 paper with passed checks"}).click();
       await summary.waitFor();
       assert.equal(new URL(page.url()).searchParams.get("q"), "22232535");
+      await page.goto(base + "/scans", {waitUntil:"networkidle"});
+      await page.getByRole("heading", {name: "Scanned papers", exact: true}).waitFor();
+      await fit();
+      await page.getByRole("link", {name:"Flagged", exact:true}).click();
+      await page.getByRole("link", {name:"See the evidence"}).first().waitFor();
+      await fit();
+      const priorityFilter = page.getByRole("combobox", {name:"Priority", exact:true});
+      await priorityFilter.selectOption("first");
+      await page.locator("article").filter({hasText:"Check first"}).first().waitFor();
+      await page.waitForURL(/priority=first/);
+      await page.reload({waitUntil:"networkidle"});
+      assert.equal(await priorityFilter.inputValue(), "first");
+      await fit();
+      await priorityFilter.selectOption("");
+      const findingFilter = page.getByRole("combobox", {name:"Finding", exact:true});
+      await findingFilter.selectOption({label:"Images"});
+      await page.getByRole("searchbox", {name:"Search flagged papers"}).fill("10.31557/apjcp.2025.26.9.3229");
+      await page.locator("article").filter({hasText:"Open for review"}).getByRole("link", {name:"See the evidence"}).first().waitFor();
+      await findingFilter.selectOption({label:"All findings"});
+      await page.getByRole("searchbox", {name:"Search flagged papers"}).fill("seed 42");
+      await page.getByRole("link", {name:"See the evidence"}).first().waitFor();
+      await page.locator('nav[aria-label="Scan results"] a[href*="seed"]').first().click();
+      await page.waitForURL(/scans\?q=seed(%20|\+)42/);
+      const scanSearch = page.getByRole("searchbox", {name: "Search scanned papers"});
+      await scanSearch.fill("10.1136/bmj.d7894");
+      await page.locator('a[href*="/paper/10.1136%2Fbmj.d7894#scans"]').first().waitFor();
+      const scanRow = page.locator("article").filter({hasText:"10.1136/bmj.d7894"}).first();
+      await scanRow.getByRole("link", {name:"See what we checked"}).waitFor();
+      assert.doesNotMatch(await scanRow.innerText(), /CI badge|matrix|-v\d+\.|→/i);
+      const scanApi = await page.evaluate(async () => (await fetch("/api/scans?id=10.1136/bmj.d7894")).json());
+      assert.equal(scanApi.found, true);
+      assert.ok(scanApi.paper.passedSuitesCount >= 1);
+      const badgeSvg = await page.evaluate(async () => (await fetch("/api/badge?doi=10.1136/bmj.d7894")).text());
+      assert.match(badgeSvg, /#15803d/);
+      assert.match(badgeSvg, /scan(?:s)? passed/);
+      await page.goto(base + "/paper/10.1136/bmj.d7894#scans", {waitUntil:"networkidle"});
+      await page.locator("#scans").waitFor();
+      await fit();
       await page.goto(base + "/observations?type=rng", {waitUntil:"networkidle"});
       assert.equal(
         await page.getByRole("group",{name:"Filter observations by finding type"})

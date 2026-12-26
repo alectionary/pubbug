@@ -12,16 +12,16 @@
     "paragraphs": [
       "The test asks how often we might see a difference this large or larger if the groups had the same underlying mean. To repeat it, take the F statistic of 11.36 and the degrees of freedom listed after Table 2 (1 and 58). The probability of getting an F value at least that high under the model is about 0.0013.",
       "Round that answer to three decimal places and you get 0.001. The paper goes a step further. It says the value was smaller than 0.001. Rounding alone cannot support that claim.",
-      "The means still move in the direction the authors show. But with 30 students in each group and two measurements per student, the means don’t reproduce the nine sums of squares, which measure variation in the scores. The original analysis would show how the authors handled repeated measurements and which values they used."
+      "The means still move in the direction the authors show. But with 30 students in each group and two measurements per student, the means don\u2019t reproduce the nine sums of squares, which measure variation in the scores. The original analysis would show how the authors handled repeated measurements and which values they used."
     ]
   },
   "BSN-P-C26CAE38": {
     "revision": "857c1c089af47674dde8409736070cf7a2949967b49000b6803bb30555cbe088",
     "paragraphs": [
       "Find the general anesthesia column in Table 1. It lists 52 patients. In the results, the authors count a pain score of 0 or 1 as little or no discomfort.",
-      "Imagine all 52 people chose 0 or 1. That gives you 100%. Now change just one answer to 2. You have 51 people out of 52, or 98.1%. There’s no room for 99.7% between those two counts, even after rounding.",
+      "Imagine all 52 people chose 0 or 1. That gives you 100%. Now change just one answer to 2. You have 51 people out of 52, or 98.1%. There\u2019s no room for 99.7% between those two counts, even after rounding.",
       "That leaves a question about what the researchers counted. If some patients gave several ratings, the percentage could describe ratings rather than people. Giving some responses more weight could also change the result.",
-      "The count for each pain score and the number of people who answered would let readers check the percentage. This calculation alone can’t tell us which method kept patients more comfortable."
+      "The count for each pain score and the number of people who answered would let readers check the percentage. This calculation alone can\u2019t tell us which method kept patients more comfortable."
     ]
   },
   "BSN-P-A2AF22C3": {
@@ -37,7 +37,7 @@
     "paragraphs": [
       "Look at the same dialysis group in Table 1. Nine patients needed drugs to support their blood pressure when they entered intensive care. The table gives 69%. Divide nine by 14 and the result rounds to 64%. Divide by 13 and it rounds to 69%.",
       "One missing record could explain both percentages. Another possibility is that a spreadsheet formula used the wrong group size twice.",
-      "How many patients had information available for each row? Until the authors supply those counts, readers can’t tell which rate to use for chronic kidney disease in this group."
+      "How many patients had information available for each row? Until the authors supply those counts, readers can\u2019t tell which rate to use for chronic kidney disease in this group."
     ]
   },
   "BSN-P-4A844F4D": {
@@ -45,7 +45,7 @@
     "paragraphs": [
       "A mean square spreads the variation attributed to a factor over its degrees of freedom. In the resilience analysis the age comparison has three groups, so there are two independent differences to account for. The reported sum of squares splits into two parts of 5.276 each.",
       "The next calculation uses that number again. Dividing it by the residual mean square should give the F statistic. Repeating the division with 52.76 would make F ten times larger. The original analysis output would show which value went into the test.",
-      "The group sizes also deserve attention. They account for 1,427 of the study’s 1,653 participants. The number included in the model matters when checking the reported effect sizes."
+      "The group sizes also deserve attention. They account for 1,427 of the study\u2019s 1,653 participants. The number included in the model matters when checking the reported effect sizes."
     ]
   },
   "BSN-P-D58EA847": {
@@ -69,13 +69,13 @@
     "paragraphs": [
       "Accuracy counts every correct prediction. F1 uses the true positives and the two kinds of mistakes, leaving out true negatives. Two models can therefore have the same accuracy and quite different F1 scores.",
       "In the logistic regression row, doubling the product of precision and recall and dividing by their sum gives 0.643. The repeated 0.719 is a reason to check the column labels against the evaluation output. It does not establish that someone copied the wrong cell.",
-      "The paper’s 98.1% result raises a separate question about which records entered the evaluation. The authors selected 514 correctly clustered records. Readers need results on the full sample to judge how the method handles cases that selection removed."
+      "The paper\u2019s 98.1% result raises a separate question about which records entered the evaluation. The authors selected 514 correctly clustered records. Readers need results on the full sample to judge how the method handles cases that selection removed."
     ]
   },
   "BSN-P-B9643B96": {
     "revision": "8bc38eed9fa8b1d82d687d18fb6019f441f595476d22db93e6cd39f6deb39848",
     "paragraphs": [
-      "Imagine sorting the validation records into two piles by their true status. The classifier misses about two in every hundred in each pile. Combining the piles can move the error rate toward either group’s rate, depending on which pile is larger.",
+      "Imagine sorting the validation records into two piles by their true status. The classifier misses about two in every hundred in each pile. Combining the piles can move the error rate toward either group\u2019s rate, depending on which pile is larger.",
       "An accuracy of 99.70% would mean just three mistakes per thousand. Even a sample drawn entirely from the better-performing pile would produce about 20 per thousand at the published rate.",
       "For the NIS row, the decisive evidence would be the four counts of correct and incorrect calls in the two groups. Separate evaluation runs or a different decision threshold could give each figure a meaning of its own."
     ]
@@ -84,8 +84,8 @@
     "revision": "91f9df72d3f7cff731b72b418a04a957eb5565db5a21f0fe8ea046313006bf97",
     "paragraphs": [
       "In the qCSI row, changing the proportion of positive cases cannot raise accuracy to 82%. At either extreme, a sample containing only positives or only negatives would still have 79% correct. Three of the five accuracy estimates in the table sit above both of their component rates.",
-      "The authors used bootstrap samples. Each resample can contain a different mix of patients. If the mix shifts alongside the model’s performance, the average accuracy need not lie between the two average rates.",
-      "The way to check is to calculate all three measures within each resample, then repeat the authors’ averaging procedure. The published averages alone cannot tell us whether the discrepancy arose there."
+      "The authors used bootstrap samples. Each resample can contain a different mix of patients. If the mix shifts alongside the model\u2019s performance, the average accuracy need not lie between the two average rates.",
+      "The way to check is to calculate all three measures within each resample, then repeat the authors\u2019 averaging procedure. The published averages alone cannot tell us whether the discrepancy arose there."
     ]
   },
   "BSN-P-B3394769": {
@@ -101,15 +101,15 @@
     "paragraphs": [
       "The CHARGE-AF score lists several predictors of atrial fibrillation together. Following the interval back to the original model leads to a different predictor. The limits 1.64 and 2.48 belong to heart failure.",
       "Both versions of the guideline carry the same pairing in the diabetes row. Finding it twice might look like confirmation, but both tables point back to the same underlying model.",
-      "For a reader quoting the risk associated with diabetes, the relevant source is the diabetes row in that model. The mismatch concerns how the guideline presents the estimate. It gives no reason by itself to change the model’s predictions."
+      "For a reader quoting the risk associated with diabetes, the relevant source is the diabetes row in that model. The mismatch concerns how the guideline presents the estimate. It gives no reason by itself to change the model\u2019s predictions."
     ]
   },
   "BSN-P-2381B32D": {
     "revision": "c48ff0ee8e6534180400c2c903bdd0fdd249b36f2c20db9f002037caa67b2f66",
     "paragraphs": [
-      "For each mortality group, divide the number willing to take a vaccine by the number unwilling. Then divide the high group’s odds by the low group’s odds. The result falls below one, consistent with the smaller share of yes answers in the high group.",
+      "For each mortality group, divide the number willing to take a vaccine by the number unwilling. Then divide the high group\u2019s odds by the low group\u2019s odds. The result falls below one, consistent with the smaller share of yes answers in the high group.",
       "Reversing the comparison would give about 1.16. That still leaves a gap to 1.43 in the corrected paper. An adjusted model could change both the size and direction of the association, so the model terms and reference category matter.",
-      "The distinction is local to the comparison between mortality groups. The survey’s overall acceptance rate and the pooled association with trust both reproduce from the published results."
+      "The distinction is local to the comparison between mortality groups. The survey\u2019s overall acceptance rate and the pooled association with trust both reproduce from the published results."
     ]
   },
   "BSN-P-AB969723": {
@@ -117,7 +117,7 @@
     "paragraphs": [
       "At one year, about 67% of one group and 73% of the other had improved. The remaining counts are 42 and 17. Those four numbers supply everything needed for a two-sided Fisher test of the registry table.",
       "The registry lists 0.001. The journal article includes one more patient and gives 0.506, the same value obtained from the registry counts. Readers comparing the records could easily draw opposite conclusions about the strength of the evidence.",
-      "The calculation supports the paper’s conclusion that the comparison showed no clear difference. Reconciling the two records requires the analysis population and test used for the registry entry."
+      "The calculation supports the paper\u2019s conclusion that the comparison showed no clear difference. Reconciling the two records requires the analysis population and test used for the registry entry."
     ]
   },
   "BSN-P-5F938CE0": {
@@ -214,7 +214,7 @@
     "paragraphs": [
       "In Figure 12d, each loop follows the current as the instrument sweeps the voltage forward and back. A given voltage can therefore occur twice. Pairing points by voltage alone risks matching the outward trip to the return trip.",
       "Start each loop at the same turning point and keep the two directions separate. Compare the height of each faster sweep with the slowest one at the corresponding positions. The fitted factors rise in regular steps as the scan rate increases.",
-      "Faster sweeps can change the current. The interesting question is how much of each loop’s detailed shape survives a simple change in height. Comparing the acquisition times would remove the uncertainty about where to align the loops."
+      "Faster sweeps can change the current. The interesting question is how much of each loop\u2019s detailed shape survives a simple change in height. Comparing the acquisition times would remove the uncertainty about where to align the loops."
     ]
   },
   "BSN-P-C423451C": {
@@ -228,9 +228,9 @@
   "BSN-P-419CB60C": {
     "revision": "833425c675be8585e8bc4bf6ab38287c0c3de880d353d960a4a9301ef32fe8bb",
     "paragraphs": [
-      "A fuel cell’s voltage and its internal resistance can change together during a long run. To see how closely they move here, pair each voltage reading with the high-frequency resistance recorded at the same time. Plot those pairs instead of plotting either series against time.",
+      "A fuel cell\u2019s voltage and its internal resistance can change together during a long run. To see how closely they move here, pair each voltage reading with the high-frequency resistance recorded at the same time. Plot those pairs instead of plotting either series against time.",
       "Each of the eleven runs produces a narrow line of its own. Fitting one line to all the runs would hide a useful detail. The amount by which resistance changes for a given voltage change differs between runs.",
-      "The distinction affects how much independent evidence the two measurements provide. The instrument’s resistance channel and the calculation used to prepare each plot could show whether the relationship arose during measurement or later processing."
+      "The distinction affects how much independent evidence the two measurements provide. The instrument\u2019s resistance channel and the calculation used to prepare each plot could show whether the relationship arose during measurement or later processing."
     ]
   },
   "BSN-P-1AD41D78": {
@@ -270,7 +270,7 @@
     "paragraphs": [
       "A change in physical function can be described in two ways. People who reach a higher blood count may also report feeling better. A trial asks a more specific question. Did assigning people to the higher target improve their scores compared with assigning them to the lower one?",
       "For that question, keep patients in their assigned groups and compare the one-year averages. Subtracting 35.0 from 35.0 gives no difference at the precision reported. The figures leave room for differences among individuals.",
-      "The benefits described on pages S52 and S54 should be read alongside that comparison. Correcting the description would change the account of the trial’s benefits while leaving the guideline’s preference for a lower target in place."
+      "The benefits described on pages S52 and S54 should be read alongside that comparison. Correcting the description would change the account of the trial\u2019s benefits while leaving the guideline\u2019s preference for a lower target in place."
     ]
   },
   "BSN-P-C1627500": {
@@ -286,7 +286,7 @@
     "paragraphs": [
       "In the Figure 3B sheet, the long runs of descending digits appear in measurements of two inflammatory signals. A cell can display a rounded number while retaining many more digits, so the values to inspect are the ones stored in the workbook.",
       "Shorter runs occur elsewhere in Figures 3 and 5. They are easier to encounter by chance. Treating every short run as an error would give the count of flagged cells more weight than it deserves.",
-      "The useful comparison is donor by donor. Link each IL-6 and IL-8 value to its assay reading, apply the recorded dilution and check which values enter the treatment averages. That would establish whether the unusual digits matter to the study’s result."
+      "The useful comparison is donor by donor. Link each IL-6 and IL-8 value to its assay reading, apply the recorded dilution and check which values enter the treatment averages. That would establish whether the unusual digits matter to the study\u2019s result."
     ]
   },
   "BSN-P-50300A40": {
@@ -294,14 +294,14 @@
     "paragraphs": [
       "Lignin and the biomass sample absorb different amounts of light. The question is whether the shape of the spectrum changes too. Divide one reading by the other at each wavelength where the denominator is well above zero.",
       "For the pair that tracks at about 70%, a single adjustment removes much of the difference across the spectrum. Another way to see what remains is to subtract 70% of the lignin signal from the biomass signal. That comparison also works near zero, where a ratio can become unstable.",
-      "The optical comparisons span Supplementary Figures 2, 13 and 23. Sample concentrations, optical path lengths and the spectra before normalization would help distinguish a change in signal strength from a change in the material’s optical response."
+      "The optical comparisons span Supplementary Figures 2, 13 and 23. Sample concentrations, optical path lengths and the spectra before normalization would help distinguish a change in signal strength from a change in the material\u2019s optical response."
     ]
   },
   "BSN-P-951E28E1": {
     "revision": "8613cf0a09d53312ac7ce5cb9367c60e39fc8e33ed0e608311a6030c3976655b",
     "paragraphs": [
       "The Figure 3c calculation has two parts. Multiplying by 1.2 enlarges every rise and fall in the photocurrent by a fifth. Subtracting 0.012 then shifts the whole trace down by the same amount.",
-      "The size of the remaining differences tells us how much variation the second column adds. Even at the point where the calculation works least well, the gap is about eleven millionths in the sheet’s units.",
+      "The size of the remaining differences tells us how much variation the second column adds. Even at the point where the calculation works least well, the gap is about eleven millionths in the sheet\u2019s units.",
       "Figure 2f measures absorbance, a different property. Its similar pattern warrants checking the processing for each figure separately. The acquisition files and the normalization applied to each catalyst would show what the two comparisons can independently establish."
     ]
   },
@@ -316,8 +316,8 @@
   "BSN-P-6D506554": {
     "revision": "90fba3d3bffb99207c57cbdf8d885bd047aaf61e8bd5d13ddb2d32eb0163219c",
     "paragraphs": [
-      "The two hospitals served different numbers of people. To reconstruct the total, multiply each hospital’s percentage by its own attendance count. Adding the percentages first would give the smaller hospital too much influence.",
-      "A printed percentage can correspond to several whole numbers of people. Keeping every count that would round to each site’s percentage still leaves the combined maximum 74 people short of 201.",
+      "The two hospitals served different numbers of people. To reconstruct the total, multiply each hospital\u2019s percentage by its own attendance count. Adding the percentages first would give the smaller hospital too much influence.",
+      "A printed percentage can correspond to several whole numbers of people. Keeping every count that would round to each site\u2019s percentage still leaves the combined maximum 74 people short of 201.",
       "The key distinction is how the study defined the nearest hospital. Distance, travel time and the set of sites a patient could attend can give different answers. A breakdown using one definition and one patient list would clarify the travel comparison."
     ]
   },
@@ -356,7 +356,7 @@
   "BSN-P-E8A13889": {
     "revision": "d0504f4daf18b35ec6c3a08e612cf697d4bddbbafc59c4a0e777ceb7232439e3",
     "paragraphs": [
-      "The two Raman traces correspond to −0.1 and 0.3 volts. Subtracting a background can shift a whole spectrum. Adjusting its intensity can make the peaks taller or shorter. Here those two operations together account for almost the entire difference between voltages.",
+      "The two Raman traces correspond to \u22120.1 and 0.3 volts. Subtracting a background can shift a whole spectrum. Adjusting its intensity can make the peaks taller or shorter. Here those two operations together account for almost the entire difference between voltages.",
       "Look at the low stretches between peaks. A strong peak at the same position could reflect a chemical feature present at both voltages. The point-by-point agreement in the small fluctuations is harder to judge from the printed figure and much easier to see after subtraction.",
       "The original spectra would show whether the fine structure was present in both acquisitions. Any background subtraction and display offsets belong alongside those files when assessing the voltage comparison."
     ]
@@ -372,9 +372,9 @@
   "BSN-P-77CF7457": {
     "revision": "9d7e67e9dee04cce9451f194f5670187cad28b0cb1ae4bcfdd2a3a7cdf8d977c",
     "paragraphs": [
-      "At the early look, a quarter of the BCG group had experienced an infection, compared with about 42% of the placebo group. The trial’s analysis also used the time each person remained free of infection. The two counts alone cannot reproduce that timing analysis.",
+      "At the early look, a quarter of the BCG group had experienced an infection, compared with about 42% of the placebo group. The trial\u2019s analysis also used the time each person remained free of infection. The two counts alone cannot reproduce that timing analysis.",
       "Looking at a trial before it finishes gives investigators more than one chance to see a favorable result by chance. The trial therefore set a stricter threshold for the interim comparison. A p-value below 0.05 could still miss that threshold.",
-      "The early results favored BCG, but they fell short of the trial’s stated rule for declaring a difference at that point. A later analysis has its own data and decision rule."
+      "The early results favored BCG, but they fell short of the trial\u2019s stated rule for declaring a difference at that point. A later analysis has its own data and decision rule."
     ]
   },
   "BSN-P-E41F86DB": {
@@ -382,7 +382,7 @@
     "paragraphs": [
       "A response in Figure 5 means a change measured on a heart scan. The probability of response divides the responders by everyone in their group. The odds divide the very same responders by the people who did not respond.",
       "When responses are common, the two denominators differ substantially. For example, a rise from half to two thirds doubles the odds, while the probability rises by only a third. The same distinction applies to the reported odds ratio of 2.3.",
-      "Using the response percentages directly leaves the probability ratio below two throughout the range allowed by rounding. The direction of the comparison survives. The phrase “twice as likely” overstates its size."
+      "Using the response percentages directly leaves the probability ratio below two throughout the range allowed by rounding. The direction of the comparison survives. The phrase \u201ctwice as likely\u201d overstates its size."
     ]
   },
   "BSN-P-067FB82D": {
@@ -396,7 +396,7 @@
   "BSN-P-2ED8A993": {
     "revision": "6659c52c554a2e47ceb20457940f055d3acea2537c0c9b5608a4f78e02c22c19",
     "paragraphs": [
-      "Compare the scans at 0 and −0.1 V in order of increasing diffraction angle. The instrument grid advances in hundredths of a degree. Counting both endpoints gives exactly 1,000 positions before the scan reaches 30 degrees.",
+      "Compare the scans at 0 and \u22120.1 V in order of increasing diffraction angle. The instrument grid advances in hundredths of a degree. Counting both endpoints gives exactly 1,000 positions before the scan reaches 30 degrees.",
       "A graph of the difference stays flat at zero for that entire stretch and then leaves zero at the next point. A single measure of similarity across the full scan would obscure that abrupt boundary.",
       "The boundary gives the authors a specific place to look in the acquisition and export files. A shared segment used to assemble both curves would limit what the lower angles can tell us about the effect of voltage. The higher angles still contain distinct readings."
     ]
@@ -454,7 +454,7 @@
     "paragraphs": [
       "The air spaces in a lung section form an irregular network. Following the walls around several adjoining spaces gives a more useful landmark than comparing how darkly the tissue stains.",
       "Start at the upper edge of Figure 1F and look for the same branching walls along the lower edge of Figure 2E. The correspondence covers part of the field. The different boundaries of the two pictures make it easy to overlook.",
-      "The first panel bears the label WT BM → WT. The second says TRAF6 MC-WT. A common control might legitimately appear in two comparisons. Slide identifiers would show whether those labels can refer to the same piece of lung."
+      "The first panel bears the label WT BM \u2192 WT. The second says TRAF6 MC-WT. A common control might legitimately appear in two comparisons. Slide identifiers would show whether those labels can refer to the same piece of lung."
     ]
   },
   "BSN-P-11FA48FF": {
@@ -469,7 +469,7 @@
     "revision": "cbd79fc6747fa1221f4e96e7a5b5adb154f01c452cd1956a4b3b2d796e0e7349",
     "paragraphs": [
       "The studies ask two questions that sound similar. Did people who read different messages report different intentions? And did a change in beliefs about vaccines help explain the difference?",
-      "The first comparison survives. The second requires following each proposed path through a belief or feeling to the participant’s stated intention. Across the two studies, the reanalysis recovered three of the nine indirect effects the authors described as significant. Each of the three involved danger.",
+      "The first comparison survives. The second requires following each proposed path through a belief or feeling to the participant\u2019s stated intention. Across the two studies, the reanalysis recovered three of the nine indirect effects the authors described as significant. Each of the three involved danger.",
       "That narrows the evidence for why the messages mattered. The results give less reason to single out changes in trust or feelings of powerlessness. The studies measured what people said they intended to do. Actual vaccination would require a separate observation."
     ]
   },
@@ -652,8 +652,8 @@
   "BSN-P-02248D2B": {
     "revision": "6b65b48680efb6ed791e8e0c5c7cdb1eac94de9e6aa6b1f6546f88902730bed1",
     "paragraphs": [
-      "The university’s final report breaks down the trial events by the doctor who recorded them. In dataset ④, adding the two sets of records gives 93 events on one side and 174 on the other. The gap is 81 events.",
-      "Now calculate the difference for the one doctor’s records alone. Ninety minus nine gives the same 81. Among all the remaining records the difference disappears. This is a comparison of event counts, without adjustment for follow-up or group size.",
+      "The university\u2019s final report breaks down the trial events by the doctor who recorded them. In dataset \u2463, adding the two sets of records gives 93 events on one side and 174 on the other. The gap is 81 events.",
+      "Now calculate the difference for the one doctor\u2019s records alone. Ninety minus nine gives the same 81. Among all the remaining records the difference disappears. This is a comparison of event counts, without adjustment for follow-up or group size.",
       "The trial paper was retracted. The university investigation also documented changes to blood pressure readings. The arithmetic on page 13 helps explain an established finding in the public record. It cannot reconstruct the original patient histories."
     ]
   },
@@ -662,7 +662,7 @@
     "paragraphs": [
       "The contrast comes from comparing parts of the same publication. In nine sheets, the five selected digits make up roughly half the digits examined. In eleven others, they account for more than five in six. Differences in measurement precision and formatting matter when comparing those frequencies.",
       "A second check pairs the values in two blocks from the experiment measuring protein binding to DNA. Subtract one block from the other, cell by cell. Each of the 24 differences is a whole number, so each pair retains the same fractional part.",
-      "The reported significance of Figure 3G also depends on the analysis. The reanalysis gives 0.125 against the paper’s 0.016. The sample assignments and the test used for the figure would help resolve that difference independently of the digit pattern."
+      "The reported significance of Figure 3G also depends on the analysis. The reanalysis gives 0.125 against the paper\u2019s 0.016. The sample assignments and the test used for the figure would help resolve that difference independently of the digit pattern."
     ]
   },
   "BSN-P-27B95CBB": {
@@ -686,15 +686,15 @@
     "paragraphs": [
       "Among patients who stopped treatment after an abnormal D-dimer result, the observed clot rate was 125 per 1,000. Among those who resumed, it was just under 10 per 1,000. Subtracting the second rate from the first gives the absolute difference in this trial.",
       "A guideline can also estimate an absolute benefit by applying a relative reduction to a starting risk. That starting risk represents what would happen without the intervention. Using the much lower risk already observed on treatment makes the estimated benefit shrink to about nine per 1,000.",
-      "The same choice of starting risk reproduces the other benefit and bleeding estimates examined in the guideline. The arithmetic explains the table’s scale. The broader recommendations also weigh evidence beyond these trial counts."
+      "The same choice of starting risk reproduces the other benefit and bleeding estimates examined in the guideline. The arithmetic explains the table\u2019s scale. The broader recommendations also weigh evidence beyond these trial counts."
     ]
   },
   "BSN-P-EE25C8D0": {
     "revision": "e3a6cd2999061dcebc7c4b470d353989713bb6c0c8337782a4ed63e4a10523ec",
     "paragraphs": [
-      "The ROCKET AF report gives two ways to count brain bleeds. One divides patients who experienced a bleed by the number in their treatment group. The other accounts for how long people contributed follow-up. A percentage over the whole study has no built-in one-year time unit.",
-      "Trace the rivaroxaban and warfarin entries in Table 16 to those two columns in the trial. The guideline values line up with the whole-study proportions, even though the heading gives a yearly unit.",
-      "Both comparisons favor rivaroxaban for this outcome. The size of the difference depends on keeping the time unit attached to the right pair of figures. The trial already supplies the annual rates for readers who need them."
+      "In the rivaroxaban group, 55 of 7,111 patients had a bleed inside the skull. That’s 0.8%. In the warfarin group, 84 of 7,125 patients did, or 1.2%.",
+      "The next column in the trial accounts for how long the researchers followed each patient. Two people followed for six months each contribute one patient-year.",
+      "To compare the drugs over the same amount of time, subtract the rates in that column. The difference is 0.7 − 0.5, or 0.2 bleeds per 100 patient-years. Subtracting the percentages for the whole trial gives 1.2% − 0.8%, or 0.4 percentage points over the study."
     ]
   },
   "BSN-P-DECC0C7E": {
@@ -716,9 +716,9 @@
   "BSN-P-2A07AAE0": {
     "revision": "593fd5d6fa6794d8a7ced989673cb9694d12122a2fc334d7e338d59754329651",
     "paragraphs": [
-      "A combined outcome depends on what the investigators decide to count. The POISE trial’s main cardiac outcome grouped several events together. A reader concerned about surviving surgery without a stroke might reasonably ask for a different tally.",
+      "A combined outcome depends on what the investigators decide to count. The POISE trial\u2019s main cardiac outcome grouped several events together. A reader concerned about surviving surgery without a stroke might reasonably ask for a different tally.",
       "Start with deaths from any cause. Add strokes only among survivors, so a fatal stroke cannot put one person into the total twice. On that definition the difference favors the comparison group, with 45 additional people affected in the metoprolol group.",
-      "This calculation gives a different perspective on the trial’s own figures. It addresses a regimen started around surgery. The study does not answer what happens when someone already taking a beta blocker continues or stops it."
+      "This calculation gives a different perspective on the trial\u2019s own figures. It addresses a regimen started around surgery. The study does not answer what happens when someone already taking a beta blocker continues or stops it."
     ]
   },
   "BSN-P-0806FA0A": {
@@ -748,7 +748,7 @@
   "BSN-P-78968A29": {
     "revision": "d283557f6385da6152210c633064802c00d068f16146532d331f97aa644fd11e",
     "paragraphs": [
-      "Start with the individual study rows in Table 1 and add their sample sizes. The mismatch with the total in the Results section has a useful clue. It equals the number of people in one study’s comparison group.",
+      "Start with the individual study rows in Table 1 and add their sample sizes. The mismatch with the total in the Results section has a useful clue. It equals the number of people in one study\u2019s comparison group.",
       "There is also a counting problem that a corrected total alone would miss. Two entries draw on the same group of participants. Giving both entries a place in the pooled analysis can give those people more influence than intended.",
       "Repeating the analysis with one appearance of that group still links atrial fibrillation with a higher risk of heart attack. The sample count needs clarification even though the direction of the association survives."
     ]
@@ -766,7 +766,7 @@
     "paragraphs": [
       "The first paper describes employees. The other describes tourists. Similar recruitment criteria could give two groups much the same age or gender distribution, so the comparison starts with more than a single average.",
       "Place Table 1 alongside Table 4 and follow the demographic variables in the same order. Their means agree, their variation agrees and each pair of variables has the same reported correlation. The last three figures describe how the characteristics occur together within respondents.",
-      "The coding scheme and the respondent records would show whether the studies shared a sample or a table during preparation. The nine matches concern the demographic description. They do not reconstruct anyone’s answers about leadership."
+      "The coding scheme and the respondent records would show whether the studies shared a sample or a table during preparation. The nine matches concern the demographic description. They do not reconstruct anyone\u2019s answers about leadership."
     ]
   },
   "BSN-P-BB9F338E": {
@@ -821,7 +821,7 @@
     "revision": "11f10df899e1ea890052052a660b382d0482a1955de482baa13bb11e26c2d7aa",
     "paragraphs": [
       "Fresh weight ordinarily supplies an input to a calculation about the plant. In the Figure 3B sheet, tracing the references runs in the opposite direction. An entry that looks like a weighing depends on a value farther along in the analysis.",
-      "That creates a problem for anyone trying to verify the result. Starting with the reconstructed weights and recovering the final value can simply undo the spreadsheet’s own calculation. The same issue arises for individual gene activity and assay entries in the supplement.",
+      "That creates a problem for anyone trying to verify the result. Starting with the reconstructed weights and recovering the final value can simply undo the spreadsheet\u2019s own calculation. The same issue arises for individual gene activity and assay entries in the supplement.",
       "The balance records and instrument exports would provide a starting point independent of the final values. They would let readers follow the drought experiment from measurements on individual plants through to the published summaries."
     ]
   },
@@ -836,7 +836,7 @@
   "BSN-P-BD0593E9": {
     "revision": "1499841b2f398ed55590a0cfda63efbbcf09afc3bccaa51c2c992b861c6ab83b",
     "paragraphs": [
-      "The exceptional value appears in the hamster throat-swab data. Following the day 3 cell back through the worksheet leads to an earlier day’s value. The multiplication produces about 37.2 trillion copies for a single swab.",
+      "The exceptional value appears in the hamster throat-swab data. Following the day 3 cell back through the worksheet leads to an earlier day\u2019s value. The multiplication produces about 37.2 trillion copies for a single swab.",
       "The formula explains where the plotted number comes from. It leaves a different question open. What did the assay actually record for that animal on day 3? Dividing the plotted result by the multiplier would recover the day 1 input and still leave day 3 unknown.",
       "The original swab result would allow the figure to be recalculated. The check found no corresponding issue in the live-virus measurements, the transmission experiment or the monkey data."
     ]
@@ -846,7 +846,7 @@
     "paragraphs": [
       "Table 11 presents a short rule for reducing the dose. The European product information also describes a route to a lower dose based on severe kidney impairment alone. A person can meet that condition without meeting the combination printed in the table.",
       "Reading just the row can therefore yield a figure twice the one in the product information for the affected group. The surrounding discussion mentions reduced doses, which makes the omission easy to miss when the table is copied or read separately.",
-      "A later erratum corrected the unit for creatinine. Fixing a unit and adding a missing criterion are different changes. This comparison concerns the wording of those documents and cannot determine an individual’s treatment."
+      "A later erratum corrected the unit for creatinine. Fixing a unit and adding a missing criterion are different changes. This comparison concerns the wording of those documents and cannot determine an individual\u2019s treatment."
     ]
   },
   "BSN-P-8CB6C4F1": {
@@ -854,13 +854,13 @@
     "paragraphs": [
       "Years of life lost estimates how many years people would otherwise have lived. Table 2-4 gives an earlier total, a later total and the percentage change between them. Any two of those figures should allow a reader to recover the third, apart from rounding.",
       "Multiply the 1990 total by one plus the reported increase expressed as a fraction. The result for 2019 is about eight times the printed figure. Rounding to the nearest hundred could not account for a gap of roughly two million years.",
-      "The mismatch persisted in the 2022 and 2023 tables and in one 2024 PDF. The journal’s indexed 2024 table resolves it and also corrects the direction of the dementia trend. The version a reader consults matters here."
+      "The mismatch persisted in the 2022 and 2023 tables and in one 2024 PDF. The journal\u2019s indexed 2024 table resolves it and also corrects the direction of the dementia trend. The version a reader consults matters here."
     ]
   },
   "BSN-P-E494F121": {
     "revision": "d118ba1d1ae2346b534fc826b3855c4285f4311b4e10a0b6fe440943864c1aa6",
     "paragraphs": [
-      "In TAPAS, researchers compared routine clot suction during treatment for a heart attack with the standard procedure. The one-year count of cardiac deaths favored suction. The single-centre trial’s figures can be reproduced from its report.",
+      "In TAPAS, researchers compared routine clot suction during treatment for a heart attack with the standard procedure. The one-year count of cardiac deaths favored suction. The single-centre trial\u2019s figures can be reproduced from its report.",
       "Later trials tested the procedure across many centres. The early mortality advantage did not become clear in the larger comparisons. In the largest trial the stroke count went the other way, with 24 more strokes among those assigned to suction.",
       "The early count and the later evidence can both be accurate. What changed was how much evidence readers had about the balance of outcomes with routine use."
     ]
@@ -886,14 +886,14 @@
     "revision": "ac357ecbddff422598107925cb98b04677278942c56b53b010ad61e270ad38ce",
     "paragraphs": [
       "In an ordinary regression table, the t statistic for a coefficient tested against zero is the coefficient divided by its standard error. The standard error is positive, so dividing by it must preserve the sign.",
-      "In the second survey’s depression columns, three rows break that rule. Reading the coefficient suggests one direction and reading the test statistic suggests the other. Changing the reference category would reverse both signs together and leave the conflict in place.",
-      "The first survey’s comparison of always wearing a mask with never wearing one supports the reported direction. The second survey’s anxiety comparison also has consistent signs. The original depression output would resolve which entries need correcting."
+      "In the second survey\u2019s depression columns, three rows break that rule. Reading the coefficient suggests one direction and reading the test statistic suggests the other. Changing the reference category would reverse both signs together and leave the conflict in place.",
+      "The first survey\u2019s comparison of always wearing a mask with never wearing one supports the reported direction. The second survey\u2019s anxiety comparison also has consistent signs. The original depression output would resolve which entries need correcting."
     ]
   },
   "BSN-P-ABD97C5E": {
     "revision": "597fc3fa15e8c14c7376121fcb1c7510b3d9663d2a58a59f15ede0002a3f58d6",
     "paragraphs": [
-      "Figure 2a compares the O–H signal at −0.31 and −0.51 volts. Begin by subtracting one intensity from the other along the horizontal axis. A fixed vertical offset would produce a flat line. Over much of this region the difference instead follows a slope.",
+      "Figure 2a compares the O\u2013H signal at \u22120.31 and \u22120.51 volts. Begin by subtracting one intensity from the other along the horizontal axis. A fixed vertical offset would produce a flat line. Over much of this region the difference instead follows a slope.",
       "Fit a straight line to that difference and examine what remains. A broad tolerance counts more points as agreeing with the line. A narrow one exposes smaller departures, so a single percentage of matching points can give a false sense of precision.",
       "Background correction can introduce a slope. The unprocessed scans and the baseline chosen for each would let readers judge which features remain after accounting for that step."
     ]
@@ -911,7 +911,7 @@
     "paragraphs": [
       "The laboratory confirmed a copying error in the source file for Extended Data Figure 1c. The comparison found seven matching pairs. The response mentions a column, leaving open which of those pairs the explanation covers.",
       "For conventional T cells from lymph nodes, the check takes the maximum extracellular acidification rate and counts each matching pair once. The mean rises by 1.87 units, about six percent. The change shows how much weight the repeated entries carry in that calculation.",
-      "Dropping observations also changes the size of the sample. Replacing them with the intended measurements could move the mean by a different amount or in a different direction. The lab’s corrected file is needed to calculate that value."
+      "Dropping observations also changes the size of the sample. Replacing them with the intended measurements could move the mean by a different amount or in a different direction. The lab\u2019s corrected file is needed to calculate that value."
     ]
   },
   "BSN-P-A534CAA0": {
@@ -941,7 +941,7 @@
   "BSN-P-08981C9D": {
     "revision": "2df1ed7c7691c6f1270d3cb0d0ceebfd669e94defb07f77cb50a42a74f628887",
     "paragraphs": [
-      "The experiment first reduced the activity of one molecule, then asked whether adding an inhibitor restored the cells’ ability to cross a barrier. A photograph of the first condition provides the starting point for judging that recovery.",
+      "The experiment first reduced the activity of one molecule, then asked whether adding an inhibitor restored the cells\u2019 ability to cross a barrier. A photograph of the first condition provides the starting point for judging that recovery.",
       "For SW620 cells, compare the field in Figure 4F with the inhibitor condition in Figure 7D. Some of the same clusters occupy the same relative positions under the two labels. The audit also found an overlap in a second cell line.",
       "The shared areas supply only one view of the cells. To measure a response to the inhibitor, readers would need the separate fields used for counting under each condition and a record of how those counts entered the graph."
     ]
@@ -951,7 +951,7 @@
     "paragraphs": [
       "The diffraction patterns compare the catalyst before and after use. A material that retains its structure can keep its main peaks at the same angles. The weaker features across the rest of the scan offer a more detailed comparison.",
       "In Supplementary Figure 4, reduce the fresh signal by a fifth, then add the fixed baseline. The change in scale affects the height of every peak relative to its surroundings. The baseline moves all the readings together. Very little of the used pattern remains unexplained by those two operations.",
-      "The original scans would show whether the two samples also share that detail before plotting. A record of the normalization would make it easier to judge what the later scan adds about the catalyst’s condition."
+      "The original scans would show whether the two samples also share that detail before plotting. A record of the normalization would make it easier to judge what the later scan adds about the catalyst\u2019s condition."
     ]
   },
   "BSN-P-4188575E": {
@@ -966,7 +966,7 @@
     "revision": "92305f823a6cde1295d142f0a05f18279d94e869e8729370060f72cf7d120cac",
     "paragraphs": [
       "After hip fracture surgery, delirium affected about 6% of one group and 18% of the other. The difference looks substantial in percentage terms. It rests on eight cases, so moving even one case between groups would change the comparison appreciably.",
-      "The exact test uses the two case counts alongside the 33 and 27 patients without delirium. It asks how unusual the split would be if both groups had the same underlying risk. The answer falls short of the paper’s threshold for claiming a reduction with spinal morphine.",
+      "The exact test uses the two case counts alongside the 33 and 27 patients without delirium. It asks how unusual the split would be if both groups had the same underlying risk. The answer falls short of the paper\u2019s threshold for claiming a reduction with spinal morphine.",
       "The symptom scores raise a separate question. Reading the spreads in Table 2 as standard errors instead of standard deviations reconciles the significance markers there. Changing that heading would leave the eight delirium cases exactly as they were."
     ]
   },
@@ -990,7 +990,7 @@
     "revision": "7dae530c878a53bb6e47b2f06d39d28a2776f4b8b45f711c2f8a2601f0c5f810",
     "paragraphs": [
       "The comparison spans the initial spectrum and the spectrum after 50 cycles. A small drop at a single wavelength could describe the loss of one absorption feature. Here the same proportional change accounts for nearly every feature in the scan.",
-      "To check it, multiply the initial intensity by 0.98 at each wavelength. Subtract the result from the later intensity. The differences stay within about five millionths in the workbook’s units across the whole range.",
+      "To check it, multiply the initial intensity by 0.98 at each wavelength. Subtract the result from the later intensity. The differences stay within about five millionths in the workbook\u2019s units across the whole range.",
       "The two-percent change is therefore a good description of how the columns relate. The instrument exports and any concentration adjustments would help distinguish loss during cycling from a scale factor applied during processing."
     ]
   },
@@ -1199,7 +1199,7 @@
     "paragraphs": [
       "Stiffness and physical function are separate parts of the knee questionnaire. A score for difficulty moving after rest cannot simply stand in for a score describing everyday activities. The trial compares four treatments on both measures.",
       "In Table 3, follow the same treatment pair across the two sets of rows. Twelve entries under function repeat values associated with stiffness. Rebuilding the ozone and platelet-rich plasma comparison from the function scores changes which treatment appears to have the advantage.",
-      "A fresh table generated from each participant’s two scores would establish the correct direction. The issue is consequential even if the underlying questionnaires were completed correctly, because a reader could choose the opposite result from the published row."
+      "A fresh table generated from each participant\u2019s two scores would establish the correct direction. The issue is consequential even if the underlying questionnaires were completed correctly, because a reader could choose the opposite result from the published row."
     ]
   },
   "BSN-P-F497A2BE": {
@@ -1207,7 +1207,7 @@
     "paragraphs": [
       "The ACTLACC trial asked whether additional chemotherapy helped after the initial treatment for cervical cancer. The paper singled out recurrence elsewhere in the body as a possible benefit even though its main survival comparisons showed no improvement.",
       "For that recurrence question, count the patients with and without systemic recurrence in each arm. Applying the chi-square procedure specified by the authors gives 0.157. For complete tumour response the change goes the other way, from a reported 0.114 to a calculated 0.039.",
-      "The recalculation weakens the case for a benefit on this secondary outcome. It leaves the trial’s central conclusion unchanged. The added treatment did not show an improvement in progression-free or overall survival."
+      "The recalculation weakens the case for a benefit on this secondary outcome. It leaves the trial\u2019s central conclusion unchanged. The added treatment did not show an improvement in progression-free or overall survival."
     ]
   },
   "BSN-P-A4DA33A8": {
@@ -1232,7 +1232,7 @@
     "revision": "efce56dea83dd30e046b74c51f5c7a6254776c607153269c8b5077cf60113878",
     "paragraphs": [
       "For the younger group, subtract the 1,199 positive screens from the total to get 1,956 negative screens. The older group had 2,740 negative screens. The odds in each group are the positive count divided by the negative count.",
-      "Divide 1,199 by 1,956 and then divide the result by 1,341 over 2,740. The younger group has about 25% higher odds on these counts. The table’s 1.77 would mean 77% higher odds. Both point in the same direction but imply quite different magnitudes.",
+      "Divide 1,199 by 1,956 and then divide the result by 1,341 over 2,740. The younger group has about 25% higher odds on these counts. The table\u2019s 1.77 would mean 77% higher odds. Both point in the same direction but imply quite different magnitudes.",
       "The tally of 13 leaves out two comparisons where the counts themselves conflict. For example, subtraction gives 2,604 women without anxiety, while Table 2 gives 2,394.",
       "For the adjusted results, the check allowed every mix of the five listed predictors and room for rounding. No single mix could reproduce both models on the same 7,236 people. Different samples, weights or additional predictors could change that conclusion. The 2021 correction addressed authorship and affiliation and left the figures unchanged."
     ]
@@ -1240,16 +1240,16 @@
   "BSN-P-158341CF": {
     "revision": "0145d9571db8efffa01865d11ce66fb388057a60d968acbd2e2fd2e703f4ce68",
     "paragraphs": [
-      "The study measured a protein called brain-derived neurotrophic factor in people with depression. To read the placebo result, start halfway between the printed limits. The midpoint is −0.043, a long way from the small positive change reported beside it.",
+      "The study measured a protein called brain-derived neurotrophic factor in people with depression. To read the placebo result, start halfway between the printed limits. The midpoint is \u22120.043, a long way from the small positive change reported beside it.",
       "The measurements before and after treatment provide a useful cross-check. The baseline intervals reproduce the reported test comparing groups. The problem arises when the paper describes how much the measurements changed within the placebo group.",
-      "The uncertainty in a change depends on how each person’s first reading relates to their second. A paired analysis of the original readings would give readers a defensible estimate and interval to use when comparing placebo with the probiotic."
+      "The uncertainty in a change depends on how each person\u2019s first reading relates to their second. A paired analysis of the original readings would give readers a defensible estimate and interval to use when comparing placebo with the probiotic."
     ]
   },
   "BSN-P-612384B0": {
     "revision": "7fe012730e6cb0b02898c4178a6f45c957aec45a8b056d75a175656ae9994a5a",
     "paragraphs": [
       "The trial compared ginger with placebo in people with fatty liver disease. The distinction between a standard deviation and a standard error matters here. One describes how widely participants differed. The other describes how precisely the group mean was estimated.",
-      "Interpreting the entries as standard errors reconciles the waist measurement at the start of the study. Applying the same interpretation to the ALT comparison puts the result just above 0.05. It also leaves a problem with how the placebo group’s starting measurements fit the eligibility rule for men.",
+      "Interpreting the entries as standard errors reconciles the waist measurement at the start of the study. Applying the same interpretation to the ALT comparison puts the result just above 0.05. It also leaves a problem with how the placebo group\u2019s starting measurements fit the eligibility rule for men.",
       "The enrolment measurements and the paired ALT results would resolve more than a change of heading could. They would allow the comparison to use the people who met the stated entry criteria and their actual changes during follow-up."
     ]
   },
@@ -1258,7 +1258,7 @@
     "paragraphs": [
       "The trial compared antibiotics for urinary tract infections. A score summarizing other illnesses can recur in several patients, so a single matching score is unsurprising. The sequence of those scores across the two patient lists provides a more specific comparison.",
       "Keep the published order and line up each entry in Table 4B with the corresponding entry in 4C. The agreement in the scores continues through the last row. The repeated bacterial gene combinations give a second way to trace the records.",
-      "The trial’s treatment assignments and laboratory identifiers would show whether the overlap arose while assembling the tables. The distinction matters because a repeated table and a repeated patient in the analysis would have different consequences for the treatment comparison."
+      "The trial\u2019s treatment assignments and laboratory identifiers would show whether the overlap arose while assembling the tables. The distinction matters because a repeated table and a repeated patient in the analysis would have different consequences for the treatment comparison."
     ]
   },
   "BSN-P-7018E8C8": {
@@ -1304,7 +1304,7 @@
   "BSN-P-94ECB4CB": {
     "revision": "d7fd85baccc4b1be86215c2453630d2e861f8869096276a46cd23fe2752c76d1",
     "paragraphs": [
-      "Every participant’s change is the final reading minus the initial one. If people with high readings at the start tend to have high readings at the end, their individual changes can vary less than the readings at either visit. There is a limit to how small that spread can become.",
+      "Every participant\u2019s change is the final reading minus the initial one. If people with high readings at the start tend to have high readings at the end, their individual changes can vary less than the readings at either visit. There is a limit to how small that spread can become.",
       "Table 3 goes past that limit. Working backwards from the three reported spreads gives a correlation of 1.292. Perfect agreement in standardized values would give one. Reading all three spreads as standard errors would multiply them by the same factor and leave the impossible correlation in place.",
       "The paired laboratory results would show whether the same people contributed to all three summaries. This check concerns the coenzyme Q10 group. The lipid changes reported for participants taking curcumin alone require their own comparison."
     ]
@@ -1321,7 +1321,7 @@
     "revision": "d08c22b82310b350abf0a896c0991d3fb73cef90f004fd95db987c65a1801368",
     "paragraphs": [
       "The statistical model allowed the gap between groups to vary with starting weight. That makes the choice of reference weight important. In Table 3, the reported group test asks how the two programmes compare at zero kilograms, far outside the range of anyone in the trial.",
-      "Adjusting for participants’ initial measurements in a standard comparison gives a p-value of 0.0061 for the weight difference. The other three measures of body composition also favour continuous exercise in that analysis.",
+      "Adjusting for participants\u2019 initial measurements in a standard comparison gives a p-value of 0.0061 for the weight difference. The other three measures of body composition also favour continuous exercise in that analysis.",
       "Fitness tells a different part of the story. Both groups improved their peak oxygen uptake, with no clear difference between groups. The interval group achieved that improvement in less than half the weekly exercise time."
     ]
   },
@@ -1336,7 +1336,7 @@
   "BSN-P-BFE038FC": {
     "revision": "53f4047db74b13c0f06cd6c45f831f1efbcecebaded6b250b50741474847f4ae",
     "paragraphs": [
-      "The height of each bar describes an average. To judge how much confidence to place in the gap between bars, readers also need the spread of sick days within each group. Applying the paper’s stated analysis of variance to the estimates read from the graph gives a p-value of about 0.121.",
+      "The height of each bar describes an average. To judge how much confidence to place in the gap between bars, readers also need the spread of sick days within each group. Applying the paper\u2019s stated analysis of variance to the estimates read from the graph gives a p-value of about 0.121.",
       "A graph can only supply approximate values. The underlying group summaries would let readers check the result without measuring the drawing. Table 3 also repeats 18 entries from the fitness categories under fruit intake, making it hard to follow the subgroup results there.",
       "The main comparison is easier to recover. Among the 947 participants in Table 2, the reported results for sick days, symptom severity and symptoms overall agree with the finding of no clear benefit."
     ]
@@ -1384,7 +1384,7 @@
   "BSN-P-98FF0E94": {
     "revision": "3975fd85e75fe68865fcb40da61840f020160b1592bb8e8bcc308a6db6f5257a",
     "paragraphs": [
-      "The arthritis classification depends on two measurements. How much did a patient’s disease activity score fall, and how much disease activity remained at follow-up? A large improvement can still leave someone above the limit for a good response.",
+      "The arthritis classification depends on two measurements. How much did a patient\u2019s disease activity score fall, and how much disease activity remained at follow-up? A large improvement can still leave someone above the limit for a good response.",
       "Applying both requirements to the 29 patients labelled good responders leaves 17 who qualify. The other 12 may have improved. The discrepancy concerns which category describes that improvement.",
       "The six-month blood sugar comparison uses a different outcome, HbA1c. After accounting for the starting value, steroid use and duration of diabetes, the estimated difference still favours anakinra by about one percentage point."
     ]
@@ -1396,8 +1396,8 @@
       "Every COVID-19 example came from the Cohen collection. The healthy controls came from ChestX-ray8, and both pneumonia groups came from a separate Kaggle collection. Across all three comparisons, knowing which collection supplied an image gives away the answer. None of the five networks had to distinguish COVID-19 from a control drawn from the same collection.",
       "JPEG files contain tables that tell software how the image was compressed. We found just four table patterns among the 2,218 bacterial training files. We called a test file bacterial if it matched one of those patterns and COVID-19 otherwise. Files without JPEG tables counted as unmatched.",
       "All 554 bacterial test files matched. All 68 COVID-19 test files fell outside the set, including 42 that were themselves JPEGs. We explored the file properties after seeing the labels. The rule missed 32 COVID-19 training files, so the perfect score applies only to this test split.",
-      "The archive name says Fold 5. Table 4 lists 69 COVID-19 images and 555 bacterial images for that fold, two more images than the released test folder contains. The released counts fit several other folds. We cannot identify the exact run or compare our score directly with the paper’s five-fold result.",
-      "We also matched 274 of the 341 COVID-19 files byte for byte to images in the original collection. Those files map to 164 patient IDs. Even if each unmatched file came from a different person, that leaves at most 231 patients under the collection’s identifiers. The paper describes 341 patients. Four IDs appeared on both sides of the released split, accounting for eight COVID-19 test images.",
+      "The archive name says Fold 5. Table 4 lists 69 COVID-19 images and 555 bacterial images for that fold, two more images than the released test folder contains. The released counts fit several other folds. We cannot identify the exact run or compare our score directly with the paper\u2019s five-fold result.",
+      "We also matched 274 of the 341 COVID-19 files byte for byte to images in the original collection. Those files map to 164 patient IDs. Even if each unmatched file came from a different person, that leaves at most 231 patients under the collection\u2019s identifiers. The paper describes 341 patients. Four IDs appeared on both sides of the released split, accounting for eight COVID-19 test images.",
       "The networks received decoded pixels. Our check cannot tell whether they relied on visual traces of image processing, signs of disease or both. The reported scores may be accurate. The authors proposed testing at multiple centers. To test the clinical interpretation, keep the models fixed and evaluate them on new patients, with both diagnoses represented at each site under the same imaging conditions."
     ]
   },
@@ -1435,12 +1435,12 @@
   "BSN-P-10061487": {
     "revision": "69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03",
     "paragraphs": [
-      "Take line 38 of the original Cleveland heart disease file. The app’s data file includes that record on lines 329 and 1092, counting the header. The age, blood pressure and cholesterol agree. Four categories, including chest pain, use different number codes. The two rows also give opposite answers to the question the model is supposed to learn.",
-      "The app combines two sets of rows. In the first 1,025, a 1 in the answer column means the Cleveland record shows no disease. In the last 270, a 1 means disease is present. The app’s code displays “You Have Heart Disease” for a prediction of 1. When we ran the model, it returned 0 for line 329 and 1 for line 1092.",
+      "Take line 38 of the original Cleveland heart disease file. The app\u2019s data file includes that record on lines 329 and 1092, counting the header. The age, blood pressure and cholesterol agree. Four categories, including chest pain, use different number codes. The two rows also give opposite answers to the question the model is supposed to learn.",
+      "The app combines two sets of rows. In the first 1,025, a 1 in the answer column means the Cleveland record shows no disease. In the last 270, a 1 means disease is present. The app\u2019s code displays \u201cYou Have Heart Disease\u201d for a prediction of 1. When we ran the model, it returned 0 for line 329 and 1 for line 1092.",
       "The CardioRisk AI project had already flagged reversed labels in a Kaggle version of the Cleveland data. The problem here is what happens when the same model learns from two sets of rows that use opposite meanings for 1. Flipping every answer would still leave one set backwards.",
-      "We scored the same predictions twice. They agreed with the app’s answer column on 357 of 389 test rows (91.8%). They agreed with the original Cleveland diagnoses on 61 of 389 (15.7%). Those are our measurements of the linked model. The paper reports separate experiments, and these scores do not replace the results in its tables.",
+      "We scored the same predictions twice. They agreed with the app\u2019s answer column on 357 of 389 test rows (91.8%). They agreed with the original Cleveland diagnoses on 61 of 389 (15.7%). Those are our measurements of the linked model. The paper reports separate experiments, and these scores do not replace the results in its tables.",
       "Neither score tells us how well the app would work for a new patient. The 389 test rows trace back to 240 distinct Cleveland records. Only four of those records were missing from the training set. A fresh test would need one consistent coding scheme and people whose records the model had never seen.",
-      "We used the 29 April 2022 version of the code linked in the paper. We tested the model directly, bypassing the website’s input form. Establishing what the website actually showed anyone would require the version deployed at the time and a record of its inputs and outputs."
+      "We used the 29 April 2022 version of the code linked in the paper. We tested the model directly, bypassing the website\u2019s input form. Establishing what the website actually showed anyone would require the version deployed at the time and a record of its inputs and outputs."
     ]
   },
   "BSN-P-463F8684": {
@@ -1463,7 +1463,7 @@
       "Where did the colour go? Some dye could have stuck to the plastic. But the team also detected signs of hydroxyl radicals, short-lived molecules that can break down the dye. In a test described in their reply to reviewers, adding caffeine, which traps radicals, almost stopped the colour loss.",
       "The puzzle was how the radicals could form. A hydroxide ion becomes a hydroxyl radical when it loses an electron. The researchers calculated how much energy it would take to remove that electron in hundreds of snapshots of water near plastic. In a few snapshots near polyethylene, the energy was unusually low. Those rare cases matter because they help explain how the reaction might start.",
       "Open the spreadsheet for Figure 3 and choose the tab marked Fig 3c. In row 5, columns A and B give the energies before and after the electron leaves. Subtract A5 from B5 and multiply by 627.5095 to convert the answer to kilocalories per mole. You get 49.70. Cell C5 says 65.70.",
-      "The gap is 16. In the next row it is 20. Two rows in Fig 3a differ by 8 and −1.01, taking the listed value minus our calculation. Those two rows appear again in Fig 3c. Counting each pair once, we could check 632 pairs. The other 628 agree within 0.00001 kilocalories per mole. Two further rows for PVC lack both inputs.",
+      "The gap is 16. In the next row it is 20. Two rows in Fig 3a differ by 8 and \u22121.01, taking the listed value minus our calculation. Those two rows appear again in Fig 3c. Counting each pair once, we could check 632 pairs. The other 628 agree within 0.00001 kilocalories per mole. Two further rows for PVC lack both inputs.",
       "Was the discrepancy confined to the spreadsheet? We traced the curves in the published PDF and drew our own from the energy pairs. Look at the dashed curve in Figure 3c. Where the paper shows a small rise near 67, our reconstruction shows two smaller peaks near 50 and 82. When we used the listed results instead, the published shape returned. A second calculation confirmed the match.",
       "The paper draws attention to energies below 130 kilocalories per mole. In the first polyethylene model, row 11 moves below that mark when we redo the calculation. Row 12 moves above it. The count stays at four out of 171, but a reader trying to identify the arrangement of water molecules in those four snapshots now has two different lists.",
       "The second model shows what the largest gaps do to the argument. The team removed positively charged sodium ions to model a stronger electric field near the plastic. The paper suggests that this makes it easier to remove an electron. The spreadsheet lists 65.70 and 67.59 for two snapshots. The energy pairs give 49.70 and 47.59. In those two cases, the published numbers make electron removal look harder.",
@@ -1674,6 +1674,33 @@
       "Despite those mismatched loading controls, the EZH2 strip itself is the same image across all three figures. Aligning every pair among the MKN-45 strips strictly on the left half and scoring the untouched right half gave 0.9966 grayscale, 0.9619 fine detail and 0.9656 horizontal differences between Figure 2A and Figure 3D EZH2, and 0.9995 grayscale between Figure 3D and Figure 4A EZH2. Moving one strip by eight pixels dropped horizontal agreement to 0.5193. Underneath, Figures 3D and 4A share their thin beta-actin blot at 0.9754 fine detail, whereas Figure 2A beta-actin diverges sharply from Figure 3D at 0.0097 in horizontal differences.",
       "The paper also repeats baseline panels across figures without caption notes. Figure 2A on the left profiles EZH2 and beta-actin across normal GES-1 cells and five gastric cancer cell lines, and Figure 4B prints those exact same six-lane EZH2 and beta-actin images alongside a new PTEN row, scoring 0.9994 grayscale for EZH2 and 0.9992 grayscale for beta-actin on the held-out right half. Similarly, the three-lane AGS knockdown EZH2 and beta-actin strips match between Figures 3D and 4A, while Figure 2A AGS beta-actin comes from a distinct blot.",
       "Because every reused strip keeps its original cell line and treatment label, this pattern points to undisclosed panel recycling and mismatched loading-control assembly rather than relabeled experimental conditions. The PTEN-rescue blots in Figure 5D showed no cross-figure matches in our scan, and the paper's qRT-PCR, ChIP and promoter reporter experiments are independent of these figure panels. Uncropped original membranes for Figures 2A, 3D, 4A and 4B are needed to establish which beta-actin gel ran alongside the MKN-45 EZH2 blot and whether the six-line PTEN strip in Figure 4B came from the same samples."
+    ]
+  },
+  "BSN-P-DD5165A4": {
+    "revision": "80b0f563d7c47bb2957c9eadf356fb434e0c761c2c24bd513b82e6e44d562586",
+    "paragraphs": [
+      "Western blots separate proteins by molecular weight so readers can check both a biological target and an internal loading control on the same membrane. In Figure 3C, the fifth row of the SKOV3 panel tracks BCL-2, an anti-apoptotic protein near 26 kDa, across untreated cells and three doses of simvastatin (1, 10 and 25 micromolar). In Figure 4C, the third row of the Hey panel serves as the alpha-tubulin loading control near 55 kDa in a separate ovarian cancer cell line grown in different culture media.",
+      "Mirroring Figure 4C Hey alpha-tubulin from left to right reverses the order of the control and 25 micromolar lanes and brings all four bands into lockstep with Figure 3C SKOV3 BCL-2. Fitting position and scale using only the left half of the strip and evaluating the untouched right half gave a grayscale match of 0.9995, a fine-detail match of 0.9377 and a horizontal-difference match of 0.9468, dropping to 0.5807 or less after an eight-pixel shift. Restricting the test to the 10,257 pale membrane pixels outside the dark bands still gave a raw correlation of 0.9871, whereas comparing Figure 3C Hey alpha-tubulin with Figure 4C Hey alpha-tubulin scored 0.3983 in fine detail and 0.0108 in horizontal differences.",
+      "A full scan of all 2,520 oriented strip pairs across Figures 1B, 3C, 4C and 6 uncovered a second transformed match inside SKOV3 itself. Figure 1B shows beta-actin near 42 kDa as the loading control for HMGCR, while Figure 3C shows alpha-tubulin near 55 kDa beneath Caspase 3, Caspase 9 and BCL-2. Rotating Figure 3C SKOV3 alpha-tubulin by 180 degrees yielded a held-out right-half grayscale match of 0.9962, fine detail of 0.8813 and horizontal differences of 0.8956, collapsing to 0.0862 without rotation.",
+      "Because these pairs involve different proteins at different molecular weights, different cell lines and horizontal or 180-degree flips, the printed strips cannot be shared membranes from one exposure. The remaining 32 blot strips across Figures 1B, 3C, 4C and 6, the Supplementary Figure 1B blots, the Figure 3A and 3B flow cytometry plots and the Figure 7E tissue stains showed no duplications in our check. Publishing original uncropped films with molecular weight ladders for Figures 1B, 3C and 4C would clarify which experiment produced each membrane."
+    ]
+  },
+  "BSN-P-9F906209": {
+    "revision": "673fe9ff84bd9842a05e8e0295cc8b800a0e0e4febd64db3602ec4c5ed48d026",
+    "paragraphs": [
+      "The study examines how blocking Wnt and beta-catenin signaling with ICG-001 affects TGF-beta1 and Smad2/3 signaling in two distinct human lung cell lines: HELF embryonic fibroblasts in Figure 3 and A549 alveolar epithelial carcinoma cells in Figure 4. Figure 4C plots total beta-catenin relative intensity in A549 cells across four treatment lanes with bar heights of 0.165, 0.403, 0.171 and 0.147. Figure 5A plots a different protein, Smad2/3, in a different cell line, HELF fibroblasts, yet prints four bars at 0.165, 0.403, 0.172 and 0.145 with the same tall third-bar error bar and significance marks overlapping the fourth bar.",
+      "Fitting scale and offset on the left half of the four-bar chart alone produced a held-out right-half grayscale correlation of 0.9837, fine detail of 0.9589 and horizontal differences of 0.9312, falling to 0.4024 after an eight-pixel shift. By comparison, comparing Figure 3C HELF beta-catenin with Figure 4C A549 beta-catenin scored 0.3750 in fine detail. Directly above that chart, the Figure 5A HELF GAPDH blot matches Figure 4C A549 GAPDH (and Figure 4A A549 GAPDH) at 0.9995 in grayscale, 0.9721 in fine detail and 0.9645 in horizontal differences, compared with 0.4056 in fine detail for the separate Figure 4B A549 GAPDH control.",
+      "A second cross-cell-line match appears in the adjacent panel: Figure 5B labels its blot Smad2/3 in A549 epithelial cells, yet prints the same four-lane beta-actin loading strip shown in Figure 3B for HELF fibroblasts (held-out grayscale 0.9991, fine detail 0.8934, horizontal differences 0.9391, against minus 0.0229 fine detail between Figure 3A and Figure 3B). Even if the HELF and A549 panel labels had been transposed on Figures 5A and 5B, a cell-line label swap cannot account for the Figure 4C beta-catenin bar chart appearing verbatim under Figure 5A Smad2/3, where lanes 3 and 4 of the printed Smad2/3 blot are visibly much fainter than lane 1.",
+      "Separately, the Figure 5 caption describes panel 5D as A549 and panel 5E as HELF, which runs opposite to the epithelial E-cadherin probe printed in 5E and the beta-actin controls shared with Figure 5C. All target-protein blot strips across Figures 2, 3, 4 and 5 and the Figure 1 lung tissue stains showed no duplications among themselves. Uncropped original membranes and raw densitometry spreadsheets for Figures 3, 4 and 5 are needed to confirm the quantitative Smad2/3 results in Figure 5."
+    ]
+  },
+  "BSN-P-97E62CED": {
+    "revision": "71d76e6f098735a810e4d1b2c9e86a02b5283e1afb1231813f2b56715148638f",
+    "paragraphs": [
+      "In Figure 1D, the authors compare hind-limb muscle lysates from young and aged mice across six proteins: p85, B-Myb, p53, P16, RB and GAPDH, with four lanes marked Y, O, Y and O along the bottom edge. In Figure 3C, the caption describes a separate gain-of-function experiment in 4-month-old normal mice where the left tibialis anterior muscle received a control mimic and the right muscle received a miR-29a mimic, harvested seven days after electroporation.",
+      "Visual and pixel inspection of the embedded 300 DPI PDF figure tiles shows that Figure 3C displays the entire six-strip composite graphic from Figure 1D scaled uniformly about 6% wider, retaining identical band contours, tiny background specks on the p85 membrane, molecular weight annotations and the Y O Y O age labels underneath. Aligning each row on its left half alone produced held-out right-half grayscale scores from 0.9789 to 0.9985 across all six proteins, including 0.9985 grayscale and 0.9446 fine detail on P16, 0.9978 grayscale and 0.9693 fine detail on GAPDH, 0.9951 grayscale and 0.9161 fine detail on p85, and 0.9953 grayscale and 0.9045 fine detail on p53.",
+      "As an internal control, we tested the exact same six protein strips from Figure 1D against the separate six-protein blot panel printed in Supplement 5 for cultured muscle progenitor cells. Those six control pairs scored between minus 0.2153 and 0.5351 in fine detail, with eight-pixel shifted controls exceeding unshifted alignment on RB and GAPDH. Off-diagonal comparisons among the 30 mismatched protein pairs between Figure 1D and Figure 3C reached at most 0.3198 in fine detail.",
+      "The bar chart printed beside Figure 3C reports distinct fold-changes from Figure 1D, and the rest of the paper checked here (Figures 1A to 1C, 2, 3D, 3E, 4, 5 and Supplements 1, 3, 4 and 5) showed no image duplications. Because the Y O Y O labels remained untouched under Figure 3C, the overlap is consistent with an unswapped composite panel during figure layout rather than evidence of intent. As published, however, Figure 3C contains no primary Western blot images from the 4-month-old miR-29a mouse muscles, and publishing the original 2014 membranes would supply the missing evidence."
     ]
   }
 }

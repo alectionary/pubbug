@@ -41,7 +41,7 @@ export default async function AccountabilityPage() {
       <p><a href="/second-reading">Check our work privately</a> or <a href="/journal-club">run a journal club</a>. <a href="/right-to-check">Why we invite scrutiny</a>.</p>
       <h2 id="private-replies">Send evidence privately</h2>
       <p>
-        Open a <a href="/cases">finding</a>, choose “Respond to this finding” and then “Send evidence privately”.
+        Open a <a href="/cases">finding</a> and choose “Respond to this finding”. Use the private form at the top.
         Donncha reads the private inbox. Your message and optional email stay separate from public replies
         and automated reviews. Keep the receipt if you need to follow up.
       </p>
@@ -143,25 +143,30 @@ export default async function AccountabilityPage() {
         .filter(
           ({ e, comments }) => e.challenges || comments.some((r) => r.comment.contribution === "explanation"),
         )
-        .map(({ c, e, comments }) => (
-          <article key={c.caseId} className="card">
-            <h3>
-              <a href={c.canonicalPath + "#discussion"}>{caseReading(c).title}</a>
-            </h3>
-            <p>
-              {e.challenges} challenges ·{" "}
-              {comments.filter((r) => r.comment.contribution === "explanation").length} proposed explanations
-            </p>
-            {caseParticipation(c, data)
-              .assessments.filter((r) => r.outcome === "Challenge")
-              .map(({ entry }) => (
-                <p key={entry.number}>
-                  <a href={"/records/" + entry.number}>Challenge #{entry.number}</a> ·{" "}
-                  {entry.anonymous || !entry.handle ? "Anonymous" : "@" + entry.handle}
-                </p>
-              ))}
-          </article>
-        ))}
+        .map(({ c, e, comments }) => {
+          const challenges = e.challenges ?? 0;
+          const explanations = comments.filter(r => r.comment.contribution === "explanation").length;
+          return (
+            <article key={c.caseId} className="card">
+              <h3>
+                <a href={c.canonicalPath + "#discussion"}>{caseReading(c).title}</a>
+              </h3>
+              <p>
+                {challenges > 0 && <>{challenges} {challenges === 1 ? "challenge" : "challenges"}</>}
+                {challenges > 0 && explanations > 0 && " · "}
+                {explanations > 0 && <>{explanations} proposed {explanations === 1 ? "explanation" : "explanations"}</>}
+              </p>
+              {caseParticipation(c, data)
+                .assessments.filter((r) => r.outcome === "Challenge")
+                .map(({ entry }) => (
+                  <p key={entry.number}>
+                    <a href={"/records/" + entry.number}>Challenge #{entry.number}</a> ·{" "}
+                    {entry.anonymous || !entry.handle ? "Anonymous" : "@" + entry.handle}
+                  </p>
+                ))}
+            </article>
+          );
+        })}
       <a href="/api/changes">Download current scopes, responses and revision histories</a>
     </div>
   );

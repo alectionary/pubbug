@@ -1,18 +1,16 @@
 "use client";
 import type { FindingObservation, FindingTypeId } from "@/lib/domain/finding-types";
-import { reviewLine, type reviewStanding } from "@/lib/domain/result-check";
+import { reviewSummary, type reviewStanding } from "@/lib/domain/result-check";
 import { Evidence, SizeComparison, useDiscovery } from "./Discovery";
 import { QuickFollowButton, useList } from "./Following";
-import { Follow, ShareFinding } from "./Investigation";
 import type { Proof } from "@/lib/proof";
 import { useEffect, useState } from "react";
-import { Check, Plus } from "lucide-react";
-import { count, progress, recordEvent } from "@/lib/participation";
-import { paperLink } from "@/lib/community";
+import { count, progress, recordEvent, readingAction } from "@/lib/participation";
 import styles from "./Directory.module.css";
 
 export type Finding = {
   standing?: ReturnType<typeof reviewStanding>;
+  match?: boolean;
   change?: string; authorReply?: boolean;
   boundary?: string | undefined; invitation?: string;
   aspect?:string | undefined; walkthrough?:boolean; caption?: string | undefined; assumption?: string; film?: string | undefined; title: string; lead: string; path: string; paper: string; doi: string;
@@ -32,14 +30,34 @@ export function PaperView() {
 export function FindingView() {
   useEffect(() => {
     progress("finding");
+    function markSection() {
+      const current = document.querySelector(":target")?.closest(".case-pane");
+      const id = current?.classList.contains("case-conversation") ? "discussion" : current?.classList.contains("case-review") ? "verify" : current?.id || "review";
+      for (const link of document.querySelectorAll<HTMLAnchorElement>(".case-primary-actions a")) {
+        if (link.hash === "#" + id) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      }
+    }
+    function syncSection() {
+      window.history.replaceState(null, "", window.location.href);
+      markSection();
+    }
+    markSection();
+    window.addEventListener("hashchange", syncSection);
     function trackLink(event: MouseEvent) {
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest("a");
-      if (link?.hash === "#verify") progress("review_open");
-      else if (link?.closest(".case-primary-actions, .result-check") && !["#discussion","#investigation"].includes(link.hash)) progress("evidence_open");
+      if (!link || !link.closest(".case-shell") || (event.type === "auxclick" && event.button !== 1)) return;
+      const action = readingAction(link.getAttribute("href") || "", Boolean(link.closest(".case-story, .source-links, .source-list, .brief-artifact-list")));
+      if (action) progress(action);
     }
     document.addEventListener("click", trackLink);
-    return () => document.removeEventListener("click", trackLink);
+    document.addEventListener("auxclick", trackLink);
+    return () => {
+      window.removeEventListener("hashchange", syncSection);
+      document.removeEventListener("click", trackLink);
+      document.removeEventListener("auxclick", trackLink);
+    };
   }, []);
   useEffect(() => {
     const end = document.querySelector(".case-story > :last-child");
@@ -64,7 +82,7 @@ export function Feedback() {
   return sent ? <p role="status">Thanks for the feedback.</p> : (
     <div className={styles.feedback}>
       <strong>Was this explanation clear?</strong>
-      <p>Anonymous feedback about the writing.</p>
+
       {error && <p role="status">Feedback wasn’t recorded. Reporting requires tab storage and respects Do Not Track.</p>}
       {Object.entries(reasons).map(([key,label]) => <button className="run" key={key} disabled={busy} onClick={async () => {
         setBusy(true);
@@ -83,24 +101,41 @@ function activityCues(item: Finding, live: boolean) {
   if (item.proof && item.eligible) cues.push("Interactive check");
   else if (item.walkthrough && !item.film) cues.push("Walkthrough");
   if (item.authorReply || item.response) cues.push("Author replied");
-  if (live && item.standing) cues.push(reviewLine(item.standing));
+  if (live && item.standing) cues.push(reviewSummary(item.standing, item.match));
   return cues;
 }
 
 const EMPTY_OBSERVATIONS: FindingObservation[] = [];
 
-export function Findings({items, observations = EMPTY_OBSERVATIONS, live, weekly}: {weekly:{slug:string;question:string}|null; items: Finding[]; observations?: FindingObservation[]; live: boolean}) {
-  const {view,controls,visible,visibleObservations,limit,setLimit,opened} = useDiscovery(items, observations);
+export function Findings({
+  items,
+  observations = EMPTY_OBSERVATIONS,
+  observationCounts,
+  loadObservations,
+  live,
+  weekly,
+}: {
+  weekly: { slug: string; question: string } | null;
+  items: Finding[];
+  observations?: FindingObservation[] | undefined;
+  observationCounts?: Partial<Record<FindingTypeId, number>> | undefined;
+  loadObservations?: (() => void) | undefined;
+  live: boolean;
+}) {
+  const { view, controls, history, visible, visibleObservations, limit, setLimit, opened } = useDiscovery(
+    items,
+    observations,
+    observationCounts,
+    loadObservations,
+  );
   const following = useList();
   useEffect(() => { count("feed"); }, []);
-  const [expanded,expand] = useState<string[]>([]);
   const shownCases = visible.slice(0, limit);
   const remaining = Math.max(0, limit - shownCases.length);
   const shownObservations = visibleObservations.slice(0, remaining);
   const totalVisible = visible.length + visibleObservations.length;
   return <section className={styles.stream} aria-label="Findings">
     {controls}
-    <p className={styles.limit}>Bunsen and PubBug share an editor. {live && <>Independent human reproductions cover {items.filter(i=>i.standing?.independent).length} of {items.length} findings.</>} <a href="/participation">Who checked them?</a> · <a href="/outcomes">What we revised</a></p>
     {!live && <p role="status">Community reviews are unavailable. Showing saved findings only.</p>}
     {following.failed && <p role="alert">Browser storage is unavailable.</p>}
     {!totalVisible && <p>No findings match these filters.</p>}
@@ -108,13 +143,11 @@ export function Findings({items, observations = EMPTY_OBSERVATIONS, live, weekly
     <div>
     {shownCases.map(item => {
       const isFollowing = Boolean(following.list[item.path]);
-      const topicName = item.group ? "Topic · " + item.group : "";
-      const isFollowingTopic = Boolean(topicName && following.list[topicName]);
       const cues = activityCues(item, live);
       return <article key={item.path} className={styles.story}>
       <div className={styles.byline}>
         <span>{[item.journal,item.year || null].filter(Boolean).join(" · ")}</span>
-        <span>{item.status}</span>
+        {(!live || !item.standing || (!item.open && !item.match)) && <span>{item.status}</span>}
         {cues.length > 0 && <span>{cues.join(" · ")}</span>}
         {opened.has(item.path) && <span style={{color:"var(--dim)",fontWeight:400}}>Read</span>}
       </div>
@@ -122,32 +155,15 @@ export function Findings({items, observations = EMPTY_OBSERVATIONS, live, weekly
       <h3><a href={item.path}>{item.title}</a></h3>
       {item.lead && item.lead !== item.title && <p>{item.lead}</p>}
       {item.boundary && <p className={styles.limit}>{item.boundary}</p>}
-      {item.authorReply && <a href={item.path+"#author-replies"}>Read the author response · self-declared</a>}
+      {item.authorReply && <a href={item.path+"#author-replies"}>Author response (identity unverified)</a>}
       {item.response && <p><b>Author response</b> {item.response}</p>}
       {item.revision && view==="Responses & revisions" && <p><b>What changed</b> {item.revision}</p>}
       <SizeComparison item={item}/>
       <div className={styles.evidenceRow}>
       <a className={styles.read} href={item.path}>Read the finding</a>
       <QuickFollowButton item={item} items={items} state={following} className={isFollowing ? "run watched" : "run"}/>
-      {item.group && <button type="button" className={isFollowingTopic ? "run watched" : "run"} aria-pressed={isFollowingTopic} aria-label={(isFollowingTopic ? "Unfollow topic " : "Follow topic ") + item.group} onClick={() => {
-        if (isFollowingTopic) following.save(topicName);
-        else if (following.save(topicName, items.filter(x => x.group === item.group).map(x => x.version))) {
-          count("follow");
-          count("follow_topic");
-        }
-      }}>{isFollowingTopic ? <Check size={14} aria-hidden="true"/> : <Plus size={14} aria-hidden="true"/>}{item.group}</button>}
       <Evidence key={view} item={item} math={view==="Run calculations"}/>
-      <details className={styles.more} onToggle={event=>{const open=event.currentTarget.open; expand(old=>open ? [...old,item.path] : old.filter(path=>path!==item.path));}}>
-        <summary>Source and reports{live && item.reviews+item.challenges>0 ? " ("+(item.reviews+item.challenges)+")" : ""}</summary>
-        <a className={styles.citation} href={paperLink(item.doi)}>{item.paper}</a>
-        {live && !!(item.reviews || item.challenges) && <p><a href={item.path+"#review"}>{item.reviews} {item.reviews===1 ? "reported match" : "reported matches"} · {item.challenges} {item.challenges===1 ? "challenge" : "challenges"}</a></p>}
-        <div className={styles.links}>
-          <a href={item.path+item.target}>Check the evidence</a>
-          <a href={item.path+"#verify"}>Share your result</a>
-          <a href={"/studio?check="+encodeURIComponent(item.slug)+"#load"}>Investigate with AI</a>
-        </div>
-        {expanded.includes(item.path) && <><Follow item={item} items={items}/><ShareFinding item={item}/></>}
-      </details>
+
       </div>
     </article>;
     })}
@@ -187,11 +203,18 @@ export function Findings({items, observations = EMPTY_OBSERVATIONS, live, weekly
       <div>
         <h3>Explore the evidence</h3>
         <a href="/cases">Browse cases</a>
-        <a href="/investigations">Investigations</a>
-        <a href="/investigations/blacklight#results">Blacklight results</a>
+        <a href="/assessments" id="evidence-assessments">Evidence assessments</a>
+        <a href="/observations">Statistical observations</a>
+        <a href="/second-reading">Review a source independently</a>
         <a href="/context">How to read an AI audit</a>
+      </div>
+      <div>
+        <h3>Who checked these findings?</h3>
+        <p>Bunsen and PubBug share an editor. {live && <>Independent readers have reproduced {items.filter(i=>i.standing?.independent).length} of {items.length} findings.</>}</p>
+        <a href="/participation">Review activity</a>
       </div>
     </aside>
     </div>
+    {history}
   </section>;
 }

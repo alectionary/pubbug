@@ -28,9 +28,9 @@ export default async function Observations({
       <div className={styles.back}>
         <a href="/?papers=1">Find a paper</a> / Observations
       </div>
-      <h1>Statistical and workbook observations</h1>
+      <h1>Statistical checks</h1>
       <p>
-        {noteTotal} observations across {papers.length} papers, plus 3 Blacklight PRNG replays.
+        {noteTotal} observations across {papers.length} papers, plus three replays of a random number generator.
         Filter by finding type or search by DOI, seed, formula or method.
       </p>
       <Suspense fallback={<p role="status">Loading observations…</p>}>

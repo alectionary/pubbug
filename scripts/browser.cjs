@@ -190,6 +190,7 @@ async function main() {
         await page.locator(".check-row h3 a").click();
         await page.waitForLoadState("networkidle");
         await fit();
+        await page.locator('.case-primary-actions a[href="#case-evidence"]').click();
         await page.getByRole("button", { name: "Invite a reviewer" }).click();
         const invite = await page.evaluate(() =>
           navigator.clipboard.readText(),
@@ -199,7 +200,9 @@ async function main() {
             "https://pubbug.org/cases/liu-2024-bivo4-esr-lsv-scaling",
           ),
         );
-        await page.locator(".case-primary-actions a[href='#discussion']").click();
+        const discussionLink = page.locator(".case-primary-actions a[href='#discussion']");
+        await discussionLink.click();
+        const previousLabel = await discussionLink.innerText();
         const discussion = page.locator("#discussion");
         await page.locator("#investigation").getByText("Connected research").click();
         await fit();
@@ -222,6 +225,11 @@ async function main() {
         await discussion.getByText("Isolated check of aligned rows for browser test " + width).waitFor();
         const receipt = await page.getByText(/Published #\d+/).innerText();
         await consensus.publish(Number(receipt.match(/#(\d+)/)[1]));
+        await page.waitForFunction(label => {
+          const link = document.querySelector(".case-primary-actions a[href='#discussion']");
+          return link && link.innerText !== label;
+        }, previousLabel);
+        assert.equal(new URL(page.url()).hash, "#discussion");
         await accountPage(page);
         await discussion
           .getByText("Isolated check of aligned rows for browser test " + width)
@@ -249,7 +257,7 @@ async function main() {
         assert.equal(report.positions.impact,"Challenge");
         assert.equal(report.action,"Challenge");
         assert.equal(packet.investigation.discussion.reports.filter(r=>r.number===report.number).length,1);
-        await page.getByText("All cases", { exact: true }).click();
+        await page.getByRole("link", {name:"All cases", exact:true}).click();
         await page.waitForURL(/\/cases$/, {waitUntil:"domcontentloaded"});
         await page.locator('.inbox-alert, output[aria-label="Unread updates"]').first().waitFor({ state: "attached" });
         await page.getByRole("button", { name: "Filter and sort", exact: true }).click();
@@ -264,6 +272,7 @@ async function main() {
       await fit();
       await page.getByRole("link", { name: "Browse cases", exact: true }).click();
       await page.waitForURL(base + "/cases");
+      await page.getByRole("button",{name:"Filter and sort",exact:true}).click();
       const typeGroup = page.getByRole("group", { name: "Filter by finding type" });
       await typeGroup.getByRole("button", { name: /RNG & synthetic/ }).click();
       await page.waitForURL(/cases\?.*type=rng/);
@@ -291,9 +300,13 @@ async function main() {
       await page.waitForURL(/\/paper\//);
       await page.goBack({ waitUntil: "networkidle" });
       await comfort.locator("h3 a").click();
+      await page.getByText("Run the calculation",{exact:true}).first().click();
       await page.locator(".math-check").getByText("98.1 or 100.0", { exact: true }).waitFor();
       await fit();
-      await page.getByText("Write a verification or challenge").waitFor();
+      await page.locator('.case-primary-actions a[href="#verify"]').click();
+      await page.getByLabel("Independent calculation").waitFor();
+      assert.equal(await page.getByLabel("What did you find?").inputValue(), "");
+      await page.getByLabel("What did you find?").selectOption("Verify");
       await page.waitForLoadState("networkidle");
       await page
         .getByLabel("Independent calculation")
@@ -395,7 +408,7 @@ async function main() {
       await page.close();
       page = await openJourney("calculators", accountState);
       await accountPage(page, base + "/tools");
-      await page.locator('.calc-directory a[href="/tools/grim-test"]').click();
+      await page.locator('main a[href="/tools/grim-test"]').click();
       const output = page.locator(".calculator .output");
       assert.match(await output.innerText(), /3.42 or 3.50/);
       await page.getByLabel("Reported mean").fill("3.42");

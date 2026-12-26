@@ -1,7 +1,12 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
+import { paperLink } from "@/lib/community";
+import { caseReading } from "@/lib/domain/case-reading";
+import { casesByDoi } from "@/lib/ledger";
 import { lookup, reportUrl } from "@/lib/mirror";
+import { savedChecks } from "@/lib/paper-checks";
+import { observationsFor } from "@/lib/paper-observations";
 import { buildMetadata } from "@/lib/seo";
 import "../library.css";
 
@@ -13,9 +18,65 @@ const get = cache(async (version: string) => {
   return paper;
 });
 
+function paperFindings(p: {
+  doi: string;
+  pmcid: string;
+  guide: string;
+  audit: string | null;
+}) {
+  const matchedCases = p.doi ? casesByDoi(p.doi, null) : [];
+  const observed =
+    (p.doi ? observationsFor(p.doi) : undefined) ??
+    (p.pmcid ? observationsFor(p.pmcid) : undefined);
+  const saved =
+    (p.doi ? savedChecks(p.doi) : undefined) ??
+    (p.pmcid ? savedChecks(p.pmcid) : undefined);
+  const hasFindings = Boolean(
+    p.guide || p.audit || matchedCases.length > 0 || observed,
+  );
+  return { matchedCases, observed, saved, hasFindings };
+}
+
 export async function generateMetadata({ params }: Props) {
   const p = await get((await params).version);
-  return buildMetadata({ title: p.title + (p.tables.length ? " · Tables and text" : " · Preserved text"), description: p.guide || "Read the archived text of " + p.title + " with stable paragraph links, licence evidence and JSON.", path: p.url, ogType: "article" });
+  const { matchedCases, observed, hasFindings } = paperFindings(p);
+  if (!hasFindings) {
+    return buildMetadata({
+      title:
+        p.title + (p.tables.length ? " · Tables and text" : " · Preserved text"),
+      description:
+        "Read the archived text of " +
+        p.title +
+        " with stable paragraph links, licence evidence and JSON.",
+      path: p.url,
+      ogType: "article",
+      robots: { index: false, follow: true },
+    });
+  }
+  const titleSuffix =
+    matchedCases.length > 0
+      ? `PubBug ${matchedCases.length === 1 ? "finding" : `${matchedCases.length} findings`} & preserved text`
+      : observed
+        ? "PubBug statistical observation & preserved text"
+        : p.tables.length
+          ? "PubBug check, tables and text"
+          : "PubBug check & preserved text";
+  const firstCase = matchedCases[0];
+  const description =
+    p.guide ||
+    (firstCase
+      ? `PubBug finding: ${caseReading(firstCase).title}. Read the archived text of ${p.title} with stable paragraph links and evidence.`
+      : observed?.notes[0]
+        ? `PubBug observation: ${observed.notes[0].text} Read the archived text of ${p.title} with stable paragraph links.`
+        : "Read the PubBug check and archived text of " +
+          p.title +
+          " with stable paragraph links, licence evidence and JSON.");
+  return buildMetadata({
+    title: `${p.title} · ${titleSuffix}`,
+    description,
+    path: p.url,
+    ogType: "article",
+  });
 }
 
 function numbered<T>(values: T[], prefix: string) {
@@ -24,6 +85,8 @@ function numbered<T>(values: T[], prefix: string) {
 
 export default async function Page({ params }: Props) {
   const p = await get((await params).version);
+  const { matchedCases, observed, saved } = paperFindings(p);
+  const hasPubBugRecord = Boolean(matchedCases.length > 0 || observed || p.audit);
   return <div className="pb-library">
     <JsonLd data={{ "@context": "https://schema.org", "@type": "WebPage", name: p.title, url: p.url,
       description: p.guide, mainEntity: { "@type": "ScholarlyArticle", headline: p.title, identifier: p.doi,
@@ -34,22 +97,64 @@ export default async function Page({ params }: Props) {
     <p>{p.authors.join(", ")}</p>
     <p className="library-meta">{p.citation} · <a href={"https://doi.org/"+p.doi}>Publisher</a> · <a href={"https://pmc.ncbi.nlm.nih.gov/articles/"+p.pmcid+"/"}>PMC</a></p>
     <p>{p.copyright} · <a href={p.license}>CC BY 4.0</a> · <a href="#rights">Reuse and provenance</a></p>
+    {hasPubBugRecord && (
+      <aside aria-label="PubBug findings and review">
+        <strong>PubBug evidence and review</strong>
+        <p>
+          <a href={paperLink(p.doi)}>
+            {matchedCases.length > 0
+              ? `View PubBug paper record for ${p.title} (${matchedCases.length} ${matchedCases.length === 1 ? "finding" : "findings"}${observed ? `, ${observed.notes.length} ${observed.notes.length === 1 ? "observation" : "observations"}` : ""})`
+              : observed
+                ? `Read PubBug statistical ${observed.notes.length === 1 ? "observation" : `${observed.notes.length} observations`} for ${p.title}`
+                : `Read PubBug evidence & review for ${p.title}`}
+          </a>
+        </p>
+        {matchedCases.length > 0 && (
+          <ul>
+            {matchedCases.map((c) => (
+              <li key={c.caseId}>
+                <a href={c.canonicalPath}>{caseReading(c).title}</a>
+              </li>
+            ))}
+          </ul>
+        )}
+        {observed?.notes[0] && (
+          <p>
+            <a href={paperLink(p.doi) + "#observations"}>
+              {observed.notes[0].location}: {observed.notes[0].text}
+            </a>
+          </p>
+        )}
+        {p.audit && !matchedCases.some((c) => p.audit?.endsWith(c.canonicalPath)) && (
+          <p>
+            <a href={p.audit}>Read the PubBug check</a>
+          </p>
+        )}
+      </aside>
+    )}
+    {!hasPubBugRecord && saved && (
+      <p className="library-meta">
+        <a href={paperLink(p.doi)}>
+          View PubBug paper record ({saved.matches.length > 0 ? `${saved.matches.length} checked ${saved.matches.length === 1 ? "number" : "numbers"}` : "screened"})
+        </a>
+      </p>
+    )}
     {p.guide && <aside><strong>Where to look</strong><p>{p.guide}</p>
       <a href={"#"+p.focus}>Inspect {p.focus.replace("-", " ")}</a>{p.audit && <> · <a href={p.audit}>Read the PubBug check</a></>}
     </aside>}
     <p className="library-meta">{p.changes}</p>
-    <p>{p.tables.length > 0 && <><a href="#tables">{p.tables.length} tables</a> · </>}<a href={p.api}>JSON index</a> · <a href={p.api+"&part=all"}>Full preserved JSON</a></p>
+    <p>{p.tables.length > 0 && <><a href="#tables">{p.tables.length} tables</a> · </>}<a href={p.api} rel="nofollow">JSON index</a> · <a href={p.api+"&part=all"} rel="nofollow">Full preserved JSON</a></p>
     <details><summary>Jump to a section</summary>
       {p.sections.map(s => <div key={s.id} style={{paddingLeft: s.depth*14}}><a href={"#"+s.id}>{s.title}</a></div>)}
     </details>
     {p.sections.map(s => <section key={s.id} id={s.id}>
-      <div className="library-meta"><a href={"#"+s.id}>{s.id}</a> · <a href={p.api+"&part="+s.id}>Section JSON</a></div>
+      <div className="library-meta"><a href={"#"+s.id}>{s.id}</a> · <a href={p.api+"&part="+s.id} rel="nofollow">Section JSON</a></div>
       {s.depth ? <h3>{s.title}</h3> : <h2>{s.title}</h2>}
       {numbered(s.paragraphs, s.id+"-p").map(({value, anchor}) => <p key={anchor} id={anchor}>{value}</p>)}
     </section>)}
     {p.tables.length > 0 && <h2 id="tables">Tables</h2>}
     {p.tables.map(t => <section id={t.id} key={t.id}>
-      <div className="library-meta"><a href={"#"+t.id}>{t.id}</a> · <a href={p.api+"&part="+t.id}>Table JSON</a></div>
+      <div className="library-meta"><a href={"#"+t.id}>{t.id}</a> · <a href={p.api+"&part="+t.id} rel="nofollow">Table JSON</a></div>
       <h3>{t.label} {t.caption}</h3>
       <div className="library-table" role="region" aria-label={t.id}>
         <table aria-label={t.caption}><tbody>{numbered(t.rows, t.id+"-r").map(({value: row, anchor}) => <tr key={anchor} id={anchor}>

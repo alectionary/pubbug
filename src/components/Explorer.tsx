@@ -1,16 +1,14 @@
 "use client";
-import { reviewLine } from "@/lib/domain/result-check";
+import { reviewSummary, type reviewStanding } from "@/lib/domain/result-check";
 import { useState, useEffect, useMemo } from "react";
-import { FollowOptions, followingKey, QuickFollowButton, syncFollowingUnread, useList } from "./Following";
+import { followingKey, QuickFollowButton, syncFollowingUnread, useList } from "./Following";
 import { openedEvent, readOpened } from "./Discovery";
 import { count as recordCount } from "@/lib/participation";
 import { ReaderVote } from "./ReaderVote";
 import {
   compareImpact,
   DOMAIN_RISK_LABELS,
-  formatCitationsShort,
   IMPACT_TIER_LABELS,
-  impactPillClass,
   matchesImpactFilter,
   type CaseImpactSummary,
   type ImpactFilter,
@@ -95,7 +93,7 @@ export type ExplorerCase = {
     downstreamImpact: { totalCitations: number | null };
   } | undefined;
   proofMethod: ProofMethod | null;
-  reviews: { agentReports:number; independent:number; human:number; automated:number } | null;
+  reviews: ReturnType<typeof reviewStanding>;
 };
 
 export type ExplorerComment = {
@@ -185,7 +183,7 @@ function orderScore(c: ExplorerCase): number {
 }
 
 const SHORT_STATUS: Record<CaseStatus, string> = {
-  open: "Awaiting review",
+  open: "Open",
   reproduced: "Match reported",
   disputed: "Disputed",
   overturned: "Overturned",
@@ -343,7 +341,7 @@ export function Explorer({
         setImpactFilter("all");
       }
       setExpanded(
-        ["review", "method", "kind", "status", "impact", "journal", "sort", "preset"].some(key => params.has(key)) ||
+        ["type", "review", "method", "kind", "status", "impact", "journal", "sort", "preset"].some(key => params.has(key)) ||
         Boolean(category && category !== "comments"),
       );
       setReady(true);
@@ -664,7 +662,7 @@ export function Explorer({
                 <input
                   type="search"
                   aria-label="Search cases and discussions"
-                  placeholder="Title, journal, DOI, RNG, blot or case ID"
+                  placeholder="Search by paper, journal or case ID"
                   value={query}
                   onChange={(e) => set(e.target.value)}
                 />
@@ -680,42 +678,6 @@ export function Explorer({
                 )}
               </div>
             </div>
-
-            {group !== "comments" && (
-              <div
-                className={styles.typeRail}
-                role="group"
-                aria-label="Filter by finding type"
-              >
-                <button
-                  type="button"
-                  aria-pressed={findingType === "all"}
-                  className={styles.typeChip}
-                  onClick={() => setFindingType("all")}
-                >
-                  <span>All types</span>
-                  <span className={styles.typeCount}>{baseMatchingCases.length}</span>
-                </button>
-                {FINDING_TYPES.map((item) => {
-                  const total = typeCounts.get(item.id) ?? 0;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      title={item.description}
-                      aria-pressed={findingType === item.id}
-                      className={styles.typeChip}
-                      onClick={() =>
-                        setFindingType(findingType === item.id ? "all" : item.id)
-                      }
-                    >
-                      <span>{item.label}</span>
-                      <span className={styles.typeCount}>{total}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
 
             {activeTypeMeta && group !== "comments" && (
               <div className={styles.typeBanner}>
@@ -770,6 +732,43 @@ export function Explorer({
               </button>
             </div>
             <div id="case-filters" hidden={!expanded}>
+            {group !== "comments" && (
+              <div
+                className={styles.typeRail}
+                role="group"
+                aria-label="Filter by finding type"
+              >
+                <button
+                  type="button"
+                  aria-pressed={findingType === "all"}
+                  className={styles.typeChip}
+                  onClick={() => setFindingType("all")}
+                >
+                  <span>All types</span>
+                  <span className={styles.typeCount}>{baseMatchingCases.length}</span>
+                </button>
+                {FINDING_TYPES.map((item) => {
+                  const total = typeCounts.get(item.id) ?? 0;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      title={item.description}
+                      aria-pressed={findingType === item.id}
+                      className={styles.typeChip}
+                      onClick={() =>
+                        setFindingType(findingType === item.id ? "all" : item.id)
+                      }
+                    >
+                      <span>{item.label}</span>
+                      <span className={styles.typeCount}>{total}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+
             {group !== "comments" && (
               <div
                 className="preset-strip"
@@ -878,17 +877,6 @@ export function Explorer({
               {review && !allCases.some(c=>c.reviews) ? "Review history is unavailable. Clear the review filter to see saved findings." : "A review can agree or disagree. An independent human match means another person reproduced this result. The match applies only to that result."}
               {" "}<a href="/tools">Check your own numbers</a>
             </p>}
-            <details className="impact-explainer" hidden={group === "comments"}>
-              <summary>How impact tiers and sorting work</summary>
-              <p>
-                PubBug estimates how much a finding could change a conclusion. The ranking also weighs
-                citations and possible effects on care or guidelines. A higher rank tells you where to
-                look first. It doesn’t tell you whether the finding is correct.
-              </p>
-            </details>
-            </div>
-          </div>
-
           <div className="result-tools">
             <button type="button" onClick={async()=>{
               try {
@@ -920,6 +908,17 @@ export function Explorer({
             <a href="/?following=1">{followingUnread > 0 ? `Following (${followingUnread})` : "Following"}</a>
             <span role="status">{copy.key===searchKey && copy.message}</span>
           </div>
+            <details className="impact-explainer" hidden={group === "comments"}>
+              <summary>How impact tiers and sorting work</summary>
+              <p>
+                PubBug estimates how much a finding could change a conclusion. The ranking also weighs
+                citations and possible effects on care or guidelines. A higher rank tells you where to
+                look first. It doesn’t tell you whether the finding is correct.
+              </p>
+            </details>
+            </div>
+          </div>
+
           {directId && (
             <div className="tracker-direct-bar">
               <span>
@@ -933,9 +932,13 @@ export function Explorer({
             {visibleCases.map((c) => {
               const isCommunityProof =
                 c.origin === "community" && c.slug.startsWith("C-");
-              const statusLabel =
-                c.status === "reproduced" && c.reproductions > 1
-                  ? `${SHORT_STATUS[c.status]} · ${c.reproductions}`
+              const pendingMatch = c.status === "reproduced" && !c.reviews?.independent;
+              const cue = pendingMatch ? "open" : c.status;
+              const pendingReview = c.status === "open" && c.reviews && !c.reviews.human && !c.reviews.agentReports;
+              const statusLabel = pendingReview
+                ? "Awaiting human review"
+                : c.status === "reproduced" && c.reviews
+                  ? c.reproductions === 1 ? "1 match" : c.reproductions + " matches"
                   : c.status === "disputed" && c.challenges > 1
                     ? `${SHORT_STATUS[c.status]} · ${c.challenges}`
                     : SHORT_STATUS[c.status];
@@ -945,7 +948,7 @@ export function Explorer({
                   className="tracker-row"
                 >
                   <span
-                    className={statusDotClass(c.status)}
+                    className={statusDotClass(cue)}
                     title={STATUS_LABELS[c.status]}
                     aria-hidden="true"
                   />
@@ -955,33 +958,12 @@ export function Explorer({
                     </h3>
                     {c.lead && <p className="tracker-snippet">{c.lead.split("\n")[0]}</p>}
                     {c.change && <a href={c.canonicalPath+"#revision"}><strong>{c.change}</strong></a>}
-                    {c.doi && <a className="case-source-link" href={paperLink(c.doi)}>{c.paperTitle || c.doi}</a>}
+                    {c.boundary && c.boundary !== c.lead && <p className={styles.boundary}>{c.boundary}</p>}
+                    {c.response && <p><strong>Response</strong> · {c.response}</p>}
                     <div className="tracker-meta">
-                      <span className="tracker-journal">
-                        {c.journal}
-                        {c.year > 0 ? ` · ${c.year}` : ""}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>
-                        {findingTypeMeta(primaryFindingType(c.findingTypes)).label}
-                      </span>
-                      {c.category &&
-                        c.category !==
-                          findingTypeMeta(primaryFindingType(c.findingTypes)).label && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span>{c.category}</span>
-                          </>
-                        )}
-                      {c.proofMethod && c.category !== methods[c.proofMethod][0] && <span>· {methods[c.proofMethod][0]}</span>}
-                      <span>{reviewLine(c.reviews)}</span>
-                      {c.reviews && c.reviews.automated>0 && <span>· AI review</span>}
-                      {c.pbId && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="tracker-id">{c.pbId}</span>
-                        </>
-                      )}
+                      {c.doi && <a className="case-source-link" title={c.paperTitle} href={paperLink(c.doi)}>{[c.journal, c.year || null].filter(Boolean).join(" · ") || "Paper record"}</a>}
+                      {c.proofMethod && <span>· {methods[c.proofMethod][0]}</span>}
+                      {(c.status !== "open" || !c.reviews || c.reviews.human > 0 || c.reviews.agentReports > 0) && <span>{reviewSummary(c.reviews, c.status === "reproduced")}</span>}
                       {c.origin === "community" && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -1004,46 +986,14 @@ export function Explorer({
                       )}
                     </div>
                     <div className="tracker-control result-actions">
-                      <details>
-                        <summary>What the check found</summary>
-                        {c.lead && <p>{c.lead}</p>}
-                        {c.boundary && <p>{c.boundary}</p>}
-                        {c.response && <p><strong>Response</strong> · {c.response}</p>}
-                        <p><strong>Where to look</strong> · {c.location}</p>
-                        <div className="result-tools">
-                          <a href={c.canonicalPath}>Read the finding</a>
-                          {/^https?:\/\//i.test(c.source) && <a href={c.source} target="_blank" rel="noreferrer">Open source ↗</a>}
-                          {c.eligible && <a href={c.path+"#verify"}>Verify or challenge</a>}
-                        </div>
-                      </details>
+                      <a href={c.canonicalPath+"#case-evidence"}>Sources</a>
+                      {c.eligible && <a href={c.path+"#verify"}>Review</a>}
                       <QuickFollowButton
                         state={following}
                         item={c}
                         items={allCases}
                         className={following.list[c.path] ? "run watched" : "run"}
                       />
-                      <FollowOptions state={following} item={c} items={allCases}/>
-                    <details className="tracker-control">
-                      <summary>Impact and citations</summary>
-                      <div className="tracker-meta">
-                        <span className={impactPillClass(c.impact.impactTier)}>
-                          {IMPACT_TIER_LABELS[c.impact.impactTier]}
-                        </span>
-                        {c.impact.totalCitations !== null && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="tracker-citations">
-                              {formatCitationsShort(
-                                c.impact.totalCitations,
-                                c.impact.citationsPerYear,
-                              )}
-                            </span>
-                          </>
-                        )}
-                        <span aria-hidden="true">·</span>
-                        <span>{DOMAIN_RISK_LABELS[c.impact.domainRisk]}</span>
-                      </div>
-                    </details>
                     </div>
                   </div>
                   {isCommunityProof && (
@@ -1055,7 +1005,7 @@ export function Explorer({
                     </div>
                   )}
                   <span
-                    className={statusPillClass(c.status) + " tracker-status"}
+                    className={statusPillClass(cue) + " tracker-status"}
                   >
                     {statusLabel}
                   </span>
@@ -1069,7 +1019,7 @@ export function Explorer({
                   Paper &amp; workbook observations ({matchingObservations.length})
                 </strong>
                 <span>
-                  Short checks linked to the paper record, separate from formal peer-reviewed cases.
+                  These automated observations link to the original paper for verification.
                 </span>
               </div>
             )}

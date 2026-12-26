@@ -4,6 +4,7 @@ import { auditBarcodeFile, auditSeqspecFile } from "./genomics-qc";
 import { auditStataCodeFile, isStataFile } from "./stata-code-audit";
 import { auditRGeneralCodeFile, isRGeneralFile } from "./r-general-code-audit";
 import { auditMatlabCodeFile, isMatlabFile } from "./matlab-code-audit";
+import { auditJuliaCodeFile, isJuliaFile } from "./julia-code-audit";
 import { auditBidsFiles, isLikelyBidsFile } from "./bids-audit";
 import { auditChemStructureFile } from "./chem-structure-audit";
 
@@ -62,6 +63,10 @@ export interface CodeAuditFinding {
     | "matlab_presplit_preprocess"
     | "matlab_presplit_filtfilt"
     | "matlab_circular_roi_selection"
+    | "julia_presplit_preprocess"
+    | "julia_circular_feature_selection"
+    | "julia_seed_scan_loop"
+    | "julia_unseeded_rng"
     | "bids_dataset_description_invalid"
     | "bids_participants_tsv_mismatch"
     | "bids_events_tsv_invalid"
@@ -195,6 +200,10 @@ export function auditMlCodeFiles(
     }
     if (isMatlabFile(file.name, file.content)) {
       findings.push(...auditMatlabCodeFile(file));
+      continue;
+    }
+    if (isJuliaFile(file.name, file.content)) {
+      findings.push(...auditJuliaCodeFile(file));
       continue;
     }
     if (file.name.endsWith(".ipynb")) {

@@ -14,7 +14,9 @@ Disallow: /me$
 Disallow: /me/
 Disallow: /me?
 Disallow: /review
+Disallow: /assessments
 Disallow: /api/account
+Disallow: /api/library
 
 User-agent: GPTBot
 User-agent: OAI-SearchBot
@@ -34,15 +36,18 @@ User-agent: cohere-ai
 User-agent: DuckAssistBot
 User-agent: MistralAI-User
 Allow: /
+Allow: /api/og/
+Allow: /api/badge
 Disallow: /me$
 Disallow: /me/
 Disallow: /me?
 Disallow: /review
+Disallow: /assessments
 Disallow: /api/account
+Disallow: /api/library
 
 Host: https://pubbug.org
 Sitemap: https://pubbug.org/sitemap.xml
-Sitemap: https://pubbug.org/library-sitemap.xml
 `;
 
   return new Response(body, {

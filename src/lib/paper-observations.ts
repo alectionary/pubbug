@@ -1,3 +1,4 @@
+import type { ReviewPriority } from "./domain/review-priority";
 import { readFileSync, statSync } from "node:fs";
 import { mergeFeed } from "./observation-feed";
 import records from "../../data/paper-observations.json";
@@ -6,6 +7,7 @@ import workbooks from "../../data/workbook-observations.json";
 type SourceFile = { label: string; url: string; hash: string; filename?: string };
 
 export type Observation = {
+  review?: ReviewPriority;
   location: string;
   anchor: string;
   page: number;

@@ -8,7 +8,8 @@
 .dispute h2 { font-size:clamp(1.4rem,3vw,2rem); line-height:1.16; text-wrap:balance; margin:.4rem 0 1rem }
 .dispute h3 { margin:1.25rem 0 .35rem; font-size:1rem }
 .dispute p, .dispute-note p { line-height:1.55; margin:0 0 .8rem }
-.dispute summary { cursor:pointer; padding:.7rem 0 }
+.dispute .case-report {border-top:1px solid var(--line); margin-block:24px}
+.dispute .case-report h3 {margin-bottom:14px}
 .dispute table { width:100%; font-variant-numeric:tabular-nums; margin-bottom:.8rem }
 .dispute :is(th,td) { text-align:right; padding:.35rem }
 .dispute th:first-child, .dispute caption { text-align:left }

@@ -29,6 +29,7 @@ type ReceiptContext = {
 };
 
 export function Guided({
+  inline = false,
   mapReference,
   target = "",
   scope,
@@ -40,6 +41,7 @@ export function Guided({
   initialReasoning = "",
   receiptContext,
 }: {
+  inline?: boolean;
   mapReference?: string | undefined;
   target?: string;
   scope?: { caseId: string; claimRevisionHash: string | undefined };
@@ -131,27 +133,16 @@ export function Guided({
   };
   return (
     <article id="evidence" className="card">
-      <h2>What did you find?</h2>
+      {!inline && <h2>What did you find?</h2>}
       {!sent && <>
-      <p>
+      {!inline && <p>
         Check{" "}
         <a href={source} target="_blank" rel="noreferrer">
           {location} ↗
         </a>{" "}
         yourself. Give another reader enough detail to repeat your check.
-      </p>
-      {mapReference && storage !== "loading" && <MapDraft key={mapReference} reference={mapReference} occupied={!!(excerpt || body || agent)} allowUnsure apply={(draft, observation) => {
-        setDiscarded(null);
-        setImported(true);
-        set(observation);
-        quote(draft.evidence);
-        write(draft.reasoning);
-        tool(draft.agent);
-        track("draft");
-        trackInput(draft.evidence, draft.reasoning);
-        persist({ imported: true, outcome: observation, excerpt: draft.evidence, body: draft.reasoning, agent: draft.agent });
-      }}/>}
-      {scope && <strong>What did you observe at the source?</strong>}
+      </p>}
+      {scope && !inline && <strong>What did you observe at the source?</strong>}
       <div className="actions">
         {(["Verify", "Challenge", "Unsure"] as const).map((o, i) => (
           <button
@@ -164,6 +155,17 @@ export function Guided({
           </button>
         ))}
       </div>
+      {mapReference && storage !== "loading" && <MapDraft key={mapReference} reference={mapReference} occupied={!!(excerpt || body || agent)} allowUnsure apply={(draft, observation) => {
+        setDiscarded(null);
+        setImported(true);
+        set(observation);
+        quote(draft.evidence);
+        write(draft.reasoning);
+        tool(draft.agent);
+        track("draft");
+        trackInput(draft.evidence, draft.reasoning);
+        persist({ imported: true, outcome: observation, excerpt: draft.evidence, body: draft.reasoning, agent: draft.agent });
+      }}/>}
       {discarded && !outcome && (
         <div className="undo-toast" role="status" aria-live="polite">
           <span>Draft discarded</span>

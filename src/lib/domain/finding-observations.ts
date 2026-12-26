@@ -6,9 +6,13 @@ import {
   type FindingObservation,
 } from "./finding-types";
 
+const observationListCache = new WeakMap<readonly ObservedPaper[], FindingObservation[]>();
+
 export function buildFindingObservations(
   papers: readonly ObservedPaper[],
 ): FindingObservation[] {
+  const cached = observationListCache.get(papers);
+  if (cached) return cached;
   const items: FindingObservation[] = [];
 
   for (const paper of papers) {
@@ -93,7 +97,9 @@ export function buildFindingObservations(
     });
   }
 
-  return items.toSorted(
+  const sorted = items.toSorted(
     (a, b) => b.date.localeCompare(a.date) || b.year - a.year || a.title.localeCompare(b.title),
   );
+  observationListCache.set(papers, sorted);
+  return sorted;
 }

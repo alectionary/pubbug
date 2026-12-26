@@ -30,7 +30,7 @@ async function checkMenu(page, width) {
     assert.ok(shape.fits,"Menu fits at "+width);
     assert.equal(shape.rows,width >= 960 ? 1 : 2);
     if (width >= 960) assert.equal(shape.scrolls,false,"All desktop groups and links fit at "+width);
-    assert.deepEqual(await page.locator("nav > a[aria-current=page]").allTextContents(), ["Following"]);
+    assert.deepEqual(await page.locator('nav[aria-label="Primary"] > a[aria-current=page]').allTextContents(), ["Following"]);
   } else {
     await menu.getByRole("link",{name:"Following",exact:true}).waitFor();
     for (const toggle of await menu.getByRole("button").all()) {
@@ -38,6 +38,7 @@ async function checkMenu(page, width) {
       await checkItems();
     }
   }
+  assert.deepEqual(await page.locator('nav[aria-label="Your updates"] > a[aria-current=page]').allTextContents(), ["Findings & topics"]);
   await page.keyboard.press("Escape");
   assert.ok(await button.evaluate(el => !el.parentElement.open && document.activeElement === el));
 }

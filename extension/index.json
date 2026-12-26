@@ -875,7 +875,7 @@
       "10.1056/nejmoa1009638",
       "pmid:21830957"
     ],
-    "title": "A guideline labels whole-trial bleeding percentages as annual rates",
+    "title": "A guideline doubles the apparent gap in bleeding rates",
     "corrected": false,
     "kind": "check"
   },
@@ -2408,6 +2408,45 @@
       "pmc7078552"
     ],
     "title": "Six-hour and twelve-hour macrophage experiments share one loading-control blot",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-stine-2016-ovarian-cancer-blot-duplication",
+    "doi": "10.18632/oncotarget.5834",
+    "paperTitle": "The HMG-CoA reductase inhibitor, simvastatin, exhibits anti-metastatic and anti-tumorigenic effects in ovarian cancer",
+    "keys": [
+      "10.18632/oncotarget.5834",
+      "pmid:26503475",
+      "pmc4808044"
+    ],
+    "title": "An ovarian cancer paper mirrors one protein blot across two cell lines and rotates another 180 degrees",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-xu-2017-lung-fibrosis-blot-duplication",
+    "doi": "10.1111/jcmm.13085",
+    "paperTitle": "Activation of Wnt/β-catenin signalling is required for TGF-β/Smad2/3 signalling during myofibroblast proliferation",
+    "keys": [
+      "10.1111/jcmm.13085",
+      "pmid:28244647",
+      "pmc5542906"
+    ],
+    "title": "A lung fibrosis study repeats both a bar chart and loading blots across two different cell types",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-hu-2014-aging-muscle-blot-duplication",
+    "doi": "10.18632/aging.100643",
+    "paperTitle": "MicroRNA-29 induces cellular senescence in aging muscle through multiple signaling pathways",
+    "keys": [
+      "10.18632/aging.100643",
+      "pmid:24659628",
+      "pmc4012934"
+    ],
+    "title": "A muscle aging study repeats all six aging protein blots in a separate young-mouse injection test",
     "corrected": false,
     "kind": "check"
   },

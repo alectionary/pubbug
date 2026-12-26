@@ -64,7 +64,7 @@ export default async function Page() {
         <div>
           <h1>Community verification</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Every flagged mismatch needs a second check. Repeat a calculation, suggest another explanation or add a source under your handle or anonymously.
+            Repeat a calculation, suggest another explanation or add a source. You can post under your name or anonymously.
           </p>
         </div>
         <div className="actions">
@@ -78,14 +78,17 @@ export default async function Page() {
       </div>
 
       {data && <ReviewStatus data={data} />}
+      <div className="reading-jumps">
+        <a href="#reports">Community reports</a>
+        <a href="#open-cases">Open cases</a>
+        <a href="#community-links">Quick links</a>
+      </div>
       <div className="grid">
         <section>
-          {!!data?.queue.length && (
-            <Queue queue={data?.queue} reviews={data?.reviews} />
-          )}
+          <Queue queue={data?.queue} reviews={data?.reviews} />
           <div className="page-head" style={{ marginBottom: 12 }}>
             <div>
-              <h2 style={{ margin: 0 }}>Ready for a second look ({curated.length})</h2>
+              <h2 id="open-cases" style={{ margin: 0 }}>Open cases ({curated.length})</h2>
               {data && awaitingCount > 0 && (
                 <p style={{ margin: "4px 0 0", fontSize: 13.5 }}>
                   {awaitingCount} {awaitingCount === 1 ? "case" : "cases"} awaiting first independent check
@@ -140,7 +143,7 @@ export default async function Page() {
           </div>
         </section>
 
-        <aside>
+        <aside id="community-links">
           <div className="card">
             <h3 style={{ marginTop: 0, fontSize: 16 }}>Quick links</h3>
             <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 14 }}>

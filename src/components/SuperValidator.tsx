@@ -704,10 +704,10 @@ export function SuperValidator({
             <h1>{target === "paper" ? "Check a research paper" : target === "draft" ? "Check your draft" : "Look up a researcher"}</h1>
             <p className={styles.lead}>
               {target === "paper"
-                ? "Look up published checks or scan numbers in a paper, draft, or author record."
+                ? "Enter a paper ID, open a PDF or paste a result to check the numbers."
                 : target === "draft"
-                  ? "Scan unpublished manuscripts, tables, spreadsheets, or code privately in this browser tab."
-                  : "Find retractions, PubBug cases, and abstract leads linked to a researcher’s published record."}
+                  ? "Your draft, tables and code stay in this browser during the local check."
+                  : "Find papers by this researcher and see which have corrections, retractions or open questions."}
             </p>
 
             <div className={styles.targetWrap}>

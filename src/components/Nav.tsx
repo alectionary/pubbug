@@ -4,23 +4,36 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowUpRight, BookOpen, Bot, ChevronDown, FileCheck2, Users } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import { followingKey, readFollowingUnread } from "@/components/Following";
-import { NAV_MENU_GROUPS, type SurfacePillar } from "@/lib/domain/surface-architecture";
+import { NAV_MENU_GROUPS, WORKBENCH_TOOLS, type NavGroupItem, type SurfacePillar } from "@/lib/domain/surface-architecture";
 import { repo } from "@/lib/proof";
 
 const icons = { ledger: BookOpen, workbench: FileCheck2, community: Users, infrastructure: Bot };
-const primary = [["/", "Discover"], ["/assessments", "Assessments"], ["/map", "Map"], ["/studio", "Investigate"], ["/?following=1", "Following"]] as const;
+const shortcuts: Record<SurfacePillar, string[]> = {
+  ledger: ["/assessments", "/library", "/me", "/methodology"],
+  workbench: ["/author-review", "/validate?mode=text", "/notebook", "/tools", "/screen"],
+  community: ["/checks", "/second-reading", "/community", "/map"],
+  infrastructure: ["/studio", "/lab", "/agents"],
+};
+const primary = [["/", "Find a paper"], ["/cases", "Findings"], ["/scans", "Scans"], ["/tools", "Tools"], ["/?following=1", "Following"]] as const;
 
-export function Nav() {
-  return <Suspense fallback={<Navigation search="" />}><CurrentNavigation /></Suspense>;
+type MenuProps = { tools: NavGroupItem[] };
+
+const mainLinks = NAV_MENU_GROUPS.flatMap(group => group.items);
+const fileLinks = WORKBENCH_TOOLS.filter(tool => !mainLinks.some(link => link.href === tool.href))
+  .map(tool => ({ href: tool.href, label: tool.title, hint: tool.inputs }));
+const searchText = (term: string) => term.toLowerCase().replace(/[-–—]/g, " ").replace(/×/g, "x");
+
+export function Nav({ tools }: MenuProps) {
+  return <Suspense fallback={<Navigation search="" tools={tools} />}><CurrentNavigation tools={tools} /></Suspense>;
 }
 
-function CurrentNavigation() {
+function CurrentNavigation({ tools }: MenuProps) {
   const search = useSearchParams();
   const pathname = usePathname();
-  return <Navigation key={pathname + "?" + search.toString()} search={search.toString()} />;
+  return <Navigation tools={tools} key={pathname + "?" + search.toString()} search={search.toString()} />;
 }
 
-function Navigation({search}: {search: string}) {
+function Navigation({search, tools}: MenuProps & {search: string}) {
   const pathname = usePathname() || "/";
   const menuRef = useRef<HTMLDetailsElement>(null);
   const query = new URLSearchParams(search);
@@ -33,13 +46,15 @@ function Navigation({search}: {search: string}) {
     if (!path || !(pathname === path || pathname.startsWith(path + "/"))) return false;
     return Array.from(new URLSearchParams(params)).every(([key, value]) => query.get(key) === value);
   }
-  const currentGroup = NAV_MENU_GROUPS.find(group => group.items.some(item => isActive(item.href)));
+  const currentGroup = NAV_MENU_GROUPS.find(group => shortcuts[group.pillar].some(isActive));
   const [expanded, setExpanded] = useState<SurfacePillar | null>(currentGroup?.pillar ?? "workbench");
   const [filter, setFilter] = useState("");
-  const terms = filter.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const links = NAV_MENU_GROUPS.flatMap(group => group.items).filter(item =>
-    terms.every(term => (item.label + " " + item.hint + " " + item.href).toLowerCase().includes(term))
-  );
+  const terms = searchText(filter.trim()).split(/\s+/).filter(Boolean);
+  const links = terms.length ? [...mainLinks, ...tools, ...fileLinks].filter(item => {
+    const inputs = WORKBENCH_TOOLS.find(tool => tool.href === item.href)?.inputs;
+    const text = searchText([item.label, item.hint, item.href, inputs].join(" "));
+    return terms.every(term => text.includes(term));
+  }) : mainLinks;
   const [followingUnread, setFollowingUnread] = useState(0);
 
   useEffect(() => {
@@ -116,7 +131,7 @@ function Navigation({search}: {search: string}) {
           <ChevronDown size={14} className="nav-chevron" aria-hidden="true" />
         </summary>
         <div className="nav-menu-panel">
-          <div className="nav-shortcuts">{primary.map(([href,label]) => navLink(href,label))}</div>
+          {!terms.length && <div className="nav-shortcuts">{primary.map(([href,label]) => navLink(href,label))}</div>}
           <div className="nav-finder">
             <input type="search" aria-label="Filter menu links" placeholder="Find a tool or page" value={filter}
               onChange={event => setFilter(event.target.value)} />
@@ -128,9 +143,10 @@ function Navigation({search}: {search: string}) {
               </a>)}
             </div>}
           </div>
-          {NAV_MENU_GROUPS.map(({title,pillar,items}) => {
+          {!terms.length && NAV_MENU_GROUPS.map(({title,pillar}) => {
             const Icon = icons[pillar];
             const active = expanded === pillar;
+            const visible = shortcuts[pillar].flatMap(href => links.filter(item => item.href === href));
             const label = <><Icon size={17} strokeWidth={1.8} aria-hidden="true"/>{title}</>;
             return <div key={pillar} className="nav-section">
               <strong>{label}</strong>
@@ -139,7 +155,7 @@ function Navigation({search}: {search: string}) {
                 {label}<ChevronDown size={16} aria-hidden="true" />
               </button>
               <div id={"nav-"+pillar}>
-                {items.map((item, index) => (
+                {visible.map((item, index) => (
                   <a key={item.href} href={item.href} className="nav-menu-item"
                     aria-label={item.label} aria-describedby={"hint-"+pillar+"-"+index}
                     aria-current={isActive(item.href) ? "page" : undefined} onClick={closeMenu}>
@@ -151,8 +167,8 @@ function Navigation({search}: {search: string}) {
             </div>;
           })}
           <div className="nav-menu-footer">
-            <a href="/agents" onClick={closeMenu} style={{ marginRight: "auto", color: "var(--ink)", fontWeight: 550 }}>
-              <Bot size={14} aria-hidden="true" /> Connect an agent (MCP)
+            <a href="/directory" onClick={closeMenu} style={{ marginRight: "auto", color: "var(--ink)", fontWeight: 550 }}>
+              All pages and tools →
             </a>
             <a href={repo} target="_blank" rel="noreferrer" onClick={closeMenu}>
               GitHub <ArrowUpRight size={14} aria-hidden="true" />

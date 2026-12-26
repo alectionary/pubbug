@@ -1,3 +1,4 @@
+import { ReadingList } from "@/components/ReadingList"
 import { readFileSync } from "node:fs"
 import { Author } from "./author"
 import { RevealLinks } from "../steps"
@@ -61,6 +62,8 @@ export default function Trial() {
       <div className={s.links}>
         <a className="cta" href="#author">Check a sentence</a>
         <a href="#results">How did PubBug do on 42 papers?</a>
+        <a href="#papers">Browse papers</a>
+        <a href="#download">Get the tests</a>
       </div>
 
       <section id="author">
@@ -76,13 +79,12 @@ export default function Trial() {
         </details>
       </section>
 
-      <details className={s.fold}>
-        <summary>Try another paper or check a spreadsheet</summary>
+      <section><h2>Try another paper or check a spreadsheet</h2>
         <div id="rerun">
           <p>Change a number from a paper, or download a spreadsheet from the publisher and compare the cells yourself.</p>
           <Reader papers={interactive} />
         </div>
-      </details>
+      </section>
 
       <section id="results">
         <h2>What did our checker miss?</h2>
@@ -91,8 +93,7 @@ export default function Trial() {
         <p><strong>That tells us which checks the software can run.</strong> A check can finish and find a mismatch.
           We haven’t verified 42 papers.</p>
 
-        <details className={s.fold}>
-          <summary>A correct total hid an impossible count</summary>
+        <section><h3>A correct total hid an impossible count</h3>
           <p>Imagine counting matches in two sets of 20 rows. You get 20 in each. Now change the counts to 19 and 21.
             The total is still 40. But how could 21 rows match when there are only 20?</p>
           <p>We tried that change ourselves in our summary of <a href="#BSN-P-36F657D3">a published spreadsheet</a>.
@@ -100,10 +101,9 @@ export default function Trial() {
             We edited the first two counts, leaving the total at 140. The old checker accepted it.</p>
           <p>Now PubBug reads the cells directly. That tells us which values match.
             Shared measurements could explain the agreement. The file alone can’t tell us why it happened.</p>
-        </details>
+        </section>
 
-        <details className={s.fold}>
-          <summary>“More than 9 out of 10” can mean 94%</summary>
+        <section><h3>“More than 9 out of 10” can mean 94%</h3>
           <p>Our first reader treated “more than 9 out of 10” as exactly 90%. So it questioned a perfectly plausible
             94% in <a href="https://pubmed.ncbi.nlm.nih.gov/39229785/">a published summary</a>.
             Now it asks for the exact counts.</p>
@@ -114,10 +114,9 @@ export default function Trial() {
             {" "}and took the first eligible comparison in each of 100 papers. The search favored one English phrasing
             in open-access articles from 2024. We changed our rules as we read, so this sample can’t tell us how common errors are.</p>
           <a href="/standard/0.2/abstracts.json" download>Get all 100 excerpts and checks</a>
-        </details>
+        </section>
 
-        <details className={s.fold}>
-          <summary>How we tested the checker on 42 papers</summary>
+        <section><h3>How we tested the checker on 42 papers</h3>
           <p>We counted a check if the software could run it from the supplied numbers or files, whatever the answer.</p>
           {([["Original version", 2], ["First run on all 42", 34], ["After fixing the gaps", 42]] as const).map(([label, count]) =>
             <div key={label}>
@@ -144,40 +143,42 @@ export default function Trial() {
           <p>For eight methods, we made 1,600 examples with known answers. The checker accepted all 1,600 and flagged all
             1,600 deliberately wrong versions. Three extra percentages from published studies, including the example above,
             also agreed after rounding. <a href="https://github.com/dnncha/pubbug/blob/main/scripts/check-open-result-reference.py">See the reference calculations</a>.</p>
-        </details>
+        </section>
 
-        <details className={s.fold}>
-          <summary>Browse the 42 papers and 3 extra examples</summary>
-          <div id="papers">
+        <section id="papers"><h2>Browse the 42 papers and 3 extra examples</h2>
+          <div>
             <p>Bunsen supplied the spreadsheet comparisons. PubBug chose the printed comparisons.
-              We used AI to help prepare the examples. Open a title to see the source, result and assumptions.</p>
+              We used AI to help prepare the examples. Each result links to its source and lists the assumptions we used.</p>
             <div className={s.links}>
               <a href="#xlsx">Spreadsheets</a><a href="#print">Printed results</a><a href="#pdf">PDF</a><a href="#control">Extra examples</a>
             </div>
             {Object.entries({xlsx:"21 spreadsheets",print:"20 printed results",pdf:"One figure",control:"Three extra examples"}).map(([kind,label]) =>
               <div key={kind} id={kind}>
                 <h3>{label}</h3>
-                <div className={s.papers}>{rows.filter(row => row.kind === kind).map(row => {
+                <div className={s.papers}>
+                <ReadingList label={kind === "xlsx" ? "spreadsheets" : "results"}
+                  anchors={rows.filter(row => row.kind === kind).map(row => row.id)}
+                  terms={rows.filter(row => row.kind === kind).map(row => [row.title,row.doi,row.id].join(" "))}>
+                {rows.filter(row => row.kind === kind).map(row => {
                   const record = evidence(row)
                   const c = record.claims[0]
                   const source = record.sources[0]
-                  return <details key={row.id}>
-                    <summary>{row.title}</summary>
-                    <div id={row.id}>
+                  return <article key={row.id} id={row.id}>
+                    <h4>{row.title}</h4>
                       <p>{kind === "xlsx" || kind === "pdf" ? c.method : c.statement}</p>
                       <p><strong>{outcome(row)}</strong></p>
                       <p>{c.assumptions[0]}</p>
                       <p><a href={"https://doi.org/" + row.doi}>Read the paper</a> · <a href={source.url}>{source.locator}</a></p>
                       <small><a href={"#" + row.id}>{row.id}</a> · {row.cohort} · {row.result.before === "manual" ? "Needed manual review in 0.1" : "Ran in 0.1"}</small>
-                    </div>
-                  </details>
-                })}</div>
+                  </article>
+                })}
+                </ReadingList>
+                </div>
               </div>)}
           </div>
-        </details>
+        </section>
 
-        <details className={s.fold}>
-          <summary>Download the tests and run them offline</summary>
+        <section id="download"><h2>Download the tests and run them offline</h2>
           <p>The kit includes the tests, results and links to the publisher files. Download those files separately.
             You’ll need Node.js 22 or later. Spreadsheets also need Python 3.10 or later. The PDF needs pypdf.</p>
           <div className={s.links}>
@@ -187,7 +188,7 @@ export default function Trial() {
           </div>
           <p className={s.note}>Version 0.2 adds a calculation to the <a href="/standard/kit.zip">original 0.1 record</a>.
             Each result file says whether we checked a workbook or used numbers we copied.</p>
-        </details>
+        </section>
       </section>
     </div>
   </div>

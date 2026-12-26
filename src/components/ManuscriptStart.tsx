@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
-import { ArrowRight, Check, LockKeyhole, Upload } from "lucide-react";
+import { LockKeyhole, Upload } from "lucide-react";
 import type { Start } from "@/app/author-review/quick";
 import s from "./ManuscriptStart.module.css";
 
-export function ManuscriptStart({ launch }: { launch: (input: Start) => void }) {
+export function ManuscriptStart({ launch, openParagraph }: { launch: (input: Start) => void; openParagraph: () => void }) {
   const picker = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [error, warn] = useState(false);
@@ -18,9 +18,8 @@ export function ManuscriptStart({ launch }: { launch: (input: Start) => void }) 
       else warn(true);
     }}>
     <div>
-      <span className={s.private}><LockKeyhole size={15}/> On this device · No account needed</span>
-      <h1>Check your manuscript</h1>
-      <p>Catch numerical discrepancies before submission. See the calculation beside your text, then check what changed in your next draft.</p>
+      <h2>Working on a draft?</h2>
+      <p className={s.private}><LockKeyhole size={15}/> Your file stays on this device.</p>
       <div className={s.actions}>
         <input hidden ref={picker} type="file" aria-label="Choose manuscript" accept=".docx,.pdf,.txt,.md,.tex,.rmd,.qmd"
           onChange={event => {
@@ -28,18 +27,15 @@ export function ManuscriptStart({ launch }: { launch: (input: Start) => void }) 
             event.target.value = "";
             if (file) launch(file);
           }}/>
-        <button onClick={() => picker.current?.click()}><Upload size={17}/> Check my manuscript</button>
+        <button onClick={() => picker.current?.click()}><Upload size={17}/> Choose file</button>
         <button className={s.paste} onClick={() => launch("paste")}>Paste text</button>
       </div>
-      <small>Drop a Word (.docx), PDF or text file here. <a href="/author-review">Add supplements or resume a review</a></small>
+      <small>Drop a Word, PDF or text file here.</small>
+      <div className={s.links}>
+        <button onClick={() => launch("example")} aria-label="Try a sample manuscript">Try an example</button>
+        <button onClick={openParagraph}>Check a results section</button>
+      </div>
       {error && <p role="alert">Choose one manuscript or use the supplements link for multiple files.</p>}
     </div>
-    <button className={s.example} onClick={() => launch("example")} aria-label="Try a sample manuscript">
-      <span>Example · Results</span>
-      <span>In the first group, <mark>3 of 8 (75.0%)</mark> pupils returned.</span>
-      <span>3 ÷ 8 × 100 = <b>37.5%</b></span>
-      <span><Check size={16}/> 2 of 8 (25.0%) agrees</span>
-      <span>Try this manuscript <ArrowRight size={16}/></span>
-    </button>
   </div>;
 }

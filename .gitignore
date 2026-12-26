@@ -13,3 +13,5 @@ community.sqlite*
 
 /pubbug.json
 .vercel
+
+__pycache__/

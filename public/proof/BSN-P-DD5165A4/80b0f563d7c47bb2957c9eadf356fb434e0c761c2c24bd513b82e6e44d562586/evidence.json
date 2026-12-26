@@ -1,0 +1,243 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-25T23:54:38.678Z",
+  "imageComparison": {
+    "labels": [
+      "3C · SKOV3 BCL-2",
+      "4C · Hey α-tubulin (flipped)"
+    ],
+    "size": [
+      1200,
+      122
+    ],
+    "views": [
+      [
+        0,
+        0,
+        600,
+        122
+      ],
+      [
+        600,
+        0,
+        600,
+        122
+      ]
+    ],
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4808044.1/PMC4808044.1.pdf#page=4",
+    "caption": "From pages 4 and 5 of the PMC Open Access PDF, with Figure 4C Hey alpha-tubulin flipped left-to-right and aligned to Figure 3C SKOV3 BCL-2.",
+    "resized": true
+  },
+  "findings": [
+    {
+      "title": "Figure 3C SKOV3 BCL-2 matches Figure 4C Hey alpha-tubulin after a left-to-right flip",
+      "location": "Figures 3C and 4C",
+      "printLabel": "First image",
+      "published": "3C · SKOV3 BCL-2 (control, 1, 10, 25 uM simvastatin)",
+      "required": "4C · Hey alpha-tubulin (control, 1, 10, 25 uM simvastatin)",
+      "checkLabel": "Second image",
+      "delta": "Mirrored left-to-right",
+      "explanation": "In Figure 3C, the fifth row of the SKOV3 panel measures BCL-2, an anti-apoptotic target protein near 26 kDa, across control and three simvastatin doses. In Figure 4C, the third row of the Hey panel serves as the alpha-tubulin loading control near 55 kDa in a separate cell line grown in different culture media.\n\nWe flipped Figure 4C Hey alpha-tubulin left-to-right, fitted shift and scale on the left half alone and scored the untouched right half. The mirrored pair scored 0.9995 in grayscale, 0.9377 in fine detail and 0.9468 in horizontal differences. Shifting one strip by eight pixels dropped horizontal-difference agreement to 0.5807 or less, and testing the same pair unflipped dropped fine detail to 0.7260.\n\nEven restricting the comparison to the 10,257 pale background pixels outside the dark bands yielded a raw correlation of 0.9871. By contrast, comparing Figure 3C Hey alpha-tubulin against Figure 4C Hey alpha-tubulin in the same cell line scored 0.3983 in fine detail and 0.0108 in horizontal differences. Uncropped original membranes are needed to determine which protein and cell line produced the strip."
+    },
+    {
+      "title": "Figure 1B SKOV3 beta-actin matches Figure 3C SKOV3 alpha-tubulin after a 180-degree rotation",
+      "location": "Figures 1B and 3C",
+      "printLabel": "First image",
+      "published": "1B · SKOV3 beta-actin (loading control for HMGCR)",
+      "required": "3C · SKOV3 alpha-tubulin (loading control for apoptosis panel)",
+      "checkLabel": "Second image",
+      "delta": "Rotated 180 deg",
+      "explanation": "Figure 1B displays beta-actin near 42 kDa as the loading control for HMGCR in SKOV3 cells. Figure 3C displays alpha-tubulin near 55 kDa as the loading control for Caspase 3, Caspase 9 and BCL-2 in SKOV3 cells. Because beta-actin and alpha-tubulin are different proteins at different molecular weights, one membrane strip cannot represent both.\n\nRotating Figure 3C SKOV3 alpha-tubulin by 180 degrees reverses both the dose sequence and vertical orientation. Fitting shift and scale on the left half alone produced a held-out right-half grayscale match of 0.9962, a fine-detail match of 0.8813 and a horizontal-difference match of 0.8956. Shifting by eight pixels cut horizontal-difference agreement to 0.4062, and testing the unrotated pair scored 0.3870 in fine detail and 0.0862 in horizontal differences."
+    }
+  ],
+  "context": {
+    "about": "The authors tested whether simvastatin, a cholesterol-lowering statin, slows growth, triggers cell death and reduces tumor spread across two human ovarian cancer cell lines, Hey and SKOV3, plus an orthotopic mouse model.",
+    "whatWeChecked": "All 2,520 oriented pairs among the 36 four-lane Western blot strips in Figures 1B, 3C, 4C and 6 inside the PMC Open Access PDF. Each pair was aligned using the left half alone and scored on the untouched right half for grayscale values, fine detail and horizontal differences.",
+    "whatStillStands": "Readers cannot treat the Figure 3C SKOV3 BCL-2 strip, the Figure 4C Hey alpha-tubulin strip, the Figure 1B SKOV3 beta-actin strip or the Figure 3C SKOV3 alpha-tubulin strip as independent blots. The remaining 32 blot strips across Figures 1B, 3C, 4C and 6, the Supplementary Figure 1B blots, the Figure 3A and 3B flow cytometry plots and the Figure 7E tissue stains showed no duplications in our screen."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/stine-2016-ovarian-cancer-blot-duplication/",
+  "verdict": "Image duplication",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Jessica E. Stine, Hui Guo, Xiugui Sheng, Xiaoyun Han, Monica N. Schointuch, Timothy P. Gilliam, Paola A. Gehrig, Chunxiao Zhou, Victoria L. Bae-Jump",
+    "shortCitation": "Stine et al. (2016)",
+    "title": "The HMG-CoA reductase inhibitor, simvastatin, exhibits anti-metastatic and anti-tumorigenic effects in ovarian cancer",
+    "journal": "Oncotarget",
+    "year": 2016,
+    "publishedDate": "2015-10-16",
+    "doi": "10.18632/oncotarget.5834",
+    "pmid": "26503475",
+    "pmcid": "PMC4808044",
+    "citations": 97,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-25",
+    "sampleDesign": "Figures 1B, 3C, 4C and 6",
+    "software": "PyMuPDF, NumPy and SciPy",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=4808044&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "747fc84b62b9e21b19a3d430214001d91f68b6fe2855ae1439a26d67f35f252c",
+    "sourceXmlBytes": 118678
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-25T23:54:38.678Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 82,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 97,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2235732203"
+    }
+  },
+  "record": "On 25 December 2026 web searches and PubPeer API lookups for the DOI, title and PMID returned no PubPeer threads. Crossref listed no linked correction and OpenAlex did not flag a retraction. These checks can miss earlier reports. The images do not establish intent.",
+  "references": [
+    [
+      "PMC Open Access PDF, page 3",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC4808044.1/PMC4808044.1.pdf#page=3"
+    ],
+    [
+      "PMC Open Access PDF, page 4",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC4808044.1/PMC4808044.1.pdf#page=4"
+    ],
+    [
+      "PMC Open Access PDF, page 5",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC4808044.1/PMC4808044.1.pdf#page=5"
+    ],
+    [
+      "Article",
+      "https://doi.org/10.18632/oncotarget.5834"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/26503475/"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC4808044.1.pdf": "8844fd295c9d80788429f0887c1702b061aacdc88272e47c95deeae4a0b5b649",
+    "source.jpg": "b2e3644c21eefc46a2fa306a35cf758053198625c5083ece458b911604063617",
+    "reproduce.py": "78801979c4795a45e65aec619b29715a384c00cbc92ce159b9731670f9acc732",
+    "comparison.mp4": "b37ffe4401d413418e517a871f8d8ab5f4dca65b08af06b6ad8b86e6c7d56e45",
+    "square.mp4": "d42de7e1175a0ba9dddfad488ca26e3020342f5a73c0280966264caeae63314a",
+    "comparison.jpg": "44cc032d638e8c29b4394081e351aab6132ead6ecb327bc4b2c8fd4a83a5dd01"
+  },
+  "tldr": {
+    "summary": "Figure 3C prints four BCL-2 bands for SKOV3 ovarian cancer cells. Figure 4C prints the same strip flipped left-to-right as the alpha-tubulin loading control for a different cell line, Hey. A second blot matches across Figure 1B beta-actin and Figure 3C alpha-tubulin after a 180-degree rotation.",
+    "metrics": [
+      {
+        "value": "2,520",
+        "label": "Oriented blot pairs checked"
+      },
+      {
+        "value": "0.9995",
+        "label": "Mirrored strip grayscale match"
+      },
+      {
+        "value": "0.9468",
+        "label": "Mirrored horizontal difference match"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Where to check the PMC Open Access PDF",
+    "columns": [
+      "Panel",
+      "PDF page",
+      "Cell line, protein and lanes"
+    ],
+    "rows": [
+      [
+        "Figure 1B, row 2 (right)",
+        "3",
+        "SKOV3 beta-actin: C, 1, 10, 25 uM simvastatin"
+      ],
+      [
+        "Figure 3C, row 5 (right)",
+        "4",
+        "SKOV3 BCL-2: C, 1, 10, 25 uM simvastatin"
+      ],
+      [
+        "Figure 3C, row 6 (right)",
+        "4",
+        "SKOV3 alpha-tubulin: C, 1, 10, 25 uM simvastatin"
+      ],
+      [
+        "Figure 4C, row 3 (left)",
+        "5",
+        "Hey alpha-tubulin: C, 1, 10, 25 uM simvastatin"
+      ]
+    ],
+    "note": "In the embedded PDF rasters, Figure 4C Hey alpha-tubulin is flipped left-to-right relative to Figure 3C SKOV3 BCL-2, and Figure 3C SKOV3 alpha-tubulin is rotated 180 degrees relative to Figure 1B SKOV3 beta-actin."
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "How closely do the held-out right halves match?",
+      "description": "Every pair was aligned using only the left half of the strip, then evaluated on the untouched right half. A score of 1 means exact agreement in pixel pattern.",
+      "columns": [
+        "Panels",
+        "Grayscale",
+        "Fine detail",
+        "Horizontal differences"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "3C SKOV3 BCL-2 and 4C Hey alpha-tubulin (flipped)",
+            "0.9995",
+            "0.9377",
+            "0.9468"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "1B SKOV3 beta-actin and 3C SKOV3 alpha-tubulin (180 deg)",
+            "0.9962",
+            "0.8813",
+            "0.8956"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "3C SKOV3 alpha-tubulin and 4C SKOV3 alpha-tubulin (0 deg)",
+            "0.9636",
+            "0.5836",
+            "0.6945"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "3C Hey alpha-tubulin and 4C Hey alpha-tubulin (0 deg)",
+            "0.8296",
+            "0.3983",
+            "0.0108"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "3C Hey alpha-tubulin and 6 Hey alpha-tubulin (0 deg)",
+            "0.9176",
+            "0.3100",
+            "0.0986"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = {'3C SKOV3 BCL-2 / 4C Hey alpha-tubulin (hflip)': (0.9995, 0.9377, 0.9468), '1B SKOV3 beta-actin / 3C SKOV3 alpha-tubulin (180deg)': (0.9962, 0.8813, 0.8956), '3C SKOV3 alpha-tubulin / 4C SKOV3 alpha-tubulin (0deg)': (0.9636, 0.5836, 0.6945), '3C Hey alpha-tubulin / 4C Hey alpha-tubulin (0deg)': (0.8296, 0.3983, 0.0108)}\nfor pair, vals in sorted(scores.items(), key=lambda item: -item[1][1]):\n    print(pair, vals)",
+  "pythonVerificationStdout": "3C SKOV3 BCL-2 / 4C Hey alpha-tubulin (hflip) (0.9995, 0.9377, 0.9468)\n1B SKOV3 beta-actin / 3C SKOV3 alpha-tubulin (180deg) (0.9962, 0.8813, 0.8956)\n3C SKOV3 alpha-tubulin / 4C SKOV3 alpha-tubulin (0deg) (0.9636, 0.5836, 0.6945)\n3C Hey alpha-tubulin / 4C Hey alpha-tubulin (0deg) (0.8296, 0.3983, 0.0108)"
+}

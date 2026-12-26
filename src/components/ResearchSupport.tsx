@@ -1,19 +1,17 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, LockKeyhole } from "lucide-react";
 import { compareResults, nextStep, uses, type Use } from "@/lib/domain/reliance";
+import type { ReadingSource } from "@/lib/domain/reading-sources";
 import { ReviewActions } from "./ReviewActions";
 import s from "./ResearchSupport.module.css";
 
 type Context = {
   caseId: string;
   revision: string;
-  source: string;
-  location: string;
+  sources: readonly ReadingSource[];
   journal: string;
   inactive: boolean;
   impactWithdrawn: boolean;
-  update: { label: string; href: string } | null;
   check: string;
   citation: string;
   live: boolean;
@@ -50,21 +48,13 @@ function Reliance({ item }: { item: Context }) {
   }
   return (
     <div className={s.panel}>
-      <p>
-        Check{" "}
-        <a href={item.source} target="_blank" rel="noopener noreferrer">
-          {item.location}
-        </a>{" "}
-        in the paper.
-        {item.update && (
-          <>
-            {" "}
-            <a href={item.update.href} target="_blank" rel="noopener noreferrer">
-              {item.update.label}
-            </a>
-          </>
-        )}
-      </p>
+      <div className="source-links">
+        {item.sources.map(({ label, href }) => (
+          <a key={href} href={href} target="_blank" rel="noreferrer">
+            {label} ↗
+          </a>
+        ))}
+      </div>
       <fieldset>
         <legend>How did you use the paper?</legend>
         {(Object.keys(uses) as Use[]).map((key) => (
@@ -127,7 +117,11 @@ function Reliance({ item }: { item: Context }) {
   );
 }
 
-export function PrivateReply({ item, initial = "", onReceipt }: {
+export function PrivateReply({
+  item,
+  initial = "",
+  onReceipt,
+}: {
   item: Pick<Context, "caseId" | "revision">;
   initial?: string;
   onReceipt?: (reference: string) => void;
@@ -229,64 +223,34 @@ export function PrivateReply({ item, initial = "", onReceipt }: {
 }
 
 export function ResearchSupport({ item }: { item: Context }) {
-  useEffect(() => {
-    function reveal() {
-      const id = window.location.hash.slice(1);
-      if (!["respond", "reliance", "revision", "interpretation"].includes(id)) return;
-      const panel = document.getElementById(id);
-      if (panel instanceof HTMLDetailsElement) {
-        panel.open = true;
-        panel.querySelector("summary")?.focus({ preventScroll: true });
-        panel.scrollIntoView({ block: "start" });
-      }
-    }
-    reveal();
-    window.addEventListener("hashchange", reveal);
-    return () => window.removeEventListener("hashchange", reveal);
-  }, []);
   return (
-    <div className={s.tools}>
-      <details id="reliance" name="research-support">
-        <summary>
-          I used this result <ChevronDown size={17} aria-hidden="true" />
-        </summary>
+    <>
+      <section id="reliance" className={`case-pane case-review ${s.tools}`} aria-labelledby="reliance-title">
+        <h2 id="reliance-title">Does this change your work?</h2>
         <Reliance item={item} />
-      </details>
-      <details id="respond" name="research-support">
-        <summary>
-          Respond to this finding <ChevronDown size={17} aria-hidden="true" />
-        </summary>
-        <div className={s.choices}>
-          <details>
-            <summary>
-              <LockKeyhole size={15} aria-hidden="true" /> Send evidence privately{" "}
-              <ChevronDown size={16} aria-hidden="true" />
-            </summary>
-            <PrivateReply item={item} />
-          </details>
+        <a href="#respond">Respond to this finding →</a>
+      </section>
+      <section id="respond" className={`case-pane case-review ${s.tools}`} aria-labelledby="respond-title">
+        <h2 id="respond-title">Send evidence privately</h2>
+        <PrivateReply item={item} />
+        <div className={s.publicReply}>
+          <h2>Reply in public</h2>
           {item.live ? (
-            <div>
-              <strong>Reply in public</strong>
+            <>
               <p>
-                Author responses appear beside this finding. An appeal asks PubBug to change or withdraw a
-                claim.
+                Author responses appear beside the finding. An appeal asks PubBug to change or withdraw it.
               </p>
               <ReviewActions authorOnly />
-              <details className={s.orcid}>
-                <summary>
-                  How to confirm authorship <ChevronDown size={15} aria-hidden="true" />
-                </summary>
-                <p>
-                  Include your ORCID link in a named response. Add the published reply URL to your public
-                  ORCID websites so readers can check it against the paper’s author list.
-                </p>
-              </details>
-            </div>
+              <p>
+                To confirm authorship, include your ORCID link in a named response. Then add the published
+                reply to your public ORCID websites.
+              </p>
+            </>
           ) : (
             <p>Public replies are temporarily unavailable.</p>
           )}
         </div>
-      </details>
-    </div>
+      </section>
+    </>
   );
 }
