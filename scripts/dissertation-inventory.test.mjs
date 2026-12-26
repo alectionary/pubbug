@@ -8,7 +8,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { require as tsReq } from "./load-engine.mjs";
 
-const { unpackPdfFile, unpackDissertationPdf } = tsReq(
+const { unpackPdfFile, unpackDissertationPdf, decodeTexMathaGlyphs } = tsReq(
   "../src/lib/forensics/pdf-extract.ts",
 );
 const {
@@ -2091,4 +2091,55 @@ test("Round-8 Fix (Wang 2017 pattern): 'by' author beats title before 'A dissert
     { filename: "lortie-2019.pdf" },
   );
   assert.equal(lortieInv.author, "Brendan Christopher Lortie");
+});
+
+test("Round-9 Fix (Mulder 2024 pattern): TeX-matha glyph decoding, Appendix 6.B prose-wrap guard, and running-header Chapter repeat guard", () => {
+  // decodeTexMathaGlyphs runs strictly on TeX-matha* font spans (not CMMI/CMR text spans)
+  assert.equal(
+    decodeTexMathaGlyphs("pq “ ´ ă ą rs tu ` ˆ ˝"),
+    "() = - < > [] {} + × °",
+  );
+
+  const pages = [
+    {
+      pageNumber: 104,
+      text: "CHAPTER 6\nEstimating causal effects of time-varying exposures\n" + "Causal text. ".repeat(200),
+      lines: [
+        { text: "CHAPTER 6", bold: true, fontSize: 16 },
+        { text: "Estimating causal effects of time-varying exposures", bold: true, fontSize: 15 },
+        { text: "Causal text. ".repeat(200), bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 116,
+      text: "This is illustrated in\nAppendix 6.B where we further rewrite the g-formula representation.",
+      lines: [
+        { text: "This is illustrated in", bold: false, fontSize: 10 },
+        { text: "Appendix 6.B where we further rewrite the g-formula representation.", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 131,
+      text: "Appendices\n6.A Derivation of the statistical estimand",
+      lines: [
+        { text: "Appendices", bold: true, fontSize: 16 },
+        { text: "6.A Derivation of the statistical estimand", bold: true, fontSize: 12 },
+      ],
+    },
+    {
+      pageNumber: 133,
+      text: "Chapter 6\nin g-formula representation on the right-hand side of Equality (5), it yields:",
+      lines: [
+        { text: "Chapter 6", bold: false, fontSize: 10 },
+        { text: "in g-formula representation on the right-hand side of Equality (5), it yields:", bold: false, fontSize: 10 },
+      ],
+    },
+  ];
+
+  const inv = buildSourceInventory(pages, { filename: "mulder-2024.pdf" });
+  assert.deepEqual(
+    inv.chapters.map((c) => c.id),
+    ["chapter-6", "appendix-all"],
+    "Prose-wrapped 'Appendix 6.B' and body-size running header 'Chapter 6' must not split phantom chapters",
+  );
 });

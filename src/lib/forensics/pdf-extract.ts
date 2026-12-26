@@ -59,6 +59,57 @@ const RADICAL_SPAN_RE = /^[√∛∜]+$/;
 const BOLD_FONT_NAME_RE =
   /(?:bold|black|heavy|demi|semibold|medium|cmbx|sfbx|txb|ptmb|phvb|[-_+]b(?:d|x|f)?(?:\d|$))/i;
 const DINGBATS_FONT_NAME_RE = /dingbats|zapf/i;
+const TEX_MATHA_FONT_NAME_RE = /tex-matha\d*/i;
+
+// Standard LaTeX mathabx (`TeX-matha*`) T1-fallback glyph mapping emitted by pdf.js
+// when a PDF embeds matha Type 1 fonts without a ToUnicode CMap.
+const TEX_MATHA_CHAR_MAP: Record<string, string> = {
+  "\u201c": "=", // “ -> =
+  p: "(",
+  q: ")",
+  "\u00b4": "-", // ´ -> -
+  "`": "+",
+  r: "[",
+  s: "]",
+  t: "{",
+  u: "}",
+  "\u0103": "<", // ă -> <
+  "\u0105": ">", // ą -> >
+  "\u02da": "*", // ˚ -> *
+  "\u02c6": "×", // ˆ -> ×
+  "\u02dd": "°", // ˝ -> °
+  "\u00a8": "·", // ¨ -> ·
+  "\u00d1": "→", // Ñ -> →
+  "\u00d0": "←", // Ð -> ←
+};
+
+export function decodeTexMathaGlyphs(str: string): string {
+  let out = "";
+  for (const ch of str) {
+    out += TEX_MATHA_CHAR_MAP[ch] ?? ch;
+  }
+  return out;
+}
+
+function detectTexMathaFont(
+  page: PdfJsDist.PDFPageProxy,
+  fontName: string,
+): boolean {
+  if (TEX_MATHA_FONT_NAME_RE.test(fontName)) return true;
+  try {
+    if (page.commonObjs.has(fontName)) {
+      const fontObj: unknown = page.commonObjs.get(fontName);
+      if (
+        isRecord(fontObj) &&
+        typeof fontObj.name === "string" &&
+        TEX_MATHA_FONT_NAME_RE.test(fontObj.name)
+      ) {
+        return true;
+      }
+    }
+  } catch {}
+  return false;
+}
 
 const DRAW_OP_MOVE_TO = 0;
 const DRAW_OP_LINE_TO = 1;
@@ -174,9 +225,16 @@ function extractLayoutLines(
 ): PdfLineInfo[] {
   const horizontalSpans: PositionedSpan[] = [];
   const rotatedSpans: PositionedSpan[] = [];
+  const mathaFontCache = new Map<string, boolean>();
   for (const item of content.items) {
     if (!("str" in item)) continue;
     if (item.str.trim().length === 0) continue;
+    let isMatha = mathaFontCache.get(item.fontName);
+    if (isMatha === undefined) {
+      isMatha = detectTexMathaFont(page, item.fontName);
+      mathaFontCache.set(item.fontName, isMatha);
+    }
+    const decodedStr = isMatha ? decodeTexMathaGlyphs(item.str) : item.str;
     const tr = Array.isArray(item.transform) ? item.transform : [];
     const a = typeof tr[0] === "number" ? tr[0] : 0;
     const b = typeof tr[1] === "number" ? tr[1] : 0;
@@ -195,11 +253,11 @@ function extractLayoutLines(
     const width =
       typeof item.width === "number" && Number.isFinite(item.width) && item.width >= 0
         ? item.width
-        : item.str.length * fontSize * 0.5;
+        : decodedStr.length * fontSize * 0.5;
     const bold = detectBoldFont(page, item.fontName, content.styles);
     const isRotated = Math.abs(b) > Math.abs(a) * 2 && Math.abs(c) > Math.abs(d) * 2;
     const span: PositionedSpan = {
-      str: item.str,
+      str: decodedStr,
       x,
       y,
       width,
@@ -617,8 +675,17 @@ export async function unpackPdfFile(
         lines = extractLayoutLines(page, content);
         pageText = lines.map((line) => line.text).join("\n");
       } else {
+        const mathaCache = new Map<string, boolean>();
         pageText = content.items
-          .map((item) => ("str" in item ? item.str : ""))
+          .map((item) => {
+            if (!("str" in item)) return "";
+            let isMatha = mathaCache.get(item.fontName);
+            if (isMatha === undefined) {
+              isMatha = detectTexMathaFont(page, item.fontName);
+              mathaCache.set(item.fontName, isMatha);
+            }
+            return isMatha ? decodeTexMathaGlyphs(item.str) : item.str;
+          })
           .join(" ");
       }
       textParts.push(pageText);
