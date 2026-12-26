@@ -5,7 +5,6 @@ import { require as tsReq } from "./load-engine.mjs";
 const { scanSemFitIndices } = tsReq("../src/lib/forensics/sem-fit.ts");
 
 test("scanSemFitIndices detects Satorra-Bentler H0-SCF substitution in transposed (models-as-columns) MLR fit tables", () => {
-  // Kessels (2022, DOI 10.33540/1080) Table 3.2: transposed ML-CFA fit table with H0 LL correction factor
   const kesselsTable32 = [
     "Table 3.2: Model fit indices",
     "Model",
@@ -71,7 +70,6 @@ test("scanSemFitIndices detects H0-SCF substitution in row-oriented MLR fit tabl
   assert.match(hits[0].explanation, /H0\/log-likelihood correction factor/);
   assert.match(hits[1].explanation, /H0\/log-likelihood correction factor/);
 
-  // Same table with true SB values must produce 0 findings
   const rowOrientedClean = rowOrientedBug
     .replace("3.002", "1.665")
     .replace("84.218", "79.439");

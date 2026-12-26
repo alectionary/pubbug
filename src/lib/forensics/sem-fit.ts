@@ -1659,8 +1659,6 @@ function alignTransposedNumericCells(
 ): Array<{ value: number; rawNum: string } | null> {
   const vals = cells.slice(1).map((c) => parseNumericCell(c));
   if (vals.length === modelCount) return vals;
-  // When the baseline (first model) cell is blank and dropped by PDF tab extraction,
-  // right-align the remaining (modelCount - 1) cells onto columns 1..modelCount-1.
   if (vals.length > 0 && vals.length < modelCount) {
     const pad = modelCount - vals.length;
     return [...Array<{ value: number; rawNum: string } | null>(pad).fill(null), ...vals];
@@ -1695,7 +1693,6 @@ function scanTransposedSatorraBentlerTables(
     if (scaledVals.length < 2 || scaledVals.some((v) => !v || v.value <= 0)) continue;
     const modelCount = scaledVals.length;
 
-    // Extract model names from the preceding header line if present.
     let modelLabels = Array.from({ length: modelCount }, (_, k) => `Model ${k + 1}`);
     if (i > 0 && (lines[i - 1] ?? "").includes("\t")) {
       const hdrCells = stripTrailingEmpty((lines[i - 1] ?? "").split("\t").map((c) => c.trim()));
@@ -1757,7 +1754,6 @@ function scanTransposedSatorraBentlerTables(
 
     if (!scaledDChiVals || (!unscaledVals && !cRepVals)) continue;
 
-    // Fallback: parse `df = <int>` in table footnote immediately following the metric rows.
     if (!dfVals) {
       const noteBlock = lines
         .slice(endRow + 1, Math.min(lines.length, endRow + 13))
