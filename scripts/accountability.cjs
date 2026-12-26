@@ -21,7 +21,7 @@ const inbox = (...args) =>
     assert.ok(copied.includes("https://doi.org/") && copied.includes("#evidence-record"));
     await example.getByRole("link", { name: "Inspect or challenge this check" }).click();
     await page
-      .locator("#evidence-record")
+      .locator("#evidence-record .case-story")
       .getByText(/Both counts are for placebo groups/)
       .waitFor();
     assert.match(
@@ -61,7 +61,7 @@ const inbox = (...args) =>
     );
     await view("review");
     await record.locator("#interpretation h2").waitFor();
-    await record.getByText(/corrected 420,000/).waitFor();
+    await record.locator("#interpretation").getByText(/corrected 420,000/).waitFor();
     await view("verify");
     await record.locator("#reliance summary").click();
     await record.getByLabel("I used a number").check();
@@ -155,10 +155,10 @@ const inbox = (...args) =>
         .getByText(/remaining evidence/)
         .waitFor();
       await page
-        .locator("#revision[open] p")
+        .locator("#revision p")
         .filter({ hasText: /We withdraw/ })
         .waitFor();
-      assert.match(await page.locator("#revision summary").innerText(), /Part of our claim withdrawn/);
+      assert.match(await page.locator("#revision strong").innerText(), /Part of our claim withdrawn/);
       assert.match(await page.locator("#answer").innerText(), /11 estimates for accuracy/);
       assert.equal(await page.locator("#calculation").count(),0);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));

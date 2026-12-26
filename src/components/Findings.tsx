@@ -101,7 +101,7 @@ export function Findings({
   loadObservations?: (() => void) | undefined;
   live: boolean;
 }) {
-  const { view, controls, visible, visibleObservations, limit, setLimit, opened } = useDiscovery(
+  const { view, controls, history, visible, visibleObservations, limit, setLimit, opened } = useDiscovery(
     items,
     observations,
     observationCounts,
@@ -126,7 +126,7 @@ export function Findings({
       return <article key={item.path} className={styles.story}>
       <div className={styles.byline}>
         <span>{[item.journal,item.year || null].filter(Boolean).join(" · ")}</span>
-        <span>{item.status}</span>
+        {(!live || !item.standing || !item.status.startsWith("Open ·")) && <span>{item.status}</span>}
         {cues.length > 0 && <span>{cues.join(" · ")}</span>}
         {opened.has(item.path) && <span style={{color:"var(--dim)",fontWeight:400}}>Read</span>}
       </div>
@@ -194,5 +194,6 @@ export function Findings({
       </div>
     </aside>
     </div>
+    {history}
   </section>;
 }

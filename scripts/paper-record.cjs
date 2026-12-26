@@ -152,7 +152,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         await search.fill("");
       }
       await page.locator('a[href="/cases/PB-021#revision"]').click();
-      await page.locator("#revision[open] p").filter({hasText:/We withdraw/}).waitFor();
+      await page.locator("#revision p").filter({hasText:/We withdraw/}).waitFor();
       await fit();
       await page.goto(base,{waitUntil:"networkidle"});
       await page.getByRole("button",{name:"Check a results section"}).click();

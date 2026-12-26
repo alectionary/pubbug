@@ -13,11 +13,11 @@ export function RevisionNotice({ item }: { item: UnifiedCase }) {
   const label = revisionLabel(item);
   if (!label) return null;
   return (
-    <details id="revision" className="case-revision" open>
-      <summary>{label}</summary>
+    <aside id="revision" className="case-revision">
+      <strong>{label}</strong>
       {item.revisionNote && <p>{item.revisionNote}</p>}
       <a href="#investigation">See the case history</a>
-    </details>
+    </aside>
   );
 }
 
@@ -144,7 +144,7 @@ export function EvidenceHistory({item: c, data}: Pick<EvidenceProps, "item" | "d
       <p>{standing}</p>
         {e.context && <p>{e.caution}</p>}
         {e.clinicalInterpretation && <p>No specialist assessment recorded for this version.</p>}
-        {e.standing && (
+        {e.standing && (e.matches > 0 || e.standing.human > 0) && (
           <p>
             {e.matches} reported matches, including {e.agentMatches} with disclosed agent use.{" "}
             {e.originatingAccountMatches} linked to the reporting account. Human reviewers assessed{" "}

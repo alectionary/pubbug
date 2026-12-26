@@ -8,6 +8,12 @@ import { NAV_MENU_GROUPS, type SurfacePillar } from "@/lib/domain/surface-archit
 import { repo } from "@/lib/proof";
 
 const icons = { ledger: BookOpen, workbench: FileCheck2, community: Users, infrastructure: Bot };
+const shortcuts: Record<SurfacePillar, string[]> = {
+  ledger: ["/assessments", "/library", "/me", "/methodology"],
+  workbench: ["/author-review", "/validate?mode=text", "/notebook", "/tools", "/screen"],
+  community: ["/checks", "/second-reading", "/community", "/map"],
+  infrastructure: ["/studio", "/lab", "/agents"],
+};
 const primary = [["/", "Find a paper"], ["/cases", "Findings"], ["/scans", "Scans"], ["/tools", "Tools"], ["/?following=1", "Following"]] as const;
 
 export function Nav() {
@@ -33,7 +39,7 @@ function Navigation({search}: {search: string}) {
     if (!path || !(pathname === path || pathname.startsWith(path + "/"))) return false;
     return Array.from(new URLSearchParams(params)).every(([key, value]) => query.get(key) === value);
   }
-  const currentGroup = NAV_MENU_GROUPS.find(group => group.items.some(item => isActive(item.href)));
+  const currentGroup = NAV_MENU_GROUPS.find(group => shortcuts[group.pillar].some(isActive));
   const [expanded, setExpanded] = useState<SurfacePillar | null>(currentGroup?.pillar ?? "workbench");
   const [filter, setFilter] = useState("");
   const terms = filter.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -128,9 +134,10 @@ function Navigation({search}: {search: string}) {
               </a>)}
             </div>}
           </div>
-          {!terms.length && NAV_MENU_GROUPS.map(({title,pillar,items}) => {
+          {!terms.length && NAV_MENU_GROUPS.map(({title,pillar}) => {
             const Icon = icons[pillar];
             const active = expanded === pillar;
+            const visible = shortcuts[pillar].flatMap(href => links.filter(item => item.href === href));
             const label = <><Icon size={17} strokeWidth={1.8} aria-hidden="true"/>{title}</>;
             return <div key={pillar} className="nav-section">
               <strong>{label}</strong>
@@ -139,7 +146,7 @@ function Navigation({search}: {search: string}) {
                 {label}<ChevronDown size={16} aria-hidden="true" />
               </button>
               <div id={"nav-"+pillar}>
-                {items.map((item, index) => (
+                {visible.map((item, index) => (
                   <a key={item.href} href={item.href} className="nav-menu-item"
                     aria-label={item.label} aria-describedby={"hint-"+pillar+"-"+index}
                     aria-current={isActive(item.href) ? "page" : undefined} onClick={closeMenu}>
@@ -151,8 +158,8 @@ function Navigation({search}: {search: string}) {
             </div>;
           })}
           <div className="nav-menu-footer">
-            <a href="/agents" onClick={closeMenu} style={{ marginRight: "auto", color: "var(--ink)", fontWeight: 550 }}>
-              <Bot size={14} aria-hidden="true" /> Connect an agent (MCP)
+            <a href="/directory" onClick={closeMenu} style={{ marginRight: "auto", color: "var(--ink)", fontWeight: 550 }}>
+              All pages and tools →
             </a>
             <a href={repo} target="_blank" rel="noreferrer" onClick={closeMenu}>
               GitHub <ArrowUpRight size={14} aria-hidden="true" />

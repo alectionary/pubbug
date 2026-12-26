@@ -250,7 +250,7 @@ async function main() {
         assert.equal(report.positions.impact,"Challenge");
         assert.equal(report.action,"Challenge");
         assert.equal(packet.investigation.discussion.reports.filter(r=>r.number===report.number).length,1);
-        await page.getByText("All cases", { exact: true }).click();
+        await page.getByRole("link", {name:"All cases", exact:true}).click();
         await page.waitForURL(/\/cases$/, {waitUntil:"domcontentloaded"});
         await page.locator('.inbox-alert, output[aria-label="Unread updates"]').first().waitFor({ state: "attached" });
         await page.getByRole("button", { name: "Filter and sort", exact: true }).click();
@@ -265,6 +265,7 @@ async function main() {
       await fit();
       await page.getByRole("link", { name: "Browse cases", exact: true }).click();
       await page.waitForURL(base + "/cases");
+      await page.getByRole("button",{name:"Filter and sort",exact:true}).click();
       const typeGroup = page.getByRole("group", { name: "Filter by finding type" });
       await typeGroup.getByRole("button", { name: /RNG & synthetic/ }).click();
       await page.waitForURL(/cases\?.*type=rng/);

@@ -6,7 +6,7 @@ import {
 import { lookup } from "@/lib/mirror";
 import { Correspondence } from "@/components/Correspondence";
 import { journalLabel, revisionLabel } from "@/lib/domain/finding-context";
-import { reviewLine, reviewStanding } from "@/lib/domain/result-check";
+import { reviewSummary, reviewStanding } from "@/lib/domain/result-check";
 import { hasAuthorReply } from "@/lib/domain/accountability";
 import { savedChecks, original, type CheckedPaper } from "@/lib/paper-checks";
 import { SavedPaperChecks } from "@/components/SavedPaperChecks";
@@ -35,7 +35,6 @@ import {
   workContextForDoi,
 } from "@/lib/domain";
 import {
-  EVIDENCE_LABELS,
   STATIC_CASES,
   STATUS_LABELS,
   unifiedCases,
@@ -577,7 +576,7 @@ function PaperCase({
       {proofLine && <p className={styles.math}>{proofLine}</p>}
       {reply && (
         <a href={c.canonicalPath + "#author-replies"}>
-          Read the author response · self-declared
+          Author response (identity unverified)
         </a>
       )}
       {c.response && (
@@ -586,44 +585,13 @@ function PaperCase({
         </p>
       )}
       <div className={styles.caseFoot}>
-        <a href={c.canonicalPath}>Read the full finding</a>
+        <a href={c.canonicalPath}>Read the finding</a>
+        <a href={c.canonicalPath+"#case-evidence"}>Sources</a>
+        <a href={c.canonicalPath+"#investigation"}>Review history</a>
         {c.origin === "community" && (
           <ReaderVote number={Number(c.slug.slice(2))} score={c.score} />
         )}
       </div>
-      <details>
-        <summary>Source and review history</summary>
-        <p>
-          {c.pbId || c.caseId} ·{" "}
-          {c.category ||
-            EVIDENCE_LABELS[c.evidenceBlocks[0]?.kind || "methods_text"]}
-        </p>
-        {c.handle && (
-          <p>
-            Reported by <a href={"/people/" + c.handle}>@{c.handle}</a>
-          </p>
-        )}
-        {c.credit && (
-          <p>
-            <a href={c.credit}>Original analysis</a>
-          </p>
-        )}
-        {live && (
-          <p>
-            {c.reproductions} reported{" "}
-            {c.reproductions === 1 ? "match" : "matches"} · {c.challenges}{" "}
-            challenges
-          </p>
-        )}
-        {c.revisionNote && <p>{c.revisionNote}</p>}
-        {c.history?.map((rev) => (
-          <p key={rev}>
-            <a href={"/proof/" + c.caseId + "/" + rev + "/record.json"}>
-              Earlier version {rev.slice(0, 10)}
-            </a>
-          </p>
-        ))}
-      </details>
     </article>
   );
 }
@@ -1036,48 +1004,17 @@ export default async function Page({ params }: Props) {
         ]}
       />
       <div className={styles.back}>
-        <a href="/?papers=1">All papers</a> / Paper record
+        <a href="/?papers=1"><span aria-hidden="true">← </span>All papers</a>
       </div>
-      {preserved && (
-        <p>
-          <a href={preserved.url}>
-            Read preserved text and {preserved.tables.length} tables
-          </a>{" "}
-          · <a href={preserved.api}>JSON index</a>
-        </p>
-      )}
       <div>
-        <div className="meta">
+        <div className={styles.byline}>
           {journal && (
             <a
-              className="pill"
               href={
                 "/cases?journal=" + encodeURIComponent(journal) + "#findings"
               }
             >
               {journal}
-            </a>
-          )}
-          {graphContext?.field && (
-            <a
-              className="pill"
-              href={
-                "/patterns?tab=fields&field=" +
-                encodeURIComponent(graphContext.field.id)
-              }
-            >
-              {graphContext.field.name}
-            </a>
-          )}
-          {graphContext?.publisher && (
-            <a
-              className="pill pill-muted"
-              href={
-                "/patterns?tab=venues&publisher=" +
-                encodeURIComponent(graphContext.publisher)
-              }
-            >
-              {graphContext.publisher}
             </a>
           )}
           {year && <span>{year}</span>}
@@ -1104,48 +1041,10 @@ export default async function Page({ params }: Props) {
 
         <h1>{title}</h1>
 
-        {(paperFailureModes.length > 0 ||
-          (graphContext && graphContext.funders.length > 0)) && (
-          <div className="meta" style={{ marginBottom: 10 }}>
-            {paperFailureModes.map((modeId) => {
-              const mode = failureModeMeta(modeId);
-              return (
-                <a
-                  key={modeId}
-                  className="pill"
-                  href={
-                    "/patterns?tab=modes&mode=" + encodeURIComponent(modeId)
-                  }
-                  title={mode.summary}
-                >
-                  {mode.shortLabel}
-                </a>
-              );
-            })}
-            {graphContext?.funders.slice(0, 3).map(({ funder }) => (
-              <a
-                key={funder.id}
-                className="pill pill-muted"
-                href={
-                  "/patterns?tab=funders&funder=" +
-                  encodeURIComponent(funder.id)
-                }
-              >
-                Funded by {funder.name}
-              </a>
-            ))}
-            {graphContext && graphContext.funders.length > 3 && (
-              <span className="pill pill-muted">
-                +{graphContext.funders.length - 3} more funders
-              </span>
-            )}
-          </div>
-        )}
         <p className={styles.bibLine}>
           {authorSummary && <span>{authorSummary}</span>}
           <span>DOI {canonicalDoi}</span>
-          {pmid && <span>PMID:{pmid}</span>}
-          {pmcid && <span>{pmcid}</span>}
+
         </p>
 
         <div className={styles.source}>
@@ -1258,6 +1157,25 @@ export default async function Page({ params }: Props) {
           </a>
         </div>
       </div>
+      <div className={styles.tabs} aria-label="On this paper">
+        {scanRecord && !meta?.isRetracted && (
+          <a href="#scans">Automated scans ({scanRecord.passedSuitesCount})</a>
+        )}
+        {observed && (
+          <a href="#observations">Observations ({observed.notes.length})</a>
+        )}
+        {(!observed || casesForPaper.length > 0) && (
+          <a href="#cases">Findings ({casesForPaper.length})</a>
+        )}
+        <a href="#updates">Updates</a>
+        {data && (
+          <a href="#discussion">
+            Discussion
+            {paperComments.length > 0 && " (" + paperComments.length + ")"}
+          </a>
+        )}
+        <a href="#sources">Sources</a>
+      </div>
       {observed && (
         <section id="observations" className={styles.observations}>
           <div className={styles.byline}>
@@ -1294,28 +1212,9 @@ export default async function Page({ params }: Props) {
           <a href="/passed">Browse all passed checks →</a>
         </section>
       )}
-      <div className={styles.tabs} aria-label="On this paper">
-        {scanRecord && !meta?.isRetracted && (
-          <a href="#scans">Automated scans ({scanRecord.passedSuitesCount})</a>
-        )}
-        {observed && (
-          <a href="#observations">Observations ({observed.notes.length})</a>
-        )}
-        {(!observed || casesForPaper.length > 0) && (
-          <a href="#cases">Findings ({casesForPaper.length})</a>
-        )}
-        <a href="#updates">Updates</a>
-        {data && (
-          <a href="#discussion">
-            Discussion
-            {paperComments.length > 0 && " (" + paperComments.length + ")"}
-          </a>
-        )}
-        <a href="#sources">Sources</a>
-      </div>
       <div className={styles.layout}>
         <aside className={styles.rail} aria-label="Work on this paper">
-          <h2>Work on this paper</h2>
+          <h2>Check the source</h2>
           <div className={styles.railLinks}>
             <a className="cta" href={"/validate?q=" + query}>
               Check this paper
@@ -1427,7 +1326,7 @@ export default async function Page({ params }: Props) {
               )}
               {casesForPaper.map((c) => (
                 <PaperCase
-                  review={reviewLine(reviewStanding(c, data))}
+                  review={reviewSummary(reviewStanding(c, data))}
                   key={c.caseId}
                   c={c}
                   live={Boolean(data)}
@@ -1499,6 +1398,76 @@ export default async function Page({ params }: Props) {
           )}
           <section id="sources">
             <h2 className={styles.sectionTitle}>Sources and citation</h2>
+      {preserved && (
+        <p>
+          <a href={preserved.url}>
+            Read preserved text and {preserved.tables.length} tables
+          </a>{" "}
+          · <a href={preserved.api}>JSON index</a>
+        </p>
+      )}
+            <div className="meta">
+          {graphContext?.field && (
+            <a
+              className="pill"
+              href={
+                "/patterns?tab=fields&field=" +
+                encodeURIComponent(graphContext.field.id)
+              }
+            >
+              {graphContext.field.name}
+            </a>
+          )}
+          {graphContext?.publisher && (
+            <a
+              className="pill pill-muted"
+              href={
+                "/patterns?tab=venues&publisher=" +
+                encodeURIComponent(graphContext.publisher)
+              }
+            >
+              {graphContext.publisher}
+            </a>
+          )}
+            </div>
+        {(paperFailureModes.length > 0 ||
+          (graphContext && graphContext.funders.length > 0)) && (
+          <div className="meta" style={{ marginBottom: 10 }}>
+            {paperFailureModes.map((modeId) => {
+              const mode = failureModeMeta(modeId);
+              return (
+                <a
+                  key={modeId}
+                  className="pill"
+                  href={
+                    "/patterns?tab=modes&mode=" + encodeURIComponent(modeId)
+                  }
+                  title={mode.summary}
+                >
+                  {mode.shortLabel}
+                </a>
+              );
+            })}
+            {graphContext?.funders.slice(0, 3).map(({ funder }) => (
+              <a
+                key={funder.id}
+                className="pill pill-muted"
+                href={
+                  "/patterns?tab=funders&funder=" +
+                  encodeURIComponent(funder.id)
+                }
+              >
+                Funded by {funder.name}
+              </a>
+            ))}
+            {graphContext && graphContext.funders.length > 3 && (
+              <span className="pill pill-muted">
+                +{graphContext.funders.length - 3} more funders
+              </span>
+            )}
+          </div>
+        )}
+
             {casesForPaper[0] && canonicalDoi.startsWith("10.") && (
               <CitationTrail
                 key={canonicalDoi}

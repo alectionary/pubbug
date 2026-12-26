@@ -460,7 +460,7 @@
   4%, 96% { opacity: 1 }
 }
 
-.case-story .case-revision, #author-replies blockquote {
+.case-shell .case-revision, #author-replies blockquote {
   border-inline-start: 3px solid var(--green);
   padding: 2px 0 2px 16px;
   margin: 0;
@@ -469,9 +469,9 @@
   overflow-wrap: anywhere;
   scroll-margin-top: 5rem;
 }
-.case-story .case-revision {margin: 0 0 18px; border-color: var(--amber)}
-.case-revision summary {font-weight: 650; color: var(--amber); cursor: pointer}
-.case-story .case-revision p, #author-replies p, #evidence-record > p {
+.case-shell .case-revision {margin: 0 0 18px; border-color: var(--amber)}
+.case-revision strong {font-weight:650; color: var(--amber)}
+.case-shell .case-revision p, #author-replies p, #evidence-record > p {
   margin: 4px 0; color: inherit; font: inherit;
 }
 .case-revision a {font-size: 14px}
@@ -517,7 +517,7 @@
   gap:clamp(16px,3vw,32px);
   flex-wrap:nowrap;
 }
-.case-primary-actions a[href] {
+.case-shell .case-heading .case-primary-actions > a[href] {
   padding:12px 0;
   border-radius:0;
   color:var(--dim);
@@ -528,17 +528,19 @@
   border-bottom:2px solid transparent;
   margin-bottom:-1px;
 }
-.case-primary-actions a[href]:hover {color:var(--ink);border-color:var(--control)}
-.case-pane {min-width:0; padding-top:28px; scroll-margin-top:144px}
+.case-shell .case-heading .case-primary-actions > a[href]:hover {color:var(--ink);border-color:var(--control)}
+.case-pane {min-width:0; padding-top:28px}
+.case-shell .case-story {padding:0; border:none}
+.case-shell :is(#verify,#case-evidence,#discussion) {scroll-margin-top:40rem}
 .case-pane :where([id]) {scroll-margin-top:96px}
 @supports selector(:has(:target)) {
-  .case-shell .case-pane:not(.case-article) {display:none}
+  .case-shell .case-pane:where(:not(.case-article)) {display:none}
   .case-shell:has(.case-pane:not(.case-article):target, .case-pane:not(.case-article) :target) .case-article {display:none}
-  .case-shell .case-pane.case-pane:is(:target,:has(:target)) {display:block}
-  .case-shell:not(:has(.case-pane:not(.case-article):target, .case-pane:not(.case-article) :target)) .case-primary-actions a[href="#review"],
-  .case-shell:has(.case-review:target, .case-review :target) .case-primary-actions a[href="#verify"],
-  .case-shell:has(.case-sources:target, .case-sources :target) .case-primary-actions a[href="#case-evidence"],
-  .case-shell:has(.case-conversation :target) .case-primary-actions a[href="#discussion"] {
+  .case-shell .case-pane:is(:target,:has(:target)) {display:block}
+  .case-shell:not(:has(.case-pane:not(.case-article):target, .case-pane:not(.case-article) :target)) .case-heading .case-primary-actions a[href="#review"],
+  .case-shell:has(.case-review:target, .case-review :target) .case-heading .case-primary-actions a[href="#verify"],
+  .case-shell:has(.case-sources:target, .case-sources :target) .case-heading .case-primary-actions a[href="#case-evidence"],
+  .case-shell:has(.case-conversation :target) .case-heading .case-primary-actions a[href="#discussion"] {
     color:var(--green-dark);
     border-color:currentColor;
     font-weight:650;
@@ -592,7 +594,7 @@
   .case-heading h1 {margin:14px 0 6px}
   .case-byline {font-size:13px; gap:4px 12px}
   .case-shell .case-primary-actions {justify-content:space-between; gap:5px}
-  .case-primary-actions a[href] {font-size:clamp(12px,3.55vw,14px)}
+  .case-shell .case-heading .case-primary-actions > a[href] {font-size:clamp(12px,3.55vw,14px)}
   .case-pane {padding-top:20px}
   .case-story .case-lead {margin-bottom:20px}
   .rocket {margin:16px 0 24px}

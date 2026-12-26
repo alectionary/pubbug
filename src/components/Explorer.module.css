@@ -503,3 +503,5 @@
     margin-top: 2px;
   }
 }
+
+.boundary {margin:8px 0; color:var(--dim); max-width:76ch; font:400 15px/1.5 var(--sans)}

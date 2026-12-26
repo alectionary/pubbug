@@ -83,11 +83,13 @@ async function checkOpenResult(page) {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       const finding = page.locator(".tracker-row").first();
       const casePath = await finding.locator("h3 a").getAttribute("href");
-      await finding.getByText("What the check found").click();
-      await finding.getByText("Where to look").waitFor();
-      await finding.getByText("Follow updates",{exact:true}).click();
-      await finding.getByRole("button",{name:"+ This case",exact:true}).click();
-      await finding.getByText("✓ This case").waitFor();
+      await finding.getByRole("link",{name:"Sources",exact:true}).click();
+      await page.locator("#act-finding-heading").waitFor();
+      const source = page.locator(".case-rail");
+      await source.getByText("Follow updates",{exact:true}).click();
+      await source.getByRole("button",{name:"+ This case",exact:true}).click();
+      await source.getByText("✓ This case").waitFor();
+      await page.goBack({waitUntil:"networkidle"});
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       const exported = page.waitForEvent("download");
       await page.getByRole("button",{name:/Download .*JSON/}).click();

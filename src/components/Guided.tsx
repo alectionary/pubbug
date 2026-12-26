@@ -142,17 +142,6 @@ export function Guided({
         </a>{" "}
         yourself. Give another reader enough detail to repeat your check.
       </p>}
-      {mapReference && storage !== "loading" && <MapDraft key={mapReference} reference={mapReference} occupied={!!(excerpt || body || agent)} allowUnsure apply={(draft, observation) => {
-        setDiscarded(null);
-        setImported(true);
-        set(observation);
-        quote(draft.evidence);
-        write(draft.reasoning);
-        tool(draft.agent);
-        track("draft");
-        trackInput(draft.evidence, draft.reasoning);
-        persist({ imported: true, outcome: observation, excerpt: draft.evidence, body: draft.reasoning, agent: draft.agent });
-      }}/>}
       {scope && !inline && <strong>What did you observe at the source?</strong>}
       <div className="actions">
         {(["Verify", "Challenge", "Unsure"] as const).map((o, i) => (
@@ -166,6 +155,17 @@ export function Guided({
           </button>
         ))}
       </div>
+      {mapReference && storage !== "loading" && <MapDraft key={mapReference} reference={mapReference} occupied={!!(excerpt || body || agent)} allowUnsure apply={(draft, observation) => {
+        setDiscarded(null);
+        setImported(true);
+        set(observation);
+        quote(draft.evidence);
+        write(draft.reasoning);
+        tool(draft.agent);
+        track("draft");
+        trackInput(draft.evidence, draft.reasoning);
+        persist({ imported: true, outcome: observation, excerpt: draft.evidence, body: draft.reasoning, agent: draft.agent });
+      }}/>}
       {discarded && !outcome && (
         <div className="undo-toast" role="status" aria-live="polite">
           <span>Draft discarded</span>

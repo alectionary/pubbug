@@ -15,7 +15,7 @@ import s from "./Discovery.module.css";
 
 const key = "pubbug:opened:";
 export const openedEvent = "pubbug:opened:changed";
-const defaultLimit = 4;
+const defaultLimit = 6;
 
 export function MarkOpened({path, hash}: {path:string; hash:string}) {
   useEffect(() => {
@@ -217,12 +217,13 @@ export function useDiscovery(
         <button type="button" onClick={()=>{setFindingType("all");setView("Featured");setTopic("");reset();}}>Clear filters</button>
       </div>
     </div>}
-    {(caughtUp || hasOpened) && <div className={s.history}>
+  </>;
+  const history = (caughtUp || hasOpened) && <div className={s.history}>
       <span role="status">{caughtUp ? <>You’ve opened all of these findings. <a href="/cases">Browse all cases</a></> : topOpened ? "Showing unread and updated findings first (" + opened.size + " opened)." : opened.size + (opened.size === 1 ? " finding opened." : " findings opened.")}</span>
       <button type="button" onClick={clearHistory}>Reset read history</button>
-    </div>}
-  </>;
-  return {view,controls,visible,visibleObservations:matchingObservations,limit,setLimit,opened};
+    </div>;
+
+  return {view,controls,history,visible,visibleObservations:matchingObservations,limit,setLimit,opened};
 }
 
 export function SizeComparison({item}:{item:Finding}) {

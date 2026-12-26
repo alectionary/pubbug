@@ -10,15 +10,15 @@ export function CaseResolution({ record }: {record: Investigation}) {
   return <><section className="resolution" id="investigation" aria-labelledby="investigation-title">
     <h2 id="investigation-title">{closed ? "After the decision" : "What would settle this?"}</h2>
     <p>{record.next}</p>
-    <details>
-      <summary>What the evidence shows</summary>
+    <section>
+      <h3>What the evidence shows</h3>
       <p><strong>Observation</strong> · {evidence.arithmetic ? "Reported "+evidence.reported+" · Calculated "+evidence.computed+" · "+evidence.arithmetic.replaceAll("_"," ") : "Check the original source. No automatic calculation is available here."}</p>
       <p><strong>Is it an error?</strong> · {record.resolution === "outstanding" ? "The question remains open." : "Recorded outcome: "+record.resolution}</p>
       <p><strong>What changes?</strong> · {record.impact || "The effect on the conclusion remains open."}</p>
       {record.unaffected && <p><strong>What still holds?</strong> · {record.unaffected}</p>}
       <p><strong>Why did it happen?</strong> · A calculation alone can’t establish cause or intent. Check the methods and any replies.</p>
       {events.filter(e=>e.kind.startsWith("Author response")).map(e=><p key={e.id}><a href={e.url}>{e.kind} · {e.date?.slice(0,10)}</a></p>)}
-    </details>
+    </section>
     <div className="actions">
       {!closed && <a href="#verify">Share a check</a>}
       {communityAvailable && <a href="#compose-comment">{closed ? "Link later research" : "Propose an explanation"}</a>}
@@ -30,23 +30,23 @@ export function CaseResolution({ record }: {record: Investigation}) {
     </dl>
 
     {independence ? <p>{independence.summary}</p> : <p role="status">Community checks are unavailable right now.</p>}
-    {(explanations.length > 0 || substitutions.length > 0) && <details open>
-      <summary>Explanations to test</summary>
+    {(explanations.length > 0 || substitutions.length > 0) && <section>
+      <h3>Explanations to test</h3>
       {substitutions.map(s => <p key={s.slot_index+":"+s.candidate_value}>Using {s.candidate_value} instead of {s.original_value} for {s.slot_label} gives {s.recomputed_result}. Check which value the paper specifies.</p>)}
       {explanations.map(item => <div key={item.id}>
         <p><a href={"#comment-"+item.id}>{item.text}</a></p>
         {item.evidence.map(e => <p key={e.id}><a href={"#comment-"+e.id}>{e.stance === "supports" ? "Supporting evidence" : "Counterevidence"}</a> · {e.text}</p>)}
         <a href={"#comment-"+item.id}>Reply with evidence</a>
       </div>)}
-    </details>}
-    <details>
-      <summary>Case history ({events.length})</summary>
+    </section>}
+    {events.length > 0 && <section>
+      <h3>Case history</h3>
       <ol>{events.map(e => <li key={e.id}>
         {e.date ? <time dateTime={e.date}>{e.date.slice(0,10)}</time> : <time>Undated</time>}
         <a href={e.url}>{e.kind}</a>{e.actor && " · "+e.actor}
         {e.detail && <p>{e.detail}</p>}
       </li>)}</ol>
-    </details>
+    </section>}
     <p><a href={"/monitoring?case="+encodeURIComponent(record.caseId)}>See scheduled checks and follow up on this result →</a></p>
     <details>
       <summary>Connected research</summary>

@@ -479,10 +479,10 @@ export default async function Page({ params }: Props) {
               <ArrowLeft size={14} aria-hidden="true" /> {shortCitation || c.journal || "Paper record"}
             </a>
             {c.handle && <a href={"/people/" + c.handle}>@{c.handle}</a>}
-            <span className={statusPillClass(c.status)}>
+            {(c.status !== "open" || journalLabel(c)) && <span className={statusPillClass(c.status)}>
               {data || c.corrected || c.status !== "open" ? c.status === "disputed" && debate?.label ? debate.label : journalLabel(c) || STATUS_LABELS[c.status] : "Review unavailable"}
-            </span>
-            <a href="#investigation">{reviewSummary(standing)}</a>
+            </span>}
+            <a href="#investigation">{standing && c.status === "open" && !standing.human && !standing.agentReports ? "Awaiting human review" : reviewSummary(standing)}</a>
             {(c.response || hasAuthorReply(c,data)) && <a href="#author-replies">{c.response ? "Author response" : "Self-declared author response"}</a>}
           </div>
           <h1 id="case-title">{reading.title}</h1>
@@ -498,7 +498,7 @@ export default async function Page({ params }: Props) {
             <a href="#review">Finding</a>
             <a href="#case-evidence">Sources</a>
             <a href="#verify">Review</a>
-            <a href="#discussion">Discussion{comments ? " (" + (comments.length + (responses?.length ?? 0)) + ")" : ""}</a>
+            <a href="#discussion">Discussion{comments && (comments.length || responses?.length) ? " (" + (comments.length + (responses?.length ?? 0)) + ")" : ""}</a>
           </nav>
         </div>
         <div className="case-pane case-article">
@@ -1102,6 +1102,7 @@ export default async function Page({ params }: Props) {
           <EvidenceHistory item={c} data={data}/>
 
           <CaseResolution record={investigation} />
+          <a href="/cases">All cases</a>
           {matchingCalc && (
             <section className="case-related">
               <h2>Check similar numbers</h2>
