@@ -580,9 +580,9 @@
   "BSN-P-B4A510EA": {
     "revision": "a0afcabed8a6cd77ec6ad7a3720a304c8f07d14e9de80f9e2851de5abe73080f",
     "paragraphs": [
-      "The durability plot follows an electrolyser for 100 hours at two current densities. A difference in operating level might shift the average voltage. The useful question is how much the smaller rises and falls during each run differ.",
-      "Match readings by elapsed time. Apply the same multiplier and offset to every point in one run, then subtract the prediction from the other run. Almost no variation remains for the second series to explain on its own.",
-      "The test logs would show whether those fluctuations occurred in separate runs or came from a common input during processing. That determines how much evidence the plot supplies for durability at the higher current density."
+      "Each line tracks current density, the electric current per square centimetre of electrode. Just before hour 83, the upper line drops from about 1,833 to 1,773 mA/cm² and then climbs back to 1,813. The lower line dips from 927 to 899 and rebounds to 918.",
+      "Even the size of each change follows a pattern. Divide the upper line’s drop of 60 by 2.16 and you get about 28, the drop in the lower line. The same rule works for the rebound and for the much smaller movements throughout the test.",
+      "Two independent tests could show the same gradual decline in performance. The agreement goes much further. From one reading to the next, the lines move in the same direction 344 times out of 344. If both came from one recording, the figure would give evidence for only one durability test."
     ]
   },
   "BSN-P-6A6ECFF6": {

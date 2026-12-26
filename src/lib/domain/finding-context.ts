@@ -1,3 +1,4 @@
+import { currentDurability } from "./durability";
 import { paperLink, source } from "../community";
 import type { UnifiedCase } from "../ledger";
 import type { Proof } from "../proof";
@@ -66,6 +67,12 @@ export function interpretation(c: UnifiedCase) {
       alternative: "The observation alone cannot support the conclusion we withdrew.",
       stands: scope.caution,
       check: "Check the decision and its sources before citing the earlier interpretation.",
+    };
+  if (currentDurability(c))
+    return {
+      alternative: "Two separate runs could share a reference signal, or a spreadsheet export could have used the same recording for both lines.",
+      stands: "The original instrument logs would show whether each run had its own dips and rebounds.",
+      check: "If the logs differ, following each recording through to Figure 6e could show where the two patterns began to match.",
     };
   if (isXrayArchive(c))
     return {

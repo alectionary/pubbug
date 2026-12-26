@@ -55,3 +55,29 @@ test("trace comparison uses the same tolerance after a one-row shift and drops t
     assert.doesNotMatch(plot.source+plot.target,/NaN|Infinity/);
   }
 });
+
+test("Figure 6e pairs track each change and retain the five exceptions to the original limit", () => {
+  const c = cases.find((item) => item.caseId === "BSN-P-B4A510EA");
+  const rows = require("../data/figure6e.json");
+  assert.equal(findingVisual(c)?.kind, "durability");
+  for (const change of [
+    {claimRevisionHash: "changed"}, {doi: "changed"}, {origin: "community"}, {baseStatus: "withdrawn"},
+    {impactWithdrawn: true}, {sourceStatus: "retracted"}, {investigationPacket: {sourceArtifacts: []}},
+  ]) assert.equal(findingVisual({...c, ...change}), null);
+  assert.equal(rows.length, 345);
+  assert.deepEqual(rows[285], {hour: 82.94486, higher: 1772.70029, lower: 899.25283});
+  const scaled = (n) => Math.round(n * 100000);
+  const errors = rows.map(({hour, higher, lower}, i) => {
+    assert.equal(scaled(hour), 86486 + 28800 * i);
+    if (i) {
+      const previous = rows[i-1];
+      assert.ok((higher - previous.higher) * (lower - previous.lower) > 0);
+    }
+    return Math.abs(scaled(higher) * 100 + (scaled(78.55825) - scaled(lower)) * 216);
+  });
+  const units = 216 * 100000;
+  const max = Math.max(...errors);
+  assert.ok(max / units < 0.00000723);
+  assert.deepEqual(errors.flatMap((e, i) => e / units > 0.000007 ? [i+3] : []), [73,201,211,312,316]);
+  assert.equal(errors.filter((e) => e === max).length, 5);
+});

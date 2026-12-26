@@ -357,3 +357,7 @@
 .review-resources {margin:2rem 0 1rem}
 .review-resources h3 {margin:1rem 0 .5rem}
 .case-shell :is(#reliance,#respond) {scroll-margin-top:24rem}
+.case-heading .case-revision {margin-top: 1rem}
+.case-revision details {margin: 0 1rem 0 0; display: inline-block}
+.case-revision details[open] {display: block; margin-bottom: .5rem}
+.case-revision summary {padding-block: .35rem}

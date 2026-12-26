@@ -1,3 +1,5 @@
+import { DurabilityComparison } from "./DurabilityComparison";
+import currentReadings from "../../../../data/figure6e.json";
 import { RocketComparison } from "./RocketComparison";
 import { currentRocket, readingSources, sourceFile, sourceLocations } from "@/lib/domain/reading-sources";
 import { cache } from "react";
@@ -551,6 +553,7 @@ export default async function Page({ params }: Props) {
                 {!bounds.inactive && !bounds.impactWithdrawn && (
                   <>
                     {rocket && <RocketComparison />}
+                    {visual?.kind === "durability" && <DurabilityComparison readings={currentReadings} />}
                     {!rocket && scene && <TraceStage scene={scene} />}
                     {visual?.kind === "worksheet" && <FindingStage {...visual} />}
                     {!rocket && visual?.kind === "comparison" && <ComparisonStage pair={visual.pair} />}

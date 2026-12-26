@@ -399,6 +399,28 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.getByRole("searchbox",{name:"Search observations"}).fill("seed 42");
       assert.ok((await page.locator("main article").count()) >= 1);
       await fit();
+      if (local) {
+        await page.goto(base + "/cases/lu-2023-ru-electrolyzer-durability-clone", {waitUntil:"networkidle"});
+        const plot = page.getByRole("figure", {name:"Figure 6e current density comparison"});
+        await plot.getByText("1,772.70", {exact:true}).waitFor();
+        await plot.getByText("899.25", {exact:true}).waitFor();
+        await plot.getByText("Check the calculation for these readings").click();
+        await plot.getByText(/Row 288 at 82.94486/).waitFor();
+        const slider = plot.getByRole("slider");
+        await slider.press("ArrowRight");
+        await plot.getByText(/Row 289 at 83.23286/).waitFor();
+        await plot.getByRole("button", {name:"Inspect row 73"}).click();
+        await plot.getByText("0.000007222", {exact:true}).waitFor();
+        assert.equal(await plot.locator("polyline").first().evaluate(line => line.points.length), 345);
+        await slider.press("End");
+        await plot.getByText(/Row 347 at 99.93686/).waitFor();
+        await fit();
+        await plot.getByRole("button", {name:"Hours 80 to 88"}).click();
+        await plot.getByText(/Row 288 at 82.94486/).waitFor();
+        await page.getByText("Read the full correction").click();
+        await page.locator("#revision").getByText(/original tolerance/).waitFor();
+        await fit();
+      }
       await page.goto(base+"/try?via=invite",{waitUntil:"networkidle"});
       assert.equal(new URL(page.url()).pathname,"/cases/PB-003");
       assert.equal(await page.locator('[aria-label="Choose a count"]').count(),0);

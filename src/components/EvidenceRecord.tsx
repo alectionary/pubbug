@@ -1,3 +1,4 @@
+import { currentDurability } from "@/lib/domain/durability";
 import { currentRocket, type ReadingSource } from "@/lib/domain/reading-sources";
 import { Copy } from "./Submit";
 import { onMap } from "@/lib/research-map";
@@ -16,7 +17,15 @@ export function RevisionNotice({ item }: { item: UnifiedCase }) {
   return (
     <aside id="revision" className="case-revision">
       <strong>{label}</strong>
-      {item.revisionNote && <p>{item.revisionNote}</p>}
+      {currentDurability(item) && item.revisionNote ? (
+        <>
+          <p>We withdrew our inference about intent and responsibility. Five pairs of readings also exceeded our original error limit.</p>
+          <details>
+            <summary>Read the full correction</summary>
+            <p>{item.revisionNote}</p>
+          </details>
+        </>
+      ) : item.revisionNote && <p>{item.revisionNote}</p>}
       <a href="#investigation">See the case history</a>
     </aside>
   );
