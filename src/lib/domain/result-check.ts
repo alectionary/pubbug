@@ -22,24 +22,29 @@ export function disclosesAgent(entry: AssessmentEntry) {
 
 export function reviewStanding(c: UnifiedCase, data?: CommunitySnapshot | null) {
   if (!data) return null;
-  let human = 0, automated = 0, independent = 0, agentReports = 0;
+  let human = 0, automated = 0, independent = 0, agentReports = 0, agentMatches = 0;
   const { assessments } = caseParticipation(c, data);
   for (const {entry, outcome} of assessments) {
     if (entry.status !== "published") continue;
-    if (disclosesAgent(entry)) agentReports++;
+    if (disclosesAgent(entry)) {
+      agentReports++;
+      if (outcome === "Verify") agentMatches++;
+    }
     if (entry.reviewLabel === "AI reviewed") automated++;
     if (entry.reviewLabel === "Human reviewed" || entry.reviewLabel === "Independently reproduced by humans") human++;
     if (outcome === "Verify" && !linkedReporter(c,entry) && entry.reviewLabel === "Independently reproduced by humans") independent++;
   }
-  return { human, automated, independent, agentReports };
+  return { human, automated, independent, agentReports, agentMatches };
 }
 
-export function reviewSummary(standing: ReturnType<typeof reviewStanding>) {
+export function reviewSummary(standing: ReturnType<typeof reviewStanding>, match = false) {
   if (!standing) return "Review status unavailable";
   if (standing.independent) return "Independently reproduced by people";
-  if (standing.human) return "Human review recorded · No independent reproduction";
-  if (standing.agentReports) return "AI-assisted report · No human review recorded";
-  return "No human review recorded";
+  const report = match
+    ? standing.agentMatches ? "AI-assisted match" : "Match reported"
+    : standing.agentReports ? "AI-assisted report" : "";
+  const review = standing.human ? "Human review recorded · No independent reproduction" : "No human review recorded";
+  return report ? report + " · " + review : review;
 }
 
 export function reviewLine(standing: ReturnType<typeof reviewStanding>) {
@@ -51,7 +56,7 @@ export function reviewLine(standing: ReturnType<typeof reviewStanding>) {
   ].join(" · ");
 }
 
-export function resultNote(c: UnifiedCase, lead: string, limit: string, status: string, accessed: string) {
+export function resultNote(c: UnifiedCase, lead: string, limit: string, status: string, accessed: string, sources: readonly { label: string; href: string }[] = []) {
   const links = sourceLinks(c);
   const update = c.journalEvents?.filter(e => e.revision === c.claimRevisionHash && e.kind === "Claim updated").map(e=>e.date).toSorted().at(-1);
   const inactive = ["withdrawn","overturned"].includes(c.baseStatus);
@@ -62,7 +67,9 @@ export function resultNote(c: UnifiedCase, lead: string, limit: string, status: 
     !inactive && limit && limit !== lead && limit,
     c.revisionNote && "PubBug revision · " + c.revisionNote,
     c.response && "Response · " + c.response,
-    "Source · " + c.location + " · " + links.paper,
+    "Source · " + c.location + " · " + (sources[0]?.href || links.paper),
+    ...sources.slice(1).filter(item => item.href !== links.update?.href).map(item => item.label + " · " + new URL(item.href, "https://pubbug.org").href),
+    sources.length > 0 && !sources.some(item => item.href === links.paper) && "Paper · " + links.paper,
     links.update && links.update.label + " · " + new URL(links.update.href, "https://pubbug.org").href,
     c.claimRevisionHash && "Revision " + c.claimRevisionHash,
     update ? "Revised " + update : c.publishedAt && "Published " + c.publishedAt,

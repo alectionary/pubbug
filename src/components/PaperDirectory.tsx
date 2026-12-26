@@ -10,6 +10,7 @@ import { publicSource } from "@/lib/domain/audit-desk";
 import { Following, Investigation } from "./Investigation";
 import type { FindingObservation, FindingTypeId } from "@/lib/domain/finding-types";
 import { Findings, type Finding } from "./Findings";
+import { reviewSummary } from "@/lib/domain/result-check";
 import { count } from "@/lib/participation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Search, X, ChevronRight, ArrowLeft, CheckCircle2 } from "lucide-react";
@@ -270,7 +271,7 @@ export function PaperDirectory({
       <section className={styles.finder}>
         {following || browse ? <h1>{following && !browse ? "Following" : "Find a paper"}</h1> : <h1>Does the result hold up?</h1>}
         {following && !browse && <p>See new findings and corrections for the topics you follow in this browser.</p>}
-        {!following && !browse && <p>Look up a paper to see what readers found, how they checked it and what changed.</p>}
+        {!following && !browse && <p>Look up a paper to see the evidence, reviews and journal corrections.</p>}
         <form role="search" onSubmit={async event => {
           event.preventDefault();
           if (isReport) {review(query);return;}
@@ -403,7 +404,7 @@ export function PaperDirectory({
           </a>
           {[...new Set(matches(row))].map((item,index)=><div key={item.path} className={styles.readChoice}>
             {!blind && <a className={styles.resultLink} href={item.path}>
-              <span>{item.status}</span>{item.title}
+              <span>{item.match ? reviewSummary(item.standing ?? null, true) : item.status}</span>{item.title}
             </a>}
             {row.id.toLowerCase()===item.doi.toLowerCase() && <a className={styles.worksheet} href={"/second-reading/"+encodeURIComponent(item.caseId)}>
               {row.questions.length>1 ? "Check result "+(index+1)+" privately" : "Check this result privately"} →

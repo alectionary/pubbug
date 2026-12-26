@@ -1,5 +1,5 @@
 "use client";
-import { reviewSummary } from "@/lib/domain/result-check";
+import { reviewSummary, type reviewStanding } from "@/lib/domain/result-check";
 import { useState, useEffect, useMemo } from "react";
 import { followingKey, QuickFollowButton, syncFollowingUnread, useList } from "./Following";
 import { openedEvent, readOpened } from "./Discovery";
@@ -93,7 +93,7 @@ export type ExplorerCase = {
     downstreamImpact: { totalCitations: number | null };
   } | undefined;
   proofMethod: ProofMethod | null;
-  reviews: { agentReports:number; independent:number; human:number; automated:number } | null;
+  reviews: ReturnType<typeof reviewStanding>;
 };
 
 export type ExplorerComment = {
@@ -932,9 +932,13 @@ export function Explorer({
             {visibleCases.map((c) => {
               const isCommunityProof =
                 c.origin === "community" && c.slug.startsWith("C-");
-              const statusLabel =
-                c.status === "reproduced" && c.reproductions > 1
-                  ? `${SHORT_STATUS[c.status]} · ${c.reproductions}`
+              const pendingMatch = c.status === "reproduced" && !c.reviews?.independent;
+              const cue = pendingMatch ? "open" : c.status;
+              const pendingReview = c.status === "open" && c.reviews && !c.reviews.human && !c.reviews.agentReports;
+              const statusLabel = pendingReview
+                ? "Awaiting human review"
+                : c.status === "reproduced" && c.reviews
+                  ? c.reproductions === 1 ? "1 match" : c.reproductions + " matches"
                   : c.status === "disputed" && c.challenges > 1
                     ? `${SHORT_STATUS[c.status]} · ${c.challenges}`
                     : SHORT_STATUS[c.status];
@@ -944,7 +948,7 @@ export function Explorer({
                   className="tracker-row"
                 >
                   <span
-                    className={statusDotClass(c.status)}
+                    className={statusDotClass(cue)}
                     title={STATUS_LABELS[c.status]}
                     aria-hidden="true"
                   />
@@ -959,7 +963,7 @@ export function Explorer({
                     <div className="tracker-meta">
                       {c.doi && <a className="case-source-link" title={c.paperTitle} href={paperLink(c.doi)}>{[c.journal, c.year || null].filter(Boolean).join(" · ") || "Paper record"}</a>}
                       {c.proofMethod && <span>· {methods[c.proofMethod][0]}</span>}
-                      {(c.status !== "open" || !c.reviews || c.reviews.human > 0 || c.reviews.agentReports > 0) && <span>{reviewSummary(c.reviews)}</span>}
+                      {(c.status !== "open" || !c.reviews || c.reviews.human > 0 || c.reviews.agentReports > 0) && <span>{reviewSummary(c.reviews, c.status === "reproduced")}</span>}
                       {c.origin === "community" && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -1001,9 +1005,9 @@ export function Explorer({
                     </div>
                   )}
                   <span
-                    className={statusPillClass(c.status) + " tracker-status"}
+                    className={statusPillClass(cue) + " tracker-status"}
                   >
-                    {c.status === "open" && c.reviews && !c.reviews.human && !c.reviews.agentReports ? "Awaiting human review" : statusLabel}
+                    {statusLabel}
                   </span>
                 </article>
               );

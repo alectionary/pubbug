@@ -1,61 +1,3 @@
-.case-triage-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 12px;
-}
-
-.brief-priority-critical {
-  background: var(--red-bg);
-  color: var(--red);
-  border-color: var(--red-line);
-  font-weight: 650;
-}
-
-.brief-priority-high {
-  background: var(--amber-bg);
-  color: var(--amber);
-  border-color: var(--amber-line);
-  font-weight: 650;
-}
-
-.brief-priority-medium {
-  background: var(--blue-bg);
-  color: var(--blue);
-  border-color: color-mix(in srgb, var(--blue) 28%, var(--line));
-}
-
-.brief-priority-low {
-  background: var(--well);
-  color: var(--dim);
-  border-color: var(--line);
-}
-
-.brief-severity-headline {
-  background: var(--red-bg);
-  color: var(--red);
-  border-color: var(--red-line);
-}
-
-.brief-severity-standard {
-  background: var(--well);
-  color: var(--ink);
-  border-color: var(--line);
-}
-
-.brief-citation-pill {
-  background: var(--surface);
-  color: var(--ink);
-  border-color: var(--line);
-}
-
-.brief-domain-pill {
-  background: var(--purple-bg);
-  color: var(--purple);
-  border-color: color-mix(in srgb, var(--purple) 26%, var(--line));
-}
-
 .brief-act {
   padding: 18px 0;
   border-top: 1px solid var(--line);
@@ -99,13 +41,6 @@
   font-weight: 600;
 }
 
-.brief-study-rationale {
-  margin: 10px 0 0;
-  font-size: 14.5px;
-  line-height: 1.55;
-  color: var(--ink);
-}
-
 .brief-summary {
   font-size: 15.5px;
   line-height: 1.62;
@@ -119,181 +54,12 @@
   color: var(--muted);
 }
 
-.brief-workbook-action {
-  margin-top: 12px;
-}
-
-.brief-scope-heading {
-  margin: 0 0 14px;
-  font-size: 18px;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-
-.brief-outcome-box {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 12px 14px;
-  margin-bottom: 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--canvas);
-}
-
-.brief-outcome-pill {
-  font-weight: 600;
-}
-
-.brief-outcome-critical {
-  background: var(--red-bg);
-  color: var(--red);
-  border-color: var(--red-line);
-}
-
-.brief-outcome-high {
-  background: var(--amber-bg);
-  color: var(--amber);
-  border-color: var(--amber-line);
-}
-
-.brief-outcome-neutral {
-  background: var(--well);
-  color: var(--ink);
-  border-color: var(--line);
-}
-
-.brief-counterfactual {
-  margin: 0;
-  font-size: 14.5px;
-  line-height: 1.55;
-  color: var(--ink);
-}
-
 .brief-subhead {
   margin: 16px 0 8px;
   font: 600 12px/1.3 var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--dim);
-}
-
-.brief-evidence-map {
-  list-style: none;
-  margin: 0 0 14px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: var(--canvas);
-}
-
-.brief-evidence-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 8px 12px;
-  padding: 10px 12px;
-  border-top: 1px solid var(--line);
-}
-
-.brief-evidence-row:first-child {
-  border-top: none;
-}
-
-.brief-map-status {
-  white-space: nowrap;
-  margin-top: 1px;
-}
-
-.brief-map-affected {
-  background: var(--amber-bg);
-  color: var(--amber);
-  border-color: var(--amber-line);
-}
-
-.brief-map-independent {
-  background: var(--ok-bg);
-  color: var(--ok);
-  border-color: var(--ok-line);
-}
-
-.brief-map-artifact {
-  background: var(--blue-bg);
-  color: var(--blue);
-  border-color: color-mix(in srgb, var(--blue) 26%, var(--line));
-}
-
-.brief-map-main {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.brief-map-name {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink);
-  line-height: 1.35;
-}
-
-.brief-map-detail {
-  font-size: 13px;
-  color: var(--dim);
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
-.brief-map-hash {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--muted);
-  background: var(--well);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 2px 6px;
-  white-space: nowrap;
-}
-
-.brief-scope-notes {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-}
-
-.brief-scope-note {
-  padding: 11px 13px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--canvas);
-}
-
-.brief-scope-note-settle {
-  border-color: color-mix(in srgb, var(--green) 32%, var(--line));
-  background: var(--wash);
-}
-
-.brief-scope-note-title {
-  display: block;
-  margin-bottom: 4px;
-  font: 600 12px/1.3 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--dim);
-}
-
-.brief-scope-note-settle .brief-scope-note-title {
-  color: var(--green);
-}
-
-.brief-scope-note p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--ink);
 }
 
 .brief-technical {
@@ -359,33 +125,6 @@
   overflow-wrap: anywhere;
 }
 
-.brief-tech-subdetails {
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-}
-
-.brief-tech-subdetails summary {
-  font: 600 13px/1.35 var(--sans);
-  color: var(--dim);
-  cursor: pointer;
-}
-
-.brief-tech-subdetails .actions {
-  margin: 10px 0;
-}
-
-@media (max-width: 640px) {
-  .brief-evidence-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-
-  .brief-map-status,
-  .brief-map-hash {
-    justify-self: start;
-  }
-}
-
 .publication-record {
   display: grid;
   gap: .35rem;
@@ -396,21 +135,10 @@
 }
 .publication-record a { text-decoration: underline; text-underline-offset: .18em; }
 
-.case-header .case-lead, .case-header .case-body {
-  font: 400 clamp(18px, 1.65vw, 22px)/1.52 var(--serif);
-  color: var(--ink);
-  max-width: 67ch;
-  margin: 14px 0 22px;
-  text-wrap: pretty;
-}
-.case-header {max-width:740px;margin-inline:auto}
 .case-story { margin-block: 0 1.65rem; }
-.case-header .case-body { font-size: clamp(18px, 1.44vw, 21px); line-height: 1.62; }
 .case-body p { font: inherit; color: inherit; margin: 0 0 1em; }
 .case-original {margin: 16px 0}
-.case-original summary, .publication-record summary {color: var(--green-dark); cursor: pointer}
-.case-original[open] summary, .publication-record[open] summary {margin-bottom: 12px}
-.case-evidence-card .brief-scope-note p, .case-evidence-card .brief-summary {line-height: 1.65; max-width: 68ch}
+.case-evidence-card .brief-summary {line-height: 1.65; max-width: 68ch}
 
 @keyframes trace-caption {
   0%, 100% { opacity: 0 }
@@ -435,26 +163,22 @@
 #author-replies blockquote + blockquote {margin-top: 16px}
 #author-replies p {white-space: pre-wrap}
 #evidence-record {gap: 0; padding: 12px 0; scroll-margin-top: 5rem}
-#evidence-record > details {margin: 0}
-#evidence-record > details > summary {padding-block: 11px; font-weight: 500}
-#evidence-record > details:not(#interpretation) > summary {font-size: 14px; color: var(--dim)}
-#evidence-record > details[open] {padding-bottom: 14px}
-#evidence-record > .actions {border-top: 1px solid var(--line); padding-top: 10px}
 #evidence-record #interpretation {scroll-margin-top: 5rem}
 #author-replies {margin-block: 6px 12px; scroll-margin-top: 5rem}
 
 .case-shell, .case-shell #evidence-record {scroll-margin-top: 100px}
-.case-heading, .case-article, .case-review, .case-conversation, .source-info {
-  max-width: 720px;
+.case-heading, .case-pane {
+  max-width: 45rem;
   margin-inline: auto;
 }
 .case-heading h1 {
-  margin: 20px 0 16px;
-  font: 500 clamp(34px, 4.7vw, 56px)/1.04 var(--serif);
-  letter-spacing: -.032em;
-  text-wrap: pretty;
+  margin: 1rem 0 0;
+  font: 500 clamp(2.1rem, 4.45vw, 3.35rem)/1.08 var(--serif);
+  letter-spacing: -.025em;
+  text-wrap: balance;
+  overflow-wrap:anywhere;
 }
-.case-byline, .case-topics, .source-heading, .story-actions, .review-source {
+.case-byline, .case-topics, .story-actions {
   display:flex;
   align-items:center;
   gap:8px 18px;
@@ -468,14 +192,21 @@
 .case-byline a:hover {text-decoration:underline}
 .case-shell .case-primary-actions {
   width:100%;
-  margin:0;
+  max-width:45rem;
+  margin:0 auto 1.5rem;
+  background:var(--canvas);
+  z-index:20;
   padding:0;
   border-bottom:1px solid var(--control);
   gap:clamp(16px,3vw,32px);
   flex-wrap:nowrap;
 }
-.case-shell .case-heading .case-primary-actions > a[href] {
-  padding:12px 0;
+.case-shell .case-primary-actions > a[href] {
+  min-height:44px;
+  min-width:44px;
+  display:inline-flex;
+  align-items:center;
+  padding:10px 0;
   border-radius:0;
   color:var(--dim);
   background:none;
@@ -485,27 +216,82 @@
   border-bottom:2px solid transparent;
   margin-bottom:-1px;
 }
-.case-shell .case-heading .case-primary-actions > a[href]:hover {color:var(--ink);border-color:var(--control)}
-.case-pane {min-width:0; padding-top:28px}
+.case-shell .case-primary-actions > a[href]:hover {color:var(--ink);border-color:var(--control)}
+.case-pane {min-width:0; padding-top:1.35rem; overflow-wrap:anywhere}
+.case-sources .case-workspace {grid-template-columns:minmax(0,1fr);margin-top:.5rem}
+.case-sources .case-evidence-card {padding:0}
+.source-list {margin:0; padding:0; list-style:none}
+.source-list li {border-top:1px solid var(--line); padding:.5rem 0 1.125rem}
+.source-list p, .review-place {margin:0; max-width:65ch; color:var(--dim); font:400 1rem/1.55 var(--sans); text-wrap:pretty}
+.source-list a, .source-links a {display:inline-flex; align-items:center; min-height:44px; font-weight:600; color:var(--green-dark); text-underline-offset:.2em; text-decoration-thickness:1px}
+.source-list a {font-size:1.125rem}
+.source-links {display:flex; flex-wrap:wrap; gap:0 1.5rem; font:500 .94rem/1.4 var(--sans)}
+.case-sources .case-paper-link {color:var(--ink);font:500 1.1rem/1.5 var(--sans)}
+.case-sources .case-citation-meta {font:400 .9rem/1.5 var(--sans)}
+.case-sources .case-topics {margin-bottom:1rem}
+.case-sources .brief-artifact-list {list-style:none;padding:0;gap:1rem;font:400 .95rem/1.5 var(--sans)}
+.brief-artifact-list code {display:block; color:var(--dim); font-size:.8125rem;overflow-wrap:anywhere}
+.case-sources .brief-tech-metric {padding:.75rem 0; border:none; border-top:1px solid var(--line); border-radius:0}
+.case-sources .brief-tech-metric dt {font:400 .875rem/1.4 var(--sans); color:var(--dim)}
+.case-sources .brief-tech-metric dd {font:550 .94rem/1.5 var(--sans)}
+.case-sources .actions {flex-wrap:wrap}
+.case-review .review-privacy {padding-top:1rem;border-top:1px solid var(--line);font-size:.94rem}
+.case-review .question + p {max-width:65ch; line-height:1.55; margin:0 0 .5rem; text-wrap:pretty}
+.case-pane :is(textarea, select, input:not([type=checkbox],[type=radio])) {font-size:1rem}
+.case-shell .case-pane :is(p,li) {text-wrap:pretty}
+.case-shell .case-pane :is(h2,h3) {text-wrap:balance}
+.case-shell .case-pane [id], .case-shell .case-pane :focus {scroll-margin-top:8rem}
+@media(min-height:40rem) {
+  .case-shell .case-primary-actions {position:sticky; top:3.75rem}
+}
+@media(min-width:74rem) {
+  .case-shell .case-primary-actions {
+    position:sticky;
+    top:6rem;
+    float:left;
+    width:10rem;
+    flex-direction:column;
+    align-items:stretch;
+    gap:0;
+    border:none;
+    margin:0;
+  }
+  .case-shell .case-primary-actions > a[href] {
+    padding:.75rem 0 .75rem 1rem;
+    border:none;
+    border-left:2px solid var(--line);
+    margin:0;
+  }
+  #evidence-record {display:flow-root}
+}
+@media(max-width:73.999rem) {
+  main:has(> .case-shell) {padding-top:0}
+  .case-shell #evidence-record {padding-top:0}
+}
 .case-shell .case-story {padding:0; border:none}
 .case-shell :is(#verify,#case-evidence,#discussion) {scroll-margin-top:40rem}
-.case-pane :where([id]) {scroll-margin-top:96px}
 @supports selector(:has(:target)) {
   .case-shell .case-pane:where(:not(.case-article)) {display:none}
+  .case-shell:has(.case-pane:not(.case-article):target, .case-pane:not(.case-article) :target) .case-heading h1 {
+    font-size:clamp(1.35rem,2.4vw,1.875rem);
+    line-height:1.2;
+    letter-spacing:-.015em;
+    margin-top:.5rem;
+  }
   .case-shell:has(.case-pane:not(.case-article):target, .case-pane:not(.case-article) :target) .case-article {display:none}
   .case-shell .case-pane:is(:target,:has(:target)) {display:block}
-  .case-shell:not(:has(.case-pane:not(.case-article):target, .case-pane:not(.case-article) :target)) .case-heading .case-primary-actions a[href="#review"],
-  .case-shell:has(.case-review:target, .case-review :target) .case-heading .case-primary-actions a[href="#verify"],
-  .case-shell:has(.case-sources:target, .case-sources :target) .case-heading .case-primary-actions a[href="#case-evidence"],
-  .case-shell:has(.case-conversation :target) .case-heading .case-primary-actions a[href="#discussion"] {
+  .case-shell:not(:has(.case-pane:not(.case-article):target, .case-pane:not(.case-article) :target)) .case-primary-actions a[href="#review"],
+  .case-shell:has(.case-review:target, .case-review :target) .case-primary-actions a[href="#verify"],
+  .case-shell:has(.case-sources:target, .case-sources :target) .case-primary-actions a[href="#case-evidence"],
+  .case-shell:has(.case-conversation :target) .case-primary-actions a[href="#discussion"] {
     color:var(--green-dark);
     border-color:currentColor;
     font-weight:650;
   }
 }
-.case-story .case-lead {font:400 clamp(18px,2vw,21px)/1.52 var(--sans); color:var(--ink); text-wrap:pretty; margin:0 0 28px}
-.case-story .case-body {font:400 clamp(20px,1.9vw,22px)/1.58 var(--serif); margin:28px 0 16px; max-width:62ch}
-.case-story h2, .case-review h2, .source-heading h2, .case-conversation h2 {
+.case-story .case-lead {font:400 clamp(1.125rem,2vw,1.3rem)/1.52 var(--sans); color:var(--ink); text-wrap:pretty; margin:0 0 28px}
+.case-story .case-body {font:400 clamp(1.2rem,1.9vw,1.375rem)/1.58 var(--serif); margin:28px 0 16px; max-width:62ch}
+.case-story h2, .case-review h2, .case-sources h2, .case-conversation h2 {
   display:block;
   font:550 clamp(25px,3vw,32px)/1.2 var(--serif);
   letter-spacing:-.02em;
@@ -521,7 +307,6 @@
 .story-actions {gap:12px; margin:16px 0}
 .story-actions button {white-space:normal; height:auto}
 .story-evidence > * {max-width:100%; min-width:0}
-.source-heading {justify-content:space-between}
 .case-topics {margin:10px 0 24px}
 .case-review .review-report {display:grid; gap:16px; margin-block:20px}
 .case-review .review-report > label {display:grid; gap:6px; font-size:15px; color:var(--ink)}
@@ -533,6 +318,10 @@
 .case-review #evidence > .actions button[aria-pressed]::before {content:""; width:14px; height:14px; border:1.5px solid currentColor; flex-shrink:0; border-radius:50%}
 .case-review #evidence > .actions button[aria-pressed=true]::before {background:currentColor; box-shadow:inset 0 0 0 3px var(--action)}
 .story-history {border-top:1px solid var(--line); margin-top:32px; padding:24px 0}
+.rocket figcaption {font:400 1.0625rem/1.55 var(--sans)}
+.rocket figcaption p {margin:1rem 0 .25rem; font:inherit; color:var(--ink)}
+.case-review #evidence > .actions button[aria-pressed] {font-size:1rem; line-height:1.4}
+.rocket figcaption strong {font-variant-numeric:tabular-nums}
 .rocket {margin:26px 0 32px; font-family:var(--sans)}
 .rocket table {width:100%; border-collapse:separate; border-spacing:0; margin:0; font-variant-numeric:tabular-nums}
 .rocket caption {font:600 16px/1.4 var(--sans); text-align:left; padding-bottom:12px}
@@ -547,19 +336,24 @@
 .rocket tbody tr:last-child > * {background:var(--wash); color:var(--green-dark); border:none; font-weight:650}
 .rocket tbody tr:last-child th {border-bottom-left-radius:9px}
 .rocket tbody tr:last-child td:last-child {border-bottom-right-radius:9px}
-.rocket figcaption {display:flex; gap:4px 20px; flex-wrap:wrap; padding-block:12px; font-size:14px}
-.rocket figcaption a {color:var(--dim); text-decoration-color:var(--control)}
 @media(max-width:600px) {
-  .case-heading h1 {margin:14px 0 6px}
-  .case-byline {font-size:13px; gap:4px 12px}
+  .case-heading h1 {margin:.75rem 0 0}
+  .case-shell .case-primary-actions {margin-bottom:1.25rem}
+  .case-byline {font-size:.84375rem; gap:4px 12px}
   .case-shell .case-primary-actions {justify-content:space-between; gap:5px}
-  .case-shell .case-heading .case-primary-actions > a[href] {font-size:clamp(12px,3.55vw,14px)}
-  .case-pane {padding-top:20px}
+  .case-shell .case-primary-actions > a[href] {font-size:clamp(.8125rem,3.55vw,.9rem)}
+  .case-pane {padding-top:1rem}
   .case-story .case-lead {margin-bottom:20px}
   .rocket {margin:16px 0 24px}
   .rocket th, .rocket td {padding:10px 6px}
   .rocket th:first-child {width:auto}
   .rocket thead th, .rocket small {font-size:clamp(12px,3.2vw,14px)}
   .rocket tbody th {font-size:14px}
-  .rocket figcaption {font-size:13px; justify-content:space-between; gap:8px}
+  .rocket figcaption {font-size:1rem}
+  .source-links {font-size:.875rem; gap:0 .75rem; justify-content:space-between}
 }
+.reader-links {display:flex; flex-wrap:wrap; gap:0 1.5rem; border-top:1px solid var(--line)}
+.reader-links a {display:inline-flex; align-items:center; min-height:44px; font:500 .94rem/1.4 var(--sans); text-underline-offset:.2em}
+.review-resources {margin:2rem 0 1rem}
+.review-resources h3 {margin:1rem 0 .5rem}
+.case-shell :is(#reliance,#respond) {scroll-margin-top:24rem}

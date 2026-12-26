@@ -298,6 +298,8 @@ async function main() {
       await fit();
       await page.locator('.case-primary-actions a[href="#verify"]').click();
       await page.getByLabel("Independent calculation").waitFor();
+      assert.equal(await page.getByLabel("What did you find?").inputValue(), "");
+      await page.getByLabel("What did you find?").selectOption("Verify");
       await page.waitForLoadState("networkidle");
       await page
         .getByLabel("Independent calculation")

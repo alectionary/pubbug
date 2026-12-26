@@ -417,7 +417,6 @@ function statusPillClass(status: CaseStatus): string {
   ) {
     return "pill pill-challenge";
   }
-  if (status === "reproduced") return "pill pill-verified";
   if (status === "corrected") return "pill pill-corrected";
   if (status === "retracted") return "pill pill-retracted";
   return "pill";
@@ -558,11 +557,11 @@ function PaperCase({
   return (
     <article id={c.caseId} className={styles.case}>
       <div className={styles.byline}>
-        {(c.status !== "open" || journalLabel(c)) && (
-          <b className={statusPillClass(c.status)}>{journalLabel(c) || STATUS_LABELS[c.status]}</b>
+        {((c.status !== "open" && c.status !== "reproduced") || journalLabel(c)) && (
+          <b className={statusPillClass(c.sourceStatus || c.status)}>{journalLabel(c) || STATUS_LABELS[c.status]}</b>
         )}
         <span>{c.location}</span>
-        <span>{!live ? "Review unavailable" : c.status === "open" && !review?.human && !review?.agentReports ? "Awaiting human review" : reviewSummary(review)}</span>
+        <span>{!live ? "Review unavailable" : c.status === "open" && !review?.human && !review?.agentReports ? "Awaiting human review" : reviewSummary(review, c.status === "reproduced")}</span>
       </div>
       {revisionLabel(c) && (
         <a href={c.canonicalPath + "#revision"}>

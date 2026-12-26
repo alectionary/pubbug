@@ -5,11 +5,12 @@ import { Evidence, SizeComparison, useDiscovery } from "./Discovery";
 import { QuickFollowButton, useList } from "./Following";
 import type { Proof } from "@/lib/proof";
 import { useEffect, useState } from "react";
-import { count, progress, recordEvent } from "@/lib/participation";
+import { count, progress, recordEvent, readingAction } from "@/lib/participation";
 import styles from "./Directory.module.css";
 
 export type Finding = {
   standing?: ReturnType<typeof reviewStanding>;
+  match?: boolean;
   change?: string; authorReply?: boolean;
   boundary?: string | undefined; invitation?: string;
   aspect?:string | undefined; walkthrough?:boolean; caption?: string | undefined; assumption?: string; film?: string | undefined; title: string; lead: string; path: string; paper: string; doi: string;
@@ -31,7 +32,7 @@ export function FindingView() {
     progress("finding");
     function markSection() {
       const current = document.querySelector(":target")?.closest(".case-pane");
-      const id = current?.classList.contains("case-conversation") ? "discussion" : current?.id || "review";
+      const id = current?.classList.contains("case-conversation") ? "discussion" : current?.classList.contains("case-review") ? "verify" : current?.id || "review";
       for (const link of document.querySelectorAll<HTMLAnchorElement>(".case-primary-actions a")) {
         if (link.hash === "#" + id) link.setAttribute("aria-current", "location");
         else link.removeAttribute("aria-current");
@@ -42,13 +43,16 @@ export function FindingView() {
     function trackLink(event: MouseEvent) {
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest("a");
-      if (link?.hash === "#verify") progress("review_open");
-      else if (link?.closest(".case-primary-actions, .result-check") && !["#discussion","#investigation"].includes(link.hash)) progress("evidence_open");
+      if (!link || !link.closest(".case-shell") || (event.type === "auxclick" && event.button !== 1)) return;
+      const action = readingAction(link.getAttribute("href") || "", Boolean(link.closest(".case-story, .source-links, .source-list, .brief-artifact-list")));
+      if (action) progress(action);
     }
     document.addEventListener("click", trackLink);
+    document.addEventListener("auxclick", trackLink);
     return () => {
       window.removeEventListener("hashchange", markSection);
       document.removeEventListener("click", trackLink);
+      document.removeEventListener("auxclick", trackLink);
     };
   }, []);
   useEffect(() => {
@@ -93,7 +97,7 @@ function activityCues(item: Finding, live: boolean) {
   if (item.proof && item.eligible) cues.push("Interactive check");
   else if (item.walkthrough && !item.film) cues.push("Walkthrough");
   if (item.authorReply || item.response) cues.push("Author replied");
-  if (live && item.standing) cues.push(reviewSummary(item.standing));
+  if (live && item.standing) cues.push(reviewSummary(item.standing, item.match));
   return cues;
 }
 
@@ -139,7 +143,7 @@ export function Findings({
       return <article key={item.path} className={styles.story}>
       <div className={styles.byline}>
         <span>{[item.journal,item.year || null].filter(Boolean).join(" · ")}</span>
-        {(!live || !item.standing || !item.open) && <span>{item.status}</span>}
+        {(!live || !item.standing || (!item.open && !item.match)) && <span>{item.status}</span>}
         {cues.length > 0 && <span>{cues.join(" · ")}</span>}
         {opened.has(item.path) && <span style={{color:"var(--dim)",fontWeight:400}}>Read</span>}
       </div>

@@ -253,7 +253,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         await page.getByRole("button",{name:"I need more context"}).click();
         await page.getByText("Thanks for the feedback.").waitFor();
       }
-      await page.getByRole("link",{name:"Share your review",exact:true}).click();
+      await page.getByRole("link",{name:"Write a review",exact:true}).click();
       await page.waitForURL(/PB-001#verify/);
       const fillStage = async (label, value, stage) => {
         const response = local && page.waitForResponse(r =>

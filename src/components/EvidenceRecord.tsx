@@ -1,10 +1,11 @@
+import { currentRocket, type ReadingSource } from "@/lib/domain/reading-sources";
 import { Copy } from "./Submit";
 import { onMap } from "@/lib/research-map";
 import { readingFor, readingInvitation } from "@/lib/domain/second-reading";
 import { RevisionCompare } from "./RevisionCompare";
 import type { UnifiedCase, CommunitySnapshot } from "@/lib/ledger";
 import { evidenceRecord } from "@/lib/domain/accountability";
-import { type interpretation, journalLabel, revisionLabel, sourceLinks } from "@/lib/domain/finding-context";
+import { type interpretation, journalLabel, revisionLabel } from "@/lib/domain/finding-context";
 import { ReviewActions } from "./ReviewActions";
 import { ResearchSupport } from "./ResearchSupport";
 import { Authorship } from "./Authorship";
@@ -28,41 +29,65 @@ type EvidenceProps = {
   citation: string;
 };
 
-export function ReviewResources({ item: c, data, fair, citation }: EvidenceProps) {
-  const task = readingFor(c);
-  const e = evidenceRecord(c, data);
-  const links = sourceLinks(c);
-  const check = e.context?.check || fair?.check || "";
-  return <>
-      {onMap(c) ? <div>
-        <h3>Check independently</h3>
-        <p>{task.place} · {task.question}</p>
-        <div className="actions">
-          <a className="cta" href={task.path}>Review the source privately</a>
-          <Copy label="Copy invitation for a colleague" value={readingInvitation(task)}/>
-          <a href={"/map?case="+encodeURIComponent(c.slug)}>Check with an agent</a>
-        </div>
-      </div> : <a href={task.path}>Review the source privately</a>}
-      <ResearchSupport
-        key={c.caseId + (e.revision || "")}
-        item={{
-          caseId: c.caseId,
-          revision: e.revision || "original",
-          source: links.paper,
-          update: links.update,
-          impactWithdrawn: e.impactWithdrawn,
-          location: c.location,
-          journal: journalLabel(c),
-          inactive: e.inactive,
-          check,
-          citation,
-          live: Boolean(data),
-        }}
-      />
-  </>;
+export function ReaderLinks() {
+  return (
+    <div className="reader-links">
+      <a href="#reliance">I used this result</a>
+      <a href="#respond">Respond to this finding</a>
+    </div>
+  );
 }
 
-export function EvidenceRecord({item: c, data, fair, children}: Omit<EvidenceProps, "citation"> & {children: React.ReactNode}) {
+export function ReviewResources({ item: c }: { item: UnifiedCase }) {
+  const task = readingFor(c);
+  return (
+    <div className="review-resources">
+      <ReaderLinks />
+      <h3>Check independently</h3>
+      <a href={task.path}>Review the source privately →</a>
+      {onMap(c) && (
+        <div className="actions">
+          <Copy label="Copy invitation for a colleague" value={readingInvitation(task)} />
+          <a href={"/map?case=" + encodeURIComponent(c.slug)}>Check with an agent</a>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ReaderSupport({
+  item: c,
+  data,
+  fair,
+  citation,
+  sources,
+}: EvidenceProps & { sources: readonly ReadingSource[] }) {
+  const e = evidenceRecord(c, data);
+  const check = e.context?.check || fair?.check || "";
+  return (
+    <ResearchSupport
+      key={c.caseId + (e.revision || "")}
+      item={{
+        caseId: c.caseId,
+        revision: e.revision || "original",
+        sources,
+        impactWithdrawn: e.impactWithdrawn,
+        journal: journalLabel(c),
+        inactive: e.inactive,
+        check,
+        citation,
+        live: Boolean(data),
+      }}
+    />
+  );
+}
+
+export function EvidenceRecord({
+  item: c,
+  data,
+  fair,
+  children,
+}: Omit<EvidenceProps, "citation"> & { children: React.ReactNode }) {
   const e = evidenceRecord(c, data);
   const check = e.context?.check || fair?.check || "";
   return (
@@ -101,10 +126,22 @@ export function EvidenceRecord({item: c, data, fair, children}: Omit<EvidencePro
       ) : null}
       {fair && !e.impactWithdrawn && !e.inactive && (
         <section id="interpretation" className="story-limit">
-          <h2>What could change this finding?</h2>
-          <p>{fair.alternative}</p>
-          {fair.stands && fair.stands !== fair.alternative && <p>{fair.stands}</p>}
-          {check && <p>{check}</p>}
+          {currentRocket(c) ? (
+            <>
+              <h2>What would settle it?</h2>
+              <p>
+                The trial gives both measures. The question is which one the guideline authors meant to use. A
+                note explaining the time period for those two figures would clear that up.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2>What could change this finding?</h2>
+              <p>{fair.alternative}</p>
+              {fair.stands && fair.stands !== fair.alternative && <p>{fair.stands}</p>}
+              {check && check !== fair.alternative && check !== fair.stands && <p>{check}</p>}
+            </>
+          )}
           {e.context && <a href={"/context#" + c.caseId}>Compare related claims</a>}
         </section>
       )}
@@ -121,11 +158,11 @@ export function EvidenceRecord({item: c, data, fair, children}: Omit<EvidencePro
           <a href={r.statement}>Public assessment · {r.date}</a>
         </section>
       ))}
-      </section>
+    </section>
   );
 }
 
-export function EvidenceHistory({item: c, data}: Pick<EvidenceProps, "item" | "data">) {
+export function EvidenceHistory({ item: c, data }: Pick<EvidenceProps, "item" | "data">) {
   const e = evidenceRecord(c, data);
   const source =
     c.origin === "bunsen"
@@ -142,18 +179,18 @@ export function EvidenceHistory({item: c, data}: Pick<EvidenceProps, "item" | "d
     <section className="story-history">
       <h2>{source}</h2>
       <p>{standing}</p>
-        {e.context && <p>{e.caution}</p>}
-        {e.clinicalInterpretation && <p>No specialist assessment recorded for this version.</p>}
-        {e.standing && ((e.matches ?? 0) > 0 || e.standing.human > 0) && (
-          <p>
-            {e.matches} reported matches, including {e.agentMatches} with disclosed agent use.{" "}
-            {e.originatingAccountMatches} linked to the reporting account. Human reviewers assessed{" "}
-            {e.standing.human} reports. Independent human reproduction of {e.standing.independent} matching
-            reports.
-          </p>
-        )}
-        <a href="/accountability">Who reviews these checks?</a> ·{" "}
-        <a href={"/api/changes?case=" + encodeURIComponent(c.caseId)}>Follow changes as JSON</a>
+      {e.context && <p>{e.caution}</p>}
+      {e.clinicalInterpretation && <p>No specialist assessment recorded for this version.</p>}
+      {e.standing && ((e.matches ?? 0) > 0 || e.standing.human > 0) && (
+        <p>
+          {e.matches} reported matches, including {e.agentMatches} with disclosed agent use.{" "}
+          {e.originatingAccountMatches} linked to the reporting account. Human reviewers assessed{" "}
+          {e.standing.human} reports. Independent human reproduction of {e.standing.independent} matching
+          reports.
+        </p>
+      )}
+      <a href="/accountability">Who reviews these checks?</a> ·{" "}
+      <a href={"/api/changes?case=" + encodeURIComponent(c.caseId)}>Follow changes as JSON</a>
       {data && <ReviewActions />}
       {c.origin === "bunsen" && c.credit && (
         <RevisionCompare id={c.caseId} history={e.prior} current={c.summary} source={c.credit} />

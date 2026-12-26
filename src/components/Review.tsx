@@ -49,7 +49,7 @@ export function Review({
   const [imported, setImported] = useState(false);
   const [impact, choose] = useState<Stance>();
   const storageKey = "pubbug_review_" + id + (scope?.claimRevisionHash ? ":" + scope.claimRevisionHash : "");
-  const [action, select] = useState<"Verify" | "Challenge">("Verify");
+  const [action, select] = useState<"Verify" | "Challenge" | "">("");
   const [independentCalculation, set] = useState("");
   const [evidence, note] = useState("");
   const [agent, tool] = useState("");
@@ -93,7 +93,7 @@ export function Review({
           if (parsed?.finding === id && parsed.claimRevisionHash === scope?.claimRevisionHash) {
             sessionStorage.removeItem(RESUBMIT_REVIEW_KEY);
             choose(parsed.target === target ? parsed.impact : undefined);
-            select(parsed.action === "Challenge" ? "Challenge" : "Verify");
+            select(parsed.action === "Challenge" || parsed.action === "Verify" ? parsed.action : "");
             set(parsed.independentCalculation || "");
             note(parsed.evidence || "");
             tool(parsed.agent || "");
@@ -107,7 +107,7 @@ export function Review({
           const parsed = JSON.parse(saved);
           if (parsed.independentCalculation || parsed.evidence) {
             choose(parsed.target === target ? parsed.impact : undefined);
-            select(parsed.action === "Challenge" ? "Challenge" : "Verify");
+            select(parsed.action === "Challenge" || parsed.action === "Verify" ? parsed.action : "");
             set(parsed.independentCalculation || "");
             note(parsed.evidence || "");
             tool(parsed.agent || "");
@@ -137,8 +137,8 @@ export function Review({
       .catch(() => {});
   }, [id, published]);
 
-  const positions = scope ? { observation:action, impact, target } : undefined;
-  const submission = {
+  const positions = scope && action ? { observation:action, impact, target } : undefined;
+  const submission = action && {
     ...scope,
     finding: id,
     positions,
@@ -163,9 +163,10 @@ export function Review({
           <select
             value={action}
             onChange={(e) =>
-              select(e.target.value === "Verify" ? "Verify" : "Challenge")
+              select(e.target.value === "Verify" || e.target.value === "Challenge" ? e.target.value : "")
             }
           >
+            <option value="">Choose a result</option>
             <option value="Verify">I got the same result</option>
             <option value="Challenge">
               I found a different result or explanation
@@ -193,7 +194,7 @@ export function Review({
           />
         </label>
         <label>
-          {imported ? "AI tool used" : "Agent used (optional). Type “manual” if you checked by hand."}
+          {imported ? "AI tool used" : "AI tool (optional). Enter “manual” if you checked by hand."}
           <input
             maxLength={60}
             value={agent}
@@ -201,7 +202,7 @@ export function Review({
             onChange={(e) => tool(e.target.value)}
           />
         </label>
-        {independentCalculation.trim().length >= 8 &&
+        {submission && independentCalculation.trim().length >= 8 &&
         evidence.trim().length >= 8 ? (
           <Account
             body={submission}
@@ -217,8 +218,10 @@ export function Review({
             }}
           />
         ) : (
-          <p>
-            Write at least 8 characters in each box above.
+          <p role="status">
+            {!action ? "Choose the result of your check above." : independentCalculation.trim().length < 8
+              ? "Show your calculation in at least 8 characters."
+              : "Describe the source and assumptions in at least 8 characters."}
           </p>
         )}
         {mapReference && loaded && <MapDraft key={mapReference} reference={mapReference} occupied={!!(independentCalculation || evidence || agent)} apply={(draft, observation) => {

@@ -71,6 +71,13 @@ export async function paperCompleted(identifier: string) {
   } catch {}
 }
 
+export function readingAction(href: string, sourceContext: boolean) {
+  if (href === "#verify" || href === "#repeat") return "review_open";
+  if (["#case-evidence", "#calculation", "#replay"].includes(href)) return "evidence_open";
+  if (sourceContext && /^https?:\/\//i.test(href)) return "evidence_open";
+  return null;
+}
+
 export function progress(stage: "paper_open" | "review_open" | "evidence_open" | "finding" | "story_end" | "writing" | "ready" | "published_review") {
   if (navigator.webdriver || navigator.doNotTrack === "1") return;
   try {

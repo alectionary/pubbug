@@ -87,6 +87,7 @@ function buildSnapshotBundle(snapshot: CommunitySnapshot | null): HomeSnapshotBu
         ...reading,
         ...sharing,
         standing: reviewStanding(c, snapshot),
+        match: c.status === "reproduced" && !journalLabel(c),
         walkthrough:
           !film &&
           Boolean(

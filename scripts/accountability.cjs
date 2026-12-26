@@ -62,8 +62,7 @@ const inbox = (...args) =>
     await view("review");
     await record.locator("#interpretation h2").waitFor();
     await record.locator("#interpretation").getByText(/corrected 420,000/).waitFor();
-    await view("verify");
-    await record.locator("#reliance summary").click();
+    await record.getByRole("link", { name: "I used this result", exact: true }).click();
     await record.getByLabel("I used a number").check();
     await record.getByLabel("Original estimate").fill("0.3");
     await record.getByLabel("After rerunning").fill("0.1");
@@ -80,8 +79,8 @@ const inbox = (...args) =>
         text.includes("Journal correction"),
     );
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-    await record.locator("#respond > summary").click();
-    await record.getByText("Send evidence privately", { exact: true }).click();
+    await record.locator('#reliance a[href="#respond"]').click();
+    await record.getByRole("heading", { name:"Send evidence privately" }).waitFor();
     if (
       base === "http://127.0.0.1:3973" &&
       process.env.PUBBUG_STORE_KEY === "isolated-test" &&
@@ -141,6 +140,7 @@ const inbox = (...args) =>
       .getByText(/self-declared author/)
       .waitFor();
     await view("verify");
+    await record.getByRole("link", { name:"Respond to this finding", exact:true }).click();
     await record.getByRole("link", { name: "Appeal", exact: true }).click();
     assert.match(await page.locator("#compose-comment textarea").first().inputValue(), /^Appeal request/);
     const feed = await (await page.request.get(base + "/api/changes?case=PB-001")).json();
@@ -149,7 +149,7 @@ const inbox = (...args) =>
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto(base + "/cases/PB-021#reliance", { waitUntil: "domcontentloaded" });
-      await page.locator("#reliance[open]").getByLabel("I relied on the conclusion").check();
+      await page.locator("#reliance:visible").getByLabel("I relied on the conclusion").check();
       await page
         .locator("#reliance")
         .getByText(/remaining evidence/)
@@ -168,7 +168,9 @@ const inbox = (...args) =>
         .getByText(/sentence around your citation/)
         .waitFor();
       await page.goto(base + "/cases/PB-001#respond", { waitUntil: "domcontentloaded" });
-      await page.locator("#respond[open]").getByText("Send evidence privately", { exact: true }).click();
+      await page.locator("#respond").getByLabel(/What should we recheck/).waitFor();
+      assert.equal(await page.locator(".case-pane:visible").count(), 1);
+      assert.equal(await page.locator(".case-pane details:visible").count(), 0);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       console.log("Private reply, reliance and correction layout passed at", width);
     }

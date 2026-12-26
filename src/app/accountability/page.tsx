@@ -41,7 +41,7 @@ export default async function AccountabilityPage() {
       <p><a href="/second-reading">Check our work privately</a> or <a href="/journal-club">run a journal club</a>. <a href="/right-to-check">Why we invite scrutiny</a>.</p>
       <h2 id="private-replies">Send evidence privately</h2>
       <p>
-        Open a <a href="/cases">finding</a>, choose “Respond to this finding” and then “Send evidence privately”.
+        Open a <a href="/cases">finding</a> and choose “Respond to this finding”. Use the private form at the top.
         Donncha reads the private inbox. Your message and optional email stay separate from public replies
         and automated reviews. Keep the receipt if you need to follow up.
       </p>
