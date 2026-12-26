@@ -7,7 +7,6 @@ const { parseTablesFromText, scanTablePointOutsideCi } = tsReq(
 );
 
 test("clinical_ci_p suppresses Est/SE/[95% CI] FP (merged and adjacent cells) while keeping true out-of-CI point estimates", () => {
-  // Mulder (2024) Table 2.2: Parameter | Est. | SE [95% CI] (Est ± 1.96*SE = [lo, hi])
   const mulderAdjacent = [
     "Parameter\tEst.\tSE 95% CI",
     "λWHO\t0.996\t0.057 [0.884, 1.108]",
@@ -23,7 +22,6 @@ test("clinical_ci_p suppresses Est/SE/[95% CI] FP (merged and adjacent cells) wh
     "Adjacent Est. + SE [95% CI] rows must not false-flag clinical_ci_p",
   );
 
-  // Merged single-cell Est. SE [95% CI] layout
   const mulderMerged = [
     "Parameter\tEst. SE 95% CI\tp-value",
     "λWHO\t0.996 0.057 [0.884, 1.108]\t<.001",
@@ -39,7 +37,6 @@ test("clinical_ci_p suppresses Est/SE/[95% CI] FP (merged and adjacent cells) wh
     "Merged Est. SE [95% CI] rows must not false-flag clinical_ci_p",
   );
 
-  // True out-of-CI point estimate MUST still be flagged CRITICAL
   const brokenTable = [
     "Parameter\tEst. 95% CI\tp-value",
     "β1\t0.150 [0.448, 0.808]\t0.001",
