@@ -227,15 +227,15 @@
   min-height: 40px;
   padding: 8px 15px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--ok) 82%, var(--ink));
-  color: #ffffff;
+  background: var(--action);
+  color: var(--action-ink);
   font: 600 13.5px/1.2 var(--sans);
   text-decoration: none;
   white-space: nowrap;
 }
 .scanCta:hover {
-  opacity: 0.92;
-  color: #ffffff;
+  background: var(--action-hover);
+  color: var(--action-ink);
   text-decoration: none;
 }
 .scanSuites {

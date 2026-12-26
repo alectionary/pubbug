@@ -107,6 +107,7 @@
 }
 
 .patterns-tab:hover {
+  background: var(--well);
   color: var(--ink);
   border-color: var(--control);
 }
