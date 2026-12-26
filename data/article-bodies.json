@@ -582,7 +582,7 @@
     "paragraphs": [
       "Each line tracks current density, the electric current per square centimetre of electrode. Just before hour 83, the upper line drops from about 1,833 to 1,773 mA/cm² and then climbs back to 1,813. The lower line dips from 927 to 899 and rebounds to 918.",
       "Even the size of each change follows a pattern. Divide the upper line’s drop of 60 by 2.16 and you get about 28, the drop in the lower line. The same rule works for the rebound and for the much smaller movements throughout the test.",
-      "Two independent tests could show the same gradual decline in performance. The agreement goes much further. From one reading to the next, the lines move in the same direction 344 times out of 344. If both came from one recording, the figure would give evidence for only one durability test."
+      "Two independent tests could show the same gradual decline in performance. Here the spreadsheet gives 345 pairs of readings. At every one of the 344 steps between them, the lines move in the same direction. If both came from one recording, the figure would give evidence for only one durability test."
     ]
   },
   "BSN-P-6A6ECFF6": {

@@ -19,7 +19,7 @@ export function RevisionNotice({ item }: { item: UnifiedCase }) {
       <strong>{label}</strong>
       {currentDurability(item) && item.revisionNote ? (
         <>
-          <p>We withdrew our inference about intent and responsibility. Five pairs of readings also exceeded our original error limit.</p>
+          <p>We withdrew our inference about intent and responsibility. Five of the 345 pairs also fell outside our original error limit.</p>
           <details>
             <summary>Read the full correction</summary>
             <p>{item.revisionNote}</p>

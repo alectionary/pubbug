@@ -56,6 +56,8 @@ test("trace comparison uses the same tolerance after a one-row shift and drops t
   }
 });
 
+const scaled = (n) => Math.round(n * 100000);
+
 test("Figure 6e pairs track each change and retain the five exceptions to the original limit", () => {
   const c = cases.find((item) => item.caseId === "BSN-P-B4A510EA");
   const rows = require("../data/figure6e.json");
@@ -66,7 +68,6 @@ test("Figure 6e pairs track each change and retain the five exceptions to the or
   ]) assert.equal(findingVisual({...c, ...change}), null);
   assert.equal(rows.length, 345);
   assert.deepEqual(rows[285], {hour: 82.94486, higher: 1772.70029, lower: 899.25283});
-  const scaled = (n) => Math.round(n * 100000);
   const errors = rows.map(({hour, higher, lower}, i) => {
     assert.equal(scaled(hour), 86486 + 28800 * i);
     if (i) {

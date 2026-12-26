@@ -288,6 +288,9 @@ export default async function Page({ params }: Props) {
       ? traceScene(trace)
       : null;
   const visual = film || scene ? null : findingVisual(c);
+  const opening = !bounds.inactive && !bounds.impactWithdrawn && reading.lead && reading.lead !== reading.title
+    ? <p className="case-lead">{reading.lead}</p>
+    : null;
   const replayMatch =
     (replays as Record<string, string>)[c.slug] === c.doi ||
     (replays as Record<string, string>)[c.publicSlug] === c.doi;
@@ -532,6 +535,7 @@ export default async function Page({ params }: Props) {
                 )}
               </section>
             )}
+            {visual?.kind === "durability" && opening}
             <RevisionNotice item={c} />
             {c.editorialUpdate && (
               <p>
@@ -545,10 +549,7 @@ export default async function Page({ params }: Props) {
           <div className="case-pane case-article">
             <article className="case-story" aria-labelledby="case-title">
               {(bounds.inactive || bounds.impactWithdrawn) && <p className="case-lead">{bounds.caution}</p>}
-              {!bounds.inactive &&
-                !bounds.impactWithdrawn &&
-                reading.lead &&
-                reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
+              {visual?.kind !== "durability" && opening}
               <EvidenceRecord item={c} data={data} fair={fair}>
                 {!bounds.inactive && !bounds.impactWithdrawn && (
                   <>
