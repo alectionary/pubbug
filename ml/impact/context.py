@@ -87,10 +87,7 @@ def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def column_context(table, flag):
-    if table is None or flag["rule"] != "outside" or len(flag["cols"]) != 1:
-        return ""
-    index = flag["cols"][0]
+def headers(table):
     cells = {}
     for y, row in enumerate(table.xpath(".//thead/tr")):
         x = 0
@@ -99,12 +96,15 @@ def column_context(table, flag):
                 x += 1
             w, h = cell.get("colspan", "1"), cell.get("rowspan", "1")
             if not (w.isdigit() and h.isdigit() and 0 < int(w) < 100 and 0 < int(h) < 30):
-                return ""
+                return {}
             for j in range(y, y + int(h)):
                 for i in range(x, x + int(w)):
                     cells[j, i] = text(cell).lower()
             x += int(w)
-    header = " ".join(v for (y, x), v in cells.items() if x == index)
+    return {col: " ".join(v for (y, x), v in cells.items() if x == col) for _, col in cells}
+
+
+def adjustment(header):
     simple = re.search(r"\b(unadjusted|univariate|univariable|crude|cor)\b", header)
     adjusted = re.search(r"\b(adjusted|multivariate|multivariable|aor|ahr)\b", header)
     if simple and not adjusted:
@@ -112,6 +112,58 @@ def column_context(table, flag):
     if adjusted and not simple:
         return "adjusted"
     return ""
+
+
+def ratio_kind(header):
+    kinds = {key for key, pattern in [
+        ("odds", r"\b(?:odds ratio|[ac]?or)\b"),
+        ("hazard", r"\b(?:hazard ratio|[ac]?hr)\b"),
+        ("risk", r"\b(?:risk ratio|relative risk|[ac]?rr)\b"),
+    ] if re.search(pattern, header)}
+    return kinds.pop() if len(kinds) == 1 else None
+
+
+def interval(cell):
+    found = re.fullmatch(r"(\d+(?:\.\d+)?)\s*[(\[]\s*(\d+(?:\.\d+)?)\s*(?:to|[-–—−,])\s*(\d+(?:\.\d+)?)\s*[])]", cell)
+    return list(found.groups()) if found else []
+
+
+def column_context(table, flag):
+    if table is None or flag["rule"] != "outside" or len(flag["cols"]) != 1:
+        return "", []
+    cols = headers(table)
+    index = flag["cols"][0]
+    header = cols.get(index, "")
+    kind = ratio_kind(header)
+    role = adjustment(header)
+    if role != "unadjusted" or not kind:
+        return role, []
+    adjusted = [i for i, label in cols.items() if adjustment(label) == "adjusted" and ratio_kind(label) == kind]
+    entries = table.xpath(".//tbody/tr")
+    if len(adjusted) != 1 or not 1 <= flag["row"] <= len(entries):
+        return role, []
+    cells = entries[flag["row"] - 1].xpath("./td|./th")
+    if len(cells) != len(cols) or any(c.get("colspan", "1") != "1" or c.get("rowspan", "1") != "1" for c in cells):
+        return role, []
+    if interval(text(cells[index])) != flag["nums"]:
+        return "", []
+    other = interval(text(cells[adjusted[0]]))
+    if other:
+        a, b, c = map(float, other)
+        if 0 < b <= a <= c and b < c:
+            return role, other
+    return role, []
+
+
+def abstract_hits(flag, abstract):
+    nums = flag["nums"]
+    hits = len(decimals(" ".join(nums)) & decimals(abstract))
+    if flag["rule"] == "outside" and hits >= 2:
+        a, b, c = map(re.escape, nums)
+        sequence = rf"(?<![\d.]){a}[\s(\[,;:]{{1,6}}95\s*%\s*CI[\s(\[,;:=]{{0,6}}{b}\s*(?:to|[-–—−,])\s*{c}(?!\d|\.\d)"
+        if re.search(sequence, abstract, re.I):
+            return 3
+    return min(hits, 2)
 
 
 def live(feed):
@@ -133,9 +185,9 @@ def live(feed):
             r = index.get((f["anchor"], f["row"]))
             if not r or not all(n in r["values"] for n in f["nums"]):
                 continue
-            key = f['anchor'] + ":" + str(f['row'])
-            hits = len(decimals(" ".join(f["nums"])) & decimals(abstract))
-            records[key] = [r["x"], hits, f["nums"], column_context(tables.get(f["anchor"]), f)]
+            key = ":".join([f["anchor"], str(f["row"]), f["rule"], ",".join(map(str, f["cols"]))])
+            role, other = column_context(tables.get(f["anchor"]), f)
+            records[key] = [r["x"], abstract_hits(f, abstract), f["nums"], role, other]
         if records:
             result[p["xmlHash"]] = records
         bench.extend([uid, r["x"], int(r["hits"] >= 2)] for r in rows if r["eligible"] and r["hits"] != 1)

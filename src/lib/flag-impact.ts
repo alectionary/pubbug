@@ -9,10 +9,11 @@ type EvidenceRow = {
   nums: [string, string, string];
   row: number;
   anchor: string;
+  cols: number[];
 };
 
 const model = release as { method: string; fitted?: RowModel & { high: number } };
-const bySource = contexts as unknown as Record<string, Record<string, [number[], number, string[], string]>>;
+const bySource = contexts as unknown as Record<string, Record<string, [number[], number, string[], string, string[]]>>;
 
 function evidence(row: EvidenceRow) {
   const [a, b, c] = row.nums.map(Number) as [number, number, number];
@@ -49,23 +50,32 @@ function evidence(row: EvidenceRow) {
 }
 
 export function assessRow(hash: string, row: EvidenceRow): ReviewPriority {
-  const entry = bySource[hash]?.[row.anchor + ":" + row.row];
+  const key = [row.anchor, row.row, row.rule, row.cols.join(",")].join(":");
+  const entry = bySource[hash]?.[key];
   const matched = entry && row.nums.every((value, i) => value === entry[2][i]);
   const prominence = matched && model.fitted ? rowProminence(model.fitted, entry[0]) : null;
   const prominent = prominence !== null && model.fitted && prominence >= model.fitted.high;
-  const echoed = matched && entry[1] >= 2;
   const { opposite, small, size, reason: comparison } = evidence(row);
-  const column = matched && entry[3] === "unadjusted"
-    ? "This is an unadjusted comparison. " : "";
-  const reason = column + comparison;
-  const order = prominence === null ? size : 0.45 * size + 0.55 * prominence;
-  if (opposite) return priority("first", reason, 0.65 + 0.34 * order);
-  if (echoed) return priority("first", "At least two of these numbers also appear in the abstract. Check whether they refer to the same result.", 0.45 + 0.2 * order);
+  const column = matched && entry[3] === "unadjusted" ? "This is an unadjusted comparison. " : "";
+  const adjusted = matched && entry[4].length === 3
+    ? ` The adjusted estimate in the same row, ${entry[4][0]}, falls inside its interval (${entry[4][1]}–${entry[4][2]}).` : "";
+  const reason = column + comparison + adjusted;
+  const order = prominence === null || !model.fitted ? size
+    : 0.45 * size + 0.55 * prominence / (prominence + model.fitted.high);
+  const inAbstract = matched && entry[1] === 3;
+  const repeated = " These three numbers appear together in the abstract.";
+  if (opposite) return priority("first", reason + (inAbstract ? repeated : ""), 0.65 + 0.34 * order);
+  if (inAbstract) return priority("first", reason + repeated, 0.45 + 0.2 * order);
   if (!matched) return priority("unknown", "We couldn’t match this row to the paper’s text. " + reason);
-  if (small && !prominent) return priority("small", reason, order);
-  if (size >= 0.5 && prominent) {
-    return priority("first", reason + " The model suggests checking whether the abstract relies on this row.", order);
+  if (entry[1] === 2) {
+    return priority("review", reason + " Some of these numbers also appear in the abstract. Check whether they refer to the same result.", order);
   }
+  const subjectOverlap = (entry[0][6] ?? 0) > 0;
+  if (prominent && subjectOverlap && !adjusted && (small || size >= 0.5)) {
+    const why = " The row label shares words with the abstract. Our model suggests checking whether the conclusion depends on this result.";
+    return small ? priority("review", reason + why, order) : priority("first", reason + why, 0.44 * order);
+  }
+  if (small) return priority("small", reason, order);
   return priority("review", reason, order);
 }
 
