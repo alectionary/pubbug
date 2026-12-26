@@ -80,8 +80,12 @@ const slug = "williams-2019-cephalopod-pigment-ph-duplication";
       await visit("/join");
       await visit("/participation");
       if (local) {
+        const sourceTable = page.locator("table").filter({hasText:"Activity by referral source"});
+        const headers = await sourceTable.locator("thead th").allInnerTexts();
+        const clubCol = headers.findIndex(h=>h.trim().toLowerCase()==="club") - 1;
+        assert.ok(clubCol>=0,"Expected 'club' column in participation table, got "+JSON.stringify(headers));
         for(const label of ["Visited","Started a check","Began evidence","Reached sign-up","Accounts created","Submissions received"]) {
-          const n=await page.getByRole("row").filter({hasText:label}).locator("td").nth(3).innerText();
+          const n=await sourceTable.getByRole("row").filter({hasText:label}).locator("td").nth(clubCol).innerText();
           assert.ok(Number(n)>=1,label+" "+n);
         }
       }
