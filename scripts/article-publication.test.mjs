@@ -75,3 +75,18 @@ test("article checks run before deposits and require the current claim", t => {
   assert.notEqual(change(revision).status,0);
   assert.deepEqual(JSON.parse(readFileSync(join(root,"public/proof",id,revision,"record.json"),"utf8")),clarified);
 });
+
+test("Lu Figure 6e reader copy uses the measured quantity in workbook columns B and E", () => {
+  const id = "BSN-P-B4A510EA";
+  for (const name of ["article-openings", "article-bodies", "reading-prompts", "finding-comparisons"]) {
+    const path = "data/" + name + ".json";
+    const source = readFileSync(path, "utf8");
+    const entry = JSON.parse(source)[id];
+    if (!entry && name === "finding-comparisons") continue;
+    const where = path + ":" + source.slice(0, source.indexOf(id)).split("\n").length;
+    const copy = JSON.stringify(entry);
+    assert.doesNotMatch(copy, /\b(?:voltage|volts?|millivolts?)\b/i, where + " Figure 6e measures current density");
+    if (name === "article-bodies") assert.match(copy, /mA\/cm²/, where);
+    if (name === "reading-prompts") assert.match(entry.question, /current density/i, where);
+  }
+});

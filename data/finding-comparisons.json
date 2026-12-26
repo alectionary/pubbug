@@ -239,14 +239,6 @@
     "right": "about 15% higher",
     "note": "Simple scaling keeps most of the spectral shape in Figure S8. Dilution volumes and raw spectra would separate concentration from change."
   },
-  "BSN-P-B4A510EA": {
-    "revision": "a0afcabed8a6cd77ec6ad7a3720a304c8f07d14e9de80f9e2851de5abe73080f",
-    "leftLabel": "Test current densities",
-    "left": "1,000 and 2,000 mA/cm²",
-    "rightLabel": "Largest gap after fit",
-    "right": "about 0.00000723",
-    "note": "One multiplier and offset leave almost no independent variation in Figure 6e. Raw test logs would check whether both runs are separate."
-  },
   "BSN-P-6A6ECFF6": {
     "revision": "a50a826e8f878cf93fda21a886a3a31312ba7295b7d36ea07c504b423a282d81",
     "leftLabel": "Whole-number shifts (4D)",

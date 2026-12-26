@@ -1,3 +1,5 @@
+import { DurabilityComparison } from "./DurabilityComparison";
+import currentReadings from "../../../../data/figure6e.json";
 import { RocketComparison } from "./RocketComparison";
 import { currentRocket, readingSources, sourceFile, sourceLocations } from "@/lib/domain/reading-sources";
 import { cache } from "react";
@@ -286,6 +288,9 @@ export default async function Page({ params }: Props) {
       ? traceScene(trace)
       : null;
   const visual = film || scene ? null : findingVisual(c);
+  const opening = !bounds.inactive && !bounds.impactWithdrawn && reading.lead && reading.lead !== reading.title
+    ? <p className="case-lead">{reading.lead}</p>
+    : null;
   const replayMatch =
     (replays as Record<string, string>)[c.slug] === c.doi ||
     (replays as Record<string, string>)[c.publicSlug] === c.doi;
@@ -530,6 +535,7 @@ export default async function Page({ params }: Props) {
                 )}
               </section>
             )}
+            {visual?.kind === "durability" && opening}
             <RevisionNotice item={c} />
             {c.editorialUpdate && (
               <p>
@@ -543,14 +549,12 @@ export default async function Page({ params }: Props) {
           <div className="case-pane case-article">
             <article className="case-story" aria-labelledby="case-title">
               {(bounds.inactive || bounds.impactWithdrawn) && <p className="case-lead">{bounds.caution}</p>}
-              {!bounds.inactive &&
-                !bounds.impactWithdrawn &&
-                reading.lead &&
-                reading.lead !== reading.title && <p className="case-lead">{reading.lead}</p>}
+              {visual?.kind !== "durability" && opening}
               <EvidenceRecord item={c} data={data} fair={fair}>
                 {!bounds.inactive && !bounds.impactWithdrawn && (
                   <>
                     {rocket && <RocketComparison />}
+                    {visual?.kind === "durability" && <DurabilityComparison readings={currentReadings} />}
                     {!rocket && scene && <TraceStage scene={scene} />}
                     {visual?.kind === "worksheet" && <FindingStage {...visual} />}
                     {!rocket && visual?.kind === "comparison" && <ComparisonStage pair={visual.pair} />}
@@ -610,6 +614,12 @@ export default async function Page({ params }: Props) {
             <div className="source-info">
               <h2 id="act-finding-heading">{rocket ? "Compare the two tables" : "Where to look"}</h2>
               <ul className="source-list">
+                {visual?.kind === "durability" && (
+                  <li>
+                    <a href="#walkthrough">Explore the 345 pairs of readings</a>
+                    <p>In the source data for Figure 6, open the Fig. 6e sheet. Rows 3 to 347 give times in columns A and D and current densities in B and E.</p>
+                  </li>
+                )}
                 {sources.map(({ label, href, hint }) => (
                   <li key={href}>
                     <a href={href} target="_blank" rel="noreferrer">
@@ -919,7 +929,7 @@ export default async function Page({ params }: Props) {
                                 target="_blank"
                                 rel="noopener noreferrer"
                               >
-                                Open reproducer script <ExternalLink size={13} aria-hidden="true" />
+                                {visual?.kind === "durability" ? "Open the archived six-row example" : "Open reproducer script"} <ExternalLink size={13} aria-hidden="true" />
                               </a>
                             </div>
                           )}

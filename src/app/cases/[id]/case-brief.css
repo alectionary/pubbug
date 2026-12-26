@@ -289,7 +289,7 @@
     font-weight:650;
   }
 }
-.case-story .case-lead {font:400 clamp(1.125rem,2vw,1.3rem)/1.52 var(--sans); color:var(--ink); text-wrap:pretty; margin:0 0 28px}
+.case-shell .case-lead {font:400 clamp(1.125rem,2vw,1.3rem)/1.52 var(--sans); color:var(--ink); text-wrap:pretty; margin:0 0 28px}
 .case-story .case-body {font:400 clamp(1.2rem,1.9vw,1.375rem)/1.58 var(--serif); margin:28px 0 16px; max-width:62ch}
 .case-story h2, .case-review h2, .case-sources h2, .case-conversation h2 {
   display:block;
@@ -357,3 +357,10 @@
 .review-resources {margin:2rem 0 1rem}
 .review-resources h3 {margin:1rem 0 .5rem}
 .case-shell :is(#reliance,#respond) {scroll-margin-top:24rem}
+.case-heading .case-lead {margin: 1rem 0}
+.case-heading .case-lead + .case-revision {margin-bottom: 0}
+.case-revision details + a {display: inline-block; margin: 0; border: 0; padding: 0; background: none; color: var(--green); font-weight: 500}
+.case-revision details + a:hover {text-decoration: underline}
+.case-revision details {margin: 0 1rem 0 0; display: inline-block}
+.case-revision details[open] {display: block; margin-bottom: .5rem}
+.case-revision summary {padding-block: .35rem}
