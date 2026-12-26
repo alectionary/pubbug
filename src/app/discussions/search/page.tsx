@@ -4,12 +4,30 @@ import { paperLink } from "@/lib/community";
 import { discussionResults } from "@/lib/discussion-results";
 import { excerpt, filters, searchOptions, searchPath, searchPosts } from "@/lib/domain/discussion-search";
 import { sourceHost } from "@/lib/domain/discussion";
+import { buildMetadata } from "@/lib/seo";
 import styles from "./search.module.css";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title:"Search discussions", robots:{index:false,follow:true} };
+export const metadata = buildMetadata({
+  title: "Search paper discussions",
+  description:
+    "Search public discussions, author replies, sources and formal checks by phrase, figure, paper, DOI or contributor handle.",
+  path: "/discussions/search",
+  ogImage: "/api/og/page-discussions",
+  robots: { index: false, follow: true },
+});
 const dates = new Intl.DateTimeFormat("en-GB",{ day:"numeric", month:"short", year:"numeric", timeZone:"UTC" });
 const pageSize = 15;
+
+function SourceLink({ url }: { url?: string | undefined }) {
+  const host = sourceHost(url);
+  if (!host || !url) return null;
+  return (
+    <a href={url} target="_blank" rel="noreferrer nofollow ugc">
+      Source · {host} ↗
+    </a>
+  );
+}
 
 function Mark({text, terms}: {text:string; terms:string[]}) {
   if (!terms.length) return text;
@@ -85,7 +103,7 @@ export default async function Page({searchParams}: {
       <div className={styles.links}>
         <a href={post.target}>Read in context <ArrowRight size={15} aria-hidden="true"/></a>
         {post.replies > 0 && <a href={"/records/"+post.number+"#discussion"}>{post.replies} {post.replies===1?"reply":"replies"}</a>}
-        {post.source && <a href={post.source} rel="noreferrer nofollow ugc">Source · {sourceHost(post.source)} ↗</a>}
+        <SourceLink url={post.source} />
         <a href={"/records/"+post.number+"/citation"}>Cite</a>
         <Copy label="Copy link" value={post.url}/>
       </div>

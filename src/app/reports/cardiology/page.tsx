@@ -1,15 +1,21 @@
-import { buildMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
+import { articleJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { unifiedCases } from "@/lib/ledger";
 import { caseReading } from "@/lib/domain/case-reading";
 import slugs from "../../../../data/cardiology.json";
 import s from "../trust-in-science/report.module.css";
 import list from "./collection.module.css";
 
+const reportTitle = "15 cardiology papers, checked one result at a time";
+const reportDescription =
+  "Trace a finding to the published table, repeat the arithmetic and see what remains uncertain. Read all 15 cardiology checks published on 26 December 2026.";
+
 export const metadata = buildMetadata({
-  title: "15 cardiology papers, checked one result at a time",
-  description: "Trace a finding to the published table, repeat the arithmetic and see what remains uncertain. Read all 15 cardiology checks published on 26 December 2026.",
+  title: reportTitle,
+  description: reportDescription,
   path: "/reports/cardiology",
   ogType: "article",
+  ogImage: "/api/og/page-reports-cardiology",
 });
 
 const groups = [
@@ -28,6 +34,23 @@ export default function CardiologyReport() {
   });
   return (
     <article className={s.report}>
+      <JsonLd
+        data={[
+          articleJsonLd({
+            headline: reportTitle,
+            description: reportDescription,
+            path: "/reports/cardiology",
+            imageUrl: "/api/og/page-reports-cardiology",
+            datePublished: "2026-12-26",
+            section: "Reports",
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Cases", path: "/cases" },
+            { name: "Cardiology report", path: "/reports/cardiology" },
+          ]),
+        ]}
+      />
       <div className={s.byline}><a href="/cases">PubBug findings</a> · <time dateTime="2026-12-26">26 December 2026</time></div>
       <h1>15 cardiology papers, checked one result at a time</h1>
       <p className={s.deck}>A heart-attack test hits 100% sensitivity and 100% specificity. How can overall accuracy be 78.5%?</p>

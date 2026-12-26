@@ -1,5 +1,10 @@
+import { JsonLd } from "@/components/JsonLd";
 import { reviewCoverage } from "@/lib/domain/review-coverage";
-import { buildMetadata } from "@/lib/seo";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  collectionListJsonLd,
+} from "@/lib/seo";
 import { community } from "@/lib/store";
 import { unifiedCases } from "@/lib/ledger";
 import { pilot, readingFor, sample } from "@/lib/domain/second-reading";
@@ -7,9 +12,12 @@ import { FirstCheck } from "./FirstCheck";
 import { ReadingList } from "./ReadingList";
 import s from "./reading.module.css";
 
+const secondReadingDescription =
+  "Choose one table or figure. Read the paper privately before comparing your interpretation with PubBug’s.";
+
 export const metadata = buildMetadata({
-  title: "Check PubBug’s work",
-  description: "Choose one table or figure. Read the paper privately before comparing your interpretation with PubBug’s.",
+  title: "Second reading · Check a paper independently",
+  description: secondReadingDescription,
   path: "/second-reading",
 });
 
@@ -27,6 +35,25 @@ export default async function Page({searchParams}:{searchParams:Promise<{q?:stri
   const studyOnly = study === "1";
   const practice = !query && !studyOnly && example;
   return <div className={s.page}>
+    <JsonLd
+      data={[
+        collectionListJsonLd({
+          name: "Second reading · Source-first paper checks",
+          description: secondReadingDescription,
+          path: "/second-reading",
+          totalItems: items.length,
+          items: items.slice(0, 30).map(item => ({
+            name: item.question,
+            path: item.path,
+            description: `${item.place} · ${item.paper}`,
+          })),
+        }),
+        breadcrumbJsonLd([
+          { name: "PubBug", path: "/" },
+          { name: "Second reading", path: "/second-reading" },
+        ]),
+      ]}
+    />
     <div className={s.line}>
       <span className={s.kicker}>Check PubBug’s work</span>
       {practice && <a href="#questions">Choose a paper ↓</a>}

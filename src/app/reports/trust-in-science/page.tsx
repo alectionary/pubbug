@@ -1,11 +1,17 @@
-import { buildMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
+import { articleJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import styles from "./report.module.css";
 
+const reportTitle = "Trust in science · Which findings hold up?";
+const reportDescription =
+  "We checked 6,192 reader predictions on 27 findings. Readers spotted the strongest results, yet stayed overconfident on the weakest.";
+
 export const metadata = buildMetadata({
-  title: "Trust in science | Can readers tell which findings will hold up?",
-  description: "We checked 6,192 reader predictions on 27 findings. Readers spotted the strongest results, yet stayed overconfident on the weakest.",
+  title: reportTitle,
+  description: reportDescription,
   path: "/reports/trust-in-science",
   ogType: "article",
+  ogImage: "/api/og/page-reports-trust-in-science",
 });
 
 const groups = [
@@ -17,6 +23,23 @@ const groups = [
 export default function TrustReport() {
   return (
     <div className={styles.report}>
+      <JsonLd
+        data={[
+          articleJsonLd({
+            headline: reportTitle,
+            description: reportDescription,
+            path: "/reports/trust-in-science",
+            imageUrl: "/api/og/page-reports-trust-in-science",
+            datePublished: "2026-12-20",
+            section: "Reports",
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Reports", path: "/directory" },
+            { name: "Trust in science", path: "/reports/trust-in-science" },
+          ]),
+        ]}
+      />
       <div className={styles.byline}>PubBug report · 20 December 2026</div>
       <h1>Trust in science</h1>
       <p className={styles.deck}>Can readers tell which findings will hold up on repeat?</p>

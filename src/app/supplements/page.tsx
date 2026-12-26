@@ -23,7 +23,14 @@ export const metadata = buildMetadata({
   },
 });
 
-export default function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const rawQ = Array.isArray(params.q) ? params.q[0] : params.q;
+  const initialDoi = rawQ ? rawQ.trim().slice(0, 240) : "";
   return (
     <>
       <JsonLd
@@ -46,7 +53,7 @@ export default function Page() {
           ]),
         ]}
       />
-      <SupplementCheck />
+      <SupplementCheck initialDoi={initialDoi} />
     </>
   );
 }

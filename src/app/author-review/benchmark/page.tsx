@@ -1,14 +1,40 @@
 import examples from "../../../../data/benchmark-regressions.json";
+import { JsonLd } from "@/components/JsonLd";
+import { articleJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { inspect } from "../../notebook/check";
 import s from "../../ci/page.module.css";
 
-export const metadata = {
-  title: "How well does PubBug catch numerical errors?",
-};
+const benchmarkTitle = "How well does PubBug catch numerical errors?";
+const benchmarkDescription =
+  "Replay local manuscript checks on 456 corrected papers and published regression examples. See what matched and what was missed.";
+
+export const metadata = buildMetadata({
+  title: benchmarkTitle,
+  description: benchmarkDescription,
+  path: "/author-review/benchmark",
+  ogType: "article",
+  ogImage: "/api/og/page-author-review",
+});
 const source = "https://github.com/dnncha/pubbug/blob/6a38f86";
 export default function Benchmark() {
   return (
     <article className={s.guide}>
+      <JsonLd
+        data={[
+          articleJsonLd({
+            headline: benchmarkTitle,
+            description: benchmarkDescription,
+            path: "/author-review/benchmark",
+            imageUrl: "/api/og/page-author-review",
+            section: "Benchmark",
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Pre-submission review", path: "/author-review" },
+            { name: "Benchmark", path: "/author-review/benchmark" },
+          ]),
+        ]}
+      />
       <a href="/author-review">← Review a manuscript</a>
       <h1>Which mistakes can PubBug catch?</h1>
       <p>

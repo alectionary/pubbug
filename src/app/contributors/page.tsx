@@ -1,6 +1,11 @@
+import { JsonLd } from "@/components/JsonLd";
 import { ReadingList } from "@/components/ReadingList";
 import { community } from "@/lib/store";
-import { buildMetadata } from "@/lib/seo";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  collectionListJsonLd,
+} from "@/lib/seo";
 import {
   contributionFilters,
   contributorIndex,
@@ -13,9 +18,11 @@ import { Filters } from "./Filters";
 import s from "./contributors.module.css";
 
 export const dynamic = "force-dynamic";
+const contributorsDescription =
+  "Find public explanations, replies, sources and challenges by topic. See which contributions led PubBug to revise a finding.";
 export const metadata = buildMetadata({
   title: "Browse research contributors",
-  description: "Find public explanations, replies, sources and challenges by topic. See which contributions led PubBug to revise a finding.",
+  description: contributorsDescription,
   path: "/contributors",
 });
 
@@ -31,6 +38,24 @@ export default async function Contributors({ searchParams }: { searchParams: Pro
   });
   return (
     <div className="narrow reader-history">
+      <JsonLd
+        data={[
+          collectionListJsonLd({
+            name: "Research contributors",
+            description: contributorsDescription,
+            path: "/contributors",
+            totalItems: matches.length,
+            items: matches.slice(0, 30).map(({ person }) => ({
+              name: `@${person.handle}`,
+              path: `/people/${encodeURIComponent(person.handle)}`,
+            })),
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Contributors", path: "/contributors" },
+          ]),
+        ]}
+      />
       <nav className={s.links} aria-label="Community">
         <a href="/discussions">Discussions</a>
         <a href="/@bunsen">Bunsen findings</a>

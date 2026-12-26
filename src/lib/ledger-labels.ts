@@ -21,9 +21,9 @@ export type EvidenceBlockKind =
 
 export const EPISTEMIC_LABELS: Record<EpistemicClass, string> = {
   "mathematical-contradiction": "Mathematical contradiction",
-  "artifact-anomaly": "Artifact anomaly",
+  "artifact-anomaly": "Figure or data anomaly",
   "software-defect": "Software defect",
-  "documented-record": "Documented record",
+  "documented-record": "Published notice or record",
 };
 
 export const STATUS_LABELS: Record<CaseStatus, string> = {
@@ -37,7 +37,7 @@ export const STATUS_LABELS: Record<CaseStatus, string> = {
 };
 
 export const EVIDENCE_LABELS: Record<EvidenceBlockKind, string> = {
-  executable_math: "Executable math",
+  executable_math: "Repeatable math",
   data_workbook: "Source workbook",
   figure_image: "Figure / image",
   methods_text: "Methods / text",

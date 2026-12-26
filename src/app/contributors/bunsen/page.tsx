@@ -1,7 +1,13 @@
+import { JsonLd } from "@/components/JsonLd";
 import { ReadingList } from "@/components/ReadingList";
 import { unifiedCases, STATUS_LABELS, EVIDENCE_LABELS } from "@/lib/ledger";
 import { community } from "@/lib/store";
-import { buildMetadata } from "@/lib/seo";
+import {
+  SITE_URL,
+  absoluteUrl,
+  breadcrumbJsonLd,
+  buildMetadata,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 export const metadata = buildMetadata({
@@ -27,6 +33,32 @@ export default async function Bunsen({ searchParams }: {searchParams: Promise<{s
   ];
   const selected = groups.find(g => g.name === show) || all;
   return <div className="narrow reader-history">
+    <JsonLd
+      data={[
+        {
+          "@context": "https://schema.org",
+          "@type": "ProfilePage",
+          url: absoluteUrl("/@bunsen"),
+          isPartOf: { "@id": `${SITE_URL}/#website` },
+          mainEntity: {
+            "@type": "Organization",
+            name: "Bunsen",
+            url: "https://bunsen.science/audits/",
+            sameAs: ["https://bunsen.science/"],
+            interactionStatistic: {
+              "@type": "InteractionCounter",
+              interactionType: "https://schema.org/WriteAction",
+              userInteractionCount: cases.length,
+            },
+          },
+        },
+        breadcrumbJsonLd([
+          { name: "PubBug", path: "/" },
+          { name: "Contributors", path: "/contributors" },
+          { name: "Bunsen", path: "/@bunsen" },
+        ]),
+      ]}
+    />
     <p className="meta">Research contributor</p>
     <h1>Bunsen</h1>
     <p><a href="https://bunsen.science/audits/">Bunsen Science</a> investigates published research. Each finding includes source evidence to reproduce or challenge; report counts show submissions and do not imply independent confirmation.</p>

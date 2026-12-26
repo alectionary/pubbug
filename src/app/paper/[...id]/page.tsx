@@ -57,7 +57,7 @@ import {
   type PaperDossierMeta,
 } from "@/lib/forensics/paper-fetch";
 import { byline, source as doiSource, paperLink } from "@/lib/community";
-import { Copy } from "@/components/Submit";
+import { Copy } from "@/components/CopyButton";
 import { WatchButton } from "@/components/WatchButton";
 import { replays as blacklight } from "@/lib/domain/blacklight";
 import { PaperThread } from "@/components/PaperThread";
@@ -76,8 +76,11 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ id: string[] }>; searchParams: Promise<{ ask?: string; via?: string }> };
 
-const dossier = cache((id: string) => fetchPaperDossier(id).catch(() => null));
+const dossier = cache((id: string) =>
+  fetchPaperDossier(id, { includePubPeer: false }).catch(() => null),
+);
 const loadCommunity = cache(() => community().catch(() => null));
+const loadPreserved = cache((doi: string) => lookup(doi).catch(() => null));
 
 function decodePaperIdentifier(segments: string[]) {
   const joined = segments.join("/");
@@ -254,8 +257,194 @@ function buildPaperSeoContext(input: {
     observationCount: input.observed?.notes.length,
     passedCount: input.saved?.matches.length,
   });
-  return { seoTitle, seoDescription };
+  const statusLabel = retracted ? "Retracted: " : corrected ? "Corrected: " : "";
+  const fullDescription = input.observed?.notes[0]?.text
+    ? `${input.observed.notes.length > 1 ? `${input.observed.notes.length} statistical observations. ` : ""}${input.observed.notes[0].location ? `${input.observed.notes[0].location}: ` : ""}${input.observed.notes[0].text}`
+    : findingSummary
+      ? `${statusLabel}${input.casesForPaper.length > 1 ? `${input.casesForPaper.length} findings: ` : ""}${findingSummary}`
+      : input.saved && input.saved.matches.length > 0
+        ? `${input.saved.matches.length} compatibility ${input.saved.matches.length === 1 ? "check" : "checks"} passed in ${input.paperTitle} with no discrepancies flagged.`
+        : `${statusLabel}Post-publication check and evidence record for ${input.paperTitle}${input.journal ? ` (${input.journal}${input.year ? `, ${input.year}` : ""})` : ""}.`;
+  return { seoTitle, seoDescription, fullDescription };
 }
+
+function rawSingleSegment(segments: string[]): string | null {
+  if (segments.length !== 1) return null;
+  try {
+    return decodeURIComponent(segments[0] ?? "");
+  } catch {
+    return segments[0] ?? "";
+  }
+}
+
+function findEarlyCanonicalDoi(segments: string[], identifier: string): string | null {
+  const localObserved = observationsFor(identifier);
+  const localCases = matchPaperCases(STATIC_CASES, identifier, null).toSorted(
+    compareCasesByImpact,
+  );
+  const localSaved = savedChecks(identifier);
+  const resolved = resolveCanonicalDoi(
+    identifier,
+    localObserved,
+    localCases,
+    localSaved,
+    null,
+  );
+  const localScan = lookupPaperScans(resolved, {
+    doi: resolved,
+    pmid: localObserved?.pmid ?? localCases[0]?.pmid ?? localSaved?.pmid ?? null,
+    pmcid: localObserved?.pmcid ?? localCases[0]?.pmcid ?? localSaved?.pmcid ?? null,
+  });
+  const candidate = /^10\.\d{4,9}\/\S+$/i.test(resolved)
+    ? resolved
+    : localScan?.doi && /^10\.\d{4,9}\/\S+$/i.test(localScan.doi)
+      ? localScan.doi
+      : resolved;
+  if (!candidate || !isPlausibleIdentifier(candidate)) return null;
+  const rawDecoded = rawSingleSegment(segments);
+  const canonicalPath = paperLink(candidate);
+  if (
+    rawDecoded !== candidate &&
+    canonicalPath !== "/paper/" + encodeURIComponent(rawDecoded ?? "")
+  ) {
+    return candidate;
+  }
+  return null;
+}
+
+const resolvePaperContext = cache(async (identifier: string) => {
+  const [data, meta] = await Promise.all([
+    loadCommunity(),
+    dossier(identifier),
+  ]);
+  const observed =
+    observationsFor(identifier) ?? observationsFor(meta?.doi ?? "");
+  const allCases = unifiedCases(data);
+  const casesForPaper = matchPaperCases(allCases, identifier, meta).toSorted(
+    compareCasesByImpact,
+  );
+  const initialSaved =
+    savedChecks(identifier) || (meta?.doi ? savedChecks(meta.doi) : undefined);
+  const canonicalDoi = resolveCanonicalDoi(
+    identifier,
+    observed,
+    casesForPaper,
+    initialSaved,
+    meta,
+  );
+  const saved = initialSaved || savedChecks(canonicalDoi);
+  const norm = normalizeIdentifier(canonicalDoi).toLowerCase();
+  const inputNorm = normalizeIdentifier(identifier).toLowerCase();
+  const paperComments = (data?.comments || []).filter((e) => {
+    const d = normalizeIdentifier(e.comment.doi).toLowerCase();
+    if (d === norm || d === inputNorm) return true;
+    if (meta?.pmid && e.comment.meta?.pmid === meta.pmid) return true;
+    if (
+      meta?.pmcid &&
+      e.comment.meta?.pmcid?.toLowerCase() === meta.pmcid.toLowerCase()
+    ) {
+      return true;
+    }
+    return false;
+  });
+  const firstCase = casesForPaper[0];
+  const work = firstCase?.works.find(
+    (w) => normalizeIdentifier(w.doi).toLowerCase() === norm,
+  );
+  const shortCitation =
+    work?.shortCitation || firstCase?.works[0]?.shortCitation;
+  const pmid =
+    observed?.pmid ||
+    meta?.pmid ||
+    work?.pmid ||
+    firstCase?.pmid ||
+    saved?.pmid;
+  const pmcid =
+    observed?.pmcid ||
+    meta?.pmcid ||
+    work?.pmcid ||
+    firstCase?.pmcid ||
+    saved?.pmcid;
+  const scanRecord = lookupPaperScans(canonicalDoi, {
+    doi: canonicalDoi,
+    pmid: pmid ?? null,
+    pmcid: pmcid ?? null,
+  });
+  const title =
+    observed?.title ||
+    meta?.title ||
+    work?.title ||
+    firstCase?.paperTitle ||
+    paperComments[0]?.comment.meta?.paperTitle ||
+    scanRecord?.title ||
+    saved?.title ||
+    canonicalDoi;
+  const journal =
+    observed?.journal ||
+    meta?.journal ||
+    work?.journal ||
+    firstCase?.journal ||
+    paperComments[0]?.comment.meta?.journal ||
+    scanRecord?.journal ||
+    saved?.journal ||
+    "";
+  const year =
+    observed?.year ||
+    meta?.year ||
+    work?.year ||
+    (firstCase && firstCase.year > 0 ? firstCase.year : undefined) ||
+    paperComments[0]?.comment.meta?.year ||
+    (scanRecord?.year || undefined) ||
+    (saved?.year ? Number(saved.year) || undefined : undefined);
+  const resolvedPmid = pmid || scanRecord?.pmid || undefined;
+  const resolvedPmcid = pmcid || scanRecord?.pmcid || undefined;
+  const hasContent =
+    casesForPaper.length > 0 ||
+    Boolean(observed) ||
+    Boolean(scanRecord) ||
+    Boolean(saved && saved.matches.length > 0) ||
+    paperComments.length > 0;
+  const { seoTitle, seoDescription, fullDescription } = buildPaperSeoContext({
+    canonicalDoi,
+    paperTitle: title,
+    journal: journal || undefined,
+    year,
+    shortCitation,
+    observed,
+    saved,
+    casesForPaper,
+    meta,
+  });
+  const canonicalPath = paperLink(canonicalDoi);
+  const ogUrl = "/api/og/paper?doi=" + encodeURIComponent(canonicalDoi);
+  return {
+    data,
+    meta,
+    observed,
+    allCases,
+    casesForPaper,
+    saved,
+    canonicalDoi,
+    norm,
+    inputNorm,
+    paperComments,
+    firstCase,
+    work,
+    shortCitation,
+    scanRecord,
+    title,
+    journal,
+    year,
+    pmid: resolvedPmid,
+    pmcid: resolvedPmcid,
+    hasContent,
+    seoTitle,
+    seoDescription,
+    fullDescription,
+    canonicalPath,
+    ogUrl,
+  };
+});
 
 function latestIsoDate(
   dates: readonly (string | null | undefined)[],
@@ -436,108 +625,26 @@ function scopeBadge(scope: CorrectionScope): {
 }
 
 export async function generateMetadata({ params }: Props) {
-  const identifier = decodePaperIdentifier((await params).id);
-  const [data, meta] = await Promise.all([
-    loadCommunity(),
-    dossier(identifier),
-  ]);
-  const observed =
-    observationsFor(identifier) ?? observationsFor(meta?.doi ?? "");
-  const casesForPaper = matchPaperCases(
-    unifiedCases(data),
-    identifier,
-    meta,
-  ).toSorted(compareCasesByImpact);
-  const initialSaved =
-    savedChecks(identifier) || (meta?.doi ? savedChecks(meta.doi) : undefined);
-  const canonicalDoi = resolveCanonicalDoi(
-    identifier,
-    observed,
-    casesForPaper,
-    initialSaved,
-    meta,
-  );
-  const saved = initialSaved || savedChecks(canonicalDoi);
-  const norm = normalizeIdentifier(canonicalDoi).toLowerCase();
-  const inputNorm = normalizeIdentifier(identifier).toLowerCase();
-  const commentCount = (data?.comments || []).filter((e) =>
-    [norm, inputNorm].includes(
-      normalizeIdentifier(e.comment.doi).toLowerCase(),
-    ),
-  ).length;
-
-  const scanRecord = lookupPaperScans(canonicalDoi, {
-    doi: canonicalDoi,
-    pmid: meta?.pmid ?? saved?.pmid ?? null,
-    pmcid: meta?.pmcid ?? saved?.pmcid ?? null,
-  });
-  const hasContent =
-    casesForPaper.length > 0 ||
-    Boolean(observed) ||
-    Boolean(scanRecord) ||
-    Boolean(saved && saved.matches.length > 0) ||
-    commentCount > 0;
-
-  const firstCase = casesForPaper[0];
-  const work = firstCase?.works.find(
-    (w) => normalizeIdentifier(w.doi).toLowerCase() === norm,
-  );
-  const shortCitation =
-    work?.shortCitation || firstCase?.works[0]?.shortCitation;
-  const paperTitle =
-    observed?.title ||
-    meta?.title ||
-    work?.title ||
-    firstCase?.paperTitle ||
-    scanRecord?.title ||
-    saved?.title ||
-    canonicalDoi;
-  const journal =
-    observed?.journal ||
-    meta?.journal ||
-    work?.journal ||
-    firstCase?.journal ||
-    scanRecord?.journal ||
-    saved?.journal;
-  const year =
-    observed?.year ||
-    meta?.year ||
-    work?.year ||
-    (firstCase && firstCase.year > 0 ? firstCase.year : undefined) ||
-    (scanRecord?.year || undefined) ||
-    (saved?.year ? Number(saved.year) || undefined : undefined);
-
-  const { seoTitle, seoDescription } = buildPaperSeoContext({
-    canonicalDoi,
-    paperTitle,
-    journal,
-    year,
-    shortCitation,
-    observed,
-    saved,
-    casesForPaper,
-    meta,
-  });
-
-  const canonicalPath = paperLink(canonicalDoi);
-  const ogUrl = "/api/og/paper?doi=" + encodeURIComponent(canonicalDoi);
-
+  const segments = (await params).id;
+  const identifier = decodePaperIdentifier(segments);
+  if (findEarlyCanonicalDoi(segments, identifier)) return {};
+  const resolved = await resolvePaperContext(identifier);
   return buildMetadata({
-    title: seoTitle,
-    description: seoDescription,
-    path: canonicalPath,
-    canonical: canonicalPath,
+    title: resolved.seoTitle,
+    description: resolved.seoDescription,
+    path: resolved.canonicalPath,
+    canonical: resolved.canonicalPath,
     ogType: "article",
-    ogTitle: seoTitle,
-    ogDescription: seoDescription,
+    ogTitle: resolved.seoTitle,
+    ogDescription: resolved.seoDescription,
     ogImage: {
-      url: ogUrl,
+      url: resolved.ogUrl,
       width: 1200,
       height: 630,
       type: "image/png",
-      alt: seoTitle,
+      alt: resolved.seoTitle,
     },
-    ...(!hasContent ? { robots: { index: false, follow: true } } : {}),
+    ...(!resolved.hasContent ? { robots: { index: false, follow: true } } : {}),
   });
 }
 
@@ -711,40 +818,37 @@ function ObservationList({ paper }: { paper: ObservedPaper }) {
 export default async function Page({ params, searchParams }: Props) {
   const segments = (await params).id;
   const identifier = decodePaperIdentifier(segments);
-  const [data, meta] = await Promise.all([
-    loadCommunity(),
-    dossier(identifier),
-  ]);
+  const earlyRedirectDoi = findEarlyCanonicalDoi(segments, identifier);
+  if (earlyRedirectDoi) {
+    const requested = await searchParams;
+    const retained = new URLSearchParams();
+    if (requested.ask === "source" || requested.ask === "1") retained.set("ask", requested.ask);
+    if (requested.via === "invite") retained.set("via", "invite");
+    permanentRedirect(paperLink(earlyRedirectDoi) + (retained.size ? "?" + retained : ""));
+  }
 
-  const observed =
-    observationsFor(identifier) ?? observationsFor(meta?.doi ?? "");
-  const allCases = unifiedCases(data);
-  const casesForPaper = matchPaperCases(allCases, identifier, meta).toSorted(
-    compareCasesByImpact,
-  );
-  const initialSaved =
-    savedChecks(identifier) || (meta?.doi ? savedChecks(meta.doi) : undefined);
-  const canonicalDoi = resolveCanonicalDoi(
-    identifier,
-    observed,
-    casesForPaper,
-    initialSaved,
+  const {
+    data,
     meta,
-  );
-  const saved = initialSaved || savedChecks(canonicalDoi);
-  const norm = normalizeIdentifier(canonicalDoi).toLowerCase();
-  const inputNorm = normalizeIdentifier(identifier).toLowerCase();
-  const paperComments = (data?.comments || []).filter((e) => {
-    const d = normalizeIdentifier(e.comment.doi).toLowerCase();
-    if (d === norm || d === inputNorm) return true;
-    if (meta?.pmid && e.comment.meta?.pmid === meta.pmid) return true;
-    if (
-      meta?.pmcid &&
-      e.comment.meta?.pmcid?.toLowerCase() === meta.pmcid.toLowerCase()
-    )
-      return true;
-    return false;
-  });
+    observed,
+    allCases,
+    casesForPaper,
+    saved,
+    canonicalDoi,
+    norm,
+    inputNorm,
+    paperComments,
+    shortCitation,
+    scanRecord,
+    title,
+    journal,
+    year,
+    pmid,
+    pmcid,
+    fullDescription,
+    canonicalPath,
+    ogUrl,
+  } = await resolvePaperContext(identifier);
 
   if (
     !meta &&
@@ -757,17 +861,7 @@ export default async function Page({ params, searchParams }: Props) {
     notFound();
   }
 
-  const canonicalPath = paperLink(canonicalDoi);
-  const rawDecoded =
-    segments.length === 1
-      ? (() => {
-          try {
-            return decodeURIComponent(segments[0] ?? "");
-          } catch {
-            return segments[0] ?? "";
-          }
-        })()
-      : null;
+  const rawDecoded = rawSingleSegment(segments);
   if (
     canonicalDoi &&
     isPlausibleIdentifier(canonicalDoi) &&
@@ -781,61 +875,9 @@ export default async function Page({ params, searchParams }: Props) {
     permanentRedirect(canonicalPath + (retained.size ? "?" + retained : ""));
   }
 
-  const preserved = await lookup(canonicalDoi);
-  const firstCase = casesForPaper[0];
-  const work = firstCase?.works.find(
-    (w) => normalizeIdentifier(w.doi).toLowerCase() === norm,
-  );
-  const shortCitation =
-    work?.shortCitation || firstCase?.works[0]?.shortCitation;
-  const scanRecord = lookupPaperScans(canonicalDoi, {
-    doi: canonicalDoi,
-    pmid: observed?.pmid || meta?.pmid || work?.pmid || firstCase?.pmid || saved?.pmid || null,
-    pmcid: observed?.pmcid || meta?.pmcid || work?.pmcid || firstCase?.pmcid || saved?.pmcid || null,
-  });
+  const preserved = await loadPreserved(canonicalDoi);
   const showSaved =
     !observed && saved && !casesForPaper.length && !meta?.isRetracted;
-  const title =
-    observed?.title ||
-    meta?.title ||
-    work?.title ||
-    firstCase?.paperTitle ||
-    paperComments[0]?.comment.meta?.paperTitle ||
-    scanRecord?.title ||
-    saved?.title ||
-    canonicalDoi;
-  const journal =
-    observed?.journal ||
-    meta?.journal ||
-    work?.journal ||
-    firstCase?.journal ||
-    paperComments[0]?.comment.meta?.journal ||
-    scanRecord?.journal ||
-    saved?.journal ||
-    "";
-  const year =
-    observed?.year ||
-    meta?.year ||
-    work?.year ||
-    (firstCase && firstCase.year > 0 ? firstCase.year : undefined) ||
-    paperComments[0]?.comment.meta?.year ||
-    (scanRecord?.year || undefined) ||
-    Number(saved?.year) ||
-    undefined;
-  const pmid =
-    observed?.pmid ||
-    meta?.pmid ||
-    work?.pmid ||
-    firstCase?.pmid ||
-    scanRecord?.pmid ||
-    saved?.pmid;
-  const pmcid =
-    observed?.pmcid ||
-    meta?.pmcid ||
-    work?.pmcid ||
-    firstCase?.pmcid ||
-    scanRecord?.pmcid ||
-    saved?.pmcid;
   const sourceUrl =
     meta?.sourceUrl ||
     (/^PMC/i.test(canonicalDoi)
@@ -882,18 +924,6 @@ export default async function Page({ params, searchParams }: Props) {
     scope: classifyCorrectionScope(u, casesForPaper),
   }));
 
-  const { seoDescription } = buildPaperSeoContext({
-    canonicalDoi,
-    paperTitle: title,
-    journal,
-    year,
-    shortCitation,
-    observed,
-    saved,
-    casesForPaper,
-    meta,
-  });
-  const ogUrl = "/api/og/paper?doi=" + encodeURIComponent(canonicalDoi);
   const dateModified = latestIsoDate([
     ...casesForPaper.flatMap((c) => [
       c.publishedAt,
@@ -904,10 +934,14 @@ export default async function Page({ params, searchParams }: Props) {
     ...(observed?.notes.map((n) => n.date) ?? []),
     ...paperComments.map((cm) => new Date(cm.created).toISOString()),
   ]);
+  const graphContext = workContextForDoi(canonicalDoi);
+  const graphAuthors = graphContext?.authorships
+    .map((a) => a.researcher.name.trim())
+    .filter(Boolean);
   const jsonLdAuthors = meta?.authors.length
     ? meta.authors
-    : shortCitation
-      ? [shortCitation]
+    : graphAuthors && graphAuthors.length > 0
+      ? graphAuthors
       : undefined;
   const jsonLdFindings = [
     ...casesForPaper.map((c) => {
@@ -950,7 +984,17 @@ export default async function Page({ params, searchParams }: Props) {
   const correspondence = casesForPaper.filter(
     (c) => c.correspondence?.eventCount || c.publicUpdates?.length,
   );
-  const graphContext = workContextForDoi(canonicalDoi);
+  const breadcrumbItems: Array<{ name: string; path: string }> = [
+    { name: "PubBug", path: "/" },
+    ...(casesForPaper.length > 0
+      ? [{ name: "Findings", path: "/cases" }]
+      : observed
+        ? [{ name: "Observations", path: "/observations" }]
+        : scanRecord
+          ? [{ name: "Scanned papers", path: "/scans" }]
+          : []),
+    { name: truncateText(title, 60), path: canonicalPath },
+  ];
   const paperFailureModes = [
     ...new Set(
       casesForPaper.flatMap((c) =>
@@ -978,7 +1022,7 @@ export default async function Page({ params, searchParams }: Props) {
             title,
             path: canonicalPath,
             doi: canonicalDoi,
-            description: seoDescription,
+            description: fullDescription,
             imageUrl: ogUrl,
             ...(dateModified ? { dateModified } : {}),
             ...(journal ? { journal } : {}),
@@ -996,10 +1040,7 @@ export default async function Page({ params, searchParams }: Props) {
               created: entry.created,
             })),
           }),
-          breadcrumbJsonLd([
-            { name: "All papers", path: "/?papers=1" },
-            { name: truncateText(title, 60), path: canonicalPath },
-          ]),
+          breadcrumbJsonLd(breadcrumbItems),
         ]}
       />
       <div className={styles.back}>
@@ -1040,11 +1081,11 @@ export default async function Page({ params, searchParams }: Props) {
 
         <h1 data-quotable>{title}</h1>
 
-        <p className={styles.bibLine}>
+        <div className={styles.bibLine}>
           {authorSummary && <span>{authorSummary}</span>}
           <span>DOI {canonicalDoi}</span>
-
-        </p>
+          <Copy label="Copy DOI" value={canonicalDoi} className="run compact-btn" />
+        </div>
 
         <div className={styles.source}>
           {data && <a className="cta" href="#compose-comment">Ask about this paper</a>}
@@ -1066,7 +1107,7 @@ export default async function Page({ params, searchParams }: Props) {
           </a>
         </div>
       </div>
-      <div className={styles.tabs} aria-label="On this paper">
+      <nav className={styles.tabs} aria-label="On this paper">
         {scanRecord && !meta?.isRetracted && (
           <a href="#scans">Automated scans ({scanRecord.passedSuitesCount})</a>
         )}
@@ -1084,7 +1125,7 @@ export default async function Page({ params, searchParams }: Props) {
           </a>
         )}
         <a href="#sources">Sources</a>
-      </div>
+      </nav>
       {observed && (
         <section data-quotable id="observations" className={styles.observations}>
           <div className={styles.byline}>

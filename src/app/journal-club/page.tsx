@@ -1,19 +1,28 @@
+import { JsonLd } from "@/components/JsonLd";
 import { paperLink } from "@/lib/community";
 import { feature, workbook } from "@/lib/challenge";
 import { Copy } from "@/components/Submit";
 import { pilot, readings } from "@/lib/domain/second-reading";
-import { buildMetadata } from "@/lib/seo";
+import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import s from "../second-reading/reading.module.css";
 
 export const metadata = buildMetadata({
   title: "Host a 30-minute journal club",
   description: "Start with one table. Write separately, compare your reasoning with PubBug’s and decide what to share.",
   path: "/journal-club",
+  ogImage: "/api/og/page-journal-club",
 });
 
 export default function Page() {
   const task = readings.find(r => r.id === pilot && r.inSample);
   return <div className={s.page}>
+    <JsonLd
+      data={breadcrumbJsonLd([
+        { name: "PubBug", path: "/" },
+        { name: "Second reading", path: "/second-reading" },
+        { name: "Journal club", path: "/journal-club" },
+      ])}
+    />
     <span className={s.kicker}>Journal club · 30 minutes</span>
     <h1>One paper, two readings</h1>
     <p className={s.lead}>Read the source and form your own view before seeing PubBug’s take. No sign-up, recording, or public post needed.</p>

@@ -1,6 +1,7 @@
 "use client";
 
-export default function Error({
+export default function RouteError({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
@@ -13,6 +14,11 @@ export default function Error({
         Try again in a moment. The community service or a scholarly index may
         be busy.
       </p>
+      {error.digest && (
+        <p className="inline-meta">
+          Error reference: <code>{error.digest}</code>
+        </p>
+      )}
       <div className="actions">
         <button type="button" onClick={reset}>
           Try again

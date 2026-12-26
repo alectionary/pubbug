@@ -961,7 +961,7 @@ export function SuperValidator({
                     {mode === "Paper ID" ? (
                       <>
                         <Info size={14} aria-hidden="true" />
-                        <span>{local ? "Public DOI lookup · OpenAlex & Crossref" : "Opens in Studio before running your assistant"}</span>
+                        <span>{local ? "Sent to PubBug for automated checks · Looks up public indexes" : "Opens in Studio before running your assistant"}</span>
                       </>
                     ) : (
                       <>

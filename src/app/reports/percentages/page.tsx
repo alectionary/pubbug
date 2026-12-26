@@ -1,13 +1,19 @@
-import { buildMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
+import { articleJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import data from "../../../../public/reports/percentages/results.json";
 import s from "../trust-in-science/report.module.css";
 import table from "./sample.module.css";
 
+const reportTitle = "We checked 100 percentages";
+const reportDescription =
+  "We took one calculation from each of 100 PLOS One abstracts. See all 100 results and repeat the check.";
+
 export const metadata = buildMetadata({
-  title: "We checked 100 percentages",
-  description: "We took one calculation from each of 100 PLOS One abstracts. See all 100 results and repeat the check.",
+  title: reportTitle,
+  description: reportDescription,
   path: "/reports/percentages",
   ogType: "article",
+  ogImage: "/api/og/page-reports-percentages",
 });
 
 function group(row: typeof data.sample[number]) {
@@ -20,6 +26,23 @@ const groups = ["Agrees after rounding", "Fits if digits were dropped", "Qualifi
 
 export default function Report() {
   return <article className={s.report}>
+    <JsonLd
+      data={[
+        articleJsonLd({
+          headline: reportTitle,
+          description: reportDescription,
+          path: "/reports/percentages",
+          imageUrl: "/api/og/page-reports-percentages",
+          datePublished: "2026-12-20",
+          section: "Reports",
+        }),
+        breadcrumbJsonLd([
+          { name: "PubBug", path: "/" },
+          { name: "Reports", path: "/directory" },
+          { name: "100 percentages", path: "/reports/percentages" },
+        ]),
+      ]}
+    />
     <div className={s.byline}>PubBug · 20 December 2026</div>
     <h1>We checked 100 percentages</h1>
     <p className={s.deck}>In 93 abstracts, division matched the printed percentage after rounding. What about the other seven?</p>

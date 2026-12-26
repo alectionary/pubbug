@@ -262,7 +262,7 @@ export function PreflightGate() {
 
       <h1>Pre-submission check</h1>
       <p className="page-lead">
-        Check JATS XML, Excel, CSV, and PRNG sequences in your browser before submitting. Files stay on this device. Download a receipt or save a local fingerprint to compare revisions.
+        Check manuscript XML (JATS/NXML), Excel, and CSV files for arithmetic errors and random-number (PRNG) patterns before submitting. Files stay on this device. Download a JSON receipt or save a local fingerprint to compare revisions.
       </p>
 
       <div className="segmented-tabs" role="tablist" aria-label="Preflight mode" style={{ marginBottom: 18 }}>
@@ -272,7 +272,7 @@ export function PreflightGate() {
           aria-selected={tab === "xml"}
           onClick={() => setTab("xml")}
         >
-          <FileCode2 size={14} aria-hidden="true" /> JATS XML / NXML tables
+          <FileCode2 size={14} aria-hidden="true" /> Manuscript XML (JATS/NXML)
         </button>
         <button
           type="button"
@@ -280,7 +280,7 @@ export function PreflightGate() {
           aria-selected={tab === "spreadsheet"}
           onClick={() => setTab("spreadsheet")}
         >
-          <Sheet size={14} aria-hidden="true" /> Source spreadsheets &amp; PRNG
+          <Sheet size={14} aria-hidden="true" /> Spreadsheets &amp; random-number checks
         </button>
       </div>
 
@@ -288,9 +288,9 @@ export function PreflightGate() {
         <div className="card">
           <div className="page-head" style={{ marginBottom: 12 }}>
             <div>
-              <h2 style={{ margin: "0 0 4px" }}>Check a JATS XML / NXML manuscript</h2>
+              <h2 style={{ margin: "0 0 4px" }}>Check a manuscript XML file (JATS/NXML)</h2>
               <p style={{ margin: 0, fontSize: 14 }}>
-                Extracts <code>&lt;table-wrap&gt;</code> blocks and statistics, then runs GRIM, Statcheck, and arithmetic checks.
+                Extracts <code>&lt;table-wrap&gt;</code> blocks and statistics, then checks whole-number averages (GRIM), recalculated p-values (Statcheck), and arithmetic.
               </p>
             </div>
           </div>

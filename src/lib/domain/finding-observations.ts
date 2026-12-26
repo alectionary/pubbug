@@ -32,18 +32,16 @@ export function buildFindingObservations(
         ? first.reports.map((r) => r.label)
         : undefined;
     const targetPaper = paperLink(paper.doi);
-    const searchText = [
-      paper.title,
-      paper.journal,
-      paper.year,
-      paper.doi,
-      paper.pmcid,
-      paper.pmid ? "PMID:" + paper.pmid : "",
-      ...(priorWork ?? []),
-      ...paper.notes.map((n) => [n.text, n.location, n.calculation].join(" ")),
-    ]
-      .filter(Boolean)
-      .join(" ");
+
+    const extraParts: string[] = [];
+    for (let i = 0; i < paper.notes.length; i += 1) {
+      const note = paper.notes[i];
+      if (!note) continue;
+      if (note.location) extraParts.push(note.location);
+      if (i > 0 && note.text) extraParts.push(note.text);
+      if (note.calculation) extraParts.push(note.calculation);
+      if ("detail" in note && note.detail) extraParts.push(note.detail);
+    }
 
     items.push({
       id: "obs:" + paper.doi.toLowerCase(),
@@ -62,21 +60,12 @@ export function buildFindingObservations(
       noteCount: paper.notes.length,
       priorWork,
       findingTypes,
-      searchText,
+      searchText: extraParts.join(" "),
     });
   }
 
   for (const replay of replays) {
     const targetPaper = paperLink(replay.doi);
-    const searchText = [
-      replay.name,
-      replay.id,
-      replay.doi,
-      replay.result,
-      replay.question,
-      ...replay.paragraphs,
-      "Blacklight PRNG RNG random seed replay",
-    ].join(" ");
     items.push({
       id: "blacklight:" + replay.id.toLowerCase(),
       kind: "blacklight-replay",
@@ -93,7 +82,9 @@ export function buildFindingObservations(
       noteCount: 1,
       priorWork: ["Blacklight"],
       findingTypes: ["rng", "spreadsheets"],
-      searchText,
+      searchText: [replay.id, replay.question, ...replay.paragraphs.slice(1)]
+        .filter(Boolean)
+        .join(" "),
     });
   }
 

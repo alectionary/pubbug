@@ -922,15 +922,23 @@ export function pubpeerSearchUrl(doi: string): string {
   return `https://pubpeer.com/search?q=${encodeURIComponent(doi)}`;
 }
 
+export interface FetchPaperDossierOptions {
+  includePubPeer?: boolean | undefined;
+  pubPeerTimeoutMs?: number | undefined;
+}
+
+const DEFAULT_PUBPEER_TIMEOUT_MS = 600;
+
 export async function fetchPubPeerSummary(
   doi: string,
+  timeoutMs = DEFAULT_PUBPEER_TIMEOUT_MS,
 ): Promise<PubPeerSummary> {
   const url = pubpeerSearchUrl(doi);
   if (!doi || !doi.startsWith("10.")) {
     return { url, totalComments: null, checked: false };
   }
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 1500);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch("https://pubpeer.com/v3/publications?devkey=pubbug", {
       method: "POST",
@@ -1022,8 +1030,12 @@ function writeDossierCache(key: string, value: PaperDossierMeta | null): void {
 
 async function fetchPaperDossierUncached(
   parsed: ReturnType<typeof parseIdentifier>,
+  options?: FetchPaperDossierOptions,
 ): Promise<PaperDossierMeta | null> {
   if (parsed.source === "raw") return null;
+  const includePubPeer = options?.includePubPeer ?? true;
+  const pubPeerTimeoutMs =
+    options?.pubPeerTimeoutMs ?? DEFAULT_PUBPEER_TIMEOUT_MS;
   if (parsed.source === "arxiv") {
     const arxivDoi = `10.48550/arXiv.${parsed.value.replace(/v\d+$/i, "")}`;
     const [atomXml, oa, pubpeer] = await Promise.all([
@@ -1035,7 +1047,13 @@ async function fetchPaperDossierUncached(
         `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(arxivDoi)}`,
         4500,
       ),
-      fetchPubPeerSummary(arxivDoi),
+      includePubPeer
+        ? fetchPubPeerSummary(arxivDoi, pubPeerTimeoutMs)
+        : Promise.resolve({
+            url: pubpeerSearchUrl(arxivDoi),
+            totalComments: null,
+            checked: false,
+          }),
     ]);
     const entry = atomXml?.match(/<entry>([\s\S]*?)<\/entry>/i)?.[1] ?? "";
     const title = stripTags(
@@ -1085,8 +1103,8 @@ async function fetchPaperDossierUncached(
           4500,
         )
       : Promise.resolve(null),
-    parsed.source === "doi"
-      ? fetchPubPeerSummary(parsed.value)
+    includePubPeer && parsed.source === "doi"
+      ? fetchPubPeerSummary(parsed.value, pubPeerTimeoutMs)
       : Promise.resolve(null),
   ]);
   const doi =
@@ -1108,7 +1126,13 @@ async function fetchPaperDossierUncached(
         : Promise.resolve(null),
     pubpeerDirect !== null
       ? Promise.resolve(pubpeerDirect)
-      : fetchPubPeerSummary(doi),
+      : includePubPeer
+        ? fetchPubPeerSummary(doi, pubPeerTimeoutMs)
+        : Promise.resolve({
+            url: pubpeerSearchUrl(doi),
+            totalComments: null,
+            checked: false,
+          }),
   ]);
   const crMsg =
     (cr?.message as Record<string, unknown> | undefined) ?? undefined;
@@ -1198,16 +1222,24 @@ async function fetchPaperDossierUncached(
 
 export async function fetchPaperDossier(
   identifier: string,
+  options?: FetchPaperDossierOptions,
 ): Promise<PaperDossierMeta | null> {
   if (process.env.PUBBUG_LIVE === "0") return null;
   const parsed = parseIdentifier(identifier);
   if (parsed.source === "raw") return null;
-  const cacheKey = `${parsed.source}:${parsed.value.toLowerCase()}`;
-  const cached = readDossierCache(cacheKey);
-  if (cached.hit) return cached.value;
+  const includePubPeer = options?.includePubPeer ?? true;
+  const baseKey = `${parsed.source}:${parsed.value.toLowerCase()}`;
+  const fullKey = `${baseKey}:full`;
+  const fullCached = readDossierCache(fullKey);
+  if (fullCached.hit) return fullCached.value;
+  const cacheKey = includePubPeer ? fullKey : `${baseKey}:no-pubpeer`;
+  if (!includePubPeer) {
+    const slimCached = readDossierCache(cacheKey);
+    if (slimCached.hit) return slimCached.value;
+  }
   const pending = dossierInFlight.get(cacheKey);
   if (pending) return pending;
-  const promise = fetchPaperDossierUncached(parsed)
+  const promise = fetchPaperDossierUncached(parsed, options)
     .then((result) => {
       writeDossierCache(cacheKey, result);
       return result;

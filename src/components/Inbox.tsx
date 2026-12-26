@@ -1,12 +1,112 @@
 "use client";
 import { count as track } from "@/lib/participation";
-import { fetchAccountSnapshot, fetchCommunity, hasSessionHint, type AccountMe } from "@/lib/client-cache";
-import type { Entry } from "@/lib/community";
-import { questionActivity, questionInbox, questionWatchKey, readQuestionWatches } from "@/lib/domain/question-watch";
-import { readWatch, watchKey as referenceWatchKey } from "@/lib/domain/reference-watch";
+import { fetchAccountSnapshot, hasSessionHint, type AccountMe } from "@/lib/client-cache";
+import type { CommentKind, Entry } from "@/lib/community";
+import type { PublishedComment } from "@/lib/domain/discussion";
+import {
+  questionActivity,
+  questionInbox,
+  questionWatchKey,
+  readQuestionWatches,
+} from "@/lib/domain/question-watch";
+import {
+  readWatch,
+  watchKey as referenceWatchKey,
+} from "@/lib/domain/reference-watch-client";
 import { useEffect, useState } from "react";
 import { mergeWatches, readWatches, watchKey } from "@/lib/watchlist";
 import { followingKey, readFollowingUnread } from "./Following";
+
+type InboxCommentRow = {
+  number: number;
+  status: "pending" | "published" | "declined";
+  created: number;
+  publishedAt?: number;
+  comment: {
+    doi: string;
+    kind: CommentKind;
+    replyTo?: number;
+    caseId?: string;
+    claimRevisionHash?: string;
+    authorDeclared?: boolean;
+  };
+};
+
+type InboxReviewRow = {
+  number: number;
+  finding: string;
+  created: number;
+  publishedAt?: number;
+};
+
+type InboxUpdateRow = {
+  number: number;
+  doi: string;
+  date: number;
+};
+
+type InboxCuratedUpdateRow = {
+  id: string;
+  doi: string;
+  date: number;
+};
+
+type InboxFeed = {
+  comments: InboxCommentRow[];
+  reviews: InboxReviewRow[];
+  updates?: InboxUpdateRow[];
+  curatedUpdates?: InboxCuratedUpdateRow[];
+};
+
+const INBOX_CACHE_TTL_MS = 5_000;
+let inboxInFlight: Promise<InboxFeed | null> | null = null;
+let inboxCache: { data: InboxFeed; fetchedAt: number } | null = null;
+
+function fetchInboxFeed(force = false): Promise<InboxFeed | null> {
+  if (!force && inboxCache && Date.now() - inboxCache.fetchedAt < INBOX_CACHE_TTL_MS) {
+    return Promise.resolve(inboxCache.data);
+  }
+  if (!force && inboxInFlight) return inboxInFlight;
+  const req = fetch("/api/community?mode=inbox", { cache: "no-store" })
+    .then(async (res) => {
+      if (!res.ok) return null;
+      const data = (await res.json()) as InboxFeed;
+      inboxCache = { data, fetchedAt: Date.now() };
+      return data;
+    })
+    .catch(() => null)
+    .finally(() => {
+      if (inboxInFlight === req) inboxInFlight = null;
+    });
+  inboxInFlight = req;
+  return req;
+}
+
+function toPublishedComments(rows: InboxCommentRow[]): PublishedComment[] {
+  return rows.map((row) => ({
+    number: row.number,
+    handle: "",
+    status: row.status,
+    created: row.created,
+    ...(row.publishedAt !== undefined ? { publishedAt: row.publishedAt } : {}),
+    comment: {
+      doi: row.comment.doi,
+      kind: row.comment.kind,
+      location: "",
+      excerpt: "",
+      body: "",
+      agent: "",
+      ...(row.comment.replyTo !== undefined ? { replyTo: row.comment.replyTo } : {}),
+      ...(row.comment.caseId !== undefined ? { caseId: row.comment.caseId } : {}),
+      ...(row.comment.claimRevisionHash !== undefined
+        ? { claimRevisionHash: row.comment.claimRevisionHash }
+        : {}),
+      ...(row.comment.authorDeclared !== undefined
+        ? { authorDeclared: row.comment.authorDeclared }
+        : {}),
+    },
+  }));
+}
 
 function modToken(entry: Entry): string {
   return entry.status + ":" + (entry.moderation?.state || "");
@@ -82,8 +182,9 @@ export function Inbox() {
     if (location.pathname === "/journal-club") track("club");
     if (location.pathname === "/review") track("review");
     try {
-      if (new URLSearchParams(location.search).get("via") === "invite")
+      if (new URLSearchParams(location.search).get("via") === "invite") {
         sessionStorage.setItem("pubbug_invite", "1");
+      }
     } catch {}
   }, []);
 
@@ -101,7 +202,7 @@ export function Inbox() {
       setFollowingUnread(isOnFollowing() ? 0 : readFollowingUnread());
     };
 
-    async function load() {
+    async function load(force = false) {
       const request = ++generation;
       const questions = readQuestionWatches() ?? [];
       syncFollowing();
@@ -134,13 +235,17 @@ export function Inbox() {
       if (active && unread && location.pathname !== "/me") setAccountUnread(unread);
       const mine = new Set(me.entries.map((e) => e.number));
       const modUnread = me.handle ? countModerationTransitions(me.handle, me.entries) : 0;
-      const data = await fetchCommunity();
+      const data = await fetchInboxFeed(force);
       if (!active || request !== generation) return;
       if (!data || !Array.isArray(data.comments)) {
         setQuestionAlert(questions.length ? "Couldn’t check followed questions. Try again" : "");
         return;
       }
-      const { updates } = questionActivity(questions, data.comments, Date.now());
+      const { updates } = questionActivity(
+        questions,
+        toPublishedComments(data.comments),
+        Date.now(),
+      );
       const { keys: questionKeys, summary } = questionInbox(updates);
       setQuestionAlert(summary ? summary + " in discussions you follow" : "");
       const key = me.handle ? "pubbug_seen_" + me.handle : "pubbug_seen:browser";
@@ -152,7 +257,7 @@ export function Inbox() {
         ...data.comments.filter(
           (e) => e.comment.replyTo && mine.has(e.comment.replyTo),
         ),
-        ...data.reviews.filter(
+        ...(data.reviews || []).filter(
           (e) =>
             e.finding.startsWith("C-") && mine.has(Number(e.finding.slice(2))),
         ),
@@ -218,20 +323,24 @@ export function Inbox() {
     }
 
     const onChange = () => {
-      void load().catch(() => {});
+      void load(false).catch(() => {});
+    };
+
+    const onForceRefresh = () => {
+      void load(true).catch(() => {});
     };
 
     const onReturn = () => {
-      if (!document.hidden && readQuestionWatches()?.length) onChange();
+      if (!document.hidden && readQuestionWatches()?.length) onForceRefresh();
     };
-    void load().catch(() => {});
+    void load(false).catch(() => {});
     window.addEventListener(questionWatchKey, onChange);
     window.addEventListener("focus", onReturn);
     window.addEventListener("pageshow", onReturn);
     document.addEventListener("visibilitychange", onReturn);
     window.addEventListener("pubbug_seen_updated", onChange);
     window.addEventListener(watchKey, onChange);
-    window.addEventListener("pubbug-session-change", onChange);
+    window.addEventListener("pubbug-session-change", onForceRefresh);
     window.addEventListener(followingKey, syncFollowing);
     window.addEventListener("storage", onChange);
     return () => {
@@ -242,18 +351,24 @@ export function Inbox() {
       document.removeEventListener("visibilitychange", onReturn);
       window.removeEventListener("pubbug_seen_updated", onChange);
       window.removeEventListener(watchKey, onChange);
-      window.removeEventListener("pubbug-session-change", onChange);
+      window.removeEventListener("pubbug-session-change", onForceRefresh);
       window.removeEventListener(followingKey, syncFollowing);
       window.removeEventListener("storage", onChange);
     };
   }, []);
 
   const showQuestions = Boolean(questionAlert) && location.pathname !== "/me";
-  return <>
-    {showQuestions && <a className="inbox-alert" href="/me#questions">{questionAlert}</a>}
-    <OtherUpdates accountUnread={accountUnread} screenedUnread={screenedUnread} followingUnread={followingUnread}
-      hasQuestions={showQuestions} />
-  </>;
+  return (
+    <>
+      {showQuestions && <a className="inbox-alert" href="/me#questions">{questionAlert}</a>}
+      <OtherUpdates
+        accountUnread={accountUnread}
+        screenedUnread={screenedUnread}
+        followingUnread={followingUnread}
+        hasQuestions={showQuestions}
+      />
+    </>
+  );
 }
 
 function OtherUpdates({ accountUnread, screenedUnread, followingUnread, hasQuestions }: {

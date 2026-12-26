@@ -1,7 +1,8 @@
 "use client";
 import { Account } from "./Account";
 import { useEffect, useState } from "react";
-import { Check, Copy as CopyIcon, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
+import { Copy } from "./CopyButton";
 import {
   blank,
   methods,
@@ -29,47 +30,7 @@ const STORAGE_KEY = "pubbug_draft";
 const RESUBMIT_KEY = "pubbug_resubmit_draft";
 const PREFILL_COMMENT_KEY = "pubbug_prefill_comment";
 
-export function Copy({
-  value,
-  label = "Copy JSON",
-}: {
-  value: string | (() => string);
-  label?: string | undefined;
-}) {
-  const [msg, set] = useState("");
-  const [manual, setManual] = useState("");
-  const copied = msg === "Copied";
-  return (
-    <>
-      <button
-        type="button"
-        className="run"
-        data-copied={copied ? "true" : "false"}
-        onClick={async () => {
-          const content = typeof value === "function" ? value() : value;
-          try {
-            await navigator.clipboard.writeText(content);
-            setManual("");
-            set("Copied");
-            setTimeout(() => set(""), 2600);
-          } catch {
-            setManual(content);
-          }
-        }}
-      >
-        {copied ? <Check size={14} aria-hidden="true" /> : <CopyIcon size={14} aria-hidden="true" />}
-        {msg || label}
-      </button>
-      {manual && (
-        <label className="manual-copy">
-          Clipboard unavailable. Select and copy the text below.
-          <textarea readOnly rows={4} value={manual} onFocus={e => e.currentTarget.select()} />
-          <button type="button" className="run" onClick={() => setManual("")}>Close</button>
-        </label>
-      )}
-    </>
-  );
-}
+export { Copy };
 
 export function Submit({
   initial = blank,

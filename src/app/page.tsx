@@ -24,7 +24,7 @@ export default async function Page({ searchParams }: {
 }) {
   const params = await searchParams;
   const filters = new URLSearchParams();
-  for (const key of ["q", "type", "method", "review", "group", "journal", "status", "impact", "sort", "preset"]) {
+  for (const key of ["q", "type", "method", "review", "group", "journal", "status", "impact", "sort", "preset", "kind"]) {
     const value = params[key];
     if (typeof value === "string" && value) filters.set(key, value);
   }

@@ -6,14 +6,17 @@ import {
   unifiedCases,
 } from "@/lib/ledger";
 import { getScienceMapSummary } from "@/lib/forensics/science-map";
-import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+import { articleJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
+const methodologyTitle = "How PubBug checks a paper";
+const methodologyDescription =
+  "How PubBug checks a result, measures false alarms and tracks challenges and corrections.";
+
 export const metadata = buildMetadata({
-  title: "How PubBug checks a paper",
-  description:
-    "How PubBug checks a result, measures false alarms and tracks challenges and corrections.",
+  title: methodologyTitle,
+  description: methodologyDescription,
   path: "/methodology",
   ogImage: {
     url: "/api/og/page-methodology",
@@ -65,6 +68,13 @@ function calibrationStatusClass(status: string): string {
   return "pill pill-challenge";
 }
 
+function calibrationStatusLabel(status: string): string {
+  if (status === "deterministic-identity") return "Exact math check";
+  if (status === "calibrated") return "Tested on clean papers";
+  if (status === "uncalibrated") return "Not yet tested on real papers";
+  return status;
+}
+
 export default async function MethodologyPage() {
   const data = await community().catch(() => null);
   const cases = unifiedCases(data);
@@ -77,10 +87,19 @@ export default async function MethodologyPage() {
   return (
     <div className="narrow-wide">
       <JsonLd
-        data={breadcrumbJsonLd([
-          { name: "PubBug", path: "/" },
-          { name: "Methodology", path: "/methodology" },
-        ])}
+        data={[
+          articleJsonLd({
+            headline: methodologyTitle,
+            description: methodologyDescription,
+            path: "/methodology",
+            imageUrl: "/api/og/page-methodology",
+            section: "Methodology",
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Methodology", path: "/methodology" },
+          ]),
+        ]}
       />
 
       <section className="method-hero">
@@ -130,7 +149,7 @@ export default async function MethodologyPage() {
       <section className="section-block">
         <h2>Detector calibrations</h2>
         <p className="method-sub">
-          Each detector runs on clean controls; every flag is a false positive. Observed rates and 95% Clopper-Pearson upper bounds appear below.
+          Each detector runs on clean controls; every flag is a false positive. Observed flag rates and 95% exact binomial upper bounds appear below.
         </p>
         <div className="method-table-wrap">
           <table className="method-table reading-table">
@@ -168,7 +187,7 @@ export default async function MethodologyPage() {
                   <td data-label="95% upper bound">{formatRate(cal.fprUpper95Ci)}</td>
                   <td data-label="Status">
                     <span className={calibrationStatusClass(cal.status)}>
-                      {cal.status}
+                      {calibrationStatusLabel(cal.status)}
                     </span>
                   </td>
                 </tr>
@@ -181,7 +200,7 @@ export default async function MethodologyPage() {
       <section className="section-block">
         <h2>Map of Science coverage ({totalMappedDetectors} detectors across {scienceMapRows.length} domains)</h2>
         <p className="method-sub">
-          All checks allow for rounding. “Uncalibrated” fields pass synthetic tests and still need real-paper false-positive rates.
+          All checks allow for rounding. Fields marked “Not yet tested on real papers” pass synthetic tests and still need real-paper false-positive rates.
         </p>
         <div className="method-table-wrap">
           <table className="method-table reading-table">
@@ -190,7 +209,7 @@ export default async function MethodologyPage() {
                 <th>Discipline</th>
                 <th>Checks</th>
                 <th>Formats</th>
-                <th>Proof replay</th>
+                <th>Repeatable check</th>
                 <th>Calibration</th>
               </tr>
             </thead>
@@ -203,14 +222,14 @@ export default async function MethodologyPage() {
                   </td>
                   <td data-label="Checks">{row.detectorCount}</td>
                   <td data-label="Formats">{row.supportedFormats.join(", ")}</td>
-                  <td data-label="Proof replay">
+                  <td data-label="Repeatable check">
                     <span className={row.proofCoverage === "none" ? "pill pill-challenge" : "pill pill-verified"}>
                       {row.proofCoverage}
                     </span>
                   </td>
                   <td data-label="Calibration">
                     <span className={calibrationStatusClass(row.calibrationStatus)}>
-                      {row.calibrationStatus}
+                      {calibrationStatusLabel(row.calibrationStatus)}
                     </span>
                     {row.negativeControlsTested !== null && (
                       <div className="method-cell-sub">

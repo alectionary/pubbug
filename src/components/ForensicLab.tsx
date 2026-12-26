@@ -74,39 +74,39 @@ const LENS_META: Record<
   },
   spectra: {
     formatHint: "CSV, TSV, XLSX, or PDF",
-    title: "Compare spectra and extract vector curves",
+    title: "Compare spectra and extract PDF curves",
     capabilities: [
-      "Affine align",
-      "2nd-diff noise r²",
-      "Residuals",
-      "Vector PDF extract",
-      "SVG proof",
+      "Scale & shift alignment",
+      "Noise correlation",
+      "Residual differences",
+      "Extract PDF curves",
+      "Export SVG",
     ],
     caption:
       "Drop CSV, TSV, XLSX, or vector PDFs here. Files stay in your browser.",
   },
   sheet: {
     formatHint: "XLSX, CSV, or TSV",
-    title: "X-ray Source Data workbooks",
+    title: "Inspect supplementary spreadsheets",
     capabilities: [
       "Hidden tabs",
       "RAND() formulas",
       "Duplicate columns",
       "Cross-sheet splices",
-      "PRNG seeds",
+      "Random-number seeds",
     ],
     caption:
       "Drop spreadsheets here. Unpublished files stay on your device.",
   },
   math: {
     formatHint: "DOI, arXiv, GitHub, or text",
-    title: "Audit statistics, tables, and ML code",
+    title: "Check statistics, tables, and ML code",
     capabilities: [
-      "GRIM & Statcheck",
-      "ML metric bounds",
-      "ANOVA η²",
-      "OR/HR CI symmetry",
-      "Data leakage",
+      "Averages & p-values (GRIM/Statcheck)",
+      "ML score bounds",
+      "ANOVA effect sizes",
+      "Odds/hazard ratio CIs",
+      "Train/test data leakage",
     ],
     caption:
       "Paste a DOI, arXiv ID, GitHub repo, or text above, or drop a PDF here.",
@@ -878,7 +878,7 @@ export function ForensicLab({
             <h1 className={styles.title}>Forensic Lab</h1>
             <span className={styles.statusPill}>
               <span className={styles.statusDot} aria-hidden="true" />
-              Files stay local · Online ID lookup
+              Files stay local · Repo &amp; ID lookups go online
             </span>
           </div>
           <p className={styles.subtitle}>
@@ -892,7 +892,7 @@ export function ForensicLab({
           onClick={() => setShowAgentPanel((v) => !v)}
         >
           <Bot size={15} aria-hidden="true" />
-          Run with AI agent (MCP)
+          Connect an AI assistant (MCP)
         </button>
       </div>
 
@@ -1109,9 +1109,9 @@ export function ForensicLab({
                     <ImageIcon size={24} aria-hidden="true" />
                   </div>
                   <h2 className={styles.dropTitle}>{activeMeta.title}</h2>
-                  <div className={styles.capPills} aria-label="Available inspection tools">
+                  <div role="list" className={styles.capPills} aria-label="Available inspection tools">
                     {activeMeta.capabilities.map((cap) => (
-                      <span key={cap} className={styles.capPill}>
+                      <span key={cap} role="listitem" className={styles.capPill}>
                         {cap}
                       </span>
                     ))}
@@ -1119,7 +1119,7 @@ export function ForensicLab({
                   <div className={styles.dropActions}>
                     <label className={styles.primaryBtn}>
                       <Upload size={14} aria-hidden="true" />
-                      Upload figures
+                      Choose figures
                       <input
                         type="file"
                         multiple
@@ -1163,9 +1163,9 @@ export function ForensicLab({
                     <Activity size={24} aria-hidden="true" />
                   </div>
                   <h2 className={styles.dropTitle}>{activeMeta.title}</h2>
-                  <div className={styles.capPills} aria-label="Available inspection tools">
+                  <div role="list" className={styles.capPills} aria-label="Available inspection tools">
                     {activeMeta.capabilities.map((cap) => (
-                      <span key={cap} className={styles.capPill}>
+                      <span key={cap} role="listitem" className={styles.capPill}>
                         {cap}
                       </span>
                     ))}
@@ -1173,7 +1173,7 @@ export function ForensicLab({
                   <div className={styles.dropActions}>
                     <label className={styles.primaryBtn}>
                       <Upload size={14} aria-hidden="true" />
-                      Upload CSV / TSV
+                      Choose CSV / TSV
                       <input
                         type="file"
                         multiple
@@ -1216,9 +1216,9 @@ export function ForensicLab({
                     <FileSpreadsheet size={24} aria-hidden="true" />
                   </div>
                   <h2 className={styles.dropTitle}>{activeMeta.title}</h2>
-                  <div className={styles.capPills} aria-label="Available inspection tools">
+                  <div role="list" className={styles.capPills} aria-label="Available inspection tools">
                     {activeMeta.capabilities.map((cap) => (
-                      <span key={cap} className={styles.capPill}>
+                      <span key={cap} role="listitem" className={styles.capPill}>
                         {cap}
                       </span>
                     ))}

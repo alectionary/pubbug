@@ -57,7 +57,7 @@ import { FindingView, Feedback } from "@/components/Findings";
 import { Review } from "@/components/Review";
 import { ShareNote } from "@/components/ShareNote";
 import { PrivateNotes } from "@/components/studio/CommunityCheck";
-import { Copy } from "@/components/Submit";
+import { Copy } from "@/components/CopyButton";
 import { WatchButton } from "@/components/WatchButton";
 import { studioLink } from "@/lib/assignment";
 import { feature } from "@/lib/challenge";
@@ -105,6 +105,43 @@ function commentKindFor(group: string): CommentKind {
   if (group === "Data") return "data";
   if (group === "Methods") return "methodology";
   return "statistical";
+}
+
+const DETECTOR_LABELS: Record<string, string> = {
+  table_math_contradiction: "Table & arithmetic check",
+  supp_xlsx_prng: "Spreadsheet random-sequence check",
+  supp_xlsx_affine_clone: "Spreadsheet scaled or shifted series check",
+  figure_panel_overlap: "Figure panel overlap check",
+  clinical_methods_conflict: "Clinical methods & protocol check",
+  software_counterexample: "Software counterexample check",
+  documented_record_primary: "Primary record comparison",
+  workbook_collapse: "Workbook formula & data check",
+  ml_leakage_reexec: "Machine-learning evaluation re-run",
+  reagent_sequence_blast: "Reagent sequence check",
+  trial_outcome_switch_carlisle: "Trial baseline & outcome check",
+  overturn_kill_gate: "Core calculation check",
+  manual_source_check: "Manual source check",
+};
+
+const CALIBRATION_STATUS_LABELS: Record<string, string> = {
+  "deterministic-identity": "Exact math check",
+  calibrated: "Tested on clean papers",
+  uncalibrated: "Not yet tested on real papers",
+  "not-applicable": "Not applicable",
+};
+
+function humanDetectorLabel(detectorId: string): string {
+  const known = DETECTOR_LABELS[detectorId];
+  if (known) return known;
+  const words = detectorId.replace(/[_-]+/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : detectorId;
+}
+
+function humanCalibrationStatus(status: string): string {
+  const known = CALIBRATION_STATUS_LABELS[status];
+  if (known) return known;
+  const words = status.replace(/[_-]+/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : status;
 }
 
 function formatFpr(value: number): string {
@@ -189,7 +226,15 @@ export async function generateMetadata({ params }: Props) {
 export default async function Page({ params }: Props) {
   const { id } = await params;
   const decoded = decodeURIComponent(id);
-  const data = await loadCommunity();
+  const staticCase = findUnifiedCase(decoded, null);
+  const preloadedLiteraturePromise =
+    staticCase && staticCase.slug === decoded
+      ? literatureFor(staticCase).catch(() => null)
+      : Promise.resolve(null);
+  const [data, preloadedLiterature] = await Promise.all([
+    loadCommunity(),
+    preloadedLiteraturePromise,
+  ]);
   const c = findUnifiedCase(decoded, data);
   if (!c) notFound();
   if (c.slug !== decoded) permanentRedirect(c.canonicalPath);
@@ -299,7 +344,11 @@ export default async function Page({ params }: Props) {
   const replayCommand = "python3 replay.py --only " + replaySlug;
   const replayScript = "https://bunsen.science/audits/corrections/replay.py";
 
-  const investigation = caseResolution(c, data, allCases, await literatureFor(c));
+  const literature =
+    staticCase && staticCase.caseId === c.caseId
+      ? preloadedLiterature
+      : await literatureFor(c).catch(() => null);
+  const investigation = caseResolution(c, data, allCases, literature);
   const debate = investigation.discussion;
   const target = impactTarget(c);
   const receiptContext = {
@@ -387,6 +436,10 @@ export default async function Page({ params }: Props) {
     c.pmcid || "",
   ].filter((v): v is string => Boolean(v));
 
+  const realPaperAuthors = graphContext?.authorships
+    .map((a) => a.researcher.name.trim())
+    .filter(Boolean);
+
   const primarySchema = findingReportJsonLd({
     id: c.caseId,
     title: reading.title,
@@ -403,10 +456,24 @@ export default async function Page({ params }: Props) {
     category: c.group,
     datePublished: c.publishedAt,
     dateModified,
-    paperAuthors: shortCitation ? [shortCitation] : undefined,
+    ...(realPaperAuthors && realPaperAuthors.length > 0 ? { paperAuthors: realPaperAuthors } : {}),
     keywords,
     ...(c.handle ? { author: "@" + c.handle } : {}),
   });
+
+  const currentSub = subscription(c);
+  const followItems = allCases
+    .filter((x) => x.group === c.group || x.journal === c.journal || x.doi === c.doi)
+    .map((x) => {
+      const sub = subscription(x);
+      return {
+        path: sub.path === currentSub.path ? sub.path : "",
+        group: sub.group === currentSub.group ? sub.group : "",
+        journal: sub.journal === currentSub.journal ? sub.journal : "",
+        doi: sub.doi === currentSub.doi ? sub.doi : "",
+        version: sub.version,
+      };
+    });
 
   const reviewForm = (
     <section id="verify" className="case-pane case-review" aria-label="Review this finding">
@@ -730,6 +797,7 @@ export default async function Page({ params }: Props) {
                         <a href={doiSource(c.doi)} target="_blank" rel="noreferrer">
                           {c.doi} ↗
                         </a>
+                        {c.doi && <Copy value={c.doi} label="Copy DOI" className="run compact-btn" />}
                         {c.claimRevisionHash && (
                           <>
                             <span aria-hidden="true">·</span>
@@ -888,7 +956,10 @@ export default async function Page({ params }: Props) {
                             {brief.technical.detectorId && (
                               <div className="brief-tech-metric">
                                 <dt>Detector</dt>
-                                <dd>{brief.technical.detectorId}</dd>
+                                <dd>
+                                  {humanDetectorLabel(brief.technical.detectorId)}{" "}
+                                  <code className="brief-tech-code">{brief.technical.detectorId}</code>
+                                </dd>
                               </div>
                             )}
                             {brief.technical.negativeControlsTested !== null && (
@@ -912,12 +983,12 @@ export default async function Page({ params }: Props) {
                             {brief.technical.calibrationStatus && (
                               <div className="brief-tech-metric">
                                 <dt>Calibration</dt>
-                                <dd>{brief.technical.calibrationStatus}</dd>
+                                <dd>{humanCalibrationStatus(brief.technical.calibrationStatus)}</dd>
                               </div>
                             )}
                             {brief.technical.clusterScopeLabel && (
                               <div className="brief-tech-metric">
-                                <dt>Cluster scope</dt>
+                                <dt>Scope checked</dt>
                                 <dd>{brief.technical.clusterScopeLabel}</dd>
                               </div>
                             )}
@@ -930,7 +1001,7 @@ export default async function Page({ params }: Props) {
                                 target="_blank"
                                 rel="noopener noreferrer"
                               >
-                                {visual?.kind === "durability" ? "Open the archived six-row example" : "Open reproducer script"} <ExternalLink size={13} aria-hidden="true" />
+                                {visual?.kind === "durability" ? "Open the archived six-row example" : "Open verification script"} <ExternalLink size={13} aria-hidden="true" />
                               </a>
                             </div>
                           )}
@@ -991,12 +1062,7 @@ export default async function Page({ params }: Props) {
               </div>
 
               <aside className="case-rail" aria-label="Verification and paper tools">
-                <Follow
-                  item={subscription(c)}
-                  items={allCases
-                    .filter((x) => x.group === c.group || x.journal === c.journal || x.doi === c.doi)
-                    .map(subscription)}
-                />
+                <Follow item={currentSub} items={followItems} />
                 <ShareFinding
                   item={{
                     path: c.canonicalPath,

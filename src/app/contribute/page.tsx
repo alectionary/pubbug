@@ -40,7 +40,7 @@ export default async function Page({
       <JsonLd
         data={breadcrumbJsonLd([
           { name: "PubBug", path: "/" },
-          { name: "Report a bug", path: "/contribute" },
+          { name: "Report a calculation", path: "/contribute" },
         ])}
       />
       <nav className="breadcrumb-bar" aria-label="Breadcrumb">

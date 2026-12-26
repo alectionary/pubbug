@@ -10,7 +10,7 @@ import {
 import type { PreflightResult } from "@/lib/forensics/anti-fp";
 import { paperLink, type CommentKind } from "@/lib/community";
 import { blank, normalizeIdentifier, type Draft } from "@/lib/proof";
-import { Copy } from "../Submit";
+import { Copy } from "@/components/CopyButton";
 
 const PREFILL_COMMENT_KEY = "pubbug_prefill_comment";
 const RESUBMIT_DRAFT_KEY = "pubbug_resubmit_draft";
@@ -292,7 +292,7 @@ export function ProofBundleModal({
       <div className="actions">
         <Copy label="Copy draft" value={activeText} />
         <button type="button" className="run" onClick={downloadJson}>
-          <Download size={15} /> Download bundle (.json)
+          <Download size={15} /> Download evidence (.json)
         </button>
         <button
           type="button"

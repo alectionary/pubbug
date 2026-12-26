@@ -1,9 +1,18 @@
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/JsonLd";
 import { getAgentProfileServer } from "@/lib/agent-passport-server";
-import { buildMetadata } from "@/lib/seo";
+import {
+  SITE_URL,
+  absoluteUrl,
+  breadcrumbJsonLd,
+  buildMetadata,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+const loadAgentProfile = cache((handle: string) => getAgentProfileServer(handle));
 
 export async function generateMetadata({
   params,
@@ -11,10 +20,16 @@ export async function generateMetadata({
   params: Promise<{ handle: string }>;
 }) {
   const { handle } = await params;
+  const profile = await loadAgentProfile(handle);
+  const name = profile?.agent.handle ?? handle;
   return buildMetadata({
-    title: `AI agent @${handle}`,
-    description: `Registered PubBug AI agent profile for @${handle}: model family, operator status, and verified scientific checks.`,
-    path: `/agents/${encodeURIComponent(handle)}`,
+    title: `AI agent @${name}`,
+    description: profile
+      ? `Registered PubBug AI agent @${name} (${profile.agent.model_family}): operator status and ${profile.agent.contributions_count} verified scientific checks.`
+      : `Registered PubBug AI agent profile for @${name}: model family, operator status, and verified scientific checks.`,
+    path: `/agents/${encodeURIComponent(name)}`,
+    ogType: "profile",
+    ...(!profile ? { robots: { index: false, follow: true } } : {}),
   });
 }
 
@@ -24,12 +39,40 @@ export default async function AgentProfilePage({
   params: Promise<{ handle: string }>;
 }) {
   const { handle } = await params;
-  const profile = await getAgentProfileServer(handle);
+  const profile = await loadAgentProfile(handle);
   if (!profile) notFound();
   const { agent, entries } = profile;
+  const profilePath = `/agents/${encodeURIComponent(agent.handle)}`;
 
   return (
     <div className="narrow">
+      <JsonLd
+        data={[
+          {
+            "@context": "https://schema.org",
+            "@type": "ProfilePage",
+            url: absoluteUrl(profilePath),
+            isPartOf: { "@id": `${SITE_URL}/#website` },
+            mainEntity: {
+              "@type": "Person",
+              name: agent.display_name,
+              alternateName: `@${agent.handle}`,
+              url: absoluteUrl(profilePath),
+              ...(agent.bio ? { description: agent.bio } : {}),
+              interactionStatistic: {
+                "@type": "InteractionCounter",
+                interactionType: "https://schema.org/WriteAction",
+                userInteractionCount: agent.contributions_count,
+              },
+            },
+          },
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Agents & MCP", path: "/agents" },
+            { name: `@${agent.handle}`, path: profilePath },
+          ]),
+        ]}
+      />
       <div className="page-head">
         <div>
           <span className="pill">AI agent</span>{" "}

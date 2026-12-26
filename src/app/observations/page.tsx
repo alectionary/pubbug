@@ -1,9 +1,20 @@
-import { Suspense } from "react";
+import { JsonLd } from "@/components/JsonLd";
 import { ObservationsExplorer } from "@/components/ObservationsExplorer";
-import { buildFindingObservations } from "@/lib/domain/finding-observations";
-import { observationCatalog } from "@/lib/paper-observations";
-import { buildMetadata } from "@/lib/seo";
 import styles from "@/components/PaperRecord.module.css";
+import {
+  FINDING_TYPES,
+  findingTypeMeta,
+  isFindingTypeId,
+  type FindingObservation,
+  type FindingTypeId,
+} from "@/lib/domain/finding-types";
+import { getObservedBundle } from "@/lib/home-data";
+import { observationCatalog } from "@/lib/paper-observations";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  collectionListJsonLd,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +25,33 @@ export const metadata = buildMetadata({
     "Filterable checks of published tables, seeded random-number streams, and source workbooks. Each observation links to the paper and shows the calculation.",
 });
 
+const INITIAL_LIMIT = 40;
+
+function matchesObservationQuery(item: FindingObservation, rawQuery: string): boolean {
+  const words = rawQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const haystack = [
+    item.id,
+    item.title,
+    item.lead,
+    item.doi,
+    item.pmcid ?? "",
+    item.pmid ? "pmid:" + item.pmid : "",
+    item.journal,
+    item.year > 0 ? String(item.year) : "",
+    item.kindLabel,
+    item.searchText,
+    ...(item.priorWork ?? []),
+    ...item.findingTypes.map((id) => {
+      const meta = findingTypeMeta(id);
+      return `${meta.label} ${meta.searchHints}`;
+    }),
+  ]
+    .join(" ")
+    .toLowerCase();
+  return words.every((word) => haystack.includes(word));
+}
+
 export default async function Observations({
   searchParams,
 }: {
@@ -21,24 +59,76 @@ export default async function Observations({
 }) {
   const params = await searchParams;
   const papers = observationCatalog().papers;
-  const items = buildFindingObservations(papers);
+  const { observations } = getObservedBundle(papers);
   const noteTotal = papers.reduce((sum, p) => sum + p.notes.length, 0);
+
+  const initialType: "all" | FindingTypeId = isFindingTypeId(params.type)
+    ? params.type
+    : "all";
+  const initialQuery = (params.q || "").trim();
+
+  const queryMatched = initialQuery
+    ? observations.filter((item) => matchesObservationQuery(item, initialQuery))
+    : observations;
+  const visible =
+    initialType === "all"
+      ? queryMatched
+      : queryMatched.filter((item) => item.findingTypes.includes(initialType));
+
+  const availableTypeIds = FINDING_TYPES.filter((meta) =>
+    observations.some((item) => item.findingTypes.includes(meta.id)),
+  ).map((meta) => meta.id);
+  const initialTypeCounts = Object.fromEntries(
+    availableTypeIds.map((id) => [
+      id,
+      queryMatched.filter((item) => item.findingTypes.includes(id)).length,
+    ]),
+  ) as Partial<Record<FindingTypeId, number>>;
+
+  const initialSlice = visible.slice(0, INITIAL_LIMIT);
+
   return (
-    <div className={styles.record}>
-      <div className={styles.back}>
-        <a href="/?papers=1">Find a paper</a> / Observations
-      </div>
-      <h1>Statistical checks</h1>
-      <p>
-        {noteTotal} observations across {papers.length} papers, plus three PRNG replays. Filter by type or search by DOI, seed, formula, or method.
-      </p>
-      <Suspense fallback={<p role="status">Loading observations…</p>}>
+    <>
+      <JsonLd
+        data={[
+          collectionListJsonLd({
+            name: "Statistical & workbook observations",
+            description:
+              "Automated table, random-number, and spreadsheet observations linked directly to published papers for verification.",
+            path: "/observations",
+            totalItems: observations.length,
+            items: observations.slice(0, 50).map((item) => ({
+              name: item.title,
+              path: item.path,
+              description: item.lead,
+            })),
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Observations", path: "/observations" },
+          ]),
+        ]}
+      />
+      <div className={styles.record}>
+        <div className={styles.back}>
+          <a href="/?papers=1">Find a paper</a> / Observations
+        </div>
+        <h1>Statistical &amp; workbook observations</h1>
+        <p className="page-lead">
+          {noteTotal} observations across {papers.length} papers, plus three random-number replays. Unlike full <a href="/cases">findings</a>, these are short screening notes linked to each paper. Filter by type or search by DOI, seed, formula, or method.
+        </p>
         <ObservationsExplorer
-          items={items}
-          initialType={params.type}
-          initialQuery={params.q || ""}
+          items={initialSlice}
+          initialType={initialType}
+          initialQuery={initialQuery}
+          totalCount={observations.length}
+          initialAllCount={queryMatched.length}
+          filteredTotalCount={visible.length}
+          initialTypeCounts={initialTypeCounts}
+          availableTypeIds={availableTypeIds}
+          lazySource="/api/home-data?part=observations"
         />
-      </Suspense>
-    </div>
+      </div>
+    </>
   );
 }

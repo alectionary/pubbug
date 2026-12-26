@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { statSync } from "node:fs";
+import { readFile, stat } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import reviews from "../../data/mirror.json";
 import { SITE_URL } from "./seo";
@@ -17,10 +18,21 @@ type Paper = {
 export const reportUrl = "https://github.com/dnncha/pubbug/issues/new?title=Library%20rights%20review%20";
 const changes = "PubBug extracted prose and tables from JATS, normalised spacing and marked omissions. Some quotations, equations and other elements are omitted. No figures, supplements or bibliography. Check the original for formatting and updates.";
 
+const MAX_PAPER_CACHE = 256;
+const paperCache = new Map<string, { sig: string; paper: MirrorPaper }>();
+
 async function readPaper(review: typeof reviews[number]): Promise<MirrorPaper | null> {
   try {
     const dir = process.env.PUBBUG_MIRROR_DIR || "/srv/pubbug-mirror";
-    const bytes = await readFile(dir + "/" + review.sha256 + ".json.gz");
+    const filePath = dir + "/" + review.sha256 + ".json.gz";
+    const st = await stat(filePath);
+    const sig = `${st.ino}:${st.mtimeMs}:${st.size}`;
+    const cacheKey = `${filePath}:${review.version}:${review.doi}:${review.sourceSha256}`;
+    const cached = paperCache.get(cacheKey);
+    if (cached && cached.sig === sig) {
+      return cached.paper;
+    }
+    const bytes = await readFile(filePath);
     const raw = gunzipSync(bytes, { maxOutputLength: 8_000_000 });
     if (createHash("sha256").update(raw).digest("hex") !== review.sha256) return null;
     const p = JSON.parse(raw.toString("utf8")) as Paper;
@@ -28,8 +40,14 @@ async function readPaper(review: typeof reviews[number]): Promise<MirrorPaper | 
         p.doi !== review.doi || p.sourceSha256 !== review.sourceSha256) return null;
     const url = SITE_URL + "/library/" + p.version;
     const api = SITE_URL + "/api/library?id=" + p.version;
-    return { ...p, url, api, changes, rightsCheck: "editorial", reviewed: review.reviewed, sha256: review.sha256,
+    const paper: MirrorPaper = { ...p, url, api, changes, rightsCheck: "editorial", reviewed: review.reviewed, sha256: review.sha256,
       guide: review.guide, focus: review.focus, audit: review.case ? SITE_URL + "/cases/" + review.case : null };
+    if (paperCache.size >= MAX_PAPER_CACHE) {
+      const oldest = paperCache.keys().next().value;
+      if (oldest !== undefined) paperCache.delete(oldest);
+    }
+    paperCache.set(cacheKey, { sig, paper });
+    return paper;
   } catch {
     return null;
   }
@@ -44,18 +62,43 @@ export type MirrorPaper = Paper & {
 const policyName = "cc-by-text-1";
 const autoChanges = "PubBug extracted prose from JATS and normalised spacing. Tables, illustrations, supplements, bibliography, equations and some passages are omitted. Consult the original for formatting and updates.";
 
+let cachedLibraryDb: { path: string; sig: string; db: DatabaseSync } | null = null;
+
+function closeLibraryDb(): void {
+  if (!cachedLibraryDb) return;
+  try {
+    cachedLibraryDb.db.close();
+  } catch {}
+  cachedLibraryDb = null;
+}
+
+function openLibraryDb(path: string): DatabaseSync | null {
+  try {
+    const st = statSync(path);
+    const sig = `${st.ino}:${st.mtimeMs}:${st.size}`;
+    if (cachedLibraryDb && cachedLibraryDb.path === path && cachedLibraryDb.sig === sig) {
+      return cachedLibraryDb.db;
+    }
+    closeLibraryDb();
+    const db = new DatabaseSync(path, { readOnly: true });
+    db.exec("PRAGMA busy_timeout=200; PRAGMA query_only=ON;");
+    cachedLibraryDb = { path, sig, db };
+    return db;
+  } catch {
+    closeLibraryDb();
+    return null;
+  }
+}
+
 function indexed<T>(read: (db: DatabaseSync) => T, fallback: T): T {
   const path = process.env.PUBBUG_LIBRARY_DB ?? (process.env.PUBBUG_MIRROR_DIR ? "" : "/srv/pubbug-rights/library.sqlite");
   if (!path) return fallback;
-  let db: DatabaseSync | undefined;
+  const db = openLibraryDb(path);
+  if (!db) return fallback;
   try {
-    db = new DatabaseSync(path, { readOnly: true });
-    db.exec("PRAGMA busy_timeout=200");
     return read(db);
   } catch {
     return fallback;
-  } finally {
-    db?.close();
   }
 }
 

@@ -142,7 +142,7 @@ export const SCAN_SUITES: Record<ScanSuiteId, ScanSuiteSpec> = {
       {
         version: "workbook-v4.4",
         releasedAt: "2026-12-15",
-        ruleset: "Cross-sheet fingerprints, shifted/rescaled curves, duplicate columns, tightened zero-FP numeric guards",
+        ruleset: "Cross-sheet fingerprints, shifted/rescaled curves, duplicate columns, tightened low-false-positive numeric guards",
         latest: true,
       },
       {

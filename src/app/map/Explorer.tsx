@@ -100,7 +100,7 @@ export default function Explorer({items, live, initial}:{items:MapCase[],live:bo
       requestAnimationFrame(()=>document.getElementById("question")?.focus());
     }
     if(topic && row.topic!==topic) setTopic(null);
-    window.history.replaceState(null,"","/map?case="+encodeURIComponent(row.slug));
+    window.history.replaceState(window.history.state,"","/map?case="+encodeURIComponent(row.slug));
   }
   function focus(key:Topic|null) {
     const first=matches.find(r=>r.topic===key);
@@ -112,7 +112,7 @@ export default function Explorer({items, live, initial}:{items:MapCase[],live:bo
     setStage(status);
     setTopic(null);
     setSelected("");
-    window.history.replaceState(null,"","/map");
+    window.history.replaceState(window.history.state,"","/map");
   }
 
   return <div className={s.page}>

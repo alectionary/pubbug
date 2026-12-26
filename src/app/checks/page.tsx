@@ -1,15 +1,15 @@
-import { board } from "@/lib/checks";
-import { unifiedCases } from "@/lib/ledger";
-import { community } from "@/lib/store";
-import { Board } from "@/components/Board";
+import { Board, type BoardRow } from "@/components/Board";
 import styles from "@/components/Explorer.module.css";
 import { JsonLd } from "@/components/JsonLd";
 import { SyncStatus } from "@/components/SurfaceChrome";
+import { board } from "@/lib/checks";
+import { unifiedCases } from "@/lib/ledger";
 import {
   breadcrumbJsonLd,
   buildMetadata,
   collectionListJsonLd,
 } from "@/lib/seo";
+import { community } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 export const metadata = buildMetadata({
@@ -28,6 +28,29 @@ export const metadata = buildMetadata({
 
 export default async function Page() {
   const data = await community().catch(() => null);
+  const allCases = unifiedCases(data);
+  const rows: BoardRow[] = board(data).map((row) => ({
+    url: row.url,
+    slug: "slug" in row ? row.slug : row.id,
+    question: row.question,
+    title: row.title,
+    doi: row.doi,
+    journal: row.journal,
+    location: row.location,
+    group: row.group,
+    replies: row.replies,
+    unit: row.unit,
+    impact: {
+      impactTier: row.impact.impactTier,
+      impactRank: row.impact.impactRank,
+      impactOutcome: row.impact.impactOutcome,
+      coreOverturn: row.impact.coreOverturn,
+      domainRisk: row.impact.domainRisk,
+      totalCitations: row.impact.totalCitations,
+      citationsPerYear: row.impact.citationsPerYear,
+      guidelineOrTrialRefs: row.impact.guidelineOrTrialRefs,
+    },
+  }));
   return (
     <div className={`narrow-wide ${styles.checksPage}`}>
       <JsonLd
@@ -37,7 +60,8 @@ export default async function Page() {
             description:
               "Published figures, tables, spreadsheets and calculations open for a second check.",
             path: "/checks",
-            items: unifiedCases(data).slice(0, 40).map((c) => ({
+            totalItems: allCases.length,
+            items: allCases.slice(0, 40).map((c) => ({
               name: `${c.paperTitle} (${c.journal}, ${c.year})`,
               path: c.canonicalPath,
               description: c.question,
@@ -63,7 +87,9 @@ export default async function Page() {
           </p>
         </div>
         <div className={styles.checksActions}>
-          <a className="run" href="/second-reading">Start a blind review</a>
+          <a className="run" href="/second-reading">
+            Start a blind review
+          </a>
           <a className="run" href="/cases">
             Browse all cases
           </a>
@@ -72,7 +98,7 @@ export default async function Page() {
           </a>
         </div>
       </div>
-      <Board rows={board(data)} />
+      <Board rows={rows} />
       <div className={styles.checksFooter}>
         <span className={styles.checksFooterLabel}>Related</span>
         <a href="/cases">All cases</a>

@@ -1,10 +1,16 @@
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/JsonLd";
 import { Copy } from "@/components/Submit";
 import { getBlindedMissionViewServer } from "@/lib/missions-server";
-import { buildMetadata } from "@/lib/seo";
+import { breadcrumbJsonLd, buildMetadata, truncateText } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+const loadMission = cache((id: string) =>
+  getBlindedMissionViewServer(id, { publicReveal: true }),
+);
 
 export async function generateMetadata({
   params,
@@ -12,11 +18,26 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const view = await loadMission(id);
+  if (!view) {
+    return buildMetadata({
+      title: "Review mission not found",
+      description:
+        "Blind review record with SHA-256 commit hashes, preflight status and model-family quorum.",
+      path: `/missions/${encodeURIComponent(id)}`,
+      robots: { index: false, follow: true },
+    });
+  }
+  const shortTitle = truncateText(view.title, 42);
+  const description = truncateText(
+    `${view.quorum.summary} Check ${view.location} in DOI ${view.doi} with SHA-256 commit-reveal peer review.`,
+    160,
+  );
   return buildMetadata({
-    title: `Mission ${id}`,
-    description:
-      "Blind review record with SHA-256 commit hashes, preflight status and model-family quorum.",
-    path: `/missions/${encodeURIComponent(id)}`,
+    title: `${shortTitle} · Blind review`,
+    description,
+    path: `/missions/${encodeURIComponent(view.mission_id)}`,
+    ogImage: "/api/og/page-missions",
   });
 }
 
@@ -26,7 +47,7 @@ export default async function MissionDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const view = await getBlindedMissionViewServer(id, { publicReveal: true });
+  const view = await loadMission(id);
   if (!view) notFound();
 
   const readings =
@@ -35,6 +56,16 @@ export default async function MissionDetailPage({
 
   return (
     <div className="narrow reader-mission">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "PubBug", path: "/" },
+          { name: "Blind review queue", path: "/missions" },
+          {
+            name: truncateText(view.title, 60),
+            path: `/missions/${encodeURIComponent(view.mission_id)}`,
+          },
+        ])}
+      />
       <nav className="breadcrumb-bar" aria-label="Breadcrumb">
         <Link href="/missions">Blind review queue</Link>
         <span aria-hidden="true">/</span>

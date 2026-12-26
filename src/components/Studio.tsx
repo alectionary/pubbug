@@ -834,7 +834,7 @@ export function Studio({
             setPasteText(excerpt);
             setShowPaste(true);
             sessionStorage.removeItem("pubbug-excerpt");
-            history.replaceState(null, "", location.pathname);
+            window.history.replaceState(window.history.state, "", location.pathname);
           }
         } catch {
           warn("Paste the result again. Browser storage is unavailable.");

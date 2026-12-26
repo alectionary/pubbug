@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { calculators, allowed, initialProof, testDefaults, type CalculatorTool } from "@/lib/tools";
 import { calculate, methods, type Proof, blank, isProofMethod, isProofOperator } from "@/lib/proof";
-import { Copy, Submit } from "./Submit";
+import { Copy } from "@/components/CopyButton";
+import { Submit } from "./Submit";
 
 export function Calculator({ slug }: { slug: string }) {
   const tool = calculators.find((t) => t.slug === slug);
@@ -42,7 +43,7 @@ function CalculatorView({ tool, slug }: { tool: CalculatorTool; slug: string }) 
     edit(false);
     say("");
     if (location.hash.startsWith("#check="))
-      history.replaceState(null, "", location.pathname);
+      window.history.replaceState(window.history.state, "", location.pathname);
   };
   const url =
     "https://pubbug.org/tools/" +
@@ -79,6 +80,28 @@ function CalculatorView({ tool, slug }: { tool: CalculatorTool; slug: string }) 
                   : p.method === "npv"
                     ? "Reported NPV"
                     : "Reported F1";
+  const verdictText = result
+    ? result.inconclusive
+      ? "Inconclusive at this sample size and precision"
+      : result.mismatch
+        ? "Discrepancy under these assumptions"
+        : "Compatible with this check"
+    : "";
+  const inputSummary = methods[p.method]
+    .slice(1)
+    .map((name, i) => `${name}: ${String(p.inputs[i] ?? "")}`)
+    .join(", ");
+  const reportedText = p.operator === "=" ? p.reported : `${p.operator} ${p.reported}`;
+  const summaryText = result
+    ? [
+        `${tool.title} (${methods[p.method][0]})`,
+        `Inputs: ${inputSummary}`,
+        `${label}: ${reportedText}`,
+        `Calculated: ${result.result} (${result.formula})`,
+        `Verdict: ${verdictText}`,
+        `Link: ${url}`,
+      ].join("\n")
+    : "";
   return (
     <section className="calculator">
       {notice && <p role="alert">{notice}</p>}
@@ -158,7 +181,7 @@ function CalculatorView({ tool, slug }: { tool: CalculatorTool; slug: string }) 
       </div>
       <small>Keep trailing zeros. They set the rounding precision.</small>
       <div
-        role="status"
+        role={error ? "alert" : "status"}
         className="output"
         data-state={
           result
@@ -167,6 +190,17 @@ function CalculatorView({ tool, slug }: { tool: CalculatorTool; slug: string }) 
               : result.mismatch
                 ? "mismatch"
                 : "consistent"
+            : error
+              ? "error"
+              : undefined
+        }
+        style={
+          error
+            ? {
+                background: "var(--red-bg)",
+                borderColor: "var(--red-line)",
+                borderLeftColor: "var(--red)",
+              }
             : undefined
         }
       >
@@ -174,13 +208,7 @@ function CalculatorView({ tool, slug }: { tool: CalculatorTool; slug: string }) 
           "Enter all inputs and the reported value to run the check."
         ) : result ? (
           <>
-            <b>
-              {result.inconclusive
-                ? "Inconclusive at this sample size and precision"
-                : result.mismatch
-                  ? "Discrepancy under these assumptions"
-                  : "Compatible with this check"}
-            </b>
+            <b>{verdictText}</b>
             <code>{result.formula}</code>
             {result.inconclusive
               ? "Result"
@@ -192,11 +220,15 @@ function CalculatorView({ tool, slug }: { tool: CalculatorTool; slug: string }) 
             · <strong>{result.result}</strong>
           </>
         ) : (
-          error
+          <>
+            <b style={{ color: "var(--red)", display: "block" }}>Check the inputs</b>
+            <span>{error}</span>
+          </>
         )}
       </div>
       <div className="actions">
         {result && <Copy key={url} label="Copy calculation link" value={url} />}
+        {result && <Copy key={`summary-${url}`} label="Copy result summary" value={summaryText} />}
         <button className="run" onClick={() => change(initialProof(tool))}>
           Reset example
         </button>

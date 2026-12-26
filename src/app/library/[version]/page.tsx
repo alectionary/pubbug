@@ -8,7 +8,13 @@ import { casesByDoi } from "@/lib/ledger";
 import { lookup, reportUrl } from "@/lib/mirror";
 import { savedChecks } from "@/lib/paper-checks";
 import { observationsFor } from "@/lib/paper-observations";
-import { buildMetadata } from "@/lib/seo";
+import {
+  SITE_URL,
+  absoluteUrl,
+  breadcrumbJsonLd,
+  buildMetadata,
+  truncateText,
+} from "@/lib/seo";
 import "../library.css";
 
 export const dynamic = "force-dynamic";
@@ -42,12 +48,13 @@ export async function generateMetadata({ params }: Props) {
   const p = await get((await params).version);
   const { matchedCases, observed, hasFindings } = paperFindings(p);
   if (!hasFindings) {
+    const suffix = p.tables.length ? "Tables and text" : "Preserved text";
+    const shortTitle = truncateText(p.title, Math.max(24, 58 - suffix.length - 3));
     return buildMetadata({
-      title:
-        p.title + (p.tables.length ? " · Tables and text" : " · Preserved text"),
+      title: `${shortTitle} · ${suffix}`,
       description:
         "Archived text of " +
-        p.title +
+        truncateText(p.title, 72) +
         " with stable paragraph links, licence evidence, and JSON.",
       path: p.url,
       ogType: "article",
@@ -56,24 +63,27 @@ export async function generateMetadata({ params }: Props) {
   }
   const titleSuffix =
     matchedCases.length > 0
-      ? `PubBug ${matchedCases.length === 1 ? "finding" : `${matchedCases.length} findings`} & preserved text`
+      ? matchedCases.length === 1
+        ? "Finding & text"
+        : `${matchedCases.length} findings & text`
       : observed
-        ? "PubBug statistical observation & preserved text"
+        ? "Statistical note & text"
         : p.tables.length
-          ? "PubBug check, tables and text"
-          : "PubBug check & preserved text";
+          ? "Check, tables & text"
+          : "Check & preserved text";
+  const shortTitle = truncateText(p.title, Math.max(24, 58 - titleSuffix.length - 3));
   const firstCase = matchedCases[0];
   const description =
     p.guide ||
     (firstCase
-      ? `PubBug finding: ${caseReading(firstCase).title}. Read the archived text of ${p.title} with stable paragraph links and evidence.`
+      ? `Finding: ${caseReading(firstCase).title}. Read the archived text of ${p.title} with stable paragraph links and evidence.`
       : observed?.notes[0]
-        ? `PubBug observation: ${observed.notes[0].text} Read the archived text of ${p.title} with stable paragraph links.`
-        : "Read the PubBug check and archived text of " +
+        ? `Observation: ${observed.notes[0].text} Read the archived text of ${p.title} with stable paragraph links.`
+        : "Read the check and archived text of " +
           p.title +
           " with stable paragraph links, licence evidence and JSON.");
   return buildMetadata({
-    title: `${p.title} · ${titleSuffix}`,
+    title: `${shortTitle} · ${titleSuffix}`,
     description,
     path: p.url,
     ogType: "article",
@@ -89,10 +99,34 @@ export default async function Page({ params }: Props) {
   const { matchedCases, observed, saved } = paperFindings(p);
   const hasPubBugRecord = Boolean(matchedCases.length > 0 || observed || p.audit);
   return <div className="pb-library">
-    <JsonLd data={{ "@context": "https://schema.org", "@type": "WebPage", name: p.title, url: p.url,
-      description: p.guide, mainEntity: { "@type": "ScholarlyArticle", headline: p.title, identifier: p.doi,
-        author: p.authors.map(name => ({ "@type": "Person", name })), license: p.license,
-        isBasedOn: p.source, sameAs: "https://doi.org/" + p.doi, isAccessibleForFree: true } }}/>
+    <JsonLd
+      data={[
+        {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          name: p.title,
+          url: absoluteUrl(p.url),
+          ...(p.guide ? { description: p.guide } : {}),
+          isPartOf: { "@id": `${SITE_URL}/#website` },
+          publisher: { "@id": `${SITE_URL}/#organization` },
+          mainEntity: {
+            "@type": "ScholarlyArticle",
+            headline: p.title,
+            identifier: p.doi,
+            author: p.authors.map(name => ({ "@type": "Person", name })),
+            license: p.license,
+            isBasedOn: p.source,
+            sameAs: "https://doi.org/" + p.doi,
+            isAccessibleForFree: true,
+          },
+        },
+        breadcrumbJsonLd([
+          { name: "PubBug", path: "/" },
+          { name: "Open paper library", path: "/library" },
+          { name: truncateText(p.title, 60), path: p.url },
+        ]),
+      ]}
+    />
     <a href="/library">← Open paper library</a>
     <h1>{p.title}</h1>
     {p.doi && <AskAboutPassage doi={p.doi}/> }

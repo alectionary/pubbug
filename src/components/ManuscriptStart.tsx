@@ -19,7 +19,7 @@ export function ManuscriptStart({ launch, openParagraph }: { launch: (input: Sta
     }}>
     <div>
       <h2>Working on a draft?</h2>
-      <p className={s.private}><LockKeyhole size={15}/> Your file stays on this device.</p>
+      <p className={s.private}><LockKeyhole size={15} aria-hidden="true"/> Check percentages, p-values and wording before you submit. Your file stays on this device.</p>
       <div className={s.actions}>
         <input hidden ref={picker} type="file" aria-label="Choose manuscript" accept=".docx,.pdf,.txt,.md,.tex,.rmd,.qmd"
           onChange={event => {
@@ -27,13 +27,13 @@ export function ManuscriptStart({ launch, openParagraph }: { launch: (input: Sta
             event.target.value = "";
             if (file) launch(file);
           }}/>
-        <button onClick={() => picker.current?.click()}><Upload size={17}/> Choose file</button>
-        <button className={s.paste} onClick={() => launch("paste")}>Paste text</button>
+        <button type="button" onClick={() => picker.current?.click()}><Upload size={17} aria-hidden="true"/> Choose file</button>
+        <button type="button" className={s.paste} onClick={() => launch("paste")}>Paste text</button>
       </div>
-      <small>Drop a Word, PDF, or text file.</small>
+      <small>Drop a Word, PDF, LaTeX, or text file.</small>
       <div className={s.links}>
-        <button onClick={() => launch("example")} aria-label="Try a sample manuscript">Try an example</button>
-        <button onClick={openParagraph}>Check a results section</button>
+        <button type="button" onClick={() => launch("example")} aria-label="Try a sample manuscript">Try an example</button>
+        <button type="button" onClick={openParagraph}>Check a results section</button>
       </div>
       {error && <p role="alert">Drop one file at a time.</p>}
     </div>

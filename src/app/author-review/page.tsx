@@ -1,11 +1,38 @@
 import AuthorReview from "./AuthorReview";
-import { buildMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  webApplicationJsonLd,
+} from "@/lib/seo";
+
+const reviewDescription =
+  "Check a private draft, test your conclusions against the evidence and track changes across revisions.";
+
 export const metadata = buildMetadata({
-  title: "PubBug Review · Review your manuscript before submission",
-  description:
-    "Check a private draft, test your conclusions against the evidence and track changes across revisions.",
+  title: "Review your manuscript before submission",
+  description: reviewDescription,
   path: "/author-review",
+  ogImage: "/api/og/page-author-review",
 });
+
 export default function Page() {
-  return <AuthorReview />;
+  return (
+    <>
+      <JsonLd
+        data={[
+          webApplicationJsonLd({
+            name: "PubBug Pre-submission Review",
+            description: reviewDescription,
+            path: "/author-review",
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Pre-submission review", path: "/author-review" },
+          ]),
+        ]}
+      />
+      <AuthorReview />
+    </>
+  );
 }

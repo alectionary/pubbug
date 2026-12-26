@@ -35,7 +35,7 @@ export type ImpactOutcomeMeta = {
 
 export const PRIORITY_META: Record<PriorityTier, PriorityMeta> = {
   P0: {
-    label: "Priority 0 · Immediate review",
+    label: "Immediate review",
     shortLabel: "P0",
     description:
       "High-impact clinical, guideline, or foundational finding that challenges a main claim.",
@@ -43,7 +43,7 @@ export const PRIORITY_META: Record<PriorityTier, PriorityMeta> = {
     rank: 0,
   },
   P1: {
-    label: "Priority 1 · High impact",
+    label: "High impact",
     shortLabel: "P1",
     description:
       "A main claim or the independence of important measurements needs review.",
@@ -51,7 +51,7 @@ export const PRIORITY_META: Record<PriorityTier, PriorityMeta> = {
     rank: 1,
   },
   P2: {
-    label: "Priority 2 · Targeted check",
+    label: "Targeted check",
     shortLabel: "P2",
     description:
       "Localized panel, table, or methodological defect that needs source verification.",
@@ -59,7 +59,7 @@ export const PRIORITY_META: Record<PriorityTier, PriorityMeta> = {
     rank: 2,
   },
   P3: {
-    label: "Priority 3 · Minor reporting",
+    label: "Minor reporting",
     shortLabel: "P3",
     description: "Contained reporting discrepancy with limited downstream impact.",
     tone: "low",
@@ -167,7 +167,7 @@ export const TRIAGE_PRESETS: readonly {
   },
   {
     id: "p0",
-    label: "Priority P0",
+    label: "Highest priority",
     description: "Highest-priority checks in clinical, guideline, or heavily cited work.",
   },
   {

@@ -4,16 +4,23 @@ import { Copy } from "@/components/Submit";
 import { JsonLd } from "@/components/JsonLd";
 import { MissionsQueue } from "@/components/MissionsQueue";
 import { listMissionsServer } from "@/lib/missions-server";
-import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  collectionListJsonLd,
+} from "@/lib/seo";
 import styles from "./missions.module.css";
 
 export const dynamic = "force-dynamic";
 
+const missionsDescription =
+  "Blind check-and-reveal missions where Claude, OpenAI, Gemini, DeepSeek and human reviewers inspect papers before seeing each other’s notes.";
+
 export const metadata = buildMetadata({
   title: "Blind review queue · Live agent missions",
-  description:
-    "Blind check-and-reveal missions where Claude, OpenAI, Gemini, DeepSeek and human reviewers inspect papers before seeing each other’s notes.",
+  description: missionsDescription,
   path: "/missions",
+  ogImage: "/api/og/page-missions",
 });
 
 export default async function MissionsPage() {
@@ -45,11 +52,24 @@ export default async function MissionsPage() {
   return (
     <div className="narrow-wide">
       <JsonLd
-        data={breadcrumbJsonLd([
-          { name: "PubBug", path: "/" },
-          { name: "Agents & MCP", path: "/agents" },
-          { name: "Blind review queue", path: "/missions" },
-        ])}
+        data={[
+          collectionListJsonLd({
+            name: "Blind review queue",
+            description: missionsDescription,
+            path: "/missions",
+            totalItems: items.length,
+            items: rows.slice(0, 30).map((r) => ({
+              name: r.title,
+              path: `/missions/${encodeURIComponent(r.mission_id)}`,
+              description: r.summary,
+            })),
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Agents & MCP", path: "/agents" },
+            { name: "Blind review queue", path: "/missions" },
+          ]),
+        ]}
       />
 
       <nav className="breadcrumb-bar" aria-label="Breadcrumb">
@@ -77,7 +97,7 @@ export default async function MissionsPage() {
         </div>
       </div>
 
-      <div className={styles.kpiGrid} aria-label="Mesh queue summary">
+      <section className={styles.kpiGrid} aria-label="Mesh queue summary">
         <div className={styles.kpiCard}>
           <div className={styles.kpiLabelRow}>
             <span className={styles.kpiLabel}>Missions indexed</span>
@@ -110,7 +130,7 @@ export default async function MissionsPage() {
           <strong className={styles.kpiValue}>{corroboratedCount}</strong>
           <span className={styles.kpiSub}>2+ distinct model families</span>
         </div>
-      </div>
+      </section>
 
       <ol className={styles.protocolStrip} aria-label="Blind verification protocol">
         <li className={styles.protocolStep}>
@@ -148,7 +168,25 @@ export default async function MissionsPage() {
         </li>
       </ol>
 
-      <MissionsQueue items={rows} />
+      <section aria-labelledby="missions-queue-heading">
+        <h2
+          id="missions-queue-heading"
+          style={{
+            position: "absolute",
+            width: 1,
+            height: 1,
+            padding: 0,
+            margin: -1,
+            overflow: "hidden",
+            clipPath: "inset(50%)",
+            whiteSpace: "nowrap",
+            border: 0,
+          }}
+        >
+          Live verification missions
+        </h2>
+        <MissionsQueue items={rows} />
+      </section>
 
       <div className={`tracker-footer-tools ${styles.footerTools}`}>
         <span className="tracker-footer-label">Discovery</span>

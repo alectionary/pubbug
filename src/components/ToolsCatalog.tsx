@@ -24,10 +24,11 @@ type Group = {
 };
 
 const categories = {
-  "Statistics & Math": ["percentage-checker", "grim-test", "p-value-checker", "f1-score-checker", "accuracy-checker", "ci-checker", "table-2x2-checker", "predictive-value-checker", "diagnostic-counts-checker", "pooled-percentage-checker", "statistical-consistency-checker", "meta-analysis-calculator", "workbench"],
+  "Statistics & Math": ["percentage-checker", "grim-test", "p-value-checker", "f1-score-checker", "accuracy-checker", "ci-checker", "table-2x2-checker", "predictive-value-checker", "diagnostic-counts-checker", "pooled-percentage-checker", "statistical-consistency-checker", "meta-analysis-calculator", "workbench", "audit"],
   "Figures & Spectra": ["duplicate-spectrum-checker", "western-blot-duplication-checker", "lab", "source-data"],
   "Data & Code": ["f1-counts-checker", "overlap-checker", "machine-learning-data-leakage-checker", "lab", "supplements", "preflight", "source-data"],
   "Clinical & Survival": ["participant-flow-checker", "kaplan-meier-calculator", "clinical-trial-registration-checker", "diagnostic-counts-checker", "predictive-value-checker"],
+  "Papers & Manuscripts": ["studio", "notebook", "preflight", "screen", "audit", "workbench", "lab"],
 };
 
 function normalize(text: string) {

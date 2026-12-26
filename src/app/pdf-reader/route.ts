@@ -8,6 +8,9 @@ export async function GET() {
     "utf8",
   );
   return new Response(script, {
-    headers: { "Content-Type": "text/javascript" },
+    headers: {
+      "Content-Type": "text/javascript; charset=utf-8",
+      "Cache-Control": "public, max-age=31536000, immutable",
+    },
   });
 }

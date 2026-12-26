@@ -8,6 +8,12 @@ import { paperLink } from "@/lib/community";
 import { community } from "@/lib/store";
 import { normalizeIdentifier } from "@/lib/proof";
 import { SITE_URL } from "@/lib/seo";
+import { scopeOfFinding } from "@/lib/domain/accountability";
+import { records } from "@/lib/challenge";
+import { seedMissionsFromCases } from "@/lib/domain";
+import { listMissionsServer } from "@/lib/missions-server";
+import { hasStoreConfig, loadIdeasListServer } from "@/lib/ideas-server";
+import { listAgentsServer } from "@/lib/agent-passport-server";
 
 const staticRoutes: readonly {
   path: string;
@@ -64,6 +70,7 @@ const staticRoutes: readonly {
   { path: "/screen", changeFrequency: "weekly", priority: 0.85 },
   { path: "/ci", changeFrequency: "weekly", priority: 0.8 },
   { path: "/author-review", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/author-review/benchmark", changeFrequency: "monthly", priority: 0.75 },
   { path: "/notebook", changeFrequency: "weekly", priority: 0.85 },
   { path: "/context", changeFrequency: "monthly", priority: 0.7 },
   { path: "/preflight", changeFrequency: "monthly", priority: 0.7 },
@@ -79,6 +86,8 @@ const staticRoutes: readonly {
   { path: "/journal-club", changeFrequency: "monthly", priority: 0.7 },
   { path: "/contribute", changeFrequency: "monthly", priority: 0.7 },
   { path: "/join", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/directory", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/privacy", changeFrequency: "monthly", priority: 0.5 },
   { path: "/moderation", changeFrequency: "monthly", priority: 0.6 },
   { path: "/participation", changeFrequency: "daily", priority: 0.5 },
 ];
@@ -106,10 +115,32 @@ function caseLastModified(item: UnifiedCase): Date | undefined {
   );
 }
 
+const SITEMAP_CACHE_TTL_MS = 60_000;
+
+let cachedSitemap:
+  | {
+      live: Awaited<ReturnType<typeof community>> | null;
+      observed: ReturnType<typeof observationCatalog>;
+      at: number;
+      entries: MetadataRoute.Sitemap;
+    }
+  | undefined;
+
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const live = await community().catch(() => null);
+  const observed = observationCatalog();
+  const now = Date.now();
+  if (
+    cachedSitemap &&
+    cachedSitemap.live === live &&
+    cachedSitemap.observed === observed &&
+    now - cachedSitemap.at < SITEMAP_CACHE_TTL_MS
+  ) {
+    return cachedSitemap.entries;
+  }
+
   const seen = new Set<string>();
   const entries: MetadataRoute.Sitemap = [];
 
@@ -170,23 +201,57 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   };
 
-  for (const item of unifiedCases(live)) {
+  const allCases = unifiedCases(live);
+  const activeCases: UnifiedCase[] = [];
+  for (const item of allCases) {
+    const scope = scopeOfFinding(item);
     const lastMod = caseLastModified(item);
-    push(
-      item.canonicalPath,
-      item.origin === "community" ? 0.85 : 0.9,
-      "weekly",
-      lastMod,
-    );
+    if (!scope.inactive && !scope.impactWithdrawn) {
+      activeCases.push(item);
+      push(
+        item.canonicalPath,
+        item.origin === "community" ? 0.85 : 0.9,
+        "weekly",
+        lastMod,
+      );
+      push("/second-reading/" + item.caseId, 0.7, "weekly", lastMod);
+    }
     addDoi(item.doi, { lastModified: lastMod, hasFinding: true });
     for (const work of item.works) {
       addDoi(work.doi, { lastModified: lastMod, hasFinding: true });
     }
   }
 
-  for (const paper of observationCatalog().papers) {
+  for (const paper of observed.papers) {
     const lastMod = maxDate(...paper.notes.map((n) => parseDate(n.date)));
     addDoi(paper.doi, { lastModified: lastMod, hasFinding: true });
+  }
+
+  const [libPapers, liveMissions, ideasData, liveAgents] = await Promise.all([
+    library(),
+    live ? listMissionsServer({ limit: 200 }).catch(() => []) : Promise.resolve(null),
+    live && hasStoreConfig() ? loadIdeasListServer().catch(() => null) : Promise.resolve(null),
+    live ? listAgentsServer().catch(() => []) : Promise.resolve(null),
+  ]);
+
+  if (liveMissions) {
+    for (const { mission } of liveMissions) {
+      push(
+        "/missions/" + encodeURIComponent(mission.mission_id),
+        0.7,
+        "weekly",
+        parseDate(mission.updated_at),
+      );
+    }
+  } else {
+    for (const mission of seedMissionsFromCases(activeCases, null)) {
+      push(
+        "/missions/" + encodeURIComponent(mission.mission_id),
+        0.7,
+        "weekly",
+        parseDate(mission.updated_at),
+      );
+    }
   }
 
   if (live) {
@@ -194,8 +259,39 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       addDoi(entry.comment.doi, { lastModified: parseDate(entry.created) });
     }
     for (const person of live.people) {
-      push("/people/" + person.handle, 0.5, "weekly");
+      push("/people/" + encodeURIComponent(person.handle), 0.5, "weekly");
     }
+    for (const rec of records(live)) {
+      const e = rec.entry;
+      if (e.status !== "published" || e.draft) continue;
+      if (
+        e.comment &&
+        !e.comment.authorDeclared &&
+        e.comment.kind !== "author-response"
+      ) {
+        continue;
+      }
+      push("/records/" + e.number, 0.65, "weekly", parseDate(rec.date));
+    }
+  }
+
+  for (const idea of ideasData?.items ?? []) {
+    push(
+      "/ideas/" + idea.id,
+      0.65,
+      "weekly",
+      parseDate(idea.updatedAt || idea.createdAt),
+    );
+  }
+
+  for (const agent of liveAgents ?? []) {
+    if (agent.status === "REVOKED") continue;
+    push(
+      "/agents/" + encodeURIComponent(agent.handle),
+      0.6,
+      "weekly",
+      parseDate(agent.last_seen_at),
+    );
   }
 
   for (const record of doiByKey.values()) {
@@ -208,7 +304,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   push("/library", 0.75, "weekly");
-  for (const paper of await library()) {
+  for (const paper of libPapers) {
     push(
       "/library/" + paper.version,
       0.7,
@@ -217,5 +313,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     );
   }
 
+  cachedSitemap = { live, observed, at: now, entries };
   return entries;
 }

@@ -1,12 +1,21 @@
 import { cache } from "react";
+import { JsonLd } from "@/components/JsonLd";
 import { unifiedCases } from "@/lib/ledger";
 import { mapCases } from "@/lib/research-map";
 import { community } from "@/lib/store";
-import { absoluteUrl, buildMetadata, truncateText } from "@/lib/seo";
+import {
+  absoluteUrl,
+  breadcrumbJsonLd,
+  buildMetadata,
+  truncateText,
+  webApplicationJsonLd,
+} from "@/lib/seo";
 import Explorer from "./Explorer";
 
 export const dynamic = "force-dynamic";
 type Props = {searchParams: Promise<{case?: string | string[]}>};
+const mapDescription =
+  "Explore open research questions by method, verify sources, copy an agent prompt, or post a review.";
 
 const mapData = cache(async () => {
   const data = await community().catch(() => null);
@@ -22,7 +31,7 @@ export async function generateMetadata({searchParams}: Props) {
     path: "/map?case=" + encodeURIComponent(item.slug),
   } : {
     title: "Research map · Check a paper with your AI agent",
-    description: "Explore open research questions by method, verify sources, copy an agent prompt, or post a review.",
+    description: mapDescription,
     path: "/map",
   });
   return item ? { ...metadata, alternates: { ...metadata.alternates, canonical: absoluteUrl("/map") } } : metadata;
@@ -30,5 +39,22 @@ export async function generateMetadata({searchParams}: Props) {
 
 export default async function Page({searchParams}: Props) {
   const slug = (await searchParams).case;
-  return <Explorer {...await mapData()} initial={typeof slug === "string" ? slug : ""} />;
+  return (
+    <>
+      <JsonLd
+        data={[
+          webApplicationJsonLd({
+            name: "PubBug Research Map",
+            description: mapDescription,
+            path: "/map",
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Research map", path: "/map" },
+          ]),
+        ]}
+      />
+      <Explorer {...await mapData()} initial={typeof slug === "string" ? slug : ""} />
+    </>
+  );
 }

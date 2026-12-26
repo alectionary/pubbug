@@ -1,4 +1,6 @@
 import { FlaggedPapers } from "@/components/FlaggedPapers";
+import { JsonLd } from "@/components/JsonLd";
+import { paperLink } from "@/lib/community";
 import { flaggedPapers } from "@/lib/flagged-papers";
 import { ScanIndexExplorer } from "@/components/ScanIndexExplorer";
 import { isScanSuiteId, type ScanSuiteId } from "@/lib/domain/scan-registry";
@@ -9,15 +11,22 @@ import {
   type ScanCurrencyFilter,
   type ScanSortMode,
 } from "@/lib/scan-index";
-import { buildMetadata } from "@/lib/seo";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  collectionListJsonLd,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
+const scansDescription =
+  "Find papers that passed specific checks or raised a flag. See what PubBug checked and read the evidence behind each finding.";
+
 export const metadata = buildMetadata({
   title: "Scanned papers",
-  description:
-    "Find papers that passed specific checks or raised a flag. See what PubBug checked and read the evidence behind each finding.",
+  description: scansDescription,
   path: "/scans",
+  ogImage: "/api/og/page-scans",
 });
 
 const VALID_CURRENCIES = new Set<ScanCurrencyFilter>(["all", "latest", "outdated", "multi"]);
@@ -40,7 +49,35 @@ export default async function ScansPage({
   const params = await searchParams;
   const q = String(params.q || "").trim().slice(0, 240);
   if (params.result === "flagged") {
-    return <FlaggedPapers papers={flaggedPapers()} initialQuery={q} initialTopic={String(params.topic || "")} initialPriority={String(params.priority || "")} />;
+    const flagged = flaggedPapers();
+    return (
+      <>
+        <JsonLd
+          data={[
+            collectionListJsonLd({
+              name: "Scanned papers · Flagged",
+              description: scansDescription,
+              path: "/scans",
+              totalItems: flagged.length,
+              items: flagged.slice(0, 30).map((paper) => ({
+                name: paper.title,
+                path: paperLink(paper.doi),
+              })),
+            }),
+            breadcrumbJsonLd([
+              { name: "PubBug", path: "/" },
+              { name: "Scanned papers", path: "/scans" },
+            ]),
+          ]}
+        />
+        <FlaggedPapers
+          papers={flagged}
+          initialQuery={q}
+          initialTopic={String(params.topic || "")}
+          initialPriority={String(params.priority || "")}
+        />
+      </>
+    );
   }
   const rawSuite = String(params.suite || "").trim();
   const suite: ScanSuiteId | "" = rawSuite && isScanSuiteId(rawSuite) ? rawSuite : "";
@@ -55,14 +92,34 @@ export default async function ScansPage({
   const initialResult = searchScanIndex({ q, suite, currency, sort, page, limit: 20 });
 
   return (
-    <ScanIndexExplorer
-      stats={stats}
-      runs={runs}
-      initialResult={initialResult}
-      initialQuery={q}
-      initialSuite={suite}
-      initialCurrency={currency}
-      initialSort={sort}
-    />
+    <>
+      <JsonLd
+        data={[
+          collectionListJsonLd({
+            name: "Scanned papers",
+            description: scansDescription,
+            path: "/scans",
+            totalItems: stats.totalPapers,
+            items: initialResult.papers.map((paper) => ({
+              name: paper.title,
+              path: paperLink(paper.doi || paper.paperKey),
+            })),
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Scanned papers", path: "/scans" },
+          ]),
+        ]}
+      />
+      <ScanIndexExplorer
+        stats={stats}
+        runs={runs}
+        initialResult={initialResult}
+        initialQuery={q}
+        initialSuite={suite}
+        initialCurrency={currency}
+        initialSort={sort}
+      />
+    </>
   );
 }

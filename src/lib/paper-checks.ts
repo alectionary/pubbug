@@ -19,22 +19,71 @@ export type CheckedPaper = {
   matches: Pick<CalculationMatch, "label" | "quote" | "reason">[];
 };
 
-export const paperChecks: CheckedPaper[] = readFileSync(join(process.cwd(), "data/paper-checks.jsonl"), "utf8")
-  .trim().split("\n").map(line => JSON.parse(line));
-
-function keys(row: {doi?: string | null | undefined; pmid?: string | null | undefined; pmcid?: string | null | undefined}) {
-  return [row.doi?.toLowerCase(), row.pmid && "pmid:" + row.pmid, row.pmcid?.toLowerCase()].filter((id): id is string => Boolean(id));
+function keys(row: {
+  doi?: string | null | undefined;
+  pmid?: string | null | undefined;
+  pmcid?: string | null | undefined;
+}) {
+  return [row.doi?.toLowerCase(), row.pmid && "pmid:" + row.pmid, row.pmcid?.toLowerCase()].filter(
+    (id): id is string => Boolean(id),
+  );
 }
 
-const index = new Map(paperChecks.flatMap(row => keys(row).map(id => [id, row] as const)));
+const lazyChecks: CheckedPaper[] = [];
+let checksLoaded = false;
+let cachedIndex: Map<string, CheckedPaper> | undefined;
+
+export function loadPaperChecks(): CheckedPaper[] {
+  if (!checksLoaded) {
+    const rows = readFileSync(join(process.cwd(), "data/paper-checks.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as CheckedPaper);
+    lazyChecks.push(...rows);
+    checksLoaded = true;
+  }
+  return lazyChecks;
+}
+
+function loadPaperCheckIndex(): Map<string, CheckedPaper> {
+  if (!cachedIndex) {
+    cachedIndex = new Map(
+      loadPaperChecks().flatMap((row) => keys(row).map((id) => [id, row] as const)),
+    );
+  }
+  return cachedIndex;
+}
+
+export const paperChecks: CheckedPaper[] = new Proxy(lazyChecks, {
+  get(target, prop) {
+    loadPaperChecks();
+    const value: unknown = Reflect.get(target, prop, target);
+    return typeof value === "function"
+      ? (value as (...args: unknown[]) => unknown).bind(target)
+      : value;
+  },
+  has(target, prop) {
+    loadPaperChecks();
+    return Reflect.has(target, prop);
+  },
+  ownKeys(target) {
+    loadPaperChecks();
+    return Reflect.ownKeys(target);
+  },
+  getOwnPropertyDescriptor(target, prop) {
+    loadPaperChecks();
+    return Reflect.getOwnPropertyDescriptor(target, prop);
+  },
+});
 
 export function savedChecks(identifier: string) {
-  return index.get((searchIdentifier(identifier) || identifier).toLowerCase());
+  return loadPaperCheckIndex().get((searchIdentifier(identifier) || identifier).toLowerCase());
 }
 
 export function visibleChecks(cases: UnifiedCase[]) {
-  const exclude = new Set(cases.flatMap(item => [item, ...item.works].flatMap(keys)));
-  return paperChecks.filter(row => !keys(row).some(id => exclude.has(id)));
+  const exclude = new Set(cases.flatMap((item) => [item, ...item.works].flatMap(keys)));
+  return loadPaperChecks().filter((row) => !keys(row).some((id) => exclude.has(id)));
 }
 
 export function paperKey(row: CheckedPaper) {
@@ -42,16 +91,26 @@ export function paperKey(row: CheckedPaper) {
 }
 
 export function original(row: CheckedPaper) {
-  return row.pmid ? "https://pubmed.ncbi.nlm.nih.gov/" + row.pmid + "/"
+  return row.pmid
+    ? "https://pubmed.ncbi.nlm.nih.gov/" + row.pmid + "/"
     : "https://pmc.ncbi.nlm.nih.gov/articles/" + row.pmcid + "/";
 }
 
 export function screened(row: CheckedPaper) {
   if (row.source === "sample") return [];
-  return ["Reported statistics in the text", ...(row.tables ? [
-    "Clinical comparisons", "Subgroup totals", "Model performance", "Correlation matrices",
-    "Regression estimates", "Repeated rows and table arithmetic",
-  ] : [])];
+  return [
+    "Reported statistics in the text",
+    ...(row.tables
+      ? [
+          "Clinical comparisons",
+          "Subgroup totals",
+          "Model performance",
+          "Correlation matrices",
+          "Regression estimates",
+          "Repeated rows and table arithmetic",
+        ]
+      : []),
+  ];
 }
 
 export const tasks = {
@@ -69,11 +128,11 @@ export const tasks = {
 export function outstanding(row: CheckedPaper) {
   const result: (keyof typeof tasks)[] = [];
   if (row.notice) result.push("notice");
-  const labels = row.matches.map(m => m.label);
+  const labels = row.matches.map((m) => m.label);
   if (!labels.length) result.push("numbers");
-  if (labels.some(label => /percentage/i.test(label))) result.push("groups");
+  if (labels.some((label) => /percentage/i.test(label))) result.push("groups");
   if (labels.includes("Confidence interval bound")) result.push("intervals");
-  if (labels.some(label => /test|mean|correlation/i.test(label))) result.push("tests");
+  if (labels.some((label) => /test|mean|correlation/i.test(label))) result.push("tests");
   if (row.source === "sample") result.push("full");
   else if (!row.tables) result.push("tables");
   result.push("figures", "data");
@@ -83,10 +142,12 @@ export function outstanding(row: CheckedPaper) {
 export function selectChecks(rows: CheckedPaper[], query: string, task: string) {
   const id = searchIdentifier(query)?.toLowerCase();
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  return rows.filter(row => {
-    if (task && !outstanding(row).some(key => key === task)) return false;
+  return rows.filter((row) => {
+    if (task && !outstanding(row).some((key) => key === task)) return false;
     if (id) return keys(row).includes(id);
-    const text = [row.title, row.journal, row.year, ...keys(row), ...row.matches.map(m => m.label)].join(" ").toLowerCase();
-    return terms.every(term => text.includes(term));
+    const text = [row.title, row.journal, row.year, ...keys(row), ...row.matches.map((m) => m.label)]
+      .join(" ")
+      .toLowerCase();
+    return terms.every((term) => text.includes(term));
   });
 }

@@ -56,6 +56,7 @@ export function ScanIndexExplorer({
   const [page, setPage] = useState(initialResult.page);
   const [result, setResult] = useState<ScanSearchResult>(initialResult);
   const [busy, setBusy] = useState(false);
+  const [fetchError, setFetchError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(false);
@@ -72,6 +73,7 @@ export function ScanIndexExplorer({
       const ctrl = new AbortController();
       abortRef.current = ctrl;
       setBusy(true);
+      setFetchError("");
       const params = new URLSearchParams();
       if (nextQ.trim()) params.set("q", nextQ.trim());
       if (nextSuite) params.set("suite", nextSuite);
@@ -87,7 +89,10 @@ export function ScanIndexExplorer({
 
       try {
         const res = await fetch("/api/scans?" + params.toString(), { signal: ctrl.signal });
-        if (!res.ok) return;
+        if (!res.ok) {
+          setFetchError("Could not update scan results. Try again.");
+          return;
+        }
         const data = (await res.json()) as ApiResponse;
         setResult({
           total: data.total,
@@ -98,6 +103,9 @@ export function ScanIndexExplorer({
           papers: data.papers,
         });
       } catch {
+        if (!ctrl.signal.aborted) {
+          setFetchError("Could not reach PubBug to update scan results. Check your connection and try again.");
+        }
       } finally {
         if (!ctrl.signal.aborted) setBusy(false);
       }
@@ -257,6 +265,19 @@ export function ScanIndexExplorer({
           <a href="#rulesets">How the checks work</a> · <a href="/passed">Abstract checks</a>
         </span>
       </div>
+
+      {fetchError && (
+        <div className="notice" role="alert" style={{ marginBottom: 14 }}>
+          <span>{fetchError}</span>{" "}
+          <button
+            type="button"
+            className="run"
+            onClick={() => void runFetch(query, suite, currency, sort, page)}
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className={s.results} data-busy={busy}>
         {result.papers.length > 0 ? (
