@@ -30,6 +30,17 @@ function account(post: Post) {
   return post.anonymous ? "" : post.handle.trim().toLowerCase();
 }
 
+export function readerHeading(body: string) {
+  const text = body.trim();
+  if (text.length <= 125 && !text.includes("\n")) return text;
+  const sentences = new Intl.Segmenter("en", { granularity: "sentence" });
+  for (const { segment } of sentences.segment(text)) {
+    const line = segment.trim();
+    if (line.length <= 125 && /[?？؟]$/u.test(line) && !/https?:\/\//iu.test(line)) return line;
+  }
+  return "";
+}
+
 function question(post: Post) {
   const { body, replyTo } = post.comment;
   return !replyTo && !isAuthor(post) && /[?？؟]/u.test(body.replace(/https?:\/\/\S+/gi, ""));

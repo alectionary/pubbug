@@ -4,7 +4,7 @@ import { QuestionWatch } from "@/components/QuestionWatch";
 import { records } from "@/lib/challenge";
 import { paperLink, type Entry } from "@/lib/community";
 import {
-  conversationKind, postedAt, readerConversations, type Conversation,
+  conversationKind, postedAt, readerConversations, readerHeading, type Conversation,
 } from "@/lib/domain/conversations";
 import { caseReading } from "@/lib/domain/case-reading";
 import { isAuthor, sourceHost } from "@/lib/domain/discussion";
@@ -68,7 +68,7 @@ function Thread({ thread }: { thread: Conversation }) {
   const record = "/records/" + first.number;
   return <article className={styles.item}>
     <div className={styles.byline}><strong>{label}</strong><Byline post={first}/></div>
-    <h2><a href={record}>{truncateText(body, 245)}</a></h2>
+    <h2><a href={record}>{readerHeading(body) || truncateText(body, 165)}</a></h2>
     <p className={styles.paper}>
       {location && location !== "Paper" && <b>{location} · </b>}
       <a href={paperLink(doi)}>{meta?.paperTitle || doi}</a>
