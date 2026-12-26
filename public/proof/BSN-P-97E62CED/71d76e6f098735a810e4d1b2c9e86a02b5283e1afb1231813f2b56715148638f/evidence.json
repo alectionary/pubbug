@@ -1,0 +1,255 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-25T23:54:28.203Z",
+  "imageComparison": {
+    "labels": [
+      "1D · P16 (Young vs Old mice)",
+      "3C · P16 (miR-29a young mice)"
+    ],
+    "size": [
+      1200,
+      100
+    ],
+    "views": [
+      [
+        0,
+        0,
+        600,
+        100
+      ],
+      [
+        600,
+        0,
+        600,
+        100
+      ]
+    ],
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4012934.1/PMC4012934.1.pdf#page=4",
+    "caption": "From pages 4 and 6 of the PMC Open Access PDF, showing P16 from the repeated six-strip Western blot panel aligned across Figure 1D and Figure 3C.",
+    "resized": true
+  },
+  "findings": [
+    {
+      "title": "Figure 3C repeats the entire six-strip Figure 1D blot panel, including its Y O Y O age labels",
+      "location": "Figures 1D and 3C",
+      "printLabel": "First image",
+      "published": "1D · Young vs Old muscle (p85, B-Myb, p53, P16, RB, GAPDH)",
+      "required": "3C · 4-month-old mouse TA muscle (miR-ctrl vs miR-29a)",
+      "checkLabel": "Second image",
+      "delta": "All 6 strips repeated",
+      "explanation": "Figure 1D compares hind-limb muscle lysates from young and old mice across six proteins (p85, B-Myb, p53, P16, RB and GAPDH), with four lanes labeled Y, O, Y and O. Figure 3C describes a separate experiment in which 4-month-old normal mice received mmu-miR-ctrl in the left tibialis anterior muscle and mmu-miR-29a in the right muscle.\n\nInstead of blots from the injected 4-month-old mice, Figure 3C prints the exact Figure 1D six-strip composite scaled uniformly by about 6%, preserving every band shape, dust speck on the p85 strip, molecular weight label and even the Y O Y O lane text underneath. Fitting shift and scale on the left half alone produced held-out right-half grayscale matches from 0.9789 to 0.9985 across all six strips, with fine-detail scores of 0.9693 for GAPDH, 0.9446 for P16, 0.9161 for p85 and 0.9045 for p53.\n\nBy contrast, comparing the exact same six proteins between Figure 1D and the genuinely separate six-blot panel in Supplement 5 produced fine-detail scores between minus 0.2153 and 0.5351, with shifted scores exceeding unshifted scores on RB and GAPDH. Because the Figure 3C bar graph reports different fold-changes from Figure 1D and the Y O Y O labels were left intact, the pattern is consistent with an unswapped composite graphic during figure assembly. Publishing the original 2014 miR-29a mouse blots would supply the missing primary images for Figure 3C."
+    }
+  ],
+  "context": {
+    "about": "The authors investigated how microRNA-29 drives age-related muscle loss by tracking six senescence and cell-cycle proteins (p85, B-Myb, p53, P16, RB and GAPDH) in aged rodents and in young mice injected with a miR-29a mimic.",
+    "whatWeChecked": "All six four-lane Western blot strips in Figure 1D against Figure 3C (36 pairs) plus six same-protein negative controls in Supplement 5 inside the PMC Open Access PDF. Each strip was aligned on the left half alone and scored on the untouched right half.",
+    "whatStillStands": "As published, Figure 3C does not display primary Western blot images from the 4-month-old mouse miR-29a injection experiment. The quantification bar graph printed beside Figure 3C reports distinct fold-changes from Figure 1D, and the remaining figures checked (Figures 1A to 1C, 2, 3D, 3E, 4, 5 and Supplements 1, 3, 4 and 5, including a distinct six-protein blot in Supplement 5) showed no image duplications."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/hu-2014-aging-muscle-blot-duplication/",
+  "verdict": "Image duplication",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Zhaoyong Hu, Janet D. Klein, William E. Mitch, Liping Zhang, Ivan Martinez, Xiaonan H. Wang",
+    "shortCitation": "Hu et al. (2014)",
+    "title": "MicroRNA-29 induces cellular senescence in aging muscle through multiple signaling pathways",
+    "journal": "Aging (Albany NY)",
+    "year": 2014,
+    "publishedDate": "2014-03-12",
+    "doi": "10.18632/aging.100643",
+    "pmid": "24659628",
+    "pmcid": "PMC4012934",
+    "citations": 154,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-25",
+    "sampleDesign": "Figures 1D, 3C and Supplement 5",
+    "software": "PyMuPDF, NumPy and SciPy",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4012934/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "8db57eef7fba7b774e795f0c506156a3645b056de58110c8806d3d752fe497d7",
+    "sourceXmlBytes": 136479
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-25T23:54:28.203Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 131,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 154,
+      "isRetracted": false,
+      "id": "https://openalex.org/W1531910831"
+    }
+  },
+  "record": "On 25 December 2026 web searches and PubPeer API lookups for the DOI, title and PMID returned no PubPeer threads. Crossref listed no linked correction and OpenAlex did not flag a retraction. These checks can miss earlier reports. The images do not establish intent.",
+  "references": [
+    [
+      "PMC Open Access PDF, page 4",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC4012934.1/PMC4012934.1.pdf#page=4"
+    ],
+    [
+      "PMC Open Access PDF, page 6",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC4012934.1/PMC4012934.1.pdf#page=6"
+    ],
+    [
+      "PMC Open Access PDF, page 16",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC4012934.1/PMC4012934.1.pdf#page=16"
+    ],
+    [
+      "Article",
+      "https://doi.org/10.18632/aging.100643"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/24659628/"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC4012934.1.pdf": "7fe28d8debf7d7d708f0940ddb385c22f31315181dc8cc703f4b205df784abd9",
+    "source.jpg": "57443369192c54d01d74b773cc4dcddf2e2bfe3e8e2150e34cb118d1ecc6073c",
+    "reproduce.py": "8c10d4851f179f37c462a0e96efb64e69b011ea1ce52f6f83e2347d7bf67e61e",
+    "comparison.mp4": "0f5c84158ef1fc7390b19bbc08612f0066dd70407be9d8abb4f831c5be9dbbec",
+    "square.mp4": "9e1c0c06407241605e9832cd280cab5a4dfcef338a03429e71b3a9a5956aed2e",
+    "comparison.jpg": "d0fe2491514fdc31e7a99ac581f6e5ef328492f49ab1a13fd033c7025b234bf2"
+  },
+  "tldr": {
+    "summary": "Figure 1D prints six Western blot strips comparing young and old mouse muscle, with lanes labeled Y O Y O. Figure 3C describes a separate experiment injecting miR-29a into 4-month-old mice, yet prints the exact same six-blot panel and Y O Y O labels scaled 6% wider.",
+    "metrics": [
+      {
+        "value": "6 of 6",
+        "label": "Protein strips repeated in Fig. 3C"
+      },
+      {
+        "value": "0.9985",
+        "label": "Held-out P16 grayscale match"
+      },
+      {
+        "value": "0.9693",
+        "label": "Held-out GAPDH fine-detail match"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Where to check the PMC Open Access PDF",
+    "columns": [
+      "Panel",
+      "PDF page",
+      "Experiment and printed labels"
+    ],
+    "rows": [
+      [
+        "Figure 1D",
+        "4",
+        "Young vs old mouse muscle; 6 strips labeled Y O Y O"
+      ],
+      [
+        "Figure 3C",
+        "6",
+        "4-month-old mice injected with miR-ctrl vs miR-29a; prints same 6 strips labeled Y O Y O"
+      ],
+      [
+        "Supplement 5 (control)",
+        "16",
+        "Cultured muscle progenitor cells; distinct 6-protein blot panel"
+      ]
+    ],
+    "note": "In the embedded 300 DPI PDF figure tiles, Figure 3C scales the entire six-strip Figure 1D blot block uniformly by about 6% in width while retaining identical band contours, dust specks and Y O Y O lane labels."
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "How closely do the held-out right halves match?",
+      "description": "Every strip pair was aligned using only the left half, then evaluated on the untouched right half. A score of 1 means exact agreement in pixel pattern.",
+      "columns": [
+        "Panels",
+        "Grayscale",
+        "Fine detail",
+        "Horizontal differences"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "1D P16 and 3C P16",
+            "0.9985",
+            "0.9446",
+            "0.8950"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "1D GAPDH and 3C GAPDH",
+            "0.9978",
+            "0.9693",
+            "0.9718"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "1D p85 and 3C p85",
+            "0.9951",
+            "0.9161",
+            "0.8907"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "1D p53 and 3C p53",
+            "0.9953",
+            "0.9045",
+            "0.8606"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "1D RB and 3C RB",
+            "0.9960",
+            "0.8888",
+            "0.7427"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "1D B-Myb and 3C B-Myb",
+            "0.9789",
+            "0.7853",
+            "0.7315"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "1D P16 and Supplement 5 P16 (control)",
+            "0.4814",
+            "-0.0685",
+            "0.0876"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "1D p53 and Supplement 5 p53 (control)",
+            "0.2941",
+            "-0.2153",
+            "0.1195"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = {'1D P16 / 3C P16': (0.9985, 0.9446, 0.8950), '1D GAPDH / 3C GAPDH': (0.9978, 0.9693, 0.9718), '1D p85 / 3C p85': (0.9951, 0.9161, 0.8907), '1D p53 / 3C p53': (0.9953, 0.9045, 0.8606), '1D RB / 3C RB': (0.9960, 0.8888, 0.7427), '1D B-Myb / 3C B-Myb': (0.9789, 0.7853, 0.7315), '1D P16 / Supp 5 P16': (0.4814, -0.0685, 0.0876)}\nfor pair, vals in sorted(scores.items(), key=lambda item: -item[1][1]):\n    print(pair, vals)",
+  "pythonVerificationStdout": "1D GAPDH / 3C GAPDH (0.9978, 0.9693, 0.9718)\n1D P16 / 3C P16 (0.9985, 0.9446, 0.895)\n1D p85 / 3C p85 (0.9951, 0.9161, 0.8907)\n1D p53 / 3C p53 (0.9953, 0.9045, 0.8606)\n1D RB / 3C RB (0.996, 0.8888, 0.7427)\n1D B-Myb / 3C B-Myb (0.9789, 0.7853, 0.7315)\n1D P16 / Supp 5 P16 (0.4814, -0.0685, 0.0876)"
+}

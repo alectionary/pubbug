@@ -189,171 +189,19 @@
     }
   ],
   "summary": {
-    "totalCases": 210,
-    "paperCases": 143,
-    "softwareCases": 67,
-    "byEpistemicClass": {
-      "mathematical-contradiction": 22,
-      "artifact-anomaly": 120,
-      "software-defect": 67,
-      "documented-record": 1
-    },
-    "byPriorityTier": {
-      "P0": 96,
-      "P1": 90,
-      "P2": 16,
-      "P3": 8
-    },
-    "byImpactTier": {
-      "high": 25,
-      "major": 52,
-      "bounded": 66
-    },
-    "coreOverturnCount": 48,
-    "stamped": 143,
-    "revisionNotarized": 143,
-    "ogApproved": 140,
-    "waybackArchived": 69,
-    "pubbugSynced": 143,
-    "editorialPassed": 143,
-    "magazineGrade": 77,
-    "proofStandardComplete": 20,
-    "xEligibleCount": 127,
-    "calibrationsCount": 12,
-    "unstampedSlugs": [],
-    "driftedStampSlugs": [],
-    "unapprovedOgSlugs": [
-      "virani-2021-aha-years-of-life-lost",
-      "watson-2021-treg-lactic-acid-seahorse-duplication",
-      "zhang-2023-catalyst-curves"
-    ],
-    "unsyncedPubbugSlugs": [],
-    "editorialBlockerSlugs": [],
-    "proofIncompleteSlugs": [
-      "aggarwal-2021-dl-medical-imaging",
-      "al-omari-2025-colon-image-duplication",
-      "anilkumar-2020-tio2-fe2o3-cv-scaling",
-      "armstead-2009-hippocampus-image-duplication",
-      "atanasov-2021-fuel-cell-hfr-mirror-formula",
-      "ayoub-2026-clinical-llm-source-data",
-      "bahn-2023-cdk4-e2f3-muscle-source-data",
-      "bai-2021-double-atom-oer-exafs-duplication",
-      "barba-bon-2022-nature-boron-carrier-pyrene-shift",
-      "besarab-1998-dialysis-targets",
-      "boyd-2026-troponin-t-crrt",
-      "chen-2019-nasicon-air-stable-xrd-clone",
-      "choi-2022-solar-hydrogen-three-figure-scaling",
-      "cui-2025-nature-synthesis-chiral-photocatalyst-scaling",
-      "dixon-2026-decentralised-hiv-care",
-      "falsey-2021-azd1222-icu",
-      "fan-2023-co-hsac-rrde-potential-shift",
-      "fan-2024-seawater-splitting-raman-duplication",
-      "feng-2024-lacu-xps-shift",
-      "gao-2025-nature-energy-sargent-raman-scaling",
-      "giamarellos-bourboulis-2020-bcg-interim",
-      "gold-2024-smartdelay",
-      "haimovich-2020-qcsi-covid-triage",
-      "han-2023-nise2-sulfur-raman-duplication",
-      "han-2023-nitrate-ammonia-xrd-splice",
-      "he-2021-pt-surface-strain-cv-scaling",
-      "he-2022-nature-materials-cage-xrd-348k-clone",
-      "herrera-perez-2019-medical-reversals",
-      "hong-2024-aqueous-battery-operando-ftir-scaling",
-      "hu-2024-electrolyzer-hfr-voltage-formula",
-      "huang-2021-oer-isotope-effect-scaling",
-      "imai-2008-lung-image-overlap",
-      "jiang-2020-pancreatic-cell-images",
-      "joglar-2024-acc-aha-afib-charge-af",
-      "jolley-2014-vaccine-conspiracy-mediation",
-      "khubchandani-2021-vaccine-hesitancy",
-      "kim-2024-oect-giwaxs-linear-scaling",
-      "kim-2025-lis-battery-operando-xrd-scaling",
-      "kim-2025-nature-materials-ecl-neuron-scaling",
-      "lazarus-2021-vaccine-acceptance",
-      "lee-2024-fuel-cell-joule-inflation",
-      "li-2022-lipid-histograms",
-      "li-2024-upconversion-nanoparticle-scaling",
-      "li-2025-transgenerational-hormesis-source-data",
-      "liu-2022-metal-transfer-raman-cu-pt-clone",
-      "liu-2024-bivo4-esr-lsv-scaling",
-      "long-2023-nanocrystal-uvvis-aliquot-scaling",
-      "lu-2023-ru-electrolyzer-durability-clone",
-      "luo-2025-pil13-rice-drought-source-data",
-      "lv-2024-organic-waveguide-pl-affine-shift",
-      "ma-2023-zeolite-pt-xrd-scalar-shift",
-      "mangiarotti-2023-max-planck-vesicle-frap-duplication",
-      "maschalidi-2022-slc7a11-efferocytosis-duplication",
-      "maurya-2023-ppef-topoisomerase-source-data",
-      "mitchell-2016-bjpsych-phq9-phq2",
-      "mo-2025-piezo1-image-duplication",
-      "mochizuki-2007-jikei-heart",
-      "mukherjee-2024-trf2-il1r1-source-data",
-      "nam-2019-stoddart-mirkin-mof-xps-xrd-clone",
-      "nguyen-2021-iapp-amyloid-spectra-source-data",
-      "ohara-2026-enteroscopy-sedation",
-      "ortel-2020-d-dimer-baseline",
-      "patel-2011-rocket-af-bleeding",
-      "petris-2020-rgo-afm-topography-duplication",
-      "pfeffer-2009-treat-coronary-count",
-      "poise-2008-surgery-beta-blockers",
-      "qiao-2021-anode-free-battery-gaussian-raman-maps",
-      "reddin-2026-immediate-orthostatic-hypotension",
-      "reinhart-rogoff-2010-debt-growth",
-      "rocchi-2022-mouse-fmri-brain-region-duplication",
-      "rofes-2014-eat10-vvst-dysphagia",
-      "rossi-2018-soccer-injury-ml",
-      "ruddox-2017-atrial-fibrillation",
-      "ryu-2023-nature-energy-cathode-li1s-xps-scaling",
-      "saeed-2022-ethical-leadership-cohort-ring",
-      "shangguan-2022-gold-co2-drifts-shift",
-      "shehabi-2009-delirium",
-      "shi-2022-znin2s4-raman-shift",
-      "shi-2025-nature-pd-xps-ga2o3-niox-clone",
-      "shu-2012-insurance-mileage",
-      "simental-mendia-2008-tyg-index",
-      "singh-2020-crt-registry",
-      "su-2025-taf1-kctd9-image-duplication",
-      "tayyebi-2024-perovskite-ammonia-day3-scaling",
-      "van-gelder-2024-apixaban-kidney",
-      "varma-2021-covid-age-distress",
-      "virani-2021-aha-years-of-life-lost",
-      "vlaar-2008-clot-aspiration",
-      "wang-2019-catalyst-spectra",
-      "wang-2019-gut-dlre-liver-fibrosis",
-      "wang-2021-interfacial-water-raman-sculpting",
-      "wang-2025-bivo4-xps-depth-scaling",
-      "watson-2021-treg-lactic-acid-seahorse-duplication",
-      "wei-2023-ai-language-instruction",
-      "williams-2019-cephalopod-pigment-ph-duplication",
-      "wu-2023-carbon-electrocatalyst-spectra",
-      "xin-2023-hydrovoltaic-scalar-scaling",
-      "xiong-2020-risk-factor-review",
-      "xu-2020-colorectal-rescue",
-      "xu-2020-ornl-pd-hefo-used-xrd-scaling",
-      "xu-2022-cancer-pdt-abda-scalar-scaling",
-      "xu-2022-hip-fracture-delirium-rct",
-      "xue-2024-pt-fuel-cell-joule-inflation",
-      "yang-2019-membrane-diffraction",
-      "yang-2022-artificial-antioxidase-uvvis-scaling",
-      "yang-2024-crop-rotation-soil-carbon-source-data",
-      "yang-2024-mecp2-quiescence-source-data",
-      "yang-2024-mir802-adipose-source-data",
-      "yeh-2022-doppler-image-duplication",
-      "yu-2022-lithium-pouch-cell-replicate-duplication",
-      "zeng-2023-fenc-cross-paper-fuel-cell-duplication",
-      "zeng-2024-mn-nitride-fuel-cell-joule-law",
-      "zeng-2025-ferroelectric-capacitor-fatigue-source-data",
-      "zhang-2019-raman-tags-scaled-replicates",
-      "zhang-2021-sgb-sah-brain-injury-rct",
-      "zhang-2022-pancreatic-migration",
-      "zhang-2023-catalyst-curves",
-      "zhang-2023-ni-carbon-nitride-raman",
-      "zhou-2023-boruta-diabetes-ml",
-      "zhou-2023-hydrogel-ftir-paam-vh5-shift",
-      "zhou-2025-micelle-sirna-source-data",
-      "zhu-2019-perovskite-stern-volmer-geometric-scaling",
-      "zhu-2025-oral-cancer-image-duplication"
-    ]
+    "totalCases": 205,
+    "paperCases": 187,
+    "softwareCases": 18,
+    "p0Cases": 57,
+    "p1Cases": 119,
+    "p2Cases": 29,
+    "p3Cases": 0,
+    "withOpenScript": 205,
+    "withExactCoordinates": 201,
+    "withStamps": 0,
+    "revisedCases": 82,
+    "unstampedCases": 205,
+    "driftedRevisionStamps": 0
   },
   "cases": [
     {
@@ -484,7 +332,7 @@
       },
       "investigationPacket": {
         "question": "Does the supplement list how many studies contributed to the accuracy pool versus the sensitivity and specificity pools?",
-        "location": "Table 1 · Retinal fundus photography · Age-related macular degeneration",
+        "location": "Table 1 \u00b7 Retinal fundus photography \u00b7 Age-related macular degeneration",
         "whatStillStands": "An unbounded interval calculation can produce these limits. This check alone does not invalidate the underlying studies or their estimates.",
         "sourceArtifacts": [
           {
@@ -591,8 +439,8 @@
           "kind": "figure_image",
           "url": "https://journal.waocp.org/article_91826_f52a3ffe8a21e9cbfd8ee0b35603a2d8.pdf#page=4",
           "labels": [
-            "3B · PD-1, AAT alone",
-            "4B · PD-L1, untreated"
+            "3B \u00b7 PD-1, AAT alone",
+            "4B \u00b7 PD-L1, untreated"
           ],
           "locations": [
             "Figures 3B and 4B"
@@ -1139,7 +987,7 @@
       },
       "investigationPacket": {
         "question": "Were the voltammograms at each scan rate measured separately or derived from a reference scan?",
-        "location": "Fig. 12d · 20/30/40/50 mV/s",
+        "location": "Fig. 12d \u00b7 20/30/40/50 mV/s",
         "whatStillStands": "These coordinates describe the drawing. They do not establish the number or precision of the original measurements.",
         "sourceArtifacts": [
           {
@@ -1251,11 +1099,11 @@
           "kind": "figure_image",
           "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2719676/#F5",
           "labels": [
-            "A · Sham",
-            "I · H/I + U 0126"
+            "A \u00b7 Sham",
+            "I \u00b7 H/I + U 0126"
           ],
           "locations": [
-            "Figure 5 · Author manuscript"
+            "Figure 5 \u00b7 Author manuscript"
           ]
         },
         {
@@ -1298,7 +1146,7 @@
               "artifactName": "source.xml",
               "artifactSha256": "8addc6490f9ce15a768cc081dae261c4b847cd8e01be35db00cd5e1d687cdcd3",
               "artifactType": "image",
-              "location": "Figure 5 · Author manuscript",
+              "location": "Figure 5 \u00b7 Author manuscript",
               "sheet": null,
               "cellRange": null,
               "tableRef": null,
@@ -1344,7 +1192,7 @@
       },
       "investigationPacket": {
         "question": "Do the sham and treated hippocampus panels in the author manuscript share a group of cells?",
-        "location": "Figure 5 · Author manuscript",
+        "location": "Figure 5 \u00b7 Author manuscript",
         "whatStillStands": "The overlap prevents a visual comparison of two independent samples in that part of the figure. It cannot tell us which group the image belongs to or whether any measurements would change.",
         "sourceArtifacts": [
           {
@@ -1449,7 +1297,7 @@
       "epistemicClass": "artifact-anomaly",
       "auditKind": "data-reanalysis",
       "headline": "Eleven resistance curves closely track voltage across 129,822 readings",
-      "summary": "Separate straight lines fit the eleven traces with R² from 0.99931 to approximately 1. The slopes vary across traces.",
+      "summary": "Separate straight lines fit the eleven traces with R\u00b2 from 0.99931 to approximately 1. The slopes vary across traces.",
       "claimRevisionHash": "833425c675be8585e8bc4bf6ab38287c0c3de880d353d960a4a9301ef32fe8bb",
       "revised": true,
       "revisionNote": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. We withdraw the inference that someone generated resistance from voltage. The largest fitted residual slightly exceeds 0.000010.",
@@ -1551,7 +1399,7 @@
       },
       "investigationPacket": {
         "question": "Are the HFR traces independent measurements or values derived from the voltage curves?",
-        "location": "Figs. 5a–5d · 11 HFR durability curves",
+        "location": "Figs. 5a\u20135d \u00b7 11 HFR durability curves",
         "whatStillStands": "The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
         "sourceArtifacts": [
           {
@@ -2229,7 +2077,7 @@
       },
       "investigationPacket": {
         "question": "Do the acquisition details explain why the two-hour and three-hour EXAFS scans share readings?",
-        "location": "Fig. 2c · Operando Fe K-edge EXAFS (2 h vs 3 h)",
+        "location": "Fig. 2c \u00b7 Operando Fe K-edge EXAFS (2 h vs 3 h)",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -2427,7 +2275,7 @@
       },
       "investigationPacket": {
         "question": "Were sensitivity, specificity and balanced accuracy in Table 2 evaluated on different sets or thresholds?",
-        "location": "Table 2 · External validation · Carcinogenicity",
+        "location": "Table 2 \u00b7 External validation \u00b7 Carcinogenicity",
         "whatStillStands": "The mean identity applies when the measures use the same predictions and weights. Different aggregation or a table error could account for the differences.",
         "sourceArtifacts": [
           {
@@ -2617,7 +2465,7 @@
       },
       "investigationPacket": {
         "question": "Were all three metrics calculated from the same external set at one decision threshold?",
-        "location": "Table 2 · External validation · NIS",
+        "location": "Table 2 \u00b7 External validation \u00b7 NIS",
         "whatStillStands": "Different averaging methods or evaluation subsets could explain some differences. Fold-level counts would allow a direct check.",
         "sourceArtifacts": [
           {
@@ -2814,7 +2662,7 @@
       },
       "investigationPacket": {
         "question": "Was the acetylcholine control shifted for display relative to the vecuronium trace?",
-        "location": "Fig. 2f · Vecuronium vs Acetylcholine control",
+        "location": "Fig. 2f \u00b7 Vecuronium vs Acetylcholine control",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -3222,7 +3070,7 @@
       },
       "investigationPacket": {
         "question": "Does the paper document missing observations that would justify using 13 for this row?",
-        "location": "Table 1 · CVVHD column · Chronic kidney disease (CKD)",
+        "location": "Table 1 \u00b7 CVVHD column \u00b7 Chronic kidney disease (CKD)",
         "whatStillStands": "The protocol describes a daily volume and an hourly clearance. The underlying calculations would show where the conversion took place.",
         "sourceArtifacts": [
           {
@@ -3414,7 +3262,7 @@
       },
       "investigationPacket": {
         "question": "Do the underlying diffraction data support treating the fresh and three-month scans as separate measurements?",
-        "location": "Fig. 3a · Fresh vs 3-month NFPP-E PXRD",
+        "location": "Fig. 3a \u00b7 Fresh vs 3-month NFPP-E PXRD",
         "whatStillStands": "These coordinates describe the drawing. They do not establish the number or precision of the original measurements.",
         "sourceArtifacts": [
           {
@@ -3614,7 +3462,7 @@
           "present": true,
           "outcome": "untestable-without-raw-data",
           "counterfactualSummary": "Two entries include long descending sequences of digits. The pattern does not tell us who entered the values or whether a shorter entry represents a missing donor. Matching wells to donor records would test that premise.",
-          "whatStillStands": "The useful comparison is donor by donor. Link each IL-6 and IL-8 value to its assay reading, apply the recorded dilution and check which values enter the treatment averages. That would establish whether the unusual digits matter to the study’s result.",
+          "whatStillStands": "The useful comparison is donor by donor. Link each IL-6 and IL-8 value to its assay reading, apply the recorded dilution and check which values enter the treatment averages. That would establish whether the unusual digits matter to the study\u2019s result.",
           "scriptTested": true
         },
         "clusterCheck": {
@@ -3864,7 +3712,7 @@
       },
       "investigationPacket": {
         "question": "Does one calibration procedure explain the scaling across the three optical comparisons?",
-        "location": "Supplementary Figures 2, 13 and 23 · optical comparisons",
+        "location": "Supplementary Figures 2, 13 and 23 \u00b7 optical comparisons",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -3961,7 +3809,7 @@
       "summary": "The Figure 3c sheet labels column X as RMCI and column Y as AMCI. Multiplying X by 1.2 and subtracting 0.012 predicts Y within 0.000011.",
       "claimRevisionHash": "8613cf0a09d53312ac7ce5cb9367c60e39fc8e33ed0e608311a6030c3976655b",
       "revised": true,
-      "revisionNote": "We reversed the column labels in our enquiry. X3 says RMCI and Y3 says AMCI. In rows 4 to 486, Y is within 0.000011 of 1.2 times X minus 0.012. Our Figure 2f tolerance was too tight. The maximum difference for P versus (N − 0.019155) / 0.99 is about 0.00001071.",
+      "revisionNote": "We reversed the column labels in our enquiry. X3 says RMCI and Y3 says AMCI. In rows 4 to 486, Y is within 0.000011 of 1.2 times X minus 0.012. Our Figure 2f tolerance was too tight. The maximum difference for P versus (N \u2212 0.019155) / 0.99 is about 0.00001071.",
       "grandfathered": true,
       "evidenceBlocks": [
         {
@@ -4430,7 +4278,7 @@
           "formulas": [
             "Dublin, 14% of 379",
             "Galway, 55% of 132",
-            "Negative entries labelled r²"
+            "Negative entries labelled r\u00b2"
           ],
           "hasStdlibReproducer": true
         }
@@ -4513,7 +4361,7 @@
       },
       "investigationPacket": {
         "question": "Do the hospital denominators and correlation labels support the travel-time comparison?",
-        "location": "Results and Tables 1 and 2 · travel times and correlations",
+        "location": "Results and Tables 1 and 2 \u00b7 travel times and correlations",
         "whatStillStands": "The calculation assumes that the site percentages use everyone at each site. A different denominator or a reporting error could explain the discrepancy.",
         "sourceArtifacts": [
           {
@@ -4932,7 +4780,7 @@
       },
       "investigationPacket": {
         "question": "Do the potential reference conventions explain the matching currents under different voltage labels?",
-        "location": "Fig. 2d · Co HSACs RRDE polarization curves",
+        "location": "Fig. 2d \u00b7 Co HSACs RRDE polarization curves",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -5133,7 +4981,7 @@
       },
       "investigationPacket": {
         "question": "Does the Raman acquisition protocol distinguish the 1.7 V and 1.8 V spectra after display offsets?",
-        "location": "Fig. 3a · Operando Raman (1.7 V vs 1.8 V)",
+        "location": "Fig. 3a \u00b7 Operando Raman (1.7 V vs 1.8 V)",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -5332,7 +5180,7 @@
       },
       "investigationPacket": {
         "question": "Does the paper explain the offsets in Figure 1G and the matching values in Figure 2G?",
-        "location": "Figures 1G and 2G · energy and intensity readings",
+        "location": "Figures 1G and 2G \u00b7 energy and intensity readings",
         "whatStillStands": "The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
         "sourceArtifacts": [
           {
@@ -5773,8 +5621,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Can the methods explain the alignment of the Raman spectra at −0.1 V and 0.3 V?",
-        "location": "Fig. 3b · Operando Raman (−0.1 V vs 0.3 V)",
+        "question": "Can the methods explain the alignment of the Raman spectra at \u22120.1 V and 0.3 V?",
+        "location": "Fig. 3b \u00b7 Operando Raman (\u22120.1 V vs 0.3 V)",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -6653,8 +6501,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Does the note on Youden’s index imply a common threshold, or were the estimates averaged across resamples?",
-        "location": "Table 3 · Independent validation · qCSI",
+        "question": "Does the note on Youden\u2019s index imply a common threshold, or were the estimates averaged across resamples?",
+        "location": "Table 3 \u00b7 Independent validation \u00b7 qCSI",
         "whatStillStands": "At one threshold in one sample, accuracy is a prevalence-weighted average. Bootstrap samples can have different prevalences. The reported means alone cannot identify the cause. The bootstrap predictions and threshold choices would resolve it.",
         "sourceArtifacts": [
           {
@@ -6851,7 +6699,7 @@
       },
       "investigationPacket": {
         "question": "What evidence distinguishes the Raman measurements at 2.472 V and 2.592 V beyond a plotting offset?",
-        "location": "Fig. 2k · Operando Raman (2.472 V vs 2.592 V)",
+        "location": "Fig. 2k \u00b7 Operando Raman (2.472 V vs 2.592 V)",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -6965,7 +6813,7 @@
           "kind": "executable_math",
           "formulas": [
             "Identical Prefix Below 30.00 deg (Rows 4-1003)",
-            "From 30.00° through 80.00° (rows 1004–6004)"
+            "From 30.00\u00b0 through 80.00\u00b0 (rows 1004\u20136004)"
           ],
           "hasStdlibReproducer": true
         }
@@ -7057,8 +6905,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Does the diffraction protocol explain why agreement between scans changes at 30°?",
-        "location": "Fig. 4d · In situ XRD (0 V vs −0.1 V at 30.00°)",
+        "question": "Does the diffraction protocol explain why agreement between scans changes at 30\u00b0?",
+        "location": "Fig. 4d \u00b7 In situ XRD (0 V vs \u22120.1 V at 30.00\u00b0)",
         "whatStillStands": "The comparison alone cannot establish intent or a change to the paper's conclusions.",
         "sourceArtifacts": [
           {
@@ -7258,7 +7106,7 @@
       },
       "investigationPacket": {
         "question": "Could electrode area or another normalization explain the scaling of the methanol oxidation curves?",
-        "location": "Figs. 4a–4b · Pt methanol oxidation CVs",
+        "location": "Figs. 4a\u20134b \u00b7 Pt methanol oxidation CVs",
         "whatStillStands": "The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
         "sourceArtifacts": [
           {
@@ -7457,7 +7305,7 @@
       },
       "investigationPacket": {
         "question": "Does the workbook document separate diffraction scans at 338 K and 348 K?",
-        "location": "Supplementary Fig. 37 · Variable-temp PXRD (338 K vs 348 K)",
+        "location": "Supplementary Fig. 37 \u00b7 Variable-temp PXRD (338 K vs 348 K)",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -7878,7 +7726,7 @@
       },
       "investigationPacket": {
         "question": "Does the FTIR processing method explain the relationship between slices 4 and 7?",
-        "location": "Fig. 3c · Operando FTIR (Slice 4 vs Slice 7)",
+        "location": "Fig. 3c \u00b7 Operando FTIR (Slice 4 vs Slice 7)",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -8074,7 +7922,7 @@
       },
       "investigationPacket": {
         "question": "Can instrument resolution or data processing explain the discrete resistance residuals in Figure 5a?",
-        "location": "Figure 5a · resistance runs in C–D and K–L",
+        "location": "Figure 5a \u00b7 resistance runs in C\u2013D and K\u2013L",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -8283,7 +8131,7 @@
       },
       "investigationPacket": {
         "question": "Does the isotope comparison account for the 1.10 scale factor in the source data?",
-        "location": "Supplementary Fig. 23b · Na2Mn3O7 KIE LSV",
+        "location": "Supplementary Fig. 23b \u00b7 Na2Mn3O7 KIE LSV",
         "whatStillStands": "The comparison alone cannot establish intent or a change to the paper's conclusions.",
         "sourceArtifacts": [
           {
@@ -8485,7 +8333,7 @@
       },
       "investigationPacket": {
         "question": "Do the two control photographs in Figures 1F and 2E show separate areas of lung tissue?",
-        "location": "Figure 1F, WT BM → WT, and Figure 2E, TRAF6 MC-WT",
+        "location": "Figure 1F, WT BM \u2192 WT, and Figure 2E, TRAF6 MC-WT",
         "whatStillStands": "The overlap means readers cannot count these areas as two separate views of lung injury. Both panels show controls. The authors may have used one illustration for both, or a mix-up may have occurred when assembling the figures. The original slides and specimen labels could settle that question. The images alone tell us neither why this happened nor whether any numerical result would change.",
         "sourceArtifacts": [
           {
@@ -8949,7 +8797,7 @@
       },
       "investigationPacket": {
         "question": "Was a corrigendum issued for Table 6 in Circulation or the co-published JACC version?",
-        "location": "Table 6 · CHARGE-AF score · Diabetes row",
+        "location": "Table 6 \u00b7 CHARGE-AF score \u00b7 Diabetes row",
         "whatStillStands": "This check concerns the published tables. It does not show which calculator or model a clinician used.",
         "sourceArtifacts": [
           {
@@ -9399,7 +9247,7 @@
       },
       "investigationPacket": {
         "question": "Can you reconcile the part-time counts with the employment column totals and the printed percentages?",
-        "location": "Table 1 · Current employment status · Part-time",
+        "location": "Table 1 \u00b7 Current employment status \u00b7 Part-time",
         "whatStillStands": "The overall survey split across all 1,878 respondents still adds up. The errors occur in specific demographic subgroup rows and three reported model estimates, with no evidence of intent.",
         "sourceArtifacts": [
           {
@@ -9601,7 +9449,7 @@
       },
       "investigationPacket": {
         "question": "Does the GIWAXS normalization preserve independent information about each electron-beam dose?",
-        "location": "Figs. 3a–3b · E-beam dose GIWAXS profiles",
+        "location": "Figs. 3a\u20133b \u00b7 E-beam dose GIWAXS profiles",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -9800,7 +9648,7 @@
       },
       "investigationPacket": {
         "question": "Do the diffraction worksheets for Figures 3b and 3e document a shared reference scan?",
-        "location": "Figures 3b and 3e · diffraction scans",
+        "location": "Figures 3b and 3e \u00b7 diffraction scans",
         "whatStillStands": "The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
         "sourceArtifacts": [
           {
@@ -10000,7 +9848,7 @@
       },
       "investigationPacket": {
         "question": "Could a documented brightness calibration explain the relationship between the two neuron traces?",
-        "location": "Fig. 5i · Neuron 1 ECL brightness trace",
+        "location": "Fig. 5i \u00b7 Neuron 1 ECL brightness trace",
         "whatStillStands": "The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
         "sourceArtifacts": [
           {
@@ -10219,7 +10067,7 @@
       },
       "investigationPacket": {
         "question": "Does the multivariable regression or a published correction explain why the reported odds ratio reverses the direction of the printed counts?",
-        "location": "Table 2 · Mortality per million · High vs. low (general vaccine question)",
+        "location": "Table 2 \u00b7 Mortality per million \u00b7 High vs. low (general vaccine question)",
         "whatStillStands": "The headline 71.5% overall acceptance rate and the association between trust and acceptance reproduce exactly. The reversal affects the high-versus-low country mortality comparison in Table 2.",
         "sourceArtifacts": [
           {
@@ -10350,15 +10198,15 @@
           "url": null,
           "sheet": null,
           "locations": [
-            "Figures 4c, 6a and 6b, current density above 0.05 A/cm²"
+            "Figures 4c, 6a and 6b, current density above 0.05 A/cm\u00b2"
           ]
         },
         {
           "kind": "executable_math",
           "formulas": [
             "Figures 4c and 6a, 20 values each",
-            "Figure 6b at 200 °C, 16 values",
-            "Figure 6b at 250 °C, 18 values"
+            "Figure 6b at 200 \u00b0C, 16 values",
+            "Figure 6b at 250 \u00b0C, 18 values"
           ],
           "hasStdlibReproducer": true
         }
@@ -10395,7 +10243,7 @@
               "artifactName": "41560_2024_1536_MOESM5_ESM.xlsx",
               "artifactSha256": "57115b06a0b067b19240145a27181fcb53241062369eb5efd49496cb8df134ee",
               "artifactType": "jats-xml",
-              "location": "Figures 4c, 6a and 6b, current density above 0.05 A/cm²",
+              "location": "Figures 4c, 6a and 6b, current density above 0.05 A/cm\u00b2",
               "sheet": null,
               "cellRange": null,
               "tableRef": null,
@@ -10441,7 +10289,7 @@
       },
       "investigationPacket": {
         "question": "Do the power-density curves use the same electrode area and units as the current and voltage readings?",
-        "location": "Figs. 4c, 6a, 6b · SAN-CeHP-PBI power density",
+        "location": "Figs. 4c, 6a, 6b \u00b7 SAN-CeHP-PBI power density",
         "whatStillStands": "The comparison assumes a common area and matched sampling. The calculation does not identify which column accounts for the difference.",
         "sourceArtifacts": [
           {
@@ -10665,7 +10513,7 @@
       },
       "investigationPacket": {
         "question": "Were the loaded and empty nanoparticle size distributions measured independently?",
-        "location": "Supplementary Fig. 9b · Loaded vs empty LNP bins",
+        "location": "Supplementary Fig. 9b \u00b7 Loaded vs empty LNP bins",
         "whatStillStands": "This is an unresolved source-data duplication. The file cannot establish whether the same observations were intentionally reused. The caption identifies separate Cy5 panels for estimating payload. This check does not challenge those estimates.",
         "sourceArtifacts": [
           {
@@ -10875,7 +10723,7 @@
       },
       "investigationPacket": {
         "question": "Can the sample identifiers resolve the shared thermal-analysis values for BDA-HBPs and HDA-HBPs?",
-        "location": "Supplementary Figs. 6b–6c · BDA-HBPs vs HDA-HBPs TGA/DTG",
+        "location": "Supplementary Figs. 6b\u20136c \u00b7 BDA-HBPs vs HDA-HBPs TGA/DTG",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -11086,7 +10934,7 @@
       },
       "investigationPacket": {
         "question": "Does the emission measurement protocol explain the intensity ratios across particle sizes?",
-        "location": "Fig. 6b · Upconversion spectra (2.5, 4.5, 9.5 nm)",
+        "location": "Fig. 6b \u00b7 Upconversion spectra (2.5, 4.5, 9.5 nm)",
         "whatStillStands": "The workbook shows close scaling. The acquisition and processing records would help explain why the three shapes agree so closely.",
         "sourceArtifacts": [
           {
@@ -11283,7 +11131,7 @@
       },
       "investigationPacket": {
         "question": "Do the two papers document a shared tensile test or distinct samples for these curves?",
-        "location": "Fig. 1b (2025) vs Fig. 1d (2023) · Tensile load-displacement",
+        "location": "Fig. 1b (2025) vs Fig. 1d (2023) \u00b7 Tensile load-displacement",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -11976,7 +11824,7 @@
       },
       "investigationPacket": {
         "question": "Does the paper explain how the graphene Raman spectra on copper and platinum were processed?",
-        "location": "Supplementary Fig. 8b · Graphene Raman (Cu vs Pt)",
+        "location": "Supplementary Fig. 8b \u00b7 Graphene Raman (Cu vs Pt)",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -12389,7 +12237,7 @@
       },
       "investigationPacket": {
         "question": "Do the source files distinguish the one-minute and two-minute aliquots from rescaled spectra?",
-        "location": "Supplementary Fig. S8 · UV-Vis kinetic aliquots",
+        "location": "Supplementary Fig. S8 \u00b7 UV-Vis kinetic aliquots",
         "whatStillStands": "The comparison alone cannot establish intent or a change to the paper's conclusions.",
         "sourceArtifacts": [
           {
@@ -12584,8 +12432,8 @@
         }
       },
       "investigationPacket": {
-        "question": "What evidence distinguishes the durability measurements at 1,000 and 2,000 mA/cm²?",
-        "location": "Fig. 6e · 100 h AEMWE durability (1,000 vs 2,000 mA/cm²)",
+        "question": "What evidence distinguishes the durability measurements at 1,000 and 2,000 mA/cm\u00b2?",
+        "location": "Fig. 6e \u00b7 100 h AEMWE durability (1,000 vs 2,000 mA/cm\u00b2)",
         "whatStillStands": "The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
         "sourceArtifacts": [
           {
@@ -13029,7 +12877,7 @@
       },
       "investigationPacket": {
         "question": "Does the optical measurement method explain the link between positions 4 and 5?",
-        "location": "Supplementary Fig. 29b · Position 4 vs Position 5 PL",
+        "location": "Supplementary Fig. 29b \u00b7 Position 4 vs Position 5 PL",
         "whatStillStands": "The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
         "sourceArtifacts": [
           {
@@ -13126,7 +12974,7 @@
       "summary": "Multiplying one intensity series by 1.0206 and shifting the angles by 0.01 degrees nearly reproduces the other series.",
       "claimRevisionHash": "29c10668d239f1b7e76b30c1d4cd5f45ace40b7551dc31c67ae68c04405cfc1c",
       "revised": true,
-      "revisionNote": "On sheet 1a, compare F with 1.0206 times H and E with G plus 0.01 degrees. Across 2,251 rows, the largest absolute differences in the stored decimal values are 2.0206 × 10⁻¹⁰ and 6 × 10⁻¹⁵ degrees. Our earlier description of exact equality was too strong. We now distinguish exact matches from agreement after rounding. We also report the result of moving one series down by one row.",
+      "revisionNote": "On sheet 1a, compare F with 1.0206 times H and E with G plus 0.01 degrees. Across 2,251 rows, the largest absolute differences in the stored decimal values are 2.0206 \u00d7 10\u207b\u00b9\u2070 and 6 \u00d7 10\u207b\u00b9\u2075 degrees. Our earlier description of exact equality was too strong. We now distinguish exact matches from agreement after rounding. We also report the result of moving one series down by one row.",
       "grandfathered": true,
       "evidenceBlocks": [
         {
@@ -13226,7 +13074,7 @@
       },
       "investigationPacket": {
         "question": "Were the six-hour and twelve-hour diffraction scans shifted or scaled for display?",
-        "location": "Fig. 1a · Zeolite Pt-A-6h vs Pt-A-12h PXRD",
+        "location": "Fig. 1a \u00b7 Zeolite Pt-A-6h vs Pt-A-12h PXRD",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -13420,7 +13268,7 @@
       },
       "investigationPacket": {
         "question": "Were the recovery curves for vesicles 02 and 04 normalized to a shared measurement?",
-        "location": "Fig. 7d · Vesicle 02 vs Vesicle 04 Wetted FRAP",
+        "location": "Fig. 7d \u00b7 Vesicle 02 vs Vesicle 04 Wetted FRAP",
         "whatStillStands": "The comparison alone cannot establish intent or a change to the paper's conclusions.",
         "sourceArtifacts": [
           {
@@ -13628,7 +13476,7 @@
       },
       "investigationPacket": {
         "question": "Does the figure documentation identify which controls were shared across the efferocytosis experiments?",
-        "location": "Fig. 1h & Extended Data Fig. 6b · Efferocytosis traces",
+        "location": "Fig. 1h & Extended Data Fig. 6b \u00b7 Efferocytosis traces",
         "whatStillStands": "The files cannot establish which wells the researchers measured, how the matches arose or which values went into the published analysis. Resolving those questions would require the original imaging exports, well assignments and analysis files. The matches alone do not establish intent or change the study conclusions.",
         "sourceArtifacts": [
           {
@@ -14139,8 +13987,8 @@
           "kind": "figure_image",
           "url": "https://link.springer.com/content/pdf/10.1186/s12964-025-02289-7.pdf#page=10",
           "labels": [
-            "Figure 3 · PDF page 10",
-            "Figure 4 · PDF page 12"
+            "Figure 3 \u00b7 PDF page 10",
+            "Figure 4 \u00b7 PDF page 12"
           ],
           "locations": [
             "Figures 3 and 4"
@@ -14406,7 +14254,7 @@
               "artifactName": "https://www.jikei.ac.jp/news/pdf/jhs.pdf",
               "artifactSha256": "a2b15322566c2fa522012412533a0ea749d4966efdb14f1bb5dff26471339e2c",
               "artifactType": "jats-xml",
-              "location": "University final report, PDF page 13, dataset ④",
+              "location": "University final report, PDF page 13, dataset \u2463",
               "sheet": null,
               "cellRange": null,
               "tableRef": null,
@@ -14482,7 +14330,7 @@
       },
       "investigationPacket": {
         "question": "Does the university reanalysis change the interpretation of the reported event rates?",
-        "location": "University final report, PDF page 13, dataset ④",
+        "location": "University final report, PDF page 13, dataset \u2463",
         "whatStillStands": "This case is an already-established retraction backed by university records and official findings. Bunsen summarizes the arithmetic behind the public record rather than claiming a new discovery.",
         "sourceArtifacts": [
           {
@@ -14697,7 +14545,7 @@
           "present": true,
           "outcome": "untestable-without-raw-data",
           "counterfactualSummary": "85.2% in eleven sheets and 49.7% in nine comparison sheets. The contrast depends on the selected digits and the precision retained. It cannot identify a device or a person.",
-          "whatStillStands": "The reported significance of Figure 3G also depends on the analysis. The reanalysis gives 0.125 against the paper’s 0.016. The sample assignments and the test used for the figure would help resolve that difference independently of the digit pattern.",
+          "whatStillStands": "The reported significance of Figure 3G also depends on the analysis. The reanalysis gives 0.125 against the paper\u2019s 0.016. The sample assignments and the test used for the figure would help resolve that difference independently of the digit pattern.",
           "scriptTested": false
         },
         "clusterCheck": {
@@ -14994,7 +14842,7 @@
       },
       "investigationPacket": {
         "question": "Does the paper document a display shift between the pristine and fully charged diffraction patterns?",
-        "location": "Fig. 5a · Pristine vs 1st fully charged PXRD",
+        "location": "Fig. 5a \u00b7 Pristine vs 1st fully charged PXRD",
         "whatStillStands": "The comparison alone cannot establish intent or a change to the paper's conclusions.",
         "sourceArtifacts": [
           {
@@ -15392,7 +15240,7 @@
       },
       "investigationPacket": {
         "question": "Do the methods describe a different denominator or weighting for the comfort scores?",
-        "location": "Results · comfort scores 0–1",
+        "location": "Results \u00b7 comfort scores 0\u20131",
         "whatStillStands": "The percentage needs clarification. It does not resolve the comparative effectiveness of the procedures.",
         "sourceArtifacts": [
           {
@@ -15610,7 +15458,7 @@
       },
       "investigationPacket": {
         "question": "Which baseline risk gives the reported absolute difference?",
-        "location": "Recommendations 15–17",
+        "location": "Recommendations 15\u201317",
         "whatStillStands": "The PROLONG trial counts (15 of 120 off treatment versus 1 of 103 resuming treatment) are unaffected, and ASH's broader conditional recommendations are not overturned by this table check.",
         "sourceArtifacts": [
           {
@@ -15945,7 +15793,7 @@
       "epistemicClass": "artifact-anomaly",
       "auditKind": "data-reanalysis",
       "headline": "Surface details align in two microscopy panels labelled as different films",
-      "summary": "Figures 7a and 9a show similar surface detail under different film labels. The images show 5 µm axes. Table 3 describes 20 µm squares.",
+      "summary": "Figures 7a and 9a show similar surface detail under different film labels. The images show 5 \u00b5m axes. Table 3 describes 20 \u00b5m squares.",
       "claimRevisionHash": "788ffe3b3b5443c8c97cdcc9b397a042961a44734cda2f151f4fb9ff03eb3b76",
       "revised": true,
       "revisionNote": "Our comparison measures similarity between rendered panels. Correlation below one cannot establish identical raw scans. We overstated what a visual match can show. Residual differences remain. The rendered axes and Table 3 describe different scan sizes. We withdraw the claim that the two roughness statistics conflict. We replaced the earlier RGB and feature counts with a reproducible grayscale check across all six panels.",
@@ -16047,7 +15895,7 @@
       },
       "investigationPacket": {
         "question": "Do Figures 7a and 9a display the same 3D AFM topography for two different composite films?",
-        "location": "Figs. 7a & 9a · 3D AFM topography",
+        "location": "Figs. 7a & 9a \u00b7 3D AFM topography",
         "whatStillStands": "The comparison alone cannot establish intent or a change to the paper's conclusions.",
         "sourceArtifacts": [
           {
@@ -16861,8 +16709,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Do the supplementary models or raw counts show whether 2.24 or 0.88–1.53 belongs to another row?",
-        "location": "Table 2 · Cardiovascular disease · Immediate orthostatic hypotension",
+        "question": "Do the supplementary models or raw counts show whether 2.24 or 0.88\u20131.53 belongs to another row?",
+        "location": "Table 2 \u00b7 Cardiovascular disease \u00b7 Immediate orthostatic hypotension",
         "whatStillStands": "The fitted model output would show which figures belong together. This discrepancy cannot resolve the subgroup result.",
         "sourceArtifacts": [
           {
@@ -17327,7 +17175,7 @@
       },
       "investigationPacket": {
         "question": "Which electrode-pair comparisons in Figure 5f can the source worksheet support?",
-        "location": "Fig. 5f · Slow-band PLV modulation",
+        "location": "Fig. 5f \u00b7 Slow-band PLV modulation",
         "whatStillStands": "The brain scans come from a separate analysis. This check concerns the electrical evidence for why the scans changed. An export error or a different recording setup could explain the mismatch.",
         "sourceArtifacts": [
           {
@@ -17519,7 +17367,7 @@
       },
       "investigationPacket": {
         "question": "Does the Methods section state that predictive values in Table 2 were standardized to a 50% prevalence?",
-        "location": "Table 2 · EAT-10 ≥ 3 · Oropharyngeal dysphagia (n = 131, VFS prevalence 87.0%)",
+        "location": "Table 2 \u00b7 EAT-10 \u2265 3 \u00b7 Oropharyngeal dysphagia (n = 131, VFS prevalence 87.0%)",
         "whatStillStands": "The authors discuss target populations with different prevalence. Readers need to know which prevalence underlies each estimate. The calculation does not change the measured sensitivity or specificity.",
         "sourceArtifacts": [
           {
@@ -17709,7 +17557,7 @@
       },
       "investigationPacket": {
         "question": "Were F1, precision and recall averaged over the same runs with the same weights and class definition?",
-        "location": "Table 2 · Random forest (RF) · Injury class (I)",
+        "location": "Table 2 \u00b7 Random forest (RF) \u00b7 Injury class (I)",
         "whatStillStands": "The harmonic mean of mean precision and recall bounds mean F1 from above under common weights. The result does not identify the cause of the discrepancy.",
         "sourceArtifacts": [
           {
@@ -18146,7 +17994,7 @@
       },
       "investigationPacket": {
         "question": "Could the reported Li 1s normalization account for the scale factor between the XPS spectra?",
-        "location": "Fig. 2c · Li 1s XPS spectra",
+        "location": "Fig. 2c \u00b7 Li 1s XPS spectra",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -18338,7 +18186,7 @@
       },
       "investigationPacket": {
         "question": "Can the gender coding and analysis sample reconcile Tables 1 and 4?",
-        "location": "Table 1 vs Table 4 · Gender (N=307)",
+        "location": "Table 1 vs Table 4 \u00b7 Gender (N=307)",
         "whatStillStands": "A common table template, coding choices or a transcription error could help explain the overlap. The tables alone cannot identify its origin.",
         "sourceArtifacts": [
           {
@@ -18536,7 +18384,7 @@
       },
       "investigationPacket": {
         "question": "Does the paper document a display shift between the five-minute and ten-minute infrared spectra?",
-        "location": "Fig. 4c · In situ DRIFTS (5 min vs 10 min)",
+        "location": "Fig. 4c \u00b7 In situ DRIFTS (5 min vs 10 min)",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -18745,7 +18593,7 @@
       },
       "investigationPacket": {
         "question": "Does the paper specify a longitudinal or time-to-event model for this subgroup P-value rather than a count test?",
-        "location": "Abstract and Table 2 · Delirium subgroup comparison",
+        "location": "Abstract and Table 2 \u00b7 Delirium subgroup comparison",
         "whatStillStands": "This audit checks only the 45-patient balloon-pump subgroup p value, not the overall trial's primary analysis of delirium duration across all participants.",
         "sourceArtifacts": [
           {
@@ -18949,7 +18797,7 @@
       },
       "investigationPacket": {
         "question": "Does the paper describe a display offset that explains the 6,500-unit gap in the Raman spectra?",
-        "location": "Supp. Fig. 4b · h-ZIS minus Pt3.0-ZIS",
+        "location": "Supp. Fig. 4b \u00b7 h-ZIS minus Pt3.0-ZIS",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -19057,7 +18905,7 @@
       "summary": "The two intensity columns differ by about 68.52 at each energy. The energy grid itself is identical.",
       "claimRevisionHash": "45aceb597902c1d6878ab11bea0d4337aa862a815b848666e6cf3167947cb05c",
       "revised": true,
-      "revisionNote": "We cited L and Z in the article and our original enquiry. Those columns hold binding energies. The intensities are in M and AA. Across rows 4 to 148, AA minus M differs from −68.520070 by at most 0.00001000000006. We now distinguish exact matches from agreement after rounding. We also report the result of moving one series down by one row.",
+      "revisionNote": "We cited L and Z in the article and our original enquiry. Those columns hold binding energies. The intensities are in M and AA. Across rows 4 to 148, AA minus M differs from \u221268.520070 by at most 0.00001000000006. We now distinguish exact matches from agreement after rounding. We also report the result of moving one series down by one row.",
       "grandfathered": true,
       "evidenceBlocks": [
         {
@@ -19157,7 +19005,7 @@
       },
       "investigationPacket": {
         "question": "What supports interpreting the two palladium spectra as measurements of different catalyst supports?",
-        "location": "Fig. 1g · Pd XPS (Ga2O3-1.3 nm vs NiOx-bulk)",
+        "location": "Fig. 1g \u00b7 Pd XPS (Ga2O3-1.3 nm vs NiOx-bulk)",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -19597,7 +19445,7 @@
       },
       "investigationPacket": {
         "question": "Do the main text tables show a different denominator or subgroup prevalence for the 81.1% PPV?",
-        "location": "Abstract · Diagnostic performance (N = 748, 241 insulin-resistant)",
+        "location": "Abstract \u00b7 Diagnostic performance (N = 748, 241 insulin-resistant)",
         "whatStillStands": "The calculation assumes that the same threshold, cohort and disease definition apply throughout. A different target population could give different predictive values.",
         "sourceArtifacts": [],
         "reproducerUrl": "https://pubbug.org/proof/BSN-P-FFA42054/4a349b55d7ea72241975162c6669245b82d99014d5d55fbec2f213bc4f6da148/proof.zip",
@@ -19807,7 +19655,7 @@
       },
       "investigationPacket": {
         "question": "Does the journal article or statistical analysis plan explain how P = 0.001 was obtained from 86/128 versus 45/62?",
-        "location": "ClinicalTrials.gov primary outcome table · Improved responders",
+        "location": "ClinicalTrials.gov primary outcome table \u00b7 Improved responders",
         "whatStillStands": "The 2020 journal article reports the accurate P = 0.506 and its conclusion of no clear difference between strategies stands. Readers pulling data directly from the registry would see a false P = 0.001.",
         "sourceArtifacts": [
           {
@@ -20136,7 +19984,7 @@
           "pmcid": "PMC12714577",
           "pmid": "41309931",
           "shortCitation": "Su et al. (2025)",
-          "title": "TAF1 acetyltransferase promotes colorectal carcinoma metastasis by catalyzing β-hydroxybutyrylation of KCTD9",
+          "title": "TAF1 acetyltransferase promotes colorectal carcinoma metastasis by catalyzing \u03b2-hydroxybutyrylation of KCTD9",
           "journal": "Oncogene",
           "year": 2025,
           "citations": 6,
@@ -20167,7 +20015,7 @@
             "KCTD9-K129bhb"
           ],
           "locations": [
-            "Figure 8A · Case 1"
+            "Figure 8A \u00b7 Case 1"
           ]
         },
         {
@@ -20210,7 +20058,7 @@
               "artifactName": "source.xml",
               "artifactSha256": "29fd475254a373f8620040e33e3c58ce6a59cd1b9ed9122ca0287c4da0963e72",
               "artifactType": "image",
-              "location": "Figure 8A · Case 1",
+              "location": "Figure 8A \u00b7 Case 1",
               "sheet": null,
               "cellRange": null,
               "tableRef": null,
@@ -20256,7 +20104,7 @@
       },
       "investigationPacket": {
         "question": "Do the brown nuclei line up under two different marker labels in Case 1?",
-        "location": "Figure 8A · Case 1",
+        "location": "Figure 8A \u00b7 Case 1",
         "whatStillStands": "Figure 8B reports results for 113 specimens. These two examples cannot tell us which stain the image shows, whether any specimen was scored incorrectly or whether the survival analysis would change.",
         "sourceArtifacts": [
           {
@@ -20706,7 +20554,7 @@
       },
       "investigationPacket": {
         "question": "Does the current normalization explain the relationship between the day-one and day-three scans?",
-        "location": "Supplementary Fig. 30a · Day 1 vs Day 3 LSV",
+        "location": "Supplementary Fig. 30a \u00b7 Day 1 vs Day 3 LSV",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -21047,7 +20895,7 @@
         {
           "kind": "executable_math",
           "formulas": [
-            "Cockcroft–Gault for the male examples",
+            "Cockcroft\u2013Gault for the male examples",
             "Dose ratio in the first example"
           ],
           "hasStdlibReproducer": true
@@ -21362,7 +21210,7 @@
       },
       "investigationPacket": {
         "question": "Do the other columns or a correction clarify where the decimal point belongs?",
-        "location": "Table 2 · BRCS resilience scale",
+        "location": "Table 2 \u00b7 BRCS resilience scale",
         "whatStillStands": "The printed figures disagree. They cannot establish which value needs correction. Missing responses or exclusions could affect the model sample.",
         "sourceArtifacts": [
           {
@@ -21442,7 +21290,7 @@
           "pmcid": "PMC13036842",
           "pmid": "33501848",
           "shortCitation": "Virani et al. (2021)",
-          "title": "Heart Disease and Stroke Statistics—2021 Update: A Report From the American Heart Association",
+          "title": "Heart Disease and Stroke Statistics\u20142021 Update: A Report From the American Heart Association",
           "journal": "Circulation",
           "year": 2021,
           "citations": 6681,
@@ -21462,7 +21310,7 @@
       "summary": "The 2021 AHA table gives 286,800 years of life lost to opioid use disorders in 2019. The reported increase implies about 2.29 million. The gap persists in the 2022 and 2023 tables and one 2024 PDF. The journal's indexed 2024 table resolves both this gap and the reversed dementia trend.",
       "claimRevisionHash": "f10496d314f86808750a9826482c6e6f0643dd6ca9bb50bba505a8418be92745",
       "revised": true,
-      "revisionNote": "We described the discrepancy as common to four reports without distinguishing two versions of the 2024 table. The heart.org copy and the archived manuscript retain the smaller totals. The journal’s indexed 2024 PDF text gives 2,286,800 and 1,339,080 years, consistent with the percentages and ranks.",
+      "revisionNote": "We described the discrepancy as common to four reports without distinguishing two versions of the 2024 table. The heart.org copy and the archived manuscript retain the smaller totals. The journal\u2019s indexed 2024 PDF text gives 2,286,800 and 1,339,080 years, consistent with the percentages and ranks.",
       "grandfathered": false,
       "evidenceBlocks": [
         {
@@ -22288,7 +22136,7 @@
       },
       "investigationPacket": {
         "question": "Was Table 3 row 36 mis-transcribed from another comparator or corrected in an erratum?",
-        "location": "Table 3 row 36 · Significant fibrosis (≥F2), DLRE 5 images, training (n = 266)",
+        "location": "Table 3 row 36 \u00b7 Significant fibrosis (\u2265F2), DLRE 5 images, training (n = 266)",
         "whatStillStands": "This audit tests only the published summary tables in Tables 2 through 4, not the raw ultrasound images or underlying biopsy records. Table impossibilities do not establish intent.",
         "sourceArtifacts": [
           {
@@ -22721,7 +22569,7 @@
       },
       "investigationPacket": {
         "question": "Do the signs of the coefficients and t statistics support the discussion of mask use and depression?",
-        "location": "Table 4 · Second survey, depression",
+        "location": "Table 4 \u00b7 Second survey, depression",
         "whatStillStands": "The first survey's always-versus-never result supports lower depression scores. The second survey's anxiety comparison for that group also has consistent signs. The discrepancy does not test infection prevention or establish that mask use changes depression.",
         "sourceArtifacts": [
           {
@@ -22938,8 +22786,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Could the Raman background correction account for the relationship between the two O–H spectra?",
-        "location": "Fig. 2a · O-H stretch (-0.31 V vs -0.51 V)",
+        "question": "Could the Raman background correction account for the relationship between the two O\u2013H spectra?",
+        "location": "Fig. 2a \u00b7 O-H stretch (-0.31 V vs -0.51 V)",
         "whatStillStands": "The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
         "sourceArtifacts": [
           {
@@ -23140,7 +22988,7 @@
       },
       "investigationPacket": {
         "question": "Does the XPS processing method account for the scaling across the depth scans?",
-        "location": "Figure 2d · depth scans in C through G",
+        "location": "Figure 2d \u00b7 depth scans in C through G",
         "whatStillStands": "The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
         "sourceArtifacts": [
           {
@@ -23250,7 +23098,7 @@
       "summary": "The lab plans to correct the file. Omitting one entry per matching pair raises the LN Tconv mean for Max ECAR from 30.37 to 32.24 in a sensitivity check. The replacement values are unknown.",
       "claimRevisionHash": "ed9d3357ad9a2d51711bb7098da773641cec7f37fdf63356d263adc8b9f451a4",
       "revised": true,
-      "revisionNote": "We withdrew our inference about the number of independent wells on 15 December. Our 16 December update then treated omissions as a correction and drew a conclusion about the whole paper. We withdraw those claims. The workbook mean for LN Tconv ΔECAR rounds to 15.26, not 15.27.",
+      "revisionNote": "We withdrew our inference about the number of independent wells on 15 December. Our 16 December update then treated omissions as a correction and drew a conclusion about the whole paper. We withdraw those claims. The workbook mean for LN Tconv \u0394ECAR rounds to 15.26, not 15.27.",
       "grandfathered": true,
       "evidenceBlocks": [
         {
@@ -23348,7 +23196,7 @@
       },
       "investigationPacket": {
         "question": "Which columns match in the original Source Data for Extended Data Figure 1c?",
-        "location": "Extended Data Fig. 1c · Source Data",
+        "location": "Extended Data Fig. 1c \u00b7 Source Data",
         "whatStillStands": "On 16 December the public file still matched the original byte for byte. The lab mentioned a column without specifying which of the seven pairs its explanation covers. We need the corrected file and a record linking measurements to the analysis to tell what changed.",
         "sourceArtifacts": [
           {
@@ -23555,7 +23403,7 @@
       },
       "investigationPacket": {
         "question": "Does the paper specify another test or different degrees of freedom for this comparison?",
-        "location": "Results · self-regulation, group effect after Table 2",
+        "location": "Results \u00b7 self-regulation, group effect after Table 2",
         "whatStillStands": "The underlying model specification and analysis data are needed to distinguish a reporting mistake from an analysis on different inputs. The direction of the displayed mean changes survives this check.",
         "sourceArtifacts": [
           {
@@ -23755,7 +23603,7 @@
       },
       "investigationPacket": {
         "question": "Does the paper explain why the spectra at pH 10.1 and 10.27 are identical?",
-        "location": "Fig. 7A · UV-Vis absorbance (pH 10.1 vs pH 10.27)",
+        "location": "Fig. 7A \u00b7 UV-Vis absorbance (pH 10.1 vs pH 10.27)",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -23969,7 +23817,7 @@
       },
       "investigationPacket": {
         "question": "Are the infrared spectra at 0.80 V and 0.70 V documented as separate acquisitions?",
-        "location": "Fig. 4c · Infrared 0.80 V vs 0.70 V",
+        "location": "Fig. 4c \u00b7 Infrared 0.80 V vs 0.70 V",
         "whatStillStands": "The authors report stable Raman spectra for DG-30 and show an overlap in the inset. A common reference or an export error could explain repeated values. The files alone cannot identify the cause or establish whether the proposed mechanism changes.",
         "sourceArtifacts": [
           {
@@ -24147,7 +23995,7 @@
               "artifactName": "source.xml",
               "artifactSha256": "d9a5a2284ae93f0a2fc67f3d68b7840509bcaf88ef5bb99c344440f83a5f6cfc",
               "artifactType": "jats-xml",
-              "location": "Table 2, ages 18 to 59, 8 μg cohort, placebo, overall adverse events within 28 days",
+              "location": "Table 2, ages 18 to 59, 8 \u03bcg cohort, placebo, overall adverse events within 28 days",
               "sheet": null,
               "cellRange": null,
               "tableRef": "Table 2",
@@ -24193,7 +24041,7 @@
       },
       "investigationPacket": {
         "question": "Do the footnotes say whether the schedule columns and total both count participants or both count events?",
-        "location": "Table 5 · Overall adverse events within 0 to 28 days · Grade 3 · Placebo",
+        "location": "Table 5 \u00b7 Overall adverse events within 0 to 28 days \u00b7 Grade 3 \u00b7 Placebo",
         "whatStillStands": "All discrepancies identified here lie in the placebo columns and two phase 1 percentage cells. They indicate table-reporting errors and do not change vaccine safety conclusions.",
         "sourceArtifacts": [
           {
@@ -24408,7 +24256,7 @@
       },
       "investigationPacket": {
         "question": "Did injection-site pain differ significantly across the four phase-2 BBIBP-CorV schedules?",
-        "location": "Table 5 & Discussion · Phase 2 injection-site pain",
+        "location": "Table 5 & Discussion \u00b7 Phase 2 injection-site pain",
         "whatStillStands": "Every reported pain event was mild (grade 1), fever rates truly showed no clear difference, and comparisons among only the three two-dose schedules were inconclusive.",
         "sourceArtifacts": [
           {
@@ -24611,7 +24459,7 @@
       },
       "investigationPacket": {
         "question": "Does the hydrovoltaic measurement protocol explain the scale factors in Figures 5b and 5g?",
-        "location": "Figures 5b and 5g · scaling comparisons",
+        "location": "Figures 5b and 5g \u00b7 scaling comparisons",
         "whatStillStands": "The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
         "sourceArtifacts": [
           {
@@ -24953,8 +24801,8 @@
           "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7735421.1/PMC7735421.1.pdf#page=9",
           "labels": null,
           "locations": [
-            "SW620 · Figure 4F, page 9, and Figure 7D, page 14",
-            "RKO · Figure 7C, page 14, bottom row"
+            "SW620 \u00b7 Figure 4F, page 9, and Figure 7D, page 14",
+            "RKO \u00b7 Figure 7C, page 14, bottom row"
           ]
         },
         {
@@ -24997,7 +24845,7 @@
               "artifactName": "source.xml",
               "artifactSha256": "7275b2477aa7bbc5787c5e665d2cd0d35118630be65475031900110cc93183d5",
               "artifactType": "image",
-              "location": "SW620 · Figure 4F, page 9, and Figure 7D, page 14",
+              "location": "SW620 \u00b7 Figure 4F, page 9, and Figure 7D, page 14",
               "sheet": null,
               "cellRange": "SW620",
               "tableRef": null,
@@ -25007,7 +24855,7 @@
               "artifactName": "source.xml",
               "artifactSha256": "7275b2477aa7bbc5787c5e665d2cd0d35118630be65475031900110cc93183d5",
               "artifactType": "image",
-              "location": "RKO · Figure 7C, page 14, bottom row",
+              "location": "RKO \u00b7 Figure 7C, page 14, bottom row",
               "sheet": null,
               "cellRange": null,
               "tableRef": null,
@@ -25296,7 +25144,7 @@
       },
       "investigationPacket": {
         "question": "Does the diffraction processing explain the relationship between the fresh and used catalyst scans?",
-        "location": "Supplementary Fig. 4 · Fresh vs used Pd1@HEFO XRD",
+        "location": "Supplementary Fig. 4 \u00b7 Fresh vs used Pd1@HEFO XRD",
         "whatStillStands": "The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
         "sourceArtifacts": [
           {
@@ -25493,7 +25341,7 @@
       },
       "investigationPacket": {
         "question": "Can the source files distinguish shared reference spectra from independent measurements in Figures 13 and 23?",
-        "location": "Supplementary Figures 13 and 23 · spectra",
+        "location": "Supplementary Figures 13 and 23 \u00b7 spectra",
         "whatStillStands": "The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
         "sourceArtifacts": [
           {
@@ -25892,7 +25740,7 @@
       },
       "investigationPacket": {
         "question": "Do the reported units and normalization explain how the fuel-cell power curves relate to current and voltage?",
-        "location": "Figure 6b–d · ten product-to-power ratios",
+        "location": "Figure 6b\u2013d \u00b7 ten product-to-power ratios",
         "whatStillStands": "The calculation assumes compatible units and matched operating points. Calibration, normalization and export records would help explain the differences.",
         "sourceArtifacts": [
           {
@@ -26327,7 +26175,7 @@
       },
       "investigationPacket": {
         "question": "Does the optical protocol explain the scaling between the initial spectrum and the spectrum after 50 cycles?",
-        "location": "Supplementary Fig. 17b · 0-cycle vs 50-cycle UV-Vis",
+        "location": "Supplementary Fig. 17b \u00b7 0-cycle vs 50-cycle UV-Vis",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -27220,8 +27068,8 @@
           "kind": "figure_image",
           "url": "https://link.springer.com/content/pdf/10.1186/s13287-022-03119-0.pdf#page=14",
           "labels": [
-            "6A · Group 1",
-            "6E · Group 5"
+            "6A \u00b7 Group 1",
+            "6E \u00b7 Group 5"
           ],
           "locations": [
             "Figure 6A and 6E"
@@ -27540,7 +27388,7 @@
       },
       "investigationPacket": {
         "question": "Are the F4DEE-1 and F4DEE-4 traces supported by independent cell records?",
-        "location": "Fig. 5j · F4DEE-1 vs F4DEE-4 pouch-cell cycles",
+        "location": "Fig. 5j \u00b7 F4DEE-1 vs F4DEE-4 pouch-cell cycles",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -27753,7 +27601,7 @@
       },
       "investigationPacket": {
         "question": "Do the two papers describe a shared fuel-cell durability dataset under different catalyst labels?",
-        "location": "Fig. 2c (2023) vs Fig. 3b (2022) · Fuel-cell durability",
+        "location": "Fig. 2c (2023) vs Fig. 3b (2022) \u00b7 Fuel-cell durability",
         "whatStillStands": "The comparison alone cannot establish intent or a change to the paper's conclusions.",
         "sourceArtifacts": [
           {
@@ -27853,8 +27701,8 @@
       "status": "reproduced",
       "epistemicClass": "artifact-anomaly",
       "auditKind": "data-reanalysis",
-      "headline": "Assuming A/cm², 17 of 19 power densities differ from current density × voltage by over 2%",
-      "summary": "With the printed mA/cm² units, all 19 nonzero rows differ by over 2%. If the numbers represent A/cm², 16 are higher by over 2%, one is lower by 10% and two fall within 2%.",
+      "headline": "Assuming A/cm\u00b2, 17 of 19 power densities differ from current density \u00d7 voltage by over 2%",
+      "summary": "With the printed mA/cm\u00b2 units, all 19 nonzero rows differ by over 2%. If the numbers represent A/cm\u00b2, 16 are higher by over 2%, one is lower by 10% and two fall within 2%.",
       "claimRevisionHash": "1bafafb583046d1ce2fc4620a7a3ebd34ed0c53d83a478c2951599031e31bef0",
       "revised": true,
       "revisionNote": "We revised the interpretation to distinguish the observed pattern from its possible causes. We withdraw any inference of intent or responsibility based on this comparison alone. Our question described 17 excesses. One of the 17 differences is a shortfall. We also omitted the threshold from the headline. We now state the unit assumption in the headline and show both calculations.",
@@ -27933,7 +27781,7 @@
           "present": true,
           "outcome": "alters-effect-size",
           "counterfactualSummary": "17 of 19 fuel-cell power densities depart from current density times voltage by over 2%",
-          "whatStillStands": "The header gives mA/cm². We use A/cm² as a sensitivity check on the numerical scale. The authors would need to confirm units, area normalization and how the columns align.",
+          "whatStillStands": "The header gives mA/cm\u00b2. We use A/cm\u00b2 as a sensitivity check on the numerical scale. The authors would need to confirm units, area normalization and how the columns align.",
           "scriptTested": false
         },
         "clusterCheck": {
@@ -27956,8 +27804,8 @@
       },
       "investigationPacket": {
         "question": "Can the power-density units and rounding account for the differences from current times voltage?",
-        "location": "Fig. 2f · Polarization & power-density curve",
-        "whatStillStands": "The header gives mA/cm². We use A/cm² as a sensitivity check on the numerical scale. The authors would need to confirm units, area normalization and how the columns align.",
+        "location": "Fig. 2f \u00b7 Polarization & power-density curve",
+        "whatStillStands": "The header gives mA/cm\u00b2. We use A/cm\u00b2 as a sensitivity check on the numerical scale. The authors would need to confirm units, area normalization and how the columns align.",
         "sourceArtifacts": [
           {
             "name": "41563_2024_1998_MOESM4_ESM.xlsx",
@@ -28974,8 +28822,8 @@
           "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8809009.1/PMC8809009.1.pdf#page=11",
           "labels": null,
           "locations": [
-            "BxPC-3 · Figure 3I, page 11, and Figure 5B, page 15",
-            "Supplementary Figure S3E · Rows one and two"
+            "BxPC-3 \u00b7 Figure 3I, page 11, and Figure 5B, page 15",
+            "Supplementary Figure S3E \u00b7 Rows one and two"
           ]
         },
         {
@@ -29018,7 +28866,7 @@
               "artifactName": "source.xml",
               "artifactSha256": "36b0023fcb16cf160eb6cab092c56dd2dcc025d8b09dfed14cb74c7a03453e3c",
               "artifactType": "image",
-              "location": "BxPC-3 · Figure 3I, page 11, and Figure 5B, page 15",
+              "location": "BxPC-3 \u00b7 Figure 3I, page 11, and Figure 5B, page 15",
               "sheet": null,
               "cellRange": null,
               "tableRef": null,
@@ -29028,7 +28876,7 @@
               "artifactName": "source.xml",
               "artifactSha256": "36b0023fcb16cf160eb6cab092c56dd2dcc025d8b09dfed14cb74c7a03453e3c",
               "artifactType": "image",
-              "location": "Supplementary Figure S3E · Rows one and two",
+              "location": "Supplementary Figure S3E \u00b7 Rows one and two",
               "sheet": null,
               "cellRange": null,
               "tableRef": null,
@@ -29232,7 +29080,7 @@
       "summary": "To explain how an iron-copper catalyst converts nitrate to ammonia, the authors tracked hydroxylamine as an intermediate. At the printed scale in Figure 6b, one peak rises over five times higher than the full spreadsheet range allows. Separate ammonia output measurements stand outside this check.",
       "claimRevisionHash": "2270f3cad16abcb08f27813e8878345ca6cd0db16a8b7037ef8a5dc74db1aa8d",
       "revised": true,
-      "revisionNote": "The values in Figure 6a describe the nitrogen–oxygen bond on each catalyst. We clarified this comparison and added a separate check of the scale in Figure 6b. Neither check establishes an error in the measured ammonia output.",
+      "revisionNote": "The values in Figure 6a describe the nitrogen\u2013oxygen bond on each catalyst. We clarified this comparison and added a separate check of the scale in Figure 6b. Neither check establishes an error in the measured ammonia output.",
       "grandfathered": true,
       "evidenceBlocks": [
         {
@@ -29352,7 +29200,7 @@
       },
       "investigationPacket": {
         "question": "Can the source records distinguish the Fe/Fe and Cu/Cu catalyst measurements in Figure 6a?",
-        "location": "Fig. 6a · Fe/Fe vs Cu/Cu catalyst curves",
+        "location": "Fig. 6a \u00b7 Fe/Fe vs Cu/Cu catalyst curves",
         "whatStillStands": "A scale label, a multiplier used in plotting or a different export could explain the peak. The signal alone cannot establish the reported eight to tenfold yield comparison. The conversion rule, the readings for the plotted cycles and the original bond calculations would let readers check the explanation. Neither discrepancy demonstrates a change in ammonia output or selectivity.",
         "sourceArtifacts": [
           {
@@ -29555,7 +29403,7 @@
       },
       "investigationPacket": {
         "question": "Could the way the plot was exported explain the alignment on both sides of the peak in Figure 5h?",
-        "location": "Figure 5h · both sides of the peak",
+        "location": "Figure 5h \u00b7 both sides of the peak",
         "whatStillStands": "These coordinates describe the drawing. They do not establish the number or precision of the original measurements.",
         "sourceArtifacts": [
           {
@@ -29985,8 +29833,8 @@
         }
       },
       "investigationPacket": {
-        "question": "Could the software’s averaging rules explain why the F1 and accuracy columns match in this row?",
-        "location": "Table 7 · Logistic regression (LR) · Pima dataset",
+        "question": "Could the software\u2019s averaging rules explain why the F1 and accuracy columns match in this row?",
+        "location": "Table 7 \u00b7 Logistic regression (LR) \u00b7 Pima dataset",
         "whatStillStands": "Averaging across folds or classes can change the relationship between the reported metrics. The evaluation on selected cases does not establish accuracy on all 768 records.",
         "sourceArtifacts": [
           {
@@ -30182,7 +30030,7 @@
       },
       "investigationPacket": {
         "question": "Does the FTIR processing explain the relationship between the PAAm and VH5 traces?",
-        "location": "Fig. 1d · PAAm vs VH5 FTIR transmittance",
+        "location": "Fig. 1d \u00b7 PAAm vs VH5 FTIR transmittance",
         "whatStillStands": "The workbook shows the relationship between the reported values. Shared processing or a repeated export could explain it. The original measurements and processing records would distinguish those possibilities.",
         "sourceArtifacts": [
           {
@@ -30540,7 +30388,7 @@
       "status": "reproduced",
       "epistemicClass": "artifact-anomaly",
       "auditKind": "data-reanalysis",
-      "headline": "Two CO₂ catalyst papers share the same 601 copper scan readings",
+      "headline": "Two CO\u2082 catalyst papers share the same 601 copper scan readings",
       "summary": "Two papers used scans to identify the copper in different materials. All 601 readings match. Even the tiny bumps line up when you read one graph backwards. That leaves a question about the best-performing sample in Zhu's study. Did the scan used to describe its surface come from that sample?",
       "claimRevisionHash": "2fa1e586c94eb72279efee229486e685f61fc6a41949792997469ec2deb6c92b",
       "revised": true,
@@ -30642,7 +30490,7 @@
           "present": true,
           "outcome": "alters-effect-size",
           "counterfactualSummary": "Two CO2 catalyst papers share all 601 copper Auger scan readings",
-          "whatStillStands": "One scan cannot independently identify both samples. Other tests of the materials remain, as do the separate measurements of CO₂ conversion. The match does not establish which label is correct, why it happened or whether anyone intended it.",
+          "whatStillStands": "One scan cannot independently identify both samples. Other tests of the materials remain, as do the separate measurements of CO\u2082 conversion. The match does not establish which label is correct, why it happened or whether anyone intended it.",
           "scriptTested": false
         },
         "clusterCheck": {
@@ -30663,8 +30511,8 @@
       },
       "investigationPacket": {
         "question": "Do the papers explain the shared copper Auger values under different intensity units?",
-        "location": "Supp. Fig. 21 (Aug 2019) vs Fig. 1e (Feb 2019) · Cu LMM Auger",
-        "whatStillStands": "One scan cannot independently identify both samples. Other tests of the materials remain, as do the separate measurements of CO₂ conversion. The match does not establish which label is correct, why it happened or whether anyone intended it.",
+        "location": "Supp. Fig. 21 (Aug 2019) vs Fig. 1e (Feb 2019) \u00b7 Cu LMM Auger",
+        "whatStillStands": "One scan cannot independently identify both samples. Other tests of the materials remain, as do the separate measurements of CO\u2082 conversion. The match does not establish which label is correct, why it happened or whether anyone intended it.",
         "sourceArtifacts": [
           {
             "name": "Supplementary Fig. 21, column D",
@@ -30896,7 +30744,7 @@
       },
       "investigationPacket": {
         "question": "Can the optical methods explain how the perovskite emission spectra were normalized?",
-        "location": "Supplementary Fig. 10a · CsPbBr3 Stern-Volmer PL",
+        "location": "Supplementary Fig. 10a \u00b7 CsPbBr3 Stern-Volmer PL",
         "whatStillStands": "The workbook records processed values. Acquisition files and the processing history would help distinguish shared inputs from a plotting or export error.",
         "sourceArtifacts": [
           {
@@ -31008,8 +30856,8 @@
           "kind": "figure_image",
           "url": "https://link.springer.com/content/pdf/10.1007/s12672-025-03648-z.pdf#page=4",
           "labels": [
-            "Figure 1 · PDF page 4",
-            "Figure 4 · PDF page 10"
+            "Figure 1 \u00b7 PDF page 4",
+            "Figure 4 \u00b7 PDF page 10"
           ],
           "locations": [
             "Figures 1 and 4, 3 and 6"
@@ -31223,7 +31071,7 @@
       "status": "reproduced",
       "epistemicClass": "artifact-anomaly",
       "auditKind": "data-reanalysis",
-      "headline": "The lung surgery trial’s counts give weaker evidence for three reported benefits",
+      "headline": "The lung surgery trial\u2019s counts give weaker evidence for three reported benefits",
       "summary": "Tables 1, 3 and 5. The reported categories total 180 if each person counts once.",
       "claimRevisionHash": "a23b3e6f05b9b0ae825d5246041f595b9275d371538b31e0bdf67683181fc894",
       "revised": false,
@@ -32383,7 +32231,7 @@
       "status": "reproduced",
       "epistemicClass": "artifact-anomaly",
       "auditKind": "data-reanalysis",
-      "headline": "The knee trial’s function scores repeat stiffness values",
+      "headline": "The knee trial\u2019s function scores repeat stiffness values",
       "summary": "Table 3, page 8. Twelve values agree with the stiffness comparisons.",
       "claimRevisionHash": "787ea506c741e0c800f8a633f2ed404080b1ab6b821bf7b0142b81e3bae901f3",
       "revised": false,
@@ -32477,7 +32325,7 @@
           "present": true,
           "outcome": "invalidates-panel-only",
           "counterfactualSummary": "Twelve values agree with the stiffness comparisons. A misplaced block of rows could account for the disagreement. The published table cannot establish how the questionnaires were scored.",
-          "whatStillStands": "A fresh table generated from each participant’s two scores would establish the correct direction. The issue is consequential even if the underlying questionnaires were completed correctly, because a reader could choose the opposite result from the published row.",
+          "whatStillStands": "A fresh table generated from each participant\u2019s two scores would establish the correct direction. The issue is consequential even if the underlying questionnaires were completed correctly, because a reader could choose the opposite result from the published row.",
           "scriptTested": false
         },
         "clusterCheck": {
@@ -32613,7 +32461,7 @@
       "status": "reproduced",
       "epistemicClass": "artifact-anomaly",
       "auditKind": "data-reanalysis",
-      "headline": "The cervical cancer trial’s recurrence counts give a p-value of 0.157",
+      "headline": "The cervical cancer trial\u2019s recurrence counts give a p-value of 0.157",
       "summary": "Table 3 and Table 5. The stated count test gives p = 0.157.",
       "claimRevisionHash": "884a09c3b3747551cefd483d51416696065834884808031ae129a940c52a0fe9",
       "revised": false,
@@ -32707,7 +32555,7 @@
           "present": true,
           "outcome": "invalidates-panel-only",
           "counterfactualSummary": "The stated count test gives p = 0.157. The two discrepancies point in different directions. The choice of test and analysis population should be checked for each outcome separately.",
-          "whatStillStands": "The recalculation weakens the case for a benefit on this secondary outcome. It leaves the trial’s central conclusion unchanged. The added treatment did not show an improvement in progression-free or overall survival.",
+          "whatStillStands": "The recalculation weakens the case for a benefit on this secondary outcome. It leaves the trial\u2019s central conclusion unchanged. The added treatment did not show an improvement in progression-free or overall survival.",
           "scriptTested": false
         },
         "clusterCheck": {
@@ -32854,7 +32702,7 @@
         {
           "kind": "executable_math",
           "formulas": [
-            "Tables 2 and 3 · Anxiety severity"
+            "Tables 2 and 3 \u00b7 Anxiety severity"
           ],
           "hasStdlibReproducer": true
         }
@@ -32889,7 +32737,7 @@
               "artifactName": "Published PDF",
               "artifactSha256": "a511a9414914e8b78f7f882668af9e576bcf17d55f6340b5b365c39271255a17",
               "artifactType": "pdf",
-              "location": "Tables 2 and 3 · Anxiety severity",
+              "location": "Tables 2 and 3 \u00b7 Anxiety severity",
               "sheet": null,
               "cellRange": null,
               "tableRef": null,
@@ -32930,7 +32778,7 @@
       },
       "investigationPacket": {
         "question": "Which weights, variance estimator and sampling adjustments produced the interval from 2.377 to 3.804?",
-        "location": "Tables 2 and 3 · Anxiety severity",
+        "location": "Tables 2 and 3 \u00b7 Anxiety severity",
         "whatStillStands": "The calculation uses the usual unweighted proportional-odds model and its model-based standard error. The paper mentions cluster sampling. Survey weights or a different variance estimator would need a separate check.",
         "sourceArtifacts": [
           {
@@ -33005,7 +32853,7 @@
       "status": "open",
       "epistemicClass": "mathematical-contradiction",
       "auditKind": "statistical-check",
-      "headline": "The survey counts and Figure 3’s estimates cannot all fit the same model",
+      "headline": "The survey counts and Figure 3\u2019s estimates cannot all fit the same model",
       "summary": "Gao and colleagues reported 91% higher adjusted odds of screening positive for both anxiety and depression among frequent viewers than among those with little exposure. With the other estimates in Figure 3 held within rounding, the increase would have to be below 80%.",
       "claimRevisionHash": "08f5e5b39d6f8dc933b092214e1877935324133406d3df62ca83758f8996dfa8",
       "revised": false,
@@ -33015,7 +32863,7 @@
         {
           "kind": "executable_math",
           "formulas": [
-            "Figure 3 · Combined anxiety and depression"
+            "Figure 3 \u00b7 Combined anxiety and depression"
           ],
           "hasStdlibReproducer": true
         }
@@ -33034,7 +32882,7 @@
         "coreOverturn": false,
         "impactNote": "The reported estimates cannot all be correct together under this model. The bound is a limit on what can fit the table, not a replacement estimate.",
         "xEligible": false,
-        "rationale": "The survey counts and Figure 3’s estimates cannot all fit the same model"
+        "rationale": "The survey counts and Figure 3\u2019s estimates cannot all fit the same model"
       },
       "proofStandard": {
         "openScript": {
@@ -33050,17 +32898,17 @@
               "artifactName": "Published PDF",
               "artifactSha256": "1951b89924fc08d95057de16a67895da6ebbf1eafcfdbe9aae06eb01609ed798",
               "artifactType": "pdf",
-              "location": "Figure 3 · Combined anxiety and depression",
+              "location": "Figure 3 \u00b7 Combined anxiety and depression",
               "sheet": null,
               "cellRange": null,
               "tableRef": null,
               "figurePanel": null
             },
             {
-              "artifactName": "S1 Data · Sheet1, rows 2–4828",
+              "artifactName": "S1 Data \u00b7 Sheet1, rows 2\u20134828",
               "artifactSha256": "1b9814a7877960086d8a7438a19292f29df0840654a1bc60d40c34e017c81520",
               "artifactType": "spreadsheet",
-              "location": "Figure 3 · Combined anxiety and depression",
+              "location": "Figure 3 \u00b7 Combined anxiety and depression",
               "sheet": null,
               "cellRange": null,
               "tableRef": null,
@@ -33101,7 +32949,7 @@
       },
       "investigationPacket": {
         "question": "Can the authors share the exact model specification, group counts used in the fit and the original regression output for Figure 3?",
-        "location": "Figure 3 · Combined anxiety and depression",
+        "location": "Figure 3 \u00b7 Combined anxiety and depression",
         "whatStillStands": "This check assumes ordinary unweighted logistic regression with the categories in Figure 3, no interactions and the full survey sample. A different sample or model could change the bound.",
         "sourceArtifacts": [
           {
@@ -33110,7 +32958,7 @@
             "sha256": "1951b89924fc08d95057de16a67895da6ebbf1eafcfdbe9aae06eb01609ed798"
           },
           {
-            "name": "S1 Data · Sheet1, rows 2–4828",
+            "name": "S1 Data \u00b7 Sheet1, rows 2\u20134828",
             "url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0231924.s002&type=supplementary",
             "sha256": "1b9814a7877960086d8a7438a19292f29df0840654a1bc60d40c34e017c81520"
           }
@@ -33191,7 +33039,7 @@
         {
           "kind": "executable_math",
           "formulas": [
-            "Tables 1–5 · Age, sex and occupation"
+            "Tables 1\u20135 \u00b7 Age, sex and occupation"
           ],
           "hasStdlibReproducer": true
         }
@@ -33226,7 +33074,7 @@
               "artifactName": "Published PDF",
               "artifactSha256": "2af5d7bab59935e223792c6b98337c239b3cf32c340312462930f9d4ab5e8695",
               "artifactType": "pdf",
-              "location": "Tables 1–5 · Age, sex and occupation",
+              "location": "Tables 1\u20135 \u00b7 Age, sex and occupation",
               "sheet": null,
               "cellRange": null,
               "tableRef": null,
@@ -33236,7 +33084,7 @@
               "artifactName": "2021 corrigendum",
               "artifactSha256": "dfbe919d92430cd7529850741327f191ce7a184de6e4a385454bef46aa60775d",
               "artifactType": "pdf",
-              "location": "Tables 1–5 · Age, sex and occupation",
+              "location": "Tables 1\u20135 \u00b7 Age, sex and occupation",
               "sheet": null,
               "cellRange": null,
               "tableRef": null,
@@ -33277,7 +33125,7 @@
       },
       "investigationPacket": {
         "question": "Can the authors provide the model syntax, the sample size for each fit and corrected counts for the two inconsistent cells in Table 2?",
-        "location": "Tables 1–5 · Age, sex and occupation",
+        "location": "Tables 1\u20135 \u00b7 Age, sex and occupation",
         "whatStillStands": "The adjusted check assumes both models used the same 7,236 people, the five listed predictors and ordinary logistic regression. Different samples, weighting or extra terms could change that result.",
         "sourceArtifacts": [
           {
@@ -33357,7 +33205,7 @@
       "epistemicClass": "artifact-anomaly",
       "auditKind": "data-reanalysis",
       "headline": "The placebo estimate falls outside its own confidence interval",
-      "summary": "Table 2, page 490. The reported interval runs from −0.047 to −0.039.",
+      "summary": "Table 2, page 490. The reported interval runs from \u22120.047 to \u22120.039.",
       "claimRevisionHash": "0145d9571db8efffa01865d11ce66fb388057a60d968acbd2e2fd2e703f4ce68",
       "revised": false,
       "editorialUpdate": {
@@ -33449,8 +33297,8 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "The reported interval runs from −0.047 to −0.039. The table leaves open a sign, scale or transcription error. A difference in baseline medication use does not explain how the numbers came to be reported.",
-          "whatStillStands": "The uncertainty in a change depends on how each person’s first reading relates to their second. A paired analysis of the original readings would give readers a defensible estimate and interval to use when comparing placebo with the probiotic.",
+          "counterfactualSummary": "The reported interval runs from \u22120.047 to \u22120.039. The table leaves open a sign, scale or transcription error. A difference in baseline medication use does not explain how the numbers came to be reported.",
+          "whatStillStands": "The uncertainty in a change depends on how each person\u2019s first reading relates to their second. A paired analysis of the original readings would give readers a defensible estimate and interval to use when comparing placebo with the probiotic.",
           "scriptTested": false
         },
         "clusterCheck": {
@@ -33584,7 +33432,7 @@
       "status": "reproduced",
       "epistemicClass": "artifact-anomaly",
       "auditKind": "data-reanalysis",
-      "headline": "A ginger trial’s liver enzyme result depends on how the table reports variation",
+      "headline": "A ginger trial\u2019s liver enzyme result depends on how the table reports variation",
       "summary": "Tables 2 and 3. Interpreting it as standard error gives p = 0.058 for ALT.",
       "claimRevisionHash": "7fe012730e6cb0b02898c4178a6f45c957aec45a8b056d75a175656ae9994a5a",
       "revised": false,
@@ -33906,7 +33754,7 @@
           "present": true,
           "outcome": "untestable-without-raw-data",
           "counterfactualSummary": "33 scores agree in order and 22 of 23 gene pairs match. The match could arise in assembling the tables. It cannot establish whether any patient was counted twice in the analysis.",
-          "whatStillStands": "The trial’s treatment assignments and laboratory identifiers would show whether the overlap arose while assembling the tables. The distinction matters because a repeated table and a repeated patient in the analysis would have different consequences for the treatment comparison.",
+          "whatStillStands": "The trial\u2019s treatment assignments and laboratory identifiers would show whether the overlap arose while assembling the tables. The distinction matters because a repeated table and a repeated patient in the analysis would have different consequences for the treatment comparison.",
           "scriptTested": false
         },
         "clusterCheck": {
@@ -34040,7 +33888,7 @@
       "status": "reproduced",
       "epistemicClass": "artifact-anomaly",
       "auditKind": "data-reanalysis",
-      "headline": "The fibromyalgia trial’s pain scores tell a different story from its effect sizes",
+      "headline": "The fibromyalgia trial\u2019s pain scores tell a different story from its effect sizes",
       "summary": "Table 3 and the pain comparison. The two-by-two count test gives a chi-square statistic of 23.49.",
       "claimRevisionHash": "78bc09db2b1eb2847e595e6244be2384a4319b9e8e563b7b082b42fe32950345",
       "revised": false,
@@ -34073,7 +33921,7 @@
         "impactRank": 1.183,
         "impactOutcome": "untestable-without-raw-data",
         "coreOverturn": false,
-        "impactNote": "The fibromyalgia trial’s pain scores tell a different story from its effect sizes",
+        "impactNote": "The fibromyalgia trial\u2019s pain scores tell a different story from its effect sizes",
         "xEligible": true,
         "rationale": "panel-or-table-integrity in clinical-guideline (116 citations) -> P1"
       },
@@ -34268,7 +34116,7 @@
       "status": "reproduced",
       "epistemicClass": "artifact-anomaly",
       "auditKind": "data-reanalysis",
-      "headline": "Sixteen subgroup comparisons fall short of the trial’s reported threshold",
+      "headline": "Sixteen subgroup comparisons fall short of the trial\u2019s reported threshold",
       "summary": "Supplementary Tables S6 to S10. One of the 17 meets that threshold in the recalculation.",
       "claimRevisionHash": "f7323dfc6cc679ac2c661f99181bf3a242a1cb608a5cf22dc6167dc84467d6bb",
       "revised": false,
@@ -34301,7 +34149,7 @@
         "impactRank": 1.152,
         "impactOutcome": "untestable-without-raw-data",
         "coreOverturn": false,
-        "impactNote": "Sixteen subgroup comparisons fall short of the trial’s reported threshold",
+        "impactNote": "Sixteen subgroup comparisons fall short of the trial\u2019s reported threshold",
         "xEligible": true,
         "rationale": "panel-or-table-integrity in clinical-guideline (116 citations) -> P1"
       },
@@ -35195,7 +35043,7 @@
       "epistemicClass": "artifact-anomaly",
       "auditKind": "data-reanalysis",
       "headline": "Three triglyceride measurements imply a correlation above one",
-      "summary": "Table 3, week 0 and week 12. The two visit spreads require at least 95.2 − 39.4 = 55.8 mg/dL.",
+      "summary": "Table 3, week 0 and week 12. The two visit spreads require at least 95.2 \u2212 39.4 = 55.8 mg/dL.",
       "claimRevisionHash": "d7fd85baccc4b1be86215c2453630d2e861f8869096276a46cd23fe2752c76d1",
       "revised": false,
       "editorialUpdate": {
@@ -35287,7 +35135,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "The two visit spreads require at least 95.2 − 39.4 = 55.8 mg/dL. The bound assumes paired values from the same people on the same scale. Different analysis groups could change it.",
+          "counterfactualSummary": "The two visit spreads require at least 95.2 \u2212 39.4 = 55.8 mg/dL. The bound assumes paired values from the same people on the same scale. Different analysis groups could change it.",
           "whatStillStands": "The paired laboratory results would show whether the same people contributed to all three summaries. This check concerns the coenzyme Q10 group. The lipid changes reported for participants taking curcumin alone require their own comparison.",
           "scriptTested": false
         },
@@ -35900,8 +35748,8 @@
       "status": "corrected",
       "epistemicClass": "artifact-anomaly",
       "auditKind": "data-reanalysis",
-      "headline": "The vitamin D trial’s blood sugar results look less certain in the tables",
-      "summary": "Tables 3 and 4. The interval runs from −12.6 to 2.4 and includes zero.",
+      "headline": "The vitamin D trial\u2019s blood sugar results look less certain in the tables",
+      "summary": "Tables 3 and 4. The interval runs from \u221212.6 to 2.4 and includes zero.",
       "claimRevisionHash": "895068456f97bc99a365e05ad189452342a2d16a2e0e743d401e426ff51d3b22",
       "revised": false,
       "editorialUpdate": {
@@ -35933,7 +35781,7 @@
         "impactRank": 1.05,
         "impactOutcome": "untestable-without-raw-data",
         "coreOverturn": false,
-        "impactNote": "The vitamin D trial’s blood sugar results look less certain in the tables",
+        "impactNote": "The vitamin D trial\u2019s blood sugar results look less certain in the tables",
         "xEligible": true,
         "rationale": "panel-or-table-integrity in clinical-guideline (68 citations) -> P1"
       },
@@ -35993,7 +35841,7 @@
         "impactTest": {
           "present": true,
           "outcome": "untestable-without-raw-data",
-          "counterfactualSummary": "The interval runs from −12.6 to 2.4 and includes zero. Allowing for a table or labelling error, the printed intervals alone leave the size and direction of the effect uncertain.",
+          "counterfactualSummary": "The interval runs from \u221212.6 to 2.4 and includes zero. Allowing for a table or labelling error, the printed intervals alone leave the size and direction of the effect uncertain.",
           "whatStillStands": "The vitamin D measurements themselves show a rise at week 78. That finding answers whether vitamin D levels changed. The evidence for a difference in blood sugar depends on resolving the discrepancies in the other measurements.",
           "scriptTested": false
         },
@@ -38656,7 +38504,7 @@
       "epistemicClass": "artifact-anomaly",
       "auditKind": "statistical-check",
       "headline": "A heart disease model gave opposite answers for 36 of 54 paired records",
-      "summary": "Two encodings of the same Cleveland record produced different predictions in 36 of 54 held-out pairs. The app’s file assigns opposite disease labels to all 269 records shared across its two sections.",
+      "summary": "Two encodings of the same Cleveland record produced different predictions in 36 of 54 held-out pairs. The app\u2019s file assigns opposite disease labels to all 269 records shared across its two sections.",
       "claimRevisionHash": "69bebbef8b6a29e9ddd9d2173032a21d58cf341134e191929ce2571555db5a03",
       "revised": false,
       "revisionNote": null,
@@ -38707,7 +38555,7 @@
               "figurePanel": null
             },
             {
-              "artifactName": "App code, lines 15–18 and 57–69",
+              "artifactName": "App code, lines 15\u201318 and 57\u201369",
               "artifactSha256": "0f81c071662dead384602b8e1ad5e16a981dda9b3fd50c424889101b9c59b116",
               "artifactType": "dataset",
               "location": "Page 14 links to heart.py. Compare CSV lines 329 and 1092 with processed.cleveland.data line 38. Count the CSV header as line 1.",
@@ -38717,7 +38565,7 @@
               "figurePanel": null
             },
             {
-              "artifactName": "App data, lines 2–1296",
+              "artifactName": "App data, lines 2\u20131296",
               "artifactSha256": "31e2bdaabc7daa90fcd85dbcb9ae10bb1e7fbe6b0fad29c2df12f22f141e0766",
               "artifactType": "dataset",
               "location": "Page 14 links to heart.py. Compare CSV lines 329 and 1092 with processed.cleveland.data line 38. Count the CSV header as line 1.",
@@ -38771,7 +38619,7 @@
           "present": true,
           "outcome": "untestable-without-raw-data",
           "counterfactualSummary": "The same 389 predictions match 357 stored answers and 61 original diagnoses. Scores count rows, including repeated records.",
-          "whatStillStands": "These measurements apply to the reconstructed tree. The paper’s separate performance tables, the historical deployment and performance on new patients remain untested.",
+          "whatStillStands": "These measurements apply to the reconstructed tree. The paper\u2019s separate performance tables, the historical deployment and performance on new patients remain untested.",
           "scriptTested": true
         },
         "clusterCheck": {
@@ -38792,7 +38640,7 @@
       "investigationPacket": {
         "question": "Does the linked decision tree give the same answer for both versions of a Cleveland record?",
         "location": "Page 14 links to heart.py. Compare CSV lines 329 and 1092 with processed.cleveland.data line 38. Count the CSV header as line 1.",
-        "whatStillStands": "These measurements apply to the reconstructed tree. The paper’s separate performance tables, the historical deployment and performance on new patients remain untested.",
+        "whatStillStands": "These measurements apply to the reconstructed tree. The paper\u2019s separate performance tables, the historical deployment and performance on new patients remain untested.",
         "sourceArtifacts": [
           {
             "name": "Healthcare paper, page 14",
@@ -38800,12 +38648,12 @@
             "sha256": "3d5a3480149aaf716a818b002aaa009c53c24a9000d0ae79a609fe50efb5508f"
           },
           {
-            "name": "App code, lines 15–18 and 57–69",
+            "name": "App code, lines 15\u201318 and 57\u201369",
             "url": "https://raw.githubusercontent.com/emonkumardas/heart.github.io/f1b730b8d9bd47052867abe1975481088f79a5e9/heart.py",
             "sha256": "0f81c071662dead384602b8e1ad5e16a981dda9b3fd50c424889101b9c59b116"
           },
           {
-            "name": "App data, lines 2–1296",
+            "name": "App data, lines 2\u20131296",
             "url": "https://raw.githubusercontent.com/emonkumardas/heart.github.io/f1b730b8d9bd47052867abe1975481088f79a5e9/Cleveland%2C%20Hungary%2C%20Switzerland%2C%20and%20Long%20Beach.csv",
             "sha256": "31e2bdaabc7daa90fcd85dbcb9ae10bb1e7fbe6b0fad29c2df12f22f141e0766"
           },
@@ -39157,7 +39005,7 @@
           "pmcid": "PMC13668708",
           "pmid": "42875572",
           "shortCitation": "Qian et al. (2026)",
-          "title": "Intrinsic physicochemical activity at microplastic–water interfaces",
+          "title": "Intrinsic physicochemical activity at microplastic\u2013water interfaces",
           "journal": "Nature",
           "year": 2026,
           "citations": 3,
@@ -40185,7 +40033,7 @@
           ]
         }
       ],
-      "summary": "In DESeq2 R/fitNbinomGLMs.R:390-400, fallback genes have logLike evaluated at minmu-clamped mu (81x–269x LRT p-value errors in both directions) and retain diverged-IRLS hat_diagonals for Cook's distance.",
+      "summary": "In DESeq2 R/fitNbinomGLMs.R:390-400, fallback genes have logLike evaluated at minmu-clamped mu (81x\u2013269x LRT p-value errors in both directions) and retain diverged-IRLS hat_diagonals for Cook's distance.",
       "investigationPacket": {
         "question": "Why does DESeq2's L-BFGS-B fallback alter likelihood-ratio test statistics by -8.78 to +11.19 and keep diverged IRLS hat diagonals?",
         "location": "R/fitNbinomGLMs.R:215-231, 387-408 in thelovelab/DESeq2@4a39c016",
@@ -42169,8 +42017,8 @@
           "kind": "figure_image",
           "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7825246.1/PMC7825246.1.pdf#page=10",
           "labels": [
-            "4C · KLF10, miR-340-5p mimics",
-            "4D · KLF10, hypoxic EVs"
+            "4C \u00b7 KLF10, miR-340-5p mimics",
+            "4D \u00b7 KLF10, hypoxic EVs"
           ],
           "locations": [
             "Figures 4C and 4D"
@@ -42420,8 +42268,8 @@
           "kind": "figure_image",
           "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6454747.1/PMC6454747.1.pdf#page=5",
           "labels": [
-            "1C · VEGF (A549 & H157)",
-            "2C · Twist (A549 time course)"
+            "1C \u00b7 VEGF (A549 & H157)",
+            "2C \u00b7 Twist (A549 time course)"
           ],
           "locations": [
             "Figures 1C and 2C"
@@ -42671,8 +42519,8 @@
           "kind": "figure_image",
           "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5769437.1/PMC5769437.1.pdf#page=5",
           "labels": [
-            "2A · MKN-45 EZH2",
-            "3D · MKN-45 EZH2 (scaled)"
+            "2A \u00b7 MKN-45 EZH2",
+            "3D \u00b7 MKN-45 EZH2 (scaled)"
           ],
           "locations": [
             "Figures 2A, 3D and 4A",
@@ -42933,8 +42781,8 @@
           "kind": "figure_image",
           "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6434841.1/PMC6434841.1.pdf#page=4",
           "labels": [
-            "1b · Slug (MHCC97L, siSnail)",
-            "4b · Histone (rotated 180°)"
+            "1b \u00b7 Slug (MHCC97L, siSnail)",
+            "4b \u00b7 Histone (rotated 180\u00b0)"
           ],
           "locations": [
             "Figures 1b and 4b",
@@ -43195,8 +43043,8 @@
           "kind": "figure_image",
           "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7078552.1/PMC7078552.1.pdf#page=7",
           "labels": [
-            "3A · β-actin (6 h LPS, 43 kDa)",
-            "5A · β-actin (12 h LPS, 42 kDa)"
+            "3A \u00b7 \u03b2-actin (6 h LPS, 43 kDa)",
+            "5A \u00b7 \u03b2-actin (12 h LPS, 42 kDa)"
           ],
           "locations": [
             "Figures 3A and 5A"
@@ -43400,6 +43248,718 @@
           "date": "2026-12-25T21:25:17.549116+00:00"
         }
       ]
+    },
+    {
+      "caseId": "BSN-P-DD5165A4",
+      "type": "paper",
+      "slug": "stine-2016-ovarian-cancer-blot-duplication",
+      "publicSlug": "stine-2016-ovarian-cancer-blot-duplication",
+      "canonicalUrl": "https://bunsen.science/audits/stine-2016-ovarian-cancer-blot-duplication/",
+      "aliases": [
+        "/audits/stine-2016-ovarian-cancer-blot-duplication/"
+      ],
+      "doi": "10.18632/oncotarget.5834",
+      "pmcid": "PMC4808044",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.18632/oncotarget.5834",
+          "pmcid": "PMC4808044",
+          "pmid": "26503475",
+          "shortCitation": "Stine et al. (2016)",
+          "title": "The HMG-CoA reductase inhibitor, simvastatin, exhibits anti-metastatic and anti-tumorigenic effects in ovarian cancer",
+          "journal": "Oncotarget",
+          "year": 2016,
+          "citations": 97,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC4808044/",
+            "https://pubmed.ncbi.nlm.nih.gov/26503475/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-25",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "image-duplication",
+      "headline": "One blot mirrored across cell lines, another flipped 180 degrees",
+      "summary": "Figure 3C prints four BCL-2 bands for SKOV3 ovarian cancer cells. Figure 4C prints the same strip flipped left-to-right as the alpha-tubulin loading control for a different cell line, Hey. A second blot matches across Figure 1B beta-actin and Figure 3C alpha-tubulin after a 180-degree rotation.",
+      "claimRevisionHash": "80b0f563d7c47bb2957c9eadf356fb434e0c761c2c24bd513b82e6e44d562586",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "figure_image",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4808044.1/PMC4808044.1.pdf#page=4",
+          "labels": [
+            "3C \u00b7 SKOV3 BCL-2",
+            "4C \u00b7 Hey \u03b1-tubulin (flipped)"
+          ],
+          "locations": [
+            "Figures 3C and 4C",
+            "Figures 1B and 3C"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Correlation"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 97,
+          "citationsPerYear": 8.8
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.099,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "One blot mirrored across cell lines, another flipped 180 degrees",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in clinical-guideline (97 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/stine-2016-ovarian-cancer-blot-duplication/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "747fc84b62b9e21b19a3d430214001d91f68b6fe2855ae1439a26d67f35f252c",
+              "artifactType": "image",
+              "location": "Figures 3C and 4C",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "747fc84b62b9e21b19a3d430214001d91f68b6fe2855ae1439a26d67f35f252c",
+              "artifactType": "image",
+              "location": "Figures 1B and 3C",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "figure_panel_overlap",
+          "detectorVersion": "1.2.0",
+          "benchmarkCorpusId": "bunsen-ori-figure-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 300,
+          "empiricalFpr": 0.00333,
+          "fprUpper95Ci": 0.0184,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "invalidates-panel-only",
+          "counterfactualSummary": "Readers cannot treat the Figure 3C SKOV3 BCL-2 strip, the Figure 4C Hey alpha-tubulin strip, the Figure 1B SKOV3 beta-actin strip or the Figure 3C SKOV3 alpha-tubulin strip as independent blots. The remaining 32 blot strips across Figures 1B, 3C, 4C and 6, the Supplementary Figure 1B blots, the Figure 3A and 3B flow cytometry plots and the Figure 7E tissue stains showed no duplications in our screen.",
+          "whatStillStands": "Readers cannot treat the Figure 3C SKOV3 BCL-2 strip, the Figure 4C Hey alpha-tubulin strip, the Figure 1B SKOV3 beta-actin strip or the Figure 3C SKOV3 alpha-tubulin strip as independent blots. The remaining 32 blot strips across Figures 1B, 3C, 4C and 6, the Supplementary Figure 1B blots, the Figure 3A and 3B flow cytometry plots and the Figure 7E tissue stains showed no duplications in our screen.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "One blot mirrored across cell lines, another flipped 180 degrees",
+        "location": "Figures 3C and 4C; Figures 1B and 3C",
+        "whatStillStands": "Readers cannot treat the Figure 3C SKOV3 BCL-2 strip, the Figure 4C Hey alpha-tubulin strip, the Figure 1B SKOV3 beta-actin strip or the Figure 3C SKOV3 alpha-tubulin strip as independent blots. The remaining 32 blot strips across Figures 1B, 3C, 4C and 6, the Supplementary Figure 1B blots, the Figure 3A and 3B flow cytometry plots and the Figure 7E tissue stains showed no duplications in our screen.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=4808044&retmode=xml",
+            "sha256": "747fc84b62b9e21b19a3d430214001d91f68b6fe2855ae1439a26d67f35f252c"
+          },
+          {
+            "name": "PMC4808044.1.pdf",
+            "url": null,
+            "sha256": "8844fd295c9d80788429f0887c1702b061aacdc88272e47c95deeae4a0b5b649"
+          },
+          {
+            "name": "source.jpg",
+            "url": null,
+            "sha256": "b2e3644c21eefc46a2fa306a35cf758053198625c5083ece458b911604063617"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "78801979c4795a45e65aec619b29715a384c00cbc92ce159b9731670f9acc732"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "b37ffe4401d413418e517a871f8d8ab5f4dca65b08af06b6ad8b86e6c7d56e45"
+          },
+          {
+            "name": "square.mp4",
+            "url": null,
+            "sha256": "d42de7e1175a0ba9dddfad488ca26e3020342f5a73c0280966264caeae63314a"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "44cc032d638e8c29b4394081e351aab6132ead6ecb327bc4b2c8fd4a83a5dd01"
+          }
+        ],
+        "reproducerUrl": "https://bunsen.science/audits/stine-2016-ovarian-cancer-blot-duplication/reproduce.py",
+        "evidenceUrl": "https://bunsen.science/audits/stine-2016-ovarian-cancer-blot-duplication/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "938e4fdbaa5962af919f94d16fe2d397a7c3c688b69f117214e128d26d8dfdbf",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-DD5165A4/80b0f563d7c47bb2957c9eadf356fb434e0c761c2c24bd513b82e6e44d562586/proof.zip",
+        "sha256": "24288e44a9788d30f302258fbd8539eda77288f633a77717288f98331edde4b2"
+      }
+    },
+    {
+      "caseId": "BSN-P-9F906209",
+      "type": "paper",
+      "slug": "xu-2017-lung-fibrosis-blot-duplication",
+      "publicSlug": "xu-2017-lung-fibrosis-blot-duplication",
+      "canonicalUrl": "https://bunsen.science/audits/xu-2017-lung-fibrosis-blot-duplication/",
+      "aliases": [
+        "/audits/xu-2017-lung-fibrosis-blot-duplication/"
+      ],
+      "doi": "10.1111/jcmm.13085",
+      "pmcid": "PMC5542906",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1111/jcmm.13085",
+          "pmcid": "PMC5542906",
+          "pmid": "28244647",
+          "shortCitation": "Xu et al. (2017)",
+          "title": "Activation of Wnt/\u03b2-catenin signalling is required for TGF-\u03b2/Smad2/3 signalling during myofibroblast proliferation",
+          "journal": "Journal of Cellular and Molecular Medicine",
+          "year": 2017,
+          "citations": 120,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC5542906/",
+            "https://pubmed.ncbi.nlm.nih.gov/28244647/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-25",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "image-duplication",
+      "headline": "Same chart and control blots across two cell lines",
+      "summary": "Figure 5A reports Smad2/3 levels in HELF lung fibroblasts, yet prints both the GAPDH loading blot and the entire four-bar quantitative chart from Figure 4C beta-catenin in A549 cancer cells. Figure 5B A549 beta-actin also repeats Figure 3B HELF beta-actin.",
+      "claimRevisionHash": "673fe9ff84bd9842a05e8e0295cc8b800a0e0e4febd64db3602ec4c5ed48d026",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "figure_image",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5542906.1/PMC5542906.1.pdf#page=6",
+          "labels": [
+            "4C \u00b7 A549 GAPDH",
+            "5A \u00b7 HELF GAPDH"
+          ],
+          "locations": [
+            "Figures 4C and 5A",
+            "Figures 3B and 5B"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Correlation"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 120,
+          "citationsPerYear": 12
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 0.893,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Same chart and control blots across two cell lines",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (120 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/xu-2017-lung-fibrosis-blot-duplication/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "54407dba3b7de8c3b47d034fac16891ccb4204fd2082bb47ce571e50c6044753",
+              "artifactType": "image",
+              "location": "Figures 4C and 5A",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "54407dba3b7de8c3b47d034fac16891ccb4204fd2082bb47ce571e50c6044753",
+              "artifactType": "image",
+              "location": "Figures 3B and 5B",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "figure_panel_overlap",
+          "detectorVersion": "1.2.0",
+          "benchmarkCorpusId": "bunsen-ori-figure-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 300,
+          "empiricalFpr": 0.00333,
+          "fprUpper95Ci": 0.0184,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "invalidates-panel-only",
+          "counterfactualSummary": "Figure 5A does not provide an independent densitometry chart or GAPDH control for Smad2/3 in HELF cells, and Figure 5B does not provide an independent beta-actin control for A549 cells. Figure 5D and 5E also invert the A549 and HELF labels in their caption relative to their beta-actin strips and E-cadherin probe. The target-protein blots in Figures 2, 3, 4 and 5 and the Figure 1 tissue stains showed no duplications among themselves.",
+          "whatStillStands": "Figure 5A does not provide an independent densitometry chart or GAPDH control for Smad2/3 in HELF cells, and Figure 5B does not provide an independent beta-actin control for A549 cells. Figure 5D and 5E also invert the A549 and HELF labels in their caption relative to their beta-actin strips and E-cadherin probe. The target-protein blots in Figures 2, 3, 4 and 5 and the Figure 1 tissue stains showed no duplications among themselves.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Same chart and control blots across two cell lines",
+        "location": "Figures 4C and 5A; Figures 3B and 5B",
+        "whatStillStands": "Figure 5A does not provide an independent densitometry chart or GAPDH control for Smad2/3 in HELF cells, and Figure 5B does not provide an independent beta-actin control for A549 cells. Figure 5D and 5E also invert the A549 and HELF labels in their caption relative to their beta-actin strips and E-cadherin probe. The target-protein blots in Figures 2, 3, 4 and 5 and the Figure 1 tissue stains showed no duplications among themselves.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5542906/fullTextXML",
+            "sha256": "54407dba3b7de8c3b47d034fac16891ccb4204fd2082bb47ce571e50c6044753"
+          },
+          {
+            "name": "PMC5542906.1.pdf",
+            "url": null,
+            "sha256": "39ea2165d03ec29c01c57a503cf06b03fba2f3803285dcda305373b63c0b53e9"
+          },
+          {
+            "name": "source.jpg",
+            "url": null,
+            "sha256": "3b817c6238d54540127e612c57c837c4e98d9acb838e57f2567fd7ab5d0f79ab"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "632cbd1ddff802ac93b4426532ad47535d36db2e3bdae8fddde9f074e362d1db"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "c6d35e04b55ef6a53ac32f554f1c582c08a3c1add570f11785c530483e7184d8"
+          },
+          {
+            "name": "square.mp4",
+            "url": null,
+            "sha256": "738228ff74998a0b3381313de000b242d079b4d49a58b1346b7dac1177553c8b"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "baa08b890b127c90e969a571ddf8e3c69234bcf29f28b8b3c342448caadc2545"
+          }
+        ],
+        "reproducerUrl": "https://bunsen.science/audits/xu-2017-lung-fibrosis-blot-duplication/reproduce.py",
+        "evidenceUrl": "https://bunsen.science/audits/xu-2017-lung-fibrosis-blot-duplication/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": false,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "acceptable",
+        "editorialHash": "063d3bbc531bc991e117b28d3ace00bbe5bd231193275756a9590a0e19eb0d01",
+        "blockers": 0,
+        "warnings": 6,
+        "beatsPassed": 7,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": false,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-9F906209/673fe9ff84bd9842a05e8e0295cc8b800a0e0e4febd64db3602ec4c5ed48d026/proof.zip",
+        "sha256": "89171392465c52b87067aa3eed038c19e9e84dcb80bbd124dcf91b9f4f070ec8"
+      }
+    },
+    {
+      "caseId": "BSN-P-97E62CED",
+      "type": "paper",
+      "slug": "hu-2014-aging-muscle-blot-duplication",
+      "publicSlug": "hu-2014-aging-muscle-blot-duplication",
+      "canonicalUrl": "https://bunsen.science/audits/hu-2014-aging-muscle-blot-duplication/",
+      "aliases": [
+        "/audits/hu-2014-aging-muscle-blot-duplication/"
+      ],
+      "doi": "10.18632/aging.100643",
+      "pmcid": "PMC4012934",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.18632/aging.100643",
+          "pmcid": "PMC4012934",
+          "pmid": "24659628",
+          "shortCitation": "Hu et al. (2014)",
+          "title": "MicroRNA-29 induces cellular senescence in aging muscle through multiple signaling pathways",
+          "journal": "Aging (Albany NY)",
+          "year": 2014,
+          "citations": 154,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC4012934/",
+            "https://pubmed.ncbi.nlm.nih.gov/24659628/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-25",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "image-duplication",
+      "headline": "All six aging blots repeated in a young-mouse test",
+      "summary": "Figure 1D prints six Western blot strips comparing young and old mouse muscle, with lanes labeled Y O Y O. Figure 3C describes a separate experiment injecting miR-29a into 4-month-old mice, yet prints the exact same six-blot panel and Y O Y O labels scaled 6% wider.",
+      "claimRevisionHash": "71d76e6f098735a810e4d1b2c9e86a02b5283e1afb1231813f2b56715148638f",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "figure_image",
+          "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4012934.1/PMC4012934.1.pdf#page=4",
+          "labels": [
+            "1D \u00b7 P16 (Young vs Old mice)",
+            "3C \u00b7 P16 (miR-29a young mice)"
+          ],
+          "locations": [
+            "Figures 1D and 3C"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Correlation"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 154,
+          "citationsPerYear": 11.8
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 0.923,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "All six aging blots repeated in a young-mouse test",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (154 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/hu-2014-aging-muscle-blot-duplication/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "8db57eef7fba7b774e795f0c506156a3645b056de58110c8806d3d752fe497d7",
+              "artifactType": "image",
+              "location": "Figures 1D and 3C",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "figure_panel_overlap",
+          "detectorVersion": "1.2.0",
+          "benchmarkCorpusId": "bunsen-ori-figure-controls-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 300,
+          "empiricalFpr": 0.00333,
+          "fprUpper95Ci": 0.0184,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "invalidates-panel-only",
+          "counterfactualSummary": "As published, Figure 3C does not display primary Western blot images from the 4-month-old mouse miR-29a injection experiment. The quantification bar graph printed beside Figure 3C reports distinct fold-changes from Figure 1D, and the remaining figures checked (Figures 1A to 1C, 2, 3D, 3E, 4, 5 and Supplements 1, 3, 4 and 5, including a distinct six-protein blot in Supplement 5) showed no image duplications.",
+          "whatStillStands": "As published, Figure 3C does not display primary Western blot images from the 4-month-old mouse miR-29a injection experiment. The quantification bar graph printed beside Figure 3C reports distinct fold-changes from Figure 1D, and the remaining figures checked (Figures 1A to 1C, 2, 3D, 3E, 4, 5 and Supplements 1, 3, 4 and 5, including a distinct six-protein blot in Supplement 5) showed no image duplications.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "All six aging blots repeated in a young-mouse test",
+        "location": "Figures 1D and 3C",
+        "whatStillStands": "As published, Figure 3C does not display primary Western blot images from the 4-month-old mouse miR-29a injection experiment. The quantification bar graph printed beside Figure 3C reports distinct fold-changes from Figure 1D, and the remaining figures checked (Figures 1A to 1C, 2, 3D, 3E, 4, 5 and Supplements 1, 3, 4 and 5, including a distinct six-protein blot in Supplement 5) showed no image duplications.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4012934/fullTextXML",
+            "sha256": "8db57eef7fba7b774e795f0c506156a3645b056de58110c8806d3d752fe497d7"
+          },
+          {
+            "name": "PMC4012934.1.pdf",
+            "url": null,
+            "sha256": "7fe28d8debf7d7d708f0940ddb385c22f31315181dc8cc703f4b205df784abd9"
+          },
+          {
+            "name": "source.jpg",
+            "url": null,
+            "sha256": "57443369192c54d01d74b773cc4dcddf2e2bfe3e8e2150e34cb118d1ecc6073c"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "8c10d4851f179f37c462a0e96efb64e69b011ea1ce52f6f83e2347d7bf67e61e"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "0f5c84158ef1fc7390b19bbc08612f0066dd70407be9d8abb4f831c5be9dbbec"
+          },
+          {
+            "name": "square.mp4",
+            "url": null,
+            "sha256": "9e1c0c06407241605e9832cd280cab5a4dfcef338a03429e71b3a9a5956aed2e"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "d0fe2491514fdc31e7a99ac581f6e5ef328492f49ab1a13fd033c7025b234bf2"
+          }
+        ],
+        "reproducerUrl": "https://bunsen.science/audits/hu-2014-aging-muscle-blot-duplication/reproduce.py",
+        "evidenceUrl": "https://bunsen.science/audits/hu-2014-aging-muscle-blot-duplication/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": false,
+        "editorialReceipted": false,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "acceptable",
+        "editorialHash": "928db46e9540395e603606274236f20d8f2f4e0001120db4acbda0945a8cc837",
+        "blockers": 0,
+        "warnings": 5,
+        "beatsPassed": 6,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": false,
+          "breathableParagraphs": false,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-97E62CED/71d76e6f098735a810e4d1b2c9e86a02b5283e1afb1231813f2b56715148638f/proof.zip",
+        "sha256": "1a7b2b9dc905fac6867873cc2b2bf00ead7fc11bd1aa58bd7d780454d2a247e1"
+      }
     }
   ]
 }

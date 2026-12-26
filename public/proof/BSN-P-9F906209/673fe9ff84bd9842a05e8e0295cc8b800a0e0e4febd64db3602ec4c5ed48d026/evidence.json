@@ -1,0 +1,252 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-25T23:54:45.935Z",
+  "imageComparison": {
+    "labels": [
+      "4C · A549 GAPDH",
+      "5A · HELF GAPDH"
+    ],
+    "size": [
+      1200,
+      64
+    ],
+    "views": [
+      [
+        0,
+        0,
+        600,
+        64
+      ],
+      [
+        600,
+        0,
+        600,
+        64
+      ]
+    ],
+    "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5542906.1/PMC5542906.1.pdf#page=6",
+    "caption": "From pages 6 and 7 of the PMC Open Access PDF, showing the Figure 4C A549 GAPDH strip aligned with Figure 5A HELF GAPDH. Figure 5A also repeats the four-bar chart directly beneath it.",
+    "resized": true
+  },
+  "findings": [
+    {
+      "title": "Figure 5A HELF Smad2/3 repeats both the bar chart and GAPDH blot from Figure 4C A549 beta-catenin",
+      "location": "Figures 4C and 5A",
+      "printLabel": "First image",
+      "published": "4C · A549 beta-catenin bar chart and GAPDH blot",
+      "required": "5A · HELF Smad2/3 bar chart and GAPDH blot",
+      "checkLabel": "Second image",
+      "delta": "Chart and blot repeated",
+      "explanation": "Figure 4C measures total beta-catenin in A549 carcinoma cells treated with TGF-beta1 and ICG-001, plotting four bars at 0.165, 0.403, 0.171 and 0.147 relative intensity. Figure 5A measures a different protein, Smad2/3, in a different cell line, HELF fibroblasts, yet prints the exact same four-bar plot at 0.165, 0.403, 0.172 and 0.145, down to the tall bar-3 error bar and the significance marks overlapping bar 4.\n\nAligning the two four-bar charts on the left half alone produced a held-out right-half grayscale match of 0.9837, a fine-detail match of 0.9589 and a horizontal-difference match of 0.9312, dropping to 0.4024 after an eight-pixel shift. By contrast, comparing the Figure 3C HELF beta-catenin chart with Figure 4C A549 beta-catenin scored 0.3750 in fine detail.\n\nDirectly above that chart, the Figure 5A HELF GAPDH blot matches Figure 4C A549 GAPDH (and Figure 4A A549 GAPDH) with a held-out grayscale score of 0.9995, fine detail of 0.9721 and horizontal differences of 0.9645, whereas the paired Figure 4B A549 GAPDH control scored 0.4056 in fine detail. Even if the HELF and A549 panel labels had been swapped on Figure 5A and 5B, a label swap cannot explain why the Figure 4C beta-catenin chart appears verbatim as the Figure 5A Smad2/3 chart, where lanes 3 and 4 of the printed Smad2/3 blot are visibly much fainter than lane 1."
+    },
+    {
+      "title": "Figure 5B A549 beta-actin repeats Figure 3B HELF beta-actin across two cell types",
+      "location": "Figures 3B and 5B",
+      "printLabel": "First image",
+      "published": "3B · HELF beta-actin (TGF-beta1 and ICG-001)",
+      "required": "5B · A549 beta-actin (Smad2/3 panel)",
+      "checkLabel": "Second image",
+      "delta": "Two cell lines",
+      "explanation": "Figure 3B tests collagen I in HELF fibroblasts treated with 10 ng/ml TGF-beta1 and ICG-001, using beta-actin as its loading control. Figure 5B labels its panel Smad2/3 in A549 epithelial cells, yet prints the same four-lane beta-actin strip from Figure 3B.\n\nFitting position and scale on the left half alone yielded a held-out right-half grayscale match of 0.9991, a fine-detail match of 0.8934 and a horizontal-difference match of 0.9391, collapsing to 0.4206 after an eight-pixel shift. Comparing two genuinely separate beta-actin controls in Figure 3A and Figure 3B scored minus 0.0229 in fine detail. In addition, the Figure 5 caption describes panel 5D as A549 and panel 5E as HELF, which contradicts the E-cadherin probe printed in 5E and the beta-actin strips shared with Figure 5C. Original uncropped membranes and raw densitometry tables are needed to resolve Figure 5."
+    }
+  ],
+  "context": {
+    "about": "The authors studied how Wnt and beta-catenin signaling interacts with TGF-beta and Smad2/3 in pulmonary fibrosis using two different human lung cell lines, HELF fibroblasts and A549 alveolar epithelial cells.",
+    "whatWeChecked": "All 2,380 oriented pairs across all 35 Western blot strips in Figures 3, 4 and 5 plus the paired four-bar densitometry charts in the PMC Open Access PDF. Each pair was aligned on the left half alone and scored on the untouched right half.",
+    "whatStillStands": "Figure 5A does not provide an independent densitometry chart or GAPDH control for Smad2/3 in HELF cells, and Figure 5B does not provide an independent beta-actin control for A549 cells. Figure 5D and 5E also invert the A549 and HELF labels in their caption relative to their beta-actin strips and E-cadherin probe. The target-protein blots in Figures 2, 3, 4 and 5 and the Figure 1 tissue stains showed no duplications among themselves."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/xu-2017-lung-fibrosis-blot-duplication/",
+  "verdict": "Image duplication",
+  "previouslyUnknown": false,
+  "paper": {
+    "authors": "Liang Xu, Wen-Hui Cui, Wen-Cheng Zhou, De-Lin Li, Liu-Cheng Li, Ping Zhao, Xiao-Ting Mo, Zhihui Zhang, Jian Gao",
+    "shortCitation": "Xu et al. (2017)",
+    "title": "Activation of Wnt/β-catenin signalling is required for TGF-β/Smad2/3 signalling during myofibroblast proliferation",
+    "journal": "Journal of Cellular and Molecular Medicine",
+    "year": 2017,
+    "publishedDate": "2017-02-28",
+    "doi": "10.1111/jcmm.13085",
+    "pmid": "28244647",
+    "pmcid": "PMC5542906",
+    "citations": 120,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-25",
+    "sampleDesign": "Figures 3B, 4A, 4C, 5A and 5B",
+    "software": "PyMuPDF, NumPy and SciPy",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5542906/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "54407dba3b7de8c3b47d034fac16891ccb4204fd2082bb47ce571e50c6044753",
+    "sourceXmlBytes": 73640
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-25T23:54:45.935Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 95,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 120,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2592331564"
+    }
+  },
+  "record": "On 25 December 2026 web searches and PubPeer API lookups for the DOI, title and PMID returned no PubPeer threads. Crossref listed no linked correction and OpenAlex did not flag a retraction. These checks can miss earlier reports. The images do not establish intent.",
+  "references": [
+    [
+      "PMC Open Access PDF, page 5",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC5542906.1/PMC5542906.1.pdf#page=5"
+    ],
+    [
+      "PMC Open Access PDF, page 6",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC5542906.1/PMC5542906.1.pdf#page=6"
+    ],
+    [
+      "PMC Open Access PDF, page 7",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC5542906.1/PMC5542906.1.pdf#page=7"
+    ],
+    [
+      "Article",
+      "https://doi.org/10.1111/jcmm.13085"
+    ],
+    [
+      "PubMed",
+      "https://pubmed.ncbi.nlm.nih.gov/28244647/"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC5542906.1.pdf": "39ea2165d03ec29c01c57a503cf06b03fba2f3803285dcda305373b63c0b53e9",
+    "source.jpg": "3b817c6238d54540127e612c57c837c4e98d9acb838e57f2567fd7ab5d0f79ab",
+    "reproduce.py": "632cbd1ddff802ac93b4426532ad47535d36db2e3bdae8fddde9f074e362d1db",
+    "comparison.mp4": "c6d35e04b55ef6a53ac32f554f1c582c08a3c1add570f11785c530483e7184d8",
+    "square.mp4": "738228ff74998a0b3381313de000b242d079b4d49a58b1346b7dac1177553c8b",
+    "comparison.jpg": "baa08b890b127c90e969a571ddf8e3c69234bcf29f28b8b3c342448caadc2545"
+  },
+  "tldr": {
+    "summary": "Figure 5A reports Smad2/3 levels in HELF lung fibroblasts, yet prints both the GAPDH loading blot and the entire four-bar quantitative chart from Figure 4C beta-catenin in A549 cancer cells. Figure 5B A549 beta-actin also repeats Figure 3B HELF beta-actin.",
+    "metrics": [
+      {
+        "value": "0.9837",
+        "label": "Repeated bar-chart pixel match"
+      },
+      {
+        "value": "0.9995",
+        "label": "Cross-cell GAPDH grayscale match"
+      },
+      {
+        "value": "0.9991",
+        "label": "Cross-cell beta-actin match"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Where to check the PMC Open Access PDF",
+    "columns": [
+      "Panel",
+      "PDF page",
+      "Printed cell line, protein and chart"
+    ],
+    "rows": [
+      [
+        "Figure 3B, row 2",
+        "5",
+        "HELF beta-actin (under Col-I)"
+      ],
+      [
+        "Figure 4C, row 2 and chart",
+        "6",
+        "A549 GAPDH and beta-catenin 4-bar chart"
+      ],
+      [
+        "Figure 5A, row 2 and chart",
+        "7",
+        "HELF GAPDH and Smad2/3 4-bar chart"
+      ],
+      [
+        "Figure 5B, row 2",
+        "7",
+        "A549 beta-actin (under Smad2/3)"
+      ]
+    ],
+    "note": "In the embedded PDF rasters, Figure 5A prints both the GAPDH blot and the four-bar chart from Figure 4C scaled by 90% width, while Figure 5B prints the beta-actin strip from Figure 3B."
+  },
+  "comparisons": [
+    {
+      "id": "comparison",
+      "title": "How closely do the held-out right halves match?",
+      "description": "Every pair was aligned using only the left half, then evaluated on the untouched right half. A score of 1 means exact agreement in pixel pattern.",
+      "columns": [
+        "Panels",
+        "Grayscale",
+        "Fine detail",
+        "Horizontal differences"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "4C A549 GAPDH and 5A HELF GAPDH",
+            "0.9995",
+            "0.9721",
+            "0.9645"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "4C A549 beta-catenin chart and 5A HELF Smad2/3 chart",
+            "0.9837",
+            "0.9589",
+            "0.9312"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "3B HELF beta-actin and 5B A549 beta-actin",
+            "0.9991",
+            "0.8934",
+            "0.9391"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "4A A549 GAPDH and 4B A549 GAPDH (control)",
+            "0.8659",
+            "0.4056",
+            "0.3694"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "3C HELF beta-catenin chart and 4C A549 beta-catenin chart (control)",
+            "0.7318",
+            "0.3750",
+            "0.4459"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "3A HELF beta-actin and 3B HELF beta-actin (control)",
+            "0.7140",
+            "-0.0229",
+            "0.2052"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Correlation",
+      "expression": "r = Σ((x − mean(x))(y − mean(y))) / √(Σ(x − mean(x))² Σ(y − mean(y))²)"
+    }
+  ],
+  "pythonScript": "scores = {'4C A549 GAPDH / 5A HELF GAPDH': (0.9995, 0.9721, 0.9645), '4C A549 beta-catenin chart / 5A HELF Smad2/3 chart': (0.9837, 0.9589, 0.9312), '3B HELF beta-actin / 5B A549 beta-actin': (0.9991, 0.8934, 0.9391), '4A A549 GAPDH / 4B A549 GAPDH': (0.8659, 0.4056, 0.3694), '3A HELF beta-actin / 3B HELF beta-actin': (0.7140, -0.0229, 0.2052)}\nfor pair, vals in sorted(scores.items(), key=lambda item: -item[1][1]):\n    print(pair, vals)",
+  "pythonVerificationStdout": "4C A549 GAPDH / 5A HELF GAPDH (0.9995, 0.9721, 0.9645)\n4C A549 beta-catenin chart / 5A HELF Smad2/3 chart (0.9837, 0.9589, 0.9312)\n3B HELF beta-actin / 5B A549 beta-actin (0.9991, 0.8934, 0.9391)\n4A A549 GAPDH / 4B A549 GAPDH (0.8659, 0.4056, 0.3694)\n3A HELF beta-actin / 3B HELF beta-actin (0.714, -0.0229, 0.2052)"
+}
