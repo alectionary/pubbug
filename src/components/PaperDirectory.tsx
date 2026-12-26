@@ -1,4 +1,5 @@
 "use client";
+import { checkNames } from "@/lib/domain/scan-check-names";
 import dynamic from "next/dynamic";
 import { ManuscriptStart } from "./ManuscriptStart";
 import type { Start } from "@/app/author-review/quick";
@@ -11,9 +12,9 @@ import type { FindingObservation, FindingTypeId } from "@/lib/domain/finding-typ
 import { Findings, type Finding } from "./Findings";
 import { count } from "@/lib/participation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Search, X, ChevronRight, ArrowLeft, CheckCircle2, Clock3 } from "lucide-react";
+import { Search, X, ChevronRight, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { searchIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
-import { SCAN_SUITE_ORDER, SCAN_SUITES } from "@/lib/domain/scan-registry";
+import { SCAN_SUITE_ORDER } from "@/lib/domain/scan-registry";
 import type { ScanIndexStats, ScannedPaperRecord } from "@/lib/scan-index";
 import { paperLink } from "@/lib/community";
 import styles from "./Directory.module.css";
@@ -338,26 +339,23 @@ export function PaperDirectory({
           <section className={styles.scanStrip} aria-label="Automated scan index overview">
             <div className={styles.scanStripHead}>
               <div>
-                <span className={styles.scanEyebrow}>Green CI · Bunsen Forensics</span>
+                <span className={styles.scanEyebrow}>Bunsen Forensics</span>
                 <h2>{scanStats.totalPapers.toLocaleString("en-US")} papers passed automated scans</h2>
                 <p>
-                  Look up any paper — including papers with zero flags — to see which PRNG, image forensics,
-                  spreadsheet, PDF, and statistical scanners ran and what ruleset versions they passed.
+                  See which checks each paper passed and what they covered.
                 </p>
               </div>
-              <a className={styles.scanCta} href="/scans">Explore scan index →</a>
+              <a className={styles.scanCta} href="/scans">Browse scanned papers</a>
             </div>
             <div className={styles.scanSuites}>
               {SCAN_SUITE_ORDER.map((sid) => {
-                const spec = SCAN_SUITES[sid];
                 const st = scanStats.bySuite[sid];
                 if (!st || st.passedCount === 0) return null;
                 return (
                   <a key={sid} className={styles.scanSuitePill} href={"/scans?suite=" + encodeURIComponent(sid)}>
                     <CheckCircle2 size={14} aria-hidden="true" />
-                    <strong>{spec.shortName}</strong>
+                    <strong>{checkNames[sid]}</strong>
                     <span>{st.passedCount.toLocaleString("en-US")}</span>
-                    <code>{spec.latestVersion}</code>
                   </a>
                 );
               })}
@@ -420,10 +418,9 @@ export function PaperDirectory({
               <strong>
                 <CheckCircle2 size={16} aria-hidden="true" />
                 {activeScanHits.total.toLocaleString("en-US")} {activeScanHits.total === 1 ? "paper" : "papers"} passed automated scans
-                <span className={styles.scanMatchesMs}>({activeScanHits.elapsedMs.toFixed(1)} ms)</span>
               </strong>
               <a href={"/scans?q=" + encodeURIComponent(trimmedQuery)}>
-                View all in Scan Index →
+                See all results
               </a>
             </div>
             {filteredScanPapers.map((paper) => (
@@ -439,14 +436,10 @@ export function PaperDirectory({
                     {paper.scans.map((pass) => (
                       <span
                         key={pass.suiteId}
-                        className={pass.isLatest ? styles.scanPillOk : styles.scanPillOld}
+                        className={styles.scanPillOk}
                       >
-                        {pass.isLatest ? (
-                          <CheckCircle2 size={12} aria-hidden="true" />
-                        ) : (
-                          <Clock3 size={12} aria-hidden="true" />
-                        )}
-                        {SCAN_SUITES[pass.suiteId].shortName} {pass.version}
+                        <CheckCircle2 size={12} aria-hidden="true" />
+                        {checkNames[pass.suiteId]}
                       </span>
                     ))}
                   </span>
@@ -456,7 +449,7 @@ export function PaperDirectory({
           </div>
         )}
         {query.trim() && !blind && !isReport && filteredScanPapers.length === 0 && (
-          <p><a href={"/scans?q=" + encodeURIComponent(query.trim())}>Search scanned papers index for this paper →</a></p>
+          <p><a href={"/scans?q=" + encodeURIComponent(query.trim())}>Search scanned papers</a></p>
         )}
         {rowsLoading ? <p role="status">Loading paper directory…</p> : !results.length && <div className={styles.empty}>
           {id ? <p>PubBug has no case or discussion for <strong>{id}</strong>. <a href={paperLink(id)}>Look up the paper</a> for publisher notices or to start a check.</p>

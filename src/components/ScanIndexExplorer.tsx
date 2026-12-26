@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, Clock3, Search, X } from "lucide-react";
+import { CheckCircle2, Search, X } from "lucide-react";
 import { paperLink } from "@/lib/community";
 import { searchIdentifier } from "@/lib/domain/paper-directory";
 import {
@@ -9,7 +9,6 @@ import {
   type ScanSuiteId,
 } from "@/lib/domain/scan-registry";
 import type {
-  PaperScanPass,
   ScanCurrencyFilter,
   ScanIndexStats,
   ScanRunRecord,
@@ -17,6 +16,8 @@ import type {
   ScanSortMode,
   ScannedPaperRecord,
 } from "@/lib/scan-index";
+import { checkNames } from "@/lib/domain/scan-check-names";
+import { ScanHeading } from "./ScanHeading";
 import s from "./ScanIndexExplorer.module.css";
 
 type ApiPaper = ScannedPaperRecord & { paperPath?: string };
@@ -30,21 +31,6 @@ type ApiResponse = {
 };
 
 const fmt = (n: number) => n.toLocaleString("en-US");
-
-function shortItems(pass: PaperScanPass): string {
-  if (pass.suiteId === "prng") return `${fmt(pass.itemsChecked)} series`;
-  if (pass.suiteId === "image-forensics") {
-    const panels = Number(pass.details.panels ?? 0);
-    return panels > 0 ? `${pass.itemsChecked} figs · ${panels} panels` : `${pass.itemsChecked} figs`;
-  }
-  if (pass.suiteId === "stat-consistency") {
-    return `${fmt(pass.itemsChecked)} ${pass.itemsUnit}`;
-  }
-  if (pass.suiteId === "abstract-math") {
-    return `${pass.itemsChecked} ${pass.itemsChecked === 1 ? "calc" : "calcs"}`;
-  }
-  return pass.itemsUnit;
-}
 
 export function ScanIndexExplorer({
   stats,
@@ -148,8 +134,6 @@ export function ScanIndexExplorer({
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  const latestPct =
-    stats.totalPapers > 0 ? Math.round((stats.allLatestPapers / stats.totalPapers) * 100) : 0;
   const directId = query.trim() ? searchIdentifier(query.trim()) : "";
   const hasFilters = Boolean(query.trim() || suite || currency !== "all" || sort !== "checks");
 
@@ -164,78 +148,7 @@ export function ScanIndexExplorer({
 
   return (
     <div className={s.page}>
-      <section className={s.hero}>
-        <div className={s.eyebrow}>
-          <span className={s.dot} aria-hidden="true" />
-          Bunsen Forensics × PubBug · Green CI for published science
-        </div>
-        <h1>Scanned papers index</h1>
-        <p className={s.lead}>
-          Every paper here passed one or more automated Bunsen Forensics checks with zero flags.
-          Look up any paper to see which scanners ran, what ruleset version it passed, and whether
-          newer scanners are now available.
-        </p>
-
-        <div className={s.kpis} aria-label="Index totals">
-          <div className={`${s.kpi} ${s.kpiGreen}`}>
-            <span className={s.kpiVal}>{fmt(stats.totalPapers)}</span>
-            <span className={s.kpiLabel}>Papers with clean passes</span>
-          </div>
-          <div className={s.kpi}>
-            <span className={s.kpiVal}>{fmt(stats.totalSuitePasses)}</span>
-            <span className={s.kpiLabel}>Scanner suite checks passed</span>
-          </div>
-          <div className={s.kpi}>
-            <span className={s.kpiVal}>{latestPct}%</span>
-            <span className={s.kpiLabel}>
-              On latest rulesets ({fmt(stats.allLatestPapers)})
-            </span>
-          </div>
-          <div className={s.kpi}>
-            <span className={s.kpiVal}>{fmt(stats.multiSuitePapers)}</span>
-            <span className={s.kpiLabel}>Passed 2+ independent suites</span>
-          </div>
-        </div>
-
-        <div className={s.suitesGrid} role="group" aria-label="Filter by scanner suite">
-          {SCAN_SUITE_ORDER.map((sid) => {
-            const spec = SCAN_SUITES[sid];
-            const st = stats.bySuite[sid];
-            const active = suite === sid;
-            const pct = st.passedCount > 0 ? Math.round((st.latestCount / st.passedCount) * 100) : 0;
-            return (
-              <button
-                key={sid}
-                type="button"
-                className={s.suiteCard}
-                aria-pressed={active}
-                onClick={() => {
-                  setSuite(active ? "" : sid);
-                  setPage(1);
-                }}
-              >
-                <span className={s.suiteTop}>
-                  <span className={s.suiteTitle}>{spec.name}</span>
-                  <span className={s.suiteVer}>{spec.latestVersion}</span>
-                </span>
-                <span className={s.suiteCount}>
-                  {fmt(st.passedCount)}
-                  <small>{st.passedCount === 1 ? "paper" : "papers"}</small>
-                </span>
-                <span className={s.suiteBarTrack} aria-hidden="true">
-                  <span className={s.suiteBarFill} style={{ width: `${pct}%` }} />
-                </span>
-                <span className={s.suiteFoot}>
-                  {st.passedCount > 0
-                    ? `${pct}% on latest · ${fmt(st.itemsChecked)} checked`
-                    : "No passes imported yet"}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
+      <ScanHeading query={query} />
       <div className={s.searchShell}>
         <form
           role="search"
@@ -254,7 +167,7 @@ export function ScanIndexExplorer({
             ref={inputRef}
             type="search"
             aria-label="Search scanned papers"
-            placeholder="Instant lookup by title, journal, DOI, PMID, or PMCID"
+            placeholder="Search by title, journal, DOI, PMID, or PMCID"
             autoComplete="off"
             value={query}
             onChange={(e) => {
@@ -283,30 +196,30 @@ export function ScanIndexExplorer({
         </form>
 
         <div className={s.controls}>
-          <div className={s.chips} role="group" aria-label="Filter by scanner currency">
-            {(
-              [
-                ["all", "All scanned"],
-                ["latest", "Latest rulesets"],
-                ["outdated", "Newer scanner available"],
-                ["multi", "2+ suites passed"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                className={s.chip}
-                aria-pressed={currency === key}
-                onClick={() => {
-                  setCurrency(key);
-                  setPage(1);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
+          <label className={s.sortWrap}>
+            Check
+            <select value={suite} onChange={e => {
+              setSuite(e.target.value as ScanSuiteId | "");
+              setPage(1);
+            }}>
+              <option value="">All checks</option>
+              {SCAN_SUITE_ORDER.map(sid => (
+                <option key={sid} value={sid}>{checkNames[sid]} · {fmt(stats.bySuite[sid].passedCount)} papers passed</option>
+              ))}
+            </select>
+          </label>
+          <label className={s.sortWrap}>
+            Show
+            <select value={currency} onChange={e => {
+              setCurrency(e.target.value as ScanCurrencyFilter);
+              setPage(1);
+            }}>
+              <option value="all">All papers</option>
+              <option value="multi">Passed 2+ checks</option>
+              <option value="latest">Only current checks</option>
+              <option value="outdated">Checks updated since scan</option>
+            </select>
+          </label>
           <label className={s.sortWrap}>
             <span>Sort</span>
             <select
@@ -317,7 +230,7 @@ export function ScanIndexExplorer({
                 setPage(1);
               }}
             >
-              <option value="checks">Most suites passed</option>
+              <option value="checks">Most checks passed</option>
               <option value="citations">Most cited</option>
               <option value="recent">Recently scanned</option>
               <option value="year">Publication year</option>
@@ -329,9 +242,8 @@ export function ScanIndexExplorer({
       <div className={s.statusBar} aria-live="polite">
         <span>
           <strong>{fmt(result.total)}</strong> {result.total === 1 ? "paper" : "papers"}
-          {suite ? ` · ${SCAN_SUITES[suite].name}` : ""}
-          {query.trim() ? ` matching “${query.trim()}”` : ""}{" "}
-          <span className={s.latency}>({result.elapsedMs.toFixed(1)} ms)</span>
+          {query.trim() ? ` matching “${query.trim()}”` : ""}
+          {" "}passed {suite ? `the ${checkNames[suite]} check` : "at least one check"}
         </span>
         <span>
           {hasFilters && (
@@ -342,7 +254,7 @@ export function ScanIndexExplorer({
               ·{" "}
             </>
           )}
-          <a href="#rulesets">Scanner versions</a> · <a href="/passed">Abstract checks</a>
+          <a href="#rulesets">How the checks work</a> · <a href="/passed">Abstract checks</a>
         </span>
       </div>
 
@@ -375,44 +287,13 @@ export function ScanIndexExplorer({
                 </h2>
 
                 <div className={s.checksRow}>
-                  {paper.scans.map((pass) => {
-                    const spec = SCAN_SUITES[pass.suiteId];
-                    return (
-                      <span
-                        key={pass.suiteId}
-                        className={pass.isLatest ? s.pillLatest : s.pillOlder}
-                        title={
-                          pass.isLatest
-                            ? `${spec.name} passed on latest ruleset (${pass.version})`
-                            : `${spec.name} passed ${pass.version}; newer ${spec.latestVersion} available`
-                        }
-                      >
-                        {pass.isLatest ? (
-                          <CheckCircle2 size={14} aria-hidden="true" />
-                        ) : (
-                          <Clock3 size={14} aria-hidden="true" />
-                        )}
-                        <span>{spec.shortName}</span>
-                        <span className={s.pillVer}>
-                          {pass.version}
-                          {pass.isLatest ? "" : ` → ${spec.latestVersion}`}
-                        </span>
-                        <span className={s.pillItems}>· {shortItems(pass)}</span>
-                      </span>
-                    );
-                  })}
+                  <strong><CheckCircle2 size={16} aria-hidden="true" /> No flags in these checks</strong>
+                  <span>{paper.scans.map((pass) => checkNames[pass.suiteId]).join(" · ")}</span>
                 </div>
 
                 <div className={s.paperFoot}>
-                  <a href={href + "#scans"}>Full check matrix →</a>
-                  <a href={"/validate?q=" + encodeURIComponent(paper.paperKey)}>Run live check</a>
-                  <a
-                    href={"/api/badge?doi=" + encodeURIComponent(paper.paperKey)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    CI badge (SVG)
-                  </a>
+                  <a href={href + "#scans"}>See what we checked</a>
+                  <a href={"/validate?q=" + encodeURIComponent(paper.paperKey)}>Check this paper</a>
                   <span className={s.paperFootDate}>Scanned {paper.lastScannedAt}</span>
                 </div>
               </article>
@@ -421,10 +302,7 @@ export function ScanIndexExplorer({
         ) : (
           <div className={s.empty}>
             <p>
-              No scanned papers match this filter yet.
-              {directId
-                ? ` ${directId} has not been added to the automated pass index yet — it may not have been swept yet, or it may have an open PubBug record.`
-                : " Try fewer terms, a journal name, or a DOI/PMCID."}
+              No recorded passes match these filters. A missing result doesn’t mean the paper failed.
             </p>
             <div className={s.emptyActions}>
               {directId && (
@@ -470,21 +348,20 @@ export function ScanIndexExplorer({
       )}
 
       <section id="rulesets" className={s.rulesets}>
-        <h2>Scanner suites and ruleset versions</h2>
+        <h2>How the checks work</h2>
         <p className={s.rulesetsLead}>
-          As Bunsen Forensics adds new detectors and tighter rulesets, papers scanned under earlier
-          versions stay visible with an indicator showing a newer scanner exists. Unverified raw
-          leads stay private and are never shown here as accusations.
+          Bunsen Forensics updates its checks over time. Open a paper to see which version ran
+          and what it could detect. A newer version may catch problems the earlier one missed.
         </p>
         <div className={s.tableWrap}>
           <table className={s.table}>
             <thead>
               <tr>
-                <th scope="col">Suite</th>
+                <th scope="col">Check</th>
                 <th scope="col">Latest version</th>
                 <th scope="col">Papers passed</th>
                 <th scope="col">What it checks</th>
-                <th scope="col">Outside automated scope</th>
+                <th scope="col">What it can miss</th>
               </tr>
             </thead>
             <tbody>
@@ -500,7 +377,7 @@ export function ScanIndexExplorer({
                       <code>{spec.latestVersion}</code>
                     </td>
                     <td>
-                      {fmt(st.passedCount)} ({fmt(st.latestCount)} latest)
+                      {fmt(st.passedCount)}
                     </td>
                     <td>{spec.whatItChecks}</td>
                     <td>{spec.whatItDoesNotCover}</td>
@@ -514,15 +391,14 @@ export function ScanIndexExplorer({
         {runs.length > 0 && (
           <details className={s.runsDetails}>
             <summary>
-              Inspect {runs.length} recorded scan {runs.length === 1 ? "run" : "runs"} (JSON API:{" "}
-              <code>/api/scans?runs=1</code>)
+              View scan history
             </summary>
             <div className={s.tableWrap}>
               <table className={s.table}>
                 <thead>
                   <tr>
                     <th scope="col">Run</th>
-                    <th scope="col">Suite</th>
+                    <th scope="col">Check</th>
                     <th scope="col">Version</th>
                     <th scope="col">Date</th>
                     <th scope="col">Papers passed</th>

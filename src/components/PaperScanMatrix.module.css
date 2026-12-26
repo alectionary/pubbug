@@ -109,11 +109,6 @@
   flex: none;
 }
 
-.passIconOutdated {
-  color: color-mix(in srgb, var(--ok) 65%, var(--amber));
-  flex: none;
-}
-
 .rowBody {
   min-width: 0;
 }
@@ -137,32 +132,6 @@
   gap: 8px;
   flex-wrap: wrap;
   justify-content: flex-end;
-}
-
-.verLatest {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--ok-bg);
-  border: 1px solid var(--ok-line);
-  color: color-mix(in srgb, var(--ok) 78%, var(--ink));
-  font: 550 12px/1.4 var(--mono);
-  white-space: nowrap;
-}
-
-.verOlder {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--amber-bg);
-  border: 1px solid var(--amber-line);
-  color: var(--amber);
-  font: 550 12px/1.4 var(--mono);
-  white-space: nowrap;
 }
 
 .date {

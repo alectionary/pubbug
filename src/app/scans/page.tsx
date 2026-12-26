@@ -1,3 +1,5 @@
+import { FlaggedPapers } from "@/components/FlaggedPapers";
+import { flaggedPapers } from "@/lib/flagged-papers";
 import { ScanIndexExplorer } from "@/components/ScanIndexExplorer";
 import { isScanSuiteId, type ScanSuiteId } from "@/lib/domain/scan-registry";
 import {
@@ -12,9 +14,9 @@ import { buildMetadata } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
-  title: "Scanned papers index",
+  title: "Scanned papers",
   description:
-    "Look up published papers across tens of thousands of Bunsen Forensics scans. See which PRNG, image forensics, spreadsheet, PDF, and statistical checks passed and which scanner versions ran.",
+    "Find papers that passed specific checks or raised a flag. See what PubBug checked and read the evidence behind each finding.",
   path: "/scans",
 });
 
@@ -26,6 +28,8 @@ export default async function ScansPage({
 }: {
   searchParams: Promise<{
     q?: string;
+    result?: string;
+    topic?: string;
     suite?: string;
     currency?: string;
     sort?: string;
@@ -34,6 +38,9 @@ export default async function ScansPage({
 }) {
   const params = await searchParams;
   const q = String(params.q || "").trim().slice(0, 240);
+  if (params.result === "flagged") {
+    return <FlaggedPapers papers={flaggedPapers()} initialQuery={q} initialTopic={String(params.topic || "")} />;
+  }
   const rawSuite = String(params.suite || "").trim();
   const suite: ScanSuiteId | "" = rawSuite && isScanSuiteId(rawSuite) ? rawSuite : "";
   const rawCurrency = String(params.currency || "all").trim() as ScanCurrencyFilter;
