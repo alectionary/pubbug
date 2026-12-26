@@ -2098,4 +2098,22 @@ test("Round-8 Fix (Wang 2017 pattern): 'by' author beats title before 'A dissert
     0,
     "Extracted stacked Unicode math equations must not trigger dropped_math_equations warning",
   );
+
+  // Lortie (2019) pattern: two-line "A Dissertation\nSubmitted to..." submission header
+  const lortieInv = buildSourceInventory(
+    [
+      {
+        pageNumber: 1,
+        text: "A STRUCTURAL EQUATION MODELING APPROACH\nBrendan Christopher Lortie\nA Dissertation\nSubmitted to the Graduate College",
+        lines: [
+          { text: "A STRUCTURAL EQUATION MODELING APPROACH", bold: false, fontSize: 12 },
+          { text: "Brendan Christopher Lortie", bold: false, fontSize: 12 },
+          { text: "A Dissertation", bold: false, fontSize: 12 },
+          { text: "Submitted to the Graduate College", bold: false, fontSize: 12 },
+        ],
+      },
+    ],
+    { filename: "lortie-2019.pdf" },
+  );
+  assert.equal(lortieInv.author, "Brendan Christopher Lortie");
 });

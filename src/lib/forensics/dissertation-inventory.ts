@@ -534,10 +534,12 @@ function extractTitlePageAuthor(pages: readonly NormalizedPage[]): string | unde
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] ?? "";
       // Pattern 5: "<Author Name>[, M.S.]" immediately before submission/degree statement
-      if (
-        /^(?:A\s+)?(?:thesis|dissertation)\s+(?:submitted|prepared|presented)\b/i.test(line) &&
-        i > 0
-      ) {
+      // (single-line "A Dissertation Submitted to..." or two-line "A Dissertation\nSubmitted to...")
+      const isSubmissionLine =
+        /^(?:A\s+)?(?:thesis|dissertation)\s+(?:submitted|prepared|presented)\b/i.test(line) ||
+        (/^(?:A\s+)?(?:thesis|dissertation)\s*$/i.test(line) &&
+          /^(?:submitted|prepared|presented)\b/i.test(lines[i + 1] ?? ""));
+      if (isSubmissionLine && i > 0) {
         const prev = lines[i - 1] ?? "";
         if (isPlausibleAuthorName(prev)) {
           return stripDegreeSuffix(prev);
