@@ -2289,4 +2289,37 @@ test("Round-10 Fix (Hamilton 2018 & Halonen 2026 patterns): ALL-CAPS TABLE/FIGUR
   );
   assert.ok(mInv.items.some((i) => i.label === "Table 1" && i.chapterId === "section-3"));
   assert.ok(mInv.items.some((i) => i.label === "Ch. 4 Table 1" && i.chapterId === "section-4"));
+
+  // Lowercase statistical symbol prefix captions (e.g., "r-to-z Transformation", "p-Value Distribution")
+  // must be indexed while genuine prose continuations ("shows the correlation") stay rejected.
+  const statPrefixPages = [
+    {
+      pageNumber: 46,
+      text: [
+        "CHAPTER 3",
+        "METHODOLOGY",
+        "Figure 7",
+        "r-to-z Transformation for Correlation Draw Function",
+        "Table 2",
+        "shows the demographic breakdown in the next section.",
+      ].join("\n"),
+      lines: [
+        { text: "CHAPTER 3", bold: true, fontSize: 13 },
+        { text: "METHODOLOGY", bold: true, fontSize: 13 },
+        { text: "Figure 7", bold: false, fontSize: 11 },
+        { text: "r-to-z Transformation for Correlation Draw Function", bold: false, fontSize: 11 },
+        { text: "Table 2", bold: false, fontSize: 11 },
+        { text: "shows the demographic breakdown in the next section.", bold: false, fontSize: 11 },
+      ],
+    },
+  ];
+  const spInv = buildSourceInventory(statPrefixPages, { filename: "chambers-2022.pdf" });
+  assert.ok(
+    spInv.items.some((i) => i.label === "Figure 7" && i.title.startsWith("r-to-z Transformation")),
+    `Expected Figure 7 r-to-z caption to be indexed, got ${JSON.stringify(spInv.items)}`,
+  );
+  assert.ok(
+    !spInv.items.some((i) => i.label === "Table 2"),
+    `Expected prose continuation "Table 2 / shows..." to remain excluded, got ${JSON.stringify(spInv.items)}`,
+  );
 });
