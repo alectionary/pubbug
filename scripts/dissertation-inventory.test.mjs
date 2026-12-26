@@ -2143,3 +2143,65 @@ test("Round-9 Fix (Mulder 2024 pattern): TeX-matha glyph decoding, Appendix 6.B 
     "Prose-wrapped 'Appendix 6.B' and body-size running header 'Chapter 6' must not split phantom chapters",
   );
 });
+
+test("Round-10 Fix (Hamilton 2018 & Halonen 2026 patterns): ALL-CAPS TABLE/FIGURE captions, per-appendix duplicate table numbers, and Master's/Doctoral thesis cover author", () => {
+  // Halonen (2026) pattern: Master`s Thesis cover + ALL-CAPS TABLE 1 / FIGURE 1
+  const halonenPages = [
+    {
+      pageNumber: 1,
+      text: "DYADIC PROFILES\nMaija Halonen\nMaster`s Thesis in Sport and Exercise Psychology",
+      lines: [
+        { text: "DYADIC PROFILES", bold: true, fontSize: 16 },
+        { text: "Maija Halonen", bold: false, fontSize: 12 },
+        { text: "Master`s Thesis in Sport and Exercise Psychology", bold: false, fontSize: 12 },
+      ],
+    },
+    {
+      pageNumber: 23,
+      text: "TABLE 1. Fit indices for latent profile models.\nAIC\tBIC\tSABIC",
+      lines: [
+        { text: "TABLE 1. Fit indices for latent profile models.", bold: true, fontSize: 11 },
+        { text: "AIC\tBIC\tSABIC", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 24,
+      text: "FIGURE 1. Latent profile mean scores.",
+      lines: [{ text: "FIGURE 1. Latent profile mean scores.", bold: true, fontSize: 11 }],
+    },
+  ];
+  const hInv = buildSourceInventory(halonenPages, { filename: "halonen-2026.pdf" });
+  assert.equal(hInv.author, "Maija Halonen");
+  assert.ok(hInv.items.some((i) => i.label === "Table 1" && i.kind === "table"));
+  assert.ok(hInv.items.some((i) => i.label === "Figure 1" && i.kind === "figure"));
+
+  // Hamilton (2018) pattern: Appendix A and Appendix E both have Table 1 with distinct titles
+  const hamiltonPages = [
+    {
+      pageNumber: 82,
+      text: "Appendix A: TABLES\nTable 1\nDescriptive Statistics for Wave 4\nM\tSD\n1.2\t0.4",
+      lines: [
+        { text: "Appendix A: TABLES", bold: true, fontSize: 12 },
+        { text: "Table 1", bold: false, fontSize: 12 },
+        { text: "Descriptive Statistics for Wave 4", bold: false, fontSize: 12 },
+        { text: "M\tSD", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 107,
+      text: "Appendix E: ADDITIONAL TABLES\nTable 1\nFrequency of Violence Exposure Items\nItem\tPercent",
+      lines: [
+        { text: "Appendix E: ADDITIONAL TABLES", bold: true, fontSize: 12 },
+        { text: "Table 1", bold: false, fontSize: 12 },
+        { text: "Frequency of Violence Exposure Items", bold: false, fontSize: 12 },
+        { text: "Item\tPercent", bold: false, fontSize: 11 },
+      ],
+    },
+  ];
+  const bInv = buildSourceInventory(hamiltonPages, { filename: "hamilton-2018.pdf" });
+  assert.ok(bInv.items.some((i) => i.label === "Table 1" && i.chapterId === "appendix-a"));
+  assert.ok(
+    bInv.items.some((i) => i.label === "Appendix E Table 1" && i.chapterId === "appendix-e"),
+    `Expected Appendix E Table 1 to be preserved separately, got ${JSON.stringify(bInv.items)}`,
+  );
+});

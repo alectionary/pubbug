@@ -342,7 +342,7 @@ const REVIEW_STATUS_DEFAULT =
   "Automatically detected heading or mention; not individually verified";
 
 const LABEL_RE =
-  /^\s*(?:Appendix\s+)?(Figure|Table)\s+((?:[A-Z]\.?)?\d+(?:\.\d+)*)(?=\b|[A-Z][a-z])\.?:?\s*(.*)$/;
+  /^\s*(?:Appendix\s+)?(Figure|FIGURE|Table|TABLE)\s+((?:[A-Z]\.?)?\d+(?:\.\d+)*)(?=\b|[A-Z][a-z])\.?:?\s*(.*)$/;
 const PROSE_VERB_RE =
   /^(?:\(?[a-z]\)?\s*)?(?:shows?|displays?|depicts?|presents?|illustrates?|gives?|summari[sz]es?|lists?|reports?|provides?|contains?|indicates?|demonstrates?|compares?|plots?|charts?|details?|outlines?|reveals?|highlights?|examines?|investigates?|evaluates?|tests?|explores?|states?|holds?|implies?|proves?|establishes?|asserts?|guarantees?|follows?|requires?|assumes?|yields?|applies?|enrolled|recruited|included|analyzed|consisted|used|is|are|was|were|has|have|had|can|may|will|would|and|or|to|in|of|for|with|as|from|on|at|by|that|which|also|below|above|,|;|\))(?:\b|$)/i;
 const CAPTION_NOUN_LEAD_RE =
@@ -537,6 +537,7 @@ function extractTitlePageAuthor(pages: readonly NormalizedPage[]): string | unde
       // (single-line "A Dissertation Submitted to..." or two-line "A Dissertation\nSubmitted to...")
       const isSubmissionLine =
         /^(?:A\s+)?(?:thesis|dissertation)\s+(?:submitted|prepared|presented)\b/i.test(line) ||
+        /^(?:Master['’`]?s|Doctoral|Ph\.?D\.?)\s+(?:thesis|dissertation)\b/i.test(line) ||
         (/^(?:A\s+)?(?:thesis|dissertation)\s*$/i.test(line) &&
           /^(?:submitted|prepared|presented)\b/i.test(lines[i + 1] ?? ""));
       if (isSubmissionLine && i > 0) {
@@ -2138,7 +2139,22 @@ export function buildSourceInventory(
         (bold ? 2 : 0) +
         (isStandaloneApaCaption ? 2 : rest && !PROSE_VERB_RE.test(rest) ? 1 : 0);
 
-      const prior = found.get(label);
+      const chapterId = findChapterIdForPage(chapterSummaries, page.pageNumber);
+      let effectiveLabel = label;
+      const existingBase = found.get(label);
+      if (
+        existingBase &&
+        chapterId?.startsWith("appendix-") &&
+        existingBase.chapterId &&
+        existingBase.chapterId !== chapterId &&
+        existingBase.title.toLowerCase().slice(0, 24) !== title.toLowerCase().slice(0, 24)
+      ) {
+        const chObj = chapterSummaries.find((c) => c.id === chapterId);
+        const appNum = chObj?.number && chObj.number !== "all" ? ` ${chObj.number}` : "";
+        effectiveLabel = `Appendix${appNum} ${label}`;
+      }
+
+      const prior = found.get(effectiveLabel);
       if (prior && prior.score >= score) continue;
 
       // Scope table moment-detection to this table's own lines (from caption line k
@@ -2157,9 +2173,8 @@ export function buildSourceInventory(
         .map((l) => l.text)
         .join("\n");
 
-      const chapterId = findChapterIdForPage(chapterSummaries, page.pageNumber);
       const item: ScoredItem = {
-        label,
+        label: effectiveLabel,
         kind,
         page: page.pageNumber,
         ...(chapterId ? { chapterId } : {}),
@@ -2169,7 +2184,7 @@ export function buildSourceInventory(
           : { moments: detectMomentTable(title, tableSliceText) }),
         score,
       };
-      found.set(label, item);
+      found.set(effectiveLabel, item);
     }
   }
 
