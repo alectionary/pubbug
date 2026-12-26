@@ -342,7 +342,7 @@ const REVIEW_STATUS_DEFAULT =
   "Automatically detected heading or mention; not individually verified";
 
 const LABEL_RE =
-  /^\s*(?:Appendix\s+)?(Figure|FIGURE|Table|TABLE)\s+((?:[A-Z]\.?)?\d+(?:\.\d+)*)(?=\b|[A-Z][a-z])\.?:?\s*(.*)$/;
+  /^\s*(?:Appendix\s+)?(Figure|FIGURE|Table|TABLE)\s+((?:[A-Z]\.?)?\d+(?:[A-Z](?=\.))?(?:\.\d+)*)(?=\b|[A-Z][a-z])\.?:?\s*(.*)$/;
 const PROSE_VERB_RE =
   /^(?:\(?[a-z]\)?\s*)?(?:shows?|displays?|depicts?|presents?|illustrates?|gives?|summari[sz]es?|lists?|reports?|provides?|contains?|indicates?|demonstrates?|compares?|plots?|charts?|details?|outlines?|reveals?|highlights?|examines?|investigates?|evaluates?|tests?|explores?|states?|holds?|implies?|proves?|establishes?|asserts?|guarantees?|follows?|requires?|assumes?|yields?|applies?|enrolled|recruited|included|analyzed|consisted|used|is|are|was|were|has|have|had|can|may|will|would|and|or|to|in|of|for|with|as|from|on|at|by|that|which|also|below|above|,|;|\))(?:\b|$)/i;
 const CAPTION_NOUN_LEAD_RE =
@@ -466,7 +466,7 @@ const DEGREE_SUFFIX_RE =
   /(?:,\s*(?:M\.?S\.?|M\.?A\.?|M\.?Sc\.?|M\.?Ed\.?|M\.?P\.?H\.?|M\.?Phil\.?|B\.?A\.?|B\.?S\.?|B\.?Sc\.?|Ph\.?D\.?|Ed\.?D\.?|J\.?D\.?|M\.?D\.?))+$/i;
 
 function stripDegreeSuffix(raw: string): string {
-  return raw.replace(DEGREE_SUFFIX_RE, "").trim();
+  return raw.replace(DEGREE_SUFFIX_RE, "").replace(/[,;]+\s*$/, "").trim();
 }
 
 function isPlausibleAuthorName(raw: string): boolean {
@@ -503,10 +503,15 @@ function extractTitlePageAuthor(pages: readonly NormalizedPage[]): string | unde
           return stripDegreeSuffix(normalizedAuthor);
         }
       }
-      // Pattern 2: Inline copyright "© 2021 Jolien Geerlings"
+      // Pattern 2: Inline copyright "© 2021 Jolien Geerlings" or "© Copyright by Inhan Kang 2022"
       const inlineCopy = /^(?:©|\(c\)|copyright)\s*(?:19|20)\d{2}\s+(.+)$/i.exec(line);
       if (inlineCopy?.[1] && isPlausibleAuthorName(inlineCopy[1])) {
         return stripDegreeSuffix(inlineCopy[1]);
+      }
+      const inlineCopyBy =
+        /^(?:©|\(c\)|copyright)\s*(?:copyright\s+)?by\s+(.+?)\s+(?:19|20)\d{2}\s*$/i.exec(line);
+      if (inlineCopyBy?.[1] && isPlausibleAuthorName(inlineCopyBy[1])) {
+        return stripDegreeSuffix(inlineCopyBy[1]);
       }
       // Pattern 3: "© 2014" followed by author name on next line
       if (/^(?:©|\(c\)|copyright)\s*(?:19|20)\d{2}\s*$/i.test(line)) {
