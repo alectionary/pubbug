@@ -17,25 +17,28 @@ const ids = [
   "page-cases",
   "page-studio",
 ];
-const results = await Promise.allSettled(
-  ids.map(async (id) => {
-    const res = await fetch(base + "/api/og/" + id, {
-      signal: AbortSignal.timeout(15000),
-    });
-    assert.equal(res.status, 200, id + " card HTTP " + res.status);
-    const png = Buffer.from(await res.arrayBuffer());
-    assert.equal(
-      png.subarray(0, 8).toString("hex"),
-      "89504e470d0a1a0a",
-      id + " PNG",
-    );
-    assert.equal(png.readUInt32BE(16), 1200, id + " width");
-    assert.equal(png.readUInt32BE(20), 630, id + " height");
-    console.log(id, "1200 × 630 PNG");
-  }),
-);
-for (const r of results)
-  if (r.status === "rejected") {
-    console.error(r.reason.message);
-    process.exitCode = 1;
+const pending = ids.values();
+async function checkCards() {
+  for (const id of pending) {
+    try {
+      const res = await fetch(base + "/api/og/" + id, {
+        signal: AbortSignal.timeout(15000),
+      });
+      assert.equal(res.status, 200, id + " card HTTP " + res.status);
+      const png = Buffer.from(await res.arrayBuffer());
+      assert.equal(
+        png.subarray(0, 8).toString("hex"),
+        "89504e470d0a1a0a",
+        id + " PNG",
+      );
+      assert.equal(png.readUInt32BE(16), 1200, id + " width");
+      assert.equal(png.readUInt32BE(20), 630, id + " height");
+      console.log(id, "1200 × 630 PNG");
+    } catch (error) {
+      console.error(id, error.message);
+      process.exitCode = 1;
+    }
   }
+}
+
+await Promise.all(Array.from({ length: 4 }, checkCards));
