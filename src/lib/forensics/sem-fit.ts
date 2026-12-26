@@ -458,6 +458,77 @@ function scanIcConsistency(text: string): AdvancedFinding[] {
         });
       }
     }
+
+    if (/[\t|]/.test(line) && /\bAIC\b/i.test(line) && /\bBIC\b/i.test(line)) {
+      const delim = line.includes("\t") ? "\t" : "|";
+      const headerCells = line
+        .split(delim)
+        .map((c) => c.trim())
+        .filter((c, idx, arr) => !(delim === "|" && (idx === 0 || idx === arr.length - 1) && c === ""));
+      const aicIdx = headerCells.findIndex((c) => /^AIC$/i.test(c));
+      const bicIdx = headerCells.findIndex((c) => /^(?:Schwarz\s+)?BIC$/i.test(c));
+      const sabicIdx = headerCells.findIndex((c) =>
+        /^(?:(?:sample[- ]?size[- ]?)?adjusted\s+bic|sabic|s?sa[- ]?bic|abic|bic[- ]?adj)$/i.test(c),
+      );
+      if (aicIdx >= 0 && bicIdx >= 0 && sabicIdx >= 0 && aicIdx !== bicIdx && sabicIdx !== bicIdx) {
+        for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
+          const rowLine = lines[r] ?? "";
+          if (!rowLine.trim()) break;
+          if (!rowLine.includes(delim)) break;
+          if (/^\s*\|?\s*[-:]+\s*\|/.test(rowLine)) continue;
+          const rowCells = rowLine
+            .split(delim)
+            .map((c) => c.trim())
+            .filter(
+              (c, idx, arr) => !(delim === "|" && (idx === 0 || idx === arr.length - 1) && c === ""),
+            );
+          if (rowCells.length !== headerCells.length) continue;
+          const aicParsed = parseNumericCell(rowCells[aicIdx] ?? "");
+          const bicParsed = parseNumericCell(rowCells[bicIdx] ?? "");
+          const sabicParsed = parseNumericCell(rowCells[sabicIdx] ?? "");
+          if (!aicParsed || !bicParsed || !sabicParsed) continue;
+          const aic = aicParsed.value;
+          const bic = bicParsed.value;
+          const sabic = sabicParsed.value;
+          if (!Number.isFinite(aic) || !Number.isFinite(bic) || !Number.isFinite(sabic)) continue;
+          const rowLabel = (rowCells[0] || `Row ${r - i}`).slice(0, 60);
+
+          if (bic - aic >= 20 && Math.abs(sabic - aic) <= 0.005) {
+            const key = `sabic-eq-aic:${rowLabel}:${aic}:${bic}:${sabic}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            findings.push({
+              id: `sem-sabic-aic-${findings.length + 1}`,
+              detector: "sem_fit_algebra",
+              label: "Reported Adjusted BIC (SABIC) is identical to AIC",
+              severity: "HIGH",
+              excerpt: rowLine.trim().slice(0, 180),
+              reported: `${rowLabel}: AIC = ${aicParsed.rawNum}, BIC = ${bicParsed.rawNum}, Adjusted BIC = ${sabicParsed.rawNum}`,
+              computed: "SABIC = -2lnL + k·ln((N+2)/24) cannot equal AIC when BIC - AIC ≥ 20 for any integer N",
+              explanation: `For ${rowLabel}, Reported Adjusted BIC (${sabicParsed.rawNum}) is identical to AIC (${aicParsed.rawNum}) even though BIC exceeds AIC by ${(bic - aic).toFixed(2)}. Because ln((N+2)/24) never equals 2 for any integer N (nearest is N = 175 with |ln(177/24) - 2| = 0.00193, yielding |SABIC - AIC| ≥ 0.012 whenever BIC - AIC ≥ 20), exact equality indicates a copy-paste error from the AIC column.`,
+              assumption:
+                "Assumes Adjusted BIC denotes Sclove's sample-size-adjusted BIC (-2lnL + k·ln((N+2)/24)) reported on the same model and likelihood as AIC and BIC.",
+            });
+          } else if (bic - aic >= 5 && sabic >= bic - 0.05) {
+            const key = `sabic-ge-bic:${rowLabel}:${aic}:${bic}:${sabic}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            findings.push({
+              id: `sem-sabic-bic-${findings.length + 1}`,
+              detector: "sem_fit_algebra",
+              label: "Reported Adjusted BIC (SABIC) is not smaller than BIC",
+              severity: "HIGH",
+              excerpt: rowLine.trim().slice(0, 180),
+              reported: `${rowLabel}: AIC = ${aicParsed.rawNum}, BIC = ${bicParsed.rawNum}, Adjusted BIC = ${sabicParsed.rawNum}`,
+              computed: "SABIC < BIC strictly for every sample size N ≥ 1 and k ≥ 1",
+              explanation: `For ${rowLabel}, Reported Adjusted BIC (${sabicParsed.rawNum}) is ≥ BIC (${bicParsed.rawNum}). Because (N+2)/24 < N for all N ≥ 1, sample-size-adjusted BIC must be strictly smaller than BIC.`,
+              assumption:
+                "Assumes Adjusted BIC denotes Sclove's sample-size-adjusted BIC (-2lnL + k·ln((N+2)/24)) paired with Schwarz BIC on the same model.",
+            });
+          }
+        }
+      }
+    }
   }
 
   return findings;
