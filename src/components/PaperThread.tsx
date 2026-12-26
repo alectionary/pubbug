@@ -1,18 +1,19 @@
 "use client";
 import { describe } from "@/lib/positions";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { commentDraftKeys } from "@/lib/domain/comment-drafts";
-import { CornerDownRight } from "lucide-react";
+import { CornerDownRight, ExternalLink, Search, MessageSquare } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ReaderVote } from "./ReaderVote";
 import { Account, api } from "./Account";
 import { Copy } from "./Submit";
 import { Assessment } from "./Assessment";
-import { byline, contributionLabels, commentKinds, type CommentKind, type publicData } from "@/lib/community";
+import { byline, contributionLabels, commentKinds, type CommentKind } from "@/lib/community";
 import { readWatches, samePaper, storeWatches, watchKey } from "@/lib/watchlist";
 import "./discussion.css";
 
-type PublishedComment = ReturnType<typeof publicData>["comments"][number];
+import { discussionTree, isAuthor, sourceHost, type DiscussionFilter, type PublishedComment } from "@/lib/domain/discussion";
+import { DiscussionBridge, QuoteSelection, type IncomingDraft } from "./DiscussionBridge";
 type Thread = {
   introduction?: React.ReactNode;
   scope?: { caseId: string; claimRevisionHash: string | undefined };
@@ -23,8 +24,10 @@ type Thread = {
   initialComments: PublishedComment[];
 };
 
-function Composer({ thread, parent, cancel, posted }: {
+function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
   thread: Thread;
+  incoming: IncomingDraft | undefined;
+  consumed: () => void;
   parent?: PublishedComment;
   cancel?: () => void;
   posted: (item: PublishedComment) => void;
@@ -39,11 +42,16 @@ function Composer({ thread, parent, cancel, posted }: {
   const [draft, setDraft] = useState(empty);
   const [busy, setBusy] = useState(false);
   const [details, expand] = useState(false);
+  const [preview, showPreview] = useState(false);
+  const [notice, notify] = useState("");
+  const [ready, setReady] = useState(false);
+  const [conflict, setConflict] = useState<IncomingDraft>();
   const input = useRef<HTMLTextAreaElement>(null);
   const { contribution, body, location, excerpt, evidenceUrl, agent, kind } = draft;
 
   useEffect(() => {
-    if (parent || window.location.hash === "#compose-comment") input.current?.focus();
+    if (target !== recordNumber || window.location.hash === "#compose-comment") input.current?.focus();
+
     const timer = setTimeout(() => {
     try {
       for (const storage of keys) {
@@ -59,6 +67,7 @@ function Composer({ thread, parent, cancel, posted }: {
           kind: saved.authorDeclared ? "author-response" : Object.hasOwn(commentKinds, saved.kind) ? saved.kind : "general"
         };
         setDraft(restored);
+        notify("Draft restored in this tab");
         expand(Boolean(restored.contribution || restored.excerpt || restored.evidenceUrl || restored.agent || restored.location !== start || restored.kind === "author-response"));
         if (storage !== key) {
           sessionStorage.setItem(key, JSON.stringify(restored));
@@ -67,27 +76,54 @@ function Composer({ thread, parent, cancel, posted }: {
         break;
       }
     } catch {}
+    setReady(true);
     }, 0);
     return () => clearTimeout(timer);
-  }, [keys, key, doi, parent, start, scope?.caseId, scope?.claimRevisionHash]);
+  }, [keys, key, doi, target, recordNumber, start, scope?.caseId, scope?.claimRevisionHash]);
 
   function edit(patch: Partial<typeof empty>) {
     const next = { ...draft, ...patch };
     setDraft(next);
     try {
-      if (!next.contribution && !next.body && !next.excerpt && !next.agent && !next.evidenceUrl && next.location === start) sessionStorage.removeItem(key);
+      const clear = !next.contribution && !next.body && !next.excerpt && !next.agent && !next.evidenceUrl && next.location === start && next.kind === empty.kind;
+      notify(clear ? "" : "Draft saved in this tab");
+      if (clear) sessionStorage.removeItem(key);
       else sessionStorage.setItem(key, JSON.stringify(next));
-    } catch {}
+    } catch { notify("Draft storage unavailable. Copy your text before leaving."); }
   }
 
+  const importDraft = useEffectEvent((value: IncomingDraft) => {
+    if ((value.body && body) || (value.excerpt && excerpt) || busy) setConflict(value);
+    else edit({body: value.body || body, excerpt: value.excerpt || excerpt});
+    showPreview(false);
+    if (value.excerpt) expand(true);
+    consumed();
+    requestAnimationFrame(() => {
+      input.current?.focus();
+      input.current?.scrollIntoView({ block: "center" });
+    });
+  });
+  useEffect(() => {
+    if (!ready || !incoming) return;
+    const frame = requestAnimationFrame(() => importDraft(incoming));
+    return () => cancelAnimationFrame(frame);
+  }, [ready, incoming]);
+
+  const choose = useEffectEvent((mode: string) => {
+    if (busy) return;
+    edit({kind:mode === "Author response" ? "author-response" : "general",
+      contribution:mode === "Explain" ? "explanation" : "",
+      body:mode === "Appeal" && !body.startsWith("Appeal request") ? "Appeal request — " + body : body});
+    showPreview(false);
+    expand(true);
+    requestAnimationFrame(() => input.current?.focus());
+  });
   useEffect(()=>{
     if(parent) return;
     function select(event:Event) {
       const mode=(event as CustomEvent).detail;
       if(!["Explain","Appeal","Author response"].includes(mode)) return;
-      setDraft(old=>({...old,kind:mode==="Author response"?"author-response":"general",contribution:mode==="Explain"?"explanation":"",body:mode==="Appeal" && !old.body.startsWith("Appeal request") ? "Appeal request — "+old.body : old.body}));
-      expand(true);
-      input.current?.focus();
+      choose(mode);
     }
     window.addEventListener("pubbug-review",select);
     return ()=>window.removeEventListener("pubbug-review",select);
@@ -103,11 +139,33 @@ function Composer({ thread, parent, cancel, posted }: {
     ...(kind === "author-response" ? {authorDeclared: true} : {})
   };
   const label = parent ? "Post reply" : "Comment";
+  const invalid = comment.location.length < 2 ? "Use at least two characters for the location or clear it." :
+    comment.evidenceUrl && !sourceHost(comment.evidenceUrl) ? "Use a public link starting with https:// or http://." :
+    (contribution === "cites" || contribution === "depends") && !comment.evidenceUrl ? "Add a link to the later paper." :
+    (contribution === "supports" || contribution === "against") && !comment.evidenceUrl && !comment.excerpt ? "Add a source link or a quotation." : "";
   return (
     <div className="thread-editor" id={parent ? "reply-" + parent.number : "compose-comment"}>
+      {parent && <div className="thread-reply-to">Reply to {byline(parent.anonymous ? "" : parent.handle)} · #{parent.number}</div>}
+      {conflict && <div role="status" className="thread-conflict">
+        <strong>You already have a draft here.</strong>
+        <p>{conflict.excerpt}</p><p>{conflict.body}</p>
+        <button type="button" disabled={busy} onClick={()=>{
+          edit({body:conflict.body || body, excerpt:conflict.excerpt || excerpt});
+          setConflict(undefined);
+        }}>Use incoming {conflict.body ? "draft" : "quote"}</button>
+        <button type="button" onClick={()=>setConflict(undefined)}>Keep mine</button>
+      </div>}
+      {preview ? <div className="thread-preview">
+        <small>Preview · {commentKinds[kind]}</small>
+        {comment.location !== "Paper" && <div>{comment.location}</div>}
+        {comment.excerpt && <blockquote>{comment.excerpt}</blockquote>}
+        <p className="thread-text">{comment.body}</p>
+        {comment.evidenceUrl && sourceHost(comment.evidenceUrl) && <a target="_blank" rel="noreferrer" href={comment.evidenceUrl}>{sourceHost(comment.evidenceUrl)} ↗</a>}
+        {agent && <small>Tool used · {agent}</small>}
+      </div> : <>
       {(scope || recordNumber) && (!parent || parent.comment.contribution === "explanation") && kind !== "author-response" && (
         <label>Contribution
-          <select aria-label="Contribution" value={contribution} onChange={event => {
+          <select disabled={busy} aria-label="Contribution" value={contribution} onChange={event => {
             const choice = event.target.value as typeof contribution;
             edit({contribution:choice});
             if (choice) expand(true);
@@ -118,17 +176,22 @@ function Composer({ thread, parent, cancel, posted }: {
           </select>
         </label>
       )}
-      <textarea ref={input} rows={body || parent ? 3 : 1} disabled={busy} maxLength={2000}
-        aria-label={parent ? "Reply to " + byline(parent.handle) : "Add a comment"}
-        placeholder={parent ? "Write a reply…" : "Add a comment…"}
+      <textarea ref={input} rows={body || parent ? 4 : 2} disabled={busy} maxLength={2000}
+        aria-label={parent ? "Reply to " + byline(parent.anonymous ? "" : parent.handle) : "Add a comment"}
+        placeholder={parent ? "Write a reply…" : "Ask a question or share what you found…"}
         value={body} onChange={event => edit({ body: event.target.value })} />
+      </>}
       <div className="thread-options">
-        {!parent && kind !== "author-response" && <button type="button" onClick={()=>{edit({kind:"author-response",contribution:""});expand(true);input.current?.focus();}}>Respond as an author</button>}
-        <button type="button" aria-expanded={details} onClick={() => expand(!details)}>{details ? "Hide details" : "Add source or details"}</button>
+        {comment.body && <button type="button" disabled={busy} onClick={()=>showPreview(!preview)}>{preview ? "Edit draft" : "Preview"}</button>}
+        {!preview && <>
+        {kind !== "author-response" && <button type="button" disabled={busy} onClick={()=>{edit({kind:"author-response",contribution:""});expand(true);input.current?.focus();}}>Respond as an author</button>}
+        <button type="button" disabled={busy} aria-expanded={details} onClick={() => expand(!details)}>{details ? "Hide details" : "Add source or details"}</button>
+        </>}
         {cancel && <button type="button" disabled={busy} onClick={cancel}>Cancel</button>}
-        {body.length > 1800 && <small>{2000 - body.length} left</small>}
+        {notice && <small role="status">{notice}</small>}
+        {body.length > 1600 && <small>{2000 - body.length} left</small>}
       </div>
-      {details && <fieldset disabled={busy}>
+      {details && !preview && <fieldset disabled={busy}>
         <label>Paper location<input maxLength={120} placeholder="Table, figure or page" value={location} onChange={e => edit({ location: e.target.value })}/></label>
         <label>Source link<input type="url" maxLength={300} placeholder="https://" value={evidenceUrl} onChange={e => edit({ evidenceUrl: e.target.value })}/></label>
         <label>Quote or figure note<textarea rows={2} maxLength={500} value={excerpt} onChange={e => edit({ excerpt: e.target.value })}/></label>
@@ -138,15 +201,21 @@ function Composer({ thread, parent, cancel, posted }: {
         <label>Tool used, if any<input maxLength={60} value={agent} onChange={e => edit({agent:e.target.value})}/></label>
       </fieldset>}
       {kind === "author-response" && <p>You’re posting as a self-declared author. Identify the disputed result, explain what changes and link to a public correction or replacement file. Keep confidential data private.</p>}
-      {comment.body && (comment.location.length < 2 ? <p role="alert">Use at least two characters for the location or clear it.</p> :
+      {comment.body && (invalid ? <p role="alert">{invalid} {(!details || preview) && <button type="button" onClick={()=>{showPreview(false);expand(true);}}>Edit details</button>}</p> :
         <Account body={{comment}} quick={{ label, pending: setBusy, posted: (number, handle) => {
           try { sessionStorage.removeItem(key); } catch {}
           setDraft(empty);
+          showPreview(false);
+          notify("");
           expand(false);
           posted({number, handle, comment, created: Date.now(), status: "published", score: 0, reviewLabel: "Open · Unverified"});
         }}} />)}
     </div>
   );
+}
+
+function leaveTarget() {
+  if (location.hash.startsWith("#comment-")) location.hash = "discussion";
 }
 
 export function PaperThread(thread: Thread) {
@@ -155,7 +224,10 @@ export function PaperThread(thread: Thread) {
   const [reply, setReply] = useState<number>();
   const [order, sort] = useState("Newest");
   const [folded, fold] = useState<number[]>([]);
-  const [authors, showAuthors] = useState(false);
+  const [filter, setFilter] = useState<DiscussionFilter>("all");
+  const [query, search] = useState("");
+  const [incoming, receive] = useState<IncomingDraft>();
+  const [issue, warn] = useState("");
   const [watching, setWatching] = useState(false);
   const [watchHandle, setWatchHandle] = useState("");
   const [watchTitle, setWatchTitle] = useState("");
@@ -196,83 +268,118 @@ export function PaperThread(thread: Thread) {
       }
     }
   }
-  const author = (c: PublishedComment) => c.comment.kind === "author-response" || c.comment.authorDeclared;
-  const visible = authors ? comments.filter(author) : comments;
-  const ids = new Set(visible.map(c => c.number));
-  const children = new Map<number, PublishedComment[]>();
-  const roots: PublishedComment[] = [];
-  for (const item of visible.toSorted((a,b) => a.number - b.number)) {
-    const parent = item.comment.replyTo;
-    if (parent && parent < item.number && ids.has(parent)) {
-      const list = children.get(parent) ?? [];
-      list.push(item);
-      children.set(parent,list);
-    } else roots.push(item);
+  const {roots, children, hits, descendants, ids} = discussionTree(comments, filter, query, order);
+  const filtering = filter !== "all" || Boolean(query.trim());
+  const authorCount = comments.filter(isAuthor).length;
+  const sourceCount = comments.filter(item=>sourceHost(item.comment.evidenceUrl)).length;
+  const reset = useCallback(() => {
+    search("");
+    setFilter("all");
+    fold([]);
+  }, []);
+  function openDraft(value: IncomingDraft) {
+    if (value.replyTo && !ids.has(value.replyTo)) {
+      warn("The original comment is unavailable. Your reply is still on Bunsen.");
+      receive(undefined);
+      return;
+    }
+    reset();
+    setReply(value.replyTo);
+    receive(value);
+    warn("");
   }
+  useEffect(() => {
+    function reveal() {
+      if (!/^#comment-\d+$/.test(location.hash)) return;
+      reset();
+      requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.focus());
+    }
+    window.addEventListener("hashchange", reveal);
+    return ()=>window.removeEventListener("hashchange", reveal);
+  }, [reset]);
   function posted(item: PublishedComment) {
     if (thread.doi) {
       const title = item.comment.meta?.paperTitle || thread.doi;
-      try {
-        const list = readWatches();
-        if (!list.some(x => samePaper(x.doi, thread.doi))) {
-          storeWatches([{ doi: thread.doi, title, created: Date.now() }, ...list]);
-        }
-        setWatching(true);
-      } catch {}
       setWatchTitle(title);
-      if (item.handle) {
-        setWatchHandle(item.handle);
-        void api({ op: "watch", as: item.handle, doi: thread.doi, title }).catch(() => {});
-      }
+      setWatchHandle(item.handle);
     }
     setAdded(prev => [...prev,item]);
     setReply(undefined);
-    showAuthors(false);
+    reset();
     router.refresh();
     requestAnimationFrame(() => document.getElementById("comment-" + item.number)?.focus());
   }
-  function render(item: PublishedComment, depth = 0) {
+  function render(item: PublishedComment, depth = 0): React.ReactNode {
     const {comment, number} = item;
     const replies = children.get(number) || [];
     const hidden = folded.includes(number);
-    return <div key={number} className={depth > 0 && depth < 5 ? "thread-child" : "thread-root"}>
+    const handle = item.anonymous ? "" : item.handle;
+    const source = sourceHost(comment.evidenceUrl);
+    const parent = comment.replyTo;
+    const count = descendants.get(number) ?? 0;
+    return <div key={number} className={depth === 0 ? "thread-root" : depth <= 3 ? "thread-child" : "thread-flat"}>
       <article id={"comment-" + number} tabIndex={-1} className="thread-post">
         <div className="thread-meta">
-          {item.handle ? <a href={"/people/" + item.handle}>@{item.handle}</a> : <strong>Anonymous</strong>}
-          {author(item) && <b>Author · self-declared</b>}
-          <a href={"/records/" + number}><time dateTime={new Date(item.created).toISOString()}>{new Date(item.created).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}</time></a>
+          {handle ? <a href={"/people/" + encodeURIComponent(handle)}>@{handle}</a> : <strong>Anonymous</strong>}
+          {isAuthor(item) && <b>Author · self-declared</b>}
+          {filtering && !hits.has(number) && <span>Context</span>}
+          <a href={"/records/" + number}>#{number} · <time dateTime={new Date(item.created).toISOString()}>{new Date(item.created).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}</time></a>
           {!thread.scope && !thread.recordNumber && comment.caseId && <a href={"#" + comment.caseId}>View case</a>}
-          {depth >= 5 && <a href={"#comment-" + comment.replyTo}>Parent</a>}
+          {parent && <a href={ids.has(parent) ? "#comment-" + parent : "/records/" + parent}>In reply to #{parent}</a>}
         </div>
-        {comment.location !== "Paper" && comment.location !== thread.startAt && <small>{comment.location}</small>}
-        {comment.excerpt && <blockquote>{comment.excerpt}</blockquote>}
         {comment.contribution && <b>{comment.contribution === "explanation" ? "Proposed explanation" : contributionLabels[comment.contribution]}</b>}
         {comment.outcome && <b>{comment.positions ? describe(comment.positions) : comment.outcome}</b>}
+        {comment.location !== "Paper" && comment.location !== thread.startAt && <small>{comment.location}</small>}
+        {comment.excerpt && <blockquote>{comment.excerpt}</blockquote>}
         <p className="thread-text">{comment.body}</p>
-        {comment.evidenceUrl && <a href={comment.evidenceUrl} target="_blank" rel="noopener noreferrer">Source ↗</a>}
+        {source && <a className="thread-source-link" href={comment.evidenceUrl} target="_blank" rel="noopener noreferrer">{source} <ExternalLink size={14}/></a>}
         {comment.agent && <small>Tool used · {comment.agent}</small>}
         {(item.editorial || comment.outcome || item.moderation || (item.reviewLabel && item.reviewLabel !== "Open · Unverified")) && <Assessment entry={item}/>}
         <div className="thread-actions">
           <ReaderVote number={number} score={item.score}/>
-          <button type="button" aria-expanded={reply === number} onClick={() => setReply(reply === number ? undefined : number)}><CornerDownRight size={14}/> Reply</button>
-          <Copy label="Copy link" value={"https://pubbug.org/records/" + number}/>
-          {replies.length > 0 && <button type="button" aria-expanded={!hidden} onClick={() => fold(hidden ? folded.filter(n => n !== number) : [...folded,number])}>{hidden ? "Show" : "Hide"} {replies.length === 1 ? "reply" : "replies"}</button>}
+          <button type="button" aria-expanded={reply === number} onClick={() => setReply(reply === number ? undefined : number)}><CornerDownRight size={15}/> Reply</button>
+          <Copy label="Copy link" value={()=>"https://pubbug.org" + location.pathname + "#comment-" + number}/>
+          {replies.length > 0 && <button type="button" aria-expanded={!hidden} onClick={() => {
+            leaveTarget();
+            fold(hidden ? folded.filter(n => n !== number) : [...folded,number]);
+          }}>{hidden ? "Show" : "Hide"} {count === 1 ? "reply" : count + " replies"}</button>}
         </div>
       </article>
-      {reply === number && <Composer thread={thread} parent={item} cancel={() => setReply(undefined)} posted={result => {fold(folded.filter(n => n !== number)); posted(result);}}/>}
+      {reply === number && <Composer thread={thread} parent={item} incoming={incoming?.replyTo === number ? incoming : undefined} consumed={()=>receive(undefined)} cancel={() => setReply(undefined)} posted={posted}/>}
       {!hidden && replies.map(child => render(child,depth + 1))}
     </div>;
   }
   return <section id="discussion" className="paper-thread">
+    {thread.scope?.claimRevisionHash && <DiscussionBridge caseId={thread.scope.caseId} claimRevisionHash={thread.scope.claimRevisionHash} receive={openDraft}/>}
+    <QuoteSelection quote={excerpt=>{
+      location.hash = "compose-comment";
+      openDraft({body:"", excerpt});
+    }}/>
+    <div className="thread-heading">
+      <h2>Discussion</h2>
+      <a href="#compose-comment" onClick={()=>requestAnimationFrame(()=>document.querySelector<HTMLTextAreaElement>("#compose-comment textarea")?.focus())}><MessageSquare size={16}/> Add a comment</a>
+    </div>
     {thread.introduction}
     <div className="thread-heading">
-      <h2>Comments ({comments.length})</h2>
-      {roots.length > 1 && <select aria-label="Sort comments" value={order} onChange={e=>sort(e.target.value)}>
-        <option>Newest</option><option>Oldest</option><option>Top</option>
+      <h3>{comments.length ? comments.length + (comments.length === 1 ? " comment" : " comments") : "Start the conversation"}</h3>
+      {comments.length > 1 && <select aria-label="Sort comments" value={order} onChange={e=>sort(e.target.value)}>
+        <option value="Newest">Latest activity</option><option>Oldest</option><option>Top</option>
       </select>}
-      {comments.some(author) && <button type="button" aria-pressed={authors} onClick={()=>showAuthors(!authors)}>{authors ? "All comments" : "Author replies"}</button>}
     </div>
-    <Composer thread={thread} posted={posted}/>
+    {issue && <p role="alert">{issue}</p>}
+    <Composer thread={thread} incoming={incoming?.replyTo ? undefined : incoming} consumed={()=>receive(undefined)} posted={posted}/>
+    {comments.length > 1 && <div className="thread-tools">
+      <label><Search size={16}/><input aria-label="Search comments" type="search" placeholder="Search comments, figures or names" value={query} onChange={e=>{
+        leaveTarget(); fold([]); search(e.target.value);
+      }}/></label>
+      {(["authors", "sources"] as const).map(mode=>{
+        const count = mode === "authors" ? authorCount : sourceCount;
+        return count > 0 && <button key={mode} type="button" aria-pressed={filter === mode} onClick={()=>{
+          leaveTarget(); fold([]); setFilter(filter === mode ? "all" : mode);
+        }}>{mode === "authors" ? "Author replies" : "With sources"} ({count})</button>;
+      })}
+      {filtering && <div role="status">{hits.size ? hits.size + (hits.size === 1 ? " match" : " matches") : "No matching comments"} · <button type="button" onClick={reset}>Clear filters</button></div>}
+    </div>}
     {added.length > 0 && (
       <div className="thread-options" role="status">
         <small>
@@ -285,6 +392,6 @@ export function PaperThread(thread: Thread) {
         )}
       </div>
     )}
-    {roots.toSorted((a,b) => order === "Top" ? (b.score || 0) - (a.score || 0) : order === "Newest" ? b.number - a.number : a.number - b.number).map(item=>render(item))}
+    {roots.map(item=>render(item))}
   </section>;
 }

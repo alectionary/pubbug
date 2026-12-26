@@ -297,6 +297,7 @@ export function Account({
     else if (hasBodyRef.current) count("signup");
   }, []);
   const standalone = !body;
+  const quickPost = Boolean(quick);
   const seenKey = user?.handle ? "pubbug_seen_" + user.handle : "pubbug_seen:browser";
   useEffect(() => {
     const sync = () => {
@@ -308,17 +309,16 @@ export function Account({
       window.addEventListener("storage", sync);
       window.addEventListener(watchKey, sync);
     }
-    const timer = setTimeout(() => {
-      void refresh().catch(() =>
-        warn("Could not load your account. Reload to try again."),
-      );
-    }, 0);
+    const load = () => { void refresh().catch(() => warn("Could not load your account. Reload to try again.")); };
+    const timer = setTimeout(load, 0);
+    if (quickPost) window.addEventListener("pubbug-session-change", load);
     return () => {
       clearTimeout(timer);
+      window.removeEventListener("pubbug-session-change", load);
       window.removeEventListener("storage", sync);
       window.removeEventListener(watchKey, sync);
     };
-  }, [refresh, standalone]);
+  }, [refresh, standalone, quickPost]);
   useEffect(() => {
     if (!standalone) return;
     const syncSeen = () => {
@@ -616,7 +616,7 @@ export function Account({
       <button type="button" className="cta" disabled={busy} onClick={() => perform({
         op: anonymous ? "submitAnonymous" : "submit", consent: true, aiReview: false, numeric: false, body, as: handle
       })}>{busy ? "Posting…" : quick.label}</button>
-      <small>{anonymous ? "Your name stays private. PubBug keeps the account link." : "Public as @" + handle}</small>
+      <small>{anonymous ? "Public as Anonymous. PubBug keeps the account link." : "Public as @" + handle} · AI checks public comments after posting. <a href="/moderation" target="_blank" rel="noreferrer">How review works</a></small>
       {error && <p role="alert">{error}</p>}
     </div>
   );
@@ -724,7 +724,7 @@ export function Account({
         !error && <p>Loading account…</p>
       ) : !handle ? (
         <form
-          id="account-signin"
+          id={quick ? "account-signin-" + pwId : "account-signin"}
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
