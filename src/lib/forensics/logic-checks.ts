@@ -65,8 +65,6 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
       const beforeShort = text.slice(Math.max(0, idx - 40), idx);
       if (pLogOrEffectBeforeRe.test(beforeShort.trimEnd())) continue;
       if (/(?:^|[\s(,;])(?:[A-Za-zρσμτθλγ]|RPD)$/.test(beforeShort)) continue;
-      // Psychometric/IRT simulation panel labels such as "P=500 I=20" or "I=35, P=150"
-      // (uppercase P = number of Persons paired with I/J/K/N/M = Items/Groups/Trials).
       if (
         !raw.includes(".") &&
         val >= 2 &&
@@ -383,15 +381,10 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
 
   const DUP_NONDATA_LINE_RE =
     /^(?:note\b|notes\b|table\s+\d|fig(?:ure)?\.?\s+\d|source\b|abbreviation|values\s+are\b|characteristics\s+of\b|prevalence\s+of\b|pooled\s+prevalence\b|proportion\s+of\b)|\*\s*p\s*[<≤]|0\.05.*0\.01.*0\.001|[≤≥]\s*(?:CFI|TLI|NNFI|RMSEA|SRMR|GFI|AGFI|NFI)\s*[≤≥]/i;
-  // Embedded R / lavaan / SEM simulation syntax (e.g. `tp1 | (-1.79)*t1 + (-.985)*t2 + ...`,
-  // `f1 =~ 0.70*x1 + ...`, or `x <- ...`) uses `|` and `*` as code operators, not table cells.
   const DUP_CODE_SYNTAX_RE =
     /(?:=~|~~|<-|:=|%>%|\|>)|\) *\* *[A-Za-z_]\w*|(?:\d|\)) *\* *[A-Za-z_]\w*[ \t]*\+|\b[A-Za-z_]\w* *\| *\(?\s*-?(?:\d|\.\d)+\s*\)? *\*/;
   const DUP_EQUIV_ROW_RE =
     /^(?:mean|medium\s*\(\s*m\s*\)|moderate(?:\s+\w+)?|simple\s+slope\b|conditional\s+indirect\b|indirect\s+association\s+at\s+mean|index\s+of\s+moderated\s+mediation|first[-‐‑ ]?order\b|second[-‐‑ ]?order\b|total\b|number\b|over\s*all\b|all\s+studies\b|pooled\b|full\s+analytic\b|adjusted\s+model\b|structural\s+model\b|corrected\s+model\b|observed\b|actual\b|measured\b|reference\b|current\s+study\b|this\s+study\b|present\s+study\b|min(?:imum)?\b|max(?:imum)?\b|control\b|baseline\b|rfd)/i;
-  // Verbatim Mplus `.out` / lavaan console output appendices legitimately repeat identical
-  // parameter rows across symmetric population models, equivalent reparameterizations,
-  // or New/Additional Parameters vs Variances sections.
   const DUP_SEM_CONSOLE_OPEN_RE =
     /^(?:MODEL\s+FIT\s+INFORMATION|MODEL\s+RESULTS|STDYX\s+Standardization|STDY\s+Standardization|STD\s+Standardization|lavaan\s+\d+\.\d+[\w.-]*\s+ended\s+normally|Optimization\s+method\s+NLMINB|Parameter\s+Estimates:|Two-Tailed\s+Estimate\s+S\.E\.\s+Est\.\/S\.E\.\s+P-Value|Estimate\s+Std\.Err\s+z-value\s+P\(>\|z\|\)|Estimate\s+S\.E\.\s+Est\.\/S\.E\.\s+P-Value)/i;
   const DUP_SEM_CONSOLE_CLOSE_RE =
@@ -443,7 +436,6 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       .replace(/(\d+(?:\.\d+)?)\s*(?:[×x*·∙])\s*10\s*(?:\^\s*)?[−–—-]?\s*\d+/gi, "$1");
     const nums = normRaw.match(/(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
     if (!nums || nums.length < 4) continue;
-    // Mplus fixed-parameter sentinel rows (e.g. `1.000  0.000  999.000  999.000`) always repeat across marker indicators.
     if (nums.includes("999.000")) continue;
     const isRoundMonotonicGrid =
       nums.length >= 4 &&
@@ -574,8 +566,6 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       if (altTextCoarsePairs >= 3) continue;
     }
 
-    // Periodic factorial/simulation column subheaders (e.g. "50 150 400 | 50 150 400" or
-    // decimal parameter grids like "0.10 0.25 0.50 | 0.10 0.25 0.50") are grid headers, not data rows.
     const isCoarseGridValues = nums.every(
       (n) => !n.includes(".") || /^-?\d+\.\d{1,2}$/.test(n),
     );
@@ -591,8 +581,6 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       if (isPeriodicGridHeader) continue;
     }
 
-    // Coarse 0.5-increment plot axis tick rows (e.g. "−1.0\t−1.5\t1.5\t−2" vs "SD −1.0\t−1.5\t1.5\t−2")
-    // extracted from multi-panel scatter/recovery figures are axis grids, not empirical data tables.
     if (
       nums.length >= 4 &&
       nums.every((n) => /^-?\d+(?:\.[05])?$/.test(n) && Math.abs(Number(n)) <= 10)

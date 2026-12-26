@@ -3,7 +3,6 @@ import test from "node:test";
 import { runLogicChecks } from "../src/lib/forensics/logic-checks.ts";
 
 test("duplicate_numeric_row suppresses periodic factorial/simulation column subheaders while keeping real copy-pasted data rows", () => {
-  // Wang (2017) Chapter 4 Tables 17-20: n_L1 = 50, 150, 400 repeated across n_L2 = 10, 30, 60
   const simulationTables = [
     "Table 17 Parameter Bias in Conditions with 10 Factor Indicators",
     "50\t150\t400\t50\t150\t400\t50\t150\t400",
@@ -23,7 +22,6 @@ test("duplicate_numeric_row suppresses periodic factorial/simulation column subh
     `Periodic integer grid subheader must not false-flag duplicate_numeric_row, got ${JSON.stringify(simFindings)}`,
   );
 
-  // Real copy-pasted empirical decimal row MUST still be flagged
   const realDuplicate = [
     "Group A\t0.48\t0.46\t0.42\t0.14\t0.07\t0.04",
     "Group B\t0.48\t0.46\t0.42\t0.14\t0.07\t0.04",
@@ -40,7 +38,6 @@ test("duplicate_numeric_row suppresses periodic factorial/simulation column subh
 });
 
 test("duplicate_numeric_row suppresses embedded R/lavaan model syntax while keeping real starred table duplicates", () => {
-  // Chambers (2022) Appendix C: lavaan ordered-threshold population simulation syntax
   const lavaanCode = [
     '"sp16 | (-1.387)*t1 + (-\t"cp24 | (-1.883)*t1 + (-1.1)*t2 + (-0.483)*t3 +',
     '.68)*t2 + (-0.05)*t3 +\t"cp26 | (-1.883)*t1 + (-1.1)*t2 + (-0.483)*t3 +',
@@ -61,7 +58,6 @@ test("duplicate_numeric_row suppresses embedded R/lavaan model syntax while keep
     `Embedded lavaan/R syntax must not false-flag duplicate_numeric_row, got ${JSON.stringify(codeFindings)}`,
   );
 
-  // Real copy-pasted empirical row with significance stars (including `)*\tText` cell boundary) MUST still be flagged
   const starredDuplicate = [
     "Factor A\t12.48 (0.12)*\t14.46 (0.09)**\t16.42 (0.11)\t18.14 (0.04)*\tHigh",
     "Factor B\t12.48 (0.12)*\t14.46 (0.09)**\t16.42 (0.11)\t18.14 (0.04)*\tHigh",
@@ -77,7 +73,6 @@ test("duplicate_numeric_row suppresses embedded R/lavaan model syntax while keep
 });
 
 test("impossible_metric_bound suppresses IRT Persons/Items panel labels (P=500 I=20) while flagging impossible p-values", () => {
-  // Kang (2022) Figure 3S.3: panel correlation r = 0.963 followed by facet label P=500 I=20
   const irtPlot =
     "r = 0.963 1 4 -0.5 0.0 2.0 True -0.5 -1 3 -1.0 0.4 P=500 I=20 -1.0 1.0 P=150 I=35 SD 2";
   const irtFindings = runLogicChecks(irtPlot).filter(
@@ -89,7 +84,6 @@ test("impossible_metric_bound suppresses IRT Persons/Items panel labels (P=500 I
     `IRT P=500 I=20 facet labels must not flag impossible p-value, got ${JSON.stringify(irtFindings)}`,
   );
 
-  // Genuine impossible p-value MUST still be flagged
   const realBadP = "Independent t-test showed t(48) = 2.41, p = 1.45 between groups.";
   const realFindings = runLogicChecks(realBadP).filter(
     (f) => f.detector === "impossible_metric_bound",
@@ -111,7 +105,6 @@ test("duplicate_numeric_row suppresses unlabeled/SD 0.5-step scatter plot axis t
     `Coarse 0.5-step scatter plot axis ticks must not false-flag duplicate_numeric_row, got ${JSON.stringify(tickFindings)}`,
   );
 
-  // Distinct named empirical groups with identical coarse 0.5-step scores MUST still be flagged
   const namedDup = [
     "Cohort A\t−1.0\t−1.5\t1.5\t−2.0",
     "Cohort B\t−1.0\t−1.5\t1.5\t−2.0",
@@ -127,7 +120,6 @@ test("duplicate_numeric_row suppresses unlabeled/SD 0.5-step scatter plot axis t
 });
 
 test("duplicate_numeric_row suppresses Mplus 999.000 fixed-parameter sentinels and verbatim Mplus/lavaan console listings while preserving real table duplicates", () => {
-  // Mplus fixed-parameter marker rows inside a regular APA table
   const mplusFixed = [
     "Table 4. Model Estimates",
     "ETA1\t1.000\t0.000\t999.000\t999.000",
@@ -139,7 +131,6 @@ test("duplicate_numeric_row suppresses Mplus 999.000 fixed-parameter sentinels a
     "Mplus 999.000 fixed-parameter sentinel rows must not false-flag duplicate_numeric_row",
   );
 
-  // Verbatim Mplus / lavaan console appendix followed by a real APA table containing a true copy-paste duplicate
   const verbatimAndRealTable = [
     "7.3.2 Scenario 1: Mplus results",
     "MODEL RESULTS",
@@ -163,7 +154,6 @@ test("duplicate_numeric_row suppresses Mplus 999.000 fixed-parameter sentinels a
 });
 
 test("duplicate_numeric_row suppresses glued-prefix fractional tails (ICC0.10) and periodic decimal grid subheaders", () => {
-  // Kessels (2022) Chapter 4 simulation tables: glued prefix ICC0.10 + repeating decimal grid
   const kesselsHeaders = [
     "Table 4.2: Admissible solution rates",
     "ICC0.10\t0.25\t0.10\t0.25",
@@ -183,7 +173,6 @@ test("duplicate_numeric_row suppresses glued-prefix fractional tails (ICC0.10) a
     `Glued-prefix decimal grid headers must not false-flag duplicate_numeric_row, got ${JSON.stringify(fpHits)}`,
   );
 
-  // Non-periodic real decimal rows with distinct labels MUST still be flagged
   const realDup = [
     "Model A\t0.10\t0.25\t0.50\t0.72",
     "Model B\t0.10\t0.25\t0.50\t0.72",
