@@ -1340,6 +1340,17 @@ function detectChapterHeading(
       return null;
     }
     const rest = cleanHeadingTitle(rawTail);
+    if (
+      kind === "appendix" &&
+      sep === "." &&
+      !line.bold &&
+      !isLargeFont &&
+      !isMarkdownOrTexHeading &&
+      rest.length > 0 &&
+      (!m[1] || LABEL_RE.test(rest))
+    ) {
+      return null;
+    }
     if (rest && PROSE_VERB_RE.test(rest) && !line.bold && !isMarkdownOrTexHeading && !sep) {
       return null;
     }
@@ -1393,6 +1404,17 @@ function detectChapterHeading(
 
     if (!title && nextLine && !nextLine.rotated) {
       const candidate = nextLine.text.trim();
+      const nextIsLargeFont =
+        typeof nextLine.fontSize === "number" &&
+        opts.medianFontSize !== undefined &&
+        nextLine.fontSize >= opts.medianFontSize * 1.15;
+      const runningHeaderProseContinuation =
+        !line.bold &&
+        !isLargeFont &&
+        !isMarkdownOrTexHeading &&
+        !nextLine.bold &&
+        !nextIsLargeFont &&
+        (/^[a-z(]/.test(candidate) || /[,;.]\s*$/.test(candidate));
       if (
         candidate.length > 0 &&
         candidate.length <= 100 &&
@@ -1400,7 +1422,9 @@ function detectChapterHeading(
         !DOT_LEADER_LINE_RE.test(candidate) &&
         !LABEL_RE.test(candidate) &&
         !PROSE_VERB_RE.test(candidate) &&
-        !/[.!?]\s+[A-Z]/.test(candidate)
+        !/[.!?]\s+[A-Z]/.test(candidate) &&
+        !/^[a-z(]/.test(candidate) &&
+        !runningHeaderProseContinuation
       ) {
         title = cleanHeadingTitle(candidate);
         const secondCont = canJoinTitleLine(title, nextLine, nextNextLine);

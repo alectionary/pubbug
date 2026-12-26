@@ -2453,4 +2453,41 @@ test("segmentDissertationChapters recognizes large-font bold numbered Appendix c
   ];
   const subSegs = segmentDissertationChapters(subPages);
   assert.equal(subSegs[0]?.title, "Chapter 4: SOFT-LABEL MEMORIZATION-GENERALIZATION");
+
+  // Unbolded wrapped prose "Appendix. Table 4.3 presents..." and non-bold running header "Chapter 4"
+  // followed by lowercase body text must not split Chapter 4 (Maas 2023 regression)
+  const maasPages = [
+    {
+      pageNumber: 73,
+      text: "Chapter 4\nCognitive diagnostic assessment in university statistics education\n" + "Body prose. ".repeat(180),
+      lines: [
+        { text: "Chapter 4", bold: true, fontSize: 18 },
+        { text: "Cognitive diagnostic assessment in university statistics education", bold: true, fontSize: 16 },
+        { text: "Body prose. ".repeat(180), bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 84,
+      text: "Chapter 4\nDetails are provided in the\nAppendix. Table 4.3 presents the final Q-matrices (along with reduced DCMs, which",
+      lines: [
+        { text: "Chapter 4", bold: false, fontSize: 10 },
+        { text: "Details are provided in the", bold: false, fontSize: 10 },
+        { text: "Appendix. Table 4.3 presents the final Q-matrices (along with reduced DCMs, which", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 86,
+      text: "Chapter 4\nreduced models for all two-dimensional items: 13 and 2 items in assessments 1 and 2,",
+      lines: [
+        { text: "Chapter 4", bold: false, fontSize: 10 },
+        { text: "reduced models for all two-dimensional items: 13 and 2 items in assessments 1 and 2,", bold: false, fontSize: 10 },
+      ],
+    },
+  ];
+  const maasSegs = segmentDissertationChapters(maasPages);
+  assert.deepEqual(
+    maasSegs.map((s) => s.id),
+    ["chapter-4"],
+    `Expected single chapter-4 segment without prose Appendix/running-header splits, got ${JSON.stringify(maasSegs.map((s) => [s.id, s.title]))}`,
+  );
 });
