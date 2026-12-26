@@ -389,9 +389,26 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
     /(?:=~|~~|<-|:=|%>%|\|>)|\) *\* *[A-Za-z_]\w*|(?:\d|\)) *\* *[A-Za-z_]\w*[ \t]*\+|\b[A-Za-z_]\w* *\| *\(?\s*-?(?:\d|\.\d)+\s*\)? *\*/;
   const DUP_EQUIV_ROW_RE =
     /^(?:mean|medium\s*\(\s*m\s*\)|moderate(?:\s+\w+)?|simple\s+slope\b|conditional\s+indirect\b|indirect\s+association\s+at\s+mean|index\s+of\s+moderated\s+mediation|first[-‐‑ ]?order\b|second[-‐‑ ]?order\b|total\b|number\b|over\s*all\b|all\s+studies\b|pooled\b|full\s+analytic\b|adjusted\s+model\b|structural\s+model\b|corrected\s+model\b|observed\b|actual\b|measured\b|reference\b|current\s+study\b|this\s+study\b|present\s+study\b|min(?:imum)?\b|max(?:imum)?\b|control\b|baseline\b|rfd)/i;
+  // Verbatim Mplus `.out` / lavaan console output appendices legitimately repeat identical
+  // parameter rows across symmetric population models, equivalent reparameterizations,
+  // or New/Additional Parameters vs Variances sections.
+  const DUP_SEM_CONSOLE_OPEN_RE =
+    /^(?:MODEL\s+FIT\s+INFORMATION|MODEL\s+RESULTS|STDYX\s+Standardization|STDY\s+Standardization|STD\s+Standardization|lavaan\s+\d+\.\d+[\w.-]*\s+ended\s+normally|Optimization\s+method\s+NLMINB|Parameter\s+Estimates:|Two-Tailed\s+Estimate\s+S\.E\.\s+Est\.\/S\.E\.\s+P-Value|Estimate\s+Std\.Err\s+z-value\s+P\(>\|z\|\)|Estimate\s+S\.E\.\s+Est\.\/S\.E\.\s+P-Value)/i;
+  const DUP_SEM_CONSOLE_CLOSE_RE =
+    /^(?:Table\s+\d|Figure\s+\d|Chapter\s+\d|References\b|Bibliography\b|TITLE:|DATA:|VARIABLE:|MODEL:|ANALYSIS:|OUTPUT:|\d+(?:\.\d+)+\s+[A-Z])/i;
+
+  let inSemConsoleOutput = false;
 
   for (let i = 0; i < lines.length; i++) {
     const raw = (lines[i] ?? "").trim();
+    if (DUP_SEM_CONSOLE_OPEN_RE.test(raw)) {
+      inSemConsoleOutput = true;
+      continue;
+    }
+    if (inSemConsoleOutput && DUP_SEM_CONSOLE_CLOSE_RE.test(raw)) {
+      inSemConsoleOutput = false;
+    }
+    if (inSemConsoleOutput) continue;
     if (raw.length < 16 || raw.length > 500) continue;
     if (DUP_CODE_SYNTAX_RE.test(raw)) continue;
     const hasExplicitDelim = raw.includes("\t") || raw.includes("|");
@@ -426,6 +443,8 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       .replace(/(\d+(?:\.\d+)?)\s*(?:[×x*·∙])\s*10\s*(?:\^\s*)?[−–—-]?\s*\d+/gi, "$1");
     const nums = normRaw.match(/(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
     if (!nums || nums.length < 4) continue;
+    // Mplus fixed-parameter sentinel rows (e.g. `1.000  0.000  999.000  999.000`) always repeat across marker indicators.
+    if (nums.includes("999.000")) continue;
     const isRoundMonotonicGrid =
       nums.length >= 4 &&
       nums.every((n) => !n.includes(".") && Number(n) > 0 && Number(n) % 5 === 0) &&
