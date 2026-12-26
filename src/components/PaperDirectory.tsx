@@ -406,7 +406,7 @@ export function PaperDirectory({
             </span>
             <ChevronRight size={18} aria-hidden="true"/>
           </a>
-          {!blind && <a className={styles.worksheet} href={paperLink(row.id)+"?ask=1#compose-comment"}>Ask about this paper →</a>}
+          {!blind && !id && <a className={styles.worksheet} href={paperLink(row.id)+"?ask=1#compose-comment"}>Ask about this paper →</a>}
           {[...new Set(matches(row))].map((item,index)=><div key={item.path} className={styles.readChoice}>
             {!blind && <a className={styles.resultLink} href={item.path}>
               <span>{item.match ? reviewSummary(item.standing ?? null, true) : item.status}</span>{item.title}
