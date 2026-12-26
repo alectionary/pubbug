@@ -1,6 +1,7 @@
 "use client";
 
-export default function Error({
+export default function RouteError({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
@@ -13,6 +14,11 @@ export default function Error({
         Try reloading the view. If the problem persists, the community service
         or upstream scholarly index may be temporarily busy.
       </p>
+      {error.digest && (
+        <p className="inline-meta">
+          Error reference: <code>{error.digest}</code>
+        </p>
+      )}
       <div className="actions">
         <button type="button" onClick={reset}>
           Try again

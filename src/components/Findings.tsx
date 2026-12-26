@@ -9,17 +9,46 @@ import { count, progress, recordEvent, readingAction } from "@/lib/participation
 import styles from "./Directory.module.css";
 
 export type Finding = {
-  standing?: ReturnType<typeof reviewStanding>;
-  match?: boolean;
-  change?: string; authorReply?: boolean;
-  boundary?: string | undefined; invitation?: string;
-  aspect?:string | undefined; walkthrough?:boolean; caption?: string | undefined; assumption?: string; film?: string | undefined; title: string; lead: string; path: string; paper: string; doi: string;
-  journal: string; year: number;
-  eligible:boolean; impact:string; caseId:string; hash?:string | undefined; community:boolean; group:string; open:boolean; proof?:Proof | undefined; slug:string; target:string;
+  standing?: ReturnType<typeof reviewStanding> | undefined;
+  match?: boolean | undefined;
+  change?: string | undefined;
+  authorReply?: boolean | undefined;
+  boundary?: string | undefined;
+  invitation?: string | undefined;
+  aspect?: string | undefined;
+  walkthrough?: boolean | undefined;
+  caption?: string | undefined;
+  assumption?: string | undefined;
+  film?: string | undefined;
+  title: string;
+  lead: string;
+  path: string;
+  paper: string;
+  doi: string;
+  journal: string;
+  year: number;
+  eligible: boolean;
+  impact: string;
+  caseId: string;
+  hash?: string | undefined;
+  community: boolean;
+  group: string;
+  open: boolean;
+  proof?: Proof | undefined;
+  slug: string;
+  target: string;
   findingTypes: FindingTypeId[];
-  location:string; question:string; source:string; version:string;
-  revision?:string | undefined; reviews:number; challenges:number; comments:number;
-  status: string; id: string; response?: string | undefined;
+  location: string;
+  question: string;
+  source: string;
+  version: string;
+  revision?: string | undefined;
+  reviews: number;
+  challenges: number;
+  comments: number;
+  status: string;
+  id: string;
+  response?: string | undefined;
 };
 
 export function PaperView() {
@@ -39,7 +68,7 @@ export function FindingView() {
       }
     }
     function syncSection() {
-      window.history.replaceState(null, "", window.location.href);
+      window.history.replaceState(window.history.state, "", window.location.href);
       markSection();
     }
     markSection();

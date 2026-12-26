@@ -1,16 +1,42 @@
+import { JsonLd } from "@/components/JsonLd";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  webApplicationJsonLd,
+} from "@/lib/seo";
 import { Example } from "./Example";
 import { WorkflowBuilder } from "./WorkflowBuilder";
 import styles from "./page.module.css";
 
-export const metadata = {
-  title: "CI for science · Check every manuscript revision",
-  description: "Catch mismatched percentages, p-values and means before you submit. Run PubBug on each push and pull request in your GitHub or GitLab repository.",
-  alternates: { canonical: "/ci" },
-};
+const ciTitle = "CI for science · Check every manuscript revision";
+const ciDescription =
+  "Catch mismatched percentages, p-values and means before you submit. Run PubBug on each push and pull request in your GitHub or GitLab repository.";
+
+export const metadata = buildMetadata({
+  title: ciTitle,
+  description: ciDescription,
+  path: "/ci",
+  ogImage: "/api/og/page-ci",
+});
 
 export default function Page() {
   const revision = process.env.PUBBUG_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "";
   return <div className={styles.page}>
+    <JsonLd
+      data={[
+        webApplicationJsonLd({
+          name: "PubBug CI for Science",
+          description: ciDescription,
+          path: "/ci",
+          category: "DeveloperApplication",
+          operatingSystem: "GitHub Actions, GitLab CI",
+        }),
+        breadcrumbJsonLd([
+          { name: "PubBug", path: "/" },
+          { name: "CI for science", path: "/ci" },
+        ]),
+      ]}
+    />
     <section className={styles.hero}>
       <div>
         <p className={styles.label}>CI for science</p>

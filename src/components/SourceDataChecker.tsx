@@ -9,9 +9,9 @@ import {
   parseXlsx,
   type SpreadsheetReport,
 } from "@/lib/forensics/spreadsheet";
-import { Copy } from "./Submit";
+import { Copy } from "@/components/CopyButton";
 import { paperLink } from "@/lib/community";
-import { normalizeIdentifier } from "@/lib/proof";
+import { paperIdentifier } from "@/lib/domain/paper-directory";
 
 const SOURCE_DATA_BASELINE_KEY = "pubbug.sourcedata.baseline.v1";
 
@@ -87,16 +87,21 @@ const KIND_LABELS = {
   joule_violation: "Power density mismatch",
 } as const;
 
-export function SourceDataChecker() {
+export function SourceDataChecker({
+  initialDoi = "",
+}: {
+  initialDoi?: string | undefined;
+}) {
   const [report, setReport] = useState<SpreadsheetReport | null>(null);
   const [baseline, setBaseline] = useState<SavedSourceDataBaseline>();
   const [baselineError, setBaselineError] = useState("");
-  const [paperDoi, setPaperDoi] = useState("");
+  const [paperDoi, setPaperDoi] = useState(initialDoi);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const delta = baseline && report ? compareFlags(baseline.keys, reportFindingKeys(report)) : undefined;
+  const initialPaperId = initialDoi.trim() ? paperIdentifier(initialDoi) : "";
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -130,10 +135,8 @@ export function SourceDataChecker() {
     } catch {}
   }
 
-  const normDoi = paperDoi.trim() ? normalizeIdentifier(paperDoi) : "";
-  const validDoi =
-    /^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(normDoi) ||
-    /^PMID:\d{5,9}$/i.test(normDoi);
+  const normDoi = paperDoi.trim() ? paperIdentifier(paperDoi) : "";
+  const validDoi = normDoi !== "";
 
   function postFindingToDossier(f: SpreadsheetReport["findings"][number]) {
     if (!validDoi || !report) return;
@@ -197,13 +200,21 @@ export function SourceDataChecker() {
 
   return (
     <section className="calculator">
+      {initialPaperId && (
+        <p className="notice" style={{ marginBottom: "1rem" }}>
+          Checking paper <a href={paperLink(initialPaperId)}>{initialPaperId}</a>
+        </p>
+      )}
       <div
         role="button"
         tabIndex={0}
         className="dropzone-box"
         onClick={() => inputRef.current?.click()}
         onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") inputRef.current?.click();
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            inputRef.current?.click();
+          }
         }}
         onDragOver={(e) => {
           e.preventDefault();
@@ -235,11 +246,11 @@ export function SourceDataChecker() {
         />
         <span className="dropzone-title">
           {busy
-            ? "Scanning file in your browser…"
+            ? "Scanning file…"
             : "Drop a .xlsx, .csv, or .tsv file, or click to pick one"}
         </span>
         <span className="dropzone-sub">
-          Stays in this browser · your file is never uploaded
+          Files never leave your device
         </span>
       </div>
 
@@ -306,15 +317,22 @@ export function SourceDataChecker() {
           </div>
 
           {report.findings.length > 0 && (
-            <label style={{ marginTop: "0.75rem" }}>
-              Paper DOI or PMID (to open a comment draft on this paper)
-              <input
-                type="text"
-                value={paperDoi}
-                onChange={(e) => setPaperDoi(e.target.value)}
-                placeholder="e.g. 10.1038/s41467-024-49308-8"
-              />
-            </label>
+            <div style={{ marginTop: "0.75rem" }}>
+              <label>
+                Paper DOI, PMID, PMCID, or arXiv ID (to open a comment draft on this paper)
+                <input
+                  type="text"
+                  value={paperDoi}
+                  onChange={(e) => setPaperDoi(e.target.value)}
+                  placeholder="e.g. 10.1038/s41467-024-49308-8, PMID:12345678, PMC11000001, or arXiv:2401.12345"
+                />
+              </label>
+              {paperDoi.trim() && !validDoi && (
+                <small role="status">
+                  Enter a valid DOI, PMID, PMCID, or arXiv ID to enable “Draft a comment”.
+                </small>
+              )}
+            </div>
           )}
 
           {report.findings.map((f, index) => (
@@ -345,7 +363,7 @@ export function SourceDataChecker() {
                   disabled={!validDoi}
                   onClick={() => postFindingToDossier(f)}
                 >
-                  {validDoi ? "Draft a comment" : "Enter a DOI to draft a comment"}
+                  {validDoi ? "Draft a comment" : "Enter a paper ID to draft a comment"}
                 </button>
               </div>
             </article>

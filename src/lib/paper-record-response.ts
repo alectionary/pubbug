@@ -7,37 +7,69 @@ import {
   parsePaperSlugId,
   renderPaperAgentBrief,
 } from "@/lib/domain";
+import { SCAN_SUITES } from "@/lib/domain/scan-registry";
 import { fetchPaperDossier } from "@/lib/forensics/paper-fetch";
 import { unifiedCases } from "@/lib/ledger";
-import { community } from "@/lib/store";
 import { lookupPaperScans, missingSuitesFor } from "@/lib/scan-index";
-import { SCAN_SUITES } from "@/lib/domain/scan-registry";
+import { community } from "@/lib/store";
 
-export const dynamic = "force-dynamic";
-
-const CORS_HEADERS = {
+export const PAPER_RECORD_CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
-};
+} as const;
 
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+export function paperRecordOptionsResponse() {
+  return new NextResponse(null, {
+    status: 204,
+    headers: PAPER_RECORD_CORS_HEADERS,
+  });
 }
 
-export async function GET(
+function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+export function extractPaperRecordId(
+  paperId: string | string[] | undefined,
+): string {
+  const joined = Array.isArray(paperId)
+    ? paperId.map(safeDecode).join("/")
+    : safeDecode(paperId || "");
+  const unescaped = /^10\.\d{4,9}%2f/i.test(joined)
+    ? safeDecode(joined)
+    : joined;
+  return unescaped.replace(/\.json$/i, "").trim();
+}
+
+export async function handlePaperRecordRequest(
   req: NextRequest,
-  context: { params: Promise<{ paperId: string }> },
-) {
-  const { paperId } = await context.params;
-  const raw = decodeURIComponent(paperId || "").replace(/\.json$/i, "").trim();
-  const format = req.nextUrl.searchParams.get("format");
+  paperId: string | string[] | undefined,
+  forcedFormat?: "txt" | "json",
+): Promise<Response> {
+  const raw = extractPaperRecordId(paperId);
+  const format =
+    forcedFormat ??
+    (req.nextUrl.searchParams.get("format") === "txt" ? "txt" : "json");
   const liveParam = req.nextUrl.searchParams.get("live");
 
   if (!raw) {
+    if (format === "txt") {
+      return new Response("Missing paper identifier.\n", {
+        status: 400,
+        headers: {
+          ...PAPER_RECORD_CORS_HEADERS,
+          "Content-Type": "text/plain; charset=utf-8",
+        },
+      });
+    }
     return NextResponse.json(
       { error: "Missing paper identifier." },
-      { status: 400, headers: CORS_HEADERS },
+      { status: 400, headers: PAPER_RECORD_CORS_HEADERS },
     );
   }
 
@@ -107,7 +139,7 @@ export async function GET(
         const lines = [
           `PUBBUG PAPER BRIEF: ${scanRecord.title}`,
           `Identifier: ${scanRecord.paperKey}`,
-          `Published cases: 0`,
+          "Published cases: 0",
           `Automated scans passed: ${scanRecord.passedSuitesCount} (${scanRecord.latestSuitesCount} on latest rulesets)`,
           ...scanRecord.scans.map(
             (s) =>
@@ -117,9 +149,9 @@ export async function GET(
         ];
         return new Response(lines.join("\n") + "\n", {
           headers: {
-            ...CORS_HEADERS,
+            ...PAPER_RECORD_CORS_HEADERS,
             "Content-Type": "text/plain; charset=utf-8",
-            "Cache-Control": "public, s-maxage=60",
+            "Cache-Control": "public, max-age=60, s-maxage=60",
           },
         });
       }
@@ -144,8 +176,8 @@ export async function GET(
         },
         {
           headers: {
-            ...CORS_HEADERS,
-            "Cache-Control": "public, s-maxage=60",
+            ...PAPER_RECORD_CORS_HEADERS,
+            "Cache-Control": "public, max-age=60, s-maxage=60",
           },
         },
       );
@@ -169,9 +201,9 @@ export async function GET(
         {
           status: 404,
           headers: {
-            ...CORS_HEADERS,
+            ...PAPER_RECORD_CORS_HEADERS,
             "Content-Type": "text/plain; charset=utf-8",
-            "Cache-Control": "public, s-maxage=60",
+            "Cache-Control": "public, max-age=60, s-maxage=60",
           },
         },
       );
@@ -179,8 +211,8 @@ export async function GET(
     return NextResponse.json(body, {
       status: 404,
       headers: {
-        ...CORS_HEADERS,
-        "Cache-Control": "public, s-maxage=60",
+        ...PAPER_RECORD_CORS_HEADERS,
+        "Cache-Control": "public, max-age=60, s-maxage=60",
       },
     });
   }
@@ -225,9 +257,9 @@ export async function GET(
     }
     return new Response(brief, {
       headers: {
-        ...CORS_HEADERS,
+        ...PAPER_RECORD_CORS_HEADERS,
         "Content-Type": "text/plain; charset=utf-8",
-        "Cache-Control": "public, s-maxage=60",
+        "Cache-Control": "public, max-age=60, s-maxage=60",
       },
     });
   }
@@ -236,8 +268,8 @@ export async function GET(
     automatedScans ? { ...record, automated_scans: automatedScans } : record,
     {
       headers: {
-        ...CORS_HEADERS,
-        "Cache-Control": "public, s-maxage=60",
+        ...PAPER_RECORD_CORS_HEADERS,
+        "Cache-Control": "public, max-age=60, s-maxage=60",
       },
     },
   );

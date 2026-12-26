@@ -144,7 +144,7 @@ export function MathCodeLens({
         {!auditReport ? (
           <div className="lens-inline-empty">
             <p>
-              Paste a DOI or arXiv ID above, drop a PDF anywhere on this page, or run a quick sample to check ML accuracy/F1 bounds, ANOVA partial η², OR/HR CI symmetry, GRIM, and Statcheck.
+              Paste a DOI or arXiv ID above, drop a PDF anywhere on this page, or run a sample to check averages (GRIM), p-values (Statcheck), machine learning score bounds, ANOVA effect sizes, and odds/hazard ratio confidence intervals.
             </p>
             {onRunSampleText && (
               <div className="actions">
@@ -179,7 +179,11 @@ export function MathCodeLens({
                 <div className="notice">
                   <strong>Already on PubBug:</strong>{" "}
                   {auditReport.existingFindings.map((f) => (
-                    <a key={f.id} href={"/pcve/" + f.id} style={{ marginRight: 10 }}>
+                    <a
+                      key={f.id}
+                      href={f.canonicalPath || "/cases/" + encodeURIComponent(f.id)}
+                      style={{ marginRight: 10 }}
+                    >
                       {f.id} · {f.title}
                     </a>
                   ))}
@@ -201,7 +205,7 @@ export function MathCodeLens({
               {(auditReport.contextGuardrails || []).length > 0 && (
                 <div className="lens-hits">
                   <h3>
-                    <ShieldAlert size={16} aria-hidden="true" /> Benign-explanation context detected
+                    <ShieldAlert size={16} aria-hidden="true" /> Possible benign explanations found in the text
                   </h3>
                   {auditReport.contextGuardrails.map((g) => (
                     <div key={g.id} className="notice">
@@ -257,7 +261,7 @@ export function MathCodeLens({
                 {auditReport.statChecks.map((s) => (
                   <article key={s.id} className="card compact-card">
                     <div className="meta">
-                      <span className="pill pill-challenge">Statcheck</span>
+                      <span className="pill pill-challenge">P-value check (Statcheck)</span>
                       <span>{s.isDecisionError ? "Crosses the 0.05 threshold" : "No reversal at 0.05 established"}</span>
                     </div>
                     <code>{s.rawMatch}</code>
@@ -267,7 +271,7 @@ export function MathCodeLens({
                 {auditReport.grimChecks.map((g) => (
                   <article key={g.id} className="card compact-card">
                     <div className="meta">
-                      <span className="pill pill-challenge">GRIM</span>
+                      <span className="pill pill-challenge">Mean check (GRIM)</span>
                     </div>
                     <code>{g.rawMatch}</code>
                     <p>{g.explanation}</p>

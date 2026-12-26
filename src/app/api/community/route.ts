@@ -2,7 +2,13 @@ import { records } from "@/lib/challenge";
 import type { CuratedUpdate } from "@/lib/community";
 import { currentReviewQueue, unifiedCases } from "@/lib/ledger";
 import { community } from "@/lib/store";
+
 export const dynamic = "force-dynamic";
+
+type CommunitySnapshot = Awaited<ReturnType<typeof community>>;
+
+const curatedUpdatesCache = new WeakMap<CommunitySnapshot, CuratedUpdate[]>();
+const inboxJsonCache = new WeakMap<CommunitySnapshot, string>();
 
 function parseEventDate(raw: string | null | undefined): number {
   if (!raw) return 0;
@@ -11,7 +17,9 @@ function parseEventDate(raw: string | null | undefined): number {
   return Number.isFinite(ms) ? ms : 0;
 }
 
-function buildCuratedUpdates(data: Awaited<ReturnType<typeof community>>): CuratedUpdate[] {
+function buildCuratedUpdates(data: CommunitySnapshot): CuratedUpdate[] {
+  const cached = curatedUpdatesCache.get(data);
+  if (cached) return cached;
   const out: CuratedUpdate[] = [];
   for (const c of unifiedCases(data)) {
     if (c.origin === "community" || !c.doi) continue;
@@ -81,12 +89,76 @@ function buildCuratedUpdates(data: Awaited<ReturnType<typeof community>>): Curat
       }
     }
   }
-  return out.toSorted((a, b) => b.date - a.date);
+  const sorted = out.toSorted((a, b) => b.date - a.date);
+  curatedUpdatesCache.set(data, sorted);
+  return sorted;
 }
 
-export async function GET() {
+function buildInboxJson(data: CommunitySnapshot): string {
+  const cached = inboxJsonCache.get(data);
+  if (cached) return cached;
+  const json = JSON.stringify({
+    comments: data.comments.map((c) => ({
+      number: c.number,
+      status: c.status,
+      created: c.created,
+      ...(c.publishedAt !== undefined ? { publishedAt: c.publishedAt } : {}),
+      comment: {
+        doi: c.comment.doi,
+        kind: c.comment.kind,
+        ...(c.comment.replyTo !== undefined ? { replyTo: c.comment.replyTo } : {}),
+        ...(c.comment.caseId !== undefined ? { caseId: c.comment.caseId } : {}),
+        ...(c.comment.claimRevisionHash !== undefined
+          ? { claimRevisionHash: c.comment.claimRevisionHash }
+          : {}),
+        ...(c.comment.authorDeclared !== undefined
+          ? { authorDeclared: c.comment.authorDeclared }
+          : {}),
+      },
+    })),
+    reviews: data.reviews
+      .filter((r) => r.finding.startsWith("C-"))
+      .map((r) => {
+        const item: {
+          number: number;
+          finding: string;
+          created: number;
+          publishedAt?: number;
+        } = {
+          number: r.number,
+          finding: r.finding,
+          created: r.created,
+        };
+        if (r.publishedAt !== undefined) item.publishedAt = r.publishedAt;
+        return item;
+      }),
+    updates: records(data).map(({ entry, doi, date }) => ({
+      number: entry.number,
+      doi,
+      date,
+    })),
+    curatedUpdates: buildCuratedUpdates(data).map(({ id, doi, date }) => ({
+      id,
+      doi,
+      date,
+    })),
+  });
+  inboxJsonCache.set(data, json);
+  return json;
+}
+
+export async function GET(req?: Request) {
   try {
     const data = await community();
+    const mode = req ? new URL(req.url).searchParams.get("mode") : null;
+    if (mode === "inbox") {
+      return new Response(buildInboxJson(data), {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120",
+        },
+      });
+    }
     return Response.json(
       {
         ...data,

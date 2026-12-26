@@ -4,7 +4,7 @@ import { Download, RotateCcw, Upload } from "lucide-react";
 import { comparison, replay } from "@/lib/dataset";
 import { items } from "@/lib/registry";
 import { calculate, methods, repo, type Proof } from "@/lib/proof";
-import { Copy } from "./Submit";
+import { Copy } from "@/components/CopyButton";
 import { PrivacyBadge } from "./SurfaceChrome";
 
 function verdict(run: ReturnType<typeof calculate>) {
@@ -86,7 +86,7 @@ function WorkbenchView({ firstItem }: { firstItem: (typeof items)[number] }) {
         i.doi !== match.doi || i.proof.method !== match.proof.method ||
         i.proof.reported !== match.proof.reported || i.proof.operator !== match.proof.operator
       ) || JSON.stringify(match.proof.inputs) !== JSON.stringify(original.proof.inputs)) throw Error();
-      history.replaceState(null, "", "#" + match.id);
+      window.history.replaceState(window.history.state, "", "#" + match.id);
       open(match, scenario.proof.inputs);
       say("Comparison loaded. Source details come from the current registry.");
     } catch {

@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { getHomeRows, getHomeSnapshotBundle, getObservedBundle } from "@/lib/home-data";
+import {
+  getExplorerCommentBundle,
+  getHomeRows,
+  getHomeSnapshotBundle,
+  getObservedBundle,
+} from "@/lib/home-data";
 import { observationCatalog } from "@/lib/paper-observations";
 import { community } from "@/lib/store";
 
@@ -22,6 +27,18 @@ export async function GET(request: Request) {
     const snapshot = await community().catch(() => null);
     const { assessments } = getHomeSnapshotBundle(snapshot);
     return NextResponse.json({ items: assessments }, { headers: CACHE_HEADERS });
+  }
+
+  if (part === "comments") {
+    const snapshot = await community().catch(() => null);
+    const { comments } = getExplorerCommentBundle(snapshot);
+    return NextResponse.json({ comments }, { headers: CACHE_HEADERS });
+  }
+
+  if (part === "findings") {
+    const snapshot = await community().catch(() => null);
+    const { findings } = getHomeSnapshotBundle(snapshot);
+    return NextResponse.json({ findings }, { headers: CACHE_HEADERS });
   }
 
   if (part === "rows") {

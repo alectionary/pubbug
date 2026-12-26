@@ -5,7 +5,8 @@ import { readingCase } from "@/lib/reading-case";
 import { source } from "@/lib/community";
 import { readingFor, readingInvitation, pilot } from "@/lib/domain/second-reading";
 import { workbookRecheck } from "@/lib/domain/workbook-rechecks";
-import { buildMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
+import { breadcrumbJsonLd, buildMetadata, truncateText } from "@/lib/seo";
 import { Copy } from "@/components/Submit";
 import { Worksheet } from "../Worksheet";
 import s from "../reading.module.css";
@@ -20,7 +21,7 @@ export async function generateMetadata({params}: Props) {
   if (!c) return {};
   const item = readingFor(c);
   return buildMetadata({
-    title: item.question,
+    title: truncateText(item.question, 58),
     description: "Read " + item.place + " in the original paper. Write a private note before comparing interpretations.",
     path: item.path,
   });
@@ -33,6 +34,13 @@ export default async function Page({params}: Props) {
   const item = readingFor(c);
   const workbook = workbookRecheck(c);
   return <div className={s.page}>
+    <JsonLd
+      data={breadcrumbJsonLd([
+        { name: "PubBug", path: "/" },
+        { name: "Second reading", path: "/second-reading" },
+        { name: truncateText(item.question, 60), path: item.path },
+      ])}
+    />
     <div className={s.line}>
       <a href="/second-reading">← Choose a different question</a>
       <span className={s.lock}><LockKeyhole size={15}/> Private until you share</span>

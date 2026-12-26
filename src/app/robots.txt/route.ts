@@ -14,7 +14,6 @@ Disallow: /me$
 Disallow: /me/
 Disallow: /me?
 Disallow: /review
-Disallow: /assessments
 Disallow: /api/account
 Disallow: /api/library
 
@@ -42,7 +41,6 @@ Disallow: /me$
 Disallow: /me/
 Disallow: /me?
 Disallow: /review
-Disallow: /assessments
 Disallow: /api/account
 Disallow: /api/library
 

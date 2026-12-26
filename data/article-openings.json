@@ -901,63 +901,63 @@
   },
   "BSN-S-8168AC78": {
     "revision": "a03ef898f153e8c8d8950105eafaed414620384a62918b8fe7bcb9b8fb57e37a",
-    "title": "bcftools INFO/FS prints a single-table probability instead of Fisher's p-value",
-    "lead": "On a perfectly balanced heterozygous site with 500 reads per allele on each strand, bcftools mpileup -a INFO/FS reports 0.0357 while FORMAT/SP on the same line reports 0 (p = 1.0)."
+    "title": "bcftools flags balanced deep-sequencing sites as strand-biased",
+    "lead": "bcftools mpileup annotates DNA sequencing sites with a strand-bias score to help filter technical artifacts. Because its optional INFO/FS field records the probability of one exact count table rather than Fisher's two-sided p-value, a perfectly balanced site with 500 reads per allele on each strand reports 0.0357 while FORMAT/SP on the same line reports 0 (p = 1.0)."
   },
   "BSN-S-2EF1CA4C": {
     "revision": "cfbddffd70df60995fb47357b6447e92bb22e26254f08ee3f2dde756feb85ada",
-    "title": "An algebraic slip in bcftools call -c leaves its indel prior unnormalized",
-    "lead": "In prob1.c, bcf_p1_indel_prior() scales non-reference probabilities by 0.15 but sets the reference probability to 1 - phi[M]*0.15 instead of 1 - (1 - phi[M])*0.15, reducing reference odds by about 15%."
+    "title": "A sign slip in bcftools trims reference odds for indels by 15%",
+    "lead": "bcftools calls genetic variants from DNA sequencing reads. In its legacy consensus caller, an algebraic slip leaves the prior distribution for small insertions and deletions summing to 0.85 instead of 1.0, lowering reference odds by 15% and pushing borderline sites over the calling threshold."
   },
   "BSN-S-616E304D": {
     "revision": "6b8d2a20c48719a53c713f2273ecd54180248f314a1414c157666ea7416d838f",
-    "title": "Biopython calls two unrelated DNA motifs identical when one end base matches",
-    "lead": "PSSM.dist_pearson_at() divides sums by the full union length of two shifted motifs but only loops over their overlapping columns, dropping every overhang and padding both vectors with (0, 0). CCCCCA and AGGGGG get distance 0.0."
+    "title": "Biopython scores two unrelated DNA motifs as identical when one end base matches",
+    "lead": "Biopython compares DNA binding motifs by sliding one sequence profile past another and computing their Pearson distance. Because it omits non-overlapping overhanging positions from its sums while still dividing by the full combined length, two unrelated six-base motifs (CCCCCA and AGGGGG) that touch at a single base receive a distance of 0.0."
   },
   "BSN-S-2351D880": {
     "revision": "7cd2a335a5bdeec55b978576fba38e40af69d0db7646a7e9bf527104d62fe2b9",
-    "title": "Zero insert-size variance turns BWA-MEM paired scoring into 0/0",
-    "lead": "When half or more of a batch shares one insert length, BWA-MEM infers a standard deviation of zero and then divides zero by zero in mem_pair(). Repeat-anchored mates lose paired disambiguation and fall to MAPQ 0."
+    "title": "Uniform fragment lengths trigger a 0/0 error in BWA-MEM paired alignment",
+    "lead": "BWA-MEM aligns paired-end DNA reads to a reference genome and uses mate distance to place reads that land inside repeats. When half or more of a batch shares one exact fragment length, the aligner infers zero variance and divides zero by zero, dropping repeat-anchored mates from mapping quality 40 to 0."
   },
   "BSN-S-83D0A422": {
     "revision": "fe98dc6d3a8f1512da1129b6c9f586964cd0939652772406ccabe9da0ef9d26e",
-    "title": "Reversing two genes in weighted DESeq2 shifts dispersion almost ten-fold",
-    "lead": "When estimateDispersionsGeneEst() runs more than one iteration with observation weights (such as ZINB-WaVE weights), line 1049 passes the full unsubsetted weights matrix while subsetting counts by fitidx, feeding each gene another gene's weights."
+    "title": "Reordering two genes in weighted DESeq2 shifts variance almost ten-fold",
+    "lead": "DESeq2 lets RNA-seq analyses weight individual observations, a workflow common with ZINB-WaVE in single-cell data. When dispersion estimation runs for more than one iteration, DESeq2 subsets gene counts to the rows being refitted but passes the full weight matrix untouched, handing each refitted gene another gene's weights."
   },
   "BSN-S-3CFC9C91": {
     "revision": "59376536f061a6cb87306e1d25815d581371988fd0f6a94758f544999b9d88fd",
-    "title": "DESeq2's optimizer fallback overwrites fitted means before scoring likelihood-ratio tests",
-    "lead": "When DESeq2 falls back from IRLS to L-BFGS-B, it floors mu_row at 0.5 for Fisher weights and then evaluates dnbinom() on that floored vector, biasing LRT statistics in both directions while keeping stale hat diagonals from the diverged IRLS run."
+    "title": "DESeq2's backup optimizer floors fitted counts before scoring gene tests",
+    "lead": "DESeq2 estimates gene expression changes across RNA-seq samples. When its main solver fails to converge and switches to a backup optimizer, the code raises tiny fitted counts to 0.5 before scoring the likelihood-ratio test, shifting p-values 80.7-fold to 269-fold in either direction and leaving stale outlier weights behind."
   },
   "BSN-S-0A667284": {
     "revision": "dd834d37ce290d628f191351f1a8aba76c152a773e5be05387f48823d593cb01",
-    "title": "fgsea::geseca() adjusts false discovery rates on only a slice of the tested pathways",
-    "lead": "In R/geseca-multilevel.R, geseca() runs Benjamini-Hochberg adjustment on the small subset of multilevel pathways before merging the remaining pathways back in, turning a pure random noise pathway (true FDR 0.986) into padj = 0.0164."
+    "title": "fgsea's pathway screen adjusts false discovery rates before merging all tested pathways",
+    "lead": "The R package fgsea tests hundreds of biological pathways for coordinated gene activity across samples. Its geseca() function computes Benjamini-Hochberg adjusted p-values on only the small slice of pathways sent for extra refinement before merging the rest back in, turning a random noise pathway with a true false discovery rate of 0.986 into padj = 0.0164."
   },
   "BSN-S-515BE41C": {
     "revision": "ee0d8ce8b8e2003e829c4605c530b3930fd080c7274f006fe0998424cd2594ce",
-    "title": "Flipping phenotype signs nearly doubles GSEApy's FWER p-value",
-    "lead": "GSEApy's FWER routine cites Broad's GSEA.R, yet divides positive scores by all permutations (including zeros) with >= while dividing negative scores by negative-only permutations with strict <, producing 0.0195 on one sign and 0.0373 on its exact opposite."
+    "title": "Swapping case and control nearly doubles GSEApy's error-rate p-value",
+    "lead": "GSEApy tests whether biological gene sets sit near the top or bottom of a ranked gene list. Because its family-wise error rate uses different denominators and tie rules for positive and negative scores, reversing the sign of the exact same ranking nearly doubled a pathway's FWER p-value from 0.0195 to 0.0373."
   },
   "BSN-S-F406C50F": {
     "revision": "3d0076bf0139dc529394798fe0c1dba59fc4f9ee3cd5c24edf4b368e0e41ee21",
-    "title": "An inverted clamp in GSEApy wraps large rank weights modulo 2^32",
-    "lead": "GSEA is mathematically invariant to multiplying gene ranks by a positive constant. In GSEApy's multilevel backend, an inverted floor disables downscaling above 2^30, wrapping individual weights through i32 truncation and shifting p-values by 205x to 270,993x."
+    "title": "Rescaling gene scores shifts GSEApy's p-values by more than 200-fold",
+    "lead": "Multiplying every score in a ranked gene list by a positive constant should never change an enrichment test. In GSEApy's fast multilevel backend, a reversed scaling clamp turns off downscaling for large numbers, wrapping weights past the 32-bit integer limit and shifting p-values by 205-fold to 270,993-fold while leaving enrichment scores unchanged."
   },
   "BSN-S-94CBDFC6": {
     "revision": "6366cd7ab0a62d4a01cd1f4cfb5e53bcb87cb2d75026e154186175b9d8c99476",
-    "title": "MACS3 runs Benjamini-Hochberg backwards and drops rank counts in bdgopt",
-    "lead": "MACS3 clamps q-values from the most significant base downward instead of the least significant base upward, capping genome-wide q-scores at the single-base Bonferroni value. On 500 enriched peaks with exact BH q = 0.000027, callpeak -q 0.05 returns zero peaks."
+    "title": "MACS3 runs false-discovery adjustment backwards and misses 500 enriched peaks",
+    "lead": "MACS3 identifies protein-binding peaks across ChIP-seq and ATAC-seq genomes and adjusts raw p-values into false-discovery q-values. Because it sweeps scores from most significant to least instead of the reverse, genome-wide q-values are capped at the strict single-base Bonferroni bound, returning zero peaks out of 500 enriched peaks whose exact q-value is 0.000027."
   },
   "BSN-S-6C3074A2": {
     "revision": "2077a32f933370c2de5b638d5abc9c6e526ef164c2e7de8fd7b65331f01be192",
-    "title": "MACS3's log-space lower-tail Poisson CDF shrinks toward zero as k increases",
-    "lead": "Because log10_poisson_cdf_P_large_lambda decrements the loop index before taking its logarithm and stops at m = 1, it computes (lambda / k) * P(X <= k - 1). At k = 10,000 and lambda = 10, it returns 0.001 instead of 1.0."
+    "title": "MACS3's lower-tail Poisson probability shrinks toward zero as counts grow",
+    "lead": "A cumulative probability measures the chance of seeing k or fewer events, so it should approach 1.0 once k is far above the mean. In MACS3's public log-space Poisson helper, an off-by-one loop shrinks the answer toward zero instead: at k = 10,000 with mean lambda = 10, it returns 0.001 rather than 1.0."
   },
   "BSN-S-7C41BFA1": {
     "revision": "5a894a793138b77ae66c898bcc8637fae45eb065e6bb37f77e2b188b6f9c8e36",
-    "title": "MACS3 paired-end downsampling invents fragments at chromosome position zero",
-    "lead": "Because MACS3 doubles paired-end control counts internally but forgets to halve them back, --down-sample resizes a 1,000-fragment control up to 1,500 with 500 zero-padded (0,0) fragments, and --SPMR jumps 2-fold across treat = 2 * ctrl."
+    "title": "MACS3 paired-end downsampling inserts phantom reads at chromosome start",
+    "lead": "MACS3 compares treated and control DNA sequencing libraries to find enriched regions. In paired-end mode, it counts each control fragment twice internally and forgets to halve that number back, resizing a 1,000-fragment control up to 1,500 by inserting 500 zero-coordinate fragments and doubling normalized signal tracks when treatment exceeds twice the control depth."
   },
   "BSN-S-B78928BB": {
     "revision": "55d4d8a02c9026186cf4fc08dc8c4205bbb36e91ff36f2c7eb354067cf18c971",
@@ -966,28 +966,28 @@
   },
   "BSN-S-A7A440ED": {
     "revision": "ffc895595a142da1dcb8d2ff4ac86a07c860718339317095dde737a48053eac0",
-    "title": "One unexpressed gene halts Scanpy ComBat after a single iteration",
-    "lead": "Scanpy's ComBat keeps zero-variance genes and divides by zero in its convergence test, turning change into NaN and exiting the Empirical Bayes loop after iteration 1 for every gene in the batch."
+    "title": "One unexpressed gene stops Scanpy batch correction after a single step",
+    "lead": "Scanpy's ComBat routine removes technical batch effects from gene expression matrices using an iterative Empirical Bayes solver. If a dataset contains even one all-zero gene, the convergence test divides zero by zero, turns the change metric into NaN, and halts the solver after iteration 1 for every expressed gene in that batch."
   },
   "BSN-S-90B93567": {
     "revision": "2c624fb46342ac18bc7ca2faeec24d1989c02a4c3489b63810a6bb2d61855470",
-    "title": "A hardcoded 0.9994 cutoff in Scanpy folds smooth diffusion trajectories",
-    "lead": "Scanpy separates stationary from non-stationary diffusion modes with a fixed 0.9994 eigenvalue threshold instead of its own connected-component count. On a connected 600-cell trajectory, pseudotime correlation drops from 0.9995 to 0.1258."
+    "title": "A fixed 0.9994 cutoff in Scanpy folds smooth cell trajectories back on themselves",
+    "lead": "Scanpy orders single cells along developmental timelines using diffusion pseudotime. Instead of using its own connected-component count to skip trivial stationary modes, it discards every diffusion mode with an eigenvalue of 0.9994 or higher, folding a clean 600-cell trajectory so its correlation with true order drops from 0.9995 to 0.1258."
   },
   "BSN-S-00FF7B53": {
     "revision": "4ec8685eaec19dee3ec2154a4f7a9b125d6a369098a4ded943cfff508137a069",
-    "title": "HashSolo tests the top barcode against the wrong hashtag's noise curve",
-    "lead": "Under the Negative hypothesis, HashSolo evaluates both of a droplet's two highest hashtags with the second-highest barcode's noise distribution. With unequal ambient background, 100 of 100 Negative droplets get called Singlets."
+    "title": "HashSolo checks empty droplets against the wrong hashtag's background noise",
+    "lead": "Cell-hashing experiments tag samples with DNA barcodes so single-cell droplets can be sorted into empty drops, single cells, or doublets. Under the empty-droplet hypothesis, HashSolo scores the strongest barcode using the second-strongest barcode's background curve, misclassifying 100 of 100 empty droplets as single cells whenever one tag has higher ambient noise."
   },
   "BSN-S-E2EEC317": {
     "revision": "b002cf4c65d98d8bb5c92345678e3dc09c22b05c348efcc88589018a4ab996b6",
-    "title": "Scanpy's marker overlap threshold drops downregulated genes and grabs noise instead",
-    "lead": "When given adj_pval_threshold, Scanpy counts how many genes pass the cutoff and then slices the top of the list. Because rank_genes_groups sorts by signed score, significant downregulated genes sit at the bottom and get replaced by non-significant noise."
+    "title": "Scanpy's marker-gene filter drops downregulated genes and pulls in noise",
+    "lead": "Scanpy helps single-cell researchers match cell clusters to known cell types by overlapping significant marker genes. When asked to filter by adjusted p-value, it counts how many genes pass and then takes that many rows from the top of a signed list, dropping every downregulated marker and substituting non-significant noise genes."
   },
   "BSN-S-AC54A587": {
     "revision": "69bc2580299fe867634a9663ed4a9443cfc6eda6e33ec08df4612bce3f5b5b2a",
-    "title": "Scanpy's Scrublet counts each simulated doublet as its own neighbor",
-    "lead": "In default exact-neighbor mode, Scanpy pp.scrublet keeps column 0 (the point itself) in the kNN graph, adding +1 to every simulated doublet's neighbor count. In approximate mode, it drops column 0 without requesting an extra neighbor."
+    "title": "Scanpy's doublet detector counts every cell as its own nearest neighbor",
+    "lead": "Scrublet flags single-cell droplets that captured two cells at once by counting how many of each cell's nearest neighbors are simulated doublets. In Scanpy's default mode, each point stays in its own neighbor list, inflating simulated doublet scores and deflating real cells; in approximate mode, dropping self leaves one neighbor short."
   },
   "BSN-P-6E428AB6": {
     "revision": "badf55849f2d78641e28845539fad166df6523496c6b119432031ec36fd346a1",
@@ -1002,7 +1002,7 @@
   "BSN-P-DDE2816A": {
     "revision": "6cffcfcaf754e346746a0ad26512b3512b3290e8c1d68d19b17ea583c1e2aabc",
     "title": "A liver cancer study flips one protein blot 180 degrees and reuses a second across cell lines",
-    "lead": "Figure 1b presents three dark bands as Slug in liver cancer cells exposed to siSnail. Figure 4b prints the same strip rotated 180 degrees as a nuclear Histone control after Mito-TEMPO, and Figures 4a and 6a share a second nuclear Histone strip across two different cell lines."
+    "lead": "Figure 1b presents three dark bands as Slug in liver cancer cells exposed to siSnail. Figure 4b prints the same strip rotated 180 degrees as a nuclear Histone control after Mito-TEMPO. Separately, Figures 4a and 6a share a second nuclear Histone strip across two different cell lines."
   },
   "BSN-P-E7AA2235": {
     "revision": "c192d32a189f5e1b2c5e5753cf898f8803a9e1a947d490c141329deef39f83ef",
@@ -1022,7 +1022,7 @@
   "BSN-P-9F906209": {
     "revision": "673fe9ff84bd9842a05e8e0295cc8b800a0e0e4febd64db3602ec4c5ed48d026",
     "title": "A lung fibrosis study repeats both a bar chart and loading blots across two different cell types",
-    "lead": "Figure 5A reports Smad2/3 levels in HELF lung fibroblasts after ICG-001 treatment, yet displays the exact four-bar densitometry chart and GAPDH loading blot from Figure 4C beta-catenin in A549 cancer cells, while Figure 5B shares its beta-actin strip with Figure 3B."
+    "lead": "Figure 5A reports Smad2/3 levels in HELF lung fibroblasts after ICG-001 treatment, yet displays the exact four-bar densitometry chart and GAPDH loading blot from Figure 4C beta-catenin in A549 cancer cells. Separately, Figure 5B shares its beta-actin strip with Figure 3B."
   },
   "BSN-P-97E62CED": {
     "revision": "71d76e6f098735a810e4d1b2c9e86a02b5283e1afb1231813f2b56715148638f",

@@ -98,7 +98,7 @@ export function Coverage({
             {cleanPasses > 0 ? (
               <span className={s.metric}>
                 <span className={`${s.metricValue} ${s.metricGreen}`}>{fmt(cleanPasses)}</span>
-                <span className={s.metricLabel}>Clean passes</span>
+                <span className={s.metricLabel}>Passed scans</span>
               </span>
             ) : (
               <span className={s.metric}>
@@ -315,7 +315,7 @@ export function Coverage({
                 aria-expanded={showRaw}
                 onClick={() => setShowRaw((v) => !v)}
               >
-                {showRaw ? "Hide raw runs" : `${runs.length} raw runs`}
+                {showRaw ? "Hide scan runs" : `${runs.length} scan runs`}
               </button>
               <span className={s.sep} aria-hidden="true">
                 ·

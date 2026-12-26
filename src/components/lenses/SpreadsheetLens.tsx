@@ -105,9 +105,9 @@ export function SpreadsheetLens({
           <div className="lens-empty-icon">
             <FileSpreadsheet size={22} aria-hidden="true" />
           </div>
-          <h2>X-ray Source Data .xlsx and .csv workbooks</h2>
+          <h2>Inspect Excel and CSV source data</h2>
           <p>
-            Expose hidden sheets, live <code>=RAND()</code> or scaled formulas, duplicated columns, and cross-sheet matching cell ranges locally.
+            Check locally for hidden sheets, live <code>=RAND()</code> or scaled formulas, duplicated columns, and matching ranges across sheets.
           </p>
           <div className="lens-empty-actions">
             <label className="file-btn">

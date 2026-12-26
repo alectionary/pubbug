@@ -2155,7 +2155,7 @@
     "keys": [
       "10.1093/gigascience/giab008"
     ],
-    "title": "bcftools INFO/FS prints a single-table probability instead of Fisher's p-value",
+    "title": "bcftools flags balanced deep-sequencing sites as strand-biased",
     "corrected": false,
     "kind": "check"
   },
@@ -2166,7 +2166,7 @@
     "keys": [
       "10.1093/bioinformatics/btr509"
     ],
-    "title": "An algebraic slip in bcftools call -c leaves its indel prior unnormalized",
+    "title": "A sign slip in bcftools trims reference odds for indels by 15%",
     "corrected": false,
     "kind": "check"
   },
@@ -2177,7 +2177,7 @@
     "keys": [
       "10.1093/bioinformatics/btp163"
     ],
-    "title": "Biopython calls two unrelated DNA motifs identical when one end base matches",
+    "title": "Biopython scores two unrelated DNA motifs as identical when one end base matches",
     "corrected": false,
     "kind": "check"
   },
@@ -2188,7 +2188,7 @@
     "keys": [
       "10.1093/bioinformatics/btp324"
     ],
-    "title": "Zero insert-size variance turns BWA-MEM paired scoring into 0/0",
+    "title": "Uniform fragment lengths trigger a 0/0 error in BWA-MEM paired alignment",
     "corrected": false,
     "kind": "check"
   },
@@ -2199,7 +2199,7 @@
     "keys": [
       "10.1186/s13059-014-0550-8"
     ],
-    "title": "Reversing two genes in weighted DESeq2 shifts dispersion almost ten-fold",
+    "title": "Reordering two genes in weighted DESeq2 shifts variance almost ten-fold",
     "corrected": false,
     "kind": "check"
   },
@@ -2210,7 +2210,7 @@
     "keys": [
       "10.1186/s13059-014-0550-8"
     ],
-    "title": "DESeq2's optimizer fallback overwrites fitted means before scoring likelihood-ratio tests",
+    "title": "DESeq2's backup optimizer floors fitted counts before scoring gene tests",
     "corrected": false,
     "kind": "check"
   },
@@ -2221,7 +2221,7 @@
     "keys": [
       "10.1101/060012"
     ],
-    "title": "fgsea::geseca() adjusts false discovery rates on only a slice of the tested pathways",
+    "title": "fgsea's pathway screen adjusts false discovery rates before merging all tested pathways",
     "corrected": false,
     "kind": "check"
   },
@@ -2232,7 +2232,7 @@
     "keys": [
       "10.1093/bioinformatics/btac757"
     ],
-    "title": "Flipping phenotype signs nearly doubles GSEApy's FWER p-value",
+    "title": "Swapping case and control nearly doubles GSEApy's error-rate p-value",
     "corrected": false,
     "kind": "check"
   },
@@ -2243,7 +2243,7 @@
     "keys": [
       "10.1093/bioinformatics/btac757"
     ],
-    "title": "An inverted clamp in GSEApy wraps large rank weights modulo 2^32",
+    "title": "Rescaling gene scores shifts GSEApy's p-values by more than 200-fold",
     "corrected": false,
     "kind": "check"
   },
@@ -2254,7 +2254,7 @@
     "keys": [
       "10.1186/gb-2008-9-9-r137"
     ],
-    "title": "MACS3 runs Benjamini-Hochberg backwards and drops rank counts in bdgopt",
+    "title": "MACS3 runs false-discovery adjustment backwards and misses 500 enriched peaks",
     "corrected": false,
     "kind": "check"
   },
@@ -2265,7 +2265,7 @@
     "keys": [
       "10.1186/gb-2008-9-9-r137"
     ],
-    "title": "MACS3's log-space lower-tail Poisson CDF shrinks toward zero as k increases",
+    "title": "MACS3's lower-tail Poisson probability shrinks toward zero as counts grow",
     "corrected": false,
     "kind": "check"
   },
@@ -2276,7 +2276,7 @@
     "keys": [
       "10.1186/gb-2008-9-9-r137"
     ],
-    "title": "MACS3 paired-end downsampling invents fragments at chromosome position zero",
+    "title": "MACS3 paired-end downsampling inserts phantom reads at chromosome start",
     "corrected": false,
     "kind": "check"
   },
@@ -2298,7 +2298,7 @@
     "keys": [
       "10.1186/s13059-017-1382-0"
     ],
-    "title": "One unexpressed gene halts Scanpy ComBat after a single iteration",
+    "title": "One unexpressed gene stops Scanpy batch correction after a single step",
     "corrected": false,
     "kind": "check"
   },
@@ -2309,7 +2309,7 @@
     "keys": [
       "10.1186/s13059-017-1382-0"
     ],
-    "title": "A hardcoded 0.9994 cutoff in Scanpy folds smooth diffusion trajectories",
+    "title": "A fixed 0.9994 cutoff in Scanpy folds smooth cell trajectories back on themselves",
     "corrected": false,
     "kind": "check"
   },
@@ -2320,7 +2320,7 @@
     "keys": [
       "10.1016/j.cels.2020.05.010"
     ],
-    "title": "HashSolo tests the top barcode against the wrong hashtag's noise curve",
+    "title": "HashSolo checks empty droplets against the wrong hashtag's background noise",
     "corrected": false,
     "kind": "check"
   },
@@ -2331,7 +2331,7 @@
     "keys": [
       "10.1186/s13059-017-1382-0"
     ],
-    "title": "Scanpy's marker overlap threshold drops downregulated genes and grabs noise instead",
+    "title": "Scanpy's marker-gene filter drops downregulated genes and pulls in noise",
     "corrected": false,
     "kind": "check"
   },
@@ -2342,7 +2342,7 @@
     "keys": [
       "10.1186/s13059-017-1382-0"
     ],
-    "title": "Scanpy's Scrublet counts each simulated doublet as its own neighbor",
+    "title": "Scanpy's doublet detector counts every cell as its own nearest neighbor",
     "corrected": false,
     "kind": "check"
   },

@@ -12,6 +12,7 @@ import { SyncStatus } from "@/components/SurfaceChrome";
 import {
   buildMetadata,
   checkSeoDescription,
+  truncateText,
 } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -20,21 +21,18 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const c = leads.find((row) => row.slug === slug);
-  const unified = findUnifiedCase(slug);
   if (!c) {
     return buildMetadata({
       title: "Independent paper check",
       description: "Weekly independent scientific paper verification on PubBug.",
       path: "/weekly/" + slug,
-      canonical: "/checks",
       robots: { index: false, follow: true },
     });
   }
   return buildMetadata({
-    title: `Weekly review: ${c.question}`,
+    title: truncateText(`Weekly review: ${c.question}`, 58),
     description: checkSeoDescription(c),
     path: "/weekly/" + slug,
-    canonical: unified?.canonicalPath ?? "/cases/" + slug,
     robots: { index: false, follow: true },
     ogTitle: c.question,
     ogDescription: checkSeoDescription(c),

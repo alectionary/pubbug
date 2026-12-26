@@ -22,7 +22,21 @@ export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const t = calculators.find((c) => c.slug === slug);
   const extra=researchTools.find(c=>c.slug===slug);
-  if(extra) return buildMetadata({title:extra.title,description:extra.description,path:"/tools/"+slug});
+  if (extra)
+    return buildMetadata({
+      title: extra.title,
+      description: extra.description,
+      path: "/tools/" + slug,
+      ogTitle: `${extra.title} · PubBug`,
+      ogDescription: extra.description,
+      ogImage: {
+        url: "/api/og/tool-" + slug,
+        width: 1200,
+        height: 630,
+        type: "image/png",
+        alt: extra.title,
+      },
+    });
   if (!t) return {};
   return buildMetadata({
     title: t.seoTitle,
@@ -106,7 +120,7 @@ export default async function Page({ params }: Props) {
         <a href="/audit">Scan a whole paper or paste results</a>
       </article>
       <h2>Other tools</h2>
-      <div className="tool-links" aria-label="Switch calculator">
+      <nav className="tool-links" aria-label="Switch calculator">
         {calculators.map((c) => (
           <a
             key={c.slug}
@@ -117,7 +131,7 @@ export default async function Page({ params }: Props) {
           </a>
         ))}
         <a href="/tools/source-data-checker">Source Data</a>
-      </div>
+      </nav>
     </div>
   );
 }

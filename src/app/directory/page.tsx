@@ -1,17 +1,67 @@
 import { ArrowUpRight } from "lucide-react";
+import { JsonLd } from "@/components/JsonLd";
 import { repo } from "@/lib/proof";
 import { NAV_MENU_GROUPS } from "@/lib/domain/surface-architecture";
-import { buildMetadata } from "@/lib/seo";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  collectionListJsonLd,
+} from "@/lib/seo";
+
+const directoryDescription =
+  "Find PubBug’s paper checks, review guides, data downloads and tools.";
 
 export const metadata = buildMetadata({
   title: "All pages and tools",
-  description: "Find PubBug’s paper checks, review guides, data downloads and tools.",
+  description: directoryDescription,
   path: "/directory",
 });
 
+const readingLinks = [
+  { href: "/?papers=1", label: "Find a paper" },
+  { href: "/?following=1", label: "Following" },
+  { href: "/investigations", label: "Investigations" },
+  { href: "/observations", label: "Statistical observations" },
+  { href: "/outcomes", label: "Corrections and responses" },
+  { href: "/journal-club", label: "Journal club guide" },
+  { href: "/weekly", label: "Weekly review" },
+  { href: "/reports/cardiology", label: "15 cardiology papers checked" },
+  { href: "/reports/software-checks", label: "Statistical software checks" },
+  { href: "/reports/percentages", label: "100 published percentages" },
+  { href: "/reports/trust-in-science", label: "Trust in science" },
+  { href: "/author-review/benchmark", label: "Manuscript check benchmark" },
+  { href: "/join", label: "How to review a paper" },
+  { href: "/standard", label: "Open Result Standard" },
+  { href: "/moderation", label: "Review policy" },
+  { href: "/review", label: "Moderation queue" },
+  { href: "/missions", label: "Blind review queue" },
+] as const;
+
 export default function Page() {
+  const collectionItems = [
+    ...NAV_MENU_GROUPS.flatMap((group) =>
+      group.items.map((item) => ({ name: item.label, path: item.href })),
+    ),
+    ...readingLinks
+      .filter((link) => !link.href.includes("?"))
+      .map((link) => ({ name: link.label, path: link.href })),
+  ];
   return (
     <div className="directory-index">
+      <JsonLd
+        data={[
+          collectionListJsonLd({
+            name: "All pages and tools",
+            description: directoryDescription,
+            path: "/directory",
+            items: collectionItems,
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "All pages and tools", path: "/directory" },
+          ]),
+        ]}
+      />
       <h1>All pages and tools</h1>
       <div className="directory-links">
         {NAV_MENU_GROUPS.map(group => <section key={group.pillar}>
@@ -20,18 +70,11 @@ export default function Page() {
         </section>)}
         <section>
           <h2>Reading and teaching</h2>
-          <a href="/?papers=1">Find a paper</a>
-          <a href="/?following=1">Following</a>
-          <a href="/investigations">Investigations</a>
-          <a href="/observations">Statistical observations</a>
-          <a href="/outcomes">Corrections and responses</a>
-          <a href="/journal-club">Journal club guide</a>
-          <a href="/weekly">Weekly review</a>
-          <a href="/reports/trust-in-science">Trust in science</a>
-          <a href="/standard">Open Result Standard</a>
-          <a href="/moderation">Review policy</a>
-          <a href="/review">Moderation queue</a>
-          <a href="/missions">Blind review queue</a>
+          {readingLinks.map((link) => (
+            <a key={link.href} href={link.href}>
+              {link.label}
+            </a>
+          ))}
         </section>
         <section>
           <h2>Data and development</h2>

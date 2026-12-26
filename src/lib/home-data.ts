@@ -1,19 +1,31 @@
+import type { ExplorerCase, ExplorerComment } from "@/components/Explorer";
 import type { Finding } from "@/components/Findings";
-import { buildAssessmentItems, computeAssessmentFacets, DEFAULT_ASSESSMENT_QUERY, filterAssessments, type AssessmentFacets, type AssessmentItem } from "./domain/assessments";
+import { hasAuthorReply } from "./domain/accountability";
+import { buildAssessmentItems } from "./domain/assessments";
+import {
+  ASSESSMENT_HOME_PAGE_SIZE,
+  computeAssessmentFacets,
+  DEFAULT_ASSESSMENT_QUERY,
+  filterAssessments,
+  type AssessmentFacets,
+  type AssessmentItem,
+} from "./domain/assessments-client";
 import { caseReading } from "./domain/case-reading";
 import { impactTarget } from "./domain/disputes";
 import { filmFor } from "./domain/films";
-import { journalLabel, revisionLabel } from "./domain/finding-context";
+import { journalLabel, revisionLabel, sourceLinks } from "./domain/finding-context";
 import { buildFindingObservations } from "./domain/finding-observations";
 import { FINDING_TYPES, type FindingObservation, type FindingTypeId } from "./domain/finding-types";
 import { findingVisual } from "./domain/finding-visual";
-import { hasAuthorReply } from "./domain/accountability";
 import { subscription } from "./domain/investigations";
 import { paperDirectory, type PaperRow } from "./domain/paper-directory";
 import { reviewStanding } from "./domain/result-check";
 import { scopeOfFinding } from "./domain/scope";
+import type { CaseImpactSummary } from "./impact";
 import { STATUS_LABELS, unifiedCases, type CommunitySnapshot, type UnifiedCase } from "./ledger";
 import type { ObservedPaper } from "./paper-observations";
+import { normalizeIdentifier } from "./proof";
+import { truncateText } from "./seo";
 import { traceFor } from "./trace-index";
 
 const PICKS = [
@@ -25,8 +37,6 @@ const PICKS = [
   "PB-003",
   "PB-007",
 ];
-
-const HOME_ASSESSMENTS_INITIAL = 8;
 
 type HomeSnapshotBundle = {
   cases: UnifiedCase[];
@@ -51,11 +61,28 @@ type ObservedBundle = {
   homeObservations: FindingObservation[];
   initialHomeObservations: FindingObservation[];
   observationCounts: Record<FindingTypeId, number>;
+  observationJournals: string[];
 };
 
 const observedBundleCache = new WeakMap<readonly ObservedPaper[], ObservedBundle>();
 const rowsCache = new WeakMap<CommunitySnapshot, WeakMap<readonly ObservedPaper[], PaperRow[]>>();
 const nullSnapshotRowsCache = new WeakMap<readonly ObservedPaper[], PaperRow[]>();
+
+const explorerCasesCache = new WeakMap<CommunitySnapshot, ExplorerCase[]>();
+let nullExplorerCasesCache: ExplorerCase[] | undefined;
+
+type ExplorerCommentBundle = {
+  comments: ExplorerComment[];
+  commentCount: number;
+  commentJournals: string[];
+};
+
+const explorerCommentsCache = new WeakMap<CommunitySnapshot, ExplorerCommentBundle>();
+const EMPTY_COMMENT_BUNDLE: ExplorerCommentBundle = {
+  comments: [],
+  commentCount: 0,
+  commentJournals: [],
+};
 
 function rankFinding(id: string) {
   return PICKS.includes(id) ? PICKS.indexOf(id) : PICKS.length;
@@ -71,34 +98,23 @@ function buildSnapshotBundle(snapshot: CommunitySnapshot | null): HomeSnapshotBu
       const { context, caution, inactive, impactWithdrawn } = scopeOfFinding(c);
       const reading = caseReading(c);
       const film = filmFor(c);
-      const sharing = {
-        boundary: context?.limit,
-        change: revisionLabel(c),
-        authorReply: hasAuthorReply(c, snapshot),
-        ...(inactive || impactWithdrawn ? { title: caution, lead: "" } : {}),
-        invitation:
-          inactive || impactWithdrawn
-            ? caution
-            : [revisionLabel(c) || journalLabel(c), reading.title, context?.limit || caution]
-                .filter(Boolean)
-                .join(" · "),
-      };
-      return {
-        ...reading,
-        ...sharing,
-        standing: reviewStanding(c, snapshot),
-        match: c.status === "reproduced" && !journalLabel(c),
-        walkthrough:
-          !film &&
-          Boolean(
-            findingVisual(c) ||
-              (traceFor(c) && !["withdrawn", "overturned", "retracted"].includes(c.baseStatus)),
-          ),
-        film: film?.slug,
-        caption: film?.caption,
-        aspect: film?.aspect,
-        assumption: c.proof ? c.assumption : "",
+      const standing = reviewStanding(c, snapshot);
+      const change = revisionLabel(c);
+      const authorReply = hasAuthorReply(c, snapshot);
+      const match = c.status === "reproduced" && !journalLabel(c);
+      const walkthrough =
+        !film &&
+        Boolean(
+          findingVisual(c) ||
+            (traceFor(c) && !["withdrawn", "overturned", "retracted"].includes(c.baseStatus)),
+        );
+      const eligible = ["open", "reproduced", "disputed"].includes(c.status) && !c.corrected;
+      const title = inactive || impactWithdrawn ? caution : reading.title;
+      const lead = inactive || impactWithdrawn || reading.lead === reading.title ? "" : reading.lead;
+      const item: Finding = {
         ...subscription(c),
+        title,
+        lead,
         paper: c.paperTitle,
         year: c.year,
         status:
@@ -106,25 +122,34 @@ function buildSnapshotBundle(snapshot: CommunitySnapshot | null): HomeSnapshotBu
             ? "Review unavailable"
             : journalLabel(c) || STATUS_LABELS[c.status],
         caseId: c.caseId,
-        hash: c.claimRevisionHash,
         community: c.origin === "community",
         id: c.pbId || c.caseId,
-        response: c.response,
-        revision: c.revisionNote,
-        eligible: ["open", "reproduced", "disputed"].includes(c.status) && !c.corrected,
-        impact: impactTarget(c),
+        eligible,
+        impact: eligible ? impactTarget(c) : "",
         open: c.status === "open" && !c.corrected,
-        proof: c.proof,
         slug: c.slug,
         findingTypes: c.findingTypes,
         reviews: c.reproductions,
         challenges: c.challenges,
         comments: c.commentCount,
         target: traceFor(c) ? "#replay" : c.proof ? "#calculation" : "#repeat",
-        source: c.source,
-        location: c.location,
-        question: c.question,
+        source: eligible ? c.source : "",
+        location: eligible || c.proof ? c.location : "",
+        question: eligible ? c.question : "",
+        ...(context?.limit ? { boundary: context.limit } : {}),
+        ...(change ? { change } : {}),
+        ...(authorReply ? { authorReply } : {}),
+        ...(standing ? { standing } : {}),
+        ...(match ? { match } : {}),
+        ...(walkthrough ? { walkthrough } : {}),
+        ...(film ? { film: film.slug, caption: film.caption, aspect: film.aspect } : {}),
+        ...(c.proof && c.assumption ? { assumption: c.assumption } : {}),
+        ...(c.claimRevisionHash ? { hash: c.claimRevisionHash } : {}),
+        ...(c.response ? { response: c.response } : {}),
+        ...(c.revisionNote ? { revision: c.revisionNote } : {}),
+        ...(c.proof ? { proof: c.proof } : {}),
       };
+      return item;
     })
     .toSorted(
       (a, b) =>
@@ -159,7 +184,7 @@ function buildSnapshotBundle(snapshot: CommunitySnapshot | null): HomeSnapshotBu
     findings,
     assessments,
     homeAssessments: {
-      initialItems: defaultFiltered.slice(0, HOME_ASSESSMENTS_INITIAL),
+      initialItems: defaultFiltered.slice(0, ASSESSMENT_HOME_PAGE_SIZE),
       initialFacets,
       totalCount: assessments.length,
     },
@@ -186,16 +211,16 @@ export function getObservedBundle(observed: readonly ObservedPaper[]): ObservedB
   const cached = observedBundleCache.get(observed);
   if (cached) return cached;
   const observations = buildFindingObservations(observed);
-  const homeObservations: FindingObservation[] = observations.map((obs) => ({
-    ...obs,
-    searchText: "",
-  }));
+  const homeObservations = observations;
   const observationCounts = Object.fromEntries(
     FINDING_TYPES.map((t) => [
       t.id,
       observations.filter((obs) => obs.findingTypes.includes(t.id)).length,
     ]),
   ) as Record<FindingTypeId, number>;
+  const observationJournals = [
+    ...new Set(observations.map((obs) => obs.journal).filter(Boolean)),
+  ].toSorted((a, b) => a.localeCompare(b));
   const pickedIds = new Set<string>();
   for (const t of FINDING_TYPES) {
     let added = 0;
@@ -212,9 +237,31 @@ export function getObservedBundle(observed: readonly ObservedPaper[]): ObservedB
     homeObservations,
     initialHomeObservations,
     observationCounts,
+    observationJournals,
   };
   observedBundleCache.set(observed, built);
   return built;
+}
+
+function slimRow(row: PaperRow): PaperRow {
+  const caseIds = [...new Set(row.caseIds.filter(Boolean))];
+  const questions = row.questions.map((q) => truncateText(q, 180));
+  const observations = row.observations?.map((obs) => truncateText(obs, 160));
+  return {
+    id: row.id,
+    title: row.title,
+    journal: row.journal,
+    year: row.year,
+    identifiers: row.identifiers,
+    ...(row.citations?.length ? { citations: row.citations } : {}),
+    questions,
+    titles: row.titles,
+    caseIds,
+    ...(observations?.length ? { observations } : {}),
+    comments: row.comments,
+    open: row.open,
+    disputed: row.disputed,
+  };
 }
 
 export function getHomeRows(
@@ -225,7 +272,7 @@ export function getHomeRows(
   const cached = inner?.get(observed);
   if (cached) return cached;
   const { cases } = getHomeSnapshotBundle(snapshot);
-  const rows = paperDirectory(cases, snapshot, [...observed]);
+  const rows = paperDirectory(cases, snapshot, [...observed]).map(slimRow);
   if (snapshot) {
     const map = inner ?? new WeakMap<readonly ObservedPaper[], PaperRow[]>();
     map.set(observed, rows);
@@ -234,4 +281,158 @@ export function getHomeRows(
     nullSnapshotRowsCache.set(observed, rows);
   }
   return rows;
+}
+
+function compactCaseImpact(impact: CaseImpactSummary): CaseImpactSummary {
+  return {
+    impactTier: impact.impactTier,
+    impactRank: impact.impactRank,
+    impactOutcome: impact.impactOutcome,
+    coreOverturn: impact.coreOverturn,
+    domainRisk: impact.domainRisk,
+    totalCitations: impact.totalCitations,
+    citationsPerYear: impact.citationsPerYear,
+    guidelineOrTrialRefs: impact.guidelineOrTrialRefs,
+  };
+}
+
+function buildExplorerCases(snapshot: CommunitySnapshot | null): ExplorerCase[] {
+  const cases = unifiedCases(snapshot);
+  return cases.map((c) => {
+    const scope = scopeOfFinding(c);
+    const reading = caseReading(c);
+    const retired = scope.inactive || scope.impactWithdrawn;
+    const change = revisionLabel(c);
+    const reviews = reviewStanding(c, snapshot);
+    const mainDoi = normalizeIdentifier(c.doi).toLowerCase();
+    const extraWorks: ExplorerCase["works"] = [];
+    for (const w of c.works) {
+      const wDoi = w.doi ? normalizeIdentifier(w.doi).toLowerCase() : "";
+      if (
+        (wDoi && wDoi !== mainDoi) ||
+        (w.pmid && w.pmid !== c.pmid) ||
+        (w.pmcid && w.pmcid.toLowerCase() !== c.pmcid?.toLowerCase())
+      ) {
+        const workEntry: ExplorerCase["works"][number] = {};
+        if (w.doi) workEntry.doi = w.doi;
+        if (w.pmid) workEntry.pmid = w.pmid;
+        if (w.pmcid) workEntry.pmcid = w.pmcid;
+        extraWorks.push(workEntry);
+      }
+    }
+    const evidenceKinds = [...new Set(c.evidenceBlocks.map((b) => b.kind))];
+    const lead = retired ? scope.caution : reading.lead;
+    const isHeadline =
+      c.triage?.structuralSeverity === "headline-reversing" ||
+      c.triage?.structuralSeverity === "synthetic-artifact";
+    const isP0 = c.triage?.priorityTier === "P0";
+    const compactImpact = compactCaseImpact(c.impact);
+    const trimmedQuestion = c.question ? truncateText(c.question, 180) : "";
+    const trimmedExcerpt = c.excerpt ? truncateText(c.excerpt, 160) : "";
+    const trimmedSummary =
+      c.summary && c.summary !== lead ? truncateText(c.summary, 220) : "";
+    const sub = subscription(c);
+
+    const row: ExplorerCase = {
+      path: sub.path,
+      version: sub.version,
+      doi: sub.doi,
+      journal: sub.journal,
+      group: sub.group,
+      lead,
+      boundary: retired ? c.revisionNote || "" : scope.context?.limit || scope.caution,
+      source: sourceLinks(c).paper,
+      eligible:
+        !retired &&
+        !c.corrected &&
+        ["open", "reproduced", "disputed"].includes(c.status) &&
+        scope.sourceStatus !== "retracted",
+      caseId: c.caseId,
+      slug: c.slug,
+      origin: c.origin,
+      readingTitle: reading.title,
+      works: extraWorks,
+      paperTitle: c.paperTitle,
+      year: c.year,
+      location: c.location,
+      status: c.status,
+      epistemicClass: c.epistemicClass,
+      findingTypes: c.findingTypes,
+      reproductions: c.reproductions,
+      challenges: c.challenges,
+      commentCount: c.commentCount,
+      impact: compactImpact,
+      evidenceKinds,
+    };
+    if (scope.revision) row.revisionHash = scope.revision;
+    if (scope.revisionNote) row.revisionNote = scope.revisionNote;
+    if (scope.response) row.response = scope.response;
+    if (c.pbId) row.pbId = c.pbId;
+    if (c.title && c.title !== reading.title) row.title = c.title;
+    if (change) row.change = change;
+    if (c.pmid) row.pmid = c.pmid;
+    if (c.pmcid) row.pmcid = c.pmcid;
+    if (trimmedExcerpt) row.excerpt = trimmedExcerpt;
+    if (trimmedQuestion) row.question = trimmedQuestion;
+    if (trimmedSummary) row.summary = trimmedSummary;
+    if (c.category) row.category = c.category;
+    if (c.handle) row.handle = c.handle;
+    if (c.credit) row.bunsen = true;
+    if (typeof c.score === "number") row.score = c.score;
+    if (isHeadline) row.isHeadline = true;
+    if (isP0) row.isP0 = true;
+    if (c.proof?.method) row.proofMethod = c.proof.method;
+    if (reviews) row.reviews = reviews;
+    return row;
+  });
+}
+
+export function getExplorerCases(snapshot: CommunitySnapshot | null): ExplorerCase[] {
+  if (!snapshot) {
+    nullExplorerCasesCache ??= buildExplorerCases(null);
+    return nullExplorerCasesCache;
+  }
+  const cached = explorerCasesCache.get(snapshot);
+  if (cached) return cached;
+  const built = buildExplorerCases(snapshot);
+  explorerCasesCache.set(snapshot, built);
+  return built;
+}
+
+export function getExplorerCommentBundle(snapshot: CommunitySnapshot | null): ExplorerCommentBundle {
+  if (!snapshot) return EMPTY_COMMENT_BUNDLE;
+  const cached = explorerCommentsCache.get(snapshot);
+  if (cached) return cached;
+  const comments: ExplorerComment[] = snapshot.comments.map((entry) => ({
+    number: entry.number,
+    handle: entry.handle,
+    created: entry.created,
+    ...(typeof entry.score === "number" ? { score: entry.score } : {}),
+    comment: {
+      doi: entry.comment.doi,
+      kind: entry.comment.kind,
+      location: entry.comment.location,
+      excerpt: entry.comment.excerpt,
+      body: entry.comment.body,
+      ...(entry.comment.authorDeclared ? { authorDeclared: true } : {}),
+      ...(entry.comment.meta
+        ? {
+            meta: {
+              ...(entry.comment.meta.paperTitle ? { paperTitle: entry.comment.meta.paperTitle } : {}),
+              ...(entry.comment.meta.journal ? { journal: entry.comment.meta.journal } : {}),
+            },
+          }
+        : {}),
+    },
+  }));
+  const commentJournals = [
+    ...new Set(comments.map((entry) => entry.comment.meta?.journal ?? "").filter(Boolean)),
+  ].toSorted((a, b) => a.localeCompare(b));
+  const built: ExplorerCommentBundle = {
+    comments,
+    commentCount: comments.length,
+    commentJournals,
+  };
+  explorerCommentsCache.set(snapshot, built);
+  return built;
 }

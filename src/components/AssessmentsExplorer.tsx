@@ -1,7 +1,9 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Search, Tag, X } from "lucide-react";
 import {
+  ASSESSMENT_FULL_PAGE_SIZE,
+  ASSESSMENT_HOME_PAGE_SIZE,
   ASSESSMENT_SORTS,
   ASSESSMENT_STATE_BADGES,
   ASSESSMENT_STATE_LABELS,
@@ -17,7 +19,7 @@ import {
   type AssessmentSort,
   type AssessmentSubmissionType,
   type AssessmentTopic,
-} from "@/lib/domain/assessments";
+} from "@/lib/domain/assessments-client";
 import s from "./AssessmentsExplorer.module.css";
 
 type Props = {
@@ -27,12 +29,23 @@ type Props = {
   initialPage?: number | undefined;
   initialFacets?: AssessmentFacets | undefined;
   totalCount?: number | undefined;
+  filteredTotalCount?: number | undefined;
   lazySource?: string | undefined;
   live?: boolean | undefined;
 };
 
-const HOME_PAGE_SIZE = 8;
-const FULL_PAGE_SIZE = 20;
+function sameAssessmentQuery(a: AssessmentQuery, b: AssessmentQuery): boolean {
+  return (
+    a.q === b.q &&
+    a.state === b.state &&
+    a.topic === b.topic &&
+    a.type === b.type &&
+    a.tag === b.tag &&
+    a.journal === b.journal &&
+    a.year === b.year &&
+    a.sort === b.sort
+  );
+}
 
 export function AssessmentsExplorer({
   items,
@@ -41,51 +54,89 @@ export function AssessmentsExplorer({
   initialPage = 1,
   initialFacets,
   totalCount,
+  filteredTotalCount,
   lazySource,
   live = true,
 }: Props) {
-  const needsLazy = Boolean(lazySource && typeof totalCount === "number" && totalCount > items.length);
-  const [loadedItems, setLoadedItems] = useState<AssessmentItem[] | null>(needsLazy ? null : items);
+  const initialQueryFull = useMemo<AssessmentQuery>(
+    () => ({ ...DEFAULT_ASSESSMENT_QUERY, ...initialQuery }),
+    [initialQuery],
+  );
+  const initialPageSafe = Math.max(1, initialPage);
+  const needsLazy = Boolean(
+    lazySource &&
+      ((typeof totalCount === "number" && totalCount > items.length) ||
+        (typeof filteredTotalCount === "number" && filteredTotalCount > items.length)),
+  );
+  const [loadedItems, setLoadedItems] = useState<AssessmentItem[] | null>(
+    needsLazy ? null : items,
+  );
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const fetchRef = useRef<Promise<void> | null>(null);
-  const [query, setQuery] = useState<AssessmentQuery>({
-    ...DEFAULT_ASSESSMENT_QUERY,
-    ...initialQuery,
-  });
-  const [page, setPage] = useState(Math.max(1, initialPage));
-  const [homeLimit, setHomeLimit] = useState(HOME_PAGE_SIZE);
+  const [query, setQuery] = useState<AssessmentQuery>(initialQueryFull);
+  const [page, setPage] = useState(initialPageSafe);
+  const [homeLimit, setHomeLimit] = useState(ASSESSMENT_HOME_PAGE_SIZE);
 
-  function ensureLoaded() {
+  const ensureLoaded = useCallback(() => {
     if (!lazySource || loadedItems !== null || fetchRef.current) return;
+    setLoadError(false);
+    setLoading(true);
     fetchRef.current = (async () => {
       try {
         const res = await fetch(lazySource);
-        if (!res.ok) return;
+        if (!res.ok) {
+          setLoadError(true);
+          return;
+        }
         const data = (await res.json()) as { items?: AssessmentItem[] };
-        if (Array.isArray(data.items)) setLoadedItems(data.items);
+        if (Array.isArray(data.items)) {
+          setLoadedItems(data.items);
+          setLoadError(false);
+        } else {
+          setLoadError(true);
+        }
       } catch {
+        setLoadError(true);
       } finally {
+        setLoading(false);
         fetchRef.current = null;
       }
     })();
-  }
+  }, [lazySource, loadedItems]);
 
   const effectiveItems = loadedItems ?? items;
   const hasFilters = hasActiveAssessmentFilters(query);
-  const usingSummary =
+  const matchesInitialQuery = sameAssessmentQuery(query, initialQueryFull);
+  const usingInitialSlice =
     loadedItems === null &&
-    Boolean(initialFacets) &&
-    !hasFilters &&
-    query.sort === DEFAULT_ASSESSMENT_QUERY.sort;
+    matchesInitialQuery &&
+    (mode === "home" ? homeLimit <= items.length : page === initialPageSafe);
+  const awaitingLazyData = loadedItems === null && !usingInitialSlice;
 
-  const filtered = useMemo(() => filterAssessments(effectiveItems, query), [effectiveItems, query]);
-  const facets = useMemo(
-    () => (usingSummary && initialFacets ? initialFacets : computeAssessmentFacets(effectiveItems, query)),
-    [usingSummary, initialFacets, effectiveItems, query],
+  useEffect(() => {
+    if (awaitingLazyData && !loadError) {
+      ensureLoaded();
+    }
+  }, [awaitingLazyData, loadError, ensureLoaded]);
+
+  const filtered = useMemo(
+    () => (usingInitialSlice ? items : filterAssessments(effectiveItems, query)),
+    [usingInitialSlice, items, effectiveItems, query],
   );
-  const filteredTotal = usingSummary && typeof totalCount === "number" ? totalCount : filtered.length;
+  const facets = useMemo(
+    () =>
+      usingInitialSlice && initialFacets
+        ? initialFacets
+        : computeAssessmentFacets(effectiveItems, query),
+    [usingInitialSlice, initialFacets, effectiveItems, query],
+  );
+  const filteredTotal = usingInitialSlice
+    ? (filteredTotalCount ?? totalCount ?? items.length)
+    : filtered.length;
   const headerTotal = loadedItems ? loadedItems.length : (totalCount ?? items.length);
 
-  const totalPages = Math.max(1, Math.ceil(filteredTotal / FULL_PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filteredTotal / ASSESSMENT_FULL_PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
 
   useEffect(() => {
@@ -93,7 +144,7 @@ export function AssessmentsExplorer({
     const nextUrl = buildAssessmentUrl(query, safePage);
     const current = window.location.pathname + window.location.search;
     if (nextUrl !== current) {
-      history.replaceState(history.state, "", nextUrl);
+      window.history.replaceState(window.history.state, "", nextUrl);
     }
   }, [mode, query, safePage]);
 
@@ -101,13 +152,14 @@ export function AssessmentsExplorer({
     ensureLoaded();
     setQuery((prev) => ({ ...prev, ...patch }));
     setPage(1);
-    setHomeLimit(HOME_PAGE_SIZE);
+    setHomeLimit(ASSESSMENT_HOME_PAGE_SIZE);
   }
 
   function clearAll() {
+    ensureLoaded();
     setQuery(DEFAULT_ASSESSMENT_QUERY);
     setPage(1);
-    setHomeLimit(HOME_PAGE_SIZE);
+    setHomeLimit(ASSESSMENT_HOME_PAGE_SIZE);
   }
 
   function toggleTag(tag: string) {
@@ -118,16 +170,27 @@ export function AssessmentsExplorer({
     updateQuery({ topic: query.topic === topic ? "" : topic });
   }
 
-  const visibleItems =
-    mode === "home"
+  const visibleItems = usingInitialSlice
+    ? mode === "home"
+      ? items.slice(0, homeLimit)
+      : items
+    : mode === "home"
       ? filtered.slice(0, homeLimit)
-      : filtered.slice((safePage - 1) * FULL_PAGE_SIZE, safePage * FULL_PAGE_SIZE);
+      : filtered.slice(
+          (safePage - 1) * ASSESSMENT_FULL_PAGE_SIZE,
+          safePage * ASSESSMENT_FULL_PAGE_SIZE,
+        );
 
   const fullHref = buildAssessmentUrl(query, 1);
-  const rangeStart = filteredTotal ? (mode === "home" ? 1 : (safePage - 1) * FULL_PAGE_SIZE + 1) : 0;
-  const rangeEnd = mode === "home"
-    ? Math.min(homeLimit, visibleItems.length)
-    : Math.min(safePage * FULL_PAGE_SIZE, filteredTotal);
+  const rangeStart = filteredTotal
+    ? mode === "home"
+      ? 1
+      : (safePage - 1) * ASSESSMENT_FULL_PAGE_SIZE + 1
+    : 0;
+  const rangeEnd =
+    mode === "home"
+      ? Math.min(homeLimit, visibleItems.length)
+      : Math.min(safePage * ASSESSMENT_FULL_PAGE_SIZE, filteredTotal);
 
   return (
     <section
@@ -135,6 +198,7 @@ export function AssessmentsExplorer({
       className={mode === "full" ? `${s.section} ${s.full}` : s.section}
       aria-labelledby="evidence-assessments-heading"
     >
+      {mode === "full" && <h2 className="sr-only">Assessment results</h2>}
       {mode === "home" && (
         <div className={s.header}>
           <div className={s.headingGroup}>
@@ -230,20 +294,40 @@ export function AssessmentsExplorer({
               <div className={s.selectGrid}>
                 <label className={s.selectLabel}>
                   Topic
-                  <select aria-label="Filter by topic" value={query.topic} onChange={event => updateQuery({ topic: event.target.value as AssessmentTopic | "" })}>
+                  <select
+                    aria-label="Filter by topic"
+                    value={query.topic}
+                    onChange={(event) =>
+                      updateQuery({ topic: event.target.value as AssessmentTopic | "" })
+                    }
+                  >
                     <option value="">All topics</option>
-                    {facets.topics.filter(topic => topic.count > 0 || query.topic === topic.value).map(topic =>
-                      <option key={topic.value} value={topic.value}>{topic.label} ({topic.count})</option>
-                    )}
+                    {facets.topics
+                      .filter((topic) => topic.count > 0 || query.topic === topic.value)
+                      .map((topic) => (
+                        <option key={topic.value} value={topic.value}>
+                          {topic.label} ({topic.count})
+                        </option>
+                      ))}
                   </select>
                 </label>
-                {facets.tags.length > 0 && <label className={s.selectLabel}>
-                  Tag
-                  <select aria-label="Filter by tag" value={query.tag} onChange={event => updateQuery({ tag: event.target.value })}>
-                    <option value="">All tags</option>
-                    {facets.tags.map(tag => <option key={tag.value} value={tag.value}>{tag.label} ({tag.count})</option>)}
-                  </select>
-                </label>}
+                {facets.tags.length > 0 && (
+                  <label className={s.selectLabel}>
+                    Tag
+                    <select
+                      aria-label="Filter by tag"
+                      value={query.tag}
+                      onChange={(event) => updateQuery({ tag: event.target.value })}
+                    >
+                      <option value="">All tags</option>
+                      {facets.tags.map((tag) => (
+                        <option key={tag.value} value={tag.value}>
+                          {tag.label} ({tag.count})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <label className={s.selectLabel}>
                   Submission type
                   <select
@@ -301,10 +385,12 @@ export function AssessmentsExplorer({
 
           <div className={s.statusBar}>
             <span aria-live="polite">
-              {filteredTotal
-                ? `${rangeStart}–${rangeEnd} of ${filteredTotal}`
-                : "No matching assessments"}
-              {!hasFilters && " · Discrepancies first"}
+              {awaitingLazyData && loading
+                ? "Loading assessments…"
+                : filteredTotal
+                  ? `${rangeStart}–${rangeEnd} of ${filteredTotal}`
+                  : "No matching assessments"}
+              {!hasFilters && !loading && " · Discrepancies first"}
             </span>
             <div className={s.activeFilters}>
               {query.state && (
@@ -371,10 +457,29 @@ export function AssessmentsExplorer({
             </div>
           </div>
 
-          {!filtered.length ? (
+          {loadError && (
+            <div className={s.empty} role="alert">
+              <p>Could not load the full assessment list.</p>
+              <button type="button" className="run" onClick={ensureLoaded}>
+                Retry
+              </button>
+            </div>
+          )}
+
+          {awaitingLazyData && loading ? (
+            <div className={s.empty}>
+              <p role="status">Loading evidence assessments…</p>
+            </div>
+          ) : !visibleItems.length ? (
             <div className={s.empty}>
               <p>
-                {!query.q && query.state === "waiting" && !query.topic && !query.tag && !query.journal && !query.year && !query.type
+                {!query.q &&
+                query.state === "waiting" &&
+                !query.topic &&
+                !query.tag &&
+                !query.journal &&
+                !query.year &&
+                !query.type
                   ? "All public submissions have been checked."
                   : "No evidence assessments match these filters."}
               </p>
@@ -397,7 +502,9 @@ export function AssessmentsExplorer({
                     <span>{item.label}</span>
                     {(item.journal || item.year > 0) && (
                       <span className={s.journalMeta}>
-                        {[item.journal, item.year > 0 ? String(item.year) : ""].filter(Boolean).join(" · ")}
+                        {[item.journal, item.year > 0 ? String(item.year) : ""]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
                     )}
                     {item.assessedDate && <span>Checked {item.assessedDate}</span>}
@@ -411,12 +518,18 @@ export function AssessmentsExplorer({
 
                   {item.reason && <p className={s.reason}>{item.reason}</p>}
 
-                  {(item.location || item.excerpt) && <p className={s.sourceQuote}>
-                    {item.location && <strong>{item.location}</strong>}
-                    {item.location && item.excerpt ? " · " : ""}
-                    {item.excerpt}
-                  </p>}
-                  {item.next && <p className={s.nextBox}><strong>Next check</strong> {item.next}</p>}
+                  {(item.location || item.excerpt) && (
+                    <p className={s.sourceQuote}>
+                      {item.location && <strong>{item.location}</strong>}
+                      {item.location && item.excerpt ? " · " : ""}
+                      {item.excerpt}
+                    </p>
+                  )}
+                  {item.next && (
+                    <p className={s.nextBox}>
+                      <strong>Next check</strong> {item.next}
+                    </p>
+                  )}
 
                   <div className={s.cardTags}>
                     <button
@@ -484,12 +597,15 @@ export function AssessmentsExplorer({
           )}
 
           {mode === "full" && totalPages > 1 && (
-            <div role="navigation" className={s.pages} aria-label="Result pages">
+            <nav className={s.pages} aria-label="Result pages">
               {safePage > 1 && (
                 <button
                   type="button"
                   className="run"
+                  onMouseEnter={ensureLoaded}
+                  onFocus={ensureLoaded}
                   onClick={() => {
+                    ensureLoaded();
                     setPage(safePage - 1);
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
@@ -504,7 +620,10 @@ export function AssessmentsExplorer({
                 <button
                   type="button"
                   className="run"
+                  onMouseEnter={ensureLoaded}
+                  onFocus={ensureLoaded}
                   onClick={() => {
+                    ensureLoaded();
                     setPage(safePage + 1);
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
@@ -512,7 +631,7 @@ export function AssessmentsExplorer({
                   Next
                 </button>
               )}
-            </div>
+            </nav>
           )}
         </>
       )}

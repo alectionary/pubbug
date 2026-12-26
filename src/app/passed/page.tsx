@@ -1,14 +1,22 @@
+import { JsonLd } from "@/components/JsonLd";
 import { SavedPaperChecks } from "@/components/SavedPaperChecks";
 import { paperLink } from "@/lib/community";
 import { unifiedCases } from "@/lib/ledger";
 import { original, paperKey, selectChecks, tasks, visibleChecks } from "@/lib/paper-checks";
-import { buildMetadata } from "@/lib/seo";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  collectionListJsonLd,
+} from "@/lib/seo";
 import { community } from "@/lib/store";
 import s from "./page.module.css";
 
+const passedDescription =
+  "See which calculations in published papers checked out, compare them with the abstracts and find the checks still outstanding.";
+
 export const metadata = buildMetadata({
   title: "Papers that passed a check",
-  description: "See which calculations in published papers checked out, compare them with the abstracts and find the checks still outstanding.",
+  description: passedDescription,
   path: "/passed",
 });
 
@@ -50,11 +58,29 @@ export default async function Page({searchParams}: {
   }
 
   return <div className={s.page}>
+    <JsonLd
+      data={[
+        collectionListJsonLd({
+          name: "Papers that passed a check",
+          description: passedDescription,
+          path: "/passed",
+          totalItems: rows.length,
+          items: rows.slice(start, start + size).map((row) => ({
+            name: row.title,
+            path: paperLink(paperKey(row)),
+          })),
+        }),
+        breadcrumbJsonLd([
+          { name: "PubBug", path: "/" },
+          { name: "Papers that passed a check", path: "/passed" },
+        ]),
+      ]}
+    />
     <h1>{onlyScreens ? "Screens with no flags" : "Papers that passed a check"}</h1>
     <p className={s.lead}>{onlyScreens
       ? "The rules ran without raising a flag. We have no confirmed calculation for these papers, so they get no green ticks."
       : "Each tick marks one numerical check in an abstract. It tells you which numbers agree, without judging the study as a whole."}{" "}
-      <a href="/scans">Browse the full Scanned Papers Index (PRNG, image forensics, spreadsheets &amp; stats) →</a>
+      <a href="/scans">Browse all scanned papers (images, spreadsheets, random-number checks and statistics) →</a>
     </p>
     <form role="search" className={s.search} action="/passed">
       {onlyScreens && <input type="hidden" name="show" value="screens"/>}

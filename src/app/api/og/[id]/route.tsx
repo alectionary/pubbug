@@ -5,6 +5,7 @@ import { records } from "@/lib/challenge";
 import { leads } from "@/lib/checks";
 import { findUnifiedCase, STATUS_LABELS } from "@/lib/ledger";
 import { calculators } from "@/lib/tools";
+import { researchTools } from "@/lib/research-tools";
 import { ImageResponse } from "next/og";
 import { BRAND_MARK_B_PATH, BRAND_MARK_P_PATH } from "@/components/BrandMark";
 import { caseReading } from "@/lib/domain/case-reading";
@@ -133,74 +134,186 @@ const staticCards: Record<string, CardSpec> = {
     journal: "PubBug · Open scientific verification",
     year: 2026,
   },
+  "page-scans": {
+    id: "Scanned Papers Index",
+    title: "Search papers scanned across images, spreadsheets, PRNG & stats",
+    journal: "PubBug · Transparent check coverage",
+    year: 2026,
+  },
+  "page-patterns": {
+    id: "Failure Modes & Patterns",
+    title: "Recurring statistical & data patterns across fields, journals & funders",
+    journal: "PubBug · Open scientific forensics",
+    year: 2026,
+  },
+  "page-discussions": {
+    id: "Paper Discussions",
+    title: "Ask about a figure, compare readings & follow author replies",
+    journal: "PubBug · Post-publication peer review",
+    year: 2026,
+  },
+  "page-observations": {
+    id: "Statistical Observations",
+    title: "Source-linked table, workbook & numerical notes by paper",
+    journal: "PubBug · Open scientific records",
+    year: 2026,
+  },
+  "page-author-review": {
+    id: "Pre-submission Review",
+    title: "Check a private manuscript draft & test claims before submitting",
+    journal: "PubBug · Browser-local manuscript review",
+    year: 2026,
+  },
+  "page-ci": {
+    id: "CI for Science",
+    title: "Catch mismatched percentages, p-values & means on every commit",
+    journal: "PubBug · GitHub Actions & GitLab CI",
+    year: 2026,
+  },
+  "page-preflight": {
+    id: "Pre-submission Preflight",
+    title: "Screen Excel workbooks & JATS XML locally before submission",
+    journal: "PubBug · 100% browser-local check",
+    year: 2026,
+  },
+  "page-standard": {
+    id: "Open Result Standard",
+    title: "Publish claims linked to source data, executable checks & history",
+    journal: "PubBug · Portable scientific evidence",
+    year: 2026,
+  },
+  "page-reports-cardiology": {
+    id: "Cardiology Report",
+    title: "15 cardiology papers, checked one result at a time",
+    journal: "PubBug · Reproducible calculations",
+    year: 2026,
+  },
+  "page-reports-software-checks": {
+    id: "Software Checks Report",
+    title: "Four ways the same data gave different answers in Python packages",
+    journal: "PubBug · Reproducible code replays",
+    year: 2026,
+  },
+  "page-reports-percentages": {
+    id: "PLOS One Sample",
+    title: "We checked 100 published percentages from 2024 abstracts",
+    journal: "PubBug · Reproducible audit report",
+    year: 2026,
+  },
+  "page-reports-trust-in-science": {
+    id: "Replication Study",
+    title: "Trust in science: can readers tell which findings will hold up?",
+    journal: "PubBug · 6,192 predictions checked",
+    year: 2026,
+  },
+  "page-missions": {
+    id: "Blind Review Queue",
+    title: "Cross-model verification with SHA-256 commit-reveal quorum",
+    journal: "PubBug · Independent AI & human review",
+    year: 2026,
+  },
+  "page-ideas": {
+    id: "Ideas & Roadmap",
+    title: "Suggest detectors, workflows & data sources with the community",
+    journal: "PubBug · Open human & agent board",
+    year: 2026,
+  },
 };
+
+function toolCard(id: string): CardSpec | undefined {
+  if (!id.startsWith("tool-")) return undefined;
+  const slug = id.slice(5);
+  const calc = calculators.find((t) => t.slug === slug);
+  if (calc) {
+    return {
+      id: "Calculator · " + calc.label,
+      title: calc.title,
+      journal: "PubBug · Browser-local statistical check",
+      year: 2026,
+    };
+  }
+  const research = researchTools.find((t) => t.slug === slug);
+  if (research) {
+    return {
+      id: "Research Tool",
+      title: research.title,
+      journal: "PubBug · Browser-local research check",
+      year: 2026,
+    };
+  }
+  return undefined;
+}
 
 export async function GET(
   _: Request,
   ctx: { params: Promise<{ id: string }> },
 ) {
   const id = (await ctx.params).id;
-  const candidate = staticCards[id] ? undefined : findUnifiedCase(id,await community().catch(()=>null));
-  const reading = candidate && caseReading(candidate);
-  const scope = candidate && scopeOfFinding(candidate);
-  let record: CardSpec | undefined = candidate && reading ? {
-    id: revisionLabel(candidate) || journalLabel(candidate) || (candidate.status==="reproduced" ? "Match reported · see human review status" : STATUS_LABELS[candidate.status]),
-    title: scope?.inactive || scope?.impactWithdrawn ? scope.caution : reading.title,
-    journal: candidate.journal,
-    year: candidate.year
-  } : staticCards[id];
-
-  if (!record && id.startsWith("tool-")) {
-    const slug = id.slice(5);
-    const calc = calculators.find((t) => t.slug === slug);
-    if (calc) {
-      record = {
-        id: "Calculator · " + calc.label,
-        title: calc.title,
-        journal: "PubBug · Browser-local statistical check",
-        year: 2026,
-      };
-    }
-  }
-
-  if (!record && /^record-[1-9]\d{0,12}$/.test(id)) {
-    const rec = records(await community()).find(
-      (item) => item.entry.number === Number(id.slice(7)),
-    );
-    if (rec)
-      record = {
-        id: "Record #" + rec.entry.number,
-        title: rec.label + " by " + byline(rec.entry.handle),
-        journal: rec.doi.slice(0, 48),
-        year: new Date(rec.date).getUTCFullYear(),
-      };
-  }
+  let record: CardSpec | undefined = staticCards[id] ?? toolCard(id);
+  let reading: ReturnType<typeof caseReading> | undefined;
+  let scope: ReturnType<typeof scopeOfFinding> | undefined;
 
   if (!record) {
-    const lead = leads.find((c) => c.slug === id);
-    if (lead)
+    const live = await community().catch(() => null);
+    const candidate = findUnifiedCase(id, live);
+    if (candidate) {
+      reading = caseReading(candidate);
+      scope = scopeOfFinding(candidate);
       record = {
-        id: "Open check · " + lead.group,
-        title: lead.question,
-        journal: lead.journal,
-        year: lead.year,
+        id:
+          revisionLabel(candidate) ||
+          journalLabel(candidate) ||
+          (candidate.status === "reproduced"
+            ? "Match reported · see human review status"
+            : STATUS_LABELS[candidate.status]),
+        title:
+          scope.inactive || scope.impactWithdrawn
+            ? scope.caution
+            : reading.title,
+        journal: candidate.journal,
+        year: candidate.year,
       };
-  }
+    }
 
-  if (!record && /^C-[1-9]\d{0,12}$/.test(id)) {
-    const num = Number(id.slice(2));
-    const entry = await community()
-      .then((d) => d.queue.find((e) => e.number === num))
-      .catch(() => undefined);
-    if (entry) {
-      const cat = methods[entry.draft.proof.method][0];
-      record = {
-        id,
-        title: cat + " · " + entry.draft.location,
-        journal: entry.draft.meta?.journal || entry.draft.doi,
-        year:
-          entry.draft.meta?.year || new Date(entry.created).getUTCFullYear(),
-      };
+    if (!record && live && /^record-[1-9]\d{0,12}$/.test(id)) {
+      const rec = records(live).find(
+        (item) => item.entry.number === Number(id.slice(7)),
+      );
+      if (rec) {
+        record = {
+          id: "Record #" + rec.entry.number,
+          title: rec.label + " by " + byline(rec.entry.handle),
+          journal: rec.doi.slice(0, 48),
+          year: new Date(rec.date).getUTCFullYear(),
+        };
+      }
+    }
+
+    if (!record) {
+      const lead = leads.find((c) => c.slug === id);
+      if (lead) {
+        record = {
+          id: "Open check · " + lead.group,
+          title: lead.question,
+          journal: lead.journal,
+          year: lead.year,
+        };
+      }
+    }
+
+    if (!record && live && /^C-[1-9]\d{0,12}$/.test(id)) {
+      const num = Number(id.slice(2));
+      const entry = live.queue.find((e) => e.number === num);
+      if (entry) {
+        const cat = methods[entry.draft.proof.method][0];
+        record = {
+          id,
+          title: cat + " · " + entry.draft.location,
+          journal: entry.draft.meta?.journal || entry.draft.doi,
+          year:
+            entry.draft.meta?.year || new Date(entry.created).getUTCFullYear(),
+        };
+      }
     }
   }
 

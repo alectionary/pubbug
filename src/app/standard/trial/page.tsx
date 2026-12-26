@@ -1,16 +1,22 @@
+import { JsonLd } from "@/components/JsonLd"
 import { ReadingList } from "@/components/ReadingList"
 import { readFileSync } from "node:fs"
 import { Author } from "./author"
 import { RevealLinks } from "../steps"
-import { buildMetadata } from "@/lib/seo"
+import { articleJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo"
 import { Example, Reader, type Paper } from "./reader"
 import s from "../standard.module.css"
 import { displayNumber } from "./numbers"
 
+const trialTitle = "Check a percentage from a paper"
+const trialDescription = "Try a real example, paste your own sentence and see what we learned by checking one result from each of 42 papers."
+
 export const metadata = buildMetadata({
-  title: "Check a percentage from a paper | PubBug",
-  description: "Try a real example, paste your own sentence and see what we learned by checking one result from each of 42 papers.",
+  title: trialTitle,
+  description: trialDescription,
   path: "/standard/trial",
+  ogType: "article",
+  ogImage: "/api/og/page-standard",
 })
 
 type RecordBody = Paper["test"]["record"]
@@ -48,6 +54,22 @@ export default function Trial() {
   const example = interactive.find(p => p.id === "SOCIAL")
   if (!example) throw new Error("Missing social science example")
   return <div className={s.page}>
+    <JsonLd
+      data={[
+        articleJsonLd({
+          headline: trialTitle,
+          description: trialDescription,
+          path: "/standard/trial",
+          imageUrl: "/api/og/page-standard",
+          section: "Open Result Standard",
+        }),
+        breadcrumbJsonLd([
+          { name: "PubBug", path: "/" },
+          { name: "Open Result Standard", path: "/standard" },
+          { name: "Trial", path: "/standard/trial" },
+        ]),
+      ]}
+    />
     <RevealLinks />
     <div className={s.reading}>
       <div className={s.kicker}><a href="/standard">Open Result Standard</a><a href="#author">Check your own sentence</a></div>

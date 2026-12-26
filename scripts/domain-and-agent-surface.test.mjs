@@ -7,7 +7,8 @@ const { NextRequest } = require("next/server");
 const domain = require("../src/lib/domain/index.ts");
 const ledger = require("../src/lib/ledger.ts");
 const antiFp = require("../src/lib/forensics/anti-fp.ts");
-const paperRecordRoute = require("../src/app/api/paper-record/[paperId]/route.ts");
+const paperRecordRoute = require("../src/app/api/paper-record/[...paperId]/route.ts");
+const paperRecordTxtRoute = require("../src/app/api/paper-record-txt/[...paperId]/route.ts");
 const papersRoute = require("../src/app/papers.json/route.ts");
 const recordsRoute = require("../src/app/records.json/route.ts");
 const recomputesRoute = require("../src/app/recomputes.json/route.ts");
@@ -186,7 +187,7 @@ test("Agent discovery endpoints (/paper/{id}.json, /papers.json, /records.json, 
 
     const paperRes = await paperRecordRoute.GET(
       new NextRequest(`https://pubbug.org/api/paper-record/${slug}`),
-      { params: Promise.resolve({ paperId: slug }) },
+      { params: Promise.resolve({ paperId: [slug] }) },
     );
     assert.equal(paperRes.status, 200);
     const paperJson = await paperRes.json();
@@ -199,16 +200,26 @@ test("Agent discovery endpoints (/paper/{id}.json, /papers.json, /records.json, 
 
     const briefRes = await paperRecordRoute.GET(
       new NextRequest(`https://pubbug.org/api/paper-record/${slug}?format=txt`),
-      { params: Promise.resolve({ paperId: slug }) },
+      { params: Promise.resolve({ paperId: [slug] }) },
     );
     assert.equal(briefRes.status, 200);
+    assert.match(briefRes.headers.get("content-type") || "", /^text\/plain/);
     const briefTxt = await briefRes.text();
     assert.match(briefTxt, /FOR CITATION:/);
     assert.match(briefTxt, /PUBBUG PAPER BRIEF:/);
 
+    const agentTxtRes = await paperRecordTxtRoute.GET(
+      new NextRequest(`https://pubbug.org/api/paper-record-txt/${sampleCase.doi}`),
+      { params: Promise.resolve({ paperId: sampleCase.doi.split("/") }) },
+    );
+    assert.equal(agentTxtRes.status, 200);
+    assert.match(agentTxtRes.headers.get("content-type") || "", /^text\/plain/);
+    const agentTxt = await agentTxtRes.text();
+    assert.match(agentTxt, /PUBBUG PAPER BRIEF:/);
+
     const missingRes = await paperRecordRoute.GET(
       new NextRequest("https://pubbug.org/api/paper-record/pmid-999999999"),
-      { params: Promise.resolve({ paperId: "pmid-999999999" }) },
+      { params: Promise.resolve({ paperId: ["pmid-999999999"] }) },
     );
     assert.equal(missingRes.status, 404);
     const missingJson = await missingRes.json();

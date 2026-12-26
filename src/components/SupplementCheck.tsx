@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
-import { Upload, Play, ShieldCheck, Copy as CopyIcon, Check, MessageSquare } from "lucide-react";
+import { Upload, Play, MessageSquare } from "lucide-react";
 import fig1g from "../../data/figure1g.json";
 import checksData from "../../data/checks.json";
 import { paperLink } from "@/lib/community";
-import { normalizeIdentifier } from "@/lib/proof";
+import { paperIdentifier } from "@/lib/domain/paper-directory";
+import { Copy } from "@/components/CopyButton";
 import {
   analyzeColumns,
   generatePrngSequence,
@@ -24,26 +25,6 @@ const PRNG_DEMO_CSV = (() => {
     ...vals.map((v, i) => `Athlete_${i + 1},${v}`),
   ].join("\n");
 })();
-
-function CopyButton({ value, label }: { value: string; label: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <button
-      type="button"
-      className="run"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value);
-          setDone(true);
-          setTimeout(() => setDone(false), 2500);
-        } catch {}
-      }}
-    >
-      {done ? <Check size={14} /> : <CopyIcon size={14} />}
-      {done ? "Copied" : label}
-    </button>
-  );
-}
 
 function parseSeeds(raw: string): number[] {
   return raw
@@ -79,18 +60,23 @@ function buildShareSummary(report: SupplementReport): string {
   return lines.join("\n");
 }
 
-export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
+export function SupplementCheck({
+  embedded = false,
+  initialDoi = "",
+}: {
+  embedded?: boolean | undefined;
+  initialDoi?: string | undefined;
+}) {
   const [text, setText] = useState("");
   const [seedInput, setSeedInput] = useState("");
-  const [paperDoi, setPaperDoi] = useState("");
+  const [paperDoi, setPaperDoi] = useState(initialDoi);
   const [report, setReport] = useState<SupplementReport | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const normDoi = paperDoi.trim() ? normalizeIdentifier(paperDoi) : "";
-  const validDoi =
-    /^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(normDoi) ||
-    /^PMID:\d{5,9}$/i.test(normDoi);
+  const initialPaperId = initialDoi.trim() ? paperIdentifier(initialDoi) : "";
+  const normDoi = paperDoi.trim() ? paperIdentifier(paperDoi) : "";
+  const validDoi = normDoi !== "";
 
   function postToDossier() {
     if (!report || !validDoi) return;
@@ -249,10 +235,15 @@ export function SupplementCheck({ embedded = false }: { embedded?: boolean }) {
           <div className="eyebrow-row">
             <PrivacyBadge boundary="local-browser" />
           </div>
-          <h1>Check spreadsheets and PRNG seeds</h1>
+          <h1>Check spreadsheets for repeated curves and random-number patterns</h1>
           <p className="page-lead">
-            Drop a <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code> file (or paste columns) to look for NumPy and Python PRNG seeds, identical or shifted curves, live <code>=RAND()</code> formulas, and hidden sheets. Everything stays in your browser.
+            Drop a <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code> file (or paste columns) to look for identical or shifted curves, live <code>=RAND()</code> formulas, hidden sheets, and pseudo-random number generator (PRNG) sequences from NumPy or Python’s Mersenne Twister (MT19937).
           </p>
+          {initialPaperId && (
+            <p className="notice" style={{ marginBottom: "1rem" }}>
+              Checking paper <a href={paperLink(initialPaperId)}>{initialPaperId}</a>
+            </p>
+          )}
         </>
       )}
 
@@ -265,11 +256,6 @@ uv run --with pyreadstat compare-sav.py first.sav second.sav height=height HU_pr
       </details>
 
       <div className="card">
-        <div className="meta">
-          <ShieldCheck size={16} />
-          <strong>Nothing leaves your browser.</strong> All checks and PRNG replay run on your device.
-        </div>
-
         <div className="actions">
           <label className="cta" style={{ cursor: "pointer" }}>
             <Upload size={15} />
@@ -402,9 +388,9 @@ uv run --with pyreadstat compare-sav.py first.sav second.sav height=height HU_pr
                 </pre>
                 <pre>{h.reproCommand}</pre>
                 <div className="actions">
-                  <CopyButton
+                  <Copy
                     value={h.reproCommand}
-                    label="Copy Python replay"
+                    label="Copy Python verification script"
                   />
                 </div>
               </article>
@@ -465,17 +451,24 @@ uv run --with pyreadstat compare-sav.py first.sav second.sav height=height HU_pr
                     A sequence or column match only shows that the numbers align. Check the Methods, figure legends, and code for disclosed simulations, shared baselines, or placeholder templates before commenting.
                   </small>
                 </p>
-                <label style={{ marginTop: 12 }}>
-                  Paper DOI or PMID (to open a comment draft on this paper)
-                  <input
-                    type="text"
-                    value={paperDoi}
-                    onChange={(e) => setPaperDoi(e.target.value)}
-                    placeholder="e.g. 10.1038/s41467-024-49308-8"
-                  />
-                </label>
+                <div style={{ marginTop: 12 }}>
+                  <label>
+                    Paper DOI, PMID, PMCID, or arXiv ID (to open a comment draft on this paper)
+                    <input
+                      type="text"
+                      value={paperDoi}
+                      onChange={(e) => setPaperDoi(e.target.value)}
+                      placeholder="e.g. 10.1038/s41467-024-49308-8, PMID:12345678, PMC11000001, or arXiv:2401.12345"
+                    />
+                  </label>
+                  {paperDoi.trim() && !validDoi && (
+                    <small role="status">
+                      Enter a valid DOI, PMID, PMCID, or arXiv ID to enable “Draft a comment”.
+                    </small>
+                  )}
+                </div>
                 <div className="actions">
-                  <CopyButton
+                  <Copy
                     value={buildShareSummary(report)}
                     label="Copy verification note"
                   />
@@ -488,7 +481,7 @@ uv run --with pyreadstat compare-sav.py first.sav second.sav height=height HU_pr
                     <MessageSquare size={14} />
                     {validDoi
                       ? "Draft a comment"
-                      : "Enter a DOI to draft a comment"}
+                      : "Enter a paper ID to draft a comment"}
                   </button>
                   <a className="run" href="/lab">
                     Open in Forensic Lab

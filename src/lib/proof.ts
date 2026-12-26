@@ -304,7 +304,7 @@ export function pFromFisher2x2(
   return Math.min(1, p);
 }
 
-export const repo = "https://github.com/dnncha/pubbug";
+export { repo } from "./constants";
 
 export const blank: Draft = {
   doi: "",

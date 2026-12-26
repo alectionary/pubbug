@@ -88,7 +88,7 @@ export async function generateMetadata({ params }: Props) {
     title,
     description,
     path: "/records/" + number,
-    canonical: isDraftCase && item ? item.canonicalUrl : r.url,
+    canonical: r.url,
     ...(noindex ? { robots: { index: false, follow: true } } : {}),
     ogType: "article",
     ogTitle: title,

@@ -1,16 +1,39 @@
-import { buildMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
+import { articleJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import s from "../trust-in-science/report.module.css";
 
+const reportTitle = "Four ways the same data gave different answers";
+const reportDescription =
+  "We changed how four Python packages received the same observations. See the calculations, proposed fixes and checks against published results.";
+
 export const metadata = buildMetadata({
-  title: "Four ways the same data gave different answers",
-  description: "We changed how four Python packages received the same observations. See the calculations, proposed fixes and checks against published results.",
+  title: reportTitle,
+  description: reportDescription,
   path: "/reports/software-checks",
   ogType: "article",
+  ogImage: "/api/og/page-reports-software-checks",
 });
 
 export default function Report() {
   return (
     <article className={s.report}>
+      <JsonLd
+        data={[
+          articleJsonLd({
+            headline: reportTitle,
+            description: reportDescription,
+            path: "/reports/software-checks",
+            imageUrl: "/api/og/page-reports-software-checks",
+            datePublished: "2026-12-26",
+            section: "Reports",
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Reports", path: "/directory" },
+            { name: "Software checks", path: "/reports/software-checks" },
+          ]),
+        ]}
+      />
       <div className={s.byline}>PubBug · Software checks · 26 December 2026</div>
       <h1>Four ways the same data gave different answers</h1>
       <p className={s.deck}>One sample has nine individuals of each of two species. Another has seventeen of one and just one of the other. Which is more diverse?</p>
