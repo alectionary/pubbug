@@ -334,14 +334,17 @@ export function PaperThread(thread: Thread) {
   }, [reset]);
   useEffect(()=>{
     if (thread.scope || thread.recordNumber || new URLSearchParams(location.search).get("ask") !== "source") return;
-    try {
-      const raw = sessionStorage.getItem(passageKey);
-      if (!raw) return;
-      const passage = readPassage(raw,thread.doi,Date.now());
-      sessionStorage.removeItem(passageKey);
-      if (passage) receive(passage);
-      else warn("This quote expired or belongs to a different paper. Select it again in the library.");
-    } catch { warn("Couldn’t open the selected quote. Paste it under source details."); }
+    const timer = setTimeout(() => {
+      try {
+        const raw = sessionStorage.getItem(passageKey);
+        if (!raw) return;
+        const passage = readPassage(raw,thread.doi,Date.now());
+        sessionStorage.removeItem(passageKey);
+        if (passage) receive(passage);
+        else warn("This quote expired or belongs to a different paper. Select it again in the library.");
+      } catch { warn("Couldn’t open the selected quote. Paste it under source details."); }
+    }, 0);
+    return () => clearTimeout(timer);
   },[thread.scope,thread.recordNumber,thread.doi]);
   function posted(item: PublishedComment) {
     if (thread.doi) {

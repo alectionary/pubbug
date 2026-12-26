@@ -156,7 +156,7 @@ function Starters() {
 }
 
 function updateDate(item: UnifiedCase) {
-  return item.answer?.date || item.editorialUpdate?.date || item.journalEvents?.map(e => e.date).sort().at(-1) || item.publishedAt || "";
+  return item.answer?.date || item.editorialUpdate?.date || item.journalEvents?.map(e => e.date).toSorted().at(-1) || item.publishedAt || "";
 }
 
 const notes: Record<View, string> = {

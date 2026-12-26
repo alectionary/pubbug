@@ -58,7 +58,7 @@ export function readerConversations(comments: readonly Post[], now: number) {
       byPost.set(post.number, row);
     }
   }
-  return threads.sort((a, b) => postedAt(b.latest) - postedAt(a.latest));
+  return threads.toSorted((a, b) => postedAt(b.latest) - postedAt(a.latest));
 }
 
 const day = 86_400_000;

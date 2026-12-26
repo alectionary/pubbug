@@ -111,12 +111,12 @@
     }
     return [...new Set(keys)];
   }
+  const priority = (row) => row.kind !== "comment" ? 1 : row.reader === true ? 0 : 2;
   function matches(keys, titleKey = "") {
     const combined = [
       ...keys.flatMap((k) => byKey.get(k) || []),
       ...(titleKey && titleKey.length >= 24 ? byTitle.get(titleKey) || [] : []),
     ];
-    const priority = (row) => row.kind !== "comment" ? 1 : row.reader === true ? 0 : 2;
     return [...new Map(combined.map((r) => [r.id, r])).values()].toSorted(
       (a, b) => priority(a) - priority(b) ||
         (a.kind === "comment" && b.kind === "comment" ? Number(b.id.slice(2)) - Number(a.id.slice(2)) : 0),

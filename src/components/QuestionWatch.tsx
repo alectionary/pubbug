@@ -79,7 +79,7 @@ function Update({ update }: { update: QuestionUpdate }) {
 
 export function QuestionUpdates() {
   const [rows, setRows] = useState<QuestionFollow[] | null>();
-  const [attempt, retry] = useState(0);
+  const [checkedAt, setCheckedAt] = useState(0);
   const [data, setData] = useState<CommunityFeed | null>();
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -88,16 +88,15 @@ export function QuestionUpdates() {
     return subscribe(sync);
   }, []);
   useEffect(() => {
-    if (!rows?.length) {
-      setData(undefined);
-      return;
-    }
+    if (!rows?.length) return;
     let active = true;
-    const load = () => {
+    const load = async () => {
       if (document.hidden) return;
-      void fetchCommunity().then(feed => {
-        if (active) setData(feed && Array.isArray(feed.comments) ? feed : null);
-      });
+      const feed = await fetchCommunity();
+      if (active) {
+        setCheckedAt(Date.now());
+        setData(feed && Array.isArray(feed.comments) ? feed : null);
+      }
     };
     load();
     window.addEventListener("focus", load);
@@ -109,8 +108,8 @@ export function QuestionUpdates() {
       window.removeEventListener("pageshow", load);
       document.removeEventListener("visibilitychange", load);
     };
-  }, [rows, attempt]);
-  const { posts, updates } = questionActivity(rows ?? [], data?.comments ?? [], Date.now());
+  }, [rows]);
+  const { posts, updates } = questionActivity(rows ?? [], data?.comments ?? [], checkedAt);
   const unread = updates.filter(item => item.unread);
   const read = updates.filter(item => !item.unread);
   const missing = data && rows?.some(row => !posts.has(row.number));
@@ -124,7 +123,7 @@ export function QuestionUpdates() {
         {data === undefined ? <p role="status">Checking for replies…</p>
           : data === null ? <p role="alert">Couldn’t check for replies. <button type="button" className={styles.toggle} onClick={() => {
             setData(undefined);
-            retry(value => value + 1);
+            setRows(readQuestionWatches());
           }}>Try again</button></p>
           : unread.length ? <>
             <div className={styles.actions}>

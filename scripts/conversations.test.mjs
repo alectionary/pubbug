@@ -54,7 +54,7 @@ test("reply coverage gives every question a full week, counts a nested reply onc
     note(10, "ian", 15),
     note(11, "pat", 7, {replyTo:10}),
     note(12, "ted", 18, {}, {publishedAt:now - day}),
-  ].reverse();
+  ].toReversed();
   assert.deepEqual(conversationCoverage(posts, now), { recent:3, eligible:3, answered:2, askers:2, returning:1 });
   assert.equal(readerConversations(posts, now).find(t => t.first.number === 1).latest.number, 4);
 });

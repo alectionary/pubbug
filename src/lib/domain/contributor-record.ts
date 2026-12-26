@@ -148,8 +148,8 @@ export function creditLine(row: Contribution) {
   ].filter(Boolean).join(" · ");
 }
 
+const clean = (text: string) => text.replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, " ").trim();
 export function contributionText(person: Contributor, work: Contribution[]) {
-  const clean = (text: string) => text.replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, " ").trim();
   return [
     "Research contributions on PubBug",
     "@" + person.handle + " · " + person.account,
@@ -177,5 +177,5 @@ export function contributionFilters(work: Contribution[], params: ContributionQu
   const query = new URLSearchParams();
   if (topic) query.set("topic", topic);
   if (role) query.set("role", role);
-  return { topics, available, topic, role, suffix: query.size ? "?" + query.toString() : "" };
+  return { topics, available, topic, role, suffix: query.size ? "?" + query.toString() : "" } as const;
 }
