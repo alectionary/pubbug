@@ -16,6 +16,8 @@ test("the same gap can preserve or reverse the apparent direction", () => {
   const higher = assessRow(source, reversed);
   assert.equal(lower.level, "small");
   assert.match(lower.reason, /0\.03/);
+  assert.match(lower.reason, /unadjusted/);
+  assert.match(lower.reason, /adjusted estimate.*1\.08.*0\.77–1\.51/);
   assert.equal(higher.level, "first");
   assert.match(higher.reason, /opposite sides/);
   assert.ok(higher.rank > lower.rank);
@@ -23,6 +25,7 @@ test("the same gap can preserve or reverse the apparent direction", () => {
 
 test("context never transfers from another version, table or row", () => {
   assert.equal(assessRow("a".repeat(64), interval).level, "unknown");
+  assert.equal(assessRow(source, { ...interval, cols:[4] }).level, "unknown");
   assert.equal(assessRow(source, { ...interval, row:8 }).level, "unknown");
   assert.equal(assessRow(source, { ...interval, anchor:"T4" }).level, "unknown");
   assert.equal(assessRow(source, { ...interval, nums:["1.41", "1.43", "1.88"] }).level, "unknown");
@@ -47,7 +50,7 @@ test("strongest surviving observation leads regardless of source order", () => {
 });
 
 test("a recalculated sign gets priority even if paper context is missing", () => {
-  assert.equal(assessRow("x", {rule:"coefficient",nums:["-1","1","1"],anchor:"A",row:1}).level, "first");
+  assert.equal(assessRow("x", {rule:"coefficient",cols:[1,2,3],nums:["-1","1","1"],anchor:"A",row:1}).level, "first");
   assert.equal(notePriority({reported:"0.5",calculation:"(10 × 2) ÷ (5 × 2) ≈ 2.0"}).level,"first");
   assert.equal(notePriority({workbook:{}}).level,"unknown");
 });
@@ -62,4 +65,40 @@ test("each flagged paper has an explanation and a readable evidence link", () =>
       assert.match(f.path, /^\/(paper|cases)\//);
     }
   }
+});
+
+test("the abstract repeating the same interval raises even a smaller gap", () => {
+  const echoed = assessRow("a934c6dddfc33733cb3c91acffd912bb578d5ddafb5120afea30c46eaaa2fe82", {
+    rule:"outside", anchor:"T4", row:4, cols:[1], nums:["1.41", "1.43", "1.91"],
+  });
+  assert.equal(echoed.level, "first");
+  assert.match(echoed.reason, /0\.02/);
+  assert.match(echoed.reason, /appear together in the abstract/);
+});
+
+test("the shipped weights reproduce held-out scores and beat the table reference baseline", () => {
+  const { fitted } = require("../data/row-prominence.json");
+  const { golden, metrics, sourceSha256 } = require("../ml/impact/evaluation.json");
+  assert.equal(fitted.corpus, sourceSha256);
+  assert.ok(metrics.external.auc > metrics.external.baseline);
+  assert.ok(metrics.historical.auc > metrics.historical.baseline);
+  assert.ok(metrics.external.withinPaperAuc > 0.5);
+  assert.ok(new Set(golden.map(r => r.uid)).size >= 10);
+  for (const {x, expected} of golden) {
+    const actual = rowProminence(fitted, x);
+    assert.ok(actual !== null && Math.abs(actual - expected) < 1e-10);
+  }
+});
+
+test("a large gap on a prominent row gets more attention, with a reason", () => {
+  const result = assessRow("22bc33e0aea18c9e5ab185e15aad0c98b276a9f0495c604cf0bef447bbbf77e2", {
+    rule:"outside", anchor:"pone.0357626.t007", row:1, cols:[5], nums:["4.093", ".813", "2.610"],
+  });
+  assert.equal(result.level, "first");
+  assert.match(result.reason, /Our model/);
+  const paired = assessRow("8d505b9616e7d2cd43dbffb4e67ac3b75f3de40fa47269b5329616ed89ef52c2", {
+    rule:"outside", anchor:"Tab5", row:25, cols:[1], nums:["1.89", "1.09", "1.28"],
+  });
+  assert.equal(paired.level, "review");
+  assert.match(paired.reason, /2\.17/);
 });

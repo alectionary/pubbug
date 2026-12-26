@@ -87,16 +87,16 @@ export function FlaggedPapers({ papers, initialQuery, initialTopic, initialPrior
       {matches.length > limit && <button onClick={() => setLimit(limit + 20)}>Show more papers</button>}
       <section id="priority-guide" className={s.rulesets}>
         <h2>How we set priorities</h2>
-        <p>Start with results that point in opposite directions, or discrepancies that may reach the abstract. A small gap can still matter. If we lack the context to judge, we say so.</p>
-        <p>For ratios, we call a gap small when it falls within 5% of the nearer value and one tenth of the interval’s width. The estimate and interval must also fall on the same side of 1. We move repeated gaps up for review.</p>
+        <p>We put conflicting directions and discrepancies repeated in the abstract first. A small gap can still matter if the authors rely on that result.</p>
+        <p>For ratios, a small gap is at most 5% of the smaller number in the comparison and at most a tenth of the interval’s width. The estimate and interval must also fall on the same side of 1. We move repeated gaps up for review.</p>
         {release.method === "row-prominence-v1" &&
-          <p>We trained a model on corrected and retracted papers to estimate which rows the abstract is likely to mention. That helps order the list. We also check the numbers directly.</p>}
+          <p>We trained a model on corrected and retracted papers to spot table rows the authors may have emphasized. It looks at the row label, the table heading and how the paper discusses the table. We use that estimate to help order the list.</p>}
         <details className={s.runsDetails}>
           <summary>Why the same kind of error can matter more in one paper</summary>
           <p>In <a href="https://doi.org/10.4174/astr.2026.111.4.244">one correction</a>, the authors fixed labels in three tables. Their calculations stayed the same.</p>
           <p>In <a href="https://doi.org/10.7759/cureus.r245">a retraction</a>, the counts didn’t support the odds ratios. Two sections described the main association in opposite directions, and the editors couldn’t verify the underlying data.</p>
         </details>
-        <p>Case reviews use the published assessment. Each paper appears under its highest priority for the finding you select. Priority suggests where to look first. It doesn’t predict retraction or establish misconduct.</p>
+        <p>For reviewed cases, we use the published assessment. If a paper has several findings, we list it under the highest priority that matches your filters. Priority doesn’t predict retraction or establish misconduct.</p>
         <a href="/cases">Browse all cases</a>
       </section>
     </div>

@@ -1,3 +1,4 @@
+import gzip
 import hashlib
 import json
 import math
@@ -8,7 +9,10 @@ from train_split import fold
 
 run = json.loads((cache / "trained.json").read_text())
 model = run["model"]
-rows = json.loads((cache / "historical.json").read_text())
+raw = gzip.decompress((cache / "inputs.gz").read_bytes())
+if hashlib.sha256(raw).hexdigest() != run["sourceSha256"]:
+    raise ValueError("This model was fitted to a different training bundle.")
+rows = json.loads(raw)["history"]
 values = [1 / (1 + math.exp(-model["bias"] - sum(a*b for a, b in zip(x, model["weights"], strict=True))))
           for p in rows if fold(p["journal"]) != 0 for x, _ in p["rows"]]
 model["high"] = quantiles(values, n=10)[-1]

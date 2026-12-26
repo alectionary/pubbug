@@ -11,14 +11,14 @@ from sklearn.preprocessing import StandardScaler
 
 from train_split import fold
 
-def fit(rows):
+def fit(rows, *, C=0.1):
     x = np.asarray([r[1] for r in rows], dtype=float)
     y = np.asarray([r[2] for r in rows], dtype=int)
     n = Counter(r[0] for r in rows)
     weight = np.asarray([1 / n[r[0]] for r in rows])
     weight /= weight.mean()
     scaler = StandardScaler().fit(x, sample_weight=weight)
-    model = LogisticRegression(C=0.1, max_iter=500).fit(scaler.transform(x), y, sample_weight=weight)
+    model = LogisticRegression(C=C, max_iter=500).fit(scaler.transform(x), y, sample_weight=weight)
     coef = model.coef_[0] / scaler.scale_
     flattened = dict(weights=coef.tolist(), bias=float(model.intercept_[0] - scaler.mean_ @ coef))
     def predict(values):
@@ -59,8 +59,9 @@ def train(history, external):
         return [(p["uid"], x, p["y"]) for p in data for k, x in p["evidence"] if k == kind]
     def counts(data):
         return dict(retractions=sum(p["y"] for p in data), corrections=sum(1-p["y"] for p in data))
-    _, sanity = fit([("a", [-5], 0), ("b", [5], 1)] * 100)
-    assert sanity([[-5], [5]])[1] > 0.9
+    _, sanity = fit([("a", [-5], 0), ("b", [5], 1)], C=1000)
+    low, high = sanity([[-5], [5]])
+    assert low < 0.01 and high > 0.99, (low, high)
     learn = rows(train_set)
     test = rows(test_set)
     model, predict = fit(learn)
