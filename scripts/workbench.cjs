@@ -195,7 +195,7 @@ async function checkOpenResult(page) {
         for (let offset = 0; offset < total; offset += 8) {
           if (offset > 0) await group.getByRole("button", { name: "Next", exact: true }).click();
           if (total > 8) await group.getByRole("status").filter({hasText: (offset + 1) + "–"}).waitFor();
-          for (const item of await group.locator("article").evaluateAll(rows => rows.map(row => row.id))) seen.add(item);
+          for (const item of await group.locator("article").evaluateAll(articles => articles.map(article => article.id))) seen.add(item);
         }
         assert.equal(seen.size, total);
       }

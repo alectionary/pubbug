@@ -144,6 +144,7 @@ export default async function AccountabilityPage() {
           ({ e, comments }) => e.challenges || comments.some((r) => r.comment.contribution === "explanation"),
         )
         .map(({ c, e, comments }) => {
+          const challenges = e.challenges ?? 0;
           const explanations = comments.filter(r => r.comment.contribution === "explanation").length;
           return (
             <article key={c.caseId} className="card">
@@ -151,8 +152,8 @@ export default async function AccountabilityPage() {
                 <a href={c.canonicalPath + "#discussion"}>{caseReading(c).title}</a>
               </h3>
               <p>
-                {e.challenges > 0 && <>{e.challenges} {e.challenges === 1 ? "challenge" : "challenges"}</>}
-                {e.challenges > 0 && explanations > 0 && " · "}
+                {challenges > 0 && <>{challenges} {challenges === 1 ? "challenge" : "challenges"}</>}
+                {challenges > 0 && explanations > 0 && " · "}
                 {explanations > 0 && <>{explanations} proposed {explanations === 1 ? "explanation" : "explanations"}</>}
               </p>
               {caseParticipation(c, data)
