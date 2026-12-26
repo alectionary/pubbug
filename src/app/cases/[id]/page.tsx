@@ -413,7 +413,7 @@ export default async function Page({ params }: Props) {
   const reviewForm = (
     <section id="verify" className="case-pane case-review" aria-label="Review this finding">
       <span id="repeat" aria-hidden="true" />
-      <PrivateNotes taskKey={c.slug} />
+      <div id="studio-notes"><PrivateNotes taskKey={c.slug} /></div>
       <h2 className="question">{rocket ? "Which rates do the tables report?" : c.question}</h2>
       <p className="review-source">
         <a href={guidedSource} target="_blank" rel="noreferrer">{rocket ? "Guideline, Table 16" : c.location || "Open the source"} ↗</a>

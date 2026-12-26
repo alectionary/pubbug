@@ -61,9 +61,9 @@ export function PrivateNotes({ taskKey }: { taskKey: string }) {
     }, 0);
     return () => clearTimeout(timer);
   }, [taskKey]);
-  if (!notes.length) return <div id="studio-notes" />;
+  if (!notes.length) return null;
   return (
-    <aside id="studio-notes" className="check-call studio-check">
+    <aside className="check-call studio-check">
       <strong>Private Studio notes · {notes.length}</strong>
       <p>Compare the accounts with the original. Write your own conclusion below and name any agents you used. These notes stay in this tab.</p>
       <div className="check-notes">
