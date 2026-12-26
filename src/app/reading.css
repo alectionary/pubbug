@@ -144,6 +144,7 @@ body > footer .footer-grid {gap:24px}
   body > footer .footer-col:last-child strong {grid-column:1/-1}
 }
 
+.method-table.reading-table .pill {white-space: nowrap}
 @media (max-width: 980px) {
   table.reading-table, .reading-table tbody, .reading-table tr, table.reading-table td {
     display: block;
@@ -211,6 +212,8 @@ body > footer .footer-grid {gap:24px}
 .activity-sources tr th:first-child {
   position: sticky;
   left: 0;
+  white-space: normal;
+  overflow-wrap: break-word;
   max-width: 40vw;
   min-width: min(36vw, 15rem);
   border-right: 1px solid var(--line);

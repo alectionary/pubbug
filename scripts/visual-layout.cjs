@@ -13,17 +13,21 @@ function inspectPage() {
   for (const element of document.querySelectorAll("main * , footer * , header *")) {
     if (!(element instanceof HTMLElement) || !element.checkVisibility()) continue;
     const rect = element.getBoundingClientRect();
+    if (element.matches(".activity-sources tbody th") && element.scrollWidth > element.clientWidth + 1) {
+      issues.push("Activity label overlaps its count: " + element.innerText);
+    }
     if (rect.height < 2 || rect.width < 2 || rect.width > 112) continue;
     const text = Array.from(element.childNodes).filter(node => node.nodeType === Node.TEXT_NODE)
       .map(node => node.textContent).join(" ").trim();
-    if (text.length < 12) continue;
+    if (text.length < 4) continue;
     const style = getComputedStyle(element);
     const font = parseFloat(style.fontSize);
     if (rect.width > font * 6) continue;
     const range = document.createRange();
     range.selectNodeContents(element);
     const lines = new Set(Array.from(range.getClientRects()).filter(box => box.width && box.height).map(box => Math.round(box.top)));
-    if (lines.size >= 5 && text.length / lines.size < 7 && !element.children.length) {
+    const stacked = lines.size >= 3 && text.length / lines.size < 2;
+    if ((stacked || (lines.size >= 5 && text.length / lines.size < 7)) && !element.children.length) {
       issues.push(element.tagName + " " + Math.round(rect.width) + "px: " + text.slice(0, 60));
     }
   }
@@ -40,7 +44,8 @@ async function checkPages() {
     paths.push("/cases/PB-001", "/cases/patel-2011-rocket-af-bleeding#case-evidence",
       "/cases/patel-2011-rocket-af-bleeding#verify", "/paper/10.1038/s41586-020-03045-2",
       "/second-reading/BSN-P-934C7723", "/?papers=1", "/?following=1", "/scans?result=flagged",
-      "/lab?lens=math", "/lab?lens=sheet", "/lab?lens=spectra", "/validate?mode=pdf", "/validate?mode=text");
+      "/lab?lens=math", "/lab?lens=sheet", "/lab?lens=spectra", "/validate?mode=pdf", "/validate?mode=text",
+      "/patterns?tab=fields");
     const page = await browser.newPage({ viewport: { width: 1324, height: 844 } });
     page.setDefaultTimeout(15000);
     await page.goto(base + "/tools");

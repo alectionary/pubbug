@@ -96,6 +96,13 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.getByText(/Your calculation is filled in/).waitFor();
       assert.equal(await page.getByLabel("Reported value").inputValue(), "75.0");
       assert.ok(!page.url().includes("75.0"));
+      await visit("/patterns?tab=fields");
+      const totalColumn = page.locator(".matrix-table thead").getByText("Total", { exact: true });
+      assert.equal(await totalColumn.evaluate(cell => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        return range.getClientRects().length;
+      }), 1, "The Total label must fit on one line");
       await visit("/");
       await page.locator('button[aria-controls="finding-filters"]').click();
       const lines = await page.locator("#finding-filters label").evaluateAll(labels => labels.map(label => {
