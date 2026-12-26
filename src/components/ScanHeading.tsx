@@ -11,7 +11,7 @@ export function ScanHeading({ query, flagged = false }: { query: string; flagged
       </nav>
       <p className={s.lead}>
         {flagged
-          ? "These papers have published findings. Read the evidence to see what raised a question. A flag alone doesn’t establish an error."
+          ? "Which findings could change a result? Start with the highest priority and follow the evidence. A flag alone doesn’t settle the question."
           : "These papers passed the checks listed below each title. A paper can pass one check and raise a flag on another."}
       </p>
     </header>

@@ -1,3 +1,5 @@
+import { priorities } from "@/lib/domain/review-priority";
+import { notePriority } from "@/lib/flag-impact";
 import {
   observationCatalog,
   observationsFor,
@@ -601,8 +603,10 @@ function sourceFileKind(name: string): string {
 }
 
 function ObservationList({ paper }: { paper: ObservedPaper }) {
-  const entries = paper.notes.map((note) => (
-    <article className={styles.case} key={note.location}>
+  const entries = paper.notes.map((note, index) => ({ note, index, review: notePriority(note) }))
+    .toSorted((a, b) => b.review.rank - a.review.rank)
+    .map(({ note, index, review }) => (
+    <article id={`observation-${index + 1}`} className={styles.case} key={note.location}>
       <h2 className={styles.sectionTitle}>{note.location}</h2>
       <p>{note.text}</p>
       {"workbook" in note && note.reports && (
@@ -618,6 +622,9 @@ function ObservationList({ paper }: { paper: ObservedPaper }) {
       )}
       {"workbook" in note && <p>{note.detail}</p>}
       <div className={styles.math}>{note.calculation}</div>
+      <p><strong>{priorities[review.level]}</strong> · {review.reason}{" "}
+        <a href="/scans?result=flagged#priority-guide">How we set priorities</a>
+      </p>
       {"workbook" in note && (
         <>
           <p>{note.context}</p>
