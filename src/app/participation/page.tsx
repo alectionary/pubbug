@@ -1,4 +1,5 @@
 import styles from "./coverage.module.css";
+import { conversationCoverage } from "@/lib/domain/conversations";
 import { reviewCoverage } from "@/lib/domain/review-coverage";
 import { reviewStanding } from "@/lib/domain/result-check";
 import { traceFor } from "@/lib/trace-index";
@@ -45,6 +46,7 @@ export default async function Page() {
 
   const snapshot = await community().catch(()=>null);
   const cases = unifiedCases(snapshot);
+  const discussions = snapshot && conversationCoverage(snapshot.comments, Date.now());
   const mix = snapshot && reviewCoverage(cases,snapshot,Date.now());
   const coverage = snapshot && newReviewCoverage(cases,snapshot,Date.now());
   const independentlyChecked = snapshot && cases.filter(c=>reviewStanding(c,snapshot)?.independent).length;
@@ -169,6 +171,7 @@ export default async function Page() {
       <nav className="reading-jumps" aria-label="Participation sections">
         <a href="#coverage-title">What readers can verify</a>
         <a href="#breakdown">Evidence and status</a>
+        <a href="#discussions">Reader questions</a>
         {live && <><a href="#journey">Reviewers</a><a href="#activity">30-day activity</a></>}
       </nav>
       <div className="metrics-grid" aria-label="Verification ledger overview">
@@ -247,6 +250,30 @@ export default async function Page() {
           </table>
         </section>
       </div>
+
+      <section id="discussions" className="card" aria-labelledby="discussion-coverage">
+        <h2 id="discussion-coverage">Do questions get a reply?</h2>
+        {discussions ? <>
+          <p>Named accounts asked <strong>{discussions.recent}</strong> questions in the last seven days. We allow a full week for replies before adding them to the figures below.</p>
+          <div className={styles.scores}>
+            <div>
+              <span>Questions with a reply from another named account within seven days</span>
+              <strong>{discussions.eligible ? discussions.answered + " / " + discussions.eligible + " · " + (100 * discussions.answered / discussions.eligible).toFixed(1) + "%" : "No eligible questions yet"}</strong>
+            </div>
+            <div>
+              <span>Askers who went on to ask about another paper after a reply</span>
+              <strong>{discussions.askers ? discussions.returning + " / " + discussions.askers : "No qualifying replies yet"}</strong>
+            </div>
+          </div>
+          <details>
+            <summary>How we count questions and returns</summary>
+            <p>We look at the 30 days ending one week ago. A question is a public opening post with a question mark outside a web link. We skip author statements as openers. We count each question once, including replies nested in its thread.</p>
+            <p>For returns, we count each asker once if they started another question under a different paper identifier on a later UTC day within 30 days of the first qualifying reply. Recent askers still have time to return.</p>
+            <p>We exclude anonymous posts, PubBug prompts, known house accounts, agent submissions, posts that disclose tools and formal checks. A name can be a pseudonym. These counts cannot establish who wrote a post or whether the reply answered the question.</p>
+          </details>
+        </> : <p>Discussion counts are temporarily unavailable.</p>}
+        <p><a href="/discussions">Browse paper discussions →</a></p>
+      </section>
 
       {live && <section id="journey" className="card">
         <h2>Who checks the findings?</h2>

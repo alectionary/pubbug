@@ -3,6 +3,13 @@ import { describe } from "@/lib/positions";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { commentDraftKeys } from "@/lib/domain/comment-drafts";
 import { CornerDownRight, ExternalLink, Search, MessageSquare } from "lucide-react";
+import { QuestionShare } from "./QuestionShare";
+import { QuestionWatch } from "./QuestionWatch";
+import { Authorship } from "./Authorship";
+import { passageKey, readPassage } from "@/lib/domain/question-share";
+import { conversationKind } from "@/lib/domain/conversations";
+import { ReplyCheck, isReplyCheckUrl } from "./ReplyCheck";
+import type { ReplyCheckSpec } from "@/lib/domain/reply-check";
 import { useRouter } from "next/navigation";
 import { ReaderVote } from "./ReaderVote";
 import { Account, api } from "./Account";
@@ -19,6 +26,9 @@ type Thread = {
   scope?: { caseId: string; claimRevisionHash: string | undefined };
   doi: string;
   recordNumber?: number;
+  replyingToPost?: boolean;
+  recordCheckUrl?: string | undefined;
+  check?: ReplyCheckSpec | null | undefined;
   startAt?: string | undefined;
   category?: CommentKind | undefined;
   initialComments: PublishedComment[];
@@ -51,7 +61,11 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
   const { contribution, body, location, excerpt, evidenceUrl, agent, kind } = draft;
 
   useEffect(() => {
-    if (target !== recordNumber || window.location.hash === "#compose-comment") input.current?.focus();
+    function focusEditor() {
+      if (target !== recordNumber || window.location.hash === "#compose-comment") input.current?.focus({preventScroll: target === recordNumber});
+    }
+    focusEditor();
+    if (!parent) window.addEventListener("hashchange", focusEditor);
 
     const timer = setTimeout(() => {
     try {
@@ -79,8 +93,11 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
     } catch {}
     setReady(true);
     }, 0);
-    return () => clearTimeout(timer);
-  }, [keys, key, doi, target, recordNumber, start, scope?.caseId, scope?.claimRevisionHash]);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("hashchange", focusEditor);
+    };
+  }, [keys, key, doi, parent, target, recordNumber, start, scope?.caseId, scope?.claimRevisionHash]);
 
   function edit(patch: Partial<typeof empty>) {
     const next = { ...draft, ...patch };
@@ -139,7 +156,8 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
     ...(evidenceUrl.trim() ? {evidenceUrl: evidenceUrl.trim()} : {}),
     ...(kind === "author-response" ? {authorDeclared: true} : {})
   };
-  const label = parent ? "Post reply" : "Comment";
+  const replying = Boolean(parent || thread.replyingToPost);
+  const label = replying ? "Post reply" : "Comment";
   const invalid = comment.location.length < 2 ? "Use at least two characters for the location or clear it." :
     comment.evidenceUrl && !sourceHost(comment.evidenceUrl) ? "Use a public link starting with https:// or http://." :
     (contribution === "cites" || contribution === "depends") && !comment.evidenceUrl ? "Add a link to the later paper." :
@@ -150,12 +168,35 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
       {conflict && <div role="status" className="thread-conflict">
         <strong>You already have a draft here.</strong>
         <p>{conflict.excerpt}</p><p>{conflict.body}</p>
+        {conflict.source && <p>Use this source instead? {conflict.source}</p>}
         <button type="button" disabled={busy} onClick={()=>{
           edit({body:conflict.body || body, excerpt:conflict.excerpt || excerpt, evidenceUrl:conflict.source || evidenceUrl});
           setConflict(undefined);
         }}>Use incoming {conflict.body ? "draft" : "quote"}</button>
         <button type="button" onClick={()=>setConflict(undefined)}>Keep mine</button>
       </div>}
+      {thread.check && <ReplyCheck check={thread.check} disabled={busy || !ready}
+        parentUrl={parent ? parent.comment.evidenceUrl : thread.recordCheckUrl} reply={Boolean(parent)}
+        onAttach={attachment=>{
+          if (busy || !ready) return;
+          showPreview(false);
+          if (body.includes(attachment.body) && evidenceUrl === attachment.evidenceUrl) {
+            notify("This check is already in your draft.");
+            return;
+          }
+          const combined = [body.trimEnd(), attachment.body].filter(Boolean).join("\n\n");
+          if (combined.length > 2000) {
+            notify("Shorten the draft to make room for this check.");
+            return;
+          }
+          if (evidenceUrl.trim() && evidenceUrl.trim() !== attachment.evidenceUrl) {
+            setConflict({body:combined, source:attachment.evidenceUrl, excerpt:""});
+          } else {
+            edit({body:combined, location:location && location !== start ? location : attachment.location, evidenceUrl:attachment.evidenceUrl});
+          }
+          expand(true);
+          requestAnimationFrame(() => input.current?.focus());
+        }}/>}
       {preview ? <div className="thread-preview">
         <small>Preview · {commentKinds[kind]}</small>
         {comment.location !== "Paper" && <div>{comment.location}</div>}
@@ -164,7 +205,7 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
         {comment.evidenceUrl && sourceHost(comment.evidenceUrl) && <a target="_blank" rel="noreferrer" href={comment.evidenceUrl}>{sourceHost(comment.evidenceUrl)} ↗</a>}
         {agent && <small>Tool used · {agent}</small>}
       </div> : <>
-      {(scope || recordNumber) && (!parent || parent.comment.contribution === "explanation") && kind !== "author-response" && (
+      {(scope || (recordNumber && !thread.replyingToPost)) && (!parent || parent.comment.contribution === "explanation") && kind !== "author-response" && (
         <label>Contribution
           <select disabled={busy} aria-label="Contribution" value={contribution} onChange={event => {
             const choice = event.target.value as typeof contribution;
@@ -179,7 +220,7 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
       )}
       <textarea ref={input} rows={body || parent ? 4 : 2} disabled={busy} maxLength={2000}
         aria-label={parent ? "Reply to " + byline(parent.anonymous ? "" : parent.handle) : "Add a comment"}
-        placeholder={parent ? "Write a reply…" : "Ask a question or share what you found…"}
+        placeholder={replying ? "Write a reply…" : "Ask a question or share what you found…"}
         value={body} onChange={event => edit({ body: event.target.value })} />
       </>}
       <div className="thread-options">
@@ -215,8 +256,9 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
         <label>Tool used, if any<input maxLength={60} value={agent} onChange={e => edit({agent:e.target.value})}/></label>
       </fieldset>}
       {scope && !parent && <p className="thread-private">Only for the editor? <a href="#respond">Send evidence privately</a></p>}
-      {kind === "author-response" && <p>You’re posting as a self-declared author. Identify the disputed result, explain what changes and link to a public correction or replacement file. Keep confidential data private.</p>}
       {comment.body && /[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(body + " " + excerpt) && <p role="status">This draft looks like it includes an email address. Remove it unless you intend to make it public.</p>}
+      {kind === "author-response" && <p>You’re posting as a self-declared author. Explain the result or link to a public update. To confirm authorship, include your ORCID link in a named response. Keep confidential data private.</p>}
+      {comment.body && <QuestionShare note={comment}/>}
       {comment.body && (invalid ? <p role="alert">{invalid} {(!details || preview) && <button type="button" onClick={()=>{showPreview(false);expand(true);}}>Edit details</button>}</p> :
         <Account body={{comment}} quick={{ label, pending: setBusy, posted: (number, handle) => {
           try { sessionStorage.removeItem(key); } catch {}
@@ -306,6 +348,20 @@ export function PaperThread(thread: Thread) {
     window.addEventListener("hashchange", reveal);
     return ()=>window.removeEventListener("hashchange", reveal);
   }, [reset]);
+  useEffect(()=>{
+    if (thread.scope || thread.recordNumber || new URLSearchParams(location.search).get("ask") !== "source") return;
+    const timer = setTimeout(() => {
+      try {
+        const raw = sessionStorage.getItem(passageKey);
+        if (!raw) return;
+        const passage = readPassage(raw,thread.doi,Date.now());
+        sessionStorage.removeItem(passageKey);
+        if (passage) receive(passage);
+        else warn("This quote expired or belongs to a different paper. Select it again in the library.");
+      } catch { warn("Couldn’t open the selected quote. Paste it under source details."); }
+    }, 0);
+    return () => clearTimeout(timer);
+  },[thread.scope,thread.recordNumber,thread.doi]);
   function posted(item: PublishedComment) {
     if (thread.doi) {
       const title = item.comment.meta?.paperTitle || thread.doi;
@@ -325,12 +381,14 @@ export function PaperThread(thread: Thread) {
     const handle = item.anonymous ? "" : item.handle;
     const source = sourceHost(comment.evidenceUrl);
     const parent = comment.replyTo;
+    const origin = conversationKind(item);
     const count = descendants.get(number) ?? 0;
     return <div key={number} className={depth === 0 ? "thread-root" : depth <= 3 ? "thread-child" : "thread-flat"}>
       <article id={"comment-" + number} tabIndex={-1} className="thread-post">
         <div className="thread-meta">
           {handle ? <a href={"/people/" + encodeURIComponent(handle)}>@{handle}</a> : <strong>Anonymous</strong>}
           {isAuthor(item) && <b>Author · self-declared</b>}
+          {origin !== "reader" && <span>{origin === "agent" ? "Agent post" : origin === "assisted" ? "Tool disclosed" : "Assessment"}</span>}
           {filtering && !hits.has(number) && <span>Context</span>}
           <a href={"/records/" + number}>#{number} · <time dateTime={new Date(item.created).toISOString()}>{new Date(item.created).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}</time></a>
           {!thread.scope && !thread.recordNumber && comment.caseId && <a href={"#" + comment.caseId}>View case</a>}
@@ -341,13 +399,16 @@ export function PaperThread(thread: Thread) {
         {comment.location !== "Paper" && comment.location !== thread.startAt && <small>{comment.location}</small>}
         {comment.excerpt && <blockquote>{comment.excerpt}</blockquote>}
         <p className="thread-text">{comment.body}</p>
-        {source && <a className="thread-source-link" href={comment.evidenceUrl} target="_blank" rel="noopener noreferrer">{source} <ExternalLink size={14}/></a>}
+        {source && <a className="thread-source-link" href={comment.evidenceUrl} target="_blank" rel="noopener noreferrer">{isReplyCheckUrl(comment.evidenceUrl) ? "Open shared check" : source} <ExternalLink size={14}/></a>}
+        {isAuthor(item) && handle && <Authorship number={number}/>}
         {comment.agent && <small>Tool used · {comment.agent}</small>}
         {(item.editorial || comment.outcome || item.moderation || (item.reviewLabel && item.reviewLabel !== "Open · Unverified")) && <Assessment entry={item}/>}
         <div className="thread-actions">
           <ReaderVote number={number} score={item.score}/>
           <button type="button" aria-expanded={reply === number} onClick={() => setReply(reply === number ? undefined : number)}><CornerDownRight size={15}/> Reply</button>
-          <Copy label="Copy link" value={()=>"https://pubbug.org" + location.pathname + "#comment-" + number}/>
+          <Copy label="Copy link" value={"https://pubbug.org/records/"+number}/>
+          <QuestionWatch number={number}/>
+          <QuestionShare note={comment} published={number}/>
           {replies.length > 0 && <button type="button" aria-expanded={!hidden} onClick={() => {
             leaveTarget();
             fold(hidden ? folded.filter(n => n !== number) : [...folded,number]);
@@ -366,9 +427,9 @@ export function PaperThread(thread: Thread) {
     }}/>
     <div className="thread-heading">
       <h2>Discussion</h2>
+      <a href="/discussions">Browse discussions</a>
       <a href="#compose-comment" onClick={()=>requestAnimationFrame(()=>document.querySelector<HTMLTextAreaElement>("#compose-comment textarea")?.focus())}><MessageSquare size={16}/> Add a comment</a>
     </div>
-    {thread.introduction}
     <div className="thread-heading">
       <h3>{comments.length ? comments.length + (comments.length === 1 ? " comment" : " comments") : "Start the conversation"}</h3>
       {comments.length > 1 && <select aria-label="Sort comments" value={order} onChange={e=>sort(e.target.value)}>
@@ -377,6 +438,7 @@ export function PaperThread(thread: Thread) {
     </div>
     {issue && <p role="alert">{issue}</p>}
     <Composer thread={thread} incoming={incoming?.replyTo ? undefined : incoming} consumed={()=>receive(undefined)} posted={posted}/>
+    {thread.introduction}
     {comments.length > 1 && <div className="thread-tools">
       <label><Search size={16}/><input aria-label="Search comments" type="search" placeholder="Search comments, figures or names" value={query} onChange={e=>{
         leaveTarget(); fold([]); search(e.target.value);

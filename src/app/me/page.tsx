@@ -1,5 +1,6 @@
 import { FollowNavigation } from "@/components/FollowNavigation";
 import { ReferenceMonitor } from "@/components/ReferenceMonitor";
+import { QuestionUpdates } from "@/components/QuestionWatch";
 import { Account } from "@/components/Account";
 import { buildMetadata } from "@/lib/seo";
 
@@ -15,8 +16,9 @@ export default function Page() {
   return (
     <div className="narrow">
       <h1>My papers and replies</h1>
-      <p className="page-lead">Watch a paper for new replies. Sign in to see who reviewed your reports.</p>
+      <p className="page-lead">Follow replies and watch papers without signing in. Sign in to see who reviewed your reports.</p>
       <FollowNavigation active="papers"/>
+      <QuestionUpdates />
       <Account />
       <ReferenceMonitor />
       <div className="tracker-footer-tools" style={{ marginTop: 18 }}>

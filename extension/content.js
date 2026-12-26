@@ -83,8 +83,14 @@
       pageDois.push(doi(location.pathname.slice(1)));
     if (location.hostname === "journals.plos.org")
       pageDois.push(doi(new URLSearchParams(location.search).get("id")));
-    const pathDoi = location.pathname.match(/\/doi\/(?:abs|full|pdf|epdf\/)?(10\.\d{4,9}\/[^?#]+)/i)?.[1];
-    if (pathDoi) pageDois.push(doi(decodeURIComponent(pathDoi)));
+    const pathDoi = location.pathname.match(/\/doi\/(?:(?:abs|full|pdf|epdf)\/)?(10\.\d{4,9}\/[^?#]+)/i)?.[1];
+    if (pathDoi) {
+      try {
+        pageDois.push(doi(decodeURIComponent(pathDoi)));
+      } catch {
+        pageDois.push(null);
+      }
+    }
     const primary = [...new Set(pageDois.filter(Boolean))];
     const uniqueCitation = [...new Set(citationDoi)];
     const uniqueOther = [...new Set(otherMetas)];
@@ -110,7 +116,21 @@
       ...keys.flatMap((k) => byKey.get(k) || []),
       ...(titleKey && titleKey.length >= 24 ? byTitle.get(titleKey) || [] : []),
     ];
-    return [...new Map(combined.map((r) => [r.id, r])).values()];
+    return [...new Map(combined.map((r) => [r.id, r])).values()].toSorted(
+      (a, b) => (a.kind !== "comment" ? 1 : a.reader === true ? 0 : 2) -
+        (b.kind !== "comment" ? 1 : b.reader === true ? 0 : 2) ||
+        (a.kind === "comment" && b.kind === "comment" ? Number(b.id.slice(2)) - Number(a.id.slice(2)) : 0),
+    );
+  }
+  function label(row) {
+    if (row.corrected) return "Corrected";
+    if (row.challenged) return "Challenge published";
+    if (row.kind === "check") return "Open check";
+    if (row.kind !== "comment") return "";
+    if (row.reader === false) return "Review activity";
+    if (row.reader !== true) return "Comment";
+    if (row.replyTo) return "Reader reply";
+    return /[?？؟]/u.test(row.title.replace(/https?:\/\/\S+/gi, "")) ? "Reader question" : "Reader comment";
   }
   function link(r) {
     if (r.id.startsWith("D-") && r.doi)
@@ -142,21 +162,7 @@
     slot.style.cssText =
       "margin:6px 0;padding:7px 11px;background:#e5ecff;border-left:3px solid #2f5cf0;border-radius:0 6px 6px 0";
     for (const hit of hits) {
-      const a = anchor(
-        hit,
-        "PubBug · " +
-          (hit.corrected
-            ? "Corrected · "
-            : hit.challenged
-              ? "Challenge published · "
-              : hit.kind === "comment"
-                ? "Comment · "
-                : hit.kind === "check"
-                  ? "Open check · "
-                  : "") +
-          hit.title +
-          " ↗",
-      );
+      const a = anchor(hit, ["PubBug", label(hit), hit.title].filter(Boolean).join(" · ") + " ↗");
       a.style.cssText =
         "display:block;color:#294fd1;font:600 13.5px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;margin:2px 0;text-decoration:none";
       slot.append(a);
@@ -199,7 +205,15 @@
     ).trim();
     if (current.count !== count)
       chrome.runtime.sendMessage({ count }).catch(() => {});
-    current = { keys, matches: rows, count, paperTitle: pageTitle };
+    const dossierDoi = keys.find((key) => key.startsWith("10.")) ||
+      rows.find((row) => row.doi)?.doi || keys.find((key) => key.startsWith("pmid:"));
+    current = {
+      keys,
+      matches: rows.map((row) => ({ ...row, label: label(row) })),
+      count,
+      paperTitle: pageTitle,
+      identifier: dossierDoi,
+    };
     if (signature === next && (!box || box.isConnected)) return;
     signature = next;
     box?.remove();
@@ -213,7 +227,7 @@
       `:host{all:initial;position:fixed;bottom:18px;right:18px;z-index:2147483646;width:min(375px,calc(100vw - 36px));color:#141413;font:14.5px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:left}section{background:#fffefa;border:1px solid #dcdad2;border-top:3px solid #2f5cf0;padding:16px 19px;border-radius:12px;box-shadow:0 12px 32px rgba(10,14,24,0.16);max-height:46vh;overflow:auto}b,a{color:#294fd1}button.close{float:right;border:1px solid #dcdad2;background:#f6f5f1;color:#141413;border-radius:50%;font:18px/26px system-ui;width:28px;height:28px;cursor:pointer}button.watch-btn{border:1px solid #dcdad2;background:#f6f5f1;color:#141413;border-radius:6px;padding:4px 9px;font:600 12.5px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}button.watch-btn[aria-pressed="true"]{background:#e5ecff;border-color:#2f5cf0;color:#294fd1}p{font:600 17px/1.28 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-0.015em;margin:8px 0;color:#141413}a{font-weight:600;text-decoration:none}a:hover{text-decoration:underline}small{display:block;color:#57564f;font-family:ui-monospace,Menlo,monospace;font-size:12px;margin-top:6px}article+article{border-top:1px solid #dcdad2;margin-top:12px;padding-top:10px}.links{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:10px}`,
     );
     const card = element("section", "");
-    card.setAttribute("aria-label", "PubBug findings");
+    card.setAttribute("aria-label", "PubBug checks and comments");
     const close = element("button", "×");
     close.className = "close";
     close.setAttribute("aria-label", "Dismiss PubBug");
@@ -230,27 +244,26 @@
           (rows.length === 1 ? " record" : " records"),
       ),
     );
-    const dossierDoi =
-      rows[0]?.doi || keys.find((k) => k.startsWith("10.")) || keys[0];
+    if (dossierDoi) {
+      const ask = element("a", "Ask about this paper ↗");
+      ask.href = base + "/paper/" + encodeURIComponent(dossierDoi) + "?ask=1#compose-comment";
+      ask.target = "_blank";
+      ask.rel = "noopener noreferrer";
+      ask.className = "links";
+      card.append(ask);
+    }
     for (const row of rows) {
       const entry = element("article", "");
       entry.append(
         element(
           "small",
-          (row.kind === "check" ? "Open check" : row.id) +
-            (row.corrected
-              ? " · Corrected"
-              : row.challenged
-                ? " · Challenge published"
-                : row.kind === "comment"
-                  ? " · Discussion"
-                  : ""),
+          row.kind === "check" ? "Open check" : [row.id, label(row)].filter(Boolean).join(" · "),
         ),
         element("p", row.title),
         anchor(
           row,
           row.kind === "comment"
-            ? "Read discussion ↗"
+            ? "Read comment ↗"
             : row.kind === "check"
               ? "Investigate open check ↗"
               : "Inspect proof ↗",
@@ -262,7 +275,7 @@
       const watchKey = dossierDoi.toLowerCase();
       const footer = element("div", "");
       footer.className = "links";
-      const dossier = element("a", "Open paper dossier & comment ↗");
+      const dossier = element("a", "Open paper record ↗");
       dossier.href = base + "/paper/" + encodeURIComponent(dossierDoi);
       dossier.target = "_blank";
       dossier.rel = "noopener noreferrer";
@@ -324,7 +337,7 @@
       watchedDois = new Set((changes.watched.newValue || []).map((w) => (w.doi || "").toLowerCase()));
       const btn = box?.shadowRoot?.querySelector(".watch-btn");
       if (btn && current.keys.length) {
-        const key = (current.matches[0]?.doi || current.keys.find((k) => k.startsWith("10.")) || current.keys[0] || "").toLowerCase();
+        const key = (current.identifier || "").toLowerCase();
         const active = watchedDois.has(key);
         btn.textContent = active ? "Watching" : "Watch paper";
         btn.setAttribute("aria-pressed", active ? "true" : "false");

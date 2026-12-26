@@ -74,7 +74,7 @@ import { AlertTriangle, ExternalLink, Rss, ShieldAlert } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ id: string[] }> };
+type Props = { params: Promise<{ id: string[] }>; searchParams: Promise<{ ask?: string; via?: string }> };
 
 const dossier = cache((id: string) => fetchPaperDossier(id).catch(() => null));
 const loadCommunity = cache(() => community().catch(() => null));
@@ -708,7 +708,7 @@ function ObservationList({ paper }: { paper: ObservedPaper }) {
   return entries;
 }
 
-export default async function Page({ params }: Props) {
+export default async function Page({ params, searchParams }: Props) {
   const segments = (await params).id;
   const identifier = decodePaperIdentifier(segments);
   const [data, meta] = await Promise.all([
@@ -774,7 +774,11 @@ export default async function Page({ params }: Props) {
     rawDecoded !== canonicalDoi &&
     canonicalPath !== "/paper/" + encodeURIComponent(rawDecoded ?? "")
   ) {
-    permanentRedirect(canonicalPath);
+    const requested = await searchParams;
+    const retained = new URLSearchParams();
+    if (requested.ask === "source" || requested.ask === "1") retained.set("ask", requested.ask);
+    if (requested.via === "invite") retained.set("via", "invite");
+    permanentRedirect(canonicalPath + (retained.size ? "?" + retained : ""));
   }
 
   const preserved = await lookup(canonicalDoi);
@@ -1034,7 +1038,7 @@ export default async function Page({ params }: Props) {
           )}
         </div>
 
-        <h1>{title}</h1>
+        <h1 data-quotable>{title}</h1>
 
         <p className={styles.bibLine}>
           {authorSummary && <span>{authorSummary}</span>}
@@ -1043,6 +1047,7 @@ export default async function Page({ params }: Props) {
         </p>
 
         <div className={styles.source}>
+          {data && <a className="cta" href="#compose-comment">Ask about this paper</a>}
           <a href={sourceUrl} target="_blank" rel="noreferrer">
             Read original <ExternalLink size={13} aria-hidden="true" />
           </a>
@@ -1081,7 +1086,7 @@ export default async function Page({ params }: Props) {
         <a href="#sources">Sources</a>
       </div>
       {observed && (
-        <section id="observations" className={styles.observations}>
+        <section data-quotable id="observations" className={styles.observations}>
           <div className={styles.byline}>
             <a href="/observations">Statistical observations</a> · Checked by
             Bunsen
@@ -1292,7 +1297,7 @@ export default async function Page({ params }: Props) {
               )}/>
             </>
           )}
-          <section id="sources">
+          <section data-quotable id="sources">
             <h2 className={styles.sectionTitle}>Sources and citation</h2>
             <h3 id="authors">Authors and paper IDs</h3>
             {graphContext && graphContext.authorships.length > 0 ? (

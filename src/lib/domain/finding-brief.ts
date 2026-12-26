@@ -588,10 +588,11 @@ function buildEvidenceMap(c: UnifiedCase): EvidenceMapEntry[] {
   return entries;
 }
 
+const workbook = (name?: string | null) => Boolean(name && /\.xlsx(?:[?#]|$)/i.test(name));
+
 function readerCalibration(c: UnifiedCase) {
   const value = c.proofStandard?.calibration;
   if (value?.detectorId !== "supp_xlsx_affine_clone") return value;
-  const workbook = (name?: string | null) => Boolean(name && /\.xlsx(?:[?#]|$)/i.test(name));
   if (c.investigationPacket.sourceArtifacts.some(a => workbook(a.name) || workbook(a.url)) ||
       c.evidenceBlocks.some(block => block.kind === "data_workbook" && workbook(block.url))) return value;
   return undefined;

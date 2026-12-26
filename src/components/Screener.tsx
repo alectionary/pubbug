@@ -68,6 +68,10 @@ function flagged(row: LookupRow) {
   return row.findingsCount > 0 || row.commentsCount > 0 || row.retracted;
 }
 
+function startDiscussion(doi: string) {
+  return paperLink(doi) + "?ask=1#compose-comment";
+}
+
 function downloadBlob(content: string, filename: string, mime: string) {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -118,6 +122,7 @@ export function Screener({
     "all",
   );
   const [preview, setPreview] = useState(false);
+  const [discussionId, setDiscussionId] = useState("");
   const [dragging, setDragging] = useState(false);
   const ranInitial = useRef(false);
   const watch = readWatch(useSyncExternalStore(listenForChanges, readSavedList, () => null));
@@ -136,6 +141,7 @@ export function Screener({
   }
 
   const detectedIds = mode === "list" ? extractIdentifiers(text) : [];
+  const discussionPaper = detectedIds.includes(discussionId) ? discussionId : detectedIds[0];
 
   const executeScreen = useCallback(
     async ({
@@ -259,6 +265,7 @@ export function Screener({
       }
       setMode("list");
       setText(ids.join("\n"));
+      setDiscussionId("");
       setError("");
       setPreview(true);
     });
@@ -343,7 +350,7 @@ export function Screener({
         <h1 className={s.title}>Screen a reference list</h1>
         <FollowNavigation active="references"/>
         <p className={s.lead}>
-          Paste citations or drop a reference file. Your browser extracts the identifiers. When you select Screen papers, PubBug receives the IDs and checks OpenAlex for retractions.
+          Paste citations or drop a Zotero export. Your browser extracts the IDs. Choose one paper to discuss, or select <b>Screen papers</b> to send the IDs to PubBug and check OpenAlex for retractions. You can also <a href="/extension#zotero">ask from Zotero</a>.
         </p>
       </div>
 
@@ -476,6 +483,24 @@ export function Screener({
                   <p className={s.previewNotice} role="status">
                     Review the identifiers above. Nothing has been sent. Remove any you want to keep private.
                   </p>
+                )}
+                {!busy && !data && discussionPaper && detectedIds.length <= 100 && (
+                  <div className={s.actionRow} style={{ minWidth: 0 }}>
+                    {detectedIds.length > 1 && (
+                      <select
+                        className={s.input}
+                        aria-label="Choose one paper to discuss"
+                        value={discussionPaper}
+                        onChange={(e) => setDiscussionId(e.target.value)}
+                      >
+                        {detectedIds.map((id) => <option key={id} value={id}>{id}</option>)}
+                      </select>
+                    )}
+                    <a className="run" href={startDiscussion(discussionPaper)} target="_blank" rel="noreferrer">
+                      Start discussion ↗
+                    </a>
+                    <span className={s.footerHint}>This opens a draft and sends only the chosen ID.</span>
+                  </div>
                 )}
               </div>
 
@@ -781,6 +806,7 @@ export function Screener({
                   </ul>
                 )}
                 <div className={s.rowActions}>
+                  <a href={startDiscussion(r.doi)} target="_blank" rel="noreferrer" aria-label={"Start discussion about " + r.title}>Start discussion ↗</a>
                   <a href={paperLink(r.doi)}>Open paper record</a>
                   <a href={"/audit?q=" + encodeURIComponent(r.doi)}>Scan this paper</a>
                 </div>

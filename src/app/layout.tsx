@@ -24,7 +24,7 @@ const toolLinks = [
 ];
 
 const defaultTitle =
-  "PubBug · Catch bugs in research papers";
+  "PubBug · Discuss and check research papers";
 const defaultDescription =
   "Find a paper, explore reported results, review evidence and follow journal corrections. Check calculations and private drafts in your browser.";
 
@@ -148,7 +148,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <span>PubBug</span>
               </a>
               <p>
-                Check the numbers behind published research.
+                Ask about a paper and check the evidence together.
               </p>
               <a className="footer-sister" href="https://bunsen.science/">
                 A sister project of Bunsen <ArrowUpRight size={13} />
@@ -163,6 +163,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <div className="footer-col">
               <strong>Take part</strong>
+              <a href="/discussions">Paper discussions</a>
+              <a href="/contributors">Contributors</a>
               <a href="/checks">Review a finding</a>
               <a href="/contribute">Report a calculation</a>
               <a href="/community">Community</a>

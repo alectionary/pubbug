@@ -11,10 +11,10 @@ const icons = { ledger: BookOpen, workbench: FileCheck2, community: Users, infra
 const shortcuts: Record<SurfacePillar, string[]> = {
   ledger: ["/assessments", "/library", "/me", "/methodology"],
   workbench: ["/author-review", "/validate?mode=text", "/notebook", "/tools", "/screen"],
-  community: ["/checks", "/second-reading", "/community", "/map"],
+  community: ["/discussions", "/contributors", "/checks", "/second-reading", "/community", "/map"],
   infrastructure: ["/studio", "/lab", "/agents"],
 };
-const primary = [["/", "Find a paper"], ["/cases", "Findings"], ["/scans", "Scans"], ["/tools", "Tools"], ["/?following=1", "Following"]] as const;
+const primary = [["/", "Find a paper"], ["/discussions", "Discussions"], ["/cases", "Findings"], ["/scans", "Scans"], ["/tools", "Tools"], ["/?following=1", "Following"]] as const;
 
 type MenuProps = { tools: NavGroupItem[] };
 

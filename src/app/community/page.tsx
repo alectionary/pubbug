@@ -68,7 +68,8 @@ export default async function Page() {
           </p>
         </div>
         <div className="actions">
-          <a className="run" href="/start">
+          <a className="run" href="/discussions">Paper discussions</a>
+            <a className="run" href="/start">
             2-min guided audit
           </a>
           <a className="cta" href="/contribute">

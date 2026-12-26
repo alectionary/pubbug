@@ -1,0 +1,100 @@
+.intro {
+  max-width: 62ch;
+  font-size: clamp(1rem, 2vw, 1.125rem);
+  line-height: 1.55;
+}
+.links,
+.line,
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: .92rem;
+  color: var(--dim);
+  line-height: 1.5;
+}
+.links {
+  margin-block: 4px 20px;
+}
+.entry .links {
+  margin-block: 10px 0;
+}
+.line {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.line > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.line p,
+.entry .line,
+.entry .line h3 {
+  margin: 0;
+}
+.line time {
+  font-variant-numeric: tabular-nums;
+}
+.filters {
+  align-items: flex-end;
+  background: var(--well);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  margin-block: 16px;
+  gap: 12px;
+}
+.filters label {
+  flex: 1 1 210px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--ink);
+  font-weight: 550;
+}
+.filters button,
+.filters a {
+  min-height: 44px;
+}
+.entry {
+  border-top: 1px solid var(--line);
+  padding-block: 20px;
+}
+.entry h3 {
+  text-wrap: pretty;
+}
+.entry h3 a {
+  color: var(--ink);
+}
+.entry h3 a:hover {
+  color: var(--green);
+}
+.note {
+  color: var(--dim);
+  font-size: .93rem;
+  line-height: 1.55;
+}
+.topics {
+  font-size: .93rem;
+  font-weight: 550;
+  color: var(--green-dark);
+}
+.change {
+  background: var(--wash);
+  border-left: 3px solid var(--green);
+  margin-block: 24px;
+  padding: 18px;
+}
+.change h2 {
+  margin-top: 0;
+}
+.change article + article {
+  margin-top: 18px;
+}
+@media (max-width: 560px) {
+  .filters label {
+    flex-basis: 100%;
+  }
+  .line {
+    gap: 5px 12px;
+  }
+}
