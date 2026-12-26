@@ -539,6 +539,20 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       if (altTextCoarsePairs >= 3) continue;
     }
 
+    // Periodic integer-only rows (e.g. Monte Carlo factorial column subheaders such as
+    // "50 150 400 | 50 150 400 | 50 150 400") are grid headers, not empirical measurements.
+    if (nums.length >= 4 && nums.every((n) => !n.includes("."))) {
+      let isPeriodicGridHeader = false;
+      for (let period = 2; period <= Math.floor(nums.length / 2); period++) {
+        if (nums.length % period !== 0) continue;
+        if (nums.every((val, idx) => val === nums[idx % period])) {
+          isPeriodicGridHeader = true;
+          break;
+        }
+      }
+      if (isPeriodicGridHeader) continue;
+    }
+
     const hasSparseSlots =
       hasExplicitDelim && cells.some((c) => c === "" || /^[-—–]+$|^na$|^n\/a$/i.test(c));
     const fingerprint = hasSparseSlots
