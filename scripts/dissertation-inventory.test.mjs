@@ -2030,3 +2030,72 @@ test("Round-7 Fix (Hietajarvi 2019 & Sanguras 2017 patterns): large-font numbere
   assert.equal(t14?.page, 33, "Line-wrapped prose reference on p. 32 must not hijack real Table 14 on p. 33");
   assert.equal(t14?.moments, true, "Real Table 14 with M/SD/n must be flagged as moments: true");
 });
+
+test("Round-8 Fix (Wang 2017 pattern): 'by' author beats title before 'A dissertation submitted', Title-Case 'Test of ...' captions are kept, and stacked Unicode equations do not false-warn", async () => {
+  const pages = [
+    {
+      pageNumber: 2,
+      text: "Bayesian Approximate Measurement Invariance Approach\nA dissertation submitted to the\nGraduate School\nby\nShanshan Wang\nAugust 2017",
+      lines: [
+        { text: "Bayesian Approximate Measurement Invariance Approach", bold: false, fontSize: 14 },
+        { text: "A dissertation submitted to the", bold: false, fontSize: 12 },
+        { text: "Graduate School", bold: false, fontSize: 12 },
+        { text: "by", bold: false, fontSize: 12 },
+        { text: "Shanshan Wang", bold: false, fontSize: 12 },
+        { text: "August 2017", bold: false, fontSize: 12 },
+      ],
+    },
+    {
+      pageNumber: 64,
+      text: "Table 7\nTest of Measurement Invariance for Item Parameters in PISA 2009\nParameter\tVariance\tLow\tHigh",
+      lines: [
+        { text: "Table 7", bold: false, fontSize: 12 },
+        { text: "Test of Measurement Invariance for Item Parameters in PISA 2009", bold: false, fontSize: 12 },
+        { text: "Parameter\tVariance\tLow\tHigh", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 97,
+      text: [
+        "The absolute parameter bias was calculated as:",
+        "𝑝𝑒𝑏(𝑐) =",
+        "1",
+        "𝑛𝑐",
+        "∑ (",
+        "|𝑀𝑝𝑐 − 𝑒𝑝𝑐|",
+        "𝑒𝑝𝑐",
+        "),",
+        "𝑛𝑐",
+        "𝑐 = 1",
+        "(19)",
+        "In a similar way, the absolute standard error bias was calculated:",
+        "𝑠𝑒𝑏(𝑐) =",
+        "1",
+        "𝑛𝑐",
+        "∑ (",
+        "|𝑀𝑆𝐸𝑝𝑐 − 𝑆𝐷𝑝𝑐|",
+        "𝑆𝐷𝑝𝑐",
+        "),",
+        "(20)",
+      ].join("\n"),
+      lines: [
+        { text: "The absolute parameter bias was calculated as:", bold: false, fontSize: 12 },
+        { text: "𝑝𝑒𝑏(𝑐) =", bold: false, fontSize: 12 },
+        { text: "(19)", bold: false, fontSize: 12 },
+        { text: "In a similar way, the absolute standard error bias was calculated:", bold: false, fontSize: 12 },
+        { text: "𝑠𝑒𝑏(𝑐) =", bold: false, fontSize: 12 },
+        { text: "(20)", bold: false, fontSize: 12 },
+      ],
+    },
+  ];
+  const inv = buildSourceInventory(pages, { filename: "wang-2017.pdf" });
+  assert.equal(inv.author, "Shanshan Wang");
+  const t7 = inv.items.find((i) => i.label === "Table 7");
+  assert.ok(t7, "Table 7 with Title-Case 'Test of ...' caption must not be dropped as a prose verb");
+  const report = await auditDissertationByChapter(pages, { filename: "wang-2017.pdf" });
+  assert.equal(
+    (report.extractionWarnings ?? []).length,
+    0,
+    "Extracted stacked Unicode math equations must not trigger dropped_math_equations warning",
+  );
+});
