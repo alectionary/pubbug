@@ -203,7 +203,7 @@ export default function Page() {
         <section className={styles.infoCard} aria-labelledby="library-heading">
           <h2 id="library-heading">Discuss one paper from a Zotero export</h2>
           <p>
-            Export BibTeX or RIS, drop it in the screener, and pick one ID. <b>Start discussion</b> opens that paper locally; <b>Screen papers</b> sends the full list.
+            Export BibTeX or RIS, drop it in the screener, and pick one ID. Your file stays in this browser; <b>Start discussion</b> sends only that ID, while <b>Screen papers</b> sends the full list.
           </p>
           <div className={styles.infoFooter}>
             <a className={styles.infoLink} href="/screen">
