@@ -58,7 +58,7 @@ export function FlaggedPapers({ papers, initialQuery, initialTopic }: {
           <div className={s.paperTop}><span>{p.journal} · {p.year}</span><span className={s.paperId}>{p.doi}</span></div>
           <h2><a href={p.findings[0]?.path}>{p.title}</a></h2>
           {p.findings.map(f => <div key={f.path}>
-            <p><strong>{f.topic}</strong> · {f.text}</p>
+            <p><strong>{f.topic}</strong>{f.open && " · Open for review"} · {f.text}</p>
             <div className={s.paperFoot}><a href={f.path}>See the evidence</a></div>
           </div>)}
         </article>

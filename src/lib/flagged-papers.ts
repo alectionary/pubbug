@@ -9,7 +9,7 @@ export type FlaggedPaper = {
   journal: string;
   year: number;
   identifiers: string;
-  findings: { topic: string; text: string; path: string }[];
+  findings: { topic: string; text: string; path: string; open?: boolean }[];
 };
 
 const topics = new Map([
@@ -32,11 +32,11 @@ export function flaggedPapers() {
   }
   for (const c of STATIC_CASES) {
     const topic = topics.get(c.auditKind ?? "");
-    if (!topic || c.status !== "reproduced" || c.impactWithdrawn || ["withdrawn", "overturned"].includes(c.baseStatus)) continue;
+    if (!topic || c.impactWithdrawn || !["open", "reproduced"].includes(c.status) || c.epistemicClass === "documented-record") continue;
     add({
       doi: c.doi, title: c.paperTitle || c.title, journal: c.journal, year: c.year,
       identifiers: [c.pmcid, c.pmid].join(" "),
-    }, { topic, text: c.title, path: c.canonicalPath });
+    }, { topic, text: c.title, path: c.canonicalPath, open: c.status === "open" });
   }
   for (const item of buildFindingObservations(observationCatalog().papers)) {
     if (item.kind === "blacklight-replay") continue;
