@@ -528,6 +528,98 @@ function scanIcConsistency(text: string): AdvancedFinding[] {
           }
         }
       }
+
+      if (aicIdx >= 0 && bicIdx >= 0 && aicIdx !== bicIdx) {
+        const parseIcCell = (cell: string) =>
+          parseNumericCell(cell.replace(/\s*(?:\+\/-|±)\s*(?:\d+(?:\.\d+)?)?\s*$/, "").trim());
+        const candidateRows: Array<{
+          rowLine: string;
+          cells: string[];
+        }> = [];
+        let maxCols = 0;
+        let nonNumericFirstCount = 0;
+        for (let r = i + 1; r < Math.min(lines.length, i + 55); r++) {
+          const rowLine = lines[r] ?? "";
+          const trimmed = rowLine.trim();
+          if (!trimmed) break;
+          if (/^Table\s+\d+/i.test(trimmed) || /^Note\s*[.:]/i.test(trimmed)) break;
+          if (!rowLine.includes(delim)) {
+            if (trimmed.length <= 40 && !/[.?!]\s+[A-Z]/.test(trimmed)) continue;
+            break;
+          }
+          if (/^\s*\|?\s*[-:]+\s*\|/.test(rowLine)) continue;
+          const rowCells = rowLine
+            .split(delim)
+            .map((c) => c.trim())
+            .filter(
+              (c, idx, arr) => !(delim === "|" && (idx === 0 || idx === arr.length - 1) && c === ""),
+            );
+          if (rowCells.some((c) => parseIcCell(c) !== null)) {
+            maxCols = Math.max(maxCols, rowCells.length);
+            if (parseIcCell(rowCells[0] ?? "") === null) nonNumericFirstCount++;
+            candidateRows.push({ rowLine, cells: rowCells });
+          }
+        }
+        const shift =
+          aicIdx === 0 &&
+          maxCols === headerCells.length + 1 &&
+          nonNumericFirstCount >= Math.ceil(candidateRows.length * 0.5)
+            ? 1
+            : 0;
+        const expectedCols = headerCells.length + shift;
+        if (maxCols === expectedCols && candidateRows.length >= 3) {
+          const parsedRows: Array<{
+            rowLine: string;
+            rowLabel: string;
+            aic: number;
+            bic: number;
+            aicRaw: string;
+            bicRaw: string;
+          }> = [];
+          let validBicGtAic = 0;
+          for (const { rowLine, cells } of candidateRows) {
+            if (cells.length !== expectedCols) continue;
+            const aicP = parseIcCell(cells[aicIdx + shift] ?? "");
+            const bicP = parseIcCell(cells[bicIdx + shift] ?? "");
+            if (!aicP || !bicP) continue;
+            if (!Number.isFinite(aicP.value) || !Number.isFinite(bicP.value)) continue;
+            if (bicP.value - aicP.value >= 10) validBicGtAic++;
+            parsedRows.push({
+              rowLine,
+              rowLabel: (cells[0] || "Row").slice(0, 60),
+              aic: aicP.value,
+              bic: bicP.value,
+              aicRaw: aicP.rawNum,
+              bicRaw: bicP.rawNum,
+            });
+          }
+          if (validBicGtAic >= 2) {
+            for (const row of parsedRows) {
+              if (
+                Math.abs(row.aic) >= 50 &&
+                (row.aicRaw.includes(".") || Math.abs(row.aic) >= 1000) &&
+                Math.abs(row.bic - row.aic) <= 0.005
+              ) {
+                const key = `bic-eq-aic:${row.rowLabel}:${row.aic}:${row.bic}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                findings.push({
+                  id: `sem-bic-aic-${findings.length + 1}`,
+                  detector: "sem_fit_algebra",
+                  label: "Reported BIC is identical to AIC",
+                  severity: "HIGH",
+                  excerpt: row.rowLine.trim().slice(0, 180),
+                  reported: `${row.rowLabel}: AIC = ${row.aicRaw}, BIC = ${row.bicRaw}`,
+                  computed: "BIC - AIC = k·(ln N - 2) > 0 strictly for every sample size N ≥ 8 and k ≥ 1",
+                  explanation: `For ${row.rowLabel}, reported BIC (${row.bicRaw}) is identical to AIC (${row.aicRaw}) even though ${validBicGtAic} sibling models in the same table have BIC exceeding AIC by ≥ 10. Because ln(N) > 2 for all N ≥ 8 (exact equality would imply N = e² ≈ 7.39), identical AIC and BIC values indicate a copy-paste error.`,
+                  assumption:
+                    "Assumes AIC (-2lnL + 2k) and Schwarz BIC (-2lnL + k·ln N) are computed on the same model and sample (N ≥ 8).",
+                });
+              }
+            }
+          }
+        }
+      }
     }
   }
 
