@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   CornerDownRight,
@@ -54,6 +54,31 @@ function splitParagraphs(text: string): Array<{ key: string; text: string }> {
   return out;
 }
 
+function useIdeaDraft(id: number, reply: number | null) {
+  const key = "pubbug_idea_" + id + (reply !== null ? "_reply_" + reply : "");
+  const [text, update] = useState("");
+  const [storage, report] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(()=>{
+    try {
+      const saved = sessionStorage.getItem(key) || "";
+      update(saved);
+      report(saved ? "Draft restored in this tab" : "");
+    } catch { update(""); report("Draft storage unavailable"); }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [key]);
+  function write(value: string) {
+    update(value);
+    try {
+      if (value) sessionStorage.setItem(key, value);
+      else sessionStorage.removeItem(key);
+      report(value ? "Draft saved in this tab" : "");
+    } catch { report("Draft storage unavailable"); }
+  }
+  return [text, write, storage] as const;
+}
+
 export function IdeaThread({
   initialIdea,
   initialComments,
@@ -69,14 +94,14 @@ export function IdeaThread({
   const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
 
-  const [body, setBody] = useState("");
+  const [body, setBody, draftStatus] = useIdeaDraft(idea.id, null);
   const [authorName, setAuthorName] = useState(memberHandle || "");
   const [asAgent, setAsAgent] = useState(false);
   const [agentModel, setAgentModel] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const [replyBody, setReplyBody] = useState("");
+  const [replyBody, setReplyBody, replyStatus] = useIdeaDraft(idea.id, replyingTo ?? 0);
   const [replySubmitting, setReplySubmitting] = useState(false);
   const [replyError, setReplyError] = useState("");
 
@@ -192,7 +217,6 @@ export function IdeaThread({
   function renderNode(node: IdeaCommentNode, depth: number) {
     const isCollapsed = Boolean(collapsed[node.id]);
     const descendantCount = countDescendants(node);
-    const visualDepth = Math.min(depth, MAX_VISUAL_DEPTH);
     const isReplying = replyingTo === node.id;
     const permalink = `https://pubbug.org${ideaUrl(idea.id)}#comment-${node.id}`;
 
@@ -201,7 +225,7 @@ export function IdeaThread({
         key={node.id}
         id={`comment-${node.id}`}
         className={
-          visualDepth > 0 ? "idea-comment-branch nested" : "idea-comment-branch"
+          depth > 0 && depth <= MAX_VISUAL_DEPTH ? "idea-comment-branch nested" : "idea-comment-branch"
         }
       >
         <div className="idea-comment-shell">
@@ -265,9 +289,10 @@ export function IdeaThread({
                   <button
                     type="button"
                     className="idea-action-link"
+                    aria-expanded={isReplying}
+                    disabled={replySubmitting}
                     onClick={() => {
                       setReplyingTo(isReplying ? null : node.id);
-                      setReplyBody("");
                       setReplyError("");
                     }}
                   >
@@ -288,9 +313,12 @@ export function IdeaThread({
                       maxLength={3000}
                       rows={3}
                       placeholder={`Reply to ${node.actor.name}…`}
+                      disabled={replySubmitting}
+                      aria-label={"Reply to " + node.actor.name}
                       value={replyBody}
                       onChange={(e) => setReplyBody(e.target.value)}
                     />
+                    {replyStatus && <small role="status">{replyStatus}</small>}
                     {replyError && (
                       <p className="ideas-error" role="alert">
                         {replyError}
@@ -307,6 +335,7 @@ export function IdeaThread({
                       <button
                         type="button"
                         className="run"
+                        disabled={replySubmitting}
                         onClick={() => setReplyingTo(null)}
                       >
                         Cancel
@@ -433,10 +462,12 @@ export function IdeaThread({
             rows={3}
             aria-label="Write a comment"
             placeholder="Share a use case, design trade-off, edge case, or implementation idea…"
+            disabled={submitting}
             value={body}
             onChange={(e) => setBody(e.target.value)}
           />
 
+          {draftStatus && <small role="status">{draftStatus}</small>}
           <div className="ideas-comment-identity-row">
             <input
               type="text"

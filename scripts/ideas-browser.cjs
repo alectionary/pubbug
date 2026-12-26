@@ -57,6 +57,9 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
 
     await page.getByRole("button", { name: "Reply" }).first().click();
     await page.locator(".idea-reply-box textarea").fill("Yes, Canvas 2D pixel analysis runs locally in the browser.");
+    await page.locator(".idea-reply-box").getByRole("button",{name:"Cancel"}).click();
+    await page.getByRole("button", { name: "Reply" }).first().click();
+    await page.waitForFunction(()=>document.querySelector(".idea-reply-box textarea")?.value.includes("Canvas 2D"));
     await page.getByRole("button", { name: "Post reply" }).click();
     await page.getByText(/Canvas 2D pixel analysis/).waitFor();
 
