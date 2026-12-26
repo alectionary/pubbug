@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Shuffle, SlidersHorizontal } from "lucide-react";
+import { Calculator, Play, Shuffle, SlidersHorizontal, X } from "lucide-react";
 import {
   FINDING_TYPES,
   findingTypeMeta,
@@ -246,16 +246,22 @@ export function Evidence({item,math}:{item:Finding;math:boolean}) {
   if (!movie && !(item.proof && item.eligible)) return item.walkthrough
     ? <a className={s.jump} href={item.path+"#walkthrough"}>View walkthrough</a>
     : null;
-  return <details className={s.preview} onToggle={event=>setOpen(event.currentTarget.open)}>
-    <summary>{movie ? "Watch the comparison" : "Run the calculation"}</summary>
-    {open && (movie ? <figure data-wide={item.aspect==="1280 / 720"}>
+  const Icon = open ? X : movie ? Play : Calculator;
+  return <>
+    <button className={s.play} type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Icon aria-hidden="true" size={16}/>
+      {open ? (movie ? "Close video" : "Close calculation") : movie ? "Watch the comparison" : "Run the calculation"}
+    </button>
+    {open && <div className={s.preview}>
+    {movie ? <figure data-wide={item.aspect==="1280 / 720"}>
       <video style={{aspectRatio:item.aspect}} controls autoPlay muted playsInline preload="metadata" poster={movie+".jpg"} src={movie+".mp4"} aria-label={item.title}>
         <track kind="captions" src={movie+".vtt"} srcLang="en" label="English"/>
       </video>
       <figcaption>{item.caption}</figcaption>
-    </figure> : item.proof && <Calculation item={item} proof={item.proof}/>)}
+    </figure> : item.proof && <Calculation item={item} proof={item.proof}/>}
     <a href={item.path+(movie ? "#film" : item.target)}>{movie ? "Open the video in the full finding" : "See the full evidence"}</a>
-  </details>;
+    </div>}
+  </>;
 }
 
 function Calculation({item,proof}:{item:Finding;proof:NonNullable<Finding["proof"]>}) {

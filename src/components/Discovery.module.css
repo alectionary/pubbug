@@ -104,12 +104,10 @@
   font: 500 13px var(--sans);
 }
 .history button:hover {text-decoration: underline; text-underline-offset: 3px}
-.preview {font-size:14px;margin:0}
-.preview summary,.jump {display:inline-flex;align-items:center;min-height:44px;color:var(--accent);cursor:pointer;font-size:14px;font-weight:550}
-.preview summary::before {content:"";border:5px solid transparent;border-left:8px solid currentColor}
-.preview[open] summary::before {transform:rotate(90deg);margin-right:5px}
-.preview summary::-webkit-details-marker {display:none}
-.preview[open] {width:100%;padding:0 16px 16px;border-left:3px solid var(--accent);background:var(--surface)}
+.play, .jump {display:inline-flex; align-items:center; gap:6px; min-height:44px; color:var(--green-dark); font:550 14px/1.5 var(--sans); cursor:pointer}
+button.play {border:none; padding:0; background:none; box-shadow:none}
+.play:hover, .jump:hover {text-decoration:underline; text-underline-offset:3px}
+.preview {font-size:14px; margin:0; min-width:0; flex-basis:100%; padding:16px; border-left:3px solid var(--accent); background:var(--surface)}
 .preview figure {margin:0 0 16px;display:grid;grid-template-columns:minmax(0,320px) minmax(150px,1fr);align-items:center;gap:20px}
 .preview video {display:block;width:100%;aspect-ratio:4/5;border-radius:10px;background:var(--ink)}
 .preview figcaption {line-height:1.55;font-size:16px}

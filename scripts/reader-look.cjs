@@ -18,7 +18,7 @@ const assert = require("node:assert/strict");
         console.log(width, path, info);
         if (process.env.READER_CAPTURE && width !== 320) console.log("SHOT"+width+" "+path+" "+(await page.screenshot({type:"jpeg", quality:69})).toString("base64"));
         assert.ok(info.width <= width + 1, path);
-        if (path === "/cases" || path.endsWith("#review") || path.endsWith("PB-001")) assert.equal(info.details,0);
+        if (path === "/" || path === "/cases" || path.endsWith("#review") || path.endsWith("PB-001")) assert.equal(info.details,0);
         if (path.startsWith("/cases/")) assert.equal(info.panes.length,1);
       }
       await page.close();

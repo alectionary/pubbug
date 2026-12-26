@@ -21,7 +21,7 @@ export default async function Desk(){
   }).toSorted((a,b)=>Number(!!b.c.challenges)-Number(!!a.c.challenges) || b.latest-a.latest || (b.c.publishedAt || "").localeCompare(a.c.publishedAt || ""));
   return <div className={styles.page}>
     <h1>Open investigations</h1>
-    <p className="page-lead">Choose a question. Check the paper first, then compare your answer with other readers’ findings.</p>
+    <p className="page-lead">Check the source first. Then compare your answer with what other readers found.</p>
     <div className="actions"><a href="/">Find a paper</a><a href="/outcomes">What changed</a><a href="/missions">Blind reviews</a><a href="/?following=1">Following</a></div>
     <article className="card">
       <small>18 December 2026 · Blacklight</small>
@@ -39,7 +39,7 @@ export default async function Desk(){
       <p><a href={c.source}>Open the source</a> · {c.location}</p>
       {c.response && <p>{c.response}</p>}
       {responses.map(r=><p key={r.number}><a href={"/records/"+r.number}>Author reply (self-declared)</a></p>)}
-      <details><summary>Check this finding</summary><div className="actions"><a href={c.canonicalPath+"#repeat"}>Repeat the check</a><a href={c.canonicalPath+"#investigation"}>Compare explanations</a><a href={c.canonicalPath+"#verify"}>Challenge or verify</a><WatchButton title={c.paperTitle} doi={c.doi}/></div></details>
+      <div className="actions"><a href={c.canonicalPath+"#investigation"}>Compare explanations</a><a href={c.canonicalPath+"#verify"}>Challenge or verify</a><WatchButton title={c.paperTitle} doi={c.doi}/></div>
     </article>)}
     <a href="/cases">Browse every case</a>
   </div>;
