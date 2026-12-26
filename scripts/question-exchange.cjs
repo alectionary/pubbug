@@ -28,7 +28,7 @@ module.exports = async function exchange(page, base, root, post, width) {
         return { top, bottom, height };
       }));
     assert.ok(actions.length >= 2);
-    assert.ok(actions.every((link,i) => link.height >= 44 && (!i || link.top >= actions[i-1].bottom)));
+    assert.ok(actions.every((row,i) => row.height >= 44 && (!i || row.top >= actions[i-1].bottom)));
     const header = reader.locator("[data-reader]");
     assert.equal(await header.getByText(root,{exact:true}).count(),1);
     await header.getByRole("button",{name:"Follow replies",exact:true}).click();
