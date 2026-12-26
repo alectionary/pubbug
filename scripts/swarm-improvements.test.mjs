@@ -162,5 +162,6 @@ test("buildFindingObservations preserves later note text, locations, and calcula
   const handwashing = obs.find((item) => item.doi === "10.3389/fpubh.2026.1958243");
   assert.ok(handwashing, "expected 10.3389/fpubh.2026.1958243 observation");
   assert.match(handwashing.searchText.toLowerCase(), /unemployed/);
-  assert.match(handwashing.searchText.toLowerCase(), /table 1/);
+  assert.match(handwashing.searchText.toLowerCase(), /table 5/);
+  assert.match(handwashing.searchText, /163 × 74/);
 });
