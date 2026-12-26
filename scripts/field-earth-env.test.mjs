@@ -460,3 +460,48 @@ test("runDeterministicAudit wires scanFieldEarthEnv cleanly and preserves /audit
   assert.ok(report.advancedChecks.some((f) => f.detector === "earth_hydro_nse_rsr"));
 });
 
+test("scanFieldEarthEnv (Global Moran's I): catches inconsistent z-scores in vertical and tabular ArcGIS Pro output while sparing rounded and permutation outputs", () => {
+  const arcgisPanels = [
+    "Table 1. Global Moran's I (spatial autocorrelation) results for PM2.5/10.",
+    "PM2.5 Mean\tPM10 Mean",
+    "Morans\t-0.31\tMorans\t-0.3",
+    "Index\tIndex",
+    "Expected\t-0.07\tExpected\t-0.07",
+    "Index\tIndex",
+    "Variance\t0.03\tVariance\t0.03",
+    "z-score\t-1.32\tz-score\t-0.72",
+    "p-value\t0.19\tp-value\t0.47",
+    "PM2.5 Max\tPM10 Max",
+    "Morans\t-0.01\tMorans\t0.04",
+    "Index\tIndex",
+    "Expected\t-0.07\tExpected\t-0.07",
+    "Index\tIndex",
+    "Variance\t0.03\tVariance\t0.02",
+    "z-score\t0.33\tz-score\t0.86",
+    "p-value\t0.74\tp-value\t0.39",
+  ].join("\n");
+  const panelHits = scanFieldEarthEnv(arcgisPanels);
+  assert.equal(panelHits.length, 1, `Expected exactly 1 Moran's I finding, got ${JSON.stringify(panelHits)}`);
+  assert.equal(panelHits[0].detector, "earth_soil_lulc_balance");
+  assert.match(panelHits[0].label, /PM10 Mean/);
+
+  const tabularMoran = [
+    "Global Moran's I summary across subbasins",
+    "Variable\tMoran's I\tExpected Index\tVariance\tz-score\tp-value",
+    "Clean_A\t0.42\t-0.02\t0.01\t4.40\t0.0001",
+    "ZeroVar_B\t0.25\t-0.01\t0.00\t8.50\t0.0001",
+    "Broken_C\t0.42\t-0.02\t0.01\t1.10\t0.271",
+  ].join("\n");
+  const tabHits = scanFieldEarthEnv(tabularMoran);
+  assert.equal(tabHits.length, 1, `Expected 1 tabular Moran finding, got ${JSON.stringify(tabHits)}`);
+  assert.match(tabHits[0].label, /Broken_C/);
+
+  const permMoran = [
+    "Global Moran's I with 999 Monte Carlo permutation pseudo-p values",
+    "Variable\tMoran's I\tExpected Index\tVariance\tz-score\tp-value",
+    "Perm_D\t0.42\t-0.02\t0.01\t1.10\t0.271",
+  ].join("\n");
+  assert.equal(scanFieldEarthEnv(permMoran).length, 0);
+});
+
+
