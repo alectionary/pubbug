@@ -60,3 +60,35 @@ test("statcheck matches APA leading-dot decimals for t, F, chi2, z, and non-APA 
   assert.equal(nonApaChi.checked, 1);
   assert.equal(nonApaChi.findings.length, 1);
 });
+
+test("statcheck matches APA nested-parenthesis square-bracket df syntax (F[df1, df2], t[df], r[df], chi2[df])", () => {
+  // Lee (2021) p. 58: CRITICAL decision error inside outer parentheses
+  const critF = runStatCheckSummary("(R² = .007, F[1, 1189] = 0.851, p < .001)");
+  assert.equal(critF.checked, 1);
+  assert.equal(critF.findings.length, 1);
+  assert.equal(critF.findings[0]?.severity, "CRITICAL");
+  assert.equal(critF.findings[0]?.isDecisionError, true);
+
+  // Lee (2021) p. 55 & p. 62: HIGH p-value errors + consistent square-bracket F
+  const highF = runStatCheckSummary(
+    "(R² = .016, F[5, 1185] = 3.76, p < .001). (R² = .006, F[1, 1189] = 6.955, p < .001). (R² = .0007, F[1, 1189] = .851, p = .357).",
+  );
+  assert.equal(highF.checked, 3);
+  assert.equal(highF.consistent, 1);
+  assert.equal(highF.findings.length, 2);
+  assert.ok(highF.findings.every((f) => f.severity === "HIGH"));
+
+  // Square-bracket t, r, chi2
+  const bracketT = runStatCheckSummary("(t[48] = 0.50, p < .01)");
+  assert.equal(bracketT.checked, 1);
+  assert.equal(bracketT.findings.length, 1);
+  assert.equal(bracketT.findings[0]?.severity, "CRITICAL");
+
+  const bracketR = runStatCheckSummary("(r[50] = .05, p < .01)");
+  assert.equal(bracketR.checked, 1);
+  assert.equal(bracketR.findings.length, 1);
+
+  const bracketChi = runStatCheckSummary("(χ²[2] = 0.40, p < .01)");
+  assert.equal(bracketChi.checked, 1);
+  assert.equal(bracketChi.findings.length, 1);
+});
