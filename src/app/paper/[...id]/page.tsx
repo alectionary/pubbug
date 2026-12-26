@@ -546,7 +546,7 @@ function PaperCase({
   reply,
   review,
 }: {
-  review: string;
+  review: ReturnType<typeof reviewStanding>;
   c: UnifiedCase;
   live: boolean;
   reply: boolean;
@@ -556,13 +556,11 @@ function PaperCase({
   return (
     <article id={c.caseId} className={styles.case}>
       <div className={styles.byline}>
-        <b className={statusPillClass(c.status)}>
-          {!live && c.status === "open"
-            ? "Review unavailable"
-            : journalLabel(c) || STATUS_LABELS[c.status]}
-        </b>
+        {(c.status !== "open" || journalLabel(c)) && (
+          <b className={statusPillClass(c.status)}>{journalLabel(c) || STATUS_LABELS[c.status]}</b>
+        )}
         <span>{c.location}</span>
-        <span>{review}</span>
+        <span>{!live ? "Review unavailable" : c.status === "open" && !review?.human && !review?.agentReports ? "Awaiting human review" : reviewSummary(review)}</span>
       </div>
       {revisionLabel(c) && (
         <a href={c.canonicalPath + "#revision"}>
@@ -701,16 +699,7 @@ function ObservationList({ paper }: { paper: ObservedPaper }) {
       </div>
     </article>
   ));
-  if (entries.length <= 3) return entries;
-  return (
-    <>
-      {entries.slice(0, 2)}
-      <details>
-        <summary>Show {entries.length - 2} more observations</summary>
-        {entries.slice(2)}
-      </details>
-    </>
-  );
+  return entries;
 }
 
 export default async function Page({ params }: Props) {
@@ -1051,98 +1040,7 @@ export default async function Page({ params }: Props) {
           <a href={sourceUrl} target="_blank" rel="noreferrer">
             Read original <ExternalLink size={13} aria-hidden="true" />
           </a>
-          <details>
-            <summary>Authors and paper IDs</summary>
-            {graphContext && graphContext.authorships.length > 0 ? (
-              <p>
-                {graphContext.authorships.map((a, idx) => (
-                  <span
-                    key={`${a.researcher.id}-${a.position}-${a.researcher.name}`}
-                  >
-                    {idx > 0 && ", "}
-                    <a
-                      href={
-                        "/patterns?tab=researcher&researcher=" +
-                        encodeURIComponent(
-                          a.researcher.orcid || a.researcher.id,
-                        )
-                      }
-                    >
-                      {a.researcher.name}
-                    </a>
-                    {a.researcher.orcid && (
-                      <>
-                        {" "}
-                        <a
-                          href={"https://orcid.org/" + a.researcher.orcid}
-                          target="_blank"
-                          rel="noreferrer"
-                          title={"ORCID " + a.researcher.orcid}
-                        >
-                          (ORCID)
-                        </a>
-                      </>
-                    )}
-                  </span>
-                ))}
-              </p>
-            ) : (
-              meta &&
-              meta.authors.length > 0 && <p>{meta.authors.join(", ")}</p>
-            )}
-            {graphContext && graphContext.funders.length > 0 && (
-              <p>
-                <strong>Funders:</strong>{" "}
-                {graphContext.funders.map(({ funder, awardIds }, idx) => (
-                  <span key={funder.id}>
-                    {idx > 0 && " · "}
-                    <a
-                      href={
-                        "/patterns?tab=funders&funder=" +
-                        encodeURIComponent(funder.id)
-                      }
-                    >
-                      {funder.name}
-                    </a>
-                    {awardIds.length > 0 &&
-                      ` (${awardIds.slice(0, 3).join(", ")})`}
-                  </span>
-                ))}
-              </p>
-            )}
-            {graphContext && graphContext.institutions.length > 0 && (
-              <p>
-                <strong>Institutions:</strong>{" "}
-                {graphContext.institutions
-                  .slice(0, 6)
-                  .map((inst) => inst.name)
-                  .join(" · ")}
-                {graphContext.institutions.length > 6 &&
-                  ` (+${graphContext.institutions.length - 6} more)`}
-              </p>
-            )}
-            <div className="id-strip">
-              <code>{canonicalDoi}</code>
-              {pmid && (
-                <a
-                  href={"https://pubmed.ncbi.nlm.nih.gov/" + pmid + "/"}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  PMID:{pmid} ↗
-                </a>
-              )}
-              {pmcid && (
-                <a
-                  href={"https://pmc.ncbi.nlm.nih.gov/articles/" + pmcid + "/"}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {pmcid} ↗
-                </a>
-              )}
-            </div>
-          </details>
+          <a href="#authors">Authors and paper IDs</a>
           <a
             href={pubpeerUrl}
             target="_blank"
@@ -1219,6 +1117,7 @@ export default async function Page({ params }: Props) {
             <a className="cta" href={"/validate?q=" + query}>
               Check this paper
             </a>
+            <a href="#paper-tools">More ways to check</a>
             <div
               style={{
                 display: "flex",
@@ -1241,17 +1140,6 @@ export default async function Page({ params }: Props) {
               </a>
             </div>
           </div>
-          <details>
-            <summary>More ways to check</summary>
-            <div className={styles.railLinks}>
-              <a href={"/contribute?doi=" + query}>Report a calculation</a>
-              <a href={"/studio?q=" + query}>Investigate with AI</a>
-              <a href={"/lab?q=" + query}>Inspect figures and data</a>
-              <a href={"/screen?source=" + query}>Check references</a>
-              <a href={"/audit?q=" + query}>Quick statistical scan</a>
-              <Copy label="Copy paper link" value={canonicalUrl} />
-            </div>
-          </details>
         </aside>
         <div className={styles.content}>
           {meta?.isRetracted && (
@@ -1326,7 +1214,7 @@ export default async function Page({ params }: Props) {
               )}
               {casesForPaper.map((c) => (
                 <PaperCase
-                  review={reviewSummary(reviewStanding(c, data))}
+                  review={reviewStanding(c, data)}
                   key={c.caseId}
                   c={c}
                   live={Boolean(data)}
@@ -1398,6 +1286,96 @@ export default async function Page({ params }: Props) {
           )}
           <section id="sources">
             <h2 className={styles.sectionTitle}>Sources and citation</h2>
+            <h3 id="authors">Authors and paper IDs</h3>
+            {graphContext && graphContext.authorships.length > 0 ? (
+              <p>
+                {graphContext.authorships.map((a, idx) => (
+                  <span
+                    key={`${a.researcher.id}-${a.position}-${a.researcher.name}`}
+                  >
+                    {idx > 0 && ", "}
+                    <a
+                      href={
+                        "/patterns?tab=researcher&researcher=" +
+                        encodeURIComponent(
+                          a.researcher.orcid || a.researcher.id,
+                        )
+                      }
+                    >
+                      {a.researcher.name}
+                    </a>
+                    {a.researcher.orcid && (
+                      <>
+                        {" "}
+                        <a
+                          href={"https://orcid.org/" + a.researcher.orcid}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={"ORCID " + a.researcher.orcid}
+                        >
+                          (ORCID)
+                        </a>
+                      </>
+                    )}
+                  </span>
+                ))}
+              </p>
+            ) : (
+              meta &&
+              meta.authors.length > 0 && <p>{meta.authors.join(", ")}</p>
+            )}
+            {graphContext && graphContext.funders.length > 0 && (
+              <p>
+                <strong>Funders</strong>{" "}
+                {graphContext.funders.map(({ funder, awardIds }, idx) => (
+                  <span key={funder.id}>
+                    {idx > 0 && " · "}
+                    <a
+                      href={
+                        "/patterns?tab=funders&funder=" +
+                        encodeURIComponent(funder.id)
+                      }
+                    >
+                      {funder.name}
+                    </a>
+                    {awardIds.length > 0 &&
+                      ` (${awardIds.slice(0, 3).join(", ")})`}
+                  </span>
+                ))}
+              </p>
+            )}
+            {graphContext && graphContext.institutions.length > 0 && (
+              <p>
+                <strong>Institutions</strong>{" "}
+                {graphContext.institutions
+                  .slice(0, 6)
+                  .map((inst) => inst.name)
+                  .join(" · ")}
+                {graphContext.institutions.length > 6 &&
+                  ` (+${graphContext.institutions.length - 6} more)`}
+              </p>
+            )}
+            <div className="id-strip">
+              <code>{canonicalDoi}</code>
+              {pmid && (
+                <a
+                  href={"https://pubmed.ncbi.nlm.nih.gov/" + pmid + "/"}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  PMID:{pmid} ↗
+                </a>
+              )}
+              {pmcid && (
+                <a
+                  href={"https://pmc.ncbi.nlm.nih.gov/articles/" + pmcid + "/"}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {pmcid} ↗
+                </a>
+              )}
+            </div>
       {preserved && (
         <p>
           <a href={preserved.url}>
@@ -1544,30 +1522,23 @@ export default async function Page({ params }: Props) {
                 </div>
               )}
 
-            {meta?.abstract && (
-              <details>
-                <summary>Paper abstract</summary>
-                <p className="abstract-box">{meta.abstract}</p>
-              </details>
-            )}
-
-            <details>
-              <summary>Embed status badge &amp; screen references</summary>
+            {meta?.abstract && <>
+              <h3>Abstract</h3>
+              <p className="abstract-box">{meta.abstract}</p>
+            </>}
+            <h3 id="paper-tools">Check or share this paper</h3>
+            <div className={styles.paperTools}>
+              <a href={"/contribute?doi=" + query}>Report a calculation</a>
+              <a href={"/studio?q=" + query}>Investigate with AI</a>
+              <a href={"/lab?q=" + query}>Inspect figures and data</a>
+              <a href={"/screen?source=" + query}>Check references</a>
+              <a href={"/audit?q=" + query}>Quick statistical scan</a>
+              <Copy label="Copy paper link" value={canonicalUrl} />
               <div className="badge-preview">
-                <img
-                  src={"/api/badge?doi=" + encodeURIComponent(canonicalDoi)}
-                  alt="PubBug badge"
-                />
+                <img src={"/api/badge?doi=" + encodeURIComponent(canonicalDoi)} alt="PubBug badge" loading="lazy" />
                 <Copy label="Copy Markdown badge" value={badgeMarkdown} />
-                <a
-                  className="run"
-                  href={"/screen?source=" + encodeURIComponent(canonicalDoi)}
-                >
-                  Screen this paper's references
-                </a>
               </div>
-              <pre>{badgeMarkdown}</pre>
-            </details>
+            </div>
           </section>
           {relatedPapers.length > 0 && (
             <section id="related" className={styles.related}>
