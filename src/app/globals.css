@@ -9331,7 +9331,7 @@ button.idea-tag.active {
 .overlay-file-input {position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 @media (max-width:760px) {
   .nav-finder {padding:6px}
-  .nav-shortcuts a:last-child {grid-column:1/-1}
+  .nav-shortcuts a:last-child:nth-child(odd) {grid-column:1/-1}
   .footer-col a {min-height:36px}
   .footer-col {gap:3px}
 }

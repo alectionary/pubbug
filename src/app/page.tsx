@@ -12,10 +12,10 @@ import { buildMetadata } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
-  title: "PubBug · Does the result hold up?",
+  title: "PubBug · What do you make of this paper?",
   absoluteTitle: true,
   description:
-    "Check your draft privately before you publish. Look up a paper by title or DOI to see what readers checked and whether the journal published a correction.",
+    "Discuss a research paper by title or DOI. Ask about a figure, compare calculations and follow author replies and journal corrections.",
   path: "/",
 });
 

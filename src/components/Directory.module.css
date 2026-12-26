@@ -186,7 +186,7 @@
 .worksheet {display:inline-flex;align-items:center;min-height:44px;font:550 14px var(--sans);color:var(--green-dark);text-underline-offset:4px}
 
 .finder h2 {font-size:clamp(29px,3vw,36px)}
-.tools > button:first-child {color:var(--green-dark);font-weight:650}
+.tools > a.talk, .tools > button:first-child {color:var(--green-dark);font-weight:650}
 
 .scanStrip {
   margin: 4px auto 26px;

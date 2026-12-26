@@ -42,6 +42,7 @@ import { Follow, ShareFinding } from "@/components/Investigation";
 import { subscription } from "@/lib/domain/investigations";
 import { JsonLd } from "@/components/JsonLd";
 import { NumericCheck } from "@/components/NumericCheck";
+import { replyCheckFor } from "@/lib/domain/reply-check";
 import { PaperThread } from "@/components/PaperThread";
 import { ReaderVote } from "@/components/ReaderVote";
 import { Replay } from "@/components/Replay";
@@ -276,6 +277,7 @@ export default async function Page({ params }: Props) {
   const credit = creditedChallenge(c, participation?.assessments ?? []);
   const comments = participation?.comments;
   const responses = participation?.reviews;
+  const check = replyCheckFor(c);
 
   const trace = traceFor(c);
   const recheck = workbookRecheck(c);
@@ -482,9 +484,7 @@ export default async function Page({ params }: Props) {
             <a href="#verify">Review</a>
             <a href="#discussion">
               Discussion
-              {comments && (comments.length || responses?.length)
-                ? " (" + (comments.length + (responses?.length ?? 0)) + ")"
-                : ""}
+              {comments?.length ? " (" + comments.length + ")" : ""}
             </a>
           </nav>
           <div className="case-heading">
@@ -588,7 +588,9 @@ export default async function Page({ params }: Props) {
               </aside>
             )}
             <div className="story-actions">
-              <a className="cta" href="#verify">
+              {comments && <a className="cta" href="#compose-comment">Ask about this result</a>}
+              {comments && check && <a href="#try-check">Try a check with a colleague</a>}
+              <a className="run" href="#verify">
                 Write a review
               </a>
               {(trace || c.proof) && (
@@ -1093,6 +1095,7 @@ export default async function Page({ params }: Props) {
                 introduction={debate && <Dispute debate={debate} reviews={responses ?? []} />}
                 {...(c.origin === "community" ? { recordNumber: Number(c.slug.slice(2)) } : { scope })}
                 doi={c.doi}
+                check={check}
                 initialComments={comments}
                 startAt={c.location}
                 category={commentKindFor(c.group)}

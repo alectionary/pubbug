@@ -1,6 +1,7 @@
 import { unifiedCases } from "@/lib/ledger";
 import { community } from "@/lib/store";
 import { methods, normalizeIdentifier } from "@/lib/proof";
+import { conversationKind } from "@/lib/domain/conversations";
 import { commentKinds } from "@/lib/community";
 import bundled from "../../../../extension/index.json";
 
@@ -52,7 +53,9 @@ export async function GET() {
       revision: meta?.revision || String(publishedAt || created),
     };
   });
-  const commentRows = comments.map(({ number, created, publishedAt, status, comment }) => {
+  const commentRows = comments.map((entry) => {
+    const { number, created, publishedAt, status, comment } = entry;
+    const reader = conversationKind(entry) === "reader";
     const key = normalizeIdentifier(comment.doi).toLowerCase();
     const matched = bundled.find((r) => r.keys.includes(key));
     const keys = new Set<string>(matched?.keys || [key]);
@@ -63,7 +66,9 @@ export async function GET() {
       doi: comment.doi,
       paperTitle: comment.meta?.paperTitle,
       keys: [...keys],
-      title:
+      reader,
+      replyTo: comment.replyTo,
+      title: reader ? comment.body.replace(/\s+/g, " ").trim().slice(0, 160) :
         (commentKinds[comment.kind] || "Comment") + " · " + comment.location,
       corrected: false,
       kind: "comment",

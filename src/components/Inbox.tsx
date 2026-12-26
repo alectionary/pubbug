@@ -2,6 +2,7 @@
 import { count as track } from "@/lib/participation";
 import { fetchAccountSnapshot, fetchCommunity, hasSessionHint, type AccountMe } from "@/lib/client-cache";
 import type { Entry } from "@/lib/community";
+import { questionActivity, questionInbox, questionWatchKey, readQuestionWatches } from "@/lib/domain/question-watch";
 import { readWatch, watchKey as referenceWatchKey } from "@/lib/domain/reference-watch";
 import { useEffect, useState } from "react";
 import { mergeWatches, readWatches, watchKey } from "@/lib/watchlist";
@@ -63,6 +64,7 @@ function countModerationTransitions(handle: string, entries: Entry[]): number {
 export function Inbox() {
   const [accountUnread, setAccountUnread] = useState<number | null>(null);
   const [screenedUnread, setScreenedUnread] = useState(0);
+  const [questionAlert, setQuestionAlert] = useState("");
   const [followingUnread, setFollowingUnread] = useState(0);
 
   useEffect(() => {
@@ -88,6 +90,7 @@ export function Inbox() {
   useEffect(() => {
     if (location.pathname === "/notebook") return;
     let active = true;
+    let generation = 0;
 
     const isOnFollowing = () =>
       location.pathname === "/" &&
@@ -99,6 +102,8 @@ export function Inbox() {
     };
 
     async function load() {
+      const request = ++generation;
+      const questions = readQuestionWatches() ?? [];
       syncFollowing();
       const localWatchlist = readWatches();
       let savedRefs: ReturnType<typeof readWatch> = null;
@@ -115,9 +120,11 @@ export function Inbox() {
           }
         }
       }
-      const hasAnyWatch = Boolean(me.handle || localWatchlist.length);
+      if (!active || request !== generation) return;
+      const hasAnyWatch = Boolean(me.handle || localWatchlist.length || questions.length);
       if (!hasAnyWatch && !savedRefs) {
         if (active) {
+          setQuestionAlert("");
           setAccountUnread(0);
           setScreenedUnread(0);
         }
@@ -128,9 +135,19 @@ export function Inbox() {
       const mine = new Set(me.entries.map((e) => e.number));
       const modUnread = me.handle ? countModerationTransitions(me.handle, me.entries) : 0;
       const data = await fetchCommunity();
-      if (!data || !active) return;
+      if (!active || request !== generation) return;
+      if (!data || !Array.isArray(data.comments)) {
+        setQuestionAlert(questions.length ? "Couldn’t check followed questions. Try again" : "");
+        return;
+      }
+      const { updates } = questionActivity(questions, data.comments, Date.now());
+      const { keys: questionKeys, summary } = questionInbox(updates);
+      setQuestionAlert(summary ? summary + " in discussions you follow" : "");
       const key = me.handle ? "pubbug_seen_" + me.handle : "pubbug_seen:browser";
-      const seen = Number(localStorage.getItem(key) || 0);
+      let seen = 0;
+      try {
+        seen = Number(localStorage.getItem(key) || 0);
+      } catch {}
       const events = [
         ...data.comments.filter(
           (e) => e.comment.replyTo && mine.has(e.comment.replyTo),
@@ -162,7 +179,9 @@ export function Inbox() {
       for (const r of curatedHits) {
         accountItems.set("c:" + r.id, r.date);
       }
-      const unreadAccountEvents = [...accountItems.values()].filter((d) => d > seen).length;
+      const unreadAccountEvents = [...accountItems].filter(([id, date]) =>
+        date > seen && !questionKeys.has(id),
+      ).length;
       const nextAccountUnread =
         location.pathname === "/me" ? 0 : unread + unreadAccountEvents + modUnread;
       let nextScreenedUnread = 0;
@@ -178,7 +197,7 @@ export function Inbox() {
             r.date > seen
           ) {
             const itemKey = "u:" + r.number;
-            if (!accountItems.has(itemKey) || location.pathname === "/me") {
+            if (!questionKeys.has(itemKey) && (!accountItems.has(itemKey) || location.pathname === "/me")) {
               refSeen.add(itemKey);
             }
           }
@@ -202,7 +221,14 @@ export function Inbox() {
       void load().catch(() => {});
     };
 
+    const onReturn = () => {
+      if (!document.hidden && readQuestionWatches()?.length) onChange();
+    };
     void load().catch(() => {});
+    window.addEventListener(questionWatchKey, onChange);
+    window.addEventListener("focus", onReturn);
+    window.addEventListener("pageshow", onReturn);
+    document.addEventListener("visibilitychange", onReturn);
     window.addEventListener("pubbug_seen_updated", onChange);
     window.addEventListener(watchKey, onChange);
     window.addEventListener("pubbug-session-change", onChange);
@@ -210,6 +236,10 @@ export function Inbox() {
     window.addEventListener("storage", onChange);
     return () => {
       active = false;
+      window.removeEventListener(questionWatchKey, onChange);
+      window.removeEventListener("focus", onReturn);
+      window.removeEventListener("pageshow", onReturn);
+      document.removeEventListener("visibilitychange", onReturn);
       window.removeEventListener("pubbug_seen_updated", onChange);
       window.removeEventListener(watchKey, onChange);
       window.removeEventListener("pubbug-session-change", onChange);
@@ -218,10 +248,24 @@ export function Inbox() {
     };
   }, []);
 
+  const showQuestions = Boolean(questionAlert) && location.pathname !== "/me";
+  return <>
+    {showQuestions && <a className="inbox-alert" href="/me#questions">{questionAlert}</a>}
+    <OtherUpdates accountUnread={accountUnread} screenedUnread={screenedUnread} followingUnread={followingUnread}
+      hasQuestions={showQuestions} />
+  </>;
+}
+
+function OtherUpdates({ accountUnread, screenedUnread, followingUnread, hasQuestions }: {
+  accountUnread: number | null;
+  screenedUnread: number;
+  followingUnread: number;
+  hasQuestions: boolean;
+}) {
   const mineCount = accountUnread ?? 0;
   const total = mineCount + screenedUnread + followingUnread;
   if (accountUnread === null && screenedUnread === 0 && followingUnread === 0) return null;
-  if (!total) return <output hidden aria-label="Unread updates">0</output>;
+  if (!total) return hasQuestions ? null : <output hidden aria-label="Unread updates">0</output>;
   if (mineCount > 0 && followingUnread > 0) {
     return (
       <a className="inbox-alert" href="/me">

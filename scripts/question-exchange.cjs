@@ -1,0 +1,48 @@
+const assert = require("node:assert/strict");
+
+module.exports = async function exchange(page, base, root, post, width) {
+  assert.equal(base, "http://127.0.0.1:3973");
+  assert.equal(process.env.PUBBUG_STORE_KEY, "isolated-test");
+  const reader = await page.context().browser().newPage({viewport: page.viewportSize()});
+  try {
+    await reader.setExtraHTTPHeaders({"x-real-ip":"192.0.2."+(width === 390 ? 94 : 95)});
+    await post.getByRole("button",{name:"Follow replies",exact:true}).click();
+    await post.getByRole("button",{name:"Following replies",exact:true}).waitFor();
+    await post.getByRole("button",{name:"Share with a colleague"}).click();
+    const message = await post.getByLabel("Invitation message").inputValue();
+    const url = new URL(message.split("\n").at(-1));
+    assert.equal(url.origin,"https://pubbug.org");
+    assert.match(url.pathname,/^\/records\/\d+$/);
+    await reader.goto(base+"/discussions?view=unanswered");
+    const link = reader.locator("article h2 a").filter({hasText:root});
+    await link.waitFor();
+    assert.equal(await link.getAttribute("href"),url.pathname);
+    assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
+    await reader.goto(base+url.pathname+url.search,{waitUntil:"networkidle"});
+    assert.equal(await reader.locator("h1").first().innerText(),root);
+    await reader.getByRole("link",{name:"Reply to this post"}).click();
+    const composer = reader.locator("#compose-comment");
+    const reply = "Table 5 gives the total for all rows, including the final group. " + width;
+    await composer.getByLabel("Add a comment").fill(reply);
+    await composer.getByLabel("PubBug name").fill("second-reader-"+width);
+    await composer.getByLabel("Password",{exact:true}).fill("only-for-isolated-test");
+    await composer.getByRole("button",{name:"Create account"}).click();
+    await composer.getByRole("button",{name:"Post reply",exact:true}).click();
+    await reader.locator("#discussion article").getByText(reply,{exact:true}).waitFor();
+    await reader.goto(base+"/discussions?view=active");
+    await reader.locator("article").filter({hasText:root}).getByText(reply,{exact:true}).waitFor();
+    await reader.goto(base+"/discussions?view=unanswered");
+    assert.equal(await link.count(),0);
+    await page.bringToFront();
+    await page.goto(base+"/me#questions");
+    const questions = page.locator("#questions");
+    await questions.getByText(reply,{exact:true}).waitFor().catch(async error=>{
+      console.error("Followed questions",await questions.innerText(),await page.evaluate(()=>document.visibilityState));
+      throw error;
+    });
+    await page.locator("#questions").getByText("New reply",{exact:true}).first().waitFor();
+    console.log(width,"public question, distinct reader reply, discussion filters and local alert passed");
+  } finally {
+    await reader.close();
+  }
+};

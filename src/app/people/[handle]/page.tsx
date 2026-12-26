@@ -1,176 +1,140 @@
-import { ReadingList } from "@/components/ReadingList";
-import { creditedChallenge } from "@/lib/domain/disputes";
-import { caseParticipation } from "@/lib/review-scope";
-import { caseReading } from "@/lib/domain/case-reading";
-import { unifiedCases } from "@/lib/ledger";
 import { cache } from "react";
-import { link, paperLink, commentKinds } from "@/lib/community";
-import { community } from "@/lib/store";
-import { findCase } from "@/lib/registry";
-import { methods } from "@/lib/proof";
 import { notFound } from "next/navigation";
+import { Download } from "lucide-react";
+import { Authorship } from "@/components/Authorship";
 import { JsonLd } from "@/components/JsonLd";
+import { ReadingList } from "@/components/ReadingList";
+import { community } from "@/lib/store";
+import { breadcrumbJsonLd, buildMetadata, profilePageJsonLd } from "@/lib/seo";
 import {
-  breadcrumbJsonLd,
-  buildMetadata,
-  profilePageJsonLd,
-} from "@/lib/seo";
+  contributionFilters,
+  contributorIndex,
+  creditLine,
+  filterWork,
+  matchesRole,
+  type ContributionQuery,
+  type Role,
+} from "@/lib/domain/contributor-record";
+import { Filters } from "../../contributors/Filters";
+import s from "../../contributors/contributors.module.css";
 
 export const dynamic = "force-dynamic";
 
-const loadCommunity = cache(() => community().catch(() => null));
+const loadProfile = cache(async (handle: string) => {
+  const data = await community().catch(() => null);
+  if (!data) return null;
+  return contributorIndex(data).find(person => person.handle === handle.toLowerCase());
+});
 
-function hrefFor(id: string, doi?: string, issue?: number) {
-  if (id.startsWith("D-") && doi) {
-    return paperLink(doi) + (issue ? "#comment-" + issue : "");
-  }
-  return link(id);
-}
+type Params = { params: Promise<{ handle: string }> };
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ handle: string }>;
-}) {
+export async function generateMetadata({ params }: Params) {
   const { handle } = await params;
-  const clean = handle.toLowerCase();
-  const data = await loadCommunity();
-  const automatic =
-    data?.comments.filter(
-      (e) => e.handle === clean && e.reviewLabel === "AI reviewed",
-    ) ?? [];
-  const p =
-    data?.people.find((u) => u.handle === clean) ??
-    (automatic.length ? { handle: clean, work: [] } : null);
-  const total = (p?.work.length ?? 0) + automatic.length;
+  const person = await loadProfile(handle);
+  const name = person?.handle ?? handle.toLowerCase();
   return buildMetadata({
-    title: `@${p?.handle ?? clean} · Contributor Profile`,
-    description: total
-      ? `Published post-publication peer reviews, reproducible calculations, and verifications by @${p?.handle ?? clean} (${total} contribution${total === 1 ? "" : "s"}) on PubBug.`
-      : `Contributor profile for @${clean} on PubBug.`,
-    path: "/people/" + (p?.handle ?? clean),
+    title: "@" + name + " · Contributor profile",
+    description: person
+      ? person.account + " · Explore public contributions by @" + name + " on PubBug, with direct links to the papers and evidence."
+      : "Contributor profile for @" + name + " on PubBug.",
+    path: "/people/" + encodeURIComponent(name),
     ogType: "profile",
-    ...(!p ? { robots: { index: false, follow: true } } : {}),
+    ...(!person ? { robots: { index: false, follow: true } } : {}),
   });
 }
 
-export default async function Page({
-  params,
-}: {
-  params: Promise<{ handle: string }>;
-}) {
+const highlights: [Role, string, string][] = [
+  ["explanation", "explanation", "explanations"],
+  ["source", "post with a source", "posts with sources"],
+  ["reply", "reply", "replies"],
+  ["challenge", "challenge", "challenges"],
+  ["reproduction", "reproduction report", "reproduction reports"],
+  ["report", "finding", "findings"],
+];
+
+export default async function Page({ params, searchParams }: Params & { searchParams: Promise<ContributionQuery> }) {
   const { handle } = await params;
-  const data = await loadCommunity();
-  if (!data) {
-    return (
-      <div className="narrow">
-        <h1>@{handle}</h1>
-        <p>Community profiles are temporarily unavailable. Try again shortly.</p>
-      </div>
-    );
-  }
-  const automatic=data.comments.filter(e=>e.handle===handle.toLowerCase() && e.reviewLabel==="AI reviewed");
-  const p = data.people.find((u) => u.handle === handle.toLowerCase()) ?? (automatic.length?{handle:handle.toLowerCase(),work:[]}:null);
-  if (!p) notFound();
-  const cases = unifiedCases(data);
-  const used = cases.flatMap(c=>{
-    if (!c.answer) return [];
-    const challenge = creditedChallenge(c,caseParticipation(c,data).assessments);
-    return challenge && !challenge.anonymous && challenge.handle === p.handle ? [{c,challenge}] : [];
+  const person = await loadProfile(handle);
+  if (person === null) return <div className="narrow"><p role="status">Community profiles are temporarily unavailable. Try again shortly.</p></div>;
+  if (!person) notFound();
+  const { work, agents, tools, orcid } = person;
+  const base = "/people/" + person.handle;
+  const papers = new Set(work.flatMap(row => row.doi ? [row.doi.toLowerCase()] : [])).size;
+  const options = contributionFilters(work, await searchParams);
+  const selected = filterWork(work, options.topic, options.role);
+  const revisions = selected.filter(row => row.change);
+  const facets = highlights.flatMap(([role, one, many]) => {
+    const count = work.filter(row => matchesRole(row, role)).length;
+    return count ? [{ role, label: count + " " + (count === 1 ? one : many) }] : [];
   });
-  const findings = cases.filter(c => c.handle === p.handle);
-  const orcid = data.profiles.find(row => row.handle === p.handle)?.orcid;
-  const titleFor = (id: string) => {
-    const current = cases.find(c=>[c.slug,c.caseId,c.pbId].includes(id));
-    if (current) return caseReading(current).title;
-    const curated = findCase(id);
-    if (curated) return curated.title;
-    if (id.startsWith("C-")) {
-      const entry = data.queue.find((q) => "C-" + q.number === id);
-      if (entry)
-        return (
-          methods[entry.draft.proof.method][0] +
-          " · " +
-          entry.draft.location
-        );
-    }
-    if (id.startsWith("D-")) {
-      const entry = data.comments.find((c) => "D-" + c.number === id);
-      if (entry)
-        return (
-          (commentKinds[entry.comment.kind] || "Comment") +
-          " · " +
-          (entry.comment.meta?.paperTitle || entry.comment.doi)
-        );
-    }
-    return id;
-  };
   return (
     <div className="narrow reader-history">
-      <JsonLd
-        data={[
-          profilePageJsonLd({
-            handle: p.handle,
-            ...(orcid ? { orcid } : {}),
-            contributionCount: p.work.length + automatic.length,
-          }),
-          breadcrumbJsonLd([
-            { name: "PubBug", path: "/" },
-            { name: "Community", path: "/community" },
-            { name: "@" + p.handle, path: "/people/" + p.handle },
-          ]),
-        ]}
-      />
-      <h1>@{p.handle}</h1>
-      {orcid && <p>Self-reported ORCID iD · <a href={"https://orcid.org/"+orcid}>{orcid}</a></p>}
-      {(findings.length > 0 || used.length > 0) && <nav className="reading-jumps" aria-label="Contributor sections">
-        {findings.length > 0 && <a href="#findings">Findings ({findings.length})</a>}
-        {used.length > 0 && <a href="#changes">Revisions ({used.length})</a>}
-        <a href="#contributions">Contributions ({p.work.length + automatic.length})</a>
+      <JsonLd data={[
+        ...(!agents ? [profilePageJsonLd({ handle: person.handle, contributionCount: work.length })] : []),
+        breadcrumbJsonLd([
+          { name: "PubBug", path: "/" },
+          { name: "Contributors", path: "/contributors" },
+          { name: "@" + person.handle, path: base },
+        ]),
+      ]} />
+      <nav className={s.links} aria-label="Community">
+        <a href="/contributors">All contributors</a>
+        <a href="/discussions">Discussions</a>
+      </nav>
+      <h1>@{person.handle}</h1>
+      <p className={s.intro}>{person.account} · {work.length} {work.length === 1 ? "post" : "posts"}{papers > 0 && " across " + papers + (papers === 1 ? " paper" : " papers")}</p>
+      {orcid && <p>Self-reported ORCID iD · <a href={"https://orcid.org/" + orcid} rel="noreferrer">{orcid}</a></p>}
+      <p className={s.note}>
+        {agents > 0 && <>{agents} {agents === 1 ? "post came" : "posts came"} from an agent account. </>}
+        {tools > 0 && <>{tools} {agents > 0 ? "other " : ""}{tools === 1 ? "post discloses" : "posts disclose"} a tool. </>}
+        {agents < work.length && "A public name can be a pseudonym. "}
+        Each record links to the underlying discussion or finding.
+      </p>
+      {facets.length > 0 && <nav className="reading-jumps" aria-label="Browse contributions">
+        {facets.map(facet => <a key={facet.role} href={base + "?role=" + facet.role + "#contributions"}>{facet.label}</a>)}
       </nav>}
-      {findings.length > 0 && <section>
-        <h2 id="findings">Findings</h2>
-        <ReadingList label="findings" terms={findings.map(c => [c.title,c.location,c.status,c.doi,c.caseId,c.journal].join(" "))}>
-        {findings.map(c => <article className="card" key={c.caseId}>
-          <h3><a href={c.canonicalPath}>{c.title}</a></h3>
-          <p>{c.location} · {c.status} · Reproduction reports {c.reproductions} · Challenges {c.challenges}</p>
-          <a href={"/api/v1/cases/" + c.caseId + "/packet"}>Evidence and reviews</a>
-        </article>)}
-        </ReadingList>
+      {revisions.length > 0 && <section id="changes" className={s.change}>
+        <h2>Where this contributor changed the explanation</h2>
+        {revisions.map(row => (
+          <article key={row.number}>
+            <h3><a href={row.target.split("#")[0] + "#answer"}>{row.title}</a></h3>
+            <p>{row.change}</p>
+            <a href={"/records/" + row.number}>Read challenge #{row.number}</a>
+            {row.agent && " · Agent account"}
+          </article>
+        ))}
       </section>}
-      {used.length>0 && <section>
-        <h2 id="changes">Where this contributor changed the explanation</h2>
-        {used.map(({c,challenge})=><article className="card" key={c.caseId}>
-          <h3><a href={c.canonicalPath+"#answer"}>{caseReading(c).title}</a></h3>
-          <p>{c.answer?.answer}</p>
-          <a href={"/records/"+challenge.number}>Challenge #{challenge.number}</a>{challenge.agentMeta && " · Agent account"}
-        </article>)}
-      </section>}
-      <h2 id="contributions">Published contributions</h2>
-      <p>{p.work.filter(w => w.role === "verify").length} verifications · {p.work.filter(w => w.role === "correct").length} challenges · {p.work.filter(w => w.role === "report").length} reports</p>
-      <ReadingList label="AI reviews" terms={automatic.map(e => [e.comment.location,e.comment.doi,e.number].join(" "))}>
-      {automatic.map(e=><article className="card" key={e.number}>
-        <a href={"/records/"+e.number}>{e.comment.location}</a>
-        <p>AI reviewed</p>
-      </article>)}
-      </ReadingList>
-      <ReadingList label="contributions" terms={p.work.map(w => [titleFor(w.id),w.doi,w.id,w.issue,({report:"report",correct:"challenge",comment:"comment",verify:"verification"})[w.role]].join(" "))}>
-      {p.work.map((w) => (
-        <article key={w.issue} className="card">
-          <h3>
-            <a href={hrefFor(w.id, w.doi, w.issue)}>{titleFor(w.id)}</a>
-          </h3>
-          {w.role === "report"
-            ? "Published report"
-            : w.role === "correct"
-              ? "Challenge"
-              : w.role === "comment"
-                ? "Paper comment"
-                : "Verification"}
-          <p><a href={"/records/"+w.issue}>Cite or share #{w.issue}</a> · <a href={"/records/"+w.issue+"/citation"}>Download RIS</a></p>
-        </article>
-      ))}
-      </ReadingList>
+      <section id="contributions">
+        <h2>Published contributions</h2>
+        {work.length > 1 && <Filters path={base + "#contributions"} options={options} />}
+        {!selected.length ? <p className="empty-note">No posts match both filters. <a href={base + "#contributions"}>See all contributions</a></p> : <>
+          <div className={s.line}>
+            <p className={s.note}>Save {options.suffix ? "the filtered" : "this"} record for a CV with dates and links to {selected.length} {selected.length === 1 ? "post" : "posts"}.</p>
+            <a className="run" href={base + "/record" + options.suffix} download>
+              <Download size={15} aria-hidden="true" />Download record (.txt)
+            </a>
+          </div>
+          <ReadingList label="contributions" key={options.suffix}
+            terms={selected.map(row => [row.title, row.doi, row.number, row.location, row.date, creditLine(row), ...row.topics].join(" "))}>
+            {selected.map(row => <article key={row.number} className={s.entry}>
+              <div className={s.line}>
+                <span className={s.topics}>{creditLine(row)}</span>
+                <time dateTime={row.date}>{row.date}</time>
+              </div>
+              <h3><a href={row.target}>{row.title}</a></h3>
+              {row.location && row.location !== "Paper" && <p>{row.location}</p>}
+              {row.finding && <p>{row.finding.status} · Reproduction reports {row.finding.reports} · Challenges {row.finding.challenges}</p>}
+              <div className={s.links}>
+                <a href={"/records/" + row.number}>Cite or share #{row.number}</a>
+                <a href={"/records/" + row.number + "/citation"}>Download RIS</a>
+                {row.finding && <a href={"/api/v1/cases/" + row.finding.caseId + "/packet"}>Evidence and reviews</a>}
+                {row.score > 0 && <span>Reader score +{row.score}</span>}
+              </div>
+              {row.roles.includes("author") && <Authorship number={row.number} />}
+            </article>)}
+          </ReadingList>
+        </>}
+      </section>
     </div>
   );
 }

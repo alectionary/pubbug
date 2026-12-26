@@ -88,11 +88,12 @@ export default async function Page({ params }: Props) {
         responses.map(r => <p key={r.entry.number}><a href={r.url}>{r.label} by {byline(r.entry.handle)}</a> · {r.entry.comment?.body}</p>)}
     </Independent>
     <div className="actions">
+      <a className="run" href={(unified?.canonicalPath ?? "/cases/"+slug)+"#compose-comment"}>Ask about this result</a>
       <Invite question={title} url={"https://pubbug.org/weekly/" + slug} />
       <WatchButton doi={c.doi} title={c.title}/>
       <a href="/feed.xml">Weekly RSS</a>
       <a href="/checks#first=1">Next open check</a>
-      <a href={unified?.canonicalPath ?? "/cases/" + slug}>Full discussion</a>
+      <a href={(unified?.canonicalPath ?? "/cases/" + slug)+"#discussion"}>Full discussion</a>
     </div>
     {week>0 && <h2>Previous reviews</h2>}
     <p>Each Monday at 00:00 UTC, <a href="/weekly">the featured paper</a> changes. Next drop: {nextDropDate} (00:00 UTC · {daysRemaining} {daysRemaining === 1 ? "day" : "days"}). Share this page to keep the same question.</p>

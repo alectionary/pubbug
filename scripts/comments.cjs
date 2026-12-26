@@ -12,6 +12,7 @@ const { chromium } = require("playwright");
       const page = await browser.newPage({viewport:{width,height:844}});
       await page.setExtraHTTPHeaders({"x-real-ip":"192.0.2." + (width === 390 ? 65 : 66)});
       page.setDefaultTimeout(30000);
+      page.on("pageerror",error=>console.error("Discussion error",error));
       await page.goto(base + "/cases/PB-007#discussion",{waitUntil:"networkidle"});
       const thread = page.locator("#discussion");
       const editor = thread.getByLabel("Add a comment");
@@ -52,6 +53,8 @@ const { chromium } = require("playwright");
       await thread.locator(".thread-child").getByText("Table 5." + width,{exact:true}).first().waitFor();
       assert.equal(await editor.inputValue(),"Independent draft");
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
+      await require("./question-exchange.cjs")(page,base,root,post,width);
+      await require("./reply-check.cjs")(page,base);
       await page.close();
       console.log(width,"comment, short reply, cancel, drafts, reload and folding passed");
     }
