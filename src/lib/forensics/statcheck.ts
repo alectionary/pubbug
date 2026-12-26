@@ -332,7 +332,7 @@ export function runStatCheckSummary(
   const UNSIGNED_NUM = String.raw`(?:\d+(?:\.\d+)?|\.\d+)`;
 
   const tRegex = new RegExp(
-    String.raw`\bt\s*\(\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(${SIGNED_NUM})\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    String.raw`\bt\s*[\[(]\s*(\d+(?:\.\d+)?)\s*[\])]\s*=\s*(${SIGNED_NUM})\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
     "gi",
   );
   for (const m of normalized.matchAll(tRegex)) {
@@ -398,7 +398,7 @@ export function runStatCheckSummary(
   }
 
   const fRegex = new RegExp(
-    String.raw`\bF\s*\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)\s*=\s*(${UNSIGNED_NUM})\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    String.raw`\bF\s*[\[(]\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*[\])]\s*=\s*(${UNSIGNED_NUM})\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
     "gi",
   );
   for (const m of normalized.matchAll(fRegex)) {
@@ -483,7 +483,7 @@ export function runStatCheckSummary(
   }
 
   const rRegex = new RegExp(
-    String.raw`\br\s*\(\s*(\d+)\s*\)\s*=\s*(-?0?\.\d+)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    String.raw`\br\s*[\[(]\s*(\d+)\s*[\])]\s*=\s*(-?0?\.\d+)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
     "gi",
   );
   for (const m of normalized.matchAll(rRegex)) {
@@ -547,7 +547,7 @@ export function runStatCheckSummary(
   }
 
   const chiRegex = new RegExp(
-    String.raw`(?:χ2|χ²|chi2|chi-square)\s*\(\s*(\d+)\s*(?:,\s*N\s*=\s*\d+)?\s*\)\s*=\s*(${UNSIGNED_NUM})\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    String.raw`(?:χ2|χ²|chi2|chi-square)\s*[\[(]\s*(\d+)\s*(?:,\s*N\s*=\s*\d+)?\s*[\])]\s*=\s*(${UNSIGNED_NUM})\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
     "gi",
   );
   for (const m of normalized.matchAll(chiRegex)) {
