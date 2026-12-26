@@ -30,6 +30,7 @@ export default async function ScansPage({
     q?: string;
     result?: string;
     topic?: string;
+    priority?: string;
     suite?: string;
     currency?: string;
     sort?: string;
@@ -39,7 +40,7 @@ export default async function ScansPage({
   const params = await searchParams;
   const q = String(params.q || "").trim().slice(0, 240);
   if (params.result === "flagged") {
-    return <FlaggedPapers papers={flaggedPapers()} initialQuery={q} initialTopic={String(params.topic || "")} />;
+    return <FlaggedPapers papers={flaggedPapers()} initialQuery={q} initialTopic={String(params.topic || "")} initialPriority={String(params.priority || "")} />;
   }
   const rawSuite = String(params.suite || "").trim();
   const suite: ScanSuiteId | "" = rawSuite && isScanSuiteId(rawSuite) ? rawSuite : "";

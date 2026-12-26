@@ -370,3 +370,33 @@ form.searchBar input::-webkit-search-cancel-button {
     width: 100%;
   }
 }
+
+.priorityLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.priorityLine strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.finding {
+  margin: 8px 0 4px;
+  max-width: 82ch;
+}
+
+.reason {
+  margin: 0 0 10px;
+  color: var(--dim);
+  font-size: 14px;
+  max-width: 82ch;
+}
+
+.rulesets p {
+  max-width: 74ch;
+}
