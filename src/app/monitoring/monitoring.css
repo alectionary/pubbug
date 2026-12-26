@@ -38,3 +38,21 @@
 .mon-tabs{gap:0 16px}
 .monitor article h2{font-size:1.4rem}
 }
+
+.mon-methods a, .monitor .mon-record {
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  padding:13px 0;
+  gap:4px 14px;
+  margin:0;
+  border-bottom:1px solid var(--line);
+}
+.mon-methods a span:last-child, .mon-record small {
+  color:var(--dim);
+  font-size:14px;
+  font-variant-numeric:tabular-nums;
+}
+.mon-methods a[aria-current] {font-weight:600}
+.mon-record a {flex:1 1 32ch}

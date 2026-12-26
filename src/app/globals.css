@@ -9296,16 +9296,18 @@ button.idea-tag.active {
 .case-story .story-next span {font:500 14px/1.4 var(--sans);color:var(--dim)}
 .case-story .story-next a {font:500 23px/1.2 var(--serif);text-wrap:pretty}
 
-.nav-finder {display:none}
+.nav-finder {grid-column: 1 / -1; padding: 6px 12px 14px; min-width: 0}
+.nav-finder input {display:block;width:100%;font-size:16px;padding:10px 12px;color:var(--ink);background:var(--surface);border:1px solid var(--control);border-radius:8px}
+.nav-finder > div {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr)); gap:4px 12px}
+.nav-finder [role=status] {grid-column:1/-1;color:var(--dim);font-size:14px;padding:10px 6px}
+.nav-finder .nav-menu-item {padding-left:6px; grid-template-rows:auto 1fr}
+.nav-finder input::placeholder {color:var(--dim);opacity:1}
 .dropzone-box:focus-within, .file-btn:focus-within {outline:2px solid var(--green); outline-offset:3px}
 .file-btn:has(.overlay-file-input) {position:relative}
 .overlay-file-input {position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 @media (max-width:760px) {
-  .nav-finder {display:block;padding:6px;min-width:0}
-  .nav-finder input {display:block;width:100%;font-size:16px;padding:10px 12px;color:var(--ink);background:var(--surface);border:1px solid var(--control);border-radius:8px}
-  .nav-finder [role=status] {display:block;color:var(--dim);font-size:14px;padding:10px 6px}
-  .nav-finder .nav-menu-item {padding-left:6px}
-  .nav-finder:has([role=status]) ~ .nav-section {display:none}
+  .nav-finder {padding:6px}
+  .nav-shortcuts a:last-child {grid-column:1/-1}
   .footer-col a {min-height:36px}
   .footer-col {gap:3px}
 }

@@ -61,6 +61,12 @@ const accountPage = require("./account-page.cjs");
     await page.setViewportSize({width:1280,height:920});
     await visit("/monitoring?view=health");
     await page.getByText(/4 of 4 test examples/).waitFor();
+    const method = page.locator(".mon-methods a").first();
+    const name = await method.locator("span").first().innerText();
+    await method.click();
+    await page.locator("#register").filter({hasText:name}).waitFor();
+    await page.getByRole("link",{name:"Show all cases",exact:true}).click();
+    await page.locator("#register").filter({hasText:"Case register"}).waitFor();
     console.log("Monitoring draft, report, reference scheduling, removal and coverage passed.");
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

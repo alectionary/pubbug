@@ -2,6 +2,8 @@ import "./globals.css";
 import "./reading.css";
 import type { Metadata } from "next";
 import { Inbox } from "@/components/Inbox";
+import { calculators } from "@/lib/tools";
+import { researchTools } from "@/lib/research-tools";
 import { Nav } from "@/components/Nav";
 import { JsonLd } from "@/components/JsonLd";
 import { GeistSans } from "geist/font/sans";
@@ -15,6 +17,11 @@ import {
   SITE_URL,
   organizationAndWebsiteJsonLd,
 } from "@/lib/seo";
+
+const toolLinks = [
+  ...calculators.map(({ slug, label, title }) => ({ href: "/tools/" + slug, label, hint: title })),
+  ...researchTools.map(({ slug, title }) => ({ href: "/tools/" + slug, label: title, hint: "Check a result in your browser" })),
+];
 
 const defaultTitle =
   "PubBug · Catch bugs in research papers";
@@ -127,7 +134,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           Skip to main content
         </a>
         <header>
-          <Nav />
+          <Nav tools={toolLinks} />
         </header>
         <main id="main-content">
           <Inbox />

@@ -4,7 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowUpRight, BookOpen, Bot, ChevronDown, FileCheck2, Users } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import { followingKey, readFollowingUnread } from "@/components/Following";
-import { NAV_MENU_GROUPS, type SurfacePillar } from "@/lib/domain/surface-architecture";
+import { NAV_MENU_GROUPS, WORKBENCH_TOOLS, type NavGroupItem, type SurfacePillar } from "@/lib/domain/surface-architecture";
 import { repo } from "@/lib/proof";
 
 const icons = { ledger: BookOpen, workbench: FileCheck2, community: Users, infrastructure: Bot };
@@ -16,17 +16,24 @@ const shortcuts: Record<SurfacePillar, string[]> = {
 };
 const primary = [["/", "Find a paper"], ["/cases", "Findings"], ["/scans", "Scans"], ["/tools", "Tools"], ["/?following=1", "Following"]] as const;
 
-export function Nav() {
-  return <Suspense fallback={<Navigation search="" />}><CurrentNavigation /></Suspense>;
+type MenuProps = { tools: NavGroupItem[] };
+
+const mainLinks = NAV_MENU_GROUPS.flatMap(group => group.items);
+const fileLinks = WORKBENCH_TOOLS.filter(tool => !mainLinks.some(link => link.href === tool.href))
+  .map(tool => ({ href: tool.href, label: tool.title, hint: tool.inputs }));
+const searchText = (term: string) => term.toLowerCase().replace(/[-–—]/g, " ").replace(/×/g, "x");
+
+export function Nav({ tools }: MenuProps) {
+  return <Suspense fallback={<Navigation search="" tools={tools} />}><CurrentNavigation tools={tools} /></Suspense>;
 }
 
-function CurrentNavigation() {
+function CurrentNavigation({ tools }: MenuProps) {
   const search = useSearchParams();
   const pathname = usePathname();
-  return <Navigation key={pathname + "?" + search.toString()} search={search.toString()} />;
+  return <Navigation tools={tools} key={pathname + "?" + search.toString()} search={search.toString()} />;
 }
 
-function Navigation({search}: {search: string}) {
+function Navigation({search, tools}: MenuProps & {search: string}) {
   const pathname = usePathname() || "/";
   const menuRef = useRef<HTMLDetailsElement>(null);
   const query = new URLSearchParams(search);
@@ -42,10 +49,12 @@ function Navigation({search}: {search: string}) {
   const currentGroup = NAV_MENU_GROUPS.find(group => shortcuts[group.pillar].some(isActive));
   const [expanded, setExpanded] = useState<SurfacePillar | null>(currentGroup?.pillar ?? "workbench");
   const [filter, setFilter] = useState("");
-  const terms = filter.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const links = NAV_MENU_GROUPS.flatMap(group => group.items).filter(item =>
-    terms.every(term => (item.label + " " + item.hint + " " + item.href).toLowerCase().includes(term))
-  );
+  const terms = searchText(filter.trim()).split(/\s+/).filter(Boolean);
+  const links = terms.length ? [...mainLinks, ...tools, ...fileLinks].filter(item => {
+    const inputs = WORKBENCH_TOOLS.find(tool => tool.href === item.href)?.inputs;
+    const text = searchText([item.label, item.hint, item.href, inputs].join(" "));
+    return terms.every(term => text.includes(term));
+  }) : mainLinks;
   const [followingUnread, setFollowingUnread] = useState(0);
 
   useEffect(() => {
