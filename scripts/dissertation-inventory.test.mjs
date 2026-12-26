@@ -2356,3 +2356,60 @@ test("Round-10 Fix (Hamilton 2018 & Halonen 2026 patterns): ALL-CAPS TABLE/FIGUR
   ];
   assert.equal(buildSourceInventory(copyByPages, { filename: "copy-by.pdf" }).author, "Zhaojun Li");
 });
+
+test("segmentDissertationChapters recognizes large-font bold numbered Appendix chapter headings (e.g. '7 Appendix') while still ignoring running headers", () => {
+  const pages = [
+    {
+      pageNumber: 20,
+      text: "1 Introduction\nBody text about composites in structural equation modeling.",
+      lines: [
+        { text: "1 Introduction", bold: true, fontSize: 17.2 },
+        { text: "Body text about composites in structural equation modeling.", bold: false, fontSize: 12 },
+      ],
+    },
+    {
+      pageNumber: 136,
+      text: "6 Epilogue\nFinal reflections on composite-based structural equation modeling.",
+      lines: [
+        { text: "6 Epilogue", bold: true, fontSize: 17.2 },
+        { text: "Final reflections on composite-based structural equation modeling.", bold: false, fontSize: 12 },
+      ],
+    },
+    {
+      pageNumber: 137,
+      text: "137 Appendix\nRunning header with page number should not start a new chapter.",
+      lines: [
+        { text: "137 Appendix", bold: false, fontSize: 10 },
+        { text: "Running header with page number should not start a new chapter.", bold: false, fontSize: 12 },
+      ],
+    },
+    {
+      pageNumber: 139,
+      text: "7 Appendix\n7.1 Elements of structural equation models\nSupplementary listings.",
+      lines: [
+        { text: "7 Appendix", bold: true, fontSize: 17.2 },
+        { text: "7.1 Elements of structural equation models", bold: false, fontSize: 14.3 },
+        { text: "Supplementary listings.", bold: false, fontSize: 12 },
+      ],
+    },
+    {
+      pageNumber: 274,
+      text: "References\nHenseler, J. (2021). Composite-based SEM.",
+      lines: [
+        { text: "References", bold: true, fontSize: 17.2 },
+        { text: "Henseler, J. (2021). Composite-based SEM.", bold: false, fontSize: 12 },
+      ],
+    },
+  ];
+
+  const segs = segmentDissertationChapters(pages);
+  assert.deepEqual(
+    segs.map((s) => [s.id, s.title, s.startPage]),
+    [
+      ["section-1", "1. Introduction", 20],
+      ["section-6", "6. Epilogue", 136],
+      ["section-7", "7. Appendix", 139],
+      ["references", "References", 274],
+    ],
+  );
+});
