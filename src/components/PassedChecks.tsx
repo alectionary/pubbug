@@ -65,7 +65,7 @@ export function PassedChecks({ review, flags, limit, references = 0, reveal = fa
         No retractions found in {references === 1 ? "the reference checked" : "the " + references + " references checked"}.
       </div>}
       {limit && <p>{limit}</p>}
-      {inconclusive > 0 && <p>{inconclusive} inconclusive {inconclusive === 1 ? "calculation" : "calculations"}. Verify the source values and assumptions.</p>}
+      {inconclusive > 0 && <p>{inconclusive} {inconclusive === 1 ? "calculation was" : "calculations were"} inconclusive. Verify the source values and assumptions.</p>}
       {clear && <p>Covers reported numbers only. Study design and raw data need separate review.</p>}
       {!count && !inconclusive && !limit && <p>No recognisable calculation found. Include a count with its percentage or a test statistic with its p-value.</p>}
     </section>
@@ -84,7 +84,7 @@ export function PaperChecks({ report, flags = report.totalFlags, incomplete = fa
     : paper.isRetracted || paper.retractedReferences.length ? "Review the retraction notice before using these results."
     : report.existingFindings.length ? "PubBug has published findings on this paper; read them alongside these checks."
     : paper.updates.length ? "The publisher issued an update; review the notice alongside these checks."
-    : coverage.scope === "abstract_only" ? (excerpt ? "Checked the abstract and your supplied text only." : "Checked the abstract only. Paste the results section to check more.")
+    : coverage.scope === "abstract_only" ? (excerpt ? "Only the abstract and your supplied text were checked." : "Only the abstract was checked. Paste the results section to check more.")
     : coverage.scope === "metadata_only" ? "Checked your supplied text only."
     : coverage.missingPages ? "Some PDF pages had no readable text; checks cover readable pages only."
     : paper.fullTextTruncated || paper.fullTextFallbackReason ? "Only part of the paper was available to check."

@@ -23,7 +23,7 @@ export async function Accountability(){
   const challenged=new Set(entries.filter(e=>e.role==="Challenged a result").map(e=>e.c.caseId));
   return <section id="accountability" className="card">
     <h2>How often does PubBug change its findings?</h2>
-    <p>Revised {revised.length}/{cases.length} {data?"published":"saved"} cases (some wording-only). {explicit.length} notes explicitly withdraw a statement (e.g. dropping an explanation while the observation stands).</p>
+    <p>Revised {revised.length}/{cases.length} {data?"published":"saved"} cases (some wording-only). {explicit.length} revision notes explicitly withdraw a statement (e.g. dropping an explanation while the observation stands).</p>
     <details><summary>Read the statements we withdrew</summary>
       <p>Counts revised cases whose note says “we withdraw” or “we also withdraw”; other phrasing may note similar changes.</p>
       {explicit.map(c=><p key={c.caseId}><a href={c.canonicalPath+"#investigation"}>{caseReading(c).title}</a> · {c.revisionNote}</p>)}
