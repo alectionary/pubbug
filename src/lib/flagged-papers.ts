@@ -34,7 +34,7 @@ export function casePriority(outcome: ImpactTestOutcome) {
       return priority("review", "The evidence concerns a specific figure or table. Check whether other evidence supports the same claim.", 0.4);
     case "no-material-effect":
       return priority("small", "The case review found no change to the main result.");
-    default:
+    case "untestable-without-raw-data":
       return priority("unknown", "We need the underlying records to tell how much this affects the paper.");
   }
 }
