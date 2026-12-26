@@ -441,7 +441,7 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       .replace(/\[\s*\d+(?:\s*[,–—-]\s*\d+)*\s*\]/g, " ")
       .replace(/(?<![A-Za-z0-9_])[−–](?=\d|\.\d)/g, "-")
       .replace(/(\d+(?:\.\d+)?)\s*(?:[×x*·∙])\s*10\s*(?:\^\s*)?[−–—-]?\s*\d+/gi, "$1");
-    const nums = normRaw.match(/(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
+    const nums = normRaw.match(/(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
     if (!nums || nums.length < 4) continue;
     // Mplus fixed-parameter sentinel rows (e.g. `1.000  0.000  999.000  999.000`) always repeat across marker indicators.
     if (nums.includes("999.000")) continue;
@@ -459,7 +459,7 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
     if (uniqueNums.size < 3) continue;
     const withoutParenPcts = normRaw.replace(/\(\s*\d+(?:\.\d+)?\s*%?\s*\)/g, " ");
     const bareNums =
-      withoutParenPcts.match(/(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g) ?? [];
+      withoutParenPcts.match(/(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g) ?? [];
     const hadParenPcts = withoutParenPcts !== normRaw;
     if (
       hadParenPcts &&
@@ -574,9 +574,12 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       if (altTextCoarsePairs >= 3) continue;
     }
 
-    // Periodic integer-only rows (e.g. Monte Carlo factorial column subheaders such as
-    // "50 150 400 | 50 150 400 | 50 150 400") are grid headers, not empirical measurements.
-    if (nums.length >= 4 && nums.every((n) => !n.includes("."))) {
+    // Periodic factorial/simulation column subheaders (e.g. "50 150 400 | 50 150 400" or
+    // decimal parameter grids like "0.10 0.25 0.50 | 0.10 0.25 0.50") are grid headers, not data rows.
+    const isCoarseGridValues = nums.every(
+      (n) => !n.includes(".") || /^-?\d+\.\d{1,2}$/.test(n),
+    );
+    if (nums.length >= 4 && isCoarseGridValues) {
       let isPeriodicGridHeader = false;
       for (let period = 2; period <= Math.floor(nums.length / 2); period++) {
         if (nums.length % period !== 0) continue;
@@ -609,7 +612,7 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
               .replace(/\[\s*\d+(?:\s*[,–—-]\s*\d+)*\s*\]/g, " ")
               .replace(/(?<![A-Za-z0-9_])[−–](?=\d|\.\d)/g, "-")
               .replace(/(\d+(?:\.\d+)?)\s*(?:[×x*·∙])\s*10\s*(?:\^\s*)?[−–—-]?\s*\d+/gi, "$1");
-            const cNums = cn.match(/(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
+            const cNums = cn.match(/(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
             return cNums && cNums.length > 0 ? `${ci}:${cNums.join(",")}` : "";
           })
           .filter(Boolean)
