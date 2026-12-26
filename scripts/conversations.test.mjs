@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { require } from "./load-engine.mjs";
 
-const { conversationKind, readerConversations, conversationCoverage } = require("../src/lib/domain/conversations.ts");
+const { conversationKind, readerHeading, readerConversations, conversationCoverage } = require("../src/lib/domain/conversations.ts");
 const day = 86_400_000;
 const now = Date.UTC(2026, 11, 26);
 
@@ -90,4 +90,14 @@ test("the return measure needs a new paper, a later day and a reply before the n
   ];
   assert.deepEqual(conversationCoverage(posts, now), { recent:1, eligible:4, answered:1, askers:1, returning:0 });
   assert.equal(conversationCoverage([...posts, note(7, "a", 4, {doi:"10.1000/b"})], now).returning, 1);
+});
+
+
+test("long posts lead with an intact reader question without turning a URL into a question", () => {
+  const lead = "The totals in the first two columns are consistent with the figures in the appendix. The third column differs from the text by 3.5 percent.";
+  assert.equal(readerHeading(lead + " Which group is missing? The adjustments are unclear."), "Which group is missing?");
+  assert.equal(readerHeading(lead + " See https://example.org/a?"), "");
+  assert.equal(readerHeading(lead), "");
+  assert.equal(readerHeading("Which row? 390"), "Which row? 390");
+  assert.equal(readerHeading(lead + " 数値は正しいですか？"), "数値は正しいですか？");
 });

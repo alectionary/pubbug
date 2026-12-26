@@ -25,7 +25,7 @@ function subscribe(sync: () => void) {
 
 const initial = () => undefined;
 
-export function QuestionWatch({ number }: { number: number }) {
+export function QuestionWatch({ number, showFeed = true }: { number: number; showFeed?: boolean }) {
   const following = useSyncExternalStore<number | undefined>(subscribe,
     () => readQuestionWatches()?.find(row => row.number === number)?.since ?? 0, initial);
   const [confirm, setConfirm] = useState(0);
@@ -53,7 +53,8 @@ export function QuestionWatch({ number }: { number: number }) {
     </button>
     {removing ? <button className={styles.toggle} type="button" onClick={() => setConfirm(0)}>Cancel</button> : null}
     {saved && following && !removing ? <span role="status" className={styles.note}>
-      Saved in this browser · <a href="/me#questions">See replies</a> · <a href={"/records/" + number + "/feed.xml"}>RSS</a>
+      Saved in this browser · <a href="/me#questions">See replies</a>
+      {showFeed && <> · <a href={"/records/" + number + "/feed.xml"}>RSS</a></>}
     </span> : null}
     {error && <span role="alert" className={styles.note}>Couldn’t save changes. Check browser storage.</span>}
   </>;

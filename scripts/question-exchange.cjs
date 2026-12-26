@@ -22,6 +22,12 @@ module.exports = async function exchange(page, base, root, post, width) {
     assert.equal(await reader.locator("h1").first().innerText(),root);
     const feed = await reader.getByRole("link",{name:"Thread RSS"}).getAttribute("href");
     assert.equal(feed,url.pathname+"/feed.xml");
+    const header = reader.locator("[data-reader]");
+    assert.equal(await header.getByText(root,{exact:true}).count(),1);
+    await header.getByRole("button",{name:"Follow replies",exact:true}).click();
+    await header.getByRole("link",{name:"See replies"}).waitFor();
+    assert.equal(await header.locator('a[href$="/feed.xml"]').count(),1);
+    assert.ok(await reader.evaluate(()=>Boolean(document.querySelector("#discussion").compareDocumentPosition(document.querySelector("#record-files")) & Node.DOCUMENT_POSITION_FOLLOWING)));
     await reader.getByRole("link",{name:"Reply to this post"}).click();
     const composer = reader.locator("#compose-comment");
     const reply = "Table 5 gives the total for all rows, including the final group. " + width;

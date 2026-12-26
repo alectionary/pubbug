@@ -40,6 +40,28 @@
   font: 500 clamp(36px, 4vw, 52px)/1.07 var(--serif);
   letter-spacing: -0.032em;
 }
+.intro[data-reader] h1 {
+  font-size: clamp(26px, 3.1vw, 39px);
+  line-height: 1.14;
+  text-wrap: pretty;
+  margin-bottom: 12px;
+}
+.intro[data-reader] :global(.thread-actions) {
+  margin: 12px 0;
+  border-block: 1px solid var(--line);
+  padding-block: 4px;
+}
+.intro[data-reader] :global(.thread-actions) > span[role="status"] {
+  order: 1;
+  width: 100%;
+  padding-bottom: 6px;
+}
+.jump {
+  display: none;
+}
+.post:not(:empty) {
+  margin-top: 18px;
+}
 .eyebrow,
 .kind,
 .tools > span {
@@ -197,14 +219,16 @@
   color: var(--dim);
   padding-top: 9px;
 }
-.original blockquote {
+.original blockquote,
+.post blockquote {
   margin: 12px 0 20px;
   padding: 2px 0 2px 18px;
   border-left: 3px solid var(--control);
   border-radius: 0;
   background: none;
 }
-.original blockquote p {
+.original blockquote p,
+.post blockquote p {
   font-size: 16px;
   color: var(--dim);
 }
@@ -280,7 +304,24 @@
   .trail {
     margin-bottom: 18px;
   }
+  .jump {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    margin-top: 6px;
+    font: 550 14px/1.45 var(--sans);
+  }
+  .jump a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .post:not(:empty) {
+    margin-top: 6px;
+  }
   .paper {
+    scroll-margin-top: 85px;
     margin-top: 20px;
     padding: 16px;
   }

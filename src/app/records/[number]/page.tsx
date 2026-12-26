@@ -19,7 +19,7 @@ import { QuestionShare } from "@/components/QuestionShare";
 import { QuestionWatch } from "@/components/QuestionWatch";
 import { Authorship } from "@/components/Authorship";
 import { replyCheckFor } from "@/lib/domain/reply-check";
-import { conversationKind } from "@/lib/domain/conversations";
+import { conversationKind, readerHeading } from "@/lib/domain/conversations";
 import { PaperThread } from "@/components/PaperThread";
 import { ReaderVote } from "@/components/ReaderVote";
 import { Assessment } from "@/components/Assessment";
@@ -67,7 +67,7 @@ export async function generateMetadata({ params }: Props) {
     item?.paperTitle ||
     e.comment?.meta?.paperTitle ||
     e.draft?.meta?.paperTitle;
-  const title = e.comment && conversationKind(e) === "reader" ? truncateText(e.comment.body, 92) : paper
+  const title = e.comment && conversationKind(e) === "reader" ? readerHeading(e.comment.body) || truncateText(e.comment.body, 92) : paper
     ? `${truncateText(paper, 46)} · ${r.label}`
     : `${r.label} by ${byline(handle)} · ${r.doi}`;
   const snippet = e.comment
@@ -140,14 +140,27 @@ export default async function Page({ params }: Props) {
     (e.agentMeta ? "Agent account" : "No tool disclosed");
   const proof = e.draft?.proof;
   const result = proof && calculate(proof);
+  const reader = e.comment && conversationKind(e) === "reader" ? e.comment : null;
   const headline =
-    (e.comment && conversationKind(e) === "reader" && truncateText(e.comment.body, 180)) ||
+    (reader && (readerHeading(reader.body) || (location && location !== "Paper" && location.length <= 125 && location) || r.label)) ||
     summary?.question ||
     (item && caseReading(item).title) ||
     paper ||
     location ||
     r.label;
   const excerpt = e.comment?.excerpt || e.draft?.excerpt;
+  const authorResponse = e.comment?.kind === "author-response" || e.comment?.authorDeclared;
+  const shortPost = reader && reader.body.trim() === headline;
+  const parent = e.comment?.replyTo && (
+    <a href={"/records/" + e.comment.replyTo}>In reply to record #{e.comment.replyTo}</a>
+  );
+  const evidence = e.comment?.evidenceUrl && (
+    <a className={s.support} href={e.comment.evidenceUrl} rel="ugc nofollow noreferrer">
+      Supporting evidence <ArrowUpRight size={16} />
+    </a>
+  );
+  const authorship = e.handle && !e.anonymous && authorResponse && <Authorship number={e.number}/>;
+  const quote = excerpt && <blockquote><RecordText text={excerpt} /></blockquote>;
   const ids = new Set([e.number]);
   const replies = data.comments
     .toSorted((a, b) => a.number - b.number)
@@ -199,22 +212,16 @@ export default async function Page({ params }: Props) {
         ]}
       />
       <div className={s.trail}>
-        <a href="/community">Community review</a>
+        {e.comment ? <a href="/discussions">Discussions</a> : <a href="/community">Community review</a>}
         <span>/</span>Record #{e.number}
       </div>
       <div className={s.grid}>
-        <div className={s.intro}>
-          <div className={s.kind}>{r.label}</div>
+        <div className={s.intro} data-reader={reader ? "" : undefined}>
+          <div className={s.kind}>{reader && authorResponse ? "Author response · self-declared" : r.label}</div>
+          {reader && parent}
           {item && revisionLabel(item) && <a href={item.canonicalPath+"#revision"}><strong>{revisionLabel(item)}</strong></a>}
           {item && update && <p><strong>{journalLabel(item)}</strong> · <a href={update.href}>{update.label}</a></p>}
           <h1 data-quotable>{headline}</h1>
-          {e.comment && <div className="thread-actions">
-            <a href="#compose-comment">Reply to this post</a>
-            <QuestionWatch number={e.number}/>
-            <QuestionShare note={e.comment} published={e.number}/>
-            <a href={"/records/" + e.number + "/feed.xml"}>Thread RSS</a>
-          </div>}
-          {item && hasAuthorReply(item,data) && <a href={item.canonicalPath+"#author-replies"}>Read the author response · self-declared</a>}
           <div className={s.byline}>
             <span>
               By{" "}
@@ -233,13 +240,30 @@ export default async function Page({ params }: Props) {
               })}
             </time>
           </div>
+          {reader && <div className={s.jump}>
+            <a href="#paper-details">{location && location !== "Paper" && location !== headline && location.length <= 70 ? location : "Paper details"}</a>
+            <a href="#discussion">{replies.length ? "Replies (" + replies.length + ")" : "Join the discussion"}</a>
+          </div>}
+          {reader && <div className={s.post}>
+            {authorship}
+            {quote}
+            {!shortPost && <div data-quotable><RecordText text={reader.body} /></div>}
+            {evidence}
+          </div>}
+          {e.comment && <div className="thread-actions">
+            <a href="#compose-comment">Reply to this post</a>
+            <QuestionWatch number={e.number} showFeed={false}/>
+            <QuestionShare note={e.comment} published={e.number}/>
+            <a href={"/records/" + e.number + "/feed.xml"}>Thread RSS</a>
+          </div>}
+          {item && hasAuthorReply(item,data) && <a href={item.canonicalPath+"#author-replies"}>Read the author response · self-declared</a>}
           <div className={s.assessment}>
             <Assessment entry={e} />
             {credited && item?.answer && <p><a href={item.canonicalPath+"#answer"}>PubBug used this challenge</a> · {item.answer.answer}</p>}
           </div>
         </div>
         <div className={s.rail}>
-          <div className={s.paper}>
+          <div className={s.paper} id="paper-details">
             <h2>
               <BookOpen size={16} />
               Paper under discussion
@@ -336,42 +360,16 @@ export default async function Page({ params }: Props) {
               </section>
             )
           )}
-          <div className={s.original}>
+          {!reader && <div className={s.original}>
             <div className={s.eyebrow}>Contributor’s record</div>
-            {e.comment?.replyTo && (
-              <a href={"/records/" + e.comment.replyTo}>
-                In reply to record #{e.comment.replyTo}
-              </a>
-            )}
-            {excerpt && (
-              <section>
-                <h2>Source and reported values</h2>
-                <blockquote>
-                  <RecordText text={excerpt} />
-                </blockquote>
-              </section>
-            )}
+            {parent}
+            {quote && <section><h2>Source and reported values</h2>{quote}</section>}
             {e.comment ? (
               <section>
-                <h2>
-                  {e.comment.kind === "author-response" ||
-                  e.comment.authorDeclared
-                    ? "Author response · self-declared"
-                    : e.comment.outcome
-                      ? "Reasoning"
-                      : "Comment"}
-                </h2>
+                <h2>{authorResponse ? "Author response · self-declared" : e.comment.outcome ? "Reasoning" : "Comment"}</h2>
                 <div data-quotable><RecordText text={e.comment.body} /></div>
-                {e.handle && !e.anonymous && (e.comment.authorDeclared || e.comment.kind==="author-response") && <Authorship number={e.number}/>}
-                {e.comment.evidenceUrl && (
-                  <a
-                    className={s.support}
-                    href={e.comment.evidenceUrl}
-                    rel="noreferrer"
-                  >
-                    Supporting evidence <ArrowUpRight size={16} />
-                  </a>
-                )}
+                {authorship}
+                {evidence}
               </section>
             ) : e.draft && proof && result ? (
               <section>
@@ -415,13 +413,23 @@ export default async function Page({ params }: Props) {
                 </>
               )
             )}
-          </div>
+          </div>}
           <div className={s.respond}>
             <a href={r.target}>
               Read the full discussion and respond <ArrowRight size={16} />
             </a>
             <ReaderVote number={e.number} score={e.score} />
           </div>
+          <PaperThread
+            doi={r.doi}
+            recordNumber={e.number}
+            replyingToPost={Boolean(e.comment)}
+            recordCheckUrl={e.comment?.evidenceUrl}
+            check={item ? replyCheckFor(item) : null}
+            initialComments={replies}
+            category="general"
+            startAt={e.comment?.location || e.draft?.location || e.finding}
+          />
           <section className={s.files} id="record-files">
             <h2>Cite this record</h2>
             <p>{citation}</p>
@@ -484,16 +492,6 @@ export default async function Page({ params }: Props) {
               </div>
             </details>
           </section>
-          <PaperThread
-            doi={r.doi}
-            recordNumber={e.number}
-            replyingToPost={Boolean(e.comment)}
-            recordCheckUrl={e.comment?.evidenceUrl}
-            check={item ? replyCheckFor(item) : null}
-            initialComments={replies}
-            category="general"
-            startAt={e.comment?.location || e.draft?.location || e.finding}
-          />
         </div>
       </div>
     </div>
