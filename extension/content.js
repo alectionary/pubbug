@@ -111,14 +111,14 @@
     }
     return [...new Set(keys)];
   }
-  const priority = (row) => row.kind !== "comment" ? 1 : row.reader === true ? 0 : 2;
   function matches(keys, titleKey = "") {
     const combined = [
       ...keys.flatMap((k) => byKey.get(k) || []),
       ...(titleKey && titleKey.length >= 24 ? byTitle.get(titleKey) || [] : []),
     ];
     return [...new Map(combined.map((r) => [r.id, r])).values()].toSorted(
-      (a, b) => priority(a) - priority(b) ||
+      (a, b) => (a.kind !== "comment" ? 1 : a.reader === true ? 0 : 2) -
+        (b.kind !== "comment" ? 1 : b.reader === true ? 0 : 2) ||
         (a.kind === "comment" && b.kind === "comment" ? Number(b.id.slice(2)) - Number(a.id.slice(2)) : 0),
     );
   }

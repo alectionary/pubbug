@@ -90,7 +90,7 @@ export function QuestionUpdates() {
   useEffect(() => {
     if (!rows?.length) return;
     let active = true;
-    const load = async () => {
+    const refresh = async () => {
       if (document.hidden) return;
       const feed = await fetchCommunity();
       if (active) {
@@ -98,6 +98,7 @@ export function QuestionUpdates() {
         setData(feed && Array.isArray(feed.comments) ? feed : null);
       }
     };
+    const load = () => { void refresh(); };
     load();
     window.addEventListener("focus", load);
     window.addEventListener("pageshow", load);
