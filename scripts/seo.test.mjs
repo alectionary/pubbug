@@ -29,6 +29,7 @@ const robotsRoute = require("../src/app/robots.txt/route.ts");
 const sitemap = require("../src/app/sitemap.ts").default;
 const { calculators } = require("../src/lib/tools.ts");
 const { unifiedCases } = require("../src/lib/ledger.ts");
+const { scopeOfFinding } = require("../src/lib/domain/accountability.ts");
 const { observationCatalog } = require("../src/lib/paper-observations.ts");
 const checks = require("../data/checks.json");
 
@@ -70,7 +71,7 @@ test("every non-redirecting page exports metadata or inherits segment layout met
       );
     assert.equal(hasMeta, true, `Missing metadata export in src/app/${rel}`);
     assert.equal(
-      /title:\s*["'][^"']*·\s*PubBug["']/.test(content) &&
+      /title:\s*["'][^"']*[·|]\s*PubBug["']/.test(content) &&
         !/absoluteTitle:\s*true/.test(content),
       false,
       `Double PubBug title suffix in src/app/${rel}`,
@@ -127,7 +128,8 @@ test("check, case, and paper SEO titles and descriptions stay concise, clear, an
       year: item.year,
       statusTag: item.status === "retracted" ? "Retracted" : item.corrected ? "Corrected" : undefined,
     });
-    assert.ok(cTitle.length <= 80, `${item.slug} caseSeoTitle length ${cTitle.length}: ${cTitle}`);
+    assert.ok(cTitle.length <= 62, `${item.slug} caseSeoTitle length ${cTitle.length}: ${cTitle}`);
+    assert.equal(cTitle.includes("……"), false, `${item.slug} double ellipsis: ${cTitle}`);
 
     const pTitle = paperSeoTitle({
       paperTitle: item.paperTitle,
@@ -139,7 +141,8 @@ test("check, case, and paper SEO titles and descriptions stay concise, clear, an
       corrected: item.corrected,
       findingHeadline: item.title,
     });
-    assert.ok(pTitle.length <= 82, `${item.slug} paperSeoTitle length ${pTitle.length}: ${pTitle}`);
+    assert.ok(pTitle.length <= 62, `${item.slug} paperSeoTitle length ${pTitle.length}: ${pTitle}`);
+    assert.equal(pTitle.includes("……"), false, `${item.slug} double ellipsis: ${pTitle}`);
 
     const pDesc = paperSeoDescription({
       paperTitle: item.paperTitle,
@@ -222,6 +225,7 @@ test("JSON-LD builders produce valid schema.org payloads and escape HTML tags", 
       description: "All cases",
       path: "/cases",
       items: [{ name: "PB-003", path: "/cases/PB-003" }],
+      totalItems: 352,
     }),
     recordPostingJsonLd({
       number: 1,
@@ -248,6 +252,19 @@ test("JSON-LD builders produce valid schema.org payloads and escape HTML tags", 
     assert.doesNotThrow(() => JSON.parse(json));
   }
   assert.equal(truncateText("short text", 20), "short text");
+  assert.equal(truncateText("Development and validation… (2026)", 28).includes("……"), false);
+  const orgGraph = organizationAndWebsiteJsonLd()["@graph"];
+  assert.equal(orgGraph[0].logo.url, `${SITE_URL}/icon-512.png`);
+  assert.equal(orgGraph[0].logo.width, 512);
+  assert.equal(orgGraph[1].potentialAction.target.urlTemplate, `${SITE_URL}/cases?q={search_term_string}`);
+  const col = collectionListJsonLd({
+    name: "Cases",
+    description: "All cases",
+    path: "/cases",
+    items: [{ name: "PB-003", path: "/cases/PB-003" }],
+    totalItems: 352,
+  });
+  assert.equal(col.mainEntity.numberOfItems, 352);
 });
 
 test("robots.txt allows pages, OG cards, and AI search crawlers while blocking private and crawl-trap routes", async () => {
@@ -261,7 +278,7 @@ test("robots.txt allows pages, OG cards, and AI search crawlers while blocking p
   assert.match(text, /Allow: \/api\/og\//);
   assert.match(text, /Disallow: \/me/);
   assert.match(text, /Disallow: \/review/);
-  assert.match(text, /Disallow: \/assessments/);
+  assert.doesNotMatch(text, /Disallow: \/assessments/);
   assert.match(text, /Disallow: \/api\/account/);
   assert.match(text, /Disallow: \/api\/library/);
 });
@@ -307,6 +324,9 @@ test("sitemap.ts emits DDD canonical /cases URLs, finding DOIs with lastmod, and
       "/extension",
       "/agents",
       "/moderation",
+      "/directory",
+      "/privacy",
+      "/author-review/benchmark",
     ]) {
       assert.equal(byUrl.has(SITE_URL + required), true, `missing ${required} in sitemap`);
     }
@@ -315,6 +335,11 @@ test("sitemap.ts emits DDD canonical /cases URLs, finding DOIs with lastmod, and
     }
     for (const item of unifiedCases(null)) {
       assert.equal(item.canonicalPath.startsWith("/cases/"), true, item.canonicalPath);
+      const scope = scopeOfFinding(item);
+      if (scope.inactive || scope.impactWithdrawn) {
+        assert.equal(byUrl.has(SITE_URL + item.canonicalPath), false, item.canonicalPath);
+        continue;
+      }
       const caseEntry = byUrl.get(SITE_URL + item.canonicalPath);
       assert.ok(caseEntry, item.canonicalPath);
       if (item.publishedAt) {

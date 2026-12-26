@@ -1,13 +1,19 @@
 import { readFileSync } from "node:fs"
+import { JsonLd } from "@/components/JsonLd"
 import { RevealLinks } from "./steps"
-import { buildMetadata } from "@/lib/seo"
+import { articleJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo"
 import { Experiment, Editor } from "./workshop"
 import s from "./standard.module.css"
 
+const standardTitle = "Open Result Standard · Checkable scientific claims"
+const standardDescription = "Publish a result others can check. Name the evidence, say what would change your conclusion and keep the history when it changes."
+
 export const metadata = buildMetadata({
-  title: "The Open Result Standard | A proposal for scientific publishing",
-  description: "Publish a result others can check. Name the evidence, say what would change your conclusion and keep the history when it changes.",
+  title: standardTitle,
+  description: standardDescription,
   path: "/standard",
+  ogType: "article",
+  ogImage: "/api/og/page-standard",
 })
 
 const base = "/standard/0.1/"
@@ -28,6 +34,21 @@ export default function StandardPage() {
   const example = readFileSync("public/standard/0.1/example.json", "utf8")
   return (
     <div className={s.page}>
+      <JsonLd
+        data={[
+          articleJsonLd({
+            headline: standardTitle,
+            description: standardDescription,
+            path: "/standard",
+            imageUrl: "/api/og/page-standard",
+            section: "Standards",
+          }),
+          breadcrumbJsonLd([
+            { name: "PubBug", path: "/" },
+            { name: "Open Result Standard", path: "/standard" },
+          ]),
+        ]}
+      />
       <RevealLinks />
       <div className={s.kicker}>Open Result Standard <span>A proposal from PubBug</span></div>
       <h1>Where did that number come from?</h1>

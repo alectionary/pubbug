@@ -1,5 +1,6 @@
 import { ArrowRight, CornerDownRight, Search } from "lucide-react";
 import { redirect } from "next/navigation";
+import { JsonLd } from "@/components/JsonLd";
 import { QuestionWatch } from "@/components/QuestionWatch";
 import { records } from "@/lib/challenge";
 import { paperLink, type Entry } from "@/lib/community";
@@ -13,15 +14,23 @@ import { isXrayArchive, journalLabel, revisionLabel, sourceLinks } from "@/lib/d
 import { searchIdentifier } from "@/lib/domain/paper-directory";
 import { pilot, readingFor } from "@/lib/domain/second-reading";
 import { STATIC_CASES, type UnifiedCase } from "@/lib/ledger";
-import { buildMetadata, truncateText } from "@/lib/seo";
+import {
+  breadcrumbJsonLd,
+  buildMetadata,
+  collectionListJsonLd,
+  truncateText,
+} from "@/lib/seo";
 import { community } from "@/lib/store";
 import styles from "./discussions.module.css";
 
 export const dynamic = "force-dynamic";
+const discussionsDescription =
+  "Ask a question about a paper, compare readings of a table or figure and follow author replies, corrections and updates.";
 export const metadata = buildMetadata({
   title: "Paper discussions and author replies",
-  description: "Ask a question about a paper, compare readings of a table or figure and follow author replies, corrections and updates.",
+  description: discussionsDescription,
   path: "/discussions",
+  ogImage: "/api/og/page-discussions",
 });
 
 const views = {
@@ -55,9 +64,10 @@ function Byline({ post }: { post: Entry }) {
 
 function SourceLink({ url }: { url?: string | undefined }) {
   const host = sourceHost(url);
-  if (!host) return null;
-  return <a href={url} rel="ugc nofollow noreferrer">
-    {isReplyCheckUrl(url) ? "Rerun this check" : "Source · " + host + " ↗"}
+  if (!host || !url) return null;
+  const replyCheck = isReplyCheckUrl(url);
+  return <a href={url} {...(!replyCheck ? { target: "_blank" } : {})} rel="ugc nofollow noreferrer">
+    {replyCheck ? "Rerun this check" : "Source · " + host + " ↗"}
   </a>;
 }
 
@@ -147,7 +157,7 @@ function Starters() {
           {interactive ? "Can you pick out the files labelled COVID just by looking for X-rays that aren’t square?" : prompt.question}
         </a></h3>
         <div className={styles.links}>
-          <a href={interactive ? item.canonicalPath + "#try-check" : prompt.source}>{interactive ? "Try both rules" : "Open the source ↗"}</a>
+          <a href={interactive ? item.canonicalPath + "#try-check" : prompt.source} {...(!interactive ? { target: "_blank", rel: "noreferrer" } : {})}>{interactive ? "Try both rules" : "Open the source ↗"}</a>
           <a href={ask(item.doi)}>Ask a question</a>
         </div>
       </div>;
@@ -182,30 +192,68 @@ export default async function Page({ searchParams }: {
   const snapshot = await community().catch(() => null);
   const comments = snapshot?.comments || [];
   const rows = [];
+  const listItems: { name: string; path: string }[] = [];
   if (view === "evidence") {
     if (snapshot) for (const row of records(snapshot)) {
-      if (row.entry.status === "published" && conversationKind(row.entry) !== "reader")
+      if (row.entry.status === "published" && conversationKind(row.entry) !== "reader") {
         rows.push(<Evidence key={row.entry.number} row={row}/>);
+        if (listItems.length < 30) {
+          const text = row.entry.comment?.body || row.entry.draft?.excerpt || row.label;
+          listItems.push({ name: truncateText(text, 120), path: "/records/" + row.entry.number });
+        }
+      }
     }
   } else if (view === "authors" || view === "updates") {
     if (view === "authors") {
       const authors = comments.filter(c => c.status === "published" && isAuthor(c) && conversationKind(c) === "reader");
-      for (const first of authors.toSorted((a, b) => postedAt(b) - postedAt(a)))
+      for (const first of authors.toSorted((a, b) => postedAt(b) - postedAt(a))) {
         rows.push(<Thread key={first.number} thread={{ first, latest: first, replies: [], question: false }}/>);
+        if (listItems.length < 30) {
+          listItems.push({
+            name: readerHeading(first.comment.body) || truncateText(first.comment.body, 120),
+            path: "/records/" + first.number,
+          });
+        }
+      }
     }
     const items = STATIC_CASES.filter(c => view === "authors" ? c.response : journalLabel(c) || revisionLabel(c) || c.answer);
-    for (const item of items.toSorted((a, b) => updateDate(b).localeCompare(updateDate(a))))
+    for (const item of items.toSorted((a, b) => updateDate(b).localeCompare(updateDate(a)))) {
       rows.push(<Update key={item.caseId} item={item} author={view === "authors"}/>);
+      if (listItems.length < 30) {
+        listItems.push({ name: item.paperTitle, path: item.canonicalPath });
+      }
+    }
   } else {
     for (const thread of readerConversations(comments, Date.now())) {
       if (view === "unanswered" && (!thread.question || thread.replies.length)) continue;
       if (view === "active" && !thread.replies.length) continue;
       rows.push(<Thread key={thread.first.number} thread={thread}/>);
+      if (listItems.length < 30) {
+        listItems.push({
+          name: readerHeading(thread.first.comment.body) || truncateText(thread.first.comment.body, 120),
+          path: "/records/" + thread.first.number,
+        });
+      }
     }
   }
   const pages = Math.ceil(rows.length / pageSize);
   const page = Math.max(1, Math.min(pages, Math.floor(Number(params.page)) || 1));
   return <div className={styles.page}>
+    <JsonLd
+      data={[
+        collectionListJsonLd({
+          name: "Paper discussions and author replies",
+          description: discussionsDescription,
+          path: "/discussions",
+          totalItems: rows.length,
+          items: listItems,
+        }),
+        breadcrumbJsonLd([
+          { name: "PubBug", path: "/" },
+          { name: "Paper discussions", path: "/discussions" },
+        ]),
+      ]}
+    />
     <div className={styles.hero}>
       <div>
         <h1>Paper discussions</h1>

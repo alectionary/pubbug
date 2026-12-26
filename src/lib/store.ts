@@ -7,6 +7,8 @@ export type StorePayload = Record<string, unknown>;
 
 const CITATION_HIT_TTL_MS = 60 * 60 * 1000;
 const CITATION_MISS_TTL_MS = 15 * 60 * 1000;
+const COMMUNITY_FRESH_TTL_MS = 5_000;
+const COMMUNITY_STALE_TTL_MS = 15_000;
 
 const citationCache = new Map<string, { citations: number | null; fetchedAt: number }>();
 
@@ -72,20 +74,52 @@ export interface CommunityStoreResponse {
   viaInvite30d?: number | null;
 }
 
+type BuiltCommunity = Awaited<ReturnType<typeof buildSnapshot>>;
+
+let writeEpoch = 0;
+
+let cachedCommunity:
+  | {
+      storeVersion: string;
+      editorialKey: string;
+      checkedAt: number;
+      raw: {
+        profiles: Array<{ handle: string; orcid: string }>;
+        entries: Entry[];
+        pendingCount: number;
+        registrations30d: number | null;
+        viaInvite30d: number | null;
+      };
+      value: BuiltCommunity;
+    }
+  | undefined;
+
 export async function store(data: StorePayload): Promise<Response> {
   const key = process.env.PUBBUG_STORE_KEY;
   if (!key) throw new Error("Missing store configuration");
-  return fetch(process.env.PUBBUG_STORE_URL || "https://store.pubbug.org/", {
-    method: "POST",
-    cache: "no-store",
-    redirect: "error",
-    headers: {
-      authorization: "Bearer " + key,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(data),
-    signal: AbortSignal.timeout(8000),
-  });
+  const isWrite = data.op !== "public";
+  if (isWrite) {
+    writeEpoch += 1;
+    if (cachedCommunity) cachedCommunity.checkedAt = 0;
+  }
+  try {
+    return await fetch(process.env.PUBBUG_STORE_URL || "https://store.pubbug.org/", {
+      method: "POST",
+      cache: "no-store",
+      redirect: "error",
+      headers: {
+        authorization: "Bearer " + key,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(data),
+      signal: AbortSignal.timeout(8000),
+    });
+  } finally {
+    if (isWrite) {
+      writeEpoch += 1;
+      if (cachedCommunity) cachedCommunity.checkedAt = 0;
+    }
+  }
 }
 
 async function buildSnapshot(raw: {
@@ -107,24 +141,8 @@ async function buildSnapshot(raw: {
   };
 }
 
-type BuiltCommunity = Awaited<ReturnType<typeof buildSnapshot>>;
-
-let cachedCommunity:
-  | {
-      storeVersion: string;
-      editorialKey: string;
-      raw: {
-        profiles: Array<{ handle: string; orcid: string }>;
-        entries: Entry[];
-        pendingCount: number;
-        registrations30d: number | null;
-        viaInvite30d: number | null;
-      };
-      value: BuiltCommunity;
-    }
-  | undefined;
-
 async function loadCommunity(): Promise<BuiltCommunity> {
+  const epoch = writeEpoch;
   const ifVersion = cachedCommunity?.storeVersion;
   const [res, editorialKey] = await Promise.all([
     store(ifVersion ? { op: "public", ifVersion } : { op: "public" }),
@@ -135,14 +153,17 @@ async function loadCommunity(): Promise<BuiltCommunity> {
     throw new Error("Community temporarily unavailable");
   }
   const payload = (await res.json()) as CommunityStoreResponse;
+  const checkedAt = epoch === writeEpoch ? Date.now() : 0;
   if (payload.unchanged && cachedCommunity) {
     if (cachedCommunity.editorialKey === editorialKey) {
+      cachedCommunity.checkedAt = checkedAt;
       return cachedCommunity.value;
     }
     const rebuilt = await buildSnapshot(cachedCommunity.raw);
     cachedCommunity = {
       ...cachedCommunity,
       editorialKey,
+      checkedAt,
       value: rebuilt,
     };
     return rebuilt;
@@ -159,6 +180,7 @@ async function loadCommunity(): Promise<BuiltCommunity> {
     cachedCommunity = {
       storeVersion: payload.version,
       editorialKey,
+      checkedAt,
       raw,
       value,
     };
@@ -168,11 +190,37 @@ async function loadCommunity(): Promise<BuiltCommunity> {
   return value;
 }
 
-let pendingCommunity: Promise<BuiltCommunity> | undefined;
+let pendingCommunity: { epoch: number; promise: Promise<BuiltCommunity> } | undefined;
 
-export function community() {
-  pendingCommunity ??= loadCommunity().finally(() => {
-    pendingCommunity = undefined;
+function triggerRefresh(): Promise<BuiltCommunity> {
+  if (pendingCommunity && pendingCommunity.epoch === writeEpoch) {
+    return pendingCommunity.promise;
+  }
+  const epoch = writeEpoch;
+  const promise = loadCommunity().finally(() => {
+    if (pendingCommunity?.promise === promise) {
+      pendingCommunity = undefined;
+    }
   });
-  return pendingCommunity;
+  pendingCommunity = { epoch, promise };
+  return promise;
+}
+
+export function community(): Promise<BuiltCommunity> {
+  if (
+    process.env.PUBBUG_LIVE !== "0" &&
+    cachedCommunity &&
+    cachedCommunity.storeVersion.length > 0 &&
+    cachedCommunity.checkedAt > 0
+  ) {
+    const age = Date.now() - cachedCommunity.checkedAt;
+    if (age < COMMUNITY_FRESH_TTL_MS) {
+      return Promise.resolve(cachedCommunity.value);
+    }
+    if (age < COMMUNITY_STALE_TTL_MS) {
+      void triggerRefresh().catch(() => {});
+      return Promise.resolve(cachedCommunity.value);
+    }
+  }
+  return triggerRefresh();
 }

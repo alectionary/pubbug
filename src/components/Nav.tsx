@@ -5,7 +5,7 @@ import { ArrowUpRight, BookOpen, Bot, ChevronDown, FileCheck2, Users } from "luc
 import { BrandMark } from "@/components/BrandMark";
 import { followingKey, readFollowingUnread } from "@/components/Following";
 import { NAV_MENU_GROUPS, WORKBENCH_TOOLS, type NavGroupItem, type SurfacePillar } from "@/lib/domain/surface-architecture";
-import { repo } from "@/lib/proof";
+import { repo } from "@/lib/constants";
 
 const icons = { ledger: BookOpen, workbench: FileCheck2, community: Users, infrastructure: Bot };
 const shortcuts: Record<SurfacePillar, string[]> = {
@@ -101,19 +101,22 @@ function Navigation({search, tools}: MenuProps & {search: string}) {
     <a key={href} className={className} href={href} aria-current={isActive(href) ? "page" : undefined} onClick={closeMenu}>
       {label}
       {href === "/?following=1" && followingUnread > 0 && (
-        <span
-          className="nav-count"
-          aria-label={`${followingUnread} unread`}
-          style={{
-            marginLeft: "4px",
-            fontSize: "0.78em",
-            fontWeight: 500,
-            color: "var(--dim)",
-            fontVariantNumeric: "tabular-nums",
-          }}
-        >
-          ({followingUnread})
-        </span>
+        <>
+          <span
+            className="nav-count"
+            aria-hidden="true"
+            style={{
+              marginLeft: "4px",
+              fontSize: "0.78em",
+              fontWeight: 500,
+              color: "var(--dim)",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            ({followingUnread})
+          </span>
+          <span className="sr-only"> ({followingUnread} unread)</span>
+        </>
       )}
     </a>
   );

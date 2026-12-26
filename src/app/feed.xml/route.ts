@@ -5,10 +5,19 @@ import { items } from "@/lib/registry";
 import { community } from "@/lib/store";
 import { methods, normalizeIdentifier } from "@/lib/proof";
 import { byline } from "@/lib/community";
-
 import { records } from "@/lib/challenge";
 import { discussionIndex } from "@/lib/domain/discussion-search";
 import { postItem, publisherFeed, rssItem, xml } from "@/lib/domain/discussion-rss";
+
+type CommunityData = NonNullable<Awaited<ReturnType<typeof community>>>;
+
+const DEFAULT_FEED_TTL_MS = 60_000;
+const defaultFeedCache = new WeakMap<CommunityData, { body: string; builtAt: number }>();
+
+const RSS_CACHED_HEADERS = {
+  "Content-Type": "application/rss+xml; charset=utf-8",
+  "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=600",
+} as const;
 
 const toUtcDate = (raw?: string | number | null): string => {
   if (typeof raw === "number") {
@@ -89,6 +98,17 @@ export async function GET(req: NextRequest) {
 
   const normJournal = journalFilter ? journalFilter.trim().toLowerCase() : "";
   const normGroup = groupFilter ? groupFilter.trim().toLowerCase() : "";
+  const isDefaultUnfiltered =
+    !doiFilter && !doisFilter && !journalFilter && !groupFilter;
+
+  const communityData = await community().catch(() => null);
+
+  if (isDefaultUnfiltered && communityData) {
+    const cached = defaultFeedCache.get(communityData);
+    if (cached && Date.now() - cached.builtAt < DEFAULT_FEED_TTL_MS) {
+      return new Response(cached.body, { headers: RSS_CACHED_HEADERS });
+    }
+  }
 
   const matchesId = (doi: string, pmid?: string, pmcid?: string) => {
     if (doiSet.size === 0) return true;
@@ -105,8 +125,10 @@ export async function GET(req: NextRequest) {
   const matchesGroup = (group: string) =>
     !normGroup || group.toLowerCase() === normGroup;
 
-  const notices = normGroup || process.env.PUBBUG_LIVE === "0" ? {items:[],incomplete:false} : publisherFeed(doiSet,normJournal);
-  const communityData = await community().catch(() => null);
+  const notices =
+    normGroup || process.env.PUBBUG_LIVE === "0" || doiSet.size === 0
+      ? { items: [], incomplete: false }
+      : publisherFeed(doiSet, normJournal);
   const allCases = unifiedCases(communityData);
   const caseByKey = new Map<string, UnifiedCase>();
   const groupsByDoi = new Map<string, Set<string>>();
@@ -125,8 +147,9 @@ export async function GET(req: NextRequest) {
     .filter(({ draft, status }) => {
       if (status !== "published") return false;
       if (!matchesGroup("Community")) return false;
-      if (!matchesId(draft.doi, draft.meta?.pmid, draft.meta?.pmcid))
+      if (!matchesId(draft.doi, draft.meta?.pmid, draft.meta?.pmcid)) {
         return false;
+      }
       if (!matchesJournal(draft.meta?.journal || "")) return false;
       return true;
     })
@@ -141,25 +164,54 @@ export async function GET(req: NextRequest) {
       return `<item><title>${xml(title)}</title><link>${url}</link>${guidTag(url, rev)}<pubDate>${new Date(publishedAt ?? created).toUTCString()}</pubDate><description>${xml([draft.doi, draft.location, draft.excerpt, draft.assumption, "Reported by " + byline(anonymous ? "" : handle)].join(" · "))}</description></item>`;
     });
 
-  const publicPosts = communityData ? records(communityData).filter(row => !row.entry.draft) : [];
-  const commentLinks = discussionIndex(publicPosts,allCases,Date.now())
-    .filter(post => {
-      if (normGroup && !groupsByDoi.get(normalizeIdentifier(post.doi).toLowerCase())?.has(normGroup)) return false;
+  const now = Date.now();
+  const publicPosts = communityData
+    ? records(communityData).filter((row) => !row.entry.draft)
+    : [];
+  const commentLinks = discussionIndex(publicPosts, allCases, now)
+    .filter((post) => {
+      if (
+        normGroup &&
+        !groupsByDoi.get(normalizeIdentifier(post.doi).toLowerCase())?.has(normGroup)
+      ) {
+        return false;
+      }
       if (!matchesJournal(post.journal)) return false;
-      return !doiSet.size || post.identifiers.split(" ").some(id => doiSet.has(id) || doiSet.has(id.replace(/^pmid:/,"")));
-    }).map(post => postItem(post));
+      return (
+        !doiSet.size ||
+        post.identifiers
+          .split(" ")
+          .some((id) => doiSet.has(id) || doiSet.has(id.replace(/^pmid:/, "")))
+      );
+    })
+    .map((post) => postItem(post));
 
   const journalLinks = allCases
-    .filter(c => matchesGroup(c.group) && matchesId(c.doi,c.pmid,c.pmcid) && matchesJournal(c.journal))
-    .flatMap(c => (c.journalEvents || []).map(event => rssItem(c.canonicalUrl, event.kind + " · " + c.paperTitle,
-      event.detail, Date.parse(event.date), [c.caseId,event.kind,event.date,event.revision].join("/"))));
+    .filter(
+      (c) =>
+        matchesGroup(c.group) &&
+        matchesId(c.doi, c.pmid, c.pmcid) &&
+        matchesJournal(c.journal),
+    )
+    .flatMap((c) =>
+      (c.journalEvents || []).map((event) =>
+        rssItem(
+          c.canonicalUrl,
+          event.kind + " · " + c.paperTitle,
+          event.detail,
+          Date.parse(event.date),
+          [c.caseId, event.kind, event.date, event.revision].join("/"),
+        ),
+      ),
+    );
 
   const curatedLinks = [...items]
     .filter((c) => {
       const matched = caseByKey.get(c.id);
       if (!matchesGroup(matched?.group || "Statistics")) return false;
-      if (!matchesId(c.doi, c.pmid || matched?.pmid, c.pmcid || matched?.pmcid))
+      if (!matchesId(c.doi, c.pmid || matched?.pmid, c.pmcid || matched?.pmcid)) {
         return false;
+      }
       if (!matchesJournal(c.journal)) return false;
       return true;
     })
@@ -214,27 +266,54 @@ export async function GET(req: NextRequest) {
     : groupFilter
       ? "PubBug · " + groupFilter
       : doisFilter && doiSet.size > 0
-        ? "PubBug · " + doiSet.size + " watched " + (doiSet.size === 1 ? "paper" : "papers")
+        ? "PubBug · " +
+          doiSet.size +
+          " watched " +
+          (doiSet.size === 1 ? "paper" : "papers")
         : journalFilter
           ? "PubBug · " + journalFilter
           : "PubBug findings & discussion";
 
   const publisher = await notices;
-  const entries = [...commentLinks, ...publisher.items, ...journalLinks, ...communityLinks, ...questions, ...curatedLinks, ...ledgerLinks];
-  const missing = [!communityData && "public posts", publisher.incomplete && "publisher notices"].filter(Boolean);
+  const entries = [
+    ...commentLinks,
+    ...publisher.items,
+    ...journalLinks,
+    ...communityLinks,
+    ...questions,
+    ...curatedLinks,
+    ...ledgerLinks,
+  ];
+  const missing = [
+    !communityData && "public posts",
+    publisher.incomplete && "publisher notices",
+  ].filter(Boolean);
   if (missing.length && !entries.length) {
-    return new Response("Updates are temporarily unavailable. Please try again.",{
-      status:503,headers:{"Cache-Control":"no-store","Retry-After":"60"},
+    return new Response("Updates are temporarily unavailable. Please try again.", {
+      status: 503,
+      headers: { "Cache-Control": "no-store", "Retry-After": "60" },
     });
   }
-  const caution = missing.length ? " Some " + missing.join(" and ") + " may be missing. Try again shortly." : "";
-  return new Response(
-    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${xml(feedTitle)}</title><link>https://pubbug.org/</link><description>Reproducible calculations and post-publication peer review on PubBug${caution}</description>${entries.join("")}</channel></rss>`,
-    {
-      headers: {
-        "Content-Type": "application/rss+xml; charset=utf-8",
-        "Cache-Control": missing.length ? "no-store" : "public, s-maxage=300",
-      },
-    },
-  );
+  const caution = missing.length
+    ? " Some " + missing.join(" and ") + " may be missing. Try again shortly."
+    : "";
+  const querySuffix = req.nextUrl.searchParams.toString();
+  const selfHref = querySuffix
+    ? "https://pubbug.org/feed.xml?" + querySuffix
+    : "https://pubbug.org/feed.xml";
+  const lastBuildDate = new Date(now).toUTCString();
+  const body = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>${xml(feedTitle)}</title><link>https://pubbug.org/</link><atom:link href="${xml(selfHref)}" rel="self" type="application/rss+xml" /><description>Reproducible calculations and post-publication peer review on PubBug${caution}</description><lastBuildDate>${lastBuildDate}</lastBuildDate>${entries.join("")}</channel></rss>`;
+
+  if (isDefaultUnfiltered && communityData && missing.length === 0) {
+    defaultFeedCache.set(communityData, { body, builtAt: now });
+  }
+
+  return new Response(body, {
+    headers: missing.length
+      ? {
+          "Content-Type": "application/rss+xml; charset=utf-8",
+          "Cache-Control": "no-store",
+        }
+      : RSS_CACHED_HEADERS,
+  });
 }

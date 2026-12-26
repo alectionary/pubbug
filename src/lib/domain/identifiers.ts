@@ -258,7 +258,11 @@ function collectCaseIdentifierText(c: UnifiedCase): string {
   return parts.filter(Boolean).join("\n");
 }
 
+const sharedSourceIndexCache = new WeakMap<UnifiedCase[], SharedSourceIndex>();
+
 export function buildSharedSourceIndex(cases: UnifiedCase[]): SharedSourceIndex {
+  const cached = sharedSourceIndexCache.get(cases);
+  if (cached) return cached;
   const byPaper = new Map<string, Map<string, MentionedIdentifier>>();
   const byIdentifier = new Map<
     string,
@@ -344,11 +348,13 @@ export function buildSharedSourceIndex(cases: UnifiedCase[]): SharedSourceIndex 
     .filter((g) => g.paper_count >= 2)
     .toSorted((a, b) => b.paper_count - a.paper_count || a.id.localeCompare(b.id));
 
-  return {
+  const result: SharedSourceIndex = {
     byPaper: finalByPaper,
     byIdentifier: finalByIdentifier,
     sharedGroups,
   };
+  sharedSourceIndexCache.set(cases, result);
+  return result;
 }
 
 export function identifiersForPaper(

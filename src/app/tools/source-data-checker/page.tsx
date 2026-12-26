@@ -26,7 +26,14 @@ export const metadata = buildMetadata({
   },
 });
 
-export default function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const rawQ = Array.isArray(params.q) ? params.q[0] : params.q;
+  const initialDoi = rawQ ? rawQ.trim().slice(0, 240) : "";
   return (
     <div className="narrow tool-page">
       <JsonLd
@@ -61,9 +68,9 @@ export default function Page() {
       </div>
       <h1>Source data checker</h1>
       <p className="page-lead">
-        Drop a <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code> file to look for duplicate columns, constant shifts, rescaled curves, and <code>P = J × V</code> mismatches. Everything runs in your browser.
+        This tool focuses on duplicate, shifted, or rescaled curves and power-density (<code>P = J × V</code>) checks in supplementary spreadsheets.
       </p>
-      <SourceDataChecker />
+      <SourceDataChecker initialDoi={initialDoi} />
       <h2>What this checks</h2>
       <ul>
         <li>
@@ -94,7 +101,7 @@ export default function Page() {
         <a href="/checks">Open checks</a>
       </article>
       <h2>Other tools</h2>
-      <div className="tool-links" aria-label="Switch tool">
+      <nav className="tool-links" aria-label="Switch tool">
         <a aria-current="page" href="/tools/source-data-checker">
           Source Data
         </a>
@@ -103,7 +110,7 @@ export default function Page() {
             {c.label}
           </a>
         ))}
-      </div>
+      </nav>
     </div>
   );
 }

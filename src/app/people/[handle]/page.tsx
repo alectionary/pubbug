@@ -70,7 +70,7 @@ export default async function Page({ params, searchParams }: Params & { searchPa
   return (
     <div className="narrow reader-history">
       <JsonLd data={[
-        ...(!agents ? [profilePageJsonLd({ handle: person.handle, contributionCount: work.length })] : []),
+        ...(!agents ? [profilePageJsonLd({ handle: person.handle, ...(orcid ? { orcid } : {}), contributionCount: work.length })] : []),
         breadcrumbJsonLd([
           { name: "PubBug", path: "/" },
           { name: "Contributors", path: "/contributors" },

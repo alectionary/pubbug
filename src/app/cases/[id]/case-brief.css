@@ -364,3 +364,41 @@
 .case-revision details {margin: 0 1rem 0 0; display: inline-block}
 .case-revision details[open] {display: block; margin-bottom: .5rem}
 .case-revision summary {padding-block: .35rem}
+.brief-tech-code {
+  display: inline-block;
+  margin-left: 6px;
+  font: 400 12px/1.3 var(--mono);
+  color: var(--dim);
+}
+@media print {
+  .case-shell .case-primary-actions,
+  .case-shell .case-review,
+  .case-shell .story-actions,
+  .case-shell .reader-links,
+  .case-shell .case-rail,
+  .case-shell .case-sources .actions,
+  .case-shell form,
+  .case-shell button {
+    display: none !important;
+  }
+  .case-shell .case-pane.case-article,
+  .case-shell .case-pane.case-sources,
+  .case-shell .case-pane.case-conversation {
+    display: block !important;
+    max-width: none;
+    padding-top: 1rem;
+  }
+  .case-heading {
+    max-width: none;
+  }
+  .case-shell .case-pane.case-sources,
+  .case-shell .case-pane.case-conversation {
+    border-top: 1px solid var(--line);
+    margin-top: 1.5rem;
+  }
+  .brief-tech-metric,
+  .brief-artifact-list li,
+  .case-story {
+    break-inside: avoid;
+  }
+}

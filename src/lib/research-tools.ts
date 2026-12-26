@@ -55,7 +55,7 @@ export const researchTools = [
   },
   {
     slug:"western-blot-duplication-checker", title:"Western blot duplication checker",
-    description:"Look for repeated regions in blot images. Compare panels with overlays, flips, and difference views in your browser.",
+    description:"Look for repeated regions in blot images. Compare panels with overlays, flips, and difference views.",
     input:"Load two cropped panels or use the sample blot. Align the lanes before comparing background detail.",
     example:"",
     method:"Try the sample first, then compare the same lanes with a neighboring lane as a control. Check the background around each band, not just its shape.",

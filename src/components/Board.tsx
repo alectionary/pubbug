@@ -1,10 +1,9 @@
 "use client";
 import { paperLink } from "@/lib/community";
-
 import { studioLink } from "@/lib/assignment";
 import { useState, useEffect, useMemo } from "react";
 import { Search, Shuffle, X } from "lucide-react";
-import { Copy } from "./Submit";
+import { Copy } from "@/components/CopyButton";
 import {
   compareImpact,
   DOMAIN_RISK_LABELS,
@@ -12,10 +11,24 @@ import {
   IMPACT_TIER_LABELS,
   impactPillClass,
   matchesImpactFilter,
+  type CaseImpactSummary,
   type ImpactFilter,
 } from "@/lib/impact";
 import { normalizeIdentifier } from "@/lib/proof";
-import type { board } from "@/lib/checks";
+
+export type BoardRow = {
+  url: string;
+  slug: string;
+  question: string;
+  title: string;
+  doi: string;
+  journal: string;
+  location: string;
+  group: string;
+  replies: number | null;
+  unit: string;
+  impact: CaseImpactSummary;
+};
 
 const topics = [
   ["Spectroscopy", /\b(xps|raman|xrd|spectr\w*)\b/i],
@@ -26,7 +39,19 @@ const topics = [
 
 const PAGE_SIZE = 25;
 
-export function Board({ rows }: { rows: ReturnType<typeof board> }) {
+const SR_ONLY_STYLE: React.CSSProperties = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  padding: 0,
+  margin: -1,
+  overflow: "hidden",
+  clipPath: "inset(50%)",
+  whiteSpace: "nowrap",
+  border: 0,
+};
+
+export function Board({ rows }: { rows: BoardRow[] }) {
   const [group, select] = useState("All");
   const [impact, setImpact] = useState<ImpactFilter>("all");
   const [sortBy, setSortBy] = useState<"impact-open" | "impact" | "citations" | "replies">("impact-open");
@@ -52,7 +77,7 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
 
   useEffect(() => {
     function restore() {
-      const values = new URLSearchParams(location.hash.slice(1));
+      const values = new URLSearchParams(window.location.hash.slice(1));
       search(values.get("q") || "");
       select(categories.find((g) => g === values.get("group")) || "All");
       const rawImpact = values.get("impact");
@@ -80,8 +105,12 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
   }, [categories, available]);
 
   useEffect(() => {
-    if (ready && location.hash !== hash) {
-      history.replaceState(history.state, "", location.pathname + location.search + hash);
+    if (ready && window.location.hash !== hash) {
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname + window.location.search + hash,
+      );
     }
   }, [ready, hash]);
 
@@ -109,7 +138,7 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
         c.location,
         IMPACT_TIER_LABELS[c.impact.impactTier],
         DOMAIN_RISK_LABELS[c.impact.domainRisk],
-        "slug" in c ? c.slug : c.id,
+        c.slug,
       ]
         .join(" ")
         .toLowerCase();
@@ -136,8 +165,11 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
   const visible = matches.slice(0, limit);
 
   return (
-    <section className="check-list">
-      <div className="tracker-box" aria-label="Open verification checks">
+    <section className="check-list" aria-labelledby="open-checks-heading">
+      <h2 id="open-checks-heading" style={SR_ONLY_STYLE}>
+        Open verification checks
+      </h2>
+      <div className="tracker-box">
         <div className="tracker-toolbar">
           <div className="tracker-toolbar-top">
             <div className="tracker-tabs" role="group" aria-label="Check category">
@@ -175,7 +207,7 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
                   aria-label="Clear search"
                   onClick={() => search("")}
                 >
-                  <X size={13} />
+                  <X size={13} aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -200,77 +232,93 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
               )}
             </div>
             <details className="reading-filters">
-              <summary>Filters and sort{[impact !== "all" && (impact === "core" ? "Core claim overturned" : impact + " impact"),topic,sortBy !== "impact-open" && ({impact:"Biggest impact",citations:"Most cited",replies:"Fewest replies"})[sortBy],first && "No replies yet"].filter(Boolean).map(value => <span key={String(value)}>{value}</span>)}</summary>
-            <div className="tracker-filters">
-              <select
-                aria-label="Filter by impact"
-                value={impact}
-                onChange={(e) => {
-                  setImpact(e.target.value as ImpactFilter);
-                  setLimit(PAGE_SIZE);
-                }}
-              >
-                <option value="all">All impact</option>
-                <option value="high">High impact</option>
-                <option value="major">Major impact</option>
-                <option value="bounded">Bounded impact</option>
-                <option value="core">Core claim overturned</option>
-              </select>
-              <select
-                aria-label="Research topic"
-                value={topic}
-                onChange={(e) => {
-                  setTopic(e.target.value);
-                  setLimit(PAGE_SIZE);
-                }}
-              >
-                <option value="">All topics</option>
-                {topics.map(([name]) => (
-                  <option key={name}>{name}</option>
-                ))}
-              </select>
-              <select
-                aria-label="Sort checks"
-                value={sortBy}
-                onChange={(e) => {
-                  setSortBy(
-                    e.target.value as "impact-open" | "impact" | "citations" | "replies",
-                  );
-                  setLimit(PAGE_SIZE);
-                }}
-              >
-                <option value="impact-open">Highest impact needing review</option>
-                <option value="impact">Biggest impact</option>
-                <option value="citations">Most cited</option>
-                <option value="replies">Fewest replies</option>
-              </select>
-              {available && (
-                <label className="attest inline-attest">
-                  <input
-                    type="checkbox"
-                    checked={first}
-                    onChange={(e) => toggle(e.target.checked)}
-                  />
-                  <span>No replies yet</span>
-                </label>
-              )}
-              {!!matches.length && (
-                <button
-                  type="button"
-                  className="run compact-btn"
-                  onClick={() => {
-                    const pick = matches[Math.floor(Math.random() * matches.length)];
-                    if (pick) {
-                      window.location.assign(
-                        "/cases/" + ("slug" in pick ? pick.slug : pick.id),
-                      );
-                    }
+              <summary>
+                Filters and sort
+                {[
+                  impact !== "all" &&
+                    (impact === "core" ? "Core claim overturned" : impact + " impact"),
+                  topic,
+                  sortBy !== "impact-open" &&
+                    {
+                      impact: "Biggest impact",
+                      citations: "Most cited",
+                      replies: "Fewest replies",
+                    }[sortBy],
+                  first && "No replies yet",
+                ]
+                  .filter(Boolean)
+                  .map((value) => (
+                    <span key={String(value)}>{value}</span>
+                  ))}
+              </summary>
+              <div className="tracker-filters">
+                <select
+                  aria-label="Filter by impact"
+                  value={impact}
+                  onChange={(e) => {
+                    setImpact(e.target.value as ImpactFilter);
+                    setLimit(PAGE_SIZE);
                   }}
                 >
-                  <Shuffle size={13} aria-hidden="true" /> Pick one for me
-                </button>
-              )}
-            </div>
+                  <option value="all">All impact</option>
+                  <option value="high">High impact</option>
+                  <option value="major">Major impact</option>
+                  <option value="bounded">Bounded impact</option>
+                  <option value="core">Core claim overturned</option>
+                </select>
+                <select
+                  aria-label="Research topic"
+                  value={topic}
+                  onChange={(e) => {
+                    setTopic(e.target.value);
+                    setLimit(PAGE_SIZE);
+                  }}
+                >
+                  <option value="">All topics</option>
+                  {topics.map(([name]) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Sort checks"
+                  value={sortBy}
+                  onChange={(e) => {
+                    setSortBy(
+                      e.target.value as "impact-open" | "impact" | "citations" | "replies",
+                    );
+                    setLimit(PAGE_SIZE);
+                  }}
+                >
+                  <option value="impact-open">Highest impact needing review</option>
+                  <option value="impact">Biggest impact</option>
+                  <option value="citations">Most cited</option>
+                  <option value="replies">Fewest replies</option>
+                </select>
+                {available && (
+                  <label className="attest inline-attest">
+                    <input
+                      type="checkbox"
+                      checked={first}
+                      onChange={(e) => toggle(e.target.checked)}
+                    />
+                    <span>No replies yet</span>
+                  </label>
+                )}
+                {!!matches.length && (
+                  <button
+                    type="button"
+                    className="run compact-btn"
+                    onClick={() => {
+                      const pick = matches[Math.floor(Math.random() * matches.length)];
+                      if (pick) {
+                        window.location.assign("/cases/" + pick.slug);
+                      }
+                    }}
+                  >
+                    <Shuffle size={13} aria-hidden="true" /> Pick one for me
+                  </button>
+                )}
+              </div>
             </details>
           </div>
         </div>
@@ -283,57 +331,55 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
           </div>
         ) : (
           <div className="tracker-list">
-            {visible.map((c) => {
-              const slug = "slug" in c ? c.slug : c.id;
-              return (
-                <article className="tracker-row check-row" key={c.url}>
-                  <span className="tracker-dot dot-open" aria-hidden="true" />
-                  <div className="tracker-main">
-                    <h3>
-                      <a href={"/cases/" + slug}>{c.question}</a>
-                    </h3>
-                    {c.doi && <a className="case-source-link" href={paperLink(c.doi)}>{c.title || c.doi}</a>}
-                    <div className="tracker-meta">
-                      <span className={impactPillClass(c.impact.impactTier)}>
-                        {IMPACT_TIER_LABELS[c.impact.impactTier]}
+            {visible.map((c) => (
+              <article className="tracker-row check-row" key={c.url}>
+                <span className="tracker-dot dot-open" aria-hidden="true" />
+                <div className="tracker-main">
+                  <h3>
+                    <a href={"/cases/" + c.slug}>{c.question}</a>
+                  </h3>
+                  {c.doi && (
+                    <a className="case-source-link" href={paperLink(c.doi)}>
+                      {c.title || c.doi}
+                    </a>
+                  )}
+                  <div className="tracker-meta">
+                    <span className={impactPillClass(c.impact.impactTier)}>
+                      {IMPACT_TIER_LABELS[c.impact.impactTier]}
+                    </span>
+                    <span className="pill">{c.group}</span>
+                    {c.impact.totalCitations !== null && (
+                      <span>
+                        {formatCitationsShort(
+                          c.impact.totalCitations,
+                          c.impact.citationsPerYear,
+                        )}
                       </span>
-                      <span className="pill">{c.group}</span>
-                      {c.impact.totalCitations !== null && (
+                    )}
+                    <span aria-hidden="true">·</span>
+                    <span>{DOMAIN_RISK_LABELS[c.impact.domainRisk]}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{c.journal}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{c.location}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="tracker-id">{c.doi}</span>
+                    {c.replies !== null && (
+                      <>
+                        <span aria-hidden="true">·</span>
                         <span>
-                          {formatCitationsShort(
-                            c.impact.totalCitations,
-                            c.impact.citationsPerYear,
-                          )}
+                          {c.replies} {c.unit}
+                          {c.replies === 1 ? "" : "s"}
                         </span>
-                      )}
-                      <span aria-hidden="true">·</span>
-                      <span>{DOMAIN_RISK_LABELS[c.impact.domainRisk]}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{c.journal}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{c.location}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tracker-id">{c.doi}</span>
-                      {c.replies !== null && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>
-                            {c.replies} {c.unit}
-                            {c.replies === 1 ? "" : "s"}
-                          </span>
-                        </>
-                      )}
-                    </div>
+                      </>
+                    )}
                   </div>
-                  <a
-                    className="run compact-btn tracker-control"
-                    href={studioLink(slug)}
-                  >
-                    Studio
-                  </a>
-                </article>
-              );
-            })}
+                </div>
+                <a className="run compact-btn tracker-control" href={studioLink(c.slug)}>
+                  Open in Studio
+                </a>
+              </article>
+            ))}
           </div>
         )}
 
@@ -344,7 +390,8 @@ export function Board({ rows }: { rows: ReturnType<typeof board> }) {
               className="run"
               onClick={() => setLimit((n) => n + PAGE_SIZE)}
             >
-              Show {Math.min(PAGE_SIZE, matches.length - visible.length)} more ({matches.length - visible.length} remaining)
+              Show {Math.min(PAGE_SIZE, matches.length - visible.length)} more (
+              {matches.length - visible.length} remaining)
             </button>
           </div>
         )}

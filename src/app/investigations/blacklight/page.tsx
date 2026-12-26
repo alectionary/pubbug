@@ -1,16 +1,42 @@
+import { JsonLd } from "@/components/JsonLd";
 import { Spectra } from "@/components/Spectra";
 import styles from "@/app/investigations/reading.module.css";
 import { Copy } from "@/components/Submit";
 import { base, protocol, replays as checks } from "@/lib/domain/blacklight";
 import { WatchButton } from "@/components/WatchButton";
 import { paperLink } from "@/lib/community";
-import { buildMetadata } from "@/lib/seo";
+import { articleJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { Invite } from "@/components/Invite";
 
 const title = "Can a random number generator reproduce published data?";
-export const metadata=buildMetadata({title,ogImage:"/api/og/blacklight",description:"We tested Blacklight’s formulas on three studies. Two matched every value we checked. See the 11 exceptions in the third.",path:"/investigations/blacklight"});
+const description =
+  "We tested Blacklight’s formulas on three studies. Two matched every value we checked. See the 11 exceptions in the third.";
+export const metadata = buildMetadata({
+  title,
+  ogType: "article",
+  ogImage: "/api/og/blacklight",
+  description,
+  path: "/investigations/blacklight",
+});
 export default function Report(){
   return <article className={styles.page}>
+    <JsonLd
+      data={[
+        articleJsonLd({
+          headline: title,
+          description,
+          path: "/investigations/blacklight",
+          imageUrl: "/api/og/blacklight",
+          datePublished: "2026-12-18",
+          section: "Investigations",
+        }),
+        breadcrumbJsonLd([
+          { name: "PubBug", path: "/" },
+          { name: "Investigations", path: "/investigations" },
+          { name: "Blacklight replay", path: "/investigations/blacklight" },
+        ]),
+      ]}
+    />
     <a href="/investigations">Investigations</a> · 18 December 2026
     <h1>{title}</h1>
     <p className="page-lead">A spreadsheet from a study of rice straw lists three readings at each point. Subtract the first reading from the second. On four different days, almost the same sequence of differences appears.</p>

@@ -1,6 +1,5 @@
 import { caseDiscussion } from "./review-scope";
 import { leads } from "./leads";
-import rawLedger from "../../data/ledger.json";
 import {
   compareImpact,
   deriveCaseImpact,
@@ -8,33 +7,22 @@ import {
 } from "./impact";
 import { normalizeIdentifier } from "./proof";
 import { records } from "./challenge";
-import { STATIC_CASES, currentReviewQueue } from "./ledger";
+import { STATIC_CASES, currentReviewQueue, type UnifiedCase } from "./ledger";
 import type { community } from "./store";
-import type { TriageAssessment, ImpactTestOutcome } from "./ledger";
 
 export { leads };
 
-type RawLedgerItem = {
-  caseId: string;
-  claimRevisionHash: string;
-  type?: string;
-  slug: string;
-  publicSlug?: string;
-  doi?: string | null;
-  epistemicClass?: string;
-  works?: Array<{ doi?: string; citations?: number | null; year?: number | null; journal?: string | null; title?: string | null }>;
-  triage?: TriageAssessment;
-  proofStandard?: { impactTest?: { outcome?: ImpactTestOutcome } };
-};
-
-const ledgerBySlug = new Map<string, RawLedgerItem>();
-const ledgerByDoi = new Map<string, RawLedgerItem>();
-for (const item of (rawLedger.cases || []) as RawLedgerItem[]) {
-  if (item.type !== "paper") continue;
-  ledgerBySlug.set(item.slug, item);
-  if (item.publicSlug) ledgerBySlug.set(item.publicSlug, item);
-  const doi = item.doi || item.works?.[0]?.doi;
-  if (doi) ledgerByDoi.set(normalizeIdentifier(doi).toLowerCase(), item);
+const staticBySlug = new Map<string, UnifiedCase>();
+const staticByDoi = new Map<string, UnifiedCase>();
+for (const item of STATIC_CASES) {
+  staticBySlug.set(item.slug, item);
+  if (item.publicSlug) staticBySlug.set(item.publicSlug, item);
+  for (const alias of item.aliases) staticBySlug.set(alias, item);
+  const doi = item.doi || item.works[0]?.doi;
+  if (doi) {
+    const normalized = normalizeIdentifier(doi).toLowerCase();
+    if (!staticByDoi.has(normalized)) staticByDoi.set(normalized, item);
+  }
 }
 
 function impactForCheck(input: {
@@ -47,8 +35,8 @@ function impactForCheck(input: {
   group: string;
 }): CaseImpactSummary {
   const entry =
-    (input.slug ? ledgerBySlug.get(input.slug) : undefined) ||
-    ledgerByDoi.get(normalizeIdentifier(input.doi).toLowerCase());
+    (input.slug ? staticBySlug.get(input.slug) : undefined) ||
+    staticByDoi.get(normalizeIdentifier(input.doi).toLowerCase());
   const blockKind =
     input.group === "Data"
       ? "data_workbook"
@@ -61,13 +49,13 @@ function impactForCheck(input: {
     triage: entry?.triage,
     impactOutcome: entry?.proofStandard?.impactTest?.outcome,
     epistemicClass:
-      (entry?.epistemicClass as "mathematical-contradiction" | "artifact-anomaly" | "documented-record") ||
+      entry?.epistemicClass ||
       (blockKind === "executable_math" ? "mathematical-contradiction" : "artifact-anomaly"),
     evidenceBlocks: [{ kind: blockKind }],
-    journal: entry?.works?.[0]?.journal || input.journal,
-    paperTitle: entry?.works?.[0]?.title || input.title,
-    year: Number(entry?.works?.[0]?.year || input.year || 0),
-    citations: entry?.works?.[0]?.citations ?? input.citations ?? null,
+    journal: entry?.works[0]?.journal || entry?.journal || input.journal,
+    paperTitle: entry?.works[0]?.title || entry?.paperTitle || input.title,
+    year: Number(entry?.works[0]?.year || entry?.year || input.year || 0),
+    citations: entry?.works[0]?.citations ?? input.citations ?? null,
   });
 }
 
@@ -76,11 +64,28 @@ type QueueItem = ReturnType<typeof currentReviewQueue>[number];
 
 type BoardData = Awaited<ReturnType<typeof community>> | null;
 
-const casesByAlias = new Map(STATIC_CASES.flatMap(c => c.aliases.map(alias => [alias, c] as const)));
+type BoardPaperItem = Lead & {
+  replies: number | null;
+  unit: string;
+  impact: CaseImpactSummary;
+};
+
+type BoardProofItem = QueueItem & {
+  group: string;
+  replies: number | null;
+  unit: string;
+  impact: CaseImpactSummary;
+};
+
+export type BoardItem = BoardPaperItem | BoardProofItem;
+
+const casesByAlias = new Map(STATIC_CASES.flatMap((c) => c.aliases.map((alias) => [alias, c] as const)));
+const boardCache = new WeakMap<object, BoardItem[]>();
+let nullBoardCache: BoardItem[] | undefined;
 
 export function unansweredChecks(data: BoardData, topic: string) {
-  const answered = new Set(data ? records(data).map(event => event.key) : []);
-  return board(data).filter(row => {
+  const answered = new Set(data ? records(data).map((event) => event.key) : []);
+  return board(data).filter((row) => {
     const id = "slug" in row ? row.slug : row.id;
     const key = casesByAlias.get(id)?.slug ?? id;
     return !answered.has(key) && [row.group, row.title, row.question, row.location, row.doi, row.journal]
@@ -88,15 +93,11 @@ export function unansweredChecks(data: BoardData, topic: string) {
   });
 }
 
-export function board(data: BoardData) {
+function buildBoard(data: BoardData): BoardItem[] {
   const communityById = new Map(
     (data?.queue || []).map((q) => ["C-" + q.number, q]),
   );
-  const papers: (Lead & {
-    replies: number | null;
-    unit: string;
-    impact: CaseImpactSummary;
-  })[] = [];
+  const papers: BoardPaperItem[] = [];
   for (const c of leads) {
     const record = casesByAlias.get(c.slug);
     papers.push({
@@ -115,12 +116,7 @@ export function board(data: BoardData) {
       }),
     });
   }
-  const proofs: (QueueItem & {
-    group: string;
-    replies: number | null;
-    unit: string;
-    impact: CaseImpactSummary;
-  })[] = [];
+  const proofs: BoardProofItem[] = [];
   for (const c of currentReviewQueue(data)) {
     const group = c.id.startsWith("C-") ? "Community" : "Proofs";
     const comm = communityById.get(c.id);
@@ -154,4 +150,16 @@ export function board(data: BoardData) {
       compareImpact(a.impact, b.impact) ||
       (a.replies ?? 0) - (b.replies ?? 0),
   );
+}
+
+export function board(data: BoardData): BoardItem[] {
+  if (!data) {
+    nullBoardCache ??= buildBoard(null);
+    return nullBoardCache;
+  }
+  const cached = boardCache.get(data);
+  if (cached) return cached;
+  const built = buildBoard(data);
+  boardCache.set(data, built);
+  return built;
 }
