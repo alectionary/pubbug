@@ -305,7 +305,7 @@ export function SpectraLens({
 
           {comparison && (
             <>
-              <div className="stats-strip">
+              <div className="stats-strip spectra-stats">
                 <div
                   className={
                     siblingBaseline

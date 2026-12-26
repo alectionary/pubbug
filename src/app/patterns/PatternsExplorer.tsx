@@ -53,7 +53,7 @@ function fmtCompact(n: number | null): string {
 function cellTint(count: number, max: number): string {
   if (!count || !max) return "transparent";
   const ratio = Math.min(1, count / Math.max(1, max));
-  const alpha = 0.14 + ratio * 0.56;
+  const alpha = 0.08 + Math.sqrt(ratio) * 0.28;
   return `color-mix(in srgb, var(--green) ${Math.round(alpha * 100)}%, var(--surface))`;
 }
 

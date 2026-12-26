@@ -350,7 +350,8 @@
   color: var(--muted);
 }
 
-.matrix-cell-btn {
+.matrix-table .matrix-cell-btn {
+  color: var(--ink);
   appearance: none;
   min-width: 44px;
   height: 40px;
@@ -363,7 +364,7 @@
   justify-content: center;
 }
 
-.matrix-cell-btn:hover {
+.matrix-table .matrix-cell-btn:hover {
   border-color: var(--green);
 }
 

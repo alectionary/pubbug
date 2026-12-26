@@ -3739,6 +3739,14 @@ mark.studio-mark-active {
   padding: 12px;
   overflow-x: auto;
 }
+.spectra-stats .stat-box {
+  container-type: inline-size;
+  padding-inline: clamp(8px, 2vw, 16px);
+}
+.spectra-stats .stat-box strong {
+  font-size: clamp(16px, 18cqi, 24px);
+  font-variant-numeric: tabular-nums;
+}
 .spectrum-labels {
   display: grid;
   gap: 4px;
