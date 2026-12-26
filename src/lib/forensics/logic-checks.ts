@@ -65,6 +65,15 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
       const beforeShort = text.slice(Math.max(0, idx - 40), idx);
       if (pLogOrEffectBeforeRe.test(beforeShort.trimEnd())) continue;
       if (/(?:^|[\s(,;])(?:[A-Za-zρσμτθλγ]|RPD)$/.test(beforeShort)) continue;
+      if (
+        !raw.includes(".") &&
+        val >= 2 &&
+        m[0].includes("P") &&
+        (/^\s*[,;]?\s*[IJKNM]\s*=\s*\d+\b/.test(after) ||
+          /\b[IJKNM]\s*=\s*\d+\s*[,;]?\s*$/.test(beforeShort))
+      ) {
+        continue;
+      }
       const ctx = text.slice(
         Math.max(0, idx - 90),
         Math.min(text.length, idx + m[0].length + 90),
@@ -404,12 +413,29 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
 
   const DUP_NONDATA_LINE_RE =
     /^(?:note\b|notes\b|table\s+\d|fig(?:ure)?\.?\s+\d|source\b|abbreviation|values\s+are\b|characteristics\s+of\b|prevalence\s+of\b|pooled\s+prevalence\b|proportion\s+of\b)|\*\s*p\s*[<≤]|0\.05.*0\.01.*0\.001|[≤≥]\s*(?:CFI|TLI|NNFI|RMSEA|SRMR|GFI|AGFI|NFI)\s*[≤≥]/i;
+  const DUP_CODE_SYNTAX_RE =
+    /(?:=~|~~|<-|:=|%>%|\|>)|\) *\* *[A-Za-z_]\w*|(?:\d|\)) *\* *[A-Za-z_]\w*[ \t]*\+|\b[A-Za-z_]\w* *\| *\(?\s*-?(?:\d|\.\d)+\s*\)? *\*/;
   const DUP_EQUIV_ROW_RE =
     /^(?:mean|medium\s*\(\s*m\s*\)|moderate(?:\s+\w+)?|simple\s+slope\b|conditional\s+indirect\b|indirect\s+association\s+at\s+mean|index\s+of\s+moderated\s+mediation|first[-‐‑ ]?order\b|second[-‐‑ ]?order\b|total\b|number\b|over\s*all\b|all\s+studies\b|pooled\b|full\s+analytic\b|adjusted\s+model\b|structural\s+model\b|corrected\s+model\b|observed\b|actual\b|measured\b|reference\b|current\s+study\b|this\s+study\b|present\s+study\b|min(?:imum)?\b|max(?:imum)?\b|control\b|baseline\b|rfd)/i;
+  const DUP_SEM_CONSOLE_OPEN_RE =
+    /^(?:MODEL\s+FIT\s+INFORMATION|MODEL\s+RESULTS|STDYX\s+Standardization|STDY\s+Standardization|STD\s+Standardization|lavaan\s+\d+\.\d+[\w.-]*\s+ended\s+normally|Optimization\s+method\s+NLMINB|Parameter\s+Estimates:|Two-Tailed\s+Estimate\s+S\.E\.\s+Est\.\/S\.E\.\s+P-Value|Estimate\s+Std\.Err\s+z-value\s+P\(>\|z\|\)|Estimate\s+S\.E\.\s+Est\.\/S\.E\.\s+P-Value)/i;
+  const DUP_SEM_CONSOLE_CLOSE_RE =
+    /^(?:Table\s+\d|Figure\s+\d|Chapter\s+\d|References\b|Bibliography\b|TITLE:|DATA:|VARIABLE:|MODEL:|ANALYSIS:|OUTPUT:|\d+(?:\.\d+)+\s+[A-Z])/i;
+
+  let inSemConsoleOutput = false;
 
   for (let i = 0; i < lines.length; i++) {
     const raw = (lines[i] ?? "").trim();
+    if (DUP_SEM_CONSOLE_OPEN_RE.test(raw)) {
+      inSemConsoleOutput = true;
+      continue;
+    }
+    if (inSemConsoleOutput && DUP_SEM_CONSOLE_CLOSE_RE.test(raw)) {
+      inSemConsoleOutput = false;
+    }
+    if (inSemConsoleOutput) continue;
     if (raw.length < 16 || raw.length > 500) continue;
+    if (DUP_CODE_SYNTAX_RE.test(raw)) continue;
     const hasExplicitDelim = raw.includes("\t") || raw.includes("|");
     const hasMultiSpaceCols =
       !hasExplicitDelim &&
@@ -440,8 +466,9 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       .replace(/\[\s*\d+(?:\s*[,–—-]\s*\d+)*\s*\]/g, " ")
       .replace(/(?<![A-Za-z0-9_])[−–](?=\d|\.\d)/g, "-")
       .replace(/(\d+(?:\.\d+)?)\s*(?:[×x*·∙])\s*10\s*(?:\^\s*)?[−–—-]?\s*\d+/gi, "$1");
-    const nums = normRaw.match(/(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
+    const nums = normRaw.match(/(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
     if (!nums || nums.length < 4) continue;
+    if (nums.includes("999.000")) continue;
     const isRoundMonotonicGrid =
       nums.length >= 4 &&
       nums.every((n) => !n.includes(".") && Number(n) > 0 && Number(n) % 5 === 0) &&
@@ -456,7 +483,7 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
     if (uniqueNums.size < 3) continue;
     const withoutParenPcts = normRaw.replace(/\(\s*\d+(?:\.\d+)?\s*%?\s*\)/g, " ");
     const bareNums =
-      withoutParenPcts.match(/(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g) ?? [];
+      withoutParenPcts.match(/(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g) ?? [];
     const hadParenPcts = withoutParenPcts !== normRaw;
     if (
       hadParenPcts &&
@@ -571,6 +598,31 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       if (altTextCoarsePairs >= 3) continue;
     }
 
+    const isCoarseGridValues = nums.every(
+      (n) => !n.includes(".") || /^-?\d+\.\d{1,2}$/.test(n),
+    );
+    if (nums.length >= 4 && isCoarseGridValues) {
+      let isPeriodicGridHeader = false;
+      for (let period = 2; period <= Math.floor(nums.length / 2); period++) {
+        if (nums.length % period !== 0) continue;
+        if (nums.every((val, idx) => val === nums[idx % period])) {
+          isPeriodicGridHeader = true;
+          break;
+        }
+      }
+      if (isPeriodicGridHeader) continue;
+    }
+
+    if (
+      nums.length >= 4 &&
+      nums.every((n) => /^-?\d+(?:\.[05])?$/.test(n) && Math.abs(Number(n)) <= 10)
+    ) {
+      const rowLabel = normalizeRowLabelForDup(raw);
+      if (rowLabel === "" || rowLabel === "sd" || rowLabel === "true" || rowLabel === "estimate") {
+        continue;
+      }
+    }
+
     const hasSparseSlots =
       hasExplicitDelim && cells.some((c) => c === "" || /^[-—–]+$|^na$|^n\/a$/i.test(c));
     const fingerprint = hasSparseSlots
@@ -580,7 +632,7 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
               .replace(/\[\s*\d+(?:\s*[,–—-]\s*\d+)*\s*\]/g, " ")
               .replace(/(?<![A-Za-z0-9_])[−–](?=\d|\.\d)/g, "-")
               .replace(/(\d+(?:\.\d+)?)\s*(?:[×x*·∙])\s*10\s*(?:\^\s*)?[−–—-]?\s*\d+/gi, "$1");
-            const cNums = cn.match(/(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
+            const cNums = cn.match(/(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
             return cNums && cNums.length > 0 ? `${ci}:${cNums.join(",")}` : "";
           })
           .filter(Boolean)
