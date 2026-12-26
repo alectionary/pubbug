@@ -483,10 +483,10 @@ function extractTitlePageAuthor(pages: readonly NormalizedPage[]): string | unde
           return next;
         }
       }
-      // Pattern 5: "<Author Name>[, M.S.]" immediately before "A thesis/dissertation submitted..." or
+      // Pattern 5: "<Author Name>[, M.S.]" immediately before "A thesis/dissertation submitted/presented..." or
       // UNT-style "Dissertation/Thesis Prepared for the Degree of..."
       if (
-        /^(?:A\s+(?:thesis|dissertation)\s+submitted\b|(?:Dissertation|Thesis)\s+Prepared\s+for\s+the\s+Degree\b)/i.test(
+        /^(?:A\s+(?:thesis|dissertation)\s+(?:submitted|presented)\b|(?:Dissertation|Thesis)\s+Prepared\s+for\s+the\s+Degree\b)/i.test(
           line,
         ) &&
         i > 0

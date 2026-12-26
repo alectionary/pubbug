@@ -1965,4 +1965,19 @@ test("Mid-ToC bare APPENDICES divider does not open appendix-all before Chapter 
   assert.ok(ch1Idx >= 0, `Expected chapter-1 in ${JSON.stringify(ids)}`);
   assert.ok(appIdx > ch1Idx, `Appendix segment must appear after chapter-1, got ${JSON.stringify(ids)}`);
   assert.equal(inv.chapters[appIdx]?.startPage, 101);
+
+  const uncMaster = buildSourceInventory(
+    [
+      {
+        pageNumber: 1,
+        text: [
+          "ENHANCING THE MULTIDIMENSIONAL ASSESSMENT OF PARENTING SCALE",
+          "Raelyn M. Loiselle",
+          "A thesis presented to the faculty at the University of North Carolina at Chapel Hill",
+        ].join("\n"),
+      },
+    ],
+    { filename: "loiselle-2019.pdf" },
+  );
+  assert.equal(uncMaster.author, "Raelyn M. Loiselle");
 });
