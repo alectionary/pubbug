@@ -65,22 +65,33 @@ export function publisherItems(rows: CrossrefRow[], requested: Set<string>, jour
   return [...updates.values()].toSorted((a,b)=>b.date - a.date).map(update=>update.item);
 }
 
+async function publisherBatch(batch: string[]) {
+  const single = batch.length === 1 ? batch[0] : undefined;
+  const path = single ? "/" + encodeURIComponent(single) : "?" + new URLSearchParams({
+    filter:batch.map(id=>"doi:"+id).join(","),select:"DOI,updated-by,title,container-title",rows:String(batch.length),
+  });
+  const result = await fetch("https://api.crossref.org/works" + path, {
+    headers:{"User-Agent":"PubBug/1 (https://pubbug.org)"}, signal:AbortSignal.timeout(6000), next:{revalidate:3600},
+  });
+  if (!result.ok) {
+    await result.body?.cancel();
+    return {rows:[],incomplete:!(single && result.status===404)};
+  }
+  const {message} = await result.json();
+  const rows:CrossrefRow[] = single ? [message] : message.items;
+  const found = new Set(rows.map(row=>row.DOI?.toLowerCase()));
+  return {rows,incomplete:batch.some(id=>!found.has(id))};
+}
+
 export async function publisherFeed(ids: Set<string>, journal: string) {
   const dois = [...ids].filter(id => id.length <= 250 && /^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/iu.test(id));
   const requests = [];
   for (let offset=0; offset<dois.length; offset+=20) {
-    const batch = dois.slice(offset,offset+20);
-    const params = new URLSearchParams({filter:batch.map(id=>"doi:"+id).join(","),select:"DOI,updated-by,title,container-title",rows:String(batch.length)});
-    requests.push(fetch("https://api.crossref.org/works?" + params, {
-      headers:{"User-Agent":"PubBug/1 (https://pubbug.org)"}, signal:AbortSignal.timeout(4500), next:{revalidate:3600},
-    }).then(async response=>{
-      if (!response.ok) {
-        await response.body?.cancel();
-        return [];
-      }
-      const payload = await response.json();
-      return publisherItems(payload.message.items,new Set(batch),journal);
-    }).catch(()=>[]));
+    requests.push(publisherBatch(dois.slice(offset,offset+20)).catch(()=>({rows:[],incomplete:true})));
   }
-  return (await Promise.all(requests)).flat();
+  const batches = await Promise.all(requests);
+  return {
+    items:publisherItems(batches.flatMap(batch=>batch.rows),new Set(dois),journal),
+    incomplete:batches.some(batch=>batch.incomplete),
+  };
 }
