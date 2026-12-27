@@ -288,9 +288,11 @@ export function PaperDirectory({
     : [];
   const waiting = searchScans && !activeScanHits;
   const scanOnly = !results.length && filteredScanPapers.length > 0;
+  const citationRequest = !!id && /^(?:who (?:has )?cited|citations?|replications?|contrasts?|conflicts?)\b/i.test(trimmedQuery);
   const discoveryQuery = !blind && !isReport && !audit && !start && filter==="All papers" &&
-    trimmedQuery.length>=3 && trimmedQuery.length<=180 ? (id || trimmedQuery) : "";
+    trimmedQuery.length>=3 && trimmedQuery.length<=180 ? (citationRequest ? trimmedQuery : id || trimmedQuery) : "";
   const discovery = useDiscovery(discoveryQuery, !rowsLoading && !results.length && !scanOnly && !waiting);
+  const exploring = !!discoveryQuery && !id && !results.length && !scanOnly && discovery.data===undefined;
   const papersView = discovery.view==="Papers";
   const corrections = scanOnly ? activeScanHits?.corrections : ranked.corrections;
   const highlightTerms = !id && trimmedQuery && trimmedQuery.length <= 240
@@ -327,7 +329,7 @@ export function PaperDirectory({
     if (next < 0) input.current?.focus();
     else hits[next]?.focus();
   }
-  const action = blind && results.length ? "Show papers" : isReport ? "Check claim" : direct ? "Open paper" : query.trim() ? "Show results" : "Search";
+  const action = blind && results.length ? "Show papers" : isReport ? "Check claim" : direct && !citationRequest ? "Open paper" : query.trim() ? "Show results" : "Search";
   return (
     <>
     {start && <AuthorReview start={start} close={() => launch(undefined)}/>}
@@ -348,7 +350,7 @@ export function PaperDirectory({
           if (term !== input.current?.value.trim()) return;
           const destination = directPaper(term, current, id);
           if (term) count(current.length ? "paper_search" : "no_match");
-          if (destination && !(blind && current.length)) window.location.assign(paperLink(destination));
+          if (destination && !citationRequest && !(blind && current.length)) window.location.assign(paperLink(destination));
           else browseResults(Boolean(!loadedRows && term));
         }}>
           <Search size={21} aria-hidden="true"/>
@@ -438,7 +440,7 @@ export function PaperDirectory({
         <SearchDiscovery key={discoveryQuery} {...discovery} navigate={navigateHits}/>
         {papersView && <>
         <div className={styles.bar}>
-          <h2 aria-live="polite">{rowsLoading ? "Searching papers…" : rowsError ? "Could not load papers" : scanOnly ? "Scanned papers" : !results.length ? waiting ? "Searching scans…" : id ? "No case or discussion yet" : "No matching papers" : results.length + (results.length === 1 ? " paper" : " papers")}</h2>
+          <h2 aria-live="polite">{rowsLoading ? "Searching papers…" : rowsError ? "Could not load papers" : scanOnly ? "Scanned papers" : !results.length ? waiting ? "Searching scans…" : exploring ? "Searching findings…" : id ? "No case or discussion yet" : "No matching papers" : results.length + (results.length === 1 ? " paper" : " papers")}</h2>
           {!id && <div className={styles.filters} role="group" aria-label="Filter papers">
             <a className={styles.passed} href="/scans">Scan index</a>
             {["All papers","Several cases","Awaiting review","Disputed"].map(name =>
@@ -531,7 +533,7 @@ export function PaperDirectory({
         )}
         {rowsLoading ? <p role="status">Loading papers…</p> : rowsError ? <div role="alert" className={styles.empty}>
           <p>Could not load papers. <button type="button" onClick={() => { void ensureRows(); }}>Retry</button></p>
-        </div> : !results.length && !scanOnly && !waiting && <div className={styles.empty}>
+        </div> : !results.length && !scanOnly && !waiting && !exploring && <div className={styles.empty}>
           {id ? <p>No record for <strong>{id}</strong> yet. <a href={paperLink(id)}>Look up this paper</a> for notices or to start a check.</p>
             : filter !== "All papers" ? <p>Try another filter or <button type="button" onClick={()=>setFilter("All papers")}>search all papers</button>.</p>
             : <>

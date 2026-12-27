@@ -1,12 +1,12 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, rename, writeFile } from "node:fs/promises";
 import { setTimeout as pause } from "node:timers/promises";
 
-const file = "data/search-metadata.json";
-const snapshot = await fetch("https://pubbug.org/api/home-data?part=rows");
+const file = process.env.PUBBUG_SEARCH_METADATA || "data/search-metadata.json";
+const snapshot = await fetch("https://pubbug.org/api/home-data?part=rows", { signal: AbortSignal.timeout(30000) });
 if (!snapshot.ok) throw Error("Directory unavailable");
 const { rows } = await snapshot.json();
-const keys = new Set(rows.map(row => row.id.toLowerCase()));
-const saved = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
+const saved = JSON.parse(await readFile(file, "utf8"));
+const keys = new Set([...Object.keys(saved), ...rows.map(row => row.id.toLowerCase())]);
 const missing = [...keys].filter(key => !saved[key] && /^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(key));
 const clean = values => [...new Set(values.filter(Boolean).map(value => value.trim()).filter(Boolean))];
 
@@ -16,9 +16,15 @@ async function read(url) {
   if (!response.ok) throw Error(String(response.status));
   return response.json();
 }
+let previous = Object.keys(saved).length;
 async function save() {
   const entries = [...keys].toSorted().filter(key => saved[key]).map(key => [key, saved[key]]);
-  await writeFile(file, JSON.stringify(Object.fromEntries(entries))+"\n");
+  if (entries.length > previous) {
+    const next = file + ".next";
+    await writeFile(next, JSON.stringify(Object.fromEntries(entries))+"\n");
+    await rename(next, file);
+    previous = entries.length;
+  }
   console.log(entries.length, "of", keys.size);
 }
 
