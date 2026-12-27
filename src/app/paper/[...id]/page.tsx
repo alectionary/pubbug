@@ -1300,6 +1300,9 @@ export default async function Page({ params, searchParams }: Props) {
         </div>
 
         <h1 data-quotable>{title}</h1>
+        {["10.1186/1471-2407-13-464", "10.1186/1476-4598-13-68"].includes(canonicalDoi) && (
+          <p><a href="/image-audits/lung-cancer">Bunsen image audit · Compare Figure 4 with the other lung cancer study →</a></p>
+        )}
 
         <div className={styles.bibLine}>
           {authorSummary && <span>{authorSummary}</span>}
