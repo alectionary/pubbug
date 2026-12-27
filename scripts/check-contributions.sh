@@ -26,11 +26,11 @@ reset_store() {
   curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$PUBBUG_STORE_URL/health"
 }
 run_reading_core() {
+  node scripts/report-directory.cjs
   node scripts/paper-record.cjs
   node scripts/audit-desk.cjs
   node scripts/accountability.cjs
   node scripts/investigate.cjs
-  node scripts/report-directory.cjs
   bash scripts/check-public.sh
   node scripts/header.cjs
 }
