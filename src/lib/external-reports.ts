@@ -147,6 +147,15 @@ for (const post of [
   });
 }
 export const reportDirectory = Array.from(papers.values());
+type Citation = [string, string, number, string, string, string];
+let citations: Record<string, Citation> | undefined;
+export function reportCitation(paper: Entry) {
+  citations ??= JSON.parse(
+    readFileSync("data/report-citations.json", "utf8"),
+  ) as Record<string, Citation>;
+  return citations[paper.doi] ?? citations["pmid:" + paper.pmid];
+}
+
 const slugs = new Map<string, Entry | null>();
 for (const p of reportDirectory) {
   const slug = doiToPaperSlug(p.doi);
@@ -166,6 +175,7 @@ export function externalReports(id: string) {
   if (!entry) return null;
   return {
     ...entry,
+    title: entry.title || reportCitation(entry)?.[0] || "",
     asOf: "2026-12-27",
     recheck: replayFor(entry.doi),
     screening: coverage[entry.doi] ?? null,

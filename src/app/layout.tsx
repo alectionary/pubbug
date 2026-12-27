@@ -169,6 +169,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <strong>Research</strong>
               <a href="/cases">Findings</a>
               <a href="/scans">Scanned papers</a>
+              <a href="/investigations/rechecks">Research paper audits</a>
               <a href="/outcomes">Corrections</a>
               <a href="/methodology">How checks work</a>
             </div>

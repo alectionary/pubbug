@@ -64,7 +64,7 @@ export function ExternalReports({ id }: { id: string }) {
           . It does not confirm or rule out the reports.
         </p>
       )}
-      <a href="/investigations/rechecks">How PubBug checks these reports</a>
+      <a href="/investigations/rechecks#rechecks">How PubBug checks these reports</a>
     </section>
   );
 }
