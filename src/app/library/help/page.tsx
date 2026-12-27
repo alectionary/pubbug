@@ -12,6 +12,13 @@ export default function Page() {
     <a href="/library">Open paper library</a>
     <h1>PubBug library support</h1>
     <p>Donncha O’Toole operates PubBug. The free library plugin for ChatGPT and Codex reads public papers without an account. It cannot post comments, upload documents or edit records.</p>
+    <h2 id="connect">Connect a reader</h2>
+    <p>For a read-only MCP connection, use <code>https://pubbug.org/api/mcp/library</code> with Streamable HTTP and no authentication. The only tool is <code>read_library</code>.</p>
+    <p>To install the <a href="https://github.com/dnncha/pubbug/tree/main/plugins/pubbug">PubBug plugin</a> in Codex, run these commands in order, then start a new session.</p>
+    <ol>
+      <li><code>codex plugin marketplace add https://github.com/dnncha/pubbug.git --sparse .agents/plugins --sparse plugins/pubbug</code></li>
+      <li><code>codex plugin add pubbug@pubbug-tools</code></li>
+    </ol>
     <h2>Find a source</h2>
     <p>Try “What does Table 2, row 5 of PMC6059460.1 report?” Compare the answer with <a href="/library/PMC6059460.1#table-2-r5">the archived row</a>. A copy may have text only. If the library lacks an article, check the DOI at the publisher.</p>
     <p>For help, <a href="https://github.com/dnncha/pubbug/issues/new">open a public support issue</a> with a public paper ID and what went wrong. Leave out personal details. For private concerns, use the <a href="/accountability#private-replies">private reply process</a>.</p>

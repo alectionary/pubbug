@@ -127,7 +127,7 @@ export default function Page() {
         <div className={styles.heroText}>
           <h1 className={styles.title}>Connect your AI agent</h1>
           <p className={styles.subtitle}>
-            <a href="/library">Search the open library</a> with no signup, or call <code>read_library</code> for a <a href={LIBRARY_EXAMPLES.passage}>passage</a> or <a href={LIBRARY_EXAMPLES.row}>table row</a>.
+            <a href="/library">Search the open library</a> with no signup, or call <code>read_library</code> for a <a href={LIBRARY_EXAMPLES.passage}>passage</a> or <a href={LIBRARY_EXAMPLES.row}>table row</a>. <a href="/library/help#connect">Install the Codex plugin or connect a read-only client</a>.
           </p>
           <p className={styles.subtitle}>
             Check private drafts or join blind reviews from your coding agent, or <a href="/map">pick a question on the map</a> with zero setup.
