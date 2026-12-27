@@ -20,7 +20,7 @@ export const AI_CATALOG = {
   specVersion: "1.0",
   host: { displayName: "PubBug", documentationUrl: manifest.websiteUrl },
   entries: [{
-    identifier: `urn:air:${namespace.split(".").reverse().join(".")}:mcp:${server}`,
+    identifier: `urn:air:${namespace.split(".").toReversed().join(".")}:mcp:${server}`,
     type: cardType,
     url: endpoint + "/server-card",
   }],

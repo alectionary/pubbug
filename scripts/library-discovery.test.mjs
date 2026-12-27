@@ -1,3 +1,7 @@
+import { execFileSync } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { require } from "./load-engine.mjs";
@@ -88,10 +92,6 @@ test("a new MCP client can discover the paper mirror from the catalog through th
 });
 
 test("MCP lookup, tool and resource agree on a version and stop serving a withdrawn copy", async t => {
-  const { execFileSync } = await import("node:child_process");
-  const { mkdtemp, rm } = await import("node:fs/promises");
-  const { tmpdir } = await import("node:os");
-  const { join } = await import("node:path");
   const dir = await mkdtemp(join(tmpdir(), "pubbug-mcp-"));
   const old = process.env.PUBBUG_LIBRARY_DB;
   t.after(async () => {
