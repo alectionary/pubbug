@@ -516,16 +516,25 @@ const CHAPTER_HEADING_RE =
   /^\s*(?:#{1,3}\s+)?(?:\\chapter\*?\{)?Chapter\s+(\d+|[IVXLCM]+)\b(?:\s*([:.–—-])(.*))?$/i;
 const LATEX_CHAPTER_ONLY_RE = /^\s*\\chapter\*?\{([^}]+)\}\s*$/;
 const PAPER_HEADING_RE =
-  /^\s*(?:#{1,3}\s+)?(?:Paper|Manuscript)\s+(\d+|[IVXLCM]+)\b(?:\s*([:.–—-])(.*))?$/i;
+  /^\s*(?:#{1,3}\s+)?(?:Paper|Manuscript|Article)\s+(\d+|[IVXLCM]+)\b(?:\s*([:.–—-])(.*))?$/i;
 const STUDY_HEADING_RE =
   /^\s*(?:#{1,3}\s+)?Study\s+(\d+|[IVXLCM]+)\b(?:\s*([:.–—-])(.*))?$/i;
+const PART_HEADING_RE =
+  /^\s*(?:#{1,3}\s+)?Part\s+(\d+|[IVXLCM]+)\b(?:\s*([:.–—-])(.*))?$/i;
 const APPENDIX_HEADING_RE =
   /^\s*(?:#{1,3}\s+)?Appendix(?:\s+(X(?:II|I)?|IX|V?I{1,3}|IV|[A-Z]|\d+))?\b(?:\s*([:.–—-])(.*))?$/i;
+const SUPPLEMENTARY_HEADING_RE =
+  /^\s*(?:#{1,3}\s+)?Supplementary\s+(?:Material|Materials|Information|Data|Methods|Notes|Tables|Figures)\b(?:\s*([:.–—-])(.*))?$/i;
+const NUMBERED_EXPLICIT_CHAPTER_RE =
+  /^\s*(\d{1,2})\s+(Chapter|Paper|Manuscript|Article|Study|Part|Appendix)\s+(\d+|[IVXLCM]+|[A-Z])\b(?:\s*([:.–—-])(.*))?$/i;
+const STANDALONE_CHAPTER_NUM_RE = /^(\d{1,2})$/;
 const NUMBERED_SECTION_RE =
-  /^\s*(?:#{1,2}\s+|\\section\*?\{)?(\d{1,2}|[IVXLCM]+)([.:])?\s+([A-Z][A-Za-z0-9 ,:()/&'’–—-]{2,90}\.?)\s*\}?\s*$/;
+  /^\s*(?:#{1,2}\s+|\\section\*?\{)?(\d{1,2}|[IVXLCM]+)(?:([.:])\s*|\s+)([A-Z][A-Za-z0-9 ,:()/&'’–—?-]{2,90}\.?)\s*\}?\s*$/;
 const ALL_CAPS_TITLE_RE = /^[A-Z][A-Z0-9 ,:()/&'’–—-]{2,80}$/;
 const REFERENCES_HEADING_RE =
-  /^\s*(?:#{1,3}\s+)?(?:References|Bibliography|Works\s+Cited)\s*$/i;
+  /^\s*(?:#{1,3}\s+)?(?:\d{1,2}(?:[.:]\s*|\s+))?(?:References|Bibliography|Works\s+Cited|Literature\s+Cited)\s*:?\s*$/i;
+const TABBED_REFERENCES_HEADING_RE =
+  /^\s*\d{1,2}\t(?:References|Bibliography|Works\s+Cited|Literature\s+Cited)\s*:?\s*$/i;
 const APPENDICES_HEADING_RE = /^\s*(?:#{1,3}\s+)?Appendices\s*$/i;
 const LETTER_SPACED_HEADING_PREFIX_RE =
   /^((?:#{1,3}\s+)?)(C\s+h\s+a\s+p\s+t\s+e\s+r|A\s+p\s+p\s+e\s+n\s+d\s+i\s+x|A\s+p\s+p\s+e\s+n\s+d\s+i\s+c\s+e\s+s|R\s+e\s+f\s+e\s+r\s+e\s+n\s+c\s+e\s+s|B\s+i\s+b\s+l\s+i\s+o\s+g\s+r\s+a\s+p\s+h\s+y)(?=\s|$|[:.–—-])/i;
@@ -542,6 +551,14 @@ function collapseLetterSpacedHeading(raw: string): string {
   );
   return `${prefix}${keyword}${rest}`;
 }
+
+const CANONICAL_SECTION_TITLE_RE =
+  /^(?:introduction|background|methods?|methodology|materials?\s+and\s+methods?|results?|discussion|general\s+discussion|conclusions?|concluding\s+remarks|synthesis|outlook|overview|theory|theoretical\s+framework|framework|literature\s+review|empirical|experimental|case\s+stud(?:y|ies)|analysis|analyses|thesis\s+outline|summary\s+and\s+outlook|miscellaneous)\b/i;
+const POST_REF_SECTION_RESUME_RE =
+  /^\s*(?:#{1,3}\s+)?(Abstract|Introduction|Methods|Materials\s+and\s+Methods|Methodology|General\s+Discussion)\s*:?\s*$/i;
+const POST_REF_ARTICLE_BANNER_RE = /^\s*(Article|Report|Review)\s*$/;
+const POST_REF_BACKMATTER_RE =
+  /^(?:acknowledg(?:e)?ments?|glossary|conventions|list\s+of\s+(?:publications|abbreviations|symbols|figures|tables)|curriculum\s+vit[aæe]|publications|declarations?|declaration\s+of\b|colophon|samenvatting|zusammenfassung|about\s+the\s+author|index)\b/i;
 const RAW_TEX_SIGNAL_RE = /\\(?:begin\{|caption(?:\[|\{|of\{))/;
 const TEX_FLOAT_ENV_RE =
   /\\begin\{(figure\*?|table\*?|longtable|sidewaystable\*?)\}([\s\S]*?)\\end\{\1\}/g;
@@ -1080,7 +1097,9 @@ function isStructuralOpeningLine(line: NormalizedLine): boolean {
     LATEX_CHAPTER_ONLY_RE.test(trimmed) ||
     PAPER_HEADING_RE.test(trimmed) ||
     STUDY_HEADING_RE.test(trimmed) ||
-    APPENDIX_HEADING_RE.test(trimmed)
+    PART_HEADING_RE.test(trimmed) ||
+    APPENDIX_HEADING_RE.test(trimmed) ||
+    SUPPLEMENTARY_HEADING_RE.test(trimmed)
   );
 }
 
@@ -1168,12 +1187,14 @@ interface DetectedHeading {
   skipProseAudit: boolean;
   strongOpening: boolean;
   isNumberedSection: boolean;
+  isPart?: boolean | undefined;
 }
 
 interface DetectHeadingOptions {
   allowNumberedSections: boolean;
   medianFontSize: number | undefined;
   pageNumber?: number | undefined;
+  inReferences?: boolean | undefined;
 }
 
 function isAllCapsSectionTitle(title: string): boolean {
@@ -1183,6 +1204,23 @@ function isAllCapsSectionTitle(title: string): boolean {
   return upperCount >= 3;
 }
 
+function looksLikeBibliographyEntry(text: string): boolean {
+  const s = text.trim();
+  if (!s) return true;
+  if (/\((?:19|20)\d{2}[a-z]?\)/.test(s)) return true;
+  if (/,\s*(?:19|20)\d{2}[a-z]?(?:[.,;]|$)/.test(s)) return true;
+  if (/\b(?:19|20)\d{2}\s*$/.test(s)) return true;
+  if (/^[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’-]+,\s+[A-Z]\./.test(s)) return true;
+  if (/^[A-Z][a-zÀ-ÖØ-öø-ÿ'’-]+\s+[A-Z]{1,3}(?:,|:|\s+&\s+)/.test(s)) return true;
+  if (/,\s+[A-Z][a-zÀ-ÖØ-öø-ÿ'’-]+\s+[A-Z]{1,3}(?:,|:|$)/.test(s)) return true;
+  if (/^[A-Z]\.\s+(?:[A-Z]\.\s+)?[A-Z][a-z]/.test(s)) return true;
+  if (/,\s+[A-Z]\.(?:\s*[A-Z]\.)*/.test(s)) return true;
+  if (/\bet\s+al\.?\b/i.test(s)) return true;
+  if (/https?:\/\/|\bdoi\b|\barXiv:|\bpp?\.\s*\d|\bvol\.\s*\d/i.test(s)) return true;
+  if (/\b\d+\s*[–-]\s*\d+\b/.test(s)) return true;
+  return false;
+}
+
 function detectChapterHeading(
   line: NormalizedLine,
   nextLine: NormalizedLine | undefined,
@@ -1190,11 +1228,29 @@ function detectChapterHeading(
   nextNextLine?: NormalizedLine,
 ): DetectedHeading | null {
   if (line.rotated) return null;
-  if (line.text.includes("\t")) return null;
+  const isLargeFont =
+    typeof line.fontSize === "number" &&
+    opts.medianFontSize !== undefined &&
+    line.fontSize >= opts.medianFontSize * 1.25;
+
+  if (line.text.includes("\t")) {
+    if (isLargeFont && line.bold && TABBED_REFERENCES_HEADING_RE.test(line.text)) {
+      const refTitle = line.text.split("\t").pop()?.replace(/:$/, "").trim() ?? "References";
+      return {
+        kind: "references",
+        number: "ref",
+        title: refTitle,
+        skipProseAudit: true,
+        strongOpening: true,
+        isNumberedSection: false,
+      };
+    }
+    return null;
+  }
+
   const trimmed = collapseLetterSpacedHeading(line.text.trim());
   if (!trimmed || trimmed.length > 140) return null;
   if (DOT_LEADER_LINE_RE.test(trimmed)) return null;
-  if (LEADING_PAGE_NUM_RE.test(trimmed)) return null;
 
   const isMarkdownHeading = /^#{1,3}\s+/.test(trimmed);
   const isTexChapter = /^\\chapter\*?\{/.test(trimmed);
@@ -1205,16 +1261,43 @@ function detectChapterHeading(
     return null;
   }
 
-  const isLargeFont =
-    typeof line.fontSize === "number" &&
-    opts.medianFontSize !== undefined &&
-    line.fontSize >= opts.medianFontSize * 1.25;
+  const numberedExplicit = NUMBERED_EXPLICIT_CHAPTER_RE.exec(trimmed);
+  if (numberedExplicit?.[1] && numberedExplicit[2] && numberedExplicit[3]) {
+    const leadNum = Number(numberedExplicit[1]);
+    const isPageHeader =
+      opts.pageNumber !== undefined && opts.pageNumber > 1 && leadNum === opts.pageNumber;
+    if ((line.bold || isLargeFont || isMarkdownOrTexHeading) && !isPageHeader && leadNum <= 30) {
+      const kw = numberedExplicit[2].toLowerCase();
+      const num = numberedExplicit[3].toUpperCase();
+      const rest = cleanHeadingTitle(numberedExplicit[5] ?? "");
+      const kind: ChapterSegmentKind =
+        kw === "paper" || kw === "manuscript" || kw === "article"
+          ? "paper"
+          : kw === "study"
+            ? "study"
+            : kw === "appendix"
+              ? "appendix"
+              : "chapter";
+      const labelWord = kw.slice(0, 1).toUpperCase() + kw.slice(1);
+      return {
+        kind,
+        number: num,
+        title: rest ? `${labelWord} ${num}: ${rest}` : `${labelWord} ${num}`,
+        skipProseAudit: false,
+        strongOpening: true,
+        isNumberedSection: false,
+        ...(kw === "part" ? { isPart: true } : {}),
+      };
+    }
+  }
+
+  if (LEADING_PAGE_NUM_RE.test(trimmed)) return null;
 
   if (REFERENCES_HEADING_RE.test(trimmed)) {
     return {
       kind: "references",
       number: "ref",
-      title: trimmed.replace(/^#{1,3}\s+/, "").trim(),
+      title: trimmed.replace(/^#{1,3}\s+/, "").replace(/:$/, "").trim(),
       skipProseAudit: true,
       strongOpening: true,
       isNumberedSection: false,
@@ -1232,6 +1315,29 @@ function detectChapterHeading(
     };
   }
 
+  const suppMatch = SUPPLEMENTARY_HEADING_RE.exec(trimmed);
+  if (suppMatch) {
+    const sep = suppMatch[1] ?? "";
+    const rawTail = suppMatch[2] ?? "";
+    const rest = cleanHeadingTitle(rawTail);
+    const hasBoundary = line.bold || isLargeFont || isMarkdownOrTexHeading || rest.length === 0 || sep !== "";
+    if (
+      hasBoundary &&
+      !(rest && PROSE_VERB_RE.test(rest) && !line.bold && !isLargeFont && !isMarkdownOrTexHeading) &&
+      !/[.!?]\s+[A-Z]/.test(rawTail)
+    ) {
+      const cleanTitle = trimmed.replace(/^#{1,3}\s+/, "").trim();
+      return {
+        kind: "appendix",
+        number: slugifyPart(cleanTitle) || "supp",
+        title: cleanTitle,
+        skipProseAudit: false,
+        strongOpening: line.bold || isLargeFont || isMarkdownOrTexHeading || rest.length === 0,
+        isNumberedSection: false,
+      };
+    }
+  }
+
   const latexOnly = LATEX_CHAPTER_ONLY_RE.exec(trimmed);
   if (latexOnly?.[1] && !CHAPTER_HEADING_RE.test(trimmed)) {
     const title = cleanHeadingTitle(latexOnly[1]);
@@ -1245,11 +1351,73 @@ function detectChapterHeading(
     };
   }
 
+  // Giant display standalone chapter number (e.g., TU Delft tudelft-report / fncychap):
+  // a huge chapter numeral (>= 2.5x median font size) followed immediately by a large-font title line.
+  const giantNumMatch = STANDALONE_CHAPTER_NUM_RE.exec(trimmed);
+  if (
+    giantNumMatch?.[1] &&
+    typeof line.fontSize === "number" &&
+    opts.medianFontSize !== undefined &&
+    line.fontSize >= opts.medianFontSize * 2.5 &&
+    nextLine &&
+    !nextLine.rotated &&
+    typeof nextLine.fontSize === "number" &&
+    nextLine.fontSize >= opts.medianFontSize * 1.4
+  ) {
+    const parsedNum = Number(giantNumMatch[1]);
+    const nextText = nextLine.text.trim();
+    if (
+      parsedNum >= 1 &&
+      parsedNum <= 30 &&
+      nextText.length >= 3 &&
+      nextText.length <= 110 &&
+      !nextText.includes("\t") &&
+      /^[A-Z]/.test(nextText) &&
+      !DOT_LEADER_LINE_RE.test(nextText) &&
+      !LABEL_RE.test(nextText) &&
+      !REFERENCES_HEADING_RE.test(nextText) &&
+      !POST_REF_BACKMATTER_RE.test(nextText) &&
+      !looksLikeBibliographyEntry(nextText) &&
+      !/[.!?]\s+[A-Z]/.test(nextText)
+    ) {
+      let title = cleanHeadingTitle(nextText);
+      if (
+        nextNextLine &&
+        !nextNextLine.rotated &&
+        typeof nextNextLine.fontSize === "number" &&
+        Math.abs(nextNextLine.fontSize - nextLine.fontSize) <= Math.max(1, nextLine.fontSize * 0.1)
+      ) {
+        const cont = nextNextLine.text.trim();
+        if (
+          cont.length > 0 &&
+          cont.length <= 90 &&
+          !cont.includes("\t") &&
+          !DOT_LEADER_LINE_RE.test(cont) &&
+          !LABEL_RE.test(cont) &&
+          !REFERENCES_HEADING_RE.test(cont) &&
+          !/[.!?]\s+[A-Z]/.test(cont)
+        ) {
+          title = `${title} ${cleanHeadingTitle(cont)}`.trim();
+        }
+      }
+      return {
+        kind: "chapter",
+        number: String(parsedNum),
+        title: `Chapter ${parsedNum}: ${title}`,
+        skipProseAudit: false,
+        strongOpening: true,
+        isNumberedSection: false,
+      };
+    }
+  }
+
   const matchHeading = (
     re: RegExp,
     kind: ChapterSegmentKind,
     defaultNumber: string,
     requireStrongBoundary: boolean,
+    labelOverride?: string,
+    isPart?: boolean,
   ): DetectedHeading | null => {
     const m = re.exec(trimmed);
     if (!m) return null;
@@ -1259,13 +1427,29 @@ function detectChapterHeading(
     if (sep === "." && /^\d/.test(rawTail)) {
       return null;
     }
+    if (/[.!?]\s+[A-Z]/.test(rawTail)) {
+      return null;
+    }
     const rest = cleanHeadingTitle(rawTail);
     if (rest && PROSE_VERB_RE.test(rest) && !line.bold && !isMarkdownOrTexHeading && !sep) {
       return null;
     }
     if (
+      opts.medianFontSize !== undefined &&
+      !line.bold &&
+      !isLargeFont &&
+      !isMarkdownOrTexHeading &&
+      sep === "." &&
+      rest.length > 0 &&
+      !isAllCapsSectionTitle(rest) &&
+      rest.split(/\s+/).length >= 6
+    ) {
+      return null;
+    }
+    if (
       requireStrongBoundary &&
       !line.bold &&
+      !isLargeFont &&
       !isMarkdownOrTexHeading &&
       !sep &&
       rest.length > 0
@@ -1288,6 +1472,7 @@ function detectChapterHeading(
         DOT_LEADER_LINE_RE.test(candidate) ||
         LABEL_RE.test(candidate) ||
         CHAPTER_HEADING_RE.test(candidate) ||
+        PART_HEADING_RE.test(candidate) ||
         APPENDIX_HEADING_RE.test(candidate) ||
         APPENDICES_HEADING_RE.test(candidate) ||
         REFERENCES_HEADING_RE.test(candidate) ||
@@ -1334,13 +1519,15 @@ function detectChapterHeading(
       }
     }
     const labelPrefix =
-      kind === "chapter"
-        ? `Chapter ${number}`
-        : kind === "paper"
-          ? `Paper ${number}`
-          : kind === "study"
-            ? `Study ${number}`
-            : `Appendix ${number}`;
+      labelOverride
+        ? `${labelOverride} ${number}`
+        : kind === "chapter"
+          ? `Chapter ${number}`
+          : kind === "paper"
+            ? `Paper ${number}`
+            : kind === "study"
+              ? `Study ${number}`
+              : `Appendix ${number}`;
     return {
       kind,
       number,
@@ -1348,6 +1535,7 @@ function detectChapterHeading(
       skipProseAudit: false,
       strongOpening: isLargeFont || standalone || isMarkdownOrTexHeading,
       isNumberedSection: false,
+      ...(isPart ? { isPart: true } : {}),
     };
   };
 
@@ -1355,10 +1543,11 @@ function detectChapterHeading(
     matchHeading(CHAPTER_HEADING_RE, "chapter", "1", false) ??
     matchHeading(PAPER_HEADING_RE, "paper", "1", true) ??
     matchHeading(STUDY_HEADING_RE, "study", "1", true) ??
+    matchHeading(PART_HEADING_RE, "chapter", "1", true, "Part", true) ??
     matchHeading(APPENDIX_HEADING_RE, "appendix", "A", true);
   if (explicit) return explicit;
 
-  if (opts.allowNumberedSections) {
+  if (opts.allowNumberedSections || opts.inReferences) {
     if (LABEL_RE.test(trimmed)) return null;
     const secMatch = NUMBERED_SECTION_RE.exec(trimmed);
     if (secMatch?.[1] && secMatch[3]) {
@@ -1382,12 +1571,28 @@ function detectChapterHeading(
       if (!secTitle || PROSE_VERB_RE.test(secTitle)) {
         return null;
       }
+      if (looksLikeBibliographyEntry(secTitle)) {
+        return null;
+      }
+      if (opts.inReferences && POST_REF_BACKMATTER_RE.test(secTitle)) {
+        return null;
+      }
       const allCaps = isAllCapsSectionTitle(secTitle);
       const hasEmphasis = line.bold || isMarkdownOrTexHeading || isLargeFont;
+      const isCanonicalTitle = CANONICAL_SECTION_TITLE_RE.test(secTitle);
+      const isModeratelyLargeBold =
+        line.bold &&
+        typeof line.fontSize === "number" &&
+        opts.medianFontSize !== undefined &&
+        line.fontSize >= opts.medianFontSize * 1.1;
       let accepted = false;
       if (sep !== "" && hasEmphasis) {
         accepted = true;
-      } else if (sep === "" && hasEmphasis && allCaps) {
+      } else if (sep === "" && (isLargeFont || isMarkdownOrTexHeading)) {
+        accepted = true;
+      } else if (sep === "" && hasEmphasis && (allCaps || isCanonicalTitle || isModeratelyLargeBold)) {
+        accepted = true;
+      } else if (opts.inReferences && isCanonicalTitle && opts.medianFontSize === undefined) {
         accepted = true;
       } else if (sep !== "" && allCaps) {
         const nextText = nextLine?.text.trim() ?? "";
@@ -1408,6 +1613,49 @@ function detectChapterHeading(
         strongOpening: isLargeFont || isMarkdownOrTexHeading || line.bold || allCaps,
         isNumberedSection: true,
       };
+    }
+  }
+
+  // Stapled-manuscript / Nature-style post-References resume:
+  // Inside a References segment, an emphasized standalone manuscript section opener
+  // ("Abstract", "Introduction", "Methods", "General Discussion") or large-font journal banner
+  // ("Article", "Report" followed by a large-font title) cleanly resumes auditing.
+  if (opts.inReferences) {
+    const secResume = POST_REF_SECTION_RESUME_RE.exec(trimmed);
+    if (secResume?.[1] && (line.bold || isLargeFont || isMarkdownOrTexHeading)) {
+      const label = secResume[1].replace(/\s+/g, " ").trim();
+      return {
+        kind: "paper",
+        number: slugifyPart(label) || "section",
+        title: label,
+        skipProseAudit: false,
+        strongOpening: true,
+        isNumberedSection: false,
+      };
+    }
+
+    const bannerMatch = POST_REF_ARTICLE_BANNER_RE.exec(trimmed);
+    if (
+      bannerMatch?.[1] &&
+      typeof line.fontSize === "number" &&
+      opts.medianFontSize !== undefined &&
+      line.fontSize >= opts.medianFontSize * 1.1 &&
+      nextLine &&
+      !nextLine.rotated &&
+      typeof nextLine.fontSize === "number" &&
+      nextLine.fontSize >= opts.medianFontSize * 1.4
+    ) {
+      const nextText = cleanHeadingTitle(nextLine.text);
+      if (nextText.length >= 4 && !looksLikeBibliographyEntry(nextText)) {
+        return {
+          kind: "paper",
+          number: slugifyPart(nextText.slice(0, 32)) || "article",
+          title: `${bannerMatch[1]}: ${nextText}`,
+          skipProseAudit: false,
+          strongOpening: true,
+          isNumberedSection: false,
+        };
+      }
     }
   }
 
@@ -1465,6 +1713,7 @@ export function segmentDissertationChapters(
       const heading = detectChapterHeading(line, page.lines[i + 1], primaryDetectOpts);
       if (
         heading &&
+        !heading.isPart &&
         (heading.kind === "chapter" || heading.kind === "paper" || heading.kind === "study") &&
         !suppressed.has(heading.kind)
       ) {
@@ -1605,7 +1854,11 @@ export function segmentDissertationChapters(
         }
         continue;
       }
-      const heading = detectChapterHeading(line, nextLine, pageDetectOpts, nextNextLine);
+      const lineDetectOpts: DetectHeadingOptions = {
+        ...pageDetectOpts,
+        inReferences: current?.kind === "references",
+      };
+      const heading = detectChapterHeading(line, nextLine, lineDetectOpts, nextNextLine);
       if (heading && !suppressedKinds.has(heading.kind)) {
         const isSameAsCurrent =
           current !== null &&
@@ -1621,7 +1874,7 @@ export function segmentDissertationChapters(
               current.endPage - current.startPage <= 1);
           if (isTinyOrWeakStub && heading.strongOpening && page.pageNumber > current.startPage) {
             const curIdx = segments.indexOf(current);
-            if (curIdx >= 0) {
+            if (curIdx >= 0 && !(curIdx > 0 && segments[curIdx - 1]?.kind === "references")) {
               demoteSegmentIntoPrevious(curIdx);
             }
             foundStructuralHeading = true;
@@ -1641,7 +1894,7 @@ export function segmentDissertationChapters(
           );
           if (earlierIdx >= 0) {
             const earlier = segments[earlierIdx];
-            if (earlier) {
+            if (earlier && !(earlierIdx > 0 && segments[earlierIdx - 1]?.kind === "references")) {
               const earlierCharCount = earlier.lines.reduce((acc, s) => acc + s.length + 1, 0);
               const isTinyEarlierStub =
                 !earlier.strongOpening &&
