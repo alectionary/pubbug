@@ -189,18 +189,18 @@
     }
   ],
   "summary": {
-    "totalCases": 231,
-    "paperCases": 209,
-    "softwareCases": 22,
-    "p0Cases": 61,
+    "totalCases": 235,
+    "paperCases": 211,
+    "softwareCases": 24,
+    "p0Cases": 63,
     "p1Cases": 120,
-    "p2Cases": 50,
+    "p2Cases": 52,
     "p3Cases": 0,
-    "withOpenScript": 231,
-    "withExactCoordinates": 227,
-    "withStamps": 209,
+    "withOpenScript": 235,
+    "withExactCoordinates": 231,
+    "withStamps": 211,
     "revisedCases": 82,
-    "unstampedCases": 22,
+    "unstampedCases": 24,
     "driftedRevisionStamps": 0
   },
   "cases": [
@@ -265,10 +265,10 @@
         },
         "priorityTier": "P1",
         "impactTier": "major",
-        "impactRank": 2.702,
-        "impactOutcome": "alters-effect-size",
+        "impactRank": 1.689,
+        "impactOutcome": "untestable-without-raw-data",
         "coreOverturn": false,
-        "impactNote": "Five diagnostic accuracy confidence limits exceed 100% in a major medical-imaging meta-analysis",
+        "impactNote": "How would the five confidence limits above 100% change with an interval method bounded by 100%?",
         "xEligible": true,
         "rationale": "panel-or-table-integrity in drug-or-diagnostics (1267 citations) -> P1"
       },
@@ -307,8 +307,8 @@
         },
         "impactTest": {
           "present": true,
-          "outcome": "alters-effect-size",
-          "counterfactualSummary": "Five diagnostic accuracy confidence limits exceed 100% in a major medical-imaging meta-analysis",
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "How would the five confidence limits above 100% change with an interval method bounded by 100%?",
           "whatStillStands": "An unbounded interval calculation can produce these limits. This check alone does not invalidate the underlying studies or their estimates.",
           "scriptTested": true
         },
@@ -716,7 +716,7 @@
               "artifactType": "jats-xml",
               "location": "S1 Data: Figure 3 (rows 28-51) & Figure S4 (rows 4-10)",
               "sheet": null,
-              "cellRange": "S1",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": "Figure 3"
             },
@@ -726,7 +726,7 @@
               "artifactType": "jats-xml",
               "location": "S1 Data: Figure 6, S10, Figure 4F, S8 & S9",
               "sheet": null,
-              "cellRange": "S1",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": "Figure 6"
             },
@@ -736,7 +736,7 @@
               "artifactType": "jats-xml",
               "location": "S1 Data: Figure 5 (rows 3-24) & Figure S3 (23 curves)",
               "sheet": null,
-              "cellRange": "S1",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": "Figure 5"
             }
@@ -2816,7 +2816,7 @@
               "artifactType": "jats-xml",
               "location": "KDIGO 2026, pages S52 and S54",
               "sheet": null,
-              "cellRange": "S52",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": null
             },
@@ -2826,7 +2826,7 @@
               "artifactType": "jats-xml",
               "location": "Supplementary Table S36, pages 76 and 77",
               "sheet": null,
-              "cellRange": "S36",
+              "cellRange": null,
               "tableRef": "Table S36",
               "figurePanel": null
             }
@@ -3431,7 +3431,7 @@
               "artifactType": "jats-xml",
               "location": "elife-54693-fig3-figsupp1-data1-v1.xlsx: Figure S3-B & S3-C (B3:F82) and Figure 3A-a..e",
               "sheet": null,
-              "cellRange": "S3",
+              "cellRange": "B3:F82",
               "tableRef": null,
               "figurePanel": "fig3-figsupp1-data1-v1"
             },
@@ -8753,7 +8753,7 @@
               "artifactType": "jats-xml",
               "location": "Table 6 in PMC11095842 and PMC11104284, original model in PMC3647274",
               "sheet": null,
-              "cellRange": "PMC11095842",
+              "cellRange": null,
               "tableRef": "Table 6",
               "figurePanel": null
             }
@@ -8953,7 +8953,7 @@
               "artifactType": "jats-xml",
               "location": "Table 3 and Figure 1, trust. Table 4 and Figure 2, powerlessness in D1.",
               "sheet": null,
-              "cellRange": "D1",
+              "cellRange": null,
               "tableRef": "Table 3",
               "figurePanel": "Figure 1"
             },
@@ -10679,7 +10679,7 @@
               "artifactType": "jats-xml",
               "location": "Figure S6, rows 3 to 4653",
               "sheet": null,
-              "cellRange": "S6",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": null
             }
@@ -11780,7 +11780,7 @@
               "artifactType": "jats-xml",
               "location": "Fig.S8, rows 4 to 1012",
               "sheet": null,
-              "cellRange": "S8",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": null
             }
@@ -12183,7 +12183,7 @@
               "artifactType": "jats-xml",
               "location": "Supplementary Figure S8b, 44160_2022_210_MOESM2_ESM.xlsx (sheet 'Fig.S8', columns AC through AF, 1,601 wavelengths)",
               "sheet": null,
-              "cellRange": "S8",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": null
             },
@@ -12193,7 +12193,7 @@
               "artifactType": "jats-xml",
               "location": "Supplementary Figures S8a & S8c, 44160_2022_210_MOESM2_ESM.xlsx (sheet 'Fig.S8', columns G and H, BI and BJ)",
               "sheet": null,
-              "cellRange": "S8",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": null
             }
@@ -12610,7 +12610,7 @@
               "artifactType": "jats-xml",
               "location": "Main Figs. 5D-G and Supp. Figs. S5C, S5D, S6, S8C-E, S17B-D (MOESM3 & MOESM4)",
               "sheet": null,
-              "cellRange": "S6",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": null
             }
@@ -16052,7 +16052,7 @@
               "artifactType": "jats-xml",
               "location": "Supplementary Table S37, page 79",
               "sheet": null,
-              "cellRange": "S37",
+              "cellRange": null,
               "tableRef": "Table S37",
               "figurePanel": null
             },
@@ -18142,7 +18142,7 @@
               "artifactType": "jats-xml",
               "location": "Employee study Table 4 and the correlation table in PMC9265459",
               "sheet": null,
-              "cellRange": "PMC9265459",
+              "cellRange": null,
               "tableRef": "Table 4",
               "figurePanel": null
             }
@@ -20283,7 +20283,7 @@
               "artifactType": "jats-xml",
               "location": "pgen.1007336.s010.xlsx (Fig 1A/1B/S3A/S3B, Fig 4A-H, Fig 7D/7E, Fig8G-8J) and s011.xlsx (Fig S8)",
               "sheet": null,
-              "cellRange": "S8",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": "Fig 1A"
             },
@@ -20708,7 +20708,7 @@
               "artifactType": "jats-xml",
               "location": "Data file S1 (scitranslmed.abh0755_Data_file_S1.xlsx): sheet 1D (rows 3-9, cols B-S); published PMC9267380.1.pdf p. 2 Fig. 1D",
               "sheet": null,
-              "cellRange": "S1",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": "Fig. 1D"
             },
@@ -20718,7 +20718,7 @@
               "artifactType": "jats-xml",
               "location": "Data file S1: sheet 1E (rows 3-8, cols A-C); published PMC9267380.1.pdf p. 2 Fig. 1E & Results text",
               "sheet": null,
-              "cellRange": "S1",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": "Fig. 1E"
             },
@@ -20728,7 +20728,7 @@
               "artifactType": "jats-xml",
               "location": "Data file S1: sheets 1A-1C, 1D-1E bottom (TCID50), 1F, 3B-3G, 5A-5I, 6A-6F, 8B, 8D, 8E, S1",
               "sheet": null,
-              "cellRange": "S1",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": null
             }
@@ -21848,8 +21848,8 @@
           "present": true,
           "items": [
             {
-              "artifactName": "source.xml",
-              "artifactSha256": "8f41da1123f3522249f2ecde8a0f47ff3e55aa6f686496e77ffff1e4829a8ba0",
+              "artifactName": "41467_2019_12773_MOESM3_ESM.xlsx",
+              "artifactSha256": "9e896af5d6d42ca798304054ebb0833822c8ed80fa3aa8f7f9f76174b2b5aade",
               "artifactType": "xlsx",
               "location": "Supplementary Figure 7a, G3:H323 and M3:N323",
               "sheet": "Fig S7a",
@@ -22072,7 +22072,7 @@
               "artifactType": "jats-xml",
               "location": "Table 3 row 36 vs. Table 2 row 19 (Significant fibrosis >=F2, DLRE 5 images, Training n = 266)",
               "sheet": null,
-              "cellRange": "F2",
+              "cellRange": null,
               "tableRef": "Table 3",
               "figurePanel": null
             },
@@ -22082,7 +22082,7 @@
               "artifactType": "jats-xml",
               "location": "Table 2 row 10 and Table 3 row 21 (>=F3, DLRE 5 images, Training n = 266, 151 cases / 115 non-cases)",
               "sheet": null,
-              "cellRange": "F3",
+              "cellRange": null,
               "tableRef": "Table 2",
               "figurePanel": null
             },
@@ -23359,7 +23359,7 @@
               "artifactType": "jats-xml",
               "location": "Tables 1 and 2, L2 achievement, motivation and self-regulation",
               "sheet": null,
-              "cellRange": "L2",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": null
             }
@@ -24847,7 +24847,7 @@
               "artifactType": "image",
               "location": "SW620 \u00b7 Figure 4F, page 9, and Figure 7D, page 14",
               "sheet": null,
-              "cellRange": "SW620",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": "Figure 4F"
             },
@@ -25900,8 +25900,8 @@
           "present": true,
           "items": [
             {
-              "artifactName": "source.xml",
-              "artifactSha256": "2d0055b042e3028035c245b177d0a428142f0550fe0b68fbcf620a75217a0796",
+              "artifactName": "41467_2019_10157_MOESM3_ESM.xlsx",
+              "artifactSha256": "14233c07b3e4cb43894abcf278c65d261d1bd06e05326cf6830b35dd475fbc62",
               "artifactType": "xlsx",
               "location": "Supplementary Figure 21, C4:C2354 and E4:E2354",
               "sheet": "Supplementary Figure 21",
@@ -26613,7 +26613,7 @@
               "artifactType": "jats-xml",
               "location": "Figs. 1A, S1B, 3H, S3C, S3K, S3O, and 6D (R4-5) vs clean controls (4A, 4E, 6D R1-3, 7E, S2C, S3D, 3C, 7A)",
               "sheet": null,
-              "cellRange": "R4",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": null
             }
@@ -28426,7 +28426,7 @@
               "artifactType": "jats-xml",
               "location": "Published Fig. 4 PNG (g004.png), S4 Fig PDF, and embedded summary rows in pbio.3000252.s008.xlsx",
               "sheet": null,
-              "cellRange": "S4",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": "Fig. 4"
             }
@@ -29564,7 +29564,7 @@
               "artifactType": "jats-xml",
               "location": "10.1371/journal.ppat.1014814.s001.xlsx: S19 Fig & S9 Table (rows 34-46) and Fig.5 (rows 4-16)",
               "sheet": null,
-              "cellRange": "S19",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": "Fig.5"
             },
@@ -29584,7 +29584,7 @@
               "artifactType": "jats-xml",
               "location": "10.1371/journal.ppat.1014814.s001.xlsx: sheet S10 Table (rows 46-66 & 308-327) vs clean Figs. 1-4",
               "sheet": null,
-              "cellRange": "S10",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": null
             }
@@ -31576,7 +31576,7 @@
               "artifactType": "jats-xml",
               "location": "Official Nature VoR PDF & PMC4468859.1.pdf, p. 4, Figure 3a (DNA vs HSA traces)",
               "sheet": null,
-              "cellRange": "PMC4468859",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": "Figure 3a"
             },
@@ -32044,7 +32044,7 @@
               "artifactType": "jats-xml",
               "location": "Official PDFs: PMC9981392 pp. 3-4 vs PMC9704928 p. 3 and PMC10668401 p. 5",
               "sheet": null,
-              "cellRange": "PMC9981392",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": null
             },
@@ -33495,7 +33495,7 @@
               "artifactType": "jats-xml",
               "location": "Official PDF pp. 2-4, Section 3.1, Table 2, Table 3, and NCT02535195",
               "sheet": null,
-              "cellRange": "NCT02535195",
+              "cellRange": null,
               "tableRef": "Table 2",
               "figurePanel": null
             },
@@ -33505,7 +33505,7 @@
               "artifactType": "jats-xml",
               "location": "Official PDF pp. 2-4, Table 1, Sections 4.1 & 4.3, and ClinicalTrials.gov NCT02535195",
               "sheet": null,
-              "cellRange": "NCT02535195",
+              "cellRange": null,
               "tableRef": "Table 1",
               "figurePanel": null
             }
@@ -33713,7 +33713,7 @@
               "artifactType": "jats-xml",
               "location": "Official PDF pp. 5-7, Table 4B vs Table 4C, and Open Peer Review V1/V2 PDFs",
               "sheet": null,
-              "cellRange": "V1",
+              "cellRange": null,
               "tableRef": "Table 4B",
               "figurePanel": null
             },
@@ -33733,7 +33733,7 @@
               "artifactType": "jats-xml",
               "location": "Official PDF pp. 2-4, WHO ICTRP KCT0001895, and Results text",
               "sheet": null,
-              "cellRange": "KCT0001895",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": null
             }
@@ -33961,7 +33961,7 @@
               "artifactType": "jats-xml",
               "location": "Official PDF pp. 4, 15-17, Figure 1, Section 3.5, Table 6, Table S1, and NCT04190771",
               "sheet": null,
-              "cellRange": "S1",
+              "cellRange": null,
               "tableRef": "Table 6",
               "figurePanel": "Figure 1"
             }
@@ -34169,7 +34169,7 @@
               "artifactType": "jats-xml",
               "location": "Official PDF p. 8, Section 3.3, and Supplementary Tables S6 to S10",
               "sheet": null,
-              "cellRange": "S6",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": null
             },
@@ -35352,7 +35352,7 @@
               "artifactType": "jats-xml",
               "location": "Official PDF pp. 2, 5, 8-10, Table 1, Figure 4, Figure 5D, Supplementary File 1, and NCT01892956",
               "sheet": null,
-              "cellRange": "NCT01892956",
+              "cellRange": null,
               "tableRef": "Table 1",
               "figurePanel": "Figure 4"
             }
@@ -36984,7 +36984,7 @@
               "artifactType": "jats-xml",
               "location": "Official PDF pp. 3-4, 7-8, Figure 3, Figure 4B/C, Table 1, and ClinicalTrials.gov NCT03205969",
               "sheet": null,
-              "cellRange": "NCT03205969",
+              "cellRange": null,
               "tableRef": "Table 1",
               "figurePanel": "Figure 3"
             }
@@ -37441,7 +37441,7 @@
               "artifactType": "jats-xml",
               "location": "Results p. 12, S7 Table, and published 39-patient raw dataset",
               "sheet": null,
-              "cellRange": "S7",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": null
             },
@@ -37451,7 +37451,7 @@
               "artifactType": "jats-xml",
               "location": "Official PDF p. 13, Table 4 Linear Mixed Model for DAS28, and raw dataset",
               "sheet": null,
-              "cellRange": "DAS28",
+              "cellRange": null,
               "tableRef": "Table 4",
               "figurePanel": null
             },
@@ -37461,7 +37461,7 @@
               "artifactType": "jats-xml",
               "location": "Official PDF pp. 8-11, Table 1, Table 2, Methods early-stopping rule, and S8/S10 Tables",
               "sheet": null,
-              "cellRange": "S8",
+              "cellRange": null,
               "tableRef": "Table 1",
               "figurePanel": null
             }
@@ -38820,7 +38820,7 @@
               "artifactType": "jats-xml",
               "location": "Supporting file S1, page 5, and Narasimhan et al., Theorem 1, page 4",
               "sheet": null,
-              "cellRange": "S1",
+              "cellRange": null,
               "tableRef": null,
               "figurePanel": null
             }
@@ -46338,7 +46338,7 @@
           "doi": "10.14744/AnatolJCardiol.2016.6812",
           "pmcid": "PMC5336747",
           "pmid": "27488754",
-          "shortCitation": "Çavuşoğlu et al. (2017)",
+          "shortCitation": "\u00c7avu\u015fo\u011flu et al. (2017)",
           "title": "Post-discharge heart failure monitoring program in Turkey: Hit-PoinT",
           "journal": "Anatolian Journal of Cardiology",
           "year": 2017,
@@ -47287,7 +47287,7 @@
           "pmcid": "PMC12354503",
           "pmid": "40439936",
           "shortCitation": "Federspiel et al. (2025)",
-          "title": "Assessment of cardiac biomarker “point-of-care” testing as postmortem diagnostic tool",
+          "title": "Assessment of cardiac biomarker \u201cpoint-of-care\u201d testing as postmortem diagnostic tool",
           "journal": "International Journal of Legal Medicine",
           "year": 2025,
           "citations": 0,
@@ -50425,7 +50425,7 @@
       "summary": "In a test with two observations, a good prediction scored worse than always predicting zero. Removing one minus sign put the predictions back in the right order. The published results require a separate check.",
       "investigationPacket": {
         "question": "How well do two survival predictions match what happened?",
-        "location": "scripts/SimulationStudy.ipynb lines 351–356 at bdce4ac1f438a5f41c35ba559d7aca68cfea7082",
+        "location": "scripts/SimulationStudy.ipynb lines 351\u2013356 at bdce4ac1f438a5f41c35ba559d7aca68cfea7082",
         "whatStillStands": "The concordance calculation keeps the same ordering. We cannot tell which code produced the published Brier scores.",
         "sourceArtifacts": [
           "https://github.com/Oncostat/Unmeasures_nnet/blob/bdce4ac1f438a5f41c35ba559d7aca68cfea7082/scripts/SimulationStudy.ipynb?plain=1#L351-L356",
@@ -50588,8 +50588,8 @@
       "summary": "The plots mark the lowest percentage error. Their labels name a different measure. A separate fix to the forecasting code reverses which of two settings works better at the first site.",
       "investigationPacket": {
         "question": "Which settings minimize the error named on the axis?",
-        "location": "Supplement 1, packet/bestSearching.py lines 11–14 and 32, and packet/predict-main.go lines 310–399. Figure 6 and Supplement 6, ErrorValue1.csv lines 103 and 105.",
-        "whatStillStands": "The archived forecasts agree with the RMSE winners at all 15 plotted sites. The first site’s corrected scores still beat the competing scores printed in Table 1.",
+        "location": "Supplement 1, packet/bestSearching.py lines 11\u201314 and 32, and packet/predict-main.go lines 310\u2013399. Figure 6 and Supplement 6, ErrorValue1.csv lines 103 and 105.",
+        "whatStillStands": "The archived forecasts agree with the RMSE winners at all 15 plotted sites. The first site\u2019s corrected scores still beat the competing scores printed in Table 1.",
         "sourceArtifacts": [
           "https://pmc.ncbi.nlm.nih.gov/articles/PMC8205303/",
           "https://pmc-oa-opendata.s3.amazonaws.com/PMC8205303.1/peerj-cs-07-591-g006.jpg",
@@ -50663,7 +50663,7 @@
           "present": true,
           "outcome": "alters-effect-size",
           "counterfactualSummary": "The plots mark the lowest percentage error. Their labels name a different measure. A separate fix to the forecasting code reverses which of two settings works better at the first site.",
-          "whatStillStands": "The archived forecasts agree with the RMSE winners at all 15 plotted sites. The first site’s corrected scores still beat the competing scores printed in Table 1.",
+          "whatStillStands": "The archived forecasts agree with the RMSE winners at all 15 plotted sites. The first site\u2019s corrected scores still beat the competing scores printed in Table 1.",
           "scriptTested": true
         },
         "clusterCheck": {
