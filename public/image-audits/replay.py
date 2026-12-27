@@ -38,6 +38,13 @@ def replay(save):
                 inside = cv.erode(overlap, np.ones((7, 7), np.uint8), borderValue=0) == 255
                 score = np.corrcoef(detail(aligned)[inside], detail(b)[inside])[0, 1]
                 print(pair['tag'], round(float(score), 4))
+                if pid == '8322060':
+                    for name, region in [('S1PR3', np.s_[9:36, 10:161]), ('GAPDH', np.s_[57:86, 10:161])]:
+                        left, right = detail(aligned)[region], detail(b)[region]
+                        match = np.corrcoef(left.ravel(), right.ravel())[0, 1]
+                        shifts = [np.corrcoef(np.roll(left, dx, axis=1).ravel(), right.ravel())[0, 1] for dx in (8, -8, 25, -25, 48, -48, 70, -70)]
+                        print(name, 'interior', round(float(match), 4), 'best circular shift', round(float(max(shifts)), 4))
+                        assert match > max(shifts)
                 if abs(score - pair['hp']) > .002:
                     raise ValueError('Unexpected correlation')
                 y, x = np.nonzero(inside)

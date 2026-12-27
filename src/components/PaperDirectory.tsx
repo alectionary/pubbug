@@ -417,7 +417,7 @@ export function PaperDirectory({
             <strong>Four pages later, the same view has a different label</strong>
             <div className={audits.links}>
               <a href={paperLink("10.1080/21655979.2022.2027060")+"#observations"}>Compare the images →</a>
-              <a href="/image-audits">All six image audits</a>
+              <a href="/image-audits">All seven image audits</a>
               <a href="/image-audits#numbers">Eight table checks</a>
             </div>
           </div>

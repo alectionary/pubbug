@@ -46,6 +46,6 @@ export function PanelViewer({ pairs }: { pairs: Pair[] }) {
       {overlay && <label>A<input type="range" min="0" max="100" value={mix} aria-label="Blend from image A to B"
         aria-valuetext={100-mix + "% A and " + mix + "% B"} onChange={event=>setMix(Number(event.target.value))}/>B</label>}
     </div>
-    <figcaption>A aligned to B · {rotation} · scale {pair.scale.toFixed(3)}×. Solid gray marks areas outside the overlap.</figcaption>
+    <figcaption>A aligned to B · {rotation} · scale {pair.scale.toFixed(3)}× in PDF pixels. Solid gray marks areas outside the overlap.</figcaption>
   </figure>;
 }

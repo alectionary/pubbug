@@ -7,7 +7,7 @@ import styles from "@/components/ImageAudits.module.css";
 export const metadata = buildMetadata({
   path: "/image-audits",
   title: "Image audits and table checks in published papers",
-  description: "Compare labelled microscope images side by side or overlay them, then open the original figure. Check eight numerical discrepancies against published tables.",
+  description: "Compare microscope images and protein bands side by side or overlay them, then open the original figure. Check eight numerical discrepancies against published tables.",
 });
 
 const pairs = new Map(Object.entries(manifest));
@@ -46,13 +46,13 @@ export default function Page() {
       <a href="#numbers">Jump to eight table checks ↓</a>
     </header>
     <section>
-      <h2>Six papers with overlapping images</h2>
+      <h2>Seven papers with overlapping images</h2>
       <p>Open a pair to see where each crop came from. You can compare the images side by side or lay one over the other.</p>
       <div className={styles.grid}>{cards(true)}</div>
     </section>
     <aside className={styles.method}>
       <h2>How we checked the images</h2>
-      <p>Bunsen software found similar patches. A second analysis extracted the pictures from the published PDFs and compared the fine detail inside each panel. We shifted one crop and tried other panels from the paper to see how closely unrelated areas matched.</p>
+      <p>Bunsen software found similar patches. A second analysis extracted the pictures from the published PDFs and compared the fine detail inside each panel. We shifted one crop and compared other panels or regions from the paper to see how closely unrelated areas matched.</p>
       <p>We excluded matches explained by labels, axes or shared controls. Each report links to the source and the code used in this AI-assisted review.</p>
       <a href="/observations?type=images">Search image observations →</a>
     </aside>
