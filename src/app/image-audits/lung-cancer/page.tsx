@@ -2,7 +2,7 @@ import { buildMetadata } from "@/lib/seo";
 import { Compare } from "./Compare";
 import s from "./report.module.css";
 
-const headline = "Two lung cancer papers give the same images different labels";
+const headline = "Two lung cancer papers give the same cell image different labels";
 const media = "/image-audits/a549/";
 const liu = "https://pmc-oa-opendata.s3.amazonaws.com/PMC3851855.1/PMC3851855.1.pdf#page=7";
 const sun = "https://pmc-oa-opendata.s3.amazonaws.com/PMC3998010.1/PMC3998010.1.pdf#page=7";
@@ -10,7 +10,7 @@ const sun = "https://pmc-oa-opendata.s3.amazonaws.com/PMC3998010.1/PMC3998010.1.
 export const metadata = buildMetadata({
   path: "/image-audits/lung-cancer",
   title: headline,
-  description: "A photograph of cells labeled pCDNA-HOTAIR appears as an empty-vector control a year later. Compare the migration and invasion panels in both papers.",
+  description: "A photograph of cells labeled pCDNA-HOTAIR appears as an empty-vector control five months later. Compare the migration and invasion panels in both papers.",
   ogType: "article",
   ogImage: { url: media + "cover.jpg", alt: "The same pattern of stained A549 cells in Liu Figure 4B and Sun Figure 4D, labeled pCDNA-HOTAIR and Empty vector." },
 });
@@ -24,12 +24,12 @@ export default function LungCancer() {
         <time dateTime="2026-12-27">27 December 2026</time>
       </div>
       <h1>{headline}</h1>
-      <p className={s.lead}>In 2013, a photograph showed lung cancer cells given a DNA carrier designed to make them produce more HOTAIR. A year later, the same photograph illustrated what happened when the carrier was empty.</p>
+      <p className={s.lead}>In October 2013, Liu and colleagues labeled a photograph of A549 lung cancer cells “pCDNA-HOTAIR,” a DNA carrier designed to increase HOTAIR. In March 2014, Sun and colleagues labeled the same field “Empty vector,” their control.</p>
     </header>
     <Compare/>
     <div className={s.copy}>
       <p>Look for the pale gap that slopes up to the right, a little below the middle of each picture. Follow the line of purple cells along its edge. Even the small gaps between them line up.</p>
-      <p>Both teams put human lung cancer cells called A549 in a chamber above a porous membrane. After 24 hours, they stained and counted the cells that had passed through. The purple dots in these photographs are the cells that made it across.</p>
+      <p>Both teams placed A549 cells in a chamber above a porous membrane. After 24 hours, they stained and counted the cells that had passed through. The purple dots in these photographs are the cells that made it across.</p>
       <p>Liu and colleagues reported that raising the level of an RNA called HOTAIR helped the cells migrate. Sun and colleagues studied a different RNA, BANCR, and reported that it slowed migration. The photograph above illustrates the HOTAIR group in the first paper and the group used as the baseline in the second.</p>
       <h2>One row down, the roles reverse</h2>
       <p>In the next test, the cells had to get through a gel coating as well. The papers call this <em>invasion</em>. The lower row of each figure shows the result.</p>
@@ -48,7 +48,7 @@ export default function LungCancer() {
     <Compare invasion/>
     <div className={s.copy}>
       <h2>Why the labels matter</h2>
-      <p>Two experiments can share a control. Here, each matching region carries a control label in one paper and the name of an experimental RNA in the other. That rules out a shared control as a complete explanation.</p>
+      <p>If both papers had labeled a photograph “Empty vector,” the researchers might have shared a control. In each pair here, one label names an experimental RNA. The other says control. The photographs alone can’t settle which label is right.</p>
       <p>Both papers say the researchers repeated the experiments three times. If a photograph went into the wrong slot while someone assembled the figure, the counts in the graphs could still be right. To check them, we’d need the original microscope files, the group assigned to each file and the counts from each repeat.</p>
     </div>
     <section className={s.movie}>

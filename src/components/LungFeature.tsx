@@ -11,7 +11,7 @@ export function LungFeature({ home = false }: { home?: boolean }) {
     </figure>
     <div>
       <div className={styles.kicker}>Bunsen image audit · Figures 4B and 4D</div>
-      <strong>Two lung cancer papers give the same images different labels</strong>
+      <strong>Two lung cancer papers give the same cell image different labels</strong>
       <div className={styles.links}>
         <a href="/image-audits/lung-cancer">Compare both pairs →</a>
         {home && <><a href="/image-audits">All image audits</a><a href="/image-audits#numbers">Eight table checks</a></>}
