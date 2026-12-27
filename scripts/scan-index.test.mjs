@@ -15,6 +15,7 @@ const {
 } = require("@/lib/domain/scan-registry");
 
 const {
+  batchLookupPaperScans,
   formatScanBadgeSummary,
   getScanIndexStats,
   getScanRuns,
@@ -248,6 +249,44 @@ test("bundled fallback works when scans.sqlite is absent", () => {
     if (prev === undefined) delete process.env.PUBBUG_SCANS_DB;
     else process.env.PUBBUG_SCANS_DB = prev;
   }
+});
+
+test("single and batch paper identifiers use all three partial indexes, including misses", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "pubbug-scan-plans-"));
+  const dbPath = join(dir, "scans.sqlite");
+  const prev = process.env.PUBBUG_SCANS_DB;
+  t.after(() => {
+    if (prev === undefined) delete process.env.PUBBUG_SCANS_DB;
+    else process.env.PUBBUG_SCANS_DB = prev;
+    rmSync(dir, { recursive: true, force: true });
+  });
+  createFixtureDb(dbPath);
+  const db = new DatabaseSync(dbPath);
+  db.exec("INSERT INTO papers(paper_key) VALUES('unknown-identifiers')");
+  db.close();
+  process.env.PUBBUG_SCANS_DB = dbPath;
+  const plans = [];
+  const prepare = DatabaseSync.prototype.prepare;
+  t.mock.method(DatabaseSync.prototype, "prepare", function (sql) {
+    if (/FROM papers WHERE/i.test(sql)) {
+      const params = Array(sql.split("?").length - 1).fill("unmatched");
+      const plan = prepare.call(this, "EXPLAIN QUERY PLAN " + sql).all(...params);
+      plans.push(plan.map((row) => row.detail).join(" "));
+    }
+    return prepare.call(this, sql);
+  });
+  const ids = [
+    "10.1038/s41586-024-00001-x", "10.9999/missing", "PMC8238499",
+    "PMC99999887", "PMID:39000001", "PMID:99999887",
+  ];
+  const hits = batchLookupPaperScans(ids.map((raw) => ({ key: raw, raw })));
+  assert.equal(hits.size, 3);
+  for (const id of ids) assert.deepEqual(hits.get(id) ?? null, lookupPaperScans(id), id);
+  assert.deepEqual(
+    plans.map((detail) => /SEARCH papers USING (?:COVERING )?INDEX idx_papers_(\w+)/.exec(detail)?.[1] ?? detail).toSorted(),
+    ["doi", "doi", "pmcid", "pmcid", "pmid", "pmid"],
+  );
+  assert.equal(lookupPaperScans("PMID:"), null);
 });
 
 test("SQLite scan index supports fast lookup, FTS5 search, suite/currency filters, and badge summaries", () => {

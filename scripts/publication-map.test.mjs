@@ -69,3 +69,43 @@ test("fallback pages verify source identity and offsets before showing citing re
   assert.equal(fromIndex.total,1);
   assert.equal(fromIndex.rows[0].citing,"10.1000/a");
 });
+
+test("OpenCitations pages share a validated result, never a failed or unrelated response", async (t) => {
+  const {fallbackPage} = require("../src/lib/domain/map-sources.ts");
+  const live = process.env.PUBBUG_LIVE;
+  t.after(() => {
+    if (live === undefined) delete process.env.PUBBUG_LIVE;
+    else process.env.PUBBUG_LIVE = live;
+  });
+  process.env.PUBBUG_LIVE = "1";
+  const doi = "10.1000/directory";
+  const calls = [];
+  const now = Date.now();
+  const clock = t.mock.method(Date, "now", () => now);
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    calls.push({url, options});
+    if (calls.length === 1) return new Response(null, {status: 503});
+    const records = Array.from({length: 26}, (_, i) => ({
+      cited: "doi:" + doi, citing: "omid:br/" + (100 + i) + " doi:10.1000/" + i, creation: "2025",
+    }));
+    return Response.json([{...records[0], context: "a".repeat(2200000)}, ...records]);
+  });
+  assert.equal(await fallbackPage(doi, "", 1), null);
+  const [first, second] = await Promise.all([fallbackPage(doi, "", 1), fallbackPage(doi, "", 2)]);
+  assert.equal(first.total, 26);
+  assert.equal(first.rows.length, 25);
+  assert.deepEqual(second.rows.map((row) => row.citing), ["10.1000/25"]);
+  first.rows[0].title = "local edit";
+  assert.equal((await fallbackPage(doi, "", 1)).rows[0].title, "10.1000/0");
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(({options}) => options.cache === "no-store" && !options.next));
+  assert.equal(await fallbackPage(doi + "2", "", 1), null);
+  assert.equal(calls.length, 3);
+  process.env.PUBBUG_LIVE = "0";
+  assert.equal(await fallbackPage(doi, "", 1), null);
+  assert.equal(calls.length, 3);
+  process.env.PUBBUG_LIVE = "1";
+  clock.mock.mockImplementation(() => now + 86400001);
+  assert.equal((await fallbackPage(doi, "", 2)).rows.length, 1);
+  assert.equal(calls.length, 4);
+});

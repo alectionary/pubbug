@@ -21,6 +21,7 @@ ssh "$worker" "touch '$path/release.received'"
 wait "$job"
 mkdir "$work/tree"
 tar -xzf "$work/release.tgz" -C "$work/tree"
+chmod -R u=rwX,go=rX "$work/tree"
 release=$(ssh root@atlas "mktemp -d /opt/pubbug-web/$sha.XXXXXXXX")
 [[ "$release" =~ ^/opt/pubbug-web/$sha\.[A-Za-z0-9]{8}$ ]]
 rsync -rlptcz --stats --copy-dest=/opt/pubbug-web/current "$work/tree/" "root@atlas:$release/"

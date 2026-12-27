@@ -115,6 +115,24 @@ class Cutover(unittest.TestCase):
         self.assertFalse((self.root / "slots/3280/release").exists())
         self.assertEqual((self.root / "current").resolve(), self.old)
 
+    def reject_unreadable(self, name, mode):
+        (self.new / name).chmod(mode)
+        with self.assertRaisesRegex(ValueError, name):
+            deploy.activate("b" * 40, self.new)
+        self.assertEqual(self.running, {"3279"})
+        self.assertFalse((self.root / "slots/3280/release").exists())
+        self.assertEqual((self.root / "current").resolve(), self.old)
+        self.assertEqual(self.reloads, 0)
+
+    def test_private_entry_point(self):
+        self.reject_unreadable("server.js", 0o600)
+
+    def test_unsearchable_parent(self):
+        self.reject_unreadable(".next", 0o744)
+
+    def test_private_chunk(self):
+        self.reject_unreadable(".next/static/b.js", 0o640)
+
     def test_promote_after_health_checks_and_keep_old_chunks(self):
         deploy.activate("b" * 40, self.new)
         self.assertEqual(self.running, {"3280"})

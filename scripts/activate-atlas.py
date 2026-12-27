@@ -6,6 +6,7 @@ import re
 import runpy
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -101,6 +102,19 @@ def check_retention(release):
         raise ValueError(f"Release rejected by Atlas retention. Unexpected entries {unknown}")
 
 
+def check_readable(path):
+    mode = path.lstat().st_mode
+    if stat.S_ISLNK(mode):
+        return
+    directory = stat.S_ISDIR(mode)
+    needed = 0o005 if directory else 0o004
+    if mode & needed != needed:
+        raise ValueError(f"PubBug web slot cannot read {path}")
+    if directory:
+        for child in path.iterdir():
+            check_readable(child)
+
+
 def prepare(slot, release):
     slot.mkdir(parents=True, exist_ok=True)
     (slot / "upstream.caddy").write_text(f"to 127.0.0.1:{slot.name}\n")
@@ -129,6 +143,7 @@ def activate(sha, release):
     current = (previous / "release").resolve(strict=True)
     if release == current:
         raise ValueError("Cannot deploy over the serving release")
+    check_readable(release)
     env = release / "release.env"
     if env.is_symlink():
         raise ValueError("Invalid release environment")
