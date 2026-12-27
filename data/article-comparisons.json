@@ -5,7 +5,12 @@
       "label": "The red oval at 20×",
       "description": "The brain and liver captions label the same view in the NK column. A small red oval sits next to a white gap in both pictures.",
       "location": "Figures 7 and 8, pages 10 and 11",
-      "bytes": 1325411
+      "bytes": 1325411,
+      "piano": {
+        "title": "Erik Satie · Gymnopédie No. 1 (Bunsen arrangement)",
+        "bytes": 1619488,
+        "sha256": "1da5823252c96d717d8f69c59b524e54d4398621dbb70157698570e1fece8e16"
+      }
     }
   },
   "BSN-P-A6D15D6C": {
@@ -14,7 +19,12 @@
       "label": "The arc beside the vessel",
       "description": "The vehicle and atorvastatin pictures differ near the center. After adjusting the width and height separately, an arc of dark dots lines up on the right.",
       "location": "Figure 5A and B, page 10",
-      "bytes": 2822661
+      "bytes": 2822661,
+      "piano": {
+        "title": "Bunsen · Window Light (original piano)",
+        "bytes": 3116879,
+        "sha256": "99f95b1a8d407cfdfdc490df70e6b5cf7bc89a29c62d41d50a507ee45be41cfd"
+      }
     }
   },
   "BSN-P-A8D9B907": {
@@ -23,7 +33,12 @@
       "label": "A crescent in the HE stain",
       "description": "The sh-control and sh-TRIM47 rows show a dark crescent just above a group of pale dots. The crescent and dots stay in place as the view switches between rows.",
       "location": "Figure 3E, page 6",
-      "bytes": 1543643
+      "bytes": 1543643,
+      "piano": {
+        "title": "Erik Satie · Gnossienne No. 3 (Bunsen arrangement)",
+        "bytes": 1837069,
+        "sha256": "2802b42c5031f814ec6f458944f990e369c7abf7a1ee706e17bf02958392949f"
+      }
     }
   },
   "BSN-P-2D98E381": {
@@ -32,7 +47,12 @@
       "label": "A step in the retinal band",
       "description": "Turn the one-month CoQ10 view about 57° counterclockwise. A step in the dark purple band lines up with the two-month control.",
       "location": "Figure 4, page 5",
-      "bytes": 2869842
+      "bytes": 2869842,
+      "piano": {
+        "title": "Erik Satie · Gymnopédie No. 2 (Bunsen arrangement)",
+        "bytes": 3164446,
+        "sha256": "c38b29513da1952614c659e08c595def92c5a04fdb088f0a37d48c423c9f197a"
+      }
     }
   },
   "BSN-P-D4F9FE1B": {
@@ -41,7 +61,12 @@
       "label": "The tail of a purple streak",
       "description": "In the SW620 row, the right edge of the 10 μM migration picture overlaps the left edge of the 25 μM invasion picture. The streak tapers in the same place.",
       "location": "Figure 6A and C, page 8",
-      "bytes": 1325874
+      "bytes": 1325874,
+      "piano": {
+        "title": "Bunsen · Slack Water (original piano)",
+        "bytes": 1619998,
+        "sha256": "df1847cbfc407fb2605cd8e4e30b7afc6784b00ad718429c0682efa4d29acc24"
+      }
     }
   },
   "BSN-P-78391506": {
@@ -50,7 +75,12 @@
       "label": "The second circle in each row",
       "description": "Rotate and shrink the DU145 view. A pale notch above a curved gap lines up with the same feature in the PC3 view.",
       "location": "Figures 8A and 9C, page 10",
-      "bytes": 1494992
+      "bytes": 1494992,
+      "piano": {
+        "title": "Erik Satie · Gnossienne No. 1 (Bunsen arrangement)",
+        "bytes": 1789101,
+        "sha256": "fdb80e7b99972629f8a852b1168d1ebfeae613093abd49655e16b5c03e9a9bc5"
+      }
     }
   },
   "BSN-P-0ECE85A1": {
@@ -59,7 +89,12 @@
       "label": "A hook beside the gap",
       "description": "A quarter turn counterclockwise and a 1.48× enlargement bring the dark hook in Figure 7C into alignment with Figure 8D. Both views are labeled 48 hours.",
       "location": "Figures 7C and 8D, pages 14 and 16",
-      "bytes": 1471619
+      "bytes": 1471619,
+      "piano": {
+        "title": "Erik Satie · Gymnopédie No. 3 (Bunsen arrangement)",
+        "bytes": 1765671,
+        "sha256": "6355f0ab7ffa912aff7de036f6efee2c28ed371341f1bcb12e6b5bff5742d32e"
+      }
     }
   },
   "BSN-P-C34F49FD": {
@@ -68,7 +103,12 @@
       "label": "A strip just 31 pixels tall",
       "description": "The marks between the fibers at the bottom of the saline control line up with those at the top of EUG5, the group given eugenol alone.",
       "location": "Figure 5, page 799",
-      "bytes": 1161205
+      "bytes": 1161205,
+      "piano": {
+        "title": "Bunsen · The Reading Room (original piano)",
+        "bytes": 1456700,
+        "sha256": "f36c9f04683e84066cf03e6b10b588baa8d57e6b0499230cf68c83e632721b59"
+      }
     }
   },
   "BSN-P-E2B5871D": {
@@ -77,7 +117,12 @@
       "label": "A fork in the tissue boundary",
       "description": "The pale boundary branches at the same spot in the control and 10 mg/kg views. Neighboring sections could share this shape across stains. The dose labels remain unexplained.",
       "location": "Figures 6A and 7B, pages 7 and 8",
-      "bytes": 1213546
+      "bytes": 1213546,
+      "piano": {
+        "title": "Erik Satie · Gymnopédie No. 1 (Bunsen arrangement)",
+        "bytes": 1507623,
+        "sha256": "b7ca96cde1a2efa90a92dfff18df51d017252fe65f95695ac52dfe5abfb85a37"
+      }
     }
   },
   "BSN-P-D1CAADA1": {
@@ -86,7 +131,12 @@
       "label": "One dark dot inside the gap",
       "description": "At 24 hours, the dot sits in the same position in two HS683 views. The columns are si-POU3F4 NC and si-POU3F4-1.",
       "location": "Figure 5A, page 12",
-      "bytes": 1367160
+      "bytes": 1367160,
+      "piano": {
+        "title": "Bunsen · Window Light (original piano)",
+        "bytes": 1661394,
+        "sha256": "6ea473044a8825f6a9edbfbf78d073b1c3263f4918fe64ae31b59a792d5f27fd"
+      }
     }
   },
   "BSN-P-98C70BC5": {
@@ -95,7 +145,12 @@
       "label": "The gap between blue nuclei",
       "description": "A long gap runs through the Vector and shTNFAIP6#2 views. The red spots along its edges line up too. The video follows the letter L printed on Figure 4.",
       "location": "Figures 4L and 6H, pages 9502 and 9504",
-      "bytes": 1096154
+      "bytes": 1096154,
+      "piano": {
+        "title": "Erik Satie · Gnossienne No. 3 (Bunsen arrangement)",
+        "bytes": 1389580,
+        "sha256": "4a33c9274b7ff8fc3d2726bc0077f72020e2b6084a7b427bb257357f37488e2b"
+      }
     }
   },
   "BSN-P-4F1DB554": {
@@ -104,7 +159,12 @@
       "label": "One strip in two colors",
       "description": "A cluster near the bottom of siYTHDF3 aligns with one near the top of NC. The two stains reveal the same overlap.",
       "location": "Supplementary Figures S1D and S2B",
-      "bytes": 1095188
+      "bytes": 1095188,
+      "piano": {
+        "title": "Erik Satie · Gymnopédie No. 2 (Bunsen arrangement)",
+        "bytes": 1389808,
+        "sha256": "72b0d37f0fa01ec5aa355a78936901ec7c7ea929d369d7bb54dcff0634ce740e"
+      }
     }
   },
   "BSN-P-265A60E0": {
@@ -113,7 +173,12 @@
       "label": "Which bar is taller?",
       "description": "The Results describe a decrease in SOCS2. Reading from oe-NC to oe-PVT1, the bars rise from about 0.46 to 0.62 in N and from 0.20 to 0.44 in P.",
       "location": "Results, page 7 and Figure 5N and P, page 8",
-      "bytes": 658358
+      "bytes": 658358,
+      "piano": {
+        "title": "Bunsen · Slack Water (original piano)",
+        "bytes": 952498,
+        "sha256": "4e85edbe94d7e36edd60830778266c0b32192e0d2df1468de6ca451eeb8b0071"
+      }
     }
   },
   "BSN-P-3FC77178": {
@@ -122,7 +187,12 @@
       "label": "Counting the circles in D and E",
       "description": "Five dots appear on each bar in both graphs. The shared legend gives n = 3–4. A sample could contribute more than one reading.",
       "location": "Figure 9C to E, pages 19 and 20",
-      "bytes": 656997
+      "bytes": 656997,
+      "piano": {
+        "title": "Erik Satie · Gnossienne No. 1 (Bunsen arrangement)",
+        "bytes": 951122,
+        "sha256": "83e0815a1f0ad31d405ea8ddd8f0c194c7283cb7922caa3f4d67507663da342e"
+      }
     }
   },
   "BSN-P-590E4C4C": {
@@ -131,7 +201,12 @@
       "label": "A pale fork in the biopsy",
       "description": "Set the two panels to the same width. The fork spans the same part of both views, although their labels give 200× and 400×.",
       "location": "Figure 3A and B, page 4286",
-      "bytes": 1414686
+      "bytes": 1414686,
+      "piano": {
+        "title": "Erik Satie · Gymnopédie No. 3 (Bunsen arrangement)",
+        "bytes": 1708738,
+        "sha256": "35a3d95dcbbf7eceeec7343cfe17069fff10b8f7a2308b04d1a463beff1acc5e"
+      }
     }
   },
   "BSN-P-14E3947B": {
@@ -140,7 +215,12 @@
       "label": "Adding the two patient groups",
       "description": "Section 3.2 gives 156 patients. The 33 with a positive scan and 158 with negative scans add up to 191, the total in Table 1.",
       "location": "Section 3.2, page 3 and Table 1, page 4",
-      "bytes": 697341
+      "bytes": 697341,
+      "piano": {
+        "title": "Bunsen · The Reading Room (original piano)",
+        "bytes": 992852,
+        "sha256": "c34dc8ae443d0524c5d3166c0e511a468663d3c97f657aea0ca8c8b927db5943"
+      }
     }
   }
 }
