@@ -25,7 +25,7 @@ export default async function Desk(){
     <div className="actions"><a href="/">Find a paper</a><a href="/outcomes">What changed</a><a href="/missions">Blind reviews</a><a href="/?following=1">Following</a></div>
     <article className="card">
       <small>27 December 2026 · Independent rechecks</small>
-      <h2><a href="/investigations/rechecks">What holds up when we check the files?</a></h2>
+      <h2><a href="/investigations/rechecks#rechecks">What holds up when we check the files?</a></h2>
       <p>Follow five rechecks from a published report to the original spreadsheet, or <a href="/investigations/rechecks#directory">search by auditor or paper</a>.</p>
     </article>
     <article className="card">
