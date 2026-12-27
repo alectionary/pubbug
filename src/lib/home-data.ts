@@ -24,6 +24,7 @@ import { scopeOfFinding } from "./domain/scope";
 import type { CaseImpactSummary } from "./impact";
 import { STATUS_LABELS, unifiedCases, type CommunitySnapshot, type UnifiedCase } from "./ledger";
 import type { ObservedPaper } from "./paper-observations";
+import { searchMetadata } from "./search-metadata";
 import { normalizeIdentifier } from "./proof";
 import { truncateText } from "./seo";
 import { traceFor } from "./trace-index";
@@ -266,6 +267,7 @@ export function getObservedBundle(observed: readonly ObservedPaper[]): ObservedB
 
 function slimRow(row: PaperRow): PaperRow {
   const caseIds = [...new Set(row.caseIds.filter(Boolean))];
+  const metadata = searchMetadata(row.id);
   const questions = row.questions.map((q) => truncateText(q, 180));
   const observations = row.observations?.map((obs) => truncateText(obs, 160));
   return {
@@ -274,6 +276,7 @@ function slimRow(row: PaperRow): PaperRow {
     journal: row.journal,
     year: row.year,
     identifiers: row.identifiers,
+    ...(metadata ? { authors: metadata.authors, authorSource: metadata.source } : {}),
     ...(row.citations?.length ? { citations: row.citations } : {}),
     questions,
     titles: row.titles,

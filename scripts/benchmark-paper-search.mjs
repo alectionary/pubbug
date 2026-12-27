@@ -4,6 +4,7 @@ const response = await fetch("https://pubbug.org/api/home-data?part=rows");
 if (!response.ok) throw Error(String(response.status));
 const { rows } = await response.json();
 const tests = [
+  ["fabian theis scanpy", "10.1186/s13059-017-1382-0"],
   ["scnapy", "10.1186/s13059-017-1382-0"],
   ["xia vaccine 2021", "10.1016/s1473-3099(20)30831-8"],
   ["parkinsons speech", "10.1038/s41598-026-49065-2"],
@@ -22,7 +23,7 @@ function original(query) {
 }
 const start = performance.now();
 const search = paperIndex(rows, row => ({
-  citation: row.citations?.join(" "),
+  citation: [...(row.authors ?? []), ...(row.citations ?? [])].join(" "),
   evidence: [...row.questions,...row.titles,...(row.observations ?? [])].join(" "),
   keys: row.caseIds.map(key => key.toLowerCase()),
 }));

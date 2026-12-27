@@ -25,6 +25,8 @@ export type PaperRow = {
   year: number;
   identifiers: string[];
   citations?: string[];
+  authors?: string[];
+  authorSource?: string;
   questions: string[];
   titles: string[];
   caseIds: string[];
