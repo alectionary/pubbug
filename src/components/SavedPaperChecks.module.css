@@ -17,7 +17,7 @@
   border: 1px solid var(--ok-line);
   border-radius: var(--radius);
   font-variant-numeric: tabular-nums;
-  padding: 12px 15px;
+  padding: 14px 16px;
 }
 .pass strong {margin-bottom: 6px}
 .pass li {
@@ -25,7 +25,7 @@
   display: grid;
   grid-template-columns: 19px minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  padding: 6px 0;
+  padding: 7px 0;
   gap: 0 8px;
   border-top: 1px solid color-mix(in srgb, var(--ok) 19%, transparent);
 }
@@ -33,13 +33,46 @@
 .pass li span:first-of-type {color: var(--ink); font-weight: 550}
 .pass li small {display: block; font-size: 13px; font-weight: 400; color: var(--pass-ink)}
 .pass li svg {align-self: start; margin-top: 2px}
-.pass summary, .results .coverage summary {padding-top: 9px; font-size: 14px; font-weight: 550}
+.pass summary, .results .coverage summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 0;
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+  list-style: none;
+  transition: color 140ms var(--ease);
+}
+.pass summary::-webkit-details-marker, .results .coverage summary::-webkit-details-marker {display: none}
+.pass summary::after, .results .coverage summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-1.5px) rotate(45deg);
+  transition: transform 150ms var(--ease);
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+.pass details[open] > summary::after, .results .coverage[open] > summary::after {
+  transform: translateY(1.5px) rotate(-135deg);
+}
+.pass summary:focus-visible, .results .coverage summary:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 .pass summary {color: var(--pass-ink)}
+.coverage {margin-top: 6px; border-top: 1px solid var(--line)}
 .coverage p {font: inherit; margin: 6px 0 0; color: var(--dim)}
-.source {display: inline-block; margin-top: 9px}
+.source {display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-weight: 550}
 .neutral {color: var(--dim)}
 .results .next ul {margin: 6px 0 0 19px; list-style: disc; color: var(--dim)}
-.results .next li {padding: 2px 0}
+.results .next li {padding: 3px 0}
 .notice {font-weight: 550; color: var(--amber)}
 @container (max-width: 760px) {
   .pass li {grid-template-columns: 19px minmax(0, 1fr)}
@@ -47,5 +80,8 @@
 }
 @media (max-width: 720px) {
   .results {grid-template-columns: minmax(0, 1fr)}
-  .pass summary, .results .coverage summary {min-height: 44px; display: flex; align-items: center}
+  .pass summary, .results .coverage summary {min-height: 44px}
+}
+@media (prefers-reduced-motion: reduce) {
+  .pass summary::after, .results .coverage summary::after {transition: none}
 }

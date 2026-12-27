@@ -66,6 +66,8 @@
   border: 1px solid var(--action);
 }
 .content button:disabled {opacity: .65; cursor: default}
+.content button:not(:disabled):active {transform: scale(0.97)}
+.panel summary:focus-visible, .content :is(button, input):focus-visible {outline: 2px solid var(--green); outline-offset: 2px}
 .content button:not(:disabled):hover {text-decoration: underline; text-underline-offset: 3px}
 .fields {
   display: grid;

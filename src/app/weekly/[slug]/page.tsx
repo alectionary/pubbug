@@ -14,6 +14,7 @@ import {
   checkSeoDescription,
   truncateText,
 } from "@/lib/seo";
+import styles from "../weekly.module.css";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
@@ -65,15 +66,15 @@ export default async function Page({ params }: Props) {
   });
   const daysRemaining = Math.max(1, Math.ceil((nextDropMs - Date.now()) / 86400000));
   const title = c.question;
-  return <div className="narrow first-audit">
+  return <div className={`narrow first-audit ${styles.page}`}>
     <nav className="breadcrumb-bar" aria-label="Breadcrumb">
       <a href="/cases">Cases</a>
       <span aria-hidden="true">/</span>
       <span className="breadcrumb-id">Weekly review</span>
     </nav>
     <div className="eyebrow-row">
-      <span className="pill pill-verified">{slug === scheduled(week) ? "Weekly review" : "Independent check"}</span>
-      <span className="pill">{c.journal} · {c.year}</span>
+      <span className="pill pill-verified" style={{ fontSize: 12 }}>{slug === scheduled(week) ? "Weekly review" : "Independent check"}</span>
+      <span className="pill" style={{ fontSize: 12 }}>{c.journal} · {c.year}</span>
       {!responses && <SyncStatus state="static-ledger" label="Live responses offline" />}
     </div>
     <h1>{title}</h1>
@@ -86,12 +87,12 @@ export default async function Page({ params }: Props) {
         responses.map(r => <p key={r.entry.number}><a href={r.url}>{r.label} by {byline(r.entry.handle)}</a> · {r.entry.comment?.body}</p>)}
     </Independent>
     <div className="actions">
-      <a className="run" href={(unified?.canonicalPath ?? "/cases/"+slug)+"#compose-comment"}>Ask about this result</a>
+      <a className="run" style={{ minHeight: 44 }} href={(unified?.canonicalPath ?? "/cases/"+slug)+"#compose-comment"}>Ask about this result</a>
       <Invite question={title} url={"https://pubbug.org/weekly/" + slug} />
       <WatchButton doi={c.doi} title={c.title}/>
-      <a href="/feed.xml">Weekly RSS</a>
-      <a href="/checks#first=1">Next open check</a>
-      <a href={(unified?.canonicalPath ?? "/cases/" + slug)+"#discussion"}>Full discussion</a>
+      <a style={{ minHeight: 44, display: "inline-flex", alignItems: "center" }} href="/feed.xml">Weekly RSS</a>
+      <a style={{ minHeight: 44, display: "inline-flex", alignItems: "center" }} href="/checks#first=1">Next open check</a>
+      <a style={{ minHeight: 44, display: "inline-flex", alignItems: "center" }} href={(unified?.canonicalPath ?? "/cases/" + slug)+"#discussion"}>Full discussion</a>
     </div>
     {week>0 && <h2>Previous reviews</h2>}
     <p>The <a href="/weekly">featured paper</a> rotates Mondays at 00:00 UTC. Next: {nextDropDate} (00:00 UTC · {daysRemaining} {daysRemaining === 1 ? "day" : "days"}). Share this URL to link directly to this question.</p>

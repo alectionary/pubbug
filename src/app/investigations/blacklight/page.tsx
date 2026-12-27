@@ -37,11 +37,11 @@ export default function Report(){
         ]),
       ]}
     />
-    <a href="/investigations">Investigations</a> · 18 December 2026
+    <div className={styles.eyebrow}><a href="/investigations">Investigations</a><span>·</span><time dateTime="2026-12-18">18 December 2026</time></div>
     <h1>{title}</h1>
     <p className="page-lead">A rice-straw spreadsheet logs three readings per point. Subtract reading one from two, and nearly the same difference sequence repeats across four days.</p>
     <p>Blacklight recreated those differences with a random number generator. We replayed its formulas on that file plus two other studies: two matched every value, the third missed 11. Matches alone cannot explain how these values entered the papers.</p>
-    <div id="results" className={styles.index}>{checks.map(c=><a key={c.id} href={"#"+c.id}>{c.name}<span>{c.result} →</span></a>)}</div>
+    <div id="results" className={styles.index}>{checks.map(c=><a key={c.id} href={"#"+c.id}>{c.name}<span data-tone={c.id==="PMC13166171" ? "warn" : "match"}>{c.result} →</span></a>)}</div>
     <details><summary>How we chose and checked the three papers</summary>
     <p>On 10 December <a href={base}>Blacklight flagged 500 papers</a>; on 16 December <a href="https://dynamicecology.wordpress.com/2026/12/16/holy-sht-searching-for-one-kind-of-scientific-fraud-at-scale/">Jeremy Fox ran an independent check</a>. Before calculating on 18 December, we published our <a href={protocol}>selection rule</a>: take the first, middle, and last rows of <a href={base+"data/seeded_in_paper.csv"}>the list</a> and keep all three.</p>
     <p>AI wrote the Python scripts using Blacklight’s fixed parameters; we did not search from scratch.</p>
@@ -49,7 +49,8 @@ export default function Report(){
     <p>Shifting each sequence by one step broke every match, showing the start point matters. Still open: how often does a wide search across parameters and papers match by chance?</p></details>
     {checks.map(c=><section className="card" key={c.row} id={c.id}>
       <small>Entry {c.row} · <a href={"https://doi.org/"+c.doi}>{c.doi}</a></small>
-      <h2>{c.name}</h2><strong>{c.result}</strong>
+      <h2>{c.name}</h2>
+      <span className={`${styles.statusBadge} ${c.id==="PMC13166171" ? styles.statusWarn : styles.statusMatch}`}>{c.result}</span>
       {c.id==="PMC13166171" && <Spectra source={c.url}/>}
       {c.paragraphs.map(p=><p key={p}>{p}</p>)}
       <p><strong>Open question</strong> · {c.question}</p>

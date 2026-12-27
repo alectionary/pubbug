@@ -98,6 +98,7 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
     <span className="watch-wrap">
       <button
         type="button"
+        style={{ minHeight: 44 }}
         className={watched ? "run watched" : "run"}
         disabled={busy || loaded !== norm}
         aria-pressed={watched}

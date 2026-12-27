@@ -38,7 +38,38 @@
   margin: 28px 0;
 }
 .intro summary {
-  padding: 16px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 14px 0;
+  list-style: none;
+  cursor: pointer;
+  color: var(--green-dark);
+  font-weight: 600;
+}
+.intro summary::-webkit-details-marker {
+  display: none;
+}
+.intro summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 1.75px solid currentColor;
+  border-bottom: 1.75px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 160ms var(--ease);
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+.intro details[open] > summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+.intro :is(a, button, summary, select, input):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 .intro details p {
   max-width: 76ch;
@@ -69,11 +100,12 @@
   flex: none;
 }
 .search input {
-  padding: 6px 0;
+  padding: 8px 0;
+  min-height: 44px;
   border: none;
   min-width: 0;
   margin: 0;
-  font: 400 18px/1.45 var(--sans);
+  font: 400 17px/1.45 var(--sans);
   color: var(--ink);
 }
 .search input:focus {
@@ -187,8 +219,11 @@
   padding: 5px 0;
 }
 .links summary {
-  padding: 6px 0;
+  padding: 4px 0;
+  min-height: 36px;
   font-size: 14px;
+  justify-content: flex-start;
+  gap: 8px;
 }
 
 .sort select {
@@ -217,8 +252,15 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(248px, 29%);
   gap: clamp(24px, 5vw, 70px);
-  padding: 26px 0;
+  padding: 26px 8px;
   border-bottom: 1px solid var(--line);
+  transition: background-color 140ms var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .paper:hover {
+    background: color-mix(in srgb, var(--well) 36%, transparent);
+    border-radius: 8px;
+  }
 }
 .paper h3 {
   font: 550 clamp(21px, 2.1vw, 25px) / 1.2 var(--serif);
@@ -347,6 +389,7 @@
   .search input,
   .directory select {
     font-size: 16px;
+    min-height: 44px;
   }
   .search button {
     padding: 10px 15px;

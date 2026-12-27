@@ -559,7 +559,7 @@ export function Submit({
               ? `${!calcMismatch ? " " : ""}Still needed: ${missing.join(", ")}.`
               : ""}
           </small>
-          <button disabled>Complete report to submit</button>
+          <button disabled style={{ minHeight: 44 }}>Complete report to submit</button>
         </>
       )}
       <div className="actions">

@@ -35,14 +35,20 @@ export default function Outcomes(){
       collectionListJsonLd({name:"Research outcomes",description,path:"/outcomes",items:updates.map(c=>({name:c.title,path:c.canonicalPath,description:c.location}))}),
       breadcrumbJsonLd([{name:"PubBug",path:"/"},{name:"Outcomes",path:"/outcomes"}]),
     ]}/>
+    <div className={styles.eyebrow}><span>Outcomes &amp; revisions</span></div>
     <h1>What changed after publication?</h1>
-    <nav className="reading-jumps" aria-label="Outcome sections">
+    <nav className={styles.jumpNav} aria-label="Outcome sections">
       <a href="#updates">Responses and decisions ({updates.length})</a>
       <a href="#workbooks">Source files ({replays.length})</a>
       <a href="/participation">Participation</a>
     </nav>
+    <div className={styles.statStrip}>
+      <div className={styles.statCard}><strong>{updates.length}</strong><span>Responses &amp; decisions</span></div>
+      <div className={styles.statCard}><strong>{reports.length}</strong><span>Workbooks rechecked</span></div>
+      <div className={styles.statCard}><strong>{hits}/{pairs.length}</strong><span>Exact column pairs</span></div>
+    </div>
     <p>Revising our explanation can leave the observation intact. <a href="/campaigns#accuracy">See how independent reviewers assess observations, explanations, and conclusions separately</a>.</p>
-    {STATIC_CASES.filter(c=>c.answer).map(c=><article key={c.caseId} className="card">
+    {STATIC_CASES.filter(c=>c.answer).map(c=><article key={c.caseId} className={`card ${styles.callout}`}>
       <small>Challenge answered · {c.answer?.date}</small>
       <h2><a href={c.canonicalPath+"#answer"}>{caseReading(c).title}</a></h2>
       <p>{c.answer?.answer}</p>
@@ -83,6 +89,6 @@ export default function Outcomes(){
       </ReadingList>
     </section>}
     {replays.filter(c=>!workbookRecheck(c)).map(c=><p key={c.caseId}><a href={c.canonicalPath+"#replay"}>{c.title}</a>{c.doi ? <> · <a href={paperLink(c.doi)}>{paperLabel(c)}</a></> : <> · {c.journal} {c.year}</>}</p>)}
-    <a href="/tools/duplicate-spectrum-checker">Compare two other traces →</a>
+    <a className={styles.backLink} href="/tools/duplicate-spectrum-checker">Compare two other traces →</a>
   </div>;
 }

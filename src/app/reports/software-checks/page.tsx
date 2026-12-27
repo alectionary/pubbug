@@ -40,13 +40,53 @@ export default function Report() {
       <p>Draw two without replacement: 81 of 153 pairs differ in Sample A versus 17 in Sample B. Yet one scikit-bio option ranked Sample B higher.</p>
       <p>We reproduced that reversal and three other package bugs. None caused a known published reversal, and two paper checks held up.</p>
 
+      <div className={s.tableWrap}>
+        <table className={s.comparisonTable}>
+          <caption>Summary of reproduced package bugs</caption>
+          <thead>
+            <tr>
+              <th scope="col">Package</th>
+              <th scope="col">Version</th>
+              <th scope="col">Expected</th>
+              <th scope="col">Returned</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><a href="#simpson">scikit-bio</a></th>
+              <td><code>0.7.4</code></td>
+              <td><span className={s.goodVal}>0.1111</span></td>
+              <td><span className={s.badVal}>0.9477</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#page">scikit-posthocs</a></th>
+              <td><code>0.20.0</code></td>
+              <td><span className={s.goodVal}>p = 0.00000649</span></td>
+              <td><span className={s.badVal}>p = 0.999998</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#auc">scikit-survival</a></th>
+              <td><code>0.28.0</code></td>
+              <td><span className={s.goodVal}>AUC 1</span></td>
+              <td><span className={s.badVal}>AUC 0</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#cox">lifelines</a></th>
+              <td><code>0.30.3</code></td>
+              <td><span className={s.goodVal}>2 days</span></td>
+              <td><span className={s.badVal}>4 days</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
       <h2 id="simpson">When 272 becomes 16</h2>
       <p>Under its finite-sample correction, scikit-bio 0.7.4 counts same-species pairs first: 17 × 16 = 272 overflows an unsigned 8-bit integer (max 255) to 16.</p>
       <p>Sample B leaps from 0.1111 to 0.9477, above Sample A’s 0.5294. Using 64-bit integers fixes the rank; the default formula stays unaffected.</p>
       <p>We screened 84 of 89 open-access papers citing the package and index. In a <a href="https://doi.org/10.3390/foods15213902">Foods study</a> using the same release, all 18 matched samples in its <a href="https://pmc-oa-opendata.s3.amazonaws.com/PMC13762766.1/foods-15-03902-s001.zip">supplementary tables</a> matched the default formula to six decimals (none used the finite correction).</p>
       <p>Every sample totaled 39,988, so the correction scales all scores equally without changing ranks. All 27 adjusted p-values reproduced, including 0.01350 (OVX vs. OF44).</p>
       <p><a href="https://github.com/scikit-bio/scikit-bio/pull/2821">Proposed fix for scikit-bio</a> · <a href="#evidence">Repeat the calculations</a></p>
-      <p><a href="/cases/scikit-bio-simpson-pair-counts">Open the scikit-bio case</a></p>
+      <p><a className={s.caseLinkCard} href="/cases/scikit-bio-simpson-pair-counts">Open the scikit-bio case →</a></p>
 
       <h2 id="page">An increasing trend read backwards</h2>
       <p>Page’s test checks whether values rise across ordered groups. Put columns in order C, B, A, each row reading 1, 2, 3; sorting alphabetically flips every rise into a fall.</p>
@@ -54,21 +94,21 @@ export default function Report() {
       <p>On 40 measurements from a <a href="https://itl.nist.gov/div898/software/dataplot/refman1/auxillar/page.htm">NIST reference dataset</a>, relabeling five treatments reverse-alphabetically (added for this test) shifted approximate p from 0.99851 to 0.00187 once declared order returned.</p>
       <p>We screened 77 of 81 recent papers citing the package. A separate search found <a href="https://doi.org/10.1002/nbm.70447">a study using exact Page’s test</a>: 1 of 13,824 arrangements hits score 90 across three rankings, matching reported p &lt; 0.001.</p>
       <p><a href="https://github.com/maximtrp/scikit-posthocs/pull/153">Proposed fix for scikit-posthocs</a></p>
-      <p><a href="/cases/scikit-posthocs-page-category-order">Open the scikit-posthocs case</a></p>
+      <p><a className={s.caseLinkCard} href="/cases/scikit-posthocs-page-category-order">Open the scikit-posthocs case →</a></p>
 
       <h2 id="auc">Six correct comparisons scored as zero</h2>
       <p>In five patients, two events occur by day two (risk score 1) and three occur later (score 0). Every early case outranks every control, so time-dependent AUC should be 1.</p>
       <p>With unsigned 8-bit scores, scikit-survival 0.28.0 returned 0: negating scores to sort wraps -1 to 255, placing zeros first. Casting to float or adding 1 restores all six pairs.</p>
       <p>Eight Europe PMC records named the package and function. Two linked code (<a href="https://github.com/paper-support-materials/llm-driven-survival-prediction/blob/9c4e1625d2630b0218b5357ca081d3ff3e958d41/evaluation/res_evaluation.py#L158-L161">division</a> and <a href="https://github.com/reznik-lab/cachexia/blob/5d63b83a7ca3915949d4a0131e8b0c7ec52f8903/figures/Fig5_nomogram_performance.py#L140-L153">model outputs</a>), both using floats.</p>
       <p>The <a href="https://scikit-survival.readthedocs.io/en/stable/ai_policy.html">project requires human review before PR submission</a>; our tested patch sits in the download, unsubmitted upstream.</p>
-      <p><a href="/cases/scikit-survival-unsigned-auc">Open the scikit-survival case</a></p>
+      <p><a className={s.caseLinkCard} href="/cases/scikit-survival-unsigned-auc">Open the scikit-survival case →</a></p>
 
       <h2 id="cox">When waiting zero days changes a prediction</h2>
       <p>In eight observations (six events day two, two day four, zero by day zero), conditioning on surviving to day zero should leave the median unchanged.</p>
       <p>Default Cox regression in lifelines 0.30.3 gave 2 days, versus 4 days conditioned at zero: it carried the first hazard jump backward before day two, then subtracted it. A five-event case shifted 3 days to 4.</p>
       <p>Zero Europe PMC records named both lifelines and this option (text search misses unindexed code). True time-zero events differ and can legitimately shift conditioned estimates.</p>
       <p><a href="https://github.com/CamDavidsonPilon/lifelines/pull/1770">Proposed fix for lifelines</a></p>
-      <p><a href="/cases/lifelines-cox-before-first-observation">Open the lifelines case</a></p>
+      <p><a className={s.caseLinkCard} href="/cases/lifelines-cox-before-first-observation">Open the lifelines case →</a></p>
 
       <h2 id="follow-up">What changed when we checked the papers?</h2>
       <p>In a <a href="/cases/adhikari-2026-stage-i-survival">liver cancer study</a>, printed age and sex numbers matched a multi-stage cohort; restricting to stage I changed the age result (raw input unavailable).</p>

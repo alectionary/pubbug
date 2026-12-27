@@ -20,15 +20,21 @@ export default async function Desk(){
     return {c,responses,latest};
   }).toSorted((a,b)=>Number(!!b.c.challenges)-Number(!!a.c.challenges) || b.latest-a.latest || (b.c.publishedAt || "").localeCompare(a.c.publishedAt || ""));
   return <div className={styles.page}>
+    <div className={styles.eyebrow}><span>Investigations</span></div>
     <h1>Open investigations</h1>
     <p className="page-lead">Read the source first, then compare your answer with other readers.</p>
-    <div className="actions"><a href="/">Find a paper</a><a href="/outcomes">What changed</a><a href="/missions">Blind reviews</a><a href="/?following=1">Following</a></div>
-    <article className="card">
+    <nav className={styles.jumpNav} aria-label="Investigation sections">
+      <a href="/">Find a paper</a>
+      <a href="/outcomes">What changed</a>
+      <a href="/missions">Blind reviews</a>
+      <a href="/?following=1">Following</a>
+    </nav>
+    <article className={`card ${styles.leadCard}`}>
       <small>27 December 2026 · Independent rechecks</small>
       <h2><a href="/investigations/rechecks#rechecks">What holds up when we check the files?</a></h2>
       <p>Trace a published report back to the original spreadsheet, or <a href="/investigations/rechecks#directory">search by auditor or paper</a>.</p>
     </article>
-    <article className="card">
+    <article className={`card ${styles.leadCard}`}>
       <small>18 December 2026 · Blacklight</small>
       <h2><a href="/investigations/blacklight">Can a random number generator reproduce published data?</a></h2>
       <p>Two Blacklight formulas matched every value checked; the third differed on 11 readings.</p>
@@ -46,6 +52,6 @@ export default async function Desk(){
       {responses.map(r=><p key={r.number}><a href={"/records/"+r.number}>Author reply (self-declared)</a></p>)}
       <div className="actions"><a href={c.canonicalPath+"#investigation"}>Compare explanations</a><a href={c.canonicalPath+"#verify"}>Challenge or verify</a><WatchButton title={c.paperTitle} doi={c.doi}/></div>
     </article>)}
-    <a href="/cases">Browse every case</a>
+    <a className={styles.backLink} href="/cases">Browse every case →</a>
   </div>;
 }
