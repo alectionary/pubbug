@@ -100,7 +100,7 @@ test("search stays synchronous while published discussions refresh and drops rem
   assert.equal(search("corrections plastic").evidence[0].kind,"Corrections");
   assert.equal(calls,1);
   const blank={comments:[],queue:[],reviews:[],people:[]};
-  const item={status:"published",comment:{doi,meta:{title:"A lunar geology survey"}}};
+  const item={status:"published",comment:{doi,meta:{paperTitle:"A lunar geology survey"}}};
   pending.resolve({...blank,comments:[item]});
   await pending.promise;
   assert.equal(containsTitle(),true);
