@@ -26,7 +26,7 @@ test("Pure helpers: computePermanovaF and computeIsoperimetricSurfaceFloor", () 
   assert.ok(Number.isNaN(computeIsoperimetricSurfaceFloor(-10)));
 });
 
-test("eco_permanova_closure: catches Df closure, R² sum overflow, F replay mismatch, and impossible pairwise F.Model in PDF and tab tables", () => {
+test("eco_permanova_closure: checks Df, R² and F but cannot infer pairwise permutation probabilities from F alone", () => {
   const spaceCopyPasteFAndPairwise = [
     "Table 4.5 PERMANOVA and pairwise PERMANOVA results for invertebrate community composition.",
     "PERMANOVA",
@@ -46,9 +46,7 @@ test("eco_permanova_closure: catches Df closure, R² sum overflow, F replay mism
   const hits1 = scanEcoPermanovaClosure(spaceCopyPasteFAndPairwise);
   assert.ok(hits1.some((h) => h.id.startsWith("eco-permanova-f-") && /Season/.test(h.label)));
   assert.ok(hits1.some((h) => h.id.startsWith("eco-permanova-f-") && /Year/.test(h.label)));
-  assert.ok(
-    hits1.some((h) => h.id.startsWith("eco-permanova-pairwise-") && /EB vs MB/.test(h.label)),
-  );
+  assert.ok(!hits1.some((h) => /EB vs MB/.test(h.label)));
   assert.ok(!hits1.some((h) => /FB vs MB|EB vs FB/.test(h.label)));
   assert.ok(!hits1.some((h) => h.id.startsWith("eco-permanova-df-")));
   assert.ok(!hits1.some((h) => h.id.startsWith("eco-permanova-r2sum-")));
@@ -102,12 +100,7 @@ test("eco_permanova_closure: catches Df closure, R² sum overflow, F replay mism
   assert.ok(hits4.some((h) => h.id.startsWith("eco-permanova-df-") && /45 ≠ 50/.test(h.label)));
   assert.ok(hits4.some((h) => h.id.startsWith("eco-permanova-r2sum-") && /112\.00%/.test(h.label)));
   assert.ok(hits4.some((h) => h.id.startsWith("eco-permanova-f-") && /Block/.test(h.label)));
-  assert.ok(
-    hits4.some((h) => h.id.startsWith("eco-permanova-pairwise-") && /Urban vs Natural/.test(h.label)),
-  );
-  assert.ok(
-    hits4.some((h) => h.id.startsWith("eco-permanova-pairwise-") && /Forest vs Meadow/.test(h.label)),
-  );
+  assert.ok(!hits4.some((h) => /Urban vs Natural|Forest vs Meadow/.test(h.label)));
 });
 
 test("eco_permanova_closure: 0 FPs on valid adonis2, stacked submodels, marginal/Type III, PRIMER nested, wrapped PDF rows, and misaligned tab widths", () => {

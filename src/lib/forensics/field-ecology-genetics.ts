@@ -2927,30 +2927,7 @@ function auditPermanovaBlock(
 ): void {
   if (block.rows.length === 0) return;
 
-  if (block.isPairwise) {
-    for (const row of block.rows) {
-      if (!row.f || !row.p) continue;
-      if (row.df !== null && row.df < 1) continue;
-      if (row.f.val >= 0 && row.f.val < 0.65 && row.p.val > 0 && row.p.val <= 0.005) {
-        const key = `permanova-pair:${block.startLine}:${row.label}:${row.f.raw}:${row.p.raw}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        findings.push({
-          id: `eco-permanova-pairwise-${findings.length + 1}`,
-          detector: "eco_amova_closure",
-          label: `Pairwise PERMANOVA reports p = ${row.p.raw} with F.Model = ${row.f.raw} < 0.65 (${row.label})`,
-          severity: row.f.val < 0.35 ? "CRITICAL" : "HIGH",
-          excerpt: snippetOf(row.rawLine),
-          reported: `${row.label}: F.Model = ${row.f.raw}, p = ${row.p.raw}`,
-          computed: "Under permutation null E[F] ≈ 1; F.Model < 0.65 cannot yield p ≤ 0.005",
-          explanation: `In pairwise PERMANOVA (pairwise.adonis), permutation p-values measure the upper-tail fraction of random permutations with F_perm ≥ F_obs. Because the null permutation distribution is centered near F ≈ 1, an observed F.Model = ${row.f.raw} (< 0.65) cannot produce a highly significant p = ${row.p.raw} (≤ 0.005), indicating a likely transcription or column copy-paste error.`,
-          assumption:
-            "Applies to standard upper-tail permutation F.Model tests in pairwise.adonis / adonis2 tables.",
-        });
-      }
-    }
-    return;
-  }
+  if (block.isPairwise) return;
 
   const isMarginalCtx = PERMANOVA_MARGINAL_CTX.test(block.context);
   const isNestedRandomCtx =

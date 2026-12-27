@@ -22,6 +22,8 @@ test("threshold_contradiction flags 100x p-value percent typos (p < 0.05%, p <= 
   );
   assert.equal(findings001.length, 1, "Expected p <= 0.01% in significance context to be flagged");
   assert.match(findings001[0].explanation, /0\.0001/);
+  assert.match(findings001[0].expected, /0\.01% or 1%/);
+  assert.doesNotMatch(findings001[0].expected, /p </);
 });
 
 test("threshold_contradiction ignores valid p-values, 5%/1% levels, and non-statistical P < 0.05% chemistry contexts", () => {

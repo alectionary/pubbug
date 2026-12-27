@@ -1110,10 +1110,10 @@ function scanThresholdContradictions(text: string): LogicFinding[] {
       severity: "MEDIUM",
       excerpt: hit.firstSnippet,
       reported: `${hit.firstExpr}${countSuffix}`,
-      expected: `p < ${hit.rawVal} (or ${intendedPct}% significance level)`,
-      explanation: `Writing "${hit.firstExpr}" divides the decimal alpha threshold by 100, denoting p < ${literalProb.toFixed(4)} (${hit.rawVal}%) rather than p < ${hit.rawVal} (${intendedPct}%). This 100× unit slip typically conflates "p < ${hit.rawVal}" with the "${intendedPct}% level".`,
+      expected: `Check whether the planned threshold was ${hit.rawVal}% or ${intendedPct}%.`,
+      explanation: `The threshold in "${hit.firstExpr}" is ${literalProb.toFixed(4)} as a probability. A threshold of ${hit.rawVal} without the percent sign equals ${intendedPct}%, which is 100 times larger. Compare the caption with the methods or analysis plan to see which threshold applies.`,
       assumption:
-        "Applies when p denotes a statistical significance threshold rather than a physical/chemical concentration or proportion.",
+        "A deliberately chosen percentage can be valid. This check flags a possible unit mix-up.",
     });
   }
 
