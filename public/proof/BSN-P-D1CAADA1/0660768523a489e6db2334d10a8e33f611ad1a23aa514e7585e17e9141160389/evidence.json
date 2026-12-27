@@ -1,0 +1,140 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-27T17:48:20.534Z",
+  "findings": [
+    {
+      "title": "The same wound detail appears under two labels",
+      "location": "Figure 5A, p. 12",
+      "published": "si-POU3F4 NC and si-POU3F4-1",
+      "required": "The 24-hour pictures share the same fine detail",
+      "delta": "0.923 · Grayscale correlation at 24 hours",
+      "printLabel": "Published labels",
+      "checkLabel": "Figure comparison",
+      "explanation": "Figure 5A, page 12. Compare HS683 at 24 h under si-POU3F4 NC and si-POU3F4-1. Corresponding 205 × 122 pixel grayscale crops correlate at 0.923. Shifting by one row reduces that to 0.092. The equivalent 0 h pair gives 0.129. The two pictures therefore provide only one example of that detail. A misplaced representative image could leave the summary unchanged. The original fields, well IDs and width measurements would settle this.",
+      "steps": [
+        "The researchers made a scratch in a layer of cells and watched how quickly the gap closed. On page 12, find the HS683 cells and compare the second and third columns, labeled si-POU3F4 NC and si-POU3F4-1. The first of those is the comparison group for the gene experiment. There is also a separate column headed Control.",
+        "At 24 hours the fine details align closely. On a scale where a perfect match gives a correlation of 1, the two image regions score 0.92. Moving one region by a single row of pixels brings that down to 0.09. The corresponding pair of starting pictures scores 0.13."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Researchers reported that reducing the activity of a gene called POU3F4 slowed the movement of glioma cells.",
+    "whatWeChecked": "Figure 5A, p. 12. The 24-hour pictures share the same fine detail.",
+    "whatStillStands": "A single late picture cannot establish the change in width. The measurements need the start and end of each well's time series."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/wang-2026-pou3f4-wound-fields/",
+  "verdict": "The same wound detail appears under two labels",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Wang D, Yu W, Wang R, Liu N",
+    "shortCitation": "Wang et al. (2026)",
+    "title": "KLF15-POU3F4 axis activates PI3K/AKT signaling to promote glioma progression",
+    "journal": "Translational cancer research",
+    "year": 2026,
+    "volume": "15",
+    "pages": "564",
+    "publishedDate": "2026-07-28",
+    "doi": "10.21037/tcr-2026-1-0326",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-27",
+    "institution": "Department of Neurosurgery, The Affiliated Brain Hospital of Nanjing Medical University, Nanjing, China.",
+    "sampleDesign": "Researchers reported that reducing the activity of a gene called POU3F4 slowed the movement of glioma cells",
+    "software": "Python 3.10 or later. Dependencies are listed in reproduce.py.",
+    "pmcid": "PMC13462338",
+    "pmid": "42591589",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13462338&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "470ccf6ce36b2eba4ae244a2cdc3ead07a089d21c4e4a33090dbb70f3764dd46",
+    "sourceXmlBytes": 97526
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-27T17:48:20.534Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 0,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 0,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7171874606"
+    }
+  },
+  "record": "On 27 December 2026 we found no comments on PubPeer or linked correction or retraction for this DOI. This check covers the archived files below. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.21037/tcr-2026-1-0326"
+    ],
+    [
+      "PubMed Central",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC13462338/"
+    ],
+    [
+      "PMC13462338.1.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13462338.1/PMC13462338.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC13462338.1.pdf": "118969cfbed6902ad7dc4b59c4ec46c0bace56f554050e20605c6188bf3ab90b",
+    "reproduce.py": "3ba8ab8a883734bc913f05ad23ef643e46d9fdbe5ee9ac3d960e8933aab82373",
+    "comparison.jpg": "478e706b6060202ec3abe9ce5f941069ae1a1b538ad69ec45eff09986bbf0549",
+    "comparison.mp4": "5f89c4d745af3b134add3974eb7a258734cff0f3eedd663e363dd61158d72d1b"
+  },
+  "tldr": {
+    "summary": "The two scratches start out looking different. At 24 hours, even the small clusters of cells beside the gap line up in the HS683 pictures labeled si-POU3F4 NC and si-POU3F4-1 in Figure 5A.",
+    "metrics": [
+      {
+        "value": "0.923",
+        "label": "Grayscale correlation at 24 hours"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the source shows",
+    "columns": [
+      "View",
+      "Aligned r",
+      "Shifted r"
+    ],
+    "rows": [
+      [
+        "24 h",
+        0.92308,
+        0.09242
+      ]
+    ],
+    "note": "The last column shows what happens to the correlation after a one-pixel shift. The numbers describe patterns in the selected regions. They cannot identify the original specimen."
+  },
+  "comparisons": [
+    {
+      "id": "comparison-1",
+      "title": "The same wound detail appears under two labels",
+      "description": "Figure 5A, p. 12. The 24-hour pictures share the same fine detail.",
+      "columns": [
+        "Published labels",
+        "Figure comparison"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "si-POU3F4 NC and si-POU3F4-1",
+            "The 24-hour pictures share the same fine detail"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Change in correlation after shifting one picture",
+      "expression": "change = shifted r − aligned r\n24 h: 0.09242 − 0.92308 = -0.83066"
+    }
+  ],
+  "pythonScript": "for view, aligned, shifted in [['24 h', 0.92308, 0.09242]]:\n    print(view, \"change after shift\", round(shifted - aligned, 5))\n",
+  "pythonVerificationStdout": "24 h change after shift -0.83066"
+}

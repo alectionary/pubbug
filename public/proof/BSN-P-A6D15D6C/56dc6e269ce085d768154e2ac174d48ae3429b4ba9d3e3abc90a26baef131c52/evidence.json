@@ -1,0 +1,142 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-27T17:47:11.999Z",
+  "findings": [
+    {
+      "title": "The liver images share surrounding detail",
+      "location": "Figure 5A and B, p. 10",
+      "published": "Vehicle control and Atorvastatin",
+      "required": "Cells align around the central vessel",
+      "delta": "0.950 · Detail correlation across the aligned region",
+      "printLabel": "Published labels",
+      "checkLabel": "Figure comparison",
+      "explanation": "Figure 5A and B, page 10. The vehicle control and atorvastatin images differ in color and around the central vessel. After scaling the axes separately, extensive surrounding cellular detail aligns. The local detail correlation is 0.950. The images alone cannot show two independent examples of Bcl-2 staining. The field identifiers and measured positive areas would allow a check of the reported decrease.",
+      "steps": [
+        "Panel A shows the vehicle control group. Panel B shows the group given atorvastatin. The central vessel looks different in the two pictures, and simply enlarging one picture in both directions by the same amount gives a poor match.",
+        "Adjust the width and height separately and look farther from the vessel. Groups of cells fall into the same positions across broad areas of both pictures. Those areas give readers only one example of that cellular arrangement under two treatment labels."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Researchers reported less staining for a protein called Bcl-2 in rats given atorvastatin.",
+    "whatWeChecked": "Figure 5A and B, p. 10. Cells align around the central vessel.",
+    "whatStillStands": "The measured area of Bcl-2 staining depends on the fields scored across the samples. A misplaced example could leave that result intact."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/abdel-rasol-2026-atorvastatin-liver-fields/",
+  "verdict": "The liver images share surrounding detail",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Abdel-Rasol MA, Anwar MS, Taha HA, El-Sayed WM, AbdelRaouf K",
+    "shortCitation": "Abdel-Rasol et al. (2026)",
+    "title": "Coenzyme Q10 protects against atorvastatin-induced hepatotoxicity via attenuation of oxidative stress and functional modulation of CYP3A1",
+    "journal": "BMC pharmacology & toxicology",
+    "year": 2026,
+    "volume": "27",
+    "pages": "63",
+    "publishedDate": "2026-04-09",
+    "doi": "10.1186/s40360-026-01125-z",
+    "citations": 1,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-27",
+    "institution": "Department of Zoology, Faculty of Science, Ain Shams University, Abbassia, Cairo, 11566, Egypt.",
+    "sampleDesign": "Researchers reported less staining for a protein called Bcl-2 in rats given atorvastatin",
+    "software": "Python 3.10 or later. Dependencies are listed in reproduce.py.",
+    "pmcid": "PMC13067394",
+    "pmid": "41957824",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13067394&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "1a8d937899da336827879e6afcff5c6aaf56fbeab75bd04f078694d434f3627b",
+    "sourceXmlBytes": 139283
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-27T17:47:11.999Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 3,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 3,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7152032375"
+    }
+  },
+  "record": "On 27 December 2026 we found no comments on PubPeer or linked correction or retraction for this DOI. This check covers the archived files below. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1186/s40360-026-01125-z"
+    ],
+    [
+      "PubMed Central",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC13067394/"
+    ],
+    [
+      "PMC13067394.1.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13067394.1/PMC13067394.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC13067394.1.pdf": "cef3aaa695411754f01d4e69ab59f6f603a298b251cb780c30b3a88e2f7e5514",
+    "reproduce.py": "ec1dcfa3eb4ec5a28229271e617c0ef24f1fde5b178b7d0625b1d8b790065ab5",
+    "comparison.jpg": "fd70abc1a5e9efff41c3e293639ea39920426703c9ef4486a180b394102b51b2",
+    "comparison.mp4": "4444bf86e948dc70db16ac48d265bafcb7ce747f504d83e01d84749e35b7687b"
+  },
+  "tldr": {
+    "summary": "In the center of Figure 5 the two vessels look different. Farther out, groups of cells line up once the pictures are stretched to the same proportions.",
+    "metrics": [
+      {
+        "value": "0.950",
+        "label": "Detail correlation across the aligned region"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the source shows",
+    "columns": [
+      "Crop IDs",
+      "Detail r",
+      "Shifted r",
+      "Highest other r"
+    ],
+    "rows": [
+      [
+        "2a00 / 2a01",
+        0.94965,
+        0.02292,
+        0.0047
+      ]
+    ],
+    "note": "The script compares fine detail after alignment with a shifted view and other panels. It subtracts two blurred versions of each picture to isolate small features. We fitted the alignment to these images, so the correlations describe the selected regions. They give no probability of a match by chance."
+  },
+  "comparisons": [
+    {
+      "id": "comparison-1",
+      "title": "The liver images share surrounding detail",
+      "description": "Figure 5A and B, p. 10. Cells align around the central vessel.",
+      "columns": [
+        "Published labels",
+        "Figure comparison"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Vehicle control and Atorvastatin",
+            "Cells align around the central vessel"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "How much detail survives a shift?",
+      "expression": "detail = blur(image, 0.85 px) − blur(image, 4 px)\nr = correlation of the two detail images inside the shared area\ngap = aligned r − max(|shifted r|, highest other r)"
+    }
+  ],
+  "pythonScript": "pairs = [\n    ['2a00 / 2a01', 0.94965, 0.02292, 0.0047],\n]\nfor pair, aligned, shift, other in pairs:\n    print(pair, \"gap from larger comparison\", round(aligned - max(abs(shift), other), 4))\n",
+  "pythonVerificationStdout": "2a00 / 2a01 gap from larger comparison 0.9267"
+}

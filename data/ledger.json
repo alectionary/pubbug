@@ -189,16 +189,16 @@
     }
   ],
   "summary": {
-    "totalCases": 236,
-    "paperCases": 212,
+    "totalCases": 252,
+    "paperCases": 228,
     "softwareCases": 24,
     "p0Cases": 63,
     "p1Cases": 120,
-    "p2Cases": 53,
+    "p2Cases": 69,
     "p3Cases": 0,
-    "withOpenScript": 236,
-    "withExactCoordinates": 232,
-    "withStamps": 212,
+    "withOpenScript": 252,
+    "withExactCoordinates": 248,
+    "withStamps": 228,
     "revisedCases": 82,
     "unstampedCases": 24,
     "driftedRevisionStamps": 0
@@ -50962,6 +50962,3753 @@
           "detail": "none",
           "revision": "b482da3c30a54aa9f53f9c57bdcb56ab8ea7e6c4e742ed573ef723e267f57ab9",
           "date": "2026-12-27T12:12:40.025346+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-A6D15D6C",
+      "type": "paper",
+      "slug": "abdel-rasol-2026-atorvastatin-liver-fields",
+      "publicSlug": "abdel-rasol-2026-atorvastatin-liver-fields",
+      "canonicalUrl": "https://bunsen.science/audits/abdel-rasol-2026-atorvastatin-liver-fields/",
+      "aliases": [
+        "/audits/abdel-rasol-2026-atorvastatin-liver-fields/"
+      ],
+      "doi": "10.1186/s40360-026-01125-z",
+      "pmcid": "PMC13067394",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s40360-026-01125-z",
+          "pmcid": "PMC13067394",
+          "pmid": "41957824",
+          "shortCitation": "Abdel-Rasol et al. (2026)",
+          "title": "Coenzyme Q10 protects against atorvastatin-induced hepatotoxicity via attenuation of oxidative stress and functional modulation of CYP3A1",
+          "journal": "BMC pharmacology & toxicology",
+          "year": 2026,
+          "citations": 1,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13067394/",
+            "https://pubmed.ncbi.nlm.nih.gov/41957824/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "The liver images share surrounding detail",
+      "summary": "In the center of Figure 5 the two vessels look different. Farther out, groups of cells line up once the pictures are stretched to the same proportions.",
+      "claimRevisionHash": "56dc6e269ce085d768154e2ac174d48ae3429b4ba9d3e3abc90a26baef131c52",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "How much detail survives a shift?"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "drug-or-diagnostics",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 1,
+          "citationsPerYear": 1
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.333,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The measured area of Bcl-2 staining depends on the fields scored across the samples. A misplaced example could leave that result intact.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in drug-or-diagnostics (1 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-A6D15D6C/56dc6e269ce085d768154e2ac174d48ae3429b4ba9d3e3abc90a26baef131c52/reproduce.py",
+          "runtime": "python3-pymupdf-numpy-opencv-python-headless",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC13067394.1.pdf",
+              "artifactSha256": "cef3aaa695411754f01d4e69ab59f6f603a298b251cb780c30b3a88e2f7e5514",
+              "artifactType": "pdf",
+              "location": "Figure 5A and B, p. 10",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 5A and B",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The measured area of Bcl-2 staining depends on the fields scored across the samples. A misplaced example could leave that result intact.",
+          "whatStillStands": "The measured area of Bcl-2 staining depends on the fields scored across the samples. A misplaced example could leave that result intact.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "The liver images share surrounding detail",
+        "location": "Figure 5A and B, p. 10",
+        "whatStillStands": "The measured area of Bcl-2 staining depends on the fields scored across the samples. A misplaced example could leave that result intact.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13067394&retmode=xml",
+            "sha256": "1a8d937899da336827879e6afcff5c6aaf56fbeab75bd04f078694d434f3627b"
+          },
+          {
+            "name": "PMC13067394.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13067394.1/PMC13067394.1.pdf",
+            "sha256": "cef3aaa695411754f01d4e69ab59f6f603a298b251cb780c30b3a88e2f7e5514"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/abdel-rasol-2026-atorvastatin-liver-fields/reproduce.py",
+            "sha256": "ec1dcfa3eb4ec5a28229271e617c0ef24f1fde5b178b7d0625b1d8b790065ab5"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/abdel-rasol-2026-atorvastatin-liver-fields/comparison.jpg",
+            "sha256": "fd70abc1a5e9efff41c3e293639ea39920426703c9ef4486a180b394102b51b2"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/abdel-rasol-2026-atorvastatin-liver-fields/comparison.mp4",
+            "sha256": "4444bf86e948dc70db16ac48d265bafcb7ce747f504d83e01d84749e35b7687b"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-A6D15D6C/56dc6e269ce085d768154e2ac174d48ae3429b4ba9d3e3abc90a26baef131c52/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-A6D15D6C/56dc6e269ce085d768154e2ac174d48ae3429b4ba9d3e3abc90a26baef131c52/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "9412a5c3cd46f18aa28ba567409d2b89dfffc7ee8f8876dc6482611e78270cc5",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-A6D15D6C/56dc6e269ce085d768154e2ac174d48ae3429b4ba9d3e3abc90a26baef131c52/proof.zip",
+        "sha256": "5c9fdabc7d790c657cfedf9d289576b53ba6f58be6703fa69dc83ebd3809ef0d"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "The liver images share surrounding detail",
+          "revision": "56dc6e269ce085d768154e2ac174d48ae3429b4ba9d3e3abc90a26baef131c52",
+          "date": "2026-12-27T17:49:30.260776+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "56dc6e269ce085d768154e2ac174d48ae3429b4ba9d3e3abc90a26baef131c52",
+          "date": "2026-12-27T17:49:30.260776+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "56dc6e269ce085d768154e2ac174d48ae3429b4ba9d3e3abc90a26baef131c52",
+          "date": "2026-12-27T17:49:30.260776+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-2D98E381",
+      "type": "paper",
+      "slug": "akdogan-2026-retina-time-points",
+      "publicSlug": "akdogan-2026-retina-time-points",
+      "canonicalUrl": "https://bunsen.science/audits/akdogan-2026-retina-time-points/",
+      "aliases": [
+        "/audits/akdogan-2026-retina-time-points/"
+      ],
+      "doi": "10.1186/s12886-026-04863-0",
+      "pmcid": "PMC13330338",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s12886-026-04863-0",
+          "pmcid": "PMC13330338",
+          "pmid": "42116018",
+          "shortCitation": "Akdo\u011fan et al. (2026)",
+          "title": "Effects of coenzyme Q10 on retinal inflammation in streptozotocin-induced diabetic rats",
+          "journal": "BMC ophthalmology",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13330338/",
+            "https://pubmed.ncbi.nlm.nih.gov/42116018/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Retinal detail aligns across two time points",
+      "summary": "The upper right picture in Figure 4 represents a month on coenzyme Q10. Turn it about 57 degrees counterclockwise and part of it fits the untreated control at two months.",
+      "claimRevisionHash": "c33350fa5eadd8988fe4149e67e9b20e433c99472b19ceba44b02f8b87ae290e",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "How much detail survives a shift?"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.135,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The comparison of diabetic animals with and without treatment uses other pictures.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-2D98E381/c33350fa5eadd8988fe4149e67e9b20e433c99472b19ceba44b02f8b87ae290e/reproduce.py",
+          "runtime": "python3-pymupdf-numpy-opencv-python-headless",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC13330338.1.pdf",
+              "artifactSha256": "ebbd22b20486fa9fe0000472514c48ebe8c476538f71a46da10e1b6802078a1f",
+              "artifactType": "pdf",
+              "location": "Figure 4, p. 5",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 4",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The comparison of diabetic animals with and without treatment uses other pictures.",
+          "whatStillStands": "The comparison of diabetic animals with and without treatment uses other pictures.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Retinal detail aligns across two time points",
+        "location": "Figure 4, p. 5",
+        "whatStillStands": "The comparison of diabetic animals with and without treatment uses other pictures.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13330338/fullTextXML",
+            "sha256": "1c56dc7b74213aeb900a2d15690f2c4cee3ec84f8a2fdd15b9470dfa98afc723"
+          },
+          {
+            "name": "PMC13330338.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13330338.1/PMC13330338.1.pdf",
+            "sha256": "ebbd22b20486fa9fe0000472514c48ebe8c476538f71a46da10e1b6802078a1f"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/akdogan-2026-retina-time-points/reproduce.py",
+            "sha256": "afc3189cd09a52073aa7b02e403a856d28041c1459628e9e3ec1989a512130a5"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/akdogan-2026-retina-time-points/comparison.jpg",
+            "sha256": "6725218bf92c810bb683882443f9868d5dbf97731a4d6aa99b38a119c52db562"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/akdogan-2026-retina-time-points/comparison.mp4",
+            "sha256": "5d1205d22bbc38b5afee5569e1a2649b2db77e4f577b839f6fb0e78f9c62c02d"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-2D98E381/c33350fa5eadd8988fe4149e67e9b20e433c99472b19ceba44b02f8b87ae290e/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-2D98E381/c33350fa5eadd8988fe4149e67e9b20e433c99472b19ceba44b02f8b87ae290e/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "6aacf848b4311ded10fd66ecb770aa58e98869bdbb8348e86dc777d52ab9a75d",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-2D98E381/c33350fa5eadd8988fe4149e67e9b20e433c99472b19ceba44b02f8b87ae290e/proof.zip",
+        "sha256": "23f0c1dde93254c2f222223868393483b1bda797e14a4742d8dfa60d9ddd5b0b"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Retinal detail aligns across two time points",
+          "revision": "c33350fa5eadd8988fe4149e67e9b20e433c99472b19ceba44b02f8b87ae290e",
+          "date": "2026-12-27T17:49:30.262407+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "c33350fa5eadd8988fe4149e67e9b20e433c99472b19ceba44b02f8b87ae290e",
+          "date": "2026-12-27T17:49:30.262407+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "c33350fa5eadd8988fe4149e67e9b20e433c99472b19ceba44b02f8b87ae290e",
+          "date": "2026-12-27T17:49:30.262407+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-265A60E0",
+      "type": "paper",
+      "slug": "cao-2025-socs2-bar-direction",
+      "publicSlug": "cao-2025-socs2-bar-direction",
+      "canonicalUrl": "https://bunsen.science/audits/cao-2025-socs2-bar-direction/",
+      "aliases": [
+        "/audits/cao-2025-socs2-bar-direction/"
+      ],
+      "doi": "10.1038/s41598-025-34019-x",
+      "pmcid": "PMC12811614",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41598-025-34019-x",
+          "pmcid": "PMC12811614",
+          "pmid": "41449252",
+          "shortCitation": "Cao et al. (2025)",
+          "title": "LncRNA PVT1 promotes proliferation, migration and invasion of cholangiocarcinoma by regulating the expression of SOCS2",
+          "journal": "Scientific reports",
+          "year": 2025,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC12811614/",
+            "https://pubmed.ncbi.nlm.nih.gov/41449252/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "The SOCS2 bars point in the opposite direction to the text",
+      "summary": "The Results say that increasing PVT1 lowered SOCS2. In two cell lines the bars for the same comparison rise. The labels beneath the protein bands run in the reverse order to the labels beneath the bars.",
+      "claimRevisionHash": "72262a25e8a136e4275c9b8e6d0f9e4cc8f8a08486c67c684bd1efbdc3bc2f05",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Approximate change from the first bar to the second"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.135,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "A reversal of the graph labels could explain the discrepancy. The direction of the protein change remains open.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-265A60E0/72262a25e8a136e4275c9b8e6d0f9e4cc8f8a08486c67c684bd1efbdc3bc2f05/reproduce.py",
+          "runtime": "python3-pymupdf-numpy-pillow",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC12811614.1.pdf",
+              "artifactSha256": "4074450d9819e041c90d93a0ba877e166ec5e94fe05f849d765535a74c983533",
+              "artifactType": "pdf",
+              "location": "Results, p. 7 and Figure 5N and P, p. 8",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 5N and P",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "A reversal of the graph labels could explain the discrepancy. The direction of the protein change remains open.",
+          "whatStillStands": "A reversal of the graph labels could explain the discrepancy. The direction of the protein change remains open.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "The SOCS2 bars point in the opposite direction to the text",
+        "location": "Results, p. 7 and Figure 5N and P, p. 8",
+        "whatStillStands": "A reversal of the graph labels could explain the discrepancy. The direction of the protein change remains open.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=12811614&retmode=xml",
+            "sha256": "0b2be217b3fde45fdc1cccdad7d4a6fda2b7dc0f754a39983dfda6ef8edbae8c"
+          },
+          {
+            "name": "PMC12811614.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12811614.1/PMC12811614.1.pdf",
+            "sha256": "4074450d9819e041c90d93a0ba877e166ec5e94fe05f849d765535a74c983533"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/cao-2025-socs2-bar-direction/reproduce.py",
+            "sha256": "efee91f0d2e20bc5701b6c63d7cab0c18451be95b8f09420531f6fe62ce34198"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/cao-2025-socs2-bar-direction/comparison.jpg",
+            "sha256": "f966fcefcceeb1daa9ccfd017943255a346254a92c8a1463ff5cb3d5c1844658"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/cao-2025-socs2-bar-direction/comparison.mp4",
+            "sha256": "24786e1aac2b4c5a083f4850f696c3ce0b4e026f91d2aa61e846daf004dc1d04"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-265A60E0/72262a25e8a136e4275c9b8e6d0f9e4cc8f8a08486c67c684bd1efbdc3bc2f05/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-265A60E0/72262a25e8a136e4275c9b8e6d0f9e4cc8f8a08486c67c684bd1efbdc3bc2f05/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "1c0cd59345a483f9bef79af08dc20bdfea7ce5c6f9760fae7e9a199c86a28bc0",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-265A60E0/72262a25e8a136e4275c9b8e6d0f9e4cc8f8a08486c67c684bd1efbdc3bc2f05/proof.zip",
+        "sha256": "f0218d3cf325916565cc2efd8a3c3010ba9d04223804af67f120ce66d59c5ee6"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "The SOCS2 bars point in the opposite direction to the text",
+          "revision": "72262a25e8a136e4275c9b8e6d0f9e4cc8f8a08486c67c684bd1efbdc3bc2f05",
+          "date": "2026-12-27T17:49:30.263535+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "72262a25e8a136e4275c9b8e6d0f9e4cc8f8a08486c67c684bd1efbdc3bc2f05",
+          "date": "2026-12-27T17:49:30.263535+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "72262a25e8a136e4275c9b8e6d0f9e4cc8f8a08486c67c684bd1efbdc3bc2f05",
+          "date": "2026-12-27T17:49:30.263535+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-E2B5871D",
+      "type": "paper",
+      "slug": "de-aguiar-2026-parotid-dose-labels",
+      "publicSlug": "de-aguiar-2026-parotid-dose-labels",
+      "canonicalUrl": "https://bunsen.science/audits/de-aguiar-2026-parotid-dose-labels/",
+      "aliases": [
+        "/audits/de-aguiar-2026-parotid-dose-labels/"
+      ],
+      "doi": "10.1002/jbt.70833",
+      "pmcid": "PMC13067207",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1002/jbt.70833",
+          "pmcid": "PMC13067207",
+          "pmid": "41960654",
+          "shortCitation": "de Aguiar et al. (2026)",
+          "title": "Tebuconazole Toxicity in the Parotid Gland of Adolescent Rats",
+          "journal": "Journal of biochemical and molecular toxicology",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13067207/",
+            "https://pubmed.ncbi.nlm.nih.gov/41960654/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "A narrow strip of anatomy crosses stain and dose labels",
+      "summary": "The stains pick out different proteins. Follow the branching outlines of the tissue instead. Part of the control panel fits a narrow strip in a panel marked 10 mg/kg.",
+      "claimRevisionHash": "f618ebbc1c65dc5e75c359181ef0058a8f281d68dc9aa1bbc1013a1f281e241b",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "How much detail survives a shift?"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "drug-or-diagnostics",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.165,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Neighboring sections can share anatomy. The animal records would still have to account for the two doses.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in drug-or-diagnostics (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-E2B5871D/f618ebbc1c65dc5e75c359181ef0058a8f281d68dc9aa1bbc1013a1f281e241b/reproduce.py",
+          "runtime": "python3-pymupdf-numpy-opencv-python-headless",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC13067207.1.pdf",
+              "artifactSha256": "fd43ea4af7b38110a6d600df6a3a173506dcb10be068cf7fbca2efb6b00db803",
+              "artifactType": "pdf",
+              "location": "Figures 6A and 7B, pp. 7 and 8",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figures 6A and 7B",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Neighboring sections can share anatomy. The animal records would still have to account for the two doses.",
+          "whatStillStands": "Neighboring sections can share anatomy. The animal records would still have to account for the two doses.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "A narrow strip of anatomy crosses stain and dose labels",
+        "location": "Figures 6A and 7B, pp. 7 and 8",
+        "whatStillStands": "Neighboring sections can share anatomy. The animal records would still have to account for the two doses.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13067207/fullTextXML",
+            "sha256": "58b81526fce9950f17e201e81e3e1e9303599f38f212575100370ab791e57d1a"
+          },
+          {
+            "name": "PMC13067207.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13067207.1/PMC13067207.1.pdf",
+            "sha256": "fd43ea4af7b38110a6d600df6a3a173506dcb10be068cf7fbca2efb6b00db803"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/de-aguiar-2026-parotid-dose-labels/reproduce.py",
+            "sha256": "3c0bae3415b7e23ea83b4d81e2dea5bda824dc89860360dc78f9e7ff31fa73e0"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/de-aguiar-2026-parotid-dose-labels/comparison.jpg",
+            "sha256": "e88bc3a94283b11b269be620422438ac34ac88f8354ead8b17387f723f88a053"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/de-aguiar-2026-parotid-dose-labels/comparison.mp4",
+            "sha256": "32842d0f6d36b0ed9d413fdec4a1cf44020539a7080a8178a0f5df39f0b1db7c"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-E2B5871D/f618ebbc1c65dc5e75c359181ef0058a8f281d68dc9aa1bbc1013a1f281e241b/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-E2B5871D/f618ebbc1c65dc5e75c359181ef0058a8f281d68dc9aa1bbc1013a1f281e241b/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "9d50f72004ddbae1d58ba219fc574d8e848a45db5f56de11c82696d3dfc23efe",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-E2B5871D/f618ebbc1c65dc5e75c359181ef0058a8f281d68dc9aa1bbc1013a1f281e241b/proof.zip",
+        "sha256": "51ad23946126c536c376dd9dfb27d66aefc5276baedee96b41210e6b841d7de2"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "A narrow strip of anatomy crosses stain and dose labels",
+          "revision": "f618ebbc1c65dc5e75c359181ef0058a8f281d68dc9aa1bbc1013a1f281e241b",
+          "date": "2026-12-27T17:49:30.264771+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "f618ebbc1c65dc5e75c359181ef0058a8f281d68dc9aa1bbc1013a1f281e241b",
+          "date": "2026-12-27T17:49:30.264771+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "f618ebbc1c65dc5e75c359181ef0058a8f281d68dc9aa1bbc1013a1f281e241b",
+          "date": "2026-12-27T17:49:30.264771+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-14E3947B",
+      "type": "paper",
+      "slug": "frolli-2024-mri-patient-total",
+      "publicSlug": "frolli-2024-mri-patient-total",
+      "canonicalUrl": "https://bunsen.science/audits/frolli-2024-mri-patient-total/",
+      "aliases": [
+        "/audits/frolli-2024-mri-patient-total/"
+      ],
+      "doi": "10.3390/jcm13133637",
+      "pmcid": "PMC11242889",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.3390/jcm13133637",
+          "pmcid": "PMC11242889",
+          "pmid": "38999203",
+          "shortCitation": "Frolli et al. (2024)",
+          "title": "A Radiation-Free Approach Based on the Whole-Body MRI Has Shown a High Level of Accuracy in the Follow-Up of Lymphoma Patients-A Single Center Retrospective Study",
+          "journal": "Journal of clinical medicine",
+          "year": 2024,
+          "citations": 2,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC11242889/",
+            "https://pubmed.ncbi.nlm.nih.gov/38999203/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "The reported groups add to 191 patients",
+      "summary": "The negative group alone has 158 patients, two more than the stated enrollment. Add 33 patients with positive scans and the total agrees with Table 1.",
+      "claimRevisionHash": "2615173b8594b5d32065a6f89f7d9506c29bbdd07495fdef65a666177e24722c",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "People and scans"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 2,
+          "citationsPerYear": 0.7
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.381,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "A typing error fits the other totals. One estimate fits a count of scans and the other fits a count of patients. The abstract leaves the denominator unstated.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in clinical-guideline (2 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-14E3947B/2615173b8594b5d32065a6f89f7d9506c29bbdd07495fdef65a666177e24722c/reproduce.py",
+          "runtime": "python3-pymupdf",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC11242889.1.pdf",
+              "artifactSha256": "6d41d2c69569e94675f086b7a7f6a666240d66d697e549d550cf58ade6a9fac6",
+              "artifactType": "pdf",
+              "location": "Section 3.2, p. 3 and Table 1",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 1",
+              "figurePanel": null,
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "A typing error fits the other totals. One estimate fits a count of scans and the other fits a count of patients. The abstract leaves the denominator unstated.",
+          "whatStillStands": "A typing error fits the other totals. One estimate fits a count of scans and the other fits a count of patients. The abstract leaves the denominator unstated.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "The reported groups add to 191 patients",
+        "location": "Section 3.2, p. 3 and Table 1",
+        "whatStillStands": "A typing error fits the other totals. One estimate fits a count of scans and the other fits a count of patients. The abstract leaves the denominator unstated.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11242889&retmode=xml",
+            "sha256": "2cbadfa9ab4943c6011061e421966e102afaa336a3beaf5714a474de7d9def66"
+          },
+          {
+            "name": "PMC11242889.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11242889.1/PMC11242889.1.pdf",
+            "sha256": "6d41d2c69569e94675f086b7a7f6a666240d66d697e549d550cf58ade6a9fac6"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/frolli-2024-mri-patient-total/reproduce.py",
+            "sha256": "03fd87c6d85452da71db505b5671f9ba06eb878cb6c46c52f18de41dcbdf08a9"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/frolli-2024-mri-patient-total/comparison.jpg",
+            "sha256": "3d887ab6884cb5d7f89db2eed4d74b90532eb7786f3856c25ebe0362c69f6475"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/frolli-2024-mri-patient-total/comparison.mp4",
+            "sha256": "ea37e8d0225853f132920fe32e387626acc55af170868e2af95e9f879bcc39ec"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-14E3947B/2615173b8594b5d32065a6f89f7d9506c29bbdd07495fdef65a666177e24722c/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-14E3947B/2615173b8594b5d32065a6f89f7d9506c29bbdd07495fdef65a666177e24722c/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "856ab5e74a478f49dc4e9438de02c3e90a90e4a857b4e8f0a31aec96c727aad8",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-14E3947B/2615173b8594b5d32065a6f89f7d9506c29bbdd07495fdef65a666177e24722c/proof.zip",
+        "sha256": "c3fe17638407ca090f35f83314cd87ff436289b5ff5cb6b4b445cb9bd82952d9"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "The reported groups add to 191 patients",
+          "revision": "2615173b8594b5d32065a6f89f7d9506c29bbdd07495fdef65a666177e24722c",
+          "date": "2026-12-27T17:49:30.265949+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "2615173b8594b5d32065a6f89f7d9506c29bbdd07495fdef65a666177e24722c",
+          "date": "2026-12-27T17:49:30.265949+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "2615173b8594b5d32065a6f89f7d9506c29bbdd07495fdef65a666177e24722c",
+          "date": "2026-12-27T17:49:30.265949+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-98C70BC5",
+      "type": "paper",
+      "slug": "liang-2026-tnfaip6-staining",
+      "publicSlug": "liang-2026-tnfaip6-staining",
+      "canonicalUrl": "https://bunsen.science/audits/liang-2026-tnfaip6-staining/",
+      "aliases": [
+        "/audits/liang-2026-tnfaip6-staining/"
+      ],
+      "doi": "10.1097/js9.0000000000004701",
+      "pmcid": "PMC13105709",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1097/js9.0000000000004701",
+          "pmcid": "PMC13105709",
+          "pmid": "42682290",
+          "shortCitation": "Liang et al. (2026)",
+          "title": "TNFAIP6, an independent prognostic monitor and therapy target, promoted low-grade glioma recurrence and progression via JAK3-STAT6 signaling",
+          "journal": "International journal of surgery (London, England)",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13105709/",
+            "https://pubmed.ncbi.nlm.nih.gov/42682290/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Both fluorescence channels match across two experiments",
+      "summary": "A pattern of blue nuclei repeats across two experiments. Switch to the red stain, which marks cells making DNA, and the same subset lights up in both views.",
+      "claimRevisionHash": "b893f6f3d1dfbaa4d9dd92123ff34d0c491a070ca05513bbcf2ec39b5ab8a764",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Change in correlation after shifting one picture"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.135,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The pictures identify a shared field. Counts for each experiment would need to be traced back to the original images.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-98C70BC5/b893f6f3d1dfbaa4d9dd92123ff34d0c491a070ca05513bbcf2ec39b5ab8a764/reproduce.py",
+          "runtime": "python3-pymupdf-numpy-opencv-python-headless-pillow",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC13105709.1.pdf",
+              "artifactSha256": "c6049d4e17b0981d04df14fbd0fa68be9547feeae826998942bec0ca9dbe77ce",
+              "artifactType": "pdf",
+              "location": "Figures 4L and 6H, pp. 9502 and 9504",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figures 4L and 6H",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The pictures identify a shared field. Counts for each experiment would need to be traced back to the original images.",
+          "whatStillStands": "The pictures identify a shared field. Counts for each experiment would need to be traced back to the original images.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Both fluorescence channels match across two experiments",
+        "location": "Figures 4L and 6H, pp. 9502 and 9504",
+        "whatStillStands": "The pictures identify a shared field. Counts for each experiment would need to be traced back to the original images.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13105709&retmode=xml",
+            "sha256": "a87f032a977ac74b9ba6001c77f1c34ebec67f2b00294341617f2122eaef1fc5"
+          },
+          {
+            "name": "PMC13105709.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13105709.1/PMC13105709.1.pdf",
+            "sha256": "c6049d4e17b0981d04df14fbd0fa68be9547feeae826998942bec0ca9dbe77ce"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/liang-2026-tnfaip6-staining/reproduce.py",
+            "sha256": "d555d6573d81ef1716f3f552bc815d5f228f2404c8da404c31515031e8e629af"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/liang-2026-tnfaip6-staining/comparison.jpg",
+            "sha256": "cecbbe34dbd0631d5faf7011c3a0d92c87536d91c7c35c475341a59455aa4239"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/liang-2026-tnfaip6-staining/comparison.mp4",
+            "sha256": "f0884d49432c94a0eee79a5a34bb89d7af903fbc6f3a6945cc9e6c74421980a1"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-98C70BC5/b893f6f3d1dfbaa4d9dd92123ff34d0c491a070ca05513bbcf2ec39b5ab8a764/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-98C70BC5/b893f6f3d1dfbaa4d9dd92123ff34d0c491a070ca05513bbcf2ec39b5ab8a764/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "060ff1e7e24a156765b955f9007f6b70734125fea640f79df1f52c7d1b6a9c28",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-98C70BC5/b893f6f3d1dfbaa4d9dd92123ff34d0c491a070ca05513bbcf2ec39b5ab8a764/proof.zip",
+        "sha256": "cc26692dca4fd005fdd9e7686e5493ba6fc930b5d5d813b8d16e0e4d93247bd0"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Both fluorescence channels match across two experiments",
+          "revision": "b893f6f3d1dfbaa4d9dd92123ff34d0c491a070ca05513bbcf2ec39b5ab8a764",
+          "date": "2026-12-27T17:49:30.267106+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "b893f6f3d1dfbaa4d9dd92123ff34d0c491a070ca05513bbcf2ec39b5ab8a764",
+          "date": "2026-12-27T17:49:30.267106+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "b893f6f3d1dfbaa4d9dd92123ff34d0c491a070ca05513bbcf2ec39b5ab8a764",
+          "date": "2026-12-27T17:49:30.267106+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-3FC77178",
+      "type": "paper",
+      "slug": "liu-2026-cdc42-marker-count",
+      "publicSlug": "liu-2026-cdc42-marker-count",
+      "canonicalUrl": "https://bunsen.science/audits/liu-2026-cdc42-marker-count/",
+      "aliases": [
+        "/audits/liu-2026-cdc42-marker-count/"
+      ],
+      "doi": "10.1186/s12933-026-03268-z",
+      "pmcid": "PMC13579772",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s12933-026-03268-z",
+          "pmcid": "PMC13579772",
+          "pmid": "42363173",
+          "shortCitation": "Liu et al. (2026)",
+          "title": "Myeloid Cdc42 deficiency-mediated macrophage pyroptosis exacerbates diabetic cardiomyopathy in type 1 diabetes mellitus",
+          "journal": "Cardiovascular diabetology",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13579772/",
+            "https://pubmed.ncbi.nlm.nih.gov/42363173/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "The plotted markers need a key",
+      "summary": "Count the circles above each of the eight bars in Figure 9D and E. Every bar has five. The caption gives n = 3 to 4 for panels C through E, and the bars in C have three dots each.",
+      "claimRevisionHash": "d61427bd614f357ec91f00d12c253d63b5533ad79906ac7987951f61fe7278b4",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Visible markers in panels D and E"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "other",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.129,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The dots could include repeated readings. The number of independent samples depends on what each dot represents.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in other (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-3FC77178/d61427bd614f357ec91f00d12c253d63b5533ad79906ac7987951f61fe7278b4/reproduce.py",
+          "runtime": "python3-pymupdf-numpy-opencv-python-headless-pillow",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC13579772.1.pdf",
+              "artifactSha256": "6ef820dfa4e6359d5c12ad28af84d5d3481bb25424850b43edb498138238bcb4",
+              "artifactType": "pdf",
+              "location": "Figure 9C to E, pp. 19 and 20",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 9C to E",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The dots could include repeated readings. The number of independent samples depends on what each dot represents.",
+          "whatStillStands": "The dots could include repeated readings. The number of independent samples depends on what each dot represents.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "The plotted markers need a key",
+        "location": "Figure 9C to E, pp. 19 and 20",
+        "whatStillStands": "The dots could include repeated readings. The number of independent samples depends on what each dot represents.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13579772/fullTextXML",
+            "sha256": "4082629d6d6d2df4b2250ba13cab70ac53eaa8932473be2a942d074e8d860155"
+          },
+          {
+            "name": "PMC13579772.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13579772.1/PMC13579772.1.pdf",
+            "sha256": "6ef820dfa4e6359d5c12ad28af84d5d3481bb25424850b43edb498138238bcb4"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/liu-2026-cdc42-marker-count/reproduce.py",
+            "sha256": "d1be36c06ee78655fcfd012c06d2b6cd15a2e740a657fef16b67e3491f722fec"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/liu-2026-cdc42-marker-count/comparison.jpg",
+            "sha256": "8c8cfd55c7cccbb202cc4076db3a6b0ac8b251b13ac5348a020c58c8f55ed348"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/liu-2026-cdc42-marker-count/comparison.mp4",
+            "sha256": "c7503178d2b1b1ad74ee54cd2d1dd05ecb5cb8f1c79055c1f9e648228c02c6a9"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-3FC77178/d61427bd614f357ec91f00d12c253d63b5533ad79906ac7987951f61fe7278b4/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-3FC77178/d61427bd614f357ec91f00d12c253d63b5533ad79906ac7987951f61fe7278b4/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "f3b4b2b0050ba99f698824adcfcff3d0da1ad7d7991b61e0b1de5235047bc2b0",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-3FC77178/d61427bd614f357ec91f00d12c253d63b5533ad79906ac7987951f61fe7278b4/proof.zip",
+        "sha256": "80c00d8fef544b6a7bea3c5cc100fd5b30eef93dd82e9785335848360c69956b"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "The plotted markers need a key",
+          "revision": "d61427bd614f357ec91f00d12c253d63b5533ad79906ac7987951f61fe7278b4",
+          "date": "2026-12-27T17:49:30.268378+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "d61427bd614f357ec91f00d12c253d63b5533ad79906ac7987951f61fe7278b4",
+          "date": "2026-12-27T17:49:30.268378+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "d61427bd614f357ec91f00d12c253d63b5533ad79906ac7987951f61fe7278b4",
+          "date": "2026-12-27T17:49:30.268378+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-590E4C4C",
+      "type": "paper",
+      "slug": "pham-2024-liver-biopsy-magnification",
+      "publicSlug": "pham-2024-liver-biopsy-magnification",
+      "canonicalUrl": "https://bunsen.science/audits/pham-2024-liver-biopsy-magnification/",
+      "aliases": [
+        "/audits/pham-2024-liver-biopsy-magnification/"
+      ],
+      "doi": "10.1097/ms9.0000000000002228",
+      "pmcid": "PMC11230766",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1097/ms9.0000000000002228",
+          "pmcid": "PMC11230766",
+          "pmid": "38989195",
+          "shortCitation": "Pham et al. (2024)",
+          "title": "Primary gastrointestinal stromal tumor of the liver: a case report",
+          "journal": "Annals of medicine and surgery (2012)",
+          "year": 2024,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC11230766/",
+            "https://pubmed.ncbi.nlm.nih.gov/38989195/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Two magnification labels accompany the same biopsy view",
+      "summary": "The label doubles the magnification from 200\u00d7 to 400\u00d7. The biopsy pictures still show the same expanse of tissue. Matching their printed widths brings even the finer features into place.",
+      "claimRevisionHash": "70a1ce68d49b091e363beb705304baec8df917765815991e459624a275ea3243",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Change in correlation after shifting one picture"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "other",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.129,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Resizing could explain the displayed scale. This comparison concerns the illustration and leaves the diagnosis untouched.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in other (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-590E4C4C/70a1ce68d49b091e363beb705304baec8df917765815991e459624a275ea3243/reproduce.py",
+          "runtime": "python3-pymupdf",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC11230766.1.pdf",
+              "artifactSha256": "162f7a106d8f2b80e298e894e8be589b1a85f821d68423a1ffc7782263ad0adc",
+              "artifactType": "pdf",
+              "location": "Figure 3, PDF p. 3",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 3",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Resizing could explain the displayed scale. This comparison concerns the illustration and leaves the diagnosis untouched.",
+          "whatStillStands": "Resizing could explain the displayed scale. This comparison concerns the illustration and leaves the diagnosis untouched.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Two magnification labels accompany the same biopsy view",
+        "location": "Figure 3, PDF p. 3",
+        "whatStillStands": "Resizing could explain the displayed scale. This comparison concerns the illustration and leaves the diagnosis untouched.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11230766&retmode=xml",
+            "sha256": "55fffbb149cec19705df45f989084769f77f8624538d6a5435a2e64d0b54f9ba"
+          },
+          {
+            "name": "PMC11230766.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11230766.1/PMC11230766.1.pdf",
+            "sha256": "162f7a106d8f2b80e298e894e8be589b1a85f821d68423a1ffc7782263ad0adc"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/pham-2024-liver-biopsy-magnification/reproduce.py",
+            "sha256": "e0fcb55fc90f676ef027fb5a767e4661b77c248dcf0dde731d9c3d059111def0"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/pham-2024-liver-biopsy-magnification/comparison.jpg",
+            "sha256": "bf7867aa13682239c484471d158ed6d5d6616fda8712f9ce83715791bc3f90c6"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/pham-2024-liver-biopsy-magnification/comparison.mp4",
+            "sha256": "bc071bc51275405ae13bc034c958179af7f850ed37877bc9d4a6b4385423630a"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-590E4C4C/70a1ce68d49b091e363beb705304baec8df917765815991e459624a275ea3243/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-590E4C4C/70a1ce68d49b091e363beb705304baec8df917765815991e459624a275ea3243/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "6a84c79acecff7f10ae278774ed6712dcdb3b7007933dbd79ed421d8ed3a6f32",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-590E4C4C/70a1ce68d49b091e363beb705304baec8df917765815991e459624a275ea3243/proof.zip",
+        "sha256": "8786837177307a56d22f00f335c0e23616b54dbb6df2dc804da743316bac95b1"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Two magnification labels accompany the same biopsy view",
+          "revision": "70a1ce68d49b091e363beb705304baec8df917765815991e459624a275ea3243",
+          "date": "2026-12-27T17:49:30.269430+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "70a1ce68d49b091e363beb705304baec8df917765815991e459624a275ea3243",
+          "date": "2026-12-27T17:49:30.269430+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "70a1ce68d49b091e363beb705304baec8df917765815991e459624a275ea3243",
+          "date": "2026-12-27T17:49:30.269430+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-630150F7",
+      "type": "paper",
+      "slug": "senyayla-2026-brain-liver-plates",
+      "publicSlug": "senyayla-2026-brain-liver-plates",
+      "canonicalUrl": "https://bunsen.science/audits/senyayla-2026-brain-liver-plates/",
+      "aliases": [
+        "/audits/senyayla-2026-brain-liver-plates/"
+      ],
+      "doi": "10.1186/s40360-026-01175-3",
+      "pmcid": "PMC13356799",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1186/s40360-026-01175-3",
+          "pmcid": "PMC13356799",
+          "pmid": "42436556",
+          "shortCitation": "Senyayla et al. (2026)",
+          "title": "Pycnogenol attenuates thioacetamide-induced neurobehavioral impairment and hepatotoxicity via multi-target molecular modulation",
+          "journal": "BMC pharmacology & toxicology",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13356799/",
+            "https://pubmed.ncbi.nlm.nih.gov/42436556/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "One plate carries two organ labels",
+      "summary": "A star marks injured nerve cells in Figure 7. On the next page, a star in the same tissue marks a change around a liver vessel. The surrounding cells line up across all eight pairs of pictures.",
+      "claimRevisionHash": "06772c12e922c077822dbca2f3b50b807545e8681a5a7412d5daa910521fca36",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "How much detail survives a shift?"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "drug-or-diagnostics",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.165,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The organ labels need a slide key. The injury scores require a separate check against the animals\u2019 records.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in drug-or-diagnostics (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-630150F7/06772c12e922c077822dbca2f3b50b807545e8681a5a7412d5daa910521fca36/reproduce.py",
+          "runtime": "python3-pymupdf-numpy-opencv-python-headless",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC13356799.1.pdf",
+              "artifactSha256": "c505b9e9704962b86467052d2305675a7808c12222e7639ed92ca69dc09641a6",
+              "artifactType": "pdf",
+              "location": "Figures 7 and 8, pp. 10 and 11",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figures 7 and 8",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The organ labels need a slide key. The injury scores require a separate check against the animals\u2019 records.",
+          "whatStillStands": "The organ labels need a slide key. The injury scores require a separate check against the animals' records.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "One plate carries two organ labels",
+        "location": "Figures 7 and 8, pp. 10 and 11",
+        "whatStillStands": "The organ labels need a slide key. The injury scores require a separate check against the animals' records.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13356799&retmode=xml",
+            "sha256": "245a60e63abfe00d69e327d766fe1c859195ce501e2b1ed434cdec72676cdb2a"
+          },
+          {
+            "name": "PMC13356799.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13356799.1/PMC13356799.1.pdf",
+            "sha256": "c505b9e9704962b86467052d2305675a7808c12222e7639ed92ca69dc09641a6"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/senyayla-2026-brain-liver-plates/reproduce.py",
+            "sha256": "794dc7516b7129fe933d0583eb354b4805facfc0645cb00fffa79e11745fa2fe"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/senyayla-2026-brain-liver-plates/comparison.jpg",
+            "sha256": "79988710f8d38e74a7b30959b14b5dedc6736ab32f5e70318e25c22cf329dabf"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/senyayla-2026-brain-liver-plates/comparison.mp4",
+            "sha256": "093fc037a8976a1ec9f30a82eef3e881cc8a73c28b6dd15504015ec4b699659a"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-630150F7/06772c12e922c077822dbca2f3b50b807545e8681a5a7412d5daa910521fca36/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-630150F7/06772c12e922c077822dbca2f3b50b807545e8681a5a7412d5daa910521fca36/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "f99dbbf705d1280a0c2a55a40544c33ee28aee9452ae778f507a0d9d5d41ad39",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-630150F7/06772c12e922c077822dbca2f3b50b807545e8681a5a7412d5daa910521fca36/proof.zip",
+        "sha256": "58438d00a428d283387e9368e7b8d4c5db3fb6fb70e1a81edeb7e711a9c452df"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "One plate carries two organ labels",
+          "revision": "06772c12e922c077822dbca2f3b50b807545e8681a5a7412d5daa910521fca36",
+          "date": "2026-12-27T17:49:30.270722+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "06772c12e922c077822dbca2f3b50b807545e8681a5a7412d5daa910521fca36",
+          "date": "2026-12-27T17:49:30.270722+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "06772c12e922c077822dbca2f3b50b807545e8681a5a7412d5daa910521fca36",
+          "date": "2026-12-27T17:49:30.270722+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-78391506",
+      "type": "paper",
+      "slug": "srisawad-2026-prostate-cell-lines",
+      "publicSlug": "srisawad-2026-prostate-cell-lines",
+      "canonicalUrl": "https://bunsen.science/audits/srisawad-2026-prostate-cell-lines/",
+      "aliases": [
+        "/audits/srisawad-2026-prostate-cell-lines/"
+      ],
+      "doi": "10.3390/ijms272210151",
+      "pmcid": "PMC13802094",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.3390/ijms272210151",
+          "pmcid": "PMC13802094",
+          "pmid": "43091778",
+          "shortCitation": "Srisawad et al. (2026)",
+          "title": "Terminalia chebula Retz. Ethyl Acetate Fraction and Chebulagic Acid Attenuate IL-6/IL-1\u03b2-Driven Migration and Invasion of Castration-Resistant Prostate Cancer Cells and Modulate AKT/GSK3\u03b2 Signaling",
+          "journal": "International journal of molecular sciences",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13802094/",
+            "https://pubmed.ncbi.nlm.nih.gov/43091778/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Four circular fields overlap across cell lines",
+      "summary": "Follow the four circles in Figure 8A across the page. A different part of each turns up in Figure 9 under the name of a second prostate cancer cell line.",
+      "claimRevisionHash": "c01f719a817590ad462f4e0153ce5cf62c1262dc537850bb765d6f97a10d7d43",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "How much detail survives a shift?"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.135,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The two cell lines have separate labels. Only the original membrane records can link the pictures to the areas measured.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-78391506/c01f719a817590ad462f4e0153ce5cf62c1262dc537850bb765d6f97a10d7d43/reproduce.py",
+          "runtime": "python3-pymupdf-numpy-opencv-python-headless",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC13802094.1.pdf",
+              "artifactSha256": "13c36e8fc14acdfb834d9dbfe8f67a15005e624678437f1aa6b944ae0500e43f",
+              "artifactType": "pdf",
+              "location": "Figures 8A and 9, pp. 10 and 11",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figures 8A and 9",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The two cell lines have separate labels. Only the original membrane records can link the pictures to the areas measured.",
+          "whatStillStands": "The two cell lines have separate labels. Only the original membrane records can link the pictures to the areas measured.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Four circular fields overlap across cell lines",
+        "location": "Figures 8A and 9, pp. 10 and 11",
+        "whatStillStands": "The two cell lines have separate labels. Only the original membrane records can link the pictures to the areas measured.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13802094/fullTextXML",
+            "sha256": "d30060f16ccdaa67f86164b72d7b1babd1bed754c8af321443f4c6c9df3731a8"
+          },
+          {
+            "name": "PMC13802094.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13802094.1/PMC13802094.1.pdf",
+            "sha256": "13c36e8fc14acdfb834d9dbfe8f67a15005e624678437f1aa6b944ae0500e43f"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/srisawad-2026-prostate-cell-lines/reproduce.py",
+            "sha256": "dffb7b4f83bffd788830667d6383dc2158d241f098c32741e16850e227f05b34"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/srisawad-2026-prostate-cell-lines/comparison.jpg",
+            "sha256": "48c74387ff5b678337786591caf7082085fb1075e1ead5cb7e0c2339fae591ac"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/srisawad-2026-prostate-cell-lines/comparison.mp4",
+            "sha256": "0ffe47a0856aa33c17ba6cd06f6ac628c06c2475bd2d0b9a3e9d7ee16682cd3f"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-78391506/c01f719a817590ad462f4e0153ce5cf62c1262dc537850bb765d6f97a10d7d43/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-78391506/c01f719a817590ad462f4e0153ce5cf62c1262dc537850bb765d6f97a10d7d43/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "9eca095a2b4bd3577a5a7f691da67a7b9a1ade531e00d2c2fb5c4496af44bb2d",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-78391506/c01f719a817590ad462f4e0153ce5cf62c1262dc537850bb765d6f97a10d7d43/proof.zip",
+        "sha256": "3fdd86c1345ec8004cfa86ad15314e74180041b078a703500cdaaff77d7df921"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Four circular fields overlap across cell lines",
+          "revision": "c01f719a817590ad462f4e0153ce5cf62c1262dc537850bb765d6f97a10d7d43",
+          "date": "2026-12-27T17:49:30.271889+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "c01f719a817590ad462f4e0153ce5cf62c1262dc537850bb765d6f97a10d7d43",
+          "date": "2026-12-27T17:49:30.271889+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "c01f719a817590ad462f4e0153ce5cf62c1262dc537850bb765d6f97a10d7d43",
+          "date": "2026-12-27T17:49:30.271889+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-4F1DB554",
+      "type": "paper",
+      "slug": "tang-2026-ythdf3-supplement",
+      "publicSlug": "tang-2026-ythdf3-supplement",
+      "canonicalUrl": "https://bunsen.science/audits/tang-2026-ythdf3-supplement/",
+      "aliases": [
+        "/audits/tang-2026-ythdf3-supplement/"
+      ],
+      "doi": "10.1111/jcmm.71240",
+      "pmcid": "PMC13249798",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1111/jcmm.71240",
+          "pmcid": "PMC13249798",
+          "pmid": "42265766",
+          "shortCitation": "Tang et al. (2026)",
+          "title": "Potential Relationship Between YTHDF3 and CFTR in Myocardial Ischemia-Reperfusion Injury",
+          "journal": "Journal of cellular and molecular medicine",
+          "year": 2026,
+          "citations": 1,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13249798/",
+            "https://pubmed.ncbi.nlm.nih.gov/42265766/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "Two supplementary fields share a strip",
+      "summary": "Near the bottom of one heart cell image, a scattering of bright dots repeats near the top of another. The first is labeled for reduced YTHDF3 activity. The second is labeled NC, a control.",
+      "claimRevisionHash": "2f814fdc8cbbcd95cdd5031fb1bc4e23fee0dea7351b4528deef77e5c8a79426",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Change in correlation after shifting one picture"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 1,
+          "citationsPerYear": 1
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.354,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "A common control would explain two control labels. Here one label specifies an intervention.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in clinical-guideline (1 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-4F1DB554/2f814fdc8cbbcd95cdd5031fb1bc4e23fee0dea7351b4528deef77e5c8a79426/reproduce.py",
+          "runtime": "python3-numpy-opencv-python-headless-pillow",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "JCMM-30-e71240-s001.jpg",
+              "artifactSha256": "513733f067ebda497d61ce06e8b2c4c4302f7abedd96c5a7364c0d493798e383",
+              "artifactType": "jpeg",
+              "location": "Supplementary Figures S1D and S2B",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Supplementary Figures S1D and S2B",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "A common control would explain two control labels. Here one label specifies an intervention.",
+          "whatStillStands": "A common control would explain two control labels. Here one label specifies an intervention.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "Two supplementary fields share a strip",
+        "location": "Supplementary Figures S1D and S2B",
+        "whatStillStands": "A common control would explain two control labels. Here one label specifies an intervention.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13249798&retmode=xml",
+            "sha256": "169b2e2414ee4eef7945acdc34ed805b44da96bb8cd9ff3310877512ed745781"
+          },
+          {
+            "name": "JCMM-30-e71240-s001.jpg",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13249798.1/JCMM-30-e71240-s001.jpg",
+            "sha256": "513733f067ebda497d61ce06e8b2c4c4302f7abedd96c5a7364c0d493798e383"
+          },
+          {
+            "name": "JCMM-30-e71240-s003.jpg",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13249798.1/JCMM-30-e71240-s003.jpg",
+            "sha256": "bc9a2c1cbc5bccc43580a88b3be287db49155afc1eab8e25f178eb5e9cf5681a"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/tang-2026-ythdf3-supplement/reproduce.py",
+            "sha256": "883a847986190d29ef471f4b64a805de8d2d5c09b4170dfbc83e85b817c4b5a5"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/tang-2026-ythdf3-supplement/comparison.jpg",
+            "sha256": "7b132c03a38306186875bfa0131ebeac9c4428ece6737c21655dcb54e6cbcb59"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/tang-2026-ythdf3-supplement/comparison.mp4",
+            "sha256": "87bbd7a4d495f44a2f60040eccbb5cb14fd63205fc7a3928bf820c814dd1acdc"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-4F1DB554/2f814fdc8cbbcd95cdd5031fb1bc4e23fee0dea7351b4528deef77e5c8a79426/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-4F1DB554/2f814fdc8cbbcd95cdd5031fb1bc4e23fee0dea7351b4528deef77e5c8a79426/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "aefcab8dc2a119893f735cf3892da19e6324c6ad82d4cc7036d3413517b28c6c",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-4F1DB554/2f814fdc8cbbcd95cdd5031fb1bc4e23fee0dea7351b4528deef77e5c8a79426/proof.zip",
+        "sha256": "9b8e9e1cbfc130c9643ac6269335ae76ed3b9a5382f42b96da287b8f745e8141"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "Two supplementary fields share a strip",
+          "revision": "2f814fdc8cbbcd95cdd5031fb1bc4e23fee0dea7351b4528deef77e5c8a79426",
+          "date": "2026-12-27T17:49:30.273166+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "2f814fdc8cbbcd95cdd5031fb1bc4e23fee0dea7351b4528deef77e5c8a79426",
+          "date": "2026-12-27T17:49:30.273166+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "2f814fdc8cbbcd95cdd5031fb1bc4e23fee0dea7351b4528deef77e5c8a79426",
+          "date": "2026-12-27T17:49:30.273166+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-C34F49FD",
+      "type": "paper",
+      "slug": "tozak-yildiz-2026-eugenol-heart-fields",
+      "publicSlug": "tozak-yildiz-2026-eugenol-heart-fields",
+      "canonicalUrl": "https://bunsen.science/audits/tozak-yildiz-2026-eugenol-heart-fields/",
+      "aliases": [
+        "/audits/tozak-yildiz-2026-eugenol-heart-fields/"
+      ],
+      "doi": "10.22038/ijbms.2026.89478.19317",
+      "pmcid": "PMC13254791",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.22038/ijbms.2026.89478.19317",
+          "pmcid": "PMC13254791",
+          "pmid": "42291400",
+          "shortCitation": "Tozak Yildiz et al. (2026)",
+          "title": "Eugenol attenuates paclitaxel-induced cardiotoxicity by modulating autophagy-related markers in rats",
+          "journal": "Iranian journal of basic medical sciences",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13254791/",
+            "https://pubmed.ncbi.nlm.nih.gov/42291400/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "A small region of the heart images repeats",
+      "summary": "A row of dark nuclei near the bottom of the saline control in Figure 5 also runs across the top of the image labeled EUG5. The strip spans just 31 pixels in height.",
+      "claimRevisionHash": "14cc2a87b33ea6f341ef1bf55aea4c48dae33a179051f71b2088fa8a02a85da9",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "How much detail survives a shift?"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.176,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The paclitaxel treatment comparison involves other groups. The strip belongs to the two reference pictures.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in clinical-guideline (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-C34F49FD/14cc2a87b33ea6f341ef1bf55aea4c48dae33a179051f71b2088fa8a02a85da9/reproduce.py",
+          "runtime": "python3-pymupdf-numpy-opencv-python-headless",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC13254791.1.pdf",
+              "artifactSha256": "23049bc9120059668ade59fd76e1523ca25214a2fdff2cb1da5d2cebec7288b5",
+              "artifactType": "pdf",
+              "location": "Figure 5, p. 799",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 5",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The paclitaxel treatment comparison involves other groups. The strip belongs to the two reference pictures.",
+          "whatStillStands": "The paclitaxel treatment comparison involves other groups. The strip belongs to the two reference pictures.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "A small region of the heart images repeats",
+        "location": "Figure 5, p. 799",
+        "whatStillStands": "The paclitaxel treatment comparison involves other groups. The strip belongs to the two reference pictures.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13254791&retmode=xml",
+            "sha256": "bbbc61bac61af35b90986a7cdd907ee9a4cc20464b8f4d88fe5d106d3e99c801"
+          },
+          {
+            "name": "PMC13254791.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13254791.1/PMC13254791.1.pdf",
+            "sha256": "23049bc9120059668ade59fd76e1523ca25214a2fdff2cb1da5d2cebec7288b5"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/tozak-yildiz-2026-eugenol-heart-fields/reproduce.py",
+            "sha256": "8363ae19780d0257180e30786f97aea1419bb7e71973586bdf5995e29cabd299"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/tozak-yildiz-2026-eugenol-heart-fields/comparison.jpg",
+            "sha256": "9c77958553b7658dda58870581691bf2b9d17af44ca70c3f690ac8c553bc1350"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/tozak-yildiz-2026-eugenol-heart-fields/comparison.mp4",
+            "sha256": "65fc902ab1127543bbe84e2c8393168b34208821b92d599fadb00cb99e9ec22c"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-C34F49FD/14cc2a87b33ea6f341ef1bf55aea4c48dae33a179051f71b2088fa8a02a85da9/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-C34F49FD/14cc2a87b33ea6f341ef1bf55aea4c48dae33a179051f71b2088fa8a02a85da9/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "47ad27ba12fbb619b602fb55cf3b9a98cd4ab6c693837e4c3ad5d0fce648f37c",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-C34F49FD/14cc2a87b33ea6f341ef1bf55aea4c48dae33a179051f71b2088fa8a02a85da9/proof.zip",
+        "sha256": "44809228beba93b0836377568a8d76d361e35e106aab42a011b38f772c3aebc2"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "A small region of the heart images repeats",
+          "revision": "14cc2a87b33ea6f341ef1bf55aea4c48dae33a179051f71b2088fa8a02a85da9",
+          "date": "2026-12-27T17:49:30.274283+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "14cc2a87b33ea6f341ef1bf55aea4c48dae33a179051f71b2088fa8a02a85da9",
+          "date": "2026-12-27T17:49:30.274283+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "14cc2a87b33ea6f341ef1bf55aea4c48dae33a179051f71b2088fa8a02a85da9",
+          "date": "2026-12-27T17:49:30.274283+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-D4F9FE1B",
+      "type": "paper",
+      "slug": "wang-2026-picroside-migration",
+      "publicSlug": "wang-2026-picroside-migration",
+      "canonicalUrl": "https://bunsen.science/audits/wang-2026-picroside-migration/",
+      "aliases": [
+        "/audits/wang-2026-picroside-migration/"
+      ],
+      "doi": "10.1002/jbt.71018",
+      "pmcid": "PMC13344870",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1002/jbt.71018",
+          "pmcid": "PMC13344870",
+          "pmid": "42418248",
+          "shortCitation": "Wang et al. (2026)",
+          "title": "Inhibition of Colorectal Cancer Cell Progression by Picroside II Through Modulation of the Notch1 Signaling Pathway",
+          "journal": "Journal of biochemical and molecular toxicology",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13344870/",
+            "https://pubmed.ncbi.nlm.nih.gov/42418248/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "A migration field overlaps an invasion field at another dose",
+      "summary": "One picture shows cells moving through a membrane. Another shows cells crossing a layer of gel at a higher dose. A patch of cells appears in both. The graph also puts two migration values about ten percentage points below the text.",
+      "claimRevisionHash": "114c51920de999f29396bb2de2f4f06a7cf1c102627cf5a552afd6a8e24d80da",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Figure 6A to C, p. 8 and Results, p. 4",
+            "Figure 6B, p. 8 and Raw_Data N42 and N47 and J39:L58, R39:R58"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "How much detail survives a shift?"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "drug-or-diagnostics",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.165,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The bars and the printed numbers agree that migration fell with increasing dose. The size of that drop is in question.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in drug-or-diagnostics (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-D4F9FE1B/114c51920de999f29396bb2de2f4f06a7cf1c102627cf5a552afd6a8e24d80da/reproduce.py",
+          "runtime": "python3-pymupdf-numpy-opencv-python-headless-pillow-openpyxl-defusedxml",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC13344870.1.pdf",
+              "artifactSha256": "617f0914f3f7d1d40113a0f0efe95a50187901f3a49fabe65b5fc208633c3ef4",
+              "artifactType": "pdf",
+              "location": "Figure 6A to C, p. 8 and Results, p. 4",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 6A, B and C",
+              "member": null
+            },
+            {
+              "artifactName": "PMC13344870.1.pdf",
+              "artifactSha256": "617f0914f3f7d1d40113a0f0efe95a50187901f3a49fabe65b5fc208633c3ef4",
+              "artifactType": "pdf",
+              "location": "Figure 6B, p. 8 and Raw_Data N42 and N47 and J39:L58, R39:R58",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 6A, B and C",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The bars and the printed numbers agree that migration fell with increasing dose. The size of that drop is in question.",
+          "whatStillStands": "The bars and the printed numbers agree that migration fell with increasing dose. The size of that drop is in question.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "A migration field overlaps an invasion field at another dose",
+        "location": "Figure 6A to C, p. 8 and Results, p. 4; Figure 6B, p. 8 and Raw_Data N42 and N47 and J39:L58, R39:R58",
+        "whatStillStands": "The bars and the printed numbers agree that migration fell with increasing dose. The size of that drop is in question.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13344870/fullTextXML",
+            "sha256": "a54c5f215746592b3ee048e5efd2b5f8e2b9c81c82eeeac8c5d92b68c9c1556a"
+          },
+          {
+            "name": "PMC13344870.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13344870.1/PMC13344870.1.pdf",
+            "sha256": "617f0914f3f7d1d40113a0f0efe95a50187901f3a49fabe65b5fc208633c3ef4"
+          },
+          {
+            "name": "JBT-40-e71018-s001.xlsx",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13344870.1/JBT-40-e71018-s001.xlsx",
+            "sha256": "5bbabb08563c81f3b5576384221506db246d24e2612519061a9b0aea836b3d30"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/wang-2026-picroside-migration/reproduce.py",
+            "sha256": "5cc8e8b5a36cf071c173cdf6de46745a242ebfc0a5b3d5126e2f4bfaf18f7528"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/wang-2026-picroside-migration/comparison.jpg",
+            "sha256": "3d5983bca562e432be74a1a0ffc5b6a2c4cfcf90f33e3bf8dfc25087cc4854f2"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/wang-2026-picroside-migration/comparison.mp4",
+            "sha256": "ca5ffd450ee20017b6db72d32dcc67f371f8f0bf54f4bfd2e44fb9f7b9f0ab7b"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-D4F9FE1B/114c51920de999f29396bb2de2f4f06a7cf1c102627cf5a552afd6a8e24d80da/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-D4F9FE1B/114c51920de999f29396bb2de2f4f06a7cf1c102627cf5a552afd6a8e24d80da/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "f9d318d3eb12a8f116ac5e44cd572ac207c415d334b5d10e8124b66ef3fb3707",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-D4F9FE1B/114c51920de999f29396bb2de2f4f06a7cf1c102627cf5a552afd6a8e24d80da/proof.zip",
+        "sha256": "619cb440e9cac22cb1d9b46be04449ae4f6406bd01a0b2a8aa08ce2ee6e67b7d"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "A migration field overlaps an invasion field at another dose",
+          "revision": "114c51920de999f29396bb2de2f4f06a7cf1c102627cf5a552afd6a8e24d80da",
+          "date": "2026-12-27T17:49:30.275453+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "114c51920de999f29396bb2de2f4f06a7cf1c102627cf5a552afd6a8e24d80da",
+          "date": "2026-12-27T17:49:30.275453+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "114c51920de999f29396bb2de2f4f06a7cf1c102627cf5a552afd6a8e24d80da",
+          "date": "2026-12-27T17:49:30.275453+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-D1CAADA1",
+      "type": "paper",
+      "slug": "wang-2026-pou3f4-wound-fields",
+      "publicSlug": "wang-2026-pou3f4-wound-fields",
+      "canonicalUrl": "https://bunsen.science/audits/wang-2026-pou3f4-wound-fields/",
+      "aliases": [
+        "/audits/wang-2026-pou3f4-wound-fields/"
+      ],
+      "doi": "10.21037/tcr-2026-1-0326",
+      "pmcid": "PMC13462338",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.21037/tcr-2026-1-0326",
+          "pmcid": "PMC13462338",
+          "pmid": "42591589",
+          "shortCitation": "Wang et al. (2026)",
+          "title": "KLF15-POU3F4 axis activates PI3K/AKT signaling to promote glioma progression",
+          "journal": "Translational cancer research",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13462338/",
+            "https://pubmed.ncbi.nlm.nih.gov/42591589/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "The same wound detail appears under two labels",
+      "summary": "The two scratches start out looking different. At 24 hours, even the small clusters of cells beside the gap line up in the HS683 pictures labeled si-POU3F4 NC and si-POU3F4-1 in Figure 5A.",
+      "claimRevisionHash": "0660768523a489e6db2334d10a8e33f611ad1a23aa514e7585e17e9141160389",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Change in correlation after shifting one picture"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.135,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "A single late picture cannot establish the change in width. The measurements need the start and end of each well\u2019s time series.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-D1CAADA1/0660768523a489e6db2334d10a8e33f611ad1a23aa514e7585e17e9141160389/reproduce.py",
+          "runtime": "python3-pymupdf-numpy-opencv-python-headless-pillow",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC13462338.1.pdf",
+              "artifactSha256": "118969cfbed6902ad7dc4b59c4ec46c0bace56f554050e20605c6188bf3ab90b",
+              "artifactType": "pdf",
+              "location": "Figure 5A, p. 12",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 5A",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "A single late picture cannot establish the change in width. The measurements need the start and end of each well\u2019s time series.",
+          "whatStillStands": "A single late picture cannot establish the change in width. The measurements need the start and end of each well's time series.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "The same wound detail appears under two labels",
+        "location": "Figure 5A, p. 12",
+        "whatStillStands": "A single late picture cannot establish the change in width. The measurements need the start and end of each well's time series.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13462338&retmode=xml",
+            "sha256": "470ccf6ce36b2eba4ae244a2cdc3ead07a089d21c4e4a33090dbb70f3764dd46"
+          },
+          {
+            "name": "PMC13462338.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13462338.1/PMC13462338.1.pdf",
+            "sha256": "118969cfbed6902ad7dc4b59c4ec46c0bace56f554050e20605c6188bf3ab90b"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/wang-2026-pou3f4-wound-fields/reproduce.py",
+            "sha256": "3ba8ab8a883734bc913f05ad23ef643e46d9fdbe5ee9ac3d960e8933aab82373"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/wang-2026-pou3f4-wound-fields/comparison.jpg",
+            "sha256": "478e706b6060202ec3abe9ce5f941069ae1a1b538ad69ec45eff09986bbf0549"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/wang-2026-pou3f4-wound-fields/comparison.mp4",
+            "sha256": "5f89c4d745af3b134add3974eb7a258734cff0f3eedd663e363dd61158d72d1b"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-D1CAADA1/0660768523a489e6db2334d10a8e33f611ad1a23aa514e7585e17e9141160389/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-D1CAADA1/0660768523a489e6db2334d10a8e33f611ad1a23aa514e7585e17e9141160389/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "75e9376093d352503ebaea1faa6271e1da6d756f68080fb9870325a1ebe96c3a",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-D1CAADA1/0660768523a489e6db2334d10a8e33f611ad1a23aa514e7585e17e9141160389/proof.zip",
+        "sha256": "6ff7bf713656469fe36a5fe5d52fa06b0cabfd719dc9590cbf20b5dc0c80082b"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "The same wound detail appears under two labels",
+          "revision": "0660768523a489e6db2334d10a8e33f611ad1a23aa514e7585e17e9141160389",
+          "date": "2026-12-27T17:49:30.276502+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "0660768523a489e6db2334d10a8e33f611ad1a23aa514e7585e17e9141160389",
+          "date": "2026-12-27T17:49:30.276502+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "0660768523a489e6db2334d10a8e33f611ad1a23aa514e7585e17e9141160389",
+          "date": "2026-12-27T17:49:30.276502+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-0ECE85A1",
+      "type": "paper",
+      "slug": "yang-2026-glioma-migration",
+      "publicSlug": "yang-2026-glioma-migration",
+      "canonicalUrl": "https://bunsen.science/audits/yang-2026-glioma-migration/",
+      "aliases": [
+        "/audits/yang-2026-glioma-migration/"
+      ],
+      "doi": "10.1371/journal.pone.0364410",
+      "pmcid": "PMC13862278",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1371/journal.pone.0364410",
+          "pmcid": "PMC13862278",
+          "pmid": "43171338",
+          "shortCitation": "Yang et al. (2026)",
+          "title": "LINC00499 suppresses glioma progression by down-regulating PCK2",
+          "journal": "PloS one",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13862278/",
+            "https://pubmed.ncbi.nlm.nih.gov/43171338/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "A 48-hour image crosses two experiments",
+      "summary": "Two experiments tracked how quickly glioma cells closed a gap. At 48 hours, a quarter turn and a change of scale bring clusters of cells on the two sides of the gap into register.",
+      "claimRevisionHash": "8f346a7d5b5fbcdb19b616e61030a2a0eee49501d952f0bdd46a27cfe39ab654",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "How much detail survives a shift?"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.135,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The distance traveled depends on the starting width as well as the final width. The supplement gives separate distances for the two groups.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-0ECE85A1/8f346a7d5b5fbcdb19b616e61030a2a0eee49501d952f0bdd46a27cfe39ab654/reproduce.py",
+          "runtime": "python3-pymupdf-numpy-opencv-python-headless",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC13862278.1.pdf",
+              "artifactSha256": "c3371f683c0588c7986cee06eb94015106bbe9864b7735930a09857faaebd787",
+              "artifactType": "pdf",
+              "location": "Figures 7C and 8D, pp. 14 and 16 and Raw data for all graphs.xlsx, Sheet1 AC169 to AC171 and Y213 to Y215",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figures 7C and 8D",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The distance traveled depends on the starting width as well as the final width. The supplement gives separate distances for the two groups.",
+          "whatStillStands": "The distance traveled depends on the starting width as well as the final width. The supplement gives separate distances for the two groups.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "A 48-hour image crosses two experiments",
+        "location": "Figures 7C and 8D, pp. 14 and 16 and Raw data for all graphs.xlsx, Sheet1 AC169 to AC171 and Y213 to Y215",
+        "whatStillStands": "The distance traveled depends on the starting width as well as the final width. The supplement gives separate distances for the two groups.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13862278&retmode=xml",
+            "sha256": "97a7bde45f41de8ab1fd007edb300c77192027ab15af6ee018d2c6c479a3540e"
+          },
+          {
+            "name": "PMC13862278.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13862278.1/PMC13862278.1.pdf",
+            "sha256": "c3371f683c0588c7986cee06eb94015106bbe9864b7735930a09857faaebd787"
+          },
+          {
+            "name": "pone.0364410.s001.rar",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13862278.1/pone.0364410.s001.rar",
+            "sha256": "17e0f47b9cbae2949c2af9172456c0b86fb588823feb37682415b4ee544d2cd5"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/yang-2026-glioma-migration/reproduce.py",
+            "sha256": "8fd58be7c52181925350c089789d83f9b7c7e1d8090ede317d7e43ff92feb055"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/yang-2026-glioma-migration/comparison.jpg",
+            "sha256": "323b36aa4be6a71448fbde5d299dd138b8ff4d7a07557de9061baf4848da5207"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/yang-2026-glioma-migration/comparison.mp4",
+            "sha256": "725d5570100cec14d6d290a3728dd0afe76cd57addde291b767cb6c69a6ecaaa"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-0ECE85A1/8f346a7d5b5fbcdb19b616e61030a2a0eee49501d952f0bdd46a27cfe39ab654/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-0ECE85A1/8f346a7d5b5fbcdb19b616e61030a2a0eee49501d952f0bdd46a27cfe39ab654/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "da67257c9c3a5ddf598496dc762f1eb9dec4c0df6692ae32ee2dfe77558bc8f9",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-0ECE85A1/8f346a7d5b5fbcdb19b616e61030a2a0eee49501d952f0bdd46a27cfe39ab654/proof.zip",
+        "sha256": "2f1ee3792da1e936af51ea8c8735ee24c3a9b5cfe05ce5bece29193ff5ea7e90"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "A 48-hour image crosses two experiments",
+          "revision": "8f346a7d5b5fbcdb19b616e61030a2a0eee49501d952f0bdd46a27cfe39ab654",
+          "date": "2026-12-27T17:49:30.277675+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "8f346a7d5b5fbcdb19b616e61030a2a0eee49501d952f0bdd46a27cfe39ab654",
+          "date": "2026-12-27T17:49:30.277675+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "8f346a7d5b5fbcdb19b616e61030a2a0eee49501d952f0bdd46a27cfe39ab654",
+          "date": "2026-12-27T17:49:30.277675+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-A8D9B907",
+      "type": "paper",
+      "slug": "yu-2026-trim47-tumor-fields",
+      "publicSlug": "yu-2026-trim47-tumor-fields",
+      "canonicalUrl": "https://bunsen.science/audits/yu-2026-trim47-tumor-fields/",
+      "aliases": [
+        "/audits/yu-2026-trim47-tumor-fields/"
+      ],
+      "doi": "10.1007/s00018-026-06271-5",
+      "pmcid": "PMC13469025",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1007/s00018-026-06271-5",
+          "pmcid": "PMC13469025",
+          "pmid": "42250096",
+          "shortCitation": "Yu et al. (2026)",
+          "title": "TRIM47 drives metabolic reprogramming and tumor progression in Nasopharyngeal Carcinoma via K48-linked ubiquitination and degradation of SDHB",
+          "journal": "Cellular and molecular life sciences : CMLS",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC13469025/",
+            "https://pubmed.ncbi.nlm.nih.gov/42250096/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "The same tissue pattern appears across tumor groups",
+      "summary": "The authors use two rows of tissue sections to illustrate a change in tumor growth. In the first staining column the contours and small clusters of cells stay in place from one row to the next.",
+      "claimRevisionHash": "2acdb5e848b3462fded89cc195840a5f7cea20d1a96e95dcb41b5e63a9ee34e7",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "How much detail survives a shift?"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.135,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The other staining columns and the tumor growth curves need separate checks.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-A8D9B907/2acdb5e848b3462fded89cc195840a5f7cea20d1a96e95dcb41b5e63a9ee34e7/reproduce.py",
+          "runtime": "python3-pymupdf-numpy-opencv-python-headless",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC13469025.1.pdf",
+              "artifactSha256": "82cd2beaa54eb78c7528d10d7a7ea070919ba11d0027f54056b10c1f696ce9aa",
+              "artifactType": "pdf",
+              "location": "Figure 3E, p. 6",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 3E",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The other staining columns and the tumor growth curves need separate checks.",
+          "whatStillStands": "The other staining columns and the tumor growth curves need separate checks.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "The same tissue pattern appears across tumor groups",
+        "location": "Figure 3E, p. 6",
+        "whatStillStands": "The other staining columns and the tumor growth curves need separate checks.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13469025/fullTextXML",
+            "sha256": "bc87c8e6c5e5719f89c792e23b883f2c6a33756da08aad338f0b4e773acb0f22"
+          },
+          {
+            "name": "PMC13469025.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13469025.1/PMC13469025.1.pdf",
+            "sha256": "82cd2beaa54eb78c7528d10d7a7ea070919ba11d0027f54056b10c1f696ce9aa"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/yu-2026-trim47-tumor-fields/reproduce.py",
+            "sha256": "f14d505445e9770949be5c0d27e0079a913a075b4409bb6740f3c13946ae9b7e"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/yu-2026-trim47-tumor-fields/comparison.jpg",
+            "sha256": "a64decf1d304ce74428affc3a3d7e13fb09a574e48614b72dc8116ebef9ba81f"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/yu-2026-trim47-tumor-fields/comparison.mp4",
+            "sha256": "90f595752947fed4f835d9d90938343f508cf0342660017fa70f25f91b2ac55b"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-A8D9B907/2acdb5e848b3462fded89cc195840a5f7cea20d1a96e95dcb41b5e63a9ee34e7/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-A8D9B907/2acdb5e848b3462fded89cc195840a5f7cea20d1a96e95dcb41b5e63a9ee34e7/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "9936aeebe3cabefabdf8164337f6e4d4e72d155937620caeccbd93a26138939c",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-A8D9B907/2acdb5e848b3462fded89cc195840a5f7cea20d1a96e95dcb41b5e63a9ee34e7/proof.zip",
+        "sha256": "2310ac52f7199e6c7a61b6e8938214263f45c0a38134b53b79ce51ba53fb7e89"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "The same tissue pattern appears across tumor groups",
+          "revision": "2acdb5e848b3462fded89cc195840a5f7cea20d1a96e95dcb41b5e63a9ee34e7",
+          "date": "2026-12-27T17:49:30.278695+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "2acdb5e848b3462fded89cc195840a5f7cea20d1a96e95dcb41b5e63a9ee34e7",
+          "date": "2026-12-27T17:49:30.278695+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "2acdb5e848b3462fded89cc195840a5f7cea20d1a96e95dcb41b5e63a9ee34e7",
+          "date": "2026-12-27T17:49:30.278695+00:00"
         }
       ]
     }

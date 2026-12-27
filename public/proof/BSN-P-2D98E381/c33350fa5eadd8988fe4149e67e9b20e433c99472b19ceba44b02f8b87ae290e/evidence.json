@@ -1,0 +1,142 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-27T17:47:33.085Z",
+  "findings": [
+    {
+      "title": "Retinal detail aligns across two time points",
+      "location": "Figure 4, p. 5",
+      "published": "CoQ10 alone at one month and Control at two months",
+      "required": "The retinal fields overlap after rotation",
+      "delta": "57° · Approximate counterclockwise turn",
+      "printLabel": "Published labels",
+      "checkLabel": "Figure comparison",
+      "explanation": "Figure 4, page 5. Rotate the upper right TNF-α image about 57° counterclockwise. The one-month CoQ10 field overlaps the lower left two-month control (0.914). These two reference images do not separately show the groups indicated. The diabetes treatment comparison uses other panels. The slide key and per-animal scores would settle the mapping.",
+      "steps": [
+        "On page 5, use the lower set of pictures, Figure 4. It shows staining for TNF-α, a protein involved in inflammation. Turn the upper right picture about 57 degrees counterclockwise and compare it with the lower left picture.",
+        "Retinas naturally have layers. Here individual cells also line up within the layers over much of the second view. Using a common reference picture would leave readers unsure which group and month it represents."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Researchers used a stain to study inflammation in the retinas of rats.",
+    "whatWeChecked": "Figure 4, p. 5. The retinal fields overlap after rotation.",
+    "whatStillStands": "The comparison of diabetic animals with and without treatment uses other pictures."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/akdogan-2026-retina-time-points/",
+  "verdict": "Retinal detail aligns across two time points",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Akdoğan M, Karaca Ç, Demirel HH",
+    "shortCitation": "Akdoğan et al. (2026)",
+    "title": "Effects of coenzyme Q10 on retinal inflammation in streptozotocin-induced diabetic rats",
+    "journal": "BMC ophthalmology",
+    "year": 2026,
+    "volume": "26",
+    "pages": "375",
+    "publishedDate": "2026-05-11",
+    "doi": "10.1186/s12886-026-04863-0",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-27",
+    "institution": "Department of Ophthalmology, Faculty of Medicine, Afyonkarahisar Health Science University, Afyonkarahisar, 03100, Turkey.",
+    "sampleDesign": "Researchers used a stain to study inflammation in the retinas of rats",
+    "software": "Python 3.10 or later. Dependencies are listed in reproduce.py.",
+    "pmcid": "PMC13330338",
+    "pmid": "42116018",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13330338/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "1c56dc7b74213aeb900a2d15690f2c4cee3ec84f8a2fdd15b9470dfa98afc723",
+    "sourceXmlBytes": 95917
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-27T17:47:33.085Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 1,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7160757524"
+    }
+  },
+  "record": "On 27 December 2026 we found no comments on PubPeer or linked correction or retraction for this DOI. This check covers the archived files below. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1186/s12886-026-04863-0"
+    ],
+    [
+      "PubMed Central",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC13330338/"
+    ],
+    [
+      "PMC13330338.1.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13330338.1/PMC13330338.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC13330338.1.pdf": "ebbd22b20486fa9fe0000472514c48ebe8c476538f71a46da10e1b6802078a1f",
+    "reproduce.py": "afc3189cd09a52073aa7b02e403a856d28041c1459628e9e3ec1989a512130a5",
+    "comparison.jpg": "6725218bf92c810bb683882443f9868d5dbf97731a4d6aa99b38a119c52db562",
+    "comparison.mp4": "5d1205d22bbc38b5afee5569e1a2649b2db77e4f577b839f6fb0e78f9c62c02d"
+  },
+  "tldr": {
+    "summary": "The upper right picture in Figure 4 represents a month on coenzyme Q10. Turn it about 57 degrees counterclockwise and part of it fits the untreated control at two months.",
+    "metrics": [
+      {
+        "value": "57°",
+        "label": "Approximate counterclockwise turn"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the source shows",
+    "columns": [
+      "Crop IDs",
+      "Detail r",
+      "Shifted r",
+      "Highest other r"
+    ],
+    "rows": [
+      [
+        "4a03 / 4a10",
+        0.91385,
+        0.05475,
+        0.01435
+      ]
+    ],
+    "note": "The script compares fine detail after alignment with a shifted view and other panels. It subtracts two blurred versions of each picture to isolate small features. We fitted the alignment to these images, so the correlations describe the selected regions. They give no probability of a match by chance."
+  },
+  "comparisons": [
+    {
+      "id": "comparison-1",
+      "title": "Retinal detail aligns across two time points",
+      "description": "Figure 4, p. 5. The retinal fields overlap after rotation.",
+      "columns": [
+        "Published labels",
+        "Figure comparison"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "CoQ10 alone at one month and Control at two months",
+            "The retinal fields overlap after rotation"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "How much detail survives a shift?",
+      "expression": "detail = blur(image, 0.85 px) − blur(image, 4 px)\nr = correlation of the two detail images inside the shared area\ngap = aligned r − max(|shifted r|, highest other r)"
+    }
+  ],
+  "pythonScript": "pairs = [\n    ['4a03 / 4a10', 0.91385, 0.05475, 0.01435],\n]\nfor pair, aligned, shift, other in pairs:\n    print(pair, \"gap from larger comparison\", round(aligned - max(abs(shift), other), 4))\n",
+  "pythonVerificationStdout": "4a03 / 4a10 gap from larger comparison 0.8591"
+}

@@ -1,0 +1,161 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-27T17:47:40.368Z",
+  "findings": [
+    {
+      "title": "Four circular fields overlap across cell lines",
+      "location": "Figures 8A and 9, pp. 10 and 11",
+      "published": "DU145 in Figure 8A and PC3 in Figure 9",
+      "required": "Four pairs share parts of the circular fields",
+      "delta": "4 pairs · Partial overlaps across cell lines",
+      "printLabel": "Published labels",
+      "checkLabel": "Figure comparison",
+      "explanation": "Figures 8A and 9, pages 10 and 11. Count the circles in each row from the left. After rotation and scaling, DU145 positions 1, 2, 3 and 4 in 8A overlap PC3 positions 9C-1, 9C-2, 9C-4 and 9B-1 respectively (0.490, 0.621, 0.658 and 0.539). Both plates are on page 10. The masks cover 42.7%, 25.7%, 36.0% and 36.8% of the respective square PC3 crops. A shared baseline within one line would leave the cross-line labels unexplained. Check the original insert images and cell-line key before drawing conclusions about the quantified areas.",
+      "steps": [
+        "On page 10, count the circles from the left in each row. Start with the second picture in Figure 8A and the second in Figure 9C. After turning and resizing the pictures, clusters inside the circles line up well away from the curved edges. Only part of each view overlaps.",
+        "The first circles in Figures 8A and 9C also share detail. The third circle in Figure 8A overlaps the fourth in Figure 9C, and the fourth in Figure 8A overlaps the first in Figure 9B.",
+        "The first two pairs show corresponding baseline conditions. Even at the same baseline, the two cell lines would supply separate groups of cells. A single mix-up in arranging the pictures could affect several positions at once."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Researchers compared how readily two kinds of prostate cancer cells crossed a barrier.",
+    "whatWeChecked": "Figures 8A and 9, pp. 10 and 11. Four pairs share parts of the circular fields.",
+    "whatStillStands": "The two cell lines have separate labels. Only the original membrane records can link the pictures to the areas measured."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/srisawad-2026-prostate-cell-lines/",
+  "verdict": "Four circular fields overlap across cell lines",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Srisawad K, Semmarath W, Arjsri P, Intanil I, Thippraphan P, Dejkriengkraikul P",
+    "shortCitation": "Srisawad et al. (2026)",
+    "title": "Terminalia chebula Retz. Ethyl Acetate Fraction and Chebulagic Acid Attenuate IL-6/IL-1β-Driven Migration and Invasion of Castration-Resistant Prostate Cancer Cells and Modulate AKT/GSK3β Signaling",
+    "journal": "International journal of molecular sciences",
+    "year": 2026,
+    "volume": "27",
+    "pages": "10151",
+    "publishedDate": "2026-11-12",
+    "doi": "10.3390/ijms272210151",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-27",
+    "institution": "Department of Biochemistry, Faculty of Medicine, Chiang Mai University, Chiang Mai 50200, Thailand.",
+    "sampleDesign": "Researchers compared how readily two kinds of prostate cancer cells crossed a barrier",
+    "software": "Python 3.10 or later. Dependencies are listed in reproduce.py.",
+    "pmcid": "PMC13802094",
+    "pmid": "43091778",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13802094/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "d30060f16ccdaa67f86164b72d7b1babd1bed754c8af321443f4c6c9df3731a8",
+    "sourceXmlBytes": 174376
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-27T17:47:40.368Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 0,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 0,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7225905130"
+    }
+  },
+  "record": "On 27 December 2026 we found no comments on PubPeer or linked correction or retraction for this DOI. This check covers the archived files below. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.3390/ijms272210151"
+    ],
+    [
+      "PubMed Central",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC13802094/"
+    ],
+    [
+      "PMC13802094.1.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13802094.1/PMC13802094.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC13802094.1.pdf": "13c36e8fc14acdfb834d9dbfe8f67a15005e624678437f1aa6b944ae0500e43f",
+    "reproduce.py": "dffb7b4f83bffd788830667d6383dc2158d241f098c32741e16850e227f05b34",
+    "comparison.jpg": "48c74387ff5b678337786591caf7082085fb1075e1ead5cb7e0c2339fae591ac",
+    "comparison.mp4": "0ffe47a0856aa33c17ba6cd06f6ac628c06c2475bd2d0b9a3e9d7ee16682cd3f"
+  },
+  "tldr": {
+    "summary": "Follow the four circles in Figure 8A across the page. A different part of each turns up in Figure 9 under the name of a second prostate cancer cell line.",
+    "metrics": [
+      {
+        "value": "4 pairs",
+        "label": "Partial overlaps across cell lines"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the source shows",
+    "columns": [
+      "Crop IDs",
+      "Detail r",
+      "Shifted r",
+      "Highest other r"
+    ],
+    "rows": [
+      [
+        "6a02 / 7c03",
+        0.65753,
+        -0.02002,
+        -0.00468
+      ],
+      [
+        "6a03 / 7b00",
+        0.53869,
+        -0.00662,
+        0.05323
+      ],
+      [
+        "6a00 / 7c00",
+        0.49047,
+        -0.00089,
+        0.00904
+      ],
+      [
+        "6a01 / 7c01",
+        0.62092,
+        0.004,
+        0.01371
+      ]
+    ],
+    "note": "The script compares fine detail after alignment with a shifted view and other panels. It subtracts two blurred versions of each picture to isolate small features. We fitted the alignment to these images, so the correlations describe the selected regions. They give no probability of a match by chance."
+  },
+  "comparisons": [
+    {
+      "id": "comparison-1",
+      "title": "Four circular fields overlap across cell lines",
+      "description": "Figures 8A and 9, pp. 10 and 11. Four pairs share parts of the circular fields.",
+      "columns": [
+        "Published labels",
+        "Figure comparison"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "DU145 in Figure 8A and PC3 in Figure 9",
+            "Four pairs share parts of the circular fields"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "How much detail survives a shift?",
+      "expression": "detail = blur(image, 0.85 px) − blur(image, 4 px)\nr = correlation of the two detail images inside the shared area\ngap = aligned r − max(|shifted r|, highest other r)"
+    }
+  ],
+  "pythonScript": "pairs = [\n    ['6a02 / 7c03', 0.65753, -0.02002, -0.00468],\n    ['6a03 / 7b00', 0.53869, -0.00662, 0.05323],\n    ['6a00 / 7c00', 0.49047, -0.00089, 0.00904],\n    ['6a01 / 7c01', 0.62092, 0.004, 0.01371],\n]\nfor pair, aligned, shift, other in pairs:\n    print(pair, \"gap from larger comparison\", round(aligned - max(abs(shift), other), 4))\n",
+  "pythonVerificationStdout": "6a02 / 7c03 gap from larger comparison 0.6375\n6a03 / 7b00 gap from larger comparison 0.4855\n6a00 / 7c00 gap from larger comparison 0.4814\n6a01 / 7c01 gap from larger comparison 0.6072"
+}

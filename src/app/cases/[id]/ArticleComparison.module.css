@@ -1,0 +1,114 @@
+.comparison {
+  scroll-margin-top: 6rem;
+  margin: 0 0 1.75rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font: 400 1rem/1.5 var(--sans);
+  overflow-wrap: anywhere;
+}
+
+.comparison video {
+  display: block;
+  width: 100%;
+  max-width: 29rem;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: contain;
+  background: var(--well);
+  border-radius: var(--radius-sm);
+  margin-inline: auto;
+}
+
+.comparison figcaption {
+  display: grid;
+  gap: .55rem;
+  margin: 1rem auto 0;
+  max-width: 29rem;
+  text-wrap: pretty;
+}
+
+.duration {
+  font: 550 .8125rem/1.4 var(--mono);
+  color: var(--dim);
+}
+
+.comparison strong {
+  font: 550 clamp(1.375rem, 3vw, 1.625rem)/1.16 var(--serif);
+  text-wrap: balance;
+  letter-spacing: -.015em;
+}
+
+.comparison a {
+  color: var(--green-dark);
+  font: 600 .9375rem/1.45 var(--sans);
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.comparison a:hover span:first-of-type {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.comparison :is(a, video):focus-visible {
+  outline: 2px solid var(--green-dark);
+  outline-offset: 4px;
+}
+
+.source {
+  display: grid;
+  gap: .2rem;
+  padding-block: .5rem;
+}
+
+.source svg {
+  display: inline;
+  vertical-align: -.16em;
+}
+
+.source span:last-child, .download span:last-child {
+  color: var(--dim);
+  font: 400 .8125rem/1.5 var(--mono);
+}
+
+.download {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: .45rem;
+  border-top: 1px solid var(--line);
+  padding-top: .5rem;
+}
+
+.download span:last-child {
+  margin-inline-start: auto;
+}
+
+@media (min-width: 46rem) {
+  .comparison {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(15rem, 2fr);
+    gap: clamp(1.25rem, 3vw, 2rem);
+    align-items: center;
+    padding-bottom: 1.75rem;
+  }
+
+  .comparison figcaption {
+    margin: 0;
+  }
+}
+
+@media print {
+  .comparison {
+    break-inside: avoid;
+  }
+
+  .comparison video {
+    max-width: 18rem;
+  }
+
+  .comparison .download {
+    display: none;
+  }
+}

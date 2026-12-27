@@ -1,0 +1,145 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-27T17:48:48.606Z",
+  "findings": [
+    {
+      "title": "The SOCS2 bars point in the opposite direction to the text",
+      "location": "Results, p. 7 and Figure 5N and P, p. 8",
+      "published": "The Results describe a decrease in SOCS2 with PVT1 overexpression",
+      "required": "Both graphs put the higher bar under oe-PVT1",
+      "delta": "2 graphs · Higher bars for oe-PVT1",
+      "printLabel": "Published text",
+      "checkLabel": "Figure comparison",
+      "explanation": "Results on page 7 describe a decrease with PVT1 overexpression. Both Figure 5N and 5P on page 8 place the higher bar under oe-PVT1. Reading oe-NC first and oe-PVT1 second gives about 0.46 and 0.62 in N, and 0.20 and 0.44 in P. The blot lanes in M and O run in the opposite order to the bars. A bar-label swap is one possible explanation. Replicate values and the plotting key are needed to establish direction.",
+      "steps": [
+        "Start with the claim on page 7, then read Figure 5N on page 8. The control bar, labeled oe-NC, reaches about 0.46 on the vertical scale. The bar for increased PVT1, labeled oe-PVT1, reaches about 0.62. In Figure 5P the same pair reads about 0.20 and 0.44.",
+        "The photographs of protein bands beside the graphs use a different order. Figures 5M and 5O put oe-PVT1 first. Both graphs put it second. Either order can work if the labels travel with the measurements."
+      ]
+    }
+  ],
+  "context": {
+    "about": "In a study of bile duct cancer cells, the researchers say that raising the level of an RNA called PVT1 lowered the amount of SOCS2 protein.",
+    "whatWeChecked": "Results, p. 7 and Figure 5N and P, p. 8. Both graphs put the higher bar under oe-PVT1.",
+    "whatStillStands": "A reversal of the graph labels could explain the discrepancy. The direction of the protein change remains open."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/cao-2025-socs2-bar-direction/",
+  "verdict": "The SOCS2 bars point in the opposite direction to the text",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Cao X, Zhang L, Chen K, Fu H, Yi H, Bai Z, Zhao L, Yu A",
+    "shortCitation": "Cao et al. (2025)",
+    "title": "LncRNA PVT1 promotes proliferation, migration and invasion of cholangiocarcinoma by regulating the expression of SOCS2",
+    "journal": "Scientific reports",
+    "year": 2025,
+    "volume": "16",
+    "pages": "2184",
+    "publishedDate": "2025-12-25",
+    "doi": "10.1038/s41598-025-34019-x",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-27",
+    "institution": "The First Department of General Surgery, Affiliated Hospital of Chengde Medical University, Chengde, 067000, Hebei Province, China.",
+    "sampleDesign": "In a study of bile duct cancer cells, the researchers say that raising the level of an RNA called PVT1 lowered the amount of SOCS2 protein",
+    "software": "Python 3.10 or later. Dependencies are listed in reproduce.py.",
+    "pmcid": "PMC12811614",
+    "pmid": "41449252",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=12811614&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "0b2be217b3fde45fdc1cccdad7d4a6fda2b7dc0f754a39983dfda6ef8edbae8c",
+    "sourceXmlBytes": 94190
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-27T17:48:48.606Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 1,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7117240358"
+    }
+  },
+  "record": "On 27 December 2026 we found no comments on PubPeer or linked correction or retraction for this DOI. This check covers the archived files below. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1038/s41598-025-34019-x"
+    ],
+    [
+      "PubMed Central",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC12811614/"
+    ],
+    [
+      "PMC12811614.1.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC12811614.1/PMC12811614.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC12811614.1.pdf": "4074450d9819e041c90d93a0ba877e166ec5e94fe05f849d765535a74c983533",
+    "reproduce.py": "efee91f0d2e20bc5701b6c63d7cab0c18451be95b8f09420531f6fe62ce34198",
+    "comparison.jpg": "f966fcefcceeb1daa9ccfd017943255a346254a92c8a1463ff5cb3d5c1844658",
+    "comparison.mp4": "24786e1aac2b4c5a083f4850f696c3ce0b4e026f91d2aa61e846daf004dc1d04"
+  },
+  "tldr": {
+    "summary": "The Results say that increasing PVT1 lowered SOCS2. In two cell lines the bars for the same comparison rise. The labels beneath the protein bands run in the reverse order to the labels beneath the bars.",
+    "metrics": [
+      {
+        "value": "2 graphs",
+        "label": "Higher bars for oe-PVT1"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the source shows",
+    "columns": [
+      "Panel",
+      "oe-NC",
+      "oe-PVT1"
+    ],
+    "rows": [
+      [
+        "N",
+        0.463,
+        0.623
+      ],
+      [
+        "P",
+        0.198,
+        0.439
+      ]
+    ],
+    "note": "We read approximate heights from the axes. Both differences have the same sign. The underlying data would settle the direction."
+  },
+  "comparisons": [
+    {
+      "id": "comparison-1",
+      "title": "The SOCS2 bars point in the opposite direction to the text",
+      "description": "Results, p. 7 and Figure 5N and P, p. 8. Both graphs put the higher bar under oe-PVT1.",
+      "columns": [
+        "Published text",
+        "Figure comparison"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "The Results describe a decrease in SOCS2 with PVT1 overexpression",
+            "Both graphs put the higher bar under oe-PVT1"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Approximate change from the first bar to the second",
+      "expression": "Panel N ≈ 0.623 − 0.463 = +0.160\nPanel P ≈ 0.439 − 0.198 = +0.241"
+    }
+  ],
+  "pythonScript": "for panel, control, treated in [(\"N\", .463, .623), (\"P\", .198, .439)]:\n    print(panel, \"approximate difference\", round(treated - control, 3))\n",
+  "pythonVerificationStdout": "N approximate difference 0.16\nP approximate difference 0.241"
+}

@@ -1,3 +1,7 @@
+import { unifiedCases } from "@/lib/ledger";
+import { scopeOfFinding } from "@/lib/domain/accountability";
+import { caseReading } from "@/lib/domain/case-reading";
+import { comparisonFor } from "../cases/[id]/ArticleComparison";
 import { buildMetadata } from "@/lib/seo";
 import { paperLink } from "@/lib/community";
 import studies from "../../../data/checked-observations.json";
@@ -38,12 +42,22 @@ function cards(images: boolean) {
 }
 
 export default function Page() {
+  const films = unifiedCases().flatMap(item => {
+    const clip = comparisonFor(item);
+    if (!clip) return [];
+    const scope = scopeOfFinding(item);
+    if (scope.inactive || scope.impactWithdrawn) return [];
+    return [{ item, clip, reading: caseReading(item) }];
+  });
   return <div className={styles.hub}>
     <header>
       <div className={styles.kicker}>PubBug · 27 December 2026</div>
       <h1>Image audits</h1>
       <p>On page 8 of an endometrial cancer study, a photograph illustrates a treatment. On page 12, the same view illustrates a control for a different cell line.</p>
-      <a href="#numbers">Jump to eight table checks ↓</a>
+      <nav className={styles.jump}>
+        {films.length > 0 && <a href="#films">Watch {films.length} short comparisons ↓</a>}
+        <a href="#numbers">Jump to eight table checks ↓</a>
+      </nav>
     </header>
     <section>
       <h2>Seven papers with overlapping images</h2>
@@ -56,6 +70,22 @@ export default function Page() {
       <p>We excluded matches explained by labels, axes or shared controls. Each report links to the source and the code used in this AI-assisted review.</p>
       <a href="/observations?type=images">Search image observations →</a>
     </aside>
+    {films.length > 0 && <section id="films">
+      <h2>Follow the detail</h2>
+      <p>Each 12-second film starts with the published labels. Watch a tissue feature move into place, count the dots on a graph or check a total against the printed numbers. Each article explains what could account for the difference and links to the original paper.</p>
+      <div className={styles.grid}>
+        {films.map(({ item, clip, reading }) => (
+          <article className={styles.item} key={item.caseId}>
+            <a href={item.canonicalPath + "#film"} className={styles.film}>
+              <img src={clip.path + "-share.jpg"} width={1200} height={630} loading="lazy" decoding="async" alt={clip.description} />
+              <span>Watch comparison · 12 s →</span>
+            </a>
+            <div className={styles.kicker}>{item.journal} · {item.year} · {clip.location}</div>
+            <h3><a href={item.canonicalPath}>{reading.title}</a></h3>
+          </article>
+        ))}
+      </div>
+    </section>}
     <section id="numbers">
       <h2>Eight table checks</h2>
       <p>In the first study, 6,329 infants make up 50.6% of one group and 59.9% of another. The distinction turns on when the researchers applied two exclusions.</p>

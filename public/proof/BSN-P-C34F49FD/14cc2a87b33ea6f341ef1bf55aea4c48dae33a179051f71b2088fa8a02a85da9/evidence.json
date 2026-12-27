@@ -1,0 +1,138 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-27T17:47:58.415Z",
+  "findings": [
+    {
+      "title": "A small region of the heart images repeats",
+      "location": "Figure 5, p. 799",
+      "published": "CONTROL and EUG5",
+      "required": "Nuclei and fibers align within a narrow strip",
+      "delta": "15.3% · Share of the EUG5 crop compared",
+      "printLabel": "Published labels",
+      "checkLabel": "Figure comparison",
+      "explanation": "Figure 5, printed page 799. A strip near the bottom of CONTROL overlaps the top of EUG5 (0.945). The measured strip spans 92 × 31 pixels, 15.3% of the EUG5 crop. Its nuclei and fiber pattern do not supply separate examples for those treatments. This observation concerns CONTROL and EUG5 only. Animal identifiers and field-level scoring records would help resolve it.",
+      "steps": [
+        "On page 799, look near the bottom of the picture marked CONTROL in Figure 5. Follow the fibers and the dark nuclei along them, then look near the top of EUG5. The second label refers to rats given 5 milligrams of eugenol per kilogram of body weight each day.",
+        "The matching strip measures 92 by 31 pixels, about 15% of the EUG5 area checked. Healthy heart muscle can look similar across animals. What stands out here is how closely the individual nuclei follow the same paths along the fibers."
+      ]
+    }
+  ],
+  "context": {
+    "about": "The study compares heart tissue in rats given saline, eugenol, paclitaxel or combinations of the drugs.",
+    "whatWeChecked": "Figure 5, p. 799. Nuclei and fibers align within a narrow strip.",
+    "whatStillStands": "The paclitaxel treatment comparison involves other groups. The strip belongs to the two reference pictures."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/tozak-yildiz-2026-eugenol-heart-fields/",
+  "verdict": "A small region of the heart images repeats",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Tozak Yildiz H, Küçükgünay S, Korkmaz O, Koçak S, Bucak MN",
+    "shortCitation": "Tozak Yildiz et al. (2026)",
+    "title": "Eugenol attenuates paclitaxel-induced cardiotoxicity by modulating autophagy-related markers in rats",
+    "journal": "Iranian journal of basic medical sciences",
+    "year": 2026,
+    "volume": "29",
+    "pages": "794-803",
+    "publishedDate": "2026-01-01",
+    "doi": "10.22038/ijbms.2026.89478.19317",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-27",
+    "institution": "Department of Histology and Embryology, Faculty of Medicine, Kirsehir Ahi Evran University, 40100 Kirsehir, Türkiye.",
+    "sampleDesign": "Rat heart sections from control and treatment groups in an experiment on paclitaxel injury.",
+    "software": "Python 3.10 or later. Dependencies are listed in reproduce.py.",
+    "pmcid": "PMC13254791",
+    "pmid": "42291400",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13254791&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "bbbc61bac61af35b90986a7cdd907ee9a4cc20464b8f4d88fe5d106d3e99c801",
+    "sourceXmlBytes": 90770
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-27T17:47:58.415Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": null,
+    "openalex": {
+      "citedByCount": 2,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7164739694"
+    }
+  },
+  "record": "On 27 December 2026 we found no comments on PubPeer or linked correction or retraction for this DOI. This check covers the archived files below. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.22038/ijbms.2026.89478.19317"
+    ],
+    [
+      "PubMed Central",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC13254791/"
+    ],
+    [
+      "PMC13254791.1.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13254791.1/PMC13254791.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC13254791.1.pdf": "23049bc9120059668ade59fd76e1523ca25214a2fdff2cb1da5d2cebec7288b5",
+    "reproduce.py": "8363ae19780d0257180e30786f97aea1419bb7e71973586bdf5995e29cabd299",
+    "comparison.jpg": "9c77958553b7658dda58870581691bf2b9d17af44ca70c3f690ac8c553bc1350",
+    "comparison.mp4": "65fc902ab1127543bbe84e2c8393168b34208821b92d599fadb00cb99e9ec22c"
+  },
+  "tldr": {
+    "summary": "A row of dark nuclei near the bottom of the saline control in Figure 5 also runs across the top of the image labeled EUG5. The strip spans just 31 pixels in height.",
+    "metrics": [
+      {
+        "value": "15.3%",
+        "label": "Share of the EUG5 crop compared"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the source shows",
+    "columns": [
+      "Crop IDs",
+      "Detail r",
+      "Shifted r",
+      "Highest other r"
+    ],
+    "rows": [
+      [
+        "10a00 / 10a01",
+        0.94483,
+        0.02942,
+        0.12744
+      ]
+    ],
+    "note": "The script compares fine detail after alignment with a shifted view and other panels. It subtracts two blurred versions of each picture to isolate small features. We fitted the alignment to these images, so the correlations describe the selected regions. They give no probability of a match by chance."
+  },
+  "comparisons": [
+    {
+      "id": "comparison-1",
+      "title": "A small region of the heart images repeats",
+      "description": "Figure 5, p. 799. Nuclei and fibers align within a narrow strip.",
+      "columns": [
+        "Published labels",
+        "Figure comparison"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "CONTROL and EUG5",
+            "Nuclei and fibers align within a narrow strip"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "How much detail survives a shift?",
+      "expression": "detail = blur(image, 0.85 px) − blur(image, 4 px)\nr = correlation of the two detail images inside the shared area\ngap = aligned r − max(|shifted r|, highest other r)"
+    }
+  ],
+  "pythonScript": "pairs = [\n    ['10a00 / 10a01', 0.94483, 0.02942, 0.12744],\n]\nfor pair, aligned, shift, other in pairs:\n    print(pair, \"gap from larger comparison\", round(aligned - max(abs(shift), other), 4))\n",
+  "pythonVerificationStdout": "10a00 / 10a01 gap from larger comparison 0.8174"
+}

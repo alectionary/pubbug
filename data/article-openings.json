@@ -1183,5 +1183,85 @@
     "revision": "b482da3c30a54aa9f53f9c57bdcb56ab8ea7e6c4e742ed573ef723e267f57ab9",
     "title": "What do the 83 patients in a heart failure review’s blood pressure graph represent?",
     "lead": "A review warns that a heart failure medicine increases the risk of low blood pressure. Its graph points the other way. One row gives a clue to what went wrong."
+  },
+  "BSN-P-630150F7": {
+    "revision": "06772c12e922c077822dbca2f3b50b807545e8681a5a7412d5daa910521fca36",
+    "title": "Eight views of tissue carry both brain and liver labels",
+    "lead": "Researchers reported less brain and liver damage in rats given Pycnogenol during an experiment with thioacetamide. The two figures illustrating those organs share the same tissue patterns in all eight positions."
+  },
+  "BSN-P-A6D15D6C": {
+    "revision": "56dc6e269ce085d768154e2ac174d48ae3429b4ba9d3e3abc90a26baef131c52",
+    "title": "Liver images from two treatment groups share fine detail around a vessel",
+    "lead": "Researchers reported less staining for a protein called Bcl-2 in rats given atorvastatin. In Figure 5, many of the cells surrounding a vessel line up across the treated and control pictures, even though the colors differ."
+  },
+  "BSN-P-A8D9B907": {
+    "revision": "2acdb5e848b3462fded89cc195840a5f7cea20d1a96e95dcb41b5e63a9ee34e7",
+    "title": "The same tumor tissue pattern appears in both rows of Figure 3E",
+    "lead": "Researchers reported slower tumor growth when they reduced levels of a protein called TRIM47. One column of their microscope pictures shows matching tissue detail in the control group and the group with less TRIM47."
+  },
+  "BSN-P-2D98E381": {
+    "revision": "c33350fa5eadd8988fe4149e67e9b20e433c99472b19ceba44b02f8b87ae290e",
+    "title": "Retinal cells line up in pictures labeled one month and two months",
+    "lead": "Researchers used a stain to study inflammation in the retinas of rats. A view labeled coenzyme Q10 alone at one month overlaps a view labeled untreated control at two months."
+  },
+  "BSN-P-D4F9FE1B": {
+    "revision": "114c51920de999f29396bb2de2f4f06a7cf1c102627cf5a552afd6a8e24d80da",
+    "title": "One patch of cells appears in two tests at different doses of picroside II",
+    "lead": "Researchers reported that fewer colorectal cancer cells moved as the dose of picroside II rose. Two pictures in Figure 6 share a patch of cells across doses, and the migration graph shows a steeper drop at 25 μM than the text reports."
+  },
+  "BSN-P-78391506": {
+    "revision": "c01f719a817590ad462f4e0153ce5cf62c1262dc537850bb765d6f97a10d7d43",
+    "title": "Four microscope views overlap across two prostate cancer cell lines",
+    "lead": "Researchers compared how readily two kinds of prostate cancer cells crossed a barrier. Four circular pictures labeled DU145 share clusters of cells with pictures labeled PC3."
+  },
+  "BSN-P-0ECE85A1": {
+    "revision": "8f346a7d5b5fbcdb19b616e61030a2a0eee49501d952f0bdd46a27cfe39ab654",
+    "title": "One 48-hour view of a closing gap appears in two glioma experiments",
+    "lead": "Researchers tracked how far glioma cells moved into a gap over 48 hours. A picture from a drug experiment matches part of a picture from a second experiment targeting the gene PCK2."
+  },
+  "BSN-P-C34F49FD": {
+    "revision": "14cc2a87b33ea6f341ef1bf55aea4c48dae33a179051f71b2088fa8a02a85da9",
+    "title": "A narrow strip of heart tissue appears in two rat groups",
+    "lead": "In a study of heart injury, a narrow strip of muscle fibers and cell nuclei lines up in pictures labeled for rats given saline and rats given eugenol alone."
+  },
+  "BSN-P-E2B5871D": {
+    "revision": "f618ebbc1c65dc5e75c359181ef0058a8f281d68dc9aa1bbc1013a1f281e241b",
+    "title": "A strip of salivary gland tissue lines up across two dose labels",
+    "lead": "Researchers used two stains to study how the fungicide tebuconazole affected rats’ salivary glands. A small region of a control picture follows the same branching pattern as a picture labeled 10 milligrams per kilogram."
+  },
+  "BSN-P-D1CAADA1": {
+    "revision": "0660768523a489e6db2334d10a8e33f611ad1a23aa514e7585e17e9141160389",
+    "title": "Two HS683 images share cell detail at 24 hours",
+    "lead": "Researchers reported that reducing the activity of a gene called POU3F4 slowed the movement of glioma cells. In Figure 5A, cells beside a gap line up in the pictures labeled si-POU3F4 NC and si-POU3F4-1 at 24 hours."
+  },
+  "BSN-P-98C70BC5": {
+    "revision": "b893f6f3d1dfbaa4d9dd92123ff34d0c491a070ca05513bbcf2ec39b5ab8a764",
+    "title": "Two colors of cell staining line up across separate glioma experiments",
+    "lead": "Researchers used fluorescent stains to study how TNFAIP6 affects the growth of glioma cells. In both colors, a control picture from one experiment matches a picture labeled for reduced TNFAIP6 in another."
+  },
+  "BSN-P-4F1DB554": {
+    "revision": "2f814fdc8cbbcd95cdd5031fb1bc4e23fee0dea7351b4528deef77e5c8a79426",
+    "title": "Two supplementary pictures of heart cells share a strip under different labels",
+    "lead": "A study of heart cell injury used fluorescent stains to track cells making DNA. Part of a picture labeled for reduced YTHDF3 activity matches a strip in a control picture in another figure."
+  },
+  "BSN-P-265A60E0": {
+    "revision": "72262a25e8a136e4275c9b8e6d0f9e4cc8f8a08486c67c684bd1efbdc3bc2f05",
+    "title": "Two graphs show higher SOCS2 where the text reports a decrease",
+    "lead": "In a study of bile duct cancer cells, the researchers say that raising the level of an RNA called PVT1 lowered the amount of SOCS2 protein. Both graphs for that comparison put the taller bar under the label for increased PVT1."
+  },
+  "BSN-P-3FC77178": {
+    "revision": "d61427bd614f357ec91f00d12c253d63b5533ad79906ac7987951f61fe7278b4",
+    "title": "Figure 9D and E show five dots per bar under a caption giving n = 3 to 4",
+    "lead": "Researchers studying heart damage in diabetes plotted protein measurements from mouse immune cells. Two graphs in Figure 9 show five circles per bar, and the caption gives a range of three to four for the number of observations."
+  },
+  "BSN-P-590E4C4C": {
+    "revision": "70a1ce68d49b091e363beb705304baec8df917765815991e459624a275ea3243",
+    "title": "Liver biopsy pictures labeled 200× and 400× show the same view",
+    "lead": "A case report about a rare liver tumor labels two microscope pictures with different magnifications. The same span of tissue fills both pictures at essentially the same size on the page."
+  },
+  "BSN-P-14E3947B": {
+    "revision": "2615173b8594b5d32065a6f89f7d9506c29bbdd07495fdef65a666177e24722c",
+    "title": "A lymphoma study lists 156 patients, then counts 191",
+    "lead": "A study of whole-body MRI after lymphoma treatment gives an enrollment total of 156 in Section 3.2. The same passage divides patients into 33 with a positive scan and 158 with negative scans. Those groups add to 191."
   }
 }

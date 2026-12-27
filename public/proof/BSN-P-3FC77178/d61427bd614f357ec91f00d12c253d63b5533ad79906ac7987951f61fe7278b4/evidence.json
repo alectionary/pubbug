@@ -1,0 +1,145 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-27T17:48:54.937Z",
+  "findings": [
+    {
+      "title": "The plotted markers need a key",
+      "location": "Figure 9C to E, pp. 19 and 20",
+      "published": "The legend gives n = 3 to 4",
+      "required": "Eight bars show five circles apiece",
+      "delta": "5 dots · Visible circles per bar in D and E",
+      "printLabel": "Published text",
+      "checkLabel": "Count check",
+      "explanation": "Figure 9D and E, pages 19 to 20. Each of the eight bars shows five visible circles. The shared legend for C to E gives n = 3 to 4. Panel C shows three circles per bar. Technical repeats or aggregation might explain the difference. Five visible markers cannot establish five independent observations. A mapping from plotted dots to biological units would let readers reconcile the display with the legend.",
+      "steps": [
+        "On page 19, start with Figure 9C. Each bar has three circles. Move across to D and E and count again. All four bars in D and all four in E have five circles apiece. The caption on page 20 covers all three graphs with the same statement, n = 3–4.",
+        "One sample can yield several readings. If two readings come from the same sample, counting both as separate samples would overstate how many independent observations the experiment provides. Five visible circles alone cannot tell us how many samples went into the analysis."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Researchers studying heart damage in diabetes plotted protein measurements from mouse immune cells.",
+    "whatWeChecked": "Figure 9C to E, pp. 19 and 20. Eight bars show five circles apiece.",
+    "whatStillStands": "The dots could include repeated readings. The number of independent samples depends on what each dot represents."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/liu-2026-cdc42-marker-count/",
+  "verdict": "The plotted markers need a key",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Liu LX, He J, Zhang F, Li XQ, Xiao XY, Zhou XY, Yang QK, Wu MH, Qiao XH, Lu BQ, Pang ZY, Sun HW, Chen ZX, HongShu YJ, Xin HB, Deng KY",
+    "shortCitation": "Liu et al. (2026)",
+    "title": "Myeloid Cdc42 deficiency-mediated macrophage pyroptosis exacerbates diabetic cardiomyopathy in type 1 diabetes mellitus",
+    "journal": "Cardiovascular diabetology",
+    "year": 2026,
+    "volume": "25",
+    "pages": "280",
+    "publishedDate": "2026-06-26",
+    "doi": "10.1186/s12933-026-03268-z",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-27",
+    "institution": "School of Pharmacy, Jiangxi Medical College, Nanchang University, Nanchang, 330031, People's Republic of China.",
+    "sampleDesign": "Researchers studying heart damage in diabetes plotted protein measurements from mouse immune cells",
+    "software": "Python 3.10 or later. Dependencies are listed in reproduce.py.",
+    "pmcid": "PMC13579772",
+    "pmid": "42363173",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13579772/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "4082629d6d6d2df4b2250ba13cab70ac53eaa8932473be2a942d074e8d860155",
+    "sourceXmlBytes": 181803
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-27T17:48:54.937Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 1,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7166123014"
+    }
+  },
+  "record": "On 27 December 2026 we found no comments on PubPeer or linked correction or retraction for this DOI. This check covers the archived files below. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1186/s12933-026-03268-z"
+    ],
+    [
+      "PubMed Central",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC13579772/"
+    ],
+    [
+      "PMC13579772.1.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13579772.1/PMC13579772.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC13579772.1.pdf": "6ef820dfa4e6359d5c12ad28af84d5d3481bb25424850b43edb498138238bcb4",
+    "reproduce.py": "d1be36c06ee78655fcfd012c06d2b6cd15a2e740a657fef16b67e3491f722fec",
+    "comparison.jpg": "8c8cfd55c7cccbb202cc4076db3a6b0ac8b251b13ac5348a020c58c8f55ed348",
+    "comparison.mp4": "c7503178d2b1b1ad74ee54cd2d1dd05ecb5cb8f1c79055c1f9e648228c02c6a9"
+  },
+  "tldr": {
+    "summary": "Count the circles above each of the eight bars in Figure 9D and E. Every bar has five. The caption gives n = 3 to 4 for panels C through E, and the bars in C have three dots each.",
+    "metrics": [
+      {
+        "value": "5 dots",
+        "label": "Visible circles per bar in D and E"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the source shows",
+    "columns": [
+      "Panel",
+      "Bars",
+      "Dots per bar"
+    ],
+    "rows": [
+      [
+        "D",
+        4,
+        5
+      ],
+      [
+        "E",
+        4,
+        5
+      ]
+    ],
+    "note": "Counting circles checks the display. Determining the number of independent observations requires the sampling key."
+  },
+  "comparisons": [
+    {
+      "id": "comparison-1",
+      "title": "The plotted markers need a key",
+      "description": "Figure 9C to E, pp. 19 and 20. Eight bars show five circles apiece.",
+      "columns": [
+        "Published text",
+        "Count check"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "The legend gives n = 3 to 4",
+            "Eight bars show five circles apiece"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Visible markers in panels D and E",
+      "expression": "2 panels × 4 bars × 5 dots = 40 visible dots\n5 dots per bar − 4 = 1 dot above the upper end of the caption range"
+    }
+  ],
+  "pythonScript": "for panel, counts in [(\"D\", [5,5,5,5]), (\"E\", [5,5,5,5])]:\n    print(panel, sum(counts), \"visible dots,\", sum(n > 4 for n in counts), \"bars above four\")\n",
+  "pythonVerificationStdout": "D 20 visible dots, 4 bars above four\nE 20 visible dots, 4 bars above four"
+}

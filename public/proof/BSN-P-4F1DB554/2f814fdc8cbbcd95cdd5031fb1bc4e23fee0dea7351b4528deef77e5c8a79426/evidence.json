@@ -1,0 +1,150 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-27T17:48:27.566Z",
+  "findings": [
+    {
+      "title": "Two supplementary fields share a strip",
+      "location": "Supplementary Figures S1D and S2B",
+      "published": "siYTHDF3 and NC",
+      "required": "One strip aligns in both channels",
+      "delta": "1 strip · Region shared in both channels",
+      "printLabel": "Published labels",
+      "checkLabel": "Figure comparison",
+      "explanation": "In Figure S1D, look low in the second column, siYTHDF3. In Figure S2B, look high in the first column, NC. Part of the field matches in EdU and DAPI (0.984 and 0.986). These are two channels of one overlap. A shared NC reference alone would leave the siYTHDF3 label unexplained. The article XML identifies files s001 and s003 as S1 and S2. Original acquisitions and the condition key could resolve this.",
+      "steps": [
+        "Open the first two supplementary figures. In Figure S1D, look low in the second column, marked siYTHDF3. In Figure S2B, look high in the first column, marked NC for negative control.",
+        "To find the strip, we resized the views and searched for a matching patch. The DAPI stain shows where the nuclei are. The EdU stain picks out the cells making DNA. Both patterns line up at the same position, giving two ways to locate one partial overlap."
+      ]
+    }
+  ],
+  "context": {
+    "about": "A study of heart cell injury used fluorescent stains to track cells making DNA.",
+    "whatWeChecked": "Supplementary Figures S1D and S2B. One strip aligns in both channels.",
+    "whatStillStands": "A common control would explain two control labels. Here one label specifies an intervention."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/tang-2026-ythdf3-supplement/",
+  "verdict": "Two supplementary fields share a strip",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Tang B, Zhu C, Wang H, Gao M, Li T",
+    "shortCitation": "Tang et al. (2026)",
+    "title": "Potential Relationship Between YTHDF3 and CFTR in Myocardial Ischemia-Reperfusion Injury",
+    "journal": "Journal of cellular and molecular medicine",
+    "year": 2026,
+    "volume": "30",
+    "pages": "e71240",
+    "publishedDate": "2026-06-01",
+    "doi": "10.1111/jcmm.71240",
+    "citations": 1,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-27",
+    "institution": "Department of Cardiology, Shanghai East Hospital, Tongji University School of Medicine, Shanghai, China.",
+    "sampleDesign": "A study of heart cell injury used fluorescent stains to track cells making DNA",
+    "software": "Python 3.10 or later. Dependencies are listed in reproduce.py.",
+    "pmcid": "PMC13249798",
+    "pmid": "42265766",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13249798&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "169b2e2414ee4eef7945acdc34ed805b44da96bb8cd9ff3310877512ed745781",
+    "sourceXmlBytes": 153677
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-27T17:48:27.566Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 1,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7164122302"
+    }
+  },
+  "record": "On 27 December 2026 we found no comments on PubPeer or linked correction or retraction for this DOI. This check covers the archived files below. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1111/jcmm.71240"
+    ],
+    [
+      "PubMed Central",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC13249798/"
+    ],
+    [
+      "JCMM-30-e71240-s001.jpg",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13249798.1/JCMM-30-e71240-s001.jpg"
+    ],
+    [
+      "JCMM-30-e71240-s003.jpg",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13249798.1/JCMM-30-e71240-s003.jpg"
+    ]
+  ],
+  "sourceHashes": {
+    "JCMM-30-e71240-s001.jpg": "513733f067ebda497d61ce06e8b2c4c4302f7abedd96c5a7364c0d493798e383",
+    "JCMM-30-e71240-s003.jpg": "bc9a2c1cbc5bccc43580a88b3be287db49155afc1eab8e25f178eb5e9cf5681a",
+    "reproduce.py": "883a847986190d29ef471f4b64a805de8d2d5c09b4170dfbc83e85b817c4b5a5",
+    "comparison.jpg": "7b132c03a38306186875bfa0131ebeac9c4428ece6737c21655dcb54e6cbcb59",
+    "comparison.mp4": "87bbd7a4d495f44a2f60040eccbb5cb14fd63205fc7a3928bf820c814dd1acdc"
+  },
+  "tldr": {
+    "summary": "Near the bottom of one heart cell image, a scattering of bright dots repeats near the top of another. The first is labeled for reduced YTHDF3 activity. The second is labeled NC, a control.",
+    "metrics": [
+      {
+        "value": "1 strip",
+        "label": "Region shared in both channels"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the source shows",
+    "columns": [
+      "View",
+      "Aligned r",
+      "Shifted r"
+    ],
+    "rows": [
+      [
+        "EdU",
+        0.98413,
+        0.96272
+      ],
+      [
+        "DAPI",
+        0.98625,
+        0.98418
+      ]
+    ],
+    "note": "The last column shows what happens to the correlation after a one-pixel shift. The numbers describe patterns in the selected regions. They cannot identify the original specimen."
+  },
+  "comparisons": [
+    {
+      "id": "comparison-1",
+      "title": "Two supplementary fields share a strip",
+      "description": "Supplementary Figures S1D and S2B. One strip aligns in both channels.",
+      "columns": [
+        "Published labels",
+        "Figure comparison"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "siYTHDF3 and NC",
+            "One strip aligns in both channels"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Change in correlation after shifting one picture",
+      "expression": "change = shifted r − aligned r\nEdU: 0.96272 − 0.98413 = -0.02141\nDAPI: 0.98418 − 0.98625 = -0.00207"
+    }
+  ],
+  "pythonScript": "for view, aligned, shifted in [['EdU', 0.98413, 0.96272], ['DAPI', 0.98625, 0.98418]]:\n    print(view, \"change after shift\", round(shifted - aligned, 5))\n",
+  "pythonVerificationStdout": "EdU change after shift -0.02141\nDAPI change after shift -0.00207"
+}

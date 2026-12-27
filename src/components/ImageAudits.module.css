@@ -66,3 +66,8 @@
   .stack {display:flex}
   .stack img {width:50%;opacity:1!important}
 }
+.jump {display:flex;flex-wrap:wrap;gap:.75rem 2rem}
+.film {display:block;margin-bottom:12px;text-decoration:none}
+.film img {width:100%;height:auto;display:block}
+.film span {display:inline-block;padding:12px 0;font-size:1rem}
+.film:hover span,.film:focus-visible span {text-decoration:underline}

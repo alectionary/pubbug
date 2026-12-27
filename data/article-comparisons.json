@@ -1,0 +1,146 @@
+{
+  "BSN-P-630150F7": {
+    "06772c12e922c077822dbca2f3b50b807545e8681a5a7412d5daa910521fca36": {
+      "doi": "10.1186/s40360-026-01175-3",
+      "label": "The red oval at 20×",
+      "description": "The brain and liver captions label the same view in the NK column. A small red oval sits next to a white gap in both pictures.",
+      "location": "Figures 7 and 8, pages 10 and 11",
+      "bytes": 1325411
+    }
+  },
+  "BSN-P-A6D15D6C": {
+    "56dc6e269ce085d768154e2ac174d48ae3429b4ba9d3e3abc90a26baef131c52": {
+      "doi": "10.1186/s40360-026-01125-z",
+      "label": "The arc beside the vessel",
+      "description": "The vehicle and atorvastatin pictures differ near the center. After adjusting the width and height separately, an arc of dark dots lines up on the right.",
+      "location": "Figure 5A and B, page 10",
+      "bytes": 2822661
+    }
+  },
+  "BSN-P-A8D9B907": {
+    "2acdb5e848b3462fded89cc195840a5f7cea20d1a96e95dcb41b5e63a9ee34e7": {
+      "doi": "10.1007/s00018-026-06271-5",
+      "label": "A crescent in the HE stain",
+      "description": "The sh-control and sh-TRIM47 rows show a dark crescent just above a group of pale dots. The crescent and dots stay in place as the view switches between rows.",
+      "location": "Figure 3E, page 6",
+      "bytes": 1543643
+    }
+  },
+  "BSN-P-2D98E381": {
+    "c33350fa5eadd8988fe4149e67e9b20e433c99472b19ceba44b02f8b87ae290e": {
+      "doi": "10.1186/s12886-026-04863-0",
+      "label": "A step in the retinal band",
+      "description": "Turn the one-month CoQ10 view about 57° counterclockwise. A step in the dark purple band lines up with the two-month control.",
+      "location": "Figure 4, page 5",
+      "bytes": 2869842
+    }
+  },
+  "BSN-P-D4F9FE1B": {
+    "114c51920de999f29396bb2de2f4f06a7cf1c102627cf5a552afd6a8e24d80da": {
+      "doi": "10.1002/jbt.71018",
+      "label": "The tail of a purple streak",
+      "description": "In the SW620 row, the right edge of the 10 μM migration picture overlaps the left edge of the 25 μM invasion picture. The streak tapers in the same place.",
+      "location": "Figure 6A and C, page 8",
+      "bytes": 1325874
+    }
+  },
+  "BSN-P-78391506": {
+    "c01f719a817590ad462f4e0153ce5cf62c1262dc537850bb765d6f97a10d7d43": {
+      "doi": "10.3390/ijms272210151",
+      "label": "The second circle in each row",
+      "description": "Rotate and shrink the DU145 view. A pale notch above a curved gap lines up with the same feature in the PC3 view.",
+      "location": "Figures 8A and 9C, page 10",
+      "bytes": 1494992
+    }
+  },
+  "BSN-P-0ECE85A1": {
+    "8f346a7d5b5fbcdb19b616e61030a2a0eee49501d952f0bdd46a27cfe39ab654": {
+      "doi": "10.1371/journal.pone.0364410",
+      "label": "A hook beside the gap",
+      "description": "A quarter turn counterclockwise and a 1.48× enlargement bring the dark hook in Figure 7C into alignment with Figure 8D. Both views are labeled 48 hours.",
+      "location": "Figures 7C and 8D, pages 14 and 16",
+      "bytes": 1471619
+    }
+  },
+  "BSN-P-C34F49FD": {
+    "14cc2a87b33ea6f341ef1bf55aea4c48dae33a179051f71b2088fa8a02a85da9": {
+      "doi": "10.22038/ijbms.2026.89478.19317",
+      "label": "A strip just 31 pixels tall",
+      "description": "The marks between the fibers at the bottom of the saline control line up with those at the top of EUG5, the group given eugenol alone.",
+      "location": "Figure 5, page 799",
+      "bytes": 1161205
+    }
+  },
+  "BSN-P-E2B5871D": {
+    "f618ebbc1c65dc5e75c359181ef0058a8f281d68dc9aa1bbc1013a1f281e241b": {
+      "doi": "10.1002/jbt.70833",
+      "label": "A fork in the tissue boundary",
+      "description": "The pale boundary branches at the same spot in the control and 10 mg/kg views. Neighboring sections could share this shape across stains. The dose labels remain unexplained.",
+      "location": "Figures 6A and 7B, pages 7 and 8",
+      "bytes": 1213546
+    }
+  },
+  "BSN-P-D1CAADA1": {
+    "0660768523a489e6db2334d10a8e33f611ad1a23aa514e7585e17e9141160389": {
+      "doi": "10.21037/tcr-2026-1-0326",
+      "label": "One dark dot inside the gap",
+      "description": "At 24 hours, the dot sits in the same position in two HS683 views. The columns are si-POU3F4 NC and si-POU3F4-1.",
+      "location": "Figure 5A, page 12",
+      "bytes": 1367160
+    }
+  },
+  "BSN-P-98C70BC5": {
+    "b893f6f3d1dfbaa4d9dd92123ff34d0c491a070ca05513bbcf2ec39b5ab8a764": {
+      "doi": "10.1097/js9.0000000000004701",
+      "label": "The gap between blue nuclei",
+      "description": "A long gap runs through the Vector and shTNFAIP6#2 views. The red spots along its edges line up too. The video follows the letter L printed on Figure 4.",
+      "location": "Figures 4L and 6H, pages 9502 and 9504",
+      "bytes": 1096154
+    }
+  },
+  "BSN-P-4F1DB554": {
+    "2f814fdc8cbbcd95cdd5031fb1bc4e23fee0dea7351b4528deef77e5c8a79426": {
+      "doi": "10.1111/jcmm.71240",
+      "label": "One strip in two colors",
+      "description": "A cluster near the bottom of siYTHDF3 aligns with one near the top of NC. The two stains reveal the same overlap.",
+      "location": "Supplementary Figures S1D and S2B",
+      "bytes": 1095188
+    }
+  },
+  "BSN-P-265A60E0": {
+    "72262a25e8a136e4275c9b8e6d0f9e4cc8f8a08486c67c684bd1efbdc3bc2f05": {
+      "doi": "10.1038/s41598-025-34019-x",
+      "label": "Which bar is taller?",
+      "description": "The Results describe a decrease in SOCS2. Reading from oe-NC to oe-PVT1, the bars rise from about 0.46 to 0.62 in N and from 0.20 to 0.44 in P.",
+      "location": "Results, page 7 and Figure 5N and P, page 8",
+      "bytes": 658358
+    }
+  },
+  "BSN-P-3FC77178": {
+    "d61427bd614f357ec91f00d12c253d63b5533ad79906ac7987951f61fe7278b4": {
+      "doi": "10.1186/s12933-026-03268-z",
+      "label": "Counting the circles in D and E",
+      "description": "Five dots appear on each bar in both graphs. The shared legend gives n = 3–4. A sample could contribute more than one reading.",
+      "location": "Figure 9C to E, pages 19 and 20",
+      "bytes": 656997
+    }
+  },
+  "BSN-P-590E4C4C": {
+    "70a1ce68d49b091e363beb705304baec8df917765815991e459624a275ea3243": {
+      "doi": "10.1097/ms9.0000000000002228",
+      "label": "A pale fork in the biopsy",
+      "description": "Set the two panels to the same width. The fork spans the same part of both views, although their labels give 200× and 400×.",
+      "location": "Figure 3A and B, page 4286",
+      "bytes": 1414686
+    }
+  },
+  "BSN-P-14E3947B": {
+    "2615173b8594b5d32065a6f89f7d9506c29bbdd07495fdef65a666177e24722c": {
+      "doi": "10.3390/jcm13133637",
+      "label": "Adding the two patient groups",
+      "description": "Section 3.2 gives 156 patients. The 33 with a positive scan and 158 with negative scans add up to 191, the total in Table 1.",
+      "location": "Section 3.2, page 3 and Table 1, page 4",
+      "bytes": 697341
+    }
+  }
+}
