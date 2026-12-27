@@ -4,7 +4,7 @@ sha=$(git rev-parse HEAD)
 mkdir -p "$HOME/.cache/pubbug-release"
 work=$(mktemp -d "$HOME/.cache/pubbug-release/build.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
-vmpool run --on agent37 -C "$PWD" --memory-gib 8 --cpu 4 --disk-gib 8 --priority release -- "bash scripts/build-atlas.sh $sha" >"$work/log" 2>&1 &
+vmpool run --on agent37 -C "$PWD" --memory-gib 8 --cpu 4 --disk-gib 8 --priority release --sync-path scripts/build-atlas.sh -- "bash scripts/build-atlas.sh $sha --from-origin" >"$work/log" 2>&1 &
 job=$!
 while kill -0 "$job" 2>/dev/null; do
   if grep -q '^PUBBUG_ARTIFACT ' "$work/log"; then break; fi

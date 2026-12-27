@@ -7,28 +7,43 @@ import sys
 import zipfile
 from pathlib import Path
 
+from record_ledger import index as by_id, refresh_metadata, write_ledger
+
 root = Path(__file__).resolve().parents[1]
 ledger = root / "data/ledger.json"
 records = json.loads(ledger.read_text())
-index = {x["caseId"]: x for x in records["cases"]}
+index = by_id(records["cases"])
 source = Path(sys.argv[1]) / "public/audits"
 audits_root = Path(sys.argv[1]) / "audits"
 incoming = json.loads((source / "ledger.json").read_text())
 if incoming["schema"] != records["schema"]:
     raise ValueError("Unknown schema")
-explicit_ids = set(sys.argv[2:])
+metadata_only = "--metadata-only" in sys.argv[2:]
+explicit_ids = set(sys.argv[2:]) - {"--metadata-only"}
+if metadata_only and not explicit_ids:
+    raise ValueError("Name the papers to refresh")
+by_id(incoming["cases"])
 selected = [
     case for case in incoming["cases"]
     if (case["type"] == "paper" and (not explicit_ids or case["caseId"] in explicit_ids))
     or (case["type"] == "software" and case["caseId"] in explicit_ids)
 ]
-if "calibrations" in incoming:
+if explicit_ids and set(by_id(selected)) != explicit_ids:
+    raise ValueError("Missing selected case IDs")
+if metadata_only:
+    selected = [refresh_metadata(index.get(case["caseId"]), case, root / "public/proof") for case in selected]
+elif "calibrations" in incoming:
     records["calibrations"] = incoming["calibrations"]
 candidates = {**index, **{case["caseId"]: case for case in selected}}
 subprocess.run(
     ["node", str(root / "scripts/check-articles.mjs"), "--incoming"],
     input=json.dumps({**records, "cases": list(candidates.values())}), text=True, check=True,
 )
+if metadata_only:
+    records["cases"] = list(candidates.values())
+    write_ledger(ledger, records)
+    print(len(selected), "paper metadata records refreshed")
+    sys.exit(0)
 for case in selected:
     key, rev, slug = case["caseId"], case["claimRevisionHash"], case["publicSlug"]
     is_software = case["type"] == "software"
@@ -128,5 +143,5 @@ for case in selected:
             append_event("Public update", link)
     index[key] = case
 records["cases"] = list(index.values())
-ledger.write_text(json.dumps(records, ensure_ascii=False, indent=2)+"\n")
+write_ledger(ledger, records)
 print(len(index), "records")

@@ -11,9 +11,11 @@ test("article checks run before deposits and require the current claim", t => {
   const id = "BSN-P-ABC12345";
   const revision = "a".repeat(64);
   const paper = { caseId: id, slug: "example", publicSlug: "example", type: "paper", claimRevisionHash: revision,
-    publishedAt: "2026-01-01", status: "open", tiers: { stamped: true }, doi: "10.0000/example", investigationPacket: {}, summary: "Source summary" };
+    publishedAt: "2026-01-01", status: "open", tiers: { stamped: true, proofStandardComplete: false },
+    triage: { priorityTier: "P1" }, drift: [],
+    proofStandard: { openScript: {present: false}, coordinates: {present: false}, completeness: {complete: false} }, doi: "10.0000/example", investigationPacket: {}, summary: "Source summary" };
   for (const dir of ["scripts", "data", "public/audits/example"]) mkdirSync(join(root, dir), { recursive: true });
-  for (const script of ["publish-records.py", "check-articles.mjs", "evidence-language.mjs"])
+  for (const script of ["publish-records.py", "record_ledger.py", "check-articles.mjs", "evidence-language.mjs"])
     copyFileSync(new URL(script, import.meta.url), join(root, "scripts", script));
   const save = (path, data) => writeFileSync(join(root, path), JSON.stringify(data));
   save("data/editorial-answers.json", []);
@@ -45,6 +47,18 @@ test("article checks run before deposits and require the current claim", t => {
   assert.deepEqual(current().journalEvents, first.journalEvents);
   const archive = join(root, "public/proof", id, revision, "proof.zip");
   const original = readFileSync(archive);
+  const refresh = (...ids) => spawnSync("python3", ["scripts/publish-records.py", root, "--metadata-only", ...ids], {cwd: root, encoding:"utf8"});
+  assert.match(refresh().stderr, /Name the papers/);
+  assert.match(refresh(id, "BSN-P-00000000").stderr, /Missing selected/);
+  assert.deepEqual(current(),first);
+  save("public/audits/ledger.json", { schema: 1, cases: [{...paper, triage: {priorityTier:"P2"}}] });
+  const resultRefresh = refresh(id);
+  assert.equal(resultRefresh.status,0,resultRefresh.stderr);
+  assert.deepEqual(current(), {...first, triage:{priorityTier:"P2"}});
+  assert.equal(JSON.parse(readFileSync(join(root, "data/ledger.json"), "utf8")).summary.p2Cases, 1);
+  assert.deepEqual(readFileSync(archive), original);
+  save("public/audits/ledger.json", { schema: 1, cases: [paper] });
+  assert.equal(refresh(id).status,0);
   writeFileSync(join(root, "public/audits/example/reproduce.txt"), "Updated scope");
   assert.match(publish().stderr, /Archive changed/);
   const editorialUpdate = { date: "2026-03-01", clarification: "The count could include a repeat visit." };
