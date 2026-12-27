@@ -67,3 +67,9 @@
   .dep-line strong{font-size:19px}
   .dep-list{max-height:230px}
 }
+@media(max-width:380px){
+  .dep .map-search{grid-template-columns:1fr}
+  .dep .dep-search{grid-template-columns:1fr 1fr}
+  .dep-search input{grid-column:1/-1}
+  .dep-search a{grid-column:auto;justify-self:center}
+}
