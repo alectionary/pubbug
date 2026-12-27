@@ -20,7 +20,7 @@ export function searchTerms(query: string) {
 }
 
 export function alternatives(term: string) {
-  const group = variants.find(group => group.includes(term));
+  const group = variants.find(words => words.includes(term));
   return group ? [term, ...group.filter(word => word !== term)] : [term];
 }
 

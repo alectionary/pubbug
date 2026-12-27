@@ -168,11 +168,11 @@ export function PaperDirectory({
     evidence: [...row.questions, ...row.titles, ...(row.observations ?? []), ...matches(row).map(item=>item.lead)].join(" "),
     keys: row.caseIds.map(key => key.toLowerCase()),
   })), [matches]);
-  const index = useMemo(() => makeIndex(activeRows), [activeRows, makeIndex]);
+  const searchRows = useMemo(() => makeIndex(activeRows), [activeRows, makeIndex]);
   const ranked = useMemo(() => {
     if (id) return { rows: activeRows.filter(row => row.identifiers.includes(id.toLowerCase())), corrections: [] };
-    return query.trim() ? index(query) : { rows: activeRows, corrections: [] };
-  }, [activeRows, index, query, id]);
+    return query.trim() ? searchRows(query) : { rows: activeRows, corrections: [] };
+  }, [activeRows, searchRows, query, id]);
   const results = useMemo(() => ranked.rows.filter(row =>
     id || filter === "All papers" ||
     (filter === "Several cases" && row.questions.length >= 2) ||
@@ -293,12 +293,25 @@ export function PaperDirectory({
     : [];
   function highlight(title: string) {
     if (!highlightTerms.length) return title;
-    return title.split(/([\p{L}\p{N}’']+)/u).map((part, i) => {
-      if (i % 2 === 0) return part;
-      const word = normalizeWords(part);
-      return highlightTerms.some(t => word === t || (t.length >= 3 && !/\d/.test(t) && word.startsWith(t)))
-        ? <mark key={i}>{part}</mark> : part;
-    });
+    const parts = [];
+    let cursor = 0;
+    for (const match of title.matchAll(/[\p{L}\p{N}’']+/gu)) {
+      const word = normalizeWords(match[0]);
+      if (!highlightTerms.some(t => word === t || (t.length >= 3 && !/\d/.test(t) && word.startsWith(t)))) continue;
+      parts.push(title.slice(cursor, match.index), <mark key={match.index}>{match[0]}</mark>);
+      cursor = match.index + match[0].length;
+    }
+    parts.push(title.slice(cursor));
+    return parts;
+  }
+  function navigateHits(event: React.KeyboardEvent<HTMLAnchorElement>) {
+    if (event.key === "Escape") input.current?.focus();
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const hits = Array.from(document.querySelectorAll<HTMLAnchorElement>("#papers a[data-paper-hit]"));
+    const next = hits.indexOf(event.currentTarget) + (event.key === "ArrowDown" ? 1 : -1);
+    if (next < 0) input.current?.focus();
+    else hits[next]?.focus();
   }
   const action = blind && results.length ? "Show papers" : isReport ? "Check claim" : direct ? "Open paper" : query.trim() ? "Show results" : "Search";
   return (
@@ -400,16 +413,7 @@ export function PaperDirectory({
         )}
         {coverage}
         <Investigation items={findings} live={live}/>
-      </> : <section onKeyDown={event => {
-        if (!(event.target instanceof HTMLAnchorElement) || !event.target.hasAttribute("data-paper-hit")) return;
-        if (event.key === "Escape") input.current?.focus();
-        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-        event.preventDefault();
-        const hits = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>("a[data-paper-hit]"));
-        const next = hits.indexOf(event.target) + (event.key === "ArrowDown" ? 1 : -1);
-        if (next < 0) input.current?.focus();
-        else hits[next]?.focus();
-      }} id="papers" tabIndex={-1} aria-label="Paper records">
+      </> : <section id="papers" tabIndex={-1} aria-label="Paper records">
         <button className={styles.back} type="button" onClick={returnToFeed}>
           <ArrowLeft size={16} aria-hidden="true"/>{following ? "Back to Following" : "Back to findings"}
         </button>
@@ -442,7 +446,7 @@ export function PaperDirectory({
         {!live && <p role="status">Saved records only. Live reviews offline.</p>}
         {results.slice(0,limit).map(row => (
           <article key={row.id} className={styles.paperResult}>
-          <a href={blind && row.questions.length > 0 ? "/second-reading?q="+encodeURIComponent(row.id) : paperLink(row.id)} className={styles.row} data-paper-hit>
+          <a href={blind && row.questions.length > 0 ? "/second-reading?q="+encodeURIComponent(row.id) : paperLink(row.id)} className={styles.row} data-paper-hit onKeyDown={navigateHits}>
             <span className={styles.journal}>{row.journal || "Paper record"}{row.year > 0 && <small>{row.year}</small>}</span>
             <span>
               <strong>{highlight(row.title)}</strong>
@@ -482,7 +486,7 @@ export function PaperDirectory({
             </div>
             {filteredScanPapers.map((paper) => (
               <div key={paper.paperKey} className={styles.scanMatchRow}>
-                <a href={paperLink(paper.paperKey) + "#scans"} className={styles.scanMatchLink} data-paper-hit>
+                <a href={paperLink(paper.paperKey) + "#scans"} className={styles.scanMatchLink} data-paper-hit onKeyDown={navigateHits}>
                   <span className={styles.scanMatchMeta}>
                     {[paper.journal || "Published article", paper.year > 0 ? String(paper.year) : "", paper.doi || paper.pmcid]
                       .filter(Boolean)
