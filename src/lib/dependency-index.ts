@@ -1,3 +1,4 @@
+import { fromMeans,sourceMeans,type Means } from "./domain/dependency-replay";
 import { DatabaseSync } from "node:sqlite";
 import { doiKey } from "./domain/map-sources";
 
@@ -6,7 +7,7 @@ type Catalog={rows:number;withDoi:number;source:string;modified:string;built:num
 type Edge={pmc:number;version:number;digest:string;ordinal:number;pmid:number};
 type Coverage={inputs:number;series:number;linked:number;studies:number};
 type Group={series:string;title:string;collection:string;source:string;groupName:string;size:number;above:number};
-export type Input={id:string;study:string;detail:string;doi:string;locator:string;b:number;se:number;z:number};
+export type Input={id:string;study:string;detail:string;doi:string;locator:string;means?:Means;blocks?:ReturnType<typeof sourceMeans>;b:number;se:number;z:number};
 const folder="/srv/pubbug-map";
 const file="/opt/pubbug/map/inputs.db";
 
@@ -71,6 +72,17 @@ export function dependencies(args:Record<string,string>,path=file,dir=folder){
     const series=chosen?.series || args.series;
     const selected=index.find(g=>g.series===series);
     const inputs=selected?db.prepare("SELECT id,study,detail,doi,locator,b,se,z FROM inputs WHERE series=? ORDER BY rowid").all(selected.series) as Input[]:[];
+    if(selected?.source==="language"){
+      const get=db.prepare("SELECT n,first,second,sd,pairedSD,correlation,imputed FROM means WHERE locator=?");
+      for(const row of inputs){
+        const means=get.get(row.locator) as Means|undefined;
+        if(!means) continue;
+        const calc=fromMeans(means);
+        if(!calc || Math.abs(calc.b-row.b)>1e-10 || (calc.se!==null && Math.abs(calc.se-row.se)>1e-10)) continue;
+        row.means=means;
+        row.blocks=sourceMeans(row.doi,row.locator,means);
+      }
+    }
     return {coverage,rows,requested,selected,inputs,found:matches.length,groups:matches.slice((page-1)*25,page*25)};
   });
   return {schema:"pubbug.dependencies.v1",id,doi,search,page,local,graph,data,

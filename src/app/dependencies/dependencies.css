@@ -19,3 +19,6 @@
 .dep-edge{padding:9px 0;border-top:1px solid var(--line)}
 .dep-examples{display:flex;gap:8px 18px;flex-wrap:wrap;margin:12px 0}
 @media(max-width:720px){.dep-experiment{grid-template-columns:1fr;gap:10px}.dep-list{max-height:240px}}
+.dep-box details{padding:10px 0;border-block:1px solid var(--control);margin-top:12px}
+.dep-box summary{cursor:pointer;color:var(--green);font-weight:600}
+.dep-means input{max-width:185px}

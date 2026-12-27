@@ -16,3 +16,6 @@ y <- round((1-3/(4*w$ni-9))*w$di,2)
 se <- sqrt(round((8+y^2)/(2*w$ni),3))
 out("writing.csv","writing","Writing and academic achievement","10.3102/00346543074001029",paste(w$author,w$year),"",
     paste0(w$subject,", n = ",w$ni),y,se,y/se,w$id)
+raw <- m[m$es_method %in% c("group_means_two","group_means_one"),]
+write.csv(raw[,c("estimate_id","n_1","x_1","x_2","SD_1","SD_2","corr","imputed_corr","es_method")],
+          file.path(args[1],"means.csv"),row.names=FALSE,na="")

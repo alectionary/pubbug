@@ -39,3 +39,17 @@ test("identifier conflicts abstain and each graph direction preserves the pinned
     assert.equal(network(124,789,0,dir).incoming[0].ordinal,9);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test("bind a supplement to a particular study and two block averages, withholding uncertainty without r",()=>{
+  const {fromMeans,sourceMeans}=require("../src/lib/domain/dependency-replay.ts");
+  const means={first:4490.065,second:4548.16,n:16,sd:2050.126,pairedSD:2258.527,correlation:0.389002466,imputed:1};
+  const calc=fromMeans(means);
+  assert.ok(Math.abs(calc.b+0.0254922201223505)<1e-10);
+  assert.ok(Math.abs(calc.se-0.261593548371702)<1e-10);
+  assert.equal(fromMeans({...means,correlation:null}).se,null);
+  assert.equal(fromMeans({...means,sd:0}),null);
+  const bind=(row,doi="10.1371/journal.pone.0176762")=>sourceMeans(doi,"inphondb-native:94",row);
+  assert.ok(bind(means));
+  assert.equal(bind({...means,first:4490}),null);
+  assert.equal(bind(means,"10.1371/journal.pone.0201264"),null);
+});

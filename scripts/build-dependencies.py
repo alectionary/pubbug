@@ -36,6 +36,27 @@ with tempfile.TemporaryDirectory() as folder:
                 if abs(b/se-z)>1e-8:
                     raise ValueError("could not reproduce row")
                 db.execute("INSERT INTO inputs VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",(source+"-"+str(n),key,row["title"],row["collection"].lower(),row["study"] or "Unlabelled",row["doi"].lower(),row["detail"],b,se,z,row["locator"],source,group))
+    db.execute("CREATE INDEX by_locator ON inputs(source,locator)")
+    db.execute("""CREATE TABLE means(locator TEXT PRIMARY KEY, n REAL,first REAL,second REAL,sd REAL,pairedSD REAL,correlation REAL,imputed INTEGER)""")
+    with (Path(folder)/"means.csv").open() as f:
+        for record in csv.DictReader(f):
+            n=float(record["n_1"])
+            x,y,s=map(float,(record["x_1"],record["x_2"],record["SD_1"]))
+            t=float(record["SD_2"]) if record["es_method"]=="group_means_two" else None
+            corr=record["corr"] or record["imputed_corr"]
+            r=float(corr) if corr else None
+            k=record["estimate_id"]
+            j=1-3/(4*(n-2))
+            d=(x-y)/(((s*s+t*t)/2)**.5 if t is not None else s)
+            b,se=db.execute("SELECT b,se FROM inputs WHERE source='language' AND locator=?",(k,)).fetchone()
+            if abs(b-j*d)>1e-10:
+                raise ValueError(k)
+            if t is None or r is not None:
+                expected=j*(((1 if t is None else 2*(1-r))+d*d/2)/n)**.5
+                if abs(expected-se)>1e-10:
+                    raise ValueError(k)
+            db.execute("INSERT INTO means VALUES(?,?,?,?,?,?,?,?)",(k,n,x,y,s,t,r,int(not record["corr"] and bool(corr))))
+    print(db.execute("SELECT count(*),sum(pairedSD IS NULL OR correlation IS NOT NULL) FROM means").fetchone())
     db.execute("""CREATE TABLE groups AS SELECT series,title,collection,source,groupName,count(*) AS size,sum(abs(z)>=1.96) AS above FROM inputs GROUP BY series""")
     db.execute("CREATE UNIQUE INDEX groups_key ON groups(series)")
     db.execute("""CREATE TABLE coverage AS SELECT COUNT(*) AS inputs,COUNT(DISTINCT series) AS series,COUNT(NULLIF(doi,'')) AS linked,COUNT(DISTINCT NULLIF(doi,'')) AS studies FROM inputs""")

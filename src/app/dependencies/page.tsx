@@ -4,7 +4,7 @@ import "../citations/map.css";
 import "./dependencies.css";
 
 export const dynamic="force-dynamic";
-export const metadata={title:"Result dependencies · PubBug",robots:{index:false,follow:true}};
+export const metadata={title:"Result dependencies",robots:{index:false,follow:true}};
 const trace=(id:string)=>"/dependencies?id="+encodeURIComponent(id);
 const number=(n=0)=>n.toLocaleString("en-US");
 const map=(id:string)=>"/citations?id="+encodeURIComponent(id);
