@@ -22,7 +22,8 @@ import { directorySearch } from "./directory-search";
 import styles from "./directory.module.css";
 
 const path = "/investigations/rechecks";
-const number = new Intl.NumberFormat("en").format;
+const formatter = new Intl.NumberFormat("en");
+const number = (value: number) => formatter.format(value);
 type Filters = ReportResults["filters"];
 
 function searchString(filters: Filters, page = 1) {
