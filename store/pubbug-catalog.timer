@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh publication identifiers weekly
+
+[Timer]
+OnCalendar=Sun *-*-* 03:10:00 UTC
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target
