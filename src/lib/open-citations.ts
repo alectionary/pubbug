@@ -113,3 +113,19 @@ export async function paperTitles(index:Pairs,request=fetch){
   }catch{return paper;}
   return paper;
 }
+
+export async function resolveCitationDoi(doi:string,request=fetch){
+  if(!/^10\.\d{4,9}\/[a-z\d._;()/:-]{1,240}$/i.test(doi) || (process.env.PUBBUG_LIVE==="0" && request===fetch)) return 0;
+  try{
+    const query='SRC:MED AND DOI:"'+doi+'"';
+    const response=await request("https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&resultType=lite&pageSize=2&query="+encodeURIComponent(query),
+      {signal:AbortSignal.timeout(2200),redirect:"error",next:{revalidate:86400}});
+    if(!response.ok || Number(response.headers.get("content-length"))>100000) return 0;
+    const data=await response.json();
+    const rows=data?.resultList?.result;
+    if(data?.hitCount!==1 || !Array.isArray(rows) || rows.length!==1) return 0;
+    const row=rows[0];
+    if(row?.source!=="MED" || typeof row.doi!=="string" || row.doi.toLowerCase()!==doi.toLowerCase() || !/^[1-9]\d{0,7}$/.test(row.id)) return 0;
+    return Number(row.id);
+  }catch{return 0;}
+}

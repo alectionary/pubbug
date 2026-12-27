@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { require } from "./load-engine.mjs";
-const {citationPairs,paperTitles}=require("../src/lib/open-citations.ts");
+const {citationPairs,paperTitles,resolveCitationDoi}=require("../src/lib/open-citations.ts");
 const {dependencies}=require("../src/lib/dependency-index.ts");
 const {pool,resultTrace,findTrace}=require("../src/lib/domain/result-trace.ts");
 
@@ -92,4 +92,13 @@ test("Batch titles require unambiguous exact PubMed identities and compatible lo
   assert.equal((await paperTitles(index,request)).title,"Primary");
   assert.deepEqual(index.incoming.links,[{pmid:2},{pmid:3,doi:"10.1234/one"}]);
   assert.deepEqual(index.outgoing.links,[{pmid:4},{pmid:5,title:"Exact",titleSource:"Europe PMC"}]);
+});
+
+test("DOI fallback refuses multiple, mismatched and non-PubMed results",async()=>{
+  const doi="10.1234/one";
+  const record={id:"16325808",source:"MED",doi};
+  for(const [sample,expected] of [[[record],16325808],[[record,record],0],[[{...record,doi:"10.1234/two"}],0],[[{...record,source:"PMC"}],0]]){
+    const request=async()=>Response.json({hitCount:sample.length,resultList:{result:sample}});
+    assert.equal(await resolveCitationDoi(doi,request),expected);
+  }
 });
