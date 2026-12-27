@@ -84,19 +84,21 @@ test("concurrent loads share work, expire on failure and invalidate across deplo
 test("every public proxy to a web slot bounds simultaneous requests to Next",()=>{
   const file="ops/pubbug-web.caddy";
   const config=readFileSync(file,"utf8").split("http://127.0.0.1:3278")[0];
-  const lines=config.split("\n");
-  assert.ok(lines.some(line=>line.includes("import /opt/pubbug-web/active/upstream.caddy")));
-  const missing=[];
+  const [snippet,site]=config.split("\npubbug.org {");
+  assert.match(snippet,/import \/opt\/pubbug-web\/active\/upstream\.caddy/);
+  assert.match(snippet,/transport http \{\s+max_conns_per_host \{args\[0\]\}/);
+  assert.doesNotMatch(site,/active\/upstream\.caddy/);
+  const lines=site.split("\n");
   for (const [i,line] of lines.entries()) {
-    if (!line.includes("import /opt/pubbug-web/active/upstream.caddy")) continue;
-    const indent=line.match(/^\s*/)[0];
-    const end=lines.findIndex((text,j)=>j>i && text.startsWith(indent.slice(1)+"}"));
-    const direct=lines.slice(i+1,end).filter(text=>text.startsWith(indent) && !text.startsWith(indent+"\t"));
-    const transport=direct.find(text=>text.includes("transport http"));
-    const next=lines.indexOf(transport,i+1);
-    if (!transport || !/^\s*max_conns_per_host [1-9]\d*\s*$/.test(lines[next+1])) missing.push(file+":"+(i+1));
+    if (!line.trim().startsWith("reverse_proxy ")) continue;
+    assert.match(lines[i+1],/^\s*import pubbug_public_upstream [1-9]\d*\s*$/,file+":"+(i+1));
   }
-  assert.deepEqual(missing,[],"Unbounded public app proxy at "+missing.join(", "));
+  const paths=site.match(/@catalogue_crawl \{([^}]+)\}/)?.[1] ?? "";
+  assert.match(paths,/method GET HEAD/);
+  assert.match(paths,/header_regexp User-Agent/);
+  for (const path of ["/citations","/dependencies","/paper/*"]) assert.ok(paths.split(/\s+/).includes(path),path);
+  const concurrency=(matcher)=>Number(site.split("handle "+matcher+"{")[1]?.match(/import pubbug_public_upstream (\d+)/)?.[1]);
+  assert.ok(concurrency("@catalogue_crawl ") < concurrency(""), "Keep catalogue crawls in a smaller, separate queue");
 });
 
 test("the public audit directory is shared only for the bare URL and current release",async t=>{

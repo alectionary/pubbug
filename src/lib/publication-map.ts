@@ -74,7 +74,7 @@ export async function publicationMap(args:Record<string,unknown>) {
   const conflict=snapshot?.conflict || (externalId && localId && externalId!==localId);
   const trace=conflict?null:findTrace(localId || externalId,doi);
   const key=localId || externalId || trace?.paper.pmid;
-  const pairs=!conflict && key?citationPairs(key):null;
+  const pairs=!conflict && key?citationPairs(key,"counts"):null;
   const citations=pairs && (pairs.incoming.count || pairs.outgoing.count)?{
     pmid:pairs.pmid,incoming:pairs.incoming.count,outgoing:pairs.outgoing.count,origin:pairs.origin,note:pairs.note
   }:null;

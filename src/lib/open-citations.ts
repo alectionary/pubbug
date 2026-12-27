@@ -113,7 +113,7 @@ function read(fd:number,start:number,size:number){
 }
 
 type Link={pmid:number;doi?:string|null;journal?:string;year?:number|string|null;title?:string;titleSource?:string};
-function list(fd:number,blocks:number,pmid:number,reverse:boolean,offset:number){
+function list(fd:number,blocks:number,pmid:number,reverse:boolean,offset:number | "counts"){
   const links:Link[]=[];
   if(!pmid || pmid<1 || pmid>=blocks*64 || !Number.isInteger(pmid)) return {count:0,links};
   const key=Math.floor(pmid/64)+(reverse?blocks+1:0);
@@ -135,6 +135,7 @@ function list(fd:number,blocks:number,pmid:number,reverse:boolean,offset:number)
     for(let j=0;j<total;j++) next();
   }
   const count=next();
+  if(offset==="counts") return {count,links};
   let id=0;
   for(let n=0;n<Math.min(count,offset+25);n++){
     id+=next();
@@ -184,7 +185,7 @@ function describe(dir:string,links:Link[]){
   }
 }
 
-export function citationPairs(pmid:number,offset=0,dir=folder){
+export function citationPairs(pmid:number,offset:number | "counts"=0,dir=folder){
   if(process.env.PUBBUG_LIVE==="0" && dir===folder) return null;
   const occPath=dir+"/baseline/occ.bin";
   const entry=getCachedOcc(occPath);
@@ -192,7 +193,7 @@ export function citationPairs(pmid:number,offset=0,dir=folder){
   try{
     const incoming=list(entry.fd,entry.blocks,pmid,true,offset);
     const outgoing=list(entry.fd,entry.blocks,pmid,false,offset);
-    describe(dir,[...incoming.links,...outgoing.links]);
+    if(offset!=="counts") describe(dir,[...incoming.links,...outgoing.links]);
     return {coverage:entry.coverage,pmid:pmid || null,incoming,outgoing,origin,extra,
       note:"Derived from the November 2026 NIH iCite Open Citation Collection (CC BY 4.0). Lowest citing PMIDs through the cutoff plus selected examples. Unique non-self links. Only positive PMIDs below 50 million. Partial coverage, no reference order or evidence of numerical reuse."};
   }catch{

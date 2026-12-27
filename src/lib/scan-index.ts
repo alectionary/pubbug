@@ -103,6 +103,7 @@ const PAPER_COLUMNS =
   "paper_key, doi, pmid, pmcid, title, journal, year, citations, passed_suites_count, latest_suites_count, outdated_suites_count, total_items_checked, last_scanned_at, scans_json";
 
 type PreparedStatement = ReturnType<DatabaseSync["prepare"]>;
+type PaperIdentifierColumn = "doi" | "pmcid" | "pmid";
 
 type DbStatements = {
   metaStats: PreparedStatement;
@@ -142,15 +143,20 @@ function resolveDbPath(): string {
   return DEFAULT_DB_PATH;
 }
 
+function preparePaperLookup(db: DatabaseSync, column: PaperIdentifierColumn, count?: number) {
+  const match = count === undefined ? "= ? LIMIT 1" : `IN (${Array(count).fill("?").join(",")})`;
+  return db.prepare(`SELECT ${PAPER_COLUMNS} FROM papers WHERE ${column} != '' AND ${column} ${match}`);
+}
+
 function createStatements(db: DatabaseSync): DbStatements {
   return {
     metaStats: db.prepare("SELECT value FROM meta WHERE key = 'stats'"),
     scanRuns: db.prepare(
       "SELECT run_id, suite_id, scanner_version, code_hash, scanned_at, papers_scanned, papers_passed, items_checked, source_label, digest FROM scan_runs ORDER BY scanned_at DESC, papers_passed DESC LIMIT ?",
     ),
-    lookupByDoi: db.prepare(`SELECT ${PAPER_COLUMNS} FROM papers WHERE doi = ? LIMIT 1`),
-    lookupByPmcid: db.prepare(`SELECT ${PAPER_COLUMNS} FROM papers WHERE pmcid = ? LIMIT 1`),
-    lookupByPmid: db.prepare(`SELECT ${PAPER_COLUMNS} FROM papers WHERE pmid = ? LIMIT 1`),
+    lookupByDoi: preparePaperLookup(db, "doi"),
+    lookupByPmcid: preparePaperLookup(db, "pmcid"),
+    lookupByPmid: preparePaperLookup(db, "pmid"),
     ftsExists: db.prepare("SELECT 1 FROM papers_fts WHERE papers_fts MATCH ? LIMIT 1"),
     termCandidates: db.prepare(`
       SELECT term, sum(doc) AS n FROM temp.search_terms
@@ -166,13 +172,12 @@ function createStatements(db: DatabaseSync): DbStatements {
 function getBatchStatement(
   db: DatabaseSync,
   cache: Map<number, PreparedStatement>,
-  column: "doi" | "pmcid" | "pmid",
+  column: PaperIdentifierColumn,
   count: number,
 ): PreparedStatement {
   const existing = cache.get(count);
   if (existing) return existing;
-  const placeholders = Array.from({ length: count }, () => "?").join(",");
-  const stmt = db.prepare(`SELECT ${PAPER_COLUMNS} FROM papers WHERE ${column} IN (${placeholders})`);
+  const stmt = preparePaperLookup(db, column, count);
   if (cache.size < 64) cache.set(count, stmt);
   return stmt;
 }
@@ -444,7 +449,7 @@ function normalizeLookupTokens(raw: string, aliases?: { doi?: string | null; pmi
     const parsed = searchIdentifier(trimmed) || trimmed;
     const lower = parsed.toLowerCase().replace(/^https?:\/\/(?:dx\.)?doi\.org\//, "");
     if (lower.startsWith("10.")) dois.add(lower);
-    else if (lower.startsWith("pmid:")) pmids.add(lower.slice(5));
+    else if (lower.startsWith("pmid:") && lower.length > 5) pmids.add(lower.slice(5));
     else if (/^\d{5,9}$/.test(lower)) pmids.add(lower);
     else if (/^pmc\d{4,10}$/i.test(lower)) pmcids.add(lower.toUpperCase());
   };
@@ -567,7 +572,7 @@ export function lookupPaperScans(
 
 function queryPaperBatch(
   entry: CachedDbEntry,
-  column: "doi" | "pmcid" | "pmid",
+  column: PaperIdentifierColumn,
   values: string[],
   parsedByKey: Map<string, ScannedPaperRecord>,
 ): Map<string, ScannedPaperRecord> {

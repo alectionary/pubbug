@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 type Recent = { id: string; title: string; reviews: number; threads: number };
 
-export function AuditLibrary({studio}: {studio: string}) {
+export function AuditLibrary({studio, ready}: {studio: string; ready: boolean}) {
   const [count, setCount] = useState(51);
   const [papers, setPapers] = useState<Recent[]>([]);
   useEffect(() => {
@@ -48,9 +48,9 @@ export function AuditLibrary({studio}: {studio: string}) {
       <h2>How many patients felt comfortable during an endoscopy?</h2>
       <p>The paper reports 99.7% of 52 patients felt little or no discomfort under general anesthesia. Adjust the count to test whether any integer fits.</p>
       <div className={styles.numbers}>
-        <button className="run" type="button" aria-label="One fewer comfortable patient" disabled={count === 0} onClick={() => setCount(count - 1)}>−</button>
+        <button className="run" type="button" aria-label="One fewer comfortable patient" disabled={!ready || count === 0} onClick={() => setCount(count - 1)}>−</button>
         <output aria-live="polite">{count} of 52 = <strong>{(count / 52 * 100).toFixed(1)}%</strong></output>
-        <button className="run" type="button" aria-label="One more comfortable patient" disabled={count === 52} onClick={() => setCount(count + 1)}>+</button>
+        <button className="run" type="button" aria-label="One more comfortable patient" disabled={!ready || count === 52} onClick={() => setCount(count + 1)}>+</button>
       </div>
       <div className={styles.dots} aria-hidden="true">
         {Array.from({ length: 52 }, (_, i) => <span key={i} data-empty={i >= count} />)}

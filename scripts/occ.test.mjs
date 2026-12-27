@@ -48,6 +48,13 @@ install(io.BytesIO(data[120:]),sha,len(data),120,target,0,27)
     assert.equal(first.coverage.pairs,30);
     assert.equal(first.incoming.count,27);
     assert.equal(first.incoming.links.length,25);
+    for (const id of [63, 128, 20000, 90000]) {
+      const full = query(id);
+      const counts = query(id, "counts");
+      for (const direction of ["incoming", "outgoing"]) {
+        assert.deepEqual(counts[direction], {count: full[direction].count, links: []});
+      }
+    }
     assert.deepEqual(dependencies({id:"PMID:128",page:"2"},join(dir,"absent"),dir).citations.incoming.links,[{pmid:88},{pmid:89}]);
     assert.deepEqual(query(63).outgoing.links,[{pmid:64},{pmid:128},{pmid:20000}]);
     assert.equal(query(20000).incoming.links[0].pmid,63);
