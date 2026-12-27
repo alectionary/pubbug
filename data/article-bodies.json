@@ -1961,5 +1961,14 @@
       "Holding history at five changes, rare-change cutoff 20 beat cutoff 15 across all 205 archived rows (MAE 0.033673 vs 0.045885). Fixing both counters flipped the win to cutoff 15 (0.010733 vs 0.011759) on all three metrics, even under tie rules and an alternate counter favouring 20.",
       "We picked this pair after seeing the results, so it does not establish a best cutoff generally. The archive stores individual forecasts only for cutoff 20 and summaries for 15; both fixed settings still beat Table 1’s competitors. Codex agents checked the math; no independent human review is recorded."
     ]
+  },
+  "BSN-P-5A656676": {
+    "revision": "b482da3c30a54aa9f53f9c57bdcb56ab8ea7e6c4e742ed573ef723e267f57ab9",
+    "paragraphs": [
+      "Look for Morrow in Figure 6B. The review puts 83 patients in the group taking sacubitril with valsartan and 116 in the comparison group under the label for low blood pressure with symptoms.",
+      "In Table 2 of the pooled report by Morrow and colleagues, those counts appear beside hospital admission for heart failure. The row for low blood pressure gives 123 and 92. The larger count is now in the treatment group.",
+      "The same nine sets of counts in Figure 6B appear in Figure 4C, which the review labels as major cardiac events. Reuse of a study can explain matching group sizes. The event counts match in every row as well.",
+      "Combining the nine rows gives the graph’s risk ratio of 0.84. The written result covers 14 studies and gives 1.54. The list of 14 omits the pooled Morrow report. The graph cannot substantiate the written estimate. An earlier version of the graph may have reached print. The original 14 rows and analysis output would let readers check the warning’s size."
+    ]
   }
 }

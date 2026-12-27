@@ -189,16 +189,16 @@
     }
   ],
   "summary": {
-    "totalCases": 235,
-    "paperCases": 211,
+    "totalCases": 236,
+    "paperCases": 212,
     "softwareCases": 24,
     "p0Cases": 63,
     "p1Cases": 120,
-    "p2Cases": 52,
+    "p2Cases": 53,
     "p3Cases": 0,
-    "withOpenScript": 235,
-    "withExactCoordinates": 231,
-    "withStamps": 211,
+    "withOpenScript": 236,
+    "withExactCoordinates": 232,
+    "withStamps": 212,
     "revisedCases": 82,
     "unstampedCases": 24,
     "driftedRevisionStamps": 0
@@ -50703,6 +50703,265 @@
           "detail": "reproduced",
           "revision": "1a50f4eeb3ad1aabe24e91c3188f4c9e9aa2e928361401a633db710ee44b849b",
           "date": "2026-12-26T15:39:36.978097+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-5A656676",
+      "type": "paper",
+      "slug": "rampengan-2026-heart-failure-blood-pressure",
+      "publicSlug": "rampengan-2026-heart-failure-blood-pressure",
+      "canonicalUrl": "https://bunsen.science/audits/rampengan-2026-heart-failure-blood-pressure/",
+      "aliases": [
+        "/audits/rampengan-2026-heart-failure-blood-pressure/"
+      ],
+      "doi": "10.3892/br.2025.2096",
+      "pmcid": "PMC12715665",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.3892/br.2025.2096",
+          "pmcid": "PMC12715665",
+          "pmid": "41425656",
+          "shortCitation": "Rampengan et al. (2026)",
+          "title": "Cardiorenal safety and efficacy of angiotensin receptor\u2011neprilysin inhibitors in heart failure across the ejection fraction spectrum: A meta\u2011analysis and meta\u2011regression of RCTs with 28,001 patients",
+          "journal": "Biomedical Reports",
+          "year": 2026,
+          "citations": 0,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC12715665/",
+            "https://pubmed.ncbi.nlm.nih.gov/41425656/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-27",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "data-reanalysis",
+      "headline": "A blood pressure graph matches hospital counts",
+      "summary": "A report combining two trials counted 83 people in the treatment group who went to hospital for heart failure. It counted 123 who developed symptoms of low blood pressure. The review\u2019s blood pressure graph shows 83 for that group. The graph and the written result point in opposite directions.",
+      "claimRevisionHash": "b482da3c30a54aa9f53f9c57bdcb56ab8ea7e6c4e742ed573ef723e267f57ab9",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Crude risk ratios for the Morrow row"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "drug-or-diagnostics",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 0,
+          "citationsPerYear": 0
+        },
+        "priorityTier": "P2",
+        "impactTier": "bounded",
+        "impactRank": 0.165,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "The graph cannot verify the size of the risk. The review still warns of increased risk, consistent with the direction in the pooled trial report. This comparison cannot determine how to treat an individual patient.",
+        "xEligible": false,
+        "rationale": "panel-or-table-integrity in drug-or-diagnostics (0 citations) -> P2"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-5A656676/b482da3c30a54aa9f53f9c57bdcb56ab8ea7e6c4e742ed573ef723e267f57ab9/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC12715665.1.pdf",
+              "artifactSha256": "140c90e45098c8c058628dc5d9daf934a605d1e3a65a92aa5d80da64b122b5ea",
+              "artifactType": "pdf",
+              "location": "Figure 6B, page 13 of the review. Morrow et al., Table 2, page 1127.",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figures 4C and 6B",
+              "member": null
+            },
+            {
+              "artifactName": "PMC12715665.1.pdf",
+              "artifactSha256": "140c90e45098c8c058628dc5d9daf934a605d1e3a65a92aa5d80da64b122b5ea",
+              "artifactType": "pdf",
+              "location": "Figure 4C on page 11 and Figure 6B on page 13.",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figures 4C and 6B",
+              "member": null
+            },
+            {
+              "artifactName": "PMC12715665.1.pdf",
+              "artifactSha256": "140c90e45098c8c058628dc5d9daf934a605d1e3a65a92aa5d80da64b122b5ea",
+              "artifactType": "pdf",
+              "location": "Table II on page 10, Figure 6B on page 13 and the Results on pages 12 and 13.",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figures 4C and 6B",
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "The graph cannot verify the size of the risk. The review still warns of increased risk, consistent with the direction in the pooled trial report. This comparison cannot determine how to treat an individual patient.",
+          "whatStillStands": "The graph cannot verify the size of the risk. The review still warns of increased risk, consistent with the direction in the pooled trial report. This comparison cannot determine how to treat an individual patient.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "A blood pressure graph matches hospital counts",
+        "location": "Figure 6B, page 13 of the review. Morrow et al., Table 2, page 1127.; Figure 4C on page 11 and Figure 6B on page 13.; Table II on page 10, Figure 6B on page 13 and the Results on pages 12 and 13.",
+        "whatStillStands": "The graph cannot verify the size of the risk. The review still warns of increased risk, consistent with the direction in the pooled trial report. This comparison cannot determine how to treat an individual patient.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=12715665&retmode=xml",
+            "sha256": "91bda22f47d9959fdd2974e70672b48d0eb3dfe153043cec2e6480f2bb0bd04b"
+          },
+          {
+            "name": "PMC12715665.1.xml",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12715665.1/PMC12715665.1.xml",
+            "sha256": "0574e6fe6dc355c1d8aca983d47f1a31eea81d87afb7fb8f926c45289e892462"
+          },
+          {
+            "name": "PMC12715665.1.pdf",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12715665.1/PMC12715665.1.pdf",
+            "sha256": "140c90e45098c8c058628dc5d9daf934a605d1e3a65a92aa5d80da64b122b5ea"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/rampengan-2026-heart-failure-blood-pressure/comparison.mp4",
+            "sha256": "106f419e0d51de94fd8f9027d22ed68623c7c7caa1f83a37f1caad4e4ffbb963"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/rampengan-2026-heart-failure-blood-pressure/comparison.jpg",
+            "sha256": "9f266c9616dcf1dcfdec518f427cd0f8549f18038848b68716734689bedbf01f"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/rampengan-2026-heart-failure-blood-pressure/reproduce.py",
+            "sha256": "f00ee8488cbaf10f2e758c557bf2f89c9c21e8363b4ace9e282a8e4b7595f59e"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-5A656676/b482da3c30a54aa9f53f9c57bdcb56ab8ea7e6c4e742ed573ef723e267f57ab9/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-5A656676/b482da3c30a54aa9f53f9c57bdcb56ab8ea7e6c4e742ed573ef723e267f57ab9/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": true,
+        "editorialPassed": true,
+        "magazineGrade": false,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "acceptable",
+        "editorialHash": "fbc2b45e4ed050cc9d2744e35d6f982bc5c2a334200dcdcf1a8531cce5210f75",
+        "blockers": 0,
+        "warnings": 3,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-5A656676/b482da3c30a54aa9f53f9c57bdcb56ab8ea7e6c4e742ed573ef723e267f57ab9/proof.zip",
+        "sha256": "3d679d1a3478fa516aa91507a01caa893ba78a9c9e4ac33571f3666c4d0a616c"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "A blood pressure graph matches hospital counts",
+          "revision": "b482da3c30a54aa9f53f9c57bdcb56ab8ea7e6c4e742ed573ef723e267f57ab9",
+          "date": "2026-12-27T12:12:40.025346+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "b482da3c30a54aa9f53f9c57bdcb56ab8ea7e6c4e742ed573ef723e267f57ab9",
+          "date": "2026-12-27T12:12:40.025346+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "b482da3c30a54aa9f53f9c57bdcb56ab8ea7e6c4e742ed573ef723e267f57ab9",
+          "date": "2026-12-27T12:12:40.025346+00:00"
         }
       ]
     }
