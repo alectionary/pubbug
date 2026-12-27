@@ -37,6 +37,10 @@ test("reviewed observations resolve by title and paper identifiers", () => {
             assert.ok(pair.hp > 0 && pair.hp <= 1);
             const [a,b] = ["a","b"].map(side => new URL("../public/image-audits/"+pair.tag+"-"+side+".png", import.meta.url));
             if (showCrops) {
+              for (const side of ["a","b"]) {
+                const locator = readFileSync(new URL("../public/image-audits/"+pair.tag+"-pos-"+side+".jpg", import.meta.url));
+                assert.equal(locator.readUInt16BE(),0xffd8);
+              }
               const left = readFileSync(a), right = readFileSync(b);
               assert.deepEqual(left.subarray(16,24),right.subarray(16,24));
               assert.notDeepEqual(left,right);

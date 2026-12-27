@@ -39,7 +39,8 @@
 .regions div+div:before {margin-left:auto;position:relative;top:52%}
 .report {border-top:1px solid var(--line);margin:14px 0;padding-top:20px;scroll-margin-top:90px;overflow-wrap:anywhere}
 .report h2 {font-size:clamp(28px,4vw,38px)}
-.report h3 {font-size:1.05rem;margin:20px 0 0}
+.position summary {font-size:.92rem;font-weight:600}
+.position p {font-size:.9rem;color:var(--dim)}
 .report table {width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:clamp(.85rem,2.4vw,1rem)}
 .report td,.report th {text-align:right;padding:10px 6px;border-bottom:1px solid var(--line)}
 .report th:first-child {text-align:left;width:39%}

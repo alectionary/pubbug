@@ -241,6 +241,7 @@ function buildPaperSeoContext(input: {
     year: input.year,
     caseCount: input.casesForPaper.length,
     observationCount: input.observed?.notes.length,
+    imageAudit: input.observed?.notes.some(note => "audit" in note && note.audit.image),
     passedCount: input.saved?.matches.length,
     retracted,
     corrected,

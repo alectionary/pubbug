@@ -29,6 +29,14 @@ export function PanelViewer({ pairs }: { pairs: Pair[] }) {
     <div className={styles.labels} aria-live="polite">
       <span>A · {pair.source}</span><span>B · {pair.target}</span>
     </div>
+    <details className={styles.position}>
+      <summary>Show the original positions</summary>
+      <div className={styles.split}>
+        <img loading="lazy" src={root+"-pos-a.jpg"} alt={"Outlined region before alignment in "+pair.source}/>
+        <img loading="lazy" src={root+"-pos-b.jpg"} alt={"Corresponding outlined region in "+pair.target}/>
+      </div>
+      <p>The outlines mark the area compared below. The panels keep their published orientation.</p>
+    </details>
     <div className={overlay ? styles.stack : styles.split}>
       <img src={root+"-a.png"} alt={"Aligned crop A, " + pair.source}/>
       <img src={root+"-b.png"} alt={"Crop B, " + pair.target} style={overlay ? {opacity:mix/100} : undefined}/>
@@ -38,6 +46,6 @@ export function PanelViewer({ pairs }: { pairs: Pair[] }) {
       {overlay && <label>A<input type="range" min="0" max="100" value={mix} aria-label="Blend from image A to B"
         aria-valuetext={100-mix + "% A and " + mix + "% B"} onChange={event=>setMix(Number(event.target.value))}/>B</label>}
     </div>
-    <figcaption>A aligned to B · {rotation} · scale {pair.scale.toFixed(3)}×. Both crops are in grayscale. Solid gray masks areas outside the comparison.</figcaption>
+    <figcaption>A aligned to B · {rotation} · scale {pair.scale.toFixed(3)}×. Solid gray marks areas outside the overlap.</figcaption>
   </figure>;
 }

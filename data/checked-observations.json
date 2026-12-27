@@ -11,14 +11,14 @@
         "location": "Figures 4c and 8c",
         "anchor": "f0004",
         "page": 8,
-        "text": "The invasion images labelled HEC-1-B ov-circ and Ishikawa si-NC show the same pattern across nearly the entire field.",
-        "calculation": "Compare the second HEC-1-B image in 4c with the first Ishikawa image in 8c on PDF page 12.",
+        "text": "On page 8, the picture shows HEC-1-B cells after an intervention. On page 12, almost the entire field appears as an Ishikawa control.",
+        "calculation": "In 4c find the second HEC-1-B picture, labelled ov-circ. In 8c find the first Ishikawa picture, labelled si-NC.",
         "date": "2026-12-27",
         "pdfHash": "111b847e86fc94f0366d5f781a5923c3d3cc22012fa1b1eb71ec5e34be274dc1",
         "audit": {
-          "headline": "Two cell-line labels, nearly the same microscope view",
-          "reading": "Follow the slanted dark shape above the fork, then the hook on the right. Even tiny isolated dots keep their positions. The labels change both the cell line and the experimental condition.",
-          "limit": "A shared control would make sense if both labels described the same control. Here one label names an intervention in a different cell line. A misplaced panel could explain the overlap. The original images and sample log would show where each picture belongs.",
+          "headline": "Four pages later, the same view has a different label",
+          "reading": "The team was testing whether a circular RNA helps endometrial cancer cells invade tissue. In Figure 4c they increased the amount of that RNA. Four pages later, Figure 8c labels nearly the same view as the control for a different cell line.",
+          "limit": "Start with the dark hook on the right. Even the specks around it keep their positions. A shared control would explain two pictures of the same control. Here one label describes treated cells. The sample log could identify which label belongs to this photograph.",
           "credit": "Zhou et al.",
           "rows": [],
           "image": true,
@@ -40,14 +40,14 @@
         "location": "Figure 3a and 3b",
         "anchor": "f0003",
         "page": 8,
-        "text": "In the NOP2 study, part of a Hey cell invasion image lines up with a migration image after a rotation of about 128°.",
-        "calculation": "Start with the middle invasion panel in 3a (shNOP2-1). Compare it with the left migration panel in 3b (NC).",
+        "text": "Rotate part of the invasion image 128° clockwise. A fork in the pale gap lines up with the same fork in a migration control.",
+        "calculation": "On PDF page 8, find the middle picture in the invasion row of 3a and the left picture in the migration row of 3b.",
         "date": "2026-12-27",
         "pdfHash": "dfa66503a7c80342a5cc8a2327a1d785cca132261ebd60079166821044e2b609",
         "audit": {
-          "headline": "A 128° turn connects a 48-hour test to a 24-hour test",
-          "reading": "The methods give the Hey cells 48 hours for invasion and 24 hours for migration. Look at the branching pale gap. The dark clusters along both edges turn with it.",
-          "limit": "An image could have gone into the wrong place during figure assembly. The overlap covers part of each field. The original image files and counting sheets would show which fields contributed to each graph.",
+          "headline": "A 48-hour invasion test and a 24-hour migration test share a patch of cells",
+          "reading": "The researchers studied how ovarian cancer cells move. In 3a they reduced the amount of NOP2 in Hey cells. Their methods give those cells 48 hours for the invasion test. The control in 3b belongs to a different experiment, a 24-hour migration test.",
+          "limit": "The dark clumps on either side of the fork turn with it. An export mix-up could put the same photograph in both panels. The sample identifiers in the two original files would distinguish the 24-hour control from the 48-hour test.",
           "credit": "Yang et al.",
           "rows": [],
           "image": true,
@@ -69,14 +69,14 @@
         "location": "Figure 3B and 3C",
         "anchor": "F0003",
         "page": 5,
-        "text": "Three migration fields in the urolithin study each overlap one or more invasion fields labelled with another dose or cell line.",
+        "text": "One picture shows CNE1 cells exposed to urolithin A. The same cluster appears in a picture labelled CNE2, with no drug.",
         "calculation": "At 24 hours, compare the top row of 3B with both rows of 3C. The columns run from 0 to 60 µM of urolithin A.",
         "date": "2026-12-27",
         "pdfHash": "b7d486e29168080d39ab35e2f4f66513fe5fc173e860a7c88c9bd17e503f1696",
         "audit": {
-          "headline": "Three migration images overlap six invasion images",
-          "reading": "Start with CNE1 at 20 µM in 3B and CNE2 at 0 µM in 3C. Turn the first field just over a quarter turn clockwise. A dense island below the centre and the pale channels around it line up. The six pairs use just three migration images.",
-          "limit": "The two sections illustrate different tests. A mix-up in labelling or exporting representative images could account for these overlaps. The image log and counts for each dose would show whether the graphs use the intended fields.",
+          "headline": "Three migration photos overlap six invasion photos",
+          "reading": "Look just below the centre of the first pair. A dark island and the pale channels around it line up after a 96.6° turn. The labels change from CNE1 at 20 µM to CNE2 at 0 µM.",
+          "limit": "The paper describes a physical difference between the two tests. For invasion, the researchers added a layer of gel for the cells to cross. A labelling error could put a migration photograph in that row. The key record is the link between each photograph and its chamber.",
           "credit": "Yang et al.",
           "rows": [],
           "image": true,
@@ -98,14 +98,14 @@
         "location": "Figures 2D and 3D",
         "anchor": "f02",
         "page": 6,
-        "text": "Part of the H19+ image in Figure 2D overlaps the image labelled mimics in Figure 3D after rotation and resizing.",
+        "text": "A curved gap runs through the cells in the H19+ picture. The same gap appears one page later in the panel labelled mimics.",
         "calculation": "Compare the upper right SCC9 invasion field in each panel. Figure 3D is on PDF page 7.",
         "date": "2026-12-27",
         "pdfHash": "1f9376cfa8d5c38144bcdf7c98863918bab1bcd1ab2fbe4a0b3930d1655cd097",
         "audit": {
-          "headline": "A cluster of cells appears under two treatment labels",
-          "reading": "Look at the curved pale gap among the dense cells and the smaller clusters beside it. The methods describe two different interventions, an H19 plasmid and a miR-675-5p mimic. Neither of these two fields carries the negative control label.",
-          "limit": "A figure assembly error could put one field under both labels. The original image names and treatment assignments would resolve which field represents each intervention.",
+          "headline": "A cluster of tongue cancer cells appears under two treatment labels",
+          "reading": "The researchers introduced an H19 plasmid in one experiment and a small RNA called a miR-675-5p mimic in the other. Turn the first crop 33° clockwise and reduce it to 86% of its size. The smaller groups on either side of the gap fall into place.",
+          "limit": "Both labels name active treatments. The control pictures sit to their left. Checking the two treatment labels against the original SCC9 images would distinguish a misplaced panel from a shared illustration.",
           "credit": "Chang et al.",
           "rows": [],
           "image": true,
@@ -127,14 +127,14 @@
         "location": "Figure 4D",
         "anchor": "F4",
         "page": 7,
-        "text": "The migration images overlap across two constructs in the SGC-7901 grid and across two inhibitors in the AGS grid.",
+        "text": "In the upper grid of Figure 4D, a small knot of cells appears under two labels. Both groups received QNZ. Only one label names MIR155HG.",
         "calculation": "Start in the middle column of the upper grid. Compare the upper right of Vector + QNZ with the lower left of MIR155HG + QNZ.",
         "date": "2026-12-27",
         "pdfHash": "f121ee5adaef96718bf9768dcf3cf8567c0dfd9a9f37ed03eece6d744d31e4d0",
         "audit": {
-          "headline": "Two pairs of gastric cell images overlap",
-          "reading": "The same small knot of dark cells has the same scattered neighbours. Both labels include QNZ, but the constructs differ. In the lower grid the vector stays the same and the inhibitor changes from QNZ to Stattic. A diagonal chain of cells lines up after rotation.",
-          "limit": "A representative field may have been selected twice. Only parts of the images match. The uncut fields and a record of the wells used for counting would connect these illustrations to the plotted values.",
+          "headline": "Two corners of the gastric cancer figure fit together",
+          "reading": "Move the first crop left and down. The dots around the knot line up too. In the lower grid a different pair overlaps. Here both labels say Vector, but one names the inhibitor QNZ and the other Stattic.",
+          "limit": "Two photographs of neighbouring parts of one well could share a corner. The puzzle is why those corners carry different treatment labels. The plate map identifies the treatment assigned to each well.",
           "credit": "Lin et al.",
           "rows": [],
           "image": true,
@@ -163,7 +163,7 @@
         "audit": {
           "headline": "A strip of cells appears under both Vehicle and 0.01 µM emetine",
           "reading": "Follow the branching pale spaces between the dark streaks. In the cropped PDF panels, the pattern moves about 14 pixels right and 163 down. The images differ in contrast and sharpness. The diagram marks the approximate positions to compare.",
-          "limit": "Adjacent photos from one membrane can overlap, but the labels indicate different treatments. A misplaced image is possible. Original fields linked to the treatment log could resolve the discrepancy.",
+          "limit": "Overlapping views are common when a microscope moves across one membrane. Here the labels place the two views in separate treatment groups. The image sequence and well numbers would show whether they came from the same membrane.",
           "credit": "Peng et al.",
           "rows": [],
           "image": true,
@@ -192,7 +192,7 @@
         "audit": {
           "headline": "Which infants does Table 1 describe?",
           "reading": "Figure 1 on page 3 shows two final exclusions of 1,730 and 212 infants. The table lists 6,329 male infants and prints 50.6%. In Table 2 the two groups contain 3,895 and 1,516 male infants, a total of 5,411.",
-          "limit": "An earlier version of the cohort or a heading error could explain the pattern. Missing values would shrink the denominator and raise the percentage. The analysis file would establish which infants entered the model.",
+          "limit": "A table prepared before the last exclusions would explain ten rows. The exception is the row marked CAM. The two totals give 38.2% and 32.2%. The paper prints 32.8%. Missing records would make the denominator smaller and push the percentage up, away from the printed value.",
           "credit": "Shin et al.",
           "rows": [
             [
@@ -241,8 +241,8 @@
         "pdfHash": "624102789d5b1bb6534fec10ab11e6edcb5fdcf1b468342950501e7fcf3ad2db",
         "audit": {
           "headline": "Nine rows disagree on whether the odds rise or fall",
-          "reading": "In an ordinary logistic regression, a positive coefficient means an odds ratio above one for the same contrast. For insulin use, the row labelled “No” gives a coefficient of 1.413 and an odds ratio of 0.57. They point in opposite directions. Even reversing 4.108 gives about 0.24. The count excludes the intercept and reference rows and allows for rounding.",
-          "limit": "Different models or coding conventions could account for the difference. The paper describes variable selection and a later regression. The model outputs and reference categories would identify what each column represents. This check cannot establish a reversal of the main result.",
+          "reading": "For one comparison in a logistic regression, a positive coefficient goes with an odds ratio above one. The insulin row compares “No” with “Yes”. Its positive coefficient points up and its ratio of 0.57 points down. Even swapping the groups gives 1 ÷ 4.108, about 0.24.",
+          "limit": "The paper describes choosing predictors first and fitting a model next. The columns may come from different stages. The count of 22 allows for rounding and excludes the starting value and reference categories. It leaves the direction of the main association open.",
           "credit": "Lou et al.",
           "rows": [
             [
@@ -291,8 +291,8 @@
         "pdfHash": "223506d4ff677c9a20d1bf62f119f39746a3f7d0b8b88ace7ee859236d26dbb8",
         "audit": {
           "headline": "Four odds ratios exceed the values their coefficients imply",
-          "reading": "For the same contrast in one logistic model, raising e to the coefficient gives the odds ratio. The standard error gives another check. For D-dimer, squaring the coefficient divided by its standard error gives 0.067 for a one-parameter Wald test. The table reports 3.925.",
-          "limit": "Separate model steps or units could explain some columns. The original regression output would show which values belong together. The calculation does not supply replacement estimates for the score.",
+          "reading": "The lung cancer study uses four predictors to estimate the chance of recurrence after surgery. For each one, the odds ratio should equal e raised to the coefficient if the columns describe the same comparison in the same model.",
+          "limit": "The D-dimer row offers a second check. Divide the coefficient by its standard error and square the result. That gives 0.067 for the usual single-coefficient Wald test. The table prints 3.925. Changing units multiplies the coefficient and its error by the same factor, leaving their ratio unchanged.",
           "credit": "Liang et al.",
           "rows": [
             [
@@ -347,7 +347,7 @@
         "audit": {
           "headline": "The early surgery estimate sits above its interval",
           "reading": "The same numbers appear in the abstract, results and Table 3. Ordinary confidence intervals for this kind of estimate include the estimate itself. Rounding to two decimal places cannot account for this gap.",
-          "limit": "A transcription error is possible. The fitted model and the interval method would identify the correct values. The observed death counts alone cannot recover the adjusted result.",
+          "limit": "A missing digit in either column could matter. Table 2 gives the number of deaths in each group, but those counts yield a crude comparison. The reported figure adjusts for other factors.",
           "credit": "Doi et al.",
           "rows": [
             [
@@ -387,7 +387,7 @@
         "audit": {
           "headline": "The age estimate changes between the abstract and the table",
           "reading": "The results section agrees with Table 3. The abstract leaves the age increment unstated. Rounding can put the estimate at the displayed endpoint of an interval, as in the table. It cannot explain the gap in the abstract.",
-          "limit": "The abstract may describe an earlier model or contain a typing error. The final model output would identify the estimate intended for the abstract.",
+          "limit": "For a reader quoting the paper, the distinction matters. Only the results and table explicitly give the change per year. Both say 1.02.",
           "credit": "Alqahtani et al.",
           "rows": [
             [
@@ -431,8 +431,8 @@
         "pdfHash": "4272ce9f5f0a03481960cd60849a1762a7050f5543cc06f32fcd75f3200ed647",
         "audit": {
           "headline": "A comma changes the test described in the text",
-          "reading": "The two numbers in parentheses are degrees of freedom. They determine which F distribution to use. In R, run pf(2.17, 284, 19, lower.tail = FALSE), then change 284 and 19 to 28 and 419. The first result rounds to the published value.",
-          "limit": "A misplaced comma on page 10 could explain the difference. Reproducing the p-value cannot tell us which degrees of freedom the analysis used. The paper names two predictors and a weight. Neither numerator follows directly from a simple two-slope model. The model summary would settle this.",
+          "reading": "The two numbers in parentheses are degrees of freedom. They determine which F distribution to use. Move the comma one place and the same test statistic gives a different probability. Both probabilities are below 0.05.",
+          "limit": "The table reproduces 0.025. That agreement leaves a second question. How did a model with two named predictors and a weight get 284 degrees of freedom in the numerator? The regression output should list the terms. To repeat the arithmetic in R, use pf(2.17, 284, 19, lower.tail = FALSE), then try 28 and 419.",
           "credit": "Paduraru et al.",
           "rows": [
             [
@@ -477,7 +477,7 @@
         "audit": {
           "headline": "The age estimate exceeds its upper limit",
           "reading": "The abstract, results and table all give the same numbers. Ordinary intervals would include the estimate. Even the smallest value rounding to 1.10 is above the largest value that could round to 1.019.",
-          "limit": "An extra digit in the interval could explain this. The model output would show which value needs checking. The row concerns age at baseline, separate from the comparison over time after surgery.",
+          "limit": "An extra digit in the upper limit is one possibility. This row concerns age at the first scan. The paper’s comparison of aortic changes after surgery is a separate analysis.",
           "credit": "Song et al.",
           "rows": [
             [
@@ -517,7 +517,7 @@
         "audit": {
           "headline": "The dose estimate falls outside its interval",
           "reading": "Table 2 compares one dose with two doses. The text reports higher positivity after two doses, consistent with the direction of the estimate. Reversing the estimate alone gives 9.09. That falls inside the interval but differs from its midpoint on a log scale, about 12.95.",
-          "limit": "The estimate and limits may refer to opposite comparisons. That alone would not reconstruct an ordinary log-Wald interval. The model coding and interval method would resolve the discrepancy.",
+          "limit": "The estimate and limits may refer to opposite comparisons. For a conventional interval symmetric on the log scale, the midpoint should still match the estimate. The paper would need to specify how it calculated these limits.",
           "credit": "Farhat et al.",
           "rows": [
             [

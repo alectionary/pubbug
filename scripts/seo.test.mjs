@@ -161,9 +161,10 @@ test("check, case, and paper SEO titles and descriptions stay concise, clear, an
       journal: paper.journal,
       year: paper.year,
       observationCount: paper.notes.length,
+      imageAudit: paper.notes.some(note => note.audit?.image),
     });
     assert.ok(pTitle.length <= 82, `${paper.doi} observed title length ${pTitle.length}`);
-    assert.match(pTitle, /statistical observation/i);
+    assert.match(pTitle, paper.notes.some(note => note.audit?.image) ? /image audit/i : /statistical observation/i);
     const pDesc = paperSeoDescription({
       paperTitle: paper.title,
       doi: paper.doi,

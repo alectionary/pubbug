@@ -42,23 +42,23 @@ export default function Page() {
     <header>
       <div className={styles.kicker}>PubBug · 27 December 2026</div>
       <h1>Image audits</h1>
-      <p>Can you spot the same cells under different labels? Slide between two images, then check the original figure.</p>
+      <p>On page 8 of an endometrial cancer study, a photograph illustrates a treatment. On page 12, the same view illustrates a control for a different cell line.</p>
       <a href="#numbers">Jump to eight table checks ↓</a>
     </header>
     <section>
       <h2>Six papers with overlapping images</h2>
-      <p>Each pair comes from a single paper. We aligned the two crops and converted them to grayscale. Solid gray marks the area outside the comparison.</p>
+      <p>Open a pair to see where each crop came from. You can compare the images side by side or lay one over the other.</p>
       <div className={styles.grid}>{cards(true)}</div>
     </section>
     <aside className={styles.method}>
       <h2>How we checked the images</h2>
-      <p>Bunsen software flagged similar regions. A separate analysis started again from the published PDFs, matched details inside the panels and checked other fields and shifted crops. The review excluded matches explained by labels, axes or shared controls.</p>
-      <p>The checks use automated tools and AI-assisted review. An image could have been placed under the wrong label while assembling a figure. The pictures alone cannot establish what happened or which cells went into a count.</p>
+      <p>Bunsen software found similar patches. A second analysis extracted the pictures from the published PDFs and compared the fine detail inside each panel. We shifted one crop and tried other panels from the paper to see how closely unrelated areas matched.</p>
+      <p>We excluded matches explained by labels, axes or shared controls. Each report links to the source and the code used in this AI-assisted review.</p>
       <a href="/observations?type=images">Search image observations →</a>
     </aside>
     <section id="numbers">
       <h2>Eight table checks</h2>
-      <p>Start with the infant study. The percentage in Table 1 works if you use the number of infants before the last two exclusions.</p>
+      <p>In the first study, 6,329 infants make up 50.6% of one group and 59.9% of another. The distinction turns on when the researchers applied two exclusions.</p>
       <div className={styles.grid}>{cards(false)}</div>
       <a href="/observations">Browse all paper observations →</a>
     </section>

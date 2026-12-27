@@ -29,7 +29,6 @@ export function CheckedObservation({ paper, note, number }: {
     </table>}
     <p className={styles.instruction}>{note.calculation}</p>
     <p>{audit.reading}</p>
-    <h3>What would settle it?</h3>
     <p>{audit.limit}</p>
     <div className={styles.links}>
       <a href={pmc+note.anchor}>{audit.image ? "Original figure" : "Original table"}</a>
@@ -39,12 +38,12 @@ export function CheckedObservation({ paper, note, number }: {
     </div>
     <footer>
       <a href={"https://doi.org/"+paper.doi}>{audit.credit} ({paper.year})</a>
-      {audit.showCrops && <> · Cropped, converted to grayscale and aligned under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></>}
+      {audit.showCrops && <> · Grayscale crops, annotated and aligned under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></>}
       <div>Checked <time dateTime={note.date}>{note.date}</time> against the archived PDF and article text.</div>
       <details>
         <summary>{study ? "Reproduce the alignment" : "Verify the source file"}</summary>
         {study && <><p>Save the <a href="/image-audits/replay.py" download>Python script</a> and <a href="/image-audits/pairs.json" download>crop coordinates and transforms</a> together. With PyMuPDF, NumPy and opencv-python-headless installed, run <code>python replay.py</code>. It checks the PDF hashes, extracts panel interiors and writes grayscale PNGs.</p>
-          <p>Each rectangle lists the page, PDF image object, then left, top, right and bottom edges in pixels. The matrix maps A onto B. The script compares fine detail after subtracting a blurred copy. The score describes agreement in the selected area. It cannot tell us why the images overlap.</p></>}
+          <p>Each rectangle lists the PDF page, image object and four edges in pixels (left, top, right, bottom). The matrix maps A onto B. The script removes broad changes in brightness before it measures how closely the fine details match.</p></>}
         <div>PDF SHA-256 <code>{note.pdfHash}</code></div>
       </details>
     </footer>

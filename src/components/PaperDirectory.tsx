@@ -414,9 +414,9 @@ export function PaperDirectory({
           </figure>
           <div>
             <div className={audits.kicker}>Image audits · Figures 4c and 8c</div>
-            <strong>Two cell-line labels, nearly the same microscope view</strong>
+            <strong>Four pages later, the same view has a different label</strong>
             <div className={audits.links}>
-              <a href={paperLink("10.1080/21655979.2022.2027060")+"#observations"}>Overlay the images →</a>
+              <a href={paperLink("10.1080/21655979.2022.2027060")+"#observations"}>Compare the images →</a>
               <a href="/image-audits">All six image audits</a>
               <a href="/image-audits#numbers">Eight table checks</a>
             </div>

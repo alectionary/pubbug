@@ -703,6 +703,7 @@ export function paperSeoTitle(input: {
   year?: number | undefined;
   caseCount?: number | undefined;
   observationCount?: number | undefined;
+  imageAudit?: boolean | undefined;
   passedCount?: number | undefined;
   retracted?: boolean | undefined;
   corrected?: boolean | undefined;
@@ -731,6 +732,8 @@ export function paperSeoTitle(input: {
       cleanHook.length > 0 && cleanHook.length <= 24
         ? cleanHook
         : "Finding check";
+  } else if (input.imageAudit) {
+    suffix = "Image audit";
   } else if (obsCount > 0) {
     suffix =
       obsCount === 1
