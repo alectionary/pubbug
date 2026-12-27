@@ -4,20 +4,21 @@ import { normalizeWords, searchTerms, alternatives } from "./domain/paper-search
 import { articleBody } from "./domain/article-body";
 import { caseReading } from "./domain/case-reading";
 import { paperDirectory, searchIdentifier } from "./domain/paper-directory";
-import { unifiedCases } from "./ledger";
+import { unifiedCases, type CommunitySnapshot } from "./ledger";
 import { observationCatalog, type ObservedPaper } from "./paper-observations";
-import { searchMetadata } from "./search-metadata";
+import { searchCatalog, searchMetadata, type SearchCatalog } from "./search-metadata";
 
 type Passage={kind:string;location:string;text:string;href:string};
 const namedKinds = ["Tables","Figures","Corrections","Statistics","Claims"];
 const patterns = [/\btables?\b/i,/\b(?:figures?|figs?|blots?)\b/i,/\b(?:corrections?|corrected|errata|erratum)\b/i,/\b(?:statistics|statistical|discrepancies)\b/i,/\bclaims?\b/i];
 const normalized=(value:string)=>" "+normalizeWords(value)+" ";
 
-function build(papers:ObservedPaper[]) {
-  let encode:ReturnType<typeof loadEncoder> | undefined;
-  try { encode=loadEncoder(process.env.PUBBUG_SEARCH_MODEL ?? "/srv/pubbug-search"); } catch { encode=undefined; }
-  const cases=unifiedCases(null);
-  const documents=paperDirectory(cases,null,papers);
+let encoder:ReturnType<typeof loadEncoder> | undefined;
+function build(papers:ObservedPaper[], catalog:SearchCatalog, snapshot:CommunitySnapshot|null) {
+  try { encoder ??= loadEncoder(process.env.PUBBUG_SEARCH_MODEL ?? "/srv/pubbug-search"); } catch { encoder=undefined; }
+  const encode=encoder;
+  const cases=unifiedCases(snapshot);
+  const documents=paperDirectory(cases,snapshot,papers);
   const passages=new Map<string,Passage[]>();
   function add(id:string,hit:Passage) {
     const doi=id.toLowerCase();
@@ -33,7 +34,7 @@ function build(papers:ObservedPaper[]) {
     });
   }
   for (const c of cases) {
-    if (c.baseStatus==="withdrawn" || c.baseStatus==="overturned" || c.impactWithdrawn) continue;
+    if (c.origin==="community" || c.baseStatus==="withdrawn" || c.baseStatus==="overturned" || c.impactWithdrawn) continue;
     const reading=caseReading(c);
     const href=c.canonicalPath;
     const location=c.location || reading.title;
@@ -50,7 +51,7 @@ function build(papers:ObservedPaper[]) {
   const directory=new Map(documents.map(row=>[row.id.toLowerCase(),row.title]));
   const docs=documents.map(row=>{
     const doi=row.id.toLowerCase();
-    const meta=searchMetadata(doi);
+    const meta=searchMetadata(doi,catalog);
     const topics=meta?.topics.slice(0,8).join(" ") ?? "";
     const title=normalized(row.title+" "+row.titles.join(" "));
     const subjects=normalized(topics);
@@ -65,9 +66,10 @@ function build(papers:ObservedPaper[]) {
   return {docs,directory,encode};
 }
 
-let active: {papers:ObservedPaper[]; index:ReturnType<typeof build>} | undefined;
-function indexFor(papers:ObservedPaper[]) {
-  if (active?.papers!==papers) active={papers,index:build(papers)};
+let active: {snapshot:CommunitySnapshot|null; catalog:SearchCatalog; papers:ObservedPaper[]; index:ReturnType<typeof build>} | undefined;
+function indexFor(papers:ObservedPaper[],snapshot:CommunitySnapshot|null) {
+  const catalog=searchCatalog();
+  if (active?.papers!==papers || active.catalog!==catalog || active.snapshot!==snapshot) active={papers,catalog,snapshot,index:build(papers,catalog,snapshot)};
   return active.index;
 }
 
@@ -92,13 +94,13 @@ function expand(term:string) {
   return concepts.find(words=>words.includes(term)) ?? alternatives(term);
 }
 
-export function discover(query:string) {
+export function discover(query:string,snapshot:CommunitySnapshot|null=null) {
   const id=searchIdentifier(query).toLowerCase();
-  const intent=id?"":citationIntent(query);
+  const intent=citationIntent(id ? query.split(/(?:https?:|10\.\d{4,9}\/|pmid:|pmc\d)/i)[0] ?? "" : query);
   const kindIndex=id?-1:patterns.findIndex(pattern=>pattern.test(query));
   const category=namedKinds[kindIndex];
-  const terms=searchTerms(query.replace(/\bblood sugar\b/gi,"glucose").replace(/\bbrain scans?\b/gi,"neuroimaging")).filter(t=>!["that","what","how","about","this","study","studies","research","which","where","can","did","have","results","result"].includes(t) && !(intent && ["failed","failure","unable","attempted","later","who","cited","citing","anyone","has","these","were"].includes(t)) && !citationIntent(t) && !patterns[kindIndex]?.test(t));
-  const {docs,directory,encode}=indexFor(observationCatalog().papers);
+  const terms=id ? [] : searchTerms(query.replace(/\bblood sugar\b/gi,"glucose").replace(/\bbrain scans?\b/gi,"neuroimaging")).filter(t=>!["that","what","how","about","this","study","studies","research","which","where","can","did","have","results","result"].includes(t) && !(intent && ["failed","failure","unable","attempted","later","who","cited","citing","anyone","has","these","were"].includes(t)) && !citationIntent(t) && !patterns[kindIndex]?.test(t));
+  const {docs,directory,encode}=indexFor(observationCatalog().papers,snapshot);
   const target=docs.find(doc=>id ? doc.row.identifiers.includes(id) : doc.row.caseIds.some(key=>key && key.toLowerCase()===query.toLowerCase()) || doc.row.title.toLowerCase()===query.toLowerCase());
   const vector=target ? target.vector : !id && terms.length>=2 ? encode?.(terms.join(" ")) : undefined;
   const evidence=[];
@@ -138,7 +140,8 @@ export function discover(query:string) {
   const ordered=related.toSorted(byScore);
   const closest=ordered.filter(item=>item.score>=Math.max(0.36,(ordered[0]?.score ?? 0)*0.66)).slice(0,8);
   const seeds=direct.toSorted(byScore).slice(0,6);
-  const citations=searchCitations(seeds,terms,intent,directory);
+  const sources=target ? new Map([[target.row.id.toLowerCase(),target.row.title]]) : directory;
+  const citations=searchCitations(seeds,terms,id && !target ? "" : intent,sources);
   return {
     semantic:!!encode, related:closest, evidence:evidence.toSorted(byScore).slice(0,60),
     citations:citations.hits, citationIndex:citations.available, category, intent,

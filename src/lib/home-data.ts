@@ -24,7 +24,7 @@ import { scopeOfFinding } from "./domain/scope";
 import type { CaseImpactSummary } from "./impact";
 import { STATUS_LABELS, unifiedCases, type CommunitySnapshot, type UnifiedCase } from "./ledger";
 import type { ObservedPaper } from "./paper-observations";
-import { searchMetadata } from "./search-metadata";
+import { searchCatalog, searchMetadata, type SearchCatalog } from "./search-metadata";
 import { normalizeIdentifier } from "./proof";
 import { truncateText } from "./seo";
 import { traceFor } from "./trace-index";
@@ -66,8 +66,9 @@ type ObservedBundle = {
 };
 
 const observedBundleCache = new WeakMap<readonly ObservedPaper[], ObservedBundle>();
-const rowsCache = new WeakMap<CommunitySnapshot, WeakMap<readonly ObservedPaper[], PaperRow[]>>();
-const nullSnapshotRowsCache = new WeakMap<readonly ObservedPaper[], PaperRow[]>();
+type CachedRows = { catalog: SearchCatalog; rows: PaperRow[] };
+const rowsCache = new WeakMap<CommunitySnapshot, WeakMap<readonly ObservedPaper[], CachedRows>>();
+const nullSnapshotRowsCache = new WeakMap<readonly ObservedPaper[], CachedRows>();
 
 const explorerCasesCache = new WeakMap<CommunitySnapshot, ExplorerCase[]>();
 let nullExplorerCasesCache: ExplorerCase[] | undefined;
@@ -265,9 +266,9 @@ export function getObservedBundle(observed: readonly ObservedPaper[]): ObservedB
   return built;
 }
 
-function slimRow(row: PaperRow): PaperRow {
+function slimRow(row: PaperRow, catalog: SearchCatalog): PaperRow {
   const caseIds = [...new Set(row.caseIds.filter(Boolean))];
-  const metadata = searchMetadata(row.id);
+  const metadata = searchMetadata(row.id, catalog);
   const questions = row.questions.map((q) => truncateText(q, 180));
   const observations = row.observations?.map((obs) => truncateText(obs, 160));
   return {
@@ -294,15 +295,16 @@ export function getHomeRows(
 ): PaperRow[] {
   const inner = snapshot ? rowsCache.get(snapshot) : nullSnapshotRowsCache;
   const cached = inner?.get(observed);
-  if (cached) return cached;
+  const catalog = searchCatalog();
+  if (cached?.catalog === catalog) return cached.rows;
   const { cases } = getHomeSnapshotBundle(snapshot);
-  const rows = paperDirectory(cases, snapshot, [...observed]).map(slimRow);
+  const rows = paperDirectory(cases, snapshot, [...observed]).map(row => slimRow(row, catalog));
   if (snapshot) {
-    const map = inner ?? new WeakMap<readonly ObservedPaper[], PaperRow[]>();
-    map.set(observed, rows);
+    const map = inner ?? new WeakMap<readonly ObservedPaper[], CachedRows>();
+    map.set(observed, { catalog, rows });
     rowsCache.set(snapshot, map);
   } else {
-    nullSnapshotRowsCache.set(observed, rows);
+    nullSnapshotRowsCache.set(observed, { catalog, rows });
   }
   return rows;
 }

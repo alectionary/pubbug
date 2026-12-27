@@ -7,6 +7,20 @@ const files = (pmc: string, ...names: string[]) =>
 
 export const rechecks = [
   {
+    id: "shoulder",
+    doi: "10.1371/journal.pone.0357765",
+    title: "After rotator cuff repair, none of 15 correlations match the supplied data",
+    sources: files("PMC13577524", "pone.0357765.s001.xlsx", "PMC13577524.1.xml"),
+    paragraphs: [
+      "The researchers assessed 110 people after shoulder surgery. It reports a strong link between better shoulder function and less disability. The spreadsheet supplied as raw data shows the same direction, but a much weaker link. The correlation is −0.31 in the file and −0.78 in Figure 1. A value closer to zero means a weaker linear relationship.",
+      "Blacklight traced several columns to a random number generator. We reproduced its result for all 110 body mass index values. Then we calculated the 15 Pearson correlations between the six measures in Figure 1, using rows 2–111 of columns B through G on the Raw_Data sheet. All 15 signs agree. None of the numbers agree to the two decimals shown, even if we first round the inputs to whole numbers. For example, the correlation between endurance and shoulder function is 0.12 in the file and 0.48 in the figure.",
+      "The researchers describe counting complete touches in one recorded trial. Every count in column F has a fractional part. Three pain scores fall below the scale’s minimum of zero, in cells E32, E41 and E56. The paper says surgery took place 6 to 18 months before enrolment. Column K lists six intervals under 6 months and four over 18. A later assessment could explain longer intervals.",
+      "Two comparisons use only the paper. Table 2 gives average shoulder function scores of 81.60 for 64 people and 67.80 for 46. Multiply each average by its group size, add the results and divide by 110. That gives 75.83, where Table 1 gives 75.20. The same calculation for disability gives 28.14 against 28.40. Rounding cannot account for either gap if both tables use ordinary means for the same people.",
+      "Table 4 reports 92% statistical power, the chance of detecting the assumed effect under the study’s model. Using its stated F test with 7 and 102 degrees of freedom, a 5% significance threshold and a noncentrality parameter of 16.50 gives 83.3%. Using the printed critical value of 2.10 also gives 83.3%. This checks the calculation alone.",
+      "A different spreadsheet used for analysis could explain the figure. That would leave the two tables of averages and the power calculation to reconcile. The analysis file, group totals, any adjustments to the means and the original power output would help establish which estimates to use. The discrepancies alone cannot tell us how the supplied file was prepared.",
+    ],
+  },
+  {
     id: "engineering",
     doi: "10.1038/s41598-026-56297-9",
     title: "All 1,538 grades match. The survey means fall short of Table 3.",

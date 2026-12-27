@@ -54,7 +54,7 @@ class Cutover(unittest.TestCase):
                 port = (self.root / "active").resolve().name
                 self.assertIn(port, self.running)
                 if port == "3280":
-                    self.assertEqual(self.warm, {"/api/version", "/", "/api/community"})
+                    self.assertEqual(self.warm, {"/api/version", "/", "/api/community", "/api/discover?q=black+plastic"})
                 self.live = port
                 if self.bad == "reload" and port == "3280":
                     raise RuntimeError("reload")
@@ -66,7 +66,7 @@ class Cutover(unittest.TestCase):
                     self.assertIn(action, ("stop", "disable"))
                     self.assertNotEqual(self.live, port, "stopped the serving release")
                     if port == "3279":
-                        self.assertEqual(self.checked, {"/api/version", "/", "/api/community"})
+                        self.assertEqual(self.checked, {"/api/version", "/", "/api/community", "/api/discover?q=black+plastic"})
                     self.running.discard(port)
         elif args[0] == "caddy" and self.bad == "config":
             raise RuntimeError("config")
@@ -83,12 +83,15 @@ class Cutover(unittest.TestCase):
             (self.checked if public else self.warm).add(path)
             if self.bad == "public" and public:
                 return b"unavailable503"
+            if self.bad == "discovery" and path.startswith("/api/discover?"):
+                return b"{}200"
             if self.bad == "community" and path == "/api/community":
                 return b"{}200"
             if self.bad == "version" and path == "/api/version":
                 return b'{"sha":"stale"}200'
         sha = (self.root / "slots" / port / "release/revision").read_text()
         body = {"/api/version": {"sha": sha}, "/api/community": {"queue": [], "comments": [], "reviews": []}}
+        body["/api/discover?q=black+plastic"] = {"evidence": [], "related": [], "citations": []}
         return json.dumps(body.get(path, "home")).encode() + b"200"
 
     def test_promote_after_health_checks_and_keep_old_chunks(self):
@@ -100,7 +103,7 @@ class Cutover(unittest.TestCase):
         self.assertFalse((self.root / "active/static/a.js").exists())
 
     def test_failures_restore_both_routes(self):
-        for failure in ("version", "community", "config", "reload", "public"):
+        for failure in ("version", "community", "discovery", "config", "reload", "public"):
             with self.subTest(failure=failure):
                 self.bad = failure
                 self.reloads = 0
