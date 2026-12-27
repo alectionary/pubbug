@@ -1,4 +1,6 @@
-import { libraryRequest } from "@/lib/mirror";
+import { LIBRARY_GUIDE, LIBRARY_INSTRUCTIONS } from "@/lib/domain/library-discovery";
+import { MCP_IDENTITY } from "@/lib/mcp-discovery";
+import { auditLibraryCopy, libraryRequest } from "@/lib/mirror";
 import { MissionReadingSchema } from "@/lib/mission-reading";
 import { PreflightSchema } from "@/lib/forensics/preflight-schema";
 import type { NextRequest } from "next/server";
@@ -545,7 +547,7 @@ async function runTool(
       case: unified ? toInvestigationPacket(unified) : null,
       remainingInTopic: available.length,
       workflow: [
-        "1. Call audit_paper on the DOI and fetch primary OA full text, Source Data, rendered PDF figures, and (for whole-figure checks) OA HTML figure assets.",
+        "1. Check read_library for mirrored passages, call audit_paper on the DOI and fetch primary OA full text, Source Data, rendered PDF figures, and (for whole-figure checks) OA HTML figure assets.",
         "2. Sweep all sibling panels/blocks in the workbook and related figures (reporting clean internal negative controls alongside flagged items) to establish the instrument's empirical noise floor and check clean-row identities and missingness-invariant bounds.",
         "3. Test competing operational explanations separately for each sub-finding (starting with your own extraction/reading), check PubPeer alongside Crossref for existing author replies, scope claim impact in both directions (noting both affected claims and clean/unaffected headline numbers), pin exact artifact scope with each inspected file's SHA-256, and name the single raw artifact that would settle open causes.",
         "4. Call preflight_anti_fp (passing sibling control metrics when checking spectra) before presenting any discrepancy to the human.",
@@ -673,6 +675,7 @@ async function runTool(
         updates: report.paper.updates,
         retractedReferences: report.paper.retractedReferences,
       },
+      libraryCopy: await auditLibraryCopy(report.paper),
       scannedCharCount: report.scannedCharCount,
       coverage: report.coverage,
       totalFlags: report.totalFlags,
@@ -1109,7 +1112,7 @@ async function runTool(
     const openChecks = board(comm).filter(
       (c) => "slug" in c && normalizeIdentifier(c.doi).toLowerCase() === normDoi.toLowerCase(),
     );
-    return ok({ doi: normDoi, curated: matches, community: commMatches, openChecks });
+    return ok({ doi: normDoi, curated: matches, community: commMatches, openChecks, libraryCopy: await auditLibraryCopy(rawDoi) });
   }
 
   if (name === "package_draft") {
@@ -2012,7 +2015,8 @@ function getPromptMessages(name: string, args: Record<string, unknown>) {
             type: "text" as const,
             text: [
               `Audit this scientific paper or excerpt using PubBug MCP tools: ${input || "(ask the user for a DOI, PMID, arXiv ID, or excerpt)"}.`,
-              "1. Call lookup_paper and audit_paper first. Check coverage.scope and never treat an abstract-only scan as a full-paper clearance.",
+              LIBRARY_INSTRUCTIONS,
+              "1. Recompute from the source before reading prior findings. Call lookup_paper and audit_paper. Check coverage.scope and never treat an abstract-only scan as a full-paper clearance.",
               "2. Test competing benign explanations (rounding bounds, weighting, adjusted models, exclusions, one-sided tests, errata, PubPeer replies) before flagging anything.",
               "3. Run preflight_anti_fp on every candidate finding and resolve all blockers/warnings.",
               "4. Call handoff_review (and package_draft if appropriate) to give the user clickable studioUrl and contributeUrl links for human review. Never publish automatically.",
@@ -2052,6 +2056,7 @@ function getPromptMessages(name: string, args: Record<string, unknown>) {
             type: "text" as const,
             text: [
               `Independently verify or challenge the claim on ${doi || "(paper DOI)"}${claim ? ` (${claim})` : ""}.`,
+              LIBRARY_INSTRUCTIONS,
               "Call lookup_paper and audit_paper, recompute every reported value from scratch via check_proof, search for benign explanations (rounding, weighting, denominators, errata), run preflight_anti_fp, and return a cited review link via handoff_review.",
             ].join("\n"),
           },
@@ -2169,6 +2174,24 @@ function getPromptMessages(name: string, args: Record<string, unknown>) {
 }
 
 async function readResource(uri: string) {
+  if (uri === "pubbug://library") {
+    return { contents: [{ uri, mimeType: "text/plain", text: LIBRARY_GUIDE }] };
+  }
+  if (uri.startsWith("pubbug://library/")) {
+    const parts = uri.slice("pubbug://library/".length).split("/");
+    if (parts.length > 2 || parts.some(value => !value || value.length > 768)) return null;
+    let id: string;
+    try {
+      id = decodeURIComponent(parts[0] ?? "");
+    } catch {
+      return null;
+    }
+    const part = parts[1];
+    if (part && (!/^PMC\d+\.\d+$/i.test(id) || part === "all")) return null;
+    const result = await libraryRequest(part ? { id, part } : { id });
+    if (result.status !== 200) return null;
+    return { contents: [{ uri, mimeType: "application/json", text: JSON.stringify(result.body) }] };
+  }
   if (uri === "pubbug://skill") {
     return {
       contents: [
@@ -2468,7 +2491,8 @@ async function handleJsonRpcItem(
             ? requested
             : "2025-06-18",
           capabilities: { tools: {}, prompts: {}, resources: {} },
-          serverInfo: { name: "pubbug", version: "2.2.0" },
+          serverInfo: MCP_IDENTITY,
+          instructions: LIBRARY_INSTRUCTIONS,
         },
       },
     };
@@ -2622,10 +2646,13 @@ export async function GET(request: NextRequest) {
   return NextResponse.json(
     {
       name: "pubbug-mcp",
-      version: "2.2.0",
+      version: MCP_IDENTITY.version,
+      instructions: LIBRARY_INSTRUCTIONS,
       transport: "streamable-http",
       endpoint: "https://pubbug.org/api/mcp",
       discovery: {
+        catalog: "https://pubbug.org/.well-known/ai-catalog.json",
+        serverCard: "https://pubbug.org/api/mcp/server-card",
         agentCard: "https://pubbug.org/.well-known/agent-card.json",
         mcpCard: "https://pubbug.org/.well-known/mcp.json",
         openapi: "https://pubbug.org/openapi.json",

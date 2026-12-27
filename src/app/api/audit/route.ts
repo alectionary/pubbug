@@ -5,6 +5,7 @@ import { z } from "zod";
 import { leads } from "@/lib/checks";
 import { getErrorMessage, parseJsonBody } from "@/lib/guards";
 import { runDeterministicAudit } from "@/lib/forensics/audit";
+import { auditLibraryCopy } from "@/lib/mirror";
 import { community } from "@/lib/store";
 
 const AuditRequestSchema = z.object({
@@ -73,6 +74,7 @@ export async function POST(request: NextRequest) {
       .map(({ slug, question }) => ({ slug, question }));
     return NextResponse.json({
       ...report, questions,
+      libraryCopy: await auditLibraryCopy(report.paper),
       interpretation: "Severity is a legacy detector priority. Scientific impact requires a separate assessment.",
       statChecks: report.statChecks.map(row=>Object.assign({},row,{confidence:"Recomputed from printed statistics", consequence:statConsequence(row)})),
       advancedChecks: report.advancedChecks.map(row=>Object.assign({},row,{confidence:row.proof ? "Conditional on the reported inputs and method" : "Needs source review", consequence:"Effect on conclusions unknown", nextCheck:scanReading(row)})),

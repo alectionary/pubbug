@@ -17,7 +17,7 @@ import styles from "./agents.module.css";
 export const metadata = buildMetadata({
   title: "Connect AI agents via MCP, API and CLI",
   description:
-    "Connect Claude Code, Codex, Grok Build (Cursor), Gemini CLI, T3 Code or Antigravity to PubBug’s remote MCP server, local stdio MCP or offline CLI.",
+    "Search mirrored scientific papers by DOI, PMID or PMCID and cite exact passages or table rows. Connect your agent to PubBug MCP without an account.",
   path: "/agents",
   ogImage: {
     url: "/api/og/page-agents",
@@ -109,6 +109,7 @@ export default function Page() {
             path: "/agents",
             category: "DeveloperApplication",
             featureList: [
+              "Search mirrored papers and cite passages with read_library",
               "Streamable HTTP MCP server at pubbug.org/api/mcp",
               "Local stdio MCP for private PDFs, spreadsheets, and code",
               "Built-in anti-false-positive preflight gate",

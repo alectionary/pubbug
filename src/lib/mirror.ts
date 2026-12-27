@@ -1,3 +1,4 @@
+import type { ResolvedPaper } from "./forensics/paper-fetch";
 import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
@@ -172,6 +173,22 @@ export async function lookup(id: string) {
   const row = indexed(db => db.prepare("SELECT p.* FROM papers p WHERE " + active + " AND p." + field + " = ?").get(policyName, key), undefined);
   if (row) return automatic(row);
   return field === "pmid" ? (await library()).find(p => p.pmid === key) ?? null : null;
+}
+
+export async function auditLibraryCopy(input: string | ResolvedPaper) {
+  if (typeof input !== "string" && input.source === "raw") return null;
+  const id = typeof input === "string" ? input : input.doi || input.pmcid || input.pmid || input.identifier;
+  if (!id || id.length > 256) return null;
+  const paper = await lookup(id);
+  if (!paper) return null;
+  return {
+    tool: "read_library",
+    arguments: { id: paper.version },
+    api: paper.api,
+    url: paper.url,
+    tables: paper.tables.length,
+    changes: paper.changes,
+  };
 }
 
 function credit(p: MirrorPaper) {
