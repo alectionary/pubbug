@@ -7,7 +7,8 @@ type Catalog={rows:number;withDoi:number;source:string;modified:string;built:num
 type Edge={pmc:number;version:number;digest:string;ordinal:number;pmid:number};
 type Coverage={inputs:number;series:number;linked:number;studies:number};
 type Group={series:string;title:string;collection:string;source:string;groupName:string;size:number;above:number};
-export type Input={id:string;study:string;detail:string;doi:string;locator:string;means?:Means;blocks?:ReturnType<typeof sourceMeans>;b:number;se:number;z:number};
+type StoredInput={id:string;study:string;detail:string;doi:string;locator:string;b:number;se:number;z:number};
+export type Input=StoredInput & {means?:Means;blocks?:ReturnType<typeof sourceMeans>};
 const folder="/srv/pubbug-map";
 const file="/opt/pubbug/map/inputs.db";
 
@@ -67,11 +68,11 @@ export function dependencies(args:Record<string,string>,path=file,dir=folder){
     const index=db.prepare("SELECT * FROM groups ORDER BY title,groupName").all() as Group[];
     const requested=args.row || (id || search || args.series?"":"writing-46");
     const chosen=requested?db.prepare("SELECT series FROM inputs WHERE id=?").get(requested):null;
-    const rows=doi?db.prepare("SELECT id,series,doi,collection,study,locator,detail,b,se FROM inputs WHERE doi=? OR collection=? ORDER BY rowid LIMIT 26 OFFSET ?").all(doi,doi,(page-1)*25) as (Input & {series:string;collection:string})[]:[];
+    const rows=doi?db.prepare("SELECT id,series,doi,collection,study,locator,detail,b,se,z FROM inputs WHERE doi=? OR collection=? ORDER BY rowid LIMIT 26 OFFSET ?").all(doi,doi,(page-1)*25) as (StoredInput & {series:string;collection:string})[]:[];
     const matches=search?index.filter(g=>[g.title,g.groupName,g.collection,g.source].join(" ").toLowerCase().includes(search)):index;
     const series=chosen?.series || args.series;
     const selected=index.find(g=>g.series===series);
-    const inputs=selected?db.prepare("SELECT id,study,detail,doi,locator,b,se,z FROM inputs WHERE series=? ORDER BY rowid").all(selected.series) as Input[]:[];
+    const inputs:Input[]=selected?db.prepare("SELECT id,study,detail,doi,locator,b,se,z FROM inputs WHERE series=? ORDER BY rowid").all(selected.series) as StoredInput[]:[];
     if(selected?.source==="language"){
       const get=db.prepare("SELECT n,first,second,sd,pairedSD,correlation,imputed FROM means WHERE locator=?");
       for(const row of inputs){

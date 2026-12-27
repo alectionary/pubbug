@@ -49,10 +49,10 @@ const blocks:Record<string,{condition:string;vowel:[number,number];control:[numb
   "inphondb-nonnative:74":{condition:"Australian English · Speaker",vowel:[5714.55,5007.24],control:[4989.29,4229.14]},
   "inphondb-nonnative:75":{condition:"Australian English · Accent",vowel:[6570.74,5765.4],control:[6003.14,5160.25]}
 };
+const average=([a,b]:[number,number])=>(a+b)/2;
 export function sourceMeans(doi:string,locator:string,means:Means){
   const pair=blocks[locator];
   if(doi!=="10.1371/journal.pone.0176762" || !pair) return null;
-  const average=([a,b]:[number,number])=>(a+b)/2;
   if(Math.abs(average(pair.vowel)-means.first)>1e-8 || Math.abs(average(pair.control)-means.second)>1e-8) return null;
   return {...pair,url:"https://pmc-oa-opendata.s3.amazonaws.com/PMC5435166.1/pone.0176762.s002.pdf",
     sha256:"30fdcab09f2692ccb889a8bf1057f90b32e9bd6777c259be84ba4b76dfa7700f"};

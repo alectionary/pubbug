@@ -29,7 +29,7 @@ function MeansPanel({means,apply}:{means:Means;apply:(b:number,se:number)=>void}
     <span>Second value · {means.second}</span></div>
     {changed && <p>Standardized difference {number(changed.d)} × correction {number(changed.correction)} = <strong>{number(changed.b)}</strong>{changed.se!==null?" · SE "+number(changed.se):" · Missing correlation prevents an SE replay."}</p>}
     <div className="dep-actions">
-      {changed?.se!=null && changed.se>=1e-8 && changed.se<1e6 && Math.abs(changed.b)<1e6 && <button onClick={()=>apply(changed.b,Number(changed.se))}>Apply to group</button>}
+      {changed && changed.se!==null && changed.se>=1e-8 && changed.se<1e6 && Math.abs(changed.b)<1e6 && <button onClick={()=>apply(changed.b,Number(changed.se))}>Apply to group</button>}
       <button onClick={()=>update(String(means.first))}>Reset mean</button>
     </div>
     <small>Reconstruction for this dataset. Divide the difference by {means.pairedSD===null?"the first SD":"the root mean square of the two SDs"} and multiply by 1 − 3 / [4(n − 2)]. Keep sample size, dispersion and any correlation fixed when changing the mean.</small>
