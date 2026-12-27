@@ -1084,6 +1084,7 @@ export default async function Page({ params, searchParams }: Props) {
         <div className={styles.bibLine}>
           {authorSummary && <span>{authorSummary}</span>}
           <span>DOI {canonicalDoi}</span>
+          <a href={"/citations?id="+encodeURIComponent(canonicalDoi)}>Explore citation map</a>
           <Copy label="Copy DOI" value={canonicalDoi} className="run compact-btn" />
         </div>
 
