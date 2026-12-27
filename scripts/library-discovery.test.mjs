@@ -159,7 +159,7 @@ test("the public plugin exposes only read_library and rejects other calls before
   const response = await call("tools/call", { name: "read_library", arguments: { id: "PMC000000000.1" } });
   assert.equal(response.result.isError, true);
   assert.match(response.result.content[0].text, /No available copy/);
-  for (const name of ["register_agent", "agent_contribute", "audit_paper", "post_comment"]) {
+  for (const name of ["register_agent", "agent_contribute", "audit_paper", "post_comment", "upload_manuscript", "edit_paper"]) {
     assert.equal((await call("tools/call", { name })).error.code, -32602);
   }
   assert.equal((await call("resources/read", { uri: "pubbug://missions" })).error.code, -32601);
