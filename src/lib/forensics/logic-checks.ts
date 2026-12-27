@@ -986,9 +986,9 @@ function scanTemporalContradictions(text: string): LogicFinding[] {
       const idx = m.index ?? 0;
       const afterRange = text.slice(idx + m[0].length, Math.min(text.length, idx + m[0].length + 14));
       if (/^\s*[–—-]\s*(?:19|20)\d{2}/.test(afterRange)) continue;
-      const ctx = text.slice(Math.max(0, idx - 90), Math.min(text.length, idx + m[0].length + 65));
+      const ctx = text.slice(Math.max(0, idx - 160), Math.min(text.length, idx + m[0].length + 65));
       if (
-        /\b(?:differen\w*|chang\w*|anomal\w*|compar\w*|contrast\w*|ratio|reduct\w*|decreas\w*|increas\w*|shift|minus|subtract\w*|versus|vs\.?|relative\s+to|sediment\s+core|core\s+depth|upper\s+\d+\s*cm|migration\s+of\s+samples)\b/i.test(
+        /\b(?:differen\w*|chang\w*|anomal\w*|compar\w*|contrast\w*|ratio|reduct\w*|decreas\w*|increas\w*|shift|minus|subtract\w*|versus|vs\.?|relative\s+to|project\w*|scenario|baseline|sediment\s+core|core\s+depth|upper\s+\d+\s*cm|migration\s+of\s+samples)\b/i.test(
           ctx,
         )
       ) {
@@ -1188,6 +1188,38 @@ function scanAttritionInflation(text: string): LogicFinding[] {
   return findings;
 }
 
+function scanExcelOverflowCells(text: string): LogicFinding[] {
+  const findings: LogicFinding[] = [];
+  const seen = new Set<string>();
+  const overflowRe = /(?:\d+(?:\.\d+)?|∞)[ \t]+(#{3,})[ \t]+(?:\d+(?:\.\d+)?|∞)/;
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || /^#{1,6}\s/.test(line)) continue;
+    const m = overflowRe.exec(line);
+    if (!m?.[1]) continue;
+    // Require at least 3 numeric values on the row so it is unmistakably a numeric table row
+    const numericTokens = line.match(/-?\d+(?:\.\d+)?/g) ?? [];
+    if (numericTokens.length < 3) continue;
+    const key = line.slice(0, 80);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    findings.push({
+      id: `logic-excel-hash-${findings.length + 1}`,
+      detector: "impossible_metric_bound",
+      label: "Excel column-width overflow (####) in numeric table row",
+      severity: "HIGH",
+      excerpt: line.replace(/\s+/g, " ").slice(0, 220),
+      reported: m[1],
+      expected: "Formatted numeric value (untruncated column)",
+      explanation: `Table row contains literal spreadsheet column-width overflow "${m[1]}" between numeric entries, indicating an unreported/truncated value exported directly from Excel.`,
+      assumption:
+        "Applies to numeric data rows where ###/#### replaces a formatted number rather than Markdown headings or footnote markers.",
+    });
+    if (findings.length >= 6) break;
+  }
+  return findings;
+}
+
 export function runLogicChecks(text: string): LogicFinding[] {
   if (!text || text.trim().length < 6) return [];
   return [
@@ -1199,5 +1231,6 @@ export function runLogicChecks(text: string): LogicFinding[] {
     ...scanThresholdContradictions(text),
     ...scanIcDefinitionSlips(text),
     ...scanAttritionInflation(text),
+    ...scanExcelOverflowCells(text),
   ];
 }
