@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+} from "react";
 import {
   ArrowUpRight,
   Search,
@@ -11,10 +18,12 @@ import {
   Check,
 } from "lucide-react";
 import type { ReportResults } from "@/lib/report-search";
+import { directorySearch } from "./directory-search";
 import styles from "./directory.module.css";
 
 const path = "/investigations/rechecks";
-const number = (n: number) => n.toLocaleString("en");
+const formatter = new Intl.NumberFormat("en");
+const number = (value: number) => formatter.format(value);
 type Filters = ReportResults["filters"];
 
 function searchString(filters: Filters, page = 1) {
@@ -27,7 +36,11 @@ function searchString(filters: Filters, page = 1) {
   return values.size ? "?" + values : "";
 }
 
-function Paper({ item }: { item: ReportResults["items"][number] }) {
+const Paper = memo(function Paper({
+  item,
+}: {
+  item: ReportResults["items"][number];
+}) {
   const { title, id, href, authors, journal, year, links, recheck, total } =
     item;
   const groups = new Map<string, typeof links>();
@@ -96,18 +109,36 @@ function Paper({ item }: { item: ReportResults["items"][number] }) {
       </div>
     </li>
   );
-}
+});
 
-export function Directory({ initial }: { initial: ReportResults }) {
+const cleared: Filters = {
+  q: "",
+  source: "",
+  topic: "",
+  period: "",
+  sort: "best",
+  rechecked: false,
+  multiple: false,
+};
+
+export function Directory({
+  initial,
+  version,
+}: {
+  initial: ReportResults;
+  version: string;
+}) {
+  const [local, setLocal] = useState(false);
   const [results, setResults] = useState(initial);
   const [filters, setFilters] = useState(initial.filters);
   const [expanded, setExpanded] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [copied, setCopied] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const request = useRef<AbortController | null>(null);
+  const engine = useRef<ReturnType<typeof directorySearch> | null>(null);
+  const sequence = useRef(0);
   const { counts, items, total, start, page, pages } = results;
   const reset = path + "#directory";
   const href = (n: number) =>
@@ -120,6 +151,41 @@ export function Directory({ initial }: { initial: ReportResults }) {
     filters.rechecked,
   ].filter(Boolean).length;
   const active = !!searchString({ ...filters, sort: "best" });
+
+  const update = useCallback(function update(
+    next: Filters,
+    action: "change" | "type" | "navigate" | "restore" = "change",
+    target = 1,
+  ) {
+    const current = ++sequence.current;
+    setFilters(next);
+    setBusy(true);
+    setError(false);
+    setCopied("");
+    const qs = searchString(next, target);
+    const loading = setTimeout(() => {
+      if (current === sequence.current) setSearching(true);
+    }, 140);
+    const session = engine.current;
+    async function run() {
+      const data = await session?.search(qs, action === "type");
+      clearTimeout(loading);
+      if (current !== sequence.current || session !== engine.current) return;
+      setBusy(false);
+      setSearching(false);
+      if (!data) return setError(true);
+      const url = path + qs + "#directory";
+      if (action === "navigate") {
+        window.history.pushState(null, "", url);
+        document.getElementById("directory")?.scrollIntoView();
+        input.current?.focus({ preventScroll: true });
+      } else if (action !== "restore") {
+        window.history.replaceState(null, "", url);
+      }
+      setResults(data);
+    }
+    void run();
+  }, []);
 
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -136,44 +202,47 @@ export function Directory({ initial }: { initial: ReportResults }) {
       input.current?.focus();
       input.current?.select();
     }
+    engine.current = directorySearch(version, () => setLocal(true));
+    function restore() {
+      if (window.location.pathname !== path) return;
+      const params = new URLSearchParams(location.search);
+      update(
+        {
+          q: params.get("q") || "",
+          source: params.get("source") || "",
+          topic: params.get("topic") || "",
+          period: params.get("period") || "",
+          sort: params.get("sort") || "best",
+          rechecked: params.get("rechecked") === "1",
+          multiple: params.get("multiple") === "1",
+        },
+        "restore",
+        Number(params.get("page")) || 1,
+      );
+    }
+    window.addEventListener("popstate", restore);
     window.addEventListener("keydown", shortcut);
     return () => {
       window.removeEventListener("keydown", shortcut);
-      if (timer.current) clearTimeout(timer.current);
-      request.current?.abort();
+      window.removeEventListener("popstate", restore);
+      engine.current?.close();
+      engine.current = null;
     };
-  }, []);
+  }, [version, update]);
 
-  function update(next: Filters, delay = 0) {
-    setFilters(next);
-    setBusy(true);
-    setError(false);
-    setCopied("");
-    request.current?.abort();
-    if (timer.current) clearTimeout(timer.current);
-    const controller = new AbortController();
-    request.current = controller;
-    async function refresh() {
-      try {
-        const qs = searchString(next);
-        const response = await fetch("/api/report-search" + qs, {
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error();
-        const data = (await response.json()) as ReportResults;
-        if (controller.signal.aborted) return;
-        window.history.replaceState(null, "", path + qs + "#directory");
-        setResults(data);
-      } catch {
-        if (!controller.signal.aborted) setError(true);
-      } finally {
-        if (!controller.signal.aborted) setBusy(false);
-      }
-    }
-    timer.current = setTimeout(() => {
-      void refresh();
-    }, delay);
+  function go(event: MouseEvent<HTMLAnchorElement>, next: Filters, target = 1) {
+    if (
+      event.button !== 0 ||
+      event.altKey ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey
+    )
+      return;
+    event.preventDefault();
+    update(next, "navigate", target);
   }
+
   function options(
     key: "source" | "topic" | "period" | "sort",
     label: string,
@@ -197,7 +266,7 @@ export function Directory({ initial }: { initial: ReportResults }) {
     );
   }
   return (
-    <div className={styles.directory}>
+    <div className={styles.directory} data-local-search={local}>
       <form
         action={reset}
         role="search"
@@ -220,7 +289,7 @@ export function Directory({ initial }: { initial: ReportResults }) {
             maxLength={300}
             autoComplete="off"
             onChange={(event) =>
-              update({ ...filters, q: event.target.value }, 220)
+              update({ ...filters, q: event.target.value }, "type")
             }
           />
           <kbd aria-hidden>/</kbd>
@@ -271,7 +340,7 @@ export function Directory({ initial }: { initial: ReportResults }) {
         </div>
         <div className={styles.bar}>
           <div role="status" aria-atomic="true">
-            {busy ? (
+            {searching ? (
               "Searching…"
             ) : error ? (
               "Search interrupted"
@@ -289,7 +358,11 @@ export function Directory({ initial }: { initial: ReportResults }) {
               </>
             )}
           </div>
-          {active && <a href={reset}>Clear all</a>}
+          {active && (
+            <a href={reset} onClick={(event) => go(event, cleared)}>
+              Clear all
+            </a>
+          )}
 
           <button
             type="button"
@@ -348,6 +421,7 @@ export function Directory({ initial }: { initial: ReportResults }) {
                   filters.multiple ||
                   filters.rechecked) && (
                   <a
+                    onClick={(event) => go(event, { ...cleared, q: filters.q })}
                     href={
                       path +
                       "?q=" +
@@ -358,13 +432,19 @@ export function Directory({ initial }: { initial: ReportResults }) {
                     Search without filters
                   </a>
                 )}
-              <a href={reset}>Browse all papers</a>
+              <a href={reset} onClick={(event) => go(event, cleared)}>
+                Browse all papers
+              </a>
             </div>
           )}
           {pages > 1 && (
             <nav aria-label="Report pages" className={styles.pages}>
               {page > 1 && (
-                <a rel="prev" href={href(page - 1)}>
+                <a
+                  rel="prev"
+                  onClick={(event) => go(event, results.filters, page - 1)}
+                  href={href(page - 1)}
+                >
                   <ArrowLeft size={16} aria-hidden /> Previous
                 </a>
               )}
@@ -372,7 +452,11 @@ export function Directory({ initial }: { initial: ReportResults }) {
                 Page {number(page)} of {number(pages)}
               </span>
               {page < pages && (
-                <a rel="next" href={href(page + 1)}>
+                <a
+                  rel="next"
+                  onClick={(event) => go(event, results.filters, page + 1)}
+                  href={href(page + 1)}
+                >
                   Next <ArrowRight size={16} aria-hidden />
                 </a>
               )}
