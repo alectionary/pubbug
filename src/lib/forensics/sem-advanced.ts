@@ -159,10 +159,10 @@ function sameFuzzyNodeName(a: string, b: string): boolean {
   return overlap / Math.min(ta.length, tb.length) >= 0.65;
 }
 
-export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
+export function scanSemPathTableCoherence(text: string, preLines?: string[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const lines = text.split(/\r?\n/);
+  const lines = preLines ?? text.split(/\r?\n/);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
@@ -555,10 +555,10 @@ function stripTrailingParenStat(s: string): string {
   return s.replace(/\s*\([^)]*\)\s*$/, "").trim();
 }
 
-export function scanSemIndirectEffects(text: string): AdvancedFinding[] {
+export function scanSemIndirectEffects(text: string, preLines?: string[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const lines = text.split(/\r?\n/);
+  const lines = preLines ?? text.split(/\r?\n/);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
@@ -850,10 +850,10 @@ function normConstructKey(raw: string): string {
     .trim();
 }
 
-export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
+export function scanSemReliabilityBounds(text: string, preLines?: string[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const lines = text.split(/\r?\n/);
+  const lines = preLines ?? text.split(/\r?\n/);
 
   const checkCrAvePair = (
     label: string,
@@ -1698,11 +1698,12 @@ export function scanSemReliabilityBounds(text: string): AdvancedFinding[] {
 
 const PLS_SOFTWARE_CUE = /\b(?:smartpls|pls[- ]?sem|warppls|adanco|seminr)\b/i;
 
-export function scanPlsSemIdentities(text: string): AdvancedFinding[] {
+export function scanPlsSemIdentities(text: string, preLines?: string[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   if (!PLS_SOFTWARE_CUE.test(text)) return findings;
   const seen = new Set<string>();
-  const lines = text.split(/\r?\n/);
+  const lines = preLines ?? text.split(/\r?\n/);
+  const isWarpPls = /\bwarppls\b/i.test(text);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
@@ -1767,7 +1768,7 @@ export function scanPlsSemIdentities(text: string): AdvancedFinding[] {
         const off = resolveRowOffset(hdr, cells, firstIsMetric, secondIsLabel);
         if (off === null) continue;
 
-        if (r2Col >= 0 && f2Col >= 0 && !/\bwarppls\b/i.test(text)) {
+        if (r2Col >= 0 && f2Col >= 0 && !isWarpPls) {
           const r2 = parseNumInterval(cells[r2Col + off] ?? "");
           const f2 = parseNumInterval(cells[f2Col + off] ?? "");
           if (r2 && f2 && r2.val >= 0 && r2.hi < 0.995) {
@@ -1917,10 +1918,10 @@ export function scanPlsSemIdentities(text: string): AdvancedFinding[] {
   return findings;
 }
 
-export function scanEfaVarianceAlgebra(text: string): AdvancedFinding[] {
+export function scanEfaVarianceAlgebra(text: string, preLines?: string[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const lines = text.split(/\r?\n/);
+  const lines = preLines ?? text.split(/\r?\n/);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
@@ -2050,10 +2051,10 @@ function isSdDescHdr(h: string): boolean {
   );
 }
 
-export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
+export function scanNormalityMomentBounds(text: string, preLines?: string[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const lines = text.split(/\r?\n/);
+  const lines = preLines ?? text.split(/\r?\n/);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
@@ -2531,10 +2532,10 @@ function extractWaveTag(s: string): string | null {
   return m?.[1] ? m[1].replace(/\s+/g, "").toLowerCase() : null;
 }
 
-export function scanCorrMatrixToPathReplay(text: string): AdvancedFinding[] {
+export function scanCorrMatrixToPathReplay(text: string, preLines?: string[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const lines = text.split(/\r?\n/);
+  const lines = preLines ?? text.split(/\r?\n/);
 
   let varNames: string[] = [];
   let R: number[][] = [];
@@ -2717,10 +2718,10 @@ export function scanCorrMatrixToPathReplay(text: string): AdvancedFinding[] {
   return findings;
 }
 
-export function scanCrossTablePartitionMoments(text: string): AdvancedFinding[] {
+export function scanCrossTablePartitionMoments(text: string, preLines?: string[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const lines = text.split(/\r?\n/);
+  const lines = preLines ?? text.split(/\r?\n/);
 
   if (/\bestimated\s+marginal\s+means?\b|\bsurvey[- ]weight/i.test(text)) {
     return findings;
@@ -3000,11 +3001,11 @@ function computeContingencyStats(grid: number[][]): {
   return { pearson, yates, g2, df: (r - 1) * (c - 1), N };
 }
 
-export function scanContingencySubBlockChi2(text: string): AdvancedFinding[] {
+export function scanContingencySubBlockChi2(text: string, preLines?: string[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   if (SURVEY_WEIGHT_CUE.test(text)) return findings;
   const seen = new Set<string>();
-  const lines = text.split(/\r?\n/);
+  const lines = preLines ?? text.split(/\r?\n/);
 
   const countPctRe = /^(\d{1,6})\s*\(\s*\d+(?:\.\d+)?\s*%?\s*\)$/;
   const chiDfRe = /^(\d+(?:\.\d+)?)\s*\(\s*(\d+)\s*\)$/;
@@ -3189,10 +3190,10 @@ function parseClassIndex(label: string): number | null {
   return Number.isInteger(k) && k >= 1 && k <= 15 ? k : null;
 }
 
-export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
+export function scanMixtureEnumerationTables(text: string, preLines?: string[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const lines = text.split(/\r?\n/);
+  const lines = preLines ?? text.split(/\r?\n/);
   const candNs = extractCandidateSampleSizes(text);
 
   for (let i = 0; i < lines.length; i++) {
@@ -3613,7 +3614,7 @@ export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
   return findings;
 }
 
-export function scanHarmanLowerBound(text: string): AdvancedFinding[] {
+export function scanHarmanLowerBound(text: string, preLines?: string[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const harmanRe =
     /harman(?:'s|’s)?\s+(?:single|one)[- ]factor[^.]{0,180}?(\d{1,2}(?:\.\d+)?)\s*%/gi;
@@ -3637,7 +3638,7 @@ export function scanHarmanLowerBound(text: string): AdvancedFinding[] {
   }
   if (claimedPct === null) return findings;
 
-  const lines = text.split(/\r?\n/);
+  const lines = preLines ?? text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
@@ -3753,10 +3754,10 @@ export function scanHarmanLowerBound(text: string): AdvancedFinding[] {
   return findings;
 }
 
-export function scanSemSmallIdentities(text: string): AdvancedFinding[] {
+export function scanSemSmallIdentities(text: string, preLines?: string[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const lines = text.split(/\r?\n/);
+  const lines = preLines ?? text.split(/\r?\n/);
 
   const htmtClaimMatch = text.match(
     /\b(?:all|every)\s+(?:the\s+)?htmt(?:\s+values|\s+ratios)?\s+(?:were|are|remained|fell)\s+(?:below|under|less\s+than|<)\s*(0\.(?:85|90?))\b/i,
@@ -3941,10 +3942,10 @@ export function scanSemSmallIdentities(text: string): AdvancedFinding[] {
   return findings;
 }
 
-export function scanPlsBlindfoldingQ2(text: string): AdvancedFinding[] {
+export function scanPlsBlindfoldingQ2(text: string, preLines?: string[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const lines = text.split(/\r?\n/);
+  const lines = preLines ?? text.split(/\r?\n/);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
@@ -3999,19 +4000,20 @@ export function scanPlsBlindfoldingQ2(text: string): AdvancedFinding[] {
 
 export function scanSemAdvanced(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 20) return [];
+  const lines = text.split(/\r?\n/);
   return [
-    ...scanSemPathTableCoherence(text),
-    ...scanSemIndirectEffects(text),
-    ...scanSemReliabilityBounds(text),
-    ...scanPlsSemIdentities(text),
-    ...scanPlsBlindfoldingQ2(text),
-    ...scanEfaVarianceAlgebra(text),
-    ...scanNormalityMomentBounds(text),
-    ...scanCorrMatrixToPathReplay(text),
-    ...scanCrossTablePartitionMoments(text),
-    ...scanContingencySubBlockChi2(text),
-    ...scanMixtureEnumerationTables(text),
-    ...scanHarmanLowerBound(text),
-    ...scanSemSmallIdentities(text),
+    ...scanSemPathTableCoherence(text, lines),
+    ...scanSemIndirectEffects(text, lines),
+    ...scanSemReliabilityBounds(text, lines),
+    ...scanPlsSemIdentities(text, lines),
+    ...scanPlsBlindfoldingQ2(text, lines),
+    ...scanEfaVarianceAlgebra(text, lines),
+    ...scanNormalityMomentBounds(text, lines),
+    ...scanCorrMatrixToPathReplay(text, lines),
+    ...scanCrossTablePartitionMoments(text, lines),
+    ...scanContingencySubBlockChi2(text, lines),
+    ...scanMixtureEnumerationTables(text, lines),
+    ...scanHarmanLowerBound(text, lines),
+    ...scanSemSmallIdentities(text, lines),
   ];
 }

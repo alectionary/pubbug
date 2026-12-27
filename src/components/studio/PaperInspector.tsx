@@ -62,7 +62,7 @@ function countDossierAttachments(assets: DossierAssets | undefined): number {
     (assets.bibResult ? 1 : 0)
   );
 }
-import { calculationLabels } from "@/lib/studio-evidence";
+import { calculationLabels } from "@/lib/proof-labels";
 import { CalculationChecks, CalculationComparison } from "./CalculationChecks";
 import { moveBetweenTabs } from "./tabNavigation";
 import { Copy, Submit } from "../Submit";

@@ -26,10 +26,23 @@ interface ParsedTable {
   rows: Array<{ lineIdx: number; line: string; cells: string[] }>;
 }
 
+const NORM_CHAR_RE = /[\u00a0\u2009\u202f\u2010-\u2014]/;
+
 function normalizeText(text: string): string {
+  if (!NORM_CHAR_RE.test(text)) return text;
   return text
     .replace(/[\u00a0\u2009\u202f]/g, " ")
     .replace(/(?<=[A-Za-z])[\u2010-\u2014](?=[A-Za-z])/g, "-");
+}
+
+interface SharedIccContext {
+  norm: string;
+  tables?: ParsedTable[];
+}
+
+function getSharedTables(ctx: SharedIccContext): ParsedTable[] {
+  if (!ctx.tables) ctx.tables = extractTabTables(ctx.norm.split(/\r?\n/));
+  return ctx.tables;
 }
 
 function stripTrailingEmpty(cells: string[]): string[] {
@@ -428,14 +441,13 @@ function getEffectiveRowCell(
   return rowCells[colIdx] ?? "";
 }
 
-export function scanIccSingleAverage(text: string): AdvancedFinding[] {
+function scanIccSingleAverageImpl(shared: SharedIccContext): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
+  const norm = shared.norm;
   if (!ICC_DOC_RE.test(norm)) return findings;
 
-  const lines = norm.split(/\r?\n/);
-  const tables = extractTabTables(lines);
+  const tables = getSharedTables(shared);
 
   for (const tbl of tables) {
     const hdrBlob = tbl.headers.join(" ");
@@ -723,14 +735,13 @@ export function scanIccSingleAverage(text: string): AdvancedFinding[] {
   return findings;
 }
 
-export function scanIccConsistencyAgreement(text: string): AdvancedFinding[] {
+function scanIccConsistencyAgreementImpl(shared: SharedIccContext): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
+  const norm = shared.norm;
   if (!ICC_DOC_RE.test(norm)) return findings;
 
-  const lines = norm.split(/\r?\n/);
-  const tables = extractTabTables(lines);
+  const tables = getSharedTables(shared);
 
   for (const tbl of tables) {
     const hdrBlob = tbl.headers.join(" ");
@@ -973,14 +984,14 @@ export function scanIccConsistencyAgreement(text: string): AdvancedFinding[] {
 const NON_ZERO_NULL_ICC_RE =
   /\b(?:true\s+value\s+(?:0?\.[1-9]|1)|test\s+value\s*(?:=|:)?\s*0?\.[1-9]|h\s*0\s*[:=]\s*(?:icc|ρ|rho)\s*(?:=|≤|<=)\s*0?\.[1-9]|r\s*_?\s*0\s*=\s*0?\.[1-9])\b/i;
 
-export function scanIccFReplay(text: string): AdvancedFinding[] {
+function scanIccFReplayImpl(shared: SharedIccContext): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
+  const norm = shared.norm;
   if (!ICC_DOC_RE.test(norm)) return findings;
 
-  const lines = norm.split(/\r?\n/);
-  const tables = extractTabTables(lines);
+  const tables = getSharedTables(shared);
+  const docMentionsAbsoluteAgreement = /\babsolute\s+agreement\b/i.test(norm);
 
   for (const tbl of tables) {
     const hdrBlob = tbl.headers.join(" ");
@@ -996,7 +1007,6 @@ export function scanIccFReplay(text: string): AdvancedFinding[] {
     const hasDfCols = (cols.df1Col !== -1 && cols.df2Col !== -1) || isCombinedFCol;
     if (!hasDfCols) continue;
 
-    const docMentionsAbsoluteAgreement = /\babsolute\s+agreement\b/i.test(norm);
     const isExplicitConsistencyOrOneWay =
       (/\bconsistency\b/i.test(hdrBlob) ||
         /\bicc\s*\(\s*[1c]\s*,/i.test(hdrBlob) ||
@@ -1261,14 +1271,13 @@ function isKappaHeader(h: string): boolean {
   );
 }
 
-export function scanKappaPoPe(text: string): AdvancedFinding[] {
+function scanKappaPoPeImpl(shared: SharedIccContext): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
+  const norm = shared.norm;
   if (!KAPPA_DOC_RE.test(norm)) return findings;
 
-  const lines = norm.split(/\r?\n/);
-  const tables = extractTabTables(lines);
+  const tables = getSharedTables(shared);
 
   const checkKappaTriple = (
     rowLabel: string,
@@ -1591,12 +1600,29 @@ export function scanKappaPoPe(text: string): AdvancedFinding[] {
   return findings;
 }
 
+export function scanIccSingleAverage(text: string): AdvancedFinding[] {
+  return scanIccSingleAverageImpl({ norm: normalizeText(text) });
+}
+
+export function scanIccConsistencyAgreement(text: string): AdvancedFinding[] {
+  return scanIccConsistencyAgreementImpl({ norm: normalizeText(text) });
+}
+
+export function scanIccFReplay(text: string): AdvancedFinding[] {
+  return scanIccFReplayImpl({ norm: normalizeText(text) });
+}
+
+export function scanKappaPoPe(text: string): AdvancedFinding[] {
+  return scanKappaPoPeImpl({ norm: normalizeText(text) });
+}
+
 export function scanPsychometricsWave13Icc(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 20) return [];
+  const shared: SharedIccContext = { norm: normalizeText(text) };
   return [
-    ...scanIccSingleAverage(text),
-    ...scanIccConsistencyAgreement(text),
-    ...scanIccFReplay(text),
-    ...scanKappaPoPe(text),
+    ...scanIccSingleAverageImpl(shared),
+    ...scanIccConsistencyAgreementImpl(shared),
+    ...scanIccFReplayImpl(shared),
+    ...scanKappaPoPeImpl(shared),
   ];
 }

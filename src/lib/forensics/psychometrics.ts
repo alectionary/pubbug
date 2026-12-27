@@ -206,16 +206,23 @@ function extractLocalExpertCount(window: string): number | null {
   return counts.size === 1 ? [...counts][0] ?? null : null;
 }
 
-export function scanCviCvr(text: string): AdvancedFinding[] {
+const NORM_SPACE_RE = /[\u00a0\u2009\u202f]/;
+
+function normalizePsychText(text: string): string {
+  if (!NORM_SPACE_RE.test(text)) return text;
+  return text.replace(/[\u00a0\u2009\u202f]/g, " ");
+}
+
+export function scanCviCvr(text: string, preNorm?: string, preLines?: string[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = text.replace(/[\u00a0\u2009\u202f]/g, " ");
+  const norm = preNorm ?? normalizePsychText(text);
 
   if (!/\b(?:I-?CVI|S-?CVI|CVR|content\s+validity\s+(?:index|ratio))\b/i.test(norm)) {
     return findings;
   }
 
-  const lines = norm.split(/\r?\n/);
+  const lines = preLines ?? norm.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     if (!line.includes("\t")) continue;
@@ -623,10 +630,10 @@ function classifyInvHeader(raw: string): InvColKind | null {
   return null;
 }
 
-export function scanInvarianceLadder(text: string): AdvancedFinding[] {
+export function scanInvarianceLadder(text: string, preNorm?: string, preLines?: string[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = text.replace(/[\u00a0\u2009\u202f]/g, " ");
+  const norm = preNorm ?? normalizePsychText(text);
   if (
     !/\bconfigural\b/i.test(norm) ||
     !/\b(?:metric|weak|scalar|strong|strict)\b/i.test(norm)
@@ -634,7 +641,9 @@ export function scanInvarianceLadder(text: string): AdvancedFinding[] {
     return findings;
   }
 
-  const lines = norm.split(/\r?\n/);
+  const lines = preLines ?? norm.split(/\r?\n/);
+  const isRobust = INVARIANCE_ROBUST_CUE.test(norm);
+  const isCategoricalDelta = CATEGORICAL_DELTA_CUE.test(norm);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
@@ -655,9 +664,6 @@ export function scanInvarianceLadder(text: string): AdvancedFinding[] {
       !firstIsMetric &&
       classifyInvHeader(hdr[1] ?? "") === null &&
       hdr.length >= 3;
-
-    const isRobust = INVARIANCE_ROBUST_CUE.test(norm);
-    const isCategoricalDelta = CATEGORICAL_DELTA_CUE.test(norm);
 
     const blocks: InvRow[][] = [];
     let curBlock: InvRow[] = [];
@@ -966,15 +972,16 @@ export function scanInvarianceLadder(text: string): AdvancedFinding[] {
 const CTT_MEASUREMENT_ERROR_CUE =
   /\b(?:standard\s+error\s+of\s+measurement|minimal\s+detectable\s+change|smallest\s+detectable\s+change|mdc\s*9[05]?|sdc\s*9[05]?|intraclass\s+correlation|test[- ]retest)\b/i;
 
-export function scanCttErrorIdentities(text: string): AdvancedFinding[] {
+export function scanCttErrorIdentities(text: string, preNorm?: string, preLines?: string[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = text.replace(/[\u00a0\u2009\u202f]/g, " ");
+  const norm = preNorm ?? normalizePsychText(text);
 
   const hasCttContext = CTT_MEASUREMENT_ERROR_CUE.test(norm);
+  const docIsExplicit95 = /1\.96\s*[×x*]\s*(?:√\s*2|sqrt\s*\(\s*2\s*\)|1\.414)/i.test(norm);
 
   if (hasCttContext) {
-    const lines = norm.split(/\r?\n/);
+    const lines = preLines ?? norm.split(/\r?\n/);
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] ?? "";
       if (!line.includes("\t")) continue;
@@ -1005,7 +1012,7 @@ export function scanCttErrorIdentities(text: string): AdvancedFinding[] {
       if (mdcCol === -1 && relCols.length === 0) continue;
 
       const mdcHdr = mdcCol >= 0 ? hdr[mdcCol] ?? "" : "";
-      const isExplicit95 = /95/.test(mdcHdr) || /1\.96\s*[×x*]\s*(?:√\s*2|sqrt\s*\(\s*2\s*\)|1\.414)/i.test(norm);
+      const isExplicit95 = /95/.test(mdcHdr) || docIsExplicit95;
       const isExplicit90 = /90/.test(mdcHdr) && !/95/.test(mdcHdr);
 
       for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
@@ -1204,9 +1211,11 @@ export function scanCttErrorIdentities(text: string): AdvancedFinding[] {
 
 export function scanPsychometrics(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 20) return [];
+  const norm = normalizePsychText(text);
+  const lines = norm.includes("\t") ? norm.split(/\r?\n/) : [];
   return [
-    ...scanCviCvr(text),
-    ...scanInvarianceLadder(text),
-    ...scanCttErrorIdentities(text),
+    ...scanCviCvr(text, norm, lines),
+    ...scanInvarianceLadder(text, norm, lines),
+    ...scanCttErrorIdentities(text, norm, lines),
   ];
 }

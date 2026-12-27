@@ -25,7 +25,7 @@ import {
   resolveCliCompatibility,
   type ModelManifest,
 } from "@/lib/model-manifest";
-import { PROVIDER_NAMES, type CliProvider, type Provider } from "@/lib/studio";
+import { PROVIDER_NAMES, type CliProvider, type Provider } from "@/lib/studio-constants";
 import { Copy } from "../Submit";
 import styles from "./ConnectPanel.module.css";
 

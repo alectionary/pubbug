@@ -57,7 +57,7 @@ import { MarkOpened } from "@/components/Discovery";
 import { FindingView, Feedback } from "@/components/Findings";
 import { Review } from "@/components/Review";
 import { ShareNote } from "@/components/ShareNote";
-import { PrivateNotes } from "@/components/studio/CommunityCheck";
+import { PrivateNotes } from "@/components/studio/PrivateNotes";
 import { Copy } from "@/components/CopyButton";
 import { WatchButton } from "@/components/WatchButton";
 import { studioLink } from "@/lib/assignment";

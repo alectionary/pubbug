@@ -1,5 +1,6 @@
-import contexts from "../../data/row-context.json";
-import release from "../../data/row-prominence.json";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { readFallbackDataText } from "./data-file";
 import { priority, type ReviewPriority } from "./domain/review-priority";
 import { rowProminence, type RowModel } from "./domain/row-model";
 import type { Observation, ObservedPaper } from "./paper-observations";
@@ -12,8 +13,37 @@ type EvidenceRow = {
   cols: number[];
 };
 
-const model = release as { method: string; fitted?: RowModel & { high: number } };
-const bySource = contexts as unknown as Record<string, Record<string, [number[], number, string[], string, string[]]>>;
+type RowContextMap = Record<string, Record<string, [number[], number, string[], string, string[]]>>;
+type RowRelease = { method: string; fitted?: RowModel & { high: number } };
+
+let modelCache: RowRelease | undefined;
+let bySourceCache: RowContextMap | undefined;
+
+function getModel(): RowRelease {
+  if (!modelCache) {
+    let raw: string;
+    try {
+      raw = readFileSync(join(process.cwd(), "data", "row-prominence.json"), "utf8");
+    } catch (error) {
+      raw = readFallbackDataText("row-prominence.json", error);
+    }
+    modelCache = JSON.parse(raw) as RowRelease;
+  }
+  return modelCache;
+}
+
+function getBySource(): RowContextMap {
+  if (!bySourceCache) {
+    let raw: string;
+    try {
+      raw = readFileSync(join(process.cwd(), "data", "row-context.json"), "utf8");
+    } catch (error) {
+      raw = readFallbackDataText("row-context.json", error);
+    }
+    bySourceCache = JSON.parse(raw) as RowContextMap;
+  }
+  return bySourceCache;
+}
 
 function evidence(row: EvidenceRow) {
   const [a, b, c] = row.nums.map(Number) as [number, number, number];
@@ -51,7 +81,8 @@ function evidence(row: EvidenceRow) {
 
 export function assessRow(hash: string, row: EvidenceRow): ReviewPriority {
   const key = [row.anchor, row.row, row.rule, row.cols.join(",")].join(":");
-  const entry = bySource[hash]?.[key];
+  const entry = getBySource()[hash]?.[key];
+  const model = getModel();
   const matched = entry && row.nums.every((value, i) => value === entry[2][i]);
   const prominence = matched && model.fitted ? rowProminence(model.fitted, entry[0]) : null;
   const prominent = prominence !== null && model.fitted && prominence >= model.fitted.high;

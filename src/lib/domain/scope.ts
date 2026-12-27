@@ -1,11 +1,31 @@
-import contexts from "../../../data/claim-context.json";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type contextsData from "../../../data/claim-context.json";
+import { readFallbackDataText } from "../data-file";
 import { specialists } from "./specialist";
+
+type ContextsMap = typeof contextsData;
+let contextsCache: ContextsMap | undefined;
+
+function getContexts(): ContextsMap {
+  if (!contextsCache) {
+    let raw: string;
+    try {
+      raw = readFileSync(join(process.cwd(), "data", "claim-context.json"), "utf8");
+    } catch (error) {
+      raw = readFallbackDataText("claim-context.json", error);
+    }
+    contextsCache = JSON.parse(raw) as ContextsMap;
+  }
+  return contextsCache;
+}
 import type { UnifiedCase } from "../ledger";
 import { caseReading } from "./case-reading";
 import { articleBody } from "./article-body";
 export function scopeOfFinding(c: UnifiedCase) {
   const reading = caseReading(c);
   const inactive = ["withdrawn", "overturned"].includes(c.baseStatus);
+  const contexts = getContexts();
   const candidate = contexts[c.caseId as keyof typeof contexts];
   const context = c.origin === "bunsen" && !inactive && !c.impactWithdrawn &&
     ![c.baseStatus, c.sourceStatus].includes("retracted") && candidate?.revision &&

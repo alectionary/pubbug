@@ -1,4 +1,6 @@
-import workbooks from "../../data/workbook-observations.json";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { readFallbackDataText } from "./data-file";
 import { replays } from "./domain/blacklight";
 
 const source = "https://pmc-oa-opendata.s3.amazonaws.com/";
@@ -200,25 +202,43 @@ export const rechecks = [
   },
 ];
 
-const workbookReplays = new Map(
-  workbooks.flatMap((p) => {
-    const note = p.notes.find((n) => "reports" in n && n.reports?.length);
-    return note
-      ? [
-          [
-            p.doi.toLowerCase(),
-            {
-              title: note.text,
-              url:
-                "https://pubbug.org/paper/" +
-                encodeURIComponent(p.doi) +
-                "#observations",
-            },
-          ] as const,
-        ]
-      : [];
-  }),
-);
+type WorkbookObservation = {
+  doi: string;
+  notes: { text: string; reports?: unknown[] }[];
+};
+
+let workbookReplaysCache: Map<string, { title: string; url: string }> | undefined;
+
+function getWorkbookReplays() {
+  if (workbookReplaysCache) return workbookReplaysCache;
+  let raw: string;
+  try {
+    raw = readFileSync(join(process.cwd(), "data", "workbook-observations.json"), "utf8");
+  } catch (error) {
+    raw = readFallbackDataText("workbook-observations.json", error);
+  }
+  const workbooks = JSON.parse(raw) as WorkbookObservation[];
+  workbookReplaysCache = new Map(
+    workbooks.flatMap((p) => {
+      const note = p.notes.find((n) => "reports" in n && n.reports?.length);
+      return note
+        ? [
+            [
+              p.doi.toLowerCase(),
+              {
+                title: note.text,
+                url:
+                  "https://pubbug.org/paper/" +
+                  encodeURIComponent(p.doi) +
+                  "#observations",
+              },
+            ] as const,
+          ]
+        : [];
+    }),
+  );
+  return workbookReplaysCache;
+}
 
 export function replayFor(doi: string) {
   const item = rechecks.find((r) => r.doi === doi);
@@ -233,5 +253,5 @@ export function replayFor(doi: string) {
         title: old.result,
         url: "https://pubbug.org/investigations/blacklight#" + old.id,
       }
-    : (workbookReplays.get(doi) ?? null);
+    : (getWorkbookReplays().get(doi) ?? null);
 }

@@ -4,6 +4,7 @@ import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 
 const srcDir = path.resolve(import.meta.dirname, "..", "src");
+process.env.PUBBUG_DATA_DIR ??= path.resolve(import.meta.dirname, "..", "data");
 const require = createRequire(import.meta.url);
 const originalResolve = Module._resolveFilename;
 

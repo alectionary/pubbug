@@ -6,31 +6,43 @@ import { community } from "./store";
 import { unifiedCases } from "./ledger";
 import { lookup } from "./mirror";
 import { literatureFor } from "./domain/literature";
-import { WORK_GRAPH, workContextForDoi } from "./domain/work-graph";
+import { getWorkGraph, workContextForDoi } from "./domain/work-graph";
 import { crossref, doiKey, resolveWork, citingPage, fallbackPage, reconcile } from "./domain/map-sources";
 import { compareRows, readIndex, type Citing } from "./map-index";
 
-const researcherDois = new Map<string, string[]>();
-const awardDois = new Map<string, string[]>();
-for (const workNode of Object.values(WORK_GRAPH.works)) {
-  for (const authorship of workNode.authorships) {
-    const list = researcherDois.get(authorship.researcherId);
-    if (list) {
-      if (list[list.length - 1] !== workNode.doi) list.push(workNode.doi);
-    } else {
-      researcherDois.set(authorship.researcherId, [workNode.doi]);
+type GraphIndexes = {
+  researcherDois: Map<string, string[]>;
+  awardDois: Map<string, string[]>;
+};
+
+let graphIndexesCache: GraphIndexes | undefined;
+
+function getGraphIndexes(): GraphIndexes {
+  if (graphIndexesCache) return graphIndexesCache;
+  const researcherDois = new Map<string, string[]>();
+  const awardDois = new Map<string, string[]>();
+  for (const workNode of Object.values(getWorkGraph().works)) {
+    for (const authorship of workNode.authorships) {
+      const list = researcherDois.get(authorship.researcherId);
+      if (list) {
+        if (list[list.length - 1] !== workNode.doi) list.push(workNode.doi);
+      } else {
+        researcherDois.set(authorship.researcherId, [workNode.doi]);
+      }
+    }
+    for (const award of workNode.awards) {
+      if (!award.awardId) continue;
+      const key = `${award.funderId}\0${award.awardId}`;
+      const list = awardDois.get(key);
+      if (list) {
+        if (list[list.length - 1] !== workNode.doi) list.push(workNode.doi);
+      } else {
+        awardDois.set(key, [workNode.doi]);
+      }
     }
   }
-  for (const award of workNode.awards) {
-    if (!award.awardId) continue;
-    const key = `${award.funderId}\0${award.awardId}`;
-    const list = awardDois.get(key);
-    if (list) {
-      if (list[list.length - 1] !== workNode.doi) list.push(workNode.doi);
-    } else {
-      awardDois.set(key, [workNode.doi]);
-    }
-  }
+  graphIndexesCache = { researcherDois, awardDois };
+  return graphIndexesCache;
 }
 
 export const sampleDoi="10.1371/journal.pone.0201264";
@@ -68,7 +80,8 @@ export async function publicationMap(args:Record<string,unknown>) {
   }:null;
   const cases=unifiedCases(data).filter(c=>c.doi.toLowerCase()===doi);
   const local=readIndex(doi,page,query,year,filter);
-  const graph=workContextForDoi(doi);
+  const workGraph = getWorkGraph();
+  const graph=workContextForDoi(doi, workGraph);
   const [registry,copy,scans,external]=await Promise.all([
     known?initial:crossref(doi),lookup(doi).catch(()=>null),
     Promise.all(cases.map(c=>literatureFor(c).catch(()=>null))),
@@ -89,6 +102,7 @@ export async function publicationMap(args:Record<string,unknown>) {
   }));
   const connections: Array<{ doi: string; authors: string[]; grants: string[] }> = [];
   if (graph) {
+    const { researcherDois, awardDois } = getGraphIndexes();
     const byOther = new Map<string, { doi: string; authors: string[]; grants: string[] }>();
     const getBucket = (otherDoi: string) => {
       let bucket = byOther.get(otherDoi);
@@ -120,7 +134,7 @@ export async function publicationMap(args:Record<string,unknown>) {
   const metadata=registry?{...registry}:null;
   if(metadata) delete metadata.reference;
   return {schema:"pubbug.map.v1",doi,catalog,baseline,dependencies,citations,trace,title:registry?.title?.[0] || work?.title || copy?.title || cases[0]?.paperTitle || baseline?.paper?.title || doi,
-    graph,graphDate:WORK_GRAPH.generatedAt,work,crossref:registry?metadata:null,copy:copy?{version:copy.version,url:copy.url,api:copy.api,sourceSha256:copy.sourceSha256,tables:copy.tables.map(t=>({id:t.id,label:t.label,rows:t.rows.length}))}:null,
+    graph,graphDate:workGraph.generatedAt,work,crossref:registry?metadata:null,copy:copy?{version:copy.version,url:copy.url,api:copy.api,sourceSha256:copy.sourceSha256,tables:copy.tables.map(t=>({id:t.id,label:t.label,rows:t.rows.length}))}:null,
     versions:local.versions.map(v=>({version:v.version,checked:v.checked,digest:v.digest,count:v.count})),version:version?.version,
     accessions:version?.accessions,shared:local.shared.filter(s=>version?.accessions.includes(s.code)),connections,
     rowMatches:compareRows(version?.rows || [],local.candidates),comparedWorks:local.candidates.length,refs,results,incoming,page,filters:indexed?{query,year,filter}:null,communityAvailable:!!data,

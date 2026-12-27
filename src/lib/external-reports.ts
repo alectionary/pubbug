@@ -1,4 +1,5 @@
-import { closeSync, openSync, readFileSync, readSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import { readFallbackDataText, readHeadFromDataFile } from "./data-file";
 import { doiToPaperSlug } from "./domain/paper-id";
 import { normalizeIdentifier } from "./proof";
 import { replayFor } from "./rechecks";
@@ -78,50 +79,75 @@ let indexCache: ReportIndex | undefined;
 let totalsCache: ScanTotals | undefined;
 
 export function getAuditLinks(): AuditLinksData {
-  auditLinksCache ??= JSON.parse(
-    readFileSync("data/audit-links.json", "utf8"),
-  ) as AuditLinksData;
+  if (!auditLinksCache) {
+    let raw: string;
+    try {
+      raw = readFileSync("data/audit-links.json", "utf8");
+    } catch (error) {
+      raw = readFallbackDataText("audit-links.json", error);
+    }
+    auditLinksCache = JSON.parse(raw) as AuditLinksData;
+  }
   return auditLinksCache;
 }
 
 export function getExternalReportsData(): CohortData {
-  cohortCache ??= JSON.parse(
-    readFileSync("data/external-reports.json", "utf8"),
-  ) as CohortData;
+  if (!cohortCache) {
+    let raw: string;
+    try {
+      raw = readFileSync("data/external-reports.json", "utf8");
+    } catch (error) {
+      raw = readFallbackDataText("external-reports.json", error);
+    }
+    cohortCache = JSON.parse(raw) as CohortData;
+  }
   return cohortCache;
 }
 
 export function getCoverage(): CoverageData {
-  coverageCache ??= JSON.parse(
-    readFileSync("data/external-coverage.json", "utf8"),
-  ) as CoverageData;
+  if (!coverageCache) {
+    let raw: string;
+    try {
+      raw = readFileSync("data/external-coverage.json", "utf8");
+    } catch (error) {
+      raw = readFallbackDataText("external-coverage.json", error);
+    }
+    coverageCache = JSON.parse(raw) as CoverageData;
+  }
   return coverageCache;
 }
 
 function getAliases(): Record<string, string> {
-  aliasesCache ??= JSON.parse(
-    readFileSync("data/audit-aliases.json", "utf8"),
-  ) as Record<string, string>;
+  if (!aliasesCache) {
+    let raw: string;
+    try {
+      raw = readFileSync("data/audit-aliases.json", "utf8");
+    } catch (error) {
+      raw = readFallbackDataText("audit-aliases.json", error);
+    }
+    aliasesCache = JSON.parse(raw) as Record<string, string>;
+  }
   return aliasesCache;
 }
 
 export function getReportCitations(): Record<string, Citation> {
-  citationsCache ??= JSON.parse(
-    readFileSync("data/report-citations.json", "utf8"),
-  ) as Record<string, Citation>;
+  if (!citationsCache) {
+    let raw: string;
+    try {
+      raw = readFileSync("data/report-citations.json", "utf8");
+    } catch (error) {
+      raw = readFallbackDataText("report-citations.json", error);
+    }
+    citationsCache = JSON.parse(raw) as Record<string, Citation>;
+  }
   return citationsCache;
 }
 
 function readReleaseHeader(): string {
-  let fd: number | undefined;
-  try {
-    fd = openSync("data/audit-links.json", "r");
-    const buf = Buffer.alloc(256);
-    const bytes = readSync(fd, buf, 0, buf.length, 0);
-    const match = /"release"\s*:\s*"([^"]+)"/.exec(buf.toString("utf8", 0, bytes));
+  const head = readHeadFromDataFile("data/audit-links.json", "audit-links.json", 256);
+  if (head) {
+    const match = /"release"\s*:\s*"([^"]+)"/.exec(head);
     if (match?.[1]) return match[1];
-  } finally {
-    if (fd !== undefined) closeSync(fd);
   }
   return getAuditLinks().release;
 }

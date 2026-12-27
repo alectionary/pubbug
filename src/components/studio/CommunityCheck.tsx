@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { studioLink, type Assignment } from "@/lib/assignment";
-import { PROVIDER_NAMES, type Review } from "@/lib/studio";
+import type { Review } from "@/lib/studio";
 import { Invite } from "../Invite";
+import { PrivateNotes, STUDIO_RETURN_STORAGE_KEY } from "./PrivateNotes";
 
-type Note = Pick<Review, "imported" | "provider" | "mode" | "summary" | "evidence" | "limitations">;
-const storageKey = "pubbug-studio-return:";
+export { PrivateNotes };
 
 export function CommunityCheck({ task, reviews, pair, pairLabel, focus, resume }: {
   task: Assignment;
@@ -21,7 +21,7 @@ export function CommunityCheck({ task, reviews, pair, pairLabel, focus, resume }
     try {
       const notes = reviews?.map(({ imported, provider, mode, summary, evidence, limitations }) =>
         ({ imported, provider, mode, summary, evidence, limitations }));
-      sessionStorage.setItem(storageKey + task.key, JSON.stringify(notes));
+      sessionStorage.setItem(STUDIO_RETURN_STORAGE_KEY + task.key, JSON.stringify(notes));
       location.assign(target + "#studio-notes");
     } catch {
       setError(true);
@@ -46,38 +46,6 @@ export function CommunityCheck({ task, reviews, pair, pairLabel, focus, resume }
         <a href="/checks">Pick another check</a>
       </div>
       {error && <p role="alert">This tab could not save notes. Copy your evidence before opening the check.</p>}
-    </aside>
-  );
-}
-
-export function PrivateNotes({ taskKey }: { taskKey: string }) {
-  const [notes, setNotes] = useState<Note[]>([]);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      try {
-        const saved = sessionStorage.getItem(storageKey + taskKey);
-        if (saved) setNotes(JSON.parse(saved));
-      } catch {}
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [taskKey]);
-  if (!notes.length) return null;
-  return (
-    <aside className="check-call studio-check">
-      <strong>Private Studio notes · {notes.length}</strong>
-      <p>Compare these notes against the source, write your own conclusion below, and list any agents used. Notes stay in this tab.</p>
-      <div className="check-notes">
-        {notes.map((n) => <article key={`${n.provider}|${n.mode}|${n.summary}|${n.evidence}|${n.limitations}`}>
-          <small>{n.imported ? "Imported result" : PROVIDER_NAMES[n.provider]} · {n.mode}</small>
-          <p><strong>{n.summary}</strong></p>
-          <p>{n.evidence || "No evidence supplied."}</p>
-          <p><b>Limits</b> · {n.limitations || "None stated"}</p>
-        </article>)}
-      </div>
-      <button className="run" onClick={() => {
-        sessionStorage.removeItem(storageKey + taskKey);
-        setNotes([]);
-      }}>Clear notes from this form</button>
     </aside>
   );
 }

@@ -1,4 +1,6 @@
-import rawGraph from "../../../data/work-graph.json";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { readFallbackDataText } from "../data-file";
 import { normalizeIdentifier } from "../proof";
 
 export type AuthorshipEdge = {
@@ -140,7 +142,37 @@ export type WorkContext = {
   countries: string[];
 };
 
-export const WORK_GRAPH = rawGraph as unknown as WorkGraph;
+let workGraphCache: WorkGraph | undefined;
+
+export function getWorkGraph(): WorkGraph {
+  if (!workGraphCache) {
+    let raw: string;
+    try {
+      raw = readFileSync(join(process.cwd(), "data", "work-graph.json"), "utf8");
+    } catch (error) {
+      raw = readFallbackDataText("work-graph.json", error);
+    }
+    workGraphCache = JSON.parse(raw) as WorkGraph;
+  }
+  return workGraphCache;
+}
+
+export const WORK_GRAPH: WorkGraph = new Proxy({} as WorkGraph, {
+  get(_target, prop) {
+    const graph = getWorkGraph();
+    const val: unknown = Reflect.get(graph, prop, graph);
+    return typeof val === "function" ? val.bind(graph) : val;
+  },
+  has(_target, prop) {
+    return Reflect.has(getWorkGraph(), prop);
+  },
+  ownKeys() {
+    return Reflect.ownKeys(getWorkGraph());
+  },
+  getOwnPropertyDescriptor(_target, prop) {
+    return Reflect.getOwnPropertyDescriptor(getWorkGraph(), prop);
+  },
+});
 
 export function cleanGraphDoi(raw: string | null | undefined): string {
   if (!raw) return "";
@@ -149,7 +181,7 @@ export function cleanGraphDoi(raw: string | null | undefined): string {
 
 export function workNodeForDoi(
   doi: string | null | undefined,
-  graph: WorkGraph = WORK_GRAPH,
+  graph: WorkGraph = getWorkGraph(),
 ): WorkNode | null {
   const key = cleanGraphDoi(doi);
   if (!key) return null;
@@ -158,7 +190,7 @@ export function workNodeForDoi(
 
 export function workContextForDoi(
   doi: string | null | undefined,
-  graph: WorkGraph = WORK_GRAPH,
+  graph: WorkGraph = getWorkGraph(),
 ): WorkContext | null {
   const work = workNodeForDoi(doi, graph);
   if (!work) return null;
