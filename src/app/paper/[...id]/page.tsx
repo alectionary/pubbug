@@ -1,3 +1,5 @@
+import { ExternalReports } from "@/components/ExternalReports";
+import { externalReports } from "@/lib/external-reports";
 import { priorities } from "@/lib/domain/review-priority";
 import { notePriority } from "@/lib/flag-impact";
 import {
@@ -140,7 +142,7 @@ function decodePaperIdentifier(segments: string[]) {
       return matchedWork?.doi || matched.doi;
     }
   }
-  return normalizeIdentifier(joined);
+  return externalReports(joined)?.doi || normalizeIdentifier(joined);
 }
 
 function isPlausibleIdentifier(id: string) {
@@ -175,7 +177,8 @@ function resolveCanonicalDoi(
   if (casesForPaper[0]?.doi) return casesForPaper[0].doi;
   if (saved?.doi) return saved.doi;
   if (meta?.doi) return meta.doi;
-  return identifier;
+  const externalDoi = externalReports(identifier)?.doi;
+  return externalDoi && !externalDoi.includes("<") && !inputNorm.startsWith("10.") ? externalDoi : identifier;
 }
 
 function safeProofCallout(c: UnifiedCase): string | null {
@@ -370,6 +373,7 @@ const resolvePaperContext = cache(async (identifier: string) => {
     pmid: pmid ?? null,
     pmcid: pmcid ?? null,
   });
+  const reports = externalReports(canonicalDoi);
   const title =
     observed?.title ||
     meta?.title ||
@@ -378,6 +382,7 @@ const resolvePaperContext = cache(async (identifier: string) => {
     paperComments[0]?.comment.meta?.paperTitle ||
     scanRecord?.title ||
     saved?.title ||
+    reports?.title ||
     canonicalDoi;
   const journal =
     observed?.journal ||
@@ -1109,6 +1114,7 @@ export default async function Page({ params, searchParams }: Props) {
         </div>
       </div>
       <nav className={styles.tabs} aria-label="On this paper">
+        {externalReports(canonicalDoi) && <a href="#external-reports">External reports</a>}
         {scanRecord && !meta?.isRetracted && (
           <a href="#scans">Automated scans ({scanRecord.passedSuitesCount})</a>
         )}
@@ -1234,6 +1240,7 @@ export default async function Page({ params, searchParams }: Props) {
             </div>
           )}
 
+          <ExternalReports id={canonicalDoi} />
           {blacklight
             .filter(
               (r) =>
@@ -1257,7 +1264,7 @@ export default async function Page({ params, searchParams }: Props) {
               {casesForPaper.length === 0 && (
                 <p>
                   {data
-                    ? "We haven’t published a finding on this paper yet."
+                    ? externalReports(canonicalDoi)?.recheck ? "The recheck appears above. No separate case has been published." : "We haven’t published a finding on this paper yet."
                     : "No saved cases."}{" "}
                   <a href={"/validate?q=" + query}>Check a result</a> ·{" "}
                   <a href={"/studio?q=" + query}>Investigate with AI</a>

@@ -1,3 +1,4 @@
+import { externalBrief, externalReports } from "@/lib/external-reports";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import {
@@ -111,6 +112,7 @@ export async function handlePaperRecordRequest(
     pmcid: record?.work.pmcid ?? null,
   });
 
+  const external = externalReports(record?.work.doi || scanRecord?.doi || raw);
   if (!record) {
     if (scanRecord) {
       const scanSummary = {
@@ -147,7 +149,7 @@ export async function handlePaperRecordRequest(
           ),
           "Scope: Automated scans found no issues in the tested open artifacts; passing does not verify every claim or raw dataset.",
         ];
-        return new Response(lines.join("\n") + "\n", {
+        return new Response(lines.join("\n") + "\n" + externalBrief(external), {
           headers: {
             ...PAPER_RECORD_CORS_HEADERS,
             "Content-Type": "text/plain; charset=utf-8",
@@ -172,6 +174,7 @@ export async function handlePaperRecordRequest(
           epistemic_standing: "no_claims_reviewed",
           cases: [],
           automated_scans: scanSummary,
+          external_reports: external,
           scope_note: NO_LINKED_NOTICE_SCOPE_NOTE,
         },
         {
@@ -181,6 +184,18 @@ export async function handlePaperRecordRequest(
           },
         },
       );
+    }
+    if (external) {
+      const { doi, pmid, pmcid, title } = external;
+      const headers = { ...PAPER_RECORD_CORS_HEADERS, "Cache-Control": "public, max-age=60, s-maxage=60" };
+      return format === "txt"
+        ? new Response("PUBBUG PAPER BRIEF: " + (title || raw) + "\n" + externalBrief(external), {headers})
+        : NextResponse.json({
+          schema: "pubbug.paper.record.v1", record: true, query: raw,
+          work: { doi, pmid: pmid || null, pmcid: pmcid || null, title: title || raw },
+          epistemic_standing: "no_claims_reviewed", cases: [], external_reports: external,
+          scope_note: NO_LINKED_NOTICE_SCOPE_NOTE,
+        }, { headers });
     }
     const body = {
       schema: "pubbug.paper.record.v1",
@@ -243,7 +258,7 @@ export async function handlePaperRecordRequest(
     : null;
 
   if (format === "txt") {
-    let brief = renderPaperAgentBrief(record);
+    let brief = renderPaperAgentBrief(record) + externalBrief(external);
     if (scanRecord) {
       brief +=
         "\nAUTOMATED SCANS PASSED:\n" +
@@ -265,7 +280,7 @@ export async function handlePaperRecordRequest(
   }
 
   return NextResponse.json(
-    automatedScans ? { ...record, automated_scans: automatedScans } : record,
+    { ...record, external_reports: external, ...(automatedScans ? { automated_scans: automatedScans } : {}) },
     {
       headers: {
         ...PAPER_RECORD_CORS_HEADERS,

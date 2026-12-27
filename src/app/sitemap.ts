@@ -54,6 +54,7 @@ const staticRoutes: readonly {
     changeFrequency: "weekly",
     priority: 0.85,
   },
+  { path: "/investigations/rechecks", changeFrequency: "weekly", priority: 0.8 },
   { path: "/investigations", changeFrequency: "daily", priority: 0.9 },
   {
     path: "/investigations/blacklight",

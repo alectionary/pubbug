@@ -1,3 +1,4 @@
+import { externalReports } from "@/lib/external-reports";
 import { statConsequence, scanReading } from "@/lib/domain/scan-reading";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -74,6 +75,7 @@ export async function POST(request: NextRequest) {
       .map(({ slug, question }) => ({ slug, question }));
     return NextResponse.json({
       ...report, questions,
+      externalReports: externalReports(report.paper.doi),
       libraryCopy: await auditLibraryCopy(report.paper),
       interpretation: "Severity is a legacy detector priority. Scientific impact requires a separate assessment.",
       statChecks: report.statChecks.map(row=>Object.assign({},row,{confidence:"Recomputed from printed statistics", consequence:statConsequence(row)})),

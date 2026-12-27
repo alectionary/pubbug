@@ -1,3 +1,4 @@
+import { externalReports } from "@/lib/external-reports";
 import { createHash } from "node:crypto";
 import { subscription } from "@/lib/domain/investigations";
 import { fetchOpenAlexBatch } from "@/lib/batch";
@@ -174,6 +175,7 @@ async function resolveBatch(
 
     return {
       query: raw,
+      externalReports: externalReports(canonicalDoi),
       doi: canonicalDoi,
       title,
       journal,
