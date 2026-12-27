@@ -1,5 +1,17 @@
 #!/bin/bash
 set -euo pipefail
+if [[ ${2:-} == --from-origin ]]; then
+  [[ $1 =~ ^[0-9a-f]{40}$ ]]
+  source_dir=$(mktemp -d "$PWD/release-source.XXXXXXXX")
+  trap 'rm -rf "$source_dir"' EXIT
+  git init -q "$source_dir"
+  GIT_TERMINAL_PROMPT=0 git -C "$source_dir" fetch -q --depth=1 https://github.com/dnncha/pubbug.git "$1"
+  git -C "$source_dir" checkout -q --detach FETCH_HEAD
+  [[ $(git -C "$source_dir" rev-parse HEAD) == "$1" ]]
+  cd "$source_dir"
+  bash scripts/build-atlas.sh "$1"
+  exit 0
+fi
 rm -f release.received
 export NEXT_TELEMETRY_DISABLED=1 PUBBUG_SHA=${1:?}
 {
