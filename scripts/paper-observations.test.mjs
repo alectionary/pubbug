@@ -45,7 +45,7 @@ test("reviewed observations resolve by title and paper identifiers", () => {
             }
           }
         } else {
-          assert.ok(rows.length > 1 && rows.every(row=>row.length===3 && row.every(Boolean)));
+          assert.ok(rows.length > 1 && rows.every(cells => cells.length === 3 && cells.every(Boolean)));
           const [, estimate, interval] = rows[1];
           if (rows[0][2] === "95% interval") {
             const [low, high] = interval.split("–").map(Number);

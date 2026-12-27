@@ -42,12 +42,12 @@ export default function Page() {
     <header>
       <div className={styles.kicker}>PubBug · 27 December 2026</div>
       <h1>Image audits</h1>
-      <p>Look for the same tiny details under different labels. Open a comparison to slide between the images and check the original figure.</p>
+      <p>Can you spot the same cells under different labels? Slide between two images, then check the original figure.</p>
       <a href="#numbers">Jump to eight table checks ↓</a>
     </header>
     <section>
-      <h2>Six papers under the microscope</h2>
-      <p>These are selected examples from Bunsen’s scan. Each pair comes from one paper. The previews show grayscale crops aligned for comparison. Solid gray covers areas outside the overlap.</p>
+      <h2>Six papers with overlapping images</h2>
+      <p>Each pair comes from a single paper. We aligned the two crops and converted them to grayscale. Solid gray marks the area outside the comparison.</p>
       <div className={styles.grid}>{cards(true)}</div>
     </section>
     <aside className={styles.method}>
@@ -58,7 +58,7 @@ export default function Page() {
     </aside>
     <section id="numbers">
       <h2>Eight table checks</h2>
-      <p>Compare the numbers printed in each paper with the calculation or the other passage that calls them into question. The original analysis may resolve a difference.</p>
+      <p>Start with the infant study. The percentage in Table 1 works if you use the number of infants before the last two exclusions.</p>
       <div className={styles.grid}>{cards(false)}</div>
       <a href="/observations">Browse all paper observations →</a>
     </section>
