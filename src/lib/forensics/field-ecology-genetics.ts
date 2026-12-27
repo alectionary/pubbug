@@ -3341,13 +3341,10 @@ function formatUnitDisplay(unit: string, power: 2 | 3): string {
 }
 
 function extractPmSd(rawCell: string): number | null {
-  const m = rawCell
-    .trim()
-    .replace(/[−–—]/g, "-")
-    .match(/(?:±|\+\/-|\+\s*-|\(\s*±?\s*)(\d+(?:,\d{3})*(?:\.\d+)?|\.\d+)/);
-  if (!m?.[1]) return null;
-  const v = Number(m[1].replace(/,/g, ""));
-  return Number.isFinite(v) && v >= 0 ? v : null;
+  const match = rawCell.replace(/[−–—]/g, "-")
+    .match(/(?:±|\+\/-|\+\s*-|\(\s*±?)\s*(\d+(?:,\d{3})*(?:\.\d+)?|\.\d+)\s*\)?\s*$/);
+  const sd = match?.[1] ? parseNum(match[1]) : null;
+  return sd ? sd.val + sd.halfUlp : null;
 }
 
 function singleBodyMeasurements(context: string): boolean {
@@ -3448,8 +3445,8 @@ export function scanEcoBiovolumeIsoperimetric(text: string): AdvancedFinding[] {
     if (volCol === -1 || saCol === -1 || !volUnit || volUnit !== saUnit) continue;
 
     if (/\b(?:medians?|standard errors?|s\.?e\.?m?)\b/i.test(tbl.context)) continue;
-    const single = singleBodyMeasurements(tbl.context);
-    const inlineSd = /\b(?:standard deviations?|s\.?d\b)/i.test(tbl.context);
+    const single = singleBodyMeasurements(tbl.caption);
+    const inlineSd = /\b(?:standard deviations?|s\.?d)\b/i.test(tbl.caption);
     const volSdCol =
       volCol + 1 < hLen && /^(?:sd|s\.?d\.?|std\.?\s*dev\.?)$/i.test(ch[volCol + 1] ?? "")
         ? volCol + 1
@@ -3469,7 +3466,7 @@ export function scanEcoBiovolumeIsoperimetric(text: string): AdvancedFinding[] {
         const sdN = parseNum(r.cells[volSdCol] ?? "");
         if (sdN && !sdN.isPercent && sdN.val >= 0) volSd = sdN.val + sdN.halfUlp;
       }
-      if (volSd === null && (!single || volSdCol !== -1 || /[±(]/.test(vCell))) continue;
+      if (volSd === null && (!single || volSdCol !== -1 || vVal.hasPm || saVal.hasPm)) continue;
       checkBiovolumeIsoperimetricRow({
         startLine: tbl.startLine,
         label,
