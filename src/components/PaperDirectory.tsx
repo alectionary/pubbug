@@ -24,7 +24,7 @@ import { SCAN_SUITE_ORDER } from "@/lib/domain/scan-registry";
 import type { ScanIndexStats, ScannedPaperRecord } from "@/lib/scan-index";
 import { paperLink } from "@/lib/community-meta";
 import styles from "./Directory.module.css";
-import audits from "./ImageAudits.module.css";
+import { LungFeature } from "./LungFeature";
 
 const AuditDesk = dynamic(() => import("./AuditDesk").then(m=>m.AuditDesk), {
   ssr:false,
@@ -404,24 +404,7 @@ export function PaperDirectory({
         </section>
       </div>}
       {!searching ? following ? <><FollowNavigation active="topics"/><Following items={findings} live={live}/></> : <>
-        <section className={audits.feature} aria-label="Featured image audit">
-          <figure>
-            <div className={audits.split}>
-              <img src="/image-audits/8973714-1-8-a.png" alt="Figure 4c, HEC-1-B ov-circ"/>
-              <img src="/image-audits/8973714-1-8-b.png" alt="Figure 8c, Ishikawa si-NC"/>
-            </div>
-            <figcaption>Aligned crops · <a href="https://doi.org/10.1080/21655979.2022.2027060">Zhou et al.</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
-          </figure>
-          <div>
-            <div className={audits.kicker}>Image audits · Figures 4c and 8c</div>
-            <strong>Four pages later, the same view has a different label</strong>
-            <div className={audits.links}>
-              <a href={paperLink("10.1080/21655979.2022.2027060")+"#observations"}>Compare the images →</a>
-              <a href="/image-audits">All seven image audits</a>
-              <a href="/image-audits#numbers">Eight table checks</a>
-            </div>
-          </div>
-        </section>
+        <LungFeature home/>
         <Findings
           feed={feed}
           weekly={weekly}

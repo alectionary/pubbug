@@ -1,3 +1,4 @@
+import { LungFeature } from "@/components/LungFeature";
 import { unifiedCases } from "@/lib/ledger";
 import { scopeOfFinding } from "@/lib/domain/accountability";
 import { caseReading } from "@/lib/domain/case-reading";
@@ -53,14 +54,15 @@ export default function Page() {
     <header>
       <div className={styles.kicker}>PubBug · 27 December 2026</div>
       <h1>Image audits</h1>
-      <p>On page 8 of an endometrial cancer study, a photograph illustrates a treatment. On page 12, the same view illustrates a control for a different cell line.</p>
+      <p>Compare the photographs, read the labels and open the published figures.</p>
       <nav className={styles.jump}>
         {films.length > 0 && <a href="#films">Watch {films.length} short comparisons ↓</a>}
         <a href="#numbers">Jump to eight table checks ↓</a>
       </nav>
     </header>
+    <LungFeature/>
     <section>
-      <h2>Seven papers with overlapping images</h2>
+      <h2>Overlaps within individual papers</h2>
       <p>Open a pair to see where each crop came from. You can compare the images side by side or lay one over the other.</p>
       <div className={styles.grid}>{cards(true)}</div>
     </section>
