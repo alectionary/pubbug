@@ -2149,6 +2149,178 @@ export function scanEarthSoilLulcBalance(text: string): AdvancedFinding[] {
   return findings;
 }
 
+const MORAN_DOC_CUE_RE = /\bmoran['’]?s?\s*(?:index|i)\b/i;
+
+function extractMoranRowNums(line: string, labelRe: RegExp): NumVal[] {
+  const out: NumVal[] = [];
+  const re = new RegExp(
+    `${labelRe.source}\\s*[:\\t ]+([+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:\\s*(?:[×x*·]\\s*10\\s*(?:\\^\\s*)?[+-]?\\d+|[eE][+-]?\\d+))?)`,
+    "gi",
+  );
+  for (const m of line.matchAll(re)) {
+    const raw = m[1];
+    if (!raw) continue;
+    const nv = parseSciNum(raw);
+    if (nv && !nv.isPercent) out.push(nv);
+  }
+  return out;
+}
+
+function checkMoranZTuple(
+  iVal: NumVal,
+  eVal: NumVal,
+  vVal: NumVal,
+  zVal: NumVal,
+  label: string,
+  excerpt: string,
+  key: string,
+  seen: Set<string>,
+  findings: AdvancedFinding[],
+): void {
+  if (Math.abs(iVal.val) > 1.5 || eVal.val > 0.01 || eVal.val < -1.0 || vVal.val <= 0) return;
+  if (vVal.val - vVal.halfUlp <= 0) return;
+  const iCorners = [iVal.val - iVal.halfUlp, iVal.val + iVal.halfUlp];
+  const eCorners = [eVal.val - eVal.halfUlp, eVal.val + eVal.halfUlp];
+  const vCorners = [vVal.val - vVal.halfUlp, vVal.val + vVal.halfUlp];
+  let zLo = Infinity;
+  let zHi = -Infinity;
+  for (const ic of iCorners) {
+    for (const ec of eCorners) {
+      for (const vc of vCorners) {
+        if (vc <= 0) continue;
+        const zc = (ic - ec) / Math.sqrt(vc);
+        if (zc < zLo) zLo = zc;
+        if (zc > zHi) zHi = zc;
+      }
+    }
+  }
+  if (!Number.isFinite(zLo) || !Number.isFinite(zHi)) return;
+  const zNom = (iVal.val - eVal.val) / Math.sqrt(vVal.val);
+  const absGap = Math.abs(zVal.val - zNom);
+  const margin = Math.max(0.08, 0.05 * Math.max(Math.abs(zNom), Math.abs(zVal.val)));
+  const outside =
+    zVal.val < zLo - zVal.halfUlp - margin || zVal.val > zHi + zVal.halfUlp + margin;
+  if (!outside || absGap < 0.25) return;
+  if (seen.has(key)) return;
+  seen.add(key);
+  const severity: "CRITICAL" | "HIGH" | "MEDIUM" =
+    Math.sign(zVal.val) !== Math.sign(zNom) && Math.abs(zNom) > 0.5
+      ? "CRITICAL"
+      : absGap >= 0.5
+        ? "HIGH"
+        : "MEDIUM";
+  findings.push({
+    id: `earth-moran-z-${findings.length + 1}`,
+    detector: "earth_soil_lulc_balance",
+    label: `Global Moran's I z-score inconsistent with I, E(I), and Variance (${label})`,
+    severity,
+    excerpt: excerpt.replace(/\t/g, " | ").slice(0, 180),
+    reported: `I = ${iVal.raw}, E(I) = ${eVal.raw}, Var = ${vVal.raw}, z = ${zVal.raw}`,
+    computed: `z = (I − E(I)) / √Var = ${formatNum(zNom)} (rounding interval [${formatNum(zLo)}, ${formatNum(zHi)}])`,
+    explanation: `Global Moran's I standardizes I via z = (I − E(I)) / √Var. For ${label}, reported I = ${iVal.raw}, E(I) = ${eVal.raw}, and Var = ${vVal.raw} yield z = ${formatNum(zNom)} (and remain within [${formatNum(zLo)}, ${formatNum(zHi)}] across worst-case rounding bounds), contradicting reported z = ${zVal.raw}.`,
+    assumption:
+      "Applies to analytical Global Moran's I output (e.g., ArcGIS Pro / GeoDa) where z-score is computed from the reported Moran's Index, Expected Index, and Variance (not an unrelated permutation z-score).",
+  });
+}
+
+export function scanEarthSpatialMoransI(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  if (!text || text.length < 25) return findings;
+  const norm = normalizeText(text);
+  if (!MORAN_DOC_CUE_RE.test(norm)) return findings;
+  const seen = new Set<string>();
+  const lines = norm.split("\n");
+
+  const moranLabelRe = /\bmoran['’]?s?\s*(?:index|i)?\b/;
+  const expectedLabelRe = /\bexpected\s*(?:index|i)?\b/;
+  const varianceLabelRe = /\bvar(?:iance)?\b/;
+  const zLabelRe = /\bz[- ]?score\b/;
+
+  for (let i = 0; i < lines.length; i++) {
+    const iNums = extractMoranRowNums(lines[i] ?? "", moranLabelRe);
+    if (iNums.length === 0) continue;
+    const windowEnd = Math.min(lines.length, i + 12);
+    const ctxText = lines.slice(Math.max(0, i - 4), windowEnd).join(" ");
+    if (/\b(?:permutation|monte\s+carlo|pseudo[- ]?p)\b/i.test(ctxText)) continue;
+
+    let eNums: NumVal[] = [];
+    let vNums: NumVal[] = [];
+    let zNums: NumVal[] = [];
+    for (let j = i + 1; j < windowEnd; j++) {
+      const ln = lines[j] ?? "";
+      if (eNums.length === 0) eNums = extractMoranRowNums(ln, expectedLabelRe);
+      if (vNums.length === 0) vNums = extractMoranRowNums(ln, varianceLabelRe);
+      if (zNums.length === 0) zNums = extractMoranRowNums(ln, zLabelRe);
+    }
+    if (
+      eNums.length === iNums.length &&
+      vNums.length === iNums.length &&
+      zNums.length === iNums.length
+    ) {
+      const panelHdr = (lines[Math.max(0, i - 1)] ?? "").trim();
+      const panelCells = panelHdr.split(/\t+/).map((s) => s.trim()).filter(Boolean);
+      for (let k = 0; k < iNums.length; k++) {
+        const iv = iNums[k];
+        const ev = eNums[k];
+        const vv = vNums[k];
+        const zv = zNums[k];
+        if (!iv || !ev || !vv || !zv) continue;
+        const pCell = panelCells[k];
+        const panelLabel =
+          panelCells.length === iNums.length && pCell
+            ? pCell
+            : `panel ${k + 1}`;
+        const excerpt = `${panelLabel}: I=${iv.raw}, E(I)=${ev.raw}, Var=${vv.raw}, z=${zv.raw}`;
+        checkMoranZTuple(
+          iv,
+          ev,
+          vv,
+          zv,
+          panelLabel,
+          excerpt,
+          `moran-kv:${i}:${k}`,
+          seen,
+          findings,
+        );
+      }
+    }
+  }
+
+  const blocks = extractTabBlocks(lines);
+  for (const blk of blocks) {
+    if (/\b(?:permutation|monte\s+carlo|pseudo[- ]?p)\b/i.test(blk.context)) continue;
+    const hdr = findHeaderRowRange(blk.rows, (c) => /\bmoran['’]?s?\s*(?:index|i)\b/i.test(cleanHdr(c)));
+    if (!hdr) continue;
+    const rawHdrRow = blk.rows[hdr.headerEnd]?.cells ?? [];
+    let iCol = -1;
+    let eCol = -1;
+    let vCol = -1;
+    let zCol = -1;
+    for (let c = 0; c < Math.max(hdr.headers.length, rawHdrRow.length); c++) {
+      const cell = cleanHdr(rawHdrRow[c] || hdr.headers[c] || "");
+      if (iCol === -1 && /^moran['’]?s?\s*(?:index|i)$/i.test(cell)) iCol = c;
+      else if (eCol === -1 && /^(?:expected\s*(?:index|i)|e\s*\(\s*i\s*\))$/i.test(cell)) eCol = c;
+      else if (vCol === -1 && /^(?:var(?:iance)?|var\s*\(\s*i\s*\))$/i.test(cell)) vCol = c;
+      else if (zCol === -1 && /^(?:z[- ]?score|z[- ]?value|z)$/i.test(cell)) zCol = c;
+    }
+    if (iCol < 0 || eCol < 0 || vCol < 0 || zCol < 0) continue;
+    for (let r = hdr.headerEnd + 1; r < blk.rows.length; r++) {
+      const row = blk.rows[r];
+      if (!row) continue;
+      if (rowHasSummaryLabel(row.cells, NON_DATA_SUMMARY_ROW_RE)) continue;
+      const iv = parseLeadingNum(row.cells[iCol] ?? "");
+      const ev = parseLeadingNum(row.cells[eCol] ?? "");
+      const vv = parseLeadingNum(row.cells[vCol] ?? "");
+      const zv = parseLeadingNum(row.cells[zCol] ?? "");
+      if (!iv || !ev || !vv || !zv) continue;
+      const rowLabel = rowLabelText(row.cells) || `row ${r + 1}`;
+      checkMoranZTuple(iv, ev, vv, zv, rowLabel, row.raw, `moran-tab:${blk.startLine}:${r}`, seen, findings);
+    }
+  }
+
+  return findings;
+}
+
 export function scanFieldEarthEnv(text: string): AdvancedFinding[] {
   if (!text || text.length < 25) return [];
   return [
@@ -2158,5 +2330,6 @@ export function scanFieldEarthEnv(text: string): AdvancedFinding[] {
     ...scanEarthEcoriskHakanson(text),
     ...scanEarthHealthRiskClosure(text),
     ...scanEarthSoilLulcBalance(text),
+    ...scanEarthSpatialMoransI(text),
   ];
 }
