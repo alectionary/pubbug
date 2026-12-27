@@ -1178,5 +1178,10 @@
     "revision": "1a50f4eeb3ad1aabe24e91c3188f4c9e9aa2e928361401a633db710ee44b849b",
     "title": "Which ocean forecast won? Seven plots give a different answer",
     "lead": "At seven of 15 marine ranches, the highlighted oxygen-forecast settings lose on the plotted RMSE metric, and a separate bug flips the winner at ranch 1."
+  },
+  "BSN-P-5A656676": {
+    "revision": "b482da3c30a54aa9f53f9c57bdcb56ab8ea7e6c4e742ed573ef723e267f57ab9",
+    "title": "What do the 83 patients in a heart failure review’s blood pressure graph represent?",
+    "lead": "A review warns that a heart failure medicine increases the risk of low blood pressure. Its graph points the other way. One row gives a clue to what went wrong."
   }
 }
