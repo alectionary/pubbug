@@ -474,6 +474,31 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       nums.every((n) => !n.includes(".") && Number(n) > 0 && Number(n) % 5 === 0) &&
       nums.every((n, idx) => idx === 0 || Number(n) > Number(nums[idx - 1]));
     if (isRoundMonotonicGrid) continue;
+    // Skip strictly increasing uniform arithmetic progressions (e.g. simulation parameter grid headers
+    // like 0.750, 1.125, 1.500, 1.875, 2.250 or 1.000, 1.625, 2.250, 2.875, 3.500).
+    if (nums.length >= 5) {
+      const vals = nums.map(Number);
+      const step0 = (vals[1] ?? 0) - (vals[0] ?? 0);
+      if (
+        step0 > 1e-6 &&
+        vals.every((v, idx) => idx === 0 || Math.abs(v - (vals[idx - 1] ?? 0) - step0) <= 1e-4)
+      ) {
+        continue;
+      }
+    }
+    // Skip ultra-low-entropy short (<= 5) sequences of 2dp values confined to a <= 0.025 band
+    // with <= 3 distinct values (e.g. converged simulation RMSE rows like 0.13, 0.12, 0.11, 0.11, 0.13).
+    if (
+      nums.length <= 5 &&
+      nums.every((n) => /^-?\d+\.\d{1,2}$/.test(n))
+    ) {
+      const vals = nums.map(Number);
+      const span = Math.max(...vals) - Math.min(...vals);
+      const distinct = new Set(vals).size;
+      if (span <= 0.025 + 1e-9 && distinct <= 3) {
+        continue;
+      }
+    }
     const nonYearNums = nums.filter((n) => !/^(?:19|20)\d{2}$/.test(n));
     const decimalOrLarge = nonYearNums.filter(
       (n) => n.includes(".") || Math.abs(Number(n)) >= 15,
@@ -640,6 +665,11 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       : nums.join("|");
     const prev = seenRows.get(fingerprint);
     if (prev && prev.raw !== raw && i - prev.lineNo >= 1) {
+      // Rows identical after collapsing tab/space differences (PDF extraction jitter on repeated headers)
+      // are the exact same row label, not "differently labeled rows".
+      if (prev.raw.replace(/\s+/g, " ") === raw.replace(/\s+/g, " ")) {
+        continue;
+      }
       const prevLabel = normalizeRowLabelForDup(prev.raw);
       const currLabel = normalizeRowLabelForDup(raw);
       if (
