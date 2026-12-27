@@ -10,13 +10,15 @@ import { TitleLookup } from "./TitleLookup";
 import { publicSource } from "@/lib/domain/audit-desk";
 import { Following, Investigation } from "./Investigation";
 import type { FindingObservation, FindingTypeId } from "@/lib/domain/finding-types";
+import { useHomeFeed } from "./useHomeFeed";
 import { Findings, type Finding } from "./Findings";
 import { reviewSummary } from "@/lib/domain/result-check";
 import { count } from "@/lib/participation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Search, X, ChevronRight, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { directPaper, searchIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
-import { alternatives, normalizeWords, paperIndex, searchTerms } from "@/lib/domain/paper-search";
+import { findingRows, instantSearch, prepareSearch } from "@/lib/domain/instant-search";
+import { alternatives, normalizeWords, searchTerms } from "@/lib/domain/paper-search";
 import { SCAN_SUITE_ORDER } from "@/lib/domain/scan-registry";
 import type { ScanIndexStats, ScannedPaperRecord } from "@/lib/scan-index";
 import { paperLink } from "@/lib/community";
@@ -68,6 +70,7 @@ export function PaperDirectory({
   const [blind,hideFindings] = useState(false);
   const [filter, setFilter] = useState("All papers");
   const [limit, setLimit] = useState(12);
+  const feed = useHomeFeed(findings);
   const [browse, setBrowse] = useState(browsePapers || Boolean(initial.trim()));
   const [scanHits, setScanHits] = useState<{ query: string; total: number; corrections?: string[]; failed?: boolean; papers: ScannedPaperRecord[] } | null>(null);
   const [loadedRows, setLoadedRows] = useState<PaperRow[] | undefined>(rows);
@@ -81,6 +84,13 @@ export function PaperDirectory({
   const obsFetchRef = useRef<Promise<void> | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
+  const byCase = useMemo(() => new Map(findings.map(item=>[item.caseId,item])), [findings]);
+  const matches = useCallback((row:PaperRow) => row.caseIds.flatMap(key=>{
+    const item = byCase.get(key);
+    return item ? [item] : [];
+  }), [byCase]);
+  const readyIndex = useRef<ReturnType<typeof instantSearch> | undefined>(undefined);
+  const [prepared,setPrepared] = useState<ReturnType<typeof instantSearch>>();
   const ensureRows = useCallback((): Promise<PaperRow[]> => {
     if (loadedRowsRef.current) return Promise.resolve(loadedRowsRef.current);
     if (rowsFetchRef.current) return rowsFetchRef.current;
@@ -93,7 +103,11 @@ export function PaperDirectory({
           return EMPTY_ROWS;
         }
         const data = (await res.json()) as { rows?: PaperRow[] };
-        const next = Array.isArray(data.rows) ? data.rows : EMPTY_ROWS;
+        if (!Array.isArray(data.rows)) throw Error();
+        const next = data.rows;
+        const index = await prepareSearch(next,matches);
+        readyIndex.current=index;
+        setPrepared(index);
         loadedRowsRef.current = next;
         setLoadedRows(next);
         setRowsError(false);
@@ -106,7 +120,12 @@ export function PaperDirectory({
       }
     })();
     return rowsFetchRef.current;
-  }, []);
+  }, [matches]);
+
+  useEffect(()=>{
+    const connection = (navigator as Navigator & {connection?:{saveData?:boolean}}).connection;
+    if (!rows && !following && !checkClaim && !connection?.saveData) void ensureRows();
+  },[rows,following,checkClaim,ensureRows]);
 
   const ensureObservations = useCallback(() => {
     if (obsLoadedRef.current || obsFetchRef.current) return;
@@ -143,7 +162,9 @@ export function PaperDirectory({
     }
   }, [query, audit, start]);
 
-  const activeRows = loadedRows ?? EMPTY_ROWS;
+  const activeRows = useMemo(()=>loadedRows ?? findingRows(findings),[loadedRows,findings]);
+  const directoryIndex = useMemo(()=>prepared ?? instantSearch(activeRows,matches),[prepared,activeRows,matches]);
+  const searchRows = directoryIndex.search;
   const rowsLoading = !loadedRows && !rowsError && (browse || Boolean(query.trim()));
   useEffect(() => {
     function focusSearch(event:KeyboardEvent) {
@@ -159,17 +180,6 @@ export function PaperDirectory({
     return () => document.removeEventListener("keydown",focusSearch);
   },[audit, start]);
   const id = searchIdentifier(query);
-  const byCase = useMemo(() => new Map(findings.map(item=>[item.caseId,item])), [findings]);
-  const matches = useCallback((row:PaperRow) => row.caseIds.flatMap(key=>{
-    const item = byCase.get(key);
-    return item ? [item] : [];
-  }), [byCase]);
-  const makeIndex = useCallback((list: PaperRow[]) => paperIndex(list, row => ({
-    citation: [...(row.authors ?? []), ...(row.citations ?? [])].join(" "),
-    evidence: [...row.questions, ...row.titles, ...(row.observations ?? []), ...matches(row).map(item=>item.lead)].join(" "),
-    keys: row.caseIds.map(key => key.toLowerCase()),
-  })), [matches]);
-  const searchRows = useMemo(() => makeIndex(activeRows), [activeRows, makeIndex]);
   const ranked = useMemo(() => {
     if (id) return { rows: activeRows.filter(row => row.identifiers.includes(id.toLowerCase())), corrections: [] };
     return query.trim() ? searchRows(query) : { rows: activeRows, corrections: [] };
@@ -291,7 +301,7 @@ export function PaperDirectory({
   const citationRequest = !!id && /^(?:who (?:has )?cited|citations?|replications?|contrasts?|conflicts?)\b/i.test(trimmedQuery);
   const discoveryQuery = !blind && !isReport && !audit && !start && filter==="All papers" &&
     trimmedQuery.length>=3 && trimmedQuery.length<=180 ? (citationRequest ? trimmedQuery : id || trimmedQuery) : "";
-  const discovery = useDiscovery(discoveryQuery, !rowsLoading && !results.length && !scanOnly && !waiting);
+  const discovery = useDiscovery(discoveryQuery,!results.length, directoryIndex.preview);
   const exploring = !!discoveryQuery && !id && !results.length && !scanOnly && discovery.data===undefined;
   const papersView = discovery.view==="Papers";
   const corrections = scanOnly ? activeScanHits?.corrections : ranked.corrections;
@@ -345,8 +355,8 @@ export function PaperDirectory({
           event.preventDefault();
           if (isReport) {review(query);return;}
           const term = query.trim();
-          const pending = !loadedRows && term ? await ensureRows() : null;
-          const current = pending ? (id ? pending : makeIndex(pending)(term).rows) : results;
+          const pending = !loadedRows && term && (!direct || blind) ? await ensureRows() : null;
+          const current = pending ? (id ? pending : readyIndex.current?.search(term).rows ?? results) : results;
           if (term !== input.current?.value.trim()) return;
           const destination = directPaper(term, current, id);
           if (term) count(current.length ? "paper_search" : "no_match");
@@ -393,6 +403,7 @@ export function PaperDirectory({
       </div>}
       {!searching ? following ? <><FollowNavigation active="topics"/><Following items={findings} live={live}/></> : <>
         <Findings
+          feed={feed}
           weekly={weekly}
           items={findings}
           observations={loadedObservations}
@@ -440,7 +451,7 @@ export function PaperDirectory({
         <SearchDiscovery key={discoveryQuery} {...discovery} navigate={navigateHits}/>
         {papersView && <>
         <div className={styles.bar}>
-          <h2 aria-live="polite">{rowsLoading ? "Searching papers…" : rowsError ? "Could not load papers" : scanOnly ? "Scanned papers" : !results.length ? waiting ? "Searching scans…" : exploring ? "Searching findings…" : id ? "No case or discussion yet" : "No matching papers" : results.length + (results.length === 1 ? " paper" : " papers")}</h2>
+          <h2 aria-live="polite">{rowsLoading && !results.length ? "Searching papers…" : rowsError && !results.length ? "Could not load papers" : scanOnly ? "Scanned papers" : !results.length ? waiting ? "Searching scans…" : exploring ? "Searching findings…" : id ? "No case or discussion yet" : "No matching papers" : results.length + (results.length === 1 ? " paper" : " papers")}</h2>
           {!id && <div className={styles.filters} role="group" aria-label="Filter papers">
             <a className={styles.passed} href="/scans">Scan index</a>
             {["All papers","Several cases","Awaiting review","Disputed"].map(name =>
@@ -531,7 +542,7 @@ export function PaperDirectory({
         {query.trim() && !blind && !isReport && !waiting && !activeScanHits?.failed && filteredScanPapers.length === 0 && (
           <p><a href={"/scans?q=" + encodeURIComponent(query.trim())}>Search scanned papers</a></p>
         )}
-        {rowsLoading ? <p role="status">Loading papers…</p> : rowsError ? <div role="alert" className={styles.empty}>
+        {rowsLoading ? <p role="status">Loading more papers…</p> : rowsError ? <div role="alert" className={styles.empty}>
           <p>Could not load papers. <button type="button" onClick={() => { void ensureRows(); }}>Retry</button></p>
         </div> : !results.length && !scanOnly && !waiting && !exploring && <div className={styles.empty}>
           {id ? <p>No record for <strong>{id}</strong> yet. <a href={paperLink(id)}>Look up this paper</a> for notices or to start a check.</p>

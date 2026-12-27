@@ -1,0 +1,20 @@
+[Unit]
+Description=PubBug public homepage and search directory
+After=network.target
+
+[Service]
+DynamicUser=yes
+ExecStart=/usr/local/bin/node --max-old-space-size=64 /opt/pubbug-web/pubbug-front.mjs
+Restart=always
+RestartSec=2
+MemoryMax=128M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

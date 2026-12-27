@@ -1,11 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Discovery } from "@/lib/discovery";
 import { paperLink } from "@/lib/community";
 import s from "./SearchDiscovery.module.css";
 
 type View = "Papers" | "Evidence" | "Related" | "Citations";
-export function useDiscovery(query:string, empty:boolean) {
+export function useDiscovery(query:string, empty:boolean, preview:(q:string,empty:boolean)=>Discovery|undefined) {
+  const local = useMemo(()=>preview(query,empty),[query,empty,preview]);
+  const delay=local ? 110 : 65;
   const [response,save]=useState<{query:string;data:Discovery|null}>();
   const [choice,choose]=useState<{query:string;view:View}>();
   useEffect(()=>{
@@ -22,12 +24,15 @@ export function useDiscovery(query:string, empty:boolean) {
           if (!controller.signal.aborted) save({query,data:null});
         }
       })();
-    },135);
+    },delay);
     return ()=>{clearTimeout(timer);controller.abort();};
-  },[query]);
-  const data=query && query===response?.query ? response.data : undefined;
+  },[query,delay]);
+  const remote=query && query===response?.query ? response.data : undefined;
+  const data=local && !remote ? local : remote;
   const preferred=choice?.query===query ? choice.view : undefined;
-  const view:View = !data ? "Papers" : preferred ?? (
+  const available=preferred==="Papers" || (preferred==="Evidence" && data?.evidence.length) ||
+    (preferred==="Related" && data?.related.length) || (preferred==="Citations" && data?.citations.length);
+  const view:View = !data ? "Papers" : preferred && available ? preferred : (
     data.intent && data.citations.length ? "Citations" :
     (empty || data.category) && data.evidence.length ? "Evidence" :
     empty && data.related.length ? "Related" : "Papers"

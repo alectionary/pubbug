@@ -824,6 +824,7 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
       canonicalPath: "/cases/" + id,
       canonicalUrl: "https://pubbug.org/cases/" + id,
       origin: "community",
+      publishedAt: new Date(entry.publishedAt ?? entry.created).toISOString(),
       group: "Community",
       doi: entry.draft.doi,
       pmcid: entry.draft.meta?.pmcid,

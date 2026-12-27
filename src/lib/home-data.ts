@@ -17,6 +17,7 @@ import { journalLabel, revisionLabel, sourceLinks } from "./domain/finding-conte
 import { buildFindingObservations } from "./domain/finding-observations";
 import { FINDING_TYPES, type FindingObservation, type FindingTypeId } from "./domain/finding-types";
 import { findingVisual } from "./domain/finding-visual";
+import { rankHome } from "./domain/home-ranking";
 import { subscription } from "./domain/investigations";
 import { paperDirectory, type PaperRow } from "./domain/paper-directory";
 import { reviewStanding } from "./domain/result-check";
@@ -28,16 +29,6 @@ import { searchCatalog, searchMetadata, type SearchCatalog } from "./search-meta
 import { normalizeIdentifier } from "./proof";
 import { truncateText } from "./seo";
 import { traceFor } from "./trace-index";
-
-const PICKS = [
-  "BSN-P-18D730A1",
-  "PB-001",
-  "BSN-P-3F1D3400",
-  "BSN-P-8DE30EA2",
-  "PB-004",
-  "PB-003",
-  "PB-007",
-];
 
 type HomeSnapshotBundle = {
   cases: UnifiedCase[];
@@ -86,16 +77,13 @@ const EMPTY_COMMENT_BUNDLE: ExplorerCommentBundle = {
   commentJournals: [],
 };
 
-function rankFinding(id: string) {
-  return PICKS.includes(id) ? PICKS.indexOf(id) : PICKS.length;
-}
-
 function buildSnapshotBundle(snapshot: CommunitySnapshot | null): HomeSnapshotBundle {
   const cases = unifiedCases(snapshot);
   const assessments = snapshot ? buildAssessmentItems(snapshot, cases) : [];
   const defaultFiltered = filterAssessments(assessments, DEFAULT_ASSESSMENT_QUERY);
   const initialFacets = computeAssessmentFacets(assessments, DEFAULT_ASSESSMENT_QUERY);
-  const findings: Finding[] = cases
+  const catalog = searchCatalog();
+  const mapped: Finding[] = cases
     .map((c) => {
       const { context, caution, inactive, impactWithdrawn } = scopeOfFinding(c);
       const reading = caseReading(c);
@@ -115,6 +103,15 @@ function buildSnapshotBundle(snapshot: CommunitySnapshot | null): HomeSnapshotBu
       const lead = inactive || impactWithdrawn || reading.lead === reading.title ? "" : reading.lead;
       const item: Finding = {
         ...subscription(c),
+        feed: {
+          topics: (searchMetadata(c.doi,catalog)?.topics ?? []).filter(topic=>!/^(humans|male|female|adult|aged|middle aged|child|animals|young adult|adolescent|united states|mice|rats)$/i.test(topic)).slice(0,5),
+          dated: Math.max(0,...[c.publishedAt,c.editorialUpdate?.date,...(c.journalEvents ?? []).filter(event=>/correct|retract|errat|response|revis/i.test(event.kind)).map(event=>event.date)]
+            .map(date=>date ? Date.parse(date) || 0 : 0)),
+          tier: c.impact.impactTier,
+          core: c.impact.coreOverturn,
+          citations: c.impact.totalCitations ?? 0,
+          inactive: inactive || impactWithdrawn,
+        },
         title,
         lead,
         paper: c.paperTitle,
@@ -152,12 +149,8 @@ function buildSnapshotBundle(snapshot: CommunitySnapshot | null): HomeSnapshotBu
         ...(c.proof ? { proof: c.proof } : {}),
       };
       return item;
-    })
-    .toSorted(
-      (a, b) =>
-        rankFinding(a.film ? a.caseId : a.id) - rankFinding(b.film ? b.caseId : b.id) ||
-        b.year - a.year,
-    );
+    });
+  const findings = rankHome(mapped,Date.now()).map(entry=>entry.item);
 
   const groups = cases.reduce<Partial<Record<UnifiedCase["group"], number>>>((acc, c) => {
     acc[c.group] = (acc[c.group] ?? 0) + 1;

@@ -145,3 +145,10 @@ button.play {border:none; padding:0; background:none; box-shadow:none}
 }
 
 .typeStrip[hidden] {display:none}
+
+.sort {display:flex; align-items:center; flex-wrap:wrap; gap:0 18px; border-bottom:1px solid var(--line)}
+.sort button {min-height:44px; padding:0; color:var(--dim); background:none; border:none; font:500 14px var(--sans); cursor:pointer}
+.sort button[aria-pressed=true] {color:var(--ink); box-shadow:inset 0 -2px var(--accent)}
+.sort button:not([aria-pressed]) {margin-left:auto; color:var(--accent)}
+.sort button:hover {text-decoration:underline; text-underline-offset:4px}
+@media (max-width:480px) {.sort {gap:0 12px} .sort button:not([aria-pressed]) {margin-left:0}}

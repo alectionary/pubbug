@@ -547,7 +547,7 @@ export default async function Page({ params }: Props) {
         ]}
       />
       <div className="case-shell" id="review">
-        <FindingView />
+        <FindingView path={c.canonicalPath} />
         <MarkOpened path={c.canonicalPath} hash={c.claimRevisionHash || reading.title} />
         <div id="evidence-record">
           <nav className="case-primary-actions" aria-label="Case sections">

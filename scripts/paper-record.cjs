@@ -1,5 +1,6 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
+const { instantHome } = require("./instant-home.cjs");
 const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
 
 (async () => {
@@ -55,6 +56,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       assert.ok(await search.isVisible());
       await page.getByRole("heading",{name:"What do you make of this paper?"}).waitFor();
       if (local) {
+        await instantHome(page,width);
         const doi = "10.1234/isolated-test-unlisted";
         let scans = 0;
         await page.route("**/api/audit",async route=>{
@@ -223,13 +225,19 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         await page.getByText("Download the scan totals by run").waitFor();
         await fit();
         await page.getByText("How we count",{exact:true}).click();
-        await feature.getByText("Watch the comparison",{exact:true}).click();
-        assert.match(await feature.getByRole("link",{name:/Open the video/}).getAttribute("href"),/ozturk-2020-covid-xray-dimensions#film$/);
-        await feature.locator("video[controls] track[kind=captions]").waitFor({state:"attached"});
-        await fit();
-        await feature.getByRole("button",{name:"Close video"}).click();
-        await feature.locator("video").waitFor({state:"detached"});
         await page.getByRole("button",{name:"Filter",exact:true}).click();
+        const filmFilter = page.getByLabel("Filter findings",{exact:true});
+        await filmFilter.selectOption("Watch comparisons");
+        const film=stories.filter({has:page.locator('h3 a[href$="ozturk-2020-covid-xray-dimensions"]')});
+        while (!await film.count() && await page.getByRole("button",{name:"More findings"}).count()) {
+          await page.getByRole("button",{name:"More findings"}).click();
+        }
+        await film.getByText("Watch the comparison",{exact:true}).click();
+        assert.match(await film.getByRole("link",{name:/Open the video/}).getAttribute("href"),/ozturk-2020-covid-xray-dimensions#film$/);
+        await film.locator("video[controls] track[kind=captions]").waitFor({state:"attached"});
+        await fit();
+        await film.getByRole("button",{name:"Close video"}).click();
+        await film.locator("video").waitFor({state:"detached"});
         const filter = page.getByLabel("Filter findings",{exact:true});
         await filter.selectOption("Run calculations");
         await feature.getByText("Run the calculation",{exact:true}).click();
@@ -237,7 +245,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         await fit();
         await page.getByRole("button",{name:"Filter",exact:true}).click();
         await page.getByRole("button",{name:"Clear filters",exact:true}).click();
-        await feature.getByText("Watch the comparison",{exact:true}).waitFor();
+        assert.equal(await stories.count(),6);
         await page.getByRole("button",{name:"Filter",exact:true}).click();
         const homeTypes = page.getByRole("group",{name:"Filter by finding type"});
         await homeTypes.getByRole("button",{name:/RNG & synthetic/}).click();
@@ -248,7 +256,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         assert.ok((await stories.count()) >= 1);
         await fit();
         await page.getByRole("button",{name:"Clear filters",exact:true}).click();
-        await feature.getByText("Watch the comparison",{exact:true}).waitFor();
+        assert.equal(await stories.count(),6);
         await page.locator("body").click({position:{x:1,y:1}});
         await page.keyboard.press("/");
         assert.ok(await search.evaluate(el=>document.activeElement===el));
@@ -257,7 +265,9 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         await fit();
         await search.fill("");
       }
-      const corrected = stories.filter({hasText:/black plastic/});
+      const corrected = stories.filter({has:page.locator('h3 a[href="/cases/PB-001"]')});
+      const more = page.getByRole("button",{name:"More findings",exact:true});
+      while (!await corrected.count() && await more.count()) await more.click();
       assert.match(await corrected.innerText(), /black plastic/);
       assert.equal(await corrected.locator(".math-check, button:not([aria-pressed]):not([aria-expanded])").count(),0);
       await corrected.locator("h3 a").click();

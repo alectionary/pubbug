@@ -44,9 +44,18 @@ type Fields = { citation?: string; evidence?: string; keys?: string[] };
 const field = (value: string) => " " + normalizeWords(value) + " ";
 
 export function paperIndex<T extends Searchable>(rows: T[], describe: (row: T) => Fields) {
+  const build = buildPaperIndex(rows,describe);
+  let result = build.next();
+  while (!result.done) result=build.next();
+  return result.value;
+}
+
+export function* buildPaperIndex<T extends Searchable>(rows: T[], describe: (row: T) => Fields) {
   const vocabulary = new Set<string>();
   const prefixes = new Map<string, number[]>();
-  const entries = rows.map((row, id) => {
+  const entries: {row:T;title:string;meta:string;evidence:string;keys:string[]|undefined}[] = [];
+  for (const [id,row] of rows.entries()) {
+    if (id && id%48===0) yield;
     const { citation, evidence, keys } = describe(row);
     const title = field(row.title);
     const meta = field([citation, row.journal, row.year || ""].join(" "));
@@ -62,8 +71,8 @@ export function paperIndex<T extends Searchable>(rows: T[], describe: (row: T) =
       }
       if (ids.at(-1) !== id) ids.push(id);
     }
-    return { row, title, meta, evidence: details, keys };
-  });
+    entries.push({ row, title, meta, evidence: details, keys });
+  }
 
   const buckets = new Map<number, string[]>();
   for (const word of vocabulary) {

@@ -17,3 +17,9 @@ The activator holds the same lock as release retention. It checks the standby ve
 To restore a prior revision, make a fresh copy of the retained build under `/opt/pubbug-web` with its exact 40-character revision followed by a dot and eight random alphanumerics. Keep it root-owned with mode 0755. Run `python3 scripts/activate-atlas.py REVISION ABSOLUTE_COPY_PATH` as root on Atlas. The active release is never a valid candidate.
 
 Run `python3 scripts/test-activate-atlas.py` on Linux to exercise promotion, bad revisions, incomplete community responses, config rejection, reload errors and failed post-switch verification without contacting Atlas.
+
+## Public delivery
+
+Caddy serves immutable Next assets from the active release, including the previous release’s chunks. The loopback service on 3281 prepares compressed copies of two public GETs, the bare homepage and the paper directory. It only requests fixed paths with an anonymous origin request. Search queries, account requests, RSC navigations and discussion writes stay on the normal route. All personal ranking happens in the browser.
+
+On Atlas, install the tracked `ops/pubbug-front.mjs` as `/opt/pubbug-web/pubbug-front.mjs` and `ops/pubbug-front.service` under `/etc/systemd/system`. Run `systemctl daemon-reload` and `systemctl enable --now pubbug-front`. After changing the script restart only `pubbug-front`. Confirm the snapshot release matches the active revision on both paths before installing `ops/pubbug-web.caddy` under `/etc/caddy/sites`. Run the HTTPS bind check and Caddy validation before reloading. The existing release switch invalidates both snapshots by revision. Refresh starts after 15 seconds and the service stops serving a snapshot at 60 seconds. If the service is down or returns 503, Caddy falls back to the active app. To bypass it, stop `pubbug-front`. Verify the page, assets and directory as well as the version.
