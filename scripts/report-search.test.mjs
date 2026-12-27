@@ -99,7 +99,7 @@ test("precompressed browser data reproduces server results, order, links and fac
   const { GET } = require("@/app/report-index/route");
   const { createReportSearch } = require("@/lib/report-engine");
   const response = GET();
-  assert.equal(response.headers.get("Content-Encoding"), "gzip");
+  assert.equal(response.headers.get("Content-Type"), "application/gzip");
   const bytes = await response.arrayBuffer();
   const snapshot = JSON.parse(gunzipSync(Buffer.from(bytes)).toString());
   assert.equal(snapshot.version, process.env.PUBBUG_SHA || "dev");

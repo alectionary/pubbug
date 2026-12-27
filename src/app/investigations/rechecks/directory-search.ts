@@ -76,7 +76,9 @@ export function directorySearch(version: string, onReady: () => void) {
         dispatch();
       },
     );
-    void load();
+    queueMicrotask(() => {
+      if (worker) void load();
+    });
   } catch {
     stop();
   }

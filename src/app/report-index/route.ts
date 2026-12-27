@@ -11,8 +11,7 @@ export function GET() {
   });
   return new Response(new Uint8Array(bytes), {
     headers: {
-      "Content-Type": "application/json",
-      "Content-Encoding": "gzip",
+      "Content-Type": "application/gzip",
       "Cache-Control":
         version === "dev" ? "no-cache" : "public, max-age=31536000, immutable",
       "X-Robots-Tag": "noindex",

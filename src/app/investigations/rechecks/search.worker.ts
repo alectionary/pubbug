@@ -9,9 +9,10 @@ async function receive({
 >) {
   try {
     if ("version" in data) {
-      const snapshot = (await new Response(
-        data.bytes,
-      ).json()) as ReportSnapshot & {
+      const stream = new Blob([data.bytes])
+        .stream()
+        .pipeThrough(new DecompressionStream("gzip"));
+      const snapshot = (await new Response(stream).json()) as ReportSnapshot & {
         version: string;
       };
       if (snapshot.version !== data.version || !snapshot.papers.length)

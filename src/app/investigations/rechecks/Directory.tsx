@@ -22,7 +22,7 @@ import { directorySearch } from "./directory-search";
 import styles from "./directory.module.css";
 
 const path = "/investigations/rechecks";
-const number = (n: number) => n.toLocaleString("en");
+const number = new Intl.NumberFormat("en").format;
 type Filters = ReportResults["filters"];
 
 function searchString(filters: Filters, page = 1) {
