@@ -143,3 +143,9 @@ Publication adds a C-numbered community report or attaches a review to an existi
 Screening depends on available text. DOI, PMID and arXiv lookups may return metadata, an abstract or up to 32,000 characters of full text. Paste missing results explicitly. OpenAlex checks at most 40 references. Failed lookups do not establish that references are clean. The scanner recognizes common reporting formats and uses standard tests. Verify rounding of the test statistic, tails, weighting, multiple comparisons and exclusions. GRIM assumes unweighted integer scores. Simple arithmetic and tests use floating point math. Results cannot establish intent, clinical risk or misconduct.
 
 The legacy /api/pcves path returns reviewed records with typed proof inputs. The former executable snippets and unverifiable engagement totals have been retired. Submit new methods with fixtures and independent reference values. No arbitrary code is accepted for execution.
+
+### PubBug for ChatGPT and Codex
+
+The [reader plugin](plugins/pubbug) uses a separate, anonymous MCP endpoint at `https://pubbug.org/api/mcp/library`. Its only tool is `read_library`. You can search published papers and cite a paragraph or table row. Keep unpublished work local.
+
+To install from this repository in Codex, run `codex plugin marketplace add https://github.com/dnncha/pubbug.git --sparse .agents/plugins --sparse plugins/pubbug` and then `codex plugin add pubbug@pubbug-tools`. For directory submissions, run `bash scripts/pack-openai-plugin.sh > pubbug.zip` from the repository root.

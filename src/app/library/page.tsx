@@ -78,6 +78,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
     {start && <a href={firstPageHref}>First page</a>}{" "}
     {next && <a rel="next" href={"/library?" + nextParams.toString()}>Next papers →</a>}
     <article id="access"><h2>Agent access and rights</h2>
+      <p><a href="/library/help">ChatGPT and Codex plugin help, privacy and terms</a></p>
       <p>Query <a href="/api/library?q=soccer">topic</a>, <a href="/api/library?id=PMC6059460">ID</a>, <a href="/api/library?id=PMC6059460&amp;find=injury">phrase</a>, or <a href="/api/library?id=PMC6059460&part=table-2">one table</a>, or use <code>read_library</code> via <a href="/agents">PubBug MCP</a> (no account needed).</p>
       <p>Auto-archived CC BY 4.0 papers verify article, PMC, and Crossref licences (text only; reviewed copies may add tables). Credit authors/source, link the licence, mark changes, and check the publisher for updates.</p>
       <p><a href={reportUrl}>Report a rights concern or request removal</a> with the paper ID and passage (no personal info publicly).</p>

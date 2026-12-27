@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pubbug-library": {
+      "url": "https://pubbug.org/api/mcp/library",
+      "extensions": { "com.openai": { "auth": { "type": "none" } } }
+    }
+  }
+}
