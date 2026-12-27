@@ -1,5 +1,6 @@
+import { CitationLinks } from "./CitationLinks";
 import { PubmedLinks } from "./PubmedLinks";
-import { dependencies } from "@/lib/dependency-index";
+import { dependencies, withCitationTitles } from "@/lib/dependency-index";
 import { lookupPaperScans, searchScanIndex } from "@/lib/scan-index";
 import { doiKey } from "@/lib/domain/map-sources";
 import Experiment from "./Experiment";
@@ -54,19 +55,19 @@ export default async function Page({
   );
   const query = args.id?.trim().slice(0, 256) || "";
   const identifier = paperId(query);
-  const { id, doi, search, page, local, data, graph, pubmed, sources } = dependencies({
+  const { id, doi, search, page, local, data, graph, pubmed, citations, primary, resolvedBy, trace: verified, sources } = await withCitationTitles(dependencies({
     ...args,
     id: identifier || query,
-  });
+  }));
   const matches = id && !identifier ? searchScanIndex({ q: id, sort: "relevance", limit: 10, page }) : null;
   const title =
-    pubmed?.paper?.title ||
+    pubmed?.paper?.title || primary?.title ||
     (identifier && !pubmed?.conflict && (local?.papers.length ?? 0) < 2 && lookupPaperScans(identifier)?.title);
   const selected = data?.selected;
   const more = matches
     ? page < matches.pages
     : id
-      ? Math.max(pubmed?.incoming.count || 0, pubmed?.outgoing.count || 0) > page * 25 ||
+      ? Math.max(citations?.incoming.count || 0, citations?.outgoing.count || 0, pubmed?.incoming.count || 0, pubmed?.outgoing.count || 0) > page * 25 ||
         Math.max(data?.rows.length || 0, graph?.incoming.length || 0, graph?.outgoing.length || 0) > 25
       : (data?.found || 0) > page * 25;
   const url = (p: number) => "/dependencies?" + new URLSearchParams({ ...args, page: String(p) });
@@ -125,6 +126,7 @@ export default async function Page({
         <section>
           <h1>{title || doi || id}</h1>
           {title && <p>{doi || id}</p>}
+          {resolvedBy && citations?.pmid && <small>{resolvedBy} · PMID {citations.pmid}</small>}
           {local?.papers.map((p) => (
             <p key={p.pmc}>
               {p.journal} · {p.year} ·{" "}
@@ -139,7 +141,14 @@ export default async function Page({
           <p>
             <a href={map(doi || id)}>Open citation map</a>
           </p>
-          {data &&
+          {verified && (
+            <div className="map-evidence">
+              <strong>{verified.paper.name} · {verified.paper.where}</strong>
+              <p>Four counts from RECOVERY appear in a pooled estimate and two later papers.</p>
+              <a href={verified.url}>See what changes without RECOVERY →</a>
+            </div>
+          )}
+          {data && (!verified || data.rows.length > 0) &&
             (data.rows.length ? (
               <>
                 <h2>Results you can test</h2>
@@ -171,7 +180,8 @@ export default async function Page({
               <a href={"/dependencies?row=" + r.id}>See what changes →</a>
             </article>
           ))}
-          {pubmed && <PubmedLinks index={pubmed} page={page} />}
+          {citations && <CitationLinks index={citations} page={page} />}
+          {pubmed && (pubmed.paper || pubmed.conflict || pubmed.incoming.count > 0 || !citations?.outgoing.count && !citations?.incoming.count) && <PubmedLinks index={pubmed} page={page} />}
           <details open={page > 1}>
             <summary>References in full-text articles (PMC)</summary>
             <p>
@@ -251,6 +261,7 @@ export default async function Page({
       {!id && !search && page === 1 && (
         <div className="dep-examples">
           <strong>Try another example</strong>
+          <a href="/dependencies/trace">See how one trial changed a pooled result</a>
           {!home && <a href="/dependencies?row=writing-46">Writing and learning</a>}
           <a href="/dependencies?row=language-326">Trace a result to the original table</a>
           <a href={trace("10.1177/02750740122064992")}>Test several results from one paper</a>
@@ -294,6 +305,11 @@ export default async function Page({
       </div>
       <details className="map-sources">
         <summary>Coverage and sources</summary>
+        {citations && (
+          <p>
+            <a href={citations.origin}>NIH iCite Open Citation Collection</a> · {number(citations.coverage.sources)} citing papers and {number(citations.coverage.pairs)} distinct links. November 2026, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. PubBug took citing PMIDs through {citations.coverage.cutoff} and selected examples, removed duplicates and self-links, and indexed both directions. Counts overlap across sources.
+          </p>
+        )}
         {pubmed && (
           <p>
             {number(pubmed.coverage.papers)} papers with reference lists · {number(pubmed.coverage.positions)}{" "}

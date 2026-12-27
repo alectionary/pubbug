@@ -1,3 +1,5 @@
+import { citationPairs, paperTitles, resolveCitationDoi } from "./open-citations";
+import { findTrace } from "./domain/result-trace";
 import { pubmedSnapshot } from "./pubmed-snapshot";
 import { fromMeans,sourceMeans,type Means } from "./domain/dependency-replay";
 import { DatabaseSync } from "node:sqlite";
@@ -64,6 +66,10 @@ export function dependencies(args:Record<string,string>,path=file,dir=folder){
   const pmc=paper?.pmc || (/^PMC[1-9]\d{0,9}$/i.test(id)?Number(id.slice(3)):0);
   const pubmed=pubmedSnapshot(id,pmid,(page-1)*25,dir+"/baseline/pubmed.db",args.manifest==="1");
   const doi=doiKey(id) || doiKey(paper?.doi || "") || doiKey(pubmed?.paper?.doi || "");
+  const ambiguous=pubmed?.conflict || (local?.papers.length || 0)>1;
+  const resolved=ambiguous?0:pmid || pubmed?.pmid || 0;
+  const trace=ambiguous?null:findTrace(resolved,doi);
+  const citations=citationPairs(resolved || trace?.paper.pmid || 0,(page-1)*25,dir);
   const graph=network(pmc,pmid || pubmed?.pmid || 0,(page-1)*25,dir);
   const search=(args.q || "").trim().slice(0,120).toLowerCase();
   const data=read(path,db=>{
@@ -89,7 +95,21 @@ export function dependencies(args:Record<string,string>,path=file,dir=folder){
     }
     return {coverage,rows,requested,selected,inputs:structuredClone(inputs),found:matches.length,groups:matches.slice((page-1)*25,page*25)};
   });
-  return {schema:"pubbug.dependencies.v1",id,doi,search,page,local,graph,pubmed,data,
+  return {schema:"pubbug.dependencies.v1",id,doi,search,page,local,graph,pubmed,citations,trace,data,
     evidence:"Publication matches are reconstructed leads. The numerical dependencies apply to the supplied dataset version and specified calculation only.",
     sources:{writing:"https://github.com/wviechtb/metadat/tree/87ece4b2d335865fb99f25d790c39fb8ce0ac16f/data-raw",bear:"https://github.com/wwiecek/BEAR_data/tree/94ef495c692de805f38c954b7d4bfe0263d077d3"}};
+}
+
+export async function withCitationTitles(result:ReturnType<typeof dependencies>){
+  let citations=result.citations;
+  let resolvedBy:string|undefined;
+  if(citations && !citations.pmid && doiKey(result.id) && !result.pubmed?.conflict && !result.local?.papers.length){
+    const pmid=await resolveCitationDoi(result.doi);
+    if(pmid){
+      citations=citationPairs(pmid,(result.page-1)*25);
+      resolvedBy="Europe PMC";
+    }
+  }
+  const primary=citations?.pmid && (citations.incoming.count || citations.outgoing.count)?await paperTitles(citations):null;
+  return {...result,citations,resolvedBy,primary};
 }
