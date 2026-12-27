@@ -3350,13 +3350,18 @@ function extractPmSd(rawCell: string): number | null {
   return Number.isFinite(v) && v >= 0 ? v : null;
 }
 
+function singleBodyMeasurements(context: string): boolean {
+  return /\b(?:individual|single)[- ](?:cells?|bodies|body|specimens?|particles?)\b|\b(?:cell|specimen|particle)\s+(?:id|number)\b/i.test(context)
+    && !/\b(?:mean\w*|average\w*|avg|median\w*|population\w*|pooled)\b/i.test(context);
+}
+
 function checkBiovolumeIsoperimetricRow(params: {
   startLine: number;
   label: string;
   rawLine: string;
   vVal: NumVal;
   saVal: NumVal;
-  volSd: number | null;
+  volSd: number;
   unit: string;
   seen: Set<string>;
   findings: AdvancedFinding[];
@@ -3371,8 +3376,8 @@ function checkBiovolumeIsoperimetricRow(params: {
   if (!Number.isFinite(sphereMinLo) || sphereMinLo <= 0 || !Number.isFinite(sphereMinNom)) return;
 
   let jensenFactor = 1;
-  if (volSd !== null && volSd > 0 && vVal.val > 0) {
-    const cv = volSd / vVal.val;
+  if (volSd > 0) {
+    const cv = volSd / vLo;
     if (cv > 3) return;
     jensenFactor = 1 / Math.cbrt(1 + cv * cv);
   }
@@ -3384,19 +3389,19 @@ function checkBiovolumeIsoperimetricRow(params: {
   if (seen.has(key)) return;
   seen.add(key);
 
-  const deficitPct = ((sphereMinNom - saVal.val) / sphereMinNom) * 100;
+  const deficitPct = ((saFloor - saHi) / saFloor) * 100;
   const uVol = formatUnitDisplay(unit, 3);
   const uSa = formatUnitDisplay(unit, 2);
 
   findings.push({
     id: `eco-biovolume-iso-${findings.length + 1}`,
     detector: "eco_alpha_diversity",
-    label: `Surface area falls below 3D Euclidean sphere minimum for reported volume (${label})`,
+    label: `Surface area falls below the geometric lower bound for reported volume (${label})`,
     severity: deficitPct >= 15 ? "CRITICAL" : "HIGH",
     excerpt: snippetOf(rawLine),
     reported: `V = ${vVal.raw} ${uVol}, SA = ${saVal.raw} ${uSa}`,
     computed: `Sphere minimum SA = (36π·V²)^(1/3) = ${sphereMinNom.toFixed(1)} ${uSa}${jensenFactor < 0.999 ? ` (Jensen-adjusted ≥ ${saFloor.toFixed(1)} ${uSa})` : ""}`,
-    explanation: `By the 3D Euclidean isoperimetric inequality, no closed 3D body of volume V = ${vVal.raw} ${uVol} can have surface area below a sphere of equal volume: (36π·V²)^(1/3) = ${sphereMinNom.toFixed(1)} ${uSa}. Reported SA = ${saVal.raw} ${uSa} is ${deficitPct.toFixed(1)}% below this geometric lower bound.`,
+    explanation: `A sphere minimizes surface area for a given volume. Allowing for rounding and reported volume dispersion gives a lower bound of ${saFloor.toFixed(1)} ${uSa}. The reported area is at least ${deficitPct.toFixed(1)}% below that bound.`,
     assumption:
       "Applies to closed 3D bodies/cells where volume and surface area share matching linear units (accounting for rounding and volume dispersion when s.d. is reported).",
   });
@@ -3442,6 +3447,9 @@ export function scanEcoBiovolumeIsoperimetric(text: string): AdvancedFinding[] {
 
     if (volCol === -1 || saCol === -1 || !volUnit || volUnit !== saUnit) continue;
 
+    if (/\b(?:medians?|standard errors?|s\.?e\.?m?)\b/i.test(tbl.context)) continue;
+    const single = singleBodyMeasurements(tbl.context);
+    const inlineSd = /\b(?:standard deviations?|s\.?d\b)/i.test(tbl.context);
     const volSdCol =
       volCol + 1 < hLen && /^(?:sd|s\.?d\.?|std\.?\s*dev\.?)$/i.test(ch[volCol + 1] ?? "")
         ? volCol + 1
@@ -3456,18 +3464,19 @@ export function scanEcoBiovolumeIsoperimetric(text: string): AdvancedFinding[] {
       const vVal = parseNum(vCell);
       const saVal = parseNum(saCell);
       if (!vVal || !saVal) continue;
-      let volSd: number | null = extractPmSd(vCell);
+      let volSd = inlineSd ? extractPmSd(vCell) : null;
       if (volSd === null && volSdCol !== -1) {
         const sdN = parseNum(r.cells[volSdCol] ?? "");
-        if (sdN && !sdN.isPercent && sdN.val >= 0) volSd = sdN.val;
+        if (sdN && !sdN.isPercent && sdN.val >= 0) volSd = sdN.val + sdN.halfUlp;
       }
+      if (volSd === null && (!single || volSdCol !== -1 || /[±(]/.test(vCell))) continue;
       checkBiovolumeIsoperimetricRow({
         startLine: tbl.startLine,
         label,
         rawLine: r.rawLine,
         vVal,
         saVal,
-        volSd,
+        volSd: volSd ?? 0,
         unit: volUnit,
         seen,
         findings,
@@ -3539,6 +3548,7 @@ export function scanEcoBiovolumeIsoperimetric(text: string): AdvancedFinding[] {
     let dataStart = i + 1;
 
     if (isPairedMeanSdSub) {
+      if (subTokens.some((token) => /^(?:median|s\.?e\.?)$/i.test(token))) continue;
       const pairCount = subTokens.length / 2;
       if (groups.length !== pairCount) continue;
       const vGrp = groups.findIndex((g) => g.kind === "vol");
@@ -3611,19 +3621,20 @@ export function scanEcoBiovolumeIsoperimetric(text: string): AdvancedFinding[] {
         rawLine: lines[j] ?? rl,
         vVal,
         saVal,
-        volSd: sdVal && !sdVal.isPercent && sdVal.val >= 0 ? sdVal.val : null,
+        volSd: sdVal && !sdVal.isPercent && sdVal.val >= 0 ? sdVal.val + sdVal.halfUlp : null,
       });
     }
 
     if (parsedRows.length < (hasTableCaption ? 1 : 2)) continue;
     for (const pr of parsedRows) {
+      if (pr.volSd === null && (isPairedMeanSdSub || !singleBodyMeasurements(preCtx))) continue;
       checkBiovolumeIsoperimetricRow({
         startLine: i,
         label: pr.label,
         rawLine: pr.rawLine,
         vVal: pr.vVal,
         saVal: pr.saVal,
-        volSd: pr.volSd,
+        volSd: pr.volSd ?? 0,
         unit: volUnit,
         seen,
         findings,

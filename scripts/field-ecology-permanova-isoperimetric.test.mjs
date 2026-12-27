@@ -210,10 +210,10 @@ test("biovolume_isoperimetric_bound: catches Thalassiosira and tab-table 3D isop
   assert.match(hits1[0].computed, /991\.7 μm²/);
 
   const tabBiovolume = [
-    "Table 2. Phytoplankton cell biovolume and surface area.",
+    "Table 2. Phytoplankton cell biovolume and surface area, individual cells or mean ± SD.",
     "Species\tBiovolume (mm³)\tSurface Area (mm²)",
     "SphereOk\t100.0\t104.2",
-    "BadCell\t100.0\t65.0",
+    "BadCell\t100.0 ± 0.1\t65.0",
     "BadPmCell\t2936.4 ± 566.0\t567.9 ± 160.6",
   ].join("\n");
 
@@ -273,9 +273,9 @@ test("scanFieldEcologyGenetics and runDeterministicAudit wire both new detectors
     "Residual\t63\t24.34\t0.75\t\t",
     "Total\t72\t32.28\t1.00\t\t",
     "",
-    "Table 2. Cell volume and surface area of diatoms.",
+    "Table 2. Cell volume and surface area of diatoms (mean ± SD).",
     "Taxon\tCell volume (μm³)\tCell surface area (μm²)",
-    "Thalassiosira\t2936.4\t567.9",
+    "Thalassiosira\t2936.4 ± 566.0\t567.9",
   ].join("\n");
 
   const ecoHits = scanFieldEcologyGenetics(combined);
@@ -286,4 +286,17 @@ test("scanFieldEcologyGenetics and runDeterministicAudit wire both new detectors
   const audit = await runDeterministicAudit(combined);
   assert.ok(audit.advancedChecks.some((h) => h.id.startsWith("eco-permanova-df-")));
   assert.ok(audit.advancedChecks.some((h) => h.id.startsWith("eco-biovolume-iso-")));
+});
+
+test("a mixture of spheres need not satisfy the single-body bound at its mean volume", () => {
+  for (const separator of ["\t", " "]) {
+    const table = ["Table 1. Population means", ["Species", "Mean cell volume (μm³)", "Mean surface area (μm²)"].join(separator), ["Mixture", "500.5", "244.2"].join(separator)];
+    assert.deepEqual(scanEcoBiovolumeIsoperimetric(table.join("\n")), []);
+    table[1] = ["Taxon", "Cell volume (μm³)", "Surface area (μm²)"].join(separator);
+    table.splice(2, 0, "mean SE mean SE");
+    table[3] = ["Mixture", "500.5", "1.0", "244.2", "0.5"].join(separator);
+    assert.deepEqual(scanEcoBiovolumeIsoperimetric(table.join("\n")), []);
+  }
+  const single = "Table 1. Individual cells\nCell ID\tCell volume (μm³)\tSurface area (μm²)\nCellA\t500.5\t244.2";
+  assert.equal(scanEcoBiovolumeIsoperimetric(single).length, 1);
 });

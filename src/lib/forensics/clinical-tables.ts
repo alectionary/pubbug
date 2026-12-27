@@ -11,6 +11,7 @@ import {
 } from "./hussey-forensics";
 
 export interface ParsedTextTable {
+  notes?: string;
   id: string;
   caption: string;
   headers: string[];
@@ -131,6 +132,18 @@ function isSeparatorRow(cells: string[]): boolean {
   return cells.length > 0 && cells.every((c) => /^[:\-\s=_]*$/.test(c));
 }
 
+function tableNotes(lines: string[], start: number): string {
+  const notes: string[] = [];
+  for (const raw of lines.slice(start, start + 5)) {
+    const line = raw.trim();
+    if (!line && !notes.length) continue;
+    if (!line || /^(?:table|figure|fig\.)\s+\S/i.test(line)) break;
+    if (!notes.length && !/^(?:notes?\b|[*†‡])|\b(?:diagonal|triangles?)\b/i.test(line)) break;
+    notes.push(line);
+  }
+  return notes.join(" ").slice(0, 600);
+}
+
 export function parseTablesFromText(text: string): ParsedTextTable[] {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   const tables: ParsedTextTable[] = [];
@@ -185,7 +198,9 @@ export function parseTablesFromText(text: string): ParsedTextTable[] {
         const t = lines[k]?.trim();
         if (t) captionLines.push(t);
       }
+      const notes = tableNotes(lines, i);
       tables.push({
+        ...(notes ? { notes } : {}),
         id: `tbl-${tables.length + 1}`,
         caption: captionLines.join(" ").slice(0, 260),
         headers: headerRow,
@@ -1495,7 +1510,7 @@ export function scanCorrelationMatrices(
   }
 
   const CORR_DIAG_SKIP_RE =
-    /\b(?:p[-\s]?values?|covariance|above\s+the\s+diagonal|below\s+the\s+diagonal|cronbach|alpha|α|omega|ω|reliability|composite\s+reliab|\bave\b|variance|factor\s+load|pattern\s+matrix|structure\s+matrix)\b/i;
+    /\b(?:p[-\s]?values?|covariance|(?:above|below)\s+(?:the\s+)?diagonal|(?:upper|lower)\s+triangles?|(?:on|along)\s+(?:the\s+)?diagonal|diagonal\s+(?:shows?|reports?|contains?|gives?|entries|values|are|is)|cronbach|alpha|α|omega|ω|reliability|composite\s+reliab|\bave\b|variance|factor\s+load|pattern\s+matrix|structure\s+matrix)\b/i;
   const CORR_MIXED_DIAG_HEAD_RE =
     /\b(?:(?:pearson|spearman|kendall|bivariate|zero[-\s]?order|latent(?:\s+factor)?)\s+)?(?:inter)?correlat(?:ion)?\s+matrix\b|\bintercorrelations?\b/i;
 
@@ -1579,7 +1594,7 @@ export function scanCorrelationMatrices(
       if (ok && sq.length === k) {
         inspectMixedDiagonalSquare(
           tbl.id,
-          hint,
+          [hint, tbl.notes].join(" "),
           sq,
           dataRows.slice(0, k).map((r, idx) => (r[0] || `V${idx + 1}`).slice(0, 32)),
         );
@@ -1595,6 +1610,7 @@ export function scanCorrelationMatrices(
     if (!CORR_MIXED_DIAG_HEAD_RE.test(headLine) || CORR_DIAG_SKIP_RE.test(headLine)) continue;
     const rows: Array<{ label: string; vals: number[] }> = [];
     let gapLines = 0;
+    let lastRow = i;
     for (let j = i + 1; j < Math.min(rawLines.length, i + 45); j++) {
       const ln = (rawLines[j] ?? "").trim();
       if (!ln) {
@@ -1611,6 +1627,7 @@ export function scanCorrelationMatrices(
           const lbl = (firstTokIdx > 0 ? ln.slice(0, firstTokIdx) : "").trim() || `V${rows.length + 1}`;
           if (rows.length === 0 || parsed.length === rows[0]?.vals.length) {
             rows.push({ label: lbl.slice(0, 32), vals: parsed });
+            lastRow = j;
             gapLines = 0;
             continue;
           }
@@ -1623,7 +1640,7 @@ export function scanCorrelationMatrices(
     if (rows.length >= 4 && rows.length === rows[0]?.vals.length) {
       inspectMixedDiagonalSquare(
         `line-${i + 1}`,
-        headLine,
+        [headLine, tableNotes(rawLines, lastRow + 1)].join(" "),
         rows.map((r) => r.vals),
         rows.map((r) => r.label),
       );

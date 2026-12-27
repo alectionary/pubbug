@@ -109,3 +109,21 @@ test("scanCorrelationMatrices catches mixed diagonal corruption in clean tab-del
     0,
   );
 });
+
+test("mixed-diagonal checks respect notes attached to this matrix only", () => {
+  for (const sep of [" ", "\t"]) {
+    const text = [
+      "Table 1. Correlation Matrix",
+      "Name 1 2 3 4",
+      "A 1.00 0.30 0.32 0.27",
+      "B 0.12 1.00 0.30 0.18",
+      "C 0.25 0.46 0.30 0.24",
+      "D 0.40 0.33 0.38 0.40",
+    ].map((line, i) => i ? line.replaceAll(" ", sep) : line).join("\n");
+    const hits = (doc) => scanCorrelationMatrices(parseTablesFromText(doc), doc).filter((f) => f.id.startsWith("corr-mixed-diag-"));
+    assert.equal(hits(text).length, 1);
+    assert.equal(hits(text + "\nNote. SDs on the diagonal, Pearson above and Spearman below.").length, 0);
+    assert.equal(hits(text + "\n\nNote. Pearson correlations above the diagonal,\nSpearman below the diagonal.").length, 0);
+    assert.equal(hits(text + "\nTable 2. Correlation Matrix\nNote. SDs on the diagonal.").length, 1);
+  }
+});
