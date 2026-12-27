@@ -1,6 +1,7 @@
 import type { ReportResults } from "@/lib/report-engine";
 
 export function directorySearch(version: string, onReady: () => void) {
+  const download = new AbortController();
   let worker: Worker | undefined;
   let ready = false;
   let working = false;
@@ -26,38 +27,56 @@ export function directorySearch(version: string, onReady: () => void) {
   function dispatch() {
     if (!pending || !ready || working || !worker) return;
     working = true;
-    worker.postMessage({ id: pending.id, query: pending.query });
+    worker.postMessage({ id: pending.id, query: pending.query }, []);
   }
 
   function stop() {
+    download.abort();
     worker?.terminate();
     worker = undefined;
     ready = false;
+  }
+
+  async function load() {
+    try {
+      const response = await fetch(
+        "/report-index?v=" + encodeURIComponent(version),
+        { signal: download.signal },
+      );
+      if (!response.ok) throw new Error();
+      const bytes = await response.arrayBuffer();
+      worker?.postMessage({ version, bytes }, [bytes]);
+    } catch {
+      stop();
+    }
   }
 
   try {
     worker = new Worker(new URL("./search.worker.ts", import.meta.url), {
       type: "module",
     });
-    worker.onerror = stop;
-    worker.onmessageerror = stop;
-    worker.onmessage = ({
-      data,
-    }: MessageEvent<{
-      ready?: boolean;
-      failed?: boolean;
-      id: number;
-      result: ReportResults;
-    }>) => {
-      if (data.failed) return stop();
-      working = false;
-      if (data.ready) {
-        ready = true;
-        onReady();
-      } else finish(data.id, data.result);
-      dispatch();
-    };
-    worker.postMessage({ version });
+    worker.addEventListener("error", stop);
+    worker.addEventListener("messageerror", stop);
+    worker.addEventListener(
+      "message",
+      ({
+        data,
+      }: MessageEvent<{
+        ready?: boolean;
+        failed?: boolean;
+        id: number;
+        result: ReportResults;
+      }>) => {
+        if (data.failed) return stop();
+        working = false;
+        if (data.ready) {
+          ready = true;
+          onReady();
+        } else finish(data.id, data.result);
+        dispatch();
+      },
+    );
+    void load();
   } catch {
     stop();
   }

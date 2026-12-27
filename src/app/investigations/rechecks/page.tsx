@@ -61,8 +61,10 @@ export default async function Rechecks({ searchParams }: Props) {
   const results = await resultsFor(searchParams);
   const { filtered, url: listingUrl } = canonical(results);
   const { papers, xml, tested, matched, pairs } = scanTotals;
+  const version = process.env.PUBBUG_SHA || "dev";
   return (
     <>
+      <link rel="preload" as="fetch" href={"/report-index?v=" + encodeURIComponent(version)} crossOrigin="anonymous" fetchPriority="low" />
       {!filtered && (
         <JsonLd
           data={[
@@ -101,7 +103,7 @@ export default async function Rechecks({ searchParams }: Props) {
           {reportSources.length} sources. A report alone doesn’t establish an
           error. <a href="#rechecks">See what PubBug checked ↓</a>
         </p>
-        <Directory initial={results} version={process.env.PUBBUG_SHA || "dev"} />
+        <Directory initial={results} version={version} />
         <details>
           <summary>What’s in the directory?</summary>
           <p>

@@ -1,6 +1,13 @@
 "use client";
 
-import { memo, useEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+} from "react";
 import {
   ArrowUpRight,
   Search,
@@ -144,6 +151,41 @@ export function Directory({
   ].filter(Boolean).length;
   const active = !!searchString({ ...filters, sort: "best" });
 
+  const update = useCallback(function update(
+    next: Filters,
+    action: "change" | "type" | "navigate" | "restore" = "change",
+    target = 1,
+  ) {
+    const current = ++sequence.current;
+    setFilters(next);
+    setBusy(true);
+    setError(false);
+    setCopied("");
+    const qs = searchString(next, target);
+    const loading = setTimeout(() => {
+      if (current === sequence.current) setSearching(true);
+    }, 140);
+    const session = engine.current;
+    async function run() {
+      const data = await session?.search(qs, action === "type");
+      clearTimeout(loading);
+      if (current !== sequence.current || session !== engine.current) return;
+      setBusy(false);
+      setSearching(false);
+      if (!data) return setError(true);
+      const url = path + qs + "#directory";
+      if (action === "navigate") {
+        window.history.pushState(null, "", url);
+        document.getElementById("directory")?.scrollIntoView();
+        input.current?.focus({ preventScroll: true });
+      } else if (action !== "restore") {
+        window.history.replaceState(null, "", url);
+      }
+      setResults(data);
+    }
+    void run();
+  }, []);
+
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if (
@@ -182,43 +224,10 @@ export function Directory({
     return () => {
       window.removeEventListener("keydown", shortcut);
       window.removeEventListener("popstate", restore);
-      sequence.current++;
       engine.current?.close();
       engine.current = null;
     };
-  }, [version]);
-
-  function update(
-    next: Filters,
-    action: "change" | "type" | "navigate" | "restore" = "change",
-    target = 1,
-  ) {
-    const current = ++sequence.current;
-    setFilters(next);
-    setBusy(true);
-    setError(false);
-    setCopied("");
-    const qs = searchString(next, target);
-    const loading = setTimeout(() => {
-      if (current === sequence.current) setSearching(true);
-    }, 140);
-    void engine.current?.search(qs, action === "type").then((data) => {
-      clearTimeout(loading);
-      if (current !== sequence.current) return;
-      setBusy(false);
-      setSearching(false);
-      if (!data) return setError(true);
-      const url = path + qs + "#directory";
-      if (action === "navigate") {
-        window.history.pushState(null, "", url);
-        document.getElementById("directory")?.scrollIntoView();
-        input.current?.focus({ preventScroll: true });
-      } else if (action !== "restore") {
-        window.history.replaceState(null, "", url);
-      }
-      setResults(data);
-    });
-  }
+  }, [version, update]);
 
   function go(event: MouseEvent<HTMLAnchorElement>, next: Filters, target = 1) {
     if (
