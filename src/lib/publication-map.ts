@@ -1,3 +1,5 @@
+import { citationPairs } from "./open-citations";
+import { findTrace } from "./domain/result-trace";
 import { pubmedSnapshot } from "./pubmed-snapshot";
 import { identity,linkedInputs } from "./dependency-index";
 import { community } from "./store";
@@ -32,6 +34,15 @@ export async function publicationMap(args:Record<string,unknown>) {
   if(!doi) return null;
   const work=resolved && doiKey(resolved.doi || "")===doi?resolved:null;
   const dependencies=linkedInputs(doi);
+  const externalId=Number(work?.ids?.pmid?.match(/(\d+)\/?$/)?.[1]) || 0;
+  const localId=snapshot?.pmid || pmid;
+  const conflict=snapshot?.conflict || (externalId && localId && externalId!==localId);
+  const trace=conflict?null:findTrace(localId || externalId,doi);
+  const key=localId || externalId || trace?.paper.pmid;
+  const pairs=!conflict && key?citationPairs(key):null;
+  const citations=pairs && (pairs.incoming.count || pairs.outgoing.count)?{
+    pmid:pairs.pmid,incoming:pairs.incoming.count,outgoing:pairs.outgoing.count,origin:pairs.origin,note:pairs.note
+  }:null;
   const cases=unifiedCases(data).filter(c=>c.doi.toLowerCase()===doi);
   const local=readIndex(doi,page,query,year,filter);
   const graph=workContextForDoi(doi);
@@ -61,7 +72,7 @@ export async function publicationMap(args:Record<string,unknown>) {
   }):[];
   const metadata=registry?{...registry}:null;
   if(metadata) delete metadata.reference;
-  return {schema:"pubbug.map.v1",doi,catalog,baseline,dependencies,title:registry?.title?.[0] || work?.title || copy?.title || cases[0]?.paperTitle || baseline?.paper?.title || doi,
+  return {schema:"pubbug.map.v1",doi,catalog,baseline,dependencies,citations,trace,title:registry?.title?.[0] || work?.title || copy?.title || cases[0]?.paperTitle || baseline?.paper?.title || doi,
     graph,graphDate:WORK_GRAPH.generatedAt,work,crossref:registry?metadata:null,copy:copy?{version:copy.version,url:copy.url,api:copy.api,sourceSha256:copy.sourceSha256,tables:copy.tables.map(t=>({id:t.id,label:t.label,rows:t.rows.length}))}:null,
     versions:local.versions.map(v=>({version:v.version,checked:v.checked,digest:v.digest,count:v.count})),version:version?.version,
     accessions:version?.accessions,shared:local.shared.filter(s=>version?.accessions.includes(s.code)),connections,
