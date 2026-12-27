@@ -5,6 +5,7 @@ import { ManuscriptStart } from "./ManuscriptStart";
 import type { Start } from "@/app/author-review/quick";
 import { HomeChecker } from "./HomeChecker";
 import { FollowNavigation } from "./FollowNavigation";
+import { SearchDiscovery, useDiscovery } from "./SearchDiscovery";
 import { TitleLookup } from "./TitleLookup";
 import { publicSource } from "@/lib/domain/audit-desk";
 import { Following, Investigation } from "./Investigation";
@@ -164,7 +165,7 @@ export function PaperDirectory({
     return item ? [item] : [];
   }), [byCase]);
   const makeIndex = useCallback((list: PaperRow[]) => paperIndex(list, row => ({
-    citation: row.citations?.join(" ") ?? "",
+    citation: [...(row.authors ?? []), ...(row.citations ?? [])].join(" "),
     evidence: [...row.questions, ...row.titles, ...(row.observations ?? []), ...matches(row).map(item=>item.lead)].join(" "),
     keys: row.caseIds.map(key => key.toLowerCase()),
   })), [matches]);
@@ -287,10 +288,23 @@ export function PaperDirectory({
     : [];
   const waiting = searchScans && !activeScanHits;
   const scanOnly = !results.length && filteredScanPapers.length > 0;
+  const discoveryQuery = !blind && !isReport && !audit && !start && filter==="All papers" &&
+    trimmedQuery.length>=3 && trimmedQuery.length<=180 ? (id || trimmedQuery) : "";
+  const discovery = useDiscovery(discoveryQuery, !rowsLoading && !results.length && !scanOnly && !waiting);
+  const papersView = discovery.view==="Papers";
   const corrections = scanOnly ? activeScanHits?.corrections : ranked.corrections;
   const highlightTerms = !id && trimmedQuery && trimmedQuery.length <= 240
     ? [...searchTerms(trimmedQuery).flatMap(alternatives), ...(corrections ?? []), ...(activeScanHits?.corrections ?? [])]
     : [];
+  function byline(row: PaperRow) {
+    if (!row.authors?.length) return row.citations?.join(" · ");
+    const names = row.authors;
+    const matched = names.filter(name => normalizeWords(name).split(" ").some(word =>
+      highlightTerms.some(t => t === word || (t.length >= 3 && word.startsWith(t)))));
+    if (matched.length && names.length>3) return "Matching names · " + matched.join(", ");
+    const visible = names.slice(0,3);
+    return visible.join(", ") + (names.length > visible.length ? " and " + (names.length - visible.length) + " more" : "");
+  }
   function highlight(title: string) {
     if (!highlightTerms.length) return title;
     const parts = [];
@@ -324,7 +338,7 @@ export function PaperDirectory({
       <section className={styles.finder}>
         {following || browse ? <h1>{following && !browse ? "Following" : "Find a paper"}</h1> : <h1>What do you make of this paper?</h1>}
         {following && !browse && <p>New findings and corrections for your topics in this browser.</p>}
-        {!following && !browse && <p>Look up a paper for checked calculations, figure comparisons, discussions, and corrections.</p>}
+        {!following && !browse && <p>Search by author, describe a study or paste a DOI. Find checked calculations, figures and corrections.</p>}
         <form role="search" onPointerEnter={() => { void ensureRows(); }} onSubmit={async event => {
           event.preventDefault();
           if (isReport) {review(query);return;}
@@ -345,7 +359,7 @@ export function PaperDirectory({
               event.preventDefault();
               first.focus();
             }
-          }} onFocus={() => { void ensureRows(); }} onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !searchIdentifier(value)) {e.preventDefault();review(value);}}} type="search" aria-label="Find a paper" placeholder="Title, author, topic or DOI" autoComplete="off" value={query} onChange={event => { if (event.target.value.trim()) { count("searching"); void ensureRows(); } setQuery(event.target.value); setLimit(12); }} />
+          }} onFocus={() => { void ensureRows(); }} onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !searchIdentifier(value)) {e.preventDefault();review(value);}}} type="search" aria-label="Find a paper" placeholder="Title, author, finding or DOI" autoComplete="off" value={query} onChange={event => { if (event.target.value.trim()) { count("searching"); void ensureRows(); } setQuery(event.target.value); setLimit(12); }} />
           {query && <button type="button" className={styles.clear} aria-label="Clear search" onClick={()=>{clearSearch(); input.current?.focus();}}><X size={17}/></button>}
           <button className={styles.searchAction} type="submit">{action}</button>
         </form>
@@ -421,6 +435,8 @@ export function PaperDirectory({
           <p>Select <strong>Check claim</strong> for a private review. Nothing loads until you choose.</p>
           {!publicSource(query) && !/^https?:\/\//i.test(trimmedQuery) && trimmedQuery.length >= 4 && trimmedQuery.length <= 300 && !/\d+\s+(?:of|out of)\s+\d+\s*\(/i.test(trimmedQuery) && <TitleLookup key={query} query={trimmedQuery}/>}
         </div> : <>
+        <SearchDiscovery key={discoveryQuery} {...discovery} navigate={navigateHits}/>
+        {papersView && <>
         <div className={styles.bar}>
           <h2 aria-live="polite">{rowsLoading ? "Searching papers…" : rowsError ? "Could not load papers" : scanOnly ? "Scanned papers" : !results.length ? waiting ? "Searching scans…" : id ? "No case or discussion yet" : "No matching papers" : results.length + (results.length === 1 ? " paper" : " papers")}</h2>
           {!id && <div className={styles.filters} role="group" aria-label="Filter papers">
@@ -450,7 +466,7 @@ export function PaperDirectory({
             <span className={styles.journal}>{row.journal || "Paper record"}{row.year > 0 && <small>{row.year}</small>}</span>
             <span>
               <strong>{highlight(row.title)}</strong>
-              {trimmedQuery && row.citations?.length && <small>{highlight(row.citations.join(" · "))}</small>}
+              {trimmedQuery && (row.authors || row.citations) && <small title={row.authorSource}>{highlight(byline(row) ?? "")}</small>}
               {row.observations?.length && !blind ? <span className={styles.question}>{row.observations[0]}</span> : !row.observations && !row.titles.length && <span className={styles.question}>Paper discussion</span>}
             </span>
             <span className={styles.count}>
@@ -460,6 +476,7 @@ export function PaperDirectory({
             </span>
             <ChevronRight size={18} aria-hidden="true"/>
           </a>
+          {!blind && trimmedQuery && row.id.startsWith("10.") && <a className={styles.worksheet} href={"/citations?id="+encodeURIComponent(row.id)}>Citation map →</a>}
           {!blind && !id && <a className={styles.worksheet} href={paperLink(row.id)+"?ask=1#compose-comment"}>Ask about this paper →</a>}
           {[...new Set(matches(row))].map((item,index)=><div key={item.path} className={styles.readChoice}>
             {!blind && <a className={styles.resultLink} href={item.path}>
@@ -523,10 +540,11 @@ export function PaperDirectory({
 
             </>}
         </div>}
+        </>}
         {!id && !blind && trimmedQuery.length >= 4 && trimmedQuery.length <= 300 && <div className={styles.empty}>
           <TitleLookup key={query} query={trimmedQuery}/>
         </div>}
-        {results.length > limit && <button className="run" onClick={() => setLimit(limit + 12)}>More papers</button>}
+        {papersView && results.length > limit && <button className="run" onClick={() => setLimit(limit + 12)}>More papers</button>}
         </>}
       </section>}
       </div>

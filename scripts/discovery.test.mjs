@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { require } from "./load-engine.mjs";
+
+const { discover }=require("@/lib/discovery");
+const { citationExcerpt, citationIntent, searchCitations }=require("@/lib/search-citations");
+const { searchMetadata }=require("@/lib/search-metadata");
+
+test("author metadata is bound to the exact DOI",()=>{
+  assert.ok(searchMetadata("10.1186/S13059-017-1382-0").authors.includes("Fabian J Theis"));
+  assert.equal(searchMetadata("10.1186/s13059-017-1382-00"),undefined);
+});
+
+test("discovery finds named evidence and resolves informal descriptions without changing identifiers",()=>{
+  const black="10.1016/j.chemosphere.2024.143319";
+  assert.equal(discover("that study about black plastic kitchen utensils").related[0]?.id,black);
+  assert.equal(discover("corrections plastic").evidence[0]?.id,black);
+  assert.match(discover("table handwashing").evidence[0].href,/#observation-\d+$/);
+  assert.equal(discover("figure duplication").evidence[0]?.kind,"Figures");
+  assert.equal(discover("claims black plastic").evidence[0]?.kind,"Claims");
+  assert.ok(discover(black).evidence.every(hit=>hit.id===black));
+  const unknown=discover("10.1016/j.chemosphere.2024.1433199");
+  assert.deepEqual([unknown.evidence,unknown.related,unknown.citations],[[],[],[]]);
+});
+
+test("citation snippets must match the indexed passage and point to a single reference",()=>{
+  assert.equal(citationIntent("replications"),"Replication");
+  assert.equal(citationIntent("conflicting studies"),"Contrast");
+  const passage="Unlike earlier findings PUBBUGTARGET we found no clear difference.";
+  const digest=createHash("sha256").update(passage).digest("hex");
+  const signal={digest,index:0};
+  assert.match(citationExcerpt(JSON.stringify([passage]),signal),/findings \[citation\] we/);
+  assert.equal(citationExcerpt(JSON.stringify([passage+" changed"]),signal),"");
+  const double=passage+passage;
+  assert.equal(citationExcerpt(JSON.stringify([double]),{index:0,digest:createHash("sha256").update(double).digest("hex")}),"");
+});
+
+test("an ordinary citation is never counted as a replication",()=>{
+  const dir=mkdtempSync(join(tmpdir(),"pubbug-links-"));
+  const path=join(dir,"links.db");
+  const prev=process.env.PUBBUG_SEARCH_LITERATURE;
+  try {
+    const db=new DatabaseSync(path);
+    db.exec("CREATE TABLE links(doi TEXT,wid TEXT,pmc TEXT,title TEXT,year INT,state TEXT,contexts TEXT)");
+    db.exec("INSERT INTO links VALUES ('10.1234/abc','W34','PMC1234','Later study',2026,'checked','[]')");
+    db.close();
+    process.env.PUBBUG_SEARCH_LITERATURE=path;
+    const seeds=[{id:"10.1234/abc",title:"Original"}];
+    assert.equal(searchCitations(seeds,[],"",new Map()).hits[0].kind,"Cites");
+    assert.deepEqual(searchCitations(seeds,[],"Replication",new Map()).hits,[]);
+  } finally {
+    if (prev===undefined) delete process.env.PUBBUG_SEARCH_LITERATURE;
+    else process.env.PUBBUG_SEARCH_LITERATURE=prev;
+    rmSync(dir,{recursive:true,force:true});
+  }
+});
