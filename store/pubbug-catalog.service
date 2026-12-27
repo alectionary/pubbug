@@ -1,0 +1,18 @@
+[Unit]
+Description=Build and atomically refresh PubBug publication identifiers
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=pubbug-map
+WorkingDirectory=/srv/pubbug-map/catalog
+ExecStart=/usr/bin/python3 -B /opt/pubbug/map/catalog.py
+Nice=15
+CPUQuota=65%
+MemoryMax=340M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/pubbug-map/catalog
+PrivateTmp=yes
+TimeoutStartSec=45min

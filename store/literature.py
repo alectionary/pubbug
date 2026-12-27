@@ -47,7 +47,9 @@ def terms(text):
 def passages(xml, target):
     if b"<!ENTITY" in xml:
         raise ValueError("unexpected entity")
-    root=ET.fromstring(xml)
+    return passages_from(ET.fromstring(xml),target)
+
+def passages_from(root,target):
     refs=set()
     for ref in root.findall(".//ref-list/ref"):
         for pub in ref.iter("pub-id"):
@@ -127,25 +129,31 @@ def classify(sentences,case):
     return best[1] if best else None
 
 def read_article(job):
+    from article_xml import extract
     pmc,target=job
     try:
         index=ET.fromstring(request(PMC+"?list-type=2&delimiter=/&prefix="+pmc+".",True))
         versions=[int(m[1]) for item in index.findall(".//{*}CommonPrefixes/{*}Prefix")
                   if (m:=re.fullmatch(pmc+r"\.(\d+)/",item.text or ""))]
         if not versions:
-            return ("unavailable",[],None)
+            return ("unavailable",[],None,None)
         path=pmc+"."+str(max(versions))
         url=PMC+path+"/"+path+".xml"
-        return ("checked",passages(request(url,True),target),url)
+        root,frame=extract(request(url,True),path,[target])
+        return ("checked",passages_from(root,target),url,frame)
     except (OSError,ValueError,ET.ParseError,LookupError,HTTPException):
-        return ("retry",[],None)
+        return ("retry",[],None,None)
 
 def open_db(path):
     db=sqlite3.connect(path)
     db.executescript("""
-    PRAGMA journal_mode=WAL;
+    PRAGMA journal_mode=DELETE;
     CREATE TABLE IF NOT EXISTS papers(doi TEXT PRIMARY KEY,work TEXT,cursor TEXT,total INTEGER,updated INTEGER DEFAULT 0,due INTEGER DEFAULT 0,error TEXT);
     CREATE TABLE IF NOT EXISTS links(doi TEXT,wid TEXT,pmc TEXT,title TEXT,year INTEGER,state TEXT,checked INTEGER DEFAULT 0,contexts TEXT,xml TEXT,PRIMARY KEY(doi,wid));
+    CREATE INDEX IF NOT EXISTS by_xml ON links(xml) WHERE xml IS NOT NULL;
+    CREATE TABLE IF NOT EXISTS extracted(doi TEXT,wid TEXT,xml TEXT,digest TEXT,citing TEXT,refs TEXT,rows TEXT,PRIMARY KEY(doi,wid));
+    CREATE TRIGGER IF NOT EXISTS discard_extract AFTER DELETE ON links
+    BEGIN DELETE FROM extracted WHERE doi=old.doi AND wid=old.wid; END;
     CREATE INDEX IF NOT EXISTS recent ON links(doi,year DESC,wid);
     CREATE INDEX IF NOT EXISTS queue ON links(state,checked,doi);
     """)
@@ -312,8 +320,12 @@ def run():
             SELECT doi,wid,pmc,work,prior.last_seen,row_number() OVER (PARTITION BY doi ORDER BY checked,year DESC,wid) AS rank
             FROM links JOIN (SELECT doi,max(checked) AS last_seen FROM links GROUP BY doi) prior USING(doi) JOIN papers USING(doi) JOIN active USING(doi) WHERE state='pending' OR (state='retry' AND checked<?) OR (state IN ('checked','unavailable') AND checked<?))
             ORDER BY rank,last_seen,doi LIMIT 60""",(now-DAY,now-30*DAY)).fetchall()
-            for job,result in zip(jobs,pool.map(read_article,[(pmc,identifiers(json.loads(work))) for _,_,pmc,work in jobs])):
-                state,contexts,url=result
+            results=list(pool.map(read_article,[(pmc,identifiers(json.loads(work))) for _,_,pmc,work in jobs]))
+            for job,result in zip(jobs,results):
+                state,contexts,url,frame=result
+                if frame:
+                    digest,citing,refs,rows=frame
+                    db.execute("INSERT OR REPLACE INTO extracted VALUES(?,?,?,?,?,?,?)",(job[0],job[1],url,digest,citing,json.dumps(refs),json.dumps(rows[0])))
                 db.execute("UPDATE links SET state=?,checked=?,contexts=?,xml=? WHERE doi=? AND wid=?",(state,now,json.dumps(contexts),url,job[0],job[1]))
             db.commit()
             export(db,cases,root)

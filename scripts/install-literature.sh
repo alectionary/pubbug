@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 scp store/literature.py root@atlas:/opt/pubbug/store/literature.py.next
-scp store/{pubbug-literature.service,pubbug-literature.timer} root@atlas:/opt/pubbug/store/
+scp store/{article_xml.py,pubbug-literature.service,pubbug-literature.timer} root@atlas:/opt/pubbug/store/
 ssh root@atlas 'set -eu
 cd /opt/pubbug/store
 changed=0
