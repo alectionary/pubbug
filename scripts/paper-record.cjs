@@ -385,6 +385,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.getByRole("link", {name:"Flagged", exact:true}).click();
       await page.getByRole("link", {name:"See the evidence"}).first().waitFor();
       await fit();
+      await page.waitForLoadState("networkidle");
       const priorityFilter = page.getByRole("combobox", {name:"Priority", exact:true});
       await priorityFilter.selectOption("first");
       await page.locator("article").filter({hasText:"Check first"}).first().waitFor();
