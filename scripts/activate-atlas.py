@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import signal
 import subprocess
@@ -73,10 +74,16 @@ def routed(port, sha):
     ready("https://pubbug.org", sha, 2)
 
 
-def prepare(slot, release, sha):
+def check_retention(release):
+    policy = runpy.run_path("/usr/local/sbin/atlas-pubbug-retention")
+    if not policy["valid"](release):
+        unknown = sorted({p.name for p in release.iterdir()} - policy["allowed"])
+        raise ValueError(f"Release rejected by Atlas retention. Unexpected entries {unknown}")
+
+
+def prepare(slot, release):
     slot.mkdir(parents=True, exist_ok=True)
     (slot / "upstream.caddy").write_text(f"to 127.0.0.1:{slot.name}\n")
-    (release / "release.env").write_text(f"PUBBUG_SHA={sha}\n")
     static = release / ".next/static"
     snapshot = slot / "static"
     if snapshot.exists():
@@ -102,12 +109,17 @@ def activate(sha, release):
     current = (previous / "release").resolve(strict=True)
     if release == current:
         raise ValueError("Cannot deploy over the serving release")
+    env = release / "release.env"
+    if env.is_symlink():
+        raise ValueError("Invalid release environment")
+    env.write_text(f"PUBBUG_SHA={sha}\n")
+    check_retention(release)
     prior = (current / "revision").read_text().strip()
     routed(old, prior)
     new = next(port for port in PORTS if port != old)
     slot = ROOT / "slots" / new
     run("systemctl", "stop", unit(new))
-    prepare(slot, release, sha)
+    prepare(slot, release)
     reload_started = False
     try:
         run("systemctl", "enable", "--now", unit(new))

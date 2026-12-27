@@ -1,3 +1,4 @@
+import { PubmedLinks } from "./PubmedLinks";
 import { dependencies } from "@/lib/dependency-index";
 import Experiment from "./Experiment";
 import "../citations/map.css";
@@ -24,9 +25,9 @@ function Edges({list,incoming}:{list:Edge[];incoming:boolean}){
 
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
   const args=Object.fromEntries(Object.entries(await searchParams).filter((kv):kv is [string,string]=>typeof kv[1]==="string"));
-  const {id,doi,search,page,local,data,graph,sources}=dependencies(args);
+  const {id,doi,search,page,local,data,graph,pubmed,sources}=dependencies(args);
   const selected=data?.selected;
-  const more=id?Math.max(data?.rows.length || 0,graph?.incoming.length || 0,graph?.outgoing.length || 0)>25:(data?.found || 0)>page*25;
+  const more=id?Math.max(pubmed?.incoming.count || 0,pubmed?.outgoing.count || 0)>page*25 || Math.max(data?.rows.length || 0,graph?.incoming.length || 0,graph?.outgoing.length || 0)>25:(data?.found || 0)>page*25;
   const url=(p:number)=>"/dependencies?"+new URLSearchParams({...args,page:String(p)});
   return <div className="citation-map">
     <div className="map-top"><strong>Result dependencies</strong><a href="/citations">Citation map →</a></div>
@@ -34,7 +35,9 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     <p>Trace a paper to a dataset, inspect the exact row and rerun a calculation. A matching DOI is a lead. Check the original table before attributing an estimate to a paper.</p>
     <form className="map-search" action="/dependencies"><input name="id" type="search" defaultValue={id} aria-label="Public identifier" placeholder="DOI, PMID or PMCID" maxLength={256} required/><button>Trace paper</button></form>
     <div className="dep-examples"><a href="/dependencies?row=writing-46">Writing and learning</a><a href={trace("10.1177/02750740122064992")}>One paper, several outcomes</a><a href="/dependencies?row=language-326">Vowel discrimination</a><a href="/dependencies#browse">Browse below ↓</a></div>
-    {id && <section><h2>{doi || id}</h2>
+    {pubmed && !id && <div className="dep-snapshot"><strong>{number(pubmed.coverage.papers)} papers with reference lists</strong> · {number(pubmed.coverage.positions)} citation positions in the 2026 PubMed sample. <a href={trace("PMID:39652367")}>Explore New York’s climate assessment →</a><br/><small>{pubmed.attribution} <a href="/api/dependencies?manifest=1&amp;id=39652367">Source files and checksums</a></small></div>}
+    {id && <section><h2>{pubmed?.paper?.title || doi || id}</h2>
+      {pubmed?.paper && doi && <p>{doi}</p>}
       {local?.papers.map(p=><p key={p.pmc}>{p.journal} · {p.year} · <a href={"https://pmc.ncbi.nlm.nih.gov/articles/PMC"+p.pmc+"/"}>PMC{p.pmc}</a> {p.pmid && <a href={"https://pubmed.ncbi.nlm.nih.gov/"+p.pmid+"/"}>PMID {p.pmid}</a>} {local.papers.length>1 && <a href={trace("PMC"+p.pmc)}>Inspect separately</a>}</p>)}
       {(local?.papers.length || 0)>1 && <p>Multiple records found. Showing up to six without combining their identifiers.</p>}
       <p><a href={map(doi || id)}>Open citation map</a></p>
@@ -43,9 +46,10 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
       {data?.rows.slice(0,25).map(r=><article key={r.id}><small>{r.doi===doi?"Possible source":"Collection publication"} · {r.id} · {r.locator}</small>
         <h3><a href={"/dependencies?row="+r.id}>{r.study} · {r.detail || r.series}</a></h3>
         Estimate {r.b} · Standard error {r.se} · <a href={"/dependencies?row="+r.id}>Test this input →</a></article>)}
-      <h3>References extracted from XML</h3>
+      {pubmed && <PubmedLinks index={pubmed} page={page}/>}
+      <h3>References from full-text PMC articles</h3>
       <p>Partial coverage. These are identifiers printed in reference lists. They may contain errors and do not establish numerical reuse.</p>
-      {!graph?.incoming.length && !graph?.outgoing.length && <p>No indexed references on this page.</p>}
+      {!graph?.incoming.length && !graph?.outgoing.length && <p>No indexed PMC references on this page.</p>}
       {graph && <><Edges list={graph.incoming} incoming/><Edges list={graph.outgoing} incoming={false}/></>}
     </section>}
     {!data && <p className="map-warning">Dataset calculations are temporarily unavailable.</p>}
