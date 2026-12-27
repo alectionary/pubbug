@@ -725,13 +725,20 @@ export function scanEngEePowerRf(text: string): AdvancedFinding[] {
       const pfHdr = cleanHdrs[pfCol] ?? "";
       const pfIsPctHdr = /%/.test(pfHdr);
       const pfIsDpf = /\b(?:dpf|displacement|cos)\b/i.test(pfHdr);
-
-      const hasAcUnitOrPf =
-        pfCol !== -1 ||
+      const pfExplicitElectricHdr = /\b(?:power\s+factor|pf|dpf)\b/i.test(pfHdr);
+      const hasAcContext =
+        pCol !== -1 ||
+        qCol !== -1 ||
+        sCol !== -1 ||
         pU !== null ||
         qU !== null ||
         sU !== null ||
-        /\b(?:ac\s+power|power\s+triangle|active\s+power|reactive\s+power|apparent\s+power|power\s+factor)\b/i.test(tblCtx);
+        /\b(?:ac\s+power|power\s+triangle|active\s+power|reactive\s+power|apparent\s+power|power\s+factor|watt|kva|kvar|mva|inverter|rectifier|converter|voltage|current|impedance|three[- ]phase|single[- ]phase|motor|generator|circuit)\b/i.test(
+          tblCtx,
+        );
+      const pfAllowed = pfCol !== -1 && (pfExplicitElectricHdr || hasAcContext);
+
+      const hasAcUnitOrPf = pfAllowed || hasAcContext;
 
       if (hasAcUnitOrPf) {
         const pScale = pU?.scale ?? 1;
@@ -749,7 +756,10 @@ export function scanEngEePowerRf(text: string): AdvancedFinding[] {
           const pNum = pCol !== -1 ? parseLeadingNum(row[pCol] ?? "") : null;
           const qNum = qCol !== -1 ? parseLeadingNum(row[qCol] ?? "") : null;
           const sNum = sCol !== -1 ? parseLeadingNum(row[sCol] ?? "") : null;
-          const pfNum = pfCol !== -1 ? parseLeadingNum(row[pfCol] ?? "") : null;
+          const pfNum =
+            pfAllowed && row.length === tbl.headers.length
+              ? parseLeadingNum(row[pfCol] ?? "")
+              : null;
 
           if (pfNum) {
             const pfIsPct = pfNum.isPercent || pfIsPctHdr || (Math.abs(pfNum.val) > 10 && Math.abs(pfNum.val) <= 100);
