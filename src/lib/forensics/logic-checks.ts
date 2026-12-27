@@ -1078,6 +1078,64 @@ function scanThresholdContradictions(text: string): LogicFinding[] {
     });
   }
 
+  // Detect 100x significance-threshold percentage typos such as "p < 0.05%" or "p ≤ 0.01%",
+  // where a decimal alpha level (0.05 or 0.01) is conflated with a percentage (5% or 1%).
+  const pPctRe =
+    /(?:^|[\s(,;])(p(?:\s*[- ]?\s*value)?\s*(?:<=|≤|<)\s*(0\.0[15])\s*%)/gi;
+  const pPctSigCueRe =
+    /\b(?:significan(?:t|ce)|level|threshold|cutoff|alpha|α|correlat(?:ion|ed)|regression|stippl|hatch|shad(?:ed|ing)|test|anova|wilcoxon|mann[- ]whitney|t[- ]test|chi[- ]?square|p[- ]?value|confidence|bold(?:ed)?|asterisk|star)\b/i;
+  const pPctNonStatRe =
+    /\b(?:phosphorus|porosity|pressure|prevalence|proportion|probability\s+of\s+detection|percentile|concentration|mass\s+fraction|wt\s*%|mol\s*%|at\s*%|purity|impurity)\b/i;
+
+  const pPctHits = new Map<
+    string,
+    { rawVal: string; firstExpr: string; firstSnippet: string; count: number }
+  >();
+  for (const m of text.matchAll(pPctRe)) {
+    const rawExpr = m[1];
+    const rawVal = m[2];
+    if (!rawExpr || !rawVal) continue;
+    const matchIdx = m.index ?? 0;
+    const exprOffset = m[0].indexOf(rawExpr);
+    const exprIdx = matchIdx + Math.max(0, exprOffset);
+    const ctx = text.slice(
+      Math.max(0, exprIdx - 100),
+      Math.min(text.length, exprIdx + rawExpr.length + 100),
+    );
+    if (!pPctSigCueRe.test(ctx) || pPctNonStatRe.test(ctx)) continue;
+
+    const existing = pPctHits.get(rawVal);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      pPctHits.set(rawVal, {
+        rawVal,
+        firstExpr: rawExpr.replace(/\s+/g, " ").trim(),
+        firstSnippet: snippetAt(text, exprIdx, rawExpr.length),
+        count: 1,
+      });
+    }
+  }
+
+  for (const hit of pPctHits.values()) {
+    const intendedAlpha = Number(hit.rawVal);
+    const literalProb = intendedAlpha / 100;
+    const intendedPct = Math.round(intendedAlpha * 100);
+    const countSuffix = hit.count > 1 ? ` (${hit.count} occurrences)` : "";
+    findings.push({
+      id: `logic-p-pct-${findings.length + 1}`,
+      detector: "threshold_contradiction",
+      label: `Significance threshold combines decimal p-value with percent sign (${hit.firstExpr})`,
+      severity: "MEDIUM",
+      excerpt: hit.firstSnippet,
+      reported: `${hit.firstExpr}${countSuffix}`,
+      expected: `p < ${hit.rawVal} (or ${intendedPct}% significance level)`,
+      explanation: `Writing "${hit.firstExpr}" divides the decimal alpha threshold by 100, denoting p < ${literalProb.toFixed(4)} (${hit.rawVal}%) rather than p < ${hit.rawVal} (${intendedPct}%). This 100× unit slip typically conflates "p < ${hit.rawVal}" with the "${intendedPct}% level".`,
+      assumption:
+        "Applies when p denotes a statistical significance threshold rather than a physical/chemical concentration or proportion.",
+    });
+  }
+
   return findings;
 }
 
