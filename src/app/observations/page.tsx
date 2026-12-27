@@ -109,12 +109,12 @@ export default async function Observations({
           ]),
         ]}
       />
-      <div className={styles.record}>
-        <div className={styles.back}>
-          <a href="/?papers=1">Find a paper</a> / Observations
+      <div className={styles.record} style={{ overflowWrap: "anywhere" }}>
+        <div className={styles.back} style={{ minHeight: 36, display: "flex", alignItems: "center", gap: 6 }}>
+          <a href="/?papers=1" style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>Find a paper</a> / Observations
         </div>
         <h1>Statistical &amp; workbook observations</h1>
-        <p className="page-lead">
+        <p className="page-lead" style={{ maxWidth: "66ch", lineHeight: 1.55 }}>
           {noteTotal} observations across {papers.length} papers, plus three random-number replays. Unlike full <a href="/cases">findings</a>, these are short screening notes linked to each paper. Filter by type or search by DOI, seed, formula, or method.
         </p>
         <ObservationsExplorer

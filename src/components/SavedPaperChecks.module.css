@@ -47,5 +47,5 @@
 }
 @media (max-width: 720px) {
   .results {grid-template-columns: minmax(0, 1fr)}
-  .pass summary, .results .coverage summary {min-height: 36px}
+  .pass summary, .results .coverage summary {min-height: 44px; display: flex; align-items: center}
 }

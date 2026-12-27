@@ -27,11 +27,21 @@ export default async function Page() {
   const checked = sources.reduce((n,s) => n+s.checked,0);
   const indexed = sources.reduce((n,s) => n+s.indexed,0);
   return <div className="literature-index">
-    <a href="/cases">← Investigation cases</a> · <a href="/library">Open paper library</a> · <a href="/citations">Citation map</a>
+    <nav className="lit-crumb" aria-label="Related pages">
+      <a href="/cases">← Investigation cases</a>
+      <a href="/library">Open paper library</a>
+      <a href="/citations">Citation map</a>
+    </nav>
     <h1>Which later papers used the research?</h1>
-    <p>Find passages where later studies used the original result. A citation alone does not prove reliance.</p>
-    {!data && <p role="status">Community submissions offline.</p>}
-    {!rows?.length ? <p role="status">Citation scans offline. <a href="/library">Search the open paper library</a> by title, author, or DOI.</p> : <>
+    <p className="lit-lead">Find passages where later studies used the original result. A citation alone does not prove reliance.</p>
+    {!data && <div className="lit-status" role="status"><strong>Live submissions offline.</strong> Showing archived metadata only.</div>}
+    {!rows?.length ? <div className="lit-status" role="status">
+      <strong>Citation scans are offline right now.</strong> Browse preserved open-access papers or inspect a paper’s citation network directly.
+      <div className="lit-status-actions">
+        <a className="cta" href="/library" style={{ color: "var(--action-ink)", textDecoration: "none", minHeight: 44 }}>Search open paper library</a>
+        <a href="/citations" style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>Open citation map →</a>
+      </div>
+    </div> : <>
       <p className="scan-totals"><strong>{rows.length} of {cases.length} cases indexed</strong> · {indexed.toLocaleString("en")} citation links · {checked.toLocaleString("en")} full-text checks</p>
       <p><a href="#leads">Browse {leads.length} cases with possible uses</a></p>
       <details><summary>How we trace citations</summary><p>We scan OpenAlex and OpenCitations links in open PMC full text. Later conclusions may still stand if earlier results change; paywalled text stays unchecked.</p></details>

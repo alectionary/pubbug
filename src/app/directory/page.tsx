@@ -7,6 +7,7 @@ import {
   buildMetadata,
   collectionListJsonLd,
 } from "@/lib/seo";
+import s from "./directory.module.css";
 
 const directoryDescription =
   "PubBug paper checks, review guides, tools, and open data.";
@@ -47,8 +48,22 @@ export default function Page() {
       .filter((link) => !link.href.includes("?"))
       .map((link) => ({ name: link.label, path: link.href })),
   ];
+  const dataLinks = [
+    { href: "/audit", label: "Quick paper scan", external: false },
+    { href: "/compute", label: "Volunteer computing", external: false },
+    { href: "/research.txt", label: "Agent research guide", external: false },
+    { href: "/openapi.json", label: "OpenAPI spec", external: false },
+    { href: "/papers.json", label: "Paper records", external: false },
+    { href: "/sources.json", label: "Shared datasets and code", external: false },
+    { href: "/leaderboard.json", label: "Contributor activity", external: false },
+    { href: "/api/dataset", label: "Open data", external: false },
+    { href: repo + "/blob/main/CONTRIBUTING.md", label: "Build a check", external: true },
+    { href: "/companion#privacy", label: "Companion privacy", external: false },
+    { href: "/feed.xml", label: "RSS feed", external: false },
+    { href: repo, label: "GitHub", external: true },
+  ];
   return (
-    <div className="directory-index">
+    <div className={s.page + " directory-index"}>
       <JsonLd
         data={[
           collectionListJsonLd({
@@ -63,34 +78,47 @@ export default function Page() {
           ]),
         ]}
       />
-      <h1>All pages and tools</h1>
-      <div className="directory-links">
-        {NAV_MENU_GROUPS.map(group => <section key={group.pillar}>
-          <h2>{group.title}</h2>
-          {group.items.map(item => <a key={item.href} href={item.href}>{item.label}</a>)}
+      <header className={s.header}>
+        <span className={s.eyebrow}>Directory</span>
+        <h1>All pages and tools</h1>
+        <p className={s.lead}>Browse every PubBug explorer, verification guide, review queue, and open data endpoint in one place.</p>
+      </header>
+      <div className={s.grid}>
+        {NAV_MENU_GROUPS.map(group => <section key={group.pillar} className={s.card}>
+          <div className={s.cardHead}>
+            <h2>{group.title}</h2>
+            <span className={s.count}>{group.items.length}</span>
+          </div>
+          <div className={s.list}>
+            {group.items.map(item => <a key={item.href} href={item.href} className={s.link}><span>{item.label}</span></a>)}
+          </div>
         </section>)}
-        <section>
-          <h2>Reading and teaching</h2>
-          {readingLinks.map((link) => (
-            <a key={link.href} href={link.href}>
-              {link.label}
-            </a>
-          ))}
+        <section className={s.card}>
+          <div className={s.cardHead}>
+            <h2>Reading and teaching</h2>
+            <span className={s.count}>{readingLinks.length}</span>
+          </div>
+          <div className={s.list}>
+            {readingLinks.map((link) => (
+              <a key={link.href} href={link.href} className={s.link}>
+                <span>{link.label}</span>
+              </a>
+            ))}
+          </div>
         </section>
-        <section>
-          <h2>Data and development</h2>
-          <a href="/audit">Quick paper scan</a>
-          <a href="/compute">Volunteer computing</a>
-          <a href="/research.txt">Agent research guide</a>
-          <a href="/openapi.json">OpenAPI spec</a>
-          <a href="/papers.json">Paper records</a>
-          <a href="/sources.json">Shared datasets and code</a>
-          <a href="/leaderboard.json">Contributor activity</a>
-          <a href="/api/dataset">Open data</a>
-          <a href={repo + "/blob/main/CONTRIBUTING.md"}>Build a check</a>
-          <a href="/companion#privacy">Companion privacy</a>
-          <a href="/feed.xml">RSS feed</a>
-          <a href={repo}>GitHub <ArrowUpRight size={13} /></a>
+        <section className={s.card}>
+          <div className={s.cardHead}>
+            <h2>Data and development</h2>
+            <span className={s.count}>{dataLinks.length}</span>
+          </div>
+          <div className={s.list}>
+            {dataLinks.map((link) => (
+              <a key={link.href} href={link.href} className={s.link}>
+                <span>{link.label}</span>
+                {link.external && <ArrowUpRight size={14} className={s.extIcon} aria-hidden="true" />}
+              </a>
+            ))}
+          </div>
         </section>
       </div>
     </div>

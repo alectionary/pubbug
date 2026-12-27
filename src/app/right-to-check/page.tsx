@@ -1,5 +1,5 @@
 import { buildMetadata } from "@/lib/seo";
-import s from "@/app/investigations/reading.module.css";
+import s from "./essay.module.css";
 
 export const metadata = buildMetadata({
   title: "The right to check",
@@ -8,8 +8,8 @@ export const metadata = buildMetadata({
 });
 
 export default function Essay() {
-  return <article className={s.page}>
-    <small>PubBug · An essay</small>
+  return <article className={s.essay}>
+    <span className={s.eyebrow}>PubBug · An essay</span>
     <h1>The right to check</h1>
     <p>We built a calculator to check a paper, then had to take it down.</p>
     <p>The paper pooled medical-imaging studies. We assumed two metrics bounded a third; they would have, had all three used the same predictions.</p>
@@ -24,6 +24,6 @@ export default function Essay() {
     <p>So we publish <a href="/reports/percentages">the calculations that agree</a> and open <a href="/second-reading?study=1">a fixed sample of our own findings</a> to review. Bunsen and PubBug share an editor: we can correct ourselves, yet cannot certify ourselves.</p>
     <p>The next paper should arrive with more than a number: <a href="/standard">evidence, steps, and a way to challenge it</a>. When an answer shifts, preserve the old version and flag every downstream claim.</p>
     <p>Readers gain too: you may finish a check trusting the paper more than when you began, and knowing why.</p>
-    <div className="actions"><a className="cta" href="/second-reading?study=1">Check one of our findings</a></div>
+    <div className={s.ctaRow}><a className="cta" href="/second-reading?study=1">Check one of our findings</a></div>
   </article>;
 }

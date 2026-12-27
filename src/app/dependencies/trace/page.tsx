@@ -10,7 +10,7 @@ const table=(id:string)=>"https://pmc.ncbi.nlm.nih.gov/articles/"+id;
 
 export default function Page(){
   return <div className="citation-map tr-story">
-    <a href="/dependencies">← Result dependencies</a>
+    <nav aria-label="Breadcrumb"><a className="tr-crumb" href="/dependencies">← Result dependencies</a></nav>
     <h1>One trial carried 57% of the weight</h1>
     <p>Seven trials contributed to a study of deaths in critically ill patients with COVID-19. Leave out the largest trial, RECOVERY, and the remaining evidence is consistent with equal odds of death in the two groups.</p>
     <Omission/>

@@ -127,7 +127,9 @@ export default async function Page({ params }: Props) {
         ]),
       ]}
     />
-    <a href="/library">← Open paper library</a>
+    <nav className="pb-library-crumb" aria-label="Breadcrumb">
+      <a href="/library">← Open paper library</a>
+    </nav>
     <h1>{p.title}</h1>
     {p.doi && <AskAboutPassage doi={p.doi}/> }
     <p>{p.authors.join(", ")}</p>

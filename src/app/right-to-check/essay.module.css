@@ -1,0 +1,53 @@
+.essay {
+  max-width: 680px;
+  margin: 16px auto 76px;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+
+.eyebrow {
+  display: inline-block;
+  font: 600 12px/1.3 var(--sans);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--green-dark);
+  margin-bottom: 10px;
+}
+
+.essay h1 {
+  font: 500 clamp(36px, 5.2vw, 54px)/1.06 var(--serif);
+  letter-spacing: -0.028em;
+  margin: 0 0 22px;
+  text-wrap: balance;
+}
+
+.essay h2 {
+  font: 500 clamp(26px, 3vw, 33px)/1.18 var(--serif);
+  letter-spacing: -0.02em;
+  margin: 40px 0 14px;
+  padding-top: 26px;
+  border-top: 1px solid var(--line);
+  text-wrap: balance;
+}
+
+.essay p {
+  font: 400 clamp(17px, 1.45vw, 18.5px)/1.68 var(--serif);
+  max-width: 62ch;
+  margin: 16px 0;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.ctaRow {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ctaRow :global(.cta) {
+  min-height: 46px;
+  padding-inline: 22px;
+}

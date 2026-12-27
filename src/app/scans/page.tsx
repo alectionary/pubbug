@@ -3,6 +3,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { paperLink } from "@/lib/community";
 import { flaggedPapers } from "@/lib/flagged-papers";
 import { ScanIndexExplorer } from "@/components/ScanIndexExplorer";
+import s from "@/components/ScanIndexExplorer.module.css";
 import { isScanSuiteId, type ScanSuiteId } from "@/lib/domain/scan-registry";
 import {
   getScanIndexStats,
@@ -70,7 +71,11 @@ export default async function ScansPage({
             ]),
           ]}
         />
-        <a href={"/investigations/rechecks?q="+encodeURIComponent(q)+"#directory"}>Search external audit reports and rechecks</a>
+        <div className={s.crumbWrap}>
+          <div className={s.crumbBar}>
+            <a className={s.crumbLink} href={"/investigations/rechecks?q="+encodeURIComponent(q)+"#directory"}>Search external audit reports and rechecks →</a>
+          </div>
+        </div>
         <FlaggedPapers
           papers={flagged}
           initialQuery={q}
@@ -112,7 +117,11 @@ export default async function ScansPage({
           ]),
         ]}
       />
-      <a href={"/investigations/rechecks?q="+encodeURIComponent(q)+"#directory"}>Search external audit reports and rechecks</a>
+      <div className={s.crumbWrap}>
+        <div className={s.crumbBar}>
+          <a className={s.crumbLink} href={"/investigations/rechecks?q="+encodeURIComponent(q)+"#directory"}>Search external audit reports and rechecks →</a>
+        </div>
+      </div>
       <ScanIndexExplorer
         stats={stats}
         runs={runs}
