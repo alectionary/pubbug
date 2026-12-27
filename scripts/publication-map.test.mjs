@@ -52,3 +52,20 @@ test("number overlap preserves sign, skips groups and needs two distinct values"
   assert.equal(matches.length,1);
   assert.deepEqual(matches[0].common,["0.41","0.87"]);
 });
+
+test("fallback pages verify source identity and offsets before showing citing records",async()=>{
+  const {fallbackPage}=require("../src/lib/domain/map-sources.ts");
+  const article={source:"MED",id:"445566",title:"A review",pubYear:2026};
+  const doi="10.1136/bjsm.2003.008391";
+  const request={source:"MED",id:"15562171",offSet:1};
+  const response={request,hitCount:26,citationList:{citation:[article]}};
+  const get=(r)=>fallbackPage(doi,"15562171",2,async url=>url.includes("europepmc")?r:null);
+  assert.equal((await get(response)).rows[0].wid,"PMID:445566");
+  for(const patch of [{offSet:0},{id:"123"},{source:"PMC"}]){
+    assert.equal(await get({ ...response,request:{...request,...patch}}),null);
+  }
+  const link={cited:"doi:"+doi,citing:"omid:br/111 doi:10.1000/a",creation:"2025"};
+  const fromIndex=await fallbackPage(doi,"",1,async()=>[link,link,{...link,cited:"doi:"+doi+".2",citing:"omid:br/222 doi:10.1000/b"}]);
+  assert.equal(fromIndex.total,1);
+  assert.equal(fromIndex.rows[0].citing,"10.1000/a");
+});

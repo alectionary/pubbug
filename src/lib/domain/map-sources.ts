@@ -36,10 +36,11 @@ export function reconcile(refs:SourceRef[],external:NonNullable<Registry["refere
   const used=new Set<number>();
   const paired=refs.map(ref=>{
     const d=doiKey(ref.doi), key=titleKey(ref.title);
+    const numbered=/^\d{1,8}$/.test(ref.number)?new RegExp("^ref0*"+Number(ref.number)+"$","i"):null;
     const candidates=pool.flatMap((r,i)=>{
       if(used.has(i)) return [];
       const sameTitle=key.length>=18 && key===r.key;
-      const sameKey=r.number===ref.anchor || (ref.number!=="" && new RegExp("^ref0*"+Number(ref.number)+"$","i").test(r.number) && /^\d+$/.test(ref.number));
+      const sameKey=r.number===ref.anchor || numbered?.test(r.number);
       const sameDoi=!!d && r.doi===d;
       const score=sameTitle? (sameKey?5:4) : sameDoi && (!key || !r.key)?3:sameKey && (!key || !r.key) && (!r.year || !ref.year || r.year===ref.year)?1:0;
       return score?[{i,score}]:[];
@@ -65,9 +66,16 @@ async function remote(url:string) {
     return bytes.length<=5000000 ? JSON.parse(bytes) as unknown:null;
   } catch {return null;}
 }
+const registryCache=new Map<string,{record:Registry;expires:number}>();
 export async function crossref(doi:string) {
+  const prior=registryCache.get(doi);
+  if(process.env.PUBBUG_LIVE==="0") return null;
+  if(prior && prior.expires>Date.now()) return prior.record;
   const result=z.object({message:record}).safeParse(await remote("https://api.crossref.org/works/"+encodeURIComponent(doi)));
-  return result.success && doiKey(result.data.message.DOI)===doi?result.data.message:null;
+  if(!result.success || doiKey(result.data.message.DOI)!==doi) return null;
+  if(registryCache.size>=24) registryCache.delete(registryCache.keys().next().value || "");
+  if((result.data.message.reference?.length || 0)<600) registryCache.set(doi,{record:result.data.message,expires:Date.now()+900000});
+  return result.data.message;
 }
 export async function resolveWork(input:string) {
   const doi=doiKey(input);
@@ -87,4 +95,37 @@ export async function citingPage(id:string,page:number) {
   if(!wid || !/^W\d+$/.test(wid) || page>400) return null;
   const data=z.object({meta:z.object({count:z.number()}),results:z.array(work)}).safeParse(await remote("https://api.openalex.org/works?filter=cites:"+wid+"&select=id,doi,title,ids,publication_year,is_retracted&per_page=25&page="+page));
   return data.success?data.data:null;
+}
+
+const europe=z.object({
+  request:z.object({id:z.string(),source:z.literal("MED"),offSet:z.number()}),
+  hitCount:z.number().int().nonnegative(),
+  citationList:z.object({citation:z.array(z.object({id:z.string(),source:z.string(),title:z.string().optional(),pubYear:z.number().optional()}))})
+});
+const edges=z.array(z.object({cited:z.string(),citing:z.string(),creation:z.string().nullish()}));
+
+export async function fallbackPage(doi:string,pmid:string,page:number,request:(url:string)=>Promise<unknown>=remote){
+  if(/^\d{1,10}$/.test(pmid)){
+    const result=europe.safeParse(await request("https://www.ebi.ac.uk/europepmc/webservices/rest/MED/"+pmid+"/citations?page="+page+"&pageSize=25&format=json"));
+    if(result.success && result.data.request.id===pmid && result.data.request.offSet===page-1){
+      const rows=result.data.citationList.citation.map(c=>({
+        wid:c.source==="MED"?"PMID:"+c.id:c.source+":"+c.id,title:c.title || c.id,year:c.pubYear ?? null,
+        pmc:"",citing:"",state:"metadata",xml:null,tables:[]
+      }));
+      return {provider:"Europe PMC",total:result.data.hitCount,rows};
+    }
+  }
+  const result=edges.safeParse(await request("https://api.opencitations.net/index/v2/citations/doi:"+encodeURIComponent(doi).replace("%2F","/")));
+  if(!result.success) return null;
+  const records=new Map<string,{wid:string;title:string;year:number|null;citing:string}>();
+  for(const edge of result.data){
+    if(!edge.cited.toLowerCase().split(/\s+/).includes("doi:"+doi)) continue;
+    const wid=edge.citing.match(/\bomid:(br\/\d+)\b/)?.[1];
+    if(!wid) continue;
+    const citing=doiKey(edge.citing.match(/\bdoi:(\S+)/i)?.[1] || "");
+    records.set(wid,{wid,citing,title:citing || wid,year:Number(edge.creation?.slice(0,4)) || null});
+  }
+  if(!records.size) return null;
+  const rows=[...records.values()].slice((page-1)*25,page*25).map(r=>({wid:r.wid,title:r.title,year:r.year,citing:r.citing,pmc:"",state:"metadata",xml:null,tables:[]}));
+  return {provider:"OpenCitations",total:records.size,rows};
 }

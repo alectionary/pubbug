@@ -37,7 +37,7 @@ function References({m}:MapData){
   const conflicts=refs.filter(r=>r.conflict).length;
   return <>
     <h2>Which sources did the authors cite?</h2>
-    <p>{m.version && <><a href={xml(m.version)}>{m.version}</a> lists {m.versions.find(v=>v.version===m.version)?.count} references. </>}{m.crossref && <>Crossref reports {m.crossref["reference-count"] ?? "an unknown number of"} references. </>}Unmatched entries stay separate. A missing DOI can still have a valid citation.</p>
+    <p>{m.version && <><a href={xml(m.version)}>{m.version}</a> lists {m.versions.find(v=>v.version===m.version)?.count} references. </>}{m.crossref && <>Crossref reports {m.crossref["reference-count"] ?? "an unknown number of"} references. </>}PubBug compares up to 2,000 entries per source. Unmatched entries stay separate. A missing DOI can still have a valid citation.</p>
     {!!conflicts && <p className="map-warning">{conflicts} {conflicts===1?"reference has":"references have"} conflicting DOIs. Check the titles and author names before following either link.</p>}
     {!refs.length && <p>No reference list available here. <a href={doiUrl(m.doi)}>Check the publisher</a>.</p>}
     <ReadingList label="references" terms={refs.map(r=>[r.number,r.title,r.author,r.year,r.doi,r.registry,r.pmid,...r.sections].join(" "))}>
@@ -62,7 +62,7 @@ function Citing({m}:MapData){
   const peak=Math.max(1,...a.years.map(r=>r.count));
   return <>
     <h2>Who cited this paper?</h2>
-    <p>{a.provider} · {number(a.total)} {f?"indexed":"reported"} citing works{a.updated?" · "+day(a.updated):""}. {a.partial && (f?"Indexing is incomplete.":"Only the first 10,000 are browsable here.")}</p>
+    <p>{a.provider!=="OpenAlex" && !f && "Alternate index · "}{a.provider} · {number(a.total)} {f?"indexed":"reported"} citing works{a.updated?" · "+day(a.updated):""}. {a.partial && (f?"Indexing is incomplete.":"Only the first 10,000 are browsable here.")}</p>
     {f && <>
       {a.years.length>0 && <div className="map-years">{a.years.map(r=><a key={r.year} aria-label={r.count+" citations in "+r.year} href={base+"&year="+r.year+"#explore"} aria-current={f.year===r.year?"true":undefined}><small>{number(r.count)}</small><i style={{height:Math.max(3,Math.round(76*r.count/peak))}}/>{r.year}</a>)}</div>}
       <p>PubBug checked {number(a.checked)} texts for passages and {number(a.inspected)} for table citations. <a href={base+"&filter=tables#explore"}>{number(a.tables)} works cite this paper in a table</a>. A number in the same row may describe another result.</p>
@@ -79,10 +79,10 @@ function Citing({m}:MapData){
       <small>{r.year || "Date unknown"} · {r.state==="checked"?"Text checked":"Citation only"} {r.retracted && " · Retraction flagged by OpenAlex"}</small>
       <h3>{r.title}</h3>
       {r.tables.map(t=><p key={t.anchor+"-"+t.row}><a href={pmc(r.pmc)+"#"+encodeURIComponent(t.anchor)}>{t.label || "Table"} · row {t.row}</a> · {t.grouped?"Multiple citations":t.inferred?"Author and reference number match":"Direct reference"}{t.numbers.length>0 && <> · Values in row {t.numbers.join(", ")}</>}</p>)}
-      <a href={(r.wid.startsWith("W")?"https://openalex.org/":"https://w3id.org/oc/meta/")+r.wid}>Index record</a>
+      <a href={a.provider==="Europe PMC"?"https://europepmc.org/article/"+r.wid.replace(/^PMID:/,"MED:").replace(":","/"):(r.wid.startsWith("W")?"https://openalex.org/":"https://w3id.org/oc/meta/")+r.wid}>Index record</a>
       {r.pmc && <> · <a href={pmc(r.pmc)}>Full text</a></>}
       {r.xml?.startsWith("https://pmc-oa-opendata.s3.amazonaws.com/") && <> · <a href={r.xml}>Checked XML</a></>}
-      {(doiKey(r.citing) || r.wid.startsWith("W") || r.pmc) && <> · <a href={map(doiKey(r.citing) || r.wid || r.pmc)}>Follow citations →</a></>}
+      {(doiKey(r.citing) || /^(?:PMID:|W)\d+$/.test(r.wid) || r.pmc) && <> · <a href={map(doiKey(r.citing) || (r.wid.startsWith("br/")?r.pmc:r.wid))}>Follow citations →</a></>}
     </article>)}
     <div className="map-links">{m.page>1 && <a href={paging+"&page="+(m.page-1)+"#explore"}>← Previous</a>}{m.page*25<a.filtered && <a href={paging+"&page="+(m.page+1)+"#explore"}>Next 25 →</a>}</div>
   </>;
@@ -158,7 +158,7 @@ function People({m}:MapData){
 
 function Branches({m}:MapData){
   const refs=m.refs.toSorted((a,b)=>Number(b.conflict)-Number(a.conflict)).filter(r=>r.title && (r.registry || r.doi)).slice(0,3);
-  const recent=m.incoming?.rows.slice(0,3) || [];
+  const recent=m.incoming?.rows.filter(r=>doiKey(r.citing) || /^(?:PMID:|W)\d+$/.test(r.wid)).slice(0,3) || [];
   const leads=m.results.flatMap(r=>r.readings);
   return <div className="map-branches">
     <div><a className="map-cap" href={map(m.doi)+"&view=references#explore"}>References · {m.refs.length || "—"}</a>
@@ -183,7 +183,7 @@ export default async function Page({searchParams}:{searchParams:Params}){
   const view=views.find(([key])=>key===args.view)?.[0] || "overview";
   return <div className="citation-map">
     <div className="map-top"><strong><Network size={19} aria-hidden="true"/> Citation map</strong>
-    <form action="/citations" className="map-search"><input type="search" name="id" required maxLength={256} aria-label="Public DOI, PMID, PMCID or OpenAlex ID" placeholder="DOI, PMID, PMCID or OpenAlex ID" defaultValue={args.id || ""}/><button type="submit">Map paper</button></form></div>
+    <form action="/citations" className="map-search"><input type="search" name="id" required maxLength={256} aria-label="Public DOI, PMID, PMCID or OpenAlex ID" placeholder="DOI, PMID or PMCID" defaultValue={args.id || ""}/><button type="submit">Map paper</button></form></div>
     {!m?<><h1>We couldn’t resolve this paper</h1><p>Check the identifier or try again later. Some sources may be unavailable. <a href="/citations">Explore a worked example</a>.</p></>:<>
     <small>{[m.crossref?.["container-title"]?.[0] || m.graph?.venue?.name,m.work?.publication_year || m.graph?.work.year,m.graph?.topic?.name].filter(Boolean).join("  ·  ")}</small>
     <h1>{m.title}</h1>
@@ -204,7 +204,7 @@ export default async function Page({searchParams}:{searchParams:Params}){
     <section className="map-sources"><h3>Sources and coverage</h3>
       <p><a href={"https://api.crossref.org/works/"+encodeURIComponent(m.doi)}>Crossref</a> · {m.crossref?"Cited by "+(m.crossref["is-referenced-by-count"] ?? "unknown"):"Unavailable"} · {m.work?<a href={"https://openalex.org/"+m.work.id.split("/").pop()}>OpenAlex · Cited by {m.work.cited_by_count}</a>:"OpenAlex unavailable"}</p>
       <p>Counts differ by source, version and refresh date. Registry lookups can be cached for a day. Missing evidence does not establish absence. {!m.communityAvailable && "Community records unavailable."}</p>
-      <p>For public identifiers only. PubBug queries OpenAlex and Crossref. <a href="/literature">Explore monitored papers</a> · <a href="/agents">MCP</a> <code>publication_map</code></p>
+      <p>For public identifiers only. PubBug queries OpenAlex and Crossref, with Europe PMC and OpenCitations as fallbacks. <a href="/literature">Explore monitored papers</a> · <a href="/agents">MCP</a> <code>publication_map</code></p>
     </section>
     </>}
   </div>;

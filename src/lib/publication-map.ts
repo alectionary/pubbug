@@ -3,7 +3,7 @@ import { unifiedCases } from "./ledger";
 import { lookup } from "./mirror";
 import { literatureFor } from "./domain/literature";
 import { WORK_GRAPH, workContextForDoi } from "./domain/work-graph";
-import { crossref, doiKey, resolveWork, citingPage, reconcile } from "./domain/map-sources";
+import { crossref, doiKey, resolveWork, citingPage, fallbackPage, reconcile } from "./domain/map-sources";
 import { compareRows, readIndex, type Citing } from "./map-index";
 
 export const sampleDoi="10.1371/journal.pone.0201264";
@@ -36,7 +36,9 @@ export async function publicationMap(args:Record<string,unknown>) {
   const refs=reconcile(version?.refs || [],registry?.reference || []);
   const rows:Citing[]=external?.results.map(w=>({wid:w.id.split("/").pop() || "",pmc:w.ids?.pmcid?.match(/(\d+)\/?$/)?.[1]?.replace(/^(\d+)$/,"PMC$1") || "",title:w.title || w.id,year:w.publication_year ?? null,state:"metadata",xml:null,citing:doiKey(w.doi || ""),tables:[],retracted:!!w.is_retracted})) || [];
   const indexed=local.page;
-  const incoming=indexed || (external?{rows,total:external.meta.count,filtered:Math.min(10000,external.meta.count),years:[],checked:0,inspected:0,tables:0,updated:null,provider:"OpenAlex",partial:external.meta.count>10000}:null);
+  const fallback=!indexed && !external?await fallbackPage(doi,work?.ids?.pmid?.split("/").pop() || "",page):null;
+  const total=external?.meta.count ?? fallback?.total ?? 0;
+  const incoming=indexed || (external || fallback?{rows:(fallback?.rows || rows) as Citing[],total,filtered:fallback?total:Math.min(10000,total),years:[],checked:0,inspected:0,tables:0,updated:null,provider:fallback?.provider || "OpenAlex",partial:!fallback && total>10000}:null);
   const results=cases.map((c,i)=>({
     id:c.caseId,path:c.canonicalPath,title:c.question || c.title,location:c.location,revision:c.claimRevisionHash,status:c.status,events:c.journalEvents,
     summary:c.summary,assumption:c.assumption,scan:scans[i],
