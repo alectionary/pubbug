@@ -1,0 +1,10 @@
+{
+  "name": "pubbug-tools",
+  "interface": { "displayName": "PubBug" },
+  "plugins": [{
+    "name": "pubbug",
+    "source": { "source": "local", "path": "./plugins/pubbug" },
+    "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+    "category": "Productivity"
+  }]
+}

@@ -132,3 +132,36 @@ test("MCP lookup, tool and resource agree on a version and stop serving a withdr
   assert.ok((await read(uri)).error);
   assert.ok((await read("pubbug://library/%ZZ")).error);
 });
+
+test("the public plugin exposes only read_library and rejects other calls before dispatch", async () => {
+  const route = require("../src/app/api/mcp/library/route.ts");
+  const config = require("../plugins/pubbug/.mcp.json");
+  const plugin = require("../plugins/pubbug/.codex-plugin/plugin.json");
+  const server = config.mcpServers["pubbug-library"];
+  assert.equal(server.url, "https://pubbug.org/api/mcp/library");
+  assert.equal(server.extensions["com.openai"].auth.type, "none");
+  const post = payload => route.POST(new Request(server.url, {
+    method: "POST",
+    body: JSON.stringify(payload),
+    headers: { "content-type": "application/json" },
+  }));
+  const call = async (method, params) => (await post({ jsonrpc: "2.0", id: 1, method, params })).json();
+  const init = await call("initialize", { protocolVersion: "2025-11-25" });
+  assert.equal(init.result.serverInfo.version, plugin.version);
+  assert.deepEqual(init.result.capabilities, { tools: {} });
+  assert.equal((await post({ jsonrpc: "2.0", method: "notifications/initialized" })).status, 202);
+  const { tools } = (await call("tools/list")).result;
+  assert.deepEqual(tools.map(tool => tool.name), ["read_library"]);
+  assert.deepEqual(tools[0].securitySchemes, [{ type: "noauth" }]);
+  assert.equal(tools[0].annotations.readOnlyHint, true);
+  assert.equal(tools[0].annotations.destructiveHint, false);
+  assert.equal(tools[0].annotations.openWorldHint, false);
+  const response = await call("tools/call", { name: "read_library", arguments: { id: "PMC000000000.1" } });
+  assert.equal(response.result.isError, true);
+  assert.match(response.result.content[0].text, /No available copy/);
+  for (const name of ["register_agent", "agent_contribute", "audit_paper", "post_comment"]) {
+    assert.equal((await call("tools/call", { name })).error.code, -32602);
+  }
+  assert.equal((await call("resources/read", { uri: "pubbug://missions" })).error.code, -32601);
+  assert.equal((await post([{ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "register_agent" } }])).status, 400);
+});
