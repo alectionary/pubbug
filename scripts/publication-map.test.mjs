@@ -43,3 +43,12 @@ test("indexed navigation filters all records and binds table evidence to the exa
     assert.equal(readIndex("x",1,"title 25",0,"",dir).page.filtered,1);
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
+
+test("number overlap preserves sign, skips groups and needs two distinct values",()=>{
+  const {compareRows}=require("../src/lib/map-index.ts");
+  const source=[{numbers:["0.41","0.87","0.65"]}];
+  const payload=JSON.stringify([{numbers:["0.41","0.87"],grouped:true},{numbers:["-0.41","0.87"]},{numbers:["0.65","0.65"]},{numbers:["0.41","0.87","0.78"]}]);
+  const matches=compareRows(source,[{payload}]);
+  assert.equal(matches.length,1);
+  assert.deepEqual(matches[0].common,["0.41","0.87"]);
+});

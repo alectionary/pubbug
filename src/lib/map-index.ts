@@ -1,14 +1,14 @@
 import { DatabaseSync } from "node:sqlite";
 import type { SourceRef } from "./domain/map-sources";
 
-export type TableHit={anchor:string;label:string;row:number;grouped:boolean;numbers:string[]};
+export type TableHit={anchor:string;label:string;row:number;grouped:boolean;inferred?:boolean;numbers:string[]};
 export type Citing={wid:string;pmc:string;year:number|null;title:string;state:string;xml:string|null;citing:string;tables:TableHit[];retracted?:boolean};
 type Page={rows:Citing[];total:number;filtered:number;years:{year:number;count:number}[];checked:number;inspected:number;tables:number;updated:number;provider:string;partial:boolean};
-type Source={version:string;digest:string;checked:number;refs:SourceRef[];count:number;accessions:string[]};
-type Index={versions:Source[];shared:{doi:string;code:string}[];page:Page|null};
+type Source={version:string;digest:string;checked:number;refs:SourceRef[];count:number;accessions:string[];rows:Fingerprint[]};
+type Index={candidates:Candidate[];versions:Source[];shared:{doi:string;code:string}[];page:Page|null};
 
 export function readIndex(doi:string,page:number,query:string,year:number,filter:string,dir="/srv"):Index {
-  const result:Index={versions:[],shared:[],page:null};
+  const result:Index={candidates:[],versions:[],shared:[],page:null};
   if(process.env.PUBBUG_LIVE==="0" && dir==="/srv") return result;
   let db:DatabaseSync|undefined;
   try {
@@ -19,8 +19,9 @@ export function readIndex(doi:string,page:number,query:string,year:number,filter
     try {
       db.prepare("ATTACH DATABASE ? AS m").run("file:"+dir+"/pubbug-map/map.db?mode=ro");
       const data=db.prepare("SELECT * FROM m.sources WHERE doi=? ORDER BY checked DESC, CAST(substr(version,instr(version,'.')+1) AS integer) DESC LIMIT 5").all(doi);
-      result.versions=data.map(row=>({version:String(row.version),digest:String(row.digest),checked:Number(row.checked),...JSON.parse(String(row.payload)) as Pick<Source,"refs"|"count"|"accessions">}));
+      result.versions=data.map(row=>Object.assign({version:String(row.version),digest:String(row.digest),checked:Number(row.checked)},JSON.parse(String(row.payload)) as Pick<Source,"refs"|"count"|"accessions"|"rows">));
       result.shared=db.prepare("SELECT b.doi,b.code FROM m.mentions a JOIN m.mentions b USING(code) WHERE a.doi=? AND b.doi<>a.doi LIMIT 150").all(doi) as Index["shared"];
+      if(result.versions.length) result.candidates=db.prepare("SELECT l.pmc,l.title,h.xml,h.payload FROM m.hits h JOIN links l ON l.doi=h.doi AND l.wid=h.wid AND l.xml=h.xml WHERE h.doi=? AND h.payload<>'[]' AND l.state='checked' ORDER BY l.year DESC,l.wid LIMIT 500").all(doi) as Candidate[];
       mapped=true;
     } catch {mapped=false;}
     const join=mapped?" LEFT JOIN m.hits h ON h.doi=l.doi AND h.wid=l.wid AND h.xml=l.xml AND l.state='checked' ":" ";
@@ -47,4 +48,38 @@ export function readIndex(doi:string,page:number,query:string,year:number,filter
     return result;
   } catch {return result;}
   finally {db?.close();}
+}
+
+type Fingerprint=Omit<TableHit,"grouped">;
+type Candidate={pmc:string;title:string;xml:string;payload:string};
+export function compareRows(source:Fingerprint[],papers:Candidate[]) {
+  const values=new Map<string,number[]>();
+  source.forEach((s,i)=>{
+    for(const n of new Set(s.numbers)){
+      const rows=values.get(n) || [];
+      rows.push(i);
+      values.set(n,rows);
+    }
+  });
+  const matches=[];
+  for(const paper of papers){
+    for(const row of JSON.parse(paper.payload) as TableHit[]){
+      if(row.grouped) continue;
+      const overlaps=new Map<number,string[]>();
+      for(const token of new Set(row.numbers)){
+        for(const i of values.get(token) || []){
+          const nums=overlaps.get(i) || [];
+          nums.push(token);
+          overlaps.set(i,nums);
+        }
+      }
+      for(const [i,common] of overlaps){
+        const origin=source[i];
+        if(!origin || common.length<2) continue;
+        matches.push({source:origin,citing:row,common,pmc:paper.pmc,title:paper.title,xml:paper.xml});
+        if(matches.length>=100) return matches;
+      }
+    }
+  }
+  return matches.toSorted((a,b)=>b.common.length-a.common.length);
 }

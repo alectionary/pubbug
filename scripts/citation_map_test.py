@@ -6,7 +6,7 @@ import citation_map as cm
 
 class CitationTests(unittest.TestCase):
     def test_isolate(self):
-        root=cm.parse(b'''<article><front><article-meta><article-id article-id-type="doi">10.1000/a</article-id></article-meta></front>
+        root=cm.parse(b'''<article><front><article-meta><article-id pub-id-type="doi">10.1000/a</article-id></article-meta></front>
         <body><sec><title>Results</title><p>GSE12345 <xref ref-type="bibr" rid="ref1"/></p>
         <table-wrap id="t1"><label>Table 1</label><table>
         <tr><td><xref ref-type="bibr" rid="ref1"/></td><td>0.41</td><td>0.87</td></tr>

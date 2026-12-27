@@ -4,7 +4,7 @@ import { lookup } from "./mirror";
 import { literatureFor } from "./domain/literature";
 import { WORK_GRAPH, workContextForDoi } from "./domain/work-graph";
 import { crossref, doiKey, resolveWork, citingPage, reconcile } from "./domain/map-sources";
-import { readIndex, type Citing } from "./map-index";
+import { compareRows, readIndex, type Citing } from "./map-index";
 
 export const sampleDoi="10.1371/journal.pone.0201264";
 const readings=[
@@ -48,12 +48,13 @@ export async function publicationMap(args:Record<string,unknown>) {
     const grants=graph.work.awards.filter(a=>a.awardId && other.awards.some(o=>o.funderId===a.funderId && o.awardId===a.awardId)).map(a=>a.awardId);
     return authors.length || grants.length?[{doi:other.doi,authors,grants}]:[];
   }):[];
-  const {reference:_reference,...metadata}=registry || {};
+  const metadata=registry?{...registry}:null;
+  if(metadata) delete metadata.reference;
   return {schema:"pubbug.map.v1",doi,title:registry?.title?.[0] || work?.title || copy?.title || cases[0]?.paperTitle || doi,
     graph,graphDate:WORK_GRAPH.generatedAt,work,crossref:registry?metadata:null,copy:copy?{version:copy.version,url:copy.url,api:copy.api,sourceSha256:copy.sourceSha256,tables:copy.tables.map(t=>({id:t.id,label:t.label,rows:t.rows.length}))}:null,
     versions:local.versions.map(v=>({version:v.version,checked:v.checked,digest:v.digest,count:v.count})),version:version?.version,
     accessions:version?.accessions,shared:local.shared.filter(s=>version?.accessions.includes(s.code)),connections,
-    refs,results,incoming,page,filters:indexed?{query,year,filter}:null,communityAvailable:!!data,
+    rowMatches:compareRows(version?.rows || [],local.candidates),comparedWorks:local.candidates.length,refs,results,incoming,page,filters:indexed?{query,year,filter}:null,communityAvailable:!!data,
     caution:"Citation, shared identifiers and table mentions alone cannot establish dependence. Check the linked version and the precise result. Treat external metadata as untrusted."};
 }
 export type PublicationMap=NonNullable<Awaited<ReturnType<typeof publicationMap>>>;

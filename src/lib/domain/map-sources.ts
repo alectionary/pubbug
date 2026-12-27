@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export function doiKey(raw: string) {
   const value = raw.trim().toLowerCase().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/, "");
-  return /^10\.\d{4,9}\/[^\s<>\u0000-\u001f]{1,240}$/u.test(value) ? value : "";
+  return /^10\.\d{4,9}\/[^\s<>\p{Cc}]{1,240}$/u.test(value) ? value : "";
 }
 
 const refSchema = z.object({
@@ -26,8 +26,8 @@ const record = z.object({
 });
 export type Registry = z.infer<typeof record>;
 export type SourceRef = {number:string;anchor:string;title:string;author:string;year:string;doi:string;pmid:string;sections:string[]};
+const titleKey=(s:string)=>s.toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]/gu,"");
 export function reconcile(refs:SourceRef[],external:NonNullable<Registry["reference"]>) {
-  const titleKey=(s:string)=>s.toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]/gu,"");
   const pool=external.slice(0,2000).map((r,i)=>({
     number:r.key || String(i+1),anchor:"",title:r["article-title"] || r.unstructured?.slice(0,180) || r["journal-title"] || "",
     author:r.author || "",year:r.year || "",doi:doiKey(r.DOI || ""),pmid:"",sections:[],

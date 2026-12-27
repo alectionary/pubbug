@@ -59,3 +59,6 @@
 .map-directions{gap:6px}
 .map-directions a{gap:3px}
 }
+.map-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px;margin:12px 0}
+.map-pair>div{background:var(--surface);padding:12px;border-radius:6px}
+.map-pair p{font-variant-numeric:tabular-nums}

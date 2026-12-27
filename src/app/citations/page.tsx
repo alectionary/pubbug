@@ -78,7 +78,7 @@ function Citing({m}:MapData){
     {a.rows.map(r=><article key={r.wid}>
       <small>{r.year || "Date unknown"} · {r.state==="checked"?"Text checked":"Citation only"} {r.retracted && " · Retraction flagged by OpenAlex"}</small>
       <h3>{r.title}</h3>
-      {r.tables.map(t=><p key={t.anchor+"-"+t.row}><a href={pmc(r.pmc)+"#"+encodeURIComponent(t.anchor)}>{t.label || "Table"} · row {t.row}</a> · {t.grouped?"Multiple citations":"Direct reference"}{t.numbers.length>0 && <> · Values in row {t.numbers.join(", ")}</>}</p>)}
+      {r.tables.map(t=><p key={t.anchor+"-"+t.row}><a href={pmc(r.pmc)+"#"+encodeURIComponent(t.anchor)}>{t.label || "Table"} · row {t.row}</a> · {t.grouped?"Multiple citations":t.inferred?"Author and reference number match":"Direct reference"}{t.numbers.length>0 && <> · Values in row {t.numbers.join(", ")}</>}</p>)}
       <a href={(r.wid.startsWith("W")?"https://openalex.org/":"https://w3id.org/oc/meta/")+r.wid}>Index record</a>
       {r.pmc && <> · <a href={pmc(r.pmc)}>Full text</a></>}
       {r.xml?.startsWith("https://pmc-oa-opendata.s3.amazonaws.com/") && <> · <a href={r.xml}>Checked XML</a></>}
@@ -92,6 +92,20 @@ function Results({m}:MapData){
   return <><h2>Which findings travelled?</h2>
     <p>Compare the exact result with what later authors wrote. A citation alone cannot tell you whether their conclusion depends on it.</p>
     {m.copy && <p><a href={m.copy.url}>Read the archived paper</a>{m.copy.tables.map(t=><span key={t.id}> · <a href={m.copy?.url+"#"+t.id}>{t.label || t.id}</a></span>)}</p>}
+    {m.rowMatches.length>0 && <section className="map-evidence">
+      <h3>Numbers shared by two tables</h3>
+      <p>These rows share at least two decimal or percentage values. Compare the column headings, units and model names. A match can be coincidental. PubBug checked up to 500 source rows against {m.comparedWorks} citing works with table links, skipping grouped citations. Up to 100 matches appear here.</p>
+      <ReadingList label="row comparisons" terms={m.rowMatches.map(t=>[t.title,t.pmc,t.source.label,...t.common].join(" "))}>
+      {m.rowMatches.map(t=><article key={[t.pmc,t.source.anchor,t.source.row,t.citing.anchor,t.citing.row].join("-")}>
+        <strong>{t.title}</strong>
+        <div className="map-pair">
+          <div><a href={pmc(m.version?.split(".")[0] || "")+"#"+encodeURIComponent(t.source.anchor)}>Source · {t.source.label} · row {t.source.row}</a><p>{t.source.numbers.join(" · ")}</p></div>
+          <div><a href={pmc(t.pmc)+"#"+encodeURIComponent(t.citing.anchor)}>Later study · {t.citing.inferred && "Author and number match · "}{t.citing.label} · row {t.citing.row}</a><p>{t.citing.numbers.join(" · ")}</p></div>
+        </div>
+        <strong>In both rows · {t.common.join(", ")}</strong> · <a href={t.xml}>Citing XML</a>
+      </article>)}
+      </ReadingList>
+    </section>}
     {!m.results.length && <p>No result checks listed here yet. <a href={"/paper/"+encodeURIComponent(m.doi)}>Open the paper record</a>.</p>}
     {m.results.map(r=><article key={r.id}>
       <small>{r.location} · {r.status}</small><h3><a href={r.path}>{r.title}</a></h3>
@@ -109,7 +123,7 @@ function Results({m}:MapData){
 
 function History({m}:MapData){
   const c=m.crossref;
-  const updates=[...(c?.["update-to"] || []).map(u=>({...u,direction:"This paper updates"})),...(c?.["updated-by"] || []).map(u=>({...u,direction:"Updated by"}))];
+  const updates=[...(c?.["update-to"] || []).map(u=>({DOI:u.DOI,type:u.type,direction:"This paper updates"})),...(c?.["updated-by"] || []).map(u=>({DOI:u.DOI,type:u.type,direction:"Updated by"}))];
   return <><h2>Publication history</h2>
     {(["accepted","published-online","published-print","published"] as const).map(key=>{
       const date=c?.[key]?.["date-parts"][0]?.join("-");
@@ -180,7 +194,7 @@ export default async function Page({searchParams}:{searchParams:Params}){
       <div className="map-directions"><a href={map(m.doi)+"&view=references#explore"}><ArrowLeft size={16}/> Trace sources</a><a href={map(m.doi)+"&view=citing#explore"}>Follow later papers <ArrowRight size={16}/></a></div>
       <p>Follow a branch to another paper or open the full lists above. A citation alone cannot establish reliance on a finding.</p>
       {m.refs.some(r=>r.conflict) && <p className="map-warning"><a href={map(m.doi)+"&view=references#explore"}>Compare conflicting DOI records →</a></p>}
-      {m.results.length>0 && <Results m={m}/>}
+      {(m.results.length>0 || m.rowMatches.length>0) && <Results m={m}/>}
     </>}
     {view==="references" && <References m={m}/>}
     {view==="citing" && <Citing m={m}/>}

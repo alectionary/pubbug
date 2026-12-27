@@ -18,7 +18,7 @@ def parse(xml):
     return ET.fromstring(xml)
 
 def ids(container, tag):
-    return {p.get(tag+"-type"):text(p).lower().removeprefix("https://doi.org/") for p in container.iter(tag) if text(p)}
+    return {p.get("pub-id-type"):text(p).lower().removeprefix("https://doi.org/") for p in container.iter(tag) if text(p)}
 
 def header(root):
     meta=root.find("./front/article-meta")
@@ -30,6 +30,21 @@ def match(ref,target):
     values=ids(ref,"pub-id")
     common=[key for key in ("doi","pmid","pmcid") if values.get(key) and target.get(key)]
     return bool(common) and all(values[k]==target[k] for k in common)
+
+def values(row):
+    raw=" ".join(row.itertext()).replace("\u2009"," ").replace("−","-")
+    return list(dict.fromkeys(re.findall(r"(?<![\w.+-])[+-]?\d{1,5}(?:\.\d+%?|%)(?![\w.])",raw)))[:24]
+
+def source_rows(root):
+    output=[]
+    for t in root.findall(".//table-wrap"):
+        for i,row in enumerate(t.iter("tr"),1):
+            numbers=values(row)
+            if len(numbers)>=2 and t.get("id") and row.find("td") is not None:
+                output.append(dict(anchor=t.get("id")[:180],label=text(t.find("label"))[:50],row=i,numbers=numbers))
+                if len(output)>=500:
+                    return output
+    return output
 
 def bibliography(root,doi):
     if header(root).get("doi")!=doi:
@@ -49,10 +64,11 @@ def bibliography(root,doi):
             year=text(ref.find(".//year"))[:8],author=text(ref.find(".//surname"))[:100],
             doi=keys.get("doi","")[:255],pmid=keys.get("pmid","")[:20],sections=sorted(uses.get(key,set())-{""})[:6]))
     accessions=sorted(set(re.findall(r"\b(?:GSE\d{3,9}|PRJ[DEN][AB]\d{3,10}|NCT\d{8}|ISRCTN\d{8}|E-MTAB-\d+)\b"," ".join(part for body in root.findall("./body") for part in body.itertext()))))
-    return dict(refs=refs,accessions=accessions[:150],count=len(root.findall(".//ref-list/ref")))
+    return dict(refs=refs,rows=source_rows(root),accessions=accessions[:150],count=len(root.findall(".//ref-list/ref")))
 
 def tables(root,target):
     keys={r.get("id") for r in root.findall(".//ref-list/ref") if r.get("id") and match(r,target)}
+    hints={(text(r.find("label")).rstrip("."),text(r.find(".//surname")).casefold()) for r in root.findall(".//ref-list/ref") if r.get("id") in keys}
     rows=[]
     if not keys:
         return rows
@@ -60,11 +76,19 @@ def tables(root,target):
         for n,row in enumerate(table.iter("tr"),1):
             links=row.findall(".//xref[@ref-type='bibr']")
             cited={key for x in links for key in x.get("rid","").split()}
+            inferred=False
             if not (keys & cited):
-                continue
-            grouped=bool(cited-keys or len(cited)>1 or any(re.search(r"[-–,]",text(x)) for x in links))
-            numbers=re.findall(r"(?<![\w.])\d{1,5}(?:\.\d+%?|%)(?![\w.])"," ".join(row.itertext()).replace("\u2009"," "))[:16]
-            rows.append(dict(anchor=table.get("id","")[:180],label=text(table.find("label"))[:50],row=n,grouped=grouped,numbers=numbers))
+                cell=row.find("td")
+                markers=cell.findall(".//sup") if cell is not None else []
+                if cited or len(markers)!=1 or not text(markers[0]).isdigit():
+                    continue
+                author=(cell.text or "").strip().casefold()
+                inferred=any(text(markers[0])==label and surname and author.rstrip(".")==surname+" et al" for label,surname in hints)
+                if not inferred:
+                    continue
+            grouped=bool(cited-keys or len(cited)>1 or any(re.search(r"[-–,]",text(x)) or re.search(r"^\s*[-–]\s*\d",x.tail or "") for x in links))
+            numbers=values(row)
+            rows.append(dict(anchor=table.get("id","")[:180],label=text(table.find("label"))[:50],row=n,inferred=inferred,grouped=grouped,numbers=numbers))
             if len(rows)>=40:
                 return rows
     return rows
@@ -72,7 +96,7 @@ def tables(root,target):
 def database(path):
     db=sqlite3.connect(path,uri=True)
     db.executescript("""
-    PRAGMA journal_mode=WAL;
+    PRAGMA journal_mode=DELETE;
     CREATE TABLE IF NOT EXISTS sources(doi TEXT,version TEXT,digest TEXT,checked INTEGER,payload TEXT,PRIMARY KEY(doi,version));
     CREATE TABLE IF NOT EXISTS hits(doi TEXT,wid TEXT,xml TEXT,citing TEXT,checked INTEGER,payload TEXT,PRIMARY KEY(doi,wid));
     CREATE TABLE IF NOT EXISTS attempts(doi TEXT,wid TEXT,due INTEGER,PRIMARY KEY(doi,wid));
@@ -90,7 +114,10 @@ def load(job):
             if not re.fullmatch(re.escape(PMC+pmc)+r"\.(\d+)/"+pmc+r"\.\1\.xml",xml):
                 raise ValueError("bad version")
             root=parse(request(xml,True))
-            return header(root).get("doi",""),tables(root,identifiers(json.loads(work)))
+            identity=header(root)
+            if identity.get("pmcid-ver")!=xml.split("/")[-2].lower():
+                raise ValueError("wrong citing version")
+            return identity.get("doi",""),tables(root,identifiers(json.loads(work)))
         listing=parse(request(PMC+"?list-type=2&delimiter=/&prefix="+pmc+".",True))
         versions=sorted([int(m[1]) for x in listing.findall(".//{*}CommonPrefixes/{*}Prefix")
             if (m:=re.fullmatch(pmc+r"\.(\d+)/",x.text or ""))])
@@ -98,7 +125,10 @@ def load(job):
         for number in versions[-5:]:
             version=pmc+"."+str(number)
             raw=request(PMC+version+"/"+version+".xml",True)
-            results.append((version,hashlib.sha256(raw).hexdigest(),bibliography(parse(raw),doi)))
+            root=parse(raw)
+            if header(root).get("pmcid-ver")!=version.lower():
+                raise ValueError("wrong source version")
+            results.append((version,hashlib.sha256(raw).hexdigest(),bibliography(root,doi)))
         return results or None
     except Exception as error:
         print(doi,wid,type(error).__name__,flush=True)
