@@ -37,11 +37,15 @@ test("only reviewed comparisons receive a replay, even when other sources overla
   assert.equal(
     reportDirectory.filter((p) => externalReports(p.doi || p.pmid)?.recheck)
       .length,
-    8,
+    16,
   );
   assert.equal(scanTotals.papers, 1273);
-  assert.ok(scanTotals.tested > 336);
-  assert.ok(scanTotals.matched >= 33);
+  assert.equal(scanTotals.tested, 575);
+  assert.equal(scanTotals.matched, 34);
+  assert.match(
+    externalReports("10.1371/journal.pgph.0006354").recheck.url,
+    /#observations/,
+  );
 });
 
 test("all indexed source links are HTTPS and retrievable by paper identifier", () => {

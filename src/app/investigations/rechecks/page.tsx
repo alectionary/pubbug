@@ -104,8 +104,13 @@ export default async function Rechecks({
           draws in two NumPy generators. We checked up to six workbooks per
           paper, the first 20 sheets by filename and up to 32 start positions
           per numeric run. We skipped large files. This misses rounded,
-          rearranged and many other sequences. It did not compare images.
-          Simulation and plotting are legitimate uses of random draws.
+          rearranged and many other sequences. It did not compare images. We
+          reopened the {matched} workbooks with a second spreadsheet reader. All{" "}
+          {matched} sequences matched again. In 31, the match continued beyond
+          the first twelve cells. Moving the sequence by one draw left no
+          matches in those initial cells. Simulation and plotting are legitimate
+          uses of random draws. These are screening results. We have not
+          established the role of each sequence in the paper.
         </p>
         <p>
           The five examples below, including a later report on X, were chosen

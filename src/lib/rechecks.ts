@@ -1,3 +1,4 @@
+import workbooks from "../../data/workbook-observations.json";
 import { replays } from "./domain/blacklight";
 
 const source = "https://pmc-oa-opendata.s3.amazonaws.com/";
@@ -79,6 +80,26 @@ export const rechecks = [
   },
 ];
 
+const workbookReplays = new Map(
+  workbooks.flatMap((p) => {
+    const note = p.notes.find((n) => "reports" in n && n.reports?.length);
+    return note
+      ? [
+          [
+            p.doi.toLowerCase(),
+            {
+              title: note.text,
+              url:
+                "https://pubbug.org/paper/" +
+                encodeURIComponent(p.doi) +
+                "#observations",
+            },
+          ] as const,
+        ]
+      : [];
+  }),
+);
+
 export function replayFor(doi: string) {
   const item = rechecks.find((r) => r.doi === doi);
   if (item)
@@ -92,5 +113,5 @@ export function replayFor(doi: string) {
         title: old.result,
         url: "https://pubbug.org/investigations/blacklight#" + old.id,
       }
-    : null;
+    : (workbookReplays.get(doi) ?? null);
 }

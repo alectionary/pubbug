@@ -39,12 +39,29 @@ export function ExternalReports({ id }: { id: string }) {
         same evidence. Check the original for replies or revisions.
       </p>
       <ReportLinks id={id} />
-      {!recheck && <p>PubBug has no reviewed replay of these reports here.</p>}
+      {!recheck && (
+        <p>We have not linked a reviewed calculation to these reports.</p>
+      )}
       {screening && (screening.pairs > 0 || screening.workbooks > 0) && (
         <p>
-          Our separate screen tested {screening.workbooks} workbooks for number
-          sequences and {screening.pairs} count and percentage pairs in the
-          article. It does not confirm or rule out the reports.
+          Our separate screen checked{" "}
+          {[
+            screening.workbooks
+              ? screening.workbooks +
+                " " +
+                (screening.workbooks === 1 ? "workbook" : "workbooks") +
+                " for number sequences"
+              : "",
+            screening.pairs
+              ? screening.pairs +
+                " count and percentage " +
+                (screening.pairs === 1 ? "pair" : "pairs") +
+                " in the article"
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" and ")}
+          . It does not confirm or rule out the reports.
         </p>
       )}
       <a href="/investigations/rechecks">How PubBug checks these reports</a>
