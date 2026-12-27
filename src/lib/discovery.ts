@@ -3,7 +3,7 @@ import { citationIntent, searchCitations } from "./search-citations";
 import { normalizeWords, searchTerms, alternatives } from "./domain/paper-search";
 import { articleBody } from "./domain/article-body";
 import { caseReading } from "./domain/case-reading";
-import { paperDirectory, searchIdentifier } from "./domain/paper-directory";
+import { paperDirectory, searchIdentifier, type PaperRow } from "./domain/paper-directory";
 import { unifiedCases, type CommunitySnapshot } from "./ledger";
 import { observationCatalog, type ObservedPaper } from "./paper-observations";
 import { searchCatalog, searchMetadata, type SearchCatalog } from "./search-metadata";
@@ -14,11 +14,11 @@ const patterns = [/\btables?\b/i,/\b(?:figures?|figs?|blots?)\b/i,/\b(?:correcti
 const normalized=(value:string)=>" "+normalizeWords(value)+" ";
 
 let encoder:ReturnType<typeof loadEncoder> | undefined;
-function build(papers:ObservedPaper[], catalog:SearchCatalog, snapshot:CommunitySnapshot|null) {
+function build(papers:ObservedPaper[], catalog:SearchCatalog) {
   try { encoder ??= loadEncoder(process.env.PUBBUG_SEARCH_MODEL ?? "/srv/pubbug-search"); } catch { encoder=undefined; }
   const encode=encoder;
-  const cases=unifiedCases(snapshot);
-  const documents=paperDirectory(cases,snapshot,papers);
+  const cases=unifiedCases(null);
+  const documents=paperDirectory(cases,null,papers);
   const passages=new Map<string,Passage[]>();
   function add(id:string,hit:Passage) {
     const doi=id.toLowerCase();
@@ -49,7 +49,7 @@ function build(papers:ObservedPaper[], catalog:SearchCatalog, snapshot:Community
     }
   }
   const directory=new Map(documents.map(row=>[row.id.toLowerCase(),row.title]));
-  const docs=documents.map(row=>{
+  function describe(row:PaperRow) {
     const doi=row.id.toLowerCase();
     const meta=searchMetadata(doi,catalog);
     const topics=meta?.topics.slice(0,8).join(" ") ?? "";
@@ -62,18 +62,70 @@ function build(papers:ObservedPaper[], catalog:SearchCatalog, snapshot:Community
       vector:encode?.(row.title+" "+topics),
       finding:row.titles.length ? encode?.(row.titles.join(" ")+" "+row.questions.join(" ")) : undefined,
     };
-  });
-  return {docs,directory,encode};
+  }
+  const docs=documents.map(describe);
+  let extra = new Map<string,{key:string;doc:ReturnType<typeof describe>}>();
+  function supplement(snapshot:CommunitySnapshot|null) {
+    if (!snapshot) return {docs,directory,encode};
+    const communityCases=unifiedCases(snapshot).filter(c=>c.origin==="community");
+    const additions=paperDirectory(communityCases,snapshot);
+    const updated=new Map<string,{key:string;doc:ReturnType<typeof describe>}>();
+    const titles=new Map(directory);
+    for (const row of additions) {
+      const doi=row.id.toLowerCase();
+      if (directory.has(doi)) continue;
+      const key=JSON.stringify(row);
+      const old=extra.get(doi);
+      updated.set(doi,old?.key===key ? old : {key,doc:describe(row)});
+      titles.set(doi,row.title);
+    }
+    extra=updated;
+    return {docs:docs.concat([...updated.values()].map(item=>item.doc)),directory:titles,encode};
+  }
+  return supplement;
 }
 
-let active: {snapshot:CommunitySnapshot|null; catalog:SearchCatalog; papers:ObservedPaper[]; index:ReturnType<typeof build>} | undefined;
+type Supplement=ReturnType<typeof build>;
+let active: {snapshot:CommunitySnapshot|null; catalog:SearchCatalog; papers:ObservedPaper[]; supplement:Supplement; index:ReturnType<Supplement>} | undefined;
 function indexFor(papers:ObservedPaper[],snapshot:CommunitySnapshot|null) {
   const catalog=searchCatalog();
-  if (active?.papers!==papers || active.catalog!==catalog || active.snapshot!==snapshot) active={papers,catalog,snapshot,index:build(papers,catalog,snapshot)};
+  if (active?.papers!==papers || active.catalog!==catalog) {
+    const supplement=build(papers,catalog);
+    active={papers,catalog,snapshot,supplement,index:supplement(snapshot)};
+  } else if (active.snapshot!==snapshot) {
+    active.index=active.supplement(snapshot);
+    active.snapshot=snapshot;
+  }
   return active.index;
 }
 
-const matches=(field:string,word:string)=>field.includes(" "+word+(/\d/.test(word)||word.length<3?" ":""));
+export function discoveryReader(load:()=>Promise<CommunitySnapshot>,now=Date.now) {
+  let snapshot:CommunitySnapshot|null=null;
+  let next=0;
+  let pending=false;
+  return (query:string)=>{
+    const current=now();
+    if (!pending && current>=next) {
+      pending=true;
+      void (async ()=>{
+        try {
+          const fresh=await load();
+          indexFor(observationCatalog().papers,fresh);
+          snapshot=fresh;
+          next=now()+60000;
+        } catch {
+          snapshot=null;
+          next=now()+10000;
+        } finally {
+          pending=false;
+        }
+      })();
+    }
+    return discover(query,snapshot);
+  };
+}
+
+const needle=(word:string)=>" "+word+(/\d/.test(word)||word.length<3?" ":"");
 
 const byScore=(a:{score:number},b:{score:number})=>b.score-a.score;
 const concepts = [
@@ -106,35 +158,40 @@ export function discover(query:string,snapshot:CommunitySnapshot|null=null) {
   const evidence=[];
   const related=[];
   const direct=[];
-  const groups=terms.map(expand);
-  const phrases=terms.slice(1).map((term,i)=>terms[i]+" "+term);
+  const groups=terms.map(term=>expand(term).map(needle));
+  const numbers=terms.filter(t=>/^\d+$/.test(t)).map(needle);
+  const phrases=terms.slice(1).map((term,i)=>needle(terms[i]+" "+term));
   for (const doc of docs) {
     const {row,title,context,detail}=doc;
     const base={id:row.id,title:row.title,year:row.year};
     const isTarget=doc===target;
     if (id && !target) break;
-    const inTitle=groups.filter(group=>group.some(word=>matches(title,word)));
-    const remaining=groups.filter(group=>!group.some(word=>matches(title,word)||matches(context,word)));
+    let titleCount=0;
+    const remaining=[];
+    for (const group of groups) {
+      if (group.some(word=>title.includes(word))) titleCount++;
+      else if (!group.some(word=>context.includes(word))) remaining.push(group);
+    }
     if (isTarget || (!target && !remaining.length && terms.length)) {
-      direct.push({...base,score:isTarget?100:inTitle.length});
+      direct.push({...base,score:isTarget?100:titleCount});
     }
     if (!target || isTarget) {
       for (const {hit,words} of detail) {
         if (category && category!==hit.kind && !(category==="Statistics" && /\b(?:confidence interval|odds ratio|sensitivity|specificity|p.value|percentage|accuracy|mean|variance)\b/i.test(hit.text))) continue;
-        if (!isTarget && ((!terms.length && !category) || !remaining.every(group=>group.some(word=>matches(words,word))))) continue;
-        const local=groups.filter(group=>group.some(word=>matches(words,word))).length;
+        if (!isTarget && ((!terms.length && !category) || !remaining.every(group=>group.some(word=>words.includes(word))))) continue;
+        const local=groups.filter(group=>group.some(word=>words.includes(word))).length;
         if (!local && !category && !isTarget) continue;
-        evidence.push({...base,...hit,score:local*3+inTitle.length});
+        evidence.push({...base,...hit,score:local*3+titleCount});
       }
     }
     if (isTarget || (!target && terms.length<2)) continue;
-    if (!target && terms.some(t=>/^\d+$/.test(t) && !matches(context,t) && !matches(title,t))) continue;
+    if (!target && numbers.some(t=>!context.includes(t) && !title.includes(t))) continue;
     const semantic=vector && doc.vector ? Math.max(similarity(vector,doc.vector),doc.finding?similarity(vector,doc.finding):0) : 0;
-    const overlap=target ? 0 : inTitle.length/terms.length;
-    const phrase=!target && phrases.some(pair=>matches(title,pair));
-    const subjectCount=target ? 0 : groups.filter(group=>group.some(word=>matches(doc.subjects,word))).length;
+    const overlap=target ? 0 : titleCount/terms.length;
+    const phrase=!target && phrases.some(pair=>title.includes(pair));
+    const subjectCount=target ? 0 : groups.filter(group=>group.some(word=>doc.subjects.includes(word))).length;
     const score=semantic+0.52*overlap+(phrase?0.21:0)+(subjectCount?0.24*subjectCount/terms.length:0);
-    if (target ? semantic>=0.36 : phrase || inTitle.length+subjectCount>=2 || semantic>=0.46 || (semantic>=0.38 && (terms.length===2 || score>=0.62))) related.push({...base,score});
+    if (target ? semantic>=0.36 : phrase || titleCount+subjectCount>=2 || semantic>=0.46 || (semantic>=0.38 && (terms.length===2 || score>=0.62))) related.push({...base,score});
   }
 
   const ordered=related.toSorted(byScore);

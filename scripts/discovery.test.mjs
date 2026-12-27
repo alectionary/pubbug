@@ -83,3 +83,34 @@ test("the public directory picks up new names and falls back when a refresh is i
     rmSync(dir,{recursive:true,force:true});
   }
 });
+
+test("search stays synchronous while published discussions refresh and drops removed titles",async()=>{
+  const { discoveryReader }=require("@/lib/discovery");
+  let time=0;
+  let calls=0;
+  let pending=Promise.withResolvers();
+  const search=discoveryReader(()=>{
+    calls++;
+    return pending.promise;
+  },()=>time);
+  const query="lunar geology";
+  const doi="10.1234/fixture";
+  const containsTitle=()=>search(query).related.some(item=>item.id===doi);
+  assert.equal(containsTitle(),false);
+  assert.equal(search("corrections plastic").evidence[0].kind,"Corrections");
+  assert.equal(calls,1);
+  const blank={comments:[],queue:[],reviews:[],people:[]};
+  const item={status:"published",comment:{doi,meta:{paperTitle:"A lunar geology survey"}}};
+  pending.resolve({...blank,comments:[item]});
+  await pending.promise;
+  assert.equal(containsTitle(),true);
+  assert.equal(calls,1);
+  time+=61000;
+  pending=Promise.withResolvers();
+  assert.equal(containsTitle(),true);
+  assert.equal(calls,2);
+  pending.resolve({...blank,comments:[{...item,status:"removed"}]});
+  await pending.promise;
+  assert.equal(containsTitle(),false);
+  assert.equal(calls,2);
+});
