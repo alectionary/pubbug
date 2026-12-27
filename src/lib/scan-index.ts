@@ -97,8 +97,36 @@ export type ScanSearchResult = {
 };
 
 const DEFAULT_DB_PATH = "/srv/pubbug-scans/scans.sqlite";
+const STAT_TTL_MS = 2_000;
+const BATCH_IN_CHUNK_SIZE = 400;
+const PAPER_COLUMNS =
+  "paper_key, doi, pmid, pmcid, title, journal, year, citations, passed_suites_count, latest_suites_count, outdated_suites_count, total_items_checked, last_scanned_at, scans_json";
 
-let cachedDb: { path: string; sig: string; db: DatabaseSync } | null = null;
+type PreparedStatement = ReturnType<DatabaseSync["prepare"]>;
+
+type DbStatements = {
+  metaStats: PreparedStatement;
+  scanRuns: PreparedStatement;
+  lookupByDoi: PreparedStatement;
+  lookupByPmcid: PreparedStatement;
+  lookupByPmid: PreparedStatement;
+  ftsExists: PreparedStatement;
+  termCandidates: PreparedStatement;
+  batchDoi: Map<number, PreparedStatement>;
+  batchPmcid: Map<number, PreparedStatement>;
+  batchPmid: Map<number, PreparedStatement>;
+};
+
+type CachedDbEntry = {
+  path: string;
+  sig: string;
+  checkedAt: number;
+  db: DatabaseSync;
+  stmts: DbStatements;
+  stats?: ScanIndexStats;
+};
+
+let cachedDb: CachedDbEntry | null = null;
 let cachedBundled:
   | {
       papers: ScannedPaperRecord[];
@@ -114,14 +142,54 @@ function resolveDbPath(): string {
   return DEFAULT_DB_PATH;
 }
 
-function openScanDb(): DatabaseSync | null {
+function createStatements(db: DatabaseSync): DbStatements {
+  return {
+    metaStats: db.prepare("SELECT value FROM meta WHERE key = 'stats'"),
+    scanRuns: db.prepare(
+      "SELECT run_id, suite_id, scanner_version, code_hash, scanned_at, papers_scanned, papers_passed, items_checked, source_label, digest FROM scan_runs ORDER BY scanned_at DESC, papers_passed DESC LIMIT ?",
+    ),
+    lookupByDoi: db.prepare(`SELECT ${PAPER_COLUMNS} FROM papers WHERE doi = ? LIMIT 1`),
+    lookupByPmcid: db.prepare(`SELECT ${PAPER_COLUMNS} FROM papers WHERE pmcid = ? LIMIT 1`),
+    lookupByPmid: db.prepare(`SELECT ${PAPER_COLUMNS} FROM papers WHERE pmid = ? LIMIT 1`),
+    ftsExists: db.prepare("SELECT 1 FROM papers_fts WHERE papers_fts MATCH ? LIMIT 1"),
+    termCandidates: db.prepare(`
+      SELECT term, sum(doc) AS n FROM temp.search_terms
+      WHERE term >= ? AND term < ? AND col IN ('title','journal') AND length(term) BETWEEN ? AND ?
+      GROUP BY term ORDER BY n DESC LIMIT 1000
+    `),
+    batchDoi: new Map(),
+    batchPmcid: new Map(),
+    batchPmid: new Map(),
+  };
+}
+
+function getBatchStatement(
+  db: DatabaseSync,
+  cache: Map<number, PreparedStatement>,
+  column: "doi" | "pmcid" | "pmid",
+  count: number,
+): PreparedStatement {
+  const existing = cache.get(count);
+  if (existing) return existing;
+  const placeholders = Array.from({ length: count }, () => "?").join(",");
+  const stmt = db.prepare(`SELECT ${PAPER_COLUMNS} FROM papers WHERE ${column} IN (${placeholders})`);
+  if (cache.size < 64) cache.set(count, stmt);
+  return stmt;
+}
+
+function getCachedDbEntry(): CachedDbEntry | null {
   const dbPath = resolveDbPath();
   if (!dbPath) return null;
+  const now = Date.now();
+  if (cachedDb && cachedDb.path === dbPath && now - cachedDb.checkedAt < STAT_TTL_MS) {
+    return cachedDb;
+  }
   try {
     const st = statSync(dbPath);
     const sig = `${st.ino}:${st.mtimeMs}:${st.size}`;
     if (cachedDb && cachedDb.path === dbPath && cachedDb.sig === sig) {
-      return cachedDb.db;
+      cachedDb.checkedAt = now;
+      return cachedDb;
     }
     if (cachedDb) {
       try {
@@ -132,8 +200,8 @@ function openScanDb(): DatabaseSync | null {
     const db = new DatabaseSync(dbPath, { readOnly: true });
     db.exec("CREATE VIRTUAL TABLE temp.search_terms USING fts5vocab(main, papers_fts, col)");
     db.exec("PRAGMA busy_timeout=200; PRAGMA query_only=ON;");
-    cachedDb = { path: dbPath, sig, db };
-    return db;
+    cachedDb = { path: dbPath, sig, checkedAt: now, db, stmts: createStatements(db) };
+    return cachedDb;
   } catch {
     if (cachedDb) {
       try {
@@ -394,38 +462,35 @@ function normalizeLookupTokens(raw: string, aliases?: { doi?: string | null; pmi
 }
 
 export function getScanIndexStats(): ScanIndexStats {
-  const db = openScanDb();
-  if (!db) return bundledFromPaperChecks().stats;
+  const entry = getCachedDbEntry();
+  if (!entry) return bundledFromPaperChecks().stats;
+  if (entry.stats) return entry.stats;
   try {
-    const row = db.prepare("SELECT value FROM meta WHERE key = 'stats'").get() as
-      | { value?: string }
-      | undefined;
+    const row = entry.stmts.metaStats.get() as { value?: string } | undefined;
     if (row?.value) {
       const parsed = JSON.parse(row.value) as Omit<ScanIndexStats, "source">;
       const bySuite = emptySuiteStats();
       for (const sid of SCAN_SUITE_ORDER) {
-        const entry = parsed.bySuite?.[sid];
-        if (entry) bySuite[sid] = entry;
+        const stat = parsed.bySuite?.[sid];
+        if (stat) bySuite[sid] = stat;
       }
-      return {
+      const stats: ScanIndexStats = {
         ...parsed,
         source: "sqlite",
         bySuite,
       };
+      entry.stats = stats;
+      return stats;
     }
   } catch {}
   return bundledFromPaperChecks().stats;
 }
 
 export function getScanRuns(limit = 50): ScanRunRecord[] {
-  const db = openScanDb();
-  if (!db) return bundledFromPaperChecks().runs.slice(0, limit);
+  const entry = getCachedDbEntry();
+  if (!entry) return bundledFromPaperChecks().runs.slice(0, limit);
   try {
-    const rows = db
-      .prepare(
-        "SELECT run_id, suite_id, scanner_version, code_hash, scanned_at, papers_scanned, papers_passed, items_checked, source_label, digest FROM scan_runs ORDER BY scanned_at DESC, papers_passed DESC LIMIT ?",
-      )
-      .all(limit) as Array<{
+    const rows = entry.stmts.scanRuns.all(limit) as Array<{
       run_id: string;
       suite_id: string;
       scanner_version: string;
@@ -463,8 +528,8 @@ export function lookupPaperScans(
   const tokens = normalizeLookupTokens(identifier, aliases);
   if (!tokens.dois.length && !tokens.pmids.length && !tokens.pmcids.length) return null;
 
-  const db = openScanDb();
-  if (!db) {
+  const entry = getCachedDbEntry();
+  if (!entry) {
     const bundled = bundledFromPaperChecks();
     for (const d of tokens.dois) {
       const hit = bundled.byId.get(d);
@@ -483,27 +548,15 @@ export function lookupPaperScans(
 
   try {
     for (const d of tokens.dois) {
-      const row = db
-        .prepare(
-          "SELECT paper_key, doi, pmid, pmcid, title, journal, year, citations, passed_suites_count, latest_suites_count, outdated_suites_count, total_items_checked, last_scanned_at, scans_json FROM papers WHERE doi = ? LIMIT 1",
-        )
-        .get(d) as DbPaperRow | undefined;
+      const row = entry.stmts.lookupByDoi.get(d) as DbPaperRow | undefined;
       if (row) return parsePaperRow(row);
     }
     for (const p of tokens.pmcids) {
-      const row = db
-        .prepare(
-          "SELECT paper_key, doi, pmid, pmcid, title, journal, year, citations, passed_suites_count, latest_suites_count, outdated_suites_count, total_items_checked, last_scanned_at, scans_json FROM papers WHERE pmcid = ? LIMIT 1",
-        )
-        .get(p) as DbPaperRow | undefined;
+      const row = entry.stmts.lookupByPmcid.get(p) as DbPaperRow | undefined;
       if (row) return parsePaperRow(row);
     }
     for (const m of tokens.pmids) {
-      const row = db
-        .prepare(
-          "SELECT paper_key, doi, pmid, pmcid, title, journal, year, citations, passed_suites_count, latest_suites_count, outdated_suites_count, total_items_checked, last_scanned_at, scans_json FROM papers WHERE pmid = ? LIMIT 1",
-        )
-        .get(m) as DbPaperRow | undefined;
+      const row = entry.stmts.lookupByPmid.get(m) as DbPaperRow | undefined;
       if (row) return parsePaperRow(row);
     }
   } catch {
@@ -512,19 +565,138 @@ export function lookupPaperScans(
   return null;
 }
 
+function queryPaperBatch(
+  entry: CachedDbEntry,
+  column: "doi" | "pmcid" | "pmid",
+  values: string[],
+  parsedByKey: Map<string, ScannedPaperRecord>,
+): Map<string, ScannedPaperRecord> {
+  const out = new Map<string, ScannedPaperRecord>();
+  if (!values.length) return out;
+  const cache =
+    column === "doi"
+      ? entry.stmts.batchDoi
+      : column === "pmcid"
+        ? entry.stmts.batchPmcid
+        : entry.stmts.batchPmid;
+  for (let i = 0; i < values.length; i += BATCH_IN_CHUNK_SIZE) {
+    const chunk = values.slice(i, i + BATCH_IN_CHUNK_SIZE);
+    const stmt = getBatchStatement(entry.db, cache, column, chunk.length);
+    const rows = stmt.all(...chunk) as DbPaperRow[];
+    for (const row of rows) {
+      let record = parsedByKey.get(row.paper_key);
+      if (!record) {
+        record = parsePaperRow(row);
+        parsedByKey.set(row.paper_key, record);
+      }
+      const field =
+        column === "doi"
+          ? row.doi.toLowerCase()
+          : column === "pmcid"
+            ? row.pmcid.toUpperCase()
+            : row.pmid;
+      if (field && !out.has(field)) out.set(field, record);
+    }
+  }
+  return out;
+}
+
 export function batchLookupPaperScans(
   items: Array<{ key: string; raw: string; doi?: string | null; pmid?: string | null; pmcid?: string | null }>,
 ): Map<string, ScannedPaperRecord> {
   const result = new Map<string, ScannedPaperRecord>();
   if (!items.length) return result;
-  for (const item of items) {
-    const hit = lookupPaperScans(item.raw, {
+
+  const normalized = items.map((item) => ({
+    key: item.key,
+    tokens: normalizeLookupTokens(item.raw, {
       doi: item.doi ?? null,
       pmid: item.pmid ?? null,
       pmcid: item.pmcid ?? null,
-    });
-    if (hit) result.set(item.key, hit);
+    }),
+  }));
+
+  const entry = getCachedDbEntry();
+  if (!entry) {
+    const bundled = bundledFromPaperChecks();
+    for (const item of normalized) {
+      let hit: ScannedPaperRecord | undefined;
+      for (const d of item.tokens.dois) {
+        hit = bundled.byId.get(d);
+        if (hit) break;
+      }
+      if (!hit) {
+        for (const p of item.tokens.pmcids) {
+          hit = bundled.byId.get(p.toLowerCase());
+          if (hit) break;
+        }
+      }
+      if (!hit) {
+        for (const m of item.tokens.pmids) {
+          hit = bundled.byId.get("pmid:" + m) ?? bundled.byId.get(m);
+          if (hit) break;
+        }
+      }
+      if (hit) result.set(item.key, hit);
+    }
+    return result;
   }
+
+  try {
+    const parsedByKey = new Map<string, ScannedPaperRecord>();
+    const doiSet = new Set<string>();
+    for (const item of normalized) {
+      for (const d of item.tokens.dois) doiSet.add(d);
+    }
+    const byDoi = queryPaperBatch(entry, "doi", [...doiSet], parsedByKey);
+    const unresolvedAfterDoi: typeof normalized = [];
+    for (const item of normalized) {
+      let hit: ScannedPaperRecord | undefined;
+      for (const d of item.tokens.dois) {
+        hit = byDoi.get(d);
+        if (hit) break;
+      }
+      if (hit) result.set(item.key, hit);
+      else unresolvedAfterDoi.push(item);
+    }
+
+    if (unresolvedAfterDoi.length) {
+      const pmcidSet = new Set<string>();
+      for (const item of unresolvedAfterDoi) {
+        for (const p of item.tokens.pmcids) pmcidSet.add(p);
+      }
+      const byPmcid = queryPaperBatch(entry, "pmcid", [...pmcidSet], parsedByKey);
+      const unresolvedAfterPmcid: typeof normalized = [];
+      for (const item of unresolvedAfterDoi) {
+        let hit: ScannedPaperRecord | undefined;
+        for (const p of item.tokens.pmcids) {
+          hit = byPmcid.get(p);
+          if (hit) break;
+        }
+        if (hit) result.set(item.key, hit);
+        else unresolvedAfterPmcid.push(item);
+      }
+
+      if (unresolvedAfterPmcid.length) {
+        const pmidSet = new Set<string>();
+        for (const item of unresolvedAfterPmcid) {
+          for (const m of item.tokens.pmids) pmidSet.add(m);
+        }
+        const byPmid = queryPaperBatch(entry, "pmid", [...pmidSet], parsedByKey);
+        for (const item of unresolvedAfterPmcid) {
+          let hit: ScannedPaperRecord | undefined;
+          for (const m of item.tokens.pmids) {
+            hit = byPmid.get(m);
+            if (hit) break;
+          }
+          if (hit) result.set(item.key, hit);
+        }
+      }
+    }
+  } catch {
+    return result;
+  }
+
   return result;
 }
 
@@ -533,15 +705,11 @@ function scanClause(term: string) {
   return "(" + alternatives(term).map(word => '"' + word + '"' + prefix).join(" OR ") + ")";
 }
 
-function correctScanTerms(db: DatabaseSync, terms: string[], clauses: string[]) {
+function correctScanTerms(entry: CachedDbEntry, terms: string[], clauses: string[]) {
   const corrections: string[] = [];
   if (terms.length > 10) return corrections;
-  const exists = db.prepare("SELECT 1 FROM papers_fts WHERE papers_fts MATCH ? LIMIT 1");
-  const lookup = db.prepare(`
-    SELECT term, sum(doc) AS n FROM temp.search_terms
-    WHERE term >= ? AND term < ? AND col IN ('title','journal') AND length(term) BETWEEN ? AND ?
-    GROUP BY term ORDER BY n DESC LIMIT 1000
-  `);
+  const exists = entry.stmts.ftsExists;
+  const lookup = entry.stmts.termCandidates;
   for (const [i, term] of terms.entries()) {
     if (!canCorrect(term) || exists.get(clauses[i] ?? scanClause(term))) continue;
     const prefix = term.slice(0, 2);
@@ -580,9 +748,10 @@ export function searchScanIndex(options: ScanSearchOptions = {}): ScanSearchResu
   const requestedPage = Math.max(1, Math.floor(options.page ?? 1));
 
   const directId = q ? searchIdentifier(q) : "";
-  const db = openScanDb();
+  const dbEntry = getCachedDbEntry();
+  const db = dbEntry?.db ?? null;
 
-  if (!db) {
+  if (!db || !dbEntry) {
     const bundled = bundledFromPaperChecks().papers;
     const ranked = q && !directId
       ? (bundledSearch ??= paperIndex(bundled, () => ({})))(q)
@@ -698,7 +867,7 @@ export function searchScanIndex(options: ScanSearchOptions = {}): ScanSearchResu
       const count = db.prepare(`SELECT count(*) AS n ${textOnly ? "FROM papers_fts" : fromClause} ${whereClause}`);
       total = Number(count.get(...params)?.n ?? 0);
       if (!total && matchIndex >= 0) {
-        corrections = correctScanTerms(db, terms, clauses);
+        corrections = correctScanTerms(dbEntry, terms, clauses);
         if (corrections.length) {
           params[matchIndex] = clauses.join(" AND ");
           total = Number(count.get(...params)?.n ?? 0);

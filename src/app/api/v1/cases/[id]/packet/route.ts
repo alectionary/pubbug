@@ -12,22 +12,33 @@ export async function GET(
   ctx: { params: Promise<{ id: string }> },
 ) {
   const { id } = await ctx.params;
+  const rawId = decodeURIComponent(id);
+  const staticFound = findUnifiedCase(rawId, null);
+  const litPromise = staticFound ? literatureFor(staticFound) : null;
   const data = await community().catch(() => null);
-  const found = findUnifiedCase(decodeURIComponent(id), data);
+  const found = findUnifiedCase(rawId, data);
   if (!found) {
+    if (litPromise) void litPromise.catch(() => null);
     return Response.json(
       { error: "Unknown case" },
       { status: 404, headers: { "Access-Control-Allow-Origin": "*" } },
     );
   }
-  const { reviews, comments } = caseParticipation(found, data);
+  const sameRef =
+    staticFound &&
+    found.caseId === staticFound.caseId &&
+    found.claimRevisionHash === staticFound.claimRevisionHash &&
+    found.doi.toLowerCase() === staticFound.doi.toLowerCase();
+  const literature = sameRef && litPromise ? await litPromise : await literatureFor(found);
+  const participation = caseParticipation(found, data);
+  const { reviews, comments } = participation;
 
   return Response.json(
     {
       ...toClearinghouseRecord(found),
       communityAvailable: Boolean(data),
       packet: toInvestigationPacket(found),
-      investigation: caseResolution(found, data, unifiedCases(data), await literatureFor(found)),
+      investigation: caseResolution(found, data, unifiedCases(data), literature, participation),
       reviews,
       comments,
     },
