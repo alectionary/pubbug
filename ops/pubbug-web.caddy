@@ -1,3 +1,12 @@
+(pubbug_public_upstream) {
+	import /opt/pubbug-web/active/upstream.caddy
+	transport http {
+		max_conns_per_host 12
+	}
+	header_up X-Real-IP {remote_host}
+	header_up -X-Vercel-Forwarded-For
+}
+
 pubbug.org {
 	encode zstd gzip
 	@public {
@@ -17,27 +26,21 @@ pubbug.org {
 	}
 	handle @public {
 		reverse_proxy 127.0.0.1:3281 {
-			import /opt/pubbug-web/active/upstream.caddy
+			import pubbug_public_upstream
 			lb_policy first
 			lb_try_duration 1s
 			fail_duration 5s
-			header_up X-Real-IP {remote_host}
-			header_up -X-Vercel-Forwarded-For
 			@unavailable status 503
 			handle_response @unavailable {
 				reverse_proxy {
-					import /opt/pubbug-web/active/upstream.caddy
-					header_up X-Real-IP {remote_host}
-					header_up -X-Vercel-Forwarded-For
+					import pubbug_public_upstream
 				}
 			}
 		}
 	}
 	handle {
 		reverse_proxy {
-			import /opt/pubbug-web/active/upstream.caddy
-			header_up X-Real-IP {remote_host}
-			header_up -X-Vercel-Forwarded-For
+			import pubbug_public_upstream
 		}
 	}
 	handle_errors {

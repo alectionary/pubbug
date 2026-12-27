@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {createServer} from "node:http";
 import {front,load,publicCache} from "../ops/pubbug-front.mjs";
 
@@ -78,4 +79,22 @@ test("concurrent loads share work, expire on failure and invalidate across deplo
   assert.equal(loads,3);
   sha="three";
   assert.equal((await read("/")).body,sha);
+});
+
+test("every public proxy to a web slot bounds simultaneous requests to Next",()=>{
+  const file="ops/pubbug-web.caddy";
+  const config=readFileSync(file,"utf8").split("http://127.0.0.1:3278")[0];
+  const lines=config.split("\n");
+  assert.ok(lines.some(line=>line.includes("import /opt/pubbug-web/active/upstream.caddy")));
+  const missing=[];
+  for (const [i,line] of lines.entries()) {
+    if (!line.includes("import /opt/pubbug-web/active/upstream.caddy")) continue;
+    const indent=line.match(/^\s*/)[0];
+    const end=lines.findIndex((text,j)=>j>i && text.startsWith(indent.slice(1)+"}"));
+    const direct=lines.slice(i+1,end).filter(text=>text.startsWith(indent) && !text.startsWith(indent+"\t"));
+    const transport=direct.find(text=>text.includes("transport http"));
+    const next=lines.indexOf(transport,i+1);
+    if (!transport || !/^\s*max_conns_per_host [1-9]\d*\s*$/.test(lines[next+1])) missing.push(file+":"+(i+1));
+  }
+  assert.deepEqual(missing,[],"Unbounded public app proxy at "+missing.join(", "));
 });
