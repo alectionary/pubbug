@@ -53,6 +53,9 @@ def ready(base, sha, attempts=8):
             community = json.loads(check(base, "/api/community"))
             if not all(isinstance(community[k], list) for k in ("queue", "comments", "reviews")):
                 raise ValueError("Invalid community response")
+            discovery = json.loads(check(base, "/api/discover?q=black+plastic"))
+            if not all(isinstance(discovery[k], list) for k in ("evidence", "related", "citations")):
+                raise ValueError("Invalid search response")
             return
         except (subprocess.CalledProcessError, ValueError, TypeError, KeyError):
             if attempt + 1 == attempts:

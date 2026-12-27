@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { require } from "./load-engine.mjs";
@@ -24,6 +24,8 @@ test("discovery finds named evidence and resolves informal descriptions without 
   assert.equal(discover("figure duplication").evidence[0]?.kind,"Figures");
   assert.equal(discover("claims black plastic").evidence[0]?.kind,"Claims");
   assert.ok(discover(black).evidence.every(hit=>hit.id===black));
+  assert.equal(discover("replications 10.1073/pnas.1209746109").intent,"Replication");
+  assert.equal(discover("10.1016/replications").intent,"");
   const unknown=discover("10.1016/j.chemosphere.2024.1433199");
   assert.deepEqual([unknown.evidence,unknown.related,unknown.citations],[[],[],[]]);
 });
@@ -56,6 +58,28 @@ test("an ordinary citation is never counted as a replication",()=>{
   } finally {
     if (prev===undefined) delete process.env.PUBBUG_SEARCH_LITERATURE;
     else process.env.PUBBUG_SEARCH_LITERATURE=prev;
+    rmSync(dir,{recursive:true,force:true});
+  }
+});
+
+test("the public directory picks up new names and falls back when a refresh is invalid",()=>{
+  const { getHomeRows }=require("@/lib/home-data");
+  const dir=mkdtempSync(join(tmpdir(),"pubbug-names-"));
+  const file=join(dir,"names.json");
+  const prev=process.env.PUBBUG_SEARCH_METADATA;
+  const observed=[];
+  const id="10.1186/s13059-017-1382-0";
+  const authors=()=>getHomeRows(null,observed).find(row=>row.id===id).authors;
+  try {
+    process.env.PUBBUG_SEARCH_METADATA=file;
+    assert.ok(authors().includes("Fabian J Theis"));
+    writeFileSync(file,JSON.stringify({[id]:{authors:["Fixture Author"],source:"Crossref",topics:[]}}));
+    assert.deepEqual(authors(),["Fixture Author"]);
+    writeFileSync(file,"{");
+    assert.ok(authors().includes("Fabian J Theis"));
+  } finally {
+    if (prev===undefined) delete process.env.PUBBUG_SEARCH_METADATA;
+    else process.env.PUBBUG_SEARCH_METADATA=prev;
     rmSync(dir,{recursive:true,force:true});
   }
 });
