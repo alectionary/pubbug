@@ -37,8 +37,12 @@ test("only reviewed comparisons receive a replay, even when other sources overla
   assert.equal(
     reportDirectory.filter((p) => externalReports(p.doi || p.pmid)?.recheck)
       .length,
-    16,
+    17,
   );
+  const shoulder = externalReports("PMC13577524");
+  assert.equal(shoulder.links[0].source, "Blacklight");
+  assert.match(shoulder.recheck.url, /#shoulder$/);
+  assert.match(shoulder.recheck.title, /15 correlations/);
   assert.equal(scanTotals.papers, 1273);
   assert.equal(scanTotals.tested, 575);
   assert.equal(scanTotals.matched, 34);

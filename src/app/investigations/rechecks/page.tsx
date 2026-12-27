@@ -109,15 +109,16 @@ export default async function Rechecks({
           {matched} sequences matched again. In 31, the match continued beyond
           the first twelve cells. Moving the sequence by one draw left no
           matches in those initial cells. Simulation and plotting are legitimate
-          uses of random draws. These are screening results. We have not
-          established the role of each sequence in the paper.
+          uses of random draws. Each of the {matched} sequences overlaps a
+          published report on the same variable. A match alone cannot tell us
+          whether the supplied file was used for the analysis.
         </p>
         <p>
-          The five examples below, including a later report on X, were chosen
+          The examples below, including a later report on X, were chosen
           for accessible data and specific comparisons. They cannot estimate the
           accuracy of any auditor.{" "}
           <a href="/recheck-reports.py" download>
-            Download the Python rechecks
+            Download the five earlier Python rechecks
           </a>{" "}
           and run with NumPy and openpyxl. The script downloads the files,
           checks their SHA-256 hashes and prints the comparisons.
@@ -132,6 +133,13 @@ export default async function Rechecks({
           ))}
           <div className="actions">
             <a href={"https://doi.org/" + r.doi}>Read the paper</a>
+            {r.id === "shoulder" && (
+              <>
+                <a href="https://journals.plos.org/plosone/article/figure/image?size=large&id=10.1371/journal.pone.0357765.g001">Figure 1</a>
+                <a href="/shoulder-correlations.csv" download>All 15 correlations (CSV)</a>
+                <a href="/recheck-shoulder.py" download>Repeat with Python, NumPy, openpyxl and SciPy</a>
+              </>
+            )}
             {r.sources.map((url, i) => (
               <a key={url} href={url}>
                 {url.endsWith(".xml")
