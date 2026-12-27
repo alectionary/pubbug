@@ -1,0 +1,15 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "org.pubbug/pubbug",
+  "title": "PubBug — Scientific paper audits and open paper library",
+  "description": "Audit scientific papers, search mirrored open text by DOI or PMID, cite passages and check tables.",
+  "version": "2.3.0",
+  "websiteUrl": "https://pubbug.org/agents",
+  "repository": {
+    "url": "https://github.com/dnncha/pubbug",
+    "source": "github"
+  },
+  "remotes": [
+    { "type": "streamable-http", "url": "https://pubbug.org/api/mcp" }
+  ]
+}

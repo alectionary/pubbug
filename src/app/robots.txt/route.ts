@@ -1,5 +1,6 @@
 export function GET() {
   const body = `# PubBug: open scientific audit records meant to be read by people, search engines, and AI agents.
+# Mirrored papers: https://pubbug.org/library via read_library at https://pubbug.org/api/mcp
 # Agents doing research: https://pubbug.org/research.txt
 #   One paper:  https://pubbug.org/paper/pmid-<number>.json  or  https://pubbug.org/paper/doi-<doi-as-hyphens>.json
 #   All files:  https://pubbug.org/openapi.json
@@ -42,7 +43,7 @@ Disallow: /me/
 Disallow: /me?
 Disallow: /review
 Disallow: /api/account
-Disallow: /api/library
+Allow: /api/library
 
 Host: https://pubbug.org
 Sitemap: https://pubbug.org/sitemap.xml

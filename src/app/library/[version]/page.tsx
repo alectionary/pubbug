@@ -179,7 +179,7 @@ export default async function Page({ params }: Props) {
       <a href={"#"+p.focus}>Inspect {p.focus.replace("-", " ")}</a>{p.audit && <> · <a href={p.audit}>Read the PubBug check</a></>}
     </aside>}
     <p className="library-meta">{p.changes}</p>
-    <p>{p.tables.length > 0 && <><a href="#tables">{p.tables.length} tables</a> · </>}<a href={p.api} rel="nofollow">JSON index</a> · <a href={p.api+"&part=all"} rel="nofollow">Full preserved JSON</a></p>
+    <p>{p.tables.length > 0 && <><a href="#tables">{p.tables.length} tables</a> · </>}<a href={p.api} rel="nofollow">JSON index</a> · <a href={p.api+"&part=all"} rel="nofollow">Full preserved JSON</a> · <a href="/agents">MCP</a> <code>read_library {JSON.stringify({ id: p.version })}</code></p>
     <details><summary>Jump to a section</summary>
       {p.sections.map(s => <div key={s.id} style={{paddingLeft: s.depth*14}}><a href={"#"+s.id}>{s.title}</a></div>)}
     </details>

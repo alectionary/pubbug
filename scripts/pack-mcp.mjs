@@ -54,7 +54,7 @@ try {
     join(pkg, "package.json"),
     JSON.stringify({
       name: "pubbug-mcp",
-      version: "2.1.0",
+      version: JSON.parse(await readFile("server.json", "utf8")).version,
       private: true,
       license: "MIT",
       type: "module",
