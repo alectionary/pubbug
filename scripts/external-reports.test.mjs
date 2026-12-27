@@ -37,8 +37,15 @@ test("only reviewed comparisons receive a replay, even when other sources overla
   assert.equal(
     reportDirectory.filter((p) => externalReports(p.doi || p.pmid)?.recheck)
       .length,
-    17,
+    25,
   );
+  const followups = rechecks.filter((r) => r.script === "/recheck-eight.py");
+  assert.equal(new Set(followups.map((r) => r.doi)).size, 8);
+  for (const r of followups) {
+    assert.ok(r.sources.some((url) => url.endsWith(".xml")));
+    assert.match(r.paragraphs.join(" "), /Metascience Observatory/);
+    assert.ok(externalReports(r.doi).links.some((l) => l.source === "Metascience Observatory"));
+  }
   const shoulder = externalReports("PMC13577524");
   assert.equal(shoulder.links[0].source, "Blacklight");
   assert.match(shoulder.recheck.url, /#shoulder$/);

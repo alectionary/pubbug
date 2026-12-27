@@ -213,6 +213,15 @@ export default async function Rechecks({ searchParams }: Props) {
             ))}
             <div className="actions">
               <a href={"https://doi.org/" + r.doi}>Read the paper</a>
+              {r.script && (
+                <a href={r.script} download>Repeat eight checks with Python, openpyxl and SciPy</a>
+              )}
+              {r.id === "cardiomyopathy" && (
+                <a href="/cardiomyopathy-correlations.csv" download>All 96 correlations (CSV)</a>
+              )}
+              {r.id === "bmi" && (
+                <a href="https://doi.org/10.1371/journal.pone.0344597">Journal correction</a>
+              )}
               {r.id === "shoulder" && (
                 <>
                   <a href="https://journals.plos.org/plosone/article/figure/image?size=large&id=10.1371/journal.pone.0357765.g001">
@@ -230,11 +239,13 @@ export default async function Rechecks({ searchParams }: Props) {
                 <a key={url} href={url}>
                   {url.endsWith(".xml")
                     ? "Article XML"
-                    : url.includes("MOESM3")
-                      ? "Supplement 3"
-                      : url.includes("MOESM2")
-                        ? "Supplement 2"
-                        : "Workbook " + (i + 1)}
+                    : url.endsWith("si_003.xlsx")
+                      ? "Table S3"
+                      : url.includes("MOESM3")
+                        ? "Supplement 3"
+                        : url.includes("MOESM2")
+                          ? "Supplement 2"
+                          : "Workbook " + (i + 1)}
                 </a>
               ))}
             </div>
