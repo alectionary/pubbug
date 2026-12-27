@@ -1,0 +1,108 @@
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
+const url = base + "/investigations/rechecks#directory";
+
+async function offline(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  let calls = 0;
+  page.on("request", (req) => {
+    if (req.url().includes("/api/report-search")) calls++;
+  });
+  await page.goto(url);
+  const dir = page.locator("#directory");
+  await dir.locator('[data-local-search="true"]').waitFor();
+  await page.context().setOffline(true);
+  const input = dir.getByRole("searchbox");
+  for (const q of [
+    "wood",
+    "PMC11718251",
+    "Shi wood",
+    "wood chemical treatment",
+  ]) {
+    await input.evaluate((element) => {
+      element.addEventListener(
+        "input",
+        () => {
+          window.searchStart = performance.now();
+        },
+        { once: true },
+      );
+    });
+    await input.fill(q);
+    const elapsed = await page.evaluate(
+      (query) =>
+        new Promise((resolve, reject) => {
+          function check() {
+            if (performance.now() - window.searchStart > 10000)
+              return reject(new Error("Missing local results"));
+            if (
+              new URLSearchParams(location.search).get("q") === query &&
+              document.querySelector('#directory [aria-busy="false"] ol h3')
+            ) {
+              requestAnimationFrame(() =>
+                resolve(Math.round(performance.now() - window.searchStart)),
+              );
+            } else requestAnimationFrame(check);
+          }
+          requestAnimationFrame(check);
+        }),
+      q,
+    );
+    console.log("Offline input to visible results", q, elapsed, "ms");
+  }
+  await input.fill("no-results-9347991");
+  await input.fill("https://doi.org/10.1038/S41467-024-55782-X");
+  await page.waitForURL(/S41467/);
+  await dir.getByText("1 paper", { exact: true }).waitFor();
+  await dir
+    .getByText(/Bioinspired self-flowing wood/)
+    .first()
+    .waitFor();
+  await dir.getByRole("button", { name: "Filters", exact: true }).click();
+  await dir.locator("[name=source]").selectOption("Audit Science");
+  await dir.getByText("All 3 reports").waitFor();
+  await dir.locator("[name=topic]").selectOption("images");
+  await dir.getByText("No papers match this search").waitFor();
+  await dir.getByText("Clear all").click();
+  await dir.getByRole("link", { name: "Next", exact: true }).click();
+  await page.waitForURL(/page=2/);
+  assert.equal(await dir.locator("ol").getAttribute("start"), "16");
+  await page.goBack();
+  await dir.locator('ol[start="1"]').waitFor();
+  assert.equal(calls, 0);
+  await page.close();
+}
+
+async function fallback(browser) {
+  const page = await browser.newPage();
+  await page.addInitScript(() => {
+    window.Worker = undefined;
+  });
+  await page.goto(url, { waitUntil: "networkidle" });
+  const dir = page.locator("#directory");
+  const response = page.waitForResponse((r) =>
+    r.url().includes("/api/report-search?q=PMC11718251"),
+  );
+  await dir.getByRole("searchbox").fill("PMC11718251");
+  assert.equal((await response).status(), 200);
+  await dir.getByText("1 paper", { exact: true }).waitFor();
+  await dir
+    .getByText(/Bioinspired self-flowing wood/)
+    .first()
+    .waitFor();
+  await page.close();
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    await offline(browser);
+    await fallback(browser);
+  } finally {
+    await browser.close();
+  }
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

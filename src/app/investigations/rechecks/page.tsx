@@ -101,7 +101,7 @@ export default async function Rechecks({ searchParams }: Props) {
           {reportSources.length} sources. A report alone doesn’t establish an
           error. <a href="#rechecks">See what PubBug checked ↓</a>
         </p>
-        <Directory initial={results} />
+        <Directory initial={results} version={process.env.PUBBUG_SHA || "dev"} />
         <details>
           <summary>What’s in the directory?</summary>
           <p>

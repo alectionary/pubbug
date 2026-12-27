@@ -98,3 +98,26 @@ test("every public proxy to a web slot bounds simultaneous requests to Next",()=
   }
   assert.deepEqual(missing,[],"Unbounded public app proxy at "+missing.join(", "));
 });
+
+test("the public audit directory is shared only for the bare URL and current release",async t=>{
+  let sha="one";
+  let loads=0;
+  let time=0;
+  const path="/investigations/rechecks";
+  const port=await listen(createServer((req,res)=>{
+    loads++;
+    res.writeHead(200,{"content-type":"text/html"});
+    res.end('<html><div id="directory">'+sha+'</div></html>');
+  }),t);
+  const read=publicCache(()=>({port,sha}),load,()=>time);
+  const base="http://127.0.0.1:"+await listen(front(read),t);
+  assert.match(await (await fetch(base+path)).text(),/one/);
+  time+=120000;
+  assert.match(await (await fetch(base+path)).text(),/one/);
+  assert.equal((await fetch(base+path+"?q=wood")).status,404);
+  assert.equal((await fetch(base+path,{headers:{RSC:"1"}})).status,404);
+  assert.equal(loads,1);
+  sha="two";
+  assert.match(await (await fetch(base+path)).text(),/two/);
+  assert.equal(loads,2);
+});

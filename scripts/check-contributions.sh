@@ -30,6 +30,7 @@ run_reading_core() {
   node scripts/audit-desk.cjs
   node scripts/accountability.cjs
   node scripts/investigate.cjs
+  node scripts/report-directory.cjs
   bash scripts/check-public.sh
   node scripts/header.cjs
 }

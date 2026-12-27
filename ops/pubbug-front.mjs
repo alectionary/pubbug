@@ -6,7 +6,8 @@ import { pathToFileURL } from "node:url";
 
 const home = "/";
 const directory = "/api/home-data?part=rows";
-const paths = [home,directory];
+const audits = "/investigations/rechecks";
+const paths = [home,directory,audits];
 
 export function active() {
   const slot = realpathSync("/opt/pubbug-web/active");
@@ -22,7 +23,7 @@ export function load({port},path) {
       signal:AbortSignal.timeout(15000)},res=>{
       const type=res.headers["content-type"] ?? "";
       if (res.statusCode!==200 || res.headers["set-cookie"] || res.headers["content-encoding"] ||
-          !type.startsWith(path===home ? "text/html" : "application/json")) {
+          !type.startsWith(path===directory ? "application/json" : "text/html")) {
         res.resume();
         reject(Error("Unexpected public response"));
         return;
@@ -38,14 +39,15 @@ export function load({port},path) {
       res.on("end",()=>{
         const body=Buffer.concat(chunks);
         try {
-          if (!res.complete || (path===home ?
-            !body.includes('aria-label="Findings"') || !body.includes("</html>") || body.includes('id="__next_error__"') :
-            !JSON.parse(body).rows?.length)) throw Error("Incomplete public response");
+          const valid=path===directory ? JSON.parse(body).rows?.length :
+            body.includes(path===home ? 'aria-label="Findings"' : 'id="directory"') &&
+            body.includes("</html>") && !body.includes('id="__next_error__"');
+          if (!res.complete || !valid) throw Error("Incomplete public response");
           const headers={};
           for (const key of ["content-type","link","referrer-policy","permissions-policy","x-frame-options","x-content-type-options","x-robots-tag"]) {
             if (res.headers[key]) headers[key]=res.headers[key];
           }
-          headers["cache-control"]=path===home ? "private, no-store" : "public, max-age=0, must-revalidate";
+          headers["cache-control"]=path===directory ? "public, max-age=0, must-revalidate" : "private, no-store";
           headers.vary="RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch, Accept-Encoding";
           if (path===directory) headers.etag='W/"'+createHash("sha256").update(body).digest("hex")+'"';
           resolve({headers,body,gzip:gzipSync(body,{level:4})});
@@ -67,6 +69,7 @@ export function publicCache(release=active,fetchPage=load,now=Date.now) {
       entries.set(path,entry);
     }
     const age=entry.value ? now()-entry.value.at : Infinity;
+    if (path===audits && entry.value) return entry.value;
     if (age>=15000 && !entry.pending && (!entry.retry || now()>=entry.retry)) {
       entry.pending=fetchPage(target,path).then(data=>{
         if (release().sha!==target.sha) throw Error("Release changed");

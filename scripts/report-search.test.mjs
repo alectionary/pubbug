@@ -93,3 +93,27 @@ test("citations can be found by author, journal and title words in any order", (
     match.items.some((item) => item.doi === "10.1038/s41467-024-55782-x"),
   );
 });
+
+test("precompressed browser data reproduces server results, order, links and facet counts", async () => {
+  const { gunzipSync } = await import("node:zlib");
+  const { GET } = require("@/app/report-index/route");
+  const { createReportSearch } = require("@/lib/report-engine");
+  const response = GET();
+  assert.equal(response.headers.get("Content-Encoding"), "gzip");
+  const bytes = await response.arrayBuffer();
+  const snapshot = JSON.parse(gunzipSync(Buffer.from(bytes)).toString());
+  assert.equal(snapshot.version, process.env.PUBBUG_SHA || "dev");
+  assert.equal(snapshot.papers.length, reportDirectory.length);
+  const local = createReportSearch(snapshot);
+  for (const params of [
+    { q: "Shi wood communications Wang" },
+    { q: "PMC11718251", source: "Audit Science", period: "year-2025" },
+    { q: "#12455" },
+    { q: "10.1038/s41467-024-55782-x" },
+    { page: "2", sort: "title" },
+    { rechecked: "1", multiple: "1" },
+    { q: "image", topic: "images", sort: "oldest" },
+    { q: "zx44893fff" },
+  ])
+    assert.deepEqual(local(params), searchReports(params));
+});
