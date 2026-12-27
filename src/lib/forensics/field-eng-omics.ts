@@ -1051,16 +1051,28 @@ export function scanThermalEnergyBounds(text: string): AdvancedFinding[] {
 
         const pcePending: Array<{ key: string; finding: AdvancedFinding }> = [];
         let pceEvaluated = 0;
+        const firstHdrIsSolarMetric =
+          vocCol === 0 || jscCol === 0 || ffCol === 0 || pceCol === 0 || pmaxCol === 0;
 
         for (const row of tbl.rows) {
+          let colOff = 0;
+          if (
+            firstHdrIsSolarMetric &&
+            row.length === cleanHdrs.length + 1 &&
+            parseLeadingNum(row[0] ?? "") === null
+          ) {
+            colOff = 1;
+          } else if (row.length !== cleanHdrs.length) {
+            continue;
+          }
           const lbl = (row[0] ?? "").trim() || (row[1] ?? "").trim() || (row[2] ?? "").trim() || "Device";
           if (SUMMARY_ROW_RE.test(lbl)) continue;
 
-          const vocCell = row[vocCol] ?? "";
-          const jscCell = row[jscCol] ?? "";
-          const ffCell = row[ffCol] ?? "";
-          const pceCell = pceCol !== -1 ? (row[pceCol] ?? "") : "";
-          const pmaxCell = pmaxCol !== -1 ? (row[pmaxCol] ?? "") : "";
+          const vocCell = row[vocCol + colOff] ?? "";
+          const jscCell = row[jscCol + colOff] ?? "";
+          const ffCell = row[ffCol + colOff] ?? "";
+          const pceCell = pceCol !== -1 ? (row[pceCol + colOff] ?? "") : "";
+          const pmaxCell = pmaxCol !== -1 ? (row[pmaxCol + colOff] ?? "") : "";
 
           const voc = parseLeadingNum(vocCell);
           const jsc = parseLeadingNum(jscCell);
@@ -1071,6 +1083,14 @@ export function scanThermalEnergyBounds(text: string): AdvancedFinding[] {
           if (ff) {
             const ffIsPct = ff.isPercent || (ffHdrPct && ff.val > 1.005) || ff.val > 1.5;
             const ffFrac = ffIsPct ? ff.val / 100 : ff.val;
+            const nextAfterFf = parseLeadingNum(row[ffCol + colOff + 1] ?? "");
+            const shiftedPowerCol =
+              ff.val > 100 &&
+              nextAfterFf !== null &&
+              nextAfterFf.val > 0 &&
+              nextAfterFf.val <= 1.0 &&
+              /\b(?:p[_\s-]?mp|p[_\s-]?max|mw|w)\b/i.test(cleanHdrs[ffCol - 1] ?? "");
+            if (shiftedPowerCol) continue;
             if (ffFrac <= 0 || ffFrac > 1.005) {
               const key = `pv-ff-oob:${tbl.lineIdx}:${lbl}:${ff.raw}`;
               if (!seen.has(key)) {
@@ -1285,11 +1305,31 @@ export function scanThermalEnergyBounds(text: string): AdvancedFinding[] {
 
       if (etaCol !== -1 && !THERMAL_EFF_GUARD_RE.test(ctxStr) && !isCorrOrStatMatrix) {
         const etaIsPctHdr = /%|percent/i.test(cleanHdrs[etaCol] ?? "");
+        const firstHdrIsThermalMetric =
+          etaCol === 0 || thCol === 0 || tcCol === 0 || copHCol === 0 || copCCol === 0 || copCol === 0;
         for (const row of tbl.rows) {
+          let colOff = 0;
+          if (
+            firstHdrIsThermalMetric &&
+            row.length === cleanHdrs.length + 1 &&
+            parseLeadingNum(row[0] ?? "") === null
+          ) {
+            colOff = 1;
+          } else if (row.length !== cleanHdrs.length) {
+            continue;
+          }
           const lbl = (row[0] ?? "").trim() || "Cycle";
           if (SUMMARY_ROW_RE.test(lbl) || THERMAL_EFF_GUARD_RE.test(row.join(" "))) continue;
-          const eta = parseLeadingNum(row[etaCol] ?? "");
+          const eta = parseLeadingNum(row[etaCol + colOff] ?? "");
           if (!eta) continue;
+          // Guard against misaligned sub-zero temperature columns (e.g. Tmin [°C] = -70)
+          if (
+            eta.val < -5 &&
+            /\b(?:tmin|tmax|t[_\s-]?min|t[_\s-]?max|°\s*c|celsius)\b/i.test(ctxStr)
+          ) {
+            const tailVal = parseLeadingNum(row[row.length - 1] ?? "");
+            if (tailVal && tailVal.val > 0 && tailVal.val <= 100) continue;
+          }
           const isPct = eta.isPercent || etaIsPctHdr || eta.val > 1.2;
           const etaFrac = isPct ? eta.val / 100 : eta.val;
           const etaHalf = isPct ? eta.halfUlp / 100 : eta.halfUlp;
@@ -1314,8 +1354,8 @@ export function scanThermalEnergyBounds(text: string): AdvancedFinding[] {
           }
 
           if (thCol !== -1 && tcCol !== -1) {
-            const th = parseTempKelvin(row[thCol] ?? "", thUnit);
-            const tc = parseTempKelvin(row[tcCol] ?? "", tcUnit);
+            const th = parseTempKelvin(row[thCol + colOff] ?? "", thUnit);
+            const tc = parseTempKelvin(row[tcCol + colOff] ?? "", tcUnit);
             if (th && tc && th.k > tc.k + 5) {
               const carnotHi = computeCarnotEfficiency(Math.max(1, tc.k - tc.halfUlp), th.k + th.halfUlp);
               const carnotMid = computeCarnotEfficiency(tc.k, th.k);

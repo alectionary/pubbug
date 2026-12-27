@@ -39,7 +39,7 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
   const pPattern =
     /(?:^|[\s(,;])p\s*=\s*(-?\d+(?:\.\d+)?)(?!\d)(?!\.\d)(?!\s*%)(?!\s*(?:mg|kg|mm|cm|ml|ms|hz|nm|um|μm|ug|μg|ng|pg|pa|kpa|mpa|hpa|mbar|bar|atm|psi|mmhg|torr|w|mw|v|mv|a|ma|k|c|°|ppm|ppb|nml|g\s*cm))/gi;
   const pSciAfterRe =
-    /^\s*(?:[×x*·]\s*;?\s*(?:10(?:\s*\^)?)?|e)\s*[−–—‐‑⁻+-]?\s*[\d⁰¹²³⁴⁵⁶⁷⁸⁹]/i;
+    /^\s*(?:[×x*·⋅∙]\s*;?\s*(?:10(?:\s*\^)?)?|e)\s*[−–—‐‑⁻+-]?\s*[\d⁰¹²³⁴⁵⁶⁷⁸⁹]|^e(?=$|[\s),.;])/i;
   const pBareTenExpAfterRe = /^\s*(?:\^\s*)?[−–—‐‑⁻-]\s*[\d⁰¹²³⁴⁵⁶⁷⁸⁹]/;
   const pLogOrEffectBeforeRe =
     /(?:[-−–—]?\s*(?:log\s*(?:10)?|ln)(?:\s*\(\s*)?(?:\s*(?:adjusted|adj\.?))?|(?:[ηƞω]\s*2|[ηƞω]²|eta\s*2|omega\s*2)|(?:σ|sigma|ρ|rho)\s*|(?:^|[\s(,;])(?:[A-Z]|RPD)\s+)$/i;
@@ -111,7 +111,13 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
     const idx = m.index ?? 0;
     const beforeShort = text.slice(Math.max(0, idx - 12), idx + 2);
     const afterR = text.slice(idx + m[0].length, Math.min(text.length, idx + m[0].length + 20));
-    if (/^\s*%/.test(afterR) || /^\s*(?:\(\s*\d+\s*[−–—+-]|[A-Z]\s+[a-z]|[A-Z]{2,}\b|\d+\.\d+\s*[×x*])/.test(afterR)) {
+    if (
+      /^\s*%/.test(afterR) ||
+      /^\s*(?:\(\s*\d+\s*[−–—+-]|[A-Z]\s+[a-z]|[A-Z]{2,}\b|\d+\.\d+\s*[×x*])/.test(afterR) ||
+      /^\s*(?:μm|µm|um|nm|mm|cm|dm|m|km|pm|fm|Å|å|au|pc|ly|in|ft|mi|ohm|Ω|kΩ|MΩ|mΩ|kg|g|mg|s|ms|min|h|hr|hz|khz|mhz|ghz|pa|kpa|mpa|bar|v|mv|a|ma|w|kw|mw|j|kj|mj|k|°c|mol|m\/s|km\/h)\b/i.test(
+        afterR,
+      )
+    ) {
       continue;
     }
     if (/(?:^|[\s(,;])[A-Za-zθτρωσλμγδ]\s+[rR]$/.test(beforeShort.trimEnd())) continue;
@@ -164,8 +170,10 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
     if (val > maxVal + 0.001 || (val < 0 && /AUC/i.test(m[0]))) {
       const snippet = snippetAt(text, m.index ?? 0, m[0].length);
       if (
-        /^R2\b/.test(m[0].trim()) &&
-        (/\bR1\s*[:=]/i.test(snippet) || /^\s*\/\s*\d+/.test(afterR2))
+        /^r2\b/i.test(m[0].trim()) &&
+        (/\br1\s*[:=]/i.test(snippet) ||
+          /^\s*\/\s*\d+/.test(afterR2) ||
+          /^\s*(?:μm|µm|um|nm|mm|cm|dm|m|km|pm|fm|Å|å|ohm|Ω|kΩ|MΩ)\b/i.test(afterR2))
       ) {
         continue;
       }
@@ -306,11 +314,11 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
     dir: "asc" | "desc";
   }> = [
     {
-      re: /(?<![\d.\w−–/^-])(?<![-−–]\s)((?:[-−–]\s?)?\d+(?:\.\d+)?)\s*(<=|≤|<)\s*([A-Za-z][A-Za-z0-9_.-]{0,18})\s*(<=|≤|<)\s*((?:[-−–]\s?)?\d+(?:\.\d+)?)(?![\d%eE/*^²³])(?!\.\d)(?!\s*[×x]\s*10)/g,
+      re: /(?<![\d.\w−–/^-])(?<![-−–]\s)((?:[-−–]\s?)?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?))\s*(<=|≤|<)\s*([A-Za-z][A-Za-z0-9_.-]{0,18})\s*(<=|≤|<)\s*((?:[-−–]\s?)?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?))(?![\d%eE/*^²³])(?!\.\d)(?!,\d{3})(?!\s*[×x]\s*10)/g,
       dir: "asc",
     },
     {
-      re: /(?<![\d.\w−–/^-])(?<![-−–]\s)((?:[-−–]\s?)?\d+(?:\.\d+)?)\s*(>=|≥|>)\s*([A-Za-z][A-Za-z0-9_.-]{0,18})\s*(>=|≥|>)\s*((?:[-−–]\s?)?\d+(?:\.\d+)?)(?![\d%eE/*^²³])(?!\.\d)(?!\s*[×x]\s*10)/g,
+      re: /(?<![\d.\w−–/^-])(?<![-−–]\s)((?:[-−–]\s?)?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?))\s*(>=|≥|>)\s*([A-Za-z][A-Za-z0-9_.-]{0,18})\s*(>=|≥|>)\s*((?:[-−–]\s?)?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?))(?![\d%eE/*^²³])(?!\.\d)(?!,\d{3})(?!\s*[×x]\s*10)/g,
       dir: "desc",
     },
   ];
@@ -322,8 +330,8 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
       const op2 = m[4];
       const hiRaw = m[5];
       if (!loRaw || !op1 || !varName || !op2 || !hiRaw) continue;
-      const a = Number(loRaw.replace(/[−–]/g, "-").replace(/\s+/g, ""));
-      const b = Number(hiRaw.replace(/[−–]/g, "-").replace(/\s+/g, ""));
+      const a = Number(loRaw.replace(/,/g, "").replace(/[−–]/g, "-").replace(/\s+/g, ""));
+      const b = Number(hiRaw.replace(/,/g, "").replace(/[−–]/g, "-").replace(/\s+/g, ""));
       if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
       const strict = op1 === "<" || op2 === "<" || op1 === ">" || op2 === ">";
       const inverted =
@@ -453,6 +461,36 @@ function extractTableTags(blk: string[]): Set<string> {
   return tags;
 }
 
+function isR2Lead(s: string): boolean {
+  return /^(?:r\s*(?:2|²|\^2)|r-?squared)$/i.test(s.trim());
+}
+
+function isAdjR2Lead(s: string): boolean {
+  return /^(?:adj(?:usted)?\.?\s+r\s*(?:2|²|\^2)|r\s*(?:2|²|\^2)\s*adj\.?)$/i.test(s.trim());
+}
+
+const DUP_UNIT_COL_HDR_RE =
+  /^\d+(?:\.\d+)?\s*(?:t|t\/ha|kg|kg\/ha|g|mg|m|cm|mm|km|l|ml|w|kw|mw|kwh|hz|khz|mhz|ghz|°c|bar|kpa|mpa|\$\/[a-z]+)$/i;
+
+function isUnitOnlyMonotonicHdr(cs: string[]): boolean {
+  const nonEmpty = cs.filter(Boolean);
+  if (nonEmpty.length < 3) return false;
+  const unitTokens = nonEmpty.flatMap(
+    (c) =>
+      c.match(
+        /\d+(?:\.\d+)?\s*(?:t\/ha|kg\/ha|\$\/[a-z]+|t|kg|g|mg|m|cm|mm|km|l|ml|w|kw|mw|kwh|hz|khz|mhz|ghz|°c|bar|kpa|mpa)\b/gi,
+      ) ?? [],
+  );
+  if (unitTokens.length < 3) return false;
+  const allCellsAreUnitTokens = nonEmpty.every((c) => {
+    const parts = c.split(/\s+(?=\d)/).map((p) => p.trim()).filter(Boolean);
+    return parts.length > 0 && parts.every((p) => DUP_UNIT_COL_HDR_RE.test(p));
+  });
+  if (!allCellsAreUnitTokens) return false;
+  const uVals = unitTokens.map((t) => Number.parseFloat(t));
+  return uVals.every((v, idx) => Number.isFinite(v) && (idx === 0 || v > (uVals[idx - 1] ?? -Infinity)));
+}
+
 function scanDuplicateNumericRows(text: string): LogicFinding[] {
   const findings: LogicFinding[] = [];
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
@@ -491,6 +529,15 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       !hasInterleavedProse(raw);
     if (!hasExplicitDelim && !hasMultiSpaceCols) continue;
     if (DUP_NONDATA_LINE_RE.test(raw)) continue;
+    if (
+      /\b(?:ISSN|ISBN|DOI|ORCID|URN)\b/i.test(raw) ||
+      /\b97[89]-\d{1,5}-\d{1,7}-\d{1,7}-[\dX]\b/i.test(raw) ||
+      /\b\d{4}-\d{3}[\dX]\s*\(\s*(?:print|online|pdf|paperback|electronic|nid\.?|painettu|verkkojulkaisu)\s*\)/i.test(
+        raw,
+      )
+    ) {
+      continue;
+    }
     if ((raw.match(/\b[nN]\s*=\s*\d+/g)?.length ?? 0) >= 2) continue;
     const cells = hasExplicitDelim
       ? raw.split(/[\t|]/).map((c) => c.trim())
@@ -514,7 +561,7 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       .replace(/\[\s*\d+(?:\s*[,–—-]\s*\d+)*\s*\]/g, " ")
       .replace(/(?<![A-Za-z0-9_])[−–](?=\d|\.\d)/g, "-")
       .replace(/(\d+(?:\.\d+)?)\s*(?:[×x*·∙])\s*10\s*(?:\^\s*)?[−–—-]?\s*\d+/gi, "$1");
-    const nums = normRaw.match(/(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
+    const nums = normRaw.match(/(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?![A-Za-z0-9_])/g);
     if (!nums || nums.length < 4) continue;
     if (nums.includes("999.000")) continue;
     const isRoundMonotonicGrid =
@@ -552,7 +599,7 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
     if (uniqueNums.size < 3) continue;
     const withoutParenPcts = normRaw.replace(/\(\s*\d+(?:\.\d+)?\s*%?\s*\)/g, " ");
     const bareNums =
-      withoutParenPcts.match(/(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g) ?? [];
+      withoutParenPcts.match(/(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?![A-Za-z0-9_])/g) ?? [];
     const hadParenPcts = withoutParenPcts !== normRaw;
     if (
       hadParenPcts &&
@@ -731,7 +778,7 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
               .replace(/\[\s*\d+(?:\s*[,–—-]\s*\d+)*\s*\]/g, " ")
               .replace(/(?<![A-Za-z0-9_])[−–](?=\d|\.\d)/g, "-")
               .replace(/(\d+(?:\.\d+)?)\s*(?:[×x*·∙])\s*10\s*(?:\^\s*)?[−–—-]?\s*\d+/gi, "$1");
-            const cNums = cn.match(/(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g);
+            const cNums = cn.match(/(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?(?![A-Za-z0-9_])/g);
             return cNums && cNums.length > 0 ? `${ci}:${cNums.join(",")}` : "";
           })
           .filter(Boolean)
@@ -782,6 +829,15 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
         (prevNorm2.length >= 6 && currLabel.length >= 6 && (prevNorm2.includes(currLabel) || currLabel.includes(prevNorm2))) ||
         (currNorm2.length >= 6 && prevLabel.length >= 6 && (currNorm2.includes(prevLabel) || prevLabel.includes(currNorm2)))
       ) {
+        continue;
+      }
+      if (
+        (isR2Lead(prevLead) && isAdjR2Lead(currLead)) ||
+        (isAdjR2Lead(prevLead) && isR2Lead(currLead))
+      ) {
+        continue;
+      }
+      if (isUnitOnlyMonotonicHdr(prevCells) || isUnitOnlyMonotonicHdr(currCells)) {
         continue;
       }
       if (

@@ -1889,7 +1889,13 @@ const PHYSICS_FIT_CONTEXT_CUE =
   /\b(?:chi2|chi[- ]?squared?|reduced\s+chi|ndf|dof|d\.o\.f\.|degrees?\s+of\s+freedom|spectrum|spectra|spectral\s+fit|xspec|sherpa|minuit|roofit|lmfit|curve\s+fit|least[- ]?squares|branching\s+ratios?|branching\s+fractions?|decay\s+modes?|decay\s+channels?|partial\s+widths?|pdg|nuclides?|isotopes?|mesons?|baryons?|bosons?|leptons?|higgs|quarks?)\b|χ²|χ2|reduced\s+χ/i;
 
 const DECAY_CONTEXT_CUE =
-  /\b(?:branching\s+ratios?|branching\s+fractions?|decay\s+modes?|decay\s+channels?|decay\s+table|partial\s+widths?|pdg|nuclides?|isotopes?|mesons?|baryons?|bosons?|leptons?|higgs|quarks?|isomers?)\b|Γ_?i\s*\/\s*Γ|α[- ]?decay|β[- ]?decay/i;
+  /\b(?:gev|mev|tev|kev|branching\s+ratios?|branching\s+fractions?|decay\s+modes?|decay\s+channels?|decay\s+table|decay\s+width|partial\s+widths?|pdg|lhc|lhcb|atlas|cms|belle|babar|besiii|cern|nuclides?|radionuclides?|radioactive\s+decay|mesons?|baryons?|bosons?|leptons?|higgs|quarks?|hadrons?|muons?|pions?|kaons?|neutrinos?)\b|Γ_?i\s*\/\s*Γ|α[- ]?decay|β[- ]?decay|γ[- ]?decay/i;
+
+const TABLE_DECAY_OR_HEP_CUE =
+  /\b(?:gev|mev|tev|kev|branching|decay|mode|channel|final\s+state|partial\s+width|pdg|lhc|lhcb|atlas|cms|belle|nuclide|meson|baryon|boson|lepton|higgs|quark|half[- ]?life)\b|→|->|Γ/i;
+
+const CHEM_CONFORMER_GUARD_RE =
+  /\b(?:conformer|degeneracy|kj\s*\/?\s*mol|kcal\s*\/?\s*mol)\b/i;
 
 const INCLUSIVE_OR_NONEXCLUSIVE_ROW_RE =
   /\b(?:inclusive|anything|unseen|invisible\s+plus|other\s+modes?\s*\(|sub[- ]?mode|subtotal|sum\b|total\b|all\s+modes?|combined|average|ratio\b|relative|limit)\b|\+\s*X\b/i;
@@ -1981,11 +1987,24 @@ export function scanPhysParticleFitStats(text: string): AdvancedFinding[] {
       }
     }
 
-    if (docHasDecay || DECAY_CONTEXT_CUE.test(tblCtx)) {
-      const brCol = findCol(
-        /^(?:BR|BF|B|Γ_?i\s*\/\s*Γ|branching\s+ratio|branching\s+fraction|decay\s+fraction|channel\s+fraction)$/i,
+    if ((docHasDecay || DECAY_CONTEXT_CUE.test(tblCtx)) && !CHEM_CONFORMER_GUARD_RE.test(tblCtx)) {
+      const explicitBrCol = findCol(
+        /^(?:Γ_?i\s*\/\s*Γ|branching\s+ratio|branching\s+fraction|decay\s+fraction|channel\s+fraction)$/i,
         /\b(?:relative|ratio\s+of|BR\s*1\s*\/\s*BR|limit|upper|err|σ|log)\b/i,
       );
+      const shortBrCol =
+        explicitBrCol === -1 && TABLE_DECAY_OR_HEP_CUE.test(tblCtx)
+          ? tbl.mergedHeaders.findIndex((h, idx) => {
+              const leaf = (tbl.leafHeaders[idx] ?? h).trim();
+              const clean = leaf.replace(/\s*\([^)]*\)/g, "").trim();
+              if (STAT_COL_EXCLUDE_RE.test(leaf)) return false;
+              if (/\b(?:relative|ratio\s+of|BR\s*1\s*\/\s*BR|limit|upper|err|σ|log)\b/i.test(`${h} ${leaf}`)) {
+                return false;
+              }
+              return /^(?:BR|BF|B)$/.test(clean);
+            })
+          : -1;
+      const brCol = explicitBrCol >= 0 ? explicitBrCol : shortBrCol;
       if (brCol >= 0) {
         const brHdr = tbl.mergedHeaders[brCol] ?? "";
         const hdrScale = getHeaderScaleFactor(brHdr);
@@ -2022,6 +2041,11 @@ export function scanPhysParticleFitStats(text: string): AdvancedFinding[] {
         for (let r = 0; r < tbl.rows.length; r++) {
           const row = tbl.rows[r] ?? [];
           const label = (row[0] ?? "").trim() || `Row ${r + 1}`;
+          const rowJoined = row.join(" ");
+          if (CHEM_CONFORMER_GUARD_RE.test(rowJoined)) continue;
+          // Skip log-scale axis tick rows (e.g. "1 | 10 | 100 | 1000")
+          const pow10Cells = row.filter((c) => /^(?:0\.0*1|1|10|100|1000|10000)$/.test(c.trim()));
+          if (pow10Cells.length >= 3 && !/[A-Za-z]/.test(rowJoined)) continue;
           const cellRaw = row[brCol] ?? "";
           if (/^[<>≤≥]/.test(cellRaw.trim())) continue;
           const meta = parseLeadingNumWithMeta(cellRaw);

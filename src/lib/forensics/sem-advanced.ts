@@ -3216,12 +3216,17 @@ export function scanMixtureEnumerationTables(text: string): AdvancedFinding[] {
     if (aicCol === -1 && bicCol === -1 && entCol === -1) continue;
 
     const ctx = lines.slice(Math.max(0, i - 6), i + 2).join(" ");
-    const isMixtureCtx =
-      entCol >= 0 ||
-      /\b(?:latent\s+(?:class|profile)|lpa|lca|mixture|growth\s+mixture|gmm|vlmr|blrt|lmr|entropy)\b/i.test(
+    const thermoEntropyGuard =
+      /\b(?:enthalpy|exergy|kj\s*\/\s*kg|j\s*\/\s*(?:mol|kg|g)|btu|kpa|mpa|bar\b|psi\b|kelvin|temperature|pressure|steam|turbine|compressor|condenser|evaporator|boiler|rankine|brayton|heat\s+exchanger|state\s+point|mass\s+flow|kg\s*\/\s*s|mw\b|kw\b|thermodynamic|specific\s+entropy|shannon\s+entropy|bits?\b|nats?\b)\b/i;
+    if (thermoEntropyGuard.test(`${ctx} ${hdr.join(" ")}`)) continue;
+
+    const hasModelFitPartner =
+      aicCol >= 0 || bicCol >= 0 || sabicCol >= 0 || llCol >= 0 || vlmrCol >= 0 || lmrAdjCol >= 0;
+    const hasExplicitMixtureCtx =
+      /\b(?:latent\s+(?:class|profile)|lpa|lca|mixture|growth\s+mixture|gmm|vlmr|blrt|lmr|mplus|tidylpa|class\s+enumeration|classification\s+entropy|relative\s+entropy)\b/i.test(
         ctx,
-      ) ||
-      hdr.some((h) => /^(?:k|class(?:es)?|profile(?:s)?|n\s*class)$/i.test(h));
+      ) || hdr.some((h) => /^(?:k|class(?:es)?|profile(?:s)?|n\s*class)$/i.test(h));
+    const isMixtureCtx = hasExplicitMixtureCtx || (entCol >= 0 && hasModelFitPartner);
     if (!isMixtureCtx) continue;
 
     const firstIsMetric = aicCol === 0 || bicCol === 0 || llCol === 0 || entCol === 0;

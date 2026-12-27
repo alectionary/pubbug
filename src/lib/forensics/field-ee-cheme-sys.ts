@@ -591,11 +591,49 @@ function parseBitrateUnitBps(s: string): number | null {
   return null;
 }
 
+function isRunningPageHeaderRow(row: string[]): boolean {
+  const joined = row.join(" ").trim();
+  if (!joined) return false;
+  const first = (row[0] ?? "").trim();
+  const last = (row[row.length - 1] ?? "").trim();
+  if (/\b(?:chapter|section|appendix|part)\s+\d+\b/i.test(joined) && (/^\d{1,4}$/.test(first) || /^\d{1,4}$/.test(last))) {
+    return true;
+  }
+  if (row.length >= 3 && /^\d{1,4}$/.test(first) && /^\d{1,4}$/.test(last)) {
+    const n1 = Number(first);
+    const n2 = Number(last);
+    if (n2 === n1 + 1 && row.slice(1, -1).some((c) => /[A-Za-z]{4,}/.test(c))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isAxisTickSequenceRow(row: string[]): boolean {
+  const joined = row.join(" ").trim();
+  if (!joined || /[A-Za-z]/.test(joined)) return false;
+  const tokens = joined.match(/[+-]?\d+(?:\.\d+)?/g);
+  if (!tokens || tokens.length < 4) return false;
+  const vals = tokens.map(Number);
+  if (vals.some((v) => !Number.isFinite(v))) return false;
+  for (let p = 2; p <= Math.floor(vals.length / 2); p++) {
+    if (vals.length % p !== 0) continue;
+    if (vals.every((v, idx) => v === vals[idx % p])) {
+      return true;
+    }
+  }
+  const step = (vals[1] ?? 0) - (vals[0] ?? 0);
+  if (step > 0 && vals.every((v, idx) => idx === 0 || Math.abs(v - (vals[idx - 1] ?? 0) - step) <= 1e-6)) {
+    return true;
+  }
+  return false;
+}
+
 const EE_DOC_RE =
   /\b(?:power\s+factor|apparent\s+power|reactive\s+power|active\s+power|real\s+power|kva\b|kvar\b|mva\b|mvar\b|inverter|converter|rectifier|transformer|amplifier|pae\b|antenna|wireless\s+power|db\b|snr\b|sinr\b|awgn|shannon|channel\s+capacity|spectral\s+efficiency|bandwidth|mhz\b|ghz\b|buck|boost|microgrid|ac\s+power)\b/i;
 
 const EE_EFF_GUARD_RE =
-  /\b(?:heat\s+pump|cop\b|coefficient\s+of\s+performance|refrigerat|chiller|condensing\s+boiler|lhv\b|lower\s+heating|relative\s+efficiency|normalized\s+efficiency|efficiency\s+(?:improvement|gain|increase|enhancement|ratio)|luminous\s+efficacy|lm\s*\/\s*w|spectral\s+efficiency|bps\s*\/\s*hz|coding\s+efficiency|carnot|quantum\s+efficiency|external\s+quantum|faradaic|amplification\s+efficiency|pcr\s+efficiency|q?rt[- ]?pcr|qpcr|primers?|amplicon|transfection|transformation|knockdown|editing\s+efficiency|encapsulation\s+efficiency|loading\s+efficiency|extraction\s+efficiency|removal\s+efficiency|degradation\s+efficiency|adsorption\s+efficiency|capture\s+efficiency|collection\s+efficiency|coulombic\s+efficiency|irrigation\s+efficiency|water\s+use\s+efficiency|photosynthetic|feed\s+efficiency|growth\s+efficiency|sleep\s+efficiency|diagnostic\s+efficiency|screening\s+efficiency)\b/i;
+  /\b(?:heat\s+pump|cop\b|coefficient\s+of\s+performance|refrigerat|chiller|condensing\s+boiler|lhv\b|lower\s+heating|relative\s+efficiency|normalized\s+efficiency|efficiency\s+(?:improvement|gain|increase|enhancement|ratio)|luminous\s+efficacy|lm\s*\/\s*w|spectral\s+efficiency|bps\s*\/\s*hz|coding\s+efficiency|carnot|quantum\s+efficiency|external\s+quantum|faradaic|amplification\s+efficiency|pcr\s+efficiency|q?rt[- ]?pcr|qpcr|primers?|amplicon|transfection|transformation|knockdown|editing\s+efficiency|encapsulation\s+efficiency|loading\s+efficiency|extraction\s+efficiency|removal\s+efficiency|degradation\s+efficiency|adsorption\s+efficiency|capture\s+efficiency|collection\s+efficiency|coulombic\s+efficiency|irrigation\s+efficiency|water\s+use\s+efficiency|photosynthetic|feed\s+efficiency|growth\s+efficiency|sleep\s+efficiency|diagnostic\s+efficiency|screening\s+efficiency|overpotential|tafel|oer\b|her\b|orr\b|\bmv\b|kwh\s*\/\s*m|energy\s+demand|final\s+energy|primary\s+energy|heating\s+demand|cooling\s+demand)\b/i;
 
 const EE_EFF_CTX_RE =
   /\b(?:converter|inverter|rectifier|buck|boost|flyback|transformer|amplifier|pae\b|power[- ]added\s+efficiency|drain\s+efficiency|antenna|radiation\s+efficiency|wireless\s+power|wpt\b|dc-?dc|ac-?dc|dc-?ac|motor|generator|power\s+supply|power\s+stage|power\s+transfer|power\s+conversion|rf\b|microgrid|smps)\b/i;
@@ -687,7 +725,7 @@ export function scanEngEePowerRf(text: string): AdvancedFinding[] {
         (/\b(?:efficiency|pae|power[- ]added\s+efficiency|drain\s+efficiency|radiation\s+efficiency|conversion\s+efficiency)\b/i.test(h) ||
           /(?:^|[\s([,/])η(?=$|[\s)\],/:_-])/i.test(h)) &&
         !EE_EFF_GUARD_RE.test(h) &&
-        !/\b(?:spectral|bandwidth|coding|bits?\/|bps\/|lm\/w)\b/i.test(h)
+        !/\b(?:spectral|bandwidth|coding|bits?\/|bps\/|lm\/w|mv|overpotential|tafel|kwh|mj|gj|btu|demand|consumption|viscosity|pa\s*·?\s*s)\b/i.test(h)
       ) {
         effCol = c;
       }
@@ -727,13 +765,11 @@ export function scanEngEePowerRf(text: string): AdvancedFinding[] {
       const pfIsDpf = /\b(?:dpf|displacement|cos)\b/i.test(pfHdr);
       const pfExplicitElectricHdr = /\b(?:power\s+factor|pf|dpf)\b/i.test(pfHdr);
       const hasAcContext =
-        pCol !== -1 ||
-        qCol !== -1 ||
-        sCol !== -1 ||
         pU !== null ||
         qU !== null ||
         sU !== null ||
-        /\b(?:ac\s+power|power\s+triangle|active\s+power|reactive\s+power|apparent\s+power|power\s+factor|watt|kva|kvar|mva|inverter|rectifier|converter|voltage|current|impedance|three[- ]phase|single[- ]phase|motor|generator|circuit)\b/i.test(
+        pfCol !== -1 ||
+        /\b(?:ac\s+power|power\s+triangle|active\s+power|reactive\s+power|apparent\s+power|power\s+factor|watt|kva|kvar|mva|mvar|\bva\b|\bvar\b|\bkw\b|\bmw\b|inverter|rectifier|converter|transformer|voltage|current|impedance|three[- ]phase|single[- ]phase|motor|generator|circuit)\b/i.test(
           tblCtx,
         );
       const pfAllowed = pfCol !== -1 && (pfExplicitElectricHdr || hasAcContext);
@@ -897,7 +933,7 @@ export function scanEngEePowerRf(text: string): AdvancedFinding[] {
       }
     }
 
-    if (effCol !== -1 && (EE_EFF_CTX_RE.test(tblCtx) || EE_EFF_CTX_RE.test(norm)) && !EE_EFF_GUARD_RE.test(tblCtx)) {
+    if (effCol !== -1 && (EE_EFF_CTX_RE.test(tblCtx) || EE_EFF_CTX_RE.test(norm)) && !EE_EFF_GUARD_RE.test(tblCtx) && !isRunningPageHeaderRow(tbl.headers)) {
       const effHdr = cleanHdrs[effCol] ?? "";
       const effIsPctHdr = /%/.test(effHdr);
       const effVals: NumVal[] = [];
@@ -922,7 +958,16 @@ export function scanEngEePowerRf(text: string): AdvancedFinding[] {
       for (let r = 0; r < tbl.rows.length; r++) {
         const row = tbl.rows[r] ?? [];
         const lbl = (row[0] ?? `Row ${r + 1}`).trim() || `Row ${r + 1}`;
-        if (SUMMARY_ROW_RE.test(lbl) || TOTAL_ROW_RE.test(lbl) || EE_EFF_GUARD_RE.test(lbl)) continue;
+        if (
+          SUMMARY_ROW_RE.test(lbl) ||
+          TOTAL_ROW_RE.test(lbl) ||
+          EE_EFF_GUARD_RE.test(lbl) ||
+          EE_EFF_GUARD_RE.test(row.join(" ")) ||
+          isRunningPageHeaderRow(row) ||
+          isAxisTickSequenceRow(row)
+        ) {
+          continue;
+        }
         const effNum = parseLeadingNum(row[effCol] ?? "");
         if (!effNum) continue;
         const scale = effNum.isPercent || effColIsPct ? 100 : 1;
@@ -1554,7 +1599,7 @@ export function scanEngBatteryStorage(text: string): AdvancedFinding[] {
       }
     }
 
-    if (eeCol !== -1 && !BATTERY_EE_GUARD_RE.test(tblCtx)) {
+    if (eeCol !== -1 && !BATTERY_EE_GUARD_RE.test(tblCtx) && !isRunningPageHeaderRow(tbl.headers)) {
       const eeHdr = cleanHdrs[eeCol] ?? "";
       const eeIsPctHdr = /%/.test(eeHdr);
       const eeVals: NumVal[] = [];
@@ -1568,7 +1613,15 @@ export function scanEngBatteryStorage(text: string): AdvancedFinding[] {
       for (let r = 0; r < tbl.rows.length; r++) {
         const row = tbl.rows[r] ?? [];
         const lbl = (row[0] ?? `Row ${r + 1}`).trim() || `Row ${r + 1}`;
-        if (SUMMARY_ROW_RE.test(lbl) || TOTAL_ROW_RE.test(lbl) || BATTERY_EE_GUARD_RE.test(lbl)) continue;
+        if (
+          SUMMARY_ROW_RE.test(lbl) ||
+          TOTAL_ROW_RE.test(lbl) ||
+          BATTERY_EE_GUARD_RE.test(lbl) ||
+          isRunningPageHeaderRow(row) ||
+          isAxisTickSequenceRow(row)
+        ) {
+          continue;
+        }
         const ee = parseLeadingNum(row[eeCol] ?? "");
         if (!ee) continue;
         const scale = ee.isPercent || eeColIsPct ? 100 : 1;
@@ -1665,7 +1718,13 @@ const CHEME_REACTOR_DOC_RE =
   /(?:\b(?:conversion|selectivity|yield|reactor|catalyst|catalytic|syngas|biogas|flue\s+gas|mass\s+fraction|mole\s+fraction|heat\s+exchanger|effectiveness|ntu|exergy|exergetic|second[- ]?law|distillation|pyrolysis|gasification|reforming|feed\s+composition|product\s+composition)\b|\b(?:mol|wt|vol)\.?\s*%)/i;
 
 const NON_MOLAR_YIELD_RE =
-  /\b(?:sty\b|space[- ]?time\s+yield|mass\s+yield|weight\s+yield|wt\.?\s*%\s*yield|g\s*\/\s*(?:l|kg|h|m2|plant)|mg\s*\/\s*g|mol\s*\/\s*h|t\s*\/?\s*ha|kg\s*\/?\s*ha|tons?\s*\/?\s*ha|tonnes?\s*\/?\s*ha|tof\b|quantum\s+yield|separation\s+factor|selectivity\s+factor|membrane\s+selectivity|ideal\s+selectivity|enantioselectivity|\bee\b|diastereoselectivity|crop\s+yield|grain\s+yield|biomass\s+yield|biogas\s+yield|bio-?oil\s+yield|plant\s+yield|fruit\s+yield|seed\s+yield|tuber\s+yield|head\s+yield|forage\s+yield|milk\s+yield|carcass\s+yield|harvest(?:ed)?\s+(?:weight|yield)|mulch(?:ing)?|cultivar)\b/i;
+  /\b(?:sty\b|space[- ]?time\s+yield|mass\s+yield|weight\s+yield|wt\.?\s*%\s*yield|g\s*\/\s*(?:l|kg|h|m2|plant)|mg\s*\/\s*g|mol\s*\/\s*h|t\s*\/?\s*ha|kg\s*\/?\s*ha|tons?\s*\/?\s*ha|tonnes?\s*\/?\s*ha|tof\b|quantum\s+yield|separation\s+factor|selectivity\s+factor|membrane\s+selectivity|ideal\s+selectivity|enantioselectivity|\bee\b|diastereoselectivity|crop\s+yield|grain\s+yield|biomass\s+yield|biogas\s+yield|bio-?oil\s+yield|plant\s+yield|fruit\s+yield|seed\s+yield|tuber\s+yield|head\s+yield|forage\s+yield|milk\s+yield|carcass\s+yield|harvest(?:ed)?\s+(?:weight|yield)|mulch(?:ing)?|cultivar|dividend\s+yield|bond\s+yield|treasury\s+yield|earnings\s+yield|yield\s+(?:curve|spread|to\s+maturity)|stock\s+return|asset\s+return|macroeconomic|portfolio|equity|crsp)\b/i;
+
+const CURRENCY_EXCHANGE_RE =
+  /\b(?:currency|currencies|exchange\s+rate|fx\s+rate|forex|eur|gbp|usd|cad|aud|chf|jpy|cny|euro|british\s+pound|us\s+dollar)\b/i;
+
+const SENSITIVITY_ROW_RE =
+  /^(?:[+-−–]\s*\d+(?:\.\d+)?\s*%|\(\s*[+-−–]\s*\d+\s*std\.?\s*dev\.?\s*\)|\(\s*base\s+case\s*\))/i;
 
 const NON_FRACTION_YIELD_UNIT_RE =
   /(?:\(\s*(?:k?g|mg|μg|µg|ug|t|tons?|tonnes?|ha|m2|bu|lbs?|ml|l)\b|\b(?:t\s+ha|kg\s+ha|g\s+plant|g\s+pot|mg\s+g|g\s+l)\b)/i;
@@ -1686,7 +1745,10 @@ const COMP_CAPTION_CUE_RE =
   /\b(?:composition|fractions?|distribution|proximate|ultimate|content|component|species|elemental|syngas|biogas|flue\s+gas|feed\s+gas|product\s+gas|exhaust|stream|alloy)\b/i;
 
 const COMP_NON_SPECIES_COL_RE =
-  /(?:\b(?:temp|pressure|flow|rate|time|yield|conversion|selectivity|ratio|hhv|lhv|density|viscosity|energy|power|cost|fwhm|d002|lc\b|la\b|eqe|plqy|cie|homo|lumo|roll[- ]?off|lifetime|tau|kr\b|knr\b|kisc|krisc|band\s*gap|wavelength|onset|peak|graphitization|crystallite|degree\s+of|nm|μm|µm|um|mm|cm|deg|ev|kev|mev|mv|kv|ma|ns|μs|µs|us|ms|ps|fs|hz|khz|mhz|ghz|cd\s*\/\s*a|lm\s*\/\s*w)\b|[Å°τΦλ]|\[\s*(?:a°|å|nm|deg|v|ev|ns|µs|μs)\s*\]|\(\s*(?:nm|ev|ns|µs|μs|v|k|°c|s\s*-\s*1|10\s*\d+\s*s)\b)/i;
+  /(?:^(?:#|no\.?|n|\d{1,2})$|\b(?:temp|pressure|flow|rate|time|yield|conversion|selectivity|ratio|hhv|lhv|density|viscosity|energy|power|cost|fwhm|d002|lc\b|la\b|eqe|plqy|cie|homo|lumo|roll[- ]?off|lifetime|tau|kr\b|knr\b|kisc|krisc|band\s*gap|wavelength|onset|peak|graphitization|crystallite|degree\s+of|nm|μm|µm|um|mm|cm|deg|ev|kev|mev|mv|kv|ma|ns|μs|µs|us|ms|ps|fs|hz|khz|mhz|ghz|cd\s*\/\s*a|lm\s*\/\s*w|height|depth|elevation|altitude|distance|position|sample|id|code|spot|point|run|trial|replicate|mean|avg\.?|average|sd|std\.?|smd|se|sem|rsd|min(?:imum)?|max(?:imum)?|median|cv|age|year|date|lat(?:itude)?|lon(?:gitude)?|thickness|diameter|width|length|area|volume|ph|pore|surface\s+area|bet)\b|[Å°τΦλ]|\[\s*(?:a°|å|nm|deg|v|ev|ns|µs|μs|m)\s*\]|\(\s*(?:nm|ev|ns|µs|μs|v|k|°c|m|s\s*-\s*1|10\s*\d+\s*s)\b)/i;
+
+const SINGLE_SPECIES_ROW_RE =
+  /^(?:[A-Z][a-z]?(?:\d?O\d?|\d)?)$/;
 
 const XPS_ONLY_RE = /\b(?:xps|eds|edx|xrf|chns)\b/i;
 
@@ -1721,7 +1783,7 @@ export function scanEngChemeReactorBalance(text: string): AdvancedFinding[] {
       if (
         convCol === -1 &&
         (/\b(?:conversion|conv\.?)\b/i.test(h) || /^(?:x|x[_\s-]?[a-z0-9]+)(?:\s*\(\s*%\s*\))?$/i.test(leaf)) &&
-        !/\b(?:rate|time|cost|energy|power|efficiency|factor)\b/i.test(h)
+        !/\b(?:rate|time|cost|energy|power|efficiency|factor|currency|exchange|sensitivity|scenario)\b/i.test(h)
       ) {
         if (!/^x$/i.test(leaf) || /\b(?:conversion|selectivity|yield|reactor|cataly)\b/i.test(tblCtx)) {
           convCol = c;
@@ -1776,6 +1838,9 @@ export function scanEngChemeReactorBalance(text: string): AdvancedFinding[] {
     if (
       (convCol !== -1 || selCol !== -1 || yieldCol !== -1) &&
       !NON_MOLAR_YIELD_RE.test(tbl.caption) &&
+      !NON_MOLAR_YIELD_RE.test(tblCtx) &&
+      !CURRENCY_EXCHANGE_RE.test(tblCtx) &&
+      !/\b(?:input\s+sensitivity|sensitivity\s+analysis)\b/i.test(tblCtx) &&
       /\b(?:conversion|selectivity|yield|reactor|cataly)\b/i.test(tblCtx)
     ) {
       const inferColPct = (col: number): boolean => {
@@ -1799,7 +1864,23 @@ export function scanEngChemeReactorBalance(text: string): AdvancedFinding[] {
       for (let r = 0; r < tbl.rows.length; r++) {
         const row = tbl.rows[r] ?? [];
         const lbl = (row[0] ?? `Row ${r + 1}`).trim() || `Row ${r + 1}`;
-        if (SUMMARY_ROW_RE.test(lbl) || TOTAL_ROW_RE.test(lbl)) continue;
+        if (
+          SUMMARY_ROW_RE.test(lbl) ||
+          TOTAL_ROW_RE.test(lbl) ||
+          SENSITIVITY_ROW_RE.test(lbl) ||
+          CURRENCY_EXCHANGE_RE.test(row.join(" "))
+        ) {
+          continue;
+        }
+        // Skip floated unit-exponent subheader rows (e.g. "Horizon | -2 | -2 | -2" from "kg TOC m^-2")
+        const rowNums = row.slice(1).map((c) => parseLeadingNum(c)).filter((v): v is NumVal => v !== null);
+        if (
+          rowNums.length >= 2 &&
+          rowNums.every((v) => !v.isPercent && v.decimals === 0 && v.val <= -1 && v.val >= -3)
+        ) {
+          continue;
+        }
+        if (row.length > cleanHdrs.length + 1) continue;
 
         const xNum = convCol !== -1 ? parseLeadingNum(row[convCol] ?? "") : null;
         const sNum = selCol !== -1 ? parseLeadingNum(row[selCol] ?? "") : null;
@@ -2034,17 +2115,29 @@ export function scanEngChemeReactorBalance(text: string): AdvancedFinding[] {
             speciesCols.push(c);
           }
           const hasOtherCol = speciesCols.some((c) => EXHAUSTIVE_OTHER_RE.test(leafHdrs[c] ?? ""));
+          const hasProximateAndUltimate =
+            (/\bproximate\b/i.test(tblCtx) && /\bultimate\b/i.test(tblCtx)) ||
+            (speciesCols.some((c) => /\b(?:moisture|ash|volatile|fixed\s+carbon)\b/i.test(cleanHdrs[c] ?? "")) &&
+              speciesCols.some((c) => /^(?:c|h|n|s|o)(?:\s*\([^)]*\))?$/i.test((leafHdrs[c] ?? "").trim())));
           const totalDataCols = speciesCols.length + nonSpeciesCols;
-          if (speciesCols.length >= 3 && (totalColIdx !== -1 || speciesCols.length / Math.max(1, totalDataCols) >= 0.6)) {
+          if (
+            !hasProximateAndUltimate &&
+            speciesCols.length >= 3 &&
+            (totalColIdx !== -1 || speciesCols.length / Math.max(1, totalDataCols) >= 0.6)
+          ) {
             const tblIsPct = /%/.test(tblCtx);
             for (let r = 0; r < tbl.rows.length; r++) {
               const row = tbl.rows[r] ?? [];
               const lbl = (row[0] ?? `Row ${r + 1}`).trim() || `Row ${r + 1}`;
               if (SUMMARY_ROW_RE.test(lbl) || TOTAL_ROW_RE.test(lbl)) continue;
+              // When rows are single chemical elements/species (e.g. "S", "N2") with no Total column,
+              // columns represent replicate spots or samples rather than additive species fractions.
+              if (totalColIdx === -1 && SINGLE_SPECIES_ROW_RE.test(lbl)) continue;
               let sum = 0;
               let sumH = 0;
               let cnt = 0;
               let maxV = 0;
+              let minV = Infinity;
               for (const c of speciesCols) {
                 const v = parseLeadingNum(row[c] ?? "");
                 if (!v || v.val < 0) continue;
@@ -2052,8 +2145,14 @@ export function scanEngChemeReactorBalance(text: string): AdvancedFinding[] {
                 sumH += v.halfUlp;
                 cnt++;
                 if (v.val > maxV) maxV = v.val;
+                if (v.val < minV) minV = v.val;
               }
               if (cnt < 3) continue;
+              // Guard against replicate-spot measurement columns (e.g. 51.69 | 51.74 | 51.76 | 51.73)
+              const meanV = sum / cnt;
+              if (totalColIdx === -1 && minV >= 5 && meanV > 0 && (maxV - minV) / meanV < 0.08) {
+                continue;
+              }
               const scale = tblIsPct || maxV > 1.5 ? 100 : 1;
               const unit = scale === 100 ? "%" : "";
 
@@ -2727,6 +2826,11 @@ export function scanEngSysPerfScaling(text: string): AdvancedFinding[] {
     let thrCol = -1;
     let latCol = -1;
 
+    const hasParallelSpeedupCtx =
+      /\b(?:speedup|speed-?up|cores?|threads?|processors?|procs?|mpi\b|openmp|gpu\b|gpus\b|cuda|parallel|strong\s+scaling|weak\s+scaling|amdahl|gustafson|execution\s+time|runtime|wall[- ]?clock)\b/i.test(
+        tblCtx,
+      );
+
     for (let c = 0; c < cleanHdrs.length; c++) {
       const h = cleanHdrs[c] ?? "";
       const leaf = leafHdrs[c] ?? "";
@@ -2752,7 +2856,10 @@ export function scanEngSysPerfScaling(text: string): AdvancedFinding[] {
         tpCol = c;
       } else if (
         spCol === -1 &&
-        /\b(?:speedup|speed-?up|s[_\s-]?p\b|s\(\s*p\s*\))\b/i.test(h) &&
+        (/\b(?:speedup|speed-?up)\b/i.test(h) ||
+          (hasParallelSpeedupCtx &&
+            /(?:^|[\s([,])(?:S[_\s-]?p|S\(\s*p\s*\))(?=$|[\s)\],/:])/.test(leaf) &&
+            !/\bsp\./i.test(h))) &&
         !/\b(?:max|ideal|theoretical|amdahl)\b/i.test(h)
       ) {
         spCol = c;
@@ -2809,11 +2916,12 @@ export function scanEngSysPerfScaling(text: string): AdvancedFinding[] {
       }
     }
 
-    if (spCol !== -1) {
+    if (spCol !== -1 && (hasParallelSpeedupCtx || pCol !== -1 || t1Col !== -1 || tpCol !== -1 || epCol !== -1)) {
       for (let r = 0; r < tbl.rows.length; r++) {
         const row = tbl.rows[r] ?? [];
         const lbl = (row[0] ?? `Row ${r + 1}`).trim() || `Row ${r + 1}`;
-        if (SUMMARY_ROW_RE.test(lbl) || TOTAL_ROW_RE.test(lbl)) continue;
+        if (SUMMARY_ROW_RE.test(lbl) || TOTAL_ROW_RE.test(lbl) || isAxisTickSequenceRow(row)) continue;
+        if (row.every((c) => !c.trim() || /^0(?:\.0+)?$/.test(c.trim()))) continue;
         const spNum = parseLeadingNum(row[spCol] ?? "");
         if (spNum && spNum.val <= 0) {
           const key = `sys-sp-neg:${tbl.lineIdx}:${r}:${spNum.raw}`;

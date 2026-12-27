@@ -501,6 +501,9 @@ function isR2Header(h: string): boolean {
   );
 }
 
+const IMPROVEMENT_QUALIFIER_RE =
+  /\b(?:improv(?:e|ed|ement|ements)|reduction|gain|change|diff(?:erence)?|delta|Δ|relative\s+to|%|percent|percentage)\b/i;
+
 function isRawRmseHeader(h: string): boolean {
   const c = cleanHdr(h);
   if (/\b(?:nrmse|rrmse|norm|relative|%|percent|ratio|diff|delta|change|log|ln|std|sd|se|rank|score)\b/i.test(c)) {
@@ -586,11 +589,16 @@ export function scanEarthHydroNseRsr(text: string): AdvancedFinding[] {
     for (let c = 0; c < maxC; c++) {
       const cell = rawHdrRow[c] || hdr.headers[c] || "";
       const fullH = hdr.headers[c] || cell;
+      const hasImprovQual = IMPROVEMENT_QUALIFIER_RE.test(fullH);
       if (isStrictNseHeader(cell) || (cell === "" && isStrictNseHeader(fullH))) nseCols.push(c);
       if (isRsrHeader(cell) || (cell === "" && isRsrHeader(fullH))) rsrCols.push(c);
       if (isR2Header(cell) || (cell === "" && isR2Header(fullH))) r2Cols.push(c);
-      if (isRawRmseHeader(cell) || (cell === "" && isRawRmseHeader(fullH))) rmseCols.push(c);
-      if (isRawMaeHeader(cell) || (cell === "" && isRawMaeHeader(fullH))) maeCols.push(c);
+      if (!hasImprovQual && (isRawRmseHeader(cell) || (cell === "" && isRawRmseHeader(fullH)))) {
+        rmseCols.push(c);
+      }
+      if (!hasImprovQual && (isRawMaeHeader(cell) || (cell === "" && isRawMaeHeader(fullH)))) {
+        maeCols.push(c);
+      }
     }
 
     const hasModelMetricPartner = rsrCols.length > 0 || r2Cols.length > 0 || rmseCols.length > 0 || maeCols.length > 0;
@@ -615,7 +623,21 @@ export function scanEarthHydroNseRsr(text: string): AdvancedFinding[] {
       /\b(?:ranking|rank\s+table|scoring|score\s+matrix|total\s+score|friedman|topsis|ahp|point\s+system|performance\s+score)\b/i.test(
         blkCtx,
       );
+    const isImprovementTable = /\b(?:improv(?:e|ed|ement|ements)|%\s*(?:change|reduction|gain)|relative\s+to\s+the)\b/i.test(
+      blkCtx,
+    );
     const isNsePercentTable = hdr.headers.some((h) => /\bnse\b.*%/i.test(h));
+    const trimmedHdrLen = (() => {
+      let end = rawHdrRow.length;
+      while (end > 0 && (rawHdrRow[end - 1] ?? "").trim() === "") end--;
+      return end;
+    })();
+    const firstHdrIsMetric =
+      nseCols.includes(0) ||
+      rsrCols.includes(0) ||
+      r2Cols.includes(0) ||
+      rmseCols.includes(0) ||
+      maeCols.includes(0);
 
     for (let r = hdr.headerEnd + 1; r < blk.rows.length; r++) {
       const row = blk.rows[r];
@@ -626,10 +648,30 @@ export function scanEarthHydroNseRsr(text: string): AdvancedFinding[] {
         continue;
       }
 
+      // Guard against PDF column collapse (multiple numeric values merged into one cell)
+      if (row.cells.some((c) => (c.match(/(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g)?.length ?? 0) >= 3)) {
+        continue;
+      }
+
+      // Resolve +1 leading-label offset (e.g. subheader "NSE | RMSE | MAE | ..." missing col-0 label)
+      // and skip misaligned rows whose column count does not match the header.
+      let rowEffLen = row.cells.length;
+      while (rowEffLen > 0 && (row.cells[rowEffLen - 1] ?? "").trim() === "") rowEffLen--;
+      let colOff = 0;
+      if (
+        firstHdrIsMetric &&
+        rowEffLen === trimmedHdrLen + 1 &&
+        parseLeadingNum(row.cells[0] ?? "") === null
+      ) {
+        colOff = 1;
+      } else if (rowEffLen !== trimmedHdrLen && row.cells.length !== hdr.headers.length) {
+        continue;
+      }
+
       const isMeanRow = rowHasSummaryLabel(row.cells, /^(?:mean|average|avg\.?|overall|all\s+)(?:\b|$)/i);
 
       for (const nc of nseCols) {
-        const nv = parseLeadingNum(row.cells[nc] ?? "");
+        const nv = parseLeadingNum(row.cells[nc + colOff] ?? "");
         if (!nv || nv.isPercent || isNsePercentTable) continue;
         if (nv.val > 1.005 + nv.halfUlp && nv.val < 50 && nv.decimals >= 1) {
           const key = `nse-bound-tbl:${blk.startLine}:${r}:${nc}:${nv.raw}`;
@@ -651,7 +693,8 @@ export function scanEarthHydroNseRsr(text: string): AdvancedFinding[] {
       }
 
       for (const rc of rsrCols) {
-        const rv = parseLeadingNum(row.cells[rc] ?? "");
+        if (row.cells.every((c) => !c || /^[−–—-]?\d$|^[′'"`]+$/.test(c.trim()))) continue;
+        const rv = parseLeadingNum(row.cells[rc + colOff] ?? "");
         if (!rv || rv.isPercent) continue;
         if (rv.val < -0.005 - rv.halfUlp) {
           const key = `rsr-neg:${blk.startLine}:${r}:${rc}:${rv.raw}`;
@@ -680,8 +723,8 @@ export function scanEarthHydroNseRsr(text: string): AdvancedFinding[] {
           const pN = extractPhaseTag(hdr.headers[nc] ?? "");
           const pR = extractPhaseTag(hdr.headers[rc] ?? "");
           if (pN && pR && pN !== pR) continue;
-          const nv = parseLeadingNum(row.cells[nc] ?? "");
-          const rv = parseLeadingNum(row.cells[rc] ?? "");
+          const nv = parseLeadingNum(row.cells[nc + colOff] ?? "");
+          const rv = parseLeadingNum(row.cells[rc + colOff] ?? "");
           if (!nv || !rv || nv.isPercent || rv.isPercent || isNsePercentTable) continue;
           if (nv.val > 1.005 || rv.val < 0 || nv.val < -100 || rv.val > 15) continue;
 
@@ -724,8 +767,8 @@ export function scanEarthHydroNseRsr(text: string): AdvancedFinding[] {
           const pN = extractPhaseTag(hdr.headers[nc] ?? "");
           const pR2 = extractPhaseTag(hdr.headers[r2c] ?? "");
           if (pN && pR2 && pN !== pR2) continue;
-          const nv = parseLeadingNum(row.cells[nc] ?? "");
-          const r2v = parseLeadingNum(row.cells[r2c] ?? "");
+          const nv = parseLeadingNum(row.cells[nc + colOff] ?? "");
+          const r2v = parseLeadingNum(row.cells[r2c + colOff] ?? "");
           if (!nv || !r2v || nv.isPercent || r2v.isPercent || isNsePercentTable) continue;
           if (nv.val > 1.005 || r2v.val > 1.005 || r2v.val < 0) continue;
 
@@ -750,7 +793,7 @@ export function scanEarthHydroNseRsr(text: string): AdvancedFinding[] {
         }
       }
 
-      if (!isScoreOrRankTable && rmseCols.length > 0 && maeCols.length > 0 && rmseCols.length === maeCols.length) {
+      if (!isScoreOrRankTable && !isImprovementTable && rmseCols.length > 0 && maeCols.length > 0 && rmseCols.length === maeCols.length) {
         for (let k = 0; k < rmseCols.length; k++) {
           const rc = rmseCols[k];
           const mc = maeCols[k];
@@ -761,9 +804,9 @@ export function scanEarthHydroNseRsr(text: string): AdvancedFinding[] {
           const uRmse = extractUnitParen(hdr.headers[rc] ?? "");
           const uMae = extractUnitParen(hdr.headers[mc] ?? "");
           if (uRmse && uMae && uRmse !== uMae && !/^(?:train|test|val|cal)/.test(uRmse)) continue;
-          const rmseV = parseLeadingNum(row.cells[rc] ?? "");
-          const maeV = parseLeadingNum(row.cells[mc] ?? "");
-          if (!rmseV || !maeV || rmseV.isPercent !== maeV.isPercent) continue;
+          const rmseV = parseLeadingNum(row.cells[rc + colOff] ?? "");
+          const maeV = parseLeadingNum(row.cells[mc + colOff] ?? "");
+          if (!rmseV || !maeV || rmseV.isPercent || maeV.isPercent) continue;
           if (rmseV.val <= 0 || maeV.val <= 0) continue;
           if (rmseV.decimals === 0 && maeV.decimals === 0 && rmseV.val <= 25 && maeV.val <= 25) continue;
 
