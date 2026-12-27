@@ -192,23 +192,49 @@ class MT19937 {
   }
 }
 
+const PRNG_CACHE_MAX = 512;
+const prngPrefixCache = new Map<string, Float64Array>();
+
+function getPrngSequence(
+  family: PrngHit["family"],
+  seed: number,
+  length: number,
+): Float64Array {
+  const key = `${family}:${seed}`;
+  const cached = prngPrefixCache.get(key);
+  if (cached && cached.length >= length) {
+    prngPrefixCache.delete(key);
+    prngPrefixCache.set(key, cached);
+    return cached;
+  }
+  const targetLen = cached ? Math.max(length, cached.length * 2) : length;
+  const mt = new MT19937(seed, family === "python_random");
+  const out = new Float64Array(targetLen);
+  if (family === "numpy_randn") {
+    for (let i = 0; i < targetLen; i++) out[i] = mt.nextGaussNumpy();
+  } else {
+    for (let i = 0; i < targetLen; i++) out[i] = mt.nextDouble();
+  }
+  if (cached) {
+    prngPrefixCache.delete(key);
+  } else if (prngPrefixCache.size >= PRNG_CACHE_MAX) {
+    const oldest = prngPrefixCache.keys().next().value;
+    if (oldest !== undefined) prngPrefixCache.delete(oldest);
+  }
+  prngPrefixCache.set(key, out);
+  return out;
+}
+
 export function generatePrngSequence(
   family: PrngHit["family"],
   seed: number,
   length: number,
 ): number[] {
-  const mt = new MT19937(seed, family === "python_random");
-  const out: number[] = [];
-  if (family === "numpy_randn") {
-    for (let i = 0; i < length; i++) out[i] = mt.nextGaussNumpy();
-  } else {
-    for (let i = 0; i < length; i++) out[i] = mt.nextDouble();
-  }
-  return out;
+  return Array.from(getPrngSequence(family, seed, length).subarray(0, length));
 }
 
 function linearFitWithStats(
-  x: number[],
+  x: ArrayLike<number>,
   y: number[],
   offset: number,
   n: number,
@@ -273,7 +299,7 @@ function linearFitWithStats(
   return { r, slope, intercept, maxResidual, maxDirect };
 }
 
-function linearFit(x: number[], y: number[], offset = 0) {
+function linearFit(x: ArrayLike<number>, y: number[], offset = 0) {
   const n = y.length;
   if (n === 0 || x.length < offset + n) return null;
   let sy = 0;
@@ -385,7 +411,7 @@ export function scanPrngColumns(
 
   for (const seed of seeds) {
     for (const fam of families) {
-      const seq = generatePrngSequence(fam.key, seed, maxCheckLen + maxOffset);
+      const seq = getPrngSequence(fam.key, seed, maxCheckLen + maxOffset);
       for (const p of prepared) {
         if (matchedCols.has(p.key)) continue;
         const { col, n, my, syy, threshold, subIdx, subMy, subSyy, minSubR } = p;
@@ -406,9 +432,10 @@ export function scanPrngColumns(
           if (!fit) continue;
           const exactDirect = fit.maxDirect <= 1e-3 && Math.abs(fit.slope - 1) <= 1e-2 && Math.abs(fit.intercept) <= 1e-2;
           const sampleN = Math.min(6, n);
-          const sampleGenerated = seq
-            .slice(offset, offset + sampleN)
-            .map((v) => (exactDirect ? v : fit.slope * v + fit.intercept));
+          const sampleGenerated = Array.from(
+            seq.subarray(offset, offset + sampleN),
+            (v) => (exactDirect ? v : fit.slope * v + fit.intercept),
+          );
           hits.push({
             sheet: col.sheet,
             column: col.name,
@@ -796,9 +823,10 @@ export async function parseXlsxBuffer(buffer: ArrayBuffer): Promise<{
     const headers = new Map<number, string>();
     const numericCols = new Map<number, { values: number[]; rowIndices: number[] }>();
 
-    for (const cellMatch of xml.matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)) {
+    for (const cellMatch of xml.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
       const attrs = cellMatch[1] ?? "";
       const inner = cellMatch[2] ?? "";
+      if (!inner) continue;
       const ref = attrs.match(/\br="([A-Z]+)(\d+)"/);
       const colLetters = ref?.[1];
       const rowStr = ref?.[2];

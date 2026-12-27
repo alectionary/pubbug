@@ -59,7 +59,7 @@ import {
   pubpeerSearchUrl,
   type PaperDossierMeta,
 } from "@/lib/forensics/paper-fetch";
-import { byline, source as doiSource, paperLink } from "@/lib/community";
+import { byline, source as doiSource, paperLink } from "@/lib/community-meta";
 import { Copy } from "@/components/CopyButton";
 import { WatchButton } from "@/components/WatchButton";
 import { replays as blacklight } from "@/lib/domain/blacklight";

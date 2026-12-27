@@ -1,6 +1,6 @@
 import { FlaggedPapers } from "@/components/FlaggedPapers";
 import { JsonLd } from "@/components/JsonLd";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { flaggedPapers } from "@/lib/flagged-papers";
 import { ScanIndexExplorer } from "@/components/ScanIndexExplorer";
 import s from "@/components/ScanIndexExplorer.module.css";

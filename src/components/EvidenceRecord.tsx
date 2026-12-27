@@ -1,6 +1,6 @@
 import { currentDurability } from "@/lib/domain/durability";
 import { currentRocket, type ReadingSource } from "@/lib/domain/reading-sources";
-import { Copy } from "./Submit";
+import { Copy } from "./CopyButton";
 import { onMap } from "@/lib/research-map";
 import { readingFor, readingInvitation } from "@/lib/domain/second-reading";
 import { RevisionCompare } from "./RevisionCompare";

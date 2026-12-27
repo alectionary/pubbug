@@ -17,7 +17,7 @@ import {
 import { sanitizeNeutralTone, type PreflightResult } from "@/lib/domain/tone";
 import { decodeDraftHandoff } from "@/lib/handoff";
 
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 
 const EQUALITY_ONLY = new Set([
   "grim",

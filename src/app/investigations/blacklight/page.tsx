@@ -1,10 +1,10 @@
 import { JsonLd } from "@/components/JsonLd";
 import { Spectra } from "@/components/Spectra";
 import styles from "@/app/investigations/reading.module.css";
-import { Copy } from "@/components/Submit";
+import { Copy } from "@/components/CopyButton";
 import { base, protocol, replays as checks } from "@/lib/domain/blacklight";
 import { WatchButton } from "@/components/WatchButton";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { articleJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { Invite } from "@/components/Invite";
 

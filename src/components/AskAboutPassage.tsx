@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { passageKey, readPassage } from "@/lib/domain/question-share";
 import "./discussion.css";
 

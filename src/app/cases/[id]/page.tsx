@@ -62,7 +62,7 @@ import { Copy } from "@/components/CopyButton";
 import { WatchButton } from "@/components/WatchButton";
 import { studioLink } from "@/lib/assignment";
 import { feature } from "@/lib/challenge";
-import { paperLink, source as doiSource, type CommentKind } from "@/lib/community";
+import { paperLink, source as doiSource, type CommentKind } from "@/lib/community-meta";
 import { buildFindingBrief } from "@/lib/domain/finding-brief";
 import { classifyFailureModes, failureModeMeta } from "@/lib/domain/failure-modes";
 import { workContextForDoi } from "@/lib/domain/work-graph";

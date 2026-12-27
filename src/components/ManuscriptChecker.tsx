@@ -39,7 +39,7 @@ import {
 } from "@/lib/domain/private-audit";
 import { PassedChecks } from "./PassedChecks";
 import { Replay } from "@/components/Replay";
-import { Copy } from "@/components/Submit";
+import { Copy } from "@/components/CopyButton";
 import s from "./ManuscriptChecker.module.css";
 
 const NOTE_FIELDS = [

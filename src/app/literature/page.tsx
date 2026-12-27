@@ -1,7 +1,7 @@
 import { ReadingList } from "@/components/ReadingList";
 import { buildMetadata } from "@/lib/seo";
 import { caseReading } from "@/lib/domain/case-reading";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { literatureIndex, nextInvestigations } from "@/lib/domain/literature";
 import { unifiedCases } from "@/lib/ledger";
 import { community } from "@/lib/store";

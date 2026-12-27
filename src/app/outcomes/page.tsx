@@ -2,7 +2,7 @@ import { Correspondence } from "@/components/Correspondence";
 import { ReadingList } from "@/components/ReadingList";
 import styles from "@/app/investigations/reading.module.css";
 import { Accountability } from "@/components/Accountability";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { STATIC_CASES, STATUS_LABELS } from "@/lib/ledger";
 import { breadcrumbJsonLd, buildMetadata, collectionListJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";

@@ -29,8 +29,8 @@ import { community } from "@/lib/store";
 import { records } from "@/lib/challenge";
 import { Invite } from "@/components/Invite";
 import { ShareNote } from "@/components/ShareNote";
-import { Copy } from "@/components/Submit";
-import { byline, source } from "@/lib/community";
+import { Copy } from "@/components/CopyButton";
+import { byline, source } from "@/lib/community-meta";
 import { JsonLd } from "@/components/JsonLd";
 import {
   breadcrumbJsonLd,

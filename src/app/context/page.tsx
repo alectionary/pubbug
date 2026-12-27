@@ -1,5 +1,5 @@
 import contexts from "../../../data/claim-context.json";
-import { Copy } from "@/components/Submit";
+import { Copy } from "@/components/CopyButton";
 import { evidenceRecord } from "@/lib/domain/accountability";
 import { caseReading } from "@/lib/domain/case-reading";
 import { unifiedCases } from "@/lib/ledger";

@@ -3,7 +3,7 @@ import { scopeOfFinding } from "@/lib/domain/accountability";
 import { caseReading } from "@/lib/domain/case-reading";
 import { comparisonFor } from "../cases/[id]/ArticleComparison";
 import { buildMetadata } from "@/lib/seo";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import studies from "../../../data/checked-observations.json";
 import manifest from "../../../public/image-audits/pairs.json";
 import styles from "@/components/ImageAudits.module.css";

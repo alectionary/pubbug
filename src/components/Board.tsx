@@ -1,5 +1,5 @@
 "use client";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { studioLink } from "@/lib/assignment";
 import { useState, useEffect, useMemo } from "react";
 import { Search, Shuffle, X } from "lucide-react";

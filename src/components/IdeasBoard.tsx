@@ -34,7 +34,7 @@ import { IdeaVoteControl } from "./IdeaVoteControl";
 import { SyncStatus } from "./SurfaceChrome";
 import { IdeaActorBadge } from "./IdeaActorBadge";
 import { McpConnect } from "./McpConnect";
-import { Copy } from "./Submit";
+import { Copy } from "./CopyButton";
 
 interface IdeasBoardProps {
   initialItems: Idea[];

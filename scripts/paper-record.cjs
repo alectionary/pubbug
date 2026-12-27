@@ -430,7 +430,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.goto(base + "/paper/10.1136/bmj.d7894#scans", {waitUntil:"domcontentloaded"});
       await page.locator("#scans").waitFor();
       await fit();
-      await page.goto(base + "/observations?type=rng", {waitUntil:"domcontentloaded"});
+      await page.goto(base + "/observations?type=rng", {waitUntil:"networkidle"});
       await page.getByRole("searchbox",{name:"Search observations"}).waitFor();
       assert.equal(
         await page.getByRole("group",{name:"Filter observations by finding type"})
@@ -438,6 +438,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         "true",
       );
       await page.getByRole("searchbox",{name:"Search observations"}).fill("seed 42");
+      await page.locator("main article").first().waitFor();
       assert.ok((await page.locator("main article").count()) >= 1);
       await fit();
       if (local) {

@@ -3,7 +3,7 @@ import { count as track } from "@/lib/participation";
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import { blank, methods, type Proof, type Draft } from "@/lib/proof";
-import { paperLink, source } from "@/lib/community";
+import { paperLink, source } from "@/lib/community-meta";
 import { Submit, Copy } from "./Submit";
 import { PaperChecks } from "./PassedChecks";
 import { PrivacyBadge } from "./SurfaceChrome";

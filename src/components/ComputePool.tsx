@@ -28,7 +28,7 @@ import {
   type ComputeRuntimeKind,
   type NodeControlAction,
 } from "@/lib/domain/compute";
-import { Copy } from "./Submit";
+import { Copy } from "./CopyButton";
 import styles from "./ComputePool.module.css";
 
 interface ComputePoolProps {

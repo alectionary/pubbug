@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS reader_votes(entry INTEGER NOT NULL, voter TEXT NOT N
 CREATE INDEX IF NOT EXISTS reader_by_voter ON reader_votes(voter);
 CREATE TABLE IF NOT EXISTS private_replies(receipt TEXT PRIMARY KEY, created INTEGER NOT NULL, case_id TEXT NOT NULL, revision TEXT NOT NULL, doi TEXT NOT NULL, message TEXT NOT NULL, email TEXT, reviewed INTEGER);
 CREATE TABLE IF NOT EXISTS attempts(bucket TEXT PRIMARY KEY, count INTEGER, expires INTEGER);
+CREATE INDEX IF NOT EXISTS attempts_expires ON attempts(expires);
 CREATE TABLE IF NOT EXISTS watchlist(handle TEXT, doi TEXT, title TEXT, created INTEGER, PRIMARY KEY(handle, doi));
 UPDATE entries SET status='published' WHERE status='pending' AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) > -2;
 CREATE TABLE IF NOT EXISTS ideas(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, summary TEXT NOT NULL, category TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', actor_kind TEXT NOT NULL, actor_name TEXT NOT NULL, actor_model TEXT NOT NULL DEFAULT '', actor_member INTEGER NOT NULL DEFAULT 0, evidence_url TEXT NOT NULL DEFAULT '', tags TEXT NOT NULL DEFAULT '[]', fingerprint TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
@@ -65,23 +66,15 @@ const sql = (q) => db.prepare(q);
 const storeBootId = randomBytes(6).toString("hex");
 let publicSeq = 0;
 let cachedPublic = null;
-const READ_ONLY_OPS = new Set([
-  "public",
-  "me",
-  "ballot",
-  "participation",
-  "monitor_report",
-  "moderation",
-  "count",
-  "ideas_list",
-  "idea_get",
-  "missions_list",
-  "mission_get",
-  "agent_list",
-  "agent_get",
-  "agent_auth",
-  "compute_overview",
-  "credits_balance",
+const PUBLIC_MUTATING_OPS = new Set([
+  "register",
+  "agent_submit",
+  "rate",
+  "profile",
+  "withdraw",
+  "decide",
+  "submit",
+  "submitAnonymous",
 ]);
 function bumpPublic() {
   publicSeq++;
@@ -214,6 +207,20 @@ function eligible(handle, ip) {
     ip,
   ).toReversed();
 }
+function isEligibleEntry(number, handle, ip) {
+  if (!Number.isSafeInteger(number) || number < 1) return false;
+  return Boolean(
+    sql(
+      `SELECT 1 FROM entries
+       WHERE number=? AND status!='declined'
+         AND coalesce((SELECT sum(decision) FROM votes WHERE entry=entries.number),0) < 2
+         AND handle<>?
+         AND number IN (SELECT entry FROM submitted WHERE network<>?)
+         AND NOT EXISTS(SELECT 1 FROM votes WHERE entry=entries.number AND (reviewer=? OR network=?))
+         AND NOT EXISTS(SELECT 1 FROM entries parent LEFT JOIN submitted sub ON sub.entry=parent.number WHERE 'C-'||parent.number=json_extract(entries.body,'$.finding') AND (parent.handle=? OR sub.network=?))`,
+    ).get(number, handle, ip, handle, ip, handle, ip),
+  );
+}
 function progress(e) {
   const { n, score } = sql(
     "SELECT count(*) n,coalesce(sum(decision),0) score FROM votes WHERE entry=?",
@@ -233,7 +240,7 @@ function progress(e) {
 function decide(member, ip, number, reason, reproduced, basis) {
   db.exec("BEGIN IMMEDIATE");
   try {
-    if (!eligible(member, ip).some((e) => e.number === number))
+    if (!isEligibleEntry(number, member, ip))
       fail("Already reviewed or no longer available.", 409);
     sql("INSERT INTO votes VALUES(?,?,?,?,?,?)").run(
       number,
@@ -500,8 +507,12 @@ function computeNodeByToken(nodeToken) {
   if (typeof nodeToken !== "string" || !nodeToken.startsWith("pb_wk_")) return null;
   return sql("SELECT * FROM compute_nodes WHERE token_hash=?").get(hash(nodeToken));
 }
-function formatComputeNode(row) {
-  const inFlight = sql("SELECT count(*) n FROM compute_shards WHERE state='leased' AND lease_owner=?").get(row.id).n;
+const COMPUTE_EXPIRE_THROTTLE_MS = 15000;
+let lastComputeExpireAt = 0;
+function formatComputeNode(row, precomputedInFlight) {
+  const inFlight =
+    precomputedInFlight ??
+    sql("SELECT count(*) n FROM compute_shards WHERE state='leased' AND lease_owner=?").get(row.id).n;
   return {
     id: row.id,
     donorName: row.donor_name,
@@ -523,24 +534,30 @@ function formatComputeNode(row) {
     createdAt: row.created_at,
   };
 }
-function formatComputeCampaign(row) {
-  const counts = sql(
-    `SELECT
-      count(*) AS total,
-      coalesce(sum(CASE WHEN state='verified' THEN 1 ELSE 0 END),0) AS verified,
-      coalesce(sum(CASE WHEN state='awaiting_verification' THEN 1 ELSE 0 END),0) AS awaiting_verification,
-      coalesce(sum(CASE WHEN state='leased' THEN 1 ELSE 0 END),0) AS leased,
-      coalesce(sum(CASE WHEN state='pending' THEN 1 ELSE 0 END),0) AS pending,
-      coalesce(sum(CASE WHEN state='disputed' THEN 1 ELSE 0 END),0) AS disputed,
-      coalesce(sum(CASE WHEN state='exhausted' THEN 1 ELSE 0 END),0) AS exhausted
-    FROM compute_shards WHERE campaign_id=?`,
-  ).get(row.id);
-  const papersScanned = sql(
-    "SELECT coalesce(sum(a.papers_scanned),0) n FROM compute_attempts a JOIN compute_shards s ON s.id=a.shard_id WHERE s.campaign_id=? AND a.outcome='succeeded'",
-  ).get(row.id).n;
-  const quorumLeads = sql(
-    "SELECT count(DISTINCT fingerprint) n FROM compute_leads WHERE campaign_id=? AND quorum_status='quorum_verified'",
-  ).get(row.id).n;
+function formatComputeCampaign(row, precomputedCounts, precomputedPapers, precomputedQuorumLeads) {
+  const counts =
+    precomputedCounts ??
+    sql(
+      `SELECT
+        count(*) AS total,
+        coalesce(sum(CASE WHEN state='verified' THEN 1 ELSE 0 END),0) AS verified,
+        coalesce(sum(CASE WHEN state='awaiting_verification' THEN 1 ELSE 0 END),0) AS awaiting_verification,
+        coalesce(sum(CASE WHEN state='leased' THEN 1 ELSE 0 END),0) AS leased,
+        coalesce(sum(CASE WHEN state='pending' THEN 1 ELSE 0 END),0) AS pending,
+        coalesce(sum(CASE WHEN state='disputed' THEN 1 ELSE 0 END),0) AS disputed,
+        coalesce(sum(CASE WHEN state='exhausted' THEN 1 ELSE 0 END),0) AS exhausted
+      FROM compute_shards WHERE campaign_id=?`,
+    ).get(row.id);
+  const papersScanned =
+    precomputedPapers ??
+    sql(
+      "SELECT coalesce(sum(a.papers_scanned),0) n FROM compute_attempts a JOIN compute_shards s ON s.id=a.shard_id WHERE s.campaign_id=? AND a.outcome='succeeded'",
+    ).get(row.id).n;
+  const quorumLeads =
+    precomputedQuorumLeads ??
+    sql(
+      "SELECT count(DISTINCT fingerprint) n FROM compute_leads WHERE campaign_id=? AND quorum_status='quorum_verified'",
+    ).get(row.id).n;
   return {
     id: row.id,
     slug: row.slug,
@@ -566,101 +583,160 @@ function formatComputeCampaign(row) {
   };
 }
 function computeOverview(now) {
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    computeExpireStale(now);
-    const campaigns = sql("SELECT * FROM compute_campaigns ORDER BY id ASC").all().map(formatComputeCampaign);
-    const nodes = sql("SELECT * FROM compute_nodes ORDER BY last_heartbeat_at DESC, created_at DESC LIMIT 200").all().map(formatComputeNode);
-    let onlineNodes = 0;
-    let drainingNodes = 0;
-    let effectiveConcurrency = 0;
-    let rawWeight = 0;
-    let totalComputeUnitsEst = 0;
-    const byDonor = new Map();
-    for (const n of nodes) {
-      totalComputeUnitsEst += n.computeUnitsEst;
-      if (n.state === "online") {
-        onlineNodes += 1;
-        effectiveConcurrency += n.maxConcurrency;
-        rawWeight += (COMPUTE_THROUGHPUT[n.accelerator] || 1) * n.maxConcurrency;
-      } else if (n.state === "draining") {
-        drainingNodes += 1;
-      }
-      const key = n.donorHandle ? "member:" + n.donorHandle : "name:" + n.donorName.toLowerCase();
-      const prev = byDonor.get(key) || {
-        donorKey: key,
-        donorName: n.donorName,
-        donorHandle: n.donorHandle,
-        nodeCount: 0,
-        activeNodes: 0,
-        accelerators: new Set(),
-        shardsCompleted: 0,
-        papersScanned: 0,
-        computeUnitsEst: 0,
-      };
-      prev.nodeCount += 1;
-      if (n.state === "online" || n.state === "draining") prev.activeNodes += 1;
-      prev.accelerators.add(n.accelerator);
-      prev.shardsCompleted += n.shardsCompleted;
-      prev.papersScanned += n.papersScanned;
-      prev.computeUnitsEst = Math.round((prev.computeUnitsEst + n.computeUnitsEst) * 1000) / 1000;
-      byDonor.set(key, prev);
+  if (
+    now - lastComputeExpireAt >= COMPUTE_EXPIRE_THROTTLE_MS ||
+    now < lastComputeExpireAt
+  ) {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      computeExpireStale(now);
+      lastComputeExpireAt = now;
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
     }
-    const leaderboard = [...byDonor.values()]
-      .filter((entry) => entry.shardsCompleted > 0)
-      .map((entry) =>
-        Object.assign(entry, { accelerators: [...entry.accelerators] }),
-      )
-      .toSorted((a, b) => b.shardsCompleted - a.shardsCompleted || b.papersScanned - a.papersScanned || b.activeNodes - a.activeNodes)
-      .slice(0, 50);
-    const connectedNodes = nodes.filter((n) => n.lastHeartbeatAt !== null);
-    const totals = campaigns.reduce(
-      (acc, c) => {
-        if (c.status === "active") acc.activeCampaigns += 1;
-        acc.totalShards += c.totalShards;
-        acc.verifiedShards += c.verifiedShards;
-        acc.awaitingVerificationShards += c.awaitingVerificationShards;
-        acc.leasedShards += c.leasedShards;
-        acc.pendingShards += c.pendingShards;
-        acc.disputedShards += c.disputedShards;
-        acc.papersScanned += c.papersScanned;
-        acc.quorumVerifiedLeads += c.quorumLeads;
-        return acc;
-      },
-      {
-        activeCampaigns: 0,
-        totalShards: 0,
-        verifiedShards: 0,
-        awaitingVerificationShards: 0,
-        leasedShards: 0,
-        pendingShards: 0,
-        disputedShards: 0,
-        papersScanned: 0,
-        quorumVerifiedLeads: 0,
-      },
-    );
-    db.exec("COMMIT");
-    return {
-      asOf: now,
-      antiCorruptionNotice: COMPUTE_ANTI_CORRUPTION,
-      zeroCustodyNotice: COMPUTE_ZERO_CUSTODY,
-      summary: {
-        totalNodes: nodes.length,
-        onlineNodes,
-        drainingNodes,
-        effectiveConcurrency,
-        throughputMultiplier: Math.round(Math.max(1, rawWeight) * 10) / 10,
-        ...totals,
-        totalComputeUnitsEst: Math.round(totalComputeUnitsEst * 1000) / 1000,
-      },
-      campaigns,
-      nodes: connectedNodes,
-      leaderboard,
-    };
-  } catch (e) {
-    db.exec("ROLLBACK");
-    throw e;
   }
+  const shardCountsByCampaign = new Map();
+  for (const r of sql(
+    `SELECT
+      campaign_id,
+      count(*) AS total,
+      coalesce(sum(CASE WHEN state='verified' THEN 1 ELSE 0 END),0) AS verified,
+      coalesce(sum(CASE WHEN state='awaiting_verification' THEN 1 ELSE 0 END),0) AS awaiting_verification,
+      coalesce(sum(CASE WHEN state='leased' THEN 1 ELSE 0 END),0) AS leased,
+      coalesce(sum(CASE WHEN state='pending' THEN 1 ELSE 0 END),0) AS pending,
+      coalesce(sum(CASE WHEN state='disputed' THEN 1 ELSE 0 END),0) AS disputed,
+      coalesce(sum(CASE WHEN state='exhausted' THEN 1 ELSE 0 END),0) AS exhausted
+    FROM compute_shards GROUP BY campaign_id`,
+  ).all()) {
+    shardCountsByCampaign.set(r.campaign_id, r);
+  }
+  const papersByCampaign = new Map();
+  for (const r of sql(
+    "SELECT s.campaign_id, coalesce(sum(a.papers_scanned),0) AS n FROM compute_attempts a JOIN compute_shards s ON s.id=a.shard_id WHERE a.outcome='succeeded' GROUP BY s.campaign_id",
+  ).all()) {
+    papersByCampaign.set(r.campaign_id, r.n);
+  }
+  const quorumLeadsByCampaign = new Map();
+  for (const r of sql(
+    "SELECT campaign_id, count(DISTINCT fingerprint) AS n FROM compute_leads WHERE quorum_status='quorum_verified' GROUP BY campaign_id",
+  ).all()) {
+    quorumLeadsByCampaign.set(r.campaign_id, r.n);
+  }
+  const inFlightByNode = new Map();
+  for (const r of sql(
+    "SELECT lease_owner, count(*) AS n FROM compute_shards WHERE state='leased' AND lease_owner IS NOT NULL GROUP BY lease_owner",
+  ).all()) {
+    inFlightByNode.set(r.lease_owner, r.n);
+  }
+  const emptyCounts = {
+    total: 0,
+    verified: 0,
+    awaiting_verification: 0,
+    leased: 0,
+    pending: 0,
+    disputed: 0,
+    exhausted: 0,
+  };
+  const campaigns = sql("SELECT * FROM compute_campaigns ORDER BY id ASC")
+    .all()
+    .map((row) =>
+      formatComputeCampaign(
+        row,
+        shardCountsByCampaign.get(row.id) || emptyCounts,
+        papersByCampaign.get(row.id) || 0,
+        quorumLeadsByCampaign.get(row.id) || 0,
+      ),
+    );
+  const nodes = sql("SELECT * FROM compute_nodes ORDER BY last_heartbeat_at DESC, created_at DESC LIMIT 200")
+    .all()
+    .map((row) => formatComputeNode(row, inFlightByNode.get(row.id) || 0));
+  let onlineNodes = 0;
+  let drainingNodes = 0;
+  let effectiveConcurrency = 0;
+  let rawWeight = 0;
+  let totalComputeUnitsEst = 0;
+  const byDonor = new Map();
+  for (const n of nodes) {
+    totalComputeUnitsEst += n.computeUnitsEst;
+    if (n.state === "online") {
+      onlineNodes += 1;
+      effectiveConcurrency += n.maxConcurrency;
+      rawWeight += (COMPUTE_THROUGHPUT[n.accelerator] || 1) * n.maxConcurrency;
+    } else if (n.state === "draining") {
+      drainingNodes += 1;
+    }
+    const key = n.donorHandle ? "member:" + n.donorHandle : "name:" + n.donorName.toLowerCase();
+    const prev = byDonor.get(key) || {
+      donorKey: key,
+      donorName: n.donorName,
+      donorHandle: n.donorHandle,
+      nodeCount: 0,
+      activeNodes: 0,
+      accelerators: new Set(),
+      shardsCompleted: 0,
+      papersScanned: 0,
+      computeUnitsEst: 0,
+    };
+    prev.nodeCount += 1;
+    if (n.state === "online" || n.state === "draining") prev.activeNodes += 1;
+    prev.accelerators.add(n.accelerator);
+    prev.shardsCompleted += n.shardsCompleted;
+    prev.papersScanned += n.papersScanned;
+    prev.computeUnitsEst = Math.round((prev.computeUnitsEst + n.computeUnitsEst) * 1000) / 1000;
+    byDonor.set(key, prev);
+  }
+  const leaderboard = [...byDonor.values()]
+    .filter((entry) => entry.shardsCompleted > 0)
+    .map((entry) =>
+      Object.assign(entry, { accelerators: [...entry.accelerators] }),
+    )
+    .toSorted((a, b) => b.shardsCompleted - a.shardsCompleted || b.papersScanned - a.papersScanned || b.activeNodes - a.activeNodes)
+    .slice(0, 50);
+  const connectedNodes = nodes.filter((n) => n.lastHeartbeatAt !== null);
+  const totals = campaigns.reduce(
+    (acc, c) => {
+      if (c.status === "active") acc.activeCampaigns += 1;
+      acc.totalShards += c.totalShards;
+      acc.verifiedShards += c.verifiedShards;
+      acc.awaitingVerificationShards += c.awaitingVerificationShards;
+      acc.leasedShards += c.leasedShards;
+      acc.pendingShards += c.pendingShards;
+      acc.disputedShards += c.disputedShards;
+      acc.papersScanned += c.papersScanned;
+      acc.quorumVerifiedLeads += c.quorumLeads;
+      return acc;
+    },
+    {
+      activeCampaigns: 0,
+      totalShards: 0,
+      verifiedShards: 0,
+      awaitingVerificationShards: 0,
+      leasedShards: 0,
+      pendingShards: 0,
+      disputedShards: 0,
+      papersScanned: 0,
+      quorumVerifiedLeads: 0,
+    },
+  );
+  return {
+    asOf: now,
+    antiCorruptionNotice: COMPUTE_ANTI_CORRUPTION,
+    zeroCustodyNotice: COMPUTE_ZERO_CUSTODY,
+    summary: {
+      totalNodes: nodes.length,
+      onlineNodes,
+      drainingNodes,
+      effectiveConcurrency,
+      throughputMultiplier: Math.round(Math.max(1, rawWeight) * 10) / 10,
+      ...totals,
+      totalComputeUnitsEst: Math.round(totalComputeUnitsEst * 1000) / 1000,
+    },
+    campaigns,
+    nodes: connectedNodes,
+    leaderboard,
+  };
 }
 const CREDIT_RESERVE_TTL_MS = 600000;
 function reapStaleCreditRuns(now) {
@@ -2263,7 +2339,7 @@ createServer(async (req, res) => {
     }
     const payload = JSON.parse(raw);
     const out = local ? worker(payload) : await run(payload);
-    if (!local && payload && !READ_ONLY_OPS.has(payload.op)) bumpPublic();
+    if (!local && payload && PUBLIC_MUTATING_OPS.has(payload.op)) bumpPublic();
     res.end(out && typeof out === "object" && typeof out.__rawJson === "string" ? out.__rawJson : JSON.stringify(out));
   } catch (e) {
     res.statusCode = e.status || 500;

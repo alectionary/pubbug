@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Search, X } from "lucide-react";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { searchIdentifier } from "@/lib/domain/paper-id-search";
 import {
   SCAN_SUITE_ORDER,

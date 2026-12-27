@@ -1,6 +1,6 @@
 import { JsonLd } from "@/components/JsonLd";
 import { SavedPaperChecks } from "@/components/SavedPaperChecks";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { unifiedCases } from "@/lib/ledger";
 import { original, paperKey, selectChecks, tasks, visibleChecks } from "@/lib/paper-checks";
 import {

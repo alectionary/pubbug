@@ -8,7 +8,7 @@ import {
   type ProofBundleInput,
 } from "@/lib/forensics/proof-bundle";
 import type { PreflightResult } from "@/lib/forensics/anti-fp";
-import { paperLink, type CommentKind } from "@/lib/community";
+import { paperLink, type CommentKind } from "@/lib/community-meta";
 import { blank, normalizeIdentifier, type Draft } from "@/lib/proof-meta";
 import { Copy } from "@/components/CopyButton";
 

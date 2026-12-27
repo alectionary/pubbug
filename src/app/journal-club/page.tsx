@@ -1,7 +1,7 @@
 import { JsonLd } from "@/components/JsonLd";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { feature, workbook } from "@/lib/challenge";
-import { Copy } from "@/components/Submit";
+import { Copy } from "@/components/CopyButton";
 import { pilot, readings } from "@/lib/domain/second-reading";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import s from "../second-reading/reading.module.css";

@@ -2,8 +2,8 @@
 import { Bell, Check } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { fetchCommunity } from "@/lib/client-cache";
-import type { CommunityFeed } from "@/lib/community";
-import { truncateText } from "@/lib/seo";
+import type { CommunityFeed } from "@/lib/community-meta";
+import { truncateText } from "@/lib/text";
 import {
   followQuestion, markQuestionRead, questionActivity, questionWatchKey,
   readQuestionWatches, replyByline, replySummary, saveQuestionWatches, unfollowQuestion,

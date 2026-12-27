@@ -1,7 +1,7 @@
 import { LIBRARY_EXAMPLES } from "@/lib/domain/library-discovery";
 import { EyeOff, FileSearch, ShieldCheck } from "lucide-react";
 import { starter } from "@/lib/challenge";
-import { Copy } from "@/components/Submit";
+import { Copy } from "@/components/CopyButton";
 import { AgentsWorkbench, EndpointPill } from "@/components/AgentsWorkbench";
 import { blank, methods } from "@/lib/proof";
 import { task } from "@/lib/task";

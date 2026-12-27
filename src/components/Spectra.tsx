@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Reading, replay } from "@/lib/domain/spectra";
-import { Copy } from "./Submit";
+import { Copy } from "./CopyButton";
 import s from "./Spectra.module.css";
 
 const subscribeToHydration = () => () => undefined;

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import type { Discovery } from "@/lib/discovery";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import s from "./SearchDiscovery.module.css";
 
 type View = "Papers" | "Evidence" | "Related" | "Citations";

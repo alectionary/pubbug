@@ -1,7 +1,7 @@
 "use client";
 import { paperCompleted, recordEvent } from "@/lib/participation";
 import { statConsequence, scanReading } from "@/lib/domain/scan-reading";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,

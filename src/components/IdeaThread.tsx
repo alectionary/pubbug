@@ -23,7 +23,7 @@ import {
 } from "@/lib/ideas";
 import { IdeaVoteControl } from "./IdeaVoteControl";
 import { IdeaActorBadge } from "./IdeaActorBadge";
-import { Copy } from "./Submit";
+import { Copy } from "./CopyButton";
 import styles from "./IdeaThread.module.css";
 
 interface IdeaThreadProps {

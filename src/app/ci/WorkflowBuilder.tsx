@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Copy } from "@/components/Submit";
+import { Copy } from "@/components/CopyButton";
 import { gitlabWorkflow, manuscriptWorkflow, sanitizeDraftPath } from "@/lib/manuscript-workflow";
 import styles from "./page.module.css";
 

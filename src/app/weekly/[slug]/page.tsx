@@ -1,4 +1,4 @@
-import { byline } from "@/lib/community";
+import { byline } from "@/lib/community-meta";
 import { notFound } from "next/navigation";
 import { first, scheduled, currentWeek, workbook7 } from "@/lib/weekly";
 import { leads } from "@/lib/checks";

@@ -39,7 +39,7 @@ import {
   commentKinds,
   paperLink,
   type CommentKind,
-} from "@/lib/community";
+} from "@/lib/community-meta";
 import { methods, normalizeIdentifier, type ProofMethod } from "@/lib/proof-meta";
 import { searchIdentifier } from "@/lib/domain/paper-id-search";
 

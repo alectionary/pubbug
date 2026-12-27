@@ -2,7 +2,7 @@ import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
-import { Copy } from "@/components/Submit";
+import { Copy } from "@/components/CopyButton";
 import { getBlindedMissionViewServer } from "@/lib/missions-server";
 import { breadcrumbJsonLd, buildMetadata, truncateText } from "@/lib/seo";
 import styles from "./detail.module.css";

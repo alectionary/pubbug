@@ -11,7 +11,7 @@ import {
 } from "@/lib/forensics/spreadsheet";
 import { FileSpreadsheet, Upload } from "lucide-react";
 import { Copy } from "@/components/CopyButton";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { paperIdentifier } from "@/lib/domain/paper-id-search";
 import s from "./SourceDataChecker.module.css";
 

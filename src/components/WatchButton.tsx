@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Bookmark, BookmarkCheck } from "lucide-react";
-import { api } from "./Account";
+import { api } from "@/lib/account-api";
 import { normalizeIdentifier } from "@/lib/proof-meta";
 
 import { readWatches, samePaper, storeWatches, watchKey } from "@/lib/watchlist";

@@ -22,7 +22,7 @@ import { findingRows, instantSearch, prepareSearch } from "@/lib/domain/instant-
 import { alternatives, normalizeWords, searchTerms } from "@/lib/domain/paper-search";
 import { SCAN_SUITE_ORDER } from "@/lib/domain/scan-registry";
 import type { ScanIndexStats, ScannedPaperRecord } from "@/lib/scan-index";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import styles from "./Directory.module.css";
 import audits from "./ImageAudits.module.css";
 

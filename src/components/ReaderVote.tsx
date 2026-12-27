@@ -1,7 +1,7 @@
 "use client";
 import { ArrowBigDown, ArrowBigUp } from "lucide-react";
 import { useEffect, useState } from "react";
-import { api } from "./Account";
+import { api } from "@/lib/account-api";
 
 type Ballot = { handle?: string; choices: Record<number, number> };
 let loading: Promise<Ballot> | undefined;

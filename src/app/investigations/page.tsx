@@ -1,5 +1,5 @@
 import styles from "@/app/investigations/reading.module.css";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { caseReading } from "@/lib/domain/case-reading";
 import { STATUS_LABELS, unifiedCases, caseDecision } from "@/lib/ledger";
 import { community } from "@/lib/store";

@@ -2,7 +2,7 @@ import { AskAboutPassage } from "@/components/AskAboutPassage";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { caseReading } from "@/lib/domain/case-reading";
 import { casesByDoi } from "@/lib/ledger";
 import { lookup, reportUrl } from "@/lib/mirror";

@@ -1,5 +1,5 @@
 import { ReadingList } from "./ReadingList";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import type { Literature } from "@/lib/domain/literature";
 
 const number = (value:number) => value.toLocaleString("en");
