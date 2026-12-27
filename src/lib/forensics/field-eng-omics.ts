@@ -1693,13 +1693,15 @@ function isRawPHeader(h: string): boolean {
 
 function isAdjPHeader(h: string): boolean {
   if (/log\s*10|-log|threshold|cutoff/i.test(h)) return false;
-  return /^(?:p[- _.]?adj(?:usted)?|padj|adj(?:usted)?\.?\s*p(?:[- _.]?val(?:ue)?s?)?|p\.?\s*adjust|enrichment\s+fdr|fdr(?:\s*p[- ]?val(?:ue)?|\s*q[- ]?val(?:ue)?)?|bh\s*(?:fdr|p[- ]?val(?:ue)?|adjusted)|bonf(?:erroni)?(?:\s*p[- ]?val(?:ue)?)?|holm(?:\s*p[- ]?val(?:ue)?)?|q[- _.]?val(?:ue)?s?|qval)(?:\s*\([^)]*\))?$/i.test(
+  return /^(?:p[- _.]?adj(?:usted)?|padj|adj(?:usted)?\.?\s*p(?:[- _.]?val(?:ue)?s?)?|p\.?\s*adjust|p[- _.]?(?:bh|holm|bonf(?:erroni)?|fdr)|enrichment\s+fdr|fdr(?:\s*p[- _.]?val(?:ue)?|\s*q[- _.]?val(?:ue)?)?|bh(?:\s*(?:fdr|p[- _.]?val(?:ue)?|adjusted|adj))?|bonf(?:erroni)?(?:\s*(?:p[- _.]?val(?:ue)?|adjusted|adj))?|holm(?:[- ]?bonferroni)?(?:\s*(?:p[- _.]?val(?:ue)?|adjusted|adj))?|q[- _.]?val(?:ue)?s?|qval)(?:\s*\([^)]*\))?$/i.test(
     h.trim(),
   );
 }
 
 function isStrictBhOrBonfHeader(h: string): boolean {
-  return /\b(?:padj|p\.?\s*adj|adj\.?\s*p|p\.?\s*adjust|adjusted\s+p|bh|benjamini|bonf|holm)\b/i.test(h);
+  return /\b(?:padj|p[- _.]?adj|adj(?:usted)?\.?\s*p|p\.?\s*adjust|p[- _.]?(?:bh|holm|bonf(?:erroni)?)|bh|benjamini|bonf(?:erroni)?|holm)\b/i.test(
+    h,
+  );
 }
 
 function isLog2FcHeader(h: string): { isLogFc: boolean; explicitBase2: boolean } {
@@ -1733,7 +1735,7 @@ function checkPValueHierarchy(
   if (pRaw.val <= 0) return null;
 
   const isQOnly = /\bq[- _.]?val|\bqval\b/i.test(adjHdr) && !isStrictBhOrBonfHeader(adjHdr);
-  if (isQOnly && docUsesStorey) return null;
+  if (docUsesStorey && !isStrictBhOrBonfHeader(adjHdr)) return null;
   if (isQOnly && pRaw.val >= 0.05) return null;
 
   const rawLo = Math.max(0, pRaw.val - pRaw.halfUlp);
@@ -1753,7 +1755,7 @@ function checkPValueHierarchy(
 
 export function scanOmicsDegFdrClosure(text: string): AdvancedFinding[] {
   const norm = normalizeText(text);
-  if (!DEG_DOC_RE.test(norm)) return [];
+  const isDegDoc = DEG_DOC_RE.test(norm);
 
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
@@ -1799,6 +1801,7 @@ export function scanOmicsDegFdrClosure(text: string): AdvancedFinding[] {
     }
 
     if (
+      isDegDoc &&
       logCol !== -1 &&
       fcCol !== -1 &&
       logCount === 1 &&
@@ -1903,6 +1906,11 @@ export function scanOmicsDegFdrClosure(text: string): AdvancedFinding[] {
     if (pRawCol !== -1 && pAdjCol !== -1 && pRawCount === 1 && pAdjCount === 1 && Math.abs(pAdjCol - pRawCol) <= 3) {
       const adjHdr = cleanHdrs[pAdjCol] ?? "FDR";
       const tblStorey = docUsesStorey || STOREY_Q_GUARD_RE.test(ctxStr);
+      const isMonotoneAdjOutsideDeg =
+        isStrictBhOrBonfHeader(adjHdr) ||
+        (/\bfdr\b/i.test(adjHdr) && !tblStorey) ||
+        (/\b(?:holm|bonferroni|benjamini[- ]?hochberg)\b/i.test(ctxStr) && !tblStorey);
+      if (!isDegDoc && !isMonotoneAdjOutsideDeg) continue;
 
       for (const row of tbl.rows) {
         const lbl = (row[0] ?? "").trim() || "Feature";
@@ -1910,22 +1918,24 @@ export function scanOmicsDegFdrClosure(text: string): AdvancedFinding[] {
         const pRaw = parseLeadingNum(row[pRawCol] ?? "");
         const pAdj = parseLeadingNum(row[pAdjCol] ?? "");
 
-        for (const [tag, pv] of [["p-value", pRaw] as const, [adjHdr, pAdj] as const]) {
-          if (pv && !pv.isPercent && (pv.val < -1e-6 || pv.val > 1.005) && pv.val < 10) {
-            const key = `deg-poob:${tbl.lineIdx}:${lbl}:${tag}:${pv.raw}`;
-            if (!seen.has(key)) {
-              seen.add(key);
-              findings.push({
-                id: `omics-deg-poob-${findings.length + 1}`,
-                detector: "omics_deg_fdr_closure",
-                label: `Differential expression ${tag} outside [0, 1] (${lbl})`,
-                severity: "CRITICAL",
-                excerpt: row.join(" | ").slice(0, 220),
-                reported: `${lbl}: ${tag} = ${pv.raw}`,
-                computed: "0 ≤ p ≤ 1 always",
-                explanation: `Reported ${tag} = ${pv.raw} lies outside the valid probability interval [0, 1].`,
-                assumption: "Applies to probability-scale p-values and FDR/adjusted p-values (not −log10(p)).",
-              });
+        if (isDegDoc) {
+          for (const [tag, pv] of [["p-value", pRaw] as const, [adjHdr, pAdj] as const]) {
+            if (pv && !pv.isPercent && (pv.val < -1e-6 || pv.val > 1.005) && pv.val < 10) {
+              const key = `deg-poob:${tbl.lineIdx}:${lbl}:${tag}:${pv.raw}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                findings.push({
+                  id: `omics-deg-poob-${findings.length + 1}`,
+                  detector: "omics_deg_fdr_closure",
+                  label: `Differential expression ${tag} outside [0, 1] (${lbl})`,
+                  severity: "CRITICAL",
+                  excerpt: row.join(" | ").slice(0, 220),
+                  reported: `${lbl}: ${tag} = ${pv.raw}`,
+                  computed: "0 ≤ p ≤ 1 always",
+                  explanation: `Reported ${tag} = ${pv.raw} lies outside the valid probability interval [0, 1].`,
+                  assumption: "Applies to probability-scale p-values and FDR/adjusted p-values (not −log10(p)).",
+                });
+              }
             }
           }
         }
@@ -1949,6 +1959,93 @@ export function scanOmicsDegFdrClosure(text: string): AdvancedFinding[] {
               });
             }
           }
+        }
+      }
+    }
+  }
+
+  // Space-separated tables pairing an unadjusted p-value column with an adjacent
+  // strictly monotone multiple-testing adjusted column (Holm/Bonferroni/BH/p_adj/FDR).
+  const rawLines = norm.split(/\r?\n/);
+  const spacePairHdrRe =
+    /(?:^|\s)(p(?:[- _.]?val(?:ue)?s?)?|raw\s+p(?:[- ]?val(?:ue)?)?|unadjusted\s+p(?:[- ]?val(?:ue)?)?)\s+(p[- _.]?adj(?:usted)?|padj|adj(?:usted)?\.?\s*p(?:[- _.]?val(?:ue)?s?)?|p\.?\s*adjust|p[- _.]?(?:bh|holm|bonf(?:erroni)?)|holm(?:[- ]?bonferroni)?(?:\s*p(?:[- _.]?val(?:ue)?)?)?|bonf(?:erroni)?(?:\s*p(?:[- _.]?val(?:ue)?)?)?|bh(?:\s*(?:fdr|p[- _.]?val(?:ue)?|adjusted|adj))?|fdr(?:\s*p[- _.]?val(?:ue)?)?)\s*$/i;
+  const spaceProseExcludeRe =
+    /\b(?:is|are|was|were|that|which|from|with|using|between|across|where|when|this|these|those|been|have|has)\b/i;
+  const trailingProbPairRe =
+    /^(.+?)\s+(\d*(?:\.\d+)?(?:[eE][+-]?\d+)?)\s+(\d*(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*[*†‡§]*$/;
+
+  for (let i = 0; i < rawLines.length; i++) {
+    const hdrLine = (rawLines[i] ?? "").trim();
+    if (!hdrLine || hdrLine.includes("\t") || hdrLine.length > 160) continue;
+    if (/\.{3,}/.test(hdrLine) || /[.?!]\s*$/.test(hdrLine)) continue;
+    const hm = hdrLine.match(spacePairHdrRe);
+    if (!hm?.[1] || !hm[2]) continue;
+    const prefix = hdrLine.slice(0, hm.index ?? 0).trim();
+    if (!prefix || spaceProseExcludeRe.test(prefix)) continue;
+
+    const adjHdr = hm[2].trim();
+    const ctxWindow = rawLines
+      .slice(Math.max(0, i - 8), Math.min(rawLines.length, i + 4))
+      .join(" ");
+    const tblStorey = docUsesStorey || STOREY_Q_GUARD_RE.test(ctxWindow);
+    if (tblStorey && !isStrictBhOrBonfHeader(adjHdr)) continue;
+
+    interface SpacePRow {
+      lbl: string;
+      excerpt: string;
+      pRaw: NumVal;
+      pAdj: NumVal;
+    }
+    const parsedRows: SpacePRow[] = [];
+    let blankStreak = 0;
+
+    for (let r = i + 1; r < Math.min(rawLines.length, i + 70); r++) {
+      const rowLn = (rawLines[r] ?? "").trim();
+      if (!rowLn) {
+        blankStreak++;
+        if (blankStreak >= 2) break;
+        continue;
+      }
+      if (/^(?:table|figure)\s+[a-z0-9]/i.test(rowLn)) break;
+      blankStreak = 0;
+      const pm = rowLn.match(trailingProbPairRe);
+      if (!pm?.[1] || !pm[2] || !pm[3]) continue;
+      if (/[<>≤≥]/.test(pm[1].slice(-4))) continue;
+      const pRaw = parseSciOrDec(pm[2]);
+      const pAdj = parseSciOrDec(pm[3]);
+      if (!pRaw || !pAdj || pRaw.isPercent || pAdj.isPercent) continue;
+      if (pRaw.val < 0 || pRaw.val > 1 || pAdj.val < 0 || pAdj.val > 1) continue;
+      if (SUMMARY_ROW_RE.test(pm[1].trim())) continue;
+      parsedRows.push({
+        lbl: pm[1].trim().slice(0, 60),
+        excerpt: rowLn,
+        pRaw,
+        pAdj,
+      });
+    }
+
+    const monotoneOk = parsedRows.filter(
+      (r) => r.pAdj.val + r.pAdj.halfUlp >= r.pRaw.val - r.pRaw.halfUlp - 1e-4,
+    ).length;
+    if (monotoneOk < 2 || monotoneOk / parsedRows.length < 0.5) continue;
+
+    for (const r of parsedRows) {
+      const chk = checkPValueHierarchy(r.pRaw, r.pAdj, adjHdr, tblStorey);
+      if (chk) {
+        const key = `space-fdr:${i}:${r.lbl}:${r.pRaw.raw}:${r.pAdj.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `omics-deg-fdr-${findings.length + 1}`,
+            detector: "omics_deg_fdr_closure",
+            label: `${chk.label} (${r.lbl})`,
+            severity: chk.severity,
+            excerpt: r.excerpt.slice(0, 220),
+            reported: `${r.lbl}: p = ${r.pRaw.raw}, ${adjHdr} = ${r.pAdj.raw}`,
+            computed: `${adjHdr} ≥ p_raw = ${r.pRaw.raw} always`,
+            explanation: chk.reason,
+            assumption: "Applies to Benjamini–Hochberg, BY, Holm, or Bonferroni multiple-testing corrections on the same hypothesis test.",
+          });
         }
       }
     }

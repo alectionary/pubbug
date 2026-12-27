@@ -419,6 +419,11 @@ export function computeAnalyticalRsdPct(mean: number, sd: number): number {
   return (100 * sd) / Math.abs(mean);
 }
 
+export function computeRietveldGofFromChi2(chi2: number): number {
+  if (!Number.isFinite(chi2) || chi2 < 0) return Number.NaN;
+  return Math.sqrt(chi2);
+}
+
 export function normalizeConcUnitScale(
   unitRaw: string,
 ): { dim: "mass_vol" | "mass_mass" | "molar" | "ratio" | "mass"; scale: number } | null {
@@ -2127,6 +2132,279 @@ export function scanChemAnalyticalValidation(text: string): AdvancedFinding[] {
   return findings;
 }
 
+const RIETVELD_DOC_RE =
+  /\b(?:rietveld|pxrd|xrd|powder\s+x[- ]?ray|x[- ]?ray\s+diffraction|r\s*[-_]?\s*wp|r\s*[-_]?\s*exp|gsas|fullprof|topas|highscore|maud|profex)\b/i;
+
+const RIETVELD_CHI2_HDR_RE =
+  /^(?:reduced\s+)?(?:χ\s*[2²]|chi\s*[2²]|chi\s*\^?\s*2|chi[- ]?squared?)(?:\s*\([^)]*\))?$/i;
+
+const RIETVELD_GOF_HDR_RE =
+  /^(?:g\.?o\.?f\.?|goodness[- ]of[- ]fit(?:\s*\(\s*s\s*\))?|s\s*\(\s*g\.?o\.?f\.?\s*\))(?:\s*\([^)]*\))?$/i;
+
+const RIETVELD_BARE_S_HDR_RE = /^s(?:\s*\([^)]*\))?$/i;
+
+export function scanChemRietveldGof(text: string): AdvancedFinding[] {
+  const norm = normalizeText(text);
+  if (!RIETVELD_DOC_RE.test(norm)) return [];
+
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+
+  interface RietveldRowPair {
+    label: string;
+    excerpt: string;
+    chi2: NumVal;
+    gof: NumVal;
+  }
+
+  const evaluateRietveldRows = (rows: RietveldRowPair[], tblKey: string) => {
+    const valid = rows.filter(
+      (r) =>
+        !r.chi2.isPercent &&
+        !r.gof.isPercent &&
+        r.chi2.val > 0 &&
+        r.gof.val > 0 &&
+        r.chi2.val <= 1e5 &&
+        r.gof.val <= 1e4,
+    );
+    if (valid.length === 0) return;
+
+    let sqrtConfirmCount = 0;
+    let eqConfirmCount = 0;
+    for (const r of valid) {
+      if (r.chi2.val < 1.15) continue;
+      const expSqrt = Math.sqrt(r.chi2.val);
+      const sqrtUlp = r.gof.halfUlp + r.chi2.halfUlp / (2 * Math.max(0.1, expSqrt));
+      if (Math.abs(r.gof.val - expSqrt) <= Math.max(0.04, 0.03 * expSqrt) + sqrtUlp) {
+        sqrtConfirmCount++;
+      }
+      if (Math.abs(r.gof.val - r.chi2.val) <= Math.max(0.05, 0.03 * r.chi2.val) + r.gof.halfUlp + r.chi2.halfUlp) {
+        eqConfirmCount++;
+      }
+    }
+
+    const tableConfirmsSqrt = sqrtConfirmCount >= 2 && sqrtConfirmCount >= eqConfirmCount * 2;
+    const tableConfirmsEq = eqConfirmCount >= 2 && sqrtConfirmCount === 0;
+    if (tableConfirmsEq) return;
+
+    for (const r of valid) {
+      const expSqrt = computeRietveldGofFromChi2(r.chi2.val);
+      const expLo = Math.sqrt(Math.max(0, r.chi2.val - r.chi2.halfUlp));
+      const expHi = Math.sqrt(r.chi2.val + r.chi2.halfUlp);
+      const gapSqrt = intervalGap(
+        r.gof.val - r.gof.halfUlp,
+        r.gof.val + r.gof.halfUlp,
+        expLo,
+        expHi,
+      );
+      const gapEq = intervalGap(
+        r.gof.val - r.gof.halfUlp,
+        r.gof.val + r.gof.halfUlp,
+        r.chi2.val - r.chi2.halfUlp,
+        r.chi2.val + r.chi2.halfUlp,
+      );
+
+      let trigger = false;
+      let copiedChi2 = false;
+      if (tableConfirmsSqrt) {
+        trigger = gapSqrt > Math.max(0.08, 0.07 * expSqrt);
+        copiedChi2 = trigger && gapEq <= Math.max(0.05, 0.03 * r.chi2.val) && r.chi2.val >= 1.25;
+      } else {
+        trigger =
+          r.chi2.val > 1 &&
+          gapSqrt > Math.max(0.25, 0.3 * expSqrt) &&
+          gapEq > Math.max(0.25, 0.25 * r.chi2.val);
+      }
+
+      if (!trigger) continue;
+      const key = `rietveld:${tblKey}:${r.label}:${r.chi2.raw}:${r.gof.raw}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const relErrPct = ((Math.abs(r.gof.val - expSqrt) / Math.max(1e-9, expSqrt)) * 100).toFixed(1);
+      const severity: "CRITICAL" | "HIGH" =
+        copiedChi2 || gapSqrt > Math.max(0.5, 0.25 * expSqrt) ? "CRITICAL" : "HIGH";
+      findings.push({
+        id: `chem-rietveld-gof-${findings.length + 1}`,
+        detector: "chem_analytical_validation",
+        label: copiedChi2
+          ? `Rietveld GOF duplicates χ² instead of √χ² (${r.label})`
+          : `Rietveld GOF contradicts √χ² (${r.label})`,
+        severity,
+        excerpt: r.excerpt.slice(0, 220),
+        reported: `${r.label}: χ² = ${r.chi2.raw}, GOF = ${r.gof.raw}`,
+        computed: `√χ² = ${expSqrt.toFixed(2)} (GOF² = ${(r.gof.val * r.gof.val).toFixed(2)} vs χ² = ${r.chi2.raw})`,
+        explanation: copiedChi2
+          ? `In this Rietveld refinement table (${sqrtConfirmCount} rows confirm GOF = √χ²), GOF (${r.gof.raw}) duplicates χ² (${r.chi2.raw}) instead of √${r.chi2.raw} = ${expSqrt.toFixed(2)}.`
+          : `In Rietveld refinement, goodness-of-fit satisfies GOF = √χ² = √${r.chi2.raw} = ${expSqrt.toFixed(2)} (equivalently χ² = GOF² = ${(r.gof.val * r.gof.val).toFixed(2)}), contradicting reported GOF = ${r.gof.raw} by ${relErrPct}%.`,
+        assumption:
+          "Applies to Rietveld/XRD refinement tables where χ² = (Rwp/Rexp)² and GOF (S) = Rwp/Rexp = √χ².",
+      });
+    }
+  };
+
+  // 1. Tab-separated Rietveld tables (column-oriented and row-oriented).
+  const tables = parseTabTables(norm);
+  for (let tIdx = 0; tIdx < tables.length; tIdx++) {
+    const tbl = tables[tIdx];
+    if (!tbl) continue;
+    const hdrs = tbl.mergedHeaders;
+    const leafs = tbl.leafHeaders;
+    const tblCtx = `${tbl.caption} ${hdrs.join(" ")}`;
+    if (!RIETVELD_DOC_RE.test(tblCtx)) continue;
+
+    const chi2Col = leafs.findIndex((lf) => RIETVELD_CHI2_HDR_RE.test(lf.trim()));
+    const gofCol = leafs.findIndex(
+      (lf) =>
+        RIETVELD_GOF_HDR_RE.test(lf.trim()) ||
+        (RIETVELD_BARE_S_HDR_RE.test(lf.trim()) &&
+          /\b(?:rietveld|r\s*[-_]?\s*wp|r\s*[-_]?\s*exp)\b/i.test(tblCtx)),
+    );
+
+    if (chi2Col >= 0 && gofCol >= 0 && chi2Col !== gofCol) {
+      const pairs: RietveldRowPair[] = [];
+      for (let r = 0; r < tbl.rows.length; r++) {
+        const row = tbl.rows[r] ?? [];
+        const label = (row[0] ?? "").trim() || `Row ${r + 1}`;
+        if (SUMMARY_OR_DELTA_ROW_RE.test(label)) continue;
+        const c2 = parseLeadingNum(row[chi2Col] ?? "");
+        const gf = parseLeadingNum(row[gofCol] ?? "");
+        if (c2 && gf) {
+          pairs.push({ label, excerpt: row.join(" | "), chi2: c2, gof: gf });
+        }
+      }
+      evaluateRietveldRows(pairs, `tab-col:${tIdx}`);
+    }
+
+    let chi2Row: string[] | null = null;
+    let gofRow: string[] | null = null;
+    for (const row of tbl.rows) {
+      const lbl = (row[0] ?? "").trim();
+      if (RIETVELD_CHI2_HDR_RE.test(lbl)) chi2Row = row;
+      else if (
+        RIETVELD_GOF_HDR_RE.test(lbl) ||
+        (RIETVELD_BARE_S_HDR_RE.test(lbl) &&
+          /\b(?:rietveld|r\s*[-_]?\s*wp|r\s*[-_]?\s*exp)\b/i.test(tblCtx))
+      ) {
+        gofRow = row;
+      }
+    }
+    if (chi2Row && gofRow) {
+      const pairs: RietveldRowPair[] = [];
+      const maxC = Math.min(chi2Row.length, gofRow.length);
+      for (let c = 1; c < maxC; c++) {
+        const c2 = parseLeadingNum(chi2Row[c] ?? "");
+        const gf = parseLeadingNum(gofRow[c] ?? "");
+        if (c2 && gf) {
+          pairs.push({
+            label: hdrs[c] || `Col ${c}`,
+            excerpt: `${chi2Row[0]}: ${chi2Row[c]} | ${gofRow[0]}: ${gofRow[c]}`,
+            chi2: c2,
+            gof: gf,
+          });
+        }
+      }
+      evaluateRietveldRows(pairs, `tab-row:${tIdx}`);
+    }
+  }
+
+  // 2. Space-separated Rietveld tables (e.g. plain-text PDF extracts with wrapped headers).
+  const lines = norm.split(/\r?\n/);
+  const spaceChi2Re = /(?:reduced\s+)?(?:χ\s*[2²]|chi\s*[2²]|chi\s*\^?\s*2|chi[- ]?squared?)/i;
+  const spaceGofRe = /\b(?:g\.?o\.?f\.?|goodness[- ]of[- ]fit)\b/i;
+  const trailingNumSeqRe = /(?:\s+[+-]?(?:\d+(?:\.\d+)?|\.\d+)){2,}$/;
+
+  for (let i = 0; i < lines.length; i++) {
+    const ln = (lines[i] ?? "").trim();
+    if (!ln || ln.includes("\t") || ln.length > 180) continue;
+    if (/\.{3,}/.test(ln)) continue;
+    const cm = ln.match(spaceChi2Re);
+    const gm = ln.match(spaceGofRe);
+    if (!cm || !gm || cm.index === undefined || gm.index === undefined) continue;
+
+    const ctxAround = lines
+      .slice(Math.max(0, i - 6), Math.min(lines.length, i + 4))
+      .join(" ");
+    if (!RIETVELD_DOC_RE.test(ctxAround)) continue;
+
+    const chiFirst = cm.index < gm.index;
+    const afterPair = ln.slice(Math.max(cm.index + cm[0].length, gm.index + gm[0].length)).trim();
+
+    let dataStart = i + 1;
+    const extraHdrTokens: string[] = [];
+    if (afterPair && !/^\([^)]*\)$/.test(afterPair)) {
+      extraHdrTokens.push(afterPair);
+    }
+    while (dataStart < Math.min(lines.length, i + 6)) {
+      const nextLn = (lines[dataStart] ?? "").trim();
+      if (!nextLn) {
+        dataStart++;
+        continue;
+      }
+      if (trailingNumSeqRe.test(` ${nextLn}`)) break;
+      if (nextLn.length > 60) break;
+      if (!/^\([^)]*\)$/.test(nextLn)) {
+        extraHdrTokens.push(nextLn);
+      }
+      dataStart++;
+    }
+
+    // Count distinct trailing columns after the (χ², GOF) pair.
+    const joinedExtra = extraHdrTokens.join(" ").trim();
+    let trailingCols = 0;
+    if (joinedExtra.length > 0) {
+      // Collapse known multi-word crystallographic column names into 1 column token.
+      const collapsed = joinedExtra
+        .replace(/\b(?:lattice\s+param(?:eter)?s?|unit\s+cell(?:\s+param(?:eter)?s?)?|cell\s+volume|crystallite\s+size|space\s+group|phase\s+fraction)\b/gi, "COL")
+        .replace(/\([^)]*\)/g, "")
+        .trim();
+      const parts = collapsed.split(/\s+/).filter(Boolean);
+      trailingCols = Math.min(3, Math.max(1, parts.length));
+    }
+
+    const pairs: RietveldRowPair[] = [];
+    let missStreak = 0;
+    for (let r = dataStart; r < Math.min(lines.length, dataStart + 40); r++) {
+      const rowLn = (lines[r] ?? "").trim();
+      if (!rowLn) {
+        missStreak++;
+        if (missStreak >= 2) break;
+        continue;
+      }
+      if (/^(?:table|figure)\s+\d+/i.test(rowLn) || rowLn.length > 160) break;
+      if (rowLn.endsWith(".") && !/\d\.$/.test(rowLn) && rowLn.split(/\s+/).length > 10) break;
+
+      const seqM = rowLn.match(trailingNumSeqRe);
+      if (!seqM) {
+        // Allow 1-line wrapped sample name prefix before numeric data line.
+        missStreak++;
+        if (missStreak >= 2) break;
+        continue;
+      }
+      missStreak = 0;
+      const numTokens = seqM[0].trim().split(/\s+/);
+      if (numTokens.length < trailingCols + 2) continue;
+
+      const labelPart = rowLn.slice(0, seqM.index).trim() || (lines[r - 1] ?? "").trim() || `Row ${pairs.length + 1}`;
+      if (SUMMARY_OR_DELTA_ROW_RE.test(labelPart)) continue;
+
+      const pairSecondIdx = numTokens.length - 1 - trailingCols;
+      const pairFirstIdx = pairSecondIdx - 1;
+      const rawChi2 = chiFirst ? numTokens[pairFirstIdx] : numTokens[pairSecondIdx];
+      const rawGof = chiFirst ? numTokens[pairSecondIdx] : numTokens[pairFirstIdx];
+      const c2 = parseSciOrDec(rawChi2 ?? "");
+      const gf = parseSciOrDec(rawGof ?? "");
+      if (c2 && gf) {
+        pairs.push({ label: labelPart.slice(0, 60), excerpt: rowLn, chi2: c2, gof: gf });
+      }
+    }
+
+    evaluateRietveldRows(pairs, `space:${i}`);
+  }
+
+  return findings;
+}
+
 export function scanFieldChemistryMaterials(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 20) return [];
   return [
@@ -2136,5 +2414,6 @@ export function scanFieldChemistryMaterials(text: string): AdvancedFinding[] {
     ...scanChemElectrochemistryStorage(text),
     ...scanChemCompositionYieldPh(text),
     ...scanChemAnalyticalValidation(text),
+    ...scanChemRietveldGof(text),
   ];
 }
