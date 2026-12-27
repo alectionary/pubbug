@@ -39,11 +39,29 @@ import {
   type StudioScan,
   type Session,
 } from "@/lib/studio";
-import {
-  countDossierAttachments,
-  emptyDossierAssets,
-  type DossierAssets,
-} from "@/lib/dossier";
+import type { DossierAssets } from "@/lib/dossier";
+
+function emptyDossierAssets(): DossierAssets {
+  return {
+    sheetReport: null,
+    images: [],
+    curves: [],
+    codeReport: null,
+    bibResult: null,
+    attachedNames: [],
+  };
+}
+
+function countDossierAttachments(assets: DossierAssets | undefined): number {
+  if (!assets) return 0;
+  return (
+    (assets.sheetReport ? 1 : 0) +
+    assets.images.length +
+    (assets.curves.length > 0 ? 1 : 0) +
+    (assets.codeReport ? 1 : 0) +
+    (assets.bibResult ? 1 : 0)
+  );
+}
 import { calculationLabels } from "@/lib/studio-evidence";
 import { CalculationChecks, CalculationComparison } from "./CalculationChecks";
 import { moveBetweenTabs } from "./tabNavigation";

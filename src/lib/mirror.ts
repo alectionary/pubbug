@@ -63,7 +63,16 @@ export type MirrorPaper = Paper & {
 const policyName = "cc-by-text-1";
 const autoChanges = "PubBug extracted prose from JATS and normalised spacing. Tables, illustrations, supplements, bibliography, equations and some passages are omitted. Consult the original for formatting and updates.";
 
-let cachedLibraryDb: { path: string; sig: string; db: DatabaseSync } | null = null;
+const STAT_TTL_MS = 2_000;
+type Prepared = ReturnType<DatabaseSync["prepare"]>;
+type CachedLibraryDb = {
+  path: string;
+  sig: string;
+  checkedAt: number;
+  db: DatabaseSync;
+  stmts: Map<string, Prepared>;
+};
+let cachedLibraryDb: CachedLibraryDb | null = null;
 
 function closeLibraryDb(): void {
   if (!cachedLibraryDb) return;
@@ -73,32 +82,46 @@ function closeLibraryDb(): void {
   cachedLibraryDb = null;
 }
 
-function openLibraryDb(path: string): DatabaseSync | null {
+function openLibraryDb(path: string): CachedLibraryDb | null {
+  const now = Date.now();
+  if (cachedLibraryDb && cachedLibraryDb.path === path && now - cachedLibraryDb.checkedAt < STAT_TTL_MS) {
+    return cachedLibraryDb;
+  }
   try {
     const st = statSync(path);
     const sig = `${st.ino}:${st.mtimeMs}:${st.size}`;
     if (cachedLibraryDb && cachedLibraryDb.path === path && cachedLibraryDb.sig === sig) {
-      return cachedLibraryDb.db;
+      cachedLibraryDb.checkedAt = now;
+      return cachedLibraryDb;
     }
     closeLibraryDb();
     const db = new DatabaseSync(path, { readOnly: true });
     db.exec("PRAGMA busy_timeout=200; PRAGMA query_only=ON;");
-    cachedLibraryDb = { path, sig, db };
-    return db;
+    cachedLibraryDb = { path, sig, checkedAt: now, db, stmts: new Map() };
+    return cachedLibraryDb;
   } catch {
     closeLibraryDb();
     return null;
   }
 }
 
-function indexed<T>(read: (db: DatabaseSync) => T, fallback: T): T {
+function prepareLibraryStmt(entry: CachedLibraryDb, sql: string): Prepared {
+  const existing = entry.stmts.get(sql);
+  if (existing) return existing;
+  const stmt = entry.db.prepare(sql);
+  if (entry.stmts.size < 64) entry.stmts.set(sql, stmt);
+  return stmt;
+}
+
+function indexed<T>(read: (entry: CachedLibraryDb) => T, fallback: T): T {
   const path = process.env.PUBBUG_LIBRARY_DB ?? (process.env.PUBBUG_MIRROR_DIR ? "" : "/srv/pubbug-rights/library.sqlite");
   if (!path) return fallback;
-  const db = openLibraryDb(path);
-  if (!db) return fallback;
+  const entry = openLibraryDb(path);
+  if (!entry) return fallback;
   try {
-    return read(db);
+    return read(entry);
   } catch {
+    closeLibraryDb();
     return fallback;
   }
 }
@@ -129,15 +152,15 @@ export async function libraryPage(query: string, cursor: string) {
   const manual = cursor ? [] : await library(query);
   const tokens = query.match(/[\p{L}\p{N}]+/gu) ?? [];
   const find = tokens.map(word => '"' + word + '"').join(" AND ");
-  const rows = indexed(db => {
+  const rows = indexed(entry => {
     if (query.trim() && !find) return [];
     const start = Number(cursor);
     const limit = pageSize + 1;
     if (find) {
-      return db.prepare("SELECT p.* FROM terms JOIN papers p ON p.id=terms.rowid WHERE terms MATCH ? AND terms.rowid > ? AND " + active + " ORDER BY terms.rowid LIMIT ?")
+      return prepareLibraryStmt(entry, "SELECT p.* FROM terms JOIN papers p ON p.id=terms.rowid WHERE terms MATCH ? AND terms.rowid > ? AND " + active + " ORDER BY terms.rowid LIMIT ?")
         .all(find, start, policyName, limit);
     }
-    return db.prepare("SELECT p.* FROM papers p WHERE " + active + " AND p.id > ? ORDER BY p.id LIMIT ?")
+    return prepareLibraryStmt(entry, "SELECT p.* FROM papers p WHERE " + active + " AND p.id > ? ORDER BY p.id LIMIT ?")
       .all(policyName, start, limit);
   }, []);
   const papers = rows.slice(0, pageSize).map(automatic).filter(p => p !== null);
@@ -145,11 +168,11 @@ export async function libraryPage(query: string, cursor: string) {
 }
 
 export function sitemapRange() {
-  return indexed(db => Number(db.prepare("SELECT max(id) AS last FROM papers").get()?.last ?? 0), 0);
+  return indexed(entry => Number(prepareLibraryStmt(entry, "SELECT max(id) AS last FROM papers").get()?.last ?? 0), 0);
 }
 
 export function sitemapVersions(after: number) {
-  return indexed(db => db.prepare("SELECT version FROM papers p WHERE " + active + " AND p.id > ? AND p.id <= ? ORDER BY p.id")
+  return indexed(entry => prepareLibraryStmt(entry, "SELECT version FROM papers p WHERE " + active + " AND p.id > ? AND p.id <= ? ORDER BY p.id")
     .all(policyName, after, after + 5000).map(row => String(row.version)).filter(v => /^PMC\d+\.\d+$/.test(v)), []);
 }
 
@@ -170,7 +193,7 @@ export async function lookup(id: string) {
   const review = reviews.find(r => [r.version.toLowerCase(), r.version.split(".")[0]?.toLowerCase(), r.doi.toLowerCase()].includes(key));
   if (review) return readPaper(review);
   const field = /^\d+$/.test(key) ? "pmid" : /^pmc\d+$/.test(key) ? "pmcid" : key.startsWith("pmc") ? "version" : "doi";
-  const row = indexed(db => db.prepare("SELECT p.* FROM papers p WHERE " + active + " AND p." + field + " = ?").get(policyName, key), undefined);
+  const row = indexed(entry => prepareLibraryStmt(entry, "SELECT p.* FROM papers p WHERE " + active + " AND p." + field + " = ?").get(policyName, key), undefined);
   if (row) return automatic(row);
   return field === "pmid" ? (await library()).find(p => p.pmid === key) ?? null : null;
 }

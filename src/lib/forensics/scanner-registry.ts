@@ -51,6 +51,7 @@ import { scanGenomicsAccessions } from "./genomics-qc";
 export interface RegisteredAdvancedScanner {
   readonly id: string;
   readonly scan: (text: string) => AdvancedFinding[];
+  readonly cue?: RegExp;
 }
 
 export type IsolatedScannerRunner = <T>(
@@ -59,14 +60,32 @@ export type IsolatedScannerRunner = <T>(
   fallback: T,
 ) => T;
 
+const ANY_DIGIT_RE = /\d/;
+
 export const TEXT_ADVANCED_SCANNERS: readonly RegisteredAdvancedScanner[] = [
-  { id: "ml_metrics", scan: scanMlMetrics },
-  { id: "anova_eta", scan: scanAnovaEta },
-  { id: "anova_omega", scan: scanAnovaOmega },
-  { id: "regression_ci", scan: scanRegressionCi },
-  { id: "symmetric_ci_midpoint", scan: scanSymmetricCiMidpoint },
+  {
+    id: "ml_metrics",
+    scan: scanMlMetrics,
+    cue: /\b(?:sensitivity|specificity|recall|precision|accuracy|acc|f1(?:-score|\s*score)?|f-measure|tpr|tnr|ppv)\b/i,
+  },
+  { id: "anova_eta", scan: scanAnovaEta, cue: /(?:η|eta)/i },
+  { id: "anova_omega", scan: scanAnovaOmega, cue: /(?:ω|omega)/i },
+  {
+    id: "regression_ci",
+    scan: scanRegressionCi,
+    cue: /\b(?:relative\s+risk|odds\s+ratio|hazard\s+ratio|risk\s+ratio|rate\s+ratio|a?or|a?hr|a?rr|irr)\b/i,
+  },
+  {
+    id: "symmetric_ci_midpoint",
+    scan: scanSymmetricCiMidpoint,
+    cue: /(?:se\b|\bwald\b|\bnormal\b|\bsymmetric\b|\bci\b|\bconfidence\b)/i,
+  },
   { id: "inline_stats", scan: scanInlineStats },
-  { id: "carlisle_rct", scan: scanCarlisleBaseline },
+  {
+    id: "carlisle_rct",
+    scan: scanCarlisleBaseline,
+    cue: /\bn\s*=/i,
+  },
   { id: "sem_fit", scan: scanSemFitIndices },
   { id: "sem_advanced", scan: scanSemAdvanced },
   { id: "closure_feasibility", scan: scanClosureFeasibility },
@@ -111,8 +130,10 @@ export function runRegisteredAdvancedScanners(
   text: string,
   runIsolated?: IsolatedScannerRunner,
 ): AdvancedFinding[] {
+  if (!text || !ANY_DIGIT_RE.test(text)) return [];
   const findings: AdvancedFinding[] = [];
   for (const scanner of TEXT_ADVANCED_SCANNERS) {
+    if (scanner.cue && !scanner.cue.test(text)) continue;
     const hits = runIsolated
       ? runIsolated(scanner.id, () => scanner.scan(text), [])
       : (() => {

@@ -91,47 +91,79 @@ export function decodePngToGray(buf: Uint8Array): GrayImage {
     throw new Error("Truncated PNG scanlines.");
   }
 
-  const recon = new Uint8Array(height * stride);
-  for (let y = 0; y < height; y++) {
-    const filter = raw[y * (stride + 1)] ?? 0;
-    const rowIn = y * (stride + 1) + 1;
-    const rowOut = y * stride;
-    for (let x = 0; x < stride; x++) {
-      const val = raw[rowIn + x] ?? 0;
-      const a = x >= bpp ? (recon[rowOut + x - bpp] ?? 0) : 0;
-      const b = y > 0 ? (recon[rowOut - stride + x] ?? 0) : 0;
-      const c = x >= bpp && y > 0 ? (recon[rowOut - stride + x - bpp] ?? 0) : 0;
-      let out = val;
-      if (filter === 1) out = (val + a) & 0xff;
-      else if (filter === 2) out = (val + b) & 0xff;
-      else if (filter === 3) out = (val + ((a + b) >> 1)) & 0xff;
-      else if (filter === 4) out = (val + paethPredictor(a, b, c)) & 0xff;
-      recon[rowOut + x] = out;
-    }
-  }
-
+  let prevRow = new Uint8Array(stride);
+  let curRow = new Uint8Array(stride);
   const gray = new Float32Array(width * height);
+  const isGray = colorType === 0 || colorType === 4;
+  const isRgb = colorType === 2 || colorType === 6;
+  const isPalette = colorType === 3 && palette !== null;
+
   for (let y = 0; y < height; y++) {
-    const rowOut = y * stride;
-    for (let x = 0; x < width; x++) {
-      const p = rowOut + x * bpp;
-      let lum = 0;
-      if (colorType === 0 || colorType === 4) {
-        lum = recon[p] ?? 0;
-      } else if (colorType === 2 || colorType === 6) {
-        const r = recon[p] ?? 0;
-        const g = recon[p + bytesPerSample] ?? 0;
-        const b = recon[p + 2 * bytesPerSample] ?? 0;
-        lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      } else if (colorType === 3 && palette) {
-        const idx = (recon[p] ?? 0) * 3;
-        lum =
+    const rowIn = y * (stride + 1) + 1;
+    const filter = raw[rowIn - 1] ?? 0;
+    if (filter === 0) {
+      curRow.set(raw.subarray(rowIn, rowIn + stride));
+    } else if (filter === 1) {
+      for (let x = 0; x < bpp; x++) curRow[x] = raw[rowIn + x] ?? 0;
+      for (let x = bpp; x < stride; x++) {
+        curRow[x] = ((raw[rowIn + x] ?? 0) + (curRow[x - bpp] ?? 0)) & 0xff;
+      }
+    } else if (filter === 2) {
+      for (let x = 0; x < stride; x++) {
+        curRow[x] = ((raw[rowIn + x] ?? 0) + (prevRow[x] ?? 0)) & 0xff;
+      }
+    } else if (filter === 3) {
+      for (let x = 0; x < bpp; x++) {
+        curRow[x] = ((raw[rowIn + x] ?? 0) + ((prevRow[x] ?? 0) >> 1)) & 0xff;
+      }
+      for (let x = bpp; x < stride; x++) {
+        const a = curRow[x - bpp] ?? 0;
+        const b = prevRow[x] ?? 0;
+        curRow[x] = ((raw[rowIn + x] ?? 0) + ((a + b) >> 1)) & 0xff;
+      }
+    } else if (filter === 4) {
+      for (let x = 0; x < bpp; x++) {
+        const b = prevRow[x] ?? 0;
+        curRow[x] = ((raw[rowIn + x] ?? 0) + paethPredictor(0, b, 0)) & 0xff;
+      }
+      for (let x = bpp; x < stride; x++) {
+        const a = curRow[x - bpp] ?? 0;
+        const b = prevRow[x] ?? 0;
+        const c = prevRow[x - bpp] ?? 0;
+        curRow[x] = ((raw[rowIn + x] ?? 0) + paethPredictor(a, b, c)) & 0xff;
+      }
+    } else {
+      curRow.set(raw.subarray(rowIn, rowIn + stride));
+    }
+
+    const grayRow = y * width;
+    if (isGray) {
+      for (let x = 0; x < width; x++) {
+        gray[grayRow + x] = curRow[x * bpp] ?? 0;
+      }
+    } else if (isRgb) {
+      const gOff = bytesPerSample;
+      const bOff = 2 * bytesPerSample;
+      for (let x = 0; x < width; x++) {
+        const p = x * bpp;
+        gray[grayRow + x] =
+          0.299 * (curRow[p] ?? 0) +
+          0.587 * (curRow[p + gOff] ?? 0) +
+          0.114 * (curRow[p + bOff] ?? 0);
+      }
+    } else if (isPalette && palette) {
+      for (let x = 0; x < width; x++) {
+        const idx = (curRow[x * bpp] ?? 0) * 3;
+        gray[grayRow + x] =
           0.299 * (palette[idx] ?? 0) +
           0.587 * (palette[idx + 1] ?? 0) +
           0.114 * (palette[idx + 2] ?? 0);
       }
-      gray[y * width + x] = lum;
     }
+
+    const tmp = prevRow;
+    prevRow = curRow;
+    curRow = tmp;
   }
 
   return { width, height, data: gray };
@@ -139,10 +171,12 @@ export function decodePngToGray(buf: Uint8Array): GrayImage {
 
 export async function decodeImageBufferToGray(buf: Uint8Array): Promise<GrayImage> {
   const isPng = buf.length >= 8 && PNG_SIG.every((byte, idx) => buf[idx] === byte);
+  let pngErr: unknown = null;
   if (isPng) {
     try {
       return decodePngToGray(buf);
-    } catch {
+    } catch (err) {
+      pngErr = err;
     }
   }
 
@@ -171,8 +205,10 @@ export async function decodeImageBufferToGray(buf: Uint8Array): Promise<GrayImag
       info.height,
     );
   } catch {
-    if (isPng) {
-      return decodePngToGray(buf);
+    if (pngErr !== null) {
+      throw pngErr instanceof Error
+        ? pngErr
+        : new Error("Failed to decode PNG image.");
     }
     throw new Error(
       "Unsupported image format in this runtime. Provide a PNG image or install sharp for JPEG/WebP decoding.",

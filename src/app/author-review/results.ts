@@ -1,5 +1,5 @@
 import { checkPercentage } from "@/lib/domain/home-percentage";
-import { contextLimit } from "@/lib/studio-evidence";
+import { contextLimit } from "@/lib/context-limit";
 import { compareFlags } from "@/lib/domain/revision-check";
 import type { Source } from "@/lib/author-review";
 import type { inspectScripts, projectChecks } from "@/lib/project-review";

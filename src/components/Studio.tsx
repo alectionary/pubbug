@@ -1,6 +1,7 @@
 "use client";
+import dynamic from "next/dynamic";
 import { figureDoi, workbookText } from "@/lib/studio-workbook";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/paper-link";
 import { paperIdentifier } from "@/lib/domain/paper-id-search";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -27,10 +28,15 @@ import { StudioLauncher, WorkflowSelect, examplePaper } from "./studio/StudioLau
 import {
   API_PROVIDERS,
   CLI_PROVIDERS,
-  PLAYBOOKS,
-  PROVIDERS,
   PROVIDER_NAMES,
   PROVIDER_SHORT,
+  isApiProvider,
+  type CliProvider,
+  type Provider,
+} from "@/lib/studio-constants";
+import {
+  PLAYBOOKS,
+  PROVIDERS,
   WORKFLOW_MODES,
   ensureThreads,
   exportDossierMarkdown,
@@ -39,7 +45,6 @@ import {
   findingKey,
   draftEvidence,
   getReviewDrafts,
-  isApiProvider,
   restoreSession,
   loadLibrary,
   savePaper,
@@ -50,10 +55,8 @@ import {
   scanStudioSource,
   type AuditRequest,
   type AuditThread,
-  type CliProvider,
   type Paper,
   type PlaybookId,
-  type Provider,
   type Review,
   type Session,
   type WorkflowMode,
@@ -67,26 +70,41 @@ import {
   type ByokProvider,
 } from "@/lib/byok";
 import { decodeStudioImport } from "@/lib/handoff";
-import {
-  buildDossierSummary,
-  countDossierAttachments,
-  emptyDossierAssets,
-  ingestDossierFiles,
-  type DossierAssets,
-} from "@/lib/dossier";
+import type { DossierAssets } from "@/lib/dossier";
 import type { PaperAuditReport } from "@/lib/forensics/audit";
-import { CompareReports } from "./studio/CompareReports";
 import { moveBetweenTabs } from "./studio/tabNavigation";
-import { CommunityCheck } from "./studio/CommunityCheck";
-import {
-  ConnectPanel,
-  type CliDiagnostic,
-  type ConnectTab,
-} from "./studio/ConnectPanel";
+import type { CliDiagnostic, ConnectTab } from "./studio/ConnectPanel";
 import { assignmentPrompt, type Assignment } from "@/lib/assignment";
-import { PaperInspector, type InspectorTab } from "./studio/PaperInspector";
+import type { InspectorTab } from "./studio/PaperInspector";
 import type { SubLens } from "./studio/EvidencePane";
 import { ThreadView, type ActiveRun } from "./studio/ThreadView";
+
+const CompareReports = dynamic(() => import("./studio/CompareReports").then((m) => m.CompareReports), { ssr: false });
+const CommunityCheck = dynamic(() => import("./studio/CommunityCheck").then((m) => m.CommunityCheck), { ssr: false });
+const ConnectPanel = dynamic(() => import("./studio/ConnectPanel").then((m) => m.ConnectPanel), { ssr: false });
+const PaperInspector = dynamic(() => import("./studio/PaperInspector").then((m) => m.PaperInspector), { ssr: false });
+
+function emptyDossierAssets(): DossierAssets {
+  return {
+    sheetReport: null,
+    images: [],
+    curves: [],
+    codeReport: null,
+    bibResult: null,
+    attachedNames: [],
+  };
+}
+
+function countDossierAttachments(assets: DossierAssets | undefined): number {
+  if (!assets) return 0;
+  return (
+    (assets.sheetReport ? 1 : 0) +
+    assets.images.length +
+    (assets.curves.length > 0 ? 1 : 0) +
+    (assets.codeReport ? 1 : 0) +
+    (assets.bibResult ? 1 : 0)
+  );
+}
 import {
   CommandPalette,
   CommandTrigger,
@@ -1295,6 +1313,7 @@ export function Studio({
     initialAssets?: DossierAssets,
     openLenses = false,
     subLens?: SubLens,
+    initialSummary = "",
   ) {
     const linkPreset = pendingAuditLinkRef.current;
     pendingAuditLinkRef.current = null;
@@ -1311,7 +1330,7 @@ export function Studio({
       assignment && paper.doi.toLowerCase() === assignment.doi.toLowerCase()
         ? assignment
         : undefined;
-    const summary = initialAssets ? buildDossierSummary(initialAssets) : "";
+    const summary = initialSummary;
     const id = Date.now() + "-" + crypto.randomUUID();
     if (linkPreset && (linkPreset.playbook || linkPreset.focus)) {
       const defaultPlaybook =
@@ -1362,6 +1381,7 @@ export function Studio({
     warn("");
     wait(true);
     try {
+      const { buildDossierSummary, ingestDossierFiles } = await import("@/lib/dossier");
       const result = await ingestDossierFiles(list);
       let paper: Paper;
       const hasSupplements = countDossierAttachments(result.assets) > 0;
@@ -1394,6 +1414,7 @@ export function Studio({
         hasSupplements ? result.assets : undefined,
         hasSupplements && !result.pdfFile && !result.textContent,
         result.defaultLens,
+        hasSupplements ? buildDossierSummary(result.assets) : "",
       );
       if (result.errors.length > 0) warn(result.errors.join(" "));
     } catch (e) {
@@ -1405,6 +1426,7 @@ export function Studio({
 
   async function attachFilesToOpenSession(files: FileList | File[]) {
     if (!session) return;
+    const { buildDossierSummary, ingestDossierFiles } = await import("@/lib/dossier");
     const currentAssets = dossierBySession[session.id] ?? emptyDossierAssets();
     const result = await ingestDossierFiles(files, currentAssets);
     warn(result.errors.join(" "));

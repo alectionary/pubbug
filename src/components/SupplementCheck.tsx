@@ -1,8 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Upload, Play, MessageSquare } from "lucide-react";
-import checksData from "../../data/checks.json";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/paper-link";
 import { paperIdentifier } from "@/lib/domain/paper-id-search";
 import { Copy } from "@/components/CopyButton";
 import type { SupplementReport } from "@/lib/forensics/supplement";
@@ -47,9 +46,11 @@ function buildShareSummary(report: SupplementReport): string {
 export function SupplementCheck({
   embedded = false,
   initialDoi = "",
+  checksCount,
 }: {
   embedded?: boolean | undefined;
   initialDoi?: string | undefined;
+  checksCount?: number | undefined;
 }) {
   const [text, setText] = useState("");
   const [seedInput, setSeedInput] = useState("");
@@ -529,7 +530,11 @@ export function SupplementCheck({
                     <a className="run" href="/lab">
                       Open in Forensic Lab
                     </a>
-                    <a href="/checks">Browse {checksData.length} open checks</a>
+                    <a href="/checks">
+                      {checksCount !== undefined
+                        ? `Browse ${checksCount} open checks`
+                        : "Browse open checks"}
+                    </a>
                   </div>
                 </>
               )}

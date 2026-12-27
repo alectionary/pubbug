@@ -50,21 +50,18 @@ export type Credit = {
 };
 
 export function contributors(rows: Credit[]) {
+  const reporters = new Set<string>();
+  for (const r of rows) {
+    if (r.role === "report") {
+      reporters.add(`${r.id}\0${r.handle.toLowerCase()}`);
+    }
+  }
   const seen = new Set<string>();
   const authors = new Map<string,{handle:string;work:Credit[]}>();
   for (const r of rows) {
-    if (
-      r.role === "verify" &&
-      rows.some(
-        (x) =>
-          x.id === r.id &&
-          x.role === "report" &&
-          x.handle.toLowerCase() === r.handle.toLowerCase(),
-      )
-    )
-      continue;
-    const handle = r.handle.toLowerCase(),
-      key = handle + "/" + r.issue;
+    const handle = r.handle.toLowerCase();
+    if (r.role === "verify" && reporters.has(`${r.id}\0${handle}`)) continue;
+    const key = handle + "/" + r.issue;
     if (
       seen.has(key) ||
       !["report","correct","comment","verify"].includes(r.role) ||

@@ -1394,6 +1394,8 @@ function analyzeSheets(
       header: string;
       rows: number[];
       vals: number[];
+      rowToVal: Map<number, number>;
+      hasFormula: boolean[];
       unlabelledAxis: boolean;
       monotonicTimeAxis: boolean;
     }> = [];
@@ -1404,6 +1406,8 @@ function analyzeSheets(
       if (isDescriptiveStatsColumn(sheet, c)) continue;
       const rIdx: number[] = [];
       const vals: number[] = [];
+      const hasFormula: boolean[] = [];
+      const rowToVal = new Map<number, number>();
       let runStart = -1;
       let runVals: number[] = [];
       const flushRun = () => {
@@ -1429,6 +1433,8 @@ function analyzeSheets(
         if (cell && cell.num !== null) {
           rIdx.push(r);
           vals.push(cell.num);
+          hasFormula.push(Boolean(cell.formula));
+          rowToVal.set(r, cell.num);
           if (!cell.formula) {
             if (runStart < 0) runStart = r;
             runVals.push(cell.num);
@@ -1536,6 +1542,8 @@ function analyzeSheets(
           }
           numericCols.push({
             ...candidateCol,
+            rowToVal,
+            hasFormula,
             unlabelledAxis,
             monotonicTimeAxis,
           });
@@ -1552,39 +1560,70 @@ function analyzeSheets(
     }> = [];
 
     for (let i = 0; i < numericCols.length; i++) {
+      const a = numericCols[i];
+      if (!a) continue;
       for (let j = i + 1; j < numericCols.length; j++) {
-        const a = numericCols[i];
         const b = numericCols[j];
-        if (!a || !b) continue;
-        const mapA = new Map<number, number>();
-        for (let k = 0; k < a.rows.length; k++) {
-          const rVal = a.rows[k];
-          const vVal = a.vals[k];
-          if (rVal !== undefined && vVal !== undefined) mapA.set(rVal, vVal);
-        }
+        if (!b) continue;
+        const aRows = a.rows;
+        const aVals = a.vals;
+        const aHasF = a.hasFormula;
+        const bRows = b.rows;
+        const bVals = b.vals;
+        const bHasF = b.hasFormula;
         const sharedRows: number[] = [];
         const xs: number[] = [];
         const ys: number[] = [];
-        for (let k = 0; k < b.rows.length; k++) {
-          const br = b.rows[k];
-          const bv = b.vals[k];
-          if (br === undefined || bv === undefined) continue;
-          const av = mapA.get(br);
-          if (av !== undefined) {
-            sharedRows.push(br);
+        let exactMatches = 0;
+        let formulaCellsA = 0;
+        let formulaCellsB = 0;
+        let sumDiff = 0;
+        let sumX = 0;
+        let sumY = 0;
+        let minX = Infinity;
+        let maxX = -Infinity;
+        let pa = 0;
+        let pb = 0;
+        while (pa < aRows.length && pb < bRows.length) {
+          const ra = aRows[pa] ?? -1;
+          const rb = bRows[pb] ?? -1;
+          if (ra === rb) {
+            const av = aVals[pa] ?? 0;
+            const bv = bVals[pb] ?? 0;
+            sharedRows.push(ra);
             xs.push(av);
             ys.push(bv);
+            const d = bv - av;
+            if (Math.abs(d) < 1e-7) exactMatches++;
+            sumDiff += d;
+            sumX += av;
+            sumY += bv;
+            if (av < minX) minX = av;
+            if (av > maxX) maxX = av;
+            if (aHasF[pa]) formulaCellsA++;
+            if (bHasF[pb]) formulaCellsB++;
+            pa++;
+            pb++;
+          } else if (ra < rb) {
+            pa++;
+          } else {
+            pb++;
           }
         }
-        if (xs.length < 6) continue;
+        const nShared = xs.length;
+        if (nShared < 6) continue;
 
-        const diffs = xs.map((x, idx) => (ys[idx] ?? 0) - x);
-        const exactMatches = diffs.filter((d) => Math.abs(d) < 1e-7).length;
-        const flaggedCells = sharedRows
-          .slice(0, 40)
-          .flatMap((r) => [`${a.letter}${r + 1}`, `${b.letter}${r + 1}`]);
+        const buildFlaggedCells = () => {
+          const out: string[] = [];
+          const limit = Math.min(40, sharedRows.length);
+          for (let k = 0; k < limit; k++) {
+            const r = sharedRows[k] ?? 0;
+            out.push(`${a.letter}${r + 1}`, `${b.letter}${r + 1}`);
+          }
+          return out;
+        };
 
-        if (exactMatches === xs.length) {
+        if (exactMatches === nShared) {
           const aAxis = isPhysicalAxisHeader(a.header);
           const bAxis = isPhysicalAxisHeader(b.header);
           if (
@@ -1597,29 +1636,26 @@ function analyzeSheets(
           ) {
             continue;
           }
+          const flaggedCells = buildFlaggedCells();
           for (const ref of flaggedCells) {
             cellLookup.get(ref)?.flags.push("cloned_column");
           }
           fullColumnCloneKeys.add(`${sheet.name}:${a.letter}:${b.letter}`);
-          sheetExactClones.push({ a, b, sharedRows, flaggedCells, n: xs.length });
+          sheetExactClones.push({ a, b, sharedRows, flaggedCells, n: nShared });
           continue;
         }
 
-        let formulaCellsA = 0;
-        let formulaCellsB = 0;
-        for (const r of sharedRows) {
-          if (cellLookup.get(`${a.letter}${r + 1}`)?.formula) formulaCellsA++;
-          if (cellLookup.get(`${b.letter}${r + 1}`)?.formula) formulaCellsB++;
-        }
         const pairHasFormulas =
-          formulaCellsA >= sharedRows.length * 0.5 ||
-          formulaCellsB >= sharedRows.length * 0.5;
+          formulaCellsA >= nShared * 0.5 ||
+          formulaCellsB >= nShared * 0.5;
 
-        const meanDiff = diffs.reduce((s, d) => s + d, 0) / diffs.length;
-        const maxShiftErr = Math.max(
-          ...diffs.map((d) => Math.abs(d - meanDiff)),
-        );
-        const span = Math.max(...xs) - Math.min(...xs);
+        const meanDiff = sumDiff / nShared;
+        let maxShiftErr = 0;
+        for (let k = 0; k < nShared; k++) {
+          const err = Math.abs((ys[k] ?? 0) - (xs[k] ?? 0) - meanDiff);
+          if (err > maxShiftErr) maxShiftErr = err;
+        }
+        const span = maxX - minX;
         if (span > 1e-6 && maxShiftErr < Math.min(1e-5, span * 1e-4)) {
           if (
             pairHasFormulas ||
@@ -1630,6 +1666,7 @@ function analyzeSheets(
           ) {
             continue;
           }
+          const flaggedCells = buildFlaggedCells();
           fullColumnCloneKeys.add(`${sheet.name}:${a.letter}:${b.letter}`);
           for (const ref of flaggedCells) {
             cellLookup.get(ref)?.flags.push("shifted_column");
@@ -1641,18 +1678,18 @@ function analyzeSheets(
             sheet: sheet.name,
             location: `${sheet.name}!${a.letter}:${a.letter} & ${b.letter}:${b.letter}`,
             title: `Constant-shifted column (${b.header} = ${a.header} + ${meanDiff.toFixed(4)})`,
-            detail: `Every value in ${b.letter} equals ${a.letter} shifted by constant ${meanDiff >= 0 ? "+" : ""}${meanDiff.toFixed(4)} across ${xs.length} rows (max residual ${maxShiftErr.toExponential(2)}).`,
+            detail: `Every value in ${b.letter} equals ${a.letter} shifted by constant ${meanDiff >= 0 ? "+" : ""}${meanDiff.toFixed(4)} across ${nShared} rows (max residual ${maxShiftErr.toExponential(2)}).`,
             cells: flaggedCells,
           });
           continue;
         }
 
-        const meanX = xs.reduce((s, v) => s + v, 0) / xs.length;
-        const meanY = ys.reduce((s, v) => s + v, 0) / ys.length;
+        const meanX = sumX / nShared;
+        const meanY = sumY / nShared;
         let num = 0;
         let denX = 0;
         let denY = 0;
-        for (let k = 0; k < xs.length; k++) {
+        for (let k = 0; k < nShared; k++) {
           const dx = (xs[k] ?? 0) - meanX;
           const dy = (ys[k] ?? 0) - meanY;
           num += dx * dy;
@@ -1791,7 +1828,7 @@ function analyzeSheets(
             }
           }
           const ySpan = maxY - minY;
-          const xSpan = Math.max(...xs) - Math.min(...xs);
+          const xSpan = maxX - minX;
           const relMaxResidual = ySpan > 1e-12 ? maxAffineRes / ySpan : 1;
           const qTolX = Math.max(0.025, xSpan * 2e-3);
           const qTolY = Math.max(0.025, ySpan * 2e-3);
@@ -1882,6 +1919,7 @@ function analyzeSheets(
             }
             const isExactLock =
               Math.abs(r2) > 0.999 && relMaxResidual < 1e-4 && xs.length >= 20;
+            const flaggedCells = buildFlaggedCells();
             for (const ref of flaggedCells) {
               cellLookup.get(ref)?.flags.push("shifted_column");
             }
@@ -1936,7 +1974,14 @@ function analyzeSheets(
           rowMaps.reduce((s, m) => s + (m.get(r) ?? 0), 0),
         );
         const meanSum = rowSums.reduce((s, v) => s + v, 0) / rowSums.length;
-        const sumSpan = Math.max(...rowSums) - Math.min(...rowSums);
+        let minSum = Infinity;
+        let maxSum = -Infinity;
+        for (let k = 0; k < rowSums.length; k++) {
+          const sv = rowSums[k] ?? 0;
+          if (sv < minSum) minSum = sv;
+          if (sv > maxSum) maxSum = sv;
+        }
+        const sumSpan = maxSum - minSum;
         if (meanSum < 1e-9 || sumSpan / meanSum < 0.01) continue;
         const shareMeans: number[] = [];
         let maxShareSpread = 0;
@@ -1948,7 +1993,11 @@ function analyzeSheets(
           );
           const sm = shares.reduce((s, v) => s + v, 0) / shares.length;
           shareMeans.push(sm);
-          const spread = Math.max(...shares.map((sv) => Math.abs(sv - sm)));
+          let spread = 0;
+          for (let k = 0; k < shares.length; k++) {
+            const d = Math.abs((shares[k] ?? 0) - sm);
+            if (d > spread) spread = d;
+          }
           if (spread > maxShareSpread) maxShareSpread = spread;
         }
         if (
@@ -1984,12 +2033,7 @@ function analyzeSheets(
     for (let i = 0; i < numericCols.length; i++) {
       const a = numericCols[i];
       if (!a) continue;
-      const mapA = new Map<number, number>();
-      for (let k = 0; k < a.rows.length; k++) {
-        const rVal = a.rows[k];
-        const vVal = a.vals[k];
-        if (rVal !== undefined && vVal !== undefined) mapA.set(rVal, vVal);
-      }
+      const mapA = a.rowToVal;
       for (let j = i + 1; j < numericCols.length; j++) {
         const b = numericCols[j];
         if (!b || Math.abs(b.col - a.col) > 6) continue;
@@ -1997,12 +2041,7 @@ function analyzeSheets(
         if (coveredShareCols.has(a.col) && coveredShareCols.has(b.col)) continue;
         if (fullColumnCloneKeys.has(`${sheet.name}:${a.letter}:${b.letter}`)) continue;
         if (isPhysicalAxisHeader(a.header) && isPhysicalAxisHeader(b.header)) continue;
-        const mapB = new Map<number, number>();
-        for (let k = 0; k < b.rows.length; k++) {
-          const rVal = b.rows[k];
-          const vVal = b.vals[k];
-          if (rVal !== undefined && vVal !== undefined) mapB.set(rVal, vVal);
-        }
+        const mapB = b.rowToVal;
         const allShared: number[] = [];
         for (const br of b.rows) {
           const av = mapA.get(br);
@@ -2036,12 +2075,28 @@ function analyzeSheets(
           }
         }
         if (hasFormula || sharedRows.length < 5) continue;
-        const xSpan = Math.max(...xs) - Math.min(...xs);
-        const xMeanAbs = xs.reduce((s, v) => s + Math.abs(v), 0) / xs.length;
+        let minXV = Infinity;
+        let maxXV = -Infinity;
+        let sumAbsX = 0;
+        let minYV = Infinity;
+        let maxYV = -Infinity;
+        let sumR = 0;
+        for (let k = 0; k < xs.length; k++) {
+          const xv = xs[k] ?? 0;
+          const yv = ys[k] ?? 0;
+          if (xv < minXV) minXV = xv;
+          if (xv > maxXV) maxXV = xv;
+          sumAbsX += Math.abs(xv);
+          if (yv < minYV) minYV = yv;
+          if (yv > maxYV) maxYV = yv;
+          sumR += ratios[k] ?? 0;
+        }
+        const xSpan = maxXV - minXV;
+        const xMeanAbs = sumAbsX / xs.length;
         if (xMeanAbs < 1e-9 || xSpan / xMeanAbs < 0.01) continue;
-        const meanR = ratios.reduce((s, v) => s + v, 0) / ratios.length;
+        const meanR = sumR / ratios.length;
         if (Math.abs(meanR) < 1e-6 || Math.abs(meanR - 1) < 1e-3) continue;
-        const ySpan = Math.max(...ys) - Math.min(...ys);
+        const ySpan = maxYV - minYV;
         if (
           isBenignSdSemPair(
             a.header,
@@ -2061,7 +2116,11 @@ function analyzeSheets(
         ) {
           continue;
         }
-        const maxDev = Math.max(...ratios.map((rv) => Math.abs(rv - meanR)));
+        let maxDev = 0;
+        for (let k = 0; k < ratios.length; k++) {
+          const d = Math.abs((ratios[k] ?? 0) - meanR);
+          if (d > maxDev) maxDev = d;
+        }
         const relSpread = maxDev / Math.abs(meanR);
         let roundedExactK: number | null = null;
         if (
@@ -2386,9 +2445,17 @@ function analyzeSheets(
         templateCounts.set(key, list);
       }
       if (validRows.length < 10) continue;
-      const r1Span = Math.max(...r1Vals) - Math.min(...r1Vals);
-      const r1Mean =
-        r1Vals.reduce((s, v) => s + Math.abs(v), 0) / r1Vals.length;
+      let minR1 = Infinity;
+      let maxR1 = -Infinity;
+      let sumAbsR1 = 0;
+      for (let k = 0; k < r1Vals.length; k++) {
+        const rv = r1Vals[k] ?? 0;
+        if (rv < minR1) minR1 = rv;
+        if (rv > maxR1) maxR1 = rv;
+        sumAbsR1 += Math.abs(rv);
+      }
+      const r1Span = maxR1 - minR1;
+      const r1Mean = sumAbsR1 / r1Vals.length;
       if (r1Mean < 1e-9 || r1Span / r1Mean < 0.1) continue;
       const ranked = [...templateCounts.entries()].toSorted(
         (u, v) => v[1].length - u[1].length,
@@ -2625,8 +2692,14 @@ function analyzeSheets(
       }
       for (const [sdKey, grp] of byKey.entries()) {
         if (grp.length < 3) continue;
-        const sds = grp.map((x) => x.sd);
-        const spread = Math.max(...sds) - Math.min(...sds);
+        let minSd = Infinity;
+        let maxSd = -Infinity;
+        for (let k = 0; k < grp.length; k++) {
+          const sv = grp[k]?.sd ?? 0;
+          if (sv < minSd) minSd = sv;
+          if (sv > maxSd) maxSd = sv;
+        }
+        const spread = maxSd - minSd;
         if (spread < 5e-5) {
           const refs = grp.flatMap((x) => x.refs).slice(0, 40);
           for (const ref of refs) {
@@ -2720,7 +2793,11 @@ function analyzeSheets(
           featureCols.map((c) => sheet.rows[e.r]?.[c]?.num ?? 0),
         );
         const colScales = featureCols.map((_, j) => {
-          const mx = Math.max(...rawMatrix.map((row) => Math.abs(row[j] ?? 0)));
+          let mx = 0;
+          for (let k = 0; k < rawMatrix.length; k++) {
+            const av = Math.abs(rawMatrix[k]?.[j] ?? 0);
+            if (av > mx) mx = av;
+          }
           return mx > 1e-12 ? mx : 1;
         });
         const normMatrix = rawMatrix.map((row) =>
@@ -2801,9 +2878,15 @@ function analyzeSheets(
             const rawFit = fit3Basis(rawRow, rawBasis);
             const normFit = fit3Basis(normRow, normBasis);
             if (!rawFit || !normFit) continue;
-            const wSum = normFit.w.reduce((s, v) => s + v, 0);
-            const minW = Math.min(...normFit.w);
-            const maxW = Math.max(...normFit.w);
+            let minW = Infinity;
+            let maxW = -Infinity;
+            let wSum = 0;
+            for (let k = 0; k < normFit.w.length; k++) {
+              const wv = normFit.w[k] ?? 0;
+              wSum += wv;
+              if (wv < minW) minW = wv;
+              if (wv > maxW) maxW = wv;
+            }
             if (
               rawFit.r2 >= 0.985 &&
               normFit.r2 >= 0.78 &&
@@ -2822,13 +2905,25 @@ function analyzeSheets(
             const sortedNorm = [...normR2s].toSorted((x, y) => x - y);
             const medNormR2 = sortedNorm[Math.floor(sortedNorm.length / 2)] ?? 0;
             if (!bestHit || mixedIdx.length > bestHit.mixedIdx.length || medNormR2 > bestHit.medNormR2) {
+              let minRawR2 = Infinity;
+              for (let k = 0; k < rawR2s.length; k++) {
+                const rv = rawR2s[k] ?? 0;
+                if (rv < minRawR2) minRawR2 = rv;
+              }
+              let minWSum = Infinity;
+              let maxWSum = -Infinity;
+              for (let k = 0; k < wSums.length; k++) {
+                const wv = wSums[k] ?? 0;
+                if (wv < minWSum) minWSum = wv;
+                if (wv > maxWSum) maxWSum = wv;
+              }
               bestHit = {
                 basisIdx,
                 mixedIdx,
                 medNormR2,
-                minRawR2: Math.min(...rawR2s),
-                minWSum: Math.min(...wSums),
-                maxWSum: Math.max(...wSums),
+                minRawR2,
+                minWSum,
+                maxWSum,
               };
             }
           }

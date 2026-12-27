@@ -207,29 +207,56 @@ export function generatePrngSequence(
   return out;
 }
 
-function linearFit(x: number[], y: number[], offset = 0) {
-  const n = y.length;
-  if (n === 0 || x.length < offset + n) return null;
+function linearFitWithStats(
+  x: number[],
+  y: number[],
+  offset: number,
+  n: number,
+  my: number,
+  syy: number,
+  threshold: number,
+  subIdx: number[],
+  subMy: number,
+  subSyy: number,
+  minSubR: number,
+) {
+  if (n === 0 || x.length < offset + n || syy <= 1e-18) return null;
+  if (minSubR > 0 && subIdx.length >= 4 && subSyy > 1e-18) {
+    let ssx = 0;
+    const sm = subIdx.length;
+    for (let k = 0; k < sm; k++) {
+      ssx += x[(subIdx[k] ?? 0) + offset] ?? 0;
+    }
+    const subMx = ssx / sm;
+    let subSxx = 0;
+    let subSxy = 0;
+    for (let k = 0; k < sm; k++) {
+      const idx = subIdx[k] ?? 0;
+      const dx = (x[idx + offset] ?? 0) - subMx;
+      const dy = (y[idx] ?? 0) - subMy;
+      subSxx += dx * dx;
+      subSxy += dx * dy;
+    }
+    if (subSxx <= 1e-18) return null;
+    const subR = subSxy / Math.sqrt(subSxx * subSyy);
+    if (subR < minSubR) return null;
+  }
   let sx = 0;
-  let sy = 0;
   for (let i = 0; i < n; i++) {
     sx += x[i + offset] ?? 0;
-    sy += y[i] ?? 0;
   }
   const mx = sx / n;
-  const my = sy / n;
   let sxx = 0;
-  let syy = 0;
   let sxy = 0;
   for (let i = 0; i < n; i++) {
     const dx = (x[i + offset] ?? 0) - mx;
     const dy = (y[i] ?? 0) - my;
     sxx += dx * dx;
-    syy += dy * dy;
     sxy += dx * dy;
   }
-  if (sxx <= 1e-18 || syy <= 1e-18) return null;
+  if (sxx <= 1e-18) return null;
   const r = sxy / Math.sqrt(sxx * syy);
+  if (r < threshold) return null;
   const slope = sxy / sxx;
   const intercept = my - slope * mx;
   let maxResidual = 0;
@@ -244,6 +271,20 @@ function linearFit(x: number[], y: number[], offset = 0) {
     if (dir > maxDirect) maxDirect = dir;
   }
   return { r, slope, intercept, maxResidual, maxDirect };
+}
+
+function linearFit(x: number[], y: number[], offset = 0) {
+  const n = y.length;
+  if (n === 0 || x.length < offset + n) return null;
+  let sy = 0;
+  for (let i = 0; i < n; i++) sy += y[i] ?? 0;
+  const my = sy / n;
+  let syy = 0;
+  for (let i = 0; i < n; i++) {
+    const dy = (y[i] ?? 0) - my;
+    syy += dy * dy;
+  }
+  return linearFitWithStats(x, y, offset, n, my, syy, -2, [], 0, 0, -1);
 }
 
 function buildReproCommand(
@@ -281,6 +322,54 @@ export function scanPrngColumns(
   });
   if (!candidates.length) return [];
 
+  const prepared = candidates.map((col) => {
+    const n = Math.min(col.values.length, 250);
+    const vals = col.values;
+    let sy = 0;
+    for (let i = 0; i < n; i++) sy += vals[i] ?? 0;
+    const my = sy / n;
+    let syy = 0;
+    for (let i = 0; i < n; i++) {
+      const dy = (vals[i] ?? 0) - my;
+      syy += dy * dy;
+    }
+    const threshold = n >= 12 ? 0.999 : 0.9999;
+    let subIdx: number[] = [];
+    let subMy = 0;
+    let subSyy = 0;
+    let minSubR = -1;
+    if (n > 16 && syy > 1e-18) {
+      const order = Array.from({ length: n }, (_, i) => i).toSorted(
+        (a, b) => (vals[a] ?? 0) - (vals[b] ?? 0),
+      );
+      subIdx = [...order.slice(0, 8), ...order.slice(n - 8)];
+      let ssum = 0;
+      for (const idx of subIdx) ssum += vals[idx] ?? 0;
+      subMy = ssum / subIdx.length;
+      for (const idx of subIdx) {
+        const d = (vals[idx] ?? 0) - subMy;
+        subSyy += d * d;
+      }
+      const energyFrac = subSyy / syy;
+      const maxErr2 = 2 * (1 - threshold);
+      if (energyFrac > maxErr2) {
+        minSubR = Math.sqrt(Math.max(0, 1 - maxErr2 / energyFrac)) - 1e-6;
+      }
+    }
+    return {
+      col,
+      key: col.sheet + "::" + col.name,
+      n,
+      my,
+      syy,
+      threshold,
+      subIdx,
+      subMy,
+      subSyy,
+      minSubR,
+    };
+  });
+
   const seeds = [...new Set([...COMMON_SEEDS, ...extraSeeds.filter((s) => Number.isInteger(s) && s >= 0)])];
   const families: Array<{ key: PrngHit["family"]; label: string }> = [
     { key: "numpy_randn", label: "NumPy MT19937 normal (np.random.randn)" },
@@ -288,59 +377,65 @@ export function scanPrngColumns(
     { key: "python_random", label: "Python stdlib random.random()" },
   ];
   const maxOffset = 4;
-  const maxCheckLen = Math.min(
-    250,
-    Math.max(...candidates.map((c) => Math.min(c.values.length, 250))),
-  );
+  let maxN = 0;
+  for (const p of prepared) if (p.n > maxN) maxN = p.n;
+  const maxCheckLen = Math.min(250, maxN);
   const hits: PrngHit[] = [];
   const matchedCols = new Set<string>();
 
   for (const seed of seeds) {
     for (const fam of families) {
       const seq = generatePrngSequence(fam.key, seed, maxCheckLen + maxOffset);
-      for (const col of candidates) {
-        const colKey = col.sheet + "::" + col.name;
-        if (matchedCols.has(colKey)) continue;
-        const n = Math.min(col.values.length, 250);
-        const obs = col.values.slice(0, n);
+      for (const p of prepared) {
+        if (matchedCols.has(p.key)) continue;
+        const { col, n, my, syy, threshold, subIdx, subMy, subSyy, minSubR } = p;
         for (let offset = 0; offset <= maxOffset; offset++) {
-          const fit = linearFit(seq, obs, offset);
+          const fit = linearFitWithStats(
+            seq,
+            col.values,
+            offset,
+            n,
+            my,
+            syy,
+            threshold,
+            subIdx,
+            subMy,
+            subSyy,
+            minSubR,
+          );
           if (!fit) continue;
-          const threshold = n >= 12 ? 0.999 : 0.9999;
-          if (fit.r >= threshold) {
-            const exactDirect = fit.maxDirect <= 1e-3 && Math.abs(fit.slope - 1) <= 1e-2 && Math.abs(fit.intercept) <= 1e-2;
-            const sampleN = Math.min(6, n);
-            const sampleGenerated = seq
-              .slice(offset, offset + sampleN)
-              .map((v) => (exactDirect ? v : fit.slope * v + fit.intercept));
-            hits.push({
-              sheet: col.sheet,
-              column: col.name,
-              family: fam.key,
-              familyLabel: fam.label,
+          const exactDirect = fit.maxDirect <= 1e-3 && Math.abs(fit.slope - 1) <= 1e-2 && Math.abs(fit.intercept) <= 1e-2;
+          const sampleN = Math.min(6, n);
+          const sampleGenerated = seq
+            .slice(offset, offset + sampleN)
+            .map((v) => (exactDirect ? v : fit.slope * v + fit.intercept));
+          hits.push({
+            sheet: col.sheet,
+            column: col.name,
+            family: fam.key,
+            familyLabel: fam.label,
+            seed,
+            offset,
+            count: n,
+            r: fit.r,
+            slope: fit.slope,
+            intercept: fit.intercept,
+            maxResidual: fit.maxResidual,
+            exactDirect,
+            reproCommand: buildReproCommand(
+              fam.key,
               seed,
+              n,
               offset,
-              count: n,
-              r: fit.r,
-              slope: fit.slope,
-              intercept: fit.intercept,
-              maxResidual: fit.maxResidual,
+              fit.slope,
+              fit.intercept,
               exactDirect,
-              reproCommand: buildReproCommand(
-                fam.key,
-                seed,
-                n,
-                offset,
-                fit.slope,
-                fit.intercept,
-                exactDirect,
-              ),
-              sampleGenerated,
-              sampleObserved: obs.slice(0, sampleN),
-            });
-            matchedCols.add(colKey);
-            break;
-          }
+            ),
+            sampleGenerated,
+            sampleObserved: col.values.slice(0, sampleN),
+          });
+          matchedCols.add(p.key);
+          break;
         }
       }
     }
