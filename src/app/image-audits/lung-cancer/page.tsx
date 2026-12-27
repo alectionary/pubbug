@@ -41,7 +41,7 @@ export default function LungCancer() {
         <figcaption><a href={liu}>Liu et al. · Figure 4B ↗</a><br/>Invasion · pCDNA-NC (control)</figcaption>
       </figure>
       <figure>
-        <a href={sun}><img src={media+"sun-labels.png"} width="488" height="422" alt="Sun Figure 4D. Migration match at top left. Invasion match within the lower right BANCR image."/><span className={s.boxS}/></a>
+        <a href={sun}><img src={media+"sun-labels.png"} width="488" height="422" alt="Sun Figure 4D. Migration match at top left. Invasion match within the lower right BANCR panel."/><span className={s.boxS}/></a>
         <figcaption><a href={sun}>Sun et al. · Figure 4D ↗</a><br/>Invasion · pCDNA-BANCR</figcaption>
       </figure>
     </div>
@@ -55,6 +55,7 @@ export default function LungCancer() {
       <video controls playsInline preload="none" poster={media+"poster.jpg"} aria-label="Silent comparison of the migration images" aria-describedby="movie-description" width="1080" height="1350">
         <source src={media+"compare.mp4"} type="video/mp4"/>
         <source src={media+"compare.webm"} type="video/webm"/>
+        <track kind="captions" src={media+"compare.vtt"} srcLang="en" label="English"/>
       </video>
       <div>
         <h2>Watch the migration images switch</h2>
