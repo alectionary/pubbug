@@ -1,3 +1,4 @@
+import { statSync } from "node:fs";
 import { citationPairs, paperTitles, resolveCitationDoi } from "./open-citations";
 import { findTrace } from "./domain/result-trace";
 import { pubmedSnapshot } from "./pubmed-snapshot";
@@ -14,44 +15,93 @@ type StoredInput={id:string;study:string;detail:string;doi:string;locator:string
 export type Input=StoredInput & {means?:Means;blocks?:ReturnType<typeof sourceMeans>};
 const folder="/srv/pubbug-map";
 const file="/opt/pubbug/map/inputs.db";
+const STAT_TTL_MS=2_000;
+const MAX_DB_HANDLES=16;
+const MEANS_BATCH_SIZE=400;
 
-function read<T>(path:string,fn:(db:DatabaseSync)=>T){
+type Prepared=ReturnType<DatabaseSync["prepare"]>;
+type CachedDb={sig:string;checkedAt:number;db:DatabaseSync;stmts:Map<string,Prepared>};
+const dbPool=new Map<string,CachedDb>();
+
+function closeCachedDb(path:string){
+  const existing=dbPool.get(path);
+  if(!existing) return;
+  dbPool.delete(path);
+  try{existing.db.close();}catch{}
+}
+
+function getCachedDb(path:string):CachedDb|null{
   if(process.env.PUBBUG_LIVE==="0" && (path===file || path.startsWith(folder+"/"))) return null;
-  let db:DatabaseSync|undefined;
-  try {
-    db=new DatabaseSync(path,{readOnly:true});
-    db.exec("PRAGMA busy_timeout=350");
-    return fn(db);
-  } catch {return null;}
-  finally {db?.close();}
+  const now=Date.now();
+  const existing=dbPool.get(path);
+  if(existing && now-existing.checkedAt<STAT_TTL_MS) return existing;
+  try{
+    const st=statSync(path);
+    const sig=`${st.ino}:${st.mtimeMs}:${st.size}`;
+    if(existing && existing.sig===sig){
+      existing.checkedAt=now;
+      return existing;
+    }
+    if(existing) closeCachedDb(path);
+    if(dbPool.size>=MAX_DB_HANDLES){
+      const oldest=dbPool.keys().next().value;
+      if(oldest!==undefined) closeCachedDb(oldest);
+    }
+    const db=new DatabaseSync(path,{readOnly:true});
+    db.exec("PRAGMA busy_timeout=350; PRAGMA query_only=ON;");
+    const entry:CachedDb={sig,checkedAt:now,db,stmts:new Map()};
+    dbPool.set(path,entry);
+    return entry;
+  }catch{
+    if(existing) closeCachedDb(path);
+    return null;
+  }
+}
+
+function prepareCached(entry:CachedDb,sql:string):Prepared{
+  const existing=entry.stmts.get(sql);
+  if(existing) return existing;
+  const stmt=entry.db.prepare(sql);
+  if(entry.stmts.size<64) entry.stmts.set(sql,stmt);
+  return stmt;
+}
+
+function read<T>(path:string,fn:(entry:CachedDb)=>T){
+  const entry=getCachedDb(path);
+  if(!entry) return null;
+  try{return fn(entry);}
+  catch{
+    closeCachedDb(path);
+    return null;
+  }
 }
 
 export function identity(id:string,dir=folder){
-  return read(dir+"/catalog/catalog.db",db=>{
-    const catalog=db.prepare("SELECT * FROM catalog").get() as Catalog;
+  return read(dir+"/catalog/catalog.db",entry=>{
+    const catalog=prepareCached(entry,"SELECT * FROM catalog").get() as Catalog;
     const doi=doiKey(id);
     const match=/^(PMC|PMID:)?([1-9]\d{0,9})$/i.exec(id);
     const key=doi?"doi":match?.[1]?.toUpperCase()==="PMC"?"pmc":"pmid";
-    const papers=doi || match?db.prepare("SELECT * FROM papers WHERE "+key+"=? LIMIT 6").all(doi || Number(match?.[2])) as Paper[]:[];
+    const papers=doi || match?prepareCached(entry,"SELECT * FROM papers WHERE "+key+"=? LIMIT 6").all(doi || Number(match?.[2])) as Paper[]:[];
     const paper=papers.length===1?papers[0]:null;
     return {catalog,paper,papers};
   });
 }
 
 export function network(pmc:number,pmid:number,offset=0,dir=folder){
-  return read(dir+"/map.db",db=>{
-    const stats=Object.fromEntries(db.prepare("SELECT * FROM progress").all().map(row=>[String(row.name),Number(row.n)])) as Record<string,number>;
+  return read(dir+"/map.db",entry=>{
+    const stats=Object.fromEntries(prepareCached(entry,"SELECT * FROM progress").all().map(row=>[String(row.name),Number(row.n)])) as Record<string,number>;
     const query="SELECT pmc,version,digest,ordinal,pmid FROM edges e JOIN documents d ON d.id=e.doc WHERE ";
-    const incoming=pmid?db.prepare(query+"e.pmid=? ORDER BY e.doc,e.ordinal LIMIT 26 OFFSET ?").all(pmid,offset) as Edge[]:[];
-    const outgoing=pmc?db.prepare(query+"d.pmc=? ORDER BY d.version DESC,e.ordinal LIMIT 26 OFFSET ?").all(pmc,offset) as Edge[]:[];
+    const incoming=pmid?prepareCached(entry,query+"e.pmid=? ORDER BY e.doc,e.ordinal LIMIT 26 OFFSET ?").all(pmid,offset) as Edge[]:[];
+    const outgoing=pmc?prepareCached(entry,query+"d.pmc=? ORDER BY d.version DESC,e.ordinal LIMIT 26 OFFSET ?").all(pmc,offset) as Edge[]:[];
     return {stats,incoming,outgoing};
   });
 }
 
 export function linkedInputs(doi:string,path=file){
   if(!doi) return null;
-  return read(path,db=>{
-    const row=db.prepare("SELECT sum(doi=?) AS supplied,sum(collection=?) AS collected FROM inputs WHERE doi=? OR collection=?").get(doi,doi,doi,doi);
+  return read(path,entry=>{
+    const row=prepareCached(entry,"SELECT sum(doi=?) AS supplied,sum(collection=?) AS collected FROM inputs WHERE doi=? OR collection=?").get(doi,doi,doi,doi);
     return {supplied:Number(row?.supplied),collected:Number(row?.collected)};
   });
 }
@@ -72,20 +122,42 @@ export function dependencies(args:Record<string,string>,path=file,dir=folder){
   const citations=citationPairs(resolved || trace?.paper.pmid || 0,(page-1)*25,dir);
   const graph=network(pmc,pmid || pubmed?.pmid || 0,(page-1)*25,dir);
   const search=(args.q || "").trim().slice(0,120).toLowerCase();
-  const data=read(path,db=>{
-    const coverage=db.prepare("SELECT * FROM coverage").get() as Coverage;
-    const index=db.prepare("SELECT * FROM groups ORDER BY title,groupName").all() as Group[];
+  const data=read(path,entry=>{
+    const coverage=prepareCached(entry,"SELECT * FROM coverage").get() as Coverage;
+    const index=prepareCached(entry,"SELECT * FROM groups ORDER BY title,groupName").all() as Group[];
     const requested=args.row || (id || search || args.series?"":"writing-46");
-    const chosen=requested?db.prepare("SELECT series FROM inputs WHERE id=?").get(requested):null;
-    const rows=doi?db.prepare("SELECT id,series,doi,collection,study,locator,detail,b,se,z FROM inputs WHERE doi=? OR collection=? ORDER BY rowid LIMIT 26 OFFSET ?").all(doi,doi,(page-1)*25) as (StoredInput & {series:string;collection:string})[]:[];
+    const chosen=requested?prepareCached(entry,"SELECT series FROM inputs WHERE id=?").get(requested):null;
+    const rows=doi?prepareCached(entry,"SELECT id,series,doi,collection,study,locator,detail,b,se,z FROM inputs WHERE doi=? OR collection=? ORDER BY rowid LIMIT 26 OFFSET ?").all(doi,doi,(page-1)*25) as (StoredInput & {series:string;collection:string})[]:[];
     const matches=search?index.filter(g=>[g.title,g.groupName,g.collection,g.source].join(" ").toLowerCase().includes(search)):index;
     const series=chosen?.series || args.series;
     const selected=index.find(g=>g.series===series);
-    const inputs:Input[]=selected?db.prepare("SELECT id,study,detail,doi,locator,b,se,z FROM inputs WHERE series=? ORDER BY rowid").all(selected.series) as StoredInput[]:[];
-    if(selected?.source==="language"){
-      const get=db.prepare("SELECT n,first,second,sd,pairedSD,correlation,imputed FROM means WHERE locator=?");
+    const rawInputs=selected?prepareCached(entry,"SELECT id,study,detail,doi,locator,b,se,z FROM inputs WHERE series=? ORDER BY rowid").all(selected.series) as StoredInput[]:[];
+    const inputs:Input[]=[];
+    for(const row of rawInputs){
+      inputs.push(Object.assign({},row));
+    }
+    if(selected?.source==="language" && inputs.length){
+      const locators=[...new Set(inputs.map(row=>row.locator).filter(Boolean))];
+      const meansByLocator=new Map<string,Means>();
+      for(let i=0;i<locators.length;i+=MEANS_BATCH_SIZE){
+        const chunk=locators.slice(i,i+MEANS_BATCH_SIZE);
+        const placeholders=chunk.map(()=>"?").join(",");
+        const stmt=prepareCached(entry,`SELECT locator,n,first,second,sd,pairedSD,correlation,imputed FROM means WHERE locator IN (${placeholders})`);
+        const found=stmt.all(...chunk) as Array<Means & {locator:string}>;
+        for(const m of found){
+          meansByLocator.set(m.locator,{
+            n:m.n,
+            first:m.first,
+            second:m.second,
+            sd:m.sd,
+            pairedSD:m.pairedSD,
+            correlation:m.correlation,
+            imputed:m.imputed,
+          });
+        }
+      }
       for(const row of inputs){
-        const means=get.get(row.locator) as Means|undefined;
+        const means=meansByLocator.get(row.locator);
         if(!means) continue;
         const calc=fromMeans(means);
         if(!calc || Math.abs(calc.b-row.b)>1e-10 || (calc.se!==null && Math.abs(calc.se-row.se)>1e-10)) continue;
@@ -93,7 +165,7 @@ export function dependencies(args:Record<string,string>,path=file,dir=folder){
         row.blocks=sourceMeans(row.doi,row.locator,means);
       }
     }
-    return {coverage,rows,requested,selected,inputs:structuredClone(inputs),found:matches.length,groups:matches.slice((page-1)*25,page*25)};
+    return {coverage,rows,requested,selected,inputs,found:matches.length,groups:matches.slice((page-1)*25,page*25)};
   });
   return {schema:"pubbug.dependencies.v1",id,doi,search,page,local,graph,pubmed,citations,trace,data,
     evidence:"Publication matches are reconstructed leads. The numerical dependencies apply to the supplied dataset version and specified calculation only.",

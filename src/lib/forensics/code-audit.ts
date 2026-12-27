@@ -98,55 +98,68 @@ export interface CodeAuditReport {
   findings: CodeAuditFinding[];
 }
 
-export function extractNotebookCode(raw: string): string {
+export interface ParsedNotebook {
+  code: string;
+  executionCounts: number[];
+}
+
+export function parseNotebook(raw: string): ParsedNotebook | null {
   try {
     const nb = JSON.parse(raw) as {
-      cells?: Array<{ cell_type?: string; source?: string[] | string }>;
+      cells?: Array<{
+        cell_type?: string;
+        source?: string[] | string;
+        execution_count?: number | null;
+      }>;
     };
-    if (!Array.isArray(nb.cells)) return raw;
-    return nb.cells
-      .filter((c) => c.cell_type === "code")
-      .map((c) => (Array.isArray(c.source) ? c.source.join("") : c.source || ""))
-      .join("\n\n");
+    if (!Array.isArray(nb.cells)) return null;
+    const codeParts: string[] = [];
+    const executionCounts: number[] = [];
+    for (const cell of nb.cells) {
+      if (cell.cell_type !== "code") continue;
+      codeParts.push(
+        Array.isArray(cell.source) ? cell.source.join("") : cell.source || "",
+      );
+      if (typeof cell.execution_count === "number") {
+        executionCounts.push(cell.execution_count);
+      }
+    }
+    return {
+      code: codeParts.join("\n\n"),
+      executionCounts,
+    };
   } catch {
-    return raw;
+    return null;
   }
 }
 
-function checkNotebookExecutionOrder(fileName: string, raw: string): CodeAuditFinding | null {
-  try {
-    const nb = JSON.parse(raw) as {
-      cells?: Array<{ cell_type?: string; execution_count?: number | null }>;
-    };
-    if (!Array.isArray(nb.cells)) return null;
-    const counts: number[] = [];
-    for (const cell of nb.cells) {
-      if (cell.cell_type === "code" && typeof cell.execution_count === "number") {
-        counts.push(cell.execution_count);
-      }
+export function extractNotebookCode(raw: string): string {
+  return parseNotebook(raw)?.code ?? raw;
+}
+
+function checkNotebookExecutionOrder(
+  fileName: string,
+  counts: number[],
+): CodeAuditFinding | null {
+  if (counts.length < 3) return null;
+  for (let i = 1; i < counts.length; i++) {
+    const prev = counts[i - 1] ?? 0;
+    const curr = counts[i] ?? 0;
+    if (curr < prev) {
+      return {
+        id: `nb-order-${fileName}`,
+        file: fileName,
+        line: 1,
+        rule: "notebook_out_of_order_execution",
+        severity: "MEDIUM",
+        title: "Notebook cells executed out of order",
+        snippet: `execution_count sequence: [${counts.slice(0, 12).join(", ")}${counts.length > 12 ? ", ..." : ""}] (cell ${i + 1}: ${curr} < ${prev})`,
+        explanation:
+          "Code cells were executed non-monotonically (eyadstein/leaklens rule). Out-of-order execution can leave stale in-memory state, hidden leakage, or irreproducible figures.",
+      };
     }
-    if (counts.length < 3) return null;
-    for (let i = 1; i < counts.length; i++) {
-      const prev = counts[i - 1] ?? 0;
-      const curr = counts[i] ?? 0;
-      if (curr < prev) {
-        return {
-          id: `nb-order-${fileName}`,
-          file: fileName,
-          line: 1,
-          rule: "notebook_out_of_order_execution",
-          severity: "MEDIUM",
-          title: "Notebook cells executed out of order",
-          snippet: `execution_count sequence: [${counts.slice(0, 12).join(", ")}${counts.length > 12 ? ", ..." : ""}] (cell ${i + 1}: ${curr} < ${prev})`,
-          explanation:
-            "Code cells were executed non-monotonically (eyadstein/leaklens rule). Out-of-order execution can leave stale in-memory state, hidden leakage, or irreproducible figures.",
-        };
-      }
-    }
-    return null;
-  } catch {
-    return null;
   }
+  return null;
 }
 
 function indentOf(s: string): number {
@@ -154,7 +167,7 @@ function indentOf(s: string): number {
 }
 
 export function auditMlCodeFiles(
-  files: Array<{ name: string; content: string }>,
+  files: Array<{ name: string; content: string; parsedNotebook?: ParsedNotebook | null }>,
   source: string,
 ): CodeAuditReport {
   const findings: CodeAuditFinding[] = [];
@@ -206,13 +219,21 @@ export function auditMlCodeFiles(
       findings.push(...auditJuliaCodeFile(file));
       continue;
     }
-    if (file.name.endsWith(".ipynb")) {
-      const nbOrder = checkNotebookExecutionOrder(file.name, file.content);
-      if (nbOrder) findings.push(nbOrder);
+    let text = file.content;
+    if (lowerName.endsWith(".ipynb")) {
+      const parsed =
+        file.parsedNotebook !== undefined
+          ? file.parsedNotebook
+          : parseNotebook(file.content);
+      if (parsed) {
+        const nbOrder = checkNotebookExecutionOrder(
+          file.name,
+          parsed.executionCounts,
+        );
+        if (nbOrder) findings.push(nbOrder);
+        text = parsed.code;
+      }
     }
-    const text = file.name.endsWith(".ipynb")
-      ? extractNotebookCode(file.content)
-      : file.content;
     findings.push(...auditSemCodeFile({ name: file.name, content: text }));
     if (isRGeneralFile(file.name, text)) {
       findings.push(...auditRGeneralCodeFile({ name: file.name, content: text }));
@@ -285,7 +306,6 @@ export function auditMlCodeFiles(
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith("#")) continue;
 
-      // Track estimators & data lineage (rules adapted from eyadstein/leaklens @ 15dac7e, MIT).
       const overInit = trimmed.match(
         /^(\w+)\s*=\s*(?:SMOTE|ADASYN|BorderlineSMOTE|SVMSMOTE|RandomOverSampler|SMOTETomek|SMOTEENN)\s*\(/,
       );
@@ -527,7 +547,6 @@ export function auditMlCodeFiles(
         }
       }
 
-      // Eval/test-partition leakage checks (fire regardless of split order).
       const fitOnTest =
         [...scalers, ...selectors, ...targetEncoders].some((v) =>
           new RegExp(`\\b${v}\\.fit(?:_transform)?\\s*\\(\\s*(?:X_test|X_val|test_df)\\b`).test(

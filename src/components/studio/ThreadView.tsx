@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { buildAuditLink } from "@/lib/audit-links";
-import { paperIdentifier } from "@/lib/domain/paper-directory";
+import { paperIdentifier } from "@/lib/domain/paper-id-search";
 import { SourceGrid } from "./SourceGrid";
 import type { SourceTable } from "@/lib/studio-tables";
 import { CalculationComparison } from "./CalculationChecks";

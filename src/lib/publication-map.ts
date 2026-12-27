@@ -10,6 +10,29 @@ import { WORK_GRAPH, workContextForDoi } from "./domain/work-graph";
 import { crossref, doiKey, resolveWork, citingPage, fallbackPage, reconcile } from "./domain/map-sources";
 import { compareRows, readIndex, type Citing } from "./map-index";
 
+const researcherDois = new Map<string, string[]>();
+const awardDois = new Map<string, string[]>();
+for (const workNode of Object.values(WORK_GRAPH.works)) {
+  for (const authorship of workNode.authorships) {
+    const list = researcherDois.get(authorship.researcherId);
+    if (list) {
+      if (list[list.length - 1] !== workNode.doi) list.push(workNode.doi);
+    } else {
+      researcherDois.set(authorship.researcherId, [workNode.doi]);
+    }
+  }
+  for (const award of workNode.awards) {
+    if (!award.awardId) continue;
+    const key = `${award.funderId}\0${award.awardId}`;
+    const list = awardDois.get(key);
+    if (list) {
+      if (list[list.length - 1] !== workNode.doi) list.push(workNode.doi);
+    } else {
+      awardDois.set(key, [workNode.doi]);
+    }
+  }
+}
+
 export const sampleDoi="10.1371/journal.pone.0201264";
 const readings=[
   {id:"PMC13389111.1",anchor:"table1-03000605261469442",title:"Aslani et al. · Table 1, reference 35",detail:"The random forest row lists precision 0.41, sensitivity 0.87 and AUC 0.78. It leaves out F1.",part:"table-2-r5"},
@@ -64,12 +87,36 @@ export async function publicationMap(args:Record<string,unknown>) {
     summary:c.summary,assumption:c.assumption,scan:scans[i],
     readings:doi===sampleDoi && c.claimRevisionHash==="1fd156d786d1da4d6448b29e065f284d710ccab021b6abd9fb3673219f40aa54"?readings:[]
   }));
-  const connections=graph?Object.values(WORK_GRAPH.works).flatMap(other=>{
-    if(other.doi===doi) return [];
-    const authors=graph.authorships.filter(a=>other.authorships.some(o=>o.researcherId===a.researcher.id)).map(a=>a.researcher.name);
-    const grants=graph.work.awards.filter(a=>a.awardId && other.awards.some(o=>o.funderId===a.funderId && o.awardId===a.awardId)).map(a=>a.awardId);
-    return authors.length || grants.length?[{doi:other.doi,authors,grants}]:[];
-  }):[];
+  const connections: Array<{ doi: string; authors: string[]; grants: string[] }> = [];
+  if (graph) {
+    const byOther = new Map<string, { doi: string; authors: string[]; grants: string[] }>();
+    const getBucket = (otherDoi: string) => {
+      let bucket = byOther.get(otherDoi);
+      if (!bucket) {
+        bucket = { doi: otherDoi, authors: [], grants: [] };
+        byOther.set(otherDoi, bucket);
+      }
+      return bucket;
+    };
+    for (const a of graph.authorships) {
+      const dois = researcherDois.get(a.researcher.id);
+      if (!dois) continue;
+      for (const otherDoi of dois) {
+        if (otherDoi === doi) continue;
+        getBucket(otherDoi).authors.push(a.researcher.name);
+      }
+    }
+    for (const aw of graph.work.awards) {
+      if (!aw.awardId) continue;
+      const dois = awardDois.get(`${aw.funderId}\0${aw.awardId}`);
+      if (!dois) continue;
+      for (const otherDoi of dois) {
+        if (otherDoi === doi) continue;
+        getBucket(otherDoi).grants.push(aw.awardId);
+      }
+    }
+    for (const bucket of byOther.values()) connections.push(bucket);
+  }
   const metadata=registry?{...registry}:null;
   if(metadata) delete metadata.reference;
   return {schema:"pubbug.map.v1",doi,catalog,baseline,dependencies,citations,trace,title:registry?.title?.[0] || work?.title || copy?.title || cases[0]?.paperTitle || baseline?.paper?.title || doi,

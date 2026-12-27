@@ -1,7 +1,7 @@
 "use client";
 import { figureDoi, workbookText } from "@/lib/studio-workbook";
 import { paperLink } from "@/lib/community";
-import { paperIdentifier } from "@/lib/domain/paper-directory";
+import { paperIdentifier } from "@/lib/domain/paper-id-search";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Download,

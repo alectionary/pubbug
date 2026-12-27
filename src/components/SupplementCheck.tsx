@@ -1,30 +1,13 @@
 "use client";
 import { useState } from "react";
 import { Upload, Play, MessageSquare } from "lucide-react";
-import fig1g from "../../data/figure1g.json";
 import checksData from "../../data/checks.json";
 import { paperLink } from "@/lib/community";
-import { paperIdentifier } from "@/lib/domain/paper-directory";
+import { paperIdentifier } from "@/lib/domain/paper-id-search";
 import { Copy } from "@/components/CopyButton";
-import {
-  analyzeColumns,
-  generatePrngSequence,
-  parseDelimitedText,
-  parseXlsxBuffer,
-  type SupplementReport,
-} from "@/lib/forensics/supplement";
+import type { SupplementReport } from "@/lib/forensics/supplement";
 
 import { PrivacyBadge } from "./SurfaceChrome";
-
-const PRNG_DEMO_CSV = (() => {
-  const vals = generatePrngSequence("numpy_randn", 42, 15).map((x) =>
-    (55.2 + 4.8 * x).toFixed(3),
-  );
-  return [
-    "Subject,Measured_VO2_max",
-    ...vals.map((v, i) => `Athlete_${i + 1},${v}`),
-  ].join("\n");
-})();
 
 function parseSeeds(raw: string): number[] {
   return raw
@@ -112,6 +95,7 @@ export function SupplementCheck({
       if (!/\.(xlsx|csv|tsv|txt)$/.test(lower)) {
         throw new Error("Choose a spreadsheet or text file. For SPSS files, use the local comparison instructions under “Compare two SPSS files”.")
       }
+      const { analyzeColumns, parseDelimitedText, parseXlsxBuffer } = await import("@/lib/forensics/supplement");
       if (lower.endsWith(".xlsx")) {
         const buffer = await file.arrayBuffer();
         const parsed = await parseXlsxBuffer(buffer);
@@ -147,59 +131,104 @@ export function SupplementCheck({
     }
   }
 
-  function runText(raw = text, label = "Pasted table") {
+  async function runText(raw = text, label = "Pasted table") {
+    setBusy(true);
     setError("");
-    const cols = parseDelimitedText(raw, label);
-    if (!cols.length) {
-      setError("Paste at least one numeric column with 5 or more rows.");
-      setReport(null);
-      return;
-    }
-    setReport(
-      analyzeColumns(cols, {
-        fileName: label,
-        sheetCount: 1,
-        extraSeeds: parseSeeds(seedInput),
-      }),
-    );
-  }
-
-  function runPrngDemo() {
-    setText(PRNG_DEMO_CSV);
-    runText(PRNG_DEMO_CSV, "Synthetic demo (np.random.seed(42))");
-  }
-
-  function runFigure1gDemo() {
-    setError("");
-    const rows = fig1g as number[][];
-    const preview = [
-      "BindingEnergy_LaCu,La-Cu_HS,BindingEnergy_Cu,Cu_HS",
-      ...rows.slice(0, 20).map((r) => r.join(",")),
-    ].join("\n");
-    setText(preview + "\n... (" + rows.length + " rows total)");
-    setReport(
-      analyzeColumns(
-        [
-          {
-            sheet: "Figure 1G",
-            name: "La-Cu HS (col D)",
-            values: rows.map((r) => r[1] ?? 0),
-            rowIndices: rows.map((_, i) => i + 2),
-          },
-          {
-            sheet: "Figure 1G",
-            name: "Cu HS (col F)",
-            values: rows.map((r) => r[3] ?? 0),
-            rowIndices: rows.map((_, i) => i + 2),
-          },
-        ],
-        {
-          fileName: "Feng et al., Nature Communications (2024) · Figure 1G",
+    try {
+      const { analyzeColumns, parseDelimitedText } = await import("@/lib/forensics/supplement");
+      const cols = parseDelimitedText(raw, label);
+      if (!cols.length) {
+        setError("Paste at least one numeric column with 5 or more rows.");
+        setReport(null);
+        return;
+      }
+      setReport(
+        analyzeColumns(cols, {
+          fileName: label,
           sheetCount: 1,
           extraSeeds: parseSeeds(seedInput),
-        },
-      ),
-    );
+        }),
+      );
+    } catch (e) {
+      setError((e as Error).message || "Could not scan input.");
+      setReport(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runPrngDemo() {
+    setBusy(true);
+    setError("");
+    try {
+      const { analyzeColumns, generatePrngSequence, parseDelimitedText } = await import("@/lib/forensics/supplement");
+      const vals = generatePrngSequence("numpy_randn", 42, 15).map((x) =>
+        (55.2 + 4.8 * x).toFixed(3),
+      );
+      const csv = [
+        "Subject,Measured_VO2_max",
+        ...vals.map((v, i) => `Athlete_${i + 1},${v}`),
+      ].join("\n");
+      setText(csv);
+      const cols = parseDelimitedText(csv, "Synthetic demo (np.random.seed(42))");
+      setReport(
+        analyzeColumns(cols, {
+          fileName: "Synthetic demo (np.random.seed(42))",
+          sheetCount: 1,
+          extraSeeds: parseSeeds(seedInput),
+        }),
+      );
+    } catch (e) {
+      setError((e as Error).message || "Could not run demo.");
+      setReport(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runFigure1gDemo() {
+    setBusy(true);
+    setError("");
+    try {
+      const [{ analyzeColumns }, fig1gModule] = await Promise.all([
+        import("@/lib/forensics/supplement"),
+        import("../../data/figure1g.json"),
+      ]);
+      const rows = fig1gModule.default as number[][];
+      const preview = [
+        "BindingEnergy_LaCu,La-Cu_HS,BindingEnergy_Cu,Cu_HS",
+        ...rows.slice(0, 20).map((r) => r.join(",")),
+      ].join("\n");
+      setText(preview + "\n... (" + rows.length + " rows total)");
+      setReport(
+        analyzeColumns(
+          [
+            {
+              sheet: "Figure 1G",
+              name: "La-Cu HS (col D)",
+              values: rows.map((r) => r[1] ?? 0),
+              rowIndices: rows.map((_, i) => i + 2),
+            },
+            {
+              sheet: "Figure 1G",
+              name: "Cu HS (col F)",
+              values: rows.map((r) => r[3] ?? 0),
+              rowIndices: rows.map((_, i) => i + 2),
+            },
+          ],
+          {
+            fileName: "Feng et al., Nature Communications (2024) · Figure 1G",
+            sheetCount: 1,
+            extraSeeds: parseSeeds(seedInput),
+          },
+        ),
+      );
+    } catch (e) {
+      setError((e as Error).message || "Could not run Figure 1G demo.");
+      setReport(null);
+    } finally {
+      setBusy(false);
+    }
   }
 
   const totalFlags = report
@@ -272,10 +301,10 @@ uv run --with pyreadstat compare-sav.py first.sav second.sav height=height HU_pr
               }}
             />
           </label>
-          <button type="button" className="run" onClick={runPrngDemo}>
+          <button type="button" className="run" disabled={busy} onClick={() => void runPrngDemo()}>
             <Play size={14} /> Try NumPy seed(42) demo
           </button>
-          <button type="button" className="run" onClick={runFigure1gDemo}>
+          <button type="button" className="run" disabled={busy} onClick={() => void runFigure1gDemo()}>
             <Play size={14} /> Try Figure 1G offset demo
           </button>
         </div>
@@ -304,7 +333,7 @@ uv run --with pyreadstat compare-sav.py first.sav second.sav height=height HU_pr
           <button
             type="button"
             disabled={busy || !text.trim()}
-            onClick={() => runText()}
+            onClick={() => void runText()}
           >
             Run local checks
           </button>

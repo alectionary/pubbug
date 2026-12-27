@@ -108,6 +108,25 @@ function classifyCitationRisk(record: PaperRecord): CitationRiskCategory {
   return "no_pubbug_record";
 }
 
+async function withDeadline<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  fallback: T,
+): Promise<T> {
+  if (timeoutMs <= 0) return fallback;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((resolve) => {
+        timer = setTimeout(() => resolve(fallback), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 export async function runCitationIntegrityGate(options: {
   identifiers?: string[] | undefined;
   text?: string | undefined;
@@ -144,7 +163,52 @@ export async function runCitationIntegrityGate(options: {
   const sharedIndex = buildSharedSourceIndex(options.cases);
   const allowLive = Boolean(options.live && process.env.PUBBUG_LIVE !== "0");
   const liveLimit = 12;
-  let liveFetched = 0;
+  const liveConcurrency = 4;
+  const liveDeadline = Date.now() + 10_000;
+
+  const records: Array<PaperRecord | null> = deduped.map((entry) =>
+    buildPaperRecord({
+      queryId: entry.input,
+      cases: options.cases,
+      comm: options.comm,
+      sharedIndex,
+    }),
+  );
+
+  if (allowLive && deduped.length > 0) {
+    const liveCount = Math.min(deduped.length, liveLimit);
+    let nextIdx = 0;
+    const workerCount = Math.min(liveConcurrency, liveCount);
+    const workers = Array.from({ length: workerCount }, async () => {
+      while (nextIdx < liveCount) {
+        const remaining = liveDeadline - Date.now();
+        if (remaining <= 0) break;
+        const idx = nextIdx;
+        nextIdx += 1;
+        const entry = deduped[idx];
+        if (!entry) continue;
+        const existing = records[idx];
+        const targetId = existing?.work.doi || entry.normalized;
+        const liveDossier = await withDeadline(
+          fetchPaperDossier(targetId, { includePubPeer: false }).catch(
+            () => null,
+          ),
+          remaining,
+          null,
+        );
+        if (liveDossier) {
+          records[idx] = buildPaperRecord({
+            queryId: targetId,
+            cases: options.cases,
+            comm: options.comm,
+            sharedIndex,
+            liveDossier,
+          });
+        }
+      }
+    });
+    await Promise.all(workers);
+  }
 
   const screened: ScreenedCitation[] = [];
   const sourceClusterMap = new Map<
@@ -152,28 +216,10 @@ export async function runCitationIntegrityGate(options: {
     { registry: string; identifier: string; url: string; papers: Map<string, string> }
   >();
 
-  for (const entry of deduped) {
-    let rec = buildPaperRecord({
-      queryId: entry.input,
-      cases: options.cases,
-      comm: options.comm,
-      sharedIndex,
-    });
-    if (allowLive && liveFetched < liveLimit) {
-      liveFetched += 1;
-      const liveDossier = await fetchPaperDossier(
-        rec?.work.doi || entry.normalized,
-      ).catch(() => null);
-      if (liveDossier) {
-        rec = buildPaperRecord({
-          queryId: rec?.work.doi || entry.normalized,
-          cases: options.cases,
-          comm: options.comm,
-          sharedIndex,
-          liveDossier,
-        });
-      }
-    }
+  for (let i = 0; i < deduped.length; i++) {
+    const entry = deduped[i];
+    if (!entry) continue;
+    const rec = records[i] ?? null;
 
     if (!rec) {
       screened.push({
@@ -197,7 +243,7 @@ export async function runCitationIntegrityGate(options: {
     }
 
     const risk = classifyCitationRisk(rec);
-    const sharedIds = rec.identifiers_mentioned.list.map((i) => `${i.registry}:${i.id}`);
+    const sharedIds = rec.identifiers_mentioned.list.map((item) => `${item.registry}:${item.id}`);
     for (const ident of rec.identifiers_mentioned.list) {
       const clusterKey = `${ident.registry}:${ident.id}`.toLowerCase();
       let bucket = sourceClusterMap.get(clusterKey);

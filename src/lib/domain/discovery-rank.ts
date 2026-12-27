@@ -1,5 +1,6 @@
 import { normalizeWords, searchTerms, alternatives } from "./paper-search";
-import { searchIdentifier, type PaperRow } from "./paper-directory";
+import { searchIdentifier } from "./paper-id-search";
+import type { PaperRow } from "./paper-directory";
 
 export function citationIntent(query:string) {
   if (/\b(?:replications?|replicat(?:e|ed|ing)|reproductions?)\b/i.test(query)) return "Replication";

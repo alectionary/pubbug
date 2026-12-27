@@ -13,7 +13,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { compareFlags } from "@/lib/domain/revision-check";
-import { inspect, limit, readPages } from "@/app/notebook/check";
+import { limit, readPages } from "@/app/notebook/read-pages";
+import type { inspect } from "@/app/notebook/check";
 import {
   BYOK_PROVIDERS,
   getByokMeta,
@@ -57,6 +58,11 @@ const LIMITS_NOTE =
 const NOTEBOOK_BASELINE_KEY = "pubbug.notebook.baseline.v1";
 
 type DeterministicResult = ReturnType<typeof inspect>;
+
+async function runLocalInspect(pages: string[], pdf: boolean): Promise<DeterministicResult> {
+  const { inspect } = await import("@/app/notebook/check");
+  return inspect(pages, pdf);
+}
 
 type SavedBaseline = {
   label: string;
@@ -173,8 +179,19 @@ export function ManuscriptChecker() {
 
   useEffect(() => {
     if (!baseline || result || busy || pdfPages || !text.trim() || text.length > limit) return;
-    const timer = setTimeout(() => setResult(inspect([text], false)), 700);
-    return () => clearTimeout(timer);
+    let active = true;
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const review = await runLocalInspect([text], false);
+          if (active) setResult(review);
+        } catch {}
+      })();
+    }, 700);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [baseline, result, busy, pdfPages, text]);
 
   function resetAgent() {
@@ -267,7 +284,7 @@ export function ManuscriptChecker() {
     setAiError("");
     try {
       const pages = await readPages(file, setBusy);
-      const review = inspect(pages, true);
+      const review = await runLocalInspect(pages, true);
       setNotes(NOTE_FIELDS.map(() => ""));
       setText("");
       setPdfPages(pages);
@@ -356,19 +373,37 @@ export function ManuscriptChecker() {
     setApiStatus(null);
   }
 
-  function ensureDeterministicScan(): DeterministicResult | undefined {
+  async function ensureDeterministicScan(): Promise<DeterministicResult | undefined> {
     if (result) return result;
     if (pdfPages) {
-      const scan = inspect(pdfPages, true);
+      const scan = await runLocalInspect(pdfPages, true);
       setResult(scan);
       return scan;
     }
     if (text.trim()) {
-      const scan = inspect([text], false);
+      const scan = await runLocalInspect([text], false);
       setResult(scan);
       return scan;
     }
     return undefined;
+  }
+
+  async function runCheckLocally(override?: string) {
+    setBusy("Checking locally…");
+    setError("");
+    try {
+      const review = override !== undefined
+        ? await runLocalInspect([override], false)
+        : pdfPages
+          ? await runLocalInspect(pdfPages, true)
+          : await runLocalInspect([text], false);
+      if (override !== undefined) setText(override);
+      setResult(review);
+    } catch {
+      setError("Could not load local checks. Reload the page and try again.");
+    } finally {
+      setBusy("");
+    }
   }
 
   async function runByokAudit() {
@@ -394,7 +429,7 @@ export function ManuscriptChecker() {
     }
     if (!confirmed) return;
     setConfirmed(false);
-    const preScan = ensureDeterministicScan();
+    const preScan = await ensureDeterministicScan();
     const promptText = buildPrivateManuscriptPrompt({
       manuscriptText: manuscriptSourceText,
       focus,
@@ -509,6 +544,25 @@ export function ManuscriptChecker() {
   }
 
   const tooLong = manuscriptSourceText.length > PRIVATE_MANUSCRIPT_AI_CHAR_LIMIT;
+  useEffect(() => {
+    if (lane !== "companion" || !hasManuscript || result || busy || aiRunning || tooLong) return;
+    if (!pdfPages && text.length > limit) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const scan = pdfPages
+            ? await runLocalInspect(pdfPages, true)
+            : await runLocalInspect([text], false);
+          if (active) setResult(scan);
+        } catch {}
+      })();
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [lane, hasManuscript, result, busy, aiRunning, tooLong, pdfPages, text]);
   const canClear = Boolean(
     text || pdfPages || result || aiAudit || customQuestion || reply || notes.some(Boolean) || apiKey,
   );
@@ -659,9 +713,7 @@ export function ManuscriptChecker() {
                 text.length <= limit
               ) {
                 e.preventDefault();
-                setResult(
-                  pdfPages ? inspect(pdfPages, true) : inspect([text], false),
-                );
+                void runCheckLocally();
               }
             }}
             onChange={(e) => {
@@ -723,11 +775,7 @@ export function ManuscriptChecker() {
               type="button"
               className={s.primaryBtn}
               disabled={Boolean(busy) || aiRunning || !hasManuscript || text.length > limit}
-              onClick={() =>
-                setResult(
-                  pdfPages ? inspect(pdfPages, true) : inspect([text], false),
-                )
-              }
+              onClick={() => void runCheckLocally()}
             >
               Check locally
             </button>
@@ -736,10 +784,7 @@ export function ManuscriptChecker() {
                 type="button"
                 className={s.secondaryBtn}
                 disabled={Boolean(busy) || aiRunning}
-                onClick={() => {
-                  setText(SAMPLE);
-                  setResult(inspect([SAMPLE], false));
-                }}
+                onClick={() => void runCheckLocally(SAMPLE)}
               >
                 Try an example
               </button>
@@ -1125,7 +1170,7 @@ export function ManuscriptChecker() {
                       value={() => {
                         const id = reviewId || crypto.randomUUID();
                         setReviewId(id);
-                        const scan = ensureDeterministicScan();
+                        const scan = result;
                         return buildPrivateManuscriptPrompt({
                           reviewId: id,
                           manuscriptText: manuscriptSourceText,

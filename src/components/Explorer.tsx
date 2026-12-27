@@ -1,5 +1,6 @@
 "use client";
-import { reviewSummary, type reviewStanding } from "@/lib/domain/result-check";
+import { reviewSummary } from "@/lib/domain/review-summary-pure";
+import type { reviewStanding } from "@/lib/domain/result-check";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { followingKey, QuickFollowButton, syncFollowingUnread, useList } from "./Following";
 import { openedEvent, readOpened } from "./Discovery";
@@ -40,7 +41,7 @@ import {
   type CommentKind,
 } from "@/lib/community";
 import { methods, normalizeIdentifier, type ProofMethod } from "@/lib/proof";
-import { searchIdentifier } from "@/lib/domain/paper-directory";
+import { searchIdentifier } from "@/lib/domain/paper-id-search";
 
 export type ExplorerCase = {
   path: string;

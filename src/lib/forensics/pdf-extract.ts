@@ -586,7 +586,7 @@ export async function unpackPdfFile(
       const baseViewport = page.getViewport({ scale: 1 });
       const pageArea = baseViewport.width * baseViewport.height;
       const needCurves = p <= maxCurvePages && curves.length < maxCurves;
-      const needOps = collectPageMetrics || preserveLayout || needCurves;
+      const needOps = collectPageMetrics || needCurves;
 
       let drawingOpCount = 0;
       let rasterImageCount = 0;

@@ -6,12 +6,10 @@ import { PassedChecks } from "./PassedChecks";
 import { SupplementCheck } from "@/components/SupplementCheck";
 import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { compareFlags } from "@/lib/domain/revision-check";
-import {
-  buildPreflightReceipt,
-  PREFLIGHT_SCHEMA,
+import type {
   screenJatsXml,
-  type PreflightFinding,
-  type PreflightReceipt,
+  PreflightFinding,
+  PreflightReceipt,
 } from "@/lib/domain/preflight-gate";
 
 const PREFLIGHT_LAST_KEY = "pubbug.preflight.last.v1";
@@ -80,12 +78,12 @@ function toFingerprint(receipt: PreflightReceipt, source: "local" | "file"): Sav
   };
 }
 
-function parsePreviousReceipt(raw: string): SavedPreflightFingerprint | null {
+function parsePreviousReceipt(raw: string, expectedSchema: string): SavedPreflightFingerprint | null {
   try {
     const parsed = JSON.parse(raw) as Partial<PreflightReceipt>;
     if (
       !parsed ||
-      parsed.schema !== PREFLIGHT_SCHEMA ||
+      parsed.schema !== expectedSchema ||
       !Array.isArray(parsed.files) ||
       !Array.isArray(parsed.findings) ||
       typeof parsed.checkedAtUtc !== "string"
@@ -161,6 +159,8 @@ export function PreflightGate() {
       if (doc.querySelector("parsererror") || doc.documentElement.localName !== "article") {
         throw new Error("Choose a JATS XML article with a valid <article> root element.");
       }
+      const { buildPreflightReceipt, screenJatsXml } = await import("@/lib/domain/preflight-gate");
+      if (run !== xmlRun.current) return;
       const res = screenJatsXml(text, file.name);
       setResult({
         scan: res,
@@ -189,7 +189,9 @@ export function PreflightGate() {
     try {
       const text = await file.text();
       if (run !== priorRun.current) return;
-      const parsed = parsePreviousReceipt(text);
+      const { PREFLIGHT_SCHEMA } = await import("@/lib/domain/preflight-gate");
+      if (run !== priorRun.current) return;
+      const parsed = parsePreviousReceipt(text, PREFLIGHT_SCHEMA);
       if (!parsed) {
         setPrevError("Expected a valid pubbug.preflight.v1 JSON receipt file.");
         return;

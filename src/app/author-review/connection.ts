@@ -8,7 +8,8 @@ import {
   PROVIDER_NAMES,
   type CliProvider,
 } from "@/lib/studio";
-import { inspect, readPages } from "../notebook/check";
+import { inspect } from "../notebook/check";
+import { readPages } from "../notebook/read-pages";
 import type { Source } from "@/lib/author-review";
 
 export const accepted =

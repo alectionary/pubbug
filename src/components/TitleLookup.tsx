@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { paperIdentifier } from "@/lib/domain/paper-directory";
+import { paperIdentifier } from "@/lib/domain/paper-id-search";
 import { paperLink } from "@/lib/community";
 import { count } from "@/lib/participation";
 

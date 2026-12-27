@@ -93,7 +93,9 @@ export async function handlePaperRecordRequest(
     const lookupKey =
       record?.work.doi || parsed?.normalizedQuery || (parsed ? undefined : raw);
     if (lookupKey) {
-      const liveDossier = await fetchPaperDossier(lookupKey).catch(() => null);
+      const liveDossier = await fetchPaperDossier(lookupKey, {
+        includePubPeer: liveParam === "1",
+      }).catch(() => null);
       if (liveDossier) {
         record = buildPaperRecord({
           queryId: record ? record.work.doi : lookupKey,

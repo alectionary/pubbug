@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import {
   Activity,
@@ -17,11 +18,12 @@ import {
 import type { ProofBundleInput } from "@/lib/forensics/proof-bundle";
 import type { Session } from "@/lib/studio";
 import { moveBetweenTabs } from "./tabNavigation";
-import { ImageLens } from "../lenses/ImageLens";
-import { SpectraLens } from "../lenses/SpectraLens";
-import { SpreadsheetLens } from "../lenses/SpreadsheetLens";
-import { MathCodeLens } from "../lenses/MathCodeLens";
-import { ProofBundleModal } from "../lenses/ProofBundleModal";
+
+const ImageLens = dynamic(() => import("../lenses/ImageLens").then((m) => m.ImageLens), { ssr: false });
+const SpectraLens = dynamic(() => import("../lenses/SpectraLens").then((m) => m.SpectraLens), { ssr: false });
+const SpreadsheetLens = dynamic(() => import("../lenses/SpreadsheetLens").then((m) => m.SpreadsheetLens), { ssr: false });
+const MathCodeLens = dynamic(() => import("../lenses/MathCodeLens").then((m) => m.MathCodeLens), { ssr: false });
+const ProofBundleModal = dynamic(() => import("../lenses/ProofBundleModal").then((m) => m.ProofBundleModal), { ssr: false });
 
 export type SubLens = "sheet" | "images" | "spectra" | "code" | "refs";
 

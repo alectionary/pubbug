@@ -1,6 +1,7 @@
 "use client";
 import type { FindingObservation, FindingTypeId } from "@/lib/domain/finding-types";
-import { reviewSummary, type reviewStanding } from "@/lib/domain/result-check";
+import type { reviewStanding } from "@/lib/domain/result-check";
+import { reviewSummary } from "@/lib/domain/review-summary-pure";
 import { Evidence, SizeComparison, useDiscovery } from "./Discovery";
 import { QuickFollowButton, useList } from "./Following";
 import type { Proof } from "@/lib/proof";

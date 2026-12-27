@@ -22,24 +22,9 @@ import type { PaperAuditReport } from "@/lib/forensics/audit";
 import type { CollaboratorReport } from "@/lib/forensics/collaborator";
 import { reviewCalculations } from "@/lib/domain/calculation-review";
 import { runPhraseScan } from "@/lib/forensics/phrases";
-import {
-  scanAnovaEta,
-  scanCarlisleBaseline,
-  scanContextGuardrails,
-  scanMlMetrics,
-  scanRegressionCi,
-} from "@/lib/forensics/advanced";
-import { scanClinicalAndMatrixTables } from "@/lib/forensics/clinical-tables";
-import { runLogicChecks } from "@/lib/forensics/logic-checks";
-import {
-  analyzeCsvText,
-  analyzeXlsxBuffer,
-  type SpreadsheetReport,
-} from "@/lib/forensics/xray-sheet";
-import { auditMlCodeFiles, type CodeAuditReport } from "@/lib/forensics/code-audit";
-import { screenJatsXml } from "@/lib/domain/preflight-gate";
-import { parseReferenceFile } from "@/lib/forensics/bibtex";
-import { readPages } from "@/app/notebook/check";
+import type { SpreadsheetReport } from "@/lib/forensics/xray-sheet";
+import type { CodeAuditReport } from "@/lib/forensics/code-audit";
+import { readPages } from "@/app/notebook/read-pages";
 import {
   summarizeDeterministicSignals,
   type SuperValidationInput,
@@ -155,12 +140,21 @@ const DEMO_PASSAGE = [
   "95% CI: 2.40 to 1.15; SD = -1.2.",
 ].join("\n");
 
-function buildLocalTextAudit(
+async function buildLocalTextAudit(
   title: string,
   text: string,
   sourceLabel: string,
   calculations = reviewCalculations(text),
-): PaperAuditReport {
+): Promise<PaperAuditReport> {
+  const [
+    { scanAnovaEta, scanCarlisleBaseline, scanContextGuardrails, scanMlMetrics, scanRegressionCi },
+    { scanClinicalAndMatrixTables },
+    { runLogicChecks },
+  ] = await Promise.all([
+    import("@/lib/forensics/advanced"),
+    import("@/lib/forensics/clinical-tables"),
+    import("@/lib/forensics/logic-checks"),
+  ]);
   const { numberChecks, statChecks, grimChecks, calculationReview } = calculations;
   const phraseChecks = runPhraseScan(text);
   const mlChecks = scanMlMetrics(text);
@@ -457,7 +451,7 @@ export function SuperValidator({
       setPaperCodeReport(null);
       const pages = await readPages(file, (msg) => setStatusLine(msg));
       const fullText = pages.join("\n\n");
-      const report = buildLocalTextAudit(
+      const report = await buildLocalTextAudit(
         file.name,
         fullText,
         "Local PDF",
@@ -473,23 +467,30 @@ export function SuperValidator({
     }
   }
 
-  function runPastedTextSuperValidate(sampleOverride?: string) {
+  async function runPastedTextSuperValidate(sampleOverride?: string) {
     const body = (sampleOverride ?? text).trim();
     if (!body) return;
     warn("");
     setCollabReport(null);
     setDraftResult(null);
     setPaperCodeReport(null);
-    const calculations = reviewCalculations(body);
-    showQuick(calculations.numbers);
-    const report = buildLocalTextAudit(
-      "Your passage",
-      body,
-      "Checked in your browser",
-      calculations,
-    );
-    setPaperReport(report);
-    setStatusLine("");
+    wait(true);
+    try {
+      const calculations = reviewCalculations(body);
+      showQuick(calculations.numbers);
+      const report = await buildLocalTextAudit(
+        "Your passage",
+        body,
+        "Checked in your browser",
+        calculations,
+      );
+      setPaperReport(report);
+      setStatusLine("");
+    } catch {
+      warn("Could not load local checks. Try again.");
+    } finally {
+      wait(false);
+    }
   }
 
   async function runCollaboratorScreen(overrideQuery?: string) {
@@ -561,16 +562,20 @@ export function SuperValidator({
           textParts.push(pages.join("\n\n"));
         } else if (lower.endsWith(".xlsx")) {
           setStatusLine(`Checking spreadsheet ${f.name} locally…`);
+          const { analyzeXlsxBuffer } = await import("@/lib/forensics/xray-sheet");
           sheets.push(await analyzeXlsxBuffer(await f.arrayBuffer(), f.name));
         } else if (lower.endsWith(".csv") || lower.endsWith(".tsv")) {
+          const { analyzeCsvText } = await import("@/lib/forensics/xray-sheet");
           sheets.push(analyzeCsvText(await f.text(), f.name));
         } else if (lower.endsWith(".xml") || lower.endsWith(".nxml")) {
+          const { screenJatsXml } = await import("@/lib/domain/preflight-gate");
           const res = screenJatsXml(await f.text(), f.name);
           xmlChecks.push({ file: f.name, tables: res.tablesExtracted, review: res.review, limit: res.limit, consistent: res.consistent, findings: res.findings });
         } else if (lower.endsWith(".py") || lower.endsWith(".ipynb")) {
           codeFiles.push({ name: f.name, content: await f.text() });
         } else if (lower.endsWith(".bib") || lower.endsWith(".ris")) {
           hasBibliography = true;
+          const { parseReferenceFile } = await import("@/lib/forensics/bibtex");
           const parsedRefs = parseReferenceFile(await f.text());
           for (const ident of parsedRefs.identifiers) {
             identifiers.add(ident);
@@ -583,7 +588,7 @@ export function SuperValidator({
 
       const combinedText = textParts.join("\n\n");
       const textReport = combinedText.trim()
-        ? buildLocalTextAudit(
+        ? await buildLocalTextAudit(
             files[0]?.name || "Private draft manuscript",
             combinedText,
             "Private draft",
@@ -591,7 +596,7 @@ export function SuperValidator({
         : null;
       if (textReport) textReport.coverage.missingPages = missingPages;
       const codeReport = codeFiles.length
-        ? auditMlCodeFiles(codeFiles, "Local draft code")
+        ? (await import("@/lib/forensics/code-audit")).auditMlCodeFiles(codeFiles, "Local draft code")
         : null;
 
       const sheetAnomalies = sheets.reduce((n, s) => n + s.anomalies.length, 0);
@@ -920,7 +925,7 @@ export function SuperValidator({
                           onKeyDown={(e) => {
                             if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && text.trim()) {
                               e.preventDefault();
-                              if (agent === "local") runPastedTextSuperValidate();
+                              if (agent === "local") void runPastedTextSuperValidate();
                               else transferToStudio("passage", text);
                             }
                           }}
@@ -932,7 +937,7 @@ export function SuperValidator({
                       </label>
                       <div className={styles.cardActions}>
                         <button type="button" disabled={!text.trim()}
-                          onClick={() => agent === "local" ? runPastedTextSuperValidate() : transferToStudio("passage", text)}>
+                          onClick={() => { if (agent === "local") void runPastedTextSuperValidate(); else transferToStudio("passage", text); }}>
                           {agent === "local" ? "Check text" : "Load text"}
                         </button>
                         <button
@@ -940,14 +945,14 @@ export function SuperValidator({
                           className="run"
                           onClick={() => {
                             paste(EXAMPLE_RESULT);
-                            runPastedTextSuperValidate(EXAMPLE_RESULT);
+                            void runPastedTextSuperValidate(EXAMPLE_RESULT);
                           }}
                         >
                           Try a mismatch
                         </button>
                         {local && <button type="button" className="run" onClick={() => {
                           paste(PASSING_RESULT);
-                          runPastedTextSuperValidate(PASSING_RESULT);
+                          void runPastedTextSuperValidate(PASSING_RESULT);
                         }}>
                           Try a passing example
                         </button>}
@@ -1128,20 +1133,29 @@ export function SuperValidator({
                         onClick={() => {
                           clearResults();
                           setDraftText(DEMO_PASSAGE);
-                          const report = buildLocalTextAudit(
-                            "Sample unpublished draft",
-                            DEMO_PASSAGE,
-                            "Private draft",
-                          );
-                          setDraftResult({
-                            filesProcessed: ["Sample unpublished draft"],
-                            textReport: report,
-                            sheets: [],
-                            codeReport: null,
-                            xmlChecks: [],
-                            bibliography: null,
-                            totalFlags: report.totalFlags,
-                          });
+                          wait(true);
+                          void (async () => {
+                            try {
+                              const report = await buildLocalTextAudit(
+                                "Sample unpublished draft",
+                                DEMO_PASSAGE,
+                                "Private draft",
+                              );
+                              setDraftResult({
+                                filesProcessed: ["Sample unpublished draft"],
+                                textReport: report,
+                                sheets: [],
+                                codeReport: null,
+                                xmlChecks: [],
+                                bibliography: null,
+                                totalFlags: report.totalFlags,
+                              });
+                            } catch {
+                              warn("Could not load local checks. Try again.");
+                            } finally {
+                              wait(false);
+                            }
+                          })();
                         }}
                       >
                         Try sample draft

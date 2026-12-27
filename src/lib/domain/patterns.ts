@@ -244,11 +244,32 @@ function extractPackageName(c: UnifiedCase): string | null {
   return j || slugHead || null;
 }
 
+const patternsReportCache = new WeakMap<
+  readonly UnifiedCase[],
+  WeakMap<readonly FindingObservation[], WeakMap<WorkGraph, PatternsReport>>
+>();
+
+const researcherRecordsCache = new WeakMap<
+  PatternsReport,
+  Map<string, PatternRecord[]>
+>();
+
+const graphResearchersCache = new WeakMap<
+  WorkGraph,
+  Array<WorkGraph["researchers"][string]>
+>();
+
 export function buildPatternsReport(
   cases: readonly UnifiedCase[],
   observations: readonly FindingObservation[],
   graph: WorkGraph = WORK_GRAPH,
 ): PatternsReport {
+  let byObs = patternsReportCache.get(cases);
+  if (byObs) {
+    const byGraph = byObs.get(observations);
+    const hit = byGraph?.get(graph);
+    if (hit) return hit;
+  }
   const records: PatternRecord[] = [];
   const seenWorkKeys = new Set<string>();
   const enrichedWorkKeys = new Set<string>();
@@ -736,7 +757,7 @@ export function buildPatternsReport(
     }))
     .toSorted((a, b) => a.name.localeCompare(b.name) || b.year - a.year);
 
-  return {
+  const report: PatternsReport = {
     schema: "pubbug.patterns.v1",
     generatedAt: graph.generatedAt,
     samplingCaveat: SAMPLING_CAVEAT,
@@ -765,6 +786,47 @@ export function buildPatternsReport(
     software,
     records,
   };
+
+  if (!byObs) {
+    byObs = new WeakMap();
+    patternsReportCache.set(cases, byObs);
+  }
+  let byGraph = byObs.get(observations);
+  if (!byGraph) {
+    byGraph = new WeakMap();
+    byObs.set(observations, byGraph);
+  }
+  byGraph.set(graph, report);
+
+  return report;
+}
+
+function getResearcherRecordIndex(
+  report: PatternsReport,
+): Map<string, PatternRecord[]> {
+  const cached = researcherRecordsCache.get(report);
+  if (cached) return cached;
+  const index = new Map<string, PatternRecord[]>();
+  for (const r of report.records) {
+    const seen = new Set<string>();
+    for (const rid of r.researcherIds) {
+      if (seen.has(rid)) continue;
+      seen.add(rid);
+      const list = index.get(rid);
+      if (list) list.push(r);
+      else index.set(rid, [r]);
+    }
+  }
+  researcherRecordsCache.set(report, index);
+  return index;
+}
+
+function getGraphResearchers(graph: WorkGraph) {
+  const cached = graphResearchersCache.get(graph);
+  if (cached) return cached;
+  const list = Object.values(graph.researchers);
+  graphResearchersCache.set(graph, list);
+  return list;
 }
 
 export function lookupResearchers(
@@ -777,7 +839,7 @@ export function lookupResearchers(
   if (q.length < 2) return [];
   const orcidClean = q.replace(/^https?:\/\/orcid\.org\//i, "");
 
-  const matchedIds = Object.values(graph.researchers)
+  const matchedIds = getGraphResearchers(graph)
     .filter(
       (r) =>
         r.id.toLowerCase() === q ||
@@ -786,12 +848,11 @@ export function lookupResearchers(
     )
     .slice(0, 60);
 
+  const byResearcher = getResearcherRecordIndex(report);
   const results: ResearcherContext[] = [];
   for (const researcher of matchedIds) {
-    const matchingRecords = report.records.filter((r) =>
-      r.researcherIds.includes(researcher.id),
-    );
-    if (!matchingRecords.length) continue;
+    const matchingRecords = byResearcher.get(researcher.id);
+    if (!matchingRecords || !matchingRecords.length) continue;
 
     const instNames = new Set<string>();
     const works = new Set<string>();
