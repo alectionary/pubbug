@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ArrowUpRight, BookOpen, Bot, ChevronDown, FileCheck2, Users } from "lucide-react";
+import { ArrowUpRight, BookOpen, Bot, ChevronDown, FileCheck2, Search, Users } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import { followingKey, readFollowingUnread } from "@/components/Following";
 import { NAV_MENU_GROUPS, WORKBENCH_TOOLS, type NavGroupItem, type SurfacePillar } from "@/lib/domain/surface-architecture";
@@ -102,17 +102,7 @@ function Navigation({search, tools}: MenuProps & {search: string}) {
       {label}
       {href === "/?following=1" && followingUnread > 0 && (
         <>
-          <span
-            className="nav-count"
-            aria-hidden="true"
-            style={{
-              marginLeft: "4px",
-              fontSize: "0.78em",
-              fontWeight: 500,
-              color: "var(--dim)",
-              fontVariantNumeric: "tabular-nums",
-            }}
-          >
+          <span className="nav-count" aria-hidden="true">
             ({followingUnread})
           </span>
           <span className="sr-only"> ({followingUnread} unread)</span>
@@ -136,8 +126,11 @@ function Navigation({search, tools}: MenuProps & {search: string}) {
         <div className="nav-menu-panel">
           {!terms.length && <div className="nav-shortcuts">{primary.map(([href,label]) => navLink(href,label))}</div>}
           <div className="nav-finder">
-            <input type="search" aria-label="Filter menu links" placeholder="Filter tools and pages" value={filter}
-              onChange={event => setFilter(event.target.value)} />
+            <div className="nav-finder-field">
+              <Search size={15} className="nav-finder-icon" aria-hidden="true" />
+              <input type="search" aria-label="Filter menu links" placeholder="Filter tools and pages" value={filter}
+                onChange={event => setFilter(event.target.value)} />
+            </div>
             {terms.length > 0 && <div>
               <span role="status">{links.length ? links.length + (links.length === 1 ? " link" : " links") : "No matching links. Try PDF or references."}</span>
               {links.map(item => <a key={item.href} href={item.href} className="nav-menu-item" onClick={closeMenu}>
@@ -170,7 +163,7 @@ function Navigation({search, tools}: MenuProps & {search: string}) {
             </div>;
           })}
           <div className="nav-menu-footer">
-            <a href="/directory" onClick={closeMenu} style={{ marginRight: "auto", color: "var(--ink)", fontWeight: 550 }}>
+            <a href="/directory" className="nav-directory-link" onClick={closeMenu}>
               All pages and tools →
             </a>
             <a href={repo} target="_blank" rel="noreferrer" onClick={closeMenu}>

@@ -1,11 +1,18 @@
+import { Compass, Search } from "lucide-react";
+
 export default function NotFound() {
   return (
     <div className="not-found-box">
+      <div className="shell-state-kicker">
+        <Compass size={13} aria-hidden="true" />
+        <span>404 · Not found</span>
+      </div>
       <h1>Record not found</h1>
       <p>
         Check the link, or search by title, DOI, or PMID.
       </p>
       <form action="/" method="get" className="search" role="search">
+        <Search size={17} aria-hidden="true" />
         <input
           type="search"
           name="q"
