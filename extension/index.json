@@ -2829,6 +2829,19 @@
     "kind": "check"
   },
   {
+    "id": "CHK-rampengan-2026-heart-failure-blood-pressure",
+    "doi": "10.3892/br.2025.2096",
+    "paperTitle": "Cardiorenal safety and efficacy of angiotensin receptor‑neprilysin inhibitors in heart failure across the ejection fraction spectrum: A meta‑analysis and meta‑regression of RCTs with 28,001 patients",
+    "keys": [
+      "10.3892/br.2025.2096",
+      "pmid:41425656",
+      "pmc12715665"
+    ],
+    "title": "What do the 83 patients in a heart failure review’s blood pressure graph represent?",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
     "id": "PB-001",
     "doi": "10.1016/j.chemosphere.2024.143319",
     "paperTitle": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling",
