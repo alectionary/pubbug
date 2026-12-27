@@ -13,6 +13,7 @@ export function readIndex(doi:string,page:number,query:string,year:number,filter
   let db:DatabaseSync|undefined;
   try {
     db=new DatabaseSync(dir+"/pubbug-literature/literature.db",{readOnly:true});
+    db.exec("PRAGMA busy_timeout=250");
     const source=db.prepare("SELECT work,total,updated,cursor,error FROM papers WHERE doi=?").get(doi);
     if(!source?.updated) return result;
     let mapped=false;
