@@ -8,11 +8,12 @@ import { Copy } from "@/components/CopyButton";
 import type { SupplementReport } from "@/lib/forensics/supplement";
 
 import { PrivacyBadge } from "./SurfaceChrome";
+import s from "./SupplementCheck.module.css";
 
 function parseSeeds(raw: string): number[] {
   return raw
     .split(/[^0-9]+/)
-    .map((s) => s.trim())
+    .map((seed) => seed.trim())
     .filter(Boolean)
     .map(Number)
     .filter((n) => Number.isSafeInteger(n) && n >= 0 && n <= 2147483647)
@@ -56,6 +57,7 @@ export function SupplementCheck({
   const [report, setReport] = useState<SupplementReport | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
 
   const initialPaperId = initialDoi.trim() ? paperIdentifier(initialDoi) : "";
   const normDoi = paperDoi.trim() ? paperIdentifier(paperDoi) : "";
@@ -240,55 +242,68 @@ export function SupplementCheck({
 
   return (
     <div
-      className={embedded ? undefined : "narrow"}
-      onDragOver={(event) => event.preventDefault()}
+      className={embedded ? undefined : s.page}
+      onDragOver={(event) => {
+        event.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+      }}
       onDrop={(event) => {
-        event.preventDefault()
-        if (busy) return
-        const files = event.dataTransfer.files
+        event.preventDefault();
+        setDragging(false);
+        if (busy) return;
+        const files = event.dataTransfer.files;
         if (files.length !== 1 || !files[0]) {
-          setReport(null)
-          setError("Choose one spreadsheet at a time. For two SPSS files, use the local comparison instructions.")
-          return
+          setReport(null);
+          setError("Choose one spreadsheet at a time. For two SPSS files, use the local comparison instructions.");
+          return;
         }
-        void handleFile(files[0])
+        void handleFile(files[0]);
       }}
     >
       {!embedded && (
         <>
-          <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+          <nav className={s.breadcrumb} aria-label="Breadcrumb">
             <a href="/tools">Tools</a>
             <span aria-hidden="true">/</span>
-            <span className="breadcrumb-id">Spreadsheets &amp; PRNG</span>
+            <span className={s.breadcrumbId}>Spreadsheets &amp; PRNG</span>
           </nav>
-          <div className="eyebrow-row">
+          <div className={s.eyebrow}>
             <PrivacyBadge boundary="local-browser" />
           </div>
-          <h1>Check spreadsheets for repeated curves and random-number patterns</h1>
-          <p className="page-lead">
+          <h1 className={s.title}>Check spreadsheets for repeated curves and random-number patterns</h1>
+          <p className={s.lead}>
             Drop a <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code> file (or paste columns) to check for duplicate or shifted curves, live <code>=RAND()</code> formulas, hidden sheets, and NumPy or Python random-number (PRNG) seeds in your browser.
           </p>
           {initialPaperId && (
-            <p className="notice" style={{ marginBottom: "1rem" }}>
+            <p className={s.notice}>
               Checking paper <a href={paperLink(initialPaperId)}>{initialPaperId}</a>
             </p>
           )}
         </>
       )}
 
-      <details className="card" id="spss">
-        <summary>Compare two SPSS (.sav) files on your computer</summary>
-        <p>Save <a href="/compare-sav.py" download>compare-sav.py</a> beside both files, then run with <code>uv</code> to list columns first and compare matching columns using your filenames and column names:</p>
-        <pre style={{ overflowX: "auto" }}>{`uv run --with pyreadstat compare-sav.py first.sav second.sav --columns
-uv run --with pyreadstat compare-sav.py first.sav second.sav height=height HU_pre=HU1 HU_post=HU2`}</pre>
-        <p><code>uv</code> may install <code>pyreadstat</code>. The script runs locally, prints counts and file hashes, skips missing pairs, and compares exact values in row order. Check units, labels, and sorting first; a shared control or upload mix-up can explain a match.</p>
-      </details>
-
-      <div className="card">
-        <div className="actions">
-          <label className="cta" style={{ cursor: "pointer" }}>
-            <Upload size={15} />
-            {busy ? "Scanning…" : "Choose .xlsx / .csv / .tsv"}
+      <div className={s.card}>
+        <div className={s.cardBody}>
+          <label className={`${s.dropzone}${dragging ? ` ${s.dropActive}` : ""}`}>
+            <span className={s.dropMain}>
+              <span className={s.iconTile} aria-hidden="true">
+                <Upload size={20} />
+              </span>
+              <span>
+                <span className={s.dropTitle}>
+                  {busy ? "Scanning workbook in your browser…" : "Drop a .xlsx, .csv, or .tsv spreadsheet"}
+                </span>
+                <span className={s.dropSub}>
+                  Stays on this device · Checks PRNG seeds, identical curves, and RAND() formulas
+                </span>
+              </span>
+            </span>
+            <span className={s.selectPill}>
+              {busy ? "Scanning…" : "Choose .xlsx / .csv / .tsv"}
+            </span>
             <input
               type="file"
               accept=".xlsx,.csv,.tsv,.txt"
@@ -301,47 +316,49 @@ uv run --with pyreadstat compare-sav.py first.sav second.sav height=height HU_pr
               }}
             />
           </label>
-          <button type="button" className="run" disabled={busy} onClick={() => void runPrngDemo()}>
-            <Play size={14} /> Try NumPy seed(42) demo
-          </button>
-          <button type="button" className="run" disabled={busy} onClick={() => void runFigure1gDemo()}>
-            <Play size={14} /> Try Figure 1G offset demo
-          </button>
+
+          <label className={s.field}>
+            Or paste CSV / TSV / spreadsheet columns
+            <textarea
+              rows={6}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={"GroupA,GroupB\n12.41,12.41\n14.08,14.08\n..."}
+            />
+          </label>
+
+          <label className={s.field}>
+            Extra PRNG seeds to test (optional, comma-separated)
+            <input
+              type="text"
+              value={seedInput}
+              onChange={(e) => setSeedInput(e.target.value)}
+              placeholder="Tests 0-100 plus common seeds (42, 1234, 1337, 2024-2026, 12345…)"
+            />
+          </label>
         </div>
 
-        <label>
-          Or paste CSV / TSV / spreadsheet columns
-          <textarea
-            rows={6}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={"GroupA,GroupB\n12.41,12.41\n14.08,14.08\n..."}
-          />
-        </label>
-
-        <label>
-          Extra PRNG seeds to test (optional, comma-separated)
-          <input
-            type="text"
-            value={seedInput}
-            onChange={(e) => setSeedInput(e.target.value)}
-            placeholder="Tests 0-100 plus common seeds (42, 1234, 1337, 2024-2026, 12345…)"
-          />
-        </label>
-
-        <div className="actions">
-          <button
-            type="button"
-            disabled={busy || !text.trim()}
-            onClick={() => void runText()}
-          >
-            Run local checks
-          </button>
+        <div className={s.cardFooter}>
+          <div className={s.actions}>
+            <button
+              type="button"
+              disabled={busy || !text.trim()}
+              onClick={() => void runText()}
+            >
+              Run local checks
+            </button>
+            <button type="button" className="run" disabled={busy} onClick={() => void runPrngDemo()}>
+              <Play size={14} aria-hidden="true" /> Try NumPy seed(42) demo
+            </button>
+            <button type="button" className="run" disabled={busy} onClick={() => void runFigure1gDemo()}>
+              <Play size={14} aria-hidden="true" /> Try Figure 1G offset demo
+            </button>
+          </div>
         </div>
       </div>
 
       {error && (
-        <div className="output" role="alert">
+        <div className={s.errorBox} role="alert">
           <b>Could not scan input</b>
           <p>{error}</p>
         </div>
@@ -349,139 +366,137 @@ uv run --with pyreadstat compare-sav.py first.sav second.sav height=height HU_pr
 
       {report && (
         <section aria-live="polite">
-          <div className="stats-strip">
-            <div className="stat-box">
+          <div className={s.statsStrip}>
+            <div className={`${s.statCell} ${totalFlags > 0 ? s.statWarn : s.statOk}`}>
               <strong>{totalFlags}</strong>
               <span>{totalFlags === 1 ? "Lead flagged" : "Leads flagged"}</span>
             </div>
-            <div className="stat-box">
+            <div className={s.statCell}>
               <strong>{report.columnCount}</strong>
               <span>Numeric columns</span>
             </div>
-            <div className="stat-box">
+            <div className={s.statCell}>
               <strong>{report.numericCells.toLocaleString("en-US")}</strong>
               <span>Values checked</span>
             </div>
-            <div className="stat-box">
+            <div className={s.statCell}>
               <strong>{report.durationMs} ms</strong>
               <span>Local scan time</span>
             </div>
           </div>
 
-          <div className="card">
-            <div className="meta">
-              <span className="pill">{report.fileName}</span>
-              <span>
-                {report.sheetCount} sheet{report.sheetCount === 1 ? "" : "s"}
-              </span>
-            </div>
-
-            {totalFlags === 0 && (
-              <div className="output">
-                <b>No issues flagged</b>
-                <p>
-                  No common NumPy/Python MT19937 seed match, duplicate or shifted pair, live <code>RAND()</code> formula, or hidden sheet found across {report.columnCount} numeric columns. Covers common seeds and exact transforms only.
-                </p>
+          <div className={s.card}>
+            <div className={s.reportBody}>
+              <div className={s.reportMeta}>
+                <span className="pill">{report.fileName}</span>
+                <span>
+                  {report.sheetCount} sheet{report.sheetCount === 1 ? "" : "s"}
+                </span>
               </div>
-            )}
 
-            {report.prngHits.map((h) => (
-              <article
-                key={h.sheet + h.column + h.seed + h.family}
-                className="output"
-              >
-                <div className="meta">
-                  <span className="pill pill-challenge">PRNG sequence match</span>
-                  <span>
-                    {h.sheet} · {h.column}
-                  </span>
+              {totalFlags === 0 && (
+                <div className={s.cleanBox}>
+                  <b>No issues flagged</b>
+                  <p>
+                    No common NumPy/Python MT19937 seed match, duplicate or shifted pair, live <code>RAND()</code> formula, or hidden sheet found across {report.columnCount} numeric columns. Covers common seeds and exact transforms only.
+                  </p>
                 </div>
-                <h3>
-                  Matches {h.familyLabel} · seed <code>{h.seed}</code>
-                  {h.offset > 0 ? ` (offset ${h.offset})` : ""}
-                </h3>
-                <p>
-                  {h.count} consecutive values align with Pearson{" "}
-                  <code>r = {h.r.toFixed(6)}</code> (max residual{" "}
-                  <code>{h.maxResidual.toExponential(2)}</code>
-                  {h.exactDirect
-                    ? ", direct match"
-                    : `, linear fit y = ${h.slope.toPrecision(5)}x + ${h.intercept.toPrecision(5)}`}
-                  ).
-                </p>
-                <pre>
-                  {"Observed : " +
-                    h.sampleObserved.map((v) => v.toPrecision(6)).join(", ") +
-                    "\nGenerated: " +
-                    h.sampleGenerated.map((v) => v.toPrecision(6)).join(", ")}
-                </pre>
-                <pre>{h.reproCommand}</pre>
-                <div className="actions">
-                  <Copy
-                    value={h.reproCommand}
-                    label="Copy Python verification script"
-                  />
-                </div>
-              </article>
-            ))}
+              )}
 
-            {report.pairHits.map((p) => (
-              <article
-                key={p.sheet + p.colA + p.colB + p.kind}
-                className="output"
-              >
-                <div className="meta">
-                  <span className="pill pill-challenge">
-                    {p.kind === "exact"
-                      ? "Identical columns"
-                      : p.kind === "offset"
-                        ? "Shifted by a constant"
-                        : p.kind === "scaled"
-                          ? "Rescaled columns"
-                          : "Linearly matched columns"}
-                  </span>
-                  <span>
-                    {p.sheet} · {p.colA} vs {p.colB}
-                  </span>
-                </div>
-                <p>{p.summary}</p>
-              </article>
-            ))}
+              {report.prngHits.map((h) => (
+                <article
+                  key={h.sheet + h.column + h.seed + h.family}
+                  className={s.hitCard}
+                >
+                  <div className={s.reportMeta}>
+                    <span className="pill pill-challenge">PRNG sequence match</span>
+                    <span>
+                      {h.sheet} · {h.column}
+                    </span>
+                  </div>
+                  <h3>
+                    Matches {h.familyLabel} · seed <code>{h.seed}</code>
+                    {h.offset > 0 ? ` (offset ${h.offset})` : ""}
+                  </h3>
+                  <p>
+                    {h.count} consecutive values align with Pearson{" "}
+                    <code>r = {h.r.toFixed(6)}</code> (max residual{" "}
+                    <code>{h.maxResidual.toExponential(2)}</code>
+                    {h.exactDirect
+                      ? ", direct match"
+                      : `, linear fit y = ${h.slope.toPrecision(5)}x + ${h.intercept.toPrecision(5)}`}
+                    ).
+                  </p>
+                  <pre>
+                    {"Observed : " +
+                      h.sampleObserved.map((v) => v.toPrecision(6)).join(", ") +
+                      "\nGenerated: " +
+                      h.sampleGenerated.map((v) => v.toPrecision(6)).join(", ")}
+                  </pre>
+                  <pre>{h.reproCommand}</pre>
+                  <div className={s.actions}>
+                    <Copy
+                      value={h.reproCommand}
+                      label="Copy Python verification script"
+                    />
+                  </div>
+                </article>
+              ))}
 
-            {report.formulaHits.map((f) => (
-              <article key={f.sheet + f.cell} className="output">
-                <div className="meta">
-                  <span className="pill pill-challenge">Live random formula</span>
-                  <span>
-                    {f.sheet}!{f.cell}
-                  </span>
-                </div>
-                <code>={f.formula}</code>
-              </article>
-            ))}
+              {report.pairHits.map((p) => (
+                <article
+                  key={p.sheet + p.colA + p.colB + p.kind}
+                  className={s.hitCard}
+                >
+                  <div className={s.reportMeta}>
+                    <span className="pill pill-challenge">
+                      {p.kind === "exact"
+                        ? "Identical columns"
+                        : p.kind === "offset"
+                          ? "Shifted by a constant"
+                          : p.kind === "scaled"
+                            ? "Rescaled columns"
+                            : "Linearly matched columns"}
+                    </span>
+                    <span>
+                      {p.sheet} · {p.colA} vs {p.colB}
+                    </span>
+                  </div>
+                  <p>{p.summary}</p>
+                </article>
+              ))}
 
-            {report.hiddenSheets.map((hs) => (
-              <article key={hs.sheet} className="output">
-                <div className="meta">
-                  <span className="pill">{hs.state} sheet</span>
-                  <span>{hs.sheet}</span>
-                </div>
-                <p>
-                  Workbook contains a <code>{hs.state}</code> sheet named{" "}
-                  <strong>{hs.sheet}</strong>. Open it to check for excluded rows or intermediate steps.
-                </p>
-              </article>
-            ))}
+              {report.formulaHits.map((f) => (
+                <article key={f.sheet + f.cell} className={s.hitCard}>
+                  <div className={s.reportMeta}>
+                    <span className="pill pill-challenge">Live random formula</span>
+                    <span>
+                      {f.sheet}!{f.cell}
+                    </span>
+                  </div>
+                  <code>={f.formula}</code>
+                </article>
+              ))}
 
-            {totalFlags > 0 && (
-              <>
-                <p>
-                  <small>
+              {report.hiddenSheets.map((hs) => (
+                <article key={hs.sheet} className={s.hitCard}>
+                  <div className={s.reportMeta}>
+                    <span className="pill">{hs.state} sheet</span>
+                    <span>{hs.sheet}</span>
+                  </div>
+                  <p>
+                    Workbook contains a <code>{hs.state}</code> sheet named{" "}
+                    <strong>{hs.sheet}</strong>. Open it to check for excluded rows or intermediate steps.
+                  </p>
+                </article>
+              ))}
+
+              {totalFlags > 0 && (
+                <>
+                  <p className={s.caveat}>
                     A match shows alignment only. Check Methods, captions, and code for disclosed simulations, shared baselines, or templates before commenting.
-                  </small>
-                </p>
-                <div style={{ marginTop: 12 }}>
-                  <label>
+                  </p>
+                  <label className={s.field}>
                     Paper DOI, PMID, PMCID, or arXiv ID (to open a comment draft on this paper)
                     <input
                       type="text"
@@ -491,37 +506,47 @@ uv run --with pyreadstat compare-sav.py first.sav second.sav height=height HU_pr
                     />
                   </label>
                   {paperDoi.trim() && !validDoi && (
-                    <small role="status">
+                    <small role="status" className={s.caveat}>
                       Enter a valid DOI, PMID, PMCID, or arXiv ID to enable “Draft a comment”.
                     </small>
                   )}
-                </div>
-                <div className="actions">
-                  <Copy
-                    value={buildShareSummary(report)}
-                    label="Copy verification note"
-                  />
-                  <button
-                    type="button"
-                    className="cta"
-                    disabled={!validDoi}
-                    onClick={postToDossier}
-                  >
-                    <MessageSquare size={14} />
-                    {validDoi
-                      ? "Draft a comment"
-                      : "Enter a paper ID to draft a comment"}
-                  </button>
-                  <a className="run" href="/lab">
-                    Open in Forensic Lab
-                  </a>
-                  <a href="/checks">Browse {checksData.length} open checks</a>
-                </div>
-              </>
-            )}
+                  <div className={s.actions}>
+                    <Copy
+                      value={buildShareSummary(report)}
+                      label="Copy verification note"
+                    />
+                    <button
+                      type="button"
+                      className="cta"
+                      disabled={!validDoi}
+                      onClick={postToDossier}
+                    >
+                      <MessageSquare size={14} aria-hidden="true" />
+                      {validDoi
+                        ? "Draft a comment"
+                        : "Enter a paper ID to draft a comment"}
+                    </button>
+                    <a className="run" href="/lab">
+                      Open in Forensic Lab
+                    </a>
+                    <a href="/checks">Browse {checksData.length} open checks</a>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </section>
       )}
+
+      <details className={s.disclosure} id="spss">
+        <summary>Compare two SPSS (.sav) files on your computer</summary>
+        <div className={s.disclosureBody}>
+          <p>Save <a href="/compare-sav.py" download>compare-sav.py</a> beside both files, then run with <code>uv</code> to list columns first and compare matching columns using your filenames and column names:</p>
+          <pre>{`uv run --with pyreadstat compare-sav.py first.sav second.sav --columns
+uv run --with pyreadstat compare-sav.py first.sav second.sav height=height HU_pre=HU1 HU_post=HU2`}</pre>
+          <p><code>uv</code> may install <code>pyreadstat</code>. The script runs locally, prints counts and file hashes, skips missing pairs, and compares exact values in row order. Check units, labels, and sorting first; a shared control or upload mix-up can explain a match.</p>
+        </div>
+      </details>
     </div>
   );
 }

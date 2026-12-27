@@ -9,9 +9,11 @@ import {
   parseXlsx,
   type SpreadsheetReport,
 } from "@/lib/forensics/spreadsheet";
+import { FileSpreadsheet, Upload } from "lucide-react";
 import { Copy } from "@/components/CopyButton";
 import { paperLink } from "@/lib/community";
 import { paperIdentifier } from "@/lib/domain/paper-directory";
+import s from "./SourceDataChecker.module.css";
 
 const SOURCE_DATA_BASELINE_KEY = "pubbug.sourcedata.baseline.v1";
 
@@ -199,103 +201,124 @@ export function SourceDataChecker({
   }
 
   return (
-    <section className="calculator">
+    <section>
       {initialPaperId && (
-        <p className="notice" style={{ marginBottom: "1rem" }}>
+        <p className={s.notice}>
           Checking paper <a href={paperLink(initialPaperId)}>{initialPaperId}</a>
         </p>
       )}
-      <div
-        role="button"
-        tabIndex={0}
-        className="dropzone-box"
-        onClick={() => inputRef.current?.click()}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            inputRef.current?.click();
-          }
-        }}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
-          const f = e.dataTransfer.files?.[0];
-          if (f) void handleFile(f);
-        }}
-        style={{
-          marginBottom: "1rem",
-          borderColor: dragging ? "var(--green)" : undefined,
-          opacity: busy ? 0.6 : 1,
-        }}
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".xlsx,.csv,.tsv,.txt"
-          style={{ display: "none" }}
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void handleFile(f);
-            e.target.value = "";
-          }}
-        />
-        <span className="dropzone-title">
-          {busy
-            ? "Scanning in your browser…"
-            : "Drop a .xlsx, .csv, or .tsv file, or click to select"}
-        </span>
-        <span className="dropzone-sub">
-          Runs in this browser · never uploaded
-        </span>
-      </div>
-
-      <div className="actions" style={{ marginBottom: "1rem" }}>
-        <button type="button" className="run" onClick={() => runDemo("xps")}>
-          Try XPS offset demo
-        </button>
-        <button type="button" className="run" onClick={() => runDemo("cv")}>
-          Try 1.05× scaling + clone demo
-        </button>
+      <div className={s.card}>
+        <div className={s.cardBody}>
+          <div
+            role="button"
+            tabIndex={0}
+            className={`${s.dropzone}${dragging ? ` ${s.dropActive}` : ""}${busy ? ` ${s.dropBusy}` : ""}`}
+            onClick={() => inputRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                inputRef.current?.click();
+              }
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              const f = e.dataTransfer.files?.[0];
+              if (f) void handleFile(f);
+            }}
+          >
+            <input
+              ref={inputRef}
+              type="file"
+              accept=".xlsx,.csv,.tsv,.txt"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void handleFile(f);
+                e.target.value = "";
+              }}
+            />
+            <span className={s.iconTile} aria-hidden="true">
+              {busy ? <FileSpreadsheet size={22} /> : <Upload size={22} />}
+            </span>
+            <span className={s.dropTitle}>
+              {busy
+                ? "Scanning in your browser…"
+                : "Drop a .xlsx, .csv, or .tsv file, or click to select"}
+            </span>
+            <span className={s.dropSub}>
+              Runs in this browser · never uploaded
+            </span>
+          </div>
+        </div>
+        <div className={s.demoRow}>
+          <span className={s.demoLabel}>Sample files:</span>
+          <button type="button" className={s.demoBtn} onClick={() => runDemo("xps")}>
+            Try XPS offset demo
+          </button>
+          <button type="button" className={s.demoBtn} onClick={() => runDemo("cv")}>
+            Try 1.05× scaling + clone demo
+          </button>
+        </div>
       </div>
 
       {baseline && (
-        <div className="notice" role="status" style={{ marginBottom: "1rem" }}>
+        <div className={s.notice} role="status">
           <strong>
             Comparing against baseline saved {baseline.savedAt.slice(0, 10)} · {baseline.sheetCount}{" "}
             {baseline.sheetCount === 1 ? "sheet" : "sheets"} · {baseline.findingCount}{" "}
             {baseline.findingCount === 1 ? "flag" : "flags"}
           </strong>
           <p>Stores 16-char finding fingerprints and counts only. No cell values or filenames are saved.</p>
-          <div className="actions">
+          <div className={s.actions}>
             <button type="button" className="run" onClick={forgetBaseline}>
               Forget baseline
             </button>
           </div>
         </div>
       )}
-      {baselineError && <p role="alert">{baselineError}</p>}
+      {baselineError && <p className={s.errorBox} role="alert">{baselineError}</p>}
 
-      {error && <p role="alert">{error}</p>}
+      {error && <p className={s.errorBox} role="alert">{error}</p>}
 
       {report && (
-        <div className="output">
-          <p>
-            <strong>{report.fileName}</strong> · {report.sheetCount} sheet
-            {report.sheetCount === 1 ? "" : "s"} · {report.columnsScanned}{" "}
-            eligible numeric column{report.columnsScanned === 1 ? "" : "s"} ·{" "}
-            <strong>
-              {report.findings.length} flag
-              {report.findings.length === 1 ? "" : "s"} shown
-            </strong>
-          </p>
+        <div className={s.report} aria-live="polite">
+          <div className={s.reportHeader}>
+            <strong className={s.reportFile}>{report.fileName}</strong>
+            <div className={s.actions}>
+              <button type="button" className="run" onClick={() => saveBaseline(report)}>
+                {baseline ? "Update baseline for next draft" : "Save baseline for next draft"}
+              </button>
+              {baseline && (
+                <button type="button" className="run" onClick={forgetBaseline}>
+                  Forget baseline
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className={s.statsStrip}>
+            <div className={s.statCell}>
+              <strong>{report.sheetCount}</strong>
+              <span>{report.sheetCount === 1 ? "Sheet" : "Sheets"}</span>
+            </div>
+            <div className={s.statCell}>
+              <strong>{report.columnsScanned}</strong>
+              <span>Numeric columns</span>
+            </div>
+            <div className={`${s.statCell} ${report.findings.length > 0 ? s.statWarn : s.statOk}`}>
+              <strong>{report.findings.length}</strong>
+              <span>{report.findings.length === 1 ? "Flag shown" : "Flags shown"}</span>
+            </div>
+          </div>
 
           {delta && baseline && (
-            <div className="notice" role="status" style={{ marginTop: "0.75rem" }}>
+            <div className={s.deltaBanner} role="status">
               <strong>
                 {delta.fresh} new · {delta.repeated} repeated · {delta.missing} resolved
               </strong>
@@ -305,19 +328,8 @@ export function SourceDataChecker({
             </div>
           )}
 
-          <div className="actions" style={{ marginTop: "0.75rem" }}>
-            <button type="button" className="run" onClick={() => saveBaseline(report)}>
-              {baseline ? "Update baseline for next draft" : "Save baseline for next draft"}
-            </button>
-            {baseline && (
-              <button type="button" className="run" onClick={forgetBaseline}>
-                Forget baseline
-              </button>
-            )}
-          </div>
-
           {report.findings.length > 0 && (
-            <div style={{ marginTop: "0.75rem" }}>
+            <div className={s.handoffCard}>
               <label>
                 Paper DOI, PMID, PMCID, or arXiv ID (to open a comment draft on this paper)
                 <input
@@ -328,7 +340,7 @@ export function SourceDataChecker({
                 />
               </label>
               {paperDoi.trim() && !validDoi && (
-                <small role="status">
+                <small role="status" className={s.noteText}>
                   Enter a valid DOI, PMID, PMCID, or arXiv ID to enable “Draft a comment”.
                 </small>
               )}
@@ -338,24 +350,31 @@ export function SourceDataChecker({
           {report.findings.map((f, index) => (
             <article
               key={`${f.sheet}-${f.colA}-${f.colB}-${f.kind}-${f.startRow}-${f.endRow}-${f.excelFormula}`}
-              style={{ marginTop: "1rem" }}
+              className={s.findingCard}
             >
-              <small>
-                {KIND_LABELS[f.kind]}
-                {delta && (delta.added[index] ? " · New" : " · Repeated")} · Sheet "{f.sheet}"
-                {f.sheetB && f.sheetB !== f.sheet ? ` and "${f.sheetB}"` : ""} · Rows{" "}
-                {f.startRow} to {f.endRow}
-                {f.startRowB !== undefined && f.startRowB !== f.startRow
-                  ? ` and ${f.startRowB} to ${f.endRowB}`
-                  : ""}{" "}
-                (n = {f.n})
-                {(f.beforeDisagrees || f.afterDisagrees) && " · boundary disagrees"}
-              </small>
-              <p style={{ margin: "0.35rem 0" }}>{f.summary}</p>
-              <p style={{ margin: "0.35rem 0", fontSize: "0.9rem" }}>
-                Excel check: <code>{f.excelFormula}</code>
-              </p>
-              <div className="actions">
+              <div className={s.findingMeta}>
+                <span className="pill pill-challenge">{KIND_LABELS[f.kind]}</span>
+                {delta && (
+                  <span className="pill">
+                    {delta.added[index] ? "New" : "Repeated"}
+                  </span>
+                )}
+                <span>
+                  Sheet &ldquo;{f.sheet}&rdquo;
+                  {f.sheetB && f.sheetB !== f.sheet ? ` and "${f.sheetB}"` : ""} · Rows{" "}
+                  {f.startRow} to {f.endRow}
+                  {f.startRowB !== undefined && f.startRowB !== f.startRow
+                    ? ` and ${f.startRowB} to ${f.endRowB}`
+                    : ""}{" "}
+                  (n = {f.n})
+                  {(f.beforeDisagrees || f.afterDisagrees) && " · boundary disagrees"}
+                </span>
+              </div>
+              <p className={s.findingSummary}>{f.summary}</p>
+              <div className={s.formulaBox}>
+                <span>Excel check: <code>{f.excelFormula}</code></span>
+              </div>
+              <div className={s.actions}>
                 <Copy label="Copy draft question" value={f.draft} />
                 <button
                   type="button"
@@ -369,7 +388,7 @@ export function SourceDataChecker({
             </article>
           ))}
 
-          <div className="actions" style={{ marginTop: "1rem" }}>
+          <div className={s.actions}>
             <a className="run" href="/lab?lens=sheet">
               Inspect formulas &amp; PRNGs in Forensic Lab
             </a>
@@ -382,7 +401,7 @@ export function SourceDataChecker({
           </div>
 
           {report.notes.map((n) => (
-            <p key={n} style={{ marginTop: "0.9rem", fontSize: "0.92rem" }}>
+            <p key={n} className={s.noteText}>
               {n}
             </p>
           ))}

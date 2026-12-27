@@ -7,6 +7,7 @@ import { paperLink, source } from "@/lib/community";
 import { Submit, Copy } from "./Submit";
 import { PaperChecks } from "./PassedChecks";
 import { PrivacyBadge } from "./SurfaceChrome";
+import s from "./Audit.module.css";
 
 const EXAMPLE_TEXT =
   "Example only. For the 12 students, M = 3.43, n = 12. The test gave t(28) = 1.20, p = .004.";
@@ -79,91 +80,102 @@ export function Audit({ query }: { query: string }) {
     );
   }
   return (
-    <div className="narrow">
-      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+    <div className={s.page}>
+      <nav className={s.breadcrumb} aria-label="Breadcrumb">
         <a href="/tools">Tools</a>
         <span aria-hidden="true">/</span>
-        <span className="breadcrumb-id">Quick paper scan</span>
+        <span className={s.breadcrumbId}>Quick paper scan</span>
       </nav>
-      <div className="eyebrow-row">
+      <div className={s.eyebrow}>
         <PrivacyBadge boundary="server-analyzed" />
-        <a className="pill" href="/notebook">Unpublished draft? Check it privately</a>
+        <a className={s.metaPill} href="/notebook">Unpublished draft? Check it privately</a>
       </div>
-      <h1>Scan a published paper</h1>
-      <p className="page-lead">Paste a DOI, PubMed ID, arXiv ID, or published results to check p-values, GRIM means, percentages, and retractions.</p>
+      <h1 className={s.title}>Scan a published paper</h1>
+      <p className={s.lead}>Paste a DOI, PubMed ID, arXiv ID, or published results to check p-values, GRIM means, percentages, and retractions.</p>
       <form
-        className="card"
+        className={s.commandCard}
         onSubmit={(e) => {
           e.preventDefault();
           void runScan(input, extra);
         }}
       >
-        <textarea
-          required
-          minLength={3}
-          maxLength={80000}
-          aria-label="Paper identifier or text"
-          value={input}
-          disabled={busy}
-          onKeyDown={(e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !busy && input.trim().length >= 3) {
-              e.preventDefault();
-              void runScan(input, extra);
-            }
-          }}
-          onChange={(e) => {
-            set(e.target.value);
-            invalidate();
-          }}
-          placeholder="10.1055/a-2870-7457 or paste published results here"
-        />
-        <details className="disclosure-clean">
-          <summary>Add text from the paper or supplement</summary>
-          <div className="disclosure-clean-body" style={{ paddingTop: 12 }}>
-            <label htmlFor="audit-extra">Additional results or table text</label>
-            <textarea
-              id="audit-extra"
-              placeholder="Paste paywalled results, later sections, or tables with column headings and units"
-              value={extra}
-              maxLength={40000}
-              disabled={busy}
-              onKeyDown={(e) => {
-                if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !busy && input.trim().length >= 3) {
-                  e.preventDefault();
-                  void runScan(input, extra);
-                }
-              }}
-              onChange={(e) => {
-                add(e.target.value);
-                invalidate();
-              }}
-            />
-          </div>
-        </details>
-        <div className="actions">
-          <button disabled={busy || input.trim().length < 3}>{busy ? "Checking…" : "Run checks"}</button>
-          {busy && <button className="run" type="button" onClick={() => {
-            active.current?.abort();
-            wait(false);
-            warn("Check cancelled. Your input is still here.");
-          }}>Cancel</button>}
-          <button
-            type="button"
+        <div className={s.commandBody}>
+          <textarea
+            className={s.textarea}
+            required
+            minLength={3}
+            maxLength={80000}
+            aria-label="Paper identifier or text"
+            value={input}
             disabled={busy}
-            className="run"
-            onClick={() => {
-              set(EXAMPLE_TEXT);
-              add("");
-              void runScan(EXAMPLE_TEXT, "");
+            onKeyDown={(e) => {
+              if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !busy && input.trim().length >= 3) {
+                e.preventDefault();
+                void runScan(input, extra);
+              }
             }}
-          >
-            Try example text
-          </button>
+            onChange={(e) => {
+              set(e.target.value);
+              invalidate();
+            }}
+            placeholder="10.1055/a-2870-7457 or paste published results here"
+          />
+          <details className={s.disclosure}>
+            <summary>Add text from the paper or supplement</summary>
+            <div className={s.disclosureBody}>
+              <label htmlFor="audit-extra">Additional results or table text</label>
+              <textarea
+                id="audit-extra"
+                className={s.textarea}
+                placeholder="Paste paywalled results, later sections, or tables with column headings and units"
+                value={extra}
+                maxLength={40000}
+                disabled={busy}
+                onKeyDown={(e) => {
+                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !busy && input.trim().length >= 3) {
+                    e.preventDefault();
+                    void runScan(input, extra);
+                  }
+                }}
+                onChange={(e) => {
+                  add(e.target.value);
+                  invalidate();
+                }}
+              />
+            </div>
+          </details>
+        </div>
+        <div className={s.commandFooter}>
+          <div className={s.actions}>
+            <button disabled={busy || input.trim().length < 3}>{busy ? "Checking…" : "Run checks"}</button>
+            {busy && <button className="run" type="button" onClick={() => {
+              active.current?.abort();
+              wait(false);
+              warn("Check cancelled. Your input is still here.");
+            }}>Cancel</button>}
+            <button
+              type="button"
+              disabled={busy}
+              className="run"
+              onClick={() => {
+                set(EXAMPLE_TEXT);
+                add("");
+                void runScan(EXAMPLE_TEXT, "");
+              }}
+            >
+              Try example text
+            </button>
+          </div>
+          <span className={s.shortcutHint}>
+            <kbd className={s.kbd}>⌘</kbd>
+            <kbd className={s.kbd}>Enter</kbd>
+            <span>to run</span>
+          </span>
         </div>
       </form>
-      <small>
+      <p className={s.privacyNote}>
         Sends text to PubBug and paper IDs to public research indexes. Nothing posts automatically. Public text only.
-      </small>
+      </p>
       {busy && (
         <div className="loading-card" role="status" aria-live="polite">
           <span className="pulse-dot" aria-hidden="true" />
@@ -187,7 +199,7 @@ export function Audit({ query }: { query: string }) {
           )}
         </div>
       )}
-      {!report && !busy && <div className="actions">
+      {!report && !busy && <div className={s.quickLinks}>
         <a href="/start">Try a guided audit</a>
         <a href="/studio">Check a PDF locally</a>
         <a href="/lab">Compare figures</a>
@@ -326,7 +338,7 @@ export function Audit({ query }: { query: string }) {
             </div>
           )}
           {(report.advancedChecks || []).map((a) => (
-            <article key={a.id} className="card">
+            <article key={a.id} className={s.findingCard}>
               <div className="meta">
                 <span
                   className={
@@ -345,19 +357,20 @@ export function Audit({ query }: { query: string }) {
               <p>{a.explanation}</p>
               <small>{a.assumption}</small>
               {a.proof && (
-                <button
-                  type="button"
-                  className="run"
-                  style={{ marginTop: 8 }}
-                  onClick={() => open(a.excerpt, a.proof, a.assumption)}
-                >
-                  Inspect calculation
-                </button>
+                <div className={s.actions}>
+                  <button
+                    type="button"
+                    className="run"
+                    onClick={() => open(a.excerpt, a.proof, a.assumption)}
+                  >
+                    Inspect calculation
+                  </button>
+                </div>
               )}
             </article>
           ))}
           {report.numberChecks.map((n) => (
-            <article key={n.excerpt} className="card">
+            <article key={n.excerpt} className={s.findingCard}>
               <div className="meta">
                 <span className="pill pill-challenge">Arithmetic lead</span>
               </div>
@@ -365,76 +378,82 @@ export function Audit({ query }: { query: string }) {
               <p>
                 Recomputed {n.result}. {n.assumption}
               </p>
-              <button
-                type="button"
-                className="run"
-                onClick={() => open(n.excerpt, n.proof, n.assumption)}
-              >
-                Inspect calculation
-              </button>
+              <div className={s.actions}>
+                <button
+                  type="button"
+                  className="run"
+                  onClick={() => open(n.excerpt, n.proof, n.assumption)}
+                >
+                  Inspect calculation
+                </button>
+              </div>
             </article>
           ))}
-          {report.statChecks.map((s) => (
-            <article key={s.id} className="card">
+          {report.statChecks.map((st) => (
+            <article key={st.id} className={s.findingCard}>
               <div className="meta">
                 <span className="pill pill-challenge">Statcheck</span>
               </div>
-              <code>{s.rawMatch}</code>
-              <p>{s.explanation}</p>
-              <button
-                type="button"
-                className="run"
-                onClick={() =>
-                  open(
-                    s.rawMatch,
-                    {
-                      method: s.testType,
-                      inputs: [s.statistic, s.df1, s.df2 as number].slice(
-                        0,
-                        methods[s.testType].length - 1,
-                      ),
-                      reported:
-                        s.rawMatch.match(/\d*\.\d+$/)?.[0] ||
-                        String(s.reportedP),
-                      operator: s.reportedOperator,
-                    },
-                    "Standard test using printed values. Check rounding and tail choice.",
-                  )
-                }
-              >
-                Inspect calculation
-              </button>
+              <code>{st.rawMatch}</code>
+              <p>{st.explanation}</p>
+              <div className={s.actions}>
+                <button
+                  type="button"
+                  className="run"
+                  onClick={() =>
+                    open(
+                      st.rawMatch,
+                      {
+                        method: st.testType,
+                        inputs: [st.statistic, st.df1, st.df2 as number].slice(
+                          0,
+                          methods[st.testType].length - 1,
+                        ),
+                        reported:
+                          st.rawMatch.match(/\d*\.\d+$/)?.[0] ||
+                          String(st.reportedP),
+                        operator: st.reportedOperator,
+                      },
+                      "Standard test using printed values. Check rounding and tail choice.",
+                    )
+                  }
+                >
+                  Inspect calculation
+                </button>
+              </div>
             </article>
           ))}
           {report.grimChecks.map((g) => (
-            <article key={g.id} className="card">
+            <article key={g.id} className={s.findingCard}>
               <div className="meta">
                 <span className="pill pill-challenge">GRIM</span>
               </div>
               <code>{g.rawMatch}</code>
               <p>{g.explanation}</p>
-              <button
-                type="button"
-                className="run"
-                onClick={() =>
-                  open(
-                    g.rawMatch,
-                    {
-                      method: "grim",
-                      inputs: [g.n],
-                      reported: g.mean.toFixed(g.decimals),
-                      operator: "=",
-                    },
-                    "Assumes one unweighted integer observation per participant.",
-                  )
-                }
-              >
-                Inspect calculation
-              </button>
+              <div className={s.actions}>
+                <button
+                  type="button"
+                  className="run"
+                  onClick={() =>
+                    open(
+                      g.rawMatch,
+                      {
+                        method: "grim",
+                        inputs: [g.n],
+                        reported: g.mean.toFixed(g.decimals),
+                        operator: "=",
+                      },
+                      "Assumes one unweighted integer observation per participant.",
+                    )
+                  }
+                >
+                  Inspect calculation
+                </button>
+              </div>
             </article>
           ))}
           {report.phraseChecks.map((f) => (
-            <article key={f.id} className="card">
+            <article key={f.id} className={s.findingCard}>
               <div className="meta">
                 <span className="pill pill-challenge">
                   {f.kind === "TORTURED_PHRASE"

@@ -5,6 +5,7 @@ import { Download, FileCode2, History, Sheet, Upload } from "lucide-react";
 import { PassedChecks } from "./PassedChecks";
 import { SupplementCheck } from "@/components/SupplementCheck";
 import { PrivacyBadge } from "@/components/SurfaceChrome";
+import s from "./PreflightGate.module.css";
 import { compareFlags } from "@/lib/domain/revision-check";
 import type {
   screenJatsXml,
@@ -250,66 +251,83 @@ export function PreflightGate() {
   const primaryHash = xmlReceipt?.files[0]?.sha256 ?? "";
 
   return (
-    <div className="narrow">
-      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+    <div className={s.page}>
+      <nav className={s.breadcrumb} aria-label="Breadcrumb">
         <a href="/tools">Tools</a>
         <span aria-hidden="true">/</span>
-        <span className="breadcrumb-id">Pre-submission check</span>
+        <span className={s.breadcrumbId}>Pre-submission check</span>
       </nav>
 
-      <div className="eyebrow-row">
+      <div className={s.eyebrow}>
         <PrivacyBadge boundary="isolated-preflight" />
-        <span className="pill">Nothing written to the public record</span>
+        <span className={s.metaPill}>Nothing written to the public record</span>
       </div>
 
-      <h1>Pre-submission check</h1>
-      <p className="page-lead">
+      <h1 className={s.title}>Pre-submission check</h1>
+      <p className={s.lead}>
         Check manuscript XML (JATS/NXML), Excel, and CSV files for arithmetic errors and random-number (PRNG) patterns before submitting. Files stay on this device. Download a JSON receipt or save a local fingerprint to compare revisions.
       </p>
 
-      <div className="segmented-tabs" role="tablist" aria-label="Preflight mode" style={{ marginBottom: 18 }}>
+      <div className={s.tablist} role="tablist" aria-label="Preflight mode">
         <button
           type="button"
           role="tab"
+          className={s.tabBtn}
           aria-selected={tab === "xml"}
           onClick={() => setTab("xml")}
         >
-          <FileCode2 size={14} aria-hidden="true" /> Manuscript XML (JATS/NXML)
+          <FileCode2 size={15} aria-hidden="true" /> Manuscript XML (JATS/NXML)
         </button>
         <button
           type="button"
           role="tab"
+          className={s.tabBtn}
           aria-selected={tab === "spreadsheet"}
           onClick={() => setTab("spreadsheet")}
         >
-          <Sheet size={14} aria-hidden="true" /> Spreadsheets &amp; random-number checks
+          <Sheet size={15} aria-hidden="true" /> Spreadsheets &amp; random-number checks
         </button>
       </div>
 
       {tab === "xml" ? (
-        <div className="card">
-          <div className="page-head" style={{ marginBottom: 12 }}>
-            <div>
-              <h2 style={{ margin: "0 0 4px" }}>Check a manuscript XML file (JATS/NXML)</h2>
-              <p style={{ margin: 0, fontSize: 14 }}>
-                Extracts <code>&lt;table-wrap&gt;</code> blocks and statistics, then checks whole-number averages (GRIM), recalculated p-values (Statcheck), and arithmetic.
-              </p>
-            </div>
+        <div className={s.card}>
+          <div className={s.cardHead}>
+            <h2>Check a manuscript XML file (JATS/NXML)</h2>
+            <p>
+              Extracts <code>&lt;table-wrap&gt;</code> blocks and statistics, then checks whole-number averages (GRIM), recalculated p-values (Statcheck), and arithmetic.
+            </p>
           </div>
 
-          <label className="dropzone-box">
-            <Upload size={20} aria-hidden="true" />
-            <span className="dropzone-title">Drop a .xml or .nxml file, or click to select</span>
-            <span className="dropzone-sub">Runs in your browser</span>
-            <input
-              type="file"
-              accept=".xml,.nxml,application/xml,text/xml"
-              onChange={(e) => { void onXmlFile(e.target.files?.[0] || null); e.target.value = ""; }}
-            />
-          </label>
+          <div className={s.cardBody}>
+            <label className={s.dropzone}>
+              <span className={s.iconTile} aria-hidden="true">
+                <Upload size={22} />
+              </span>
+              <span className={s.dropTitle}>Drop a .xml or .nxml file, or click to select</span>
+              <span className={s.dropSub}>Runs in your browser</span>
+              <input
+                type="file"
+                accept=".xml,.nxml,application/xml,text/xml"
+                onChange={(e) => { void onXmlFile(e.target.files?.[0] || null); e.target.value = ""; }}
+              />
+            </label>
+
+            {prevError && (
+              <p className={s.alert} role="alert">
+                {prevError}
+              </p>
+            )}
+            {busy && <p className={s.status} role="status">Reading the manuscript…</p>}
+            {storageError && <p className={s.alert} role="alert">{storageError}</p>}
+            {xmlError && (
+              <p className={s.alert} role="alert">
+                {xmlError}
+              </p>
+            )}
+          </div>
 
           <div
-            style={{ marginTop: 12 }}
+            className={s.priorBar}
             onDragEnter={(e) => {
               e.preventDefault();
               setPrevDragging(true);
@@ -325,59 +343,45 @@ export function PreflightGate() {
               void onPreviousReceiptFile(e.dataTransfer.files?.[0] || null);
             }}
           >
-            <div className="actions" style={{ alignItems: "center", marginTop: 8 }}>
-              <label
-                className={prevDragging ? "run file-btn drop-active" : "run file-btn"}
-                style={{ cursor: "pointer" }}
-              >
-                <History size={14} aria-hidden="true" /> Compare with previous receipt JSON
-                <input
-                  type="file"
-                  accept=".json,application/json"
-                  className="overlay-file-input"
-                  onChange={(e) => {
-                    void onPreviousReceiptFile(e.target.files?.[0] || null);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              {uploadedPrev && (
-                <button type="button" className="run" onClick={() => setUploadedPrev(null)}>
-                  Clear previous receipt
+            <label className={prevDragging ? `${s.fileBtn} ${s.dropActive}` : s.fileBtn}>
+              <History size={14} aria-hidden="true" /> Compare with previous receipt JSON
+              <input
+                type="file"
+                accept=".json,application/json"
+                className="overlay-file-input"
+                onChange={(e) => {
+                  void onPreviousReceiptFile(e.target.files?.[0] || null);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {uploadedPrev && (
+              <button type="button" className="run" onClick={() => setUploadedPrev(null)}>
+                Clear previous receipt
+              </button>
+            )}
+            {!uploadedPrev && savedLocal && (
+              <span className={s.savedNote}>
+                Fingerprint saved in this browser on {savedLocal.savedAt.slice(0, 10)}
+                <button type="button" className="run" onClick={forgetFingerprint}>
+                  Forget saved fingerprint
                 </button>
-              )}
-              {!uploadedPrev && savedLocal && (
-                <span style={{ fontSize: 13 }}>
-                  Fingerprint saved in this browser on {savedLocal.savedAt.slice(0, 10)}{" "}
-                  <button type="button" className="run" onClick={forgetFingerprint}>
-                    Forget saved fingerprint
-                  </button>
-                </span>
-              )}
-            </div>
-            {prevError && (
-              <p className="notice" role="alert" style={{ marginTop: 8 }}>
-                {prevError}
-              </p>
+              </span>
             )}
           </div>
 
-          {busy && <p role="status">Reading the manuscript…</p>}
-          {storageError && <p role="alert">{storageError}</p>}
-          {xmlError && (
-            <p className="notice" role="alert" style={{ marginTop: 14 }}>
-              {xmlError}
-            </p>
-          )}
-
           {xmlReceipt && result && (
-            <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--line)" }}>
-              <div className="page-head" style={{ marginBottom: 12 }}>
-                <div className="meta" style={{ marginBottom: 0 }}>
+            <div className={s.results}>
+              <div className={s.resultsHead}>
+                <div className={s.resultsMeta}>
                   <strong>{xmlReceipt.targetPath}</strong>
-                  {xmlReceipt.flagged > 0 && <span className="pill pill-challenge">{xmlReceipt.flagged} {xmlReceipt.flagged === 1 ? "flag" : "flags"} to review</span>}
+                  {xmlReceipt.flagged > 0 && (
+                    <span className="pill pill-challenge">
+                      {xmlReceipt.flagged} {xmlReceipt.flagged === 1 ? "flag" : "flags"} to review
+                    </span>
+                  )}
                 </div>
-                <div className="actions">
+                <div className={s.resultsActions}>
                   <button type="button" className="run" onClick={rememberFingerprint}>
                     Remember last receipt fingerprint locally
                   </button>
@@ -387,10 +391,12 @@ export function PreflightGate() {
                 </div>
               </div>
 
-              <p>{result.scan.tablesExtracted} {result.scan.tablesExtracted === 1 ? "table" : "tables"} parsed · File SHA-256 {primaryHash.slice(0, 10)}…</p>
+              <p className={s.hashLine}>
+                {result.scan.tablesExtracted} {result.scan.tablesExtracted === 1 ? "table" : "tables"} parsed · File SHA-256 {primaryHash.slice(0, 10)}…
+              </p>
               <PassedChecks review={result.scan.review} flags={xmlReceipt.flagged} limit={result.scan.limit} />
               {receiptDiff && (
-                <div className="notice" role="status" style={{ marginBottom: 14 }}>
+                <div className={s.diffBanner} role="status">
                   <strong>
                     {receiptDiff.missing} no longer detected · {receiptDiff.repeated} repeated · {receiptDiff.fresh} new
                   </strong>{" "}
@@ -400,23 +406,20 @@ export function PreflightGate() {
               )}
 
               {xmlReceipt.findings.length > 0 && (
-                <div className="tracker-box">
-                  <div className="tracker-list">
-                    {xmlReceipt.findings.map((f) => (
-                      <div
-                        key={`${f.file}:${f.kind}:${f.location}:${f.detail}`}
-                        className="tracker-row"
-                        style={{ cursor: "default" }}
-                      >
-                        <span className="tracker-dot dot-challenge" aria-hidden="true" />
-                        <div className="tracker-main">
-                          <h3>{f.location}</h3>
-                          <p style={{ margin: "2px 0 0", fontSize: 13.5 }}>{f.detail}</p>
-                        </div>
-                        <span className="pill pill-challenge">{f.severity}</span>
+                <div className={s.findingList}>
+                  {xmlReceipt.findings.map((f) => (
+                    <div
+                      key={`${f.file}:${f.kind}:${f.location}:${f.detail}`}
+                      className={s.findingRow}
+                    >
+                      <span className="tracker-dot dot-challenge" aria-hidden="true" />
+                      <div>
+                        <h3>{f.location}</h3>
+                        <p>{f.detail}</p>
                       </div>
-                    ))}
-                  </div>
+                      <span className="pill pill-challenge">{f.severity}</span>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -426,8 +429,8 @@ export function PreflightGate() {
         <SupplementCheck embedded />
       )}
 
-      <div className="tracker-footer-tools">
-        <span className="tracker-footer-label">Other ways to check a paper</span>
+      <div className={s.footerTools}>
+        <span className={s.footerLabel}>Other ways to check a paper</span>
         <a href="/notebook">Manuscript PDF check</a>
         <a href="/studio?mode=presubmit">Pre-submission Studio</a>
         <a href="/screen">Reference &amp; BibTeX screener</a>

@@ -28,10 +28,22 @@ import {
 import type { LabImageAsset } from "./lenses/ImageLens";
 import styles from "./ForensicLab.module.css";
 
-const ImageLens = dynamic(() => import("./lenses/ImageLens").then((m) => m.ImageLens), { ssr: false });
-const SpectraLens = dynamic(() => import("./lenses/SpectraLens").then((m) => m.SpectraLens), { ssr: false });
-const SpreadsheetLens = dynamic(() => import("./lenses/SpreadsheetLens").then((m) => m.SpreadsheetLens), { ssr: false });
-const MathCodeLens = dynamic(() => import("./lenses/MathCodeLens").then((m) => m.MathCodeLens), { ssr: false });
+const ImageLens = dynamic(() => import("./lenses/ImageLens").then((m) => m.ImageLens), {
+  ssr: false,
+  loading: () => <div className={styles.lensSkeleton} role="status">Loading image inspector…</div>,
+});
+const SpectraLens = dynamic(() => import("./lenses/SpectraLens").then((m) => m.SpectraLens), {
+  ssr: false,
+  loading: () => <div className={styles.lensSkeleton} role="status">Loading spectra comparator…</div>,
+});
+const SpreadsheetLens = dynamic(() => import("./lenses/SpreadsheetLens").then((m) => m.SpreadsheetLens), {
+  ssr: false,
+  loading: () => <div className={styles.lensSkeleton} role="status">Loading workbook inspector…</div>,
+});
+const MathCodeLens = dynamic(() => import("./lenses/MathCodeLens").then((m) => m.MathCodeLens), {
+  ssr: false,
+  loading: () => <div className={styles.lensSkeleton} role="status">Loading math &amp; code checks…</div>,
+});
 const ProofBundleModal = dynamic(() => import("./lenses/ProofBundleModal").then((m) => m.ProofBundleModal), { ssr: false });
 
 type LensTab = "images" | "spectra" | "sheet" | "math";
