@@ -2620,15 +2620,23 @@ function isRadicalProductInText(text: string, excerpt: string): boolean {
   return normalized === true;
 }
 
+interface PreNormalizedPage {
+  pageNumber: number;
+  haystack: string;
+}
+
 function locateFindingPage(
   chapterPages: readonly NormalizedPage[],
   needles: readonly string[],
+  preNormalizedPages?: readonly PreNormalizedPage[],
 ): number | undefined {
   if (chapterPages.length === 0) return undefined;
-  const normalizedPages = chapterPages.map((p) => ({
-    pageNumber: p.pageNumber,
-    haystack: p.text.replace(/\s+/g, " ").toLowerCase(),
-  }));
+  const normalizedPages =
+    preNormalizedPages ??
+    chapterPages.map((p) => ({
+      pageNumber: p.pageNumber,
+      haystack: p.text.replace(/\s+/g, " ").toLowerCase(),
+    }));
 
   for (const rawNeedle of needles) {
     const cleaned = rawNeedle.replace(/\s+/g, " ").trim().toLowerCase();
@@ -2781,9 +2789,14 @@ export async function auditDissertationByChapter(
       (c) => !(c.proof.method === "product" && isRadicalProductInText(scanText, c.excerpt)),
     );
 
+    const normalizedChapterPages: PreNormalizedPage[] = chapterPages.map((p) => ({
+      pageNumber: p.pageNumber,
+      haystack: p.text.replace(/\s+/g, " ").toLowerCase(),
+    }));
+
     const findingLocators: ChapterFindingLocator[] = [];
     for (const c of filteredNumberChecks) {
-      const page = locateFindingPage(chapterPages, [c.excerpt, c.proof.reported]);
+      const page = locateFindingPage(chapterPages, [c.excerpt, c.proof.reported], normalizedChapterPages);
       findingLocators.push({
         detector: c.proof.method,
         severity: "HIGH",
@@ -2794,7 +2807,7 @@ export async function auditDissertationByChapter(
       });
     }
     for (const s of report.statChecks) {
-      const page = locateFindingPage(chapterPages, [s.rawMatch]);
+      const page = locateFindingPage(chapterPages, [s.rawMatch], normalizedChapterPages);
       findingLocators.push({
         detector: "statcheck",
         severity: s.severity,
@@ -2805,7 +2818,7 @@ export async function auditDissertationByChapter(
       });
     }
     for (const g of report.grimChecks) {
-      const page = locateFindingPage(chapterPages, [g.rawMatch]);
+      const page = locateFindingPage(chapterPages, [g.rawMatch], normalizedChapterPages);
       findingLocators.push({
         detector: "grim",
         severity: g.severity,
@@ -2816,7 +2829,7 @@ export async function auditDissertationByChapter(
       });
     }
     for (const p of report.phraseChecks) {
-      const page = locateFindingPage(chapterPages, [p.snippet, p.phrase]);
+      const page = locateFindingPage(chapterPages, [p.snippet, p.phrase], normalizedChapterPages);
       findingLocators.push({
         detector: "phrases",
         severity: p.severity,
@@ -2827,7 +2840,7 @@ export async function auditDissertationByChapter(
       });
     }
     for (const a of report.advancedChecks) {
-      const page = locateFindingPage(chapterPages, [a.excerpt, a.reported]);
+      const page = locateFindingPage(chapterPages, [a.excerpt, a.reported], normalizedChapterPages);
       findingLocators.push({
         detector: a.detector,
         severity: a.severity,
@@ -2838,7 +2851,7 @@ export async function auditDissertationByChapter(
       });
     }
     for (const l of report.logicChecks) {
-      const page = locateFindingPage(chapterPages, [l.excerpt, l.reported]);
+      const page = locateFindingPage(chapterPages, [l.excerpt, l.reported], normalizedChapterPages);
       findingLocators.push({
         detector: l.detector,
         severity: l.severity,

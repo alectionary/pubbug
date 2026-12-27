@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, ClipboardPaste, FileUp, FileSpreadsheet, BookOpen, LockKeyhole, Search, Upload } from "lucide-react";
 import { SAMPLE_PAPERS, type WorkflowMode } from "@/lib/studio";
 import { calculate, type Proof } from "@/lib/proof";
-import { calculationLabels } from "@/lib/studio-evidence";
+import { calculationLabels } from "@/lib/proof-labels";
 import styles from "./StudioLauncher.module.css";
 
 const demo: Proof = {method:"percent", operator:"=", inputs:[3,8], reported:"75.0"};

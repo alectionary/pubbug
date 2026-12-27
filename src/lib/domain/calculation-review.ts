@@ -2,7 +2,8 @@ import { runGrimScan, runGrimSummary } from "../forensics/grim";
 import { checkNumbers } from "../forensics/numbers";
 import { runStatCheckSummary } from "../forensics/statcheck";
 import { calculate, methods, type Proof } from "../proof";
-import { contextLimit, statisticProof } from "../studio-evidence";
+import { contextLimit } from "../context-limit";
+import { statisticProof } from "../proof-labels";
 
 export type CalculationMatch = {
   where?: string;

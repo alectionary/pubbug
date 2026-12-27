@@ -17,7 +17,10 @@ interface ParsedTabTable {
   startLine: number;
 }
 
+const NEEDS_NORM_RE = /[\u00a0\u2009\u202f\u2007\u2010-\u2014]/;
+
 function normalizeText(text: string): string {
+  if (!NEEDS_NORM_RE.test(text)) return text;
   return text
     .replace(/[\u00a0\u2009\u202f\u2007]/g, " ")
     .replace(/(?<=[A-Za-z])[\u2010-\u2014](?=[A-Za-z])/g, "-")
@@ -462,11 +465,15 @@ const IOU_HDR_RE =
 const STRICT_MIOU_HDR_RE = /\b(?:miou|mean\b[^a-z]*\w*\s*(?:iou|jaccard)|mjaccard)\b/i;
 const STRICT_MDICE_HDR_RE = /\b(?:mdice|mdsc|mean\b[^a-z]*\w*\s*(?:dice|dsc))\b/i;
 
-export function scanMlSegmentationOverlap(text: string): AdvancedFinding[] {
+export function scanMlSegmentationOverlap(
+  text: string,
+  preNorm?: string,
+  preTables?: ParsedTabTable[],
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
-  const tables = extractTabTables(norm);
+  const norm = preNorm ?? normalizeText(text);
+  const tables = preTables ?? (norm.includes("\t") ? extractTabTables(norm) : []);
 
   const checkPair = (
     diceNum: NumVal,
@@ -644,11 +651,15 @@ const CV_OR_AVG_CUE_RE =
 const SKIP_ML_COL_RE =
   /[Δδ]|\\documentclass|\b(?:p\s*[-–—−]?\s*val|sd\b|std\b|se\b|sem\b|ci\b|95%|rank|diff|delta|gain|loss|cutoff|cut-?off|threshold|time|feature|param|n\b|count)\b/i;
 
-export function scanMlMccGmeanFbeta(text: string): AdvancedFinding[] {
+export function scanMlMccGmeanFbeta(
+  text: string,
+  preNorm?: string,
+  preTables?: ParsedTabTable[],
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
-  const tables = extractTabTables(norm);
+  const norm = preNorm ?? normalizeText(text);
+  const tables = preTables ?? (norm.includes("\t") ? extractTabTables(norm) : []);
   const docIsCvOrAvg = CV_OR_AVG_CUE_RE.test(norm);
 
   for (const tbl of tables) {
@@ -1089,11 +1100,15 @@ export function scanMlMccGmeanFbeta(text: string): AdvancedFinding[] {
 const MULTILABEL_CUE_RE =
   /\b(?:multi-?label|multilabel|multi-?tag|named\s+entity|\bNER\b|entity-?level|span-?level|object\s+detection|\bmAP\b|detection|segmentation|token-?level|annotation|overlapping\s+labels?)\b/i;
 
-export function scanMlMulticlassAveraging(text: string): AdvancedFinding[] {
+export function scanMlMulticlassAveraging(
+  text: string,
+  preNorm?: string,
+  preTables?: ParsedTabTable[],
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
-  const tables = extractTabTables(norm);
+  const norm = preNorm ?? normalizeText(text);
+  const tables = preTables ?? (norm.includes("\t") ? extractTabTables(norm) : []);
   const docIsMultilabel = MULTILABEL_CUE_RE.test(norm);
 
   for (const tbl of tables) {
@@ -1471,11 +1486,15 @@ function pairMetricCols(aCols: number[], bCols: number[]): Array<[number, number
   return [];
 }
 
-export function scanMlRegressionMetrics(text: string): AdvancedFinding[] {
+export function scanMlRegressionMetrics(
+  text: string,
+  preNorm?: string,
+  preTables?: ParsedTabTable[],
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
-  const tables = extractTabTables(norm);
+  const norm = preNorm ?? normalizeText(text);
+  const tables = preTables ?? (norm.includes("\t") ? extractTabTables(norm) : []);
   const docIsCvOrAvg = CV_OR_AVG_CUE_RE.test(norm);
 
   for (const tbl of tables) {
@@ -1785,11 +1804,15 @@ const LM_CTX_RE =
 
 const STANDARD_MAX_VALS = [1, 2, 100, 255, 1000, 1023, 4095, 65535];
 
-export function scanMlVisionLmBenchmarks(text: string): AdvancedFinding[] {
+export function scanMlVisionLmBenchmarks(
+  text: string,
+  preNorm?: string,
+  preTables?: ParsedTabTable[],
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
-  const tables = extractTabTables(norm);
+  const norm = preNorm ?? normalizeText(text);
+  const tables = preTables ?? (norm.includes("\t") ? extractTabTables(norm) : []);
   const docHasVision = VISION_CTX_RE.test(norm);
   const docHasLm = LM_CTX_RE.test(norm);
 
@@ -2118,11 +2141,15 @@ export function scanMlVisionLmBenchmarks(text: string): AdvancedFinding[] {
   return findings;
 }
 
-export function scanMlConfusionMatrix(text: string): AdvancedFinding[] {
+export function scanMlConfusionMatrix(
+  text: string,
+  preNorm?: string,
+  preTables?: ParsedTabTable[],
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
-  const tables = extractTabTables(norm);
+  const norm = preNorm ?? normalizeText(text);
+  const tables = preTables ?? (norm.includes("\t") ? extractTabTables(norm) : []);
 
   const checkDerivedFromCounts = (
     tp: number,
@@ -2516,12 +2543,14 @@ export function scanMlConfusionMatrix(text: string): AdvancedFinding[] {
 }
 
 export function scanFieldMlBenchmarks(text: string): AdvancedFinding[] {
+  const norm = normalizeText(text);
+  const tables = norm.includes("\t") ? extractTabTables(norm) : [];
   return [
-    ...scanMlSegmentationOverlap(text),
-    ...scanMlMccGmeanFbeta(text),
-    ...scanMlMulticlassAveraging(text),
-    ...scanMlRegressionMetrics(text),
-    ...scanMlVisionLmBenchmarks(text),
-    ...scanMlConfusionMatrix(text),
+    ...scanMlSegmentationOverlap(text, norm, tables),
+    ...scanMlMccGmeanFbeta(text, norm, tables),
+    ...scanMlMulticlassAveraging(text, norm, tables),
+    ...scanMlRegressionMetrics(text, norm, tables),
+    ...scanMlVisionLmBenchmarks(text, norm, tables),
+    ...scanMlConfusionMatrix(text, norm, tables),
   ];
 }

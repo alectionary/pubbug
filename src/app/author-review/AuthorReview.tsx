@@ -1,7 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Requests from "./Requests";
-import Handoff from "./Handoff";
+const Handoff = dynamic(() => import("./Handoff"), { ssr: false });
 import type { inspectScripts as InspectScriptsFn, projectChecks as ProjectChecksFn } from "@/lib/project-review";
 import ClaimMap from "./ClaimMap";
 import { rows } from "./rows";

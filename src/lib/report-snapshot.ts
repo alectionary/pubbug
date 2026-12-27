@@ -33,5 +33,5 @@ function citation(p: (typeof reportDirectory)[number]) {
 }
 
 export function reportSnapshot() {
-  return { sources: reportSources, papers: reportDirectory.map(citation) };
+  return { sources: [...reportSources], papers: reportDirectory.map(citation) };
 }

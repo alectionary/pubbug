@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Search, X } from "lucide-react";
 import { paperLink } from "@/lib/community";
-import { searchIdentifier } from "@/lib/domain/paper-directory";
+import { searchIdentifier } from "@/lib/domain/paper-id-search";
 import {
   SCAN_SUITE_ORDER,
   SCAN_SUITES,

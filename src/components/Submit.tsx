@@ -14,7 +14,7 @@ import {
   isProofOperator,
   type Draft,
 } from "@/lib/proof";
-import { sanitizeNeutralTone, type PreflightResult } from "@/lib/forensics/anti-fp";
+import { sanitizeNeutralTone, type PreflightResult } from "@/lib/domain/tone";
 import { decodeDraftHandoff } from "@/lib/handoff";
 
 import { paperLink } from "@/lib/community";

@@ -1,8 +1,5 @@
 import { runByokStream, type ByokProvider } from "@/lib/byok";
-import {
-  runLogicChecks,
-  type LogicFinding,
-} from "@/lib/forensics/logic-checks";
+import type { LogicFinding } from "@/lib/forensics/logic-checks";
 import {
   CLI_PROVIDERS,
   PROVIDER_NAMES,
@@ -358,7 +355,7 @@ function isProductPrecededByRadical(text: string, quote: string): boolean {
 
 function locateDriftOnPages(
   pages: readonly string[],
-  finding: LogicFinding,
+  finding: Pick<LogicFinding, "excerpt" | "reported">,
 ): { pageIndex: number; quote: string } {
   const statToken =
     finding.excerpt.match(
@@ -420,7 +417,11 @@ function locateDriftOnPages(
   return { pageIndex: 0, quote: finding.excerpt };
 }
 
-export function inspectLocalSourcesWith(files: Source[], inspect: typeof inspectFn) {
+export function inspectLocalSourcesWith(
+  files: Source[],
+  inspect: typeof inspectFn,
+  runLogicChecksFn?: (text: string) => LogicFinding[],
+) {
   const allFlags: LocalSourceFinding[] = [];
   const allMatches: LocalSourceFinding[] = [];
   const seenContext = new Set<string>();
@@ -444,7 +445,26 @@ export function inspectLocalSourcesWith(files: Source[], inspect: typeof inspect
     const multiPage = paged && pages.length > 1;
     const seenDrift = new Set<string>();
     for (const flag of result.flags) {
-      if (multiPage && flag.label === SAMPLE_SIZE_DRIFT_LABEL) continue;
+      if (multiPage && runLogicChecksFn && flag.label === SAMPLE_SIZE_DRIFT_LABEL) continue;
+      if (
+        multiPage &&
+        !runLogicChecksFn &&
+        flag.label === SAMPLE_SIZE_DRIFT_LABEL &&
+        !file.text.includes(flag.quote)
+      ) {
+        const located = locateDriftOnPages(pages, {
+          excerpt: flag.quote,
+          reported: flag.reason.match(/df\s*=\s*\d+/i)?.[0] ?? "",
+        });
+        const pageWhere = `Page ${located.pageIndex + 1}`;
+        allFlags.push({
+          ...flag,
+          quote: located.quote,
+          fileIndex,
+          where: fileIndex === 0 ? pageWhere : file.name + " · " + pageWhere,
+        });
+        continue;
+      }
       if (
         flag.label === "Product" &&
         isProductPrecededByRadical(file.text, flag.quote)
@@ -457,8 +477,8 @@ export function inspectLocalSourcesWith(files: Source[], inspect: typeof inspect
         where: fileIndex === 0 ? flag.where : file.name + " · " + flag.where,
       });
     }
-    if (multiPage) {
-      const fullDocDrift = runLogicChecks(file.text).filter(
+    if (multiPage && runLogicChecksFn) {
+      const fullDocDrift = runLogicChecksFn(file.text).filter(
         (f) => f.detector === "sample_size_drift",
       );
       for (const drift of fullDocDrift) {
@@ -505,8 +525,11 @@ export function inspectLocalSourcesWith(files: Source[], inspect: typeof inspect
 }
 
 export async function inspectLocalSourcesAsync(files: Source[]) {
-  const { inspect } = await import("../notebook/check");
-  return inspectLocalSourcesWith(files, inspect);
+  const [{ inspect }, { runLogicChecks }] = await Promise.all([
+    import("../notebook/check"),
+    import("@/lib/forensics/logic-checks"),
+  ]);
+  return inspectLocalSourcesWith(files, inspect, runLogicChecks);
 }
 
 type TextBlock = {

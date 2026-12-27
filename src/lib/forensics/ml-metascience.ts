@@ -253,10 +253,48 @@ export interface HashLeakageReport {
   diagnostics: MlMetaDiagnostic[];
 }
 
+const HEX_HASH_RE = /^[0-9a-f]+$/;
+
+interface ParsedHexHash {
+  len: number;
+  w0: number;
+  w1: number;
+  words: Uint32Array | null;
+}
+
+function parseHexHash(hex: string): ParsedHexHash | null {
+  const norm = hex.trim().toLowerCase();
+  if (!HEX_HASH_RE.test(norm)) return null;
+  const len = norm.length;
+  if (len <= 8) {
+    return { len, w0: parseInt(norm, 16) >>> 0, w1: 0, words: null };
+  }
+  if (len <= 16) {
+    const w0 = parseInt(norm.slice(0, 8), 16) >>> 0;
+    const w1 = parseInt(norm.slice(8), 16) >>> 0;
+    return { len, w0, w1, words: null };
+  }
+  const wordCount = Math.ceil(len / 8);
+  const words = new Uint32Array(wordCount);
+  let wIdx = 0;
+  for (let pos = 0; pos < len; pos += 8) {
+    words[wIdx] = parseInt(norm.slice(pos, pos + 8), 16) >>> 0;
+    wIdx += 1;
+  }
+  return { len, w0: 0, w1: 0, words };
+}
+
+function popcount32(x: number): number {
+  let v = x;
+  v = v - ((v >>> 1) & 0x55555555);
+  v = (v & 0x33333333) + ((v >>> 2) & 0x33333333);
+  return (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
+}
+
 export function computeHexHashHammingBits(hexA: string, hexB: string): number {
   const a = hexA.trim().toLowerCase();
   const b = hexB.trim().toLowerCase();
-  if (!/^[0-9a-f]+$/.test(a) || !/^[0-9a-f]+$/.test(b) || a.length !== b.length) {
+  if (!HEX_HASH_RE.test(a) || !HEX_HASH_RE.test(b) || a.length !== b.length) {
     return -1;
   }
   let xor = BigInt(`0x${a}`) ^ BigInt(`0x${b}`);
@@ -276,22 +314,50 @@ export function detectCrossSplitHashLeakage(
   const pairs: HashLeakagePair[] = [];
   const diagnostics: MlMetaDiagnostic[] = [];
   const leakedValIds = new Set<string>();
+  const parsedTrain = trainHashes.map((tr) => parseHexHash(tr.hexHash));
+  const parsedVal = valHashes.map((v) => parseHexHash(v.hexHash));
 
-  for (const v of valHashes) {
-    for (const tr of trainHashes) {
-      const dist = computeHexHashHammingBits(tr.hexHash, v.hexHash);
-      if (dist >= 0 && dist <= maxHammingBits) {
-        leakedValIds.add(v.id);
-        pairs.push({ trainId: tr.id, valId: v.id, hammingBits: dist });
-        diagnostics.push({
-          source: "Hash_and_search",
-          severity: dist === 0 ? "error" : "warning",
-          checkType: "hash_cross_split_leakage",
-          target: `${v.id}<->${tr.id}`,
-          message: `Validation image '${v.id}' matches training image '${tr.id}' within ${dist} perceptual-hash bits (threshold <= ${maxHammingBits})`,
-          details: { hammingBits: dist },
-        });
+  for (let vi = 0; vi < valHashes.length; vi += 1) {
+    const vp = parsedVal[vi];
+    if (!vp) continue;
+    const v = valHashes[vi];
+    if (!v) continue;
+    const vLen = vp.len;
+    const vWords = vp.words;
+    const vw0 = vp.w0;
+    const vw1 = vp.w1;
+
+    for (let ti = 0; ti < trainHashes.length; ti += 1) {
+      const tp = parsedTrain[ti];
+      if (!tp || tp.len !== vLen) continue;
+      let dist = 0;
+      if (vWords === null && tp.words === null) {
+        dist = popcount32(vw0 ^ tp.w0);
+        if (dist > maxHammingBits) continue;
+        dist += popcount32(vw1 ^ tp.w1);
+        if (dist > maxHammingBits) continue;
+      } else if (vWords !== null && tp.words !== null) {
+        const tWords = tp.words;
+        for (let wi = 0; wi < vWords.length; wi += 1) {
+          dist += popcount32((vWords[wi] ?? 0) ^ (tWords[wi] ?? 0));
+          if (dist > maxHammingBits) break;
+        }
+        if (dist > maxHammingBits) continue;
+      } else {
+        continue;
       }
+      const tr = trainHashes[ti];
+      if (!tr) continue;
+      leakedValIds.add(v.id);
+      pairs.push({ trainId: tr.id, valId: v.id, hammingBits: dist });
+      diagnostics.push({
+        source: "Hash_and_search",
+        severity: dist === 0 ? "error" : "warning",
+        checkType: "hash_cross_split_leakage",
+        target: `${v.id}<->${tr.id}`,
+        message: `Validation image '${v.id}' matches training image '${tr.id}' within ${dist} perceptual-hash bits (threshold <= ${maxHammingBits})`,
+        details: { hammingBits: dist },
+      });
     }
   }
 

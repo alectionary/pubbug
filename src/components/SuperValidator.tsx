@@ -255,6 +255,29 @@ function PriorCases({ rows }: {
 
 const EMPTY_CASES: PriorCaseSummary[] = [];
 
+let cachedPriorCases: PriorCaseSummary[] | null = null;
+let priorCasesPromise: Promise<PriorCaseSummary[]> | null = null;
+
+function loadPriorCases(): Promise<PriorCaseSummary[]> {
+  if (cachedPriorCases) return Promise.resolve(cachedPriorCases);
+  if (priorCasesPromise) return priorCasesPromise;
+  priorCasesPromise = (async () => {
+    try {
+      const res = await fetch("/api/cases?view=prior");
+      if (!res.ok) return [];
+      const data = (await res.json()) as { cases?: PriorCaseSummary[] } | PriorCaseSummary[];
+      const rows = Array.isArray(data) ? data : Array.isArray(data.cases) ? data.cases : [];
+      if (rows.length > 0) cachedPriorCases = rows;
+      return rows;
+    } catch {
+      return [];
+    } finally {
+      priorCasesPromise = null;
+    }
+  })();
+  return priorCasesPromise;
+}
+
 export function SuperValidator({
   cases = EMPTY_CASES,
   initialTarget = "paper",
@@ -268,6 +291,10 @@ export function SuperValidator({
   initialMode?: PaperInputTab;
   showOverviewBand?: boolean | undefined;
 }) {
+  const [loadedCases, setLoadedCases] = useState<PriorCaseSummary[]>(() =>
+    cases.length > 0 ? cases : cachedPriorCases ?? EMPTY_CASES,
+  );
+  const activeCases = cases.length > 0 ? cases : loadedCases;
   const [target, setTarget] = useState<TargetMode>(initialTarget);
   const [agent, selectAgent] = useState("local");
   const studio = "/studio?agent=" + agent;
@@ -305,6 +332,26 @@ export function SuperValidator({
       }
     } catch {}
   }, [initialQuery, agent]);
+
+  useEffect(() => {
+    if (cases.length > 0 || !initialQuery.trim()) return;
+    let cancelled = false;
+    void (async () => {
+      const rows = await loadPriorCases();
+      if (!cancelled && rows.length > 0) setLoadedCases(rows);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [cases.length, initialQuery]);
+
+  function ensurePriorCases() {
+    if (cases.length > 0 || loadedCases.length > 0) return;
+    void (async () => {
+      const rows = await loadPriorCases();
+      if (rows.length > 0) setLoadedCases(rows);
+    })();
+  }
 
   useEffect(() => {
     const saved = readDraftSnapshot();
@@ -348,6 +395,7 @@ export function SuperValidator({
   function changePaper(value: string) {
     clearResults();
     edit(value);
+    if (value.trim()) ensurePriorCases();
   }
 
   function openPaperInStudio() {
@@ -693,8 +741,8 @@ export function SuperValidator({
     : activeAudit?.numberChecks ?? [];
   const preview = useMemo(() => {
     if (target !== "paper" || mode !== "Paper ID" || paperReport || !id.trim()) return [];
-    return cases.filter(paperMatcher(id));
-  }, [cases, id, mode, target, paperReport]);
+    return activeCases.filter(paperMatcher(id));
+  }, [activeCases, id, mode, target, paperReport]);
 
   const draftDelta = useMemo(() => {
     if (!draftSnapshot || !draftResult) return null;
@@ -832,6 +880,7 @@ export function SuperValidator({
                           autoComplete="off"
                           spellCheck={false}
                           value={id}
+                          onFocus={ensurePriorCases}
                           onChange={(e) => {
                             changePaper(e.target.value);
                           }}
