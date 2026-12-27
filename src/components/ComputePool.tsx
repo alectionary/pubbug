@@ -29,6 +29,7 @@ import {
   type NodeControlAction,
 } from "@/lib/domain/compute";
 import { Copy } from "./Submit";
+import styles from "./ComputePool.module.css";
 
 interface ComputePoolProps {
   initialOverview: ComputePoolOverview | null;
@@ -167,7 +168,7 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
     Math.round(selectedSpec.colabUnitsPerHour * (budgetCapMinutes / 60) * 10) / 10;
 
   return (
-    <div className="compute-page">
+    <div className={`compute-page ${styles.wrap}`}>
       <section className="compute-hero">
         <div className="compute-hero-head">
           <div className="compute-hero-copy">

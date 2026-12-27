@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Command, Search } from "lucide-react";
+import polish from "./StudioPolish.module.css";
 
 export type StudioCommand = {
   id: string;
@@ -70,7 +71,7 @@ function CommandPaletteDialog({
 
   return (
     <dialog
-      className="studio-cmd-box" ref={dialog} aria-label="Studio command palette"
+      className={`studio-cmd-box ${polish.cmdBox}`} ref={dialog} aria-label="Studio command palette"
       onCancel={onClose}
       onPointerDown={event => {
         if (event.target !== event.currentTarget) return;

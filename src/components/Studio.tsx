@@ -92,6 +92,7 @@ import {
   CommandTrigger,
   type StudioCommand,
 } from "./studio/CommandPalette";
+import polish from "./studio/StudioPolish.module.css";
 
 const bridge = "http://127.0.0.1:3976";
 const COMPANION_SESSION_KEY = "pubbug-companion-session";
@@ -2135,7 +2136,7 @@ export function Studio({
   );
 
   return (
-    <div className={session ? "studio studio-open" : "studio studio-start"}>
+    <div className={`${session ? "studio studio-open" : "studio studio-start"} ${polish.studio}`}>
       <div className="studio-head" id="agent-setup">
         <div className="studio-head-title">
           <h1>Audit Studio</h1>

@@ -14,35 +14,54 @@ export function WorkflowBuilder({ revision }: { revision: string }) {
 
   return (
     <div className={styles.workflow}>
-      <label style={{ display: "block", marginBottom: 14 }}>
-        Repository host
-        <select value={gitlab ? "gitlab" : "github"} onChange={e => chooseGitlab(e.target.value === "gitlab")}>
-          <option value="github">GitHub Actions</option>
-          <option value="gitlab">GitLab CI</option>
-        </select>
-      </label>
-      <label style={{ display: "block", marginBottom: 14 }}>
-        <span style={{ display: "block", fontSize: 14, fontWeight: 550, marginBottom: 6 }}>
-          Draft file path
-        </span>
+      <div className={styles.field}>
+        <span className={styles.fieldLabel}>Repository host</span>
+        <div className={styles.segmented} role="group" aria-label="Repository host">
+          <button
+            type="button"
+            aria-pressed={!gitlab}
+            className={!gitlab ? styles.segActive : styles.segBtn}
+            onClick={() => chooseGitlab(false)}
+          >
+            GitHub Actions
+          </button>
+          <button
+            type="button"
+            aria-pressed={gitlab}
+            className={gitlab ? styles.segActive : styles.segBtn}
+            onClick={() => chooseGitlab(true)}
+          >
+            GitLab CI
+          </button>
+        </div>
+      </div>
+
+      <label className={styles.field}>
+        <span className={styles.fieldLabel}>Draft file path</span>
         <input
           type="text"
+          className={styles.pathInput}
           value={draftPath}
           spellCheck={false}
           autoComplete="off"
           placeholder="paper/main.tex or manuscript.md"
           onChange={(e) => setDraftPath(e.target.value)}
         />
-        <small style={{ display: "block", marginTop: 4, fontSize: 13 }}>
+        <small className={styles.hint}>
           Checks <code>{normalized}</code> from the repository root.
         </small>
       </label>
-      <p>{gitlab
+
+      <p className={styles.saveHint}>{gitlab
         ? <>Append to <code>.gitlab-ci.yml</code> in the repo root, push, and open Build → Pipelines → pubbug.</>
         : <>Save as <code>.github/workflows/pubbug.yml</code>, push, and open Actions → PubBug.</>}</p>
       <div className="actions">
         <Copy key={workflow} label="Copy workflow" value={workflow} />
-        <a download={filename} href={"data:text/yaml;charset=utf-8," + encodeURIComponent(workflow)}>
+        <a
+          className={styles.downloadLink}
+          download={filename}
+          href={"data:text/yaml;charset=utf-8," + encodeURIComponent(workflow)}
+        >
           Download {filename}
         </a>
       </div>

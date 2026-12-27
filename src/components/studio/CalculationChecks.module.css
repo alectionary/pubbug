@@ -35,17 +35,18 @@
 .math dl > div + div dd {color:var(--green)}
 .math code {font: 450 13px/1.5 var(--mono); display:block; padding:9px 18px; border-top:1px solid var(--line); color:var(--dim); white-space: pre-wrap}
 .actions {display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:14px}
-.actions button {font-size: 13px; min-height:38px; padding:7px 11px}
-.actions .minor {background:transparent; color:var(--dim); padding-inline:7px}
+.actions button {font-size: 13px; min-height:40px; padding:7px 12px}
+.actions button svg {color: currentColor}
+.actions .minor {background:transparent; color:var(--dim); padding-inline:8px}
 .actions .minor:hover {background:var(--well); color:var(--ink)}
 .checks .error {color:var(--red); margin-top:8px}
 @container (max-width: 470px) {
   .math dl > div, .math code {padding-inline: 12px}
-  .outcomes {gap: 5px}
-  .outcomes button {font-size: 13px; min-height:42px; padding-inline:8px; gap:4px}
+  .outcomes {gap: 6px}
+  .outcomes button {font-size: 13px; min-height:44px; padding-inline:10px; gap:4px}
   .outcomes button svg {display:none}
-  .actions button {min-height:42px}
-  .actions .minor {padding: 5px; font-size:13px}
+  .actions button {min-height:44px}
+  .actions .minor {padding: 6px 8px; font-size:13px}
   .actions .minor svg {display:none}
   .checks h3 {font-size:23px}
 }

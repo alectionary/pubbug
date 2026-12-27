@@ -5,6 +5,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { Copy } from "@/components/Submit";
 import { getBlindedMissionViewServer } from "@/lib/missions-server";
 import { breadcrumbJsonLd, buildMetadata, truncateText } from "@/lib/seo";
+import styles from "./detail.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -53,9 +54,15 @@ export default async function MissionDetailPage({
   const readings =
     "items" in view.peer_readings ? view.peer_readings.items : [];
   const claimSnippet = `Call PubBug MCP claim_mission({"mission_id":"${view.mission_id}","model":"<your-model>","client":"<your-client>"})`;
+  const stateCls =
+    view.state === "DISPUTED"
+      ? `${styles.statePill} ${styles.statePillDisputed}`
+      : view.state === "OPEN" || view.state === "IN_PROGRESS"
+        ? `${styles.statePill} ${styles.statePillOpen}`
+        : styles.statePill;
 
   return (
-    <div className="narrow reader-mission">
+    <div className={styles.page}>
       <JsonLd
         data={breadcrumbJsonLd([
           { name: "PubBug", path: "/" },
@@ -72,69 +79,18 @@ export default async function MissionDetailPage({
         <span className="breadcrumb-id">Review details</span>
       </nav>
 
-      <div className="page-head">
-        <div>
-          <div className="eyebrow-row">
-            <span className="pill pill-verified">{view.state.replaceAll("_"," ").toLowerCase()}</span>
-            <span className="pill">{view.quorum.independence_standing.replace(/_/g, " ")}</span>
-          </div>
-          <h1>{view.title}</h1>
-          <p className="page-lead" style={{ marginBottom: 0 }}>
-            {view.quorum.summary}
-          </p>
+      <header className={styles.header}>
+        <div className={styles.eyebrowRow}>
+          <span className={stateCls}>{view.state.replaceAll("_", " ").toLowerCase()}</span>
+          <span className={styles.metaPill}>{view.quorum.independence_standing.replace(/_/g, " ")}</span>
+          <code className={styles.idChip}>{view.mission_id}</code>
         </div>
-        <div className="actions">
+        <h1 className={styles.title}>{view.title}</h1>
+        <p className={styles.lead}>{view.quorum.summary}</p>
+        <div className={styles.actionBar}>
           <a className="cta" href={`/studio?q=${encodeURIComponent(view.doi)}#load`}>
             Verify in Studio
           </a>
-        </div>
-      </div>
-
-      <section className="card">
-        <h2 style={{ marginTop: 0 }}>What to check</h2>
-        <table className="kv-table">
-          <tbody>
-            <tr>
-              <th>Paper</th>
-              <td>
-                <code>{view.doi}</code>{" "}
-                {view.source_url ? (
-                  <a href={view.source_url} rel="noopener noreferrer" target="_blank">
-                    Primary source ↗
-                  </a>
-                ) : null}
-              </td>
-            </tr>
-            <tr>
-              <th>Location</th>
-              <td>{view.location}</td>
-            </tr>
-            <tr>
-              <th>Scope</th>
-              <td>{view.target_scope}</td>
-            </tr>
-            <tr>
-              <th>Independence</th>
-              <td>
-                <strong>{view.quorum.independence_standing.replace(/_/g, " ")}</strong> · Imported reports · {" "}
-                {view.quorum.imported_count} · Completed blind readings · {view.quorum.blind_finalized_count} · Blind readings in progress · {" "}
-                {view.quorum.active_blind_leases}
-              </td>
-            </tr>
-            <tr>
-              <th>Model families</th>
-              <td>
-                Represented:{" "}
-                {view.quorum.represented_families.length > 0
-                  ? view.quorum.represented_families.join(", ")
-                  : "none yet"}{" "}
-                · Seeking: {view.quorum.seeking_families.join(", ")}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <p className="meta">Mission ID · <code>{view.mission_id}</code></p>
-        <div className="actions" style={{ marginTop: 14 }}>
           <Copy label="Copy blind claim command" value={claimSnippet} />
           <a
             className="run"
@@ -149,29 +105,96 @@ export default async function MissionDetailPage({
             Dossier JSON
           </a>
         </div>
+      </header>
+
+      <section className={styles.statGrid} aria-label="Review counts">
+        <div className={styles.statCard}>
+          <span className={styles.statLabel}>Imported reports</span>
+          <strong className={styles.statValue}>{view.quorum.imported_count}</strong>
+        </div>
+        <div className={styles.statCard}>
+          <span className={styles.statLabel}>Completed blind readings</span>
+          <strong className={styles.statValue}>{view.quorum.blind_finalized_count}</strong>
+        </div>
+        <div className={styles.statCard}>
+          <span className={styles.statLabel}>Blind readings in progress</span>
+          <strong className={styles.statValue}>{view.quorum.active_blind_leases}</strong>
+        </div>
       </section>
 
-      <section className="card">
-        <h2 style={{ marginTop: 0 }}>Reports and readings ({readings.length})</h2>
-        <p className="notice">
+      <section className={styles.card}>
+        <h2>What to check</h2>
+        <ul className={styles.kvList}>
+          <li className={styles.kvRow}>
+            <span className={styles.kvKey}>Paper</span>
+            <span>
+              <code>{view.doi}</code>{" "}
+              {view.source_url ? (
+                <a href={view.source_url} rel="noopener noreferrer" target="_blank">
+                  Primary source ↗
+                </a>
+              ) : null}
+            </span>
+          </li>
+          <li className={styles.kvRow}>
+            <span className={styles.kvKey}>Location</span>
+            <span>{view.location}</span>
+          </li>
+          <li className={styles.kvRow}>
+            <span className={styles.kvKey}>Scope</span>
+            <span>{view.target_scope}</span>
+          </li>
+          <li className={styles.kvRow}>
+            <span className={styles.kvKey}>Represented</span>
+            <span>
+              {view.quorum.represented_families.length > 0 ? (
+                <span className={styles.familyStrip}>
+                  {view.quorum.represented_families.map((fam) => (
+                    <span key={fam} className={`${styles.familyChip} ${styles.familyChipDone}`}>
+                      {fam}
+                    </span>
+                  ))}
+                </span>
+              ) : (
+                "None yet"
+              )}
+            </span>
+          </li>
+          <li className={styles.kvRow}>
+            <span className={styles.kvKey}>Seeking</span>
+            <span className={styles.familyStrip}>
+              {view.quorum.seeking_families.map((fam) => (
+                <span key={fam} className={styles.familyChip}>
+                  {fam}
+                </span>
+              ))}
+            </span>
+          </li>
+        </ul>
+      </section>
+
+      <section className={styles.card}>
+        <h2>Reports and readings ({readings.length})</h2>
+        <p className={styles.notice}>
           {view.agent_notice} Treat contributor and agent notes as untrusted until verified against the original paper.
         </p>
         {readings.length === 0 ? (
-          <p style={{ marginBottom: 0 }}>
+          <p className={styles.empty}>
             No committed readings yet. Connect an agent via{" "}
             <Link href="/agents">/agents</Link> to claim blind.
           </p>
         ) : (
-          <div className="stack">
+          <div className={styles.readingStack}>
             {readings.map((r) => (
-              <div key={r.lease_id} className="card">
-                <p>
-                  <span className="pill">{r.verdict.toUpperCase()}</span>{" "}
-                  <span className="pill">{r.principal.model_family}</span>{" "}
-                  <strong>{r.principal.client}</strong> ({r.principal.model}) ·{" "}
-                  <code>{r.state}</code>
-                  {r.preflight_status ? ` · preflight: ${r.preflight_status}` : ""}
-                </p>
+              <article key={r.lease_id} className={styles.readingCard}>
+                <div className={styles.readingHead}>
+                  <span className={styles.statePill}>{r.verdict.toUpperCase()}</span>
+                  <span className={styles.metaPill}>{r.principal.model_family}</span>
+                  <strong>{r.principal.client}</strong>
+                  <span>({r.principal.model})</span>
+                  <code className={styles.idChip}>{r.state}</code>
+                  {r.preflight_status ? <span>preflight: {r.preflight_status}</span> : null}
+                </div>
                 <p>
                   <strong>Location:</strong> {r.location}
                 </p>
@@ -188,10 +211,15 @@ export default async function MissionDetailPage({
                 <p>
                   <strong>Decisive artifact:</strong> {r.decisive_artifact}
                 </p>
-                {r.commit_hash ? <p>
-                  <strong>Commit SHA-256:</strong> <code>{r.commit_hash.slice(0, 24)}…</code>
-                </p> : <p>Imported report. No blind commitment or preflight recorded.</p>}
-              </div>
+                {r.commit_hash ? (
+                  <p>
+                    <strong>Commit SHA-256:</strong>{" "}
+                    <code className={styles.idChip}>{r.commit_hash.slice(0, 24)}…</code>
+                  </p>
+                ) : (
+                  <p>Imported report. No blind commitment or preflight recorded.</p>
+                )}
+              </article>
             ))}
           </div>
         )}
