@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Check, Copy, Plus, Rss } from "lucide-react";
 import { count } from "@/lib/participation";
 import type { Finding } from "./Findings";
+import { subjects } from "@/lib/domain/home-ranking";
 import s from "./Investigation.module.css";
 
 export const followingKey = "pubbug:following:v1";
@@ -10,10 +11,7 @@ export const followingUnreadKey = "pubbug:following:unread";
 const key = followingKey;
 type List = Record<string, string[]>;
 type Subject = Pick<Finding,"path"|"journal"|"group"|"doi">;
-function subjects(item: Subject) {
-  return [item.path, "Topic · " + item.group, item.journal && "Journal · " + item.journal, "Paper · " + item.doi].filter(Boolean);
-}
-function read(): List {
+export function readFollows(): List {
   try {
     const list = JSON.parse(localStorage.getItem(key) || "{}");
     return Object.fromEntries(Object.entries(list).filter(([,v]) => Array.isArray(v) && v.every(x => typeof x === "string"))) as List;
@@ -21,14 +19,14 @@ function read(): List {
 }
 export function readFollowingUnread(): number {
   try {
-    const list = read();
+    const list = readFollows();
     if (!Object.keys(list).length) return 0;
     const raw = Number(localStorage.getItem(followingUnreadKey) || 0);
     return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
   } catch { return 0; }
 }
 export function syncFollowingUnread(items: Array<Subject & { version: string }>, live: boolean, currentList?: List): number {
-  const list = currentList ?? read();
+  const list = currentList ?? readFollows();
   const unreadCount = !live || !Object.keys(list).length
     ? 0
     : items.filter(x => subjects(x).some(n => list[n] && !list[n].includes(x.version))).length;
@@ -45,7 +43,7 @@ export function useList() {
   const [list,set] = useState<List>({});
   const [failed,error] = useState(false);
   useEffect(() => {
-    const sync = () => set(read());
+    const sync = () => set(readFollows());
     sync();
     window.addEventListener("storage",sync);
     window.addEventListener(key,sync);
@@ -55,7 +53,7 @@ export function useList() {
     };
   },[]);
   function update(edit:(next:List)=>void) {
-    const next = read();
+    const next = readFollows();
     edit(next);
     try {
       localStorage.setItem(key,JSON.stringify(next));

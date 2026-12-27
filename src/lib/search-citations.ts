@@ -7,12 +7,7 @@ type Signal = { wid:string; pmc:string; title:string; kind:string; index:number;
 const sources: Record<string, Signal[]> = signals;
 export type CitationHit = { doi:string; source:string; title:string; href:string; kind:string; excerpt:string };
 
-export function citationIntent(query:string) {
-  if (/\b(?:replications?|replicat(?:e|ed|ing)|reproductions?)\b/i.test(query)) return "Replication";
-  if (/\b(?:contrasts?|conflict(?:ing|s)?|contradict\w*|disagree\w*)\b/i.test(query)) return "Contrast";
-  if (/\b(?:who (?:has )?cited|citing papers?|citations?)\b/i.test(query)) return "Cites";
-  return "";
-}
+export { citationIntent } from "./domain/discovery-rank";
 
 export function citationExcerpt(raw:string, signal:Signal) {
   const values:unknown = JSON.parse(raw);

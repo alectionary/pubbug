@@ -10,6 +10,8 @@ export default function Page() {
   return <article className="narrow">
     <h1>Before you post</h1>
     <p className="page-lead">Comments are public. For editor-only evidence, use the private form on any finding.</p>
+    <h2>Recommendations</h2>
+    <p>For you uses follows and findings you open in this browser. It gives more weight to stories you finish and evidence you explore, and shows fewer cards you’ve already seen. Your reading profile stays here. It uses up to 200 recent views and reading actions from the last 14 days. Do Not Track turns off recording these extra signals. Choose “Reset read history” below the findings to clear reads and views. Your follows stay saved.</p>
     <h2>Writing a draft</h2>
     <ul>
       <li>Drafts auto-save in this tab across reloads. Discard on shared devices. Previews never publish.</li>
