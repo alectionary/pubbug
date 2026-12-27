@@ -1,3 +1,4 @@
+import { pubmedSnapshot } from "./pubmed-snapshot";
 import { identity,linkedInputs } from "./dependency-index";
 import { community } from "./store";
 import { unifiedCases } from "./ledger";
@@ -22,7 +23,10 @@ export async function publicationMap(args:Record<string,unknown>) {
   const year=/^\d{4}$/.test(String(args.year))?Number(args.year):0;
   const filter=["tables","context","checked"].find(k=>k===args.filter) || "";
   const catalog=identity(id)?.paper;
-  const known=doiKey(id) || doiKey(catalog?.doi || "");
+  const pmid=catalog?.pmid || (/^(?:pmid:)?[1-9]\d{0,9}$/i.test(id)?Number(id.replace(/^pmid:/i,"")):0);
+  const snapshot=pubmedSnapshot(id,pmid,0,undefined,false,true);
+  const baseline=snapshot?.pmid && (snapshot.paper || snapshot.incoming.count)?{pmid:snapshot.pmid,paper:snapshot.paper,incoming:snapshot.incoming.count,outgoing:snapshot.outgoing.count,attribution:snapshot.attribution}:null;
+  const known=doiKey(id) || doiKey(catalog?.doi || "") || doiKey(baseline?.paper?.doi || "");
   const [resolved,data,initial]=await Promise.all([resolveWork(known || id),community().catch(()=>null),known?crossref(known):null]);
   const doi=known || doiKey(resolved?.doi || "");
   if(!doi) return null;
@@ -36,7 +40,7 @@ export async function publicationMap(args:Record<string,unknown>) {
     Promise.all(cases.map(c=>literatureFor(c).catch(()=>null))),
     !local.page && work?citingPage(work.id,page):null
   ]);
-  if(!catalog && !dependencies?.supplied && !dependencies?.collected && !registry && !copy && !work && !cases.length && !local.page && !graph) return null;
+  if(!catalog && !baseline && !dependencies?.supplied && !dependencies?.collected && !registry && !copy && !work && !cases.length && !local.page && !graph) return null;
   const version=local.versions.find(v=>v.version===args.version) ?? local.versions[0];
   const refs=reconcile(version?.refs || [],registry?.reference || []);
   const rows:Citing[]=external?.results.map(w=>({wid:w.id.split("/").pop() || "",pmc:w.ids?.pmcid?.match(/(\d+)\/?$/)?.[1]?.replace(/^(\d+)$/,"PMC$1") || "",title:w.title || w.id,year:w.publication_year ?? null,state:"metadata",xml:null,citing:doiKey(w.doi || ""),tables:[],retracted:!!w.is_retracted})) || [];
@@ -57,7 +61,7 @@ export async function publicationMap(args:Record<string,unknown>) {
   }):[];
   const metadata=registry?{...registry}:null;
   if(metadata) delete metadata.reference;
-  return {schema:"pubbug.map.v1",doi,catalog,dependencies,title:registry?.title?.[0] || work?.title || copy?.title || cases[0]?.paperTitle || doi,
+  return {schema:"pubbug.map.v1",doi,catalog,baseline,dependencies,title:registry?.title?.[0] || work?.title || copy?.title || cases[0]?.paperTitle || baseline?.paper?.title || doi,
     graph,graphDate:WORK_GRAPH.generatedAt,work,crossref:registry?metadata:null,copy:copy?{version:copy.version,url:copy.url,api:copy.api,sourceSha256:copy.sourceSha256,tables:copy.tables.map(t=>({id:t.id,label:t.label,rows:t.rows.length}))}:null,
     versions:local.versions.map(v=>({version:v.version,checked:v.checked,digest:v.digest,count:v.count})),version:version?.version,
     accessions:version?.accessions,shared:local.shared.filter(s=>version?.accessions.includes(s.code)),connections,

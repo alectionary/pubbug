@@ -188,6 +188,7 @@ export default async function Page({searchParams}:{searchParams:Params}){
     <small>{[m.crossref?.["container-title"]?.[0] || m.graph?.venue?.name || m.catalog?.journal,m.work?.publication_year || m.graph?.work.year || m.catalog?.year,m.graph?.topic?.name].filter(Boolean).join("  ·  ")}</small>
     <h1>{m.title}</h1>
     <div className="map-links"><a href={doiUrl(m.doi)}>{m.doi}</a><a href={"/paper/"+encodeURIComponent(m.doi)}>Paper record</a>{m.copy && <a href={m.copy.url}>Read full text</a>}<a href={"/api/map?"+new URLSearchParams({...args,id}).toString()}>JSON ↗</a></div>
+    {m.baseline && <p><a href={"/dependencies?id=PMID:"+m.baseline.pmid}>PubMed sample · {number(m.baseline.incoming)} incoming citations · {number(m.baseline.outgoing)} outgoing references →</a><br/><small>{m.baseline.attribution}</small></p>}
     <p><a href={"/dependencies?id="+encodeURIComponent(m.doi)}>Trace result dependencies →</a> {m.dependencies && (m.dependencies.supplied>0 || m.dependencies.collected>0) && <strong> · {m.dependencies.supplied} possible source rows · {m.dependencies.collected} collection rows</strong>} {m.catalog && <small> · PMC{m.catalog.pmc} {m.catalog.pmid && " · PMID "+m.catalog.pmid}</small>} · <a href="/dependencies">Try a recalculation</a></p>
     <div className="map-tabs" id="explore">{views.map(([key,label])=><a key={key} aria-current={key===view?"page":undefined} href={map(m.doi)+"&view="+key+"#explore"}>{label}</a>)}</div>
     {view==="overview" && <>
