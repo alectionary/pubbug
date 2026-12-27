@@ -114,3 +114,33 @@ test("search stays synchronous while published discussions refresh and drops rem
   assert.equal(containsTitle(),false);
   assert.equal(calls,2);
 });
+
+test("a throttled registry leaves verified creator metadata intact for the next refresh",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"pubbug-registry-"));
+  const file=join(dir,"names.json");
+  const prev=process.env.PUBBUG_SEARCH_METADATA;
+  const original=globalThis.fetch;
+  const doi="10.1234/record";
+  const missing="10.1234/unresolved";
+  try {
+    process.env.PUBBUG_SEARCH_METADATA=file;
+    writeFileSync(file,"{}");
+    globalThis.fetch=async input=>{
+      const url=new URL(input);
+      if (url.hostname==="pubbug.org") return Response.json({rows:[{id:doi},{id:missing}]});
+      if (url.hostname==="api.japanlinkcenter.org") return Response.json({
+        data:{doi,creator_list:[{names:[{lang:"ja",last_name:"佐藤",first_name:"光"}]}]},
+      });
+      return new Response(null,{status:429});
+    };
+    await import("./refresh-search-metadata.mjs");
+    assert.deepEqual(searchMetadata(doi).authors,["佐藤 光"]);
+    assert.equal(searchMetadata(doi).source,"JaLC");
+    assert.equal(searchMetadata(missing),undefined);
+  } finally {
+    globalThis.fetch=original;
+    if (prev===undefined) delete process.env.PUBBUG_SEARCH_METADATA;
+    else process.env.PUBBUG_SEARCH_METADATA=prev;
+    rmSync(dir,{recursive:true,force:true});
+  }
+});
