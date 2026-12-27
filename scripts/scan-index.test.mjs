@@ -263,18 +263,9 @@ test("single and batch paper identifiers use all three partial indexes, includin
   createFixtureDb(dbPath);
   const db = new DatabaseSync(dbPath);
   db.exec("INSERT INTO papers(paper_key) VALUES('unknown-identifiers')");
-  db.close();
+  t.after(() => db.close());
   process.env.PUBBUG_SCANS_DB = dbPath;
-  const plans = [];
-  const prepare = DatabaseSync.prototype.prepare;
-  t.mock.method(DatabaseSync.prototype, "prepare", function (sql) {
-    if (/FROM papers WHERE/i.test(sql)) {
-      const params = Array(sql.split("?").length - 1).fill("unmatched");
-      const plan = prepare.call(this, "EXPLAIN QUERY PLAN " + sql).all(...params);
-      plans.push(plan.map((row) => row.detail).join(" "));
-    }
-    return prepare.call(this, sql);
-  });
+  const prepare = t.mock.method(DatabaseSync.prototype, "prepare");
   const ids = [
     "10.1038/s41586-024-00001-x", "10.9999/missing", "PMC8238499",
     "PMC99999887", "PMID:39000001", "PMID:99999887",
@@ -282,6 +273,13 @@ test("single and batch paper identifiers use all three partial indexes, includin
   const hits = batchLookupPaperScans(ids.map((raw) => ({ key: raw, raw })));
   assert.equal(hits.size, 3);
   for (const id of ids) assert.deepEqual(hits.get(id) ?? null, lookupPaperScans(id), id);
+  const queries = prepare.mock.calls.map((call) => call.arguments[0]).filter((sql) => /FROM papers WHERE/i.test(sql));
+  prepare.mock.restore();
+  const plans = queries.map((sql) => {
+    const params = Array(sql.split("?").length - 1).fill("unmatched");
+    const plan = db.prepare("EXPLAIN QUERY PLAN " + sql).all(...params);
+    return plan.map((row) => row.detail).join(" ");
+  });
   assert.deepEqual(
     plans.map((detail) => /SEARCH papers USING (?:COVERING )?INDEX idx_papers_(\w+)/.exec(detail)?.[1] ?? detail).toSorted(),
     ["doi", "doi", "pmcid", "pmcid", "pmid", "pmid"],
