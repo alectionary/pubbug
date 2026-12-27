@@ -1,11 +1,3 @@
-/**
- * Deterministic regression-table and inference-statistic auditor.
- *
- * Pure TypeScript special functions (incomplete beta & regularized gamma) power
- * exact p-value recomputation for t, F, chi-square, and z statistics, paired with
- * sign(B) == sign(t) checks, rounding-aware alpha=0.05 decision-flip detection,
- * and cross-outcome implied SE = |B / t| consistency checks.
- */
 
 import type { AdvancedFinding } from "./advanced";
 
@@ -20,11 +12,6 @@ export interface RegressionTableCell {
   rowLabel: string;
   outcome: string;
   df: number;
-  /**
-   * False when df was not reported and is only estimated from the sample size
-   * (df = N − 2). Star verdicts are then definitive only if they hold for every
-   * plausible df. Omitted/undefined means df is known (default).
-   */
   dfKnown?: boolean | undefined;
   bRaw: string;
   tRaw: string;
@@ -68,15 +55,10 @@ export interface RegressionTableAuditReport {
 }
 
 export interface RegressionTableAuditOptions {
-  /** Significance star thresholds for *, **, *** (default [0.05, 0.01, 0.001]). */
   starThresholds?: readonly [number, number, number] | undefined;
-  /** Half-step rounding tolerance on |t| (default: derived from printed decimals, min 0.005). */
   tRoundingTol?: number | undefined;
-  /** Fold-deviation threshold for cross-outcome implied SE = |B/t| outliers (default 1.75). */
   seRatioThreshold?: number | undefined;
-  /** Minimum clean rows needed to establish a cross-outcome SE ratio baseline (default 3). */
   minBaselineRows?: number | undefined;
-  /** Reference outcome name for cross-outcome SE ratio baseline (default: auto-selected). */
   referenceOutcome?: string | undefined;
 }
 
@@ -142,7 +124,6 @@ function betaContinuedFraction(a: number, b: number, x: number): number {
   return h;
 }
 
-/** Regularized incomplete beta function I_x(a, b). */
 export function regularizedBeta(x: number, a: number, b: number): number {
   if (!(a > 0 && b > 0)) return Number.NaN;
   if (x <= 0) return 0;
@@ -156,7 +137,6 @@ export function regularizedBeta(x: number, a: number, b: number): number {
   return 1 - (bt * betaContinuedFraction(b, a, 1 - x)) / b;
 }
 
-/** Upper regularized gamma function Q(a, x) = Gamma(a, x) / Gamma(a). */
 export function regularizedGammaQ(a: number, x: number): number {
   if (!(a > 0) || x < 0) return Number.NaN;
   if (x === 0) return 1;
@@ -196,16 +176,13 @@ export function regularizedGammaQ(a: number, x: number): number {
   return Math.max(0, Math.min(1, Math.exp(-x + a * Math.log(x) - gln) * h));
 }
 
-/** Exact two-tailed p-value from Student's t statistic and degrees of freedom. */
 export function pFromT(t: number, df: number): number {
   if (!Number.isFinite(t) || !(df > 0)) return Number.NaN;
-  // df → ∞ is the standard normal limit.
   if (df === Number.POSITIVE_INFINITY) return pFromZ(t);
   const x = df / (df + t * t);
   return Math.max(0, Math.min(1, regularizedBeta(x, df / 2, 0.5)));
 }
 
-/** Exact upper-tail p-value from F statistic and (df1, df2). */
 export function pFromF(f: number, df1: number, df2: number): number {
   if (!Number.isFinite(f) || f < 0 || !(df1 > 0) || !(df2 > 0)) return Number.NaN;
   if (f === 0) return 1;
@@ -213,19 +190,16 @@ export function pFromF(f: number, df1: number, df2: number): number {
   return Math.max(0, Math.min(1, regularizedBeta(x, df2 / 2, df1 / 2)));
 }
 
-/** Exact upper-tail p-value from chi-square statistic and degrees of freedom. */
 export function pFromChi2(chi2: number, df: number): number {
   if (!Number.isFinite(chi2) || chi2 < 0 || !(df > 0)) return Number.NaN;
   return regularizedGammaQ(df / 2, chi2 / 2);
 }
 
-/** Exact two-tailed p-value from standard normal z statistic. */
 export function pFromZ(z: number): number {
   if (!Number.isFinite(z)) return Number.NaN;
   return regularizedGammaQ(0.5, (z * z) / 2);
 }
 
-/** Parses a printed regression table cell such as "−3.25**", "1.05*", or "0.006". */
 export function parseStatCell(raw: string): ParsedStatCell | null {
   const normalized = raw
     .trim()
@@ -251,7 +225,6 @@ function starTierForP(p: number, thresholds: readonly [number, number, number]):
   return 0;
 }
 
-/** Smallest degrees of freedom treated as plausible for a t statistic when df is unreported. */
 const MIN_PLAUSIBLE_DF = 1;
 
 function medianOf(values: readonly number[]): number {
@@ -265,12 +238,6 @@ function medianOf(values: readonly number[]): number {
   return lo === undefined ? hi : (lo + hi) / 2;
 }
 
-/**
- * Audits a table of regression (B, t) cells for:
- * 1. Impossible opposite signs between B and t (t = B / SE with SE > 0) and misplaced '*' on B.
- * 2. Rounding-aware t-to-p significance star mismatches and alpha=0.05 decision flips.
- * 3. Cross-outcome implied SE = |B / t| ratio outliers (including p-value-pasted-into-t detection).
- */
 export function auditRegressionTable(
   entries: readonly RegressionTableCell[],
   opts: RegressionTableAuditOptions = {},
@@ -387,11 +354,6 @@ export function auditRegressionTable(
           });
         }
       } else {
-        // df not reported: the sample-size estimate df = N − 2 assumes a
-        // single-predictor model, so a star verdict is definitive only if it
-        // holds for every plausible df. Two-tailed t p-values decrease as df
-        // grows, so the smallest attainable p is the normal limit (df → ∞)
-        // and the largest is at the smallest plausible df (df = 1).
         const pMinReachable = pFromT(absT + tol, Number.POSITIVE_INFINITY);
         const pMaxReachable = pFromT(Math.max(0, absT - tol), MIN_PLAUSIBLE_DF);
         const maxStarsAnyDf = starTierForP(pMinReachable, thresholds);
@@ -457,7 +419,6 @@ export function auditRegressionTable(
     }
   }
 
-  // Cross-outcome implied SE = |B / t| ratio check across rows sharing outcomes
   const byRow = new Map<string, Map<string, ParsedEntry>>();
   const outcomeStats = new Map<string, { clean: number; signBad: number }>();
   for (const pe of parsedEntries) {
@@ -518,8 +479,6 @@ export function auditRegressionTable(
         if (foldDev >= seRatioThreshold) {
           seRatioOutliers += 1;
           const predictedT = pe.b.value / expectedSe;
-          // A "p-value pasted into t" claim needs a known df; with df estimated
-          // from N the predicted p can move by more than the matching tolerance.
           const predictedP =
             pe.cell.df > 0 && pe.cell.dfKnown !== false
               ? pFromT(predictedT, pe.cell.df)
@@ -590,6 +549,20 @@ function isTCellHeader(raw: string): boolean {
   return /^t(?:\s*-?\s*(?:stat|val(?:ue)?)?)?$/i.test(raw.trim());
 }
 
+function isNonStatSingleLetterHeader(raw: string): boolean {
+  const trimmed = raw.trim();
+  return /^[a-z]$/i.test(trimmed) && !/^[btpzfrnkds]$/i.test(trimmed);
+}
+
+function hasRegressionAuxHeader(cells: readonly string[]): boolean {
+  return cells.some(
+    (c) =>
+      /^(?:se|s\.?e\.?|std\.?\s*err(?:or)?|p|p[- ]?value|sig\.?|ci|llci|ulci|df|wald|or|hr|irr|β|beta|coef\.?|estimate|t\s*-?\s*(?:stat|val(?:ue)?))$/i.test(
+        c.trim(),
+      ) || /\b9[059]%\s*(?:boot\w*\s*)?ci\b|\bconfidence\s+interval\b/i.test(c),
+  );
+}
+
 function extractDfFromHeaderContext(context: string): { df: number; known: boolean } {
   const dfMatch = /(?<![/\\])\bdf\s*=\s*(\d{1,6})(?!\.\d)\b/i.exec(context);
   if (dfMatch?.[1]) {
@@ -606,11 +579,6 @@ function extractDfFromHeaderContext(context: string): { df: number; known: boole
   return { df: 0, known: false };
 }
 
-/**
- * Scans plain-text, TSV, or Markdown tables inside an academic paper excerpt for
- * regression tables with `(B, t)` column pairs and runs `auditRegressionTable`.
- * Emits `AdvancedFinding` entries for `runDeterministicAudit`.
- */
 export function scanRegressionTables(text: string): {
   tablesParsed: number;
   findings: AdvancedFinding[];
@@ -641,7 +609,20 @@ export function scanRegressionTables(text: string): {
       continue;
     }
 
-    // Gather up to 4 preceding lines for table title / sample-size context and outcome labels
+    const allBareSingleLetterBT = btPairs.every(
+      (p) =>
+        /^b$/i.test((cells[p.bIdx] ?? "").trim()) &&
+        /^t$/i.test((cells[p.tIdx] ?? "").trim()),
+    );
+    if (allBareSingleLetterBT && !hasRegressionAuxHeader(cells)) {
+      const nonStatSingleLetters = cells.filter((c) => isNonStatSingleLetterHeader(c)).length;
+      const hasNumericHeaderCell = cells.some((c) => parseStatCell(c) !== null);
+      if (nonStatSingleLetters >= 2 || (nonStatSingleLetters >= 1 && hasNumericHeaderCell)) {
+        i += 1;
+        continue;
+      }
+    }
+
     const prevLines = lines.slice(Math.max(0, i - 4), i);
     const headerContext = [...prevLines, rawLine].join(" ");
     const { df: defaultDf, known: defaultDfKnown } = extractDfFromHeaderContext(headerContext);

@@ -717,6 +717,11 @@ export function scanMlIcReplay(text: string): AdvancedFinding[] {
       return /^df$/i.test(h) && !hasTestStatOrP;
     });
 
+    const hasResidStepAicCol = cleanHdr.some((h) =>
+      /^resid\.?\s*(?:df|dev(?:iance)?)$/i.test(h),
+    );
+    if (hasResidStepAicCol) continue;
+
     if (aicCol === -1 || (llCol === -1 && devCol === -1)) continue;
     const isReml = /\breml\b|restricted\s*maximum\s*likelihood/i.test(tblCtx);
     const isLrtDiffTable = hasTestStatOrP;

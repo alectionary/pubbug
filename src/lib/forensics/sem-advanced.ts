@@ -197,12 +197,60 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
     const pCol = hdr.findIndex((h) => /^(?:p|p[- ]?value|sig\.?)$/i.test(h));
 
     if (estCol === -1 || seCol === -1 || crCol === -1) continue;
+    const hdrTrimLen = stripTrailingEmpty(hdr).length;
+    const estPrevIsLabelHdr =
+      estCol > 0 &&
+      /\b(?:path|variable|predictor|outcome|construct|group|behavior|behaviour|comparison|parameter|item|effect|factor|relation|model)\b/i.test(
+        hdr[estCol - 1] ?? "",
+      );
     const ctx = lines
       .slice(Math.max(0, i - 4), Math.min(lines.length, i + 20))
       .join(" ");
     const hasBootstrapSe = /\bbootstrap(?:ped)?\s+(?:s\.?e\.?|standard\s+error)/i.test(
       ctx,
     );
+
+    const isShiftedColArtifact = (cells: string[], est: NumCell, se: NumCell, cr: NumCell): boolean => {
+      const curRatio = est.val / se.val;
+      if (Math.abs(curRatio - cr.val) <= Math.max(0.08, 0.08 * Math.abs(cr.val))) {
+        return false;
+      }
+      const shiftCandidates: Array<[number, number, number, number]> = [
+        [0, 0, 1, 1],
+        [-1, -1, -1, -1],
+        [1, 1, 1, 1],
+        [-2, -2, -1, -1],
+        [-1, -1, 0, 0],
+      ];
+      for (const [dE, dS, dC, dP] of shiftCandidates) {
+        const eIdx = estCol + dE;
+        const sIdx = seCol + dS;
+        const cIdx = crCol + dC;
+        if (eIdx < 0 || sIdx < 0 || cIdx < 0) continue;
+        if (eIdx >= cells.length || sIdx >= cells.length || cIdx >= cells.length) continue;
+        const e2 = parseNumInterval(cells[eIdx] ?? "");
+        const s2 = parseNumInterval(cells[sIdx] ?? "");
+        const c2 = parseNumInterval(cells[cIdx] ?? "");
+        if (!e2 || !s2 || !c2 || s2.val <= 0) continue;
+        const r2 = e2.val / s2.val;
+        if (Math.abs(r2 - c2.val) > Math.max(0.06, 0.06 * Math.abs(c2.val))) continue;
+        if (pCol >= 0) {
+          const pIdx = pCol + dP;
+          if (pIdx >= 0 && pIdx < cells.length) {
+            const p2 = parseNumInterval(cells[pIdx] ?? "");
+            if (p2 && p2.val >= 0 && p2.val <= 1) {
+              const zp = pFromZ(Math.abs(c2.val));
+              if (Math.abs(p2.val - zp) <= 0.03 || Math.abs(p2.val - zp / 2) <= 0.03) {
+                return true;
+              }
+            }
+          }
+        } else {
+          return true;
+        }
+      }
+      return false;
+    };
 
     const rows: PathRow[] = [];
     for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
@@ -232,11 +280,14 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
       ) {
         continue;
       }
+      if (stripTrailingEmpty(cells).length !== hdrTrimLen) continue;
       if (cells.length <= Math.max(estCol, seCol, crCol)) continue;
+      if (estPrevIsLabelHdr && parseNumInterval(cells[estCol - 1] ?? "") !== null) continue;
       const est = parseNumInterval(cells[estCol] ?? "");
       const se = parseNumInterval(cells[seCol] ?? "");
       const cr = parseNumInterval(cells[crCol] ?? "");
       if (!est || !se || !cr || se.val <= 0) continue;
+      if (isShiftedColArtifact(cells, est, se, cr)) continue;
       const arrow = parseArrowPath(cells[0] ?? "");
       rows.push({
         line: rowLine,
@@ -1963,6 +2014,42 @@ export function scanEfaVarianceAlgebra(text: string): AdvancedFinding[] {
   return findings;
 }
 
+const DESC_STAT_HDR_EXCLUDE_RE =
+  /\b(?:iqr|interquartile|ci|confidence|quartile|s\.?d\.?|std\.?\s*dev|s\.?e\.?|std\.?\s*err|sem|range|diff(?:erence)?|change|delta|ratio|log|rank|count|freq|%|percent|p[- ]?val|t[- ]?val|z[- ]?val|median|mode|sum|total)\b/i;
+
+function isMinDescHdr(h: string): boolean {
+  return (
+    !DESC_STAT_HDR_EXCLUDE_RE.test(h) &&
+    /^min(?:imum|\.)?(?:\s+(?:[a-z]+\s+)?(?:value|val|score|rating|level|obs(?:erved)?|recorded))?(?:\s*\([^)]*\))?$/i.test(
+      h.trim(),
+    )
+  );
+}
+
+function isMaxDescHdr(h: string): boolean {
+  return (
+    !DESC_STAT_HDR_EXCLUDE_RE.test(h) &&
+    /^max(?:imum|\.)?(?:\s+(?:[a-z]+\s+)?(?:value|val|score|rating|level|obs(?:erved)?|recorded))?(?:\s*\([^)]*\))?$/i.test(
+      h.trim(),
+    )
+  );
+}
+
+function isMeanDescHdr(h: string): boolean {
+  return (
+    !DESC_STAT_HDR_EXCLUDE_RE.test(h) &&
+    /^(?:mean(?:\s+(?:[a-z]+\s+)?(?:value|val|score|rating|level|obs(?:erved)?|recorded))?|m|x̄|x̅|x)(?:\s*\([^)]*\))?$/i.test(
+      h.trim(),
+    )
+  );
+}
+
+function isSdDescHdr(h: string): boolean {
+  return /^(?:s\.?d\.?|std\.?\s*dev(?:iation)?|standard\s+deviation|σ)(?:\s+(?:[a-z]+\s+)?(?:value|val|score))?(?:\s*\([^)]*\))?$/i.test(
+    h.trim(),
+  );
+}
+
 export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
@@ -2106,10 +2193,38 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
     const rawCells = line.split("\t").map((c) => c.trim());
     let hdr = rawCells;
     let isSpaceMerged = false;
-    let minCol = hdr.findIndex((h) => /^min(?:imum)?$/i.test(h));
-    let maxCol = hdr.findIndex((h) => /^max(?:imum)?$/i.test(h));
-    let meanCol = hdr.findIndex((h) => /^(?:mean|m|x̄|x̅|x)$/i.test(h));
-    let sdCol = hdr.findIndex((h) => /^(?:s\.?d\.?|std\.?\s*dev(?:iation)?|σ)$/i.test(h));
+    let headerSkipRows = 0;
+    let minCol = hdr.findIndex(isMinDescHdr);
+    let maxCol = hdr.findIndex(isMaxDescHdr);
+    let meanCol = hdr.findIndex(isMeanDescHdr);
+    let sdCol = hdr.findIndex(isSdDescHdr);
+
+    if (
+      (minCol === -1 || maxCol === -1 || meanCol === -1) &&
+      i + 1 < lines.length &&
+      (lines[i + 1] ?? "").includes("\t")
+    ) {
+      const nextCells = (lines[i + 1] ?? "").split("\t").map((c) => c.trim());
+      if (
+        nextCells.length === rawCells.length &&
+        nextCells.every((c) => c === "" || parseNumInterval(c) === null) &&
+        nextCells.some((c) => /^(?:value|val|score|rating|level|obs(?:erved)?|recorded)$/i.test(c))
+      ) {
+        const merged = rawCells.map((c, idx) => `${c} ${nextCells[idx] ?? ""}`.trim());
+        const mMin = merged.findIndex(isMinDescHdr);
+        const mMax = merged.findIndex(isMaxDescHdr);
+        const mMean = merged.findIndex(isMeanDescHdr);
+        const mSd = merged.findIndex(isSdDescHdr);
+        if (mMin >= 0 && mMax >= 0 && mMean >= 0) {
+          hdr = merged;
+          minCol = mMin;
+          maxCol = mMax;
+          meanCol = mMean;
+          sdCol = mSd;
+          headerSkipRows = 1;
+        }
+      }
+    }
 
     if (
       (minCol === -1 || maxCol === -1 || meanCol === -1) &&
@@ -2149,7 +2264,7 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
 
     let blankStreak = 0;
     const maxBlank = isSpaceMerged ? 6 : 2;
-    for (let r = i + 1; r < Math.min(lines.length, i + 140); r++) {
+    for (let r = i + 1 + headerSkipRows; r < Math.min(lines.length, i + 140); r++) {
       const rowLine = lines[r] ?? "";
       if (!rowLine.includes("\t")) {
         if (/\btable\s+\d+\b/i.test(rowLine)) break;
@@ -2228,6 +2343,112 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
         }
       }
     }
+  }
+
+  const trailingTripleRe =
+    /^(.+?)\s+(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s+(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s+(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*$/;
+  const multiWordStartRe =
+    /\b(?:mean|min(?:imum)?|max(?:imum)?)\s+(?:cell(?:\s+value)?|value|score)\b/i;
+
+  for (let i = 0; i < lines.length; i++) {
+    const ln = (lines[i] ?? "").trim();
+    if (!ln || ln.includes("\t") || ln.length > 140) continue;
+    if (!multiWordStartRe.test(ln)) continue;
+    if (/[.?!]\s*$/.test(ln) || /\.{3,}/.test(ln)) continue;
+
+    const hdrLines: string[] = [ln];
+    let dataStart = i + 1;
+    while (dataStart < Math.min(lines.length, i + 7)) {
+      const nextLn = (lines[dataStart] ?? "").trim();
+      if (!nextLn || nextLn.includes("\t") || nextLn.length > 100) break;
+      if (trailingTripleRe.test(nextLn)) break;
+      if (!/^(?:mean|min(?:imum)?|max(?:imum)?|cell|value|val|score|rating|level|metric|ssp|scenario|variable|unit|\([^)]*\))(?:\s+(?:mean|min(?:imum)?|max(?:imum)?|cell|value|val|score|rating|level|\([^)]*\)))*$/i.test(nextLn)) {
+        break;
+      }
+      hdrLines.push(nextLn);
+      dataStart++;
+    }
+
+    const hdrBlock = hdrLines.join(" ");
+    if (DESC_STAT_HDR_EXCLUDE_RE.test(hdrBlock)) continue;
+    const mMean = hdrBlock.match(/\bmean\s+(?:cell(?:\s+value)?|value|score)\b/i);
+    const mMin = hdrBlock.match(/\bmin(?:imum)?\s+(?:cell(?:\s+value)?|value|score)\b/i);
+    const mMax = hdrBlock.match(/\bmax(?:imum)?\s+(?:cell(?:\s+value)?|value|score)\b/i);
+    if (!mMean || !mMin || !mMax) continue;
+    if (mMean.index === undefined || mMin.index === undefined || mMax.index === undefined) continue;
+
+    const ordered = [
+      { kind: "mean" as const, pos: mMean.index },
+      { kind: "min" as const, pos: mMin.index },
+      { kind: "max" as const, pos: mMax.index },
+    ].toSorted((a, b) => a.pos - b.pos);
+    const meanSlot = ordered.findIndex((x) => x.kind === "mean");
+    const minSlot = ordered.findIndex((x) => x.kind === "min");
+    const maxSlot = ordered.findIndex((x) => x.kind === "max");
+
+    interface SpaceDescRow {
+      line: string;
+      mn: NumCell;
+      mx: NumCell;
+      mu: NumCell;
+    }
+    const parsedRows: SpaceDescRow[] = [];
+    let missStreak = 0;
+    for (let r = dataStart; r < Math.min(lines.length, dataStart + 120); r++) {
+      const rowLn = (lines[r] ?? "").trim();
+      if (!rowLn) {
+        missStreak++;
+        if (missStreak >= 2) break;
+        continue;
+      }
+      if (/^(?:table|figure|appendix|reference|chapter)\b/i.test(rowLn)) break;
+      const tm = rowLn.match(trailingTripleRe);
+      if (!tm?.[2] || !tm[3] || !tm[4]) {
+        missStreak++;
+        if (missStreak >= 2) break;
+        continue;
+      }
+      missStreak = 0;
+      const triple = [
+        parseNumInterval(tm[2]),
+        parseNumInterval(tm[3]),
+        parseNumInterval(tm[4]),
+      ];
+      const mn = triple[minSlot];
+      const mx = triple[maxSlot];
+      const mu = triple[meanSlot];
+      if (!mn || !mx || !mu) continue;
+      parsedRows.push({ line: rowLn, mn, mx, mu });
+    }
+
+    const validOrderCount = parsedRows.filter(
+      (r) => r.mx.val > r.mn.val && r.mu.val >= r.mn.lo - 0.01 && r.mu.val <= r.mx.hi + 0.01,
+    ).length;
+    if (validOrderCount < 3) continue;
+
+    for (const r of parsedRows) {
+      if (r.mx.val <= r.mn.val) continue;
+      const minBound = r.mn.decimals === 0 ? r.mn.val : r.mn.lo;
+      const maxBound = r.mx.decimals === 0 ? r.mx.val : r.mx.hi;
+      if (r.mu.hi < minBound - 0.01 || r.mu.lo > maxBound + 0.01) {
+        const key = `bd-mean-oob:${r.mn.raw}:${r.mx.raw}:${r.mu.raw}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          findings.push({
+            id: `sem-bd-mean-${findings.length + 1}`,
+            detector: "sem_normality_bounds",
+            label: "Reported mean lies outside its own [Min, Max] range",
+            severity: "CRITICAL",
+            excerpt: r.line.replace(/\s+/g, " ").trim().slice(0, 180),
+            reported: `Min = ${r.mn.raw}, Max = ${r.mx.raw}, Mean = ${r.mu.raw}`,
+            computed: `Mean must lie in [${r.mn.raw}, ${r.mx.raw}]`,
+            explanation: `The arithmetic mean (${r.mu.raw}) cannot lie outside the observed range [${r.mn.raw}, ${r.mx.raw}].`,
+            assumption: "Applies when Min, Max, and Mean describe the same variable on the same scale.",
+          });
+        }
+      }
+    }
+    i = dataStart - 1;
   }
 
   return findings;

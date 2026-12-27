@@ -281,10 +281,10 @@ const NON_NORMAL_Z_CUE =
   /\b(?:null\s+model|permut(?:ation|ational|ed)|nodf\b|rayleigh|standardized\s+effect\s+size|\bses\b|mantel|procrustes|rrpp|procD\.lm)\b/i;
 
 const MULTI_TEST_ADJ_CUE =
-  /\b(?:bonferroni|holm|benjamini|fdr|false\s+discovery|fwe[- ]?corrected|dunn'?s?\s+(?:post[- ]?hoc|test)|tukey|sidak|šidák|adjusted\s+p|p[- ]?adj(?:usted)?|padj|p_?adj|corrected\s+p|post[- ]?hoc)\b/i;
+  /\b(?:bonferroni|holm|benjamini|fdr|false\s+discovery|fwe[- ]?corrected|dunn'?s?\s+(?:post[- ]?hoc|test)|tukey|emmeans|pairwise|dunnett|games[- ]?howell|scheff[eé]|tamhane|sidak|šidák|adjusted\s+p|p[- ]?adj(?:usted)?|padj|p_?adj|corrected\s+p|post[- ]?hoc)\b/i;
 
 const ONE_TAILED_CUE =
-  /\b(?:one[- ]?(?:tailed|sided)|directional\s+(?:test|hypothesis)|1[- ]?tailed)\b/i;
+  /\b(?:one[- ]?(?:tail(?:ed)?|sided)|directional\s+(?:test|hypothesis)|1[- ]?tail(?:ed)?)\b/i;
 
 const EXACT_OR_PERM_CHI2_CUE =
   /\b(?:monte\s+carlo|permut(?:ation|ational|ed)|exact\s+test|fisher'?s?\s+exact|yates'?s?\s+continuity|simulated\s+p|bootstrap(?:ped)?\s+p)\b/i;
@@ -312,8 +312,6 @@ function isIntegerBonferroniMultiple(
 }
 
 function normalizeLatexStatDelimiters(text: string): string {
-  // Strictly length-preserving normalization so match indices and rawMatch slices
-  // align 1-to-1 with the original text.
   return text
     .replace(/\\[()[\],;:!]/g, "  ")
     .replace(/\\chi\^\{2\}/g, "chi2    ")
@@ -352,7 +350,7 @@ export function runStatCheckSummary(
   const UNSIGNED_NUM = String.raw`(?:\d+(?:\.\d+)?|\.\d+)`;
 
   const tRegex = new RegExp(
-    String.raw`\bt\s*[\[(]\s*(\d+(?:\.\d+)?)\s*[\])]\s*=\s*(${SIGNED_NUM})\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    String.raw`\bt\s*[\[(]\s*(\d+(?:\.\d+)?)\s*[\])]\s*=\s*\[?\s*(${SIGNED_NUM})\s*\]?\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
     "gi",
   );
   for (const m of normalized.matchAll(tRegex)) {
@@ -376,12 +374,30 @@ export function runStatCheckSummary(
     const { value: repP, places } = parsedP;
     const key = `t:${df}:${statRaw}:${op}:${repP}:${places}`;
     if (df <= 0 || !Number.isFinite(df) || repP > 1) continue;
+    const tCtx = normalized.slice(
+      Math.max(0, m.index - 220),
+      Math.min(normalized.length, m.index + m[0].length + 180),
+    );
     const compP = pFromT(stat, df);
     const half = statHalfStep(statRaw);
     const absStat = Math.abs(stat);
     const pMin = pFromT(absStat + half, df);
     const pMax = pFromT(Math.max(0, absStat - half), df);
     if (![compP, pMin, pMax].every(Number.isFinite)) continue;
+    if ((op === "=" || op === ">" || op === ">=") && repP > compP && MULTI_TEST_ADJ_CUE.test(tCtx)) {
+      continue;
+    }
+    if (ONE_TAILED_CUE.test(tCtx)) {
+      const oneTail = checkInconsistency(
+        compP / 2,
+        pMin / 2,
+        pMax / 2,
+        repP,
+        op,
+        places,
+      );
+      if (!oneTail.isError) continue;
+    }
     const { isError, isDecisionError } = checkInconsistency(
       compP,
       pMin,
@@ -418,7 +434,7 @@ export function runStatCheckSummary(
   }
 
   const fRegex = new RegExp(
-    String.raw`\bF\s*[\[(]\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*[\])]\s*=\s*(${UNSIGNED_NUM})\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+    String.raw`\bF\s*[\[(]\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*[\])]\s*=\s*\[?\s*(${UNSIGNED_NUM})\s*\]?\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
     "gi",
   );
   for (const m of normalized.matchAll(fRegex)) {
@@ -877,6 +893,81 @@ export function runStatCheckSummary(
           : `Reported p ${op} ${repP} diverges from recomputed p = ${compP.toPrecision(6)} for F = ${stat} (df = ${df1}, ${df2}).`,
       });
     }
+  }
+
+  const oneDfFRegex = new RegExp(
+    String.raw`\bF\s*=\s*\[?\s*(${UNSIGNED_NUM})\s*\]?\s*[,;]\s*d\.?f\.?\s*=\s*(\d+)(?!\s*[,;/]\s*\d)\s*[,;]\s*p\s*(=|<|<=|≤)\s*(${P_VALUE})`,
+    "gi",
+  );
+  for (const m of normalized.matchAll(oneDfFRegex)) {
+    const statRaw = m[1];
+    const df1Raw = m[2];
+    const opRaw = m[3];
+    const repPRaw = m[4];
+    if (
+      statRaw === undefined ||
+      df1Raw === undefined ||
+      opRaw === undefined ||
+      repPRaw === undefined
+    ) {
+      continue;
+    }
+    const stat = parseFloat(statRaw);
+    const df1 = parseInt(df1Raw, 10);
+    const op = normalizeOp(opRaw);
+    const parsedP = parseReportedP(repPRaw);
+    if (!parsedP) continue;
+    const { value: repP, places } = parsedP;
+    if (
+      !Number.isFinite(stat) ||
+      stat < 0 ||
+      !Number.isFinite(df1) ||
+      df1 < 1 ||
+      df1 > 50 ||
+      repP > 0.1
+    ) {
+      continue;
+    }
+    const fCtx = normalized.slice(
+      Math.max(0, m.index - 340),
+      Math.min(normalized.length, m.index + m[0].length + 180),
+    );
+    if (PERMUTATION_F_CUE.test(fCtx)) continue;
+    const half = statHalfStep(statRaw);
+    const statHi = stat + half;
+    const pAsympLo =
+      statHi >= 1 ? pFromChi2(df1 * statHi, df1) : pFromChi2(df1, df1);
+    const pAsympMid =
+      stat >= 1 ? pFromChi2(df1 * stat, df1) : pFromChi2(df1, df1);
+    if (!Number.isFinite(pAsympLo) || !Number.isFinite(pAsympMid)) continue;
+    const pTol = op === "=" ? 0.5 * 10 ** -places + 0.002 : 0.002;
+    if (repP + pTol >= pAsympLo) continue;
+    const isDecisionError = repP <= 0.05 && pAsympLo > 0.05;
+    if (!isDecisionError && pAsympLo - repP < 0.02) continue;
+    const key = `F1df:${df1}:${statRaw}:${op}:${repP}:${places}`;
+    const reading: StatisticReading = {
+      rawMatch: text.slice(m.index, m.index + m[0].length),
+      testType: "F",
+      statistic: stat,
+      df1,
+      reportedOperator: op,
+      reportedP: repP,
+      reportedPlaces: places,
+      computedP: pAsympMid,
+      isError: true,
+      isDecisionError,
+    };
+    visit?.(reading, m.index);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    findings.push({
+      id: `statcheck-${findings.length + 1}`,
+      ...reading,
+      severity: isDecisionError ? "CRITICAL" : "HIGH",
+      explanation: isDecisionError
+        ? `Decision error: paper reports p ${op} ${repP} for F = ${stat} (df = ${df1}), but for every denominator df2 ≥ 1, P(F(${df1}, df2) ≥ ${stat}) > P(χ²(${df1}) ≥ ${(df1 * stat).toFixed(2)}) = ${pAsympMid.toPrecision(4)} > 0.05.`
+        : `Reported p ${op} ${repP} is strictly below the universal asymptotic lower bound P(χ²(${df1}) ≥ ${(df1 * stat).toFixed(2)}) = ${pAsympMid.toPrecision(4)} for F = ${stat} (df = ${df1}) across all finite denominator df2 ≥ 1.`,
+    });
   }
 
   const nonApaChiRegex = new RegExp(

@@ -234,6 +234,7 @@ function parseTable1Pair(raw: string): Table1Pair | null {
     .trim()
     .replace(/[−–—‐‑]/g, "-")
     .replace(/\u00b7/g, ".")
+    .replace(/(?<=\d),(?=\d{3}(?:\b|\.|$))/g, "")
     .replace(/\s*[*†‡]+$/g, "")
     .trim();
   if (!cleaned) return null;
@@ -627,7 +628,6 @@ function parseConcUnit(text: string): ConcUnitInfo | null {
     if (sc !== undefined) return { dim: "molar", toBase: sc };
   }
 
-  // Handle JATS small-caps molar abbreviations such as "(m m)" or "(mm)" in Km/Ki headers.
   const smallCapsMol = s.match(/(?:[([]\s*)(f|p|n|u|m)\s*m(?:\s*\^?\s*-\s*1|⁻¹)?(?:\s*[)\]])/);
   if (smallCapsMol) {
     const sc = molarMap[smallCapsMol[1] ?? ""];
@@ -684,7 +684,6 @@ function parseEfficiencyUnit(text: string): { dim: "molar" | "mass_vol"; toPerBa
     }
   }
 
-  // Handle JATS small-caps inverse molar units such as "s-1 · m m-1" or "s-1 mm-1".
   const smallCapsInvMol = s.match(
     /(?:^|[\s(/[,;*]|(?<=1))(f|p|n|u|m)\s*m\s*(?:\^?\s*-\s*1|⁻¹)/,
   );
@@ -2060,6 +2059,37 @@ function isRpimLabel(s: string): boolean {
   return /^(?:r\s*[-_]?\s*p\.?i\.?m\.?)(?:\s*\([^)]*\))?$/i.test(s.trim());
 }
 
+const STARANISO_DOC_RE =
+  /\b(?:staraniso|ellipsoid(?:al)?\s+(?:truncat\w*|cut[- ]?off|resolution|completeness|limit)|anisotrop(?:ic|y)\s+(?:truncat\w*|cut[- ]?off|resolution|scaling|diffraction|completeness|limit|data))\b/i;
+
+const STARANISO_TABLE_RE = /\b(?:staraniso|ellipsoid\w*|anisotrop\w*)\b/i;
+
+function isTotalReflLabel(s: string): boolean {
+  const t = s.trim();
+  if (/\b(?:unique|independent|refinement|r\s*[-_]?\s*free|test|anomalous|merged|excluded)\b/i.test(t)) {
+    return false;
+  }
+  return /^(?:(?:total|observed|measured|all)\s+(?:no\.?\s+of\s+|number\s+of\s+)?reflections?|(?:no\.?\s+of\s+|number\s+of\s+)(?:total|observed|measured)\s+reflections?|reflections?\s+(?:collected|measured|observed|total))(?:\s*\([^)]*\))?$/i.test(
+    t,
+  );
+}
+
+function isUniqueReflLabel(s: string): boolean {
+  const t = s.trim();
+  if (/\b(?:total|observed|refinement|r\s*[-_]?\s*free|test|anomalous)\b/i.test(t)) {
+    return false;
+  }
+  return /^(?:unique\s+(?:no\.?\s+of\s+|number\s+of\s+)?reflections?|(?:no\.?\s+of\s+|number\s+of\s+)unique\s+reflections?|independent\s+reflections?)(?:\s*\([^)]*\))?$/i.test(
+    t,
+  );
+}
+
+function isMultiplicityLabel(s: string): boolean {
+  const t = s.trim();
+  if (/\banomalous\b/i.test(t)) return false;
+  return /^(?:(?:average|mean)\s+)?(?:multiplicity|redundancy)(?:\s*\([^)]*\))?$/i.test(t);
+}
+
 export function scanMolbioStructTable1Closure(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
@@ -2247,6 +2277,79 @@ export function scanMolbioStructTable1Closure(text: string): AdvancedFinding[] {
     }
   };
 
+  const docHasStaraniso = STARANISO_DOC_RE.test(norm);
+
+  const checkMultiplicity = (
+    colLbl: string,
+    excerpt: string,
+    tot: Table1Pair,
+    uniq: Table1Pair,
+    mult: Table1Pair,
+    keyPrefix: string,
+    ctxText: string,
+  ) => {
+    if (docHasStaraniso || STARANISO_TABLE_RE.test(ctxText)) return;
+
+    const evalOne = (
+      totV: NumVal,
+      uniqV: NumVal,
+      multV: NumVal,
+      shellTag: string,
+      overallMatched1to1: boolean,
+    ): boolean => {
+      if (totV.isPercent || uniqV.isPercent || multV.isPercent) return false;
+      if (totV.val < 50 || uniqV.val < 50 || multV.val <= 0 || multV.val > 500) return false;
+      if (totV.val < uniqV.val * 0.5 && totV.val < 1000 && uniqV.val > 1000) return false;
+
+      const calc = totV.val / uniqV.val;
+      const calcLo = Math.max(0, totV.val - totV.halfUlp) / (uniqV.val + uniqV.halfUlp);
+      const calcHi = (totV.val + totV.halfUlp) / Math.max(1e-9, uniqV.val - uniqV.halfUlp);
+      const gap = intervalGap(
+        multV.val - multV.halfUlp,
+        multV.val + multV.halfUlp,
+        calcLo,
+        calcHi,
+      );
+
+      if (gap <= Math.max(0.2, 0.1 * multV.val)) return true;
+
+      const hasAnomCue = /\b(?:anomalous|friedel|bijvoet|\bsad\b|\bmad\b)\b/i.test(ctxText);
+      if (
+        !overallMatched1to1 &&
+        hasAnomCue &&
+        (Math.abs(calc * 2 - multV.val) / multV.val <= 0.15 ||
+          Math.abs(calc * 0.5 - multV.val) / multV.val <= 0.15)
+      ) {
+        return false;
+      }
+
+      if (gap > 0.5 && gap / multV.val > 0.25) {
+        const relPct = ((Math.abs(calc - multV.val) / multV.val) * 100).toFixed(1);
+        const severity: "CRITICAL" | "HIGH" =
+          gap / Math.min(multV.val, calc) >= 0.5 ? "CRITICAL" : "HIGH";
+        pushFinding(`${keyPrefix}:mult:${shellTag}`, {
+          id: `molbio-struct-mult-${findings.length + 1}`,
+          detector: "molbio_struct_table1_closure",
+          label: `Crystallographic multiplicity contradicts Total / Unique reflections (${colLbl}, ${shellTag})`,
+          severity,
+          excerpt: excerpt.slice(0, 220),
+          reported: `${shellTag}: Total = ${totV.raw}, Unique = ${uniqV.raw}, Multiplicity = ${multV.raw}`,
+          computed: `Total / Unique = ${calc.toFixed(2)} (${relPct}% discrepancy vs ${multV.raw})`,
+          explanation: `In crystallographic data collection (${shellTag}), multiplicity equals Total reflections / Unique reflections = ${totV.raw} / ${uniqV.raw} = ${calc.toFixed(2)}, contradicting printed multiplicity = ${multV.raw} by ${relPct}%.`,
+          assumption:
+            "Applies to isotropic crystallographic data-collection statistics where Total, Unique, and Multiplicity refer to the same reflection set (excludes STARANISO/ellipsoidal truncation).",
+          proof: buildVerifiedProof("ratio", [totV.val, uniqV.val], multV.raw),
+        });
+      }
+      return false;
+    };
+
+    const ovMatched = evalOne(tot.overall, uniq.overall, mult.overall, "overall", false);
+    if (tot.shell && uniq.shell && mult.shell) {
+      evalOne(tot.shell, uniq.shell, mult.shell, "outer shell", ovMatched);
+    }
+  };
+
   for (let tIdx = 0; tIdx < tables.length; tIdx++) {
     const tbl = tables[tIdx];
     if (!tbl) continue;
@@ -2258,11 +2361,15 @@ export function scanMolbioStructTable1Closure(text: string): AdvancedFinding[] {
     let rmergeRow: string[] | null = null;
     let rmeasRow: string[] | null = null;
     let rpimRow: string[] | null = null;
+    let totalReflRow: string[] | null = null;
+    let uniqueReflRow: string[] | null = null;
+    let multRow: string[] | null = null;
     let ramaFavRow: string[] | null = null;
     let ramaAllRow: string[] | null = null;
     let ramaGenRow: string[] | null = null;
     let ramaOutRow: string[] | null = null;
     let inRamaSection = false;
+    const tblCtx = `${tbl.caption} ${tbl.foot} ${hdrs.join(" ")} ${tbl.rows.map((rr) => rr[0] ?? "").join(" ")}`;
 
     for (let r = 0; r < tbl.rows.length; r++) {
       const row = tbl.rows[r] ?? [];
@@ -2296,6 +2403,12 @@ export function scanMolbioStructTable1Closure(text: string): AdvancedFinding[] {
         rmeasRow = row;
       } else if (isRpimLabel(lblClean)) {
         rpimRow = row;
+      } else if (isTotalReflLabel(lblClean)) {
+        totalReflRow = row;
+      } else if (isUniqueReflLabel(lblClean)) {
+        uniqueReflRow = row;
+      } else if (isMultiplicityLabel(lblClean)) {
+        multRow = row;
       }
 
       if (
@@ -2360,6 +2473,19 @@ export function scanMolbioStructTable1Closure(text: string): AdvancedFinding[] {
       }
     }
 
+    if (totalReflRow && uniqueReflRow && multRow) {
+      const maxC = Math.min(totalReflRow.length, uniqueReflRow.length, multRow.length);
+      for (let c = 1; c < maxC; c++) {
+        const totP = parseTable1Pair(totalReflRow[c] ?? "");
+        const uniqP = parseTable1Pair(uniqueReflRow[c] ?? "");
+        const multP = parseTable1Pair(multRow[c] ?? "");
+        if (totP && uniqP && multP) {
+          const ex = `${totalReflRow[0]}: ${totalReflRow[c]} | ${uniqueReflRow[0]}: ${uniqueReflRow[c]} | ${multRow[0]}: ${multRow[c]}`;
+          checkMultiplicity(hdrs[c] || `Col ${c}`, ex, totP, uniqP, multP, `t1-mult:${tIdx}:${c}`, tblCtx);
+        }
+      }
+    }
+
     if (ramaFavRow && ramaOutRow) {
       const maxC = Math.max(
         ramaFavRow.length,
@@ -2389,6 +2515,9 @@ export function scanMolbioStructTable1Closure(text: string): AdvancedFinding[] {
     const rmergeCol = hdrs.findIndex((_, c) => isRmergeLabel((leafs[c] ?? "").replace(/\s*\([^)]*\)/g, "")));
     const rmeasCol = hdrs.findIndex((_, c) => isRmeasLabel((leafs[c] ?? "").replace(/\s*\([^)]*\)/g, "")));
     const rpimCol = hdrs.findIndex((_, c) => isRpimLabel((leafs[c] ?? "").replace(/\s*\([^)]*\)/g, "")));
+    const totReflCol = hdrs.findIndex((_, c) => isTotalReflLabel((leafs[c] ?? "").replace(/\s*\([^)]*\)/g, "")));
+    const uniqReflCol = hdrs.findIndex((_, c) => isUniqueReflLabel((leafs[c] ?? "").replace(/\s*\([^)]*\)/g, "")));
+    const multCol = hdrs.findIndex((_, c) => isMultiplicityLabel((leafs[c] ?? "").replace(/\s*\([^)]*\)/g, "")));
     const favCol = hdrs.findIndex((h) => /\bramachandran\b.*\bfavou?red\b|^favou?red\b/i.test(h));
     const allCol = hdrs.findIndex((h) => /\bramachandran\b.*\ballowed\b|^allowed\b/i.test(h) && !/disallowed|generously/i.test(h));
     const genCol = hdrs.findIndex((h) => /generously\s+allowed/i.test(h));
@@ -2409,12 +2538,108 @@ export function scanMolbioStructTable1Closure(text: string): AdvancedFinding[] {
         const rms = rmeasCol >= 0 ? parseTable1Pair(row[rmeasCol] ?? "") : null;
         checkRDataOrder(label, row.join(" | "), rp, rmg, rms, `t1-col-ord:${tIdx}:${r}`);
       }
+      if (totReflCol >= 0 && uniqReflCol >= 0 && multCol >= 0) {
+        const totP = parseTable1Pair(row[totReflCol] ?? "");
+        const uniqP = parseTable1Pair(row[uniqReflCol] ?? "");
+        const multP = parseTable1Pair(row[multCol] ?? "");
+        if (totP && uniqP && multP) {
+          checkMultiplicity(label, row.join(" | "), totP, uniqP, multP, `t1-col-mult:${tIdx}:${r}`, tblCtx);
+        }
+      }
       if (favCol >= 0 && outCol >= 0 && /\bramachandran\b/i.test(`${tbl.caption} ${hdrs.join(" ")}`)) {
         const fav = parseSciOrDec(row[favCol] ?? "");
         const all = allCol >= 0 ? parseSciOrDec(row[allCol] ?? "") : null;
         const gen = genCol >= 0 ? parseSciOrDec(row[genCol] ?? "") : null;
         const out = parseSciOrDec(row[outCol] ?? "");
         checkRamachandran(label, row.join(" | "), fav, all, gen, out, `t1-col-rama:${tIdx}:${r}`);
+      }
+    }
+  }
+
+  if (!docHasStaraniso) {
+    const rawLines = norm.split(/\r?\n/);
+    const pairTokenRe = /\d[\d,]*(?:\.\d+)?(?:\s*\(\s*\d[\d,]*(?:\.\d+)?\s*\))?/g;
+    const extractSpacePairs = (rest: string): Table1Pair[] => {
+      const cleaned = rest.replace(/\s*[*†‡]+$/g, "").trim();
+      const matches = cleaned.match(pairTokenRe);
+      if (!matches || matches.length === 0) return [];
+      const leftover = cleaned.replace(pairTokenRe, "").replace(/\s+/g, "");
+      if (leftover.length > 0) return [];
+      const pairs: Table1Pair[] = [];
+      for (const m of matches) {
+        const p = parseTable1Pair(m);
+        if (!p) return [];
+        pairs.push(p);
+      }
+      return pairs;
+    };
+
+    const totLineRe =
+      /^((?:total|observed|measured|all)\s+(?:no\.?\s+of\s+|number\s+of\s+)?reflections?|(?:no\.?\s+of\s+|number\s+of\s+)(?:total|observed|measured)\s+reflections?|reflections?\s+(?:collected|measured|observed|total))\s+(.+)$/i;
+    const uniqLineRe =
+      /^(unique\s+(?:no\.?\s+of\s+|number\s+of\s+)?reflections?|(?:no\.?\s+of\s+|number\s+of\s+)unique\s+reflections?|independent\s+reflections?)\s+(.+)$/i;
+    const multLineRe =
+      /^((?:(?:average|mean)\s+)?(?:multiplicity|redundancy)(?:\s*\([^)]*\))?)\s+(.+)$/i;
+
+    for (let i = 0; i < rawLines.length; i++) {
+      const ln = (rawLines[i] ?? "").trim();
+      if (!ln || ln.includes("\t") || ln.length > 220) continue;
+      const tm = ln.match(totLineRe);
+      if (!tm?.[1] || !tm[2]) continue;
+      if (/\b(?:unique|refinement|r\s*[-_]?\s*free|anomalous)\b/i.test(tm[1])) continue;
+      const totPairs = extractSpacePairs(tm[2]);
+      if (totPairs.length === 0) continue;
+
+      let uniqPairs: Table1Pair[] | null = null;
+      let uniqLine = "";
+      let multPairs: Table1Pair[] | null = null;
+      let multLine = "";
+      for (let j = Math.max(0, i - 6); j < Math.min(rawLines.length, i + 12); j++) {
+        if (j === i) continue;
+        const cand = (rawLines[j] ?? "").trim();
+        if (!cand || cand.includes("\t") || cand.length > 220) continue;
+        if (!uniqPairs) {
+          const um = cand.match(uniqLineRe);
+          if (um?.[1] && um[2] && !/\b(?:total|refinement|r\s*[-_]?\s*free|anomalous)\b/i.test(um[1])) {
+            const p = extractSpacePairs(um[2]);
+            if (p.length === totPairs.length) {
+              uniqPairs = p;
+              uniqLine = cand;
+            }
+          }
+        }
+        if (!multPairs) {
+          const mm = cand.match(multLineRe);
+          if (mm?.[1] && mm[2] && !/\banomalous\b/i.test(mm[1])) {
+            const p = extractSpacePairs(mm[2]);
+            if (p.length === totPairs.length) {
+              multPairs = p;
+              multLine = cand;
+            }
+          }
+        }
+      }
+
+      if (uniqPairs && multPairs) {
+        const ctxWindow = rawLines
+          .slice(Math.max(0, i - 12), Math.min(rawLines.length, i + 20))
+          .join(" ");
+        for (let k = 0; k < totPairs.length; k++) {
+          const tp = totPairs[k];
+          const up = uniqPairs[k];
+          const mp = multPairs[k];
+          if (!tp || !up || !mp) continue;
+          const colLbl = totPairs.length === 1 ? "Data collection" : `Dataset ${k + 1}`;
+          checkMultiplicity(
+            colLbl,
+            `${ln} | ${uniqLine} | ${multLine}`,
+            tp,
+            up,
+            mp,
+            `t1-space-mult:${i}:${k}`,
+            ctxWindow,
+          );
+        }
       }
     }
   }
@@ -2894,7 +3119,6 @@ function extractOligoSequence(cell: string, isExplicitOligoCol: boolean): { seq:
 function extractOligoSequences(cell: string, isExplicitOligoCol: boolean): Array<{ seq: string; hasEndpoints: boolean }> {
   const s = cell.trim();
   if (!s || s.length < 12) return [];
-  // Split paired F-/R- primer cells (including JATS break-stripped "F-ACGT...R-TGCA...").
   const dirRe = /(?:^|[\s,;]+|(?<=[ACGTUacgtu3'′’]))(?:F(?:orward|wd)?|R(?:everse|ev)?|Sense|Antisense|Probe)\s*[-–—:]\s*/gi;
   const matches = [...s.matchAll(dirRe)];
   if (matches.length >= 2) {

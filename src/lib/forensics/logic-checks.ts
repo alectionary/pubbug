@@ -228,9 +228,6 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
     });
   }
 
-  // Impossible zero degrees of freedom in a chi-square / delta-chi-square test
-  // reporting a positive statistic and significant/non-trivial p-value
-  // (e.g., Δχ²(0) = 156.008, p < .001 from comparing non-nested equal-df models).
   const zeroDfChi2Pattern =
     /(?:Δ|∆)?\s*(?:χ\s*[2²]|chi[- ]?(?:2|square))\s*\(\s*0\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
   for (const m of text.matchAll(zeroDfChi2Pattern)) {
@@ -300,6 +297,57 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
         explanation: `Reported confidence interval lower bound (${loRaw}) is strictly greater than its upper bound (${hiRaw}).`,
         assumption:
           "Check for a dropped minus sign on the lower bound or reversed contrast direction.",
+      });
+    }
+  }
+
+  const chainedInequalityPatterns: Array<{
+    re: RegExp;
+    dir: "asc" | "desc";
+  }> = [
+    {
+      re: /(?<![\d.\w−–/^-])(?<![-−–]\s)((?:[-−–]\s?)?\d+(?:\.\d+)?)\s*(<=|≤|<)\s*([A-Za-z][A-Za-z0-9_.-]{0,18})\s*(<=|≤|<)\s*((?:[-−–]\s?)?\d+(?:\.\d+)?)(?![\d%eE/*^²³])(?!\.\d)(?!\s*[×x]\s*10)/g,
+      dir: "asc",
+    },
+    {
+      re: /(?<![\d.\w−–/^-])(?<![-−–]\s)((?:[-−–]\s?)?\d+(?:\.\d+)?)\s*(>=|≥|>)\s*([A-Za-z][A-Za-z0-9_.-]{0,18})\s*(>=|≥|>)\s*((?:[-−–]\s?)?\d+(?:\.\d+)?)(?![\d%eE/*^²³])(?!\.\d)(?!\s*[×x]\s*10)/g,
+      dir: "desc",
+    },
+  ];
+  for (const { re, dir } of chainedInequalityPatterns) {
+    for (const m of text.matchAll(re)) {
+      const loRaw = m[1];
+      const op1 = m[2];
+      const varName = m[3];
+      const op2 = m[4];
+      const hiRaw = m[5];
+      if (!loRaw || !op1 || !varName || !op2 || !hiRaw) continue;
+      const a = Number(loRaw.replace(/[−–]/g, "-").replace(/\s+/g, ""));
+      const b = Number(hiRaw.replace(/[−–]/g, "-").replace(/\s+/g, ""));
+      if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+      const strict = op1 === "<" || op2 === "<" || op1 === ">" || op2 === ">";
+      const inverted =
+        dir === "asc"
+          ? a > b + 1e-9 || (Math.abs(a - b) <= 1e-9 && strict)
+          : a < b - 1e-9 || (Math.abs(a - b) <= 1e-9 && strict);
+      if (!inverted) continue;
+      const key = `chained:${dir}:${a}:${varName}:${b}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      findings.push({
+        id: `logic-ineq-${findings.length + 1}`,
+        detector: "impossible_metric_bound",
+        label: "Inverted chained inequality (empty interval)",
+        severity: "HIGH",
+        excerpt: snippetAt(text, m.index ?? 0, m[0].length),
+        reported: m[0],
+        expected:
+          dir === "asc"
+            ? `${Math.min(a, b)} ${op1} ${varName} ${op2} ${Math.max(a, b)}`
+            : `${Math.max(a, b)} ${op1} ${varName} ${op2} ${Math.min(a, b)}`,
+        explanation: `Chained inequality "${m[0]}" defines an empty interval (${loRaw} ${dir === "asc" ? ">" : "<"} ${hiRaw}).`,
+        assumption:
+          "Check for reversed lower/upper cutoff endpoints or a dropped minus sign.",
       });
     }
   }
@@ -474,6 +522,27 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       nums.every((n) => !n.includes(".") && Number(n) > 0 && Number(n) % 5 === 0) &&
       nums.every((n, idx) => idx === 0 || Number(n) > Number(nums[idx - 1]));
     if (isRoundMonotonicGrid) continue;
+    if (nums.length >= 5) {
+      const vals = nums.map(Number);
+      const step0 = (vals[1] ?? 0) - (vals[0] ?? 0);
+      if (
+        step0 > 1e-6 &&
+        vals.every((v, idx) => idx === 0 || Math.abs(v - (vals[idx - 1] ?? 0) - step0) <= 1e-4)
+      ) {
+        continue;
+      }
+    }
+    if (
+      nums.length <= 5 &&
+      nums.every((n) => /^-?\d+\.\d{1,2}$/.test(n))
+    ) {
+      const vals = nums.map(Number);
+      const span = Math.max(...vals) - Math.min(...vals);
+      const distinct = new Set(vals).size;
+      if (span <= 0.025 + 1e-9 && distinct <= 3) {
+        continue;
+      }
+    }
     const nonYearNums = nums.filter((n) => !/^(?:19|20)\d{2}$/.test(n));
     const decimalOrLarge = nonYearNums.filter(
       (n) => n.includes(".") || Math.abs(Number(n)) >= 15,
@@ -565,6 +634,36 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       ) {
         continue;
       }
+      if (
+        n0 !== undefined &&
+        n1 !== undefined &&
+        n2 !== undefined &&
+        n3 !== undefined &&
+        !nums[0]?.includes(".") &&
+        /^\s*(?:model|step|block)\s+\d+/i.test(raw) &&
+        n1 >= 50 &&
+        n1 <= 100 &&
+        n2 >= 0 &&
+        n2 <= 50 &&
+        n1 + n2 >= 85 &&
+        n1 + n2 <= 100.2 &&
+        n3 >= 0.5 &&
+        n3 <= 1.0 &&
+        Math.abs(n3 - (n1 + 0.5 * Math.max(0, 100 - n1 - n2)) / 100) <= 0.015
+      ) {
+        continue;
+      }
+      if (
+        nums[0] === "1" &&
+        n1 !== undefined &&
+        n2 !== undefined &&
+        n3 !== undefined &&
+        nums.slice(1).every((v) => /^-?\d+\.\d{1,2}$/.test(v)) &&
+        Math.max(Math.abs(n1), Math.abs(n2), Math.abs(n3)) <= 0.15 &&
+        [n1, n2, n3].filter((v) => Math.abs(v) <= 0.03).length >= 2
+      ) {
+        continue;
+      }
     }
     if (
       nums.length <= 5 &&
@@ -640,6 +739,9 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       : nums.join("|");
     const prev = seenRows.get(fingerprint);
     if (prev && prev.raw !== raw && i - prev.lineNo >= 1) {
+      if (prev.raw.replace(/\s+/g, " ") === raw.replace(/\s+/g, " ")) {
+        continue;
+      }
       const prevLabel = normalizeRowLabelForDup(prev.raw);
       const currLabel = normalizeRowLabelForDup(raw);
       if (
@@ -867,9 +969,9 @@ function scanTemporalContradictions(text: string): LogicFinding[] {
       const idx = m.index ?? 0;
       const afterRange = text.slice(idx + m[0].length, Math.min(text.length, idx + m[0].length + 14));
       if (/^\s*[–—-]\s*(?:19|20)\d{2}/.test(afterRange)) continue;
-      const ctx = text.slice(Math.max(0, idx - 90), Math.min(text.length, idx + m[0].length + 65));
+      const ctx = text.slice(Math.max(0, idx - 160), Math.min(text.length, idx + m[0].length + 65));
       if (
-        /\b(?:differen\w*|chang\w*|anomal\w*|compar\w*|contrast\w*|ratio|reduct\w*|decreas\w*|increas\w*|shift|minus|subtract\w*|versus|vs\.?|relative\s+to|sediment\s+core|core\s+depth|upper\s+\d+\s*cm|migration\s+of\s+samples)\b/i.test(
+        /\b(?:differen\w*|chang\w*|anomal\w*|compar\w*|contrast\w*|ratio|reduct\w*|decreas\w*|increas\w*|shift|minus|subtract\w*|versus|vs\.?|relative\s+to|project\w*|scenario|baseline|sediment\s+core|core\s+depth|upper\s+\d+\s*cm|migration\s+of\s+samples)\b/i.test(
           ctx,
         )
       ) {
@@ -956,6 +1058,62 @@ function scanThresholdContradictions(text: string): LogicFinding[] {
       explanation: `Two different FDR cutoffs (${low.val} vs ${high.val}) are reported for the same ${grp.name} analysis across the manuscript, suggesting an internal Methods/Results discrepancy.`,
       assumption:
         "Verify whether the two thresholds refer to distinct subsets or secondary sensitivity analyses rather than the same reported gene list.",
+    });
+  }
+
+  const pPctRe =
+    /(?:^|[\s(,;])(p(?:\s*[- ]?\s*value)?\s*(?:<=|≤|<)\s*(0\.0[15])\s*%)/gi;
+  const pPctSigCueRe =
+    /\b(?:significan(?:t|ce)|level|threshold|cutoff|alpha|α|correlat(?:ion|ed)|regression|stippl|hatch|shad(?:ed|ing)|test|anova|wilcoxon|mann[- ]whitney|t[- ]test|chi[- ]?square|p[- ]?value|confidence|bold(?:ed)?|asterisk|star)\b/i;
+  const pPctNonStatRe =
+    /\b(?:phosphorus|porosity|pressure|prevalence|proportion|probability\s+of\s+detection|percentile|concentration|mass\s+fraction|wt\s*%|mol\s*%|at\s*%|purity|impurity)\b/i;
+
+  const pPctHits = new Map<
+    string,
+    { rawVal: string; firstExpr: string; firstSnippet: string; count: number }
+  >();
+  for (const m of text.matchAll(pPctRe)) {
+    const rawExpr = m[1];
+    const rawVal = m[2];
+    if (!rawExpr || !rawVal) continue;
+    const matchIdx = m.index ?? 0;
+    const exprOffset = m[0].indexOf(rawExpr);
+    const exprIdx = matchIdx + Math.max(0, exprOffset);
+    const ctx = text.slice(
+      Math.max(0, exprIdx - 100),
+      Math.min(text.length, exprIdx + rawExpr.length + 100),
+    );
+    if (!pPctSigCueRe.test(ctx) || pPctNonStatRe.test(ctx)) continue;
+
+    const existing = pPctHits.get(rawVal);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      pPctHits.set(rawVal, {
+        rawVal,
+        firstExpr: rawExpr.replace(/\s+/g, " ").trim(),
+        firstSnippet: snippetAt(text, exprIdx, rawExpr.length),
+        count: 1,
+      });
+    }
+  }
+
+  for (const hit of pPctHits.values()) {
+    const intendedAlpha = Number(hit.rawVal);
+    const literalProb = intendedAlpha / 100;
+    const intendedPct = Math.round(intendedAlpha * 100);
+    const countSuffix = hit.count > 1 ? ` (${hit.count} occurrences)` : "";
+    findings.push({
+      id: `logic-p-pct-${findings.length + 1}`,
+      detector: "threshold_contradiction",
+      label: `Significance threshold combines decimal p-value with percent sign (${hit.firstExpr})`,
+      severity: "MEDIUM",
+      excerpt: hit.firstSnippet,
+      reported: `${hit.firstExpr}${countSuffix}`,
+      expected: `Check whether the planned threshold was ${hit.rawVal}% or ${intendedPct}%.`,
+      explanation: `The threshold in "${hit.firstExpr}" is ${literalProb.toFixed(4)} as a probability. A threshold of ${hit.rawVal} without the percent sign equals ${intendedPct}%, which is 100 times larger. Compare the caption with the methods or analysis plan to see which threshold applies.`,
+      assumption:
+        "A deliberately chosen percentage can be valid. This check flags a possible unit mix-up.",
     });
   }
 
@@ -1069,6 +1227,37 @@ function scanAttritionInflation(text: string): LogicFinding[] {
   return findings;
 }
 
+function scanExcelOverflowCells(text: string): LogicFinding[] {
+  const findings: LogicFinding[] = [];
+  const seen = new Set<string>();
+  const overflowRe = /(?:\d+(?:\.\d+)?|∞)[ \t]+(#{3,})[ \t]+(?:\d+(?:\.\d+)?|∞)/;
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || /^#{1,6}\s/.test(line)) continue;
+    const m = overflowRe.exec(line);
+    if (!m?.[1]) continue;
+    const numericTokens = line.match(/-?\d+(?:\.\d+)?/g) ?? [];
+    if (numericTokens.length < 3) continue;
+    const key = line.slice(0, 80);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    findings.push({
+      id: `logic-excel-hash-${findings.length + 1}`,
+      detector: "impossible_metric_bound",
+      label: "Excel column-width overflow (####) in numeric table row",
+      severity: "HIGH",
+      excerpt: line.replace(/\s+/g, " ").slice(0, 220),
+      reported: m[1],
+      expected: "Formatted numeric value (untruncated column)",
+      explanation: `Table row contains literal spreadsheet column-width overflow "${m[1]}" between numeric entries, indicating an unreported/truncated value exported directly from Excel.`,
+      assumption:
+        "Applies to numeric data rows where ###/#### replaces a formatted number rather than Markdown headings or footnote markers.",
+    });
+    if (findings.length >= 6) break;
+  }
+  return findings;
+}
+
 export function runLogicChecks(text: string): LogicFinding[] {
   if (!text || text.trim().length < 6) return [];
   return [
@@ -1080,5 +1269,6 @@ export function runLogicChecks(text: string): LogicFinding[] {
     ...scanThresholdContradictions(text),
     ...scanIcDefinitionSlips(text),
     ...scanAttritionInflation(text),
+    ...scanExcelOverflowCells(text),
   ];
 }

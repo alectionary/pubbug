@@ -11,6 +11,7 @@ import {
 } from "./hussey-forensics";
 
 export interface ParsedTextTable {
+  notes?: string;
   id: string;
   caption: string;
   headers: string[];
@@ -131,6 +132,18 @@ function isSeparatorRow(cells: string[]): boolean {
   return cells.length > 0 && cells.every((c) => /^[:\-\s=_]*$/.test(c));
 }
 
+function tableNotes(lines: string[], start: number): string {
+  const notes: string[] = [];
+  for (const raw of lines.slice(start, start + 5)) {
+    const line = raw.trim();
+    if (!line && !notes.length) continue;
+    if (!line || /^(?:table|figure|fig\.)\s+\S/i.test(line)) break;
+    if (!notes.length && !/^(?:notes?\b|[*†‡])|\b(?:diagonal|triangles?)\b/i.test(line)) break;
+    notes.push(line);
+  }
+  return notes.join(" ").slice(0, 600);
+}
+
 export function parseTablesFromText(text: string): ParsedTextTable[] {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   const tables: ParsedTextTable[] = [];
@@ -185,7 +198,9 @@ export function parseTablesFromText(text: string): ParsedTextTable[] {
         const t = lines[k]?.trim();
         if (t) captionLines.push(t);
       }
+      const notes = tableNotes(lines, i);
       tables.push({
+        ...(notes ? { notes } : {}),
         id: `tbl-${tables.length + 1}`,
         caption: captionLines.join(" ").slice(0, 260),
         headers: headerRow,
@@ -1253,7 +1268,10 @@ export function scanExtremeSmdTables(tables: ParsedTextTable[]): AdvancedFinding
   return findings;
 }
 
-export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFinding[] {
+export function scanCorrelationMatrices(
+  tables: ParsedTextTable[],
+  rawText?: string,
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
 
   for (const tbl of tables) {
@@ -1382,8 +1400,6 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
     if (!extracted) continue;
     const { mat, deltaMat, labels, diag, diagDelta } = extracted;
     const k = mat.length;
-    // Certified rounding-box PSD witness bound and sound interval 3x3 triple
-    // scan adapted from ianhussey/port @ d36a487 (MIT).
     const boxPsd = checkCorrelationBoxPsd(mat, deltaMat);
     const { minEig, negativeEigs, bUpper, soundTriples, singleSignFlipFix } = boxPsd;
     const nonPearsonCue =
@@ -1490,6 +1506,144 @@ export function scanCorrelationMatrices(tables: ParsedTextTable[]): AdvancedFind
             "Check whether the diagonal instead reports Cronbach's α or composite reliability (CR).",
         });
       }
+    }
+  }
+
+  const CORR_DIAG_SKIP_RE =
+    /\b(?:p[-\s]?values?|covariance|(?:above|below)\s+(?:the\s+)?diagonal|(?:upper|lower)\s+triangles?|(?:on|along)\s+(?:the\s+)?diagonal|diagonal\s+(?:shows?|reports?|contains?|gives?|entries|values|are|is)|cronbach|alpha|α|omega|ω|reliability|composite\s+reliab|\bave\b|variance|factor\s+load|pattern\s+matrix|structure\s+matrix)\b/i;
+  const CORR_MIXED_DIAG_HEAD_RE =
+    /\b(?:(?:pearson|spearman|kendall|bivariate|zero[-\s]?order|latent(?:\s+factor)?)\s+)?(?:inter)?correlat(?:ion)?\s+matrix\b|\bintercorrelations?\b/i;
+
+  const flaggedMixedDiagKeys = new Set<string>();
+  const inspectMixedDiagonalSquare = (
+    id: string,
+    hintText: string,
+    mat: number[][],
+    labels: string[],
+  ) => {
+    const k = mat.length;
+    if (k < 4 || k > 16) return;
+    if (CORR_DIAG_SKIP_RE.test(hintText)) return;
+    let unitDiag = 0;
+    const badDiags: string[] = [];
+    for (let i = 0; i < k; i++) {
+      const d = mat[i]?.[i];
+      if (d === undefined || !Number.isFinite(d)) return;
+      if (Math.abs(d - 1) <= 0.005) unitDiag++;
+      else if (d < 0.5) badDiags.push(`(${i + 1},${i + 1}) ${labels[i] ?? `V${i + 1}`}=${d}`);
+    }
+    if (unitDiag < 2 || badDiags.length === 0) return;
+
+    const offAnomalies: string[] = [];
+    for (let i = 0; i < k; i++) {
+      for (let j = i + 1; j < k; j++) {
+        const u = mat[i]?.[j];
+        const l = mat[j]?.[i];
+        if (u === undefined || l === undefined) continue;
+        if (Math.abs(u - l) > 0.05) {
+          offAnomalies.push(`(${i + 1},${j + 1})=${u} vs (${j + 1},${i + 1})=${l}`);
+        } else if (Math.abs(u - 1) <= 0.005 && Math.abs(l - 1) > 0.05) {
+          offAnomalies.push(`off-diagonal 1.00 at (${i + 1},${j + 1})`);
+        }
+      }
+    }
+    if (offAnomalies.length === 0) return;
+
+    const dedupKey = `${k}|${badDiags.join(",")}|${offAnomalies[0]}`;
+    if (flaggedMixedDiagKeys.has(dedupKey)) return;
+    flaggedMixedDiagKeys.add(dedupKey);
+
+    findings.push({
+      id: `corr-mixed-diag-${id}`,
+      detector: "corr_matrix",
+      label: "Corrupted correlation matrix diagonal and off-diagonal symmetry",
+      severity: "CRITICAL",
+      excerpt: `${k}×${k} correlation matrix: non-unit diagonal ${badDiags.slice(0, 3).join(", ")}; asymmetric mirror ${offAnomalies.slice(0, 2).join("; ")}`,
+      reported: `Diagonal mixes ${unitDiag} unit (1.00) entries with ${badDiags.length} non-unit entry (< 0.5): ${badDiags.slice(0, 3).join(", ")}`,
+      computed: "Symmetric correlation matrix requires 1.00 on every diagonal and r(i,j) = r(j,i)",
+      explanation: `This ${k}×${k} correlation matrix reports 1.00 on ${unitDiag} diagonal entries but ${badDiags.join(", ")} on the remaining diagonal position(s), paired with off-diagonal asymmetry (${offAnomalies.slice(0, 2).join("; ")}), consistent with shifted or scrambled cells.`,
+      assumption:
+        "Verify whether the table mixes two different matrices above and below the diagonal or places non-correlation statistics on the diagonal.",
+    });
+  };
+
+  for (const tbl of tables) {
+    const hint = `${tbl.caption} ${tbl.headers.join(" ")}`;
+    if (!CORR_HINT_RE.test(hint)) continue;
+    const dataRows = tbl.rows;
+    const nrows = dataRows.length;
+    const ncols = Math.max(tbl.headers.length, ...dataRows.map((r) => r.length));
+    if (nrows < 4) continue;
+    for (let startCol = 1; startCol <= Math.min(4, ncols - 4); startCol++) {
+      const k = Math.min(nrows, ncols - startCol);
+      if (k < 4 || k > 16) continue;
+      const sq: number[][] = [];
+      let ok = true;
+      for (let i = 0; i < k && ok; i++) {
+        const rowVals: number[] = [];
+        for (let j = 0; j < k; j++) {
+          const v = parseStrictNumber(dataRows[i]?.[startCol + j] ?? "");
+          if (v === null || Math.abs(v) > 1.001) {
+            ok = false;
+            break;
+          }
+          rowVals.push(v);
+        }
+        if (ok) sq.push(rowVals);
+      }
+      if (ok && sq.length === k) {
+        inspectMixedDiagonalSquare(
+          tbl.id,
+          [hint, tbl.notes].join(" "),
+          sq,
+          dataRows.slice(0, k).map((r, idx) => (r[0] || `V${idx + 1}`).slice(0, 32)),
+        );
+        break;
+      }
+    }
+  }
+
+  const rawLines = rawText ? rawText.split(/\r?\n/) : [];
+  for (let i = 0; i < rawLines.length; i++) {
+    const headLine = (rawLines[i] ?? "").trim();
+    if (!headLine || headLine.length > 160) continue;
+    if (!CORR_MIXED_DIAG_HEAD_RE.test(headLine) || CORR_DIAG_SKIP_RE.test(headLine)) continue;
+    const rows: Array<{ label: string; vals: number[] }> = [];
+    let gapLines = 0;
+    let lastRow = i;
+    for (let j = i + 1; j < Math.min(rawLines.length, i + 45); j++) {
+      const ln = (rawLines[j] ?? "").trim();
+      if (!ln) {
+        if (rows.length > 0) gapLines++;
+        if (gapLines >= 2) break;
+        continue;
+      }
+      if (/^(?:table|figure)\s+\d/i.test(ln) && rows.length > 0) break;
+      const numTokens = ln.match(/(?<![A-Za-z0-9_.])[+-−–]?(?:\d+\.\d+|\.\d+)(?![A-Za-z0-9_.])/g);
+      if (numTokens && numTokens.length >= 4 && numTokens.length <= 16) {
+        const parsed = numTokens.map((t: string) => Number(t.replace(/[−–]/g, "-")));
+        if (parsed.every((v: number) => Number.isFinite(v) && Math.abs(v) <= 1.001)) {
+          const firstTokIdx = ln.indexOf(numTokens[0] ?? "");
+          const lbl = (firstTokIdx > 0 ? ln.slice(0, firstTokIdx) : "").trim() || `V${rows.length + 1}`;
+          if (rows.length === 0 || parsed.length === rows[0]?.vals.length) {
+            rows.push({ label: lbl.slice(0, 32), vals: parsed });
+            lastRow = j;
+            gapLines = 0;
+            continue;
+          }
+        }
+      }
+      if (/\d/.test(ln) || ln.split(/\s+/).length > 5) {
+        if (rows.length >= 4) break;
+      }
+    }
+    if (rows.length >= 4 && rows.length === rows[0]?.vals.length) {
+      inspectMixedDiagonalSquare(
+        `line-${i + 1}`,
+        [headLine, tableNotes(rawLines, lastRow + 1)].join(" "),
+        rows.map((r) => r.vals),
+        rows.map((r) => r.label),
+      );
     }
   }
 
@@ -1796,7 +1950,6 @@ export function scanMlClassificationTables(
       colMap.kappa !== undefined && colMap.acc !== undefined;
     if (!hasF1Triplet && !hasKappaAcc) continue;
 
-    // Guard against unlabeled SD/dispersion tables where every metric value is tiny (< 0.25)
     const sampleAccs: number[] = [];
     for (const row of tbl.rows) {
       if (colMap.acc !== undefined) {
@@ -4866,7 +5019,7 @@ export function scanClinicalAndMatrixTables(text: string): {
           ...scanCrossTableDuplicatedColumns(tables),
           ...scanBetaRatioTables(tables),
           ...scanExtremeSmdTables(tables),
-          ...scanCorrelationMatrices(tables),
+          ...scanCorrelationMatrices(tables, text),
           ...scanSemMeasurementTables(tables, text),
           ...scanGranthamZeroScoreTables(tables),
           ...scanAttainedExtremeSdBounds(tables),

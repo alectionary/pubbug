@@ -1206,7 +1206,18 @@ export function scanEconOlsFitDiagnostics(text: string): AdvancedFinding[] {
     ) {
       const mseMult = extractUnitMultiplier(headers[mseCol] ?? "");
       const rmseMult = extractUnitMultiplier(headers[rmseCol] ?? "");
-      if (mseMult === 1 && rmseMult === 1) {
+      const colHasNegative = (col: number): boolean =>
+        tbl.rows.slice(startRow).some((row) => {
+          if (!row || row.length !== headers.length || isSpanningRow(row)) return false;
+          const n = parseLeadingNum(row[col] ?? "");
+          return n !== null && n.val < -0.001;
+        });
+      if (
+        mseMult === 1 &&
+        rmseMult === 1 &&
+        !colHasNegative(mseCol) &&
+        !colHasNegative(rmseCol)
+      ) {
         interface MseRow {
           rIdx: number;
           rowLabel: string;
@@ -1216,7 +1227,7 @@ export function scanEconOlsFitDiagnostics(text: string): AdvancedFinding[] {
         const mRows: MseRow[] = [];
         for (let rIdx = startRow; rIdx < tbl.rows.length; rIdx++) {
           const row = tbl.rows[rIdx];
-          if (!row || Math.max(mseCol, rmseCol) >= row.length || isSpanningRow(row)) continue;
+          if (!row || row.length !== headers.length || isSpanningRow(row)) continue;
           const rowLabel = (row[0] || `Row ${rIdx + 1}`).slice(0, 70);
           if (/\b(?:mean|average|overall|pooled|median|sd|std|diff|change|rank)\b/i.test(rowLabel)) {
             continue;

@@ -28,14 +28,12 @@ function makeRng(seed) {
 }
 
 test("stat-table exact distribution p-values match reference benchmarks", () => {
-  // Student's t
   assert.ok(Math.abs(pFromT(1.96, 10000) - 0.05) < 5e-4);
   assert.ok(Math.abs(pFromT(2.58, 859) - 0.01004) < 5e-4);
   assert.ok(Math.abs(pFromT(2.11, 1208) - 0.03506) < 5e-4);
   assert.ok(Math.abs(pFromT(2.228139, 10) - 0.05) < 1e-5);
   assert.equal(pFromT(0, 100), 1);
 
-  // Chi-square, F, and Z
   assert.ok(Math.abs(pFromChi2(3.841459, 1) - 0.05) < 1e-5);
   assert.ok(Math.abs(pFromChi2(56.8393, 4) - 1.335e-11) < 1e-12);
   assert.ok(Math.abs(pFromF(4.0, 2, 30) - 0.0288) < 5e-4);
@@ -59,9 +57,7 @@ test("parseStatCell normalizes Unicode minus, middots, and trailing stars", () =
 });
 
 test("auditRegressionTable catches Wang-2020-style opposite signs, star flips, and p-values pasted into t", () => {
-  // Modeled on Wang et al. (2020, Brain, Behavior, and Immunity, Table 4)
   const rows = [
-    // Clean baseline rows establishing SE_Anxiety/SE_Stress ≈ 1.58 and SE_Depression/SE_Stress ≈ 1.30
     { rowLabel: "Cover mouth Always", outcome: "Stress", df: 1208, bRaw: "0.02", tRaw: "0.19" },
     { rowLabel: "Cover mouth Always", outcome: "Anxiety", df: 1208, bRaw: "−0.19", tRaw: "−1.15" },
     { rowLabel: "Cover mouth Always", outcome: "Depression", df: 1208, bRaw: "−0.09", tRaw: "−0.64" },
@@ -74,12 +70,9 @@ test("auditRegressionTable catches Wang-2020-style opposite signs, star flips, a
     { rowLabel: "Mask Always (S1)", outcome: "Stress", df: 1208, bRaw: "−0.21", tRaw: "−1.78" },
     { rowLabel: "Mask Always (S1)", outcome: "Anxiety", df: 1208, bRaw: "−0.43", tRaw: "−2.28*" },
     { rowLabel: "Mask Always (S1)", outcome: "Depression", df: 1208, bRaw: "−0.37", tRaw: "−2.44*" },
-    // Survey 2 mask rows with opposite-sign B (1.05*, 0.85*) vs negative t, plus knife-edge t=-2.58*
     { rowLabel: "Mask Always (S2)", outcome: "Depression", df: 859, bRaw: "1.05*", tRaw: "−3.25**" },
     { rowLabel: "Mask Most (S2)", outcome: "Depression", df: 859, bRaw: "0.85*", tRaw: "−2.58*" },
-    // Cautious alpha=0.05 miss (t=-2.11, p=0.035, no star)
     { rowLabel: "Wash cough Most", outcome: "Depression", df: 1208, bRaw: "−0.26", tRaw: "−2.11" },
-    // Hours-at-home rows: impossible stars on small positive t AND implied SE outliers matching p-values
     { rowLabel: "Home [0-10]", outcome: "Stress", df: 1208, bRaw: "−0.16", tRaw: "−1.33" },
     { rowLabel: "Home [0-10]", outcome: "Anxiety", df: 1208, bRaw: "−0.15", tRaw: "0.43*" },
     { rowLabel: "Home [0-10]", outcome: "Depression", df: 1208, bRaw: "−0.21", tRaw: "0.16*" },
@@ -94,20 +87,17 @@ test("auditRegressionTable catches Wang-2020-style opposite signs, star flips, a
   assert.equal(report.understatedStars, 1);
   assert.equal(report.alphaDecisionFlips, 4);
 
-  // Knife-edge t = -2.58* at df = 859 (p = 0.01004) must NOT trigger a false star error
   const knifeEdge = report.findings.find(
     (f) => f.rowLabel === "Mask Most (S2)" && (f.kind === "overstated_star" || f.kind === "understated_star"),
   );
   assert.equal(knifeEdge, undefined);
 
-  // Cautious alpha flip caught on t = -2.11
   const cautious = report.findings.find(
     (f) => f.rowLabel === "Wash cough Most" && f.kind === "understated_star",
   );
   assert.ok(cautious);
   assert.equal(cautious.alphaDecisionFlip, true);
 
-  // Implied SE outliers caught on Home [0-10] Anxiety/Depression & Home (10-20] Depression, matching predicted p-values
   const seHits = report.findings.filter((f) => f.kind === "se_ratio_outlier");
   assert.equal(seHits.length, 3);
   assert.ok(seHits.every((h) => h.matchesPredictedPValue === true));
@@ -120,7 +110,6 @@ test("scanWindowedScaledNoise detects scaled localized shared noise + smooth cur
   const a = Array.from({ length: n }, (_, i) => 500 + 80 * Math.sin(i / 45) + (rng() - 0.5) * 40);
   const b = Array.from({ length: n }, (_, i) => 420 + 60 * Math.cos(i / 50) + (rng() - 0.5) * 40);
 
-  // Inject Wang-2021-style scaled shared noise + smooth quadratic offset over indices 120..300 (k = 0.7416)
   for (let i = 120; i <= 300; i++) {
     const smooth = 120 + 0.15 * (i - 120) - 0.0004 * (i - 120) ** 2;
     b[i] = 0.7416 * a[i] + smooth;
@@ -136,11 +125,9 @@ test("scanWindowedScaledNoise detects scaled localized shared noise + smooth cur
   assert.ok(seg.endIndex >= 275 && seg.endIndex <= 305);
   assert.ok(seg.xStart !== undefined && seg.xEnd !== undefined);
 
-  // Negative control: completely independent noise yields 0 segments
   const c = Array.from({ length: n }, (_, i) => 300 + 50 * Math.sin(i / 30) + (rng() - 0.5) * 40);
   assert.equal(scanWindowedScaledNoise(a, c, { windowSize: 50, stepSize: 25 }).length, 0);
 
-  // Negative control: flat/purely linear series must not trigger spurious shared-noise hits
   const lin1 = Array.from({ length: 200 }, (_, i) => 10 + 0.5 * i);
   const lin2 = Array.from({ length: 200 }, (_, i) => 25 + 0.9 * i);
   assert.equal(scanWindowedScaledNoise(lin1, lin2).length, 0);
@@ -148,7 +135,6 @@ test("scanWindowedScaledNoise detects scaled localized shared noise + smooth cur
 
 test("clusterDuplicateGroups collapses Zhang-2019 15 raw pairs into 11 independent groups and tracks condition crossings", () => {
   const zhangPairs = [
-    // 785 nm (7 raw pairs -> 5 groups, incl. triplet {Q, AC, AL})
     { sheet: "Fig 2d-785nm", a: "Q", b: "AL", conditionA: "5 min before", conditionB: "30 min after", scaleFactor: 2.12 },
     { sheet: "Fig 2d-785nm", a: "AL", b: "AC", conditionA: "30 min after", conditionB: "20 min before", scaleFactor: 1.045 },
     { sheet: "Fig 2d-785nm", a: "Q", b: "AC", conditionA: "5 min before", conditionB: "20 min before", scaleFactor: 2.2154 },
@@ -156,7 +142,6 @@ test("clusterDuplicateGroups collapses Zhang-2019 15 raw pairs into 11 independe
     { sheet: "Fig 2d-785nm", a: "AG", b: "AU", conditionA: "30 min before", conditionB: "960 min before", scaleFactor: 1.11 },
     { sheet: "Fig 2d-785nm", a: "AQ", b: "AW", conditionA: "60 min after", conditionB: "960 min after", scaleFactor: 1.0 },
     { sheet: "Fig 2d-785nm", a: "AB", b: "AI", conditionA: "20 min before", conditionB: "30 min before", scaleFactor: 1.0 },
-    // 638 nm (7 raw pairs -> 5 groups, incl. triplet {AM, AN, AU})
     { sheet: "Fig 2d-638nm", a: "M", b: "AH", conditionA: "2 min after", conditionB: "30 min before", scaleFactor: 1.0 },
     { sheet: "Fig 2d-638nm", a: "V", b: "AR", conditionA: "10 min before", conditionB: "60 min after", scaleFactor: 1.09 },
     { sheet: "Fig 2d-638nm", a: "W", b: "AW", conditionA: "10 min before", conditionB: "960 min after", scaleFactor: 1.125 },
@@ -164,7 +149,6 @@ test("clusterDuplicateGroups collapses Zhang-2019 15 raw pairs into 11 independe
     { sheet: "Fig 2d-638nm", a: "AM", b: "AN", conditionA: "60 min before", conditionB: "60 min before", scaleFactor: 0.8636 },
     { sheet: "Fig 2d-638nm", a: "AM", b: "AU", conditionA: "60 min before", conditionB: "960 min before", scaleFactor: 1.0 },
     { sheet: "Fig 2d-638nm", a: "AN", b: "AU", conditionA: "60 min before", conditionB: "960 min before", scaleFactor: 1.158 },
-    // 532 nm S2c (1 pair -> 1 group)
     { sheet: "Supp Fig 2c", a: "Q", b: "R", conditionA: "532 nm before", conditionB: "532 nm after", scaleFactor: 0.832 },
   ];
 
@@ -208,13 +192,9 @@ test("runDeterministicAudit wires scanRegressionTables live into audit_paper adv
   const regFindings = audit.advancedChecks.filter((f) => f.detector === "regression_table");
   assert.ok(regFindings.some((f) => /sign mismatch/i.test(f.label) && f.excerpt.includes("1.05*")));
   assert.ok(regFindings.some((f) => /overstated/i.test(f.label) && f.excerpt.includes("0.43*")));
-  // This table reports only N = 1210, so df is not known. The missing star on
-  // t = −2.11 (p = 0.035 at df ≈ 1208) is not definitive without df, and the
-  // "p-value pasted into t" SE claim also depends on df, so neither is surfaced.
   assert.ok(!regFindings.some((f) => /understated/i.test(f.label)));
   assert.ok(!regFindings.some((f) => /SE outlier/i.test(f.label)));
 
-  // With df reported, both findings are surfaced as before.
   const withDf = await runDeterministicAudit(
     pastedTable.replace("(N = 1210)", "(N = 1210, df = 1208)"),
   );
@@ -241,7 +221,6 @@ test("compareSpectraCurves and sweepSpectraPairs wire windowed noise and duplica
   assert.ok(cmp.windowedNoiseSegments && cmp.windowedNoiseSegments.length >= 1);
   assert.ok(Math.abs(cmp.windowedNoiseSegments[0].scaleFactor - 0.7416) < 0.01);
 
-  // Sweep 5 curves containing a scaled triplet {T1, T2, T3} + 2 independent controls {C1, C2}
   const makeCurve = (id, label, ys) => ({
     id,
     label,
@@ -289,13 +268,11 @@ const starFindings = (audit) =>
   );
 
 test("unreported df: N = 30, t = 2.10 unstarred gives no definitive star verdict", async () => {
-  // Assumed df = N − 2 = 28 gives p = 0.0449, but a model with df = 10 gives p = 0.0621.
   const text = dfCaseTable("Table 2. Regression results (N = 30)");
   const audit = await runDeterministicAudit(text);
   assert.deepEqual(audit.coverage.detectorErrors, []);
   assert.equal(starFindings(audit).length, 0);
 
-  // The table report keeps it as an undetermined note rather than a defect.
   const report = scanRegressionTables(text);
   assert.equal(report.tablesParsed, 1);
   const direct = auditRegTableForDf([
@@ -327,7 +304,6 @@ test("reported df = 28: N = 30, t = 2.10 unstarred is flagged as a missing star 
 });
 
 test("reported single-digit df is read instead of falling back to N − 2", async () => {
-  // df = 8 reported: two-tailed p(2.10, 8) > .05, so no flag; previously "df = 8" was ignored and N − 2 = 28 used.
   const audit = await runDeterministicAudit(
     dfCaseTable("Table 2. Regression results (N = 30, df = 8)"),
   );
@@ -348,7 +324,6 @@ test("unreported df: star verdicts that hold for every plausible df are still fl
   assert.match(s1[0].label, /overstated/);
   assert.match(s1[0].explanation, /for any df/);
 
-  // Unstarred t = 15.00 is significant even at df = 1 (p = 0.0424).
   const understated = [
     "Table 3. Regression results (N = 30)",
     "Variable\tB\tt",
@@ -361,4 +336,49 @@ test("unreported df: star verdicts that hold for every plausible df are still fl
   assert.equal(s2.length, 1);
   assert.match(s2[0].label, /understated/);
   assert.match(s2[0].explanation, /for any df/);
+});
+
+test("scanRegressionTables skips non-regression single-letter peak tables (e.g. Coble b/t/a/m/c)", async () => {
+  const cleanPeakTable = [
+    "Table S1.2.2 Peak picking results of field test compared to a milli-q (MQ)",
+    "Sample\tb\tt\ta\tm\tc",
+    "MQ\t0.00969\t0.0121\t0.0482\t0.0118\t0.00904",
+    "FIELD TEST #1\t0.01464\t0.0226\t0.0390\t0.0180\t0.0113",
+    "FIELD TEST #2\t-0.00304\t0.0125\t0.0331\t0.00712\t0.00620",
+    "FIELD TEST #3\t0.0127\t-0.0067\t0.0398\t0.00754\t0.00522",
+    "",
+  ].join("\n");
+  const cleanAudit = await runDeterministicAudit(cleanPeakTable);
+  assert.deepEqual(
+    cleanAudit.advancedChecks.filter((f) => f.detector === "regression_table"),
+    [],
+  );
+
+  const mergedPeakTable = [
+    "Table S1.2.2 Peak picking results of field test compared to a milli-q (MQ)",
+    "b\tt\t0.00969\tSample\ta\tm\tc",
+    "MQ\t0.0121\t0.0482\t0.0118\t0.00904",
+    "FIELD TEST #1\t0.01464\t0.0226\t0.0390\t0.0180\t0.0113",
+    "FIELD TEST #2\t-0.00304\t0.0125\t0.0331\t0.00712\t0.00620",
+    "FIELD TEST #3\t0.0127\t-0.0067\t0.0398\t0.00754\t0.00522",
+    "",
+  ].join("\n");
+  const mergedAudit = await runDeterministicAudit(mergedPeakTable);
+  assert.deepEqual(
+    mergedAudit.advancedChecks.filter((f) => f.detector === "regression_table"),
+    [],
+  );
+
+  const genuineReg = [
+    "Table 4. OLS Regression Model",
+    "Predictor\tB\tt\tp",
+    "Age\t-0.25\t2.10\t0.038",
+    "Income\t0.40\t3.15\t0.002",
+    "",
+  ].join("\n");
+  const regAudit = await runDeterministicAudit(genuineReg);
+  const regHits = regAudit.advancedChecks.filter(
+    (f) => f.detector === "regression_table" && /sign mismatch/i.test(f.label),
+  );
+  assert.equal(regHits.length, 1);
 });

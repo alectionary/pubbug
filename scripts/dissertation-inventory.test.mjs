@@ -1919,3 +1919,204 @@ test("Rotated labels and interior numbers survive without splicing into data row
   assert.doesNotMatch(rotated, /91/);
   assert.deepEqual(lines.filter(line => !line.rotated).map(line => line.text), items.slice(0, 9).map(item => item.str));
 });
+
+test("Mid-ToC bare APPENDICES divider does not open appendix-all before Chapter 1, and UNT title page extracts author", () => {
+  const pages = [
+    {
+      pageNumber: 1,
+      text: [
+        "COMPARING RAW SCORE DIFFERENCE AND MULTILEVEL MODELING",
+        "Amber Lynne McEnturff, M.S.",
+        "Dissertation Prepared for the Degree of",
+        "DOCTOR OF PHILOSOPHY",
+        "UNIVERSITY OF NORTH TEXAS",
+      ].join("\n"),
+    },
+    {
+      pageNumber: 11,
+      text: [
+        "6. DISCUSSION ........................................................................ 90",
+        "6.1 Summary .......................................................................... 90",
+        "APPENDICES",
+        "A.1 Bias for Omission Difficulty Parameters ......................................... 101",
+        "A.2 RMSE for Omission Difficulty Parameters ......................................... 102",
+        "REFERENCES .......................................................................... 125",
+      ].join("\n"),
+    },
+    {
+      pageNumber: 15,
+      text: "CHAPTER 1\nINTRODUCTION\nThis study examines omitted items in large-scale assessments.",
+    },
+    {
+      pageNumber: 101,
+      text: "APPENDICES\nSupplementary simulation tables follow.",
+    },
+    {
+      pageNumber: 102,
+      text: "Appendix A: Additional Simulation Results\nTable A.1: Bias values.",
+    },
+  ];
+
+  const inv = buildSourceInventory(pages, { filename: "umass-unt-regression.pdf" });
+  assert.equal(inv.author, "Amber Lynne McEnturff");
+  const ids = inv.chapters.map((c) => c.id);
+  const ch1Idx = ids.indexOf("chapter-1");
+  const appIdx = ids.findIndex((id) => id.startsWith("appendix"));
+  assert.ok(ch1Idx >= 0, `Expected chapter-1 in ${JSON.stringify(ids)}`);
+  assert.ok(appIdx > ch1Idx, `Appendix segment must appear after chapter-1, got ${JSON.stringify(ids)}`);
+  assert.equal(inv.chapters[appIdx]?.startPage, 101);
+
+  const uncMaster = buildSourceInventory(
+    [
+      {
+        pageNumber: 1,
+        text: [
+          "ENHANCING THE MULTIDIMENSIONAL ASSESSMENT OF PARENTING SCALE",
+          "Raelyn M. Loiselle",
+          "A thesis presented to the faculty at the University of North Carolina at Chapel Hill",
+        ].join("\n"),
+      },
+    ],
+    { filename: "loiselle-2019.pdf" },
+  );
+  assert.equal(uncMaster.author, "Raelyn M. Loiselle");
+});
+
+test("Exhibit caption indexing handles hyphen/en-dash separators, space-after-dot, hyphenated chapter-table numbers, and skips mid-sentence wraps", () => {
+  const pages = [
+    {
+      pageNumber: 1,
+      text: "CHAPTER 4: RESULTS",
+      lines: [{ text: "CHAPTER 4: RESULTS", bold: true, fontSize: 14 }],
+    },
+    {
+      pageNumber: 2,
+      text: [
+        "Table 4.1- Descriptive statistics for Engage Subscales",
+        "Table 4.9 –Models 4, 5 and 6 estimated parameters",
+        "Figure 4.2a- Distribution of residuals for ACT composite score",
+        "Table 4. 1. Summary descriptive statistics of the b-parameters",
+        "Table 2-1",
+        "Review of MIRT Equating Literature",
+        "Table 2-1 – continued",
+        "The weighted results are summarized in",
+        "Table 4-12. The performance of CE gets slightly improved with weighted statistics.",
+        "Table 4-12",
+        "Study 4 Weighted Summary Statistics",
+      ].join("\n"),
+      lines: [
+        { text: "Table 4.1- Descriptive statistics for Engage Subscales", bold: false, fontSize: 11 },
+        { text: "Table 4.9 –Models 4, 5 and 6 estimated parameters", bold: false, fontSize: 11 },
+        { text: "Figure 4.2a- Distribution of residuals for ACT composite score", bold: false, fontSize: 11 },
+        { text: "Table 4. 1. Summary descriptive statistics of the b-parameters", bold: false, fontSize: 11 },
+        { text: "Table 2-1", bold: false, fontSize: 11 },
+        { text: "Review of MIRT Equating Literature", bold: false, fontSize: 11 },
+        { text: "Table 2-1 – continued", bold: false, fontSize: 11 },
+        { text: "The weighted results are summarized in", bold: false, fontSize: 11 },
+        { text: "Table 4-12. The performance of CE gets slightly improved with weighted statistics.", bold: false, fontSize: 11 },
+        { text: "Table 4-12", bold: false, fontSize: 11 },
+        { text: "Study 4 Weighted Summary Statistics", bold: false, fontSize: 11 },
+      ],
+    },
+  ];
+
+  const inv = buildSourceInventory(pages, { filename: "caption-variants.pdf" });
+  const byLabel = new Map(inv.items.map((i) => [i.label, i]));
+  assert.equal(byLabel.get("Table 4.1")?.title, "Descriptive statistics for Engage Subscales");
+  assert.equal(byLabel.get("Table 4.9")?.title, "Models 4, 5 and 6 estimated parameters");
+  assert.equal(byLabel.get("Figure 4.2a")?.title, "Distribution of residuals for ACT composite score");
+  assert.equal(byLabel.get("Table 2-1")?.title, "Review of MIRT Equating Literature");
+  assert.equal(
+    byLabel.get("Table 4-12")?.title,
+    "Study 4 Weighted Summary Statistics",
+    "Mid-sentence wrapped prose reference must not steal Table 4-12 from the real caption",
+  );
+  const liuInv = buildSourceInventory(
+    [
+      {
+        pageNumber: 1,
+        text: "Table 4. 2. Means (SDs) of item pool performance",
+        lines: [{ text: "Table 4. 2. Means (SDs) of item pool performance", bold: false, fontSize: 11 }],
+      },
+    ],
+    { filename: "space-dot.pdf" },
+  );
+  assert.equal(liuInv.items[0]?.label, "Table 4.2");
+  assert.equal(liuInv.items[0]?.title, "Means (SDs) of item pool performance");
+});
+
+test("Letter-spaced LaTeX chapter and Roman-numeral appendix headings exit per-chapter References", async () => {
+  const pages = [
+    {
+      pageNumber: 1,
+      text: "C h a p t e r 1\nINTRODUCTION\nOverview of climate circulation.",
+      lines: [
+        { text: "C h a p t e r 1", bold: false, fontSize: 18 },
+        { text: "INTRODUCTION", bold: true, fontSize: 16 },
+        { text: "Overview of climate circulation.", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 2,
+      text: "References\n[1] Smith (2020) Journal of Climate.",
+      lines: [
+        { text: "References", bold: true, fontSize: 14 },
+        { text: "[1] Smith (2020) Journal of Climate.", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 3,
+      text: "C h a p t e r 2\nARCTIC SEA ICE\nA total of 200 simulations gave t(198) = 4.50, p = .610.",
+      lines: [
+        { text: "C h a p t e r 2", bold: false, fontSize: 18 },
+        { text: "ARCTIC SEA ICE", bold: true, fontSize: 16 },
+        { text: "A total of 200 simulations gave t(198) = 4.50, p = .610.", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 4,
+      text: "R e f e r e n c e s\n[1] Doe (2021) Nature.",
+      lines: [
+        { text: "R e f e r e n c e s", bold: true, fontSize: 14 },
+        { text: "[1] Doe (2021) Nature.", bold: false, fontSize: 10 },
+      ],
+    },
+    {
+      pageNumber: 5,
+      text: "A p p e n d i x I I\nFIELD CALIBRATION\nCalibration details for methane chamber.",
+      lines: [
+        { text: "A p p e n d i x I I", bold: false, fontSize: 18 },
+        { text: "FIELD CALIBRATION", bold: true, fontSize: 16 },
+        { text: "Calibration details for methane chamber.", bold: false, fontSize: 11 },
+      ],
+    },
+    {
+      pageNumber: 6,
+      text: "A p p e n d i x A\nQUALIFYING EXAM OUTCOMES\nAppendix Mild discussion must not open a fake appendix.",
+      lines: [
+        { text: "A p p e n d i x A", bold: false, fontSize: 18 },
+        { text: "QUALIFYING EXAM OUTCOMES", bold: true, fontSize: 16 },
+        { text: "Appendix Mild discussion must not open a fake appendix.", bold: false, fontSize: 11 },
+      ],
+    },
+  ];
+
+  const report = await auditDissertationByChapter(pages, { filename: "caltech-thesis.pdf" });
+  const ids = report.chapters.map((c) => `${c.chapter.id}:${c.skipped}`);
+  assert.deepEqual(ids, [
+    "chapter-1:false",
+    "references:true",
+    "chapter-2:false",
+    "references-2:true",
+    "appendix-ii:false",
+    "appendix-a:false",
+  ]);
+  const ch2 = report.chapters.find((c) => c.chapter.id === "chapter-2");
+  assert.ok(ch2 && !ch2.skipped, "Chapter 2 after per-chapter References must be audited");
+  assert.ok(
+    ch2.findings.statChecks.length >= 1,
+    "Planted statcheck error in letter-spaced Chapter 2 must be detected",
+  );
+  const appII = report.chapters.find((c) => c.chapter.id === "appendix-ii");
+  assert.equal(appII?.chapter.title, "Appendix II: FIELD CALIBRATION");
+});

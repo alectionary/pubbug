@@ -183,3 +183,71 @@ test("duplicate_numeric_row suppresses glued-prefix fractional tails (ICC0.10) a
     "Non-periodic duplicated empirical decimal rows must still be flagged",
   );
 });
+
+test("duplicate_numeric_row suppresses whitespace-jittered repeated headers, arithmetic parameter grids, and narrow 2dp converged RMSE rows", () => {
+  const hongSimulation = [
+    "Table 4: Bias for Item Discrimination Parameters",
+    "𝜌∙𝜂\tN Item\t(%)\tTreatment 0.750\t1.125\t1.500\t1.875\t2.250",
+    "Table 6: SD for Item Discrimination Parameters",
+    "𝜌∙𝜂\tN\tItem\t(%)\tTreatment\t0.750\t1.125\t1.500\t1.875\t2.250",
+    "A.1: Bias for Omission Difficulty Parameters",
+    "𝜌∙𝜂\tN Item Omitted (%) 2.00\t2.50\t3.00\t3.50\t4\t4.25\t4.75\t5.25\t5.75\t6.25",
+    "A.2: RMSE for Omission Difficulty Parameters",
+    "𝜌∙𝜂\tN\tItem Omitted (%)\t2.00\t2.50\t3.00\t3.50\t4\t4.25\t4.75\t5.25\t5.75\t6.25",
+    "A.9: Bias for Omission Time Discrimination",
+    "𝜌∙𝜂\tN\tItem Omitted (%)\t1.000\t1.625\t2.250\t2.875\t3.500",
+    "A.10: RMSE for Omission Time Discrimination",
+    "𝜌∙𝜂\tN\tItem\tOmitted (%)\t1.000\t1.625\t2.250\t2.875\t3.500",
+    "Ignored\t0.13\t0.12\t0.11\t0.11\t0.13",
+    "SA+O\t0.13\t0.12\t0.11\t0.11\t0.13",
+  ].join("\n");
+  const fpHits = runLogicChecks(hongSimulation).filter(
+    (f) => f.detector === "duplicate_numeric_row",
+  );
+  assert.equal(
+    fpHits.length,
+    0,
+    `Repeated grid headers and ultra-narrow 2dp RMSE collisions must not false-flag, got ${JSON.stringify(fpHits)}`,
+  );
+
+  const realDup5 = [
+    "Ignored\t0.59\t0.43\t0.37\t0.30\t0.30",
+    "SA+O\t0.59\t0.43\t0.37\t0.30\t0.30",
+  ].join("\n");
+  assert.equal(
+    runLogicChecks(realDup5).filter((f) => f.detector === "duplicate_numeric_row").length,
+    1,
+    "True duplicated empirical 5-value rows must still be flagged",
+  );
+});
+
+test("duplicate_numeric_row suppresses SAS PROC LOGISTIC 1-df concordance rows and DF=1 2dp near-zero regression collisions while keeping real DF=1 duplicates", () => {
+  const sasLogisticAndZeros = [
+    "Model 12\t74.4\t25.6\t0.74",
+    "Model 12.a\t74.4\t25.6\t0.74",
+    "Model 12\t69.3\t30.7\t0.69",
+    "Model 12.a\t69.3\t30.7\t0.69",
+    "Commitment to School (CS)\t1\t-0.01\t0.01\t-0.01",
+    "Thinking Before Acting (TA)\t1\t-0.01\t0.01\t-0.01",
+    "CS* African American\t1\t-0.01\t-0.14\t0.00",
+    "TA* Hispanic\t1\t-0.01\t-0.14\t0.00",
+    "Academic Discipline (AD)\t1\t0.03\t0.00\t0.05",
+    "Managing Feeling (MF)\t1\t0.03\t0.00\t0.05",
+  ].join("\n");
+  assert.equal(
+    runLogicChecks(sasLogisticAndZeros).filter((f) => f.detector === "duplicate_numeric_row")
+      .length,
+    0,
+    "SAS concordance 1-df summaries and DF=1 2dp near-zero rows must not false-flag",
+  );
+
+  const realDf1Dup = [
+    "Predictor A\t1\t1.33\t0.84\t0.12",
+    "Predictor B\t1\t1.33\t0.84\t0.12",
+  ].join("\n");
+  assert.equal(
+    runLogicChecks(realDf1Dup).filter((f) => f.detector === "duplicate_numeric_row").length,
+    1,
+    "Genuine duplicated DF=1 regression rows with non-trivial estimates must still be flagged",
+  );
+});
