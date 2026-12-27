@@ -446,6 +446,32 @@ export function computeBreedersResponse(
   return h2 * selectionDifferential;
 }
 
+export function computePermanovaF(
+  ssTerm: number,
+  dfTerm: number,
+  ssRes: number,
+  dfRes: number,
+): number {
+  if (
+    !Number.isFinite(ssTerm) ||
+    !Number.isFinite(dfTerm) ||
+    !Number.isFinite(ssRes) ||
+    !Number.isFinite(dfRes) ||
+    ssTerm < 0 ||
+    dfTerm <= 0 ||
+    ssRes <= 0 ||
+    dfRes <= 0
+  ) {
+    return Number.NaN;
+  }
+  return (ssTerm / dfTerm) / (ssRes / dfRes);
+}
+
+export function computeIsoperimetricSurfaceFloor(volume: number): number {
+  if (!Number.isFinite(volume) || volume <= 0) return Number.NaN;
+  return Math.cbrt(36 * Math.PI * volume * volume);
+}
+
 function snippetOf(rawLine: string): string {
   return rawLine.replace(/\s+/g, " ").trim().slice(0, 190);
 }
@@ -2571,6 +2597,1079 @@ export function scanEcoQuantgenHeritability(text: string): AdvancedFinding[] {
   return findings;
 }
 
+const PERMANOVA_DOC_CUE =
+  /\b(?:permanova|adonis2?|pairwise\.adonis|sumofsqs|sumsofsqs|f\.model)\b/i;
+
+const PERMANOVA_EXPLICIT_HDR_CUE =
+  /\b(?:sumofsqs|sumsofsqs|f\.model|pr\s*\(\s*>\s*f\s*\)|pr_f|p\.adjusted)\b/i;
+
+const PERMANOVA_MARGINAL_CTX =
+  /\b(?:marginal|by\s*=\s*["']?margin|type\s*(?:ii|iii|2|3)\s+(?:ss|sum|anova|permanova))\b/i;
+
+const PERMANOVA_NESTED_RANDOM_CTX =
+  /\b(?:nested\s+permanova|primer|permanova\+|random\s+(?:factor|effect)|mixed\s+model|split[- ]?plot|repeated\s+measures)\b/i;
+
+type PermanovaColKind = "df" | "ss" | "ms" | "r2" | "f" | "p" | "sig";
+
+interface PermanovaPVal {
+  val: number;
+  raw: string;
+  isLt: boolean;
+}
+
+interface PermanovaRow {
+  label: string;
+  rawLine: string;
+  lineIdx: number;
+  kind: "factor" | "residual" | "total" | "pair";
+  df: number | null;
+  ss: NumVal | null;
+  r2: NumVal | null;
+  f: NumVal | null;
+  p: PermanovaPVal | null;
+}
+
+interface PermanovaBlock {
+  startLine: number;
+  context: string;
+  isPairwise: boolean;
+  hasExplicitAdonisHeader: boolean;
+  hasIncompleteRows: boolean;
+  rows: PermanovaRow[];
+}
+
+function parsePermanovaPVal(raw: string): PermanovaPVal | null {
+  const t = raw.trim().replace(/[−–—]/g, "-");
+  if (!t || /^(?:na|n\/a|n\.a\.|-|—|–)$/i.test(t)) return null;
+  const ltMatch = t.match(/^[<≤]\s*(\d+(?:\.\d+)?|\.\d+)(?:e([+-]?\d+))?(?:\s*(?:\*{1,4}|\.))?$/i);
+  if (ltMatch?.[1]) {
+    const numStr = ltMatch[2] ? `${ltMatch[1]}e${ltMatch[2]}` : ltMatch[1];
+    const v = Number(numStr);
+    if (Number.isFinite(v) && v >= 0 && v <= 1) {
+      return { val: v, raw: t.replace(/\s*(?:\*{1,4}|\.)$/, ""), isLt: true };
+    }
+  }
+  const sciMatch = t.match(/^(\d+(?:\.\d+)?|\.\d+)e([+-]?\d+)(?:\s*(?:\*{1,4}|\.))?$/i);
+  if (sciMatch?.[1] && sciMatch[2]) {
+    const v = Number(`${sciMatch[1]}e${sciMatch[2]}`);
+    if (Number.isFinite(v) && v >= 0 && v <= 1) {
+      return { val: v, raw: `${sciMatch[1]}e${sciMatch[2]}`, isLt: false };
+    }
+  }
+  const nv = parseNum(t);
+  if (nv && !nv.isPercent && !nv.hasPm && nv.val >= 0 && nv.val <= 1) {
+    return { val: nv.val, raw: nv.raw, isLt: false };
+  }
+  return null;
+}
+
+function classifyPermanovaHeaderCol(cleaned: string): PermanovaColKind | null {
+  if (/^(?:df|d\.?f\.?|degrees?\s+of\s+freedom)$/i.test(cleaned)) return "df";
+  if (/^(?:sum\s*of\s*sqs?|sums?\s*of\s*sqs?|sum\s+of\s+squares?|ss|s\.?s\.?)$/i.test(cleaned)) {
+    return "ss";
+  }
+  if (/^(?:mean\s*sqs?|mean\s+squares?|ms|m\.?s\.?)$/i.test(cleaned)) return "ms";
+  if (/^(?:r2|r²|r\^2|r-?squared|r2\s*\(%\)|r²\s*\(%\))$/i.test(cleaned)) return "r2";
+  if (/^(?:f|f\.?model|pseudo[- ]?f|f[- ]?(?:value|stat(?:istic)?|ratio))$/i.test(cleaned)) {
+    return "f";
+  }
+  if (
+    /^(?:pr\s*\(\s*>\s*f\s*\)|pr_?f|p\.?adjusted|p\.?adj|p\.?value|p[- ]?value|p|p\s*\(perm\)|p\.?perm|adj\.?\s*p)$/i.test(
+      cleaned,
+    )
+  ) {
+    return "p";
+  }
+  if (/^(?:significance|signif\.?|sig\.?)$/i.test(cleaned)) return "sig";
+  return null;
+}
+
+function parseSpacePermanovaHeader(rawLine: string): {
+  cols: PermanovaColKind[];
+  hasExplicitAdonis: boolean;
+  isPairwise: boolean;
+} | null {
+  const trimmed = rawLine.trim();
+  if (!trimmed || trimmed.length > 160 || trimmed.includes("\t") || trimmed.includes("|")) {
+    return null;
+  }
+  const hasExplicitAdonis = PERMANOVA_EXPLICIT_HDR_CUE.test(trimmed);
+  const hasFModel = /\bf\.model\b/i.test(trimmed);
+  const hasPairsHdr = /^\s*pairs?\b/i.test(trimmed);
+
+  const s = trimmed
+    .replace(/\bPr\s*\(\s*>\s*F\s*\)/gi, " __PRF__ ")
+    .replace(/\bSums?\s+of\s+(?:Sqs?|Squares?)\b/gi, " __SS__ ")
+    .replace(/\bMean\s+(?:Sqs?|Squares?)\b/gi, " __MS__ ")
+    .replace(/\bPseudo[- ]F\b/gi, " __F__ ")
+    .replace(/\bF[- ](?:value|stat(?:istic)?|ratio)\b/gi, " __F__ ")
+    .replace(/\bp[- ]value\b/gi, " __P__ ")
+    .replace(/\bp\s*\(perm\)/gi, " __P__ ")
+    .replace(/\badj\.?\s*p\b/gi, " __P__ ")
+    .replace(
+      /^(?:model\s*\/\s*term|source\s+of\s+variation|source|factor|term|variable|predictor|pairs?)\s+/i,
+      "",
+    );
+
+  const tokens = s.trim().split(/\s+/).filter(Boolean);
+  if (tokens.length < 3 || tokens.length > 10) return null;
+
+  const cols: PermanovaColKind[] = [];
+  for (const tok of tokens) {
+    const normTok = tok
+      .replace(/^__PRF__$/, "pr(>f)")
+      .replace(/^__SS__$/, "sumofsqs")
+      .replace(/^__MS__$/, "meansqs")
+      .replace(/^__F__$/, "f")
+      .replace(/^__P__$/, "p");
+    const kind = classifyPermanovaHeaderCol(normTok.toLowerCase());
+    if (!kind) return null;
+    cols.push(kind);
+  }
+  const hasDf = cols.includes("df");
+  const hasSs = cols.includes("ss");
+  const hasF = cols.includes("f");
+  const hasP = cols.includes("p");
+  if (!hasDf || (!hasSs && !(hasF && hasP))) return null;
+
+  const isPairwise = hasPairsHdr || (hasFModel && !cols.includes("ms"));
+  return { cols, hasExplicitAdonis, isPairwise };
+}
+
+function isNaPlaceholder(tok: string): boolean {
+  return /^(?:na|n\/a|n\.a\.|-|—|–)$/i.test(tok.trim());
+}
+
+function stripTrailingSigTokens(tokens: string[]): string[] {
+  const out = [...tokens];
+  while (out.length > 0) {
+    const last = out[out.length - 1] ?? "";
+    if (/^(?:\*{1,4}|\.|ns|n\.s\.)$/i.test(last)) {
+      out.pop();
+    } else {
+      break;
+    }
+  }
+  return out;
+}
+
+function parseSpacePermanovaRow(
+  rawLine: string,
+  lineIdx: number,
+  cols: readonly PermanovaColKind[],
+  isPairwise: boolean,
+): { row: PermanovaRow | null; isSubHeading: boolean; hasDigits: boolean } {
+  const trimmed = rawLine.trim();
+  const hasDigits = /\d/.test(trimmed);
+  if (!trimmed || trimmed.includes("\t") || trimmed.includes("|")) {
+    return { row: null, isSubHeading: false, hasDigits };
+  }
+
+  const numCols = cols.filter((c) => c !== "sig");
+  const isRes = /^(?:residuals?|error)\b/i.test(trimmed);
+  const isTot = /^total\b/i.test(trimmed);
+
+  if (!isPairwise && (isRes || isTot)) {
+    const labelMatch = trimmed.match(/^(residuals?|error|total)\s+(.+)$/i);
+    if (!labelMatch?.[1] || !labelMatch[2]) {
+      return { row: null, isSubHeading: false, hasDigits };
+    }
+    const label = labelMatch[1];
+    const restTokens = stripTrailingSigTokens(labelMatch[2].trim().split(/\s+/).filter(Boolean));
+    const nonFpCols = numCols.filter((c) => c !== "f" && c !== "p");
+
+    let activeCols: readonly PermanovaColKind[] | null = null;
+    if (restTokens.length === numCols.length) {
+      activeCols = numCols;
+    } else if (restTokens.length === nonFpCols.length) {
+      activeCols = nonFpCols;
+    } else {
+      const strippedNa = [...restTokens];
+      while (strippedNa.length > nonFpCols.length && isNaPlaceholder(strippedNa[strippedNa.length - 1] ?? "")) {
+        strippedNa.pop();
+      }
+      if (strippedNa.length === nonFpCols.length) {
+        activeCols = nonFpCols;
+        restTokens.length = strippedNa.length;
+      }
+    }
+    if (!activeCols) {
+      return { row: null, isSubHeading: false, hasDigits };
+    }
+
+    let df: number | null = null;
+    let ss: NumVal | null = null;
+    let r2: NumVal | null = null;
+    let f: NumVal | null = null;
+    let p: PermanovaPVal | null = null;
+
+    for (let k = 0; k < activeCols.length; k++) {
+      const colKind = activeCols[k];
+      const tok = restTokens[k] ?? "";
+      if (isNaPlaceholder(tok)) continue;
+      if (colKind === "df") {
+        const d = parseIntCount(tok);
+        if (d === null || d < 1) return { row: null, isSubHeading: false, hasDigits };
+        df = d;
+      } else if (colKind === "ss") {
+        const v = parseNum(tok);
+        if (!v || v.isPercent || v.hasPm || v.val < 0) {
+          return { row: null, isSubHeading: false, hasDigits };
+        }
+        ss = v;
+      } else if (colKind === "ms") {
+        const v = parseNum(tok);
+        if (!v || v.isPercent || v.hasPm) return { row: null, isSubHeading: false, hasDigits };
+      } else if (colKind === "r2") {
+        const v = parseNum(tok);
+        if (!v || v.hasPm) return { row: null, isSubHeading: false, hasDigits };
+        r2 = v;
+      } else if (colKind === "f") {
+        f = parseNum(tok);
+      } else if (colKind === "p") {
+        p = parsePermanovaPVal(tok);
+      }
+    }
+    if (df === null) return { row: null, isSubHeading: false, hasDigits };
+    return {
+      row: {
+        label,
+        rawLine,
+        lineIdx,
+        kind: isRes ? "residual" : "total",
+        df,
+        ss,
+        r2,
+        f,
+        p,
+      },
+      isSubHeading: false,
+      hasDigits,
+    };
+  }
+
+  // Rejoin split "< 0.001" into "<0.001" so token count matches numCols cleanly
+  const normalizedLine = trimmed.replace(/([<≤])\s+(\d|\.\d)/g, "$1$2");
+  const tokens = stripTrailingSigTokens(normalizedLine.split(/\s+/).filter(Boolean));
+  if (tokens.length < numCols.length + 1) {
+    const isSubHeading = !hasDigits && tokens.length >= 1 && tokens.length <= 6 && !/[.!?:]$/.test(trimmed);
+    return { row: null, isSubHeading, hasDigits };
+  }
+
+  const labelTokens = tokens.slice(0, tokens.length - numCols.length);
+  const valTokens = tokens.slice(tokens.length - numCols.length);
+  const label = labelTokens.join(" ").trim();
+  if (!label || !/[A-Za-z]/.test(label)) {
+    return { row: null, isSubHeading: false, hasDigits };
+  }
+
+  let df: number | null = null;
+  let ss: NumVal | null = null;
+  let r2: NumVal | null = null;
+  let f: NumVal | null = null;
+  let p: PermanovaPVal | null = null;
+
+  for (let k = 0; k < numCols.length; k++) {
+    const colKind = numCols[k];
+    const tok = valTokens[k] ?? "";
+    if (colKind === "df") {
+      const d = parseIntCount(tok);
+      if (d === null || d < 1) return { row: null, isSubHeading: false, hasDigits };
+      df = d;
+    } else if (colKind === "ss") {
+      const v = parseNum(tok);
+      if (!v || v.isPercent || v.hasPm || v.val < 0) {
+        return { row: null, isSubHeading: false, hasDigits };
+      }
+      ss = v;
+    } else if (colKind === "ms") {
+      const v = parseNum(tok);
+      if (!v || v.isPercent || v.hasPm || v.val < 0) {
+        return { row: null, isSubHeading: false, hasDigits };
+      }
+    } else if (colKind === "r2") {
+      const v = parseNum(tok);
+      if (!v || v.hasPm || v.val < -0.05) return { row: null, isSubHeading: false, hasDigits };
+      r2 = v;
+    } else if (colKind === "f") {
+      const v = parseNum(tok);
+      if (!v || v.isPercent || v.hasPm || v.val < 0) {
+        return { row: null, isSubHeading: false, hasDigits };
+      }
+      f = v;
+    } else if (colKind === "p") {
+      const pv = parsePermanovaPVal(tok);
+      if (!pv) return { row: null, isSubHeading: false, hasDigits };
+      p = pv;
+    }
+  }
+
+  return {
+    row: {
+      label,
+      rawLine,
+      lineIdx,
+      kind: isPairwise ? "pair" : "factor",
+      df,
+      ss,
+      r2,
+      f,
+      p,
+    },
+    isSubHeading: false,
+    hasDigits,
+  };
+}
+
+function auditPermanovaBlock(
+  block: PermanovaBlock,
+  seen: Set<string>,
+  findings: AdvancedFinding[],
+): void {
+  if (block.rows.length === 0) return;
+
+  if (block.isPairwise) {
+    for (const row of block.rows) {
+      if (!row.f || !row.p) continue;
+      if (row.df !== null && row.df < 1) continue;
+      if (row.f.val >= 0 && row.f.val < 0.65 && row.p.val > 0 && row.p.val <= 0.005) {
+        const key = `permanova-pair:${block.startLine}:${row.label}:${row.f.raw}:${row.p.raw}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        findings.push({
+          id: `eco-permanova-pairwise-${findings.length + 1}`,
+          detector: "eco_amova_closure",
+          label: `Pairwise PERMANOVA reports p = ${row.p.raw} with F.Model = ${row.f.raw} < 0.65 (${row.label})`,
+          severity: row.f.val < 0.35 ? "CRITICAL" : "HIGH",
+          excerpt: snippetOf(row.rawLine),
+          reported: `${row.label}: F.Model = ${row.f.raw}, p = ${row.p.raw}`,
+          computed: "Under permutation null E[F] ≈ 1; F.Model < 0.65 cannot yield p ≤ 0.005",
+          explanation: `In pairwise PERMANOVA (pairwise.adonis), permutation p-values measure the upper-tail fraction of random permutations with F_perm ≥ F_obs. Because the null permutation distribution is centered near F ≈ 1, an observed F.Model = ${row.f.raw} (< 0.65) cannot produce a highly significant p = ${row.p.raw} (≤ 0.005), indicating a likely transcription or column copy-paste error.`,
+          assumption:
+            "Applies to standard upper-tail permutation F.Model tests in pairwise.adonis / adonis2 tables.",
+        });
+      }
+    }
+    return;
+  }
+
+  const isMarginalCtx = PERMANOVA_MARGINAL_CTX.test(block.context);
+  const isNestedRandomCtx =
+    PERMANOVA_NESTED_RANDOM_CTX.test(block.context) && !block.hasExplicitAdonisHeader;
+
+  const factors = block.rows.filter((r) => r.kind === "factor");
+  const residual = block.rows.find((r) => r.kind === "residual") ?? null;
+  const total = block.rows.find((r) => r.kind === "total") ?? null;
+
+  if (factors.length === 0) return;
+
+  // 1. Df closure: sum(term Df) + Residual Df === Total Df
+  if (
+    !block.hasIncompleteRows &&
+    residual &&
+    residual.df !== null &&
+    total &&
+    total.df !== null &&
+    factors.every((r) => r.df !== null)
+  ) {
+    const factorDfSum = factors.reduce((acc, r) => acc + (r.df ?? 0), 0);
+    const dfSum = factorDfSum + residual.df;
+    const totalDf = total.df;
+    const diff = dfSum - totalDf;
+    if (diff >= 1 || (diff <= -2 && !isMarginalCtx)) {
+      const key = `permanova-df:${block.startLine}:${dfSum}:${totalDf}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        const allDfs = [...factors.map((r) => r.df ?? 0), residual.df];
+        const proof =
+          allDfs.length === 2
+            ? buildVerifiedProof("sum", allDfs, String(totalDf))
+            : allDfs.length === 3
+              ? buildVerifiedProof("sum3", allDfs, String(totalDf))
+              : allDfs.length === 4
+                ? buildVerifiedProof("sum4", allDfs, String(totalDf))
+                : buildVerifiedProof("sum", [factorDfSum, residual.df], String(totalDf));
+        findings.push({
+          id: `eco-permanova-df-${findings.length + 1}`,
+          detector: "eco_amova_closure",
+          label: `PERMANOVA degrees of freedom do not sum to Total Df (${dfSum} ≠ ${totalDf})`,
+          severity: Math.abs(diff) >= 2 ? "CRITICAL" : "HIGH",
+          excerpt: snippetOf(`${factors.map((r) => `${r.label} Df=${r.df}`).join(", ")}, Residual Df=${residual.df}, Total Df=${totalDf}`),
+          reported: `${allDfs.join(" + ")} vs Total Df = ${totalDf}`,
+          computed: `Σ Df = ${dfSum} (discrepancy ${diff > 0 ? `+${diff}` : `${diff}`})`,
+          explanation: `In a complete PERMANOVA (vegan::adonis2) table, the model-term degrees of freedom plus Residual Df must equal Total Df. Here ${allDfs.join(" + ")} = ${dfSum}, contradicting reported Total Df = ${totalDf}.`,
+          assumption:
+            "Applies to complete sequential/additive PERMANOVA tables reporting all model terms, Residual, and Total rows.",
+          proof,
+        });
+      }
+    }
+  }
+
+  // 2. R² sum overflow: factor R² + Residual R² > 1.04 when Total prints 1.00 (or 100%)
+  if (
+    !block.hasIncompleteRows &&
+    !isMarginalCtx &&
+    residual?.r2 &&
+    total?.r2 &&
+    factors.every((r) => r.r2 !== null)
+  ) {
+    const isPctScale =
+      total.r2.isPercent || (total.r2.val >= 98 && total.r2.val <= 102);
+    const isUnitScale =
+      !total.r2.isPercent && total.r2.val >= 0.98 && total.r2.val <= 1.02;
+    if (isPctScale || isUnitScale) {
+      const scale = isPctScale ? 100 : 1;
+      const factorR2s: NumVal[] = [];
+      for (const r of factors) {
+        if (r.r2) factorR2s.push(r.r2);
+      }
+      const allR2 = [...factorR2s, residual.r2];
+      if (factorR2s.length === factors.length && allR2.every((x) => x.val >= 0)) {
+        const r2Sum = allR2.reduce((acc, x) => acc + x.val, 0) / scale;
+        const halfSum = allR2.reduce((acc, x) => acc + x.halfUlp, 0) / scale;
+        if (r2Sum > 1.04 && r2Sum - halfSum > 1.025) {
+          const key = `permanova-r2sum:${block.startLine}:${r2Sum.toFixed(3)}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            const partsStr = allR2.map((x) => x.raw).join(" + ");
+            findings.push({
+              id: `eco-permanova-r2sum-${findings.length + 1}`,
+              detector: "eco_amova_closure",
+              label: `PERMANOVA R² components sum to ${(r2Sum * scale).toFixed(2)}${isPctScale ? "%" : ""} (> ${isPctScale ? "100%" : "1.00"})`,
+              severity: r2Sum >= 1.08 ? "CRITICAL" : "HIGH",
+              excerpt: snippetOf(`${factors.map((r) => `${r.label} R2=${r.r2?.raw}`).join(", ")}, Residual R2=${residual.r2.raw}, Total R2=${total.r2.raw}`),
+              reported: `${partsStr} = ${(r2Sum * scale).toFixed(2)}${isPctScale ? "%" : ""} (Total = ${total.r2.raw})`,
+              computed: `Expected R² sum ≤ ${isPctScale ? "100%" : "1.00"} (max rounding bound ${((1 + halfSum) * scale).toFixed(2)}${isPctScale ? "%" : ""})`,
+              explanation: `In a sequential PERMANOVA partition whose Total R² is ${total.r2.raw}, the factor and Residual R² proportions must sum to 1.00 within rounding. Here the reported R² values sum to ${(r2Sum * scale).toFixed(2)}${isPctScale ? "%" : ""}, exceeding 1.00 beyond worst-case rounding.`,
+              assumption:
+                "Applies to single-model sequential PERMANOVA tables (excludes marginal/Type III partial R² tables).",
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // 3. F-statistic replay: F = (SS_term / Df_term) / (SS_res / Df_res)
+  if (
+    !isNestedRandomCtx &&
+    residual &&
+    residual.df !== null &&
+    residual.df >= 1 &&
+    residual.ss &&
+    residual.ss.val > 0 &&
+    residual.ss.val - residual.ss.halfUlp > 0
+  ) {
+    const resDf = residual.df;
+    const resSs = residual.ss;
+    const resSsLo = Math.max(1e-12, resSs.val - resSs.halfUlp);
+    const resSsHi = resSs.val + resSs.halfUlp;
+    const msRes = resSs.val / resDf;
+
+    interface EvalRow {
+      row: PermanovaRow;
+      fNom: number;
+      fLo: number;
+      fHi: number;
+      relGap: number;
+      matches: boolean;
+    }
+
+    const evaluated: EvalRow[] = [];
+    for (const row of factors) {
+      if (row.df === null || row.df < 1 || !row.ss || !row.f) continue;
+      if (row.ss.val <= 0 || row.ss.val - row.ss.halfUlp <= 0 || row.f.val <= 0) continue;
+      const ssLo = Math.max(0, row.ss.val - row.ss.halfUlp);
+      const ssHi = row.ss.val + row.ss.halfUlp;
+      const fNom = computePermanovaF(row.ss.val, row.df, resSs.val, resDf);
+      const fLo = (ssLo / row.df) / (resSsHi / resDf);
+      const fHi = (ssHi / row.df) / (resSsLo / resDf);
+      if (!Number.isFinite(fNom) || fNom <= 0 || !Number.isFinite(fLo) || !Number.isFinite(fHi)) {
+        continue;
+      }
+      const repLo = row.f.val - row.f.halfUlp;
+      const repHi = row.f.val + row.f.halfUlp;
+      let relGap = 0;
+      if (repHi < fLo && fLo > 0) {
+        relGap = (fLo - repHi) / fLo;
+      } else if (repLo > fHi && fHi > 0) {
+        relGap = (repLo - fHi) / fHi;
+      }
+      const matches = relGap === 0 || Math.abs(row.f.val - fNom) / fNom <= 0.1;
+      evaluated.push({ row, fNom, fLo, fHi, relGap, matches });
+    }
+
+    const matchingCount = evaluated.filter((e) => e.matches).length;
+    for (const ev of evaluated) {
+      const absDiff = Math.abs((ev.row.f?.val ?? 0) - ev.fNom);
+      if (
+        ev.relGap > 0 &&
+        absDiff >= 0.2 &&
+        ((ev.relGap >= 0.15 && matchingCount >= 1) || ev.relGap >= 0.35)
+      ) {
+        const key = `permanova-f:${block.startLine}:${ev.row.label}:${ev.row.ss?.raw}:${ev.row.f?.raw}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const msTerm = (ev.row.ss?.val ?? 0) / (ev.row.df ?? 1);
+        findings.push({
+          id: `eco-permanova-f-${findings.length + 1}`,
+          detector: "eco_amova_closure",
+          label: `PERMANOVA F-statistic contradicts (SS/Df) / (SS_res/Df_res) (${ev.row.label})`,
+          severity: ev.relGap >= 0.35 ? "CRITICAL" : "HIGH",
+          excerpt: snippetOf(ev.row.rawLine),
+          reported: `${ev.row.label}: Df = ${ev.row.df}, SS = ${ev.row.ss?.raw}, F = ${ev.row.f?.raw} (Residual Df = ${resDf}, SS_res = ${resSs.raw})`,
+          computed: `F = (${ev.row.ss?.raw}/${ev.row.df}) / (${resSs.raw}/${resDf}) = ${ev.fNom.toFixed(3)} (rounding interval [${ev.fLo.toFixed(3)}, ${ev.fHi.toFixed(3)}])`,
+          explanation: `In vegan::adonis2 PERMANOVA, pseudo-F equals (SS_term / Df_term) / (SS_res / Df_res) = ${msTerm.toFixed(4)} / ${msRes.toFixed(4)} = ${ev.fNom.toFixed(3)}. Reported F = ${ev.row.f?.raw} departs by ${(ev.relGap * 100).toFixed(1)}% beyond worst-case rounding bounds.`,
+          assumption:
+            "Applies to fixed-effect PERMANOVA (vegan::adonis2) where all terms are tested against the Residual mean square.",
+          proof: buildVerifiedProof("ratio", [msTerm, msRes], ev.row.f?.raw ?? ""),
+        });
+      }
+    }
+  }
+}
+
+export function scanEcoPermanovaClosure(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  if (!text || !PERMANOVA_DOC_CUE.test(text)) return findings;
+
+  const seen = new Set<string>();
+  const blocks: PermanovaBlock[] = [];
+
+  // Path A: Tab- or pipe-delimited tables
+  const tabTables = extractTabTables(text);
+  for (const tbl of tabTables) {
+    const hLen = tbl.headers.length;
+    const ch = tbl.headers.map(cleanHdr);
+    const rawHeaderStr = tbl.headers.join(" ");
+    const hasExplicitAdonis = PERMANOVA_EXPLICIT_HDR_CUE.test(rawHeaderStr);
+    const hasPermanovaCtx = PERMANOVA_DOC_CUE.test(tbl.context);
+    if (!hasExplicitAdonis && !hasPermanovaCtx) continue;
+
+    let dfCol = -1;
+    let ssCol = -1;
+    let msCol = -1;
+    let r2Col = -1;
+    let fCol = -1;
+    let pCol = -1;
+
+    for (let c = 0; c < hLen; c++) {
+      const kind = classifyPermanovaHeaderCol(ch[c] ?? "");
+      if (kind === "df" && dfCol === -1) dfCol = c;
+      else if (kind === "ss" && ssCol === -1) ssCol = c;
+      else if (kind === "ms" && msCol === -1) msCol = c;
+      else if (kind === "r2" && r2Col === -1) r2Col = c;
+      else if (kind === "f" && fCol === -1) fCol = c;
+      else if (kind === "p") pCol = c; // prefer last p column (e.g. p.adjusted over p.value)
+    }
+
+    if (dfCol === -1 || (ssCol === -1 && (fCol === -1 || pCol === -1))) continue;
+
+    const hasFModel = fCol !== -1 && /\bf\.?model\b/i.test(tbl.headers[fCol] ?? "");
+    const hasPairsHdr = /^pairs?$/i.test(ch[0] ?? "");
+    const isPairwiseTable =
+      hasPairsHdr ||
+      (hasFModel && msCol === -1 && !tbl.rows.some((r) => /^(?:residuals?|total)\b/i.test((r.cells[0] ?? "").trim())));
+
+    let current: PermanovaBlock = {
+      startLine: tbl.startLine,
+      context: tbl.context,
+      isPairwise: isPairwiseTable,
+      hasExplicitAdonisHeader: hasExplicitAdonis,
+      hasIncompleteRows: false,
+      rows: [],
+    };
+
+    const flushCurrent = (): void => {
+      if (current.rows.length > 0) {
+        blocks.push(current);
+      }
+      current = {
+        startLine: tbl.startLine,
+        context: tbl.context,
+        isPairwise: isPairwiseTable,
+        hasExplicitAdonisHeader: hasExplicitAdonis,
+        hasIncompleteRows: false,
+        rows: [],
+      };
+    };
+
+    for (const r of tbl.rows) {
+      if (r.cells.length !== hLen) {
+        if (countNumericCells(r.cells) > 0) {
+          current.hasIncompleteRows = true;
+        }
+        continue;
+      }
+      const lbl = (r.cells[0] ?? "").trim();
+      const numCount = countNumericCells(r.cells.slice(1));
+      if (numCount === 0) {
+        if (current.rows.some((x) => x.kind === "residual" || x.kind === "total")) {
+          flushCurrent();
+        }
+        continue;
+      }
+
+      const isRes = !isPairwiseTable && /^(?:residuals?|error)\b/i.test(lbl);
+      const isTot = !isPairwiseTable && /^total\b/i.test(lbl);
+
+      if (
+        !isRes &&
+        !isTot &&
+        current.rows.some((x) => x.kind === "residual" || x.kind === "total")
+      ) {
+        flushCurrent();
+      }
+
+      const dfCell = r.cells[dfCol] ?? "";
+      const df = parseIntCount(dfCell);
+      const ss = ssCol !== -1 ? parseNum(r.cells[ssCol] ?? "") : null;
+      const r2 = r2Col !== -1 ? parseNum(r.cells[r2Col] ?? "") : null;
+      const f = fCol !== -1 ? parseNum(r.cells[fCol] ?? "") : null;
+      const p = pCol !== -1 ? parsePermanovaPVal(r.cells[pCol] ?? "") : null;
+
+      if (df === null || df < 1) {
+        current.hasIncompleteRows = true;
+        continue;
+      }
+
+      current.rows.push({
+        label: lbl || `Row ${r.lineIdx + 1}`,
+        rawLine: r.rawLine,
+        lineIdx: r.lineIdx,
+        kind: isPairwiseTable ? "pair" : isRes ? "residual" : isTot ? "total" : "factor",
+        df,
+        ss: ss && !ss.isPercent && !ss.hasPm && ss.val >= 0 ? ss : null,
+        r2: r2 && !r2.hasPm ? r2 : null,
+        f: f && !f.isPercent && !f.hasPm && f.val >= 0 ? f : null,
+        p,
+      });
+
+      if (isTot) {
+        flushCurrent();
+      }
+    }
+    flushCurrent();
+  }
+
+  // Path B: Space-delimited PDF tables (e.g. vegan::adonis2 / pairwise.adonis)
+  const lines = normalizeText(text).split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const hdrLine = lines[i] ?? "";
+    const parsedHdr = parseSpacePermanovaHeader(hdrLine);
+    if (!parsedHdr) continue;
+
+    const preCtx = lines.slice(Math.max(0, i - 6), i).join(" ");
+    const postCtx = lines.slice(i, Math.min(lines.length, i + 18)).join(" ");
+    const fullCtx = `${preCtx} ${hdrLine} ${postCtx}`;
+    if (!parsedHdr.hasExplicitAdonis && !PERMANOVA_DOC_CUE.test(preCtx)) continue;
+
+    let current: PermanovaBlock = {
+      startLine: i,
+      context: fullCtx,
+      isPairwise: parsedHdr.isPairwise,
+      hasExplicitAdonisHeader: parsedHdr.hasExplicitAdonis,
+      hasIncompleteRows: false,
+      rows: [],
+    };
+    const flushCurrent = (): void => {
+      if (current.rows.length > 0) blocks.push(current);
+      current = {
+        startLine: i,
+        context: fullCtx,
+        isPairwise: parsedHdr.isPairwise,
+        hasExplicitAdonisHeader: parsedHdr.hasExplicitAdonis,
+        hasIncompleteRows: false,
+        rows: [],
+      };
+    };
+
+    let consecutiveMisses = 0;
+    for (let j = i + 1; j < Math.min(lines.length, i + 45); j++) {
+      const rl = (lines[j] ?? "").trim();
+      if (!rl) break;
+      if (
+        /^(?:pairwise\s+permanova|permanova|table\s+\d|fig(?:ure)?\.?\s*\d|chapter\s+\d)/i.test(
+          rl,
+        ) ||
+        parseSpacePermanovaHeader(rl) !== null
+      ) {
+        break;
+      }
+      if (rl.split(/\s+/).length > 14 && /[.?!]$/.test(rl)) break;
+
+      const res = parseSpacePermanovaRow(rl, j, parsedHdr.cols, parsedHdr.isPairwise);
+      if (res.row) {
+        consecutiveMisses = 0;
+        if (
+          res.row.kind === "factor" &&
+          current.rows.some((x) => x.kind === "residual" || x.kind === "total")
+        ) {
+          flushCurrent();
+        }
+        current.rows.push(res.row);
+        if (res.row.kind === "total") {
+          flushCurrent();
+          break;
+        }
+      } else if (res.isSubHeading) {
+        consecutiveMisses = 0;
+        if (current.rows.some((x) => x.kind === "residual" || x.kind === "total")) {
+          flushCurrent();
+        }
+      } else {
+        if (!parsedHdr.isPairwise && current.rows.length > 0 && res.hasDigits) {
+          current.hasIncompleteRows = true;
+        }
+        consecutiveMisses++;
+        if (consecutiveMisses >= 3) break;
+      }
+    }
+    flushCurrent();
+  }
+
+  for (const blk of blocks) {
+    auditPermanovaBlock(blk, seen, findings);
+  }
+  return findings;
+}
+
+const BIOVOLUME_DOC_CUE = /\b(?:surface\s+area|biovolume|cell\s+volume)\b/i;
+const BIOVOLUME_CUBIC_CUE = /(?:μm|µm|um|mm|cm|dm|nm)\s*(?:\^?\s*3|³)/i;
+
+const NON_CLOSED_BODY_CTX_RE =
+  /\b(?:bet\s+surface\s+area|specific\s+surface\s+area|pore\s+volume|adsorption\s+isotherm|cross[- ]?sectional\s+area|projected\s+(?:surface\s+)?area|basal\s+area|footprint|aperture|membrane\s+area|hold[- ]?up\s+volume|filter\s+area|electrode\s+area|catchment|watershed|drainage\s+basin|lake\s+(?:area|volume)|reservoir|channel\s+volume|leaf\s+area\s+index|lai\b|body\s+surface\s+area|bsa\b)\b/i;
+
+const BIOVOLUME_BAD_HDR_RE =
+  /\b(?:bet|pore|specific|per\s+g|g-?1|g⁻¹|\/g|\/kg|\/ml|\/l|m-?3|m⁻³|log|ln|sqrt|ratio|sa\s*[:/]\s*v|s\s*[:/]\s*v|v\s*[:/]\s*s|sd|s\.?d\.?|se|s\.?e\.?|std|cv|diff|change|delta|Δ|10\s*\^|×\s*10|x\s*10)\b/i;
+
+function extractClosedLinearUnit(header: string, power: 2 | 3): string | null {
+  const norm = header
+    .replace(/[μµ]/g, "u")
+    .replace(/²/g, "^2")
+    .replace(/³/g, "^3");
+  if (
+    /(?:\/\s*(?:g|kg|mg|l|ml|s|h|d|min|m|cm|mm|um|nm)\b|\b(?:g|kg|mg|l|ml|s|h|d|m)\s*(?:\^?\s*-\s*[123]|[⁻][¹²³]))/i.test(
+      norm,
+    )
+  ) {
+    return null;
+  }
+  const re =
+    power === 3
+      ? /\b(nm|um|mm|cm|dm|m)\s*(?:\^\s*)?3\b/i
+      : /\b(nm|um|mm|cm|dm|m)\s*(?:\^\s*)?2\b/i;
+  const m = norm.match(re);
+  return m?.[1]?.toLowerCase() ?? null;
+}
+
+function formatUnitDisplay(unit: string, power: 2 | 3): string {
+  const base = unit === "um" ? "μm" : unit;
+  return `${base}${power === 3 ? "³" : "²"}`;
+}
+
+function extractPmSd(rawCell: string): number | null {
+  const m = rawCell
+    .trim()
+    .replace(/[−–—]/g, "-")
+    .match(/(?:±|\+\/-|\+\s*-|\(\s*±?\s*)(\d+(?:,\d{3})*(?:\.\d+)?|\.\d+)/);
+  if (!m?.[1]) return null;
+  const v = Number(m[1].replace(/,/g, ""));
+  return Number.isFinite(v) && v >= 0 ? v : null;
+}
+
+function checkBiovolumeIsoperimetricRow(params: {
+  startLine: number;
+  label: string;
+  rawLine: string;
+  vVal: NumVal;
+  saVal: NumVal;
+  volSd: number | null;
+  unit: string;
+  seen: Set<string>;
+  findings: AdvancedFinding[];
+}): void {
+  const { startLine, label, rawLine, vVal, saVal, volSd, unit, seen, findings } = params;
+  if (vVal.isPercent || saVal.isPercent || vVal.val <= 0 || saVal.val <= 0) return;
+  const vLo = Math.max(0, vVal.val - vVal.halfUlp);
+  if (vLo <= 0) return;
+
+  const sphereMinLo = computeIsoperimetricSurfaceFloor(vLo);
+  const sphereMinNom = computeIsoperimetricSurfaceFloor(vVal.val);
+  if (!Number.isFinite(sphereMinLo) || sphereMinLo <= 0 || !Number.isFinite(sphereMinNom)) return;
+
+  // Distribution-free Hölder/Jensen lower bound for mean surface area when volume SD is reported:
+  // E[V^(2/3)] >= (E[V])^(2/3) / (1 + CV_V^2)^(1/3)
+  let jensenFactor = 1;
+  if (volSd !== null && volSd > 0 && vVal.val > 0) {
+    const cv = volSd / vVal.val;
+    if (cv > 3) return;
+    jensenFactor = 1 / Math.cbrt(1 + cv * cv);
+  }
+  const saFloor = sphereMinLo * jensenFactor;
+  const saHi = saVal.val + saVal.halfUlp;
+  if (saHi >= 0.97 * saFloor) return;
+
+  const key = `biovol-iso:${startLine}:${label}:${vVal.raw}:${saVal.raw}`;
+  if (seen.has(key)) return;
+  seen.add(key);
+
+  const deficitPct = ((sphereMinNom - saVal.val) / sphereMinNom) * 100;
+  const uVol = formatUnitDisplay(unit, 3);
+  const uSa = formatUnitDisplay(unit, 2);
+
+  findings.push({
+    id: `eco-biovolume-iso-${findings.length + 1}`,
+    detector: "eco_alpha_diversity",
+    label: `Surface area falls below 3D Euclidean sphere minimum for reported volume (${label})`,
+    severity: deficitPct >= 15 ? "CRITICAL" : "HIGH",
+    excerpt: snippetOf(rawLine),
+    reported: `V = ${vVal.raw} ${uVol}, SA = ${saVal.raw} ${uSa}`,
+    computed: `Sphere minimum SA = (36π·V²)^(1/3) = ${sphereMinNom.toFixed(1)} ${uSa}${jensenFactor < 0.999 ? ` (Jensen-adjusted ≥ ${saFloor.toFixed(1)} ${uSa})` : ""}`,
+    explanation: `By the 3D Euclidean isoperimetric inequality, no closed 3D body of volume V = ${vVal.raw} ${uVol} can have surface area below a sphere of equal volume: (36π·V²)^(1/3) = ${sphereMinNom.toFixed(1)} ${uSa}. Reported SA = ${saVal.raw} ${uSa} is ${deficitPct.toFixed(1)}% below this geometric lower bound.`,
+    assumption:
+      "Applies to closed 3D bodies/cells where volume and surface area share matching linear units (accounting for rounding and volume dispersion when s.d. is reported).",
+  });
+}
+
+export function scanEcoBiovolumeIsoperimetric(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  if (!text || !BIOVOLUME_DOC_CUE.test(text) || !BIOVOLUME_CUBIC_CUE.test(text)) {
+    return findings;
+  }
+
+  const seen = new Set<string>();
+
+  // Path A: Tab- or pipe-delimited tables
+  const tabTables = extractTabTables(text);
+  for (const tbl of tabTables) {
+    if (NON_CLOSED_BODY_CTX_RE.test(tbl.context)) continue;
+    const hLen = tbl.headers.length;
+    const ch = tbl.headers.map(cleanHdr);
+
+    let volCol = -1;
+    let volUnit: string | null = null;
+    let saCol = -1;
+    let saUnit: string | null = null;
+
+    for (let c = 0; c < hLen; c++) {
+      const rawH = tbl.headers[c] ?? "";
+      const h = ch[c] ?? "";
+      if (!h || BIOVOLUME_BAD_HDR_RE.test(h)) continue;
+      if (volCol === -1 && (/\b(?:bio)?volume\b/i.test(h) || (/\bv(?:_?cell)?\b/i.test(h) && /volume/i.test(tbl.caption)))) {
+        const u = extractClosedLinearUnit(rawH, 3);
+        if (u) {
+          volCol = c;
+          volUnit = u;
+        }
+      } else if (saCol === -1 && (/\bsurface\s+area\b/i.test(h) || (/\bsa\b/i.test(h) && /surface\s+area/i.test(tbl.caption)))) {
+        const u = extractClosedLinearUnit(rawH, 2);
+        if (u) {
+          saCol = c;
+          saUnit = u;
+        }
+      }
+    }
+
+    if (volCol === -1 || saCol === -1 || !volUnit || volUnit !== saUnit) continue;
+
+    const volSdCol =
+      volCol + 1 < hLen && /^(?:sd|s\.?d\.?|std\.?\s*dev\.?)$/i.test(ch[volCol + 1] ?? "")
+        ? volCol + 1
+        : -1;
+
+    for (const r of tbl.rows) {
+      if (r.cells.length !== hLen) continue;
+      const label = (r.cells[0] ?? "").trim() || `Row ${r.lineIdx + 1}`;
+      if (isStatSummaryRow(label)) continue;
+      const vCell = r.cells[volCol] ?? "";
+      const saCell = r.cells[saCol] ?? "";
+      const vVal = parseNum(vCell);
+      const saVal = parseNum(saCell);
+      if (!vVal || !saVal) continue;
+      let volSd: number | null = extractPmSd(vCell);
+      if (volSd === null && volSdCol !== -1) {
+        const sdN = parseNum(r.cells[volSdCol] ?? "");
+        if (sdN && !sdN.isPercent && sdN.val >= 0) volSd = sdN.val;
+      }
+      checkBiovolumeIsoperimetricRow({
+        startLine: tbl.startLine,
+        label,
+        rawLine: r.rawLine,
+        vVal,
+        saVal,
+        volSd,
+        unit: volUnit,
+        seen,
+        findings,
+      });
+    }
+  }
+
+  // Path B: Space-delimited PDF tables (e.g. "Group, Genus Cell volume (μm3) Cell surface area (μm2) SA:V ratio")
+  const lines = normalizeText(text).split(/\r?\n/);
+  const volPhraseRe =
+    /(?:cell\s+|mean\s+)?(?:bio)?volume\s*(?:\(|\[|,|\/)?\s*(?:μm|µm|um|mm|cm|dm|nm)\s*(?:\^?\s*3|³)\s*(?:\)|\])?/i;
+  const saPhraseRe =
+    /(?:cell\s+|mean\s+)?surface\s+area\s*(?:\(|\[|,|\/)?\s*(?:μm|µm|um|mm|cm|dm|nm)\s*(?:\^?\s*2|²)\s*(?:\)|\])?/i;
+
+  for (let i = 0; i < lines.length; i++) {
+    const hdrLine = (lines[i] ?? "").trim();
+    if (!hdrLine || hdrLine.length > 180 || hdrLine.includes("\t") || hdrLine.includes("|")) {
+      continue;
+    }
+    const volM = hdrLine.match(volPhraseRe);
+    const saM = hdrLine.match(saPhraseRe);
+    if (!volM || !saM || volM.index === undefined || saM.index === undefined) continue;
+
+    const volUnit = extractClosedLinearUnit(volM[0], 3);
+    const saUnit = extractClosedLinearUnit(saM[0], 2);
+    if (!volUnit || volUnit !== saUnit) continue;
+    if (/(?:10\s*\^|×\s*10|x\s*10|\b(?:bet|pore|specific|log|ln|sqrt)\b)/i.test(hdrLine)) {
+      continue;
+    }
+
+    const preCtx = lines.slice(Math.max(0, i - 4), i + 1).join(" ");
+    if (NON_CLOSED_BODY_CTX_RE.test(preCtx)) continue;
+    const hasTableCaption = /\btable\s+\d/i.test(preCtx);
+
+    // Check if the next line is a repeated "mean s.d." sub-header
+    const nextLine = (lines[i + 1] ?? "").trim();
+    const subTokens = nextLine ? nextLine.split(/\s+/).filter(Boolean) : [];
+    const isPairedMeanSdSub =
+      subTokens.length >= 4 &&
+      subTokens.length % 2 === 0 &&
+      subTokens.every((tok, idx) =>
+        idx % 2 === 0
+          ? /^(?:mean|avg\.?|median)$/i.test(tok)
+          : /^(?:sd|s\.?d\.?|se|s\.?e\.?|std\.?)$/i.test(tok),
+      );
+
+    // Identify metric group positions on the header line
+    const extraMetricRe = /\b(?:sa\s*[:/]\s*v(?:\s+ratio)?|s\s*[:/]\s*v(?:\s+ratio)?|esd|diameter|length|width|height|carbon|biomass|mass)\b/gi;
+    const groups: Array<{ kind: "vol" | "sa" | "other"; pos: number }> = [
+      { kind: "vol", pos: volM.index },
+      { kind: "sa", pos: saM.index },
+    ];
+    for (const em of hdrLine.matchAll(extraMetricRe)) {
+      const pos = em.index;
+      if (pos === undefined) continue;
+      if (
+        (pos >= volM.index && pos < volM.index + volM[0].length) ||
+        (pos >= saM.index && pos < saM.index + saM[0].length)
+      ) {
+        continue;
+      }
+      if (pos > Math.min(volM.index, saM.index)) {
+        groups.push({ kind: "other", pos });
+      }
+    }
+    groups.sort((a, b) => a.pos - b.pos);
+
+    let volIdx = -1;
+    let volSdIdx = -1;
+    let saIdx = -1;
+    let expectedNumCols = -1;
+    let dataStart = i + 1;
+
+    if (isPairedMeanSdSub) {
+      const pairCount = subTokens.length / 2;
+      if (groups.length !== pairCount) continue;
+      const vGrp = groups.findIndex((g) => g.kind === "vol");
+      const sGrp = groups.findIndex((g) => g.kind === "sa");
+      if (vGrp === -1 || sGrp === -1) continue;
+      volIdx = vGrp * 2;
+      volSdIdx = vGrp * 2 + 1;
+      saIdx = sGrp * 2;
+      expectedNumCols = subTokens.length;
+      dataStart = i + 2;
+    } else {
+      const vGrp = groups.findIndex((g) => g.kind === "vol");
+      const sGrp = groups.findIndex((g) => g.kind === "sa");
+      if (vGrp === -1 || sGrp === -1) continue;
+      volIdx = vGrp;
+      saIdx = sGrp;
+      expectedNumCols = groups.length;
+    }
+
+    const parsedRows: Array<{
+      label: string;
+      rawLine: string;
+      vVal: NumVal;
+      saVal: NumVal;
+      volSd: number | null;
+    }> = [];
+
+    let consecutiveMisses = 0;
+    for (let j = dataStart; j < Math.min(lines.length, dataStart + 60); j++) {
+      const rl = (lines[j] ?? "").trim();
+      if (!rl) break;
+      if (/^(?:table\s+\d|fig(?:ure)?\.?\s*\d|chapter\s+\d)/i.test(rl)) break;
+      const toks = rl.split(/\s+/).filter(Boolean);
+      if (toks.length > 14 && /[.?!]$/.test(rl)) break;
+
+      // Taxonomic / group subheading line without numbers (e.g. "Diatoms", "Haptophytes")
+      if (!/\d/.test(rl) && toks.length >= 1 && toks.length <= 4 && !/[.?!:]$/.test(rl)) {
+        consecutiveMisses = 0;
+        continue;
+      }
+
+      if (toks.length < expectedNumCols + 1) {
+        consecutiveMisses++;
+        if (consecutiveMisses >= 2) break;
+        continue;
+      }
+
+      const valToks = toks.slice(toks.length - expectedNumCols);
+      const labelToks = toks.slice(0, toks.length - expectedNumCols);
+      const label = labelToks.join(" ").trim();
+      if (!label || !/[A-Za-z]/.test(label) || isStatSummaryRow(label)) {
+        consecutiveMisses++;
+        if (consecutiveMisses >= 2) break;
+        continue;
+      }
+
+      const parsedVals = valToks.map((t) => (isNaPlaceholder(t) ? null : parseNum(t)));
+      if (!valToks.every((t, idx) => isNaPlaceholder(t) || parsedVals[idx] !== null)) {
+        consecutiveMisses++;
+        if (consecutiveMisses >= 2) break;
+        continue;
+      }
+
+      consecutiveMisses = 0;
+      const vVal = parsedVals[volIdx] ?? null;
+      const saVal = parsedVals[saIdx] ?? null;
+      if (!vVal || !saVal) continue;
+      const sdVal = volSdIdx !== -1 ? (parsedVals[volSdIdx] ?? null) : null;
+      parsedRows.push({
+        label,
+        rawLine: lines[j] ?? rl,
+        vVal,
+        saVal,
+        volSd: sdVal && !sdVal.isPercent && sdVal.val >= 0 ? sdVal.val : null,
+      });
+    }
+
+    if (parsedRows.length < (hasTableCaption ? 1 : 2)) continue;
+    for (const pr of parsedRows) {
+      checkBiovolumeIsoperimetricRow({
+        startLine: i,
+        label: pr.label,
+        rawLine: pr.rawLine,
+        vVal: pr.vVal,
+        saVal: pr.saVal,
+        volSd: pr.volSd,
+        unit: volUnit,
+        seen,
+        findings,
+      });
+    }
+  }
+
+  return findings;
+}
+
 export function scanFieldEcologyGenetics(text: string): AdvancedFinding[] {
   if (!text || text.length < 30) return [];
   return [
@@ -2580,5 +3679,7 @@ export function scanFieldEcologyGenetics(text: string): AdvancedFinding[] {
     ...scanEcoHweGenotypes(text),
     ...scanEcoAmovaClosure(text),
     ...scanEcoQuantgenHeritability(text),
+    ...scanEcoPermanovaClosure(text),
+    ...scanEcoBiovolumeIsoperimetric(text),
   ];
 }
