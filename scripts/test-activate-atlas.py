@@ -76,6 +76,16 @@ class Cutover(unittest.TestCase):
 
     def request(self, args):
         url = args[-1]
+        if url == "http://localhost:2019/config/apps/http/servers/":
+            ports = [self.live, "3281"]
+            if self.bad == "mixed":
+                ports.append("3280")
+            if self.bad == "unknown":
+                return b"{}"
+            routes = [{"dial": f"127.0.0.1:{port}"} for port in ports]
+            return json.dumps({"server": {"routes": [{"upstreams": routes}]}}).encode()
+        if self.bad in ("timeout", "mixed", "unknown") and self.reloads:
+            raise subprocess.CalledProcessError(28, args)
         if url.startswith("http://127.0.0.1:3278/"):
             return f"X-Pubbug-Port: {self.live}\r\n".encode()
         public = url.startswith("https://pubbug.org")
@@ -112,6 +122,28 @@ class Cutover(unittest.TestCase):
         self.assertEqual((self.root / "current").resolve(), self.new)
         self.assertEqual((self.new / ".next/static/a.js").read_text(), "a")
         self.assertFalse((self.root / "active/static/a.js").exists())
+
+    def test_rollback_cleans_up_before_second_timeout(self):
+        self.bad = "timeout"
+        with self.assertRaises(subprocess.CalledProcessError) as error:
+            deploy.activate("b" * 40, self.new)
+        self.assertEqual(error.exception.returncode, 28)
+        self.assertEqual(self.reloads, 2)
+        self.assertEqual(self.live, "3279")
+        self.assertEqual(self.running, {"3279"})
+        self.assertEqual((self.root / "current").resolve(), self.old)
+
+    def test_rollback_keeps_candidate_when_caddy_route_is_uncertain(self):
+        for failure in ("mixed", "unknown"):
+            with self.subTest(failure=failure):
+                self.bad = failure
+                self.reloads = 0
+                self.warm.clear()
+                with self.assertRaisesRegex(RuntimeError, "Caddy"):
+                    deploy.activate("b" * 40, self.new)
+                self.assertEqual(self.reloads, 2)
+                self.assertEqual(self.running, {"3279", "3280"})
+                self.running.remove("3280")
 
     def test_failures_restore_both_routes(self):
         for failure in ("version", "community", "discovery", "config", "reload", "public"):

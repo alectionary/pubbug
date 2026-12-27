@@ -22,7 +22,8 @@ export NEXT_TELEMETRY_DISABLED=1 PUBBUG_SHA=${1:?}
   cp -R public data .next/standalone/
   printf '%s\n' "$PUBBUG_SHA" > .next/standalone/revision
 } >&2
-tar -C .next/standalone -czf release.tgz .
+(cd .next/standalone && find . -type f -print0 | xargs -0 sha256sum) > release.sha256
+tar -czf release.tgz release.sha256 -C .next/standalone .
 printf 'PUBBUG_ARTIFACT %s %s\n' "$PWD" "$(sha256sum release.tgz | cut -d' ' -f1)"
 for attempt in {1..300}; do
   if [[ -f release.received ]]; then exit 0; fi

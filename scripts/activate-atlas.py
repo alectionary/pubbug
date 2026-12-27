@@ -74,6 +74,26 @@ def routed(port, sha):
     ready("https://pubbug.org", sha, 2)
 
 
+def verify_rollback(port):
+    servers = json.loads(subprocess.check_output([
+        "curl", "--noproxy", "*", "-fsS", "--max-time", "5",
+        "http://localhost:2019/config/apps/http/servers/",
+    ]))
+    targets = {f"127.0.0.1:{slot}" for slot in PORTS}
+    serving = set()
+    pending = [servers]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, dict):
+            if item.get("dial") in targets:
+                serving.add(item["dial"])
+            pending.extend(item.values())
+        elif isinstance(item, list):
+            pending.extend(item)
+    if serving != {f"127.0.0.1:{port}"}:
+        raise RuntimeError(f"Caddy rollback uncertain, keeping both PubBug slots running: {sorted(serving)}")
+
+
 def check_retention(release):
     policy = runpy.run_path("/usr/local/sbin/atlas-pubbug-retention")
     if not policy["valid"](release):
@@ -134,10 +154,12 @@ def activate(sha, release):
     except BaseException:
         if active.resolve() != previous:
             link(active, previous)
-            if reload_started:
-                run("systemctl", "reload", "caddy")
-            routed(old, prior)
+        if reload_started:
+            run("systemctl", "reload", "caddy")
+            verify_rollback(old)
         run("systemctl", "disable", "--now", unit(new))
+        if reload_started:
+            routed(old, prior)
         raise
     print(f"Caddy verified {sha} on {new}, draining {old}", flush=True)
     time.sleep(10)
