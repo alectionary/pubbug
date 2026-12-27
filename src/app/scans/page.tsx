@@ -30,7 +30,7 @@ export const metadata = buildMetadata({
 });
 
 const VALID_CURRENCIES = new Set<ScanCurrencyFilter>(["all", "latest", "outdated", "multi"]);
-const VALID_SORTS = new Set<ScanSortMode>(["checks", "citations", "recent", "year"]);
+const VALID_SORTS = new Set<ScanSortMode>(["relevance", "checks", "citations", "recent", "year"]);
 
 export default async function ScansPage({
   searchParams,
@@ -83,7 +83,7 @@ export default async function ScansPage({
   const suite: ScanSuiteId | "" = rawSuite && isScanSuiteId(rawSuite) ? rawSuite : "";
   const rawCurrency = String(params.currency || "all").trim() as ScanCurrencyFilter;
   const currency: ScanCurrencyFilter = VALID_CURRENCIES.has(rawCurrency) ? rawCurrency : "all";
-  const rawSort = String(params.sort || "checks").trim() as ScanSortMode;
+  const rawSort = String(params.sort || "relevance").trim() as ScanSortMode;
   const sort: ScanSortMode = VALID_SORTS.has(rawSort) ? rawSort : "checks";
   const page = Math.max(1, Number.parseInt(String(params.page || "1"), 10) || 1);
 

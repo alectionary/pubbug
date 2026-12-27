@@ -364,3 +364,20 @@
 @media(max-width:800px) {
   .introGrid[data-home=true] {grid-template-columns:minmax(0,1fr); gap:14px; padding-top:0}
 }
+.correction {
+  color: var(--dim);
+  margin: 14px 0 0;
+  font-size: 15px;
+}
+.correction strong {
+  color: var(--accent);
+}
+.directory mark {
+  color: inherit;
+  background: color-mix(in srgb, var(--green) 16%, transparent);
+  border-radius: 3px;
+}
+.directory a[data-paper-hit]:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 4px;
+}
