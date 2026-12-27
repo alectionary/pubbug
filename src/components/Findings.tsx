@@ -228,6 +228,7 @@ export function Findings({
         <a href="/cases/PB-021#revision">Why PubBug withdrew a percentage claim</a>
         <a href="/outcomes">Corrections &amp; revisions</a>
         <a href="/literature">How later papers used a result</a>
+        <a href="/citations">Explore citation maps</a>
       </div>
       <div>
         <h3>Explore the evidence</h3>

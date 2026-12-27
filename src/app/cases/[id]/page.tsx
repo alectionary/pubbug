@@ -1096,6 +1096,7 @@ export default async function Page({ params }: Props) {
                   )}
                   <div className="case-rail-links">
                     <a href={paperLink(c.doi)}>Paper record</a>
+                    <a href={"/citations?id="+encodeURIComponent(c.doi)+"&view=results"}>Trace citations</a>
                     {c.pbId && c.proof && !isCommunityProof && (
                       <a href={"/workbench#" + c.pbId}>Full math workbench</a>
                     )}

@@ -9,7 +9,7 @@ import { repo } from "@/lib/constants";
 
 const icons = { ledger: BookOpen, workbench: FileCheck2, community: Users, infrastructure: Bot };
 const shortcuts: Record<SurfacePillar, string[]> = {
-  ledger: ["/assessments", "/library", "/me", "/methodology"],
+  ledger: ["/assessments", "/library", "/citations", "/me", "/methodology"],
   workbench: ["/author-review", "/validate?mode=text", "/notebook", "/tools", "/screen"],
   community: ["/discussions", "/contributors", "/checks", "/second-reading", "/community", "/map"],
   infrastructure: ["/studio", "/lab", "/agents"],

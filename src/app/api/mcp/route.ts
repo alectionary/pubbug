@@ -1435,6 +1435,12 @@ async function runTool(
     }
   }
 
+  if (name === "publication_map") {
+    const { publicationMap } = await import("@/lib/publication-map");
+    const result = await publicationMap(args);
+    return result ? ok(result) : fail("No matching publication map available.");
+  }
+
   if (name === "read_library") {
     const { status, body } = await libraryRequest(args);
     return status === 200 ? ok(body) : fail("error" in body ? body.error : "No reviewed copy available.");

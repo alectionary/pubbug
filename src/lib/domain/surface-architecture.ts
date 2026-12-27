@@ -209,6 +209,7 @@ export const NAV_MENU_GROUPS: readonly NavGroup[] = [
       { href: "/patterns", label: "Research patterns", hint: "Compare fields, journals, funders" },
       { href: "/cases", label: "Browse all findings", hint: "Filter by topic, journal, status" },
       { href: "/library", label: "Open paper library", hint: "Search articles, passages, tables" },
+      { href: "/citations", label: "Citation map", hint: "Trace references, results and citing papers" },
       { href: "/passed", label: "Passed checks", hint: "Abstracts whose numbers agree" },
       { href: "/monitoring", label: "Monitoring", hint: "Track updates and citing papers" },
       { href: "/me", label: "My papers", hint: "Watchlist and replies" },
