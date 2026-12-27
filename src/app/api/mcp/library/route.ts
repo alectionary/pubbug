@@ -12,7 +12,8 @@ const headers = {
 };
 const protocols = new Set(["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"]);
 const tools = MCP_TOOLS.filter(tool => tool.name === "read_library").map(tool => ({
-  ...tool,
+  name: tool.name,
+  inputSchema: tool.inputSchema,
   title: "Read a public paper in PubBug",
   description: "Search the PubBug open paper library with public keywords or read a paper by DOI, PMID, PMCID or version. Retrieve cited passages and available table rows. Omit private text and personal data.",
   annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true },
