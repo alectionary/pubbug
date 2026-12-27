@@ -147,7 +147,7 @@ test("the public plugin exposes only read_library and rejects other calls before
   }));
   const call = async (method, params) => (await post({ jsonrpc: "2.0", id: 1, method, params })).json();
   const init = await call("initialize", { protocolVersion: "2025-11-25" });
-  assert.equal(init.result.serverInfo.version, plugin.version);
+  assert.equal(init.result.serverInfo.title, plugin.interface.displayName);
   assert.deepEqual(init.result.capabilities, { tools: {} });
   assert.equal((await post({ jsonrpc: "2.0", method: "notifications/initialized" })).status, 202);
   const { tools } = (await call("tools/list")).result;

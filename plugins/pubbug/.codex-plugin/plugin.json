@@ -1,6 +1,6 @@
 {
   "name": "pubbug",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Search the PubBug library and check claims against citable passages and tables in open scientific papers.",
   "author": { "name": "Donncha O'Toole", "url": "https://pubbug.org" },
   "homepage": "https://pubbug.org/library",
@@ -14,7 +14,7 @@
     "shortDescription": "Check claims in open papers",
     "longDescription": "Find a scientific paper by title, topic, DOI, PMID or PMCID. Look up a phrase, read the surrounding paragraph or inspect a table row with its headings. PubBug links the evidence to a specific copy so another reader can repeat the check. The library covers selected open papers. Some copies preserve only text. Check the publisher for updates and omitted material. Use public search terms only. No account is needed.",
     "developerName": "Donncha O'Toole",
-    "category": "Productivity",
+    "category": "Education & Research",
     "capabilities": ["Search open papers", "Read versioned passages", "Inspect table rows"],
     "websiteURL": "https://pubbug.org/library",
     "supportURL": "https://pubbug.org/library/help",

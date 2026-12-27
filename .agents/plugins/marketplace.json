@@ -5,6 +5,6 @@
     "name": "pubbug",
     "source": { "source": "local", "path": "./plugins/pubbug" },
     "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
-    "category": "Productivity"
+    "category": "Education & Research"
   }]
 }
