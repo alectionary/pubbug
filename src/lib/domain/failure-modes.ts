@@ -32,11 +32,11 @@ export const FAILURE_MODES = [
     shortLabel: "Metric / CI bound",
     group: "Numbers & Statistics",
     summary:
-      "A reported summary metric violates a mathematical boundary, such as an odds ratio outside its 95% confidence interval, accuracy outside sensitivity and specificity, or F1 above the harmonic mean of precision and recall.",
+      "A reported number breaks a math bound: an odds ratio outside its 95% CI, accuracy outside sensitivity and specificity, or F1 above the harmonic mean of precision and recall.",
     howItHappens:
-      "Often arises when table rows are spliced during drafting, when univariate meta-analyses pool sensitivity and accuracy across different study subsets, or when metrics are averaged across folds with different weights.",
+      "Rows get spliced during drafting, meta-analyses pool different study subsets, or metrics average unevenly across folds.",
     howToPrevent:
-      "Verify that every point estimate sits inside its printed interval, check binary accuracy lies between sensitivity and specificity on the same holdout set, and state whether F1 is macro- or micro-averaged.",
+      "Check every estimate sits inside its CI, confirm accuracy lies between sensitivity and specificity on the same set, and state macro vs. micro F1.",
     checkToolHref: "/preflight",
     checkToolLabel: "Run pre-submission check",
   },
@@ -46,11 +46,11 @@ export const FAILURE_MODES = [
     shortLabel: "Counts & totals",
     group: "Numbers & Statistics",
     summary:
-      "Printed percentages cannot come from an integer count at the stated sample size, subgroup rows do not sum to their total, or a reported mean is incompatible with integer scores (GRIM/GRIMMER).",
+      "Percentages cannot come from whole counts at the stated N, subgroups do not sum to their total, or a mean disagrees with integer scores (GRIM/GRIMMER).",
     howItHappens:
-      "Commonly caused by unreported missing-data exclusions changing the effective denominator, stale totals left behind after a late cohort edit, or unit/decimal slips during transcription.",
+      "Unreported missing data shifts the denominator, late edits leave stale totals, or a decimal slips during transcription.",
     howToPrevent:
-      "Recompute every table percentage and margin total directly from analysis code, annotate any row-level missingness explicitly, and run a granularity check on small-N tables.",
+      "Generate percentages and totals from code, label row-level missing data, and run a granularity check on small-N tables.",
     checkToolHref: "/author-review",
     checkToolLabel: "Check manuscript tables",
   },
@@ -60,11 +60,11 @@ export const FAILURE_MODES = [
     shortLabel: "Test stat / p-value",
     group: "Numbers & Statistics",
     summary:
-      "A printed test statistic and degrees of freedom (t, F, chi-square, r, Fisher exact, or 2×2 counts) yield a substantially different p-value or odds ratio than reported.",
+      "A printed test statistic and degrees of freedom (t, F, chi-square, r, Fisher exact, or 2×2 counts) yield a different p-value or odds ratio than reported.",
     howItHappens:
-      "Can occur when copying a p-value from an adjacent row or adjusted model without updating the label, reversing reference coding in a 2×2 table, or mixing one-sided and two-sided tests.",
+      "A p-value copies from an adjacent row or adjusted model, 2×2 reference coding flips, or one- and two-sided tests get mixed.",
     howToPrevent:
-      "Generate inline statistics programmatically from your analysis script and clearly distinguish unadjusted count tests from multivariable or time-to-event models.",
+      "Generate inline statistics from code and separate unadjusted tests from multivariable or survival models.",
     checkToolHref: "/tools/p-value-checker",
     checkToolLabel: "Open p-value checker",
   },
@@ -74,11 +74,11 @@ export const FAILURE_MODES = [
     shortLabel: "Base rate / PPV",
     group: "Numbers & Statistics",
     summary:
-      "Reported positive or negative predictive values disagree with Bayes' rule given the paper's printed sensitivity, specificity, and cohort prevalence.",
+      "Reported PPV or NPV disagrees with Bayes' rule given the paper's printed sensitivity, specificity, and prevalence.",
     howItHappens:
-      "Frequently happens when a diagnostic calculator defaults to 50% prevalence instead of the study's true disease prevalence, or when predictive values are transposed with sensitivity or specificity.",
+      "A diagnostic calculator defaults to 50% prevalence instead of the cohort's rate, or predictive values swap with sensitivity or specificity.",
     howToPrevent:
-      "Always compute PPV and NPV directly from the confusion matrix counts (TP, FP, TN, FN) and state the prevalence explicitly whenever reporting standardized predictive values.",
+      "Compute PPV and NPV straight from TP, FP, TN, and FN, and state the prevalence for any standardized rate.",
     checkToolHref: "/tools",
     checkToolLabel: "Open diagnostic calculators",
   },
@@ -88,11 +88,11 @@ export const FAILURE_MODES = [
     shortLabel: "Spectra & curves",
     group: "Data & Figures",
     summary:
-      "Spectral, electrochemical, or time-series traces (such as XRD, Raman, XPS, FTIR, CV, UV-Vis, or Seahorse curves) align closely after a constant offset or linear multiplier across distinct conditions.",
+      "Spectral, electrochemical, or time-series traces (XRD, Raman, XPS, FTIR, CV, UV-Vis, Seahorse) match closely after a constant offset or linear scale across conditions.",
     howItHappens:
-      "Can stem from mis-linked plotting columns in Origin or Excel, exporting a shared baseline or reference curve under multiple labels, or copy-paste errors when assembling multi-panel source workbooks.",
+      "Origin or Excel columns mis-link, one baseline exports under two labels, or copy-paste slips occur while assembling source workbooks.",
     howToPrevent:
-      "Keep raw instrument exports separate from plotting sheets, verify every column header against run timestamps before submission, and inspect pairwise correlations across source-data tabs.",
+      "Keep raw exports separate from plotting sheets, match column headers to run timestamps, and check pairwise correlations across tabs.",
     checkToolHref: "/tools/duplicate-spectrum-checker",
     checkToolLabel: "Compare curves locally",
   },
@@ -102,11 +102,11 @@ export const FAILURE_MODES = [
     shortLabel: "Workbook structure",
     group: "Data & Figures",
     summary:
-      "Published source-data workbooks contain live formulas (including volatile random functions), repeated blocks, fixed multipliers, or seeded random-number streams matching printed series.",
+      "Source workbooks hold live formulas (including volatile random functions), repeated blocks, fixed multipliers, or seeded PRNG streams matching printed series.",
     howItHappens:
-      "Occurs when draft template formulas or synthetic test columns remain inside a supplementary workbook, or when simulation outputs are exported alongside empirical measurements without clear labelling.",
+      "Draft formulas or test columns stay in a supplement, or simulated curves export alongside lab data without labels.",
     howToPrevent:
-      "Audit supplementary spreadsheets for hidden sheets and live formulas before upload, and separate simulated reference curves from raw laboratory measurements.",
+      "Check supplements for hidden sheets and live formulas before upload, and separate simulations from raw measurements.",
     checkToolHref: "/tools/source-data-checker",
     checkToolLabel: "Inspect workbook locally",
   },
@@ -116,11 +116,11 @@ export const FAILURE_MODES = [
     shortLabel: "Images & blots",
     group: "Data & Figures",
     summary:
-      "Microscopy fields, tissue sections, AFM scans, or Western blot / gel lanes appear to share image regions across panels labelled as different experiments or conditions.",
+      "Microscopy fields, tissue sections, AFM scans, or Western blot lanes share image regions across panels labelled as separate conditions.",
     howItHappens:
-      "Often arises when managing hundreds of raw microscope or blot captures with similar filenames during multi-panel figure assembly or revision rounds.",
+      "Similar raw filenames get mixed up while assembling multi-panel figures or revisions.",
     howToPrevent:
-      "Link every figure panel to an immutable raw-image filename and archive uncropped full-membrane blot captures in your lab notebook before final layout.",
+      "Tie each panel to an immutable raw filename and archive uncropped full-membrane blots before layout.",
     checkToolHref: "/lab",
     checkToolLabel: "Compare images in Lab",
   },
@@ -130,11 +130,11 @@ export const FAILURE_MODES = [
     shortLabel: "Clinical & guideline",
     group: "Methods & Software",
     summary:
-      "Published clinical results diverge from the trial registry, interim stopping rule, cohort allocation, or original derivation paper cited in a guideline or review.",
+      "Published clinical results diverge from the trial registry, stopping rule, cohort allocation, or derivation paper cited in a guideline.",
     howItHappens:
-      "Can result from unrecorded protocol amendments, switching between intention-to-treat and per-protocol denominators, or transcription slips when compiling guideline summary tables.",
+      "Protocol amendments go unrecorded, denominators switch between intention-to-treat and per-protocol, or numbers slip when compiling guideline tables.",
     howToPrevent:
-      "Cross-check primary outcome definitions and denominators directly against ClinicalTrials.gov or the registered protocol, and verify every guideline table entry against its primary source.",
+      "Check primary outcomes and denominators against ClinicalTrials.gov or the protocol, and verify guideline tables against primary sources.",
     checkToolHref: "/screen",
     checkToolLabel: "Screen paper references",
   },
@@ -144,11 +144,11 @@ export const FAILURE_MODES = [
     shortLabel: "ML & leakage",
     group: "Methods & Software",
     summary:
-      "Machine-learning models exhibit train/test leakage, dataset-artifact shortcuts (such as file headers or image dimensions separating classes), or incompatible validation metrics.",
+      "Models show train/test leakage, artifact shortcuts (file headers or image dimensions separating classes), or incompatible validation metrics.",
     howItHappens:
-      "Commonly introduced by running feature scaling, oversampling (SMOTE), or duplicate-patient splitting before creating the holdout set, or combining positive and negative images from different hospitals or formats.",
+      "Scaling, SMOTE, or patient-level splits happen before creating the holdout set, or classes come from different hospitals or image formats.",
     howToPrevent:
-      "Keep all preprocessing inside cross-validation folds, split at the patient or site level, and test whether simple metadata (file size, resolution, acquisition device) predicts the label.",
+      "Fit preprocessing inside cross-validation folds, split by patient or site, and test whether file metadata predicts the label.",
     checkToolHref: "/lab",
     checkToolLabel: "Audit code in Lab",
   },
@@ -158,11 +158,11 @@ export const FAILURE_MODES = [
     shortLabel: "Software defect",
     group: "Methods & Software",
     summary:
-      "A reproducible bug in a widely used scientific software library, bioinformatics tool, or statistical package that produces incorrect outputs on valid inputs.",
+      "A reproducible bug in a scientific library, bioinformatics tool, or statistical package that gives wrong outputs on valid inputs.",
     howItHappens:
-      "Arises from edge cases in numerical routines, silent NaN or zero handling, off-by-one indexing, or unverified defaults that propagate quietly into downstream analyses.",
+      "Numerical edge cases, silent NaN or zero handling, off-by-one indexing, or unverified defaults carry into downstream analyses.",
     howToPrevent:
-      "Pin package versions in analysis environments, test edge cases with property-based or reference-value checks, and monitor upstream issue trackers for critical packages.",
+      "Pin package versions, test edge cases against reference values, and watch upstream issue trackers for core libraries.",
     checkToolHref: "/lab",
     checkToolLabel: "Check software in Lab",
   },

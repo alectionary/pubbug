@@ -49,15 +49,15 @@ export function PanelMatch({ a, b }: { a: LabImageAsset; b: LabImageAsset }) {
   return (
     <details style={{ marginBlock: 16 }}>
       <summary style={{ cursor: "pointer", fontWeight: 600 }}>Find similar regions in two panels</summary>
-      <p>Choose two different panels above. This experimental model compares the originals before any flips or rotations. The first download is about 124 MB. Your images stay on this device.</p>
+      <p>Pick two distinct panels above. This experimental model compares the originals before flips or rotations (about 124 MB on first run). Images stay on your device.</p>
       {a.id === b.id ? <p>Select a different panel for B.</p> : state === "running" ?
         <button type="button" className="run" onClick={() => stop("idle")}>Cancel comparison</button> :
         <button type="button" className="run" onClick={() => void compare()}>Compare original panels</button>}
       <div role="status">
-        {state === "running" && <p>Loading the model and comparing both images locally…</p>}
-        {state === "failed" && <p>Comparison unavailable. Check your connection or try the pixel comparison below.</p>}
+        {state === "running" && <p>Loading model and comparing images locally…</p>}
+        {state === "failed" && <p>Comparison failed. Check your connection or use pixel diff below.</p>}
         {typeof state === "object" && <>
-          <p>Panel similarity score <strong>{state.score.toFixed(3)} / 1</strong>. Higher scores mean greater visual similarity. This score is not a probability of reuse.</p>
+          <p>Similarity score <strong>{state.score.toFixed(3)} / 1</strong> (visual similarity only, not a reuse probability).</p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
             {[a,b].map((asset, index) => {
               const cell = state.cells[index] ?? 0;
@@ -72,7 +72,7 @@ export function PanelMatch({ a, b }: { a: LabImageAsset; b: LabImageAsset }) {
               </figure>;
             })}
           </div>
-          <p>The boxes mark the closest pair of areas on a 7 × 7 grid, even for unrelated panels. Shared backgrounds, labels or controls can look alike. Check the original files and captions before drawing conclusions.</p>
+          <p>Boxes mark the closest 7 × 7 grid cells, even on unrelated panels. Shared backgrounds, labels, or controls can match; check the original files and captions first.</p>
         </>}
       </div>
     </details>

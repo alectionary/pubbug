@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
 export const metadata = buildMetadata({
   title: "Patterns & failure modes in checked research",
   description:
-    "Explore recurring failure modes across scientific disciplines, compare how fields differ, track journal responses and corrections, and check your own manuscripts against common pitfalls.",
+    "Explore recurring error patterns across fields, track journal responses, and check manuscripts against common pitfalls.",
   path: "/patterns",
 });
 

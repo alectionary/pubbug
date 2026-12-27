@@ -115,7 +115,7 @@ export default async function Observations({
         </div>
         <h1>Statistical &amp; workbook observations</h1>
         <p className="page-lead">
-          {noteTotal} automated table and spreadsheet observations across {papers.length} papers, plus three random-number replays. Observations record specific calculation or workbook patterns linked to the original paper — unlike full <a href="/cases">findings</a>, they are shorter screening notes rather than full case briefs.
+          {noteTotal} observations across {papers.length} papers, plus three random-number replays. Unlike full <a href="/cases">findings</a>, these are short screening notes linked to each paper. Filter by type or search by DOI, seed, formula, or method.
         </p>
         <ObservationsExplorer
           items={initialSlice}

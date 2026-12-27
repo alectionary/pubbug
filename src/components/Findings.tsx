@@ -107,12 +107,12 @@ export function Feedback() {
   const [sent, setSent] = useState(false);
   const [error, showError] = useState(false);
   const [busy, setBusy] = useState(false);
-  const reasons = { clear: "Yes", unclear: "I need more context", source_hard: "I can’t access the source", too_much: "Too technical" } as const;
+  const reasons = { clear: "Yes", unclear: "I need more context", source_hard: "Can’t access source", too_much: "Too technical" } as const;
   return sent ? <p role="status">Thanks for the feedback.</p> : (
     <div className={styles.feedback}>
       <strong>Was this explanation clear?</strong>
 
-      {error && <p role="status">Feedback wasn’t recorded. Reporting requires tab storage and respects Do Not Track.</p>}
+      {error && <p role="status">Feedback not saved. Needs tab storage and respects Do Not Track.</p>}
       {Object.entries(reasons).map(([key,label]) => <button className="run" key={key} disabled={busy} onClick={async () => {
         setBusy(true);
         const ok = await recordEvent(key as keyof typeof reasons);
@@ -165,7 +165,7 @@ export function Findings({
   const totalVisible = visible.length + visibleObservations.length;
   return <section className={styles.stream} aria-label="Findings">
     {controls}
-    {!live && <p role="status">Community reviews are unavailable. Showing saved findings only.</p>}
+    {!live && <p role="status">Saved findings only. Live reviews offline.</p>}
     {following.failed && <p role="alert">Browser storage is unavailable.</p>}
     {!totalVisible && <p>No findings match these filters.</p>}
     <div className={styles.reading}>
@@ -203,7 +203,7 @@ export function Findings({
           <span>{obs.kindLabel}</span>
           {obs.noteCount > 1 && <span>{obs.noteCount} observations</span>}
           {obs.priorWork && obs.priorWork.length > 0 && (
-            <span>Earlier work by {obs.priorWork.join(" and ")}</span>
+            <span>Prior work by {obs.priorWork.join(" and ")}</span>
           )}
         </div>
         <h3><a href={obs.path}>{obs.title}</a></h3>
@@ -216,7 +216,7 @@ export function Findings({
         </div>
       </article>
     ))}
-    {totalVisible > limit && <button className="run" onClick={() => setLimit(limit + 10)}>Show more findings</button>}
+    {totalVisible > limit && <button className="run" onClick={() => setLimit(limit + 10)}>More findings</button>}
     </div>
     <aside className={styles.investigate} aria-label="More from PubBug">
       {weekly && <div>
@@ -225,8 +225,8 @@ export function Findings({
       </div>}
       <div>
         <h3>What changed</h3>
-        <a href="/cases/PB-021#revision">Why PubBug withdrew a claim about three percentages</a>
-        <a href="/outcomes">Corrections and revisions</a>
+        <a href="/cases/PB-021#revision">Why PubBug withdrew a percentage claim</a>
+        <a href="/outcomes">Corrections &amp; revisions</a>
         <a href="/literature">How later papers used a result</a>
       </div>
       <div>
@@ -234,12 +234,12 @@ export function Findings({
         <a href="/cases">Browse cases</a>
         <a href="/assessments" id="evidence-assessments">Evidence assessments</a>
         <a href="/observations">Statistical observations</a>
-        <a href="/second-reading">Review a source independently</a>
-        <a href="/context">How to read an AI audit</a>
+        <a href="/second-reading">Independent source review</a>
+        <a href="/context">Reading an AI audit</a>
       </div>
       <div>
-        <h3>Who checked these findings?</h3>
-        <p>Bunsen and PubBug share an editor. {live && <>Independent readers have reproduced {items.filter(i=>i.standing?.independent).length} of {items.length} findings.</>}</p>
+        <h3>Who checked this?</h3>
+        <p>Bunsen and PubBug share an editor. {live && <>Independent readers reproduced {items.filter(i=>i.standing?.independent).length} of {items.length} findings.</>}</p>
         <a href="/participation">Review activity</a>
       </div>
     </aside>

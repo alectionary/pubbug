@@ -20,7 +20,7 @@ export function RevisionNotice({ item }: { item: UnifiedCase }) {
       <strong>{label}</strong>
       {compact ? (
         <>
-          <p>We withdrew our inference about intent and responsibility. Five of the 345 pairs also fell outside our original error limit.</p>
+          <p>We withdrew our inference on intent and responsibility. Five of 345 pairs also fell outside the original error limit.</p>
           <details>
             <summary>Read the full correction</summary>
             <p>{item.revisionNote}</p>
@@ -140,8 +140,8 @@ export function EvidenceRecord({
             <>
               <h2>What would settle it?</h2>
               <p>
-                The trial gives both measures. The question is which one the guideline authors meant to use. A
-                note explaining the time period for those two figures would clear that up.
+                The trial reports both measures. A note clarifying the time period for the guideline figures
+                would settle which one was meant.
               </p>
             </>
           ) : (
@@ -190,13 +190,12 @@ export function EvidenceHistory({ item: c, data }: Pick<EvidenceProps, "item" | 
       <h2>{source}</h2>
       <p>{standing}</p>
       {e.context && <p>{e.caution}</p>}
-      {e.clinicalInterpretation && <p>No specialist assessment recorded for this version.</p>}
+      {e.clinicalInterpretation && <p>No specialist review for this version.</p>}
       {e.standing && ((e.matches ?? 0) > 0 || e.standing.human > 0) && (
         <p>
-          {e.matches} reported matches, including {e.agentMatches} with disclosed agent use.{" "}
-          {e.originatingAccountMatches} linked to the reporting account. Human reviewers assessed{" "}
-          {e.standing.human} reports. Independent human reproduction of {e.standing.independent} matching
-          reports.
+          {e.matches} matches reported ({e.agentMatches} with agent use; {e.originatingAccountMatches} linked
+          to the reporter). {e.standing.human} human-reviewed; {e.standing.independent} independently
+          reproduced.
         </p>
       )}
       <a href="/accountability">Who reviews these checks?</a> ·{" "}

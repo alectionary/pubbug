@@ -52,16 +52,15 @@ export default function StandardPage() {
       <RevealLinks />
       <div className={s.kicker}>Open Result Standard <span>A proposal from PubBug</span></div>
       <h1>Where did that number come from?</h1>
-      <p className={s.lead}>Open Result is a proposal for scientific papers. Publish each claim with its evidence and a way to check it.</p>
+      <p className={s.lead}>A publishing proposal: ship every scientific claim with its source evidence and a runnable check.</p>
 
       <div className={s.story}>
         <div className={s.context}>
           <h2>Why did this team report 62%?</h2>
-          <p><a href="https://pubmed.ncbi.nlm.nih.gov/31346273/">A research team</a> repeated 21 social science experiments.
-            In 13, they found a statistically significant effect in the same direction as the original study.</p>
+          <p><a href="https://pubmed.ncbi.nlm.nih.gov/31346273/">One team</a> repeated 21 social science experiments; 13 showed a statistically significant effect in the original direction.</p>
         </div>
         <div className={s.math}>
-          <p>Divide 13 by 21 and you get about 61.9%. Rounded to the nearest whole percent, that’s <strong>62%</strong>.</p>
+          <p>13 / 21 is 61.9%, which rounds to <strong>62%</strong>.</p>
           <a className="cta" href="/standard/trial">Try changing one number</a>
         </div>
         <picture>
@@ -72,21 +71,18 @@ export default function StandardPage() {
         </picture>
       </div>
       <div className={s.reading}>
-        <p className={s.takeaway}><strong>The arithmetic checks out.</strong> Were those 21 experiments typical of the whole field?
-          To answer that, you’d need to know how the team chose them.</p>
+        <p className={s.takeaway}><strong>The arithmetic holds.</strong> Whether those 21 studies represent the field depends on how the team selected them.</p>
 
         <section>
-          <h2>What would change for readers?</h2>
+          <h2>What changes for readers?</h2>
           <ol className={s.rules}>
-            <li><strong>Follow a claim to its source.</strong> A result links to the exact passage, spreadsheet cells or measurements behind it.</li>
-            <li><strong>Repeat the check.</strong> You can see which steps a computer can repeat and which assumptions you have to judge for yourself.</li>
-            <li><strong>See what changes.</strong> If someone corrects a count, you can find the conclusions that used it. The original, the correction and who did the work stay on record.</li>
+            <li><strong>Trace claims to sources.</strong> Links go straight to the passage, cells, or measurements behind each result.</li>
+            <li><strong>Separate code from judgment.</strong> See which steps replay automatically and which assumptions need human review.</li>
+            <li><strong>Track revisions.</strong> Fixing a count flags dependent claims while keeping originals, edits, and credit on record.</li>
           </ol>
           <section><h2>What should authors publish?</h2>
-            <p>State one finding. Say who or what you studied and where the finding may stop applying.
-              Link the evidence and explain how you got from what you observed to what you concluded.</p>
-            <p>Name a result that would change your mind. That gives another team a specific test to run.
-              They can cite the exact version they checked and get credit whether they agree or disagree.</p>
+            <p>State one finding, its scope, and its limits; link the source and calculation steps.</p>
+            <p>Name what would change your mind. Independent teams get a clear test, cite the exact version checked, and earn credit either way.</p>
           </section>
         </section>
 
@@ -100,49 +96,40 @@ export default function StandardPage() {
 
         <section><h2>Does smiling make cartoons funnier?</h2>
           <div id="example">
-            <p>In <a href="https://pubmed.ncbi.nlm.nih.gov/3379579/">a 1988 experiment</a>, people held a pen
-              between their teeth to engage the muscles we use to smile. They rated cartoons 5.14 out of 9 on average.
-              People holding the pen with their lips gave them 4.32. The difference was 0.82 points.</p>
-            <p>In 2016, <a href="https://pubmed.ncbi.nlm.nih.gov/27784749/">17 labs repeated the task</a>.
-              Together they found a difference of just 0.03 points. Could giving some labs more say in the average bring it up to 0.82?</p>
+            <p>In <a href="https://pubmed.ncbi.nlm.nih.gov/3379579/">a 1988 experiment</a>, people holding a pen between their teeth (forcing a smile) rated cartoons 5.14/9 versus 4.32 with their lips: a 0.82-point gap.</p>
+            <p>In 2016, <a href="https://pubmed.ncbi.nlm.nih.gov/27784749/">17 labs repeated the task</a> and found 0.03 points. Could reweighting labs reach 0.82?</p>
             <Experiment />
-            <p>That leaves the original question open. A <a href="https://www.nature.com/articles/s41562-022-01458-9">2022 study</a> found
-              that mimicking a smile or deliberately smiling could increase feelings of happiness.
-              Results for the pen task were less clear. Feeling happier and rating a cartoon answer different questions.</p>
-            <p className={s.note}>The 2016 estimate had a 95% confidence interval from −0.11 to 0.16.
-              We copied the published numbers for this example. We didn’t rerun the model or collect new data.</p>
+            <p>The broader question stays open: a <a href="https://www.nature.com/articles/s41562-022-01458-9">2022 study</a> found posed smiles raised happiness, while the pen task stayed unclear. Happiness and cartoon ratings test different things.</p>
+            <p className={s.note}>2016 95% CI: -0.11 to 0.16. Figures copied from print without rerunning the model or collecting data.</p>
           </div>
         </section>
 
         <details className={s.fold}>
           <summary>Write a result or check a saved file</summary>
           <div id="write">
-            <p>Save a finding alongside your paper or notebook. Anyone can check the file without a PubBug account.</p>
+            <p>Save beside your paper or notebook; anyone can check it without an account.</p>
             <Editor example={example} />
           </div>
         </details>
         <section><h2>Get the specification, code and examples</h2>
           <div id="files">
-            <p>Draft 0.1 describes how to record a claim. <a href="/standard/0.2/spec.md">Draft 0.2</a> adds more ways to check the numbers.</p>
+            <p>Draft 0.1 defines claims; <a href="/standard/0.2/spec.md">Draft 0.2</a> adds runnable numeric checks.</p>
             <div className={s.links}>
               <a href="/standard/kit.zip" download>Download the kit</a>
               <a href="/standard/trial/kit.zip" download>Get the 0.2 checks</a>
             </div>
-            <p>The <a href="https://github.com/dnncha/pubbug/blob/main/LICENSE">MIT-licensed</a> starter kit includes a correction that affects a second result. Unzip it and run this command with Node.js 22 or later.</p>
+            <p>Unzip the <a href="https://github.com/dnncha/pubbug/blob/main/LICENSE">MIT</a> kit (includes a cascading correction) and run on Node.js 22+:</p>
             <pre>node run.mjs example.json --review review.json</pre>
             <div className={s.files}>
               {materials.map(([label, file]) => <a key={file} href={base + file} download={file}>{label}<small>{file}</small></a>)}
             </div>
-            <p>We build on <a href="https://link.springer.com/article/10.1186/2041-1480-5-28">micropublications</a>,
+            <p>Builds on <a href="https://link.springer.com/article/10.1186/2041-1480-5-28">micropublications</a>,
               <a href="https://nanopub.net/"> nanopublications</a>, <a href="https://www.octopus.ac/author-guide">Octopus</a>,
               <a href="https://www.cos.io/initiatives/registered-reports"> Registered Reports</a>,
-              <a href="https://zmainen.github.io/elife-claim-trees/"> eLife Claim Trees</a> and
-              <a href="https://www.mdpi.com/2304-6775/14/4/78"> work on how far corrections travel</a>.
-              The <a href="https://www.mira.science/">MIRA</a> export shares questions, claims and evidence.
-              Keep the original file for executable checks and revision history.</p>
-            <p>This is a PubBug proposal. Other projects have not endorsed it.
-              <a href="https://github.com/dnncha/pubbug/issues/new"> Show us a result this draft cannot express</a> or
-              share an independent implementation. Use public or invented examples only.</p>
+              <a href="https://zmainen.github.io/elife-claim-trees/"> eLife Claim Trees</a>, and
+              <a href="https://www.mdpi.com/2304-6775/14/4/78"> correction propagation</a>.
+              <a href="https://www.mira.science/"> MIRA</a> export shares questions, claims, and evidence; keep the source file for runnable checks and history.</p>
+            <p>Unendorsed PubBug proposal. <a href="https://github.com/dnncha/pubbug/issues/new">Report a result it cannot express</a> or share an implementation (public or synthetic examples only).</p>
           </div>
         </section>
       </div>

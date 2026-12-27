@@ -23,22 +23,21 @@ export async function Accountability(){
   const challenged=new Set(entries.filter(e=>e.role==="Challenged a result").map(e=>e.c.caseId));
   return <section id="accountability" className="card">
     <h2>How often does PubBug change its findings?</h2>
-    <p>PubBug revised {revised.length} of {cases.length} {data?"published":"saved"} cases. Some edits changed only the wording.</p>
-    <p>{explicit.length} revision notes explicitly withdraw a statement. For example, an editor can withdraw a proposed explanation while the original observation still stands.</p>
+    <p>Revised {revised.length}/{cases.length} {data?"published":"saved"} cases (some wording-only). {explicit.length} revision notes explicitly withdraw a statement (e.g. dropping an explanation while the observation stands).</p>
     <details><summary>Read the statements we withdrew</summary>
-      <p>We count each revised case once when its note says “we withdraw” or “we also withdraw”. Other wording may describe a similar change.</p>
+      <p>Counts revised cases whose note says “we withdraw” or “we also withdraw”; other phrasing may note similar changes.</p>
       {explicit.map(c=><p key={c.caseId}><a href={c.canonicalPath+"#investigation"}>{caseReading(c).title}</a> · {c.revisionNote}</p>)}
     </details>
     <h3>What happened to the cases?</h3>
     <p>{totals.withdrawn} whole cases withdrawn · {totals.overturned} overturned · {totals.outstanding} without a final decision · {totals.corrected} corrected · {totals.retracted} retracted</p>
-    <p>A journal may correct a different part of the paper. These counts alone can’t tell us how often PubBug was right.</p>
+    <p>Journals may correct unrelated sections. Counts alone cannot measure PubBug’s accuracy.</p>
     <details><summary>Inspect all revisions, withdrawals and reversals</summary>
       {cases.filter(c=>c.revised || ["withdrawn","overturned"].includes(c.baseStatus)).map(c=><p key={c.caseId}><a href={c.canonicalPath+"#investigation"}>{caseReading(c).title}</a> · {STATUS_LABELS[c.baseStatus]} {c.revisionNote}</p>)}
     </details>
     <h3>Reader challenges</h3>
     {data ? <>
-      <p>{challenged.size} of {cases.length} cases have a challenge on the current version. A challenge is a request to examine evidence. Reader votes never decide the outcome.</p>
-      {decisions.length>0 && <p>Readers disputed {decisions.length} specific observations or interpretations. {decisions.length-settled.length} remain open. {settled.length>0 && <>Editors amended or withdrew the claim in {changed.length} of {settled.length} decisions.</>} This count excludes older challenges that don’t identify the disputed point.</p>}
+      <p>{challenged.size}/{cases.length} cases have current-version challenges. Challenges trigger evidence review; votes never decide outcomes.</p>
+      {decisions.length>0 && <p>Readers disputed {decisions.length} specific points ({decisions.length-settled.length} open{settled.length>0 ? `; editors amended/withdrew ${changed.length}/${settled.length} settled claims` : ""}). Excludes older untargeted challenges.</p>}
       {settled.map(({c,q,decision})=><p key={c.caseId+q.subject}><a href={c.canonicalPath+"#discussion"}>{q.wording}</a> · {decision?.disposition} · {decision?.reason}</p>)}
       {!!entries.length && <details><summary>Recent contributions</summary>{entries.slice(0,20).map(({entry,c,role})=><p key={c.caseId+":"+entry.number}>{entry.anonymous || !entry.handle?"Anonymous":<a href={"/people/"+entry.handle}>@{entry.handle}</a>} · <a href={"/records/"+entry.number}>{role}</a> · <a href={c.canonicalPath}>{caseReading(c).title}</a></p>)}</details>}
       {!entries.length && <p>No current reviews recorded.</p>}

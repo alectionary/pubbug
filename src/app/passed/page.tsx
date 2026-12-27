@@ -78,9 +78,9 @@ export default async function Page({searchParams}: {
     />
     <h1>{onlyScreens ? "Screens with no flags" : "Papers that passed a check"}</h1>
     <p className={s.lead}>{onlyScreens
-      ? "The rules ran without raising a flag. We have no confirmed calculation for these papers, so they get no green ticks."
-      : "Each tick marks one numerical check in an abstract. It tells you which numbers agree, without judging the study as a whole."}{" "}
-      <a href="/scans">Browse all scanned papers (images, spreadsheets, random-number checks and statistics) →</a>
+      ? "Rules ran with zero flags; without a confirmed calculation, no green tick is shown."
+      : "Each tick confirms one numerical check in an abstract without judging the study."}{" "}
+      <a href="/scans">Browse all scanned papers (images, spreadsheets, random-number checks, and statistics) →</a>
     </p>
     <form role="search" className={s.search} action="/passed">
       {onlyScreens && <input type="hidden" name="show" value="screens"/>}
@@ -100,7 +100,7 @@ export default async function Page({searchParams}: {
     {task && <p className={s.applied}>{tasks[task as keyof typeof filters]}</p>}
     {rows.length ? <>
       <div className={s.count}>
-        <span>{number(start + 1)}–{number(Math.min(start + size, rows.length))} of {number(rows.length)} {rows.length === 1 ? "paper" : "papers"}
+        <span>{number(start + 1)}-{number(Math.min(start + size, rows.length))} of {number(rows.length)} {rows.length === 1 ? "paper" : "papers"}
           {!onlyScreens && " · " + number(count) + (count === 1 ? " check passed" : " checks passed")}</span>
         <a href="#method">How we checked</a>
       </div>
@@ -128,10 +128,11 @@ export default async function Page({searchParams}: {
     </p> : <p className={s.empty}>No papers match these filters. <a href="/passed">Clear filters</a> or <a href="/validate">check a paper</a>.</p>}
     <section className={s.method} id="method">
       <h2>How we checked</h2>
-      <p>On 20 December 2026 we checked one percentage per abstract in our <a href="/reports/percentages">PLOS One sample</a>. We also ran PubBug on abstracts from Europe PMC for papers in two earlier Bunsen scans. We kept results with a matching paper ID and set aside unresolved flags and inconclusive calculations.</p>
-      <p>We allow for rounding to the printed precision. A whole-person check asks whether a percentage could represent a whole number of people. An interval check asks whether the estimate falls inside its stated limits. Neither recovers the original data.</p>
-      <p>The earlier scans covered research across journals on 15 December and open-access literature from 18–20 December. When we could read tables, we ran extra checks on them. A rule can finish without finding a relevant result to test.</p>
-      <p>Outstanding checks are suggested next steps. Some require files the authors may not have shared. This list covers saved public research batches. Private drafts, visitor searches and <a href="/campaigns">runs with totals only</a> stay out.</p>
+      <ul>
+        <li><strong>Sources:</strong> 20 Dec 2026 one-percentage check per abstract in our <a href="/reports/percentages">PLOS One sample</a>, plus Europe PMC abstracts from earlier Bunsen scans (15 Dec across journals; 18-20 Dec OA). Kept matched IDs; excluded unresolved flags and inconclusive checks.</li>
+        <li><strong>Rules:</strong> Allows printed rounding. Whole-person checks test integer counts; interval checks test bounds. Neither recovers raw data. Readable tables got extra checks; rules can pass without finding a testable number.</li>
+        <li><strong>Scope:</strong> Outstanding checks are suggested next steps (some need unshared files). Public batches only; private drafts, visitor searches, and <a href="/campaigns">totals-only runs</a> stay out.</li>
+      </ul>
       <a href="/passed/results.json" download>Download the full list and outstanding checks (JSON)</a>
     </section>
   </div>;

@@ -30,12 +30,12 @@ export function ManuscriptStart({ launch, openParagraph }: { launch: (input: Sta
         <button type="button" onClick={() => picker.current?.click()}><Upload size={17} aria-hidden="true"/> Choose file</button>
         <button type="button" className={s.paste} onClick={() => launch("paste")}>Paste text</button>
       </div>
-      <small>Word (.docx), PDF, LaTeX or plain text · Nothing is uploaded</small>
+      <small>Drop a Word, PDF, LaTeX, or text file.</small>
       <div className={s.links}>
         <button type="button" onClick={() => launch("example")} aria-label="Try a sample manuscript">Try an example</button>
         <button type="button" onClick={openParagraph}>Check a results section</button>
       </div>
-      {error && <p role="alert">Choose one manuscript or use the supplements link for multiple files.</p>}
+      {error && <p role="alert">Drop one file at a time.</p>}
     </div>
   </div>;
 }

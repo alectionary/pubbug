@@ -41,7 +41,7 @@ export const dynamic = "force-dynamic";
 export const metadata = buildMetadata({
   title: "Browse research findings and corrections",
   description:
-    "Find a question about a paper’s numbers, figures or methods. Read the evidence, corrections and discussion for each result.",
+    "Find questions on published numbers, figures, or methods, with evidence, corrections, and discussion.",
   path: "/cases",
   ogImage: {
     url: "/api/og/page-cases",
@@ -263,7 +263,7 @@ export default async function Page({
       <div className={styles.directory}>
         <h1>Browse findings</h1>
         <p className={styles.lead}>
-          Each finding examines one result. Follow the evidence back to the paper or add your own check.
+          Each case checks one result. Trace it to the paper or add your own check.
         </p>
         <p>
           <a href="/reports/cardiology">15 cardiology papers, checked one result at a time</a> ·{" "}
@@ -272,7 +272,7 @@ export default async function Page({
         {!data && (
           <SyncStatus
             state="static-ledger"
-            label="Showing saved cases. Community reviews are unavailable."
+            label="Showing saved cases. Community reviews unavailable."
           />
         )}
         <Explorer

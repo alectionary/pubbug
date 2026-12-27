@@ -20,9 +20,9 @@ export function scopeOfFinding(c: UnifiedCase) {
   const caution = inactive
     ? "PubBug no longer stands behind this finding."
     : c.impactWithdrawn
-      ? "PubBug has withdrawn the interpretation of this observation."
+      ? "PubBug withdrew its interpretation of this observation."
       : medical
-        ? "This check alone cannot establish safety, effectiveness or a change in care."
+        ? "This check alone cannot establish safety, effectiveness, or a change in care."
         : "This check alone cannot establish intent or invalidate the whole paper.";
   const limit =
     inactive || c.impactWithdrawn

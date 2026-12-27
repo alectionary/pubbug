@@ -9,10 +9,10 @@ export default function RouteError({
 }) {
   return (
     <div className="not-found-box" role="alert">
-      <h1>Something went wrong loading this view</h1>
+      <h1>This view failed to load</h1>
       <p>
-        Try reloading the view. If the problem persists, the community service
-        or upstream scholarly index may be temporarily busy.
+        Try again in a moment. The community service or a scholarly index may
+        be busy.
       </p>
       {error.digest && (
         <p className="inline-meta">

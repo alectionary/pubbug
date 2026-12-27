@@ -350,13 +350,13 @@ export function Screener({
         <h1 className={s.title}>Screen a reference list</h1>
         <FollowNavigation active="references"/>
         <p className={s.lead}>
-          Paste citations or drop a Zotero export. Your browser extracts the IDs. Choose one paper to discuss, or select <b>Screen papers</b> to send the IDs to PubBug and check OpenAlex for retractions. You can also <a href="/extension#zotero">ask from Zotero</a>.
+          Paste citations or drop a Zotero export. Your browser extracts the IDs. Pick one paper to discuss, or select <b>Screen papers</b> to send those IDs to PubBug and check OpenAlex for retractions, or <a href="/extension#zotero">ask from Zotero</a>.
         </p>
       </div>
 
       {storageError && (
         <p className={s.alert} role="alert">
-          This browser could not access the saved list. You can still screen references and export a copy.
+          Could not access browser storage for your saved list. You can still screen and export references.
         </p>
       )}
 
@@ -364,7 +364,7 @@ export function Screener({
         <section className={s.savedCard}>
           <h2>Saved references</h2>
           <p>
-            {watch.rows.length} saved here on {watch.date.slice(0, 10)}. Recheck before you submit or cite. This local copy is separate from daily account checks.
+            {watch.rows.length} saved on {watch.date.slice(0, 10)}. Recheck before submitting or citing. Separate from daily account checks.
           </p>
           <div className={s.actionRow}>
             <button type="button" className={s.primaryBtn} disabled={busy} onClick={recheck}>
@@ -481,7 +481,7 @@ export function Screener({
                 />
                 {preview && (
                   <p className={s.previewNotice} role="status">
-                    Review the identifiers above. Nothing has been sent. Remove any you want to keep private.
+                    Review these IDs before screening. Nothing has been sent; remove any you want to keep private.
                   </p>
                 )}
                 {!busy && !data && discussionPaper && detectedIds.length <= 100 && (
@@ -607,13 +607,13 @@ export function Screener({
           )}
           <h2 className={s.resultsHeading}>Screening results</h2>
           <p className={s.coverageLine} role="status">
-            {data.count - incomplete.length} of {data.count} papers have both community and retraction results. No alerts means neither source returned a record or warning. Other issues may still exist.
+            {data.count - incomplete.length} of {data.count} papers have both community and retraction checks. No alerts means neither source returned a record; other issues may still exist.
           </p>
 
           {incomplete.length > 0 && (
             <div className={s.incompleteBanner}>
               <p>
-                {incomplete.length} {incomplete.length === 1 ? "paper needs" : "papers need"} another check. Alerts can still appear when one source is unavailable.
+                {incomplete.length} {incomplete.length === 1 ? "paper needs" : "papers need"} another check. Alerts can still show when one source is unavailable.
               </p>
               <div className={s.actionRow}>
                 <button type="button" className="run" onClick={() => setFilter("incomplete")}>
@@ -839,7 +839,7 @@ export function Screener({
               )}
               {!watch && <h2>Check again before you cite</h2>}
               <p>
-                Save one list of identifiers and result summaries in this browser. The original file stays private. Saving locally won’t start daily checks.
+                Save this ID list and summary in this browser. Your original file stays private, and saving locally does not start daily checks.
               </p>
               {!watch || delta ? (
                 <div className={s.actionRow}>

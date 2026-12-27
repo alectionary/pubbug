@@ -110,7 +110,7 @@ function WorkbookCheck({ paper }: { paper: Paper }) {
   }
   return <>
     <p>{source.locator}<br />{paper.test.record.claims[0].method}</p>
-    <p><a href={source.url}>Download the publisher’s workbook</a> and choose that file below without saving any changes. The check runs on this device.</p>
+    <p><a href={source.url}>Download the publisher’s workbook</a> and select it unmodified below. Runs locally on this device.</p>
     <label>Original workbook
       <input type="file" accept=".xlsx" disabled={busy} onChange={e => {
         const file = e.target.files?.[0]

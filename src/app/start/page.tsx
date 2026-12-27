@@ -42,7 +42,7 @@ export default function Page() {
           </div>
           <h1>What explains the offset between the two spectra?</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Figure 1G compares La-Cu HS and Cu HS from the published spreadsheet. PubBug computes the exact row-by-row differences; the open question is how the traces were measured and displayed.
+            Figure 1G compares La-Cu HS and Cu HS from the published workbook. PubBug computes exact row differences; the open question is how the traces were measured and plotted.
           </p>
         </div>
         <div className="actions">

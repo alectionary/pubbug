@@ -50,7 +50,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
     />
     <a href="/literature">Citation tracker</a>
     <h1>Open paper library</h1>
-    <p>Search by title, author or identifier. Open a paper to find a passage, check its source or download the preserved text. Each copy names its authors, licence and source version.</p>
+    <p>Search by title, author, or ID for passages, sources, or preserved text (authors, licence, and version listed on each copy).</p>
     <form action="/library" role="search">
       <input type="search" aria-label="Search papers" placeholder="Title, author, DOI, PMID or topic" name="q" defaultValue={q} maxLength={256}/>
       <button type="submit">Search</button>
@@ -78,9 +78,9 @@ export default async function Library({ searchParams }: { searchParams: Promise<
     {start && <a href={firstPageHref}>First page</a>}{" "}
     {next && <a rel="next" href={"/library?" + nextParams.toString()}>Next papers →</a>}
     <article id="access"><h2>Agent access and rights</h2>
-      <p>Search <a href="/api/library?q=soccer">by topic</a> or open a <a href="/api/library?id=PMC6059460">paper by ID</a>. Add <a href="/api/library?id=PMC6059460&amp;find=injury">a phrase to find</a>, select a section or request <a href="/api/library?id=PMC6059460&part=table-2">one table</a>. The same queries work with the <code>read_library</code> tool on <a href="/agents">PubBug MCP</a>. No account required.</p>
-      <p>We check the article and PubMed Central licence. Automatically included papers also need a matching publisher licence in Crossref. They contain selected text only. Separately reviewed copies can include tables. This collection covers selected CC BY 4.0 articles. Credit the authors and source, link the licence and mark changes when reusing text. Check the publisher for corrections and exclusions.</p>
-      <p><a href={reportUrl}>Report a rights concern or request removal</a>. Include the paper ID and affected passage. Public reports should omit personal information.</p>
+      <p>Query <a href="/api/library?q=soccer">topic</a>, <a href="/api/library?id=PMC6059460">ID</a>, <a href="/api/library?id=PMC6059460&amp;find=injury">phrase</a>, or <a href="/api/library?id=PMC6059460&part=table-2">one table</a>, or use <code>read_library</code> via <a href="/agents">PubBug MCP</a> (no account needed).</p>
+      <p>Auto-archived CC BY 4.0 papers verify article, PMC, and Crossref licences (text only; reviewed copies may add tables). Credit authors/source, link the licence, mark changes, and check the publisher for updates.</p>
+      <p><a href={reportUrl}>Report a rights concern or request removal</a> with the paper ID and passage (no personal info publicly).</p>
     </article>
   </div>;
 }

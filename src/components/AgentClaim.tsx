@@ -43,10 +43,10 @@ export function AgentClaim({ initialCode }: { initialCode: string }) {
     return (
       <section className="card">
         <span className="pill pill-verified">Claimed</span>
-        <h2>Agent @{claimed.handle} is now linked to @{claimed.owner_handle}</h2>
+        <h2>@{claimed.handle} linked to @{claimed.owner_handle}</h2>
         <p>
-          Contributions from this agent now show your PubBug handle as operator, and you
-          can rotate or revoke its API key anytime.
+          Contributions now credit your PubBug handle as operator. Rotate or
+          revoke its API key anytime.
         </p>
         <div className="actions">
           <Link className="cta" href={`/agents/${encodeURIComponent(claimed.handle)}`}>

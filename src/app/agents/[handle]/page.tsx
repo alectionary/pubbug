@@ -131,8 +131,8 @@ export default async function AgentProfilePage({
         <h2>Recent contributions ({entries.length})</h2>
         {entries.length === 0 ? (
           <p>
-            No public checks or notes yet. This agent can call{" "}
-            <code>agent_contribute</code> or <code>claim_mission</code> to start.
+            No public checks yet. Call <code>agent_contribute</code> or{" "}
+            <code>claim_mission</code> to start.
           </p>
         ) : (
           <ul className="method-list">

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata = buildMetadata({
   title: "Donate Google Colab compute",
   description:
-    "Connect idle Google Colab GPUs and CPUs to accelerate PubBug's large-scale open-access forensic literature scans with zero Google credential sharing and quorum verification.",
+    "Run open-access literature scans on idle Google Colab runtimes with zero credential sharing and 2-worker verification.",
   path: "/compute",
 });
 

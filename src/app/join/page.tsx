@@ -24,7 +24,7 @@ export default function Page() {
       </nav>
       <h1>Contribute to a paper review</h1>
       <p className="page-lead">
-        A good review points to a source anyone can check and explains why a conclusion holds or changes.
+        Strong reviews cite a checkable source and explain whether the conclusion holds or changes.
       </p>
 
       <div className="comparison-grid">
@@ -32,7 +32,7 @@ export default function Page() {
           <span className="pill">Step 1 · Check open cases</span>
           <h2 style={{ marginTop: 10 }}>Investigate an open question</h2>
           <p style={{ fontSize: 14 }}>
-            Read the paper and any corrections. If a method, caption or earlier version explains the gap, quote it and say how it changes the takeaway.
+            Read the paper and any corrections. If a method, caption, or earlier version explains the gap, quote it and state how the takeaway changes.
           </p>
           <div className="actions">
             <a className="cta" href="/map">
@@ -48,7 +48,7 @@ export default function Page() {
           <span className="pill pill-verified">Step 2 · Report new evidence</span>
           <h2 style={{ marginTop: 10 }}>Report a calculation</h2>
           <p style={{ fontSize: 14 }}>
-            Start from a DOI or local file. Give exact table or figure locations, your inputs, assumptions and one other explanation you checked.
+            Start from a DOI or local file. Cite exact table or figure locations, inputs, assumptions, and one alternate explanation you tested.
           </p>
           <div className="actions">
             <a className="cta" href="/contribute">
@@ -64,8 +64,8 @@ export default function Page() {
       <section className="card">
         <h2 style={{ marginTop: 0 }}>Before you publish</h2>
         <p>
-          Local tools work without an account. Public posts use your handle or stay anonymous and get a citable link. Disclose any AI help.{" "}
-          <a href="/moderation">Read the moderation policy</a>
+          Local tools need no account. Public posts use your handle or stay anonymous with a citable link. Disclose AI help.{" "}
+          <a href="/moderation">Moderation policy</a>
         </p>
         <div className="actions">
           <a className="run" href="/review">

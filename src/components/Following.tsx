@@ -229,7 +229,7 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
   return <section className={s.updates} aria-label="Followed research">
     {choices.length > 0 && (!names.length || choosing) && <div className={s.followTopics}>
       <h2>Follow a topic</h2>
-      <p>Choose a topic to see its findings here. For one paper or journal, open a finding and choose <strong>Sources</strong>, then <strong>Follow updates</strong>.</p>
+      <p>Pick topics below. For one paper or journal, open a finding: <strong>Sources</strong>, then <strong>Follow updates</strong>.</p>
       <div>
         {choices.map(([topic,versions])=>{
           const name = "Topic · " + topic;
@@ -252,7 +252,7 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
     <div className={s.followLinks}>
       {names.length>0 && choices.length>0 && <button type="button" aria-expanded={choosing} onClick={()=>setChoosing(!choosing)}>{choosing ? "Hide topics" : "Choose topics"}</button>}
       {rssUrl && <span style={{display:"inline-flex",alignItems:"center",gap:"8px"}}>
-        <a href={rssUrl} style={{display:"inline-flex",alignItems:"center",gap:"5px"}}><Rss size={14} aria-hidden="true"/>Personal RSS feed</a>
+        <a href={rssUrl} style={{display:"inline-flex",alignItems:"center",gap:"5px"}}><Rss size={14} aria-hidden="true"/>Personal RSS</a>
         <button type="button" onClick={copyRss} aria-label="Copy personal RSS feed URL" style={{display:"inline-flex",alignItems:"center",gap:"4px",color:"var(--dim)"}}>
           {copied ? <Check size={13} aria-hidden="true"/> : <Copy size={13} aria-hidden="true"/>}
           {copied ? "Copied" : "Copy link"}
@@ -262,7 +262,7 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
 
     </div>
     {!names.length && !choices.length && <p>Open a finding and select Sources, then Follow updates.</p>}
-    {!live && <p>Live review activity is unavailable.</p>}
+    {!live && <p>Live updates offline.</p>}
     {names.length>0 && <>
       <h2 className={s.feedTitle}>Updates</h2>
       <div className={s.controls}>
@@ -275,10 +275,10 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
           <button type="button" aria-pressed={unreadOnly} onClick={()=>filter(true)}>Unread ({unread.length})</button>
         </div>}
       </div>
-      {live && unread.length>1 && <button className="run" onClick={()=>mark(unread)}>Mark {unread.length} findings as read</button>}
+      {live && unread.length>1 && <button className="run" onClick={()=>mark(unread)}>Mark all {unread.length} read</button>}
       <details><summary>Manage subscriptions ({names.length})</summary>
         {names.map(n=><button className="run" key={n} onClick={()=>save(n)}>Remove · {label(n)}</button>)}</details>
-      {!visible.length && <p role="status">{matches.length ? "You’re caught up." : "No matching findings are available right now."}</p>}
+      {!visible.length && <p role="status">{matches.length ? "All caught up." : "No matching findings."}</p>}
     </>}
     {failed && <p role="alert">Browser storage is unavailable.</p>}
     {visible.map(x=><article key={x.path}>
@@ -287,10 +287,10 @@ export function Following({items,live}:{items:Finding[];live:boolean}) {
       <p>{x.journal} {x.year>0 && "· "+x.year}</p>
       {x.lead && <p>{x.lead}</p>}
       {x.boundary && <p>{x.boundary}</p>}
-      {x.authorReply && <a href={x.path+"#author-replies"}>Read the author response · self-declared</a>}
+      {x.authorReply && <a href={x.path+"#author-replies"}>Author response · self-declared</a>}
       {x.response && <p>{x.response}</p>}
       {x.change && <p><a href={x.path+"#revision"}>{x.change}</a> {x.revision}</p>}
-      {live && <p>{x.reviews} reported {x.reviews === 1 ? "match" : "matches"} · {x.challenges} challenges · {x.comments} comments</p>}
+      {live && <p>{x.reviews} {x.reviews === 1 ? "match" : "matches"} · {x.challenges} {x.challenges === 1 ? "challenge" : "challenges"} · {x.comments} {x.comments === 1 ? "comment" : "comments"}</p>}
       {changed(x) && <button className="run" onClick={()=>mark([x])}>Mark as read</button>}
     </article>)}
   </section>;

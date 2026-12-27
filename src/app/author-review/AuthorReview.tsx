@@ -771,10 +771,9 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
       ) : (
         <>
           <p>
-            Use a signed-in local agent (Codex, Claude Code, Antigravity, Gemini
-            CLI, Grok Build, or OpenCode) on this computer. Approve the connection in the
-            Companion window. Your manuscript stays here until you allow
-            sharing.
+            Connect a signed-in local CLI agent (Codex, Claude Code,
+            Antigravity, Gemini CLI, Grok Build, or OpenCode) and approve in the
+            Companion window. Your draft stays local until you allow sharing.
           </p>
           <button
             onClick={() =>
@@ -791,9 +790,8 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
           <details className={s.setup}>
             <summary>First time here or can’t connect?</summary>
             <p>
-              Start Companion in a terminal with Node 22.13 or later and at
-              least one local agent CLI signed in. Leave it running while you
-              review.
+              Start Companion in a terminal (Node 22.13+ with a signed-in CLI
+              agent) and leave it running during your review.
             </p>
             <code>{command}</code>
             <div className={s.actions}>
@@ -848,14 +846,14 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
       <p>
         {api
           ? byokProvider === "custom"
-            ? "Requests go directly to your configured endpoint."
+            ? "Sends directly to your configured endpoint."
             : byokMeta.label + " bills your API account directly."
           : PROVIDER_NAMES[companionProvider] +
-            " uses your connected local CLI account."}{" "}
+            " uses your local CLI account."}{" "}
         {v
           ? "One request per challenge."
-          : "Eleven requests cover the study summary, six readings, reanalysis, a challenge, an assessment and follow-up questions. Deep investigation adds up to two requests."}{" "}
-        Provider limits and retention policies apply. Remove personal data and
+          : "Uses 11 requests (plus up to 2 for deep investigation)."}{" "}
+        Provider limits and retention rules apply; strip personal data and
         secrets first.
       </p>
       <label className={s.consent}>
@@ -1011,8 +1009,8 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
               <div className={s.coverage}>
                 <h2>{checks.inconclusive ? "These results need more context" : "No calculations matched the local checks"}</h2>
                 <p>
-                  Try a passage with a count and percentage or a test statistic
-                  and its p-value. If the PDF is a scan, paste the results as text.
+                  Try a passage with counts and percentages or a test statistic
+                  and p-value. For scanned PDFs, paste results as text.
                 </p>
                 <div className={s.actions}>
                   <a href="/lab?lens=sheet">Check figures &amp; source data</a>
@@ -1176,8 +1174,8 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
                   <span>{v.questions.length} questions</span>
                 </summary>
                 <p>
-                  These are additional questions a reviewer might ask. They are
-                  separate from the findings.
+                  Extra questions a reviewer may ask, separate from the main
+                  findings.
                 </p>
                 {rows(v.questions, (q) => q.question).map(
                   ({ key, value: q }) => (
@@ -1338,10 +1336,9 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
               </div>
             </div>
             <small>
-              Open the downloaded review in a browser to print it or save a PDF.
-              It includes manuscript excerpts. Private history also contains the
-              extracted text, preliminary notes, drafts and replies. Revised
-              text excludes formatting and figures.
+              Open downloaded reviews in a browser to print or save as PDF
+              (includes excerpts). Private history saves extracted text, notes,
+              drafts, and replies. Revised text omits formatting and figures.
             </small>
             <div className={s.actions}>
               <button onClick={() => nextDraft()}>
@@ -1406,7 +1403,8 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
                   <div>
                     <h1>Check your manuscript</h1>
                     <p>
-                      Drop a Word document or PDF here. See which numbers agree, inspect the ones that don’t and compare your next draft.
+                      Drop a Word file or PDF to see which numbers agree,
+                      inspect discrepancies, and compare your next draft.
                     </p>
                     <div className={s.actions}>
                       <button onClick={() => quickPicker.current?.click()}>
@@ -1428,7 +1426,7 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
                       </button>
                     </div>
                     <small>
-                      Files stay on this device. No account needed. Word (.docx), PDF, LaTeX, Quarto and text up to 30 MB.
+                      Stays on this device · no account needed · Word (.docx), PDF, LaTeX, Quarto, or text up to 30 MB.
                     </small>
                     <div className={s.actions}>
                       <button className={s.textButton} onClick={() => void quickCheck("example")}>Try a sample manuscript</button>
@@ -1520,7 +1518,7 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
                     <button onClick={() => review(false)} disabled={!ready}>
                       Check numbers and wording on this device
                     </button>
-                    <small>{last ? "Compare this text with draft " + history.length + ". Your original file stays unchanged." : "Check the extracted text locally. Your original file stays unchanged."}</small>
+                    <small>{last ? "Compares against draft " + history.length + ". Your original file stays untouched." : "Checks extracted text locally. Your original file stays untouched."}</small>
                   </div>
                 )}
                 {!prepared && (
@@ -1553,11 +1551,10 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
                 </small>
                 {!api && size > 180000 && (
                   <small role="status">
-                    Local Companion automatically compacts prompts above 240,000
-                    characters while preserving verbatim passages. Use a Direct
-                    API or Local / Custom model to send all{" "}
-                    {MAX_AUTHOR_REVIEW_CHARS.toLocaleString()} characters in
-                    full.
+                    Companion compacts prompts over 240,000 characters while
+                    keeping verbatim passages. Use a Direct API or Local /
+                    Custom model to send all{" "}
+                    {MAX_AUTHOR_REVIEW_CHARS.toLocaleString()} characters.
                   </small>
                 )}
                 {rows(files.slice(1), (f) => f.name).map(
@@ -1611,13 +1608,12 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
                 )}
                 <p>
                   <small>
-                    Add a protocol, cited paper, reviewer comments or journal
-                    instructions to compare them with your draft in a deep
-                    investigation. Preview the extracted text. Images are
-                    excluded. Scripts are read as text and never executed.
-                    Literature and journal checks use only supplied material.{" "}
+                    Attach a protocol, cited paper, reviewer comments, or
+                    journal guide to compare in deep investigation. Images are
+                    excluded and scripts are never executed; checks use supplied
+                    files only.{" "}
                     <a href="https://github.com/dnncha/pubbug/blob/main/docs/reproduce.md">
-                      Run your analysis separately and attach the report
+                      Run analysis separately and attach the report
                     </a>
                     .
                   </small>
@@ -1730,13 +1726,11 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
                       Deep investigation
                     </label>
                     <p>
-                      Trace up to 48 claims to the methods, results and
-                      supporting files. A second reading tests each link and
-                      explains what could change the conclusion.
+                      Traces up to 48 claims to methods, results, and supporting
+                      files, then runs a second reading to test each link.
                     </p>
                     <p>
-                      {deep ? "Up to twelve" : "Ten"} more requests will check
-                      the paper and prepare follow-up questions using {engine}.
+                      Runs {deep ? "up to 12" : "10"} more requests on {engine}.
                       Allow a few minutes.
                     </p>
                     <button

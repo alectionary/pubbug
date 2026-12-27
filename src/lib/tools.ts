@@ -24,20 +24,20 @@ export const calculators: readonly CalculatorTool[] = [
     title: "Percentage and sample size checker",
     seoTitle: "Percentage & Sample Size Consistency Checker (Free Online)",
     summary:
-      "Can a whole number of people produce the percentage in a paper? Enter the group size and the percentage exactly as printed.",
+      "Test whether a whole-number count can produce a reported percentage. Enter the group size and printed percentage.",
     seoDescription:
       "Free percentage checker for papers. Test whether a printed percentage can come from a whole-number count out of N.",
     formula:
-      "Tests if any whole count k (0 ≤ k ≤ N) gives 100·k/N rounded to the printed decimal places.",
+      "Tests whether any integer k (0 ≤ k ≤ N) gives 100·k/N rounded to the printed decimal places.",
     method: "frequency",
     inputs: [52],
     reported: "99.7",
     operator: "=",
     caseId: "PB-003",
     example:
-      "With 52 people, 51 responses give 98.1% and 52 give 100.0%. There is no whole count between them. A reported 99.7% needs a different explanation.",
+      "Out of 52 people, 51 give 98.1% and 52 give 100.0%. No integer count lands between them, so 99.7% needs another explanation.",
     limits:
-      "Check exclusions, missing answers, and weights. A weighted number or group average can fall between two whole-count percentages.",
+      "Check exclusions, missing responses, and weights. Weighted figures or group averages can sit between integer percentages.",
   },
   {
     slug: "grim-test",
@@ -45,20 +45,20 @@ export const calculators: readonly CalculatorTool[] = [
     title: "GRIM test calculator",
     seoTitle: "GRIM Test Calculator · Check Integer Means & Sample Sizes",
     summary:
-      "Check whether a rounded mean can come from a given number of integer observations. GRIM stands for granularity-related inconsistency of means.",
+      "Test whether a rounded mean can come from N integer scores (GRIM: granularity-related inconsistency of means).",
     seoDescription:
       "Free GRIM test calculator. Check whether a reported mean can come from N whole-number scores.",
     formula:
-      "Tests if any whole-number sum S gives S/N rounded to the printed mean (Brown & Heathers GRIM test).",
+      "Tests whether any integer sum S gives S/N rounded to the printed mean (Brown & Heathers GRIM test).",
     method: "grim",
     inputs: [12],
     reported: "3.43",
     operator: "=",
     caseId: "PB-003",
     example:
-      "For 12 integer scores, a total of 41 gives a mean of 3.42 to two decimals. A total of 42 gives 3.50. No integer total produces 3.43 at that precision.",
+      "For 12 integer scores, a sum of 41 gives 3.42 and 42 gives 3.50 to two decimals. No integer sum rounds to 3.43.",
     limits:
-      "Use one whole-number score per person. Multi-item averages, weights, and missing values change the possible means. A match only means the math is possible.",
+      "Assumes one integer score per person. Multi-item scales, weights, and missing values allow finer means. Passing confirms possibility only.",
   },
   {
     slug: "p-value-checker",
@@ -66,20 +66,20 @@ export const calculators: readonly CalculatorTool[] = [
     title: "P-value checker for t, F, χ², r and z tests",
     seoTitle: "P-Value Checker for t, F, χ², r & z Tests (Statcheck Online)",
     summary:
-      "Recalculate a reported p-value from the test statistic and degrees of freedom. Compare a printed value or a threshold such as p < 0.001.",
+      "Recalculate a p-value from a test statistic and degrees of freedom, and compare against a printed value or bound like p < 0.001.",
     seoDescription:
       "Free p-value checker for t, F, chi-square, r, and z tests. Recalculate printed p-values and catch mismatches in papers.",
     formula:
-      "Computes exact tail probabilities for t, F, chi-square, Pearson's r, and z across the statistic's rounding range.",
+      "Computes exact tail probabilities for t, F, chi-square, Pearson's r, and z across the statistic's rounding interval.",
     method: "F",
     inputs: [11.36, 1, 58],
     reported: "0.001",
     operator: "<",
     caseId: "PB-002",
     example:
-      "An F statistic of 11.36 with 1 and 58 degrees of freedom gives p ≈ 0.00134. That clears 0.05, but the printed claim of p < 0.001 needs another look.",
+      "F(1, 58) = 11.36 gives p ≈ 0.00134. That stays below 0.05, but conflicts with a printed p < 0.001.",
     limits:
-      "t, r, and z use two tails; F and chi-square use the upper tail. Check rounding, adjusted p-values, one-sided tests, and corrected degrees of freedom.",
+      "Uses two tails for t, r, and z, and the upper tail for F and chi-square. Check rounding, multiple-testing adjustments, one-sided tests, and df corrections.",
   },
   {
     slug: "f1-score-checker",
@@ -87,20 +87,20 @@ export const calculators: readonly CalculatorTool[] = [
     title: "F1 score upper bound calculator",
     seoTitle: "F1 Score Upper Bound Calculator · Precision & Recall Check",
     summary:
-      "Can the reported mean F1 score match the reported mean precision and recall? Enter values from 0 to 1 and the decimal places printed for both.",
+      "Test whether a reported mean F1 fits reported mean precision and recall. Enter values from 0 to 1 and their printed decimal places.",
     seoDescription:
       "Check whether a reported F1 score fits reported precision and recall using the harmonic mean bound.",
     formula:
-      "Mean F1 cannot exceed 2·P·R/(P + R) (harmonic mean concavity), allowing for rounding in P and R.",
+      "Mean F1 cannot exceed 2·P·R/(P + R) by harmonic mean concavity, allowing for rounding in P and R.",
     method: "f1Bound",
     inputs: [0.41, 0.87, 2],
     reported: "0.65",
     operator: "=",
     caseId: "PB-008",
     example:
-      "Precision of 0.41 and recall of 0.87 give an upper bound of about 0.563 for mean F1 after allowing for rounding. A reported 0.65 exceeds it.",
+      "Precision 0.41 and recall 0.87 cap mean F1 at about 0.563 after rounding, below a reported 0.65.",
     limits:
-      "This bound holds only for the same classes, runs, and weights. A score below the bound can still be wrong.",
+      "Holds only across the same classes, runs, and weights. Scores under the bound can still be wrong.",
   },
   {
     slug: "accuracy-checker",
@@ -129,20 +129,20 @@ export const calculators: readonly CalculatorTool[] = [
     title: "Confidence interval bound checker",
     seoTitle: "Confidence Interval Containment & Odds Ratio Checker",
     summary:
-      "Does a reported odds ratio, hazard ratio or mean sit inside its own confidence interval? Enter the printed lower and upper bounds and the point estimate.",
+      "Check that an odds ratio, hazard ratio, or mean falls inside its confidence interval. Enter the lower bound, upper bound, and estimate.",
     seoDescription:
       "Check whether a published odds ratio, hazard ratio, relative risk, or mean falls inside its reported 95% confidence interval.",
     formula:
-      "Checks that the estimate sits inside [lower, upper] and flags flipped bounds or values outside the interval.",
+      "Verifies that the estimate lies inside [lower, upper] and flags flipped bounds or out-of-range estimates.",
     method: "ciBound",
     inputs: [0.88, 1.53],
     reported: "2.24",
     operator: "=",
     caseId: "PB-012",
     example:
-      "An odds ratio of 2.24 cannot fall inside a 95% confidence interval of 0.88 to 1.53. Either the point estimate or the interval came from a different row or calculation.",
+      "An odds ratio of 2.24 lies outside a 95% CI of 0.88 to 1.53, pointing to a mismatch between the estimate and interval.",
     limits:
-      "Passing only means the number sits inside the bounds. Check symmetry (log scale for ratios) and the implied p-value too.",
+      "Passing confirms containment only. Check symmetry (log scale for ratios) and the implied p-value as well.",
   },
   {
     slug: "table-2x2-checker",
@@ -182,7 +182,7 @@ export const calculators: readonly CalculatorTool[] = [
     operator: "=",
     caseId: "PB-018",
     example:
-      "With 100.0% sensitivity and 97.7% specificity, there are no false negatives, so NPV must be 100.0%, not 51.2%.",
+      "With 100.0% sensitivity and 97.7% specificity, false negatives are zero, forcing NPV to 100.0% rather than 51.2%.",
     limits:
       "Bayes' rule holds only when all values come from the same sample and threshold. Check rounding of inputs.",
   },

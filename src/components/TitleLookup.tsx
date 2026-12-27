@@ -33,14 +33,14 @@ export function TitleLookup({query}:{query:string}) {
           hits.push({doi,title,citation,journal:typeof journal==="string" ? journal : ""});
       }
       setResults(hits);
-      setMessage(hits.length ? "Possible titles from Crossref. Open a paper to start checking it." : "Crossref returned no titles with a usable DOI.");
+      setMessage(hits.length ? "Crossref matches. Open a paper to check it." : "No Crossref matches with a DOI.");
     } catch {
-      setMessage("Crossref is unavailable. Try a DOI or PubMed ID instead.");
+      setMessage("Crossref unavailable. Try a DOI or PubMed ID.");
     } finally { setBusy(false); }
   }
   return <section aria-label="Find a published title">
     {!results.length && <><button type="button" className="run" disabled={busy} onClick={search}>Search Crossref by title</button>
-    <p>This sends the text above to Crossref. Use published titles only.</p></>}
+    <p>Sends your query to Crossref. Published titles only.</p></>}
     <p role="status">{message}</p>
     {results.map(hit=><p key={hit.doi}><a href={paperLink(hit.doi)} onClick={()=>count("paper_search")}>{hit.title}</a><br/><small>{[hit.citation, hit.journal, hit.doi].filter(Boolean).join(" · ")}</small></p>)}
   </section>;

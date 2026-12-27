@@ -17,8 +17,7 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
     <div className={styles.page}>
       <h1>Which papers did we check?</h1>
       <p className="page-lead">
-        See how each sample was chosen, including checks that found no problem. A flag is a reason to
-        investigate.
+        See how each sample was selected, including checks that found no issue. Flags are leads to investigate.
       </p>
       <p><a href="/passed">See which checks passed and what’s outstanding for each paper →</a></p>
       <p><a href="/second-reading?study=1">Review a study question without seeing the finding →</a></p>
@@ -58,9 +57,9 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
                 ? stats.errors +
                   " material errors in " +
                   stats.n +
-                  " resolved assessments. Wilson 95% interval " +
+                  " resolved assessments (Wilson 95% CI " +
                   stats.interval +
-                  ". Missing reviews may bias this estimate."
+                  "; missing reviews may bias this rate)."
                 : "No error rate yet. Unreviewed cases count neither for nor against PubBug."}
             </p>
             <details>
@@ -74,13 +73,12 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
               <p>{c.checks}</p>
               <p>{c.failure}</p>
               <p>
-                Only material errors, supported findings and wording changes enter the rate. This sample
-                concerns PubBug’s own work. It cannot measure errors across science.
+                Only material errors, supported findings, and wording changes enter the rate. This sample tests PubBug’s work and cannot estimate error rates across science.
               </p>
             </details>
             {c.id === sample.id && <section id="accuracy">
               <h3>Which parts stood up to review?</h3>
-              <p>We score the original observation, proposed explanation and claimed consequence separately. A reviewer can confirm the numbers and reject the interpretation. Missing assessments stay unscored.</p>
+              <p>Observation, explanation, and consequence are scored separately: reviewers can confirm numbers while rejecting an interpretation. Missing assessments stay unscored.</p>
               {(["observation","explanation","consequence"] as const).map(part => {
                 const scores = c.results.flatMap(r=>r.assessment ? [r.assessment[part]] : []);
                 return <p key={part}><strong>{{observation:"Observation",explanation:"Explanation",consequence:"Consequence"}[part]}</strong> · {scores.length ? (["supported","unsupported","uncertain","not claimed"] as const).map(value=>scores.filter(s=>s===value).length+" "+value).join(" · ") : "No assessments yet"} · {c.sample.length-scores.length} unscored</p>;
@@ -117,8 +115,7 @@ export default async function Campaigns({ searchParams }: { searchParams: Promis
       })}
       <h2>Earlier Bunsen scans</h2>
       <p>
-        December 2026 · Retrospective totals only. Papers can recur across scans. Several flags can concern
-        the same paper. The individual negative results and exclusions are unknown.
+        December 2026 retrospective totals only. Papers can recur across runs and carry multiple flags; individual negative results and exclusions are unknown.
       </p>
       {runs
         .filter((r) => match(r.name + " " + r.kind))

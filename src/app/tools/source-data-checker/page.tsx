@@ -68,28 +68,28 @@ export default async function Page({
       </div>
       <h1>Source data checker</h1>
       <p className="page-lead">
-        This tool focuses on duplicate, shifted, or rescaled curves and power-density (<code>P = J × V</code>) checks in supplementary spreadsheets.
+        Drop a <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code> file to check for duplicate columns, constant shifts, rescaled curves, and power-density (<code>P = J × V</code>) mismatches in your browser.
       </p>
       <SourceDataChecker initialDoi={initialDoi} />
       <h2>What this checks</h2>
       <ul>
         <li>
-          <strong>Exact duplicates:</strong> non-monotonic columns with different headers and at least 10 distinct values that match across at least 15 shared rows in a row. Only the overlap is compared. Header filters skip likely axes and summary columns.
+          <strong>Exact duplicates:</strong> non-monotonic columns with different headers, at least 10 distinct values, and 15 consecutive matching shared rows. Likely axis and summary headers are skipped.
         </li>
         <li>
-          <strong>Constant offsets:</strong> differently labeled series shifted by nearly the same amount across the shared range. Check the largest residual before calling two columns a match.
+          <strong>Constant offsets:</strong> differently labeled series shifted by a nearly fixed amount across their overlap. Inspect the largest residual before concluding a match.
         </li>
         <li>
-          <strong>Rescaled curves (affine scaling):</strong> positive slopes over at least 25 shared points matching <code>y₂ ≈ a·y₁ + b</code> with <code>R² ≥ 0.99999</code> and second-difference correlation <code>r ≥ 0.9995</code>. This filter avoids smooth theoretical curves.
+          <strong>Rescaled curves:</strong> positive slopes over at least 25 shared points matching <code>y₂ ≈ a·y₁ + b</code> with <code>R² ≥ 0.99999</code> and second-difference correlation <code>r ≥ 0.9995</code>, excluding smooth theoretical curves.
         </li>
         <li>
-          <strong>Power density (P = J × V):</strong> polarization sheets with at least 5 deviations over 2% and a largest gap under 200%. Only the first matching column set is checked. Check that area units and current sign match. Nonpositive power values and products below 0.000001 (in reported power units) are skipped.
+          <strong>Power density (P = J × V):</strong> polarization sheets with at least 5 deviations above 2% and a maximum gap under 200% on the first matching column set. Confirm area units and current sign. Nonpositive power values and products below 0.000001 are skipped.
         </li>
       </ul>
       <p><a href="/outcomes#workbooks">Try a published workbook</a> or <a href="/tools/duplicate-spectrum-checker">compare two spectra</a>.</p>
       <h2>Before you report a match</h2>
       <p>
-        Matching columns can come from a shared baseline, normal scaling, plotting offsets, or an export slip. Check the figure legend, methods, and any corrections before you draw a conclusion.
+        Matching columns can reflect a shared baseline, normal scaling, plotting offsets, or an export slip. Check the figure legend, methods, and published corrections first.
       </p>
       <article>
         <small>Open checks</small>

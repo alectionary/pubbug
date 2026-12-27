@@ -42,10 +42,10 @@ export function SyncStatus({
   const text =
     label ||
     (state === "live"
-      ? "Records up to date"
+      ? "Up to date"
       : state === "static-ledger"
-        ? "Showing saved records. Live reviews are unavailable."
-        : "Live updates unavailable");
+        ? "Saved records only. Live reviews offline."
+        : "Live updates offline");
   return (
     <span className={`sync-pill sync-pill-${state}`} role="status">
       <span className="sync-dot" aria-hidden="true" />

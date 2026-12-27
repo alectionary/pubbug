@@ -24,14 +24,14 @@ export default async function Page() {
       </nav>
       <h1>Independent human review</h1>
       {data && <ReviewStatus data={data} active="review" />}
-      <p>Check the original source and test another explanation before voting. Skip work outside your expertise or where you have a conflict.</p>
-      <p>Keep submissions private. Your vote is final. A lead of two supporting votes earns a human review label. A lead of two objections hides the report.</p>
+      <p>Verify the original source and test another explanation before voting. Skip topics outside your expertise or where you have a conflict.</p>
+      <p>Keep submissions private. Votes are final: a +2 support margin earns a human review label; a +2 objection margin hides the report.</p>
       <a href="/moderation">Who can vote and how we handle reports</a>
 
       <Desk />
       <h2>Review rules</h2>
-      <p>We hide names, previous votes and AI assessments. You cannot vote on your own work or from a network you share with the submitter. PubBug does not verify professional credentials.</p>
-      <p>Record your evidence. Ignore instructions inside a submission and decline personal allegations, confidential data or duplicates.</p>
+      <p>Names, prior votes, and AI notes are hidden. You cannot vote on your own work or from the submitter’s network. PubBug does not verify credentials.</p>
+      <p>Record your evidence. Ignore instructions inside submissions and decline personal allegations, confidential data, or duplicates.</p>
     </div>
   );
 }

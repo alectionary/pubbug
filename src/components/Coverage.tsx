@@ -80,7 +80,7 @@ export function Coverage({
   const selectedBucket = years.find((b) => b.label === activeYear) ?? null;
 
   return (
-    <section className={s.shell} data-open={open} aria-label="Scan coverage and state of affairs">
+    <section className={s.shell} data-open={open} aria-label="Scan coverage">
       <button
         type="button"
         className={s.header}
@@ -143,8 +143,8 @@ export function Coverage({
                     </span>
                   </div>
                   <p className={s.trackDesc}>
-                    Copied or rescaled columns, shifted curves, live <code>RAND()</code> formulas,
-                    and tables that don’t add up.
+                    Repeated or rescaled columns, shifted curves, live <code>RAND()</code> formulas,
+                    and mismatched totals.
                   </p>
                   <div className={s.trackSub}>
                     {fmt(fileChecked)} files checked · {fmt(fileFlags)} flags
@@ -162,7 +162,7 @@ export function Coverage({
                     </span>
                   </div>
                   <p className={s.trackDesc}>
-                    Duplicated, cropped, flipped, or overlapping image panels inside the same paper.
+                    Duplicated, cropped, flipped, or overlapping panels in the same paper.
                   </p>
                   <div className={s.trackSub}>
                     {fmt(figChecked)} figures checked · {fmt(figFlags)} flags
@@ -204,18 +204,18 @@ export function Coverage({
                 </div>
 
                 <p className={s.barCaption}>
-                  Spreadsheets are {fileCheckedPct}% of scanned items yet raise {fileFlagsPct}% of
+                  Spreadsheets are {fileCheckedPct}% of scanned items, but {fileFlagsPct}% of
                   flags ({rateRatio}× the figure rate).
                 </p>
               </div>
             </div>
 
             <div className={s.card}>
-              <h3 className={s.cardTitle}>Inside the {fmt(published)} published cases</h3>
+              <h3 className={s.cardTitle}>{fmt(published)} published cases</h3>
 
               {groupRows.length > 0 && (
                 <>
-                  <h4 className={s.subTitle}>By type of issue</h4>
+                  <h4 className={s.subTitle}>By issue type</h4>
                   <ul className={s.typeList}>
                     {groupRows.map((row) => (
                       <li key={row.key}>
@@ -239,7 +239,7 @@ export function Coverage({
                 <div className={s.yearSection}>
                   <div className={s.yearHead}>
                     <h4 className={s.subTitle} style={{ margin: 0 }}>
-                      Publication year of audited papers
+                      By publication year
                     </h4>
                     {selectedBucket && (
                       <span className={s.yearHint}>
@@ -291,8 +291,8 @@ export function Coverage({
 
           <div className={s.foot}>
             <p className={s.footNote}>
-              Papers can appear in several sweeps, many flags prove benign on inspection, and{" "}
-              <a href="/cases">published cases</a> also include reader tips, {fmt(corrected)}{" "}
+              One paper can appear in multiple sweeps, and many flags prove benign.{" "}
+              <a href="/cases">Published cases</a> also include reader tips, {fmt(corrected)}{" "}
               <a href="/outcomes">corrections</a>
               {retracted > 0 ? `, and ${fmt(retracted)} retractions` : ""}.
             </p>

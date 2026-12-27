@@ -149,7 +149,7 @@ function CommandPaletteDialog({
         </div>
         {allFiltered.length > filtered.length && (
           <small className="studio-cmd-empty">
-            Showing {filtered.length} of {allFiltered.length} commands — type to filter
+            Showing {filtered.length} of {allFiltered.length} commands · type to filter
           </small>
         )}
     </dialog>

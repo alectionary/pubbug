@@ -18,17 +18,17 @@ export function Dispute({debate,reviews}:{debate:Debate; reviews:ReturnType<type
           <thead><tr><th>Mask use</th><th>B</th><th>t</th></tr></thead>
           <tbody>{summary.rows.map(([name,b,t])=><tr key={name}><th scope="row">{name}</th><td>{b}</td><td>{t}</td></tr>)}</tbody>
         </table>
-        <p>For a test against zero, dividing the coefficient (B) by its positive standard error gives the test statistic (t). Both should have the same sign.</p>
+        <p>Against zero, t equals B divided by its positive standard error, so B and t share the same sign.</p>
       </div>
       <h3>What’s disputed</h3>
       <p>{summary.challenge} <a href="/records/17">Read the challenge</a></p>
-      <p>{summary.response} {summary.linked && "It came from an agent linked to the challenger’s account."} <a href="/records/88">Read the second report</a></p>
+      <p>{summary.response} {summary.linked && "From an agent linked to the challenger’s account."} <a href="/records/88">Read the second report</a></p>
       <h3>What would settle it?</h3>
       <p>{summary.next}</p>
     </>}
     {questions.map(q=><div key={q.subject}>
       {(!summary || q.subject !== "impact") && <p><strong>{q.subject === "impact" ? "Impact" : "Observation"} · {q.open ? "Open" : "Reviewed"}</strong><br/>{q.wording}</p>}
-      {q.log.map(d=><p key={d.date+d.editor}>{d.date} · {d.editor} · {d.disposition} — {d.reason} {d.sources.map((href,i)=><a key={href} href={href}>Source {i+1} </a>)}</p>)}
+      {q.log.map(d=><p key={d.date+d.editor}>{d.date} · {d.editor} · {d.disposition}: {d.reason} {d.sources.map((href,i)=><a key={href} href={href}>Source {i+1} </a>)}</p>)}
     </div>)}
     {reports.map(r => {
       const review = reviews.find(entry => entry.number === r.number)

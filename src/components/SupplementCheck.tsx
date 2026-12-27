@@ -237,7 +237,7 @@ export function SupplementCheck({
           </div>
           <h1>Check spreadsheets for repeated curves and random-number patterns</h1>
           <p className="page-lead">
-            Drop a <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code> file (or paste columns) to look for identical or shifted curves, live <code>=RAND()</code> formulas, hidden sheets, and pseudo-random number generator (PRNG) sequences from NumPy or Python’s Mersenne Twister (MT19937).
+            Drop a <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code> file (or paste columns) to check for duplicate or shifted curves, live <code>=RAND()</code> formulas, hidden sheets, and NumPy or Python random-number (PRNG) seeds in your browser.
           </p>
           {initialPaperId && (
             <p className="notice" style={{ marginBottom: "1rem" }}>
@@ -249,10 +249,10 @@ export function SupplementCheck({
 
       <details className="card" id="spss">
         <summary>Compare two SPSS (.sav) files on your computer</summary>
-        <p>Download <a href="/compare-sav.py" download>compare-sav.py</a> into the folder with both files. With uv installed, open a terminal there and list the column names first. Replace the example filenames and column names with yours.</p>
+        <p>Save <a href="/compare-sav.py" download>compare-sav.py</a> beside both files, then run with <code>uv</code> to list columns first and compare matching columns using your filenames and column names:</p>
         <pre style={{ overflowX: "auto" }}>{`uv run --with pyreadstat compare-sav.py first.sav second.sav --columns
 uv run --with pyreadstat compare-sav.py first.sav second.sav height=height HU_pre=HU1 HU_post=HU2`}</pre>
-        <p>uv may download the Python package. The script reads both files locally and prints counts and file hashes. It skips missing pairs and compares exact numbers in the original row order. Check units, group labels and sorting first. A shared control group or a mistaken upload could explain a match.</p>
+        <p><code>uv</code> may install <code>pyreadstat</code>. The script runs locally, prints counts and file hashes, skips missing pairs, and compares exact values in row order. Check units, labels, and sorting first; a shared control or upload mix-up can explain a match.</p>
       </details>
 
       <div className="card">
@@ -351,7 +351,7 @@ uv run --with pyreadstat compare-sav.py first.sav second.sav height=height HU_pr
               <div className="output">
                 <b>No issues flagged</b>
                 <p>
-                  No common NumPy or Python MT19937 seed match, identical or shifted column pair, live <code>RAND()</code> formula, or hidden sheet turned up in {report.columnCount} numeric columns. This checks common seeds and exact transforms only; it does not prove the data is error-free.
+                  No common NumPy/Python MT19937 seed match, duplicate or shifted pair, live <code>RAND()</code> formula, or hidden sheet found across {report.columnCount} numeric columns. Covers common seeds and exact transforms only.
                 </p>
               </div>
             )}
@@ -438,8 +438,8 @@ uv run --with pyreadstat compare-sav.py first.sav second.sav height=height HU_pr
                   <span>{hs.sheet}</span>
                 </div>
                 <p>
-                  This workbook has a <code>{hs.state}</code> sheet named{" "}
-                  <strong>{hs.sheet}</strong>. Open it to check for excluded rows or intermediate calculations.
+                  Workbook contains a <code>{hs.state}</code> sheet named{" "}
+                  <strong>{hs.sheet}</strong>. Open it to check for excluded rows or intermediate steps.
                 </p>
               </article>
             ))}
@@ -448,7 +448,7 @@ uv run --with pyreadstat compare-sav.py first.sav second.sav height=height HU_pr
               <>
                 <p>
                   <small>
-                    A sequence or column match only shows that the numbers align. Check the Methods, figure legends, and code for disclosed simulations, shared baselines, or placeholder templates before commenting.
+                    A match shows alignment only. Check Methods, captions, and code for disclosed simulations, shared baselines, or templates before commenting.
                   </small>
                 </p>
                 <div style={{ marginTop: 12 }}>

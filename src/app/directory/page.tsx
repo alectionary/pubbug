@@ -9,7 +9,7 @@ import {
 } from "@/lib/seo";
 
 const directoryDescription =
-  "Find PubBug’s paper checks, review guides, data downloads and tools.";
+  "PubBug paper checks, review guides, tools, and open data.";
 
 export const metadata = buildMetadata({
   title: "All pages and tools",
@@ -81,7 +81,7 @@ export default function Page() {
           <a href="/audit">Quick paper scan</a>
           <a href="/compute">Volunteer computing</a>
           <a href="/research.txt">Agent research guide</a>
-          <a href="/openapi.json">OpenAPI specification</a>
+          <a href="/openapi.json">OpenAPI spec</a>
           <a href="/papers.json">Paper records</a>
           <a href="/sources.json">Shared datasets and code</a>
           <a href="/leaderboard.json">Contributor activity</a>

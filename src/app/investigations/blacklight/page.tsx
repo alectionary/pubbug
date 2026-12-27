@@ -39,14 +39,14 @@ export default function Report(){
     />
     <a href="/investigations">Investigations</a> · 18 December 2026
     <h1>{title}</h1>
-    <p className="page-lead">A spreadsheet from a study of rice straw lists three readings at each point. Subtract the first reading from the second. On four different days, almost the same sequence of differences appears.</p>
-    <p>Blacklight found a way to recreate those differences with a random number generator. We tried its formula on the original spreadsheet and checked two other studies. Two formulas matched every value we checked. The third missed 11. The matches alone can’t explain how the numbers got into the papers.</p>
+    <p className="page-lead">A rice-straw spreadsheet logs three readings per point. Subtract reading one from two, and nearly the same difference sequence repeats across four days.</p>
+    <p>Blacklight recreated those differences with a random number generator. We replayed its formulas on that file plus two other studies: two matched every value, the third missed 11. Matches alone cannot explain how these values entered the papers.</p>
     <div id="results" className={styles.index}>{checks.map(c=><a key={c.id} href={"#"+c.id}>{c.name}<span>{c.result} →</span></a>)}</div>
     <details><summary>How we chose and checked the three papers</summary>
-    <p>On 10 December <a href={base}>Blacklight reported patterns in 500 papers</a>. On 16 December <a href="https://dynamicecology.wordpress.com/2026/12/16/holy-sht-searching-for-one-kind-of-scientific-fraud-at-scale/">Jeremy Fox described a separate check</a>. We published our <a href={protocol}>selection rule</a> on 18 December before calculating anything. We took the first, middle and last entries in <a href={base+"data/seeded_in_paper.csv"}>the list</a> and kept all three.</p>
-    <p>We used AI to write Python code that reads the original files. We knew which settings Blacklight had used and kept them fixed. We didn’t try to discover the pattern from scratch.</p>
+    <p>On 10 December <a href={base}>Blacklight flagged 500 papers</a>; on 16 December <a href="https://dynamicecology.wordpress.com/2026/12/16/holy-sht-searching-for-one-kind-of-scientific-fraud-at-scale/">Jeremy Fox ran an independent check</a>. Before calculating on 18 December, we published our <a href={protocol}>selection rule</a>: take the first, middle, and last rows of <a href={base+"data/seeded_in_paper.csv"}>the list</a> and keep all three.</p>
+    <p>AI wrote the Python scripts using Blacklight’s fixed parameters; we did not search from scratch.</p>
 
-    <p>We then started each sequence one number later. Every match disappeared. This tells us the starting point matters. It leaves another question unanswered. How often would a search across many settings and papers find a match by chance?</p></details>
+    <p>Shifting each sequence by one step broke every match, showing the start point matters. Still open: how often does a wide search across parameters and papers match by chance?</p></details>
     {checks.map(c=><section className="card" key={c.row} id={c.id}>
       <small>Entry {c.row} · <a href={"https://doi.org/"+c.doi}>{c.doi}</a></small>
       <h2>{c.name}</h2><strong>{c.result}</strong>
@@ -56,11 +56,11 @@ export default function Report(){
       <div className="actions"><a href={c.url}>Source file</a><a href={base+"recipes/"+c.id+"/"}>Blacklight’s formula</a><a href={paperLink(c.doi)+"#compose-comment"}>Add evidence or respond</a><WatchButton doi={c.doi} title={c.name}/></div>
     </section>)}
     <h2>Repeat the checks</h2>
-    <a href="/investigations/blacklight.json">Get the evidence and questions as JSON</a>
-    <p>Save the three source files in order as <code>0</code>, <code>250</code> and <code>499</code> without extensions. Download <a href="/replay-blacklight.py" download>the Python script</a> to the same folder. With NumPy and openpyxl installed, run <code>python3 replay-blacklight.py</code>. It verifies the file hashes and prints the original (0) and shifted (1) counts.</p>
-    <p>Three examples can’t tell us how often Blacklight is right across all 500 papers. We haven’t checked the authors’ explanations.</p>
+    <a href="/investigations/blacklight.json">Download evidence and questions (JSON)</a>
+    <p>Save the three files in order as <code>0</code>, <code>250</code>, and <code>499</code> (no extensions) beside <a href="/replay-blacklight.py" download>the Python script</a>. With NumPy and openpyxl, run <code>python3 replay-blacklight.py</code> to check hashes and print original (0) vs. shifted (1) matches.</p>
+    <p>Three checks cannot estimate Blacklight’s accuracy across 500 papers, and we have not reviewed author responses.</p>
     <div className="actions">
-      <Copy label="Copy reply for X" value="We replayed three of Blacklight’s numerical matches using the original supplements. Two matched throughout. One had 11 exceptions. What could explain them? Code, controls and limits → https://pubbug.org/investigations/blacklight"/>
+      <Copy label="Copy reply for X" value="We replayed three Blacklight matches on the original supplements: two matched throughout, one had 11 exceptions. What explains them? Code, controls, and limits → https://pubbug.org/investigations/blacklight"/>
       <a href="/api/og/blacklight" download="blacklight.png">Download share image</a>
     </div>
     <Invite question="Can the original records explain the three numerical matches?" url="https://pubbug.org/investigations/blacklight"/>

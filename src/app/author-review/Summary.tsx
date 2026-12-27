@@ -25,9 +25,9 @@ export default function Summary({
     <details className={s.changes}>
       <summary>Check a cutoff without sharing raw data</summary>
       <p>
-        Choose a CSV or TSV with one observation per row. Only the summary you
-        approve joins your review. Use de-identified group labels and check
-        small groups before sharing.
+        Select a CSV or TSV with one observation per row. Only the approved
+        summary joins your review; de-identify group labels and check small
+        groups first.
       </p>
       <input
         aria-label="Local data for summary"
@@ -98,8 +98,8 @@ export default function Summary({
             </>
           ) : (
             <small>
-              Choose numeric scores and a cutoff. Use a separate grouping column
-              with up to eight groups.
+              Select a numeric score column, a cutoff, and an optional grouping
+              column (up to 8 groups).
             </small>
           )}
           <button className={s.textButton} onClick={() => set(undefined)}>

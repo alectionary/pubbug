@@ -84,14 +84,14 @@ export function CalculationChecks({
     <h3>{headline}</h3>
     {!count ? <>
       <p>{session.text
-        ? "Try “3 of 8 (75.0%)” or a table with Count, Total and Percent columns. Studio also checks common p-values, means and equations. It can miss tables stored as images."
-        : "This report has no source text. Open the original paper in a new audit to verify the quotes and calculations."}</p>
+        ? "Try “3 of 8 (75.0%)” or a table with Count, Total, and Percent columns. Studio checks common p-values, means, and equations, but skips image-only tables."
+        : "No source text is attached. Open the original paper in a new audit to verify quotes and calculations."}</p>
       {session.text && <div className={styles.actions}>
         <button type="button" className="run" onClick={read}><FileSearch size={15}/> Read the paper</button>
         <button type="button" className="run" onClick={manual}><Calculator size={15}/> Check a number</button>
       </div>}
     </> : <>
-      <p>{flags ? "Check the assumptions and footnotes before drawing conclusions." : "These checks cover only recognizable calculations in the loaded text."}</p>
+      <p>{flags ? "Check assumptions and footnotes before drawing conclusions." : "Covers recognizable calculations in the loaded text only."}</p>
       <div className={styles.outcomes} role="group" aria-label="Filter calculations">
         {nonempty.map(({id,label,rows:groupRows,Icon}) => <button key={id} type="button"
           aria-pressed={id === active?.id} data-outcome={id}
@@ -126,7 +126,7 @@ export function CalculationChecks({
             <FileSearch size={16}/> <span>Group size</span> <strong>{groupQuote}</strong>
           </button>}
           <CalculationComparison {...row}/>
-          <p>{groupQuote ? "Check that the reported group supplied the responses. This assumes one unweighted response per person." : row.detail}</p>
+          <p>{groupQuote ? "Confirm this group supplied the responses (assumes one unweighted response per person)." : row.detail}</p>
           {problem && <p className={styles.error}>{problem}</p>}
           <div className={styles.actions}>
             <button type="button" className="run" onClick={() => locate(excerpt, position)}>

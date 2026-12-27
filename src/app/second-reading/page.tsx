@@ -63,7 +63,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{q?:stri
     {practice && <FirstCheck source={practice.source.url}/>}
     <section className={s.directory}>
       <h2 id="questions">Choose a question</h2>
-      <p>Read the source and write down what you find. Consider another explanation. If you share your review, tell us about any prior involvement or AI assistance.</p>
+      <p>Read the source, note what you find, and test other explanations. If you share your review, disclose prior involvement or AI help.</p>
       {!query && starter && <a className="cta" href={starter.path}>Start with one table about swallowing tests →</a>}
       <div className={s.line}>
         <span>Private until you share. No account needed to start.</span>
@@ -74,13 +74,13 @@ export default async function Page({searchParams}:{searchParams:Promise<{q?:stri
     </section>
     <section>
       <h2>Who can see your review?</h2>
-      <p>Your notes stay in this browser until you clear them. You can stop after comparing, download a copy, send a private reply to PubBug’s operator or post publicly under a name you choose or anonymously.</p>
-      <p>PubBug and Bunsen share an editor. We check the evidence and the reviewer’s independence separately. <a href="/accountability">How we review and correct findings</a></p>
+      <p>Notes stay local until cleared. Stop after comparing, download, message PubBug privately, or post publicly (named or anonymously).</p>
+      <p>PubBug and Bunsen share an editor; evidence and independence are checked separately. <a href="/accountability">Review &amp; correction policy</a></p>
     </section>
     <section>
       <h2>How often does PubBug get it right?</h2>
-      <p>We chose {sample.sample.length} findings in advance to test our accuracy. {sample.results.length ? `${sample.results.length} have a recorded decision.` : "All are awaiting review."} Only decisions about those versions count toward the estimate. Any review can lead to a correction.</p>
-      <p>Our first goal is an outside review on 20 findings. {coverage ? `${coverage.human} findings have a human-reviewed report from outside the reporting account.` : "Review counts are unavailable."} Challenges count as much as matches.</p>
+      <p>{sample.sample.length} pre-registered findings measure our accuracy ({sample.results.length ? `${sample.results.length} decided` : "awaiting review"}). Only those versions enter the rate; any review can trigger a correction.</p>
+      <p>First goal: outside reviews on 20 findings ({coverage ? `${coverage.human} have outside human-reviewed reports` : "counts unavailable"}). Challenges count equally with matches.</p>
       <a href="/second-reading?study=1#questions">Show only the registered sample</a> · <a href="/campaigns">See all versions and outcomes (reveals findings)</a>
     </section>
     <p className={s.hint}><a href="/right-to-check">The right to check</a> · <a href="/contribute">Report a calculation of your own</a></p>

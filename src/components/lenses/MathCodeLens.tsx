@@ -144,7 +144,7 @@ export function MathCodeLens({
         {!auditReport ? (
           <div className="lens-inline-empty">
             <p>
-              Paste a DOI or arXiv ID above, drop a PDF anywhere on this page, or run a sample to check averages (GRIM), p-values (Statcheck), machine learning score bounds, ANOVA effect sizes, and odds/hazard ratio confidence intervals.
+              Paste a DOI or arXiv ID above, drop a PDF, or load the sample to check averages (GRIM), p-values (Statcheck), ML score bounds, ANOVA effect sizes, and odds/hazard ratio confidence intervals.
             </p>
             {onRunSampleText && (
               <div className="actions">
@@ -195,10 +195,10 @@ export function MathCodeLens({
                 auditReport.coverage.scope !== "pasted_text" && (
                   <div className="notice">
                     <strong>
-                      Partial scan coverage ({auditReport.coverage.scope.replace("_", " ")}):
+                      Partial scan ({auditReport.coverage.scope.replace("_", " ")}):
                     </strong>{" "}
                     {auditReport.paper.fullTextFallbackReason ||
-                      "Full article XML/tables were not available. Drop the PDF or paste tables below for full table coverage."}
+                      "Full XML and tables were unavailable. Drop the PDF or paste tables below to scan everything."}
                   </div>
                 )}
 
@@ -316,11 +316,9 @@ export function MathCodeLens({
           )}
         </div>
         <p>
-          Paste any tab-, pipe-, or space-aligned table from a paper to check
-          Bayes Sens/Spec/PPV/NPV prevalence consistency, 95% CI vs p-value
-          contradictions, 2×2 RCT event counts, exp(β) vs OR/HR, extreme
-          meta-analysis SMDs, and correlation-matrix positive-semidefiniteness
-          locally in your browser.
+          Paste a tab-, pipe-, or space-aligned table to check diagnostic Bayes
+          consistency, 95% CI vs p-values, 2×2 event counts, exp(β) vs OR/HR,
+          extreme SMDs, and correlation-matrix validity in your browser.
         </p>
         <textarea
           rows={5}
@@ -359,8 +357,8 @@ export function MathCodeLens({
             {tableResult.findings.length === 0 ? (
               <p className="notice">
                 {tableResult.tablesParsed === 0
-                  ? "No structured multi-column table detected. Separate columns with tabs, pipes (|), or two+ spaces."
-                  : "No diagnostic Bayes, CI-vs-p, 2×2, exp(β), extreme SMD, or correlation-matrix contradictions found in the parsed tables."}
+                  ? "No multi-column table detected. Separate columns with tabs, pipes (|), or two or more spaces."
+                  : "No Bayes, CI-vs-p, 2×2, exp(β), extreme SMD, or correlation-matrix mismatches found."}
               </p>
             ) : (
               tableResult.findings.map((a) => (
@@ -396,10 +394,10 @@ export function MathCodeLens({
           Check code for data leakage
         </h2>
         <p>
-          PubBug looks up public GitHub repositories on its server. Pasted code stays in this browser. Check Python scripts and Jupyter <code>.ipynb</code> notebooks
-          for pre-split oversampling (<code>SMOTE</code>), pre-split scaling/PCA,
-          pre-split supervised feature selection, training-set scoring, and
-          test-set early stopping.
+          Public GitHub repos are fetched by PubBug; pasted code stays in your
+          browser. Checks Python and <code>.ipynb</code> notebooks for pre-split{" "}
+          <code>SMOTE</code>, scaling/PCA, or feature selection, training-set
+          scoring, and test-set early stopping.
         </p>
 
         <div className="search" style={{ marginTop: 12 }}>

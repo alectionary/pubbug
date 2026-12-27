@@ -35,19 +35,19 @@ const labels: Record<string, string> = {
   "machine-learning-data-leakage-checker": "Data leakage in Python",
   "statistical-consistency-checker": "P-values in a passage",
   "meta-analysis-calculator": "Fixed-effect meta-analysis",
-  "kaplan-meier-calculator": "Kaplan–Meier curves",
+  "kaplan-meier-calculator": "Kaplan-Meier curves",
   "clinical-trial-registration-checker": "Trial registration and published outcomes",
 };
 
 const summaries: Record<string, string> = {
-  "percentage-checker": "Could a whole number of people in this group produce the reported percentage?",
-  "grim-test": "Can this many whole numbers give the reported average after rounding?",
-  "p-value-checker": "Recalculate a p-value from the test statistic and degrees of freedom.",
-  "f1-score-checker": "Check the average F1 score against the average precision and recall.",
-  "accuracy-checker": "Does the accuracy fall between sensitivity and specificity for this test?",
-  "ci-checker": "Does the estimate fall inside its own confidence interval?",
-  "table-2x2-checker": "Calculate Fisher’s exact p-value or the odds ratio from two groups’ event counts.",
-  "predictive-value-checker": "Use prevalence, sensitivity and specificity to check predictive values.",
+  "percentage-checker": "Test whether an integer group count can produce a reported percentage.",
+  "grim-test": "Test whether an integer sample size can produce a reported mean.",
+  "p-value-checker": "Recalculate a p-value from a test statistic and degrees of freedom.",
+  "f1-score-checker": "Check an F1 score against reported precision and recall.",
+  "accuracy-checker": "Check whether accuracy lies between sensitivity and specificity.",
+  "ci-checker": "Check whether an estimate falls inside its confidence interval.",
+  "table-2x2-checker": "Compute Fisher’s exact p-value and odds ratio from two-group counts.",
+  "predictive-value-checker": "Compute predictive values from prevalence, sensitivity and specificity.",
 };
 
 export default function Tools() {
@@ -112,9 +112,9 @@ export default function Tools() {
         <a href="/validate">Look up a paper</a>, <a href="/author-review">check a draft</a> or <a href="/screen">screen a reference list</a>.
       </p>
       <ToolsCatalog groups={[
-        { id: "calculators", title: "Statistical calculators", description: "Change the numbers in a worked example. The result updates in your browser.", items: stats },
-        { id: "specific-checks-heading", title: "Check a specific result", description: "Paste a table, text or code, or compare images. These checks run in your browser.", items: checks },
-        { id: "workspaces-heading", title: "Files and manuscripts", description: "See which tools keep files on this device and which use an online service.", items: files },
+        { id: "calculators", title: "Statistical calculators", description: "Edit a worked example to update the result in your browser.", items: stats },
+        { id: "specific-checks-heading", title: "Check a specific result", description: "Paste a table, passage or script, or compare images in your browser.", items: checks },
+        { id: "workspaces-heading", title: "Files and manuscripts", description: "Check which tools keep files on this device and which call an online service.", items: files },
       ]} />
     </div>
   );

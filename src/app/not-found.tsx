@@ -1,9 +1,9 @@
 export default function NotFound() {
   return (
     <div className="not-found-box">
-      <h1>We couldn&apos;t find that record</h1>
+      <h1>Record not found</h1>
       <p>
-        Check the link for a typo, or search for a paper by title, DOI, or PMID.
+        Check the link, or search by title, DOI, or PMID.
       </p>
       <form action="/" method="get" className="search" role="search">
         <input

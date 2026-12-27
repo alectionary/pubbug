@@ -162,12 +162,12 @@ export function Audit({ query }: { query: string }) {
         </div>
       </form>
       <small>
-        Your text goes to the PubBug server to run these checks, and paper IDs go to public research indexes. Nothing is published automatically. Use public text only.
+        Sends text to PubBug and paper IDs to public research indexes. Nothing posts automatically. Public text only.
       </small>
       {busy && (
         <div className="loading-card" role="status" aria-live="polite">
           <span className="pulse-dot" aria-hidden="true" />
-          <span>Fetching the paper and checking the numbers…</span>
+          <span>Fetching paper and running checks…</span>
         </div>
       )}
       {error && (
@@ -231,10 +231,10 @@ export function Audit({ query }: { query: string }) {
           </p>
           {paper.fullTextTruncated && paper.fullTextOriginalLength && (
             <p className="notice">
-              Scanned the first 180,000 of{" "}
+              Checked the first 180,000 of{" "}
               {paper.fullTextOriginalLength.toLocaleString()} characters (plus
-              later tab-delimited tables where available). Paste later results
-              text above to check them directly.
+              later tables where available). Paste later results above to check
+              them directly.
             </p>
           )}
           {paper.updates?.length > 0 && (
@@ -260,8 +260,8 @@ export function Audit({ query }: { query: string }) {
               <div className="notice">
                 <p>
                   {report.scannedCharCount > 0
-                    ? "Could not load full text from PubMed Central, so only the abstract was scanned. Paste the results and tables above to check the whole paper."
-                    : "Could not load full text or abstract from PubMed Central. Paste the results text above to run checks."}
+                    ? "PubMed Central full text was unavailable; only the abstract was scanned. Paste results and tables above to check the rest."
+                    : "PubMed Central returned no full text or abstract. Paste results above to run checks."}
                 </p>
                 <details>
                   <summary>Technical details</summary>
@@ -282,7 +282,7 @@ export function Audit({ query }: { query: string }) {
           ))}
           {!report.scannedCharCount && (
             <p>
-              No readable text came back. Paste the results section above to check it directly.
+              No readable text found. Paste results above to check them directly.
             </p>
           )}
           {report.totalFlags > 0 && <h3 role="status">
@@ -290,11 +290,11 @@ export function Audit({ query }: { query: string }) {
           </h3>}
           {report.existingFindings.length > 0 && (
             <p>
-              The existing cases above come from separate human and agent reviews. Automated checks can miss errors across tables or sections.
+              Existing cases come from separate human and agent reviews. Automated checks can miss cross-table errors.
             </p>
           )}
           {report.totalFlags > 0 && <p>
-            Check the original paper for rounding, test direction and weighting before drawing conclusions.
+            Verify rounding, test direction, and weighting in the paper before concluding.
           </p>}
           {paper.isRetracted && (
             <div className="alert-retracted" role="alert">

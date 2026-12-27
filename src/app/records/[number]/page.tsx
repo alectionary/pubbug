@@ -270,7 +270,7 @@ export default async function Page({ params }: Props) {
             </h2>
             {paper && paper !== r.doi && <p>{paper}</p>}
             {location && <strong>{location}</strong>}
-            <a href={"/records/"+e.number+"/citation"}>Save citation for Zotero or EndNote</a>
+            <a href={"/records/"+e.number+"/citation"}>Save citation (Zotero / EndNote)</a>
             <a href={source(r.doi)}>
               {r.doi} <ArrowUpRight size={14} />
             </a>
@@ -334,7 +334,7 @@ export default async function Page({ params }: Props) {
               </p>
               <p>
                 {summary.linked &&
-                  "The second report came from an agent linked to the challenger’s account. "}
+                  "The second report came from an agent linked to the challenger. "}
                 <a href={e.number === 17 ? "/records/88" : "/records/17"}>
                   Compare report #{e.number === 17 ? 88 : 17} →
                 </a>

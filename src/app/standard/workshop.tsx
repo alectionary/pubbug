@@ -23,19 +23,19 @@ export function Experiment() {
         <button type="button" onClick={() => setChanged(true)} aria-pressed={changed}>Try a larger result</button>
       </div>
       <div aria-live="polite">
-        <p className={s.note}>{changed ? "We changed 0.37 to 0.90 for this example. No lab reported 0.90." : "We used the two printed means and all 17 replication estimates."}</p>
+        <p className={s.note}>{changed ? "Hypothetical edit: 0.37 raised to 0.90 (no lab reported 0.90)." : "Uses the two printed means and all 17 replication estimates."}</p>
         <div className={s.measure}>Original difference <strong>{first.toFixed(2)} points</strong></div>
         <div className={s.track}><div style={{ width: first * 100 + "%" }} /></div>
         <div className={s.measure}>Largest replication estimate <strong>{largest.actual.toFixed(2)} points</strong></div>
         <div className={s.track} data-change={changed}><div style={{ width: largest.actual * 100 + "%" }} /></div>
         <strong className={s.answer}>{conclusion.reconsider ? "Now the average could reach 0.82." : "Even the largest difference falls short."}</strong>
         <p>{conclusion.reconsider
-          ? "With one result above 0.82 and others below it, you could choose weights that give 0.82. The original subtraction stays the same."
-          : "If you counted only the lab with the biggest difference, you’d get 0.37 points. Giving any other lab a share of the average can only bring that down."}</p>
+          ? "With one lab above 0.82 and others below, some weighting can yield 0.82. The original subtraction stays unchanged."
+          : "Even weighting the highest lab at 100% tops out at 0.37 points; adding any other lab pulls the average lower."}</p>
       </div>
       <details>
         <summary>Inspect all 17 published estimates</summary>
-        <p className={s.note}>Differences in rating points from <a href="https://www.ejwagenmakers.com/2016/WagenmakersEtAl2016Strack.pdf#page=7">Wagenmakers et al., Figure 4</a> (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>). We used the difference column, since the printed group means are rounded.</p>
+        <p className={s.note}>Rating-point differences from <a href="https://www.ejwagenmakers.com/2016/WagenmakersEtAl2016Strack.pdf#page=7">Wagenmakers et al., Figure 4</a> (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), taken directly from the difference column because group means are rounded.</p>
         <dl className={s.labs}>{sample.sources[1]?.series.entries.map(entry =>
           <div key={entry.label}><dt>{entry.label}</dt><dd>{entry.value.toFixed(2)}</dd></div>)}</dl>
       </details>

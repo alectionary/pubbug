@@ -17,7 +17,7 @@ export function SavedPaperChecks({ row, expanded = false }: { row: CheckedPaper;
     <summary>{row.tables ? "Text and " + row.tables + (row.tables === 1 ? " table" : " tables") : "Text only"} · {screens.length} {screens.length === 1 ? "screen" : "screens"} ran</summary>
     <p>{row.source === "panel" ? "Cross-journal sample" : "Bunsen literature scan"} · {row.date}</p>
     <p>{screens.join(" · ")}</p>
-    <p>These rules raised no flag. A rule can run without finding any numbers to test.</p>
+    <p>No flags raised. Some rules run without finding testable numbers.</p>
   </details>;
 
   return <div className={s.results}>

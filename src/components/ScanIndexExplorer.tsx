@@ -323,7 +323,7 @@ export function ScanIndexExplorer({
         ) : (
           <div className={s.empty}>
             <p>
-              No recorded passes match these filters. A missing result doesn’t mean the paper failed.
+              No recorded passes match these filters; absence here does not mean the paper failed.
             </p>
             <div className={s.emptyActions}>
               {directId && (
@@ -371,8 +371,7 @@ export function ScanIndexExplorer({
       <section id="rulesets" className={s.rulesets}>
         <h2>How the checks work</h2>
         <p className={s.rulesetsLead}>
-          Bunsen Forensics updates its checks over time. Open a paper to see which version ran
-          and what it could detect. A newer version may catch problems the earlier one missed.
+          Bunsen Forensics updates its rules over time. Open a paper to see which version ran; newer versions may catch issues earlier ones missed.
         </p>
         <div className={s.tableWrap}>
           <table className={s.table + " reading-table"}>

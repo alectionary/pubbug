@@ -34,12 +34,12 @@ export function WorkflowBuilder({ revision }: { revision: string }) {
           onChange={(e) => setDraftPath(e.target.value)}
         />
         <small style={{ display: "block", marginTop: 4, fontSize: 13 }}>
-          Workflow checks <code>{normalized}</code> from the repository root.
+          Checks <code>{normalized}</code> from the repository root.
         </small>
       </label>
       <p>{gitlab
-        ? <>Add the job to <code>.gitlab-ci.yml</code> in the repository root. Keep existing jobs. Push a commit and open Build → Pipelines → pubbug.</>
-        : <>Save the workflow as <code>.github/workflows/pubbug.yml</code>. Push a commit and open Actions → PubBug.</>}</p>
+        ? <>Append to <code>.gitlab-ci.yml</code> in the repo root, push, and open Build → Pipelines → pubbug.</>
+        : <>Save as <code>.github/workflows/pubbug.yml</code>, push, and open Actions → PubBug.</>}</p>
       <div className="actions">
         <Copy key={workflow} label="Copy workflow" value={workflow} />
         <a download={filename} href={"data:text/yaml;charset=utf-8," + encodeURIComponent(workflow)}>

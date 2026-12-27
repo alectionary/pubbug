@@ -89,8 +89,8 @@ export function AuditDesk({initial,items,rows,close}:{initial:string;rows:PaperR
       setPreview(Boolean(data.preview));
       set(data.text);
       select(0);
-      tell(data.preview ? "X supplied a preview. It may cut off text or links. Check the full post and images before drawing a conclusion." : "Check the original for images, replies and missing context.");
-    } catch { tell("Couldn’t read that link. Paste the post or text directly."); }
+      tell(data.preview ? "X supplied a preview that may cut off text or links. Check the full post and images first." : "Check the original post for images, replies, and context.");
+    } catch { tell("Could not read that link. Paste the post or text instead."); }
     finally {wait(false);}
   }
   function change(value:string){
@@ -117,7 +117,7 @@ export function AuditDesk({initial,items,rows,close}:{initial:string;rows:PaperR
   return <section className={s.desk} aria-label="Claim review">
     <button className={s.back} onClick={()=>close(dirty)}>← Back to papers</button>
     <h1>Check a claim</h1>
-    <p className={s.intro}>Check the numbers and find the original paper. Text stays here unless you choose to load a public link.</p>
+    <p className={s.intro}>Verify the numbers and trace the source paper. Text stays in your browser unless you load a public link.</p>
     <label>Claim, X post or GitHub link<textarea ref={input} id="audit-input" rows={3} placeholder="Paste a claim or a link to a public X post or GitHub repo." maxLength={100000} disabled={busy} value={text} onChange={e=>change(e.target.value)}/></label>
     {earlier.length>0 && <details><summary>Notes on earlier wording</summary><div><input id="include-earlier" type="checkbox" checked={includeEarlier} onChange={e=>{include(e.target.checked);mark(false);}}/><label htmlFor="include-earlier">Include these notes in the download</label></div><pre className={s.prompt}>{earlier.join("\n\n")}</pre></details>}
     {!claim && <div className={s.examples}>
@@ -126,10 +126,10 @@ export function AuditDesk({initial,items,rows,close}:{initial:string;rows:PaperR
       <a href="/context">How to read an AI audit →</a>
     </div>}
     {text && !busy && <button className={s.reset} onClick={()=>{change("");link("");input.current?.focus();}}>Clear input</button>}
-    {remote && <><p>PubBug will fetch this {remote.kind==="post"?"public X post":"public GitHub README"}. Your notes stay in this browser.</p><button className="cta" disabled={busy} onClick={load}>{busy?"Loading…":remote.kind==="post"?"Read post":"Read README"}</button></>}
+    {remote && <><p>PubBug will fetch this {remote.kind==="post"?"public X post":"public GitHub README"}. Your notes stay on this device.</p><button className="cta" disabled={busy} onClick={load}>{busy?"Loading…":remote.kind==="post"?"Read post":"Read README"}</button></>}
     {message && <p role="status">{message}</p>}
     {source && <a href={source} target="_blank" rel="noreferrer">Original source ↗</a>}
-    {!remote && linkOnly && <p>Paste the passage you want to check. PubBug can only fetch public X posts and GitHub READMEs.</p>}
+    {!remote && linkOnly && <p>Paste the passage directly. PubBug only fetches public X posts and GitHub READMEs.</p>}
     {!remote && !linkOnly && claim && <>
       {claims.length>1 && <div className={s.steps}>
         <button disabled={!active} onClick={()=>select(active-1)}>Previous</button>
@@ -148,13 +148,13 @@ export function AuditDesk({initial,items,rows,close}:{initial:string;rows:PaperR
         })}
         {stats.checked>0 && <p>{stats.consistent} of {stats.checked} statistical tests agree. Check tail direction and any adjustment for multiple tests.</p>}
         {stats.findings.map(f=><p key={f.id}>{f.rawMatch} · {f.explanation}</p>)}
-        {!checks.length && !stats.checked && !matches.length && !related.length && <p>No calculation found in this sentence. Compare it with the original paper.</p>}
+        {!checks.length && !stats.checked && !matches.length && !related.length && <p>No calculation detected here. Compare against the original paper.</p>}
       </div>
       <section className={s.compare} aria-label="Compare with a paper">
         {related.map(r=><article className={s.record} key={r.id}>
           <small>PubBug rechecked Blacklight · {r.name}</small>
           <h3>{r.result}</h3>
-          <p>We used Blacklight’s settings. The match alone can’t tell us how the values got there.</p>
+          <p>Run with Blacklight’s settings. A match alone cannot establish how the values arose.</p>
           {r.id==="PMC13166171" && <Spectra source={r.url}/>}
           <p>{r.question}</p>
           <div className={s.actions}>
@@ -188,13 +188,13 @@ export function AuditDesk({initial,items,rows,close}:{initial:string;rows:PaperR
             {doi && <WatchButton doi={id} title={matched?.title || id} />}
           </div>;
         })}
-        {!!papers.length && !matches.length && !related.length && <p>No earlier check found here. Open the original paper to compare the claim.</p>}
+        {!!papers.length && !matches.length && !related.length && <p>No prior PubBug check found. Open the original paper to compare.</p>}
       </section>
       <div className={s.notesHead}>
         <h2 className={s.caption}>Private notes</h2>
         {hasNotes && <button type="button" className={s.clearNotes} onClick={clearNotes}>Clear notes</button>}
       </div>
-      <p>Your notes are saved in this browser. Download your review to keep a copy.</p>
+      <p>Saved in this browser. Download your review to keep a file copy.</p>
       {note(questions[0] || "What did you reproduce?",0)}
       <details><summary>Consider other explanations</summary>{questions.slice(1).map((q,i)=>note(q,i+1))}</details>
     </>}

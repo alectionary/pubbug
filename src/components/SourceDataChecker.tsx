@@ -123,7 +123,7 @@ export function SourceDataChecker({
       localStorage.setItem(SOURCE_DATA_BASELINE_KEY, JSON.stringify(next));
       setBaselineError("");
     } catch {
-      setBaselineError("Could not persist baseline in this browser. Comparison stays active for this tab only.");
+      setBaselineError("Could not save baseline to browser storage. Comparison remains active in this tab.");
     }
   }
 
@@ -246,11 +246,11 @@ export function SourceDataChecker({
         />
         <span className="dropzone-title">
           {busy
-            ? "Scanning file…"
-            : "Drop a .xlsx, .csv, or .tsv file, or click to pick one"}
+            ? "Scanning in your browser…"
+            : "Drop a .xlsx, .csv, or .tsv file, or click to select"}
         </span>
         <span className="dropzone-sub">
-          Files never leave your device
+          Runs in this browser · never uploaded
         </span>
       </div>
 
@@ -270,7 +270,7 @@ export function SourceDataChecker({
             {baseline.sheetCount === 1 ? "sheet" : "sheets"} · {baseline.findingCount}{" "}
             {baseline.findingCount === 1 ? "flag" : "flags"}
           </strong>
-          <p>Only 16-char finding fingerprints and counts are stored. Zero cell values or filenames are saved.</p>
+          <p>Stores 16-char finding fingerprints and counts only. No cell values or filenames are saved.</p>
           <div className="actions">
             <button type="button" className="run" onClick={forgetBaseline}>
               Forget baseline

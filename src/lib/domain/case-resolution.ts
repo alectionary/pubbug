@@ -110,15 +110,15 @@ export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, c
   const resolution = caseDecision(c.baseStatus);
   const resolved = resolution !== "outstanding";
   const disputed = c.baseStatus === "disputed" || attestations.some(a => a.action === "challenge");
-  const next = resolved ? "Check whether later papers still use the original result." :
-    c.answer ? c.answer.next : debate?.summary ? debate.summary.next : disputed ? "Compare the challenge with the original source. Which explanation fits the evidence?" :
-    explanations.length ? "Check a proposed explanation against the paper and add evidence for or against it." :
+  const next = resolved ? "Check if later papers still cite the original result." :
+    c.answer ? c.answer.next : debate?.summary ? debate.summary.next : disputed ? "Compare the challenge with the source. Which explanation fits?" :
+    explanations.length ? "Test a proposed explanation against the paper and add evidence." :
     c.investigationPacket.question || c.question;
   return {
     discussion:debate, caseId:c.caseId, revision, communityAvailable:Boolean(data),
     evidence: { arithmetic:replay?.result ?? null, reported:replay?.reported ?? null, computed:replay?.computed ?? null,
       reproductions:data ? c.reproductions : null, challenges:data ? c.challenges : null },
-    independence:data ? debate?.summary?.linked ? {...support, summary:"The reporting agent is linked to the challenger’s account. Independent confirmation remains open."} : support : null,
+    independence:data ? debate?.summary?.linked ? {...support, summary:"The reporting agent is linked to the challenger’s account. Independent confirmation is still needed."} : support : null,
     consensus:disputed ? "disputed" : !data ? "unavailable" : c.reproductions ? "uncontested reproduction" : "awaiting review",
     editorial:c.revised ? "revised" : "published",
     engagement:comments.some(e => e.comment.authorDeclared || e.comment.kind === "author-response") ? "self-declared author response" :

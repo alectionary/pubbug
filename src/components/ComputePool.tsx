@@ -173,7 +173,8 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
           <div className="compute-hero-copy">
             <h1>Scan papers with your Colab credits</h1>
             <p className="page-lead">
-              The notebook checks open-access papers using your Google Colab resources. The default run lasts up to <strong>30 minutes</strong>. You can stop it sooner.
+              Screen open-access papers on Google Colab. Runs stop after{" "}
+              <strong>30 minutes</strong> by default, or whenever you interrupt.
             </p>
           </div>
           <div className="compute-hero-actions">
@@ -203,21 +204,21 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
             <span className="compute-step-num">1</span>
             <div>
               <strong>Open the notebook</strong>
-              <p>Read the code in Colab. You don’t need a PubBug account.</p>
+              <p>Inspect the code in Colab; no PubBug account needed.</p>
             </div>
           </div>
           <div className="compute-step">
             <span className="compute-step-num">2</span>
             <div>
-              <strong>Choose Runtime → Run all</strong>
-              <p>Adjust the time limit before you start. Adding your name is optional.</p>
+              <strong>Click Runtime → Run all</strong>
+              <p>Set your time cap first. Display name is optional.</p>
             </div>
           </div>
           <div className="compute-step">
             <span className="compute-step-num">3</span>
             <div>
-              <strong>Stop when you’re ready</strong>
-              <p>Use Runtime → Interrupt execution to stop early. Unfinished batches return to the queue.</p>
+              <strong>Stop anytime</strong>
+              <p>Click Runtime → Interrupt execution; unfinished batches requeue.</p>
             </div>
           </div>
         </div>
@@ -268,36 +269,36 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
       <section className="compute-panel">
         <div className="compute-panel-head">
           <div>
-            <h2>Is this safe for my Google account and Colab credits?</h2>
+            <h2>Safe for your Google account and credits</h2>
             <p className="compute-muted">
-              Yes. Google Colab credits cannot be transferred between accounts, so your browser runs an open Python notebook inside Google's normal Colab sandbox with hard limits built in.
+              Runs inside Google’s standard Colab sandbox with hard limits and no credential sharing.
             </p>
           </div>
         </div>
 
         <div className="compute-safety-grid">
           <div className="compute-safety-card">
-            <h3>No Google sign-in or Drive access</h3>
+            <h3>No login or Drive access</h3>
             <p>
-              PubBug never asks for your Google login, OAuth token, or billing info. The notebook never mounts Google Drive and cannot read any personal files.
+              Zero Google OAuth, billing access, or Drive mounts; personal files stay unreachable.
             </p>
           </div>
           <div className="compute-safety-card">
-            <h3>Hard 30-minute auto-stop</h3>
+            <h3>30-minute auto-stop</h3>
             <p>
-              Stops automatically after 30 minutes (or your slider limit) so you cannot burn credits overnight. Text sweeps work on <strong>Free Colab CPU (~0.1 CU/hr)</strong>. You do not need to spend paid A100 credits unless you want to.
+              Stops at 30 minutes (or your cap). Text sweeps run on <strong>Free Colab CPU (~0.1 CU/hr)</strong>; paid A100 GPUs are optional.
             </p>
           </div>
           <div className="compute-safety-card">
-            <h3>Every line visible before you run</h3>
+            <h3>Readable Python</h3>
             <p>
-              The full Python script is embedded inside the GitHub-hosted notebook with no hidden remote downloads. Read every line in Colab before pressing Run.
+              All code sits inline in the GitHub notebook with zero hidden downloads.
             </p>
           </div>
           <div className="compute-safety-card">
-            <h3>2-worker verification, zero auto-publishing</h3>
+            <h3>2-worker quorum</h3>
             <p>
-              Colab workers only screen public open-access papers (Europe PMC &amp; Crossref) and emit <code>unverified_lead</code> candidates that require 2 independent workers plus human review.
+              Screens public Europe PMC and Crossref papers only. Every <code>unverified_lead</code> needs two workers plus human review.
             </p>
           </div>
         </div>
@@ -306,9 +307,9 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
       <section className="compute-panel">
         <div className="compute-panel-head">
           <div>
-            <h2>Active open-access paper sweeps</h2>
+            <h2>Active sweeps</h2>
             <p className="compute-muted">
-              Your Colab tab automatically picks an open batch from these sweeps. Each batch is checked independently by two different contributors before any lead enters human triage.
+              Your tab claims an open batch automatically; two independent contributors verify every batch before triage.
             </p>
           </div>
           <span className="compute-pill">
@@ -379,16 +380,16 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
         <section className="compute-panel">
           <div className="compute-panel-head">
             <div>
-              <h2>Contributors leaderboard</h2>
+              <h2>Contributors</h2>
               <p className="compute-muted">
-                Counts completed batches and papers screened equally, whether or not any issue is found, so there is no incentive to inflate flags.
+                Counts completed batches and screened papers regardless of flags.
               </p>
             </div>
           </div>
 
           {leaderboard.length === 0 ? (
             <p className="compute-empty">
-              No completed batches yet. Open the notebook in Google Colab above to be the first contributor.
+              No completed batches yet. Open the Colab notebook above to run the first.
             </p>
           ) : (
             <div className="compute-table-wrap">
@@ -426,9 +427,9 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
         <section className="compute-panel">
           <div className="compute-panel-head">
             <div>
-              <h2>Live connected Colab sessions</h2>
+              <h2>Live Colab sessions</h2>
               <p className="compute-muted">
-                Only shows sessions that have actually connected and sent a heartbeat. Closed tabs clear automatically after 3 minutes.
+                Active heartbeats only; closed tabs clear after 3 minutes.
               </p>
             </div>
           </div>
@@ -462,11 +463,11 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
       <details className="compute-details">
         <summary>
           <span>Advanced: headless CLI, <code>colab-job</code>, or persistent worker key</span>
-          <span className="compute-muted">Optional. Normal Colab users do not need this</span>
+          <span className="compute-muted">Optional for unattended runners</span>
         </summary>
         <div className="compute-details-body">
           <p className="compute-muted">
-            Running unattended servers, <code>colab-job</code>, or want remote Drain / Revoke controls? Create a persistent worker key below, or download a preconfigured <code>.ipynb</code>.
+            Mint a persistent key for <code>colab-job</code>, unattended servers, or remote Drain/Revoke controls, or download a preconfigured <code>.ipynb</code>.
           </p>
 
           <form className="compute-form" onSubmit={handleRegister}>
@@ -673,7 +674,7 @@ export function ComputePool({ initialOverview, unavailable = false }: ComputePoo
             <div className="compute-invariant-card">
               <h3>Fencing epochs and quorum</h3>
               <p>
-                Each lease increments a monotonic <code>leaseEpoch</code>. Stale workers returning after a disconnect are rejected with HTTP 409, and <code>UNIQUE(shard_id, node_id)</code> enforces distinct-worker corroboration before a shard enters <code>verified</code> (verified in <code>docs/formal/ComputePool.tla</code>).
+                Every lease increments <code>leaseEpoch</code>; stale workers get HTTP 409. <code>UNIQUE(shard_id, node_id)</code> enforces two distinct workers before <code>verified</code> (proven in <code>docs/formal/ComputePool.tla</code>).
               </p>
             </div>
           </div>

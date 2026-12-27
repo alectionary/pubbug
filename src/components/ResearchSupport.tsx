@@ -70,7 +70,7 @@ function Reliance({ item }: { item: Context }) {
             <p>{step}</p>
             {item.check && use !== "background" && <p>{item.check}</p>}
           </div>
-          <p className={s.hint}>Your entries stay in this tab. Download a copy before leaving.</p>
+          <p className={s.hint}>Entries stay in this tab. Download before leaving.</p>
           {numbers && (
             <>
               <div className={s.pair}>
@@ -168,7 +168,7 @@ export function PrivateReply({
           });
           const data = await response.json();
           if (response.status !== 201 || !data.receipt) {
-            fail(data.error || "We couldn’t confirm receipt. Your draft is still here.");
+            fail(data.error || "Could not confirm receipt. Your draft is safe.");
             return;
           }
           edit("");
@@ -176,14 +176,14 @@ export function PrivateReply({
           confirm(data.receipt);
           onReceipt?.(data.receipt);
         } catch {
-          fail("We couldn’t confirm receipt. Your draft is still here.");
+          fail("Could not confirm receipt. Your draft is safe.");
         } finally {
           busy(false);
         }
       }}
     >
       <p>
-        This goes to PubBug’s operator. It stays in the private inbox for 30 days.{" "}
+        Sent to PubBug’s operator and kept in a private inbox for 30 days.{" "}
         <a href="/accountability#private-replies" target="_blank" rel="noopener noreferrer">
           How we handle replies
         </a>
@@ -191,7 +191,7 @@ export function PrivateReply({
       <label>
         What should we recheck?
         <span className={s.hint}>
-          Include a table, figure or source link. Leave out patient details and restricted data.
+          Cite a table, figure, or source link. Omit patient or restricted data.
         </span>
         <textarea
           required
@@ -238,16 +238,16 @@ export function ResearchSupport({ item }: { item: Context }) {
           {item.live ? (
             <>
               <p>
-                Author responses appear beside the finding. An appeal asks PubBug to change or withdraw it.
+                Author responses appear beside the finding. Appeals ask PubBug to revise or withdraw it.
               </p>
               <ReviewActions authorOnly />
               <p>
-                To confirm authorship, include your ORCID link in a named response. Then add the published
-                reply to your public ORCID websites.
+                To confirm authorship, include your ORCID link in a named reply, then list the published
+                reply on your ORCID profile.
               </p>
             </>
           ) : (
-            <p>Public replies are temporarily unavailable.</p>
+            <p>Public replies unavailable.</p>
           )}
         </div>
       </section>

@@ -15,7 +15,7 @@ import Explorer from "./Explorer";
 export const dynamic = "force-dynamic";
 type Props = {searchParams: Promise<{case?: string | string[]}>};
 const mapDescription =
-  "Explore open research questions by method. Read the source, copy a task to your agent or contribute a review yourself.";
+  "Explore open research questions by method, verify sources, copy an agent prompt, or post a review.";
 
 const mapData = cache(async () => {
   const data = await community().catch(() => null);

@@ -18,9 +18,9 @@ export function TraceReplay({ trace }: {trace: Trace}) {
   const formula = exact ? x : trace.scale+" × "+x+(Number(trace.offset) ? " + ("+trace.offset+")" : "");
   return <section className="card" id="replay" style={{overflowWrap:"anywhere"}}>
     <h2 style={{marginTop:0}}>{trace.pdf ? "Compare the plotted coordinates" : "Compare the original readings"}</h2>
-    <p>{trace.sheet} · {trace.pdf ? "Vertices" : "Rows"} {trace.start}–{trace.start+(trace.values[x]?.length ?? 0)-1} · {trace.pairs.length} column {trace.pairs.length===1?"pair":"pairs"}</p>
-    {trace.pdf && <p>A and B are vertical positions on the PDF page (in points), not instrument readings. The offset is fitted to these lines; the tolerance reflects their observed gap.</p>}
-    <p>Compare {y} with {formula}. {Number(trace.limit) ? "Allowed absolute difference: "+trace.limit+"." : "Values must match exactly."}</p>
+    <p>{trace.sheet} · {trace.pdf ? "Vertices" : "Rows"} {trace.start} to {trace.start+(trace.values[x]?.length ?? 0)-1} · {trace.pairs.length} column {trace.pairs.length===1?"pair":"pairs"}</p>
+    {trace.pdf && <p>A and B are vertical PDF coordinates in points, rather than instrument readings. The offset is fitted to these lines; the tolerance reflects their observed gap.</p>}
+    <p>Compare {y} with {formula}. {Number(trace.limit) ? "Allowed difference: "+trace.limit+"." : "Values must match exactly."}</p>
     {!active ? <button className="run" onClick={()=>{show(true); count("replay");}}>Run comparison</button> : <>
       <div className="actions">
         {trace.pairs.length>1 && <label>Columns <select value={pair} onChange={e=>{select(e.target.value);seek(0);}}>{trace.pairs.map(p=><option key={p}>{p}</option>)}</select></label>}
@@ -36,11 +36,11 @@ export function TraceReplay({ trace }: {trace: Trace}) {
       </svg>
       <label>Inspect a {trace.pdf?"vertex":"row"}<input style={{width:"100%"}} type="range" min="0" max={rows.length-1} value={index} onChange={e=>seek(Number(e.target.value))}/></label>
       {point && <p><code>{x}{point.row+shift} = {point.source}</code> · <code>{y}{point.row} = {point.raw}</code> · Difference {point.difference}</p>}
-      <p>A match covers only these numbers. It does not explain why they match or whether a conclusion changes.</p>
+      <p>A match describes these numbers alone. It does not explain their cause or whether a conclusion changes.</p>
       <a href="#verify">Share your review →</a>
     </>}
     <details><summary>Source and verification</summary>
-      <p>{trace.pdf ? <>Vertices from the <a href={trace.url}>archived paper PDF</a>, in drawing order at matching horizontal positions.</> : <>Selected stored cells from the <a href={trace.url}>publisher workbook</a>. Formulas were not recalculated.</>} Download and check the original file before reporting a reproduction.</p>
+      <p>{trace.pdf ? <>Vertices from the <a href={trace.url}>archived paper PDF</a> in drawing order at matching horizontal positions.</> : <>Stored cells from the <a href={trace.url}>publisher workbook</a> (formulas not recalculated).</>} Verify the original file before reporting a reproduction.</p>
       <p>SHA-256 <code>{trace.sha256}</code></p>
       <label>Check your copy locally <input type="file" onChange={async e=>{
         const file=e.target.files?.[0];

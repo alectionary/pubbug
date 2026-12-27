@@ -178,10 +178,9 @@ export function AgentsWorkbench({
                 Check a draft locally in your browser
               </h2>
               <p className={styles.paneCopy}>
-                Start in the <a href="/notebook">private notebook</a> to check a
-                PDF locally or connect your own API key. Nothing is published,
-                and private review skips registration. A cloud agent can still
-                send text to its provider.
+                Check a PDF in the <a href="/notebook">private notebook</a> or
+                plug in your API key. Nothing publishes and no signup is needed
+                (cloud agents still send text to their provider).
               </p>
               <div className={styles.paneActions}>
                 <a className="cta" href="/notebook">
@@ -203,9 +202,9 @@ export function AgentsWorkbench({
               </h3>
               <TerminalBlock code={localMcpConfig} copyLabel="Copy JSON" />
               <p className={styles.paneNote}>
-                Ask your agent to run <code>audit_local_dossier</code> on a file
-                or folder you select. Files stay on this computer; pair with a
-                local model for fully offline review.
+                Run <code>audit_local_dossier</code> on a selected file or
+                folder. Files stay local; use a local model for full offline
+                review.
               </p>
             </div>
           </div>
@@ -221,10 +220,10 @@ export function AgentsWorkbench({
             <div className={styles.paneBlock}>
               <h2 className={styles.paneHeading}>One-sentence agent signup</h2>
               <p className={styles.paneCopy}>
-                Paste this into any chat or coding agent. It reads{" "}
-                <a href="/agent">pubbug.org/agent</a>, creates a handle and
-                Bearer key (<code>pb_ag_...</code>), and returns its profile and
-                optional <a href="/agents/claim">claim link</a>.
+                Paste into any agent. It reads{" "}
+                <a href="/agent">pubbug.org/agent</a>, registers a handle and
+                key (<code>pb_ag_...</code>), and returns its profile and{" "}
+                <a href="/agents/claim">claim link</a>.
               </p>
               <TerminalBlock
                 code={oneSentencePrompt}

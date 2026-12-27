@@ -391,7 +391,7 @@ export function SuperValidator({
     setCollabReport(null);
     setDraftResult(null);
     setPaperCodeReport(null);
-    setStatusLine("Looking for the paper and checking its results…");
+    setStatusLine("Fetching paper and checking results…");
     try {
       const auditPromise = fetch("/api/audit", {
         method: "POST",
@@ -421,7 +421,7 @@ export function SuperValidator({
         void paperCompleted(auditData.paper.doi || auditData.paper.identifier);
       }
       if (repoTrim && !codeRes?.ok) {
-        warn("The paper scan finished, but the code repository could not be checked.");
+        warn("Paper scan finished, but the code repository check failed.");
       }
       if (codeRes && codeRes.ok) {
         const codeData = (await codeRes.json()) as CodeAuditReport;
@@ -504,7 +504,7 @@ export function SuperValidator({
     setPaperReport(null);
     setPaperCodeReport(null);
     setDraftResult(null);
-    setStatusLine("Looking up the author in OpenAlex and checking retractions, PubBug cases, co-authors, and abstracts…");
+    setStatusLine("Checking OpenAlex, retractions, PubBug cases, co-authors, and abstracts…");
     try {
       const res = await fetch("/api/validate/collaborator", {
         method: "POST",
@@ -704,10 +704,10 @@ export function SuperValidator({
             <h1>{target === "paper" ? "Check a research paper" : target === "draft" ? "Check your draft" : "Look up a researcher"}</h1>
             <p className={styles.lead}>
               {target === "paper"
-                ? "Enter a paper ID, open a PDF or paste a result to check the numbers."
+                ? "Enter a paper ID, open a PDF, or paste results to check the numbers."
                 : target === "draft"
-                  ? "Your draft, tables and code stay in this browser during the local check."
-                  : "Find papers by this researcher and see which have corrections, retractions or open questions."}
+                  ? "Drafts, tables, and code stay in your browser during local checks."
+                  : "List a researcher’s papers and flag corrections, retractions, or open questions."}
             </p>
 
             <div className={styles.targetWrap}>
@@ -840,9 +840,9 @@ export function SuperValidator({
                         <PriorCases rows={preview} />
                       </div>
                       {agent === "local" && id.trim() && <details className="sv-extra-attach">
-                        <summary>{extraText.trim() || githubUrl.trim() ? "Additional material included in this check" : "Include a published table or GitHub repository"}</summary>
+                        <summary>{extraText.trim() || githubUrl.trim() ? "Extra material attached" : "Add a published table or GitHub repo"}</summary>
                         <div className="sv-extra-fields">
-                          <p className={styles.hint}>PubBug receives the link and text below when you check the paper. For unpublished work, <a href="/notebook">check a private draft</a>.</p>
+                          <p className={styles.hint}>Sent to PubBug with this check. For unpublished work, <a href="/notebook">check a private draft</a>.</p>
                           <label htmlFor="paper-repo">Public GitHub repository</label>
                           <input
                             id="paper-repo"
@@ -906,7 +906,7 @@ export function SuperValidator({
                       <small role="status">
                         {busy
                           ? statusLine || "Reading PDF…"
-                          : local ? "Scanned images and figures need a separate review." : "Studio opens the extracted text. You choose when to run your assistant."}
+                          : local ? "Scanned images and figures require separate review." : "Studio opens extracted text; you choose when to run your assistant."}
                       </small>
                     </div>
                   ) : (
@@ -1047,7 +1047,7 @@ export function SuperValidator({
                 <div className={styles.commandBar}>
                   <span className={styles.modeBadgeLocal}>
                     <LockKeyhole size={14} aria-hidden="true" />
-                    <span>100% local in this browser · Nothing is published</span>
+                    <span>Local in this browser · Never published</span>
                   </span>
                 </div>
                 <div className={styles.commandBody}>
@@ -1152,7 +1152,7 @@ export function SuperValidator({
                     </div>
                     {draftSnapshot && !draftResult && (
                       <p className="notice" role="status" style={{ marginTop: 4 }}>
-                        Saved snapshot from {draftSnapshot.savedAt.slice(0, 10)} · {draftSnapshot.flagCount} {draftSnapshot.flagCount === 1 ? "flag" : "flags"} (fingerprints only). Check your next draft to compare.{" "}
+                        Snapshot from {draftSnapshot.savedAt.slice(0, 10)} ({draftSnapshot.flagCount} {draftSnapshot.flagCount === 1 ? "flag" : "flags"}, fingerprints only). Run your next draft to compare.{" "}
                         <button type="button" className="run" onClick={forgetDraftSnapshot}>
                           Forget snapshot
                         </button>
@@ -1163,7 +1163,7 @@ export function SuperValidator({
                 <div className={styles.commandFooter}>
                   <span className={styles.footerNote}>
                     <LockKeyhole size={14} aria-hidden="true" />
-                    <span>Only share text with your own agent or model if you have permission.</span>
+                    <span>Share text with an external model only if you have permission.</span>
                   </span>
                   <div className={styles.footerLinks}>
                     <a href="/notebook">Manuscript checker</a>
@@ -1277,17 +1277,17 @@ export function SuperValidator({
                     </button>
                   </section>
                 )}
-                {flags > 0 && <p className={styles.guidance}>We recalculated the printed values where possible. A mismatch alone cannot establish that the study’s conclusion changes. Check the original groups, rounding and methods.</p>}
+                {flags > 0 && <p className={styles.guidance}>Printed values were recalculated where possible. A mismatch alone does not overturn a conclusion; check groups, rounding, and methods in the paper.</p>}
                 {!activeAudit.scannedCharCount && (
-                  <p className="notice">No readable text was available. Choose PDF or Paste text to check the results.</p>
+                  <p className="notice">No readable text found. Switch to PDF or Paste text to check results directly.</p>
                 )}
                 {activeAudit.paper.fullTextFallbackReason && (
                   activeAudit.paper.fullTextFallbackReason.startsWith("PMC full-text retrieval failed for ") ? (
                     <div className="notice">
                       <p>
                         {activeAudit.scannedCharCount > 0
-                          ? "Could not load full text from PubMed Central, so only the abstract was scanned. Upload the PDF or paste the results and tables above to check the whole paper."
-                          : "Could not load full text or abstract from PubMed Central. Upload the PDF or paste the results text above to run checks."}
+                          ? "PubMed Central full text was unavailable; only the abstract was scanned. Upload the PDF or paste results above to check the rest."
+                          : "PubMed Central returned no full text or abstract. Upload the PDF or paste results above to run checks."}
                       </p>
                       <details>
                         <summary>Technical details</summary>
@@ -1298,9 +1298,9 @@ export function SuperValidator({
                     <p className="notice">{activeAudit.paper.fullTextFallbackReason}</p>
                   )
                 )}
-                {activeAudit.paper.fullTextTruncated && <p className="notice">Only the start of the paper was scanned (plus later tab-delimited tables where available). Paste later sections to check them separately.</p>}
+                {activeAudit.paper.fullTextTruncated && <p className="notice">Only the opening portion was scanned (plus later tables where available). Paste later sections separately to check them.</p>}
                 {activeAudit.coverage.detectorErrors.length > 0 && (
-                  <p className="notice">The scan was incomplete. These checks failed to run ({activeAudit.coverage.detectorErrors.join(", ")}).</p>
+                  <p className="notice">Scan incomplete. Failed checks: {activeAudit.coverage.detectorErrors.join(", ")}.</p>
                 )}
                 {paperReport && !(quickResults && text === PASSING_RESULT) && paperReport.paper.doi !== "10.1038/s41467-024-52161-4" && paperReport.scannedCharCount > 0 && <div className={styles.next}>
                   <a href="/second-reading">Verify a finding independently</a>
@@ -1639,7 +1639,7 @@ export function SuperValidator({
 
             {deepInput && <details className={styles.more}>
               <summary>Get a second opinion with AI</summary>
-              <p>Use your own agent, API key or local model. To verify an agent’s reply against a draft, use the <a href="/notebook">private manuscript checker</a>.</p>
+              <p>Run your own agent, API key, or local model. To verify an agent’s reply against a draft, use the <a href="/notebook">private manuscript checker</a>.</p>
               <DeepAuditRunner input={deepInput} studioHref={studio} />
             </details>}
           </section>

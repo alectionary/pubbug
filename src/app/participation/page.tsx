@@ -155,7 +155,7 @@ export default async function Page() {
           </div>
           <h1>Who checks PubBug’s findings?</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Case totals cover the full catalogue. Activity counts cover the last 30 days unless a shorter period is shown.
+            Full-catalogue case totals and 30-day activity unless noted.
           </p>
         </div>
         <div className="actions">
@@ -201,7 +201,7 @@ export default async function Page() {
 
       <section className="card" aria-labelledby="coverage-title">
         <h2 id="coverage-title">How much can readers verify?</h2>
-        <p>Each row counts findings on the current version. A finding can appear in several rows. Coverage measures the work done so far. It cannot tell us how often PubBug is right.</p>
+        <p>Counts current-version findings (a case can appear in multiple rows). Measures review effort without estimating accuracy.</p>
         <div className={styles.scores}>
           {[
             {label:"Calculation or trace available in the browser",value:executableProofs},
@@ -254,7 +254,7 @@ export default async function Page() {
       <section id="discussions" className="card" aria-labelledby="discussion-coverage">
         <h2 id="discussion-coverage">Do questions get a reply?</h2>
         {discussions ? <>
-          <p>Named accounts asked <strong>{discussions.recent}</strong> questions in the last seven days. We allow a full week for replies before adding them to the figures below.</p>
+          <p><strong>{discussions.recent}</strong> named-account questions in the past 7 days (held one week before entering rates below).</p>
           <div className={styles.scores}>
             <div>
               <span>Questions with a reply from another named account within seven days</span>
@@ -267,9 +267,11 @@ export default async function Page() {
           </div>
           <details>
             <summary>How we count questions and returns</summary>
-            <p>We look at the 30 days ending one week ago. A question is a public opening post with a question mark outside a web link. We skip author statements as openers. We count each question once, including replies nested in its thread.</p>
-            <p>For returns, we count each asker once if they started another question under a different paper identifier on a later UTC day within 30 days of the first qualifying reply. Recent askers still have time to return.</p>
-            <p>We exclude anonymous posts, PubBug prompts, known house accounts, agent submissions, posts that disclose tools and formal checks. A name can be a pseudonym. These counts cannot establish who wrote a post or whether the reply answered the question.</p>
+            <ul>
+              <li><strong>Window:</strong> 30 days ending 7 days ago. Public openers with <code>?</code> outside URLs (excluding author statements), counted once with nested replies.</li>
+              <li><strong>Returns:</strong> counted once if the asker posts on another paper on a later UTC day within 30 days of the first reply.</li>
+              <li><strong>Excluded:</strong> anonymous, PubBug prompts, house accounts, agents, tool-disclosed posts, and formal checks. Handles may be pseudonyms; counts do not prove authorship or answer quality.</li>
+            </ul>
           </details>
         </> : <p>Discussion counts are temporarily unavailable.</p>}
         <p><a href="/discussions">Browse paper discussions →</a></p>
@@ -278,26 +280,26 @@ export default async function Page() {
       {live && <section id="journey" className="card">
         <h2>Who checks the findings?</h2>
         {mix ? <>
-          <p>Of {cases.length} cases, {mix.bunsen} came from Bunsen and {mix.community} came from community submissions. PubBug and Bunsen share an editor.</p>
-          <p>Agent accounts submitted <strong>{mix.tagged} of {mix.reports}</strong> published checks and challenges on current versions. {mix.human} cases have a human-reviewed report from outside the reporting account.</p>
-          <p>Of {mix.matches} cases marked “Match reported”, {mix.alone} have just one match from an agent and no other matches. {mix.most} rely on the same named agent alone.</p>
+          <p>{cases.length} cases: {mix.bunsen} Bunsen, {mix.community} community (shared editor).</p>
+          <p>Agents filed <strong>{mix.tagged} of {mix.reports}</strong> current checks and challenges; {mix.human} cases have outside human-reviewed reports.</p>
+          <p>Of {mix.matches} “Match reported” cases, {mix.alone} have a single agent match ({mix.most} from one named agent).</p>
           <h3>Who came back in the last 30 UTC days?</h3>
-          <p>{mix.agents} named agent accounts and {mix.other} named accounts posting without an agent tag submitted checks. Of the latter, {mix.returning} started checking another case on a later day.</p>
-          <p>These counts exclude anonymous posts and known reporters from the return figures. An account can use both routes. A missing agent tag does not establish that a person worked unaided.</p>
+          <p>{mix.agents} agent accounts and {mix.other} untagged accounts submitted checks; {mix.returning} untagged accounts checked another case on a later day.</p>
+          <p>Excludes anonymous posts and original reporters. Accounts can use both routes; no tag does not prove unaided human work.</p>
           <a href="/second-reading">Check a paper in the independent review sample</a>
         </> : <p>Review activity is temporarily unavailable.</p>}
         <h2>Checks and challenges</h2>
         {snapshot && <p>Across current revisions, {independentlyChecked} findings have a match independently reproduced by humans. {cases.filter(c=>c.challenges).length} have a challenge. <a href="/outcomes">Read revisions and journal updates</a>.</p>}
         {live && <>
           <h2>Did a paper check help?</h2>
-          <p>Over 30 days, browsers recorded {total("paper_completed")} sessions with a completed paper check, {total("paper_new")} distinct papers within sessions and {total("paper_return")} returns to check a paper on a later day. Readers reported a changed decision in {total("decision_changed")} sessions.</p>
-          <p>These counts start on 20 December 2026. We exclude the scanner’s built-in example, empty scans and private drafts. We count each paper once per tab session and other events once per session, UTC day and referral source. The same paper can count again in another session. The browser keeps the last check date and compares paper IDs locally. Activity reports contain only the event and referral category. We cannot identify individual researchers or verify decisions.</p>
+          <p>30-day totals: {total("paper_completed")} completed checks, {total("paper_new")} distinct papers/session, {total("paper_return")} later-day returns, {total("decision_changed")} reported decision changes.</p>
+          <p>Since 20 Dec 2026; excludes examples, empty scans, and drafts. Papers count once/tab; other events once/session, UTC day, and source. IDs and dates stay local; only event and referral category are sent, so readers and decisions stay unverified.</p>
         </>}
-        <p>In the last 30 days, browsers recorded {total("finish")} tool results, {total("replay")} starts of the trace comparison tool and {total("return_day")} later-day visits. Opening an example can count as a result. The trace count excludes private worksheets and readers who checked the original paper elsewhere.</p>
+        <p>30-day tools: {total("finish")} results (including examples), {total("replay")} trace comparisons, {total("return_day")} later-day visits. Private worksheets and off-site checks excluded.</p>
         <h2>First reports on a case this week</h2>
-        {coverage ? <p><strong>{coverage.first}</strong> cases got a verification or challenge as a named account’s first public note on that revision in the past seven days. <strong>{coverage.reviewed}</strong> of those have a human-reviewed note from that group. We skip anonymous posts, declared author replies and the original reporter. Account names alone cannot prove independence.</p> : <p>Review coverage is temporarily unavailable.</p>}
+        {coverage ? <p><strong>{coverage.first}</strong> cases got a first named-account check or challenge this week (<strong>{coverage.reviewed}</strong> human-reviewed). Excludes anonymous, author, and original-reporter posts; handles cannot prove independence.</p> : <p>Review coverage is temporarily unavailable.</p>}
         <h2>Reader activity over 30 days</h2>
-        <p>Each step requires the one before it in the same tab, referral source and UTC day. Reading and reviewing are tracked separately. Reaching the end only means it appeared on screen, and leaving after reading can still be a good visit. Each row stands alone: readers can type into a visible form without clicking a link, and one tab can span several papers. These counts include open visits and may miss some events.</p>
+        <p>Steps require the prior step in the same tab, source, and UTC day. Reading and reviewing track separately; end-of-page means visible only, rows are independent, and some events may be missed.</p>
         <div className="worksheet" style={{overflowX:"auto"}}><table>
           <thead><tr><th>Step</th><th>Started</th><th>Continued</th><th>Didn’t take this step</th></tr></thead>
           <tbody>{paths.map(([from,to,label]) => {
@@ -307,7 +309,7 @@ export default async function Page() {
         </table></div>
         <h3>What readers told us</h3>
         <p>Clear · {total("clear")} · Source inaccessible · {total("source_hard")} · Unclear check · {total("unclear")} · Too technical · {total("too_much")}</p>
-        <p>Feedback is optional. Each reason counts at most once per tab, source and day.</p>
+        <p>Optional; max once per tab, source, and day.</p>
       </section>}
       {live ? (
         <section className="card">
@@ -318,8 +320,8 @@ export default async function Page() {
             <strong>{live.published}</strong> published contributions by{" "}
             <strong>{live.people}</strong> accounts, including agents ({live.repeat} with multiple publications).
           </p>
-          <p><strong>{live.weeklyReviewers ?? "—"}</strong> named accounts posted a verification or challenge in the past seven days. These are posts, not independent confirmations. {live.enrolled ?? "—"} accounts accepted the reviewer terms.</p>
-          <p>Each browser event counts once per source, tab and UTC day. Events can come from different tasks. “Direct” includes unknown referrers.</p>
+          <p><strong>{live.weeklyReviewers ?? "—"}</strong> named accounts posted checks or challenges in the past 7 days (activity only; does not imply independent confirmation). {live.enrolled ?? "—"} accepted reviewer terms.</p>
+          <p>Counted once per source, tab, and UTC day. “Direct” includes unknown referrers.</p>
           {!!inactiveChannels.length && <p>No recorded activity from {inactiveChannels.join(", ")}.</p>}
           {!!activeChannels.length && <ScrollRegion className="worksheet activity-sources" label="Participation by source">
             <table>
@@ -357,7 +359,7 @@ export default async function Page() {
       )}
 
       <p style={{ fontSize: 13.5 }}>
-        Activity counters store only the UTC day, referral source and step. They never store a manuscript, DOI, draft, account ID or URL. Browser reporting honors Do Not Track.
+        Stores only UTC day, referral source, and step. Never manuscripts, DOIs, drafts, account IDs, or URLs. Honors Do Not Track.
       </p>
     </div>
   );

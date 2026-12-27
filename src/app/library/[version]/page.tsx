@@ -53,9 +53,9 @@ export async function generateMetadata({ params }: Props) {
     return buildMetadata({
       title: `${shortTitle} · ${suffix}`,
       description:
-        "Read the archived text of " +
+        "Archived text of " +
         truncateText(p.title, 72) +
-        " with stable paragraph links, licence evidence and JSON.",
+        " with stable paragraph links, licence evidence, and JSON.",
       path: p.url,
       ogType: "article",
       robots: { index: false, follow: true },
@@ -205,7 +205,7 @@ export default async function Page({ params }: Props) {
     <section id="rights"><h2>Reuse and provenance</h2>
       <p>{p.copyright} · <a href={p.license}>CC BY 4.0</a></p>
       <p>{p.terms}</p><p>{p.changes}</p>
-      {p.evidence && <p>Automated text-only check against <a href={p.evidence.crossref}>{p.evidence.publisher}’s licence record</a>, the article and PMC. Policy <code>{p.evidence.policy}</code>.</p>}
+      {p.evidence && <p>Auto-verified text-only against <a href={p.evidence.crossref}>{p.evidence.publisher}’s licence record</a>, the article, and PMC (policy <code>{p.evidence.policy}</code>).</p>}
       <p><a href={p.source}>{p.version} source XML</a> · Rights checked {p.reviewed} · <a href={reportUrl+p.version}>Report a rights concern</a></p>
       <p className="library-meta">Source SHA-256 <code>{p.sourceSha256}</code></p>
     </section>

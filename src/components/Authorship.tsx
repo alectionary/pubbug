@@ -7,7 +7,7 @@ export function Authorship({ number }: { number: number }) {
   const link = "https://pubbug.org/records/" + number;
   async function check() {
     setBusy(true);
-    setMessage("Checking the paper and public ORCID profile…");
+    setMessage("Checking paper and ORCID profile…");
     try {
       const response = await fetch("/api/authorship?record=" + number, { cache: "no-store" });
       const result: { message?: string } = await response.json();
@@ -26,9 +26,9 @@ export function Authorship({ number }: { number: number }) {
       <span role="status">{message}</span>
       <details>
         <summary style={{ cursor: "pointer", paddingBlock: 8 }}>How authors can confirm this response</summary>
-        <p>Include your full ORCID link in a named author response. Your paper’s Crossref record must list the same ORCID iD.</p>
-        <p>Add <a href={link}>{link}</a> to the public websites on your ORCID profile. Anyone can then check both links here.</p>
-        <p>This connects the reply to your public identity. A profile iD alone is self-reported. The check applies only to this response.</p>
+        <p>1. Post a named author response with your ORCID link (matching the paper’s Crossref ORCID iD).</p>
+        <p>2. Add <a href={link}>{link}</a> to your public ORCID websites so anyone can verify both links here.</p>
+        <p>An ORCID iD alone is self-reported. This check confirms only this reply.</p>
       </details>
     </div>
   );

@@ -52,7 +52,7 @@ const SAMPLE =
   "Results\n3 of 8 (75.0%) participants responded. In the control group, 2 of 8 (25.0%) responded.\nThe test gave t(28) = 1.20, p = .004.";
 
 const LIMITS_NOTE =
-  "Local checks cover readable text and known statistical patterns. The AI review checks claims, methods, and tables across sections and replays proposed math through PubBug's calculator. Check every flag against your raw data and figures.";
+  "Local checks scan readable text and standard statistical patterns. AI review compares sections and replays proposed math in PubBug’s calculator. Verify every flag against raw data and figures.";
 
 const NOTEBOOK_BASELINE_KEY = "pubbug.notebook.baseline.v1";
 
@@ -496,7 +496,7 @@ export function ManuscriptChecker() {
       localStorage.setItem(NOTEBOOK_BASELINE_KEY, JSON.stringify(next));
       setBaselineError("");
     } catch {
-      setBaselineError("Could not persist baseline in this browser. Comparison stays active for this tab only.");
+      setBaselineError("Could not save baseline to browser storage. Comparison remains active in this tab.");
     }
   }
 
@@ -552,26 +552,26 @@ export function ManuscriptChecker() {
           >
             <div className={s.privacyPanelItem}>
               <strong>Local check</strong>
-              <p>This browser reads the PDF or pasted text. The scan sends nothing to PubBug or an AI provider.</p>
+              <p>Runs in your browser. Nothing goes to PubBug or any AI provider.</p>
             </div>
             <div className={s.privacyPanelItem}>
               <strong>Your agent</strong>
-              <p>Copying puts draft text on your clipboard. When you paste it into a chat, that service’s data policies apply. PubBug checks the reply in this tab.</p>
+              <p>Copying places draft text on your clipboard; pasting into a chat subjects it to that service’s policy. PubBug verifies the reply locally.</p>
             </div>
             <div className={s.privacyPanelItem}>
               <strong>Optional AI review</strong>
-              <p>Your browser sends text directly to the provider or local model you choose, only with your consent. Only send material you have permission to share.</p>
+              <p>Sends text directly from your browser to your chosen provider or local model only after you consent. Share only material you may send.</p>
             </div>
             <div className={s.privacyPanelItem}>
               <strong>When you finish</strong>
-              <p>Clear all removes the draft, question, results, notes and unsaved key from this tab. Remove saved keys separately in the model settings.</p>
+              <p>Clear all wipes the draft, question, results, notes, and unsaved key from this tab. Delete saved keys separately under model settings.</p>
             </div>
           </aside>
         )}
 
         <h1 className={s.title}>Catch mistakes before you publish</h1>
         <p className={s.lead}>
-          Check a PDF or paste results locally. Keep the results in this tab to see what changes in your next draft.
+          Check a PDF or pasted results in your browser, and compare flags across drafts.
         </p>
       </div>
 
@@ -676,7 +676,7 @@ export function ManuscriptChecker() {
                 {baseline.flagCount === 1 ? "flag" : "flags"} · {baseline.matches}{" "}
                 {baseline.matches === 1 ? "calculation" : "calculations"} matched
               </strong>
-              <p>Only flag fingerprints and counts are stored in this browser. Zero manuscript text is saved.</p>
+              <p>Stores flag fingerprints and counts only. No manuscript text is saved.</p>
               <div className={s.baselineActions}>
                 <button
                   type="button"
@@ -771,8 +771,8 @@ export function ManuscriptChecker() {
       </article>
 
       <p className={s.cardFootnote}>
-        Local checks cover counts, percentages, confidence intervals, p-values, means, model metrics and wording. Have spreadsheets or figures too?{" "}
-        <a href="/lab?lens=sheet">Open them in Forensic Lab</a>.
+        Local checks cover counts, percentages, confidence intervals, p-values, means, classifier metrics, and wording.{" "}
+        <a href="/lab?lens=sheet">Check spreadsheets or figures in Forensic Lab</a>.
       </p>
 
       {result && (
@@ -809,7 +809,7 @@ export function ManuscriptChecker() {
                 {delta.fresh} new · {delta.repeated} repeated · {delta.missing} no longer detected
               </strong>
               <p>
-                Matching calculations went from {baseline.matches} to {result.matches.length}. A flag can disappear when you remove or reword a passage. Check the original numbers before you count it as fixed.
+                Matching calculations changed from {baseline.matches} to {result.matches.length}. Rewording or deleting text can clear a flag; verify the underlying numbers before marking it resolved.
               </p>
             </div>
           )}
@@ -847,7 +847,7 @@ export function ManuscriptChecker() {
         <div className={s.aiHead}>
           <h2>Optional AI review</h2>
           <p>
-            PubBug recalculates supported arithmetic. Check the inputs and assumptions against your source data.
+            PubBug replays supported arithmetic; verify inputs and assumptions against your source data.
           </p>
         </div>
 
@@ -931,7 +931,7 @@ export function ManuscriptChecker() {
             <p className={s.inlineNotice}>
               <ShieldCheck size={15} aria-hidden="true" />
               <span>
-                <b>Direct from your browser.</b> PubBug receives neither your draft nor your key. Run once without saving, or save your settings on this device. Your provider may charge for use.
+                <b>Direct from your browser.</b> PubBug never sees your draft or key. Run once or save settings on this device; provider rates apply.
               </span>
             </p>
 
@@ -1109,7 +1109,7 @@ export function ManuscriptChecker() {
         {lane === "companion" && (
           <div className={s.laneBody}>
             <p>
-              Copy your draft, local findings and question into a new chat with your agent. Only share text your provider is allowed to process. Paste the JSON reply here to check the calculations in this browser.
+              Copy your draft, local findings, and question into a new agent chat (share only allowed text), then paste the JSON reply below to verify calculations locally.
             </p>
             {!hasManuscript ? (
               <p className={s.statusRow}>Add a PDF or paste text above to start.</p>
@@ -1210,8 +1210,8 @@ export function ManuscriptChecker() {
                 <p className={s.inlineNotice}>
                   <ShieldCheck size={15} aria-hidden="true" />
                   <span>
-                    <b>Runs on your computer:</b> PubBug Companion connects this tab on{" "}
-                    <code>127.0.0.1:3976</code> to your installed Claude Code, Codex, Gemini CLI, Grok Build, OpenCode, or Antigravity account. Your AI tool may send the draft to its provider.
+                    <b>Runs locally:</b> Companion bridges this tab on{" "}
+                    <code>127.0.0.1:3976</code> to your installed Claude Code, Codex, Gemini CLI, Grok Build, OpenCode, or Antigravity CLI. Your CLI may send the draft to its provider.
                   </span>
                 </p>
                 <div className={s.actionRow}>
@@ -1238,13 +1238,13 @@ export function ManuscriptChecker() {
                 </div>
                 {companionState === "online" && (
                   <p className="byok-ok-note" role="status">
-                    Local Companion is running
+                    Companion is running
                     {companionVersion ? ` (v${companionVersion})` : ""}. Open Pre-submission Studio to stream CLI reviews and compare models side by side.
                   </p>
                 )}
                 {companionState === "offline" && (
                   <p className="notice" role="status">
-                    Local Companion isn&apos;t running on port 3976 yet. Start it with the command below, or switch to{" "}
+                    Companion is not running on port 3976. Start it below, or switch to{" "}
                     <button
                       type="button"
                       className="journal-link"
@@ -1431,7 +1431,7 @@ export function ManuscriptChecker() {
         <summary>Review notes and manual checks</summary>
         <div className={s.disclosureBody}>
           <p>
-            Compare sample sizes across the abstract, tables, and participant flow. Check figure labels against your source files, and make sure exclusions and primary outcomes match the protocol.
+            Cross-check sample sizes across abstract, tables, and flow diagrams. Confirm figure labels, exclusions, and primary outcomes match your protocol.
           </p>
           {NOTE_FIELDS.map((f, i) => (
             <label key={f}>

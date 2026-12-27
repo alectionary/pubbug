@@ -55,7 +55,7 @@ const MCP_CLIENTS = [
     id: "claude",
     label: "Claude Code",
     prompt: true,
-    note: "Run in your terminal to add PubBug's remote HTTP MCP server.",
+    note: "Registers PubBug's remote HTTP MCP server in Claude Code.",
     code: "claude mcp add --transport http pubbug https://pubbug.org/api/mcp",
     copyLabel: "Copy",
   },
@@ -63,7 +63,7 @@ const MCP_CLIENTS = [
     id: "codex",
     label: "Codex",
     prompt: true,
-    note: "Run in your terminal to register PubBug in Codex CLI.",
+    note: "Registers PubBug in Codex CLI.",
     code: "codex mcp add pubbug --url https://pubbug.org/api/mcp",
     copyLabel: "Copy",
   },
@@ -71,7 +71,7 @@ const MCP_CLIENTS = [
     id: "grok-build",
     label: "Grok Build CLI",
     prompt: true,
-    note: "Run in your terminal to register PubBug in Grok Build CLI.",
+    note: "Registers PubBug in Grok Build CLI.",
     code: "grok mcp add --transport http pubbug https://pubbug.org/api/mcp",
     copyLabel: "Copy",
   },
@@ -79,7 +79,7 @@ const MCP_CLIENTS = [
     id: "cursor",
     label: "Grok Build (Cursor)",
     prompt: false,
-    note: "Add to ~/.cursor/mcp.json (or .cursor/mcp.json in a project) for the Grok Build / Cursor IDE.",
+    note: "Add to ~/.cursor/mcp.json (or project .cursor/mcp.json).",
     code: JSON.stringify(
       {
         mcpServers: {
@@ -97,7 +97,7 @@ const MCP_CLIENTS = [
     id: "t3",
     label: "T3 Code",
     prompt: false,
-    note: "Add a remote HTTP MCP server named pubbug with this endpoint.",
+    note: "Add a remote HTTP MCP server named pubbug with this URL.",
     code: "https://pubbug.org/api/mcp",
     copyLabel: "Copy URL",
   },
@@ -105,7 +105,7 @@ const MCP_CLIENTS = [
     id: "agy",
     label: "Antigravity",
     prompt: true,
-    note: "Run in your terminal to register PubBug's remote MCP endpoint.",
+    note: "Registers PubBug's remote MCP endpoint in Antigravity.",
     code: "agy mcp add --type http pubbug https://pubbug.org/api/mcp",
     copyLabel: "Copy",
   },
@@ -613,15 +613,15 @@ export function ConnectPanel({
               <ul className={styles.privacyList}>
                 <li>
                   <Check size={13} className={styles.privacyCheck} aria-hidden="true" />
-                  <span>Zero download. Works on locked-down and university laptops.</span>
+                  <span>No install required. Works on managed laptops.</span>
                 </li>
                 <li>
                   <Check size={13} className={styles.privacyCheck} aria-hidden="true" />
-                  <span>Requests go straight from your browser to your provider.</span>
+                  <span>Calls go straight from your browser to your provider.</span>
                 </li>
                 <li>
                   <Check size={13} className={styles.privacyCheck} aria-hidden="true" />
-                  <span>API keys and manuscript text never touch PubBug servers.</span>
+                  <span>Keys and manuscript text never pass through PubBug.</span>
                 </li>
               </ul>
             </div>
@@ -667,7 +667,7 @@ export function ConnectPanel({
               <p className={styles.kicker}>Remote Streamable HTTP MCP</p>
               <strong className={styles.heading}>Bring your own agent to PubBug</strong>
               <p className={styles.lead} style={{ marginTop: 4 }}>
-                No companion app or API key needed. When your agent finishes an audit, it calls <code>handoff_review</code> and returns a 1-click link back into Studio.
+                No companion or API key required. Your agent calls <code>handoff_review</code> to return a link back into Studio.
               </p>
             </div>
             <div className={styles.mcpClients} role="group" aria-label="MCP client">

@@ -387,7 +387,7 @@ export function ThreadView({
                   <span className={styles.statusBadge}>No agent connected</span>
                 </div>
                 <p className={styles.agentSub}>
-                  Compare findings independently with your local CLI, browser API key, or MCP agent.
+                  Run an independent review with your local CLI, browser API key, or MCP agent.
                 </p>
                 <div className={styles.agentActions}>
                   <button type="button" className={styles.btnPrimary} onClick={onSetup}>
@@ -493,7 +493,7 @@ export function ThreadView({
                 {drafts.length > 0 && (
                   <div className="actions">
                     <button type="button" onClick={onReview}>Review findings</button>
-                    <small>Keep a finding, mark it explained or leave it undecided. Your decisions stay private.</small>
+                    <small>Retain, mark explained, or leave undecided. Decisions stay private.</small>
                   </div>
                 )}
                 {r.evidence && (
@@ -624,7 +624,7 @@ export function ThreadView({
               ))}
             </div>
           )}
-          {mode === "Blind review" && <small>The paper text and metadata are sent. Your question, selected passage, file summaries and earlier reports stay here.</small>}
+          {mode === "Blind review" && <small>Sends paper text and metadata only. Your question, selection, file summaries, and prior reports stay private.</small>}
           <textarea
             aria-label="Question for the agent"
             rows={2}
@@ -755,8 +755,8 @@ export function ThreadView({
         <div className="composer-foot">
           <small>
             {connected
-              ? `Sends paper text to ${PROVIDER_NAMES[provider]} (${currentModelLabel}). Blind reviews omit prior reports.`
-              : "The prompt includes paper text. Only share it where permitted."}
+              ? `Sends paper text to ${PROVIDER_NAMES[provider]} (${currentModelLabel}). Blind reviews exclude prior reports.`
+              : "Prompt includes paper text; share only where permitted."}
           </small>
           <div className="composer-foot-tools">
             <button

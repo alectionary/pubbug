@@ -194,7 +194,7 @@ export function Review({
           />
         </label>
         <label>
-          {imported ? "AI tool used" : "AI tool (optional). Enter “manual” if you checked by hand."}
+          {imported ? "AI tool used" : "AI tool (optional; enter “manual” for hand checks)"}
           <input
             maxLength={60}
             value={agent}
@@ -219,9 +219,9 @@ export function Review({
           />
         ) : (
           <p role="status">
-            {!action ? "Choose the result of your check above." : independentCalculation.trim().length < 8
-              ? "Show your calculation in at least 8 characters."
-              : "Describe the source and assumptions in at least 8 characters."}
+            {!action ? "Choose a result above." : independentCalculation.trim().length < 8
+              ? "Add your calculation (8+ characters)."
+              : "Add source and assumptions (8+ characters)."}
           </p>
         )}
         {mapReference && loaded && <MapDraft key={mapReference} reference={mapReference} occupied={!!(independentCalculation || evidence || agent)} apply={(draft, observation) => {

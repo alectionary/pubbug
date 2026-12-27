@@ -43,10 +43,10 @@ export const SCAN_SUITES: Record<ScanSuiteId, ScanSuiteSpec> = {
     shortName: "PRNG",
     category: "Synthetic & volatile data",
     latestVersion: "prng-v1.2",
-    summary: "Tests numeric columns against common pseudo-random number generator (PRNG) families and screens workbooks for live random formulas.",
-    whatItChecks: "16 NumPy, Python, and R PRNG families across 97 common seeds and 160 offsets, plus Excel RAND()/RANDBETWEEN() formulas and order-run anomalies.",
-    whatPassMeans: "Every tested numeric series in the paper's open tables or spreadsheets showed no exact PRNG seed matches and no live random formulas.",
-    whatItDoesNotCover: "Custom seeds outside the tested list, paywalled or missing supplements, or other data problems.",
+    summary: "Tests numeric series against common PRNG families and screens workbooks for live random formulas.",
+    whatItChecks: "16 NumPy, Python, and R PRNG families across 97 seeds and 160 offsets, plus Excel RAND()/RANDBETWEEN() formulas and order-run patterns.",
+    whatPassMeans: "No tested series matched a checked PRNG seed, and no live volatile random formulas appeared.",
+    whatItDoesNotCover: "Seeds outside the tested list, paywalled or missing supplements, or non-PRNG issues.",
     checkHref: (id) => "/supplements?q=" + encodeURIComponent(id),
     versions: [
       {
@@ -73,10 +73,10 @@ export const SCAN_SUITES: Record<ScanSuiteId, ScanSuiteSpec> = {
     shortName: "Images",
     category: "Figures & blots",
     latestVersion: "image-v2.1",
-    summary: "Checks open-access figures and Western blots for duplicated panels, copy-move clones, splice seams, and band reuse.",
-    whatItChecks: "Panel duplication, rotation/flip reuse, Western blot horizontal and vertical splice seams, periodic lane clones, band reuse, and floating paste boxes.",
-    whatPassMeans: "Every loaded figure panel finished automated checks for duplicated panels, reused bands, and splice seams with no flags.",
-    whatItDoesNotCover: "Figures absent from open-access packages, low-resolution thumbnails, or reuse across separate papers outside the corpus.",
+    summary: "Checks open-access figures and blots for duplicated panels, copy-move regions, splice seams, and band reuse.",
+    whatItChecks: "Panel duplication, rotation/flip reuse, blot splice seams, repeated lanes, band reuse, and floating paste boxes.",
+    whatPassMeans: "Loaded figure panels completed automated duplication and blot checks with zero flags.",
+    whatItDoesNotCover: "Figures missing from open packages, low-res thumbnails, or reuse across papers outside the corpus.",
     checkHref: (id) => "/lab?q=" + encodeURIComponent(id),
     versions: [
       {
@@ -103,10 +103,10 @@ export const SCAN_SUITES: Record<ScanSuiteId, ScanSuiteSpec> = {
     shortName: "Statistics",
     category: "Numbers & tables",
     latestVersion: "stats-v2.1",
-    summary: "Recomputes reported test statistics, ratios, intervals, and table totals from open publisher XML (JATS) text and tables.",
-    whatItChecks: "ANOVA, t/F/chi-square p-values, odds ratios, risk ratios, survival hazard ratios, proportions, subgroup totals, machine learning metrics, correlations, and regression tables.",
-    whatPassMeans: "Automated checks ran on the article text and tables without finding arithmetic or statistical contradictions within printed rounding precision.",
-    whatItDoesNotCover: "Calculations requiring raw patient-level data, or PDF-only tables missing from open publisher XML.",
+    summary: "Recomputes test statistics, ratios, intervals, and table totals from JATS XML text and tables.",
+    whatItChecks: "ANOVA, t/F/chi-square p-values, odds/risk/hazard ratios, proportions, totals, ML metrics, correlations, and regression tables.",
+    whatPassMeans: "Article text and tables passed automated arithmetic and statistical checks within rounding.",
+    whatItDoesNotCover: "Checks needing raw patient-level data, or PDF-only tables absent from JATS XML.",
     checkHref: (id) => "/validate?q=" + encodeURIComponent(id),
     versions: [
       {
@@ -133,10 +133,10 @@ export const SCAN_SUITES: Record<ScanSuiteId, ScanSuiteSpec> = {
     shortName: "Spreadsheets",
     category: "Supplementary files",
     latestVersion: "workbook-v4.4",
-    summary: "Inspects supplementary Excel workbooks for duplicate columns, shifted or rescaled curves, and anomalous formula patterns.",
-    whatItChecks: "Exact duplicate series, constant-offset or linear-rescaled curves, cross-sheet data fingerprints, and hidden sheets or live random formulas.",
-    whatPassMeans: "The paper's open supplementary spreadsheets completed workbook forensics with zero flagged series or structural anomalies.",
-    whatItDoesNotCover: "Papers without machine-readable supplementary files, or errors originating upstream in raw instrument exports.",
+    summary: "Checks supplementary Excel workbooks for repeated columns, shifted or rescaled curves, and unusual formulas.",
+    whatItChecks: "Duplicate series, offset or rescaled curves, cross-sheet fingerprints, and hidden or volatile workbook structures.",
+    whatPassMeans: "Open supplementary workbooks passed with zero flagged series or structural anomalies.",
+    whatItDoesNotCover: "Papers without machine-readable supplements, or upstream errors in raw instrument exports.",
     checkHref: (id) => "/tools/source-data-checker?q=" + encodeURIComponent(id),
     versions: [
       {
@@ -168,10 +168,10 @@ export const SCAN_SUITES: Record<ScanSuiteId, ScanSuiteSpec> = {
     shortName: "PDF",
     category: "Published PDFs",
     latestVersion: "pdf-v2.0",
-    summary: "Analyzes published PDFs for duplicated vector curves, overlapping plot geometry, and embedded raster reuse.",
-    whatItChecks: "Vector path reuse across plots, hidden overlapping geometry, and embedded raster consistency in open-access PDFs.",
-    whatPassMeans: "The open-access PDF passed automated vector geometry and embedded figure screens with zero flags.",
-    whatItDoesNotCover: "Scanned bitmap-only PDFs, rasterized vector plots, or supplementary PDFs outside the main article.",
+    summary: "Checks published PDFs for repeated vector curves, overlapping plot geometry, and embedded image reuse.",
+    whatItChecks: "Vector path reuse across plots, hidden overlapping geometry, and embedded raster consistency in open PDFs.",
+    whatPassMeans: "The open-access PDF passed vector geometry and embedded figure screens with zero flags.",
+    whatItDoesNotCover: "Scanned bitmap PDFs, rasterized vector plots, or supplementary PDFs outside the main article.",
     checkHref: (id) => "/validate?mode=pdf&q=" + encodeURIComponent(id),
     versions: [
       {
@@ -193,9 +193,9 @@ export const SCAN_SUITES: Record<ScanSuiteId, ScanSuiteSpec> = {
     shortName: "Abstract math",
     category: "Abstract calculations",
     latestVersion: "abstract-v1.0",
-    summary: "Independently replays reported percentages, fractions, and confidence intervals printed in abstracts.",
-    whatItChecks: "Whole-number percentage feasibility, fraction-to-percentage agreement, and confidence interval bounds against printed rounding precision.",
-    whatPassMeans: "Specific calculations in the abstract were recomputed and matched the reported numbers within rounding precision.",
+    summary: "Replays percentages, fractions, and confidence intervals printed in abstracts.",
+    whatItChecks: "Whole-number percentage feasibility, fraction-to-percentage agreement, and CI bounds within rounding.",
+    whatPassMeans: "Checked abstract calculations matched the reported numbers within rounding precision.",
     whatItDoesNotCover: "Results outside the abstract, missing denominators, or weighted subgroup adjustments.",
     checkHref: (id) => "/validate?q=" + encodeURIComponent(id),
     versions: [

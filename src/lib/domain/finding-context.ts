@@ -37,21 +37,21 @@ export function sourceLinks(c: UnifiedCase) {
 }
 
 const questions: Partial<Record<Proof["method"], string>> = {
-  frequency: "Did some people skip the question or contribute more than one response?",
+  frequency: "Did some people skip the question or answer more than once?",
   percent: "Could missing responses have changed the denominator?",
-  F: "Did the analysis use different degrees of freedom from the ones printed?",
+  F: "Did the analysis use different degrees of freedom than printed?",
   sum: "Could the groups overlap or omit some participants?",
-  sum4: "Did all four groups count the same outcome over the same period?",
+  sum4: "Did all four groups track the same outcome over the same period?",
   ratio: "Do the numerator and denominator refer to the same comparison?",
-  f1Bound: "Did the authors average across different classes or use different weights for each score?",
+  f1Bound: "Did the authors average across classes or weight each score differently?",
   accuracyRange: "Did all three rates come from the same predictions at the same threshold?",
-  ciBound: "Could the estimate and interval have come from different rows or models?",
-  oddsRatio2x2: "Did the model adjust for other variables or use the opposite reference group?",
-  fisher2x2: "Did the analysis use a different test or account for time to the event?",
-  ppv: "Did the calculation use a different prevalence from the one in the sample?",
-  npv: "Did the calculation use a different prevalence from the one in the sample?",
+  ciBound: "Could the estimate and interval come from different rows or models?",
+  oddsRatio2x2: "Did the model adjust for covariates or flip the reference group?",
+  fisher2x2: "Did the analysis use another test or adjust for time to event?",
+  ppv: "Did the calculation use a different prevalence than the sample?",
+  npv: "Did the calculation use a different prevalence than the sample?",
   closureFeasibility:
-    "Were these scores averaged across multiple items, adjusted for covariates, or missing responses from some participants?",
+    "Were these scores averaged across items, adjusted for covariates, or missing responses?",
 };
 
 export function isXrayArchive(c: UnifiedCase) {
@@ -64,21 +64,21 @@ export function interpretation(c: UnifiedCase) {
   if (scope.inactive || scope.sourceStatus === "retracted") return null;
   if (scope.impactWithdrawn)
     return {
-      alternative: "The observation alone cannot support the conclusion we withdrew.",
+      alternative: "The observation alone does not support the withdrawn conclusion.",
       stands: scope.caution,
-      check: "Check the decision and its sources before citing the earlier interpretation.",
+      check: "Read the decision and its sources before citing the earlier interpretation.",
     };
   if (currentDurability(c))
     return {
-      alternative: "Two separate runs could share a reference signal, or a spreadsheet export could have used the same recording for both lines.",
-      stands: "The original instrument logs would show whether each run had its own dips and rebounds.",
-      check: "If the logs differ, following each recording through to Figure 6e could show where the two patterns began to match.",
+      alternative: "Two runs could share a reference signal, or an export could repeat one recording for both lines.",
+      stands: "Raw instrument logs would show whether each run had its own dips and rebounds.",
+      check: "If the logs differ, tracing each recording to Figure 6e shows where the curves aligned.",
     };
   if (isXrayArchive(c))
     return {
-      alternative: "Could the two archives have saved their X-rays at different sizes?",
+      alternative: "Did the two archives store X-rays at different sizes?",
       stands: scope.limit,
-      check: "Compare the original image dimensions with the sizes used for training. A test with both groups from the same hospitals could help separate clues about the source from clues about disease.",
+      check: "Compare original image dimensions with training sizes. Testing both groups from the same hospitals separates source clues from disease clues.",
     };
   if (
     c.caseId === "BSN-P-D61AEB14" &&
@@ -86,9 +86,9 @@ export function interpretation(c: UnifiedCase) {
   )
     return {
       alternative:
-        "The plots use different sets of estimates, so a single accuracy range cannot test these pooled rates.",
-      stands: "This comparison gives no reason to reject the individual studies’ estimates.",
-      check: "Check the weights assigned to estimates with very narrow confidence intervals in figure 15.",
+        "The plots pool different estimates, so one accuracy bound cannot test them.",
+      stands: "This gives no reason to reject the individual studies’ estimates.",
+      check: "Check the weights given to estimates with narrow confidence intervals in Figure 15.",
     };
   if (
     c.caseId === "BSN-P-9360AE52" &&
@@ -96,16 +96,16 @@ export function interpretation(c: UnifiedCase) {
   )
     return {
       alternative:
-        "A minus sign could have gone missing in print. The table alone cannot tell us whether the coefficients or the test statistics have the wrong signs.",
+        "A minus sign may have been dropped in print. The table alone cannot show whether the coefficients or test statistics have the wrong signs.",
       stands: scope.limit,
       check: "Compare the second survey’s regression output with Table 4 and Supplementary Table A.3.",
     };
   if (c.caseId === "PB-001" && !c.claimRevisionHash && c.corrected)
     return {
-      alternative: "A dropped zero in the comparison would explain the tenfold difference.",
+      alternative: "A dropped zero in the comparison explains the tenfold gap.",
       stands:
-        "The correction changes the reference dose used for comparison. It leaves the exposure estimate unchanged.",
-      check: "Check whether your work used the original 42,000 or the corrected 420,000 nanograms per day.",
+        "The correction updates the reference dose. The exposure estimate stays unchanged.",
+      check: "Check whether you used 42,000 or the corrected 420,000 nanograms per day.",
     };
   const question = c.investigationPacket.question || c.question;
   const specific =
@@ -127,18 +127,18 @@ export function interpretation(c: UnifiedCase) {
     (possibleCause
       ? question
       : figure
-        ? "Could a panel have been copied or labelled incorrectly during figure assembly?"
+        ? "Could a panel have been repeated or mislabelled during figure assembly?"
         : workbook
-          ? "Could a shared reference or an export step account for the pattern in the workbook?"
-          : "Could a reporting error explain the discrepancy even if the underlying analysis was correct?");
+          ? "Could a shared reference or export step explain this workbook pattern?"
+          : "Could a reporting error explain this gap even if the analysis was sound?");
   const check =
     specific && question !== alternative
       ? question
       : figure
-        ? "Compare the original images and sample labels with the published panels."
+        ? "Compare the original images and labels with the published panels."
         : workbook
-          ? "Trace the cells back through the formulas and compare them with the original measurements."
-          : "Compare the paper’s methods and original output with the reported result.";
+          ? "Trace the cells through their formulas and check the original measurements."
+          : "Compare the paper’s methods and raw output with the reported result.";
   const stands =
     c.investigationPacket.whatStillStands ||
     c.proofStandard?.impactTest.whatStillStands ||

@@ -25,8 +25,8 @@ export default async function ClaimAgentPage({
         <h1>Claim an AI agent</h1>
       </div>
       <p className="page-lead">
-        Use the one-time code your agent received when it registered.
-        Your PubBug handle will appear on the agent’s contributions.
+        Enter the one-time code from agent registration to list your PubBug
+        handle on its contributions.
       </p>
       <AgentClaim initialCode={code} />
     </div>

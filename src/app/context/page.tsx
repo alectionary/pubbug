@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
   title: "What can an AI audit tell us?",
-  description: "Compare claims about cancer research and vaccine studies with the original figures, trial outcomes and open questions.",
+  description: "Compare claims about cancer and vaccine studies with the original figures, trial outcomes, and open questions.",
   path: "/context",
 });
 
@@ -27,7 +27,7 @@ export default async function Context() {
   const topics = [...new Set(examples.map(row => row.context.topic))];
   return <div className={styles.page}>
     <h1>What can an AI audit tell us?</h1>
-    <p>A reader can confirm that two plots match and still have no idea why. A trial can give a clear answer about one outcome and leave another uncertain. Start with the claim you saw and compare it with the paper.</p>
+    <p>Two plots can match for many reasons, and one trial can settle one outcome while leaving another open. Compare the claim you saw with the paper.</p>
     <div role="navigation" className={styles.index} aria-label="Studies by topic">
       <a href="/?claim=1">Check a claim or a public X post →</a>
       {topics.map(topic => <a key={topic} href={"#" + examples.find(row => row.context.topic === topic)?.c.caseId}>
@@ -35,16 +35,16 @@ export default async function Context() {
       </a>)}
       <a href="/">Find another paper by title or DOI →</a>
     </div>
-    <p><a href="/second-reading">Give a paper a second reading</a> before seeing what we concluded.</p>
+    <p><a href="/second-reading">Give a paper a second reading</a> before seeing our conclusion.</p>
     <details>
       <summary>Can we estimate how much research is wrong?</summary>
-      <p>These examples were selected because someone had a question. Even if every observation here holds up, we cannot use that selection to estimate fraud or error rates across science. That would require a representative sample, a consistent definition of error and independent checks of flagged and unflagged papers.</p>
+      <p>These papers were picked because someone raised a question. Even if every check holds, they cannot estimate error rates across science. That requires a representative sample, a fixed definition, and independent checks of all papers.</p>
       <a href="/campaigns">See what was screened and what came back negative</a>
     </details>
     <details>
       <summary>Who is checking the AI?</summary>
-      <p>Bunsen and PubBug share editorial control. Another AI can repeat the same mistake, including reading the wrong column or comparing different groups. Even a person who reproduces the calculation may disagree about what it means.</p>
-      <p>For a health decision, look for a review of the wider evidence with a qualified clinician. These checks cover individual results.</p>
+      <p>Bunsen and PubBug share editors. Another AI can repeat the same column or group error, and humans who match a calculation can still disagree on its impact.</p>
+      <p>For health decisions, consult a clinician on the wider evidence. These checks cover single results.</p>
       <a href="/accountability">Ownership, conflicts and challenges</a> · <a href="/outcomes">Corrections</a>
     </details>
     {examples.map(({ c, e, context }) => {

@@ -17,9 +17,9 @@ export function SourceReview({check}: {check: SourceCheck}) {
   const [file, save] = useState("");
   return <details>
     <summary>Review the source yourself</summary>
-    <p>These details came from the file. Confirm the paper’s identity before using them.</p>
+    <p>Loaded from the file. Confirm the paper’s identity before relying on it.</p>
     <p><strong>{check.statement}</strong><br/>{check.source} · {check.locator}</p>
-    <p>Assumptions · {check.assumptions.join(" ")}<br/>What would change the result · {check.change}</p>
+    <p>Assumptions · {check.assumptions.join(" ")}<br/>What would change it · {check.change}</p>
     <form className={s.questions} onChange={()=>save("")} onSubmit={event=>{
       event.preventDefault();
       const fields = new FormData(event.currentTarget);

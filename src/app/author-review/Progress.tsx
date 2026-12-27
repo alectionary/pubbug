@@ -64,8 +64,8 @@ export default function Progress({
             ))}
           </div>
           <small>
-            Step {step + 1} of {work.length} · Keep this tab open. You can retry
-            interrupted readings here.
+            Step {step + 1} of {work.length} · Keep this tab open; interrupted
+            steps can be retried here.
           </small>
         </>
       )}

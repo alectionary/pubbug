@@ -53,8 +53,8 @@ export default function CardiologyReport() {
       />
       <div className={s.byline}><a href="/cases">PubBug findings</a> · <time dateTime="2026-12-26">26 December 2026</time></div>
       <h1>15 cardiology papers, checked one result at a time</h1>
-      <p className={s.deck}>A test gets full marks for identifying people with one type of heart attack and full marks for clearing those without that diagnosis. How can its overall accuracy be 78.5%?</p>
-      <p>That question comes from <a href="/cases/sadiq-2022-heart-attack-blood-test">one row in a blood test study</a>. Other checks turn on who counts as a patient, which people tested positive and how a trial compared two groups. Each article shows the original numbers, the calculation and what would settle the question.</p>
+      <p className={s.deck}>A heart-attack test hits 100% sensitivity and 100% specificity. How can overall accuracy be 78.5%?</p>
+      <p>From <a href="/cases/sadiq-2022-heart-attack-blood-test">one row in a blood-test study</a>. Other checks cover patient counts, positive calls, and trial group rates. Every entry shows the table, arithmetic, and open questions.</p>
       <nav className={list.jump} aria-label="In this collection">
         {groups.map(g => <a key={g.start} href={"#group-" + g.start}>{g.title}</a>)}
       </nav>
@@ -74,10 +74,10 @@ export default function CardiologyReport() {
       ))}
       <section>
         <h2>How to read these findings</h2>
-        <p>Bunsen screened 3,226 full texts and selected 14 papers for this collection. A separate patient count check supplied the fifteenth. The selection cannot tell us how often mistakes occur in cardiology.</p>
-        <p>Two separate AI reviewers worked from the papers. One rebuilt the results. The other checked the reasoning and the wording against the sources. The calculations use published numbers. Individual patient records could answer questions the tables leave open.</p>
-        <p>Each record preserves the evidence and its publication date. Readers can add a reproduction, a challenge or a link to earlier work. The date tells you when we published our check. Others may have raised the same question earlier.</p>
-        <p><a href="https://bunsen.science/audits/cardiology/">See the source tables and calculations on Bunsen</a></p>
+        <p>Bunsen screened 3,226 full texts for 14 papers; a separate count check added the 15th. This sample cannot estimate cardiology error rates.</p>
+        <p>Two AI reviewers checked published tables: one rebuilt the math, the other verified wording against the source. Patient-level data could resolve open questions.</p>
+        <p>Records keep evidence and publication dates; add reproductions, challenges, or earlier links on any case. Dates mark our posting, though others may have noted an issue first.</p>
+        <p><a href="https://bunsen.science/audits/cardiology/">Source tables and calculations on Bunsen</a></p>
       </section>
     </article>
   );

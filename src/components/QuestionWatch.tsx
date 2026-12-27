@@ -56,7 +56,7 @@ export function QuestionWatch({ number, showFeed = true }: { number: number; sho
       Saved in this browser · <a href="/me#questions">See replies</a>
       {showFeed && <> · <a href={"/records/" + number + "/feed.xml"}>RSS</a></>}
     </span> : null}
-    {error && <span role="alert" className={styles.note}>Couldn’t save changes. Check browser storage.</span>}
+    {error && <span role="alert" className={styles.note}>Could not save. Check browser storage.</span>}
   </>;
 }
 
@@ -116,13 +116,13 @@ export function QuestionUpdates() {
   const missing = data && rows?.some(row => !posts.has(row.number));
   return <section id="questions" aria-labelledby="questions-title" className={styles.section}>
     <h2 id="questions-title">Followed questions</h2>
-    {rows === null ? <p role="alert">Couldn’t read this browser’s saved questions. Check browser storage.</p>
+    {rows === null ? <p role="alert">Could not read saved questions. Check browser storage.</p>
       : rows === undefined ? null
-      : rows.length === 0 ? <p>Choose <strong>Follow replies</strong> in a <a href="/discussions">public discussion</a> to see new replies in this browser.</p>
+      : rows.length === 0 ? <p>Click <strong>Follow replies</strong> in any <a href="/discussions">public discussion</a> to track new replies here.</p>
       : <>
-        <p>Saved in this browser only. We check for public replies when you return.</p>
+        <p>Stored in this browser only; refreshed when you return.</p>
         {data === undefined ? <p role="status">Checking for replies…</p>
-          : data === null ? <p role="alert">Couldn’t check for replies. <button type="button" className={styles.toggle} onClick={() => {
+          : data === null ? <p role="alert">Could not check for replies. <button type="button" className={styles.toggle} onClick={() => {
             setData(undefined);
             setRows(readQuestionWatches());
           }}>Try again</button></p>
@@ -134,7 +134,7 @@ export function QuestionUpdates() {
               </button>
             </div>
             <ul className={styles.list}>{unread.map(update => <Update key={update.post.number} update={update}/>)}</ul>
-          </> : !missing && <p role="status">No new replies to your followed questions.</p>}
+          </> : !missing && <p role="status">No new replies.</p>}
         {error && <p role="alert">Couldn’t save read status. Check browser storage.</p>}
         {read.length > 0 && <details>
           <summary>Read replies ({read.length})</summary>

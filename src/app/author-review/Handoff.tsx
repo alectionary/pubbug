@@ -21,8 +21,8 @@ export default function Handoff({
         Prepare for co-author review · {items.length} outstanding
       </summary>
       <p>
-        Check conclusions, analyses and earlier concerns. Disputed findings stay
-        on this list. Marking something addressed records your decision.
+        Review conclusions, analyses, and prior concerns. Disputed findings stay
+        listed; marking an item addressed records your decision.
       </p>
       <label className={s.consent}>
         <input
@@ -74,8 +74,7 @@ export default function Handoff({
         </p>
       )}
       <p>
-        The private record includes decisions, names, excerpts and replies.
-        Review it before sharing.
+        Includes decisions, names, excerpts, and replies. Check before sharing.
       </p>
       <button
         className={s.soft}

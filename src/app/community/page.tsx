@@ -64,7 +64,7 @@ export default async function Page() {
         <div>
           <h1>Community verification</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            Repeat a calculation, suggest another explanation or add a source. You can post under your name or anonymously.
+            Repeat a calculation, propose another explanation, or add a source. Post named or anonymously.
           </p>
         </div>
         <div className="actions">
@@ -158,7 +158,7 @@ export default async function Page() {
           <div className="card">
             <h3 style={{ marginTop: 0, fontSize: 16 }}>How review works</h3>
             <p style={{ fontSize: 13.5 }}>
-              Check the original source, quote the passage and say what would change your mind. Disclose any AI help.
+              Check the source, quote the passage, say what would change your mind, and disclose AI help.
             </p>
             <a href="/moderation" style={{ fontSize: 13.5 }}>
               Review policy

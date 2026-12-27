@@ -140,7 +140,7 @@ export function Guided({
         <a href={source} target="_blank" rel="noreferrer">
           {location} ↗
         </a>{" "}
-        yourself. Give another reader enough detail to repeat your check.
+        yourself. Give enough detail for someone else to repeat it.
       </p>}
       {scope && !inline && <strong>What did you observe at the source?</strong>}
       <div className="actions">
@@ -215,13 +215,13 @@ export function Guided({
             Your reasoning
             <textarea
               maxLength={2000}
-              placeholder="Explain what the source establishes, any alternatives and what remains uncertain."
+              placeholder="What the source shows, possible alternatives, and open questions."
               value={body}
               onChange={(e) => { write(e.target.value); trackInput(excerpt, e.target.value); persist({ outcome, excerpt, body: e.target.value, agent }); }}
             />
           </label>
           <label>
-            {imported ? "AI tool used" : "Agent used, if any · Enter “manual” for a check by hand."}
+            {imported ? "AI tool used" : "AI tool, if any (enter “manual” for hand checks)"}
             <input
               maxLength={60}
               value={agent}
@@ -230,14 +230,14 @@ export function Guided({
             />
           </label>
           <small>
-            Publishes immediately as Open · Unverified under your chosen name or anonymously. Peers can verify, challenge, or remove unsupported claims. No email required.
+            Publishes immediately as Open · Unverified, named or anonymous. Peers can verify, challenge, or flag unsupported claims. No email needed.
           </small>
           <p role="status">
-            {comment.excerpt.length < 4 ? "Add source values or a passage (at least 4 characters)." :
-              comment.body.length < 40 ? "Add " + (40 - comment.body.length) + " more characters of reasoning." : "Ready for your review."}
+            {comment.excerpt.length < 4 ? "Add source values or a passage (4+ characters)." :
+              comment.body.length < 40 ? "Add " + (40 - comment.body.length) + " more characters." : "Ready for your review."}
           </p>
           <div className="actions">
-            <small>{storage === "ready" ? "Draft saved in this tab" : storage === "unavailable" ? "Storage unavailable. Copy your draft before leaving." : ""}</small>
+            <small>{storage === "ready" ? "Draft saved in this tab" : storage === "unavailable" ? "Storage offline. Copy your draft before leaving." : ""}</small>
             <button type="button" className="run" onClick={() => {
               if (excerpt || body || agent) {
                 setDiscarded({ imported, impact, outcome, excerpt, body, agent });

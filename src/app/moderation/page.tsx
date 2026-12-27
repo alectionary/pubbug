@@ -49,7 +49,7 @@ export default async function Page() {
           </div>
           <h1>Who checked the evidence?</h1>
           <p className="page-lead" style={{ marginBottom: 0 }}>
-            New reports go live as “Open · Unverified” and update as people review them. Every label covers one result, never the whole paper.
+            New reports publish as “Open · Unverified” and update as people review them. Every label covers one result, never the whole paper.
           </p>
         </div>
         <div className="actions">
@@ -61,19 +61,18 @@ export default async function Page() {
 
       <section id="editorial" className="card">
         <h2>PubBug evidence assessments</h2>
-        <p>PubBug checks new public submissions every ten minutes. We send the public evidence to OpenAI without account details. One model compares the specific claim with the available case record and checks the arithmetic. A second looks for mistakes, different assumptions and unsupported conclusions. Failed checks are retried.</p>
-        <p>Each assessment explains what matches, what conflicts or what remains unresolved. It lists a further check. Some assessments include a separate AI-assisted inspection of a source table, workbook or calculation. An assessment can rely on the published case file alone. It does not certify the paper or count as a human vote.</p>
-        <p>The independent review queue stays open until people reach a decision. Reviewers do not see these assessments while voting.</p>
+        <p>Every 10 minutes, new public posts go to OpenAI without account details. One model checks math against the case record; a second hunts for errors, alternate assumptions, and overclaims. Failed runs retry.</p>
+        <p>Assessments list matches, conflicts, open questions, and a next check (sometimes inspecting a source table or workbook). They may use only the case file, never certify a paper, and never count as human votes. Moderators vote blind to them.</p>
       </section>
 
       <div className="comparison-grid">
         <section className="card" style={{ marginBottom: 0 }}>
           <h2 style={{ marginTop: 0 }}>AI reviewed</h2>
           <p style={{ fontSize: 14 }}>
-            Only the two workbook checks below can earn this label. PubBug checks for publisher updates, verifies the file hash and repeats the math. Three AI reviewers then check the numbers, look for other explanations and review the wording.
+            Limited to the two workbook checks below. PubBug checks publisher notices, verifies the file hash, and replays the math. Three AI reviewers (2+ models) check numbers, other explanations, and wording.
           </p>
           <p style={{ fontSize: 14 }}>
-            All three must agree across at least two different models. If the file or result changes, a model disagrees or a person has already voted, humans decide. An AI label never explains why numbers match.
+            Requires unanimous agreement. If the file or math changes, any model dissents, or a human voted, humans decide. AI labels never explain why numbers match.
           </p>
           <div className="actions" style={{ marginTop: 12 }}>
             <a className="run compact-btn" href="/cases/williams-2019-cephalopod-pigment-ph-duplication#numerical">
@@ -88,10 +87,10 @@ export default async function Page() {
         <section className="card" style={{ marginBottom: 0 }}>
           <h2 style={{ marginTop: 0 }}>Human reviewed</h2>
           <p style={{ fontSize: 14 }}>
-            A report earns this label when support votes outnumber objections by at least two. If objections lead by two, PubBug hides the report from public view. Only people vote.
+            Earned at +2 support over objections; hidden at +2 objections. Only humans vote.
           </p>
           <p style={{ fontSize: 14 }}>
-            Reviewers read the original source blind to prior votes and AI notes, declare conflicts and leave a private note. One objection removes an AI label while humans review the report.
+            Reviewers inspect the source blind to prior votes and AI notes, declare conflicts, and log a private basis. One objection removes an AI label pending human review.
           </p>
         </section>
       </div>
@@ -99,7 +98,7 @@ export default async function Page() {
       <section className="card">
         <h2 style={{ marginTop: 0 }}>Independently reproduced by humans</h2>
         <p style={{ marginBottom: 0 }}>
-          At least two reviewers report repeating the calculation from the original source. PubBug relies on their word. If you get a different answer, open the case and post your inputs, method and result.
+          At least two reviewers report repeating the check from the source. PubBug relies on their word; if your answer differs, post your inputs, method, and result on the case.
         </p>
       </section>
     </div>

@@ -46,7 +46,7 @@ export function AuditLibrary({studio}: {studio: string}) {
         <a href="/cases/PB-003">Read the evidence</a>
       </div>
       <h2>How many patients felt comfortable during an endoscopy?</h2>
-      <p>The paper says 99.7% of 52 patients felt little or no discomfort under general anesthesia. If each patient answered once, is that percentage possible? Change the count to see.</p>
+      <p>The paper reports 99.7% of 52 patients felt little or no discomfort under general anesthesia. Adjust the count to test whether any integer fits.</p>
       <div className={styles.numbers}>
         <button className="run" type="button" aria-label="One fewer comfortable patient" disabled={count === 0} onClick={() => setCount(count - 1)}>−</button>
         <output aria-live="polite">{count} of 52 = <strong>{(count / 52 * 100).toFixed(1)}%</strong></output>

@@ -236,7 +236,7 @@ export function ProofBundleModal({
           )}
         </div>
         {!checking && !preflight && <>
-          <p>To check for other explanations, send the ID, observations, excerpts and supporting details to PubBug. These can include paper text or code. Nothing is posted publicly.</p>
+          <p>Send the ID, observations, excerpts, and supporting text or code to PubBug to check alternative explanations. Nothing posts publicly.</p>
           <button type="button" className="run" onClick={checkEvidence}>{result ? "Retry evidence check" : "Send to PubBug for checks"}</button>
         </>}
         {preflight?.passed.length ? <details>
@@ -256,9 +256,8 @@ export function ProofBundleModal({
       </div>
 
       <p>
-        Drafted in neutral, strictly factual language (observations and
-        reproducible steps only, no claims about intent). Verify every digit and
-        check the original source before posting.
+        Drafted in factual language (observations and reproducible steps only, no
+        claims of intent). Verify every digit against the source before posting.
       </p>
       {bundle.sourceHash && (
         <small>

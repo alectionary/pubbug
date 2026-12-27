@@ -34,10 +34,10 @@ function formatArtifactLine(pass: PaperScanPass): string {
     return `${pass.itemsChecked.toLocaleString("en-US")} ${pass.itemsUnit} screened`;
   }
   if (pass.suiteId === "source-data") {
-    return "We looked for copied, shifted or rescaled curves in the supplementary spreadsheets.";
+    return "Checked supplementary spreadsheets for duplicated, shifted, or rescaled curves.";
   }
   if (pass.suiteId === "pdf-forensics") {
-    return "We checked the figures and plots in the published PDF.";
+    return "Checked figures and plots in the published PDF.";
   }
   const labels = Array.isArray(details.labels)
     ? details.labels.filter((x): x is string => typeof x === "string").slice(0, 3)
@@ -69,7 +69,7 @@ export function PaperScanMatrix({
             <h2 className={s.headTitle}>{headline}</h2>
             <p className={s.headSub}>
               Last scanned {record.lastScannedAt}
-              {" · "}Select a check to see what it covered.
+              {" · "}Expand a check for scope.
             </p>
           </div>
         </div>
@@ -102,8 +102,8 @@ export function PaperScanMatrix({
                 </summary>
                 <div className={s.detail}>
                   <p>
-                    We used <code>{pass.version}</code>.{" "}
-                    {!pass.isLatest && <>A newer version is available (<code>{spec.latestVersion}</code>). </>}
+                    Version <code>{pass.version}</code>.{" "}
+                    {!pass.isLatest && <>Newer version available: <code>{spec.latestVersion}</code>. </>}
                   </p>
                   <p>{vInfo?.ruleset ?? spec.whatItChecks}</p>
                   <p>
@@ -140,8 +140,7 @@ export function PaperScanMatrix({
       )}
 
       <div className={s.foot}>
-        These checks found no problems in the material they examined. They can miss errors
-        and can’t tell you whether the paper’s conclusions are sound.
+        No flags in the checked material. Automated scans can miss errors and cannot verify a paper’s conclusions.
       </div>
     </section>
   );

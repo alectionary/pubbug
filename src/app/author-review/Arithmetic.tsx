@@ -23,14 +23,12 @@ export default function Arithmetic({ v }: { v: Version }) {
         </span>
       </summary>
       <p>
-        PubBug recalculated these results on this device. AI selected the
-        inputs. Check the groups, units and assumptions before drawing
-        conclusions.
+        AI picked the inputs; PubBug ran the math on this device. Verify groups,
+        units, and assumptions first.
       </p>
       {!!v.skipped && (
         <p>
-          Some proposed checks were skipped because the inputs or format could
-          not be verified.
+          Skipped proposed checks whose inputs or format could not be verified.
         </p>
       )}
       {rows(items, (i) => i.spec.label).map(({ value, key }) => (
@@ -59,8 +57,8 @@ export function LinkedChecks({ v, issue }: { v: Version; issue: Issue }) {
       {open && (
         <>
           <p>
-            AI chose the inputs and method. PubBug did the arithmetic on this
-            device. Check the assumptions against the quoted text.
+            AI chose the inputs and method; PubBug ran the math on this device.
+            Check assumptions against the quoted text.
           </p>
           {links.map((id) => {
             const spec = v.calculations?.[id - 1];
@@ -268,8 +266,8 @@ function Experiment({ spec }: { spec: Calculation }) {
     <details>
       <summary>Try different inputs</summary>
       <small>
-        Explore a hypothetical change. The original calculation and review stay
-        intact. These values are not saved.
+        Test hypothetical inputs. Your original review stays intact and edits
+        are not saved.
       </small>
       <div className={s.scenarioInputs}>
         {rows(original, (value) => value).map(({ key }, i) => {

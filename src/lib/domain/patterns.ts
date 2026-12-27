@@ -194,7 +194,7 @@ export type PatternsReport = {
 };
 
 export const SAMPLING_CAVEAT =
-  "Counts reflect papers and packages inspected by PubBug—primarily open-access records and targeted method checks—not prevalence across all published science or rankings of researchers, institutions, or funders.";
+  "Counts reflect open-access records and targeted checks inspected by PubBug, not prevalence across science or rankings of people, institutions, or funders.";
 
 function emptyRemediation(): RemediationCounts {
   return { open: 0, responded: 0, corrected: 0, retracted: 0 };

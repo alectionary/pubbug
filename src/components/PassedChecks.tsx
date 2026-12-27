@@ -65,9 +65,9 @@ export function PassedChecks({ review, flags, limit, references = 0, reveal = fa
         No retractions found in {references === 1 ? "the reference checked" : "the " + references + " references checked"}.
       </div>}
       {limit && <p>{limit}</p>}
-      {inconclusive > 0 && <p>{inconclusive} {inconclusive === 1 ? "calculation was" : "calculations were"} inconclusive. Check the original values and assumptions.</p>}
-      {clear && <p>These checks cover the reported numbers. The study design and source data need separate review.</p>}
-      {!count && !inconclusive && !limit && <p>PubBug couldn’t recognise a calculation in this text. Include a count with its percentage or a test statistic with its p-value.</p>}
+      {inconclusive > 0 && <p>{inconclusive} {inconclusive === 1 ? "calculation was" : "calculations were"} inconclusive. Verify the source values and assumptions.</p>}
+      {clear && <p>Covers reported numbers only. Study design and raw data need separate review.</p>}
+      {!count && !inconclusive && !limit && <p>No recognisable calculation found. Include a count with its percentage or a test statistic with its p-value.</p>}
     </section>
   );
 }
@@ -82,13 +82,13 @@ export function PaperChecks({ report, flags = report.totalFlags, incomplete = fa
   const excerpt = paper.fullTextSource.endsWith("+ User Excerpt");
   const limit = coverage.detectorErrors.length || incomplete ? "Some checks could not finish."
     : paper.isRetracted || paper.retractedReferences.length ? "Review the retraction notice before using these results."
-    : report.existingFindings.length ? "PubBug has published findings on this paper. Read them alongside these checks."
-    : paper.updates.length ? "The publisher has issued an update. Check the notice alongside these results."
-    : coverage.scope === "abstract_only" ? (excerpt ? "Only the abstract and the text you supplied were checked." : "Only the abstract was checked. Supply the results section to check more numbers.")
-    : coverage.scope === "metadata_only" ? "Only the text you supplied could be checked."
-    : coverage.missingPages ? "Some PDF pages had no readable text. These checks cover only the pages PubBug could read."
+    : report.existingFindings.length ? "PubBug has published findings on this paper; read them alongside these checks."
+    : paper.updates.length ? "The publisher issued an update; review the notice alongside these checks."
+    : coverage.scope === "abstract_only" ? (excerpt ? "Only the abstract and your supplied text were checked." : "Only the abstract was checked. Paste the results section to check more.")
+    : coverage.scope === "metadata_only" ? "Checked your supplied text only."
+    : coverage.missingPages ? "Some PDF pages had no readable text; checks cover readable pages only."
     : paper.fullTextTruncated || paper.fullTextFallbackReason ? "Only part of the paper was available to check."
-    : report.contextGuardrails.length ? "Check the assumptions below before drawing conclusions."
+    : report.contextGuardrails.length ? "Review the assumptions below before drawing conclusions."
     : undefined;
   return <PassedChecks reveal review={calculationReview} flags={flags} limit={limit}
     references={paper.retractedReferences.length ? 0 : paper.totalReferencesChecked} />;

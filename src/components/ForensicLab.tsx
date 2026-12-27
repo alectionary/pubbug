@@ -70,7 +70,7 @@ const LENS_META: Record<
       "Gamma & Copy-Move",
     ],
     caption:
-      "Drop image or PDF files anywhere on this stage. Processing runs locally in your browser.",
+      "Drop images or PDFs here. Files stay in your browser.",
   },
   spectra: {
     formatHint: "CSV, TSV, XLSX, or PDF",
@@ -83,7 +83,7 @@ const LENS_META: Record<
       "Export SVG",
     ],
     caption:
-      "Drop CSV, TSV, XLSX, or vector PDF files anywhere on this stage. Processing runs locally in your browser.",
+      "Drop CSV, TSV, XLSX, or vector PDFs here. Files stay in your browser.",
   },
   sheet: {
     formatHint: "XLSX, CSV, or TSV",
@@ -96,7 +96,7 @@ const LENS_META: Record<
       "Random-number seeds",
     ],
     caption:
-      "Drop spreadsheets anywhere on this stage. Unpublished workbooks never leave your device.",
+      "Drop spreadsheets here. Unpublished files stay on your device.",
   },
   math: {
     formatHint: "DOI, arXiv, GitHub, or text",
@@ -109,7 +109,7 @@ const LENS_META: Record<
       "Train/test data leakage",
     ],
     caption:
-      "Paste a DOI, arXiv ID, GitHub repo, or text above, or drop a PDF anywhere on this stage.",
+      "Paste a DOI, arXiv ID, GitHub repo, or text above, or drop a PDF here.",
   },
 };
 
@@ -902,7 +902,7 @@ export function ForensicLab({
             <div>
               <strong>Run these checks with your AI agent</strong>
               <p>
-                Each check here runs fixed rules through MCP. Claude Code, Codex, Cursor, Gemini CLI, or Antigravity can scan whole papers and folders.
+                Every check here is available via MCP so Claude Code, Codex, Cursor, Gemini CLI, or Antigravity can scan whole papers and folders.
               </p>
             </div>
             <a className={styles.secondaryBtn} href="/agents">

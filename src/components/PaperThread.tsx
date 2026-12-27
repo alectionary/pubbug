@@ -107,7 +107,7 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
       notify(clear ? "" : "Draft saved in this tab");
       if (clear) sessionStorage.removeItem(key);
       else sessionStorage.setItem(key, JSON.stringify(next));
-    } catch { notify("Draft storage unavailable. Copy your text before leaving."); }
+    } catch { notify("Draft storage offline. Copy your text before leaving."); }
   }
 
   const importDraft = useEffectEvent((value: IncomingDraft) => {
@@ -131,7 +131,7 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
     if (busy) return;
     edit({kind:mode === "Author response" ? "author-response" : "general",
       contribution:mode === "Explain" ? "explanation" : "",
-      body:mode === "Appeal" && !body.startsWith("Appeal request") ? "Appeal request — " + body : body});
+      body:mode === "Appeal" && !body.startsWith("Appeal request") ? "Appeal request: " + body : body});
     showPreview(false);
     expand(true);
     requestAnimationFrame(() => input.current?.focus());
@@ -158,10 +158,10 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
   };
   const replying = Boolean(parent || thread.replyingToPost);
   const label = replying ? "Post reply" : "Comment";
-  const invalid = comment.location.length < 2 ? "Use at least two characters for the location or clear it." :
-    comment.evidenceUrl && !sourceHost(comment.evidenceUrl) ? "Use a public link starting with https:// or http://." :
+  const invalid = comment.location.length < 2 ? "Location needs 2+ characters, or leave it blank." :
+    comment.evidenceUrl && !sourceHost(comment.evidenceUrl) ? "Use an https:// or http:// link." :
     (contribution === "cites" || contribution === "depends") && !comment.evidenceUrl ? "Add a link to the later paper." :
-    (contribution === "supports" || contribution === "against") && !comment.evidenceUrl && !comment.excerpt ? "Add a source link or a quotation." : "";
+    (contribution === "supports" || contribution === "against") && !comment.evidenceUrl && !comment.excerpt ? "Add a source link or quote." : "";
   return (
     <div className="thread-editor" id={parent ? "reply-" + parent.number : "compose-comment"}>
       {parent && <div className="thread-reply-to">Reply to {byline(parent.anonymous ? "" : parent.handle)} · #{parent.number}</div>}
@@ -186,7 +186,7 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
           }
           const combined = [body.trimEnd(), attachment.body].filter(Boolean).join("\n\n");
           if (combined.length > 2000) {
-            notify("Shorten the draft to make room for this check.");
+            notify("Shorten your draft to fit this check.");
             return;
           }
           if (evidenceUrl.trim() && evidenceUrl.trim() !== attachment.evidenceUrl) {
@@ -255,9 +255,9 @@ function Composer({ thread, parent, cancel, posted, incoming, consumed }: {
         </select></label>
         <label>Tool used, if any<input maxLength={60} value={agent} onChange={e => edit({agent:e.target.value})}/></label>
       </fieldset>}
-      {scope && !parent && <p className="thread-private">Only for the editor? <a href="#respond">Send evidence privately</a></p>}
-      {comment.body && /[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(body + " " + excerpt) && <p role="status">This draft looks like it includes an email address. Remove it unless you intend to make it public.</p>}
-      {kind === "author-response" && <p>You’re posting as a self-declared author. Explain the result or link to a public update. To confirm authorship, include your ORCID link in a named response. Keep confidential data private.</p>}
+      {scope && !parent && <p className="thread-private">For editors only? <a href="#respond">Send evidence privately</a></p>}
+      {comment.body && /[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(body + " " + excerpt) && <p role="status">This draft looks like it includes an email address. Remove it unless you want it public.</p>}
+      {kind === "author-response" && <p>Posting as a self-declared author. Add your ORCID link in a named reply to confirm authorship. Keep confidential data private.</p>}
       {comment.body && <QuestionShare note={comment}/>}
       {comment.body && (invalid ? <p role="alert">{invalid} {(!details || preview) && <button type="button" onClick={()=>{showPreview(false);expand(true);}}>Edit details</button>}</p> :
         <Account body={{comment}} quick={{ label, pending: setBusy, posted: (number, handle) => {
@@ -314,7 +314,7 @@ export function PaperThread(thread: Thread) {
       const others = readWatches().filter(x => !samePaper(x.doi, thread.doi));
       storeWatches(watching ? others : [{ doi: thread.doi, title, created: Date.now() }, ...others]);
     } catch {
-      setWatchError("Couldn’t update your watchlist. Check My papers before trying again.");
+      setWatchError("Could not update watchlist. Check My papers and retry.");
     } finally {
       setWatchBusy(false);
     }
@@ -330,7 +330,7 @@ export function PaperThread(thread: Thread) {
   }, []);
   function openDraft(value: IncomingDraft) {
     if (value.replyTo && !ids.has(value.replyTo)) {
-      warn("The original comment is unavailable. Your reply is still on Bunsen.");
+      warn("Original comment unavailable. Your reply stays on Bunsen.");
       receive(undefined);
       return;
     }
@@ -357,8 +357,8 @@ export function PaperThread(thread: Thread) {
         const passage = readPassage(raw,thread.doi,Date.now());
         sessionStorage.removeItem(passageKey);
         if (passage) receive(passage);
-        else warn("This quote expired or belongs to a different paper. Select it again in the library.");
-      } catch { warn("Couldn’t open the selected quote. Paste it under source details."); }
+        else warn("Quote expired or belongs to another paper. Select it again in the library.");
+      } catch { warn("Could not load the quote. Paste it under source details."); }
     }, 0);
     return () => clearTimeout(timer);
   },[thread.scope,thread.recordNumber,thread.doi]);

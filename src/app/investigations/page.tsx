@@ -21,12 +21,12 @@ export default async function Desk(){
   }).toSorted((a,b)=>Number(!!b.c.challenges)-Number(!!a.c.challenges) || b.latest-a.latest || (b.c.publishedAt || "").localeCompare(a.c.publishedAt || ""));
   return <div className={styles.page}>
     <h1>Open investigations</h1>
-    <p className="page-lead">Check the source first. Then compare your answer with what other readers found.</p>
+    <p className="page-lead">Read the source first, then compare your answer with other readers.</p>
     <div className="actions"><a href="/">Find a paper</a><a href="/outcomes">What changed</a><a href="/missions">Blind reviews</a><a href="/?following=1">Following</a></div>
     <article className="card">
       <small>18 December 2026 · Blacklight</small>
       <h2><a href="/investigations/blacklight">Can a random number generator reproduce published data?</a></h2>
-      <p>Two of Blacklight’s formulas matched every value we checked. In the third study, 11 readings differed.</p>
+      <p>Two Blacklight formulas matched every value checked; the third differed on 11 readings.</p>
     </article>
     <h2>Questions for readers</h2>
     <p>Disputed findings come first.</p>

@@ -34,7 +34,7 @@ export function FirstAudit(props: { doi: string; location: string; source: strin
     <>
       <article className="card worksheet">
         <h2>Test the two spectra yourself</h2>
-        <p>Slide through the {rows.length} paired rows from Figure 1G and inspect the difference between La-Cu HS and Cu HS before revealing the full-table check.</p>
+        <p>Slide through all {rows.length} paired rows of Figure 1G to compare La-Cu HS and Cu HS before revealing the full check.</p>
         <table>
           <caption>Figure 1G · Spreadsheet row {index + 2}</caption>
           <thead><tr><th>Sample</th><th>Energy (eV)</th><th>Intensity</th></tr></thead>
@@ -64,9 +64,9 @@ export function FirstAudit(props: { doi: string; location: string; source: strin
         ) : (
           <div role="status" style={{ marginTop: 18 }}>
             {guess && <p>You guessed: <b>{guess}</b>.</p>}
-            <p><b>{counts(energy)} of {rows.length} energy gaps</b> match the first difference ({energy(firstRow).toFixed(2)} eV). The intensity difference is {Math.round(intensity(firstRow)).toLocaleString("en-US")} counts across {counts(intensity)} rows. Both comparisons use a tolerance of 0.000001 in the column&apos;s units.</p>
+            <p><b>{counts(energy)} of {rows.length} energy gaps</b> match the first difference ({energy(firstRow).toFixed(2)} eV); intensity differs by {Math.round(intensity(firstRow)).toLocaleString("en-US")} counts across {counts(intensity)} rows (tolerance 0.000001).</p>
             <Trace rows={rows}/>
-            <p>Compare the figure legend with the <a href={"https://doi.org/"+props.doi} target="_blank" rel="noreferrer">methods and corrections</a>. Are the spectra shifted for display? What would distinguish a plotting convention from a shared source trace?</p>
+            <p>Compare the legend with the <a href={"https://doi.org/"+props.doi} target="_blank" rel="noreferrer">methods and corrections</a>: are the spectra offset for display, and what would distinguish a plotting shift from a shared source trace?</p>
             <div className="actions">
               <a href={props.source}>Download workbook</a>
               <a href="#evidence">Add a source check</a>
