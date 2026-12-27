@@ -36,11 +36,14 @@ class Cutover(unittest.TestCase):
         self.checked = set()
         self.bad = None
         self.reloads = 0
+        allowed = {".next", "revision", "server.js", "release.env"}
+        policy = {"allowed": allowed, "valid": lambda d: {p.name for p in d.iterdir()} <= allowed}
+        self.enterContext(patch.object(deploy.runpy, "run_path", return_value=policy))
         self.enterContext(patch.object(deploy, "ROOT", self.root))
         self.enterContext(patch.object(deploy.time, "sleep"))
         self.enterContext(patch.object(deploy.subprocess, "check_output", self.request))
         self.enterContext(patch.object(deploy, "run", self.command))
-        deploy.prepare(self.slot, self.old, "a" * 40)
+        deploy.prepare(self.slot, self.old)
         deploy.link(self.root / "active", self.slot)
         deploy.link(self.root / "current", "active/release")
 
@@ -93,6 +96,14 @@ class Cutover(unittest.TestCase):
         body = {"/api/version": {"sha": sha}, "/api/community": {"queue": [], "comments": [], "reviews": []}}
         body["/api/discover?q=black+plastic"] = {"evidence": [], "related": [], "citations": []}
         return json.dumps(body.get(path, "home")).encode() + b"200"
+
+    def test_unknown_standalone_file_rejected_before_switch(self):
+        (self.new / "new-manifest.json").touch()
+        with self.assertRaisesRegex(ValueError, "new-manifest.json"):
+            deploy.activate("b" * 40, self.new)
+        self.assertEqual(self.running, {"3279"})
+        self.assertFalse((self.root / "slots/3280/release").exists())
+        self.assertEqual((self.root / "current").resolve(), self.old)
 
     def test_promote_after_health_checks_and_keep_old_chunks(self):
         deploy.activate("b" * 40, self.new)
