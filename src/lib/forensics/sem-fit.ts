@@ -471,6 +471,28 @@ function scanIcConsistency(text: string): AdvancedFinding[] {
         /^(?:(?:sample[- ]?size[- ]?)?adjusted\s+bic|sabic|s?sa[- ]?bic|abic|bic[- ]?adj)$/i.test(c),
       );
       if (aicIdx >= 0 && bicIdx >= 0 && sabicIdx >= 0 && aicIdx !== bicIdx && sabicIdx !== bicIdx) {
+        // Detect multi-line wrapped headers (e.g. "# of\nParameters" split onto adjacent lines)
+        // where subsequent rows in the same table have more columns than this single header line,
+        // while a sparse first row (e.g. 1-class LCA with blank LRT/Entropy cells) happens to match
+        // headerCells.length and shifts k/AIC/BIC into AIC/BIC/SABIC.
+        let maxDataRowCells = 0;
+        for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
+          const probeLine = lines[r] ?? "";
+          if (!probeLine.trim()) break;
+          if (!probeLine.includes(delim)) break;
+          if (/^\s*\|?\s*[-:]+\s*\|/.test(probeLine)) continue;
+          const probeCells = probeLine
+            .split(delim)
+            .map((c) => c.trim())
+            .filter(
+              (c, idx, arr) => !(delim === "|" && (idx === 0 || idx === arr.length - 1) && c === ""),
+            );
+          if (probeCells.some((c) => parseNumericCell(c) !== null)) {
+            maxDataRowCells = Math.max(maxDataRowCells, probeCells.length);
+          }
+        }
+        if (maxDataRowCells > headerCells.length) continue;
+
         for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
           const rowLine = lines[r] ?? "";
           if (!rowLine.trim()) break;
@@ -491,6 +513,18 @@ function scanIcConsistency(text: string): AdvancedFinding[] {
           const bic = bicParsed.value;
           const sabic = sabicParsed.value;
           if (!Number.isFinite(aic) || !Number.isFinite(bic) || !Number.isFinite(sabic)) continue;
+          const nextAfterSabic =
+            sabicIdx + 1 < rowCells.length ? parseNumericCell(rowCells[sabicIdx + 1] ?? "") : null;
+          if (
+            nextAfterSabic &&
+            Number.isInteger(aic) &&
+            Math.abs(aic) <= 300 &&
+            Math.abs(bic) >= 1000 &&
+            bic < nextAfterSabic.value &&
+            nextAfterSabic.value < sabic
+          ) {
+            continue;
+          }
           const rowLabel = (rowCells[0] || `Row ${r - i}`).slice(0, 60);
 
           if (bic - aic >= 20 && Math.abs(sabic - aic) <= 0.005) {

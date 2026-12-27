@@ -42,4 +42,23 @@ test("scanSemFit detects Adjusted BIC (SABIC) copy-pasted from AIC and SABIC >= 
   );
   assert.equal(invFindings.length, 1);
   assert.match(invFindings[0]?.label ?? "", /not smaller than BIC/i);
+
+  // Wrapped 2-line LCA header ("# of\nParameters") with sparse 1-class row must not shift k into AIC
+  const wrappedLcaTable = [
+    "Table 3",
+    "# of\tLMR-LRT p\tVLMR-LRT\tBLRT",
+    "Classes\tLoglikelihood\tAIC\tBIC\tSABIC\tEntropy",
+    "Parameters\tvalue\tp value\tp value",
+    "1\t-28278.20\t13\t56582.39\t56663.03\t56621.73",
+    "2\t-27285.04\t27\t54624.09\t54791.58\t54705.78\t< 0.001\t< 0.001\t< 0.001\t0.803",
+    "3\t-26784.02\t41\t53650.05\t53904.38\t53774.10\t< 0.001\t< 0.001\t< 0.001\t0.873",
+  ].join("\n");
+  const wrappedFindings = scanSemFitIndices(wrappedLcaTable).filter(
+    (f) => f.detector === "sem_fit_algebra",
+  );
+  assert.equal(
+    wrappedFindings.length,
+    0,
+    `Wrapped 2-line LCA header must not false-flag SABIC >= BIC, got ${JSON.stringify(wrappedFindings)}`,
+  );
 });
