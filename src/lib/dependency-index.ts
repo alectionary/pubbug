@@ -84,7 +84,7 @@ export function dependencies(args:Record<string,string>,path=file,dir=folder){
         row.blocks=sourceMeans(row.doi,row.locator,means);
       }
     }
-    return {coverage,rows,requested,selected,inputs,found:matches.length,groups:matches.slice((page-1)*25,page*25)};
+    return {coverage,rows,requested,selected,inputs:structuredClone(inputs),found:matches.length,groups:matches.slice((page-1)*25,page*25)};
   });
   return {schema:"pubbug.dependencies.v1",id,doi,search,page,local,graph,data,
     evidence:"Publication matches are reconstructed leads. The numerical dependencies apply to the supplied dataset version and specified calculation only.",

@@ -53,3 +53,26 @@ test("bind a supplement to a particular study and two block averages, withholdin
   assert.equal(bind({...means,first:4490}),null);
   assert.equal(bind(means,"10.1371/journal.pone.0201264"),null);
 });
+
+test("the interactive replay receives plain records including nested SQLite means",()=>{
+  const {dependencies}=require("../src/lib/dependency-index.ts");
+  const dir=mkdtempSync(join(tmpdir(),"replay-"));
+  try{
+    const path=join(dir,"inputs.db");
+    const db=new DatabaseSync(path);
+    db.exec(`
+      CREATE TABLE coverage(inputs); INSERT INTO coverage VALUES(1);
+      CREATE TABLE groups(series,title,groupName,source);
+      INSERT INTO groups VALUES('example','Language','test','language');
+      CREATE TABLE inputs(id,series,study,detail,doi,locator,b,se,z);
+      INSERT INTO inputs VALUES('test','example','A','B','','x',0,0.2865921566105657,0);
+      CREATE TABLE means(locator,n,first,second,sd,pairedSD,correlation,imputed);
+      INSERT INTO means VALUES('x',10,1,1,1,NULL,NULL,0);
+    `);
+    db.prepare("UPDATE inputs SET se=?").run((1-3/32)/Math.sqrt(10));
+    db.close();
+    const [row]=dependencies({row:"test"},path,dir).data.inputs;
+    assert.equal(Object.getPrototypeOf(row),Object.prototype);
+    assert.equal(Object.getPrototypeOf(row.means),Object.prototype);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
