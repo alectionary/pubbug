@@ -8,6 +8,7 @@ import {
   breadcrumbJsonLd,
   buildMetadata,
 } from "@/lib/seo";
+import s from "../contributors.module.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = buildMetadata({
@@ -61,10 +62,10 @@ export default async function Bunsen({ searchParams }: {searchParams: Promise<{s
     />
     <p className="meta">Research contributor</p>
     <h1>Bunsen</h1>
-    <p><a href="https://bunsen.science/audits/">Bunsen Science</a> investigates published research. Each finding includes source evidence to reproduce or challenge; report counts show submissions and do not imply independent confirmation.</p>
+    <p className={s.bunsenIntro}><a href="https://bunsen.science/audits/">Bunsen Science</a> investigates published research. Each finding includes source evidence to reproduce or challenge; report counts show submissions and do not imply independent confirmation.</p>
     {!data && <p role="status">Community review counts are temporarily unavailable.</p>}
-    <nav aria-label="Filter findings" style={{display:"flex",flexWrap:"wrap",gap:12,marginBlock:24}}>
-      {groups.map(g => <a className={selected === g ? "cta" : "run"} key={g.name} aria-current={selected === g ? "page" : undefined} href={"/@bunsen?show="+encodeURIComponent(g.name)}>{g.name} · {g.items.length}</a>)}
+    <nav aria-label="Filter findings" className={s.bunsenTabs}>
+      {groups.map(g => <a key={g.name} aria-current={selected === g ? "page" : undefined} href={"/@bunsen?show="+encodeURIComponent(g.name)}><span>{g.name}</span><span className={s.bunsenCount}>{g.items.length}</span></a>)}
     </nav>
     <h2>{selected.name}</h2>
     {!selected.items.length && <p>None recorded.</p>}

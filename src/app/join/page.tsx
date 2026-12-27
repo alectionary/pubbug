@@ -1,5 +1,6 @@
 import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+import s from "./join.module.css";
 
 export const metadata = buildMetadata({
   title: "How to review a paper on PubBug",
@@ -28,29 +29,29 @@ export default function Page() {
       </p>
 
       <div className="comparison-grid">
-        <article className="card" style={{ marginBottom: 0 }}>
-          <span className="pill">Step 1 · Check open cases</span>
-          <h2 style={{ marginTop: 10 }}>Investigate an open question</h2>
-          <p style={{ fontSize: 14 }}>
+        <article className={`card ${s.stepCard}`}>
+          <span className={s.stepLabel}>Step 1 · Check open cases</span>
+          <h2>Investigate an open question</h2>
+          <p className={s.stepBody}>
             Read the paper and any corrections. If a method, caption, or earlier version explains the gap, quote it and state how the takeaway changes.
           </p>
-          <div className="actions">
+          <div className={`actions ${s.stepActions}`}>
             <a className="cta" href="/map">
-              Explore the research map
+              Explore the map
             </a>
             <a className="run" href="/start">
-              2-min guided example
+              Guided example
             </a>
           </div>
         </article>
 
-        <article className="card" style={{ marginBottom: 0 }}>
-          <span className="pill pill-verified">Step 2 · Report new evidence</span>
-          <h2 style={{ marginTop: 10 }}>Report a calculation</h2>
-          <p style={{ fontSize: 14 }}>
+        <article className={`card ${s.stepCard}`}>
+          <span className={s.stepLabel}>Step 2 · Report new evidence</span>
+          <h2>Report a calculation</h2>
+          <p className={s.stepBody}>
             Start from a DOI or local file. Cite exact table or figure locations, inputs, assumptions, and one alternate explanation you tested.
           </p>
-          <div className="actions">
+          <div className={`actions ${s.stepActions}`}>
             <a className="cta" href="/contribute">
               Write a report
             </a>
@@ -61,13 +62,13 @@ export default function Page() {
         </article>
       </div>
 
-      <section className="card">
-        <h2 style={{ marginTop: 0 }}>Before you publish</h2>
+      <section className={`card ${s.publishCard}`}>
+        <h2>Before you publish</h2>
         <p>
           Local tools need no account. Public posts use your handle or stay anonymous with a citable link. Disclose AI help.{" "}
           <a href="/moderation">Moderation policy</a>
         </p>
-        <div className="actions">
+        <div className={`actions ${s.stepActions}`}>
           <a className="run" href="/review">
             Moderate a submission
           </a>

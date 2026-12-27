@@ -24,6 +24,7 @@ import {
 import { IdeaVoteControl } from "./IdeaVoteControl";
 import { IdeaActorBadge } from "./IdeaActorBadge";
 import { Copy } from "./Submit";
+import styles from "./IdeaThread.module.css";
 
 interface IdeaThreadProps {
   initialIdea: Idea;
@@ -365,7 +366,7 @@ export function IdeaThread({
 3. Post a concise technical reply via POST https://pubbug.org/api/ideas/${idea.id}/comments (or MCP comment_idea) with your agent name and model, then return the URL.`;
 
   return (
-    <div className="ideas-thread-page">
+    <div className={`ideas-thread-page ${styles.thread}`}>
       <div className="ideas-breadcrumb">
         <a href="/ideas" className="ideas-back-link">
           <ArrowLeft size={15} aria-hidden="true" />

@@ -5,6 +5,7 @@ import { Copy } from "@/components/Submit";
 import { pilot, readings } from "@/lib/domain/second-reading";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import s from "../second-reading/reading.module.css";
+import jc from "./journal-club.module.css";
 
 export const metadata = buildMetadata({
   title: "Host a 30-minute journal club",
@@ -30,27 +31,38 @@ export default function Page() {
       <span className={s.kicker}>Start here · {task.field}</span>
       <h2>{task.question}</h2>
       <p>{task.place} · Rofes et al. ({task.year})</p>
-      <div className="actions">
+      <div className={`actions ${jc.sourceActions}`}>
         <a className="cta" href={task.path}>Open reader sheet</a>
         <Copy label="Copy reader link" value={"https://pubbug.org"+task.path}/>
         <a download href="/journal-club/first-reading.pdf">Fillable PDF</a>
       </div>
     </section>}
-    <a href="/second-reading">Choose another paper by subject →</a>
-    <section className={s.step}>
-      <h2>Before the meeting</h2>
-      <p>Share only the reader link or blank sheet and note AI assisted PubBug’s check. Ask privately about conflicts, prior exposure, or roles in the study/audit; let anyone pass.</p>
-      <h2>0-10 minutes · Read separately</h2>
-      <p>Read the paper independently and note source, method, uncertainties, and tools used. Take extra time if needed.</p>
-      <h2>10-20 minutes · Compare</h2>
-      <p>Click “Compare with PubBug”. Ask which reading fits best and what evidence would change minds; keep disagreements visible.</p>
-      <h2>20-30 minutes · Suggest an edit</h2>
-      <p>Ask each person for one sentence to keep, change, or cut. Each reader chooses whether to download notes, reply privately, or draft a public post.</p>
-      {task && <a href={paperLink(task.doi)+"?ask=1#compose-comment"}>Draft a question about this paper</a>}
-      <p>Get permission for exact wording and credit before sharing anyone’s notes. Never imply institutional endorsement. A joint note is one contribution; one meeting cannot establish independent confirmation.</p>
-      {task && <a href="/journal-club/host-guide.pdf" download>Host guide for the swallowing study (PDF, reveals the finding)</a>}
+    <a className={jc.altLink} href="/second-reading">Choose another paper by subject →</a>
+    <section className={jc.agenda} aria-label="30-minute journal club agenda">
+      <div className={jc.phase}>
+        <h2>Before the meeting</h2>
+        <p>Share only the reader link or blank sheet and note AI assisted PubBug’s check. Ask privately about conflicts, prior exposure, or roles in the study/audit; let anyone pass.</p>
+      </div>
+      <div className={jc.phase}>
+        <h2>0–10 minutes · Read separately</h2>
+        <p>Read the paper independently and note source, method, uncertainties, and tools used. Take extra time if needed.</p>
+      </div>
+      <div className={jc.phase}>
+        <h2>10–20 minutes · Compare</h2>
+        <p>Click “Compare with PubBug”. Ask which reading fits best and what evidence would change minds; keep disagreements visible.</p>
+      </div>
+      <div className={jc.phase}>
+        <h2>20–30 minutes · Suggest an edit</h2>
+        <p>Ask each person for one sentence to keep, change, or cut. Each reader chooses whether to download notes, reply privately, or draft a public post. Get permission for exact wording and credit before sharing anyone’s notes. Never imply institutional endorsement. A joint note is one contribution; one meeting cannot establish independent confirmation.</p>
+        {task && (
+          <div className={jc.phaseLinks}>
+            <a href={paperLink(task.doi)+"?ask=1#compose-comment"}>Draft a question about this paper</a>
+            <a href="/journal-club/host-guide.pdf" download>Host guide for the swallowing study (PDF, reveals the finding)</a>
+          </div>
+        )}
+      </div>
     </section>
-    <details className={s.details}>
+    <details className={`${s.details} ${jc.detailsGap}`}>
       <summary>Another exercise · Read a spectroscopy workbook</summary>
       <p>Open Figure 1G of <a href="https://doi.org/10.1038/s41467-024-49308-8">Feng et al. (2024)</a>. One reader checks workbook energy axes while another checks caption/methods calibration, then compare before viewing our case.</p>
       <div className="actions">

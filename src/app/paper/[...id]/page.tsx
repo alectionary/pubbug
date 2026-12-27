@@ -1387,24 +1387,9 @@ export default async function Page({ params, searchParams }: Props) {
               Check this paper
             </a>
             <a href="#paper-tools">More ways to check</a>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: "8px 14px",
-              }}
-            >
+            <div className={styles.railActions}>
               <WatchButton doi={canonicalDoi} title={title} />
-              <a
-                href={rssUrl}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "4px",
-                  fontSize: "13px",
-                }}
-              >
+              <a href={rssUrl} className={styles.railRss}>
                 <Rss size={13} aria-hidden="true" /> Paper RSS
               </a>
             </div>
@@ -1682,7 +1667,7 @@ export default async function Page({ params, searchParams }: Props) {
             </div>
         {(paperFailureModes.length > 0 ||
           (graphContext && graphContext.funders.length > 0)) && (
-          <div className="meta" style={{ marginBottom: 10 }}>
+          <div className={`meta ${styles.metaTags}`}>
             {paperFailureModes.map((modeId) => {
               const mode = failureModeMeta(modeId);
               return (

@@ -1,0 +1,62 @@
+.stepCard {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+
+.stepLabel {
+  font: 600 12px/1.3 var(--sans);
+  letter-spacing: 0.02em;
+  color: var(--green-dark);
+  margin-bottom: 8px;
+}
+
+.stepCard h2 {
+  margin: 0 0 8px;
+  font: 500 22px/1.22 var(--serif);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.stepBody {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--dim);
+  margin: 0 0 18px;
+  flex: 1;
+}
+
+.stepActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: auto;
+}
+
+.stepActions a {
+  min-height: 44px;
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.stepActions a:active {
+  transform: scale(0.97);
+}
+
+.publishCard {
+  margin-top: 16px;
+}
+
+.publishCard h2 {
+  margin: 0 0 8px;
+  font: 500 22px/1.22 var(--serif);
+  letter-spacing: -0.015em;
+}
+
+.publishCard p {
+  font-size: 14.5px;
+  line-height: 1.58;
+  color: var(--dim);
+  max-width: 64ch;
+  margin: 0 0 16px;
+}
