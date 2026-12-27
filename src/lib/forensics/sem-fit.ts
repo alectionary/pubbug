@@ -3006,6 +3006,259 @@ function scanNestedCfaLadder(text: string): AdvancedFinding[] {
   return findings;
 }
 
+const CFA_CR_AVE_CONTEXT_CUE =
+  /\b(?:composite\s+reliability|construct\s+reliability|average\s+variance\s+extracted|fornell|larcker|cronbach|confirmatory\s+factor|\bcfa\b|\bsem\b|pls[- ]?sem|factor\s+loading|convergent\s+validity|discriminant\s+validity|measurement\s+model|htmt|constructs?)\b|[α∝]\s*=/i;
+
+const CFA_CR_AVE_SKIP_ROW =
+  /\b(?:specific|bifactor|cfa_bif|threshold|cut[- ]?off|criteri(?:on|a)|recommended|benchmark|guideline|minimum|maximum|min\b|max\b|mean|average|std\.?|s\.d\.|range)\b/i;
+
+function isCompositeReliabilityHeader(h: string): "explicit" | "abbrev" | null {
+  const trimmed = h.trim();
+  if (!trimmed || /\bc\.r\./i.test(trimmed) || /critical\s+ratio/i.test(trimmed)) return null;
+  if (/^(?:composite|construct)\s+reliability(?:\s*\([^)]*\))?$/i.test(trimmed)) return "explicit";
+  if (/^CR(?:\s*\([^)]*\))?$/.test(trimmed)) return "abbrev";
+  return null;
+}
+
+function isAveHeader(h: string): boolean {
+  const trimmed = h.trim();
+  if (!trimmed) return false;
+  if (/^average\s+variance\s+extracted(?:\s*\([^)]*\))?$/i.test(trimmed)) return true;
+  if (/^AVE(?:\s*\([^)]*\))?$/.test(trimmed)) return true;
+  return false;
+}
+
+function scanCfaCrLtAve(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const lines = text.split(/\r?\n/);
+
+  const emitCrLtAve = (
+    label: string,
+    crVal: number,
+    crRaw: string,
+    aveVal: number,
+    aveRaw: string,
+    excerpt: string,
+  ) => {
+    if (crVal <= 0 || crVal > 1.005 || aveVal <= 0 || aveVal > 1.005) return;
+    if (CFA_CR_AVE_SKIP_ROW.test(label) || /\b(?:specific|bifactor|cfa_bif)\b/i.test(excerpt)) {
+      return;
+    }
+    const gap = aveVal - halfUlp(aveRaw) - (crVal + halfUlp(crRaw));
+    if (gap <= 0.01 || crVal + 0.01 >= aveVal) return;
+    const key = `cfa-cr-lt-ave:${label.toLowerCase()}:${crRaw}:${aveRaw}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    findings.push({
+      id: `sem-cr-ave-${findings.length + 1}`,
+      detector: "sem_fit_algebra",
+      label: `Impossible CFA reliability: CR (${crRaw}) < AVE (${aveRaw})${label ? ` (${label})` : ""}`,
+      severity: "CRITICAL",
+      excerpt: excerpt.replace(/\s+/g, " ").trim().slice(0, 180),
+      reported: `${label ? `${label}: ` : ""}CR = ${crRaw}, AVE = ${aveRaw}`,
+      computed: "CR ≥ AVE identically for all reflective constructs with non-negative standardized loadings",
+      explanation: `For any reflective CFA construct with standardized loadings λ_i ≥ 0, (Σλ_i)² ≥ Σλ_i² implies Composite Reliability CR = (Σλ_i)² / [(Σλ_i)² + Σ(1 − λ_i²)] ≥ (Σλ_i²)/k = AVE identically (with strict inequality CR > AVE whenever k ≥ 2 and AVE < 1). Reported CR = ${crRaw} < AVE = ${aveRaw} is mathematically impossible and typically indicates swapped CR/AVE columns or values.`,
+      assumption:
+        "Applies to reflective CFA/SEM constructs with non-negative standardized indicator loadings (not critical ratios C.R. or correlations).",
+    });
+  };
+
+  // 1. Inline / parenthetical construct headers: e.g. "(∝= 0.897; CR= 0.748; AVE= 0.899)"
+  const inlinePairRe =
+    /(?:(?<![A-Za-z0-9_.])(?:(Composite\s+Reliability|Construct\s+Reliability|CR))\s*[:=]\s*(0?\.\d+|1(?:\.0+)?)(?!\s*%)([^.\n?!]{0,80}?)(?<![A-Za-z0-9_.])(?:AVE|Average\s+Variance\s+Extracted)\s*[:=]\s*(0?\.\d+|1(?:\.0+)?)(?!\s*%)|(?<![A-Za-z0-9_.])(?:AVE|Average\s+Variance\s+Extracted)\s*[:=]\s*(0?\.\d+|1(?:\.0+)?)(?!\s*%)([^.\n?!]{0,80}?)(?<![A-Za-z0-9_.])(?:(Composite\s+Reliability|Construct\s+Reliability|CR))\s*[:=]\s*(0?\.\d+|1(?:\.0+)?)(?!\s*%))/g;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("AVE") && !/average\s+variance\s+extracted/i.test(line)) continue;
+    for (const m of line.matchAll(inlinePairRe)) {
+      const crRaw = m[2] ?? m[8];
+      const aveRaw = m[4] ?? m[5];
+      const between = m[3] ?? m[6] ?? "";
+      if (!crRaw || !aveRaw) continue;
+      if (/\b(?:c\.r\.|critical\s+ratio|vs\.?|versus|compared|whereas)\b/i.test(between)) continue;
+      const idx = m.index ?? 0;
+      const pre = line.slice(Math.max(0, idx - 30), idx);
+      if (/\b(?:c\.r\.|critical\s+ratio|correlation|r\s*=)\s*$/i.test(pre)) continue;
+      const ctxStart = Math.max(0, i - 35);
+      const ctxEnd = Math.min(lines.length, i + 35);
+      const ctx = lines.slice(ctxStart, ctxEnd).join(" ");
+      if (!CFA_CR_AVE_CONTEXT_CUE.test(ctx)) continue;
+      const crVal = Number(crRaw);
+      const aveVal = Number(aveRaw);
+      if (!Number.isFinite(crVal) || !Number.isFinite(aveVal)) continue;
+      const rawLabel = line
+        .slice(0, idx)
+        .replace(/\([^)]*$/, "")
+        .replace(/[([{:;,\s]+$/, "")
+        .trim();
+      const label = rawLabel.length <= 64 ? rawLabel : rawLabel.slice(-64).trim();
+      emitCrLtAve(label, crVal, crRaw, aveVal, aveRaw, line);
+    }
+  }
+
+  // 2. Delimited tables (\t or |)
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    const delim = line.includes("\t") ? "\t" : line.includes("|") ? "|" : null;
+    if (!delim) continue;
+    if (!/\bAVE\b|average\s+variance\s+extracted/i.test(line)) continue;
+    const rawCells = line
+      .split(delim)
+      .map((c) => c.trim())
+      .filter((c, idx, arr) => !(delim === "|" && (idx === 0 || idx === arr.length - 1) && c === ""));
+    const hdr = stripTrailingEmpty(rawCells);
+    if (hdr.length < 3) continue;
+
+    const aveCol = hdr.findIndex((h) => isAveHeader(h));
+    if (aveCol === -1) continue;
+    let crCol = hdr.findIndex((h) => isCompositeReliabilityHeader(h) === "explicit");
+    let crWasAbbrev = false;
+    if (crCol === -1) {
+      crCol = hdr.findIndex((h) => isCompositeReliabilityHeader(h) === "abbrev");
+      crWasAbbrev = crCol !== -1;
+    }
+    if (crCol === -1 || crCol === aveCol) continue;
+
+    const ctx = lines.slice(Math.max(0, i - 10), Math.min(lines.length, i + 10)).join(" ");
+    if (!CFA_CR_AVE_CONTEXT_CUE.test(ctx)) continue;
+
+    const dataRows: Array<{ line: string; cells: string[] }> = [];
+    for (let r = i + 1; r < Math.min(lines.length, i + 45); r++) {
+      const rl = lines[r] ?? "";
+      if (!rl.trim()) break;
+      if (!rl.includes(delim)) break;
+      if (/^\s*\|?\s*[-:]+\s*\|/.test(rl)) continue;
+      const rc = stripTrailingEmpty(
+        rl
+          .split(delim)
+          .map((c) => c.trim())
+          .filter((c, idx, arr) => !(delim === "|" && (idx === 0 || idx === arr.length - 1) && c === "")),
+      );
+      if (rc.length < 3) continue;
+      dataRows.push({ line: rl, cells: rc });
+    }
+    if (dataRows.length === 0) continue;
+
+    // Detect blank leading header column shift (common in lower-triangular validity/correlation matrices)
+    const firstHdrIsMetric =
+      isAveHeader(hdr[0] ?? "") ||
+      isCompositeReliabilityHeader(hdr[0] ?? "") !== null ||
+      /^(?:cronbach|alpha|α|rho|ρ|msv|asv|mean|sd)/i.test(hdr[0] ?? "");
+    const nonNumericFirstColRows = dataRows.filter(
+      (d) => parseNumericCell(d.cells[0] ?? "") === null,
+    ).length;
+    const shift =
+      firstHdrIsMetric && nonNumericFirstColRows >= Math.ceil(dataRows.length * 0.5) ? 1 : 0;
+
+    // Guard: if bare "CR" also appears as a construct row label in col 0, it's a construct abbreviation (not Composite Reliability)
+    if (crWasAbbrev && dataRows.some((d) => /^CR$/i.test((d.cells[0] ?? "").trim()))) {
+      continue;
+    }
+
+    const parsed: Array<{
+      label: string;
+      cr: { value: number; rawNum: string };
+      ave: { value: number; rawNum: string };
+      line: string;
+    }> = [];
+    let invalidColumnValue = false;
+    for (const d of dataRows) {
+      if (shift === 0 && d.cells.length !== hdr.length) continue;
+      if (shift === 1 && d.cells.length < Math.max(crCol, aveCol) + 2) continue;
+      const crCell = d.cells[crCol + shift] ?? "";
+      const aveCell = d.cells[aveCol + shift] ?? "";
+      if (crCell.includes("%") || aveCell.includes("%")) {
+        invalidColumnValue = true;
+        break;
+      }
+      const cr = parseNumericCell(crCell);
+      const ave = parseNumericCell(aveCell);
+      if (!cr || !ave) continue;
+      if (cr.value > 1.05 || cr.value < 0 || ave.value > 1.05 || ave.value < 0) {
+        invalidColumnValue = true;
+        break;
+      }
+      parsed.push({ label: (d.cells[0] ?? "").trim(), cr, ave, line: d.line });
+    }
+    if (invalidColumnValue || parsed.length === 0) continue;
+
+    for (const row of parsed) {
+      emitCrLtAve(row.label, row.cr.value, row.cr.rawNum, row.ave.value, row.ave.rawNum, row.line);
+    }
+  }
+
+  // 3. Space-separated CFA validity tables (single-line header with CR and AVE)
+  const metricTokenRe =
+    /(?:composite\s+reliability|construct\s+reliability|average\s+variance\s+extracted|cronbach(?:'s|’s)?\s*(?:alpha|α)|rho_?[ac]|ρ_?[ac]|sqrt\s*\(\s*ave\s*\)|√\s*ave|\b(?:CR|AVE|CA|α|alpha|MSV|ASV|MaxR\(H\)|Mean|SD|VIF|R2|R²|Q2|Q²)\b)/gi;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (line.includes("\t") || line.includes("|")) continue;
+    if (!/\bAVE\b|average\s+variance\s+extracted/i.test(line)) continue;
+    if (!/\bCR\b|composite\s+reliability|construct\s+reliability/i.test(line)) continue;
+    if (/\bC\.R\.|critical\s+ratio/i.test(line)) continue;
+    if (line.length > 160) continue;
+
+    const tokens: Array<{ kind: "CR_EXP" | "CR_ABB" | "AVE" | "OTHER"; text: string }> = [];
+    for (const m of line.matchAll(metricTokenRe)) {
+      const tok = m[0];
+      if (/^(?:composite|construct)\s+reliability$/i.test(tok)) tokens.push({ kind: "CR_EXP", text: tok });
+      else if (tok === "CR") tokens.push({ kind: "CR_ABB", text: tok });
+      else if (tok === "AVE" || /^average\s+variance\s+extracted$/i.test(tok)) tokens.push({ kind: "AVE", text: tok });
+      else tokens.push({ kind: "OTHER", text: tok });
+    }
+    const aveIdx = tokens.findIndex((t) => t.kind === "AVE");
+    let crIdx = tokens.findIndex((t) => t.kind === "CR_EXP");
+    const crWasAbbrev = crIdx === -1;
+    if (crIdx === -1) crIdx = tokens.findIndex((t) => t.kind === "CR_ABB");
+    if (aveIdx === -1 || crIdx === -1 || tokens.length < 2 || tokens.length > 10) continue;
+
+    const ctx = lines.slice(Math.max(0, i - 10), Math.min(lines.length, i + 10)).join(" ");
+    if (!CFA_CR_AVE_CONTEXT_CUE.test(ctx)) continue;
+
+    const kCols = tokens.length;
+    const rowRe = /^(.+?)\s+((?:-?\d+(?:\.\d+)?(?:\s+|$)){2,10})$/;
+    const parsed: Array<{
+      label: string;
+      cr: { value: number; rawNum: string };
+      ave: { value: number; rawNum: string };
+      line: string;
+    }> = [];
+    let invalidCol = false;
+    for (let r = i + 1; r < Math.min(lines.length, i + 35); r++) {
+      const rl = (lines[r] ?? "").trim();
+      if (!rl) break;
+      if (rl.includes("\t") || rl.includes("|")) break;
+      const rm = rl.match(rowRe);
+      if (!rm?.[1] || !rm[2]) {
+        if (parsed.length >= 2) break;
+        continue;
+      }
+      const label = rm[1].trim();
+      if (crWasAbbrev && /^CR$/i.test(label)) {
+        invalidCol = true;
+        break;
+      }
+      const nums = rm[2].trim().split(/\s+/);
+      if (nums.length !== kCols) continue;
+      const cr = parseNumericCell(nums[crIdx] ?? "");
+      const ave = parseNumericCell(nums[aveIdx] ?? "");
+      if (!cr || !ave) continue;
+      if (cr.value > 1.05 || cr.value < 0 || ave.value > 1.05 || ave.value < 0) {
+        invalidCol = true;
+        break;
+      }
+      parsed.push({ label, cr, ave, line: rl });
+    }
+    if (invalidCol || parsed.length < 2) continue;
+    for (const row of parsed) {
+      emitCrLtAve(row.label, row.cr.value, row.cr.rawNum, row.ave.value, row.ave.rawNum, row.line);
+    }
+  }
+
+  return findings;
+}
+
 export function scanSemFitIndices(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 10) return [];
   return [
@@ -3018,6 +3271,7 @@ export function scanSemFitIndices(text: string): AdvancedFinding[] {
     ...scanSemFitTables(text),
     ...scanNestedCfaLadder(text),
     ...scanFornellLarckerMsvAsv(text),
+    ...scanCfaCrLtAve(text),
     ...scanRobustNaiveChi2Diff(text),
     ...scanIcConsistency(text),
     ...scanCrossVariableSetIcComparability(text),

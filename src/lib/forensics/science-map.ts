@@ -283,9 +283,11 @@ export const SCIENCE_MAP: readonly ScienceMapEntry[] = [
   {
     id: "field_earth_env",
     discipline: "Earth, Environmental & Hydrological Sciences",
-    subfields: ["Hydrology NSE/RSR", "Kling-Gupta KGE", "Geochemistry Igeo/PLI", "Hakanson ecological risk", "USEPA health risk (HQ/HI/CR)", "Soil texture & water balance"],
+    subfields: ["Hydrology NSE/RSR & NSE ≤ r²", "Kling-Gupta KGE", "Air-quality NMB/NME bounds", "Geochemistry Igeo/PLI", "Hakanson ecological risk", "USEPA health risk (HQ/HI/CR)", "Soil texture & water balance"],
     detectors: [
       "earth_hydro_nse_rsr",
+      "earth_hydro_nse_r2_bound",
+      "earth_air_quality_nmb_nme",
       "earth_hydro_kge_replay",
       "earth_geochem_igeo_pli",
       "earth_ecorisk_hakanson",
@@ -296,7 +298,7 @@ export const SCIENCE_MAP: readonly ScienceMapEntry[] = [
     calibrationId: "field_earth_env",
     proofCoverage: "partial",
     peerSources: [],
-    domainCueRe: /\b(?:nash[- ]?sutcliffe|nse\b|kge\b|kling[- ]?gupta|rsr\b|igeo|hakanson|hazard\s+quotient|hazard\s+index|watershed|catchment|hydrolog|geochem|heavy\s+metal|sediment|soil\s+texture)\b/i,
+    domainCueRe: /\b(?:nash[- ]?sutcliffe|nse\b|kge\b|kling[- ]?gupta|rsr\b|igeo|hakanson|hazard\s+quotient|hazard\s+index|watershed|catchment|hydrolog|geochem|heavy\s+metal|sediment|soil\s+texture|normalized\s+mean\s+bias|normalised\s+mean\s+bias|nmb\b|nme\b|cmaq|wrf[- ]?chem|geos[- ]?chem|air\s+quality|pm2\.?5|pm10|ozone)\b/i,
   },
   {
     id: "field_chemistry_materials",

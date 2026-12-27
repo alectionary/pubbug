@@ -298,6 +298,12 @@ const NON_BIVARIATE_R2_CTX_RE =
 const MNI_COORD_PREFIX_RE =
   /\bx\s*=\s*-?\d+(?:\.\d+)?\s*[,;]\s*y\s*=\s*-?\d+(?:\.\d+)?\s*[,;]\s*$/i;
 
+const NEG_F_PREFIX_BLOCK_RE =
+  /(?:[Δ∆δ]|delta|change\s+in|diff(?:erence)?\s*(?:in|of)?|log\s*\d*|ln\s*|log10|log2|partial|∂|d\s*\/\s*d[a-z]|∇)\s*$/i;
+
+const NEG_F_UNIT_BLOCK_RE =
+  /^\s*(?:°|º|deg(?:rees?)?|fahrenheit|hz|khz|mhz|ghz|kj|j\b|kcal|cal|m\b|cm|mm|km|nm|µm|μm|n\b|kn|v\b|mv|kv|w\b|mw|kw|mol|mmol|µmol|μmol|g\b|kg|mg|pa|kpa|mpa|bar|atm|k\b|c\b|s\b|ms|min|hr|h\b|%|ppm|ppb|db|ev|mev|gev|tesla|t\b|a\b|ma|ohm|Ω|f\b|µf|pf|nf)/i;
+
 function isIntegerBonferroniMultiple(
   reportedP: number,
   computedP: number,
@@ -516,6 +522,81 @@ export function runStatCheckSummary(
           : `Reported p ${op} ${repP} diverges from recomputed p = ${compP.toPrecision(6)} for F(${df1}, ${df2}) = ${stat}.`,
       });
     }
+  }
+
+  const negFRegex = new RegExp(
+    String.raw`(?<![A-Za-z0-9_Δ∆δ])F(?:\s*[\[(]\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*[\])]|_\{?\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\}?|(\d{1,3})\s*,\s*(\d{1,5}))\s*=\s*\[?\s*(-\s*(?:\d+(?:\.\d+)?|\.\d+))\s*\]?(?:\s*[,;]\s*[pP]\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE}))?`,
+    "g",
+  );
+  for (const m of normalized.matchAll(negFRegex)) {
+    const df1Raw = m[1] ?? m[3] ?? m[5];
+    const df2Raw = m[2] ?? m[4] ?? m[6];
+    const rawStatToken = m[7];
+    const statRaw = rawStatToken?.replace(/\s+/g, "");
+    const opRaw = m[8];
+    const repPRaw = m[9];
+    if (
+      df1Raw === undefined ||
+      df2Raw === undefined ||
+      rawStatToken === undefined ||
+      statRaw === undefined
+    ) {
+      continue;
+    }
+    const df1 = parseFloat(df1Raw);
+    const df2 = parseFloat(df2Raw);
+    const stat = parseFloat(statRaw);
+    if (
+      !Number.isFinite(df1) ||
+      !Number.isFinite(df2) ||
+      !Number.isFinite(stat) ||
+      df1 < 1 ||
+      df1 > 500 ||
+      df2 < 1 ||
+      df2 > 100_000 ||
+      stat >= -1e-9
+    ) {
+      continue;
+    }
+    const idx = m.index ?? 0;
+    const pre = normalized.slice(Math.max(0, idx - 30), idx);
+    if (NEG_F_PREFIX_BLOCK_RE.test(pre)) continue;
+    const statEnd = idx + m[0].length;
+    const tokenOffset = m[0].indexOf(rawStatToken);
+    const postRaw =
+      opRaw !== undefined && tokenOffset >= 0
+        ? normalized.slice(idx + tokenOffset + rawStatToken.length, statEnd)
+        : normalized.slice(statEnd, statEnd + 24);
+    if (NEG_F_UNIT_BLOCK_RE.test(postRaw)) continue;
+    const parsedP = repPRaw !== undefined ? parseReportedP(repPRaw) : null;
+    if (repPRaw !== undefined && parsedP && parsedP.value > 1) continue;
+    const op = opRaw !== undefined ? normalizeOp(opRaw) : "=";
+    const repP = parsedP ? parsedP.value : 1;
+    const places = parsedP ? parsedP.places : 0;
+    const key = `negF:${df1}:${df2}:${statRaw}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const isDecisionError =
+      parsedP !== null &&
+      ((op === "=" && repP < 0.05) ||
+        (op === "<" && repP <= 0.05) ||
+        (op === "<=" && repP < 0.05));
+    findings.push({
+      id: `statcheck-${findings.length + 1}`,
+      rawMatch: text.slice(idx, idx + m[0].length),
+      testType: "F",
+      statistic: stat,
+      df1,
+      df2,
+      reportedOperator: op,
+      reportedP: repP,
+      reportedPlaces: places,
+      computedP: 1,
+      isError: true,
+      isDecisionError,
+      severity: "CRITICAL",
+      explanation: `Mathematically impossible negative F-statistic: F(${df1}, ${df2}) = ${stat}. Because F = MS_between / MS_within is a ratio of non-negative mean squares, F ≥ 0 always (this typically indicates a t- or z-statistic mislabeled as F, or a sign error).`,
+    });
   }
 
   const rRegex = new RegExp(

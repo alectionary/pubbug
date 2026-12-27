@@ -37,6 +37,7 @@ import { scanFieldClinicalEpi } from "./field-clinical-epi";
 import { scanFieldMlBenchmarks } from "./field-ml-benchmarks";
 import { scanFieldEcologyGenetics } from "./field-ecology-genetics";
 import { scanFieldEarthEnv } from "./field-earth-env";
+import { scanEarthBounds } from "./earth-bounds";
 import { scanFieldChemistryMaterials } from "./field-chemistry-materials";
 import { scanFieldEngOmics } from "./field-eng-omics";
 import { scanFieldEconometrics } from "./field-econometrics";
@@ -95,6 +96,7 @@ export const TEXT_ADVANCED_SCANNERS: readonly RegisteredAdvancedScanner[] = [
   { id: "field_ml_benchmarks", scan: scanFieldMlBenchmarks },
   { id: "field_ecology_genetics", scan: scanFieldEcologyGenetics },
   { id: "field_earth_env", scan: scanFieldEarthEnv },
+  { id: "earth_bounds", scan: scanEarthBounds },
   { id: "field_chemistry_materials", scan: scanFieldChemistryMaterials },
   { id: "field_eng_omics", scan: scanFieldEngOmics },
   { id: "field_econometrics", scan: scanFieldEconometrics },

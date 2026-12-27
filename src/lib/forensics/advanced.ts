@@ -155,6 +155,8 @@ export interface AdvancedFinding {
     | "eco_amova_closure"
     | "eco_quantgen_heritability"
     | "earth_hydro_nse_rsr"
+    | "earth_hydro_nse_r2_bound"
+    | "earth_air_quality_nmb_nme"
     | "earth_hydro_kge_replay"
     | "earth_geochem_igeo_pli"
     | "earth_ecorisk_hakanson"

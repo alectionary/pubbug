@@ -67,6 +67,7 @@ const EXPECTED_FIELD_IDS = [
   "field_ml_benchmarks",
   "field_ecology_genetics",
   "field_earth_env",
+  "earth_bounds",
   "field_chemistry_materials",
   "field_eng_omics",
   "field_econometrics",
