@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Bookmark, BookmarkCheck } from "lucide-react";
 import { api } from "./Account";
-import { normalizeIdentifier } from "@/lib/proof";
+import { normalizeIdentifier } from "@/lib/proof-meta";
 
 import { readWatches, samePaper, storeWatches, watchKey } from "@/lib/watchlist";
 

@@ -13,7 +13,7 @@ import {
   unifiedCases,
   VISIBILITY_POLICY,
 } from "@/lib/ledger";
-import { normalizeIdentifier } from "@/lib/proof";
+import { normalizeIdentifier } from "@/lib/proof-meta";
 import { community } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -25,14 +25,14 @@ type SerializedBody = {
   etag: string;
 };
 
-const unfilteredJsonCache = new WeakMap<CommunityData, string>();
-let staticUnfilteredJson: string | undefined;
+const unfilteredJsonCache = new WeakMap<CommunityData, SerializedBody>();
+let staticUnfiltered: SerializedBody | undefined;
 const priorCache = new WeakMap<CommunityData, SerializedBody>();
 let staticPrior: SerializedBody | undefined;
 
-const JSON_HEADERS = {
+const UNFILTERED_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
-  "Cache-Control": "no-store",
+  "Cache-Control": "public, max-age=30, stale-while-revalidate=60",
 } as const;
 
 const PRIOR_HEADERS = {
@@ -130,26 +130,33 @@ export async function GET(req: Request) {
   }
 
   if (isDefaultUnfiltered) {
-    const cached = data ? unfilteredJsonCache.get(data) : staticUnfilteredJson;
-    if (cached !== undefined) {
-      return new Response(cached, { headers: JSON_HEADERS });
+    let serialized = data ? unfilteredJsonCache.get(data) : staticUnfiltered;
+    if (!serialized) {
+      const sorted = unifiedCases(data).toSorted((a, b) =>
+        compareImpact(a.impact, b.impact),
+      );
+      const json = JSON.stringify({
+        schema: LEDGER_SCHEMA,
+        visibilityPolicy: VISIBILITY_POLICY,
+        communityAvailable: Boolean(data),
+        count: sorted.length,
+        resolutions: resolutionCounts(sorted),
+        cases: sorted.map((c) =>
+          Object.assign(toInvestigationPacket(c), { standing: reviewStanding(c, data) }),
+        ),
+      });
+      serialized = { json, etag: weakEtag(json) };
+      if (data) unfilteredJsonCache.set(data, serialized);
+      else staticUnfiltered = serialized;
     }
-    const sorted = unifiedCases(data).toSorted((a, b) =>
-      compareImpact(a.impact, b.impact),
-    );
-    const json = JSON.stringify({
-      schema: LEDGER_SCHEMA,
-      visibilityPolicy: VISIBILITY_POLICY,
-      communityAvailable: Boolean(data),
-      count: sorted.length,
-      resolutions: resolutionCounts(sorted),
-      cases: sorted.map((c) =>
-        Object.assign(toInvestigationPacket(c), { standing: reviewStanding(c, data) }),
-      ),
-    });
-    if (data) unfilteredJsonCache.set(data, json);
-    else staticUnfilteredJson = json;
-    return new Response(json, { headers: JSON_HEADERS });
+    const headers: Record<string, string> = {
+      ...UNFILTERED_HEADERS,
+      ETag: serialized.etag,
+    };
+    if (matchesIfNoneMatch(req.headers.get("if-none-match"), serialized.etag)) {
+      return new Response(null, { status: 304, headers });
+    }
+    return new Response(serialized.json, { headers });
   }
 
   let list = unifiedCases(data);

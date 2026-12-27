@@ -35,6 +35,7 @@ import {
   type Provider,
 } from "@/lib/studio-constants";
 import {
+  EMPTY_STUDIO_SCAN,
   PLAYBOOKS,
   PROVIDERS,
   WORKFLOW_MODES,
@@ -52,13 +53,14 @@ import {
   parseReview,
   prompt,
   reviewsForThread,
-  scanStudioSource,
+  scanStudioSourceAsync,
   type AuditRequest,
   type AuditThread,
   type Paper,
   type PlaybookId,
   type Review,
   type Session,
+  type StudioScan,
   type WorkflowMode,
 } from "@/lib/studio";
 import {
@@ -323,9 +325,36 @@ export function Studio({
   );
 
   const { text: sourceText = "", doi: sourceDoi = "", title: sourceTitle = "", updates, retractedReferences, isRetracted } = session ?? {};
-  const scan = useMemo(
-    () => scanStudioSource({ text: sourceText, doi: sourceDoi, title: sourceTitle, updates, retractedReferences, isRetracted }),
+  const scanInput = useMemo(
+    () => ({ text: sourceText, doi: sourceDoi, title: sourceTitle, updates, retractedReferences, isRetracted }),
     [sourceText, sourceDoi, sourceTitle, updates, retractedReferences, isRetracted],
+  );
+  const [scanState, setScanState] = useState<{ input: typeof scanInput; scan: StudioScan } | null>(null);
+  useEffect(() => {
+    if (
+      !scanInput.text &&
+      !scanInput.doi &&
+      !scanInput.title &&
+      !scanInput.updates?.length &&
+      !scanInput.retractedReferences?.length &&
+      !scanInput.isRetracted
+    ) {
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const result = await scanStudioSourceAsync(scanInput);
+        if (!cancelled) setScanState({ input: scanInput, scan: result });
+      } catch {}
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [scanInput]);
+  const scan = useMemo<StudioScan>(
+    () => (scanState && scanState.input === scanInput ? scanState.scan : EMPTY_STUDIO_SCAN),
+    [scanState, scanInput],
   );
   const contextReading = scan.calculations.find(row => row.id === readingId)
     ?? scan.calculations.find(row => row.outcome === "flagged")
@@ -2125,7 +2154,7 @@ export function Studio({
     }
     if (id === "copy-dossier" && session) {
       navigator.clipboard
-        .writeText(exportDossierMarkdown(session))
+        .writeText(exportDossierMarkdown(session, false, scan))
         .catch(() => {});
       return;
     }

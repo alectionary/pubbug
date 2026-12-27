@@ -63,13 +63,14 @@ async function main() {
       });
       const fit = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1), page.url());
       const button = name => page.getByRole("button",{name,exact:true});
-      await page.goto(base+"/right-to-check",{waitUntil:"networkidle"});
+      await page.goto(base+"/right-to-check",{waitUntil:"domcontentloaded"});
+      await page.getByRole("link",{name:"the calculations that agree"}).waitFor();
       await fit();
       await page.getByRole("link",{name:"the calculations that agree"}).click();
       await page.getByText("Still differs",{exact:false}).first().click();
       await page.getByRole("link",{name:"38/53"}).waitFor();
       await fit();
-      await page.goto(base+"/standard/trial#author",{waitUntil:"networkidle"});
+      await page.goto(base+"/standard/trial#author",{waitUntil:"domcontentloaded"});
       await page.getByText("Open a saved calculation",{exact:true}).click();
       const example = require("../public/standard/0.2/trial.json").find(item=>item.id==="SOCIAL").test;
       const buffer = Buffer.from(JSON.stringify(example));

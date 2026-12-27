@@ -14,7 +14,7 @@ import {
   type CaseImpactSummary,
   type ImpactFilter,
 } from "@/lib/impact";
-import { normalizeIdentifier } from "@/lib/proof";
+import { normalizeIdentifier } from "@/lib/proof-meta";
 
 export type BoardRow = {
   url: string;

@@ -9,7 +9,8 @@ import {
 import { getErrorMessage, isRecord } from "./guards";
 import { contextLimit } from "./context-limit";
 import { calculationLabels } from "./proof-labels";
-import { groupEvidence, proofProblem, readCalculations } from "./studio-evidence";
+import { groupEvidence, proofProblem } from "./studio-evidence";
+import type { StudioScan } from "./studio-scan";
 import {
   SAMPLE_PAPERS,
   WORKFLOW_MODES,
@@ -17,8 +18,6 @@ import {
   type WorkflowMeta,
   type WorkflowMode,
 } from "./studio-meta";
-import { inspectWorkbook } from "./studio-workbook";
-import { runPhraseScan } from "./forensics/phrases";
 import type { CrossrefUpdate, RetractedReference } from "./forensics/paper-fetch";
 import type { Assignment } from "./assignment";
 import {
@@ -818,70 +817,20 @@ export function parseReview(
   };
 }
 
-export function scanStudioSource(paper: Pick<Paper, "doi" | "text" | "title" | "updates" | "retractedReferences" | "isRetracted">) {
-  const hits: ForensicHit[] = [];
+export type { StudioScan };
 
-  if (paper.isRetracted) {
-    hits.push({
-      id: "meta-retracted",
-      kind: "metadata",
-      severity: "critical",
-      label: "Retracted paper",
-      excerpt: paper.title,
-      detail: "OpenAlex or Crossref marks this paper as retracted.",
-    });
-  }
+export const EMPTY_STUDIO_SCAN: StudioScan = {
+  calculations: [],
+  notices: [],
+  hits: [],
+  workbook: undefined,
+};
 
-  if (paper.updates?.length) {
-    for (const u of paper.updates) {
-      hits.push({
-        id: "meta-update-" + u.doi,
-        kind: "metadata",
-        severity: /retract|concern/i.test(u.label + " " + u.type)
-          ? "critical"
-          : "medium",
-        label: u.label || "Publisher update",
-        excerpt: `${u.label}: ${u.doi}${u.date ? " (" + u.date + ")" : ""}`,
-        detail: "Crossref records a post-publication update or correction for this DOI.",
-      });
-    }
-  }
-
-  if (paper.retractedReferences?.length) {
-    hits.push({
-      id: "meta-retracted-refs",
-      kind: "metadata",
-      severity: "high",
-      label: `${paper.retractedReferences.length} retracted reference${paper.retractedReferences.length > 1 ? "s" : ""}`,
-      excerpt: paper.retractedReferences
-        .slice(0, 3)
-        .map((r) => r.title)
-        .join(" · "),
-      detail: "This paper cites works currently flagged as retracted in OpenAlex.",
-    });
-  }
-
-  for (const p of runPhraseScan(paper.text)) {
-    hits.push({
-      id: p.id,
-      kind: "phrase",
-      severity: "medium",
-      label: "Wording to inspect",
-      excerpt: p.snippet,
-      detail: p.kind === "LLM_ARTIFACT"
-        ? "Read this phrase in context. Wording alone cannot establish who wrote a passage."
-        : `Check whether “${p.canonicalTerm}” is the intended term.`,
-    });
-  }
-  const calculations = readCalculations(paper);
-  const flagged = calculations.filter(row => row.outcome === "flagged");
-  return { calculations, notices: hits, hits: [...flagged,...hits], workbook: inspectWorkbook(paper) };
-}
-
-export type StudioScan = ReturnType<typeof scanStudioSource>;
-
-export function runAllForensics(paper: Paper): ForensicHit[] {
-  return scanStudioSource(paper).hits;
+export async function scanStudioSourceAsync(
+  paper: Pick<Paper, "doi" | "text" | "title" | "updates" | "retractedReferences" | "isRetracted">,
+): Promise<StudioScan> {
+  const { scanStudioSource } = await import("./studio-scan");
+  return scanStudioSource(paper);
 }
 
 const TOC_DOT_LEADER_RE = /(?:\.\s?){4,}\s*(?:\d+|[ivxlcdm]+)\s*$/i;
@@ -1494,7 +1443,7 @@ export function restoreSession(value: unknown): Session {
 
 export function summarizeVerification(
   session: Session,
-  scan = scanStudioSource(session),
+  scan: StudioScan = EMPTY_STUDIO_SCAN,
 ): VerificationReceipt {
   const {calculations, notices} = scan;
   const ledger = findings(session);
@@ -1553,7 +1502,7 @@ export function exportWorkflowReport(
   }
 
   if (format === "presubmit") {
-    const scan = screen ?? scanStudioSource(session);
+    const scan = screen ?? EMPTY_STUDIO_SCAN;
     const receipt = summarizeVerification(session, scan);
     const open = ledger.filter(e => e.decision !== "explained" && !e.problem);
     const explained = ledger.filter(e => e.decision === "explained");
@@ -1653,7 +1602,7 @@ export function exportDossierMarkdown(session: Session, retainedOnly = false, sc
   }
 
   if (retainedOnly) return lines.join("\n");
-  const {hits:forensics, workbook} = screen ?? scanStudioSource(session);
+  const {hits:forensics, workbook} = screen ?? EMPTY_STUDIO_SCAN;
   if (workbook) lines.push("## Figure 1G row comparison", "", workbook.summary, workbook.limitation, "");
   if (forensics.length > 0) {
     lines.push(`## Deterministic Forensic Screen (${forensics.length} leads)`, "");

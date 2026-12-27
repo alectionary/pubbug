@@ -9,7 +9,7 @@ import {
 } from "@/lib/forensics/proof-bundle";
 import type { PreflightResult } from "@/lib/forensics/anti-fp";
 import { paperLink, type CommentKind } from "@/lib/community";
-import { blank, normalizeIdentifier, type Draft } from "@/lib/proof";
+import { blank, normalizeIdentifier, type Draft } from "@/lib/proof-meta";
 import { Copy } from "@/components/CopyButton";
 
 const PREFILL_COMMENT_KEY = "pubbug_prefill_comment";

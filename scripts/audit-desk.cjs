@@ -65,8 +65,9 @@ const base = process.env.PUBBUG_API_URL || "http://127.0.0.1:3973";
       assert.doesNotMatch(require("node:fs").readFileSync(await (await other).path(),"utf8"),/PRIVATE-TEST/);
       assert.ok(!requests.some(r=>r.includes("PRIVATE-TEST")));
       for (const path of ["/investigations","/investigations/blacklight","/outcomes"]) {
-        const response=await page.goto(base+path,{waitUntil:"networkidle"});
+        const response=await page.goto(base+path,{waitUntil:"domcontentloaded"});
         assert.equal(response.status(),200);
+        await page.locator("main").waitFor();
         if (path==="/outcomes") {
           const history = page.locator('a[href="https://bunsen.science/audits/corrections/#ortel-2020-d-dimer-baseline"]');
           assert.ok(await history.count());

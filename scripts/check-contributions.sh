@@ -15,8 +15,8 @@ node_modules/.bin/next start -H 127.0.0.1 -p 3973 &
 server=$!
 active_pids=()
 cleanup() {
-  for pid in "${active_pids[@]:-}"; do
-    [ -n "$pid" ] && kill "$pid" 2>/dev/null || true
+  for pid in $(jobs -p 2>/dev/null || true); do
+    kill "$pid" 2>/dev/null || true
   done
   kill "$server" "$store" 2>/dev/null || true
   rm -f "$PUBBUG_DB" "$PUBBUG_DB-wal" "$PUBBUG_DB-shm"
@@ -43,27 +43,26 @@ run_parallel() {
   local max="$1"
   shift
   local status=0
-  local -a pids=()
+  local running=0
   for script in "$@"; do
     run_script "$script" &
-    pids+=("$!")
-    active_pids+=("$!")
-    if [ "${#pids[@]}" -ge "$max" ]; then
-      wait "${pids[0]}" || status=1
-      pids=("${pids[@]:1}")
+    running=$((running + 1))
+    if [ "$running" -ge "$max" ]; then
+      wait -n || status=1
+      running=$((running - 1))
     fi
   done
-  for pid in "${pids[@]:-}"; do
-    [ -n "$pid" ] && { wait "$pid" || status=1; }
+  while [ "$running" -gt 0 ]; do
+    wait -n || status=1
+    running=$((running - 1))
   done
-  active_pids=()
   return "$status"
 }
 run_reading_core() {
   local status=0
   run_parallel 4 \
-    scripts/report-directory.cjs \
     scripts/paper-record.cjs \
+    scripts/report-directory.cjs \
     scripts/audit-desk.cjs \
     scripts/investigate.cjs \
     scripts/check-public.sh \
@@ -73,12 +72,31 @@ run_reading_core() {
 }
 run_reading_pages() {
   local status=0
-  run_parallel 2 \
+  run_parallel 4 \
     scripts/ideas-browser.cjs \
-    scripts/site.cjs || status=1
-  node scripts/first-audit.cjs || status=1
-  node scripts/launch.cjs || status=1
-  node scripts/comments.cjs || status=1
+    scripts/site.cjs \
+    scripts/first-audit.cjs \
+    scripts/launch.cjs \
+    scripts/comments.cjs || status=1
+  reset_store
+  node scripts/numeric.cjs || status=1
+  return "$status"
+}
+run_reading_all() {
+  local status=0
+  run_parallel 4 \
+    scripts/paper-record.cjs \
+    scripts/report-directory.cjs \
+    scripts/audit-desk.cjs \
+    scripts/investigate.cjs \
+    scripts/check-public.sh \
+    scripts/header.cjs \
+    scripts/site.cjs \
+    scripts/ideas-browser.cjs \
+    scripts/first-audit.cjs \
+    scripts/launch.cjs \
+    scripts/comments.cjs || status=1
+  node scripts/accountability.cjs || status=1
   reset_store
   node scripts/numeric.cjs || status=1
   return "$status"
@@ -89,8 +107,8 @@ case "${2:-all}" in
   contributions) node scripts/browser.cjs ;;
   reading-core) run_reading_core ;;
   reading-pages) run_reading_pages ;;
-  reading) run_reading_core; run_reading_pages ;;
+  reading) run_reading_all ;;
   second-reading) node scripts/second-reading.cjs ;;
-  all) node scripts/monitoring.cjs; reset_store; node scripts/second-reading.cjs; reset_store; node scripts/browser.cjs; reset_store; run_reading_core; run_reading_pages ;;
+  all) node scripts/monitoring.cjs; reset_store; node scripts/second-reading.cjs; reset_store; node scripts/browser.cjs; reset_store; run_reading_all ;;
   *) exit 2 ;;
 esac

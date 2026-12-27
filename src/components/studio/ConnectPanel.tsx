@@ -12,7 +12,7 @@ import {
   Terminal,
   Trash2,
 } from "lucide-react";
-import { repo } from "@/lib/proof";
+import { repo } from "@/lib/proof-meta";
 import {
   BYOK_PROVIDERS,
   getByokMeta,
@@ -26,7 +26,7 @@ import {
   type ModelManifest,
 } from "@/lib/model-manifest";
 import { PROVIDER_NAMES, type CliProvider, type Provider } from "@/lib/studio-constants";
-import { Copy } from "../Submit";
+import { Copy } from "../CopyButton";
 import styles from "./ConnectPanel.module.css";
 
 export type CliDiagnostic = {

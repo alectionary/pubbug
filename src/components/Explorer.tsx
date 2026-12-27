@@ -40,7 +40,7 @@ import {
   paperLink,
   type CommentKind,
 } from "@/lib/community";
-import { methods, normalizeIdentifier, type ProofMethod } from "@/lib/proof";
+import { methods, normalizeIdentifier, type ProofMethod } from "@/lib/proof-meta";
 import { searchIdentifier } from "@/lib/domain/paper-id-search";
 
 export type ExplorerCase = {

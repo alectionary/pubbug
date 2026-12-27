@@ -14,7 +14,7 @@ import {
 import { paperMatcher, type PaperIdentifierCarrier } from "@/lib/domain/paper-id";
 import { STATUS_LABELS } from "@/lib/ledger-labels";
 import type { UnifiedCase } from "@/lib/ledger";
-import { normalizeIdentifier } from "@/lib/proof";
+import { normalizeIdentifier } from "@/lib/proof-meta";
 import { WatchButton } from "./WatchButton";
 import { StartReport } from "./StartReport";
 import styles from "./PaperEntry.module.css";
