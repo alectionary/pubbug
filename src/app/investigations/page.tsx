@@ -24,6 +24,11 @@ export default async function Desk(){
     <p className="page-lead">Read the source first, then compare your answer with other readers.</p>
     <div className="actions"><a href="/">Find a paper</a><a href="/outcomes">What changed</a><a href="/missions">Blind reviews</a><a href="/?following=1">Following</a></div>
     <article className="card">
+      <small>27 December 2026 · Independent rechecks</small>
+      <h2><a href="/investigations/rechecks">What holds up when we check the files?</a></h2>
+      <p>Follow five rechecks from a published report to the original spreadsheet, or <a href="/investigations/rechecks#directory">search by auditor or paper</a>.</p>
+    </article>
+    <article className="card">
       <small>18 December 2026 · Blacklight</small>
       <h2><a href="/investigations/blacklight">Can a random number generator reproduce published data?</a></h2>
       <p>Two Blacklight formulas matched every value checked; the third differed on 11 readings.</p>

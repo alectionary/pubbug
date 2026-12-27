@@ -70,6 +70,7 @@ export default async function ScansPage({
             ]),
           ]}
         />
+        <a href={"/investigations/rechecks?q="+encodeURIComponent(q)+"#directory"}>Search external audit reports and rechecks</a>
         <FlaggedPapers
           papers={flagged}
           initialQuery={q}
@@ -111,6 +112,7 @@ export default async function ScansPage({
           ]),
         ]}
       />
+      <a href={"/investigations/rechecks?q="+encodeURIComponent(q)+"#directory"}>Search external audit reports and rechecks</a>
       <ScanIndexExplorer
         stats={stats}
         runs={runs}

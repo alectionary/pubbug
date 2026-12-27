@@ -1,0 +1,6370 @@
+{
+ "matches": 34,
+ "coverage": {
+  "10.1002/(sici)1098-2744(199912)26:4<274::aid-mc6>3.0.co;2-1": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1002/acn3.51800": {
+   "article": true,
+   "pairs": 24,
+   "workbooks": 0
+  },
+  "10.1002/advs.202412680": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1002/advs.202512196": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1002/advs.202521819": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1002/advs.202522011": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1002/advs.74735": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1002/cam4.71822": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1002/cre2.70324": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1002/cre2.70342": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1002/cre2.70495": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1002/dad2.70569": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1002/ece3.10748": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1002/ece3.74546": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1002/jbm4.10745": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1002/jcla.70372": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1002/mco2.70902": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1002/nop2.2139": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1002/ptr.3706": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1007/s00248-024-02365-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1007/s00432-026-06605-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1007/s10072-025-08348-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1007/s10278-025-01491-w": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1007/s10489-021-02328-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1007/s11030-026-11625-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1007/s11033-014-3464-3": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1007/s11042-022-12874-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1007/s11626-012-9557-1": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1007/s12035-021-02373-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1007/s12070-023-04407-8": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1007/s12672-026-04617-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1016/j.biopha.2023.114752": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.ccell.2025.03.007": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.celrep.2025.116672": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.celrep.2026.117891": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1016/j.cirep.2025.200257": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.cirep.2025.200259": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.cub.2019.08.015": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.devcel.2025.05.002": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1016/j.dib.2019.104968": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.dib.2020.106195": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.heliyon.2024.e24211": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.heliyon.2024.e27374": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.heliyon.2024.e35867": {
+   "article": true,
+   "pairs": 8,
+   "workbooks": 1
+  },
+  "10.1016/j.heliyon.2024.e39270": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.ijregi.2026.100898": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.intimp.2019.106076": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.isci.2023.107469": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1016/j.isci.2024.110457": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.isci.2026.115164": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1016/j.isci.2026.115885": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.isci.2026.116360": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.isci.2026.118165": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1016/j.isci.2026.118207": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.jare.2025.09.012": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1016/j.jconrel.2025.113736": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.jhep.2024.01.026": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.jobcr.2025.10.001": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.jtauto.2026.100357": {
+   "article": true,
+   "pairs": 25,
+   "workbooks": 1
+  },
+  "10.1016/j.memsci.2021.119710": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.mito.2017.09.004": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.nantod.2021.101308": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.neuroimage.2009.08.052": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.neuron.2016.05.021": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.neuron.2023.05.021": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.neuroscience.2017.09.005": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.ohx.2026.e00843": {
+   "article": true,
+   "pairs": 2,
+   "workbooks": 0
+  },
+  "10.1016/j.psj.2026.107030": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.1016/j.psj.2026.107994": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.stemcr.2026.102823": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1016/j.tre.2020.102060": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.virs.2025.12.005": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.virusres.2010.06.009": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.xplc.2025.101617": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1016/j.ynstr.2024.100661": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1016/s1672-0229(08)60025-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1021/acs.est.6c01112": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1021/acs.jcim.2c00278": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1021/acs.jproteome.4c00522": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1021/acsinfecdis.5c00088": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1021/acsnano.2c07193": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1021/acsomega.5c12043": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1023/a:1006724826083": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/cddis.2016.389": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/nm.2772": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/nn.3070": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/nn.3759": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/onc.2017.172": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s12276-026-01764-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s12276-026-01864-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41374-019-0293-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41378-025-01105-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41392-026-02656-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41419-026-08725-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-017-01587-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-019-11932-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-020-17612-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-021-21387-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-021-21680-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-021-21734-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-021-21744-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-021-22021-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.1038/s41467-021-22485-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-021-23116-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-021-23224-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-021-25181-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-021-26617-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-022-28057-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-022-30270-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-022-30564-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-022-30901-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-022-31599-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-022-31772-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1038/s41467-022-32555-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-022-32686-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-022-32984-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-022-33157-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-022-33356-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-022-33727-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-022-33986-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-022-34277-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s41467-022-34300-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-022-35074-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-023-36382-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-023-39181-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-023-40114-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-023-41392-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1038/s41467-023-41859-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-023-42276-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-023-42488-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-023-43066-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-023-43283-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-023-44003-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s41467-023-44396-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-45312-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-45443-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-45529-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-46077-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-46245-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-48683-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-48851-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1038/s41467-024-49125-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-49645-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-49679-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-50046-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-50072-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-50368-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-50876-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-50903-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-51096-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.1038/s41467-024-51810-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-52565-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-52705-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-024-52961-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-53475-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-53488-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-024-53559-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-53569-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-53692-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-024-53924-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-55022-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-024-55199-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-55232-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-55395-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-55402-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-55670-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-55782-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-56062-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-56253-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-56404-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-56566-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-56653-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-56714-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s41467-025-56886-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-57085-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.1038/s41467-025-57202-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-57290-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-57453-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-57475-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-58178-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-58591-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-59703-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-59735-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1038/s41467-025-60223-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-025-60289-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-60835-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-60861-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-60934-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-60937-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-61455-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-61536-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-61596-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-61766-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-62132-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-62425-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-62433-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-62548-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-62558-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-63179-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-63333-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-63782-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-63957-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.1038/s41467-025-63988-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-64380-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-64385-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-64469-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-64591-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-64962-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-65025-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-65128-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-65328-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-65358-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-65706-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-66774-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-66893-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-66929-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-66980-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-025-67104-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-025-67686-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-67731-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-67886-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-67895-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-68237-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-68715-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-68984-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-69199-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-69255-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-69353-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-69496-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-69523-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-69548-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-026-69655-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-69786-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-70272-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-70282-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-70329-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-70333-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-70582-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-70932-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-71183-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-71263-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-71347-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-71372-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-71403-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-026-72119-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-72203-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-72508-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-72516-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-72601-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-73008-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-73142-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-73659-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-74196-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-74303-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-74463-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-74474-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-74769-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-74774-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-74985-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-75032-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-75055-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-75091-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-75340-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-75365-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-75451-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-75631-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-75643-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-75707-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-75852-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-75926-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-75940-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-76116-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-76388-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-76479-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-76498-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-76780-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-76960-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-77051-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-77052-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-77200-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-77250-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-77253-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-77385-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-77523-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-77624-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-78129-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-78635-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s41467-026-78646-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s41467-026-78717-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-78721-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.1038/s41467-026-78861-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-79082-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-79205-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-79605-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41477-022-01218-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.1038/s41477-026-02238-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1038/s41522-026-01068-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41531-026-01536-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41557-023-01285-z": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41557-023-01363-2": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41557-026-02111-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41559-025-02753-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41563-021-01161-6": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41567-019-0757-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.1038/s41586-019-1486-7": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-021-03200-3": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-021-03593-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-021-03748-0": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-021-04051-8": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-022-05239-2": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-023-06694-1": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-024-07687-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41586-024-08378-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-024-08414-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-024-08465-y": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-025-09037-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-025-09257-8": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-025-09258-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.1038/s41586-025-09376-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.1038/s41586-026-10156-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41586-026-10392-z": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-026-10464-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-026-10576-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41586-026-11151-w": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41588-026-02549-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41589-026-02379-8": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41592-023-01838-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s41592-023-02115-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.1038/s41592-024-02513-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41592-026-03196-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.1038/s41592-026-03255-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41594-023-00929-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.1038/s41597-025-06537-w": {
+   "article": true,
+   "pairs": 1,
+   "workbooks": 3
+  },
+  "10.1038/s41598-018-28399-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-018-30680-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-019-42010-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-019-46305-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-020-74196-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-020-79744-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-024-55483-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-024-56193-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41598-024-70326-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-024-77657-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41598-025-01788-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41598-025-07271-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-025-09685-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-025-11038-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41598-025-12669-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-025-16630-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-025-18679-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-025-19491-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-025-22126-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-025-23423-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-025-24272-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-025-30196-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-025-31129-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.1038/s41598-025-33285-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-025-88140-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-025-88728-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41598-025-97123-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-025-98193-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-026-43765-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-026-43967-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41598-026-45839-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-026-46120-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-026-47012-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-026-48049-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-026-48094-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41598-026-51338-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-026-52063-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-026-66387-3": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41698-025-00972-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41746-025-02233-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41746-026-02565-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41929-024-01199-0": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s42003-021-01740-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-021-02452-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s42003-021-02800-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-023-04784-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.1038/s42003-023-04846-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-023-05364-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s42003-024-06097-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-024-06952-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1038/s42003-024-07398-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-025-07598-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s42003-025-07804-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-025-08408-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-025-08508-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-025-09220-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s42003-025-09432-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-025-09482-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-026-09685-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-026-10158-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.1038/s42003-026-10360-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s42003-026-10420-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s42003-026-10749-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s43018-026-01270-8": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s43587-023-00519-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s43587-026-01121-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.1038/s43588-025-00939-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1038/s43856-023-00296-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s43856-025-01331-6": {
+   "article": true,
+   "pairs": 3,
+   "workbooks": 5
+  },
+  "10.1038/s43856-026-01395-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s44172-025-00563-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1038/s44221-026-00695-w": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s44271-025-00278-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s44318-025-00560-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s44318-026-00816-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s44318-026-00817-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s44319-026-00931-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s44321-026-00465-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/srep08035": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1039/c8ra03554g": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1039/d3ra00707c": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1039/d5ra08174b": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1057/s41599-025-04878-w": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1073/pnas.1417015112": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1073/pnas.2509165123": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1073/pnas.2511585122": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.1080/20523211.2026.2650578": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1080/21505594.2026.2629106": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1084/jem.20190251": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1093/bib/bbaf199": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1093/hmg/ddv445": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1093/hr/uhaf087": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1093/jrr/rrag041": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1093/jrr/rrag070": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1093/pnasnexus/pgae457": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1096/fj.202602001rr": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1097/md.0000000000046932": {
+   "article": true,
+   "pairs": 30,
+   "workbooks": 1
+  },
+  "10.1097/md.0000000000051283": {
+   "article": true,
+   "pairs": 48,
+   "workbooks": 2
+  },
+  "10.1098/rsos.231397": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1099/acmi.0.001097.v3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1101/2024.05.23.595581": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1111/1750-3841.71671": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1111/cch.70278": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1111/cns.70563": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1111/gbb.70079": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1111/imm.70123": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1111/jpn.70046": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1126/sciadv.adv6642": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1126/sciadv.adx5951": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1136/bmjph-2025-004235": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1136/jnnp-2026-338810": {
+   "article": true,
+   "pairs": 76,
+   "workbooks": 0
+  },
+  "10.1155/2014/198015": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1155/2016/5237191": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1155/2020/2325391": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1155/2021/6078524": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1155/2022/4875399": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1155/2022/9534918": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1155/humu/5565366": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1155/humu/9405486": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1155/ijta/8828363": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1155/tbed/6648536": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1161/jaha.125.048737": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1172/jci.insight.181488": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1172/jci.insight.182135": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1172/jci.insight.191419": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1172/jci.insight.191979": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1172/jci.insight.196665": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1172/jci.insight.198349": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1172/jci.insight.201695": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1172/jci168146": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1172/jci183761": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1172/jci186143": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1172/jci192090": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1172/jci197346": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1172/jci200857": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1177/0036850420959177": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1177/23821205261422881": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.1186/1476-4598-9-282": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s10020-026-01607-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1186/s12859-024-05897-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s12859-026-06661-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1186/s12870-026-09553-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1186/s12872-026-05616-z": {
+   "article": true,
+   "pairs": 9,
+   "workbooks": 0
+  },
+  "10.1186/s12876-025-04426-5": {
+   "article": true,
+   "pairs": 16,
+   "workbooks": 5
+  },
+  "10.1186/s12877-024-05140-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1186/s12880-026-02397-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1186/s12880-026-02746-w": {
+   "article": true,
+   "pairs": 6,
+   "workbooks": 1
+  },
+  "10.1186/s12883-024-03981-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s12884-025-08315-3": {
+   "article": true,
+   "pairs": 10,
+   "workbooks": 1
+  },
+  "10.1186/s12888-026-07961-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s12891-026-09855-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s12893-025-03407-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1186/s12905-025-03907-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s12905-025-04159-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s12909-026-08600-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1186/s12911-017-0560-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s12911-020-01157-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s12912-025-03471-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s12913-025-12981-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s12915-021-01119-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1186/s12917-026-05459-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s12933-026-03278-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1186/s12964-026-02983-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s13018-025-05485-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s13018-025-05572-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1186/s13018-025-05683-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1186/s13018-025-06054-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1186/s13018-025-06086-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s13018-025-06150-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s13018-025-06207-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1186/s13040-024-00368-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s13064-024-00194-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s13071-019-3300-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s13073-024-01352-1": {
+   "article": true,
+   "pairs": 64,
+   "workbooks": 1
+  },
+  "10.1186/s13244-025-02132-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s13578-026-01562-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1186/s40001-024-01817-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1186/s40104-026-01448-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1186/s40359-025-03445-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1186/s40359-026-04683-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1186/s43556-026-00431-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1242/jcs.113191": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1242/jeb.246659": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pbio.1002421": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pbio.3000699": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pbio.3001432": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pbio.3003092": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pbio.3003466": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pbio.3003649": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pcbi.1012022": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pdig.0000530": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pdig.0001050": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pdig.0001259": {
+   "article": true,
+   "pairs": 82,
+   "workbooks": 0
+  },
+  "10.1371/journal.pdig.0001735": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pgen.1011964": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0161601": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0187441": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0195727": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0205231": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0235494": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0238259": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0264186": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0274575": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0294421": {
+   "article": true,
+   "pairs": 9,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0298625": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0302931": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0309015": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0313062": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0314108": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0314627": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0315322": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0316291": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0317518": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0318963": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0320536": {
+   "article": true,
+   "pairs": 52,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0320566": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0322945": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0323060": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0323457": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0324929": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0326455": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1371/journal.pone.0329123": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0329450": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0329624": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0330521": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0331271": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0331715": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0332486": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1371/journal.pone.0332872": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0333581": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0333745": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0334962": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0337523": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0339187": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0339327": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0339778": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0339854": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0340964": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0341894": {
+   "article": true,
+   "pairs": 5,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0342645": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0343335": {
+   "article": true,
+   "pairs": 17,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0343424": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0343432": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0344051": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1371/journal.pone.0344573": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0344656": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0345249": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0346333": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0347195": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0347499": {
+   "article": true,
+   "pairs": 21,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0348011": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.1371/journal.pone.0348146": {
+   "article": true,
+   "pairs": 33,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0348511": {
+   "article": true,
+   "pairs": 34,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0348668": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0349395": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0349697": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0352095": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1371/journal.pone.0352335": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0353692": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0354380": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0354592": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0354593": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0354803": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0356528": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0357765": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0359161": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0360170": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0361497": {
+   "article": true,
+   "pairs": 25,
+   "workbooks": 0
+  },
+  "10.14639/0392-100x-a1729": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.14744/semb.2025.20856": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.15252/msb.20145108": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.16910/jemr.17.5.3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.18632/aging.101909": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.18632/oncotarget.22784": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.21037/cdt-2025-365": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.21203/rs.3.rs-8369060/v1": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.2147/ijgm.s572889": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.2147/ijwh.s601748": {
+   "article": true,
+   "pairs": 6,
+   "workbooks": 0
+  },
+  "10.2196/79985": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.2196/80403": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.23736/s1973-9087.25.09034-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.26508/lsa.202403020": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.26508/lsa.202503602": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.31557/apjcp.2025.26.12.4483": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fbioe.2025.1622679": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fbioe.2026.1752244": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fbioe.2026.1762965": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fbioe.2026.1797065": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fcell.2026.1888879": {
+   "article": true,
+   "pairs": 50,
+   "workbooks": 0
+  },
+  "10.3389/fchem.2025.1622511": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fcvm.2022.921753": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fdata.2025.1676054": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fdgth.2026.1774844": {
+   "article": true,
+   "pairs": 2,
+   "workbooks": 0
+  },
+  "10.3389/fendo.2025.1689878": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fendo.2026.1771524": {
+   "article": true,
+   "pairs": 12,
+   "workbooks": 1
+  },
+  "10.3389/fendo.2026.1827618": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fendo.2026.1997068": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fgene.2024.1505163": {
+   "article": true,
+   "pairs": 30,
+   "workbooks": 0
+  },
+  "10.3389/fgene.2025.1560841": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fgene.2025.1576125": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fgene.2025.1648077": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fimmu.2026.1933105": {
+   "article": true,
+   "pairs": 2,
+   "workbooks": 0
+  },
+  "10.3389/finsc.2025.1593907": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/finsc.2026.1913734": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fmed.2025.1483273": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fmed.2025.1598065": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fmed.2025.1747975": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fmed.2026.1743180": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fmed.2026.1750664": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fmed.2026.1754916": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fmed.2026.1760680": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fmed.2026.1769063": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fmed.2026.1772639": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fmed.2026.1779898": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fmed.2026.1834294": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fmed.2026.1835564": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fmed.2026.1869096": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fmed.2026.1910248": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fmicb.2020.596681": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fmicb.2025.1601292": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fmicb.2026.1828985": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fmicb.2026.1992120": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.3389/fnagi.2017.00304": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fnagi.2023.1269952": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fnagi.2025.1615399": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fnagi.2025.1656854": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fncel.2018.00516": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fncel.2026.1922426": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fneur.2024.1387060": {
+   "article": true,
+   "pairs": 5,
+   "workbooks": 4
+  },
+  "10.3389/fneur.2025.1524324": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fneur.2025.1599135": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.3389/fneur.2025.1601778": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fneur.2025.1602006": {
+   "article": true,
+   "pairs": 45,
+   "workbooks": 1
+  },
+  "10.3389/fneur.2026.1757328": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fnins.2025.1697053": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fnins.2026.1982497": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fnmol.2022.922665": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.3389/fnume.2026.1784215": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fnume.2026.1920721": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fnut.2026.1769785": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fnut.2026.1795528": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fnut.2026.1945382": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fonc.2024.1431318": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fonc.2026.1905407": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fped.2025.1595125": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fphar.2022.870699": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fphar.2023.1304996": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.3389/fphar.2024.1539120": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fphar.2025.1714879": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fphar.2026.1859926": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fphys.2022.910368": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fphys.2026.1637455": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fphys.2026.1886499": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fphys.2026.1952032": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpls.2026.2001245": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpsyg.2025.1680581": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpsyg.2025.1699756": {
+   "article": true,
+   "pairs": 6,
+   "workbooks": 0
+  },
+  "10.3389/fpsyg.2025.1759026": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpsyg.2026.1755341": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpsyg.2026.1772135": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fpsyg.2026.1781942": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpsyg.2026.1787259": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fpsyg.2026.1796279": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpsyg.2026.1829809": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpsyg.2026.1831770": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpsyg.2026.1833341": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fpsyg.2026.1852256": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fpsyg.2026.1893721": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpsyg.2026.1896371": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpsyg.2026.1906199": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpsyg.2026.1908710": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpsyg.2026.1918341": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpsyg.2026.1965900": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpsyg.2026.2005404": {
+   "article": true,
+   "pairs": 40,
+   "workbooks": 0
+  },
+  "10.3389/fpsyt.2024.1507856": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpsyt.2025.1610894": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fpubh.2024.1415882": {
+   "article": true,
+   "pairs": 120,
+   "workbooks": 1
+  },
+  "10.3389/fpubh.2025.1497079": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fpubh.2025.1507882": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpubh.2025.1555977": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpubh.2025.1735170": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpubh.2026.1689311": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fpubh.2026.1720620": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpubh.2026.1772195": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpubh.2026.1785053": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3389/fpubh.2026.1791759": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fresc.2026.1765642": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/frhs.2025.1741402": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fsurg.2025.1669865": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/ani16040621": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/ani16091382": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/antiox15111403": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/bioengineering13010085": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/bioengineering13010126": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/bioengineering13040380": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/biology11050700": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/biomedicines14050998": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/brainsci12091159": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/brainsci15111188": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/brainsci16010083": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/bs16091644": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/cells12162107": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/cimb48050515": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/cmtr19040040": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/diagnostics14242823": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/diagnostics15020186": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/diagnostics16121753": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/diagnostics16152420": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/e28050576": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/e28101048": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/fi15090287": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/foods14112001": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/foods15111954": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/foods15234223": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/genes16070817": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/genes17070809": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/genes17080848": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/genes17091127": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/ijerph20075268": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/ijms13078514": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/ijms26157522": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/ijms262311561": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/ijms272310552": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/insects17010074": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/jcm10173962": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/jcm15051730": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/jcm15207971": {
+   "article": true,
+   "pairs": 11,
+   "workbooks": 0
+  },
+  "10.3390/jcm15218699": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/jpm15080378": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/life14091056": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/life15060942": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/life16071208": {
+   "article": true,
+   "pairs": 4,
+   "workbooks": 0
+  },
+  "10.3390/ma13235353": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/ma16196385": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/ma17020379": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/ma17225524": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/ma19102172": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/ma19214552": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/ma8010117": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/medicina62061026": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/metabo16060370": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/metabo16070513": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/metabo16090652": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/mi14020329": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/microorganisms14040752": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/microorganisms14112452": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/molecules21101352": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/molecules29184438": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/molecules31091390": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/molecules31142480": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/nu18010018": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/pharmaceutics17121578": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/plants15030463": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/plants15213490": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/polym18141733": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s16091404": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s18030904": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s19102222": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s20082173": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s20144025": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s21155246": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s21217130": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s22114078": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s22124624": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s22197203": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s23063297": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s23146372": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s25061931": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s25082379": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s25196041": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s25196242": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s25237336": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26020737": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26041248": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26072045": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26072072": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26082319": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26082418": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26092791": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26092877": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26113456": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26134234": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26144493": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26144549": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26154994": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26165286": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26175322": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26196177": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26206488": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26216775": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26237421": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/s26237465": {
+   "article": true,
+   "pairs": 14,
+   "workbooks": 0
+  },
+  "10.3390/s26237581": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/v18080843": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/vetsci12121168": {
+   "article": true,
+   "pairs": 24,
+   "workbooks": 0
+  },
+  "10.3390/vetsci13090881": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3390/vetsci13101095": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.34133/cbsystems.0714": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3892/ijo.31.5.1039": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.3892/or.2013.2897": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.4103/jehp.jehp_1482_24": {
+   "article": true,
+   "pairs": 33,
+   "workbooks": 0
+  },
+  "10.5500/wjt.v16.i2.118249": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.64898/2026.04.06.716785": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.64898/2026.05.19.726254": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.64898/2026.05.22.727288": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7554/elife.109400": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7554/elife.43920": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.7554/elife.54157": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.7554/elife.66151": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7554/elife.69795": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.7554/elife.80271": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7554/elife.89225": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.7554/elife.90632": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj-cs.1548": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7717/peerj-cs.2176": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7717/peerj-cs.2661": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7717/peerj-cs.2698": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7717/peerj-cs.3096": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.10079": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7717/peerj.14436": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7717/peerj.14455": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7717/peerj.15969": {
+   "article": true,
+   "pairs": 8,
+   "workbooks": 1
+  },
+  "10.7717/peerj.16012": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7717/peerj.16069": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7717/peerj.16150": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.16377": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.16535": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.16662": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.16848": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.17499": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.17630": {
+   "article": true,
+   "pairs": 12,
+   "workbooks": 1
+  },
+  "10.7717/peerj.17650": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.7717/peerj.18784": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7717/peerj.19983": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.20353": {
+   "article": true,
+   "pairs": 5,
+   "workbooks": 0
+  },
+  "10.7717/peerj.20372": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.20803": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.7717/peerj.20909": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.20915": {
+   "article": true,
+   "pairs": 37,
+   "workbooks": 2
+  },
+  "10.7717/peerj.20970": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.21022": {
+   "article": true,
+   "pairs": 27,
+   "workbooks": 1
+  },
+  "10.7717/peerj.21122": {
+   "article": true,
+   "pairs": 118,
+   "workbooks": 1
+  },
+  "10.7717/peerj.21202": {
+   "article": true,
+   "pairs": 27,
+   "workbooks": 1
+  },
+  "10.7717/peerj.21224": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.7717/peerj.21449": {
+   "article": true,
+   "pairs": 42,
+   "workbooks": 1
+  },
+  "10.7717/peerj.21513": {
+   "article": true,
+   "pairs": 23,
+   "workbooks": 0
+  },
+  "10.7717/peerj.21549": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.22054": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7717/peerj.22060": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7717/peerj.3414": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7759/cureus.83722": {
+   "article": true,
+   "pairs": 30,
+   "workbooks": 0
+  },
+  "10.7759/cureus.85224": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7759/cureus.98976": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1002/advs.76895": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1016/j.isci.2024.109107": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1016/j.isci.2024.109863": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.1016/j.nbd.2025.106983": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/nature25193": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/ncomms14377": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41380-025-03150-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41392-026-02793-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41419-024-06699-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-019-08653-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-019-10157-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-019-10969-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s41467-019-11978-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-019-12323-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-019-12847-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-019-13603-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-019-14157-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-020-16140-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s41467-020-17788-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-020-19540-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-021-21758-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-021-21989-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-021-22196-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-021-23201-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-021-23846-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-021-26588-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-022-29088-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-022-29855-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-022-30721-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-022-30851-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-022-32104-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-022-32477-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-022-33030-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-022-33837-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-022-34259-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-022-34996-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-023-35922-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-023-35990-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-023-36712-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-023-39901-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-023-41459-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-023-41993-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-023-43265-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-023-43465-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-023-43999-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-023-44043-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-023-44638-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-44889-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-45086-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-024-45669-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-024-46495-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s41467-024-46903-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-024-47283-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-47345-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-47827-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-48076-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-48840-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-49099-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-49102-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-49861-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-50058-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-50242-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-50611-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-51088-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-52193-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-024-52585-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-53118-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-53191-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-53246-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-53543-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-54556-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-024-54826-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-54960-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-54963-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-55008-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-55261-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s41467-024-55324-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-55445-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-024-55452-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-024-55721-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-025-55825-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-55945-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-55958-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-56346-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s41467-025-56402-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-56507-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-56864-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-56950-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1038/s41467-025-57026-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-57329-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-57404-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-57467-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-57574-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-57631-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.1038/s41467-025-57671-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-025-58090-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-025-58869-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-58926-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-59145-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.1038/s41467-025-59297-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-59309-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-59376-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-59490-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-59532-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-59955-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-60115-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s41467-025-60476-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-61144-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-61424-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-025-61437-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-61474-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-61604-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-025-61731-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-62133-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-63442-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-63457-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-64144-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-64302-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-64432-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-65012-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-65217-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-025-65492-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-65785-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-025-66043-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-66115-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-66282-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-025-66315-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-68514-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-68626-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-026-68788-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-026-68817-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-69214-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-69730-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1038/s41467-026-71709-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-026-75358-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-026-76158-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-76544-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-026-77081-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-77217-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41467-026-77397-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-78253-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41467-026-78505-w": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-79690-4": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-79724-x": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41467-026-80093-8": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41477-023-01578-8": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41551-018-0344-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41551-022-00907-0": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41551-025-01424-6": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41551-026-01685-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41556-018-0065-8": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41556-018-0194-0": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41556-021-00639-4": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41556-026-01953-5": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41556-026-02097-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.1038/s41557-025-01929-2": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41560-020-0609-6": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41560-020-0666-x": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41560-023-01388-4": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41560-023-01447-w": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41560-026-02093-8": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41560-026-02116-4": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41561-021-00784-3": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41563-024-01926-9": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41563-025-02268-w": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41563-026-02485-x": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41563-026-02823-z": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41564-021-00880-5": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41564-023-01329-7": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41565-023-01329-y": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41565-024-01720-3": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41565-025-02082-0": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41567-024-02532-x": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41567-026-03406-0": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-018-0110-6": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-022-04754-6": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-023-06219-w": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-023-06775-1": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-024-07569-9": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-024-08236-9": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-025-09514-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.1038/s41586-026-10299-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s41586-026-11123-0": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41586-026-11365-y": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41587-024-02307-y": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41587-024-02388-9": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41587-026-03007-5": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41589-022-01230-0": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41589-023-01433-z": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41589-023-01456-6": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41589-025-02131-8": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41589-026-02158-5": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41589-026-02161-w": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41589-026-02195-0": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41591-025-04182-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s41592-020-0936-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.1038/s41592-026-03023-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s41592-026-03061-6": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41593-023-01504-3": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41594-024-01309-3": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41594-025-01614-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41594-026-01759-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1038/s41598-025-86696-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41598-026-38657-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41598-026-41149-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41598-026-42658-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41598-026-44294-x": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s41598-026-44404-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41598-026-44918-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41598-026-49502-2": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41598-026-50435-z": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s41598-026-50846-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s41893-024-01302-0": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41928-026-01688-z": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s41929-021-00606-0": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s42003-020-0817-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-022-03034-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-022-03413-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s42003-022-03637-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s42003-022-03834-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-022-03919-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-023-04412-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1038/s42003-024-06537-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-024-06605-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-024-06820-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-024-07125-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-024-07309-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s42003-024-07400-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-025-08130-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s42003-025-08605-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s42003-025-08861-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-026-09556-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s42003-026-09580-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s42003-026-09691-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-026-09958-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-026-10125-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s42003-026-10271-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s42003-026-10313-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s42003-026-10506-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-026-10556-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s42003-026-10688-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s42003-026-10793-w": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s42255-020-00324-0": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s42255-020-0267-9": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s42255-021-00471-y": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s42255-021-00508-2": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s42255-023-00957-x": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s42255-024-01070-3": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s43016-023-00848-0": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s43018-024-00754-9": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1038/s43018-024-00902-1": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s43018-026-01265-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s43587-021-00129-0": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s43587-025-00902-5": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s43587-026-01120-3": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s43856-025-01000-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s43856-025-01279-7": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s43856-026-01705-4": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1038/s44161-024-00561-6": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s44221-025-00474-z": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s44221-026-00591-3": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s44319-026-00826-0": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1038/s44460-026-00116-1": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1038/s44460-026-00128-x": {
+   "article": false,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1080/13880209.2021.1928716": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1097/hep.0000000000001352": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.1126/sciadv.adk6178": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1126/sciadv.adr7960": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1172/jci.insight.191872": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1172/jci166731": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1172/jci174910": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1172/jci178550": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.1172/jci181314": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1172/jci187907": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1172/jci190841": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1186/s12885-019-6491-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1186/s12915-023-01647-6": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1186/s13046-023-02671-8": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1371/journal.pbio.1002028": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pbio.2000016": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pbio.3000229": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pbio.3002085": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1371/journal.pbio.3002491": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pbio.3002621": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pbio.3002838": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pbio.3002932": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pbio.3002961": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pbio.3003175": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.1371/journal.pgen.1007336": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1371/journal.pgen.1011704": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pgen.1011749": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pgph.0006354": {
+   "article": true,
+   "pairs": 60,
+   "workbooks": 1
+  },
+  "10.1371/journal.pntd.0014097": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1371/journal.pone.0129736": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1371/journal.pone.0141552": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0164399": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.1371/journal.pone.0166002": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0167105": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0176304": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1371/journal.pone.0177532": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0180141": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0180377": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0185129": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0185135": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0192383": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1371/journal.pone.0213370": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0219969": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0220562": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0226904": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0231543": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0256131": {
+   "article": true,
+   "pairs": 6,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0258550": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1371/journal.pone.0262258": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0266017": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0286846": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.1371/journal.pone.0295937": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0299017": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0303649": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0304721": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0306263": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1371/journal.pone.0310478": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0311753": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0314803": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0315274": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0317148": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0317193": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0323980": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0324186": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0325535": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0325692": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0335244": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0336733": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0337551": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.1371/journal.pone.0339178": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0339459": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0340196": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.pone.0340801": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0340863": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0344492": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0345537": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0347771": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0348514": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1371/journal.pone.0351995": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0352893": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.1371/journal.pone.0353368": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0353744": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0360475": {
+   "article": true,
+   "pairs": 91,
+   "workbooks": 1
+  },
+  "10.1371/journal.pone.0361229": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.ppat.1012431": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.1371/journal.ppat.1012985": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.1371/journal.ppat.1013035": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.15252/embr.201847528": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.18632/oncotarget.14591": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3389/fonc.2022.955186": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.3389/fphar.2024.1422245": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.3389/fsurg.2026.1928795": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.3390/jintelligence14100248": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7554/elife.110703": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.7554/elife.17159": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.7554/elife.26371": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 6
+  },
+  "10.7554/elife.64830": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7554/elife.65667": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.7554/elife.66397": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 3
+  },
+  "10.7554/elife.80944": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7554/elife.87561": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 5
+  },
+  "10.7554/elife.89596": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.7717/peerj.11193": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.7717/peerj.11493": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.7717/peerj.11592": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.13836": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 4
+  },
+  "10.7717/peerj.14421": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.15753": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.16601": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7717/peerj.18817": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.7717/peerj.19767": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.19921": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.20159": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.20386": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7717/peerj.20493": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.7717/peerj.21100": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.21925": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7717/peerj.4875": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 0
+  },
+  "10.7717/peerj.5647": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.6274": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 2
+  },
+  "10.7717/peerj.7424": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.8384": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  },
+  "10.7717/peerj.8892": {
+   "article": true,
+   "pairs": 0,
+   "workbooks": 1
+  }
+ }
+}
