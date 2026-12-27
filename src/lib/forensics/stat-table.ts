@@ -590,6 +590,20 @@ function isTCellHeader(raw: string): boolean {
   return /^t(?:\s*-?\s*(?:stat|val(?:ue)?)?)?$/i.test(raw.trim());
 }
 
+function isNonStatSingleLetterHeader(raw: string): boolean {
+  const trimmed = raw.trim();
+  return /^[a-z]$/i.test(trimmed) && !/^[btpzfrnkds]$/i.test(trimmed);
+}
+
+function hasRegressionAuxHeader(cells: readonly string[]): boolean {
+  return cells.some(
+    (c) =>
+      /^(?:se|s\.?e\.?|std\.?\s*err(?:or)?|p|p[- ]?value|sig\.?|ci|llci|ulci|df|wald|or|hr|irr|β|beta|coef\.?|estimate|t\s*-?\s*(?:stat|val(?:ue)?))$/i.test(
+        c.trim(),
+      ) || /\b9[059]%\s*(?:boot\w*\s*)?ci\b|\bconfidence\s+interval\b/i.test(c),
+  );
+}
+
 function extractDfFromHeaderContext(context: string): { df: number; known: boolean } {
   const dfMatch = /(?<![/\\])\bdf\s*=\s*(\d{1,6})(?!\.\d)\b/i.exec(context);
   if (dfMatch?.[1]) {
@@ -639,6 +653,22 @@ export function scanRegressionTables(text: string): {
     if (btPairs.length === 0) {
       i += 1;
       continue;
+    }
+
+    // Guard against non-regression tables whose single-letter columns happen to place
+    // bare "b" next to "t" (e.g., Coble fluorescence peaks: Sample | b | t | a | m | c).
+    const allBareSingleLetterBT = btPairs.every(
+      (p) =>
+        /^b$/i.test((cells[p.bIdx] ?? "").trim()) &&
+        /^t$/i.test((cells[p.tIdx] ?? "").trim()),
+    );
+    if (allBareSingleLetterBT && !hasRegressionAuxHeader(cells)) {
+      const nonStatSingleLetters = cells.filter((c) => isNonStatSingleLetterHeader(c)).length;
+      const hasNumericHeaderCell = cells.some((c) => parseStatCell(c) !== null);
+      if (nonStatSingleLetters >= 2 || (nonStatSingleLetters >= 1 && hasNumericHeaderCell)) {
+        i += 1;
+        continue;
+      }
     }
 
     // Gather up to 4 preceding lines for table title / sample-size context and outcome labels

@@ -362,3 +362,51 @@ test("unreported df: star verdicts that hold for every plausible df are still fl
   assert.match(s2[0].label, /understated/);
   assert.match(s2[0].explanation, /for any df/);
 });
+
+test("scanRegressionTables skips non-regression single-letter peak tables (e.g. Coble b/t/a/m/c)", async () => {
+  // Clean PDF layout: Sample | b | t | a | m | c (Coble 1996 DOM fluorescence peaks)
+  const cleanPeakTable = [
+    "Table S1.2.2 Peak picking results of field test compared to a milli-q (MQ)",
+    "Sample\tb\tt\ta\tm\tc",
+    "MQ\t0.00969\t0.0121\t0.0482\t0.0118\t0.00904",
+    "FIELD TEST #1\t0.01464\t0.0226\t0.0390\t0.0180\t0.0113",
+    "FIELD TEST #2\t-0.00304\t0.0125\t0.0331\t0.00712\t0.00620",
+    "FIELD TEST #3\t0.0127\t-0.0067\t0.0398\t0.00754\t0.00522",
+    "",
+  ].join("\n");
+  const cleanAudit = await runDeterministicAudit(cleanPeakTable);
+  assert.deepEqual(
+    cleanAudit.advancedChecks.filter((f) => f.detector === "regression_table"),
+    [],
+  );
+
+  // Merged PDF header row layout with a numeric cell inside the header line
+  const mergedPeakTable = [
+    "Table S1.2.2 Peak picking results of field test compared to a milli-q (MQ)",
+    "b\tt\t0.00969\tSample\ta\tm\tc",
+    "MQ\t0.0121\t0.0482\t0.0118\t0.00904",
+    "FIELD TEST #1\t0.01464\t0.0226\t0.0390\t0.0180\t0.0113",
+    "FIELD TEST #2\t-0.00304\t0.0125\t0.0331\t0.00712\t0.00620",
+    "FIELD TEST #3\t0.0127\t-0.0067\t0.0398\t0.00754\t0.00522",
+    "",
+  ].join("\n");
+  const mergedAudit = await runDeterministicAudit(mergedPeakTable);
+  assert.deepEqual(
+    mergedAudit.advancedChecks.filter((f) => f.detector === "regression_table"),
+    [],
+  );
+
+  // Positive control: genuine (B, t) regression table with sign mismatch still fires
+  const genuineReg = [
+    "Table 4. OLS Regression Model",
+    "Predictor\tB\tt\tp",
+    "Age\t-0.25\t2.10\t0.038",
+    "Income\t0.40\t3.15\t0.002",
+    "",
+  ].join("\n");
+  const regAudit = await runDeterministicAudit(genuineReg);
+  const regHits = regAudit.advancedChecks.filter(
+    (f) => f.detector === "regression_table" && /sign mismatch/i.test(f.label),
+  );
+  assert.equal(regHits.length, 1);
+});
