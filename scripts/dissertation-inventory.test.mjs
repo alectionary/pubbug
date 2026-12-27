@@ -1919,3 +1919,65 @@ test("Rotated labels and interior numbers survive without splicing into data row
   assert.doesNotMatch(rotated, /91/);
   assert.deepEqual(lines.filter(line => !line.rotated).map(line => line.text), items.slice(0, 9).map(item => item.str));
 });
+
+test("Mid-ToC bare APPENDICES divider does not open appendix-all before Chapter 1, and UNT title page extracts author", () => {
+  const pages = [
+    {
+      pageNumber: 1,
+      text: [
+        "COMPARING RAW SCORE DIFFERENCE AND MULTILEVEL MODELING",
+        "Amber Lynne McEnturff, M.S.",
+        "Dissertation Prepared for the Degree of",
+        "DOCTOR OF PHILOSOPHY",
+        "UNIVERSITY OF NORTH TEXAS",
+      ].join("\n"),
+    },
+    {
+      pageNumber: 11,
+      text: [
+        "6. DISCUSSION ........................................................................ 90",
+        "6.1 Summary .......................................................................... 90",
+        "APPENDICES",
+        "A.1 Bias for Omission Difficulty Parameters ......................................... 101",
+        "A.2 RMSE for Omission Difficulty Parameters ......................................... 102",
+        "REFERENCES .......................................................................... 125",
+      ].join("\n"),
+    },
+    {
+      pageNumber: 15,
+      text: "CHAPTER 1\nINTRODUCTION\nThis study examines omitted items in large-scale assessments.",
+    },
+    {
+      pageNumber: 101,
+      text: "APPENDICES\nSupplementary simulation tables follow.",
+    },
+    {
+      pageNumber: 102,
+      text: "Appendix A: Additional Simulation Results\nTable A.1: Bias values.",
+    },
+  ];
+
+  const inv = buildSourceInventory(pages, { filename: "umass-unt-regression.pdf" });
+  assert.equal(inv.author, "Amber Lynne McEnturff");
+  const ids = inv.chapters.map((c) => c.id);
+  const ch1Idx = ids.indexOf("chapter-1");
+  const appIdx = ids.findIndex((id) => id.startsWith("appendix"));
+  assert.ok(ch1Idx >= 0, `Expected chapter-1 in ${JSON.stringify(ids)}`);
+  assert.ok(appIdx > ch1Idx, `Appendix segment must appear after chapter-1, got ${JSON.stringify(ids)}`);
+  assert.equal(inv.chapters[appIdx]?.startPage, 101);
+
+  const uncMaster = buildSourceInventory(
+    [
+      {
+        pageNumber: 1,
+        text: [
+          "ENHANCING THE MULTIDIMENSIONAL ASSESSMENT OF PARENTING SCALE",
+          "Raelyn M. Loiselle",
+          "A thesis presented to the faculty at the University of North Carolina at Chapel Hill",
+        ].join("\n"),
+      },
+    ],
+    { filename: "loiselle-2019.pdf" },
+  );
+  assert.equal(uncMaster.author, "Raelyn M. Loiselle");
+});

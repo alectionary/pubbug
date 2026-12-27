@@ -483,9 +483,17 @@ function extractTitlePageAuthor(pages: readonly NormalizedPage[]): string | unde
           return next;
         }
       }
-      // Pattern 5: "<Author Name>" immediately before "A thesis/dissertation submitted..."
-      if (/^A\s+(?:thesis|dissertation)\s+submitted\b/i.test(line) && i > 0) {
-        const prev = lines[i - 1] ?? "";
+      // Pattern 5: "<Author Name>[, M.S.]" immediately before "A thesis/dissertation submitted/presented..." or
+      // UNT-style "Dissertation/Thesis Prepared for the Degree of..."
+      if (
+        /^(?:A\s+(?:thesis|dissertation)\s+(?:submitted|presented)\b|(?:Dissertation|Thesis)\s+Prepared\s+for\s+the\s+Degree\b)/i.test(
+          line,
+        ) &&
+        i > 0
+      ) {
+        const prev = (lines[i - 1] ?? "")
+          .replace(/,\s*(?:M\.?\s*S\.?c?\.?|M\.?\s*A\.?|M\.?\s*Ed\.?|M\.?\s*P\.?\s*H\.?|B\.?\s*S\.?|B\.?\s*A\.?|Ph\.?\s*D\.?)\s*$/i, "")
+          .trim();
         if (isPlausibleAuthorName(prev)) {
           return prev;
         }
@@ -1564,11 +1572,13 @@ export function segmentDissertationChapters(
       pageNumber: page.pageNumber,
     };
     const suppressedKinds = getSuppressedOutlineKinds(page, multiPageDoc, pageDetectOpts);
+    let sawDotLeaderOnPage = false;
 
     for (let i = 0; i < page.lines.length; i++) {
       const line = page.lines[i];
       if (!line) continue;
       if (dotLeaderBlock && DOT_LEADER_LINE_RE.test(line.text)) {
+        sawDotLeaderOnPage = true;
         if (current) {
           current.endPage = page.pageNumber;
         }
@@ -1577,6 +1587,19 @@ export function segmentDissertationChapters(
 
       const nextLine = page.lines[i + 1];
       const nextNextLine = page.lines[i + 2];
+      // Mid-page ToC section dividers (e.g. bare "APPENDICES" sandwiched between dot-leader
+      // entries on a Table of Contents page) must not open a bogus segment before Chapter 1.
+      if (
+        dotLeaderBlock &&
+        sawDotLeaderOnPage &&
+        (DOT_LEADER_LINE_RE.test(nextLine?.text ?? "") ||
+          DOT_LEADER_LINE_RE.test(nextNextLine?.text ?? ""))
+      ) {
+        if (current) {
+          current.endPage = page.pageNumber;
+        }
+        continue;
+      }
       const heading = detectChapterHeading(line, nextLine, pageDetectOpts, nextNextLine);
       if (heading && !suppressedKinds.has(heading.kind)) {
         const isSameAsCurrent =
