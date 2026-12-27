@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,6 +18,25 @@ def context(sentence):
     return lit.passages(xml.encode(),target)
 
 class Discovery(unittest.TestCase):
+    def test_directory_stays_readable_between_index_runs(self):
+        for previous in ("delete", "wal"):
+            with self.subTest(previous=previous), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "literature.db"
+                db = sqlite3.connect(path)
+                db.execute("PRAGMA journal_mode=" + previous)
+                db.close()
+                db = lit.open_db(path)
+                db.execute("INSERT INTO papers(doi) VALUES('10.1000/a')")
+                db.commit()
+                db.close()
+                reader = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
+                try:
+                    self.assertEqual(reader.execute("PRAGMA journal_mode").fetchone()[0], "delete",
+                                     "The website cannot create WAL files after the literature writer exits")
+                    self.assertEqual(reader.execute("SELECT doi FROM papers").fetchone()[0], "10.1000/a")
+                finally:
+                    reader.close()
+
     def test_reference_and_scope(self):
         sentences=context("We used the diabetes coefficient from Table 6 "+ref+".")
         self.assertEqual(lit.classify(sentences,case)["kind"],"result_candidate")

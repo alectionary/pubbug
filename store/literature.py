@@ -143,7 +143,7 @@ def read_article(job):
 def open_db(path):
     db=sqlite3.connect(path)
     db.executescript("""
-    PRAGMA journal_mode=WAL;
+    PRAGMA journal_mode=DELETE;
     CREATE TABLE IF NOT EXISTS papers(doi TEXT PRIMARY KEY,work TEXT,cursor TEXT,total INTEGER,updated INTEGER DEFAULT 0,due INTEGER DEFAULT 0,error TEXT);
     CREATE TABLE IF NOT EXISTS links(doi TEXT,wid TEXT,pmc TEXT,title TEXT,year INTEGER,state TEXT,checked INTEGER DEFAULT 0,contexts TEXT,xml TEXT,PRIMARY KEY(doi,wid));
     CREATE INDEX IF NOT EXISTS recent ON links(doi,year DESC,wid);
@@ -312,7 +312,8 @@ def run():
             SELECT doi,wid,pmc,work,prior.last_seen,row_number() OVER (PARTITION BY doi ORDER BY checked,year DESC,wid) AS rank
             FROM links JOIN (SELECT doi,max(checked) AS last_seen FROM links GROUP BY doi) prior USING(doi) JOIN papers USING(doi) JOIN active USING(doi) WHERE state='pending' OR (state='retry' AND checked<?) OR (state IN ('checked','unavailable') AND checked<?))
             ORDER BY rank,last_seen,doi LIMIT 60""",(now-DAY,now-30*DAY)).fetchall()
-            for job,result in zip(jobs,pool.map(read_article,[(pmc,identifiers(json.loads(work))) for _,_,pmc,work in jobs])):
+            results=list(pool.map(read_article,[(pmc,identifiers(json.loads(work))) for _,_,pmc,work in jobs]))
+            for job,result in zip(jobs,results):
                 state,contexts,url=result
                 db.execute("UPDATE links SET state=?,checked=?,contexts=?,xml=? WHERE doi=? AND wid=?",(state,now,json.dumps(contexts),url,job[0],job[1]))
             db.commit()
