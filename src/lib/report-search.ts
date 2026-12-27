@@ -130,9 +130,9 @@ export function searchReports(params: Params) {
   const source = reportSources.find((s) => s === params.source) ?? "";
   const topic = Object.keys(topics).find((s) => s === params.topic) ?? "";
   const rows = (index ??= reportDirectory.map(prepare));
-  const years = [...new Set(rows.map((row) => row.year).filter(Boolean))].sort(
-    (a, b) => b - a,
-  );
+  const years = [
+    ...new Set(rows.map((row) => row.year).filter(Boolean)),
+  ].toSorted((a, b) => b - a);
   const periods = {
     ...ranges,
     ...Object.fromEntries(years.map((year) => ["year-" + year, String(year)])),
