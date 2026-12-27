@@ -1,3 +1,4 @@
+import { CheckedObservation } from "@/components/CheckedObservation";
 import { ExternalReports } from "@/components/ExternalReports";
 import { externalReports } from "@/lib/external-reports";
 import { priorities } from "@/lib/domain/review-priority";
@@ -590,7 +591,7 @@ type BaseRelatedObservation = {
   journalLower: string;
   year: number;
   hint: string;
-  obsType: "workbook" | "table";
+  obsType: "workbook" | "table" | "image";
 };
 
 const baseRelatedCasesCache = new WeakMap<readonly UnifiedCase[], BaseRelatedCase[]>();
@@ -649,10 +650,10 @@ function getBaseRelatedObservations(): BaseRelatedObservation[] {
   const out: BaseRelatedObservation[] = [];
   for (const p of papers) {
     const key = normalizeIdentifier(p.doi).toLowerCase();
-    const obsType = p.notes.some((n) => "workbook" in n) ? "workbook" : "table";
+    const obsType = p.notes.some(n => "audit" in n && n.audit.image) ? "image" : p.notes.some((n) => "workbook" in n) ? "workbook" : "table";
     const count = p.notes.length;
     const firstLoc = p.notes[0]?.location.split(" · ")[0] ?? "";
-    const hint = `${count} statistical ${count === 1 ? "observation" : "observations"}${firstLoc ? ` · ${firstLoc}` : ""}`;
+    const hint = obsType === "image" ? "Image audit · " + firstLoc : `${count} statistical ${count === 1 ? "observation" : "observations"}${firstLoc ? ` · ${firstLoc}` : ""}`;
     out.push({
       key,
       doi: p.doi,
@@ -693,7 +694,7 @@ function selectRelatedPapers(input: {
     targetJournal === "published literature";
   const targetGroups = new Set(input.casesForPaper.map((c) => c.group));
   const targetObsType = input.observed
-    ? input.observed.notes.some((n) => "workbook" in n)
+    ? input.observed.notes.some(n => "audit" in n && n.audit.image) ? "image" : input.observed.notes.some((n) => "workbook" in n)
       ? "workbook"
       : "table"
     : null;
@@ -919,7 +920,8 @@ function sourceFileKind(name: string): string {
 function ObservationList({ paper }: { paper: ObservedPaper }) {
   const entries = paper.notes.map((note, index) => ({ note, index, review: notePriority(note) }))
     .toSorted((a, b) => b.review.rank - a.review.rank)
-    .map(({ note, index, review }) => (
+    .map(({ note, index, review }) => "audit" in note ?
+      <CheckedObservation key={note.location} paper={paper} note={note} number={index+1}/> : (
     <article id={`observation-${index + 1}`} className={styles.case} key={note.location}>
       <h2 className={styles.sectionTitle}>{note.location}</h2>
       <p>{note.text}</p>
@@ -1348,7 +1350,7 @@ export default async function Page({ params, searchParams }: Props) {
       {observed && (
         <section data-quotable id="observations" className={styles.observations}>
           <div className={styles.byline}>
-            <a href="/observations">Statistical observations</a> · Checked by
+            <a href="/observations">Paper observations</a> · Checked by
             Bunsen
           </div>
           <ObservationList paper={observed} />

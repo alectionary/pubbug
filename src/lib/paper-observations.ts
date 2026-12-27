@@ -1,6 +1,7 @@
 import type { ReviewPriority } from "./domain/review-priority";
 import { readFileSync, statSync } from "node:fs";
 import { mergeFeed } from "./observation-feed";
+import checked from "../../data/checked-observations.json";
 import records from "../../data/paper-observations.json";
 import workbooks from "../../data/workbook-observations.json";
 
@@ -16,6 +17,7 @@ export type Observation = {
   date: string;
   pdfHash: string;
 } & (
+  | { audit: (typeof checked)[number]["notes"][number]["audit"] }
   | { reported: string }
   | {
       reports?: { label: string; url: string }[];
@@ -36,7 +38,7 @@ export type ObservedPaper = {
   update?: { doi: string; text: string };
 };
 
-export const observedPapers: ObservedPaper[] = [...workbooks, ...records];
+export const observedPapers: ObservedPaper[] = [...workbooks, ...checked, ...records];
 
 function catalog(papers: ObservedPaper[]) {
   const index = new Map(papers.flatMap(paper =>

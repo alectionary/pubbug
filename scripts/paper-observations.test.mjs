@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { require } from "./load-engine.mjs";
@@ -23,6 +24,36 @@ test("reviewed observations resolve by title and paper identifiers", () => {
     for (const note of paper.notes) {
       assert.match(note.pdfHash, /^[a-f0-9]{64}$/);
       assert.ok(note.anchor && note.page > 0);
+      if ("audit" in note) {
+        const { headline, reading, limit, rows, image, showCrops } = note.audit;
+        assert.ok(headline && reading && limit && note.calculation);
+        if (image) {
+          const study = require("../public/image-audits/pairs.json")[paper.pmcid.slice(3)];
+          assert.equal(study.sha256, note.pdfHash);
+          assert.ok(study.pairs.length);
+          for (const pair of study.pairs) {
+            assert.equal(pair.source_rect[0], note.page);
+            assert.notEqual(pair.source, pair.target);
+            assert.ok(pair.hp > 0 && pair.hp <= 1);
+            const [a,b] = ["a","b"].map(side => new URL("../public/image-audits/"+pair.tag+"-"+side+".png", import.meta.url));
+            if (showCrops) {
+              const left = readFileSync(a), right = readFileSync(b);
+              assert.deepEqual(left.subarray(16,24),right.subarray(16,24));
+              assert.notDeepEqual(left,right);
+            } else {
+              assert.ok(!existsSync(a) && !existsSync(b));
+            }
+          }
+        } else {
+          assert.ok(rows.length > 1 && rows.every(row=>row.length===3 && row.every(Boolean)));
+          const [, estimate, interval] = rows[1];
+          if (rows[0][2] === "95% interval") {
+            const [low, high] = interval.split("–").map(Number);
+            assert.ok(Number(estimate)<low || Number(estimate)>high);
+          }
+        }
+        continue;
+      }
       if ("workbook" in note) {
         const { url, hash, code, label } = note.workbook;
         assert.match(hash, /^[a-f0-9]{64}$/);

@@ -98,6 +98,7 @@ export function findingTypeMeta(id: FindingTypeId): FindingTypeMeta {
 
 export type FindingObservationKind =
   | "workbook-observation"
+  | "image-observation"
   | "table-observation"
   | "blacklight-replay";
 

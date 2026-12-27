@@ -80,6 +80,7 @@ export function assessRow(hash: string, row: EvidenceRow): ReviewPriority {
 }
 
 export function notePriority(note: Observation) {
+  if ("audit" in note) return priority("unknown", note.audit.limit);
   if (note.review) return note.review;
   if ("workbook" in note) {
     return priority("unknown", "Check how the authors used these cells. A pattern in a spreadsheet alone can’t tell us which conclusions depend on it.");

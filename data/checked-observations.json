@@ -1,0 +1,541 @@
+[
+  {
+    "doi": "10.1080/21655979.2022.2027060",
+    "pmcid": "PMC8973714",
+    "journal": "Bioengineered",
+    "year": 2022,
+    "pmid": "35130798",
+    "title": "Hsa_circ_0039569 facilitates the progression of endometrial carcinoma by targeting the miR-197/high mobility group protein A1 axis",
+    "notes": [
+      {
+        "location": "Figures 4c and 8c",
+        "anchor": "f0004",
+        "page": 8,
+        "text": "The invasion images labelled HEC-1-B ov-circ and Ishikawa si-NC show the same pattern across nearly the entire field.",
+        "calculation": "Compare the second field in the HEC-1-B row of 4c with the first in the Ishikawa row of 8c on PDF page 12.",
+        "date": "2026-12-27",
+        "pdfHash": "111b847e86fc94f0366d5f781a5923c3d3cc22012fa1b1eb71ec5e34be274dc1",
+        "audit": {
+          "headline": "Two cell lines share a microscope view",
+          "reading": "Follow the slanted dark shape above the fork, then the hook on the right. Even tiny isolated dots keep their positions. The labels change both the cell line and the experimental condition.",
+          "limit": "A shared control could explain a repeated control picture. Here one label describes an intervention in a different cell line. A misplaced panel could explain the overlap. The original images and their sample labels would tell us which field belongs in each position.",
+          "credit": "Zhou et al.",
+          "rows": [],
+          "image": true,
+          "showCrops": true,
+          "other": "f0008"
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1080/15384047.2023.2263921",
+    "pmcid": "PMC10561575",
+    "journal": "Cancer Biology & Therapy",
+    "year": 2023,
+    "pmid": "37800580",
+    "title": "Function of m5C RNA methyltransferase NOP2 in high-grade serous ovarian cancer",
+    "notes": [
+      {
+        "location": "Figure 3a and 3b",
+        "anchor": "f0003",
+        "page": 8,
+        "text": "In the NOP2 study, part of a Hey cell invasion image lines up with a migration image after a rotation of about 128°.",
+        "calculation": "Start with the middle invasion panel in 3a (shNOP2-1). Compare it with the left migration panel in 3b (NC).",
+        "date": "2026-12-27",
+        "pdfHash": "dfa66503a7c80342a5cc8a2327a1d785cca132261ebd60079166821044e2b609",
+        "audit": {
+          "headline": "A rotation connects two different cell tests",
+          "reading": "Both pictures show Hey cells. One test measures cells moving through a barrier and the other measures migration. Look for the branching pale gap and the dark clusters along its edges. The gap and clusters turn together, even though the panels label different conditions.",
+          "limit": "An image could have gone into the wrong place during figure assembly. The overlap covers part of each field. The original image files and counting sheets would show which fields contributed to each graph.",
+          "credit": "Yang et al.",
+          "rows": [],
+          "image": true,
+          "showCrops": true,
+          "other": ""
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1080/13880209.2022.2106251",
+    "pmcid": "PMC9377270",
+    "journal": "Pharmaceutical Biology",
+    "year": 2022,
+    "pmid": "35952389",
+    "title": "Study on the biological mechanism of urolithin a on nasopharyngeal carcinoma in vitro",
+    "notes": [
+      {
+        "location": "Figure 3B and 3C",
+        "anchor": "F0003",
+        "page": 5,
+        "text": "Three migration fields in the urolithin study each overlap one or more invasion fields labelled with another dose or cell line.",
+        "calculation": "At 24 hours, compare the top row of 3B with both rows of 3C. The columns run from 0 to 60 µM of urolithin A.",
+        "date": "2026-12-27",
+        "pdfHash": "b7d486e29168080d39ab35e2f4f66513fe5fc173e860a7c88c9bd17e503f1696",
+        "audit": {
+          "headline": "Six overlaps connect three migration images to invasion images",
+          "reading": "Start with CNE1 at 20 µM in 3B and CNE2 at 0 µM in 3C. Turn the first field just over a quarter turn clockwise. A dense island below the centre and the pale channels around it line up. Select another pair to check the other fields. Several comparisons share a source panel.",
+          "limit": "The two sections illustrate different tests. A mix-up in labelling or exporting representative images could account for these overlaps. The image log and counts for each dose would show whether the graphs use the intended fields.",
+          "credit": "Yang et al.",
+          "rows": [],
+          "image": true,
+          "showCrops": true,
+          "other": ""
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1590/1678-7757-2022-0144",
+    "pmcid": "PMC9444189",
+    "journal": "Journal of Applied Oral Science",
+    "year": 2022,
+    "pmid": "36074434",
+    "title": "Ginsenoside Rd inhibits migration and invasion of tongue cancer cells through H19/miR-675-5p/CDH1 axis",
+    "notes": [
+      {
+        "location": "Figures 2D and 3D",
+        "anchor": "f02",
+        "page": 6,
+        "text": "Part of the H19+ image in Figure 2D overlaps the image labelled mimics in Figure 3D after rotation and resizing.",
+        "calculation": "Compare the upper right SCC9 invasion field in each panel. Figure 3D is on PDF page 7.",
+        "date": "2026-12-27",
+        "pdfHash": "1f9376cfa8d5c38144bcdf7c98863918bab1bcd1ab2fbe4a0b3930d1655cd097",
+        "audit": {
+          "headline": "The same cluster appears under two intervention labels",
+          "reading": "Look at the curved pale gap among the dense cells and the smaller clusters beside it. The methods describe two different interventions, an H19 plasmid and a miR-675-5p mimic. Neither of these two fields carries the negative control label.",
+          "limit": "A figure assembly error could put one field under both labels. The original image names and treatment assignments would resolve which field represents each intervention.",
+          "credit": "Chang et al.",
+          "rows": [],
+          "image": true,
+          "showCrops": true,
+          "other": "f03"
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.7150/ijms.82216",
+    "pmcid": "PMC10266045",
+    "journal": "International Journal of Medical Sciences",
+    "year": 2023,
+    "pmid": "37324190",
+    "title": "LncRNA MIR155HG Overexpression Promotes Proliferation, Migration, and Chemoresistance in Gastric Cancer Cells",
+    "notes": [
+      {
+        "location": "Figure 4D",
+        "anchor": "F4",
+        "page": 7,
+        "text": "The migration images overlap across two constructs in the SGC-7901 grid and across two inhibitors in the AGS grid.",
+        "calculation": "Start in the middle column of the upper grid. Compare the upper right of Vector + QNZ with the lower left of MIR155HG + QNZ.",
+        "date": "2026-12-27",
+        "pdfHash": "f121ee5adaef96718bf9768dcf3cf8567c0dfd9a9f37ed03eece6d744d31e4d0",
+        "audit": {
+          "headline": "Two pairs of gastric cell images share small regions",
+          "reading": "The same small knot of dark cells has the same scattered neighbours. Both labels include QNZ, but the constructs differ. In the lower grid the vector stays the same and the inhibitor changes from QNZ to Stattic. A diagonal chain of cells lines up after rotation.",
+          "limit": "A representative field may have been selected twice. Only parts of the images match. The uncut fields and a record of the wells used for counting would connect these illustrations to the plotted values.",
+          "credit": "Lin et al.",
+          "rows": [],
+          "image": true,
+          "showCrops": true,
+          "other": ""
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1007/s00280-023-04521-y",
+    "pmcid": "PMC10027284",
+    "journal": "Cancer Chemotherapy and Pharmacology",
+    "year": 2023,
+    "pmid": "36941385",
+    "title": "Emetine, a small molecule natural product, displays potent anti-gastric cancer activity via regulation of multiple signaling pathways",
+    "notes": [
+      {
+        "location": "Figure 3B",
+        "anchor": "Fig3",
+        "page": 6,
+        "text": "The top of the MGC803 Vehicle field overlaps the bottom of the adjacent 0.01 µM emetine field in the invasion test.",
+        "calculation": "Open the PDF at page 6 and read the caption on page 7. Compare the first two MGC803 panels at 12 hours.",
+        "date": "2026-12-27",
+        "pdfHash": "c2fd5b061a87dcbb133e8bb9b2bbaf0313ed79dcc366550c890fd9bd6204f2b6",
+        "audit": {
+          "headline": "A strip of cells appears under two emetine doses",
+          "reading": "Follow the branching pale spaces between the dark streaks. In the cropped PDF panels, the pattern moves about 14 pixels right and 163 down. The images differ in contrast and sharpness. The diagram marks the approximate positions to compare.",
+          "limit": "Adjacent photos from one membrane can overlap, but the labels indicate different treatments. A misplaced image is possible. Original fields linked to the treatment log could resolve the discrepancy.",
+          "credit": "Peng et al.",
+          "rows": [],
+          "image": true,
+          "showCrops": false,
+          "other": ""
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1186/s12887-024-05138-7",
+    "pmcid": "PMC11515632",
+    "journal": "BMC Pediatrics",
+    "year": 2024,
+    "pmid": "39448962",
+    "title": "Risk factors for refractory respiratory distress syndrome among very-low-birth-weight infants",
+    "notes": [
+      {
+        "location": "Figure 1 and Tables 1–2",
+        "anchor": "Tab1",
+        "page": 5,
+        "text": "Ten of 11 percentages match the earlier group of 12,502 infants. None match the 10,560 in the table heading.",
+        "calculation": "6,329 ÷ 10,560 = 59.9%  ·  6,329 ÷ 12,502 = 50.6%",
+        "date": "2026-12-27",
+        "pdfHash": "a60dee7e59f1944558b0475ce503d27694b2249bf75699c62e9cac016e7f91c2",
+        "audit": {
+          "headline": "Which infants does Table 1 describe?",
+          "reading": "Figure 1 shows two final exclusions of 1,730 and 212 infants. The table lists 6,329 male infants and prints 50.6%. In Table 2 the two groups contain 3,895 and 1,516 male infants, a total of 5,411.",
+          "limit": "An earlier version of the cohort or a heading error could explain the pattern. Missing values would shrink the denominator and raise the percentage. The analysis file would establish which infants entered the model.",
+          "credit": "Shin et al.",
+          "rows": [
+            [
+              "Population",
+              "Infants",
+              "Share male"
+            ],
+            [
+              "Table 1 heading",
+              "10,560",
+              "59.9%"
+            ],
+            [
+              "Before final exclusions",
+              "12,502",
+              "50.6%"
+            ],
+            [
+              "Table 1 as printed",
+              "10,560",
+              "50.6%"
+            ]
+          ],
+          "image": false,
+          "showCrops": false,
+          "other": ""
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1186/s13098-025-01669-w",
+    "pmcid": "PMC11929254",
+    "journal": "Diabetology & Metabolic Syndrome",
+    "year": 2025,
+    "pmid": "40119399",
+    "title": "Association between the Triglyceride-glucose index and fragility fractures among US adults: insights from NHANES",
+    "notes": [
+      {
+        "location": "Table 3",
+        "anchor": "Tab3",
+        "page": 10,
+        "text": "In 22 of 25 predictor rows, the coefficient and odds ratio disagree for a single logistic model using the same comparison.",
+        "calculation": "exp(1.413) ≈ 4.108  ·  The table gives 0.57",
+        "date": "2026-12-27",
+        "pdfHash": "624102789d5b1bb6534fec10ab11e6edcb5fdcf1b468342950501e7fcf3ad2db",
+        "audit": {
+          "headline": "Nine rows point in opposite directions across two columns",
+          "reading": "In an ordinary logistic regression, a positive coefficient means an odds ratio above one for the same contrast. In the insulin drugs row, No versus Yes, the coefficient is positive but the odds ratio is below one. Even reversing 4.108 gives about 0.24. The count excludes the intercept and reference rows and allows for rounding.",
+          "limit": "Different models or coding conventions could account for the difference. The paper describes variable selection and a later regression. The model outputs and reference categories would identify what each column represents. This check cannot establish a reversal of the main result.",
+          "credit": "Lou et al.",
+          "rows": [
+            [
+              "Predictor",
+              "From coefficient",
+              "Printed ratio"
+            ],
+            [
+              "Insulin drugs, No",
+              "4.108",
+              "0.57"
+            ],
+            [
+              "TyG index",
+              "1.323",
+              "1.60"
+            ],
+            [
+              "Female",
+              "1.296",
+              "2.49"
+            ]
+          ],
+          "image": false,
+          "showCrops": false,
+          "other": ""
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.12659/msm.948441",
+    "pmcid": "PMC12269524",
+    "journal": "Medical Science Monitor",
+    "year": 2025,
+    "pmid": "40652325",
+    "title": "Development and Validation of a Predictive Nomogram for Early Postoperative Recurrence in Non-Small Cell Lung Cancer",
+    "notes": [
+      {
+        "location": "Table 2",
+        "anchor": "t2-medscimonit-31-e948441",
+        "page": 5,
+        "text": "For each of four predictors in a lung cancer recurrence score, the printed coefficient gives a smaller odds ratio than the table shows.",
+        "calculation": "D-dimer · exp(0.331) ≈ 1.392  ·  (0.331 ÷ 1.282)² ≈ 0.067",
+        "date": "2026-12-27",
+        "pdfHash": "223506d4ff677c9a20d1bf62f119f39746a3f7d0b8b88ace7ee859236d26dbb8",
+        "audit": {
+          "headline": "Four predictors give different odds ratios from their coefficients",
+          "reading": "For the same contrast in one logistic model, raising e to the coefficient gives the odds ratio. The standard error gives another check. For D-dimer, squaring the coefficient divided by its standard error gives 0.067 for a one-parameter Wald test. The table reports 3.925.",
+          "limit": "Separate model steps or units could explain some columns. The original regression output would show which values belong together. The calculation does not supply replacement estimates for the score.",
+          "credit": "Liang et al.",
+          "rows": [
+            [
+              "Predictor",
+              "From coefficient",
+              "Printed ratio"
+            ],
+            [
+              "D-dimer",
+              "1.392",
+              "3.718"
+            ],
+            [
+              "Pleural invasion",
+              "1.288",
+              "2.642"
+            ],
+            [
+              "Lymphovascular invasion",
+              "1.343",
+              "3.194"
+            ],
+            [
+              "Lymph node metastasis",
+              "1.231",
+              "2.088"
+            ]
+          ],
+          "image": false,
+          "showCrops": false,
+          "other": ""
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.31616/asj.2023.0448",
+    "pmcid": "PMC11366559",
+    "journal": "Asian Spine Journal",
+    "year": 2024,
+    "pmid": "39117357",
+    "title": "Effects of early surgery for cervical fracture dislocation on 30-day mortality using the Japanese Diagnosis Procedure Combination database",
+    "notes": [
+      {
+        "location": "Abstract and Table 3",
+        "anchor": "t3-asj-2023-0448",
+        "page": 4,
+        "text": "The adjusted odds ratio for 30-day mortality is 8.05. Its reported 95% confidence interval ends at 5.26.",
+        "calculation": "8.05 − 5.26 = 2.79",
+        "date": "2026-12-27",
+        "pdfHash": "0931065b7c4098cee2ec98b3fb87e7fb7cb57e48ec599b939df01bf2a2338e49",
+        "audit": {
+          "headline": "The early surgery estimate sits above its interval",
+          "reading": "The same numbers appear in the abstract, results and Table 3. Ordinary confidence intervals for this kind of estimate include the estimate itself. Rounding to two decimal places cannot account for this gap.",
+          "limit": "A transcription error is possible. The fitted model and the interval method would identify the correct values. The observed death counts alone cannot recover the adjusted result.",
+          "credit": "Doi et al.",
+          "rows": [
+            [
+              "Early surgery",
+              "Estimate",
+              "95% interval"
+            ],
+            [
+              "Table 3",
+              "8.05",
+              "2.15–5.26"
+            ]
+          ],
+          "image": false,
+          "showCrops": false,
+          "other": ""
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.5144/0256-4947.2025.79",
+    "pmcid": "PMC11973438",
+    "journal": "Annals of Saudi Medicine",
+    "year": 2025,
+    "pmid": "40189857",
+    "title": "Sex-based outcomes of obesity in critically ill patients: a retrospective cohort study",
+    "notes": [
+      {
+        "location": "Abstract and Table 3",
+        "anchor": "tab3",
+        "page": 5,
+        "text": "The abstract gives an odds ratio of 1.04 per year of age for hospital mortality. Table 3 gives 1.02 with the same interval.",
+        "calculation": "1.04 exceeds the upper limit of 1.02 by 0.02.",
+        "date": "2026-12-27",
+        "pdfHash": "eb5bd9c1529ce9e261330b9cfdaa641d73c2dbc653181ea4c714881b3bf77c03",
+        "audit": {
+          "headline": "The age estimate changes between the abstract and the table",
+          "reading": "The results section agrees with Table 3. Rounding can put the estimate at the displayed endpoint of an interval, as in the table. It cannot explain the gap in the abstract.",
+          "limit": "The abstract may describe an earlier model or contain a typing error. The final model output would identify the estimate intended for the abstract.",
+          "credit": "Alqahtani et al.",
+          "rows": [
+            [
+              "Location",
+              "Estimate",
+              "95% interval"
+            ],
+            [
+              "Abstract",
+              "1.04",
+              "1.01–1.02"
+            ],
+            [
+              "Table 3",
+              "1.02",
+              "1.01–1.02"
+            ]
+          ],
+          "image": false,
+          "showCrops": false,
+          "other": ""
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.3390/medicina61112042",
+    "pmcid": "PMC12654377",
+    "journal": "Medicina",
+    "year": 2025,
+    "pmid": "41303877",
+    "title": "Integrating Renal and Metabolic Parameters into a Derived Risk Score for Hyperuricemia in Uncontrolled Type 2 Diabetes: A Retrospective Cross-Sectional Study in Northwest Romania",
+    "notes": [
+      {
+        "location": "Section 3.5 and Table 5",
+        "anchor": "medicina-61-02042-t005",
+        "page": 11,
+        "text": "The text gives F(28, 419) and Table 5 gives F(284, 19). Only the table reproduces the printed p-value of 0.025.",
+        "calculation": "For F = 2.17, the right-tail probability depends on where the digits split.",
+        "date": "2026-12-27",
+        "pdfHash": "4272ce9f5f0a03481960cd60849a1762a7050f5543cc06f32fcd75f3200ed647",
+        "audit": {
+          "headline": "A comma changes the test described in the text",
+          "reading": "The two numbers in parentheses are degrees of freedom. They determine which F distribution to use. In R, run pf(2.17, 284, 19, lower.tail = FALSE), then change 284 and 19 to 28 and 419. The first result rounds to the published value.",
+          "limit": "The same digits appear in the same order. A misplaced comma on page 10 is plausible. The model summary would settle the degrees of freedom. The table’s p-value checks out at the printed precision.",
+          "credit": "Paduraru et al.",
+          "rows": [
+            [
+              "Location",
+              "Degrees of freedom",
+              "Calculated p"
+            ],
+            [
+              "Section 3.5",
+              "28, 419",
+              "0.000637"
+            ],
+            [
+              "Table 5",
+              "284, 19",
+              "0.02457"
+            ]
+          ],
+          "image": false,
+          "showCrops": false,
+          "other": ""
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.1186/s13019-025-03592-7",
+    "pmcid": "PMC12542100",
+    "journal": "Journal of Cardiothoracic Surgery",
+    "year": 2025,
+    "pmid": "41126228",
+    "title": "Surgical myectomy might inhibit ascending aortic dilation in obstructive hypertrophic cardiomyopathy: a serial cardiac magnetic resonance study",
+    "notes": [
+      {
+        "location": "Abstract and Table 2",
+        "anchor": "Tab2",
+        "page": 3,
+        "text": "The adjusted age odds ratio for baseline aortic dilation is 1.10. The reported 95% confidence interval ends at 1.019.",
+        "calculation": "1.10 − 1.019 = 0.081",
+        "date": "2026-12-27",
+        "pdfHash": "d4536a66272b88825058710ba1e404ef1d378e32ef5190a84e33baa8442f58b3",
+        "audit": {
+          "headline": "The age estimate exceeds its upper limit",
+          "reading": "The abstract, results and table all give the same numbers. Ordinary intervals would include the estimate. Even the smallest value rounding to 1.10 is above the largest value that could round to 1.019.",
+          "limit": "An extra digit in the interval could explain this. The model output would show which value needs checking. The row concerns age at baseline, separate from the comparison over time after surgery.",
+          "credit": "Song et al.",
+          "rows": [
+            [
+              "Baseline age",
+              "Estimate",
+              "95% interval"
+            ],
+            [
+              "Table 2",
+              "1.10",
+              "1.01–1.019"
+            ]
+          ],
+          "image": false,
+          "showCrops": false,
+          "other": ""
+        }
+      }
+    ]
+  },
+  {
+    "doi": "10.3390/vaccines13111166",
+    "pmcid": "PMC12656992",
+    "journal": "Vaccines",
+    "year": 2025,
+    "pmid": "41295539",
+    "title": "Seroprevalence and Vaccination Determinants of Varicella Zoster Virus Among Pediatric and Adolescent Populations in Northern Lebanon",
+    "notes": [
+      {
+        "location": "Table 2 and section 3.3",
+        "anchor": "vaccines-13-01166-t002",
+        "page": 6,
+        "text": "The vaccine dose odds ratio of 0.110 lies below the entire reported 95% interval of 3.2 to 52.4.",
+        "calculation": "1 ÷ 0.110 ≈ 9.09",
+        "date": "2026-12-27",
+        "pdfHash": "f8bcbc2257f0a1530b60d0b172809dbe5f8190aadd6ca98ad1afb2effbee0cb8",
+        "audit": {
+          "headline": "The dose comparison may switch direction",
+          "reading": "Table 2 lists one dose with two doses as the reference. The text discusses the comparison in the other direction. Reversing the estimate alone puts it inside the printed interval. Reversing the estimate and both limits together preserves the mismatch.",
+          "limit": "The table may combine two directions of comparison. The reciprocal illustrates one possible explanation. The correct result remains open. The model coding and interval method would resolve the direction and limits.",
+          "credit": "Farhat et al.",
+          "rows": [
+            [
+              "Comparison",
+              "Estimate",
+              "95% interval"
+            ],
+            [
+              "Table 2",
+              "0.110",
+              "3.2–52.4"
+            ]
+          ],
+          "image": false,
+          "showCrops": false,
+          "other": ""
+        }
+      }
+    ]
+  }
+]
