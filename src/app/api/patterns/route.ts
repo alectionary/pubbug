@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { gzipSync } from "node:zlib";
 import { isFailureModeId } from "@/lib/domain/failure-modes";
 import { buildFindingObservations } from "@/lib/domain/finding-observations";
 import {
@@ -13,12 +12,10 @@ import { community } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-const GZIP_MIN_BYTES = 1024;
 const DEFAULT_CACHE_CONTROL = "public, max-age=15, stale-while-revalidate=60";
 
 type CachedPatternsPayload = {
   raw: Buffer;
-  gz?: Buffer;
   etag: string;
 };
 
@@ -26,24 +23,6 @@ const defaultReportCache = new WeakMap<PatternsReport, CachedPatternsPayload>();
 
 function weakEtag(raw: Buffer): string {
   return `W/"${createHash("sha256").update(raw).digest("hex").slice(0, 32)}"`;
-}
-
-function acceptsGzip(header: string | null): boolean {
-  if (!header) return false;
-  for (const part of header.split(",")) {
-    const [encodingRaw, ...params] = part.trim().toLowerCase().split(";");
-    if (encodingRaw?.trim() !== "gzip") continue;
-    let rejected = false;
-    for (const param of params) {
-      const match = /^q\s*=\s*([0-9.]+)$/.exec(param.trim());
-      if (match && Number(match[1]) === 0) {
-        rejected = true;
-        break;
-      }
-    }
-    if (!rejected) return true;
-  }
-  return false;
 }
 
 function matchesIfNoneMatch(header: string | null, etag: string): boolean {
@@ -95,16 +74,6 @@ function respondWithSerialized(
   };
   if (matchesIfNoneMatch(req.headers.get("if-none-match"), payload.etag)) {
     return new Response(null, { status: 304, headers });
-  }
-  if (
-    payload.raw.byteLength >= GZIP_MIN_BYTES &&
-    acceptsGzip(req.headers.get("accept-encoding"))
-  ) {
-    if (!payload.gz) {
-      payload.gz = gzipSync(payload.raw);
-    }
-    headers["Content-Encoding"] = "gzip";
-    return new Response(payload.gz as unknown as BodyInit, { headers });
   }
   return new Response(payload.raw as unknown as BodyInit, { headers });
 }

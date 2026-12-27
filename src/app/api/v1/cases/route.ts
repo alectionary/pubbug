@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { gzipSync } from "node:zlib";
 import {
   CLEARINGHOUSE_SCHEMA,
   filterClearinghouseCases,
@@ -26,13 +25,10 @@ export function OPTIONS() {
 
 export const dynamic = "force-dynamic";
 
-const GZIP_MIN_BYTES = 1024;
-
 type CommunityData = NonNullable<Awaited<ReturnType<typeof community>>>;
 
 type SerializedBody = {
   raw: Buffer;
-  gz?: Buffer;
   etag: string;
 };
 
@@ -54,25 +50,6 @@ const CORS = {
 
 function weakEtag(raw: Buffer): string {
   return `W/"${createHash("sha256").update(raw).digest("hex").slice(0, 32)}"`;
-}
-
-function acceptsGzip(header: string | null): boolean {
-  if (!header) return false;
-  for (const part of header.split(",")) {
-    const [encodingRaw, ...params] = part.trim().toLowerCase().split(";");
-    const encoding = encodingRaw?.trim();
-    if (encoding !== "gzip") continue;
-    let rejected = false;
-    for (const param of params) {
-      const match = /^q\s*=\s*([0-9.]+)$/.exec(param.trim());
-      if (match && Number(match[1]) === 0) {
-        rejected = true;
-        break;
-      }
-    }
-    if (!rejected) return true;
-  }
-  return false;
 }
 
 function matchesIfNoneMatch(header: string | null, etag: string): boolean {
@@ -130,16 +107,6 @@ function respondWithSerialized(
   };
   if (matchesIfNoneMatch(req.headers.get("if-none-match"), serialized.etag)) {
     return new Response(null, { status: 304, headers });
-  }
-  if (
-    serialized.raw.byteLength >= GZIP_MIN_BYTES &&
-    acceptsGzip(req.headers.get("accept-encoding"))
-  ) {
-    if (!serialized.gz) {
-      serialized.gz = gzipSync(serialized.raw);
-    }
-    headers["Content-Encoding"] = "gzip";
-    return new Response(serialized.gz as unknown as BodyInit, { headers });
   }
   return new Response(serialized.raw as unknown as BodyInit, { headers });
 }
