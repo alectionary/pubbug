@@ -53,6 +53,8 @@ test("citation data disappears with its public record and failed responses are c
     if (++queries === 1) return Response.json({ results: [{ doi, cited_by_count: 7 }] });
     return new Response(new ReadableStream({ cancel() { cancelled++; } }), { status: 429 });
   });
+  await community();
+  await new Promise((r) => setTimeout(r, 20));
   assert.equal((await community()).queue[0].draft.meta.citations, 7);
   assert.equal((await community()).queue[0].draft.meta.citations, 7);
   assert.equal(queries, 1);
@@ -60,6 +62,7 @@ test("citation data disappears with its public record and failed responses are c
   await community();
   entries = [{ number: 2, handle: "fixture", draft }];
   assert.equal((await community()).queue[0].draft.meta?.citations, undefined);
+  await new Promise((r) => setTimeout(r, 20));
   assert.equal(queries, 2);
   assert.equal(cancelled, 1);
 });

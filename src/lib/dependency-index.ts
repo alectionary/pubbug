@@ -1,3 +1,4 @@
+import { pubmedSnapshot } from "./pubmed-snapshot";
 import { fromMeans,sourceMeans,type Means } from "./domain/dependency-replay";
 import { DatabaseSync } from "node:sqlite";
 import { doiKey } from "./domain/map-sources";
@@ -57,11 +58,13 @@ export function dependencies(args:Record<string,string>,path=file,dir=folder){
   const id=(args.id || "").trim().slice(0,256);
   const local=identity(id,dir);
   const paper=local?.paper;
-  const doi=doiKey(id) || doiKey(paper?.doi || "");
+
   const page=Math.min(10000,Math.max(1,Math.trunc(Number(args.page))||1));
   const pmid=paper?.pmid || (/^(?:pmid:)?[1-9]\d{0,9}$/i.test(id)?Number(id.replace(/^pmid:/i,"")):0);
   const pmc=paper?.pmc || (/^PMC[1-9]\d{0,9}$/i.test(id)?Number(id.slice(3)):0);
-  const graph=network(pmc,pmid,(page-1)*25,dir);
+  const pubmed=pubmedSnapshot(id,pmid,(page-1)*25,dir+"/baseline/pubmed.db",args.manifest==="1");
+  const doi=doiKey(id) || doiKey(paper?.doi || "") || doiKey(pubmed?.paper?.doi || "");
+  const graph=network(pmc,pmid || pubmed?.pmid || 0,(page-1)*25,dir);
   const search=(args.q || "").trim().slice(0,120).toLowerCase();
   const data=read(path,db=>{
     const coverage=db.prepare("SELECT * FROM coverage").get() as Coverage;
@@ -86,7 +89,7 @@ export function dependencies(args:Record<string,string>,path=file,dir=folder){
     }
     return {coverage,rows,requested,selected,inputs:structuredClone(inputs),found:matches.length,groups:matches.slice((page-1)*25,page*25)};
   });
-  return {schema:"pubbug.dependencies.v1",id,doi,search,page,local,graph,data,
+  return {schema:"pubbug.dependencies.v1",id,doi,search,page,local,graph,pubmed,data,
     evidence:"Publication matches are reconstructed leads. The numerical dependencies apply to the supplied dataset version and specified calculation only.",
     sources:{writing:"https://github.com/wviechtb/metadat/tree/87ece4b2d335865fb99f25d790c39fb8ce0ac16f/data-raw",bear:"https://github.com/wwiecek/BEAR_data/tree/94ef495c692de805f38c954b7d4bfe0263d077d3"}};
 }

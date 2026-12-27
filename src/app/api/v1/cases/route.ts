@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
 import {
   CLEARINGHOUSE_SCHEMA,
   filterClearinghouseCases,
   formatNdjson,
+  type ClearinghouseRecord,
 } from "@/lib/domain/clearinghouse";
 import {
   LEDGER_SCHEMA,
@@ -23,53 +25,193 @@ export function OPTIONS() {
 
 export const dynamic = "force-dynamic";
 
+type CommunityData = NonNullable<Awaited<ReturnType<typeof community>>>;
+
+type SerializedBody = {
+  body: string;
+  etag: string;
+};
+
+type CachedV1Payload = {
+  records: ClearinghouseRecord[];
+  json?: SerializedBody;
+  ndjson?: SerializedBody;
+};
+
+const defaultPayloadCache = new WeakMap<CommunityData, CachedV1Payload>();
+let staticDefaultPayload: CachedV1Payload | undefined;
+
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Cache-Control": "no-store",
+  "Access-Control-Expose-Headers": "ETag, X-Total-Count",
+  "Cache-Control": "no-cache",
 };
+
+function weakEtag(body: string): string {
+  return `W/"${createHash("sha256").update(body).digest("hex").slice(0, 32)}"`;
+}
+
+function matchesIfNoneMatch(header: string | null, etag: string): boolean {
+  if (!header) return false;
+  const target = etag.replace(/^W\//, "");
+  for (const raw of header.split(",")) {
+    const token = raw.trim();
+    if (!token) continue;
+    if (token === "*" || token === etag || token.replace(/^W\//, "") === target) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function buildJsonEnvelope(
+  records: ClearinghouseRecord[],
+  communityAvailable: boolean,
+  pagination?: { total: number; offset: number; limit?: number },
+) {
+  return JSON.stringify({
+    schema: CLEARINGHOUSE_SCHEMA,
+    ledgerSchema: LEDGER_SCHEMA,
+    ledgerSchemaRevision: LEDGER_SCHEMA_REVISION,
+    visibilityPolicy: VISIBILITY_POLICY,
+    communityAvailable,
+    ...(pagination
+      ? {
+          total: pagination.total,
+          offset: pagination.offset,
+          ...(pagination.limit !== undefined ? { limit: pagination.limit } : {}),
+        }
+      : {}),
+    count: records.length,
+    cases: records,
+  });
+}
+
+function respondWithBody(
+  req: Request,
+  body: string,
+  etag: string,
+  contentType: string,
+  totalCount: number,
+) {
+  const headers = {
+    ...CORS,
+    "Content-Type": contentType,
+    ETag: etag,
+    "X-Total-Count": String(totalCount),
+  };
+  if (matchesIfNoneMatch(req.headers.get("if-none-match"), etag)) {
+    return new Response(null, { status: 304, headers });
+  }
+  return new Response(body, { headers });
+}
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
+  const priorityTier = url.searchParams.get("priorityTier") || undefined;
+  const minPriority = url.searchParams.get("minPriority") || undefined;
+  const impact = url.searchParams.get("impact") || undefined;
+  const sort = url.searchParams.get("sort") || undefined;
+  const severity = url.searchParams.get("severity") || undefined;
+  const epistemicClass = url.searchParams.get("epistemicClass") || undefined;
+  const status = url.searchParams.get("status") || undefined;
+  const proofComplete = url.searchParams.get("proofComplete") === "true";
   const maxFprRaw = url.searchParams.get("maxFpr");
-  const maxFpr = maxFprRaw !== null && maxFprRaw.trim() !== "" ? Number(maxFprRaw) : undefined;
+  const maxFprParsed = maxFprRaw !== null && maxFprRaw.trim() !== "" ? Number(maxFprRaw) : undefined;
+  const maxFpr = typeof maxFprParsed === "number" && Number.isFinite(maxFprParsed) ? maxFprParsed : undefined;
+  const issn = url.searchParams.get("issn") || undefined;
+  const funder = url.searchParams.get("funder") || undefined;
+  const doi = url.searchParams.get("doi") || undefined;
+  const q = url.searchParams.get("q") || undefined;
   const format = (url.searchParams.get("format") || "json").toLowerCase();
+  const limitParam = url.searchParams.get("limit");
+  const offsetParam = url.searchParams.get("offset");
+  const hasPagination = limitParam !== null || offsetParam !== null;
+
+  const isDefaultUnfiltered =
+    !priorityTier &&
+    !minPriority &&
+    !impact &&
+    !sort &&
+    !severity &&
+    !epistemicClass &&
+    !status &&
+    !proofComplete &&
+    maxFpr === undefined &&
+    !issn &&
+    !funder &&
+    !doi &&
+    !q &&
+    !hasPagination;
 
   const data = await community().catch(() => null);
-  const filtered = filterClearinghouseCases(unifiedCases(data), {
-    priorityTier: url.searchParams.get("priorityTier") || undefined,
-    minPriority: url.searchParams.get("minPriority") || undefined,
-    impact: url.searchParams.get("impact") || undefined,
-    sort: url.searchParams.get("sort") || undefined,
-    severity: url.searchParams.get("severity") || undefined,
-    epistemicClass: url.searchParams.get("epistemicClass") || undefined,
-    status: url.searchParams.get("status") || undefined,
-    proofComplete: url.searchParams.get("proofComplete") === "true",
-    maxFpr: typeof maxFpr === "number" && Number.isFinite(maxFpr) ? maxFpr : undefined,
-    issn: url.searchParams.get("issn") || undefined,
-    funder: url.searchParams.get("funder") || undefined,
-    doi: url.searchParams.get("doi") || undefined,
-    q: url.searchParams.get("q") || undefined,
-  });
 
-  if (format === "ndjson") {
-    return new Response(formatNdjson(filtered), {
-      headers: {
-        ...CORS,
-        "Content-Type": "application/x-ndjson; charset=utf-8",
-      },
-    });
+  if (isDefaultUnfiltered) {
+    let cached = data ? defaultPayloadCache.get(data) : staticDefaultPayload;
+    if (!cached) {
+      cached = { records: filterClearinghouseCases(unifiedCases(data), {}) };
+      if (data) defaultPayloadCache.set(data, cached);
+      else staticDefaultPayload = cached;
+    }
+    if (format === "ndjson") {
+      if (!cached.ndjson) {
+        const body = formatNdjson(cached.records);
+        cached.ndjson = { body, etag: weakEtag(body) };
+      }
+      return respondWithBody(
+        req,
+        cached.ndjson.body,
+        cached.ndjson.etag,
+        "application/x-ndjson; charset=utf-8",
+        cached.records.length,
+      );
+    }
+    if (!cached.json) {
+      const body = buildJsonEnvelope(cached.records, Boolean(data));
+      cached.json = { body, etag: weakEtag(body) };
+    }
+    return respondWithBody(
+      req,
+      cached.json.body,
+      cached.json.etag,
+      "application/json; charset=utf-8",
+      cached.records.length,
+    );
   }
 
-  return Response.json(
-    {
-      schema: CLEARINGHOUSE_SCHEMA,
-      ledgerSchema: LEDGER_SCHEMA,
-      ledgerSchemaRevision: LEDGER_SCHEMA_REVISION,
-      visibilityPolicy: VISIBILITY_POLICY,
-      communityAvailable: Boolean(data),
-      count: filtered.length,
-      cases: filtered,
-    },
-    { headers: CORS },
-  );
+  const filtered = filterClearinghouseCases(unifiedCases(data), {
+    priorityTier,
+    minPriority,
+    impact,
+    sort,
+    severity,
+    epistemicClass,
+    status,
+    proofComplete,
+    maxFpr,
+    issn,
+    funder,
+    doi,
+    q,
+  });
+
+  const total = filtered.length;
+  let page = filtered;
+  let pagination: { total: number; offset: number; limit?: number } | undefined;
+  if (hasPagination) {
+    const parsedOffset = Number.parseInt(offsetParam ?? "0", 10);
+    const offset = Number.isFinite(parsedOffset) && parsedOffset > 0 ? parsedOffset : 0;
+    const parsedLimit = limitParam !== null ? Number.parseInt(limitParam, 10) : Number.NaN;
+    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(500, parsedLimit) : undefined;
+    page = limit !== undefined ? filtered.slice(offset, offset + limit) : filtered.slice(offset);
+    pagination = limit !== undefined ? { total, offset, limit } : { total, offset };
+  }
+
+  if (format === "ndjson") {
+    const body = formatNdjson(page);
+    return respondWithBody(req, body, weakEtag(body), "application/x-ndjson; charset=utf-8", total);
+  }
+
+  const body = buildJsonEnvelope(page, Boolean(data), pagination);
+  return respondWithBody(req, body, weakEtag(body), "application/json; charset=utf-8", total);
 }

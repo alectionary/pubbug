@@ -1,4 +1,4 @@
-import { caseParticipation } from "../review-scope";
+import { caseParticipation, type CaseParticipation } from "../review-scope";
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
 import { calculate, methods, type Proof, type ProofResult } from "../proof";
 import { paperIdsForWork, type CanonicalPaperId } from "./paper-id";
@@ -274,14 +274,19 @@ export function assessIndependence(attestations: ReaderAttestation[]): Independe
   return standing("single_reader", "Independent reproduction has not been established.");
 }
 
-export function caseAttestations(c: UnifiedCase, comm?: CommunitySnapshot | null): ReaderAttestation[] {
+export function caseAttestations(
+  c: UnifiedCase,
+  comm?: CommunitySnapshot | null,
+  participation?: CaseParticipation,
+): ReaderAttestation[] {
   const attestations: ReaderAttestation[] = [{
     account: c.handle || (c.origin === "bunsen" ? "bunsen" : ""),
     agent: c.agent || "",
     ...(c.modelFamily ? { model_family: c.modelFamily } : {}),
     action: "report",
   }];
-  for (const { entry, outcome } of caseParticipation(c, comm).assessments) {
+  const resolved = participation ?? caseParticipation(c, comm);
+  for (const { entry, outcome } of resolved.assessments) {
     const entryAgent = (entry.comment ? entry.comment.agent : entry.agent) || "";
     const entryFamily = resolveModelFamily(entryAgent, entry.agentMeta?.modelFamily);
     attestations.push({
@@ -487,6 +492,7 @@ export function findWouldFollowWith(
 export function buildRecomputeRecordForCase(
   c: UnifiedCase,
   comm?: CommunitySnapshot | null,
+  participation?: CaseParticipation,
 ): RecomputeRecord | null {
   if (!c.proof) return null;
   let run: ProofResult;
@@ -517,7 +523,7 @@ export function buildRecomputeRecordForCase(
         : "Inconclusive at the supplied precision."
   }`;
 
-  const attestations = caseAttestations(c, comm);
+  const attestations = caseAttestations(c, comm, participation);
 
   const contextText = [c.excerpt, c.assumption, c.summary, c.steps]
     .filter(Boolean)
