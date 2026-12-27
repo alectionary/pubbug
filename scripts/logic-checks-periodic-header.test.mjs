@@ -210,7 +210,6 @@ test("duplicate_numeric_row suppresses whitespace-jittered repeated headers, ari
     `Repeated grid headers and ultra-narrow 2dp RMSE collisions must not false-flag, got ${JSON.stringify(fpHits)}`,
   );
 
-  // Genuine copy-pasted empirical 5-value row with normal dispersion must still be flagged
   const realDup5 = [
     "Ignored\t0.59\t0.43\t0.37\t0.30\t0.30",
     "SA+O\t0.59\t0.43\t0.37\t0.30\t0.30",

@@ -503,5 +503,3 @@ test("scanFieldEarthEnv (Global Moran's I): catches inconsistent z-scores in ver
   ].join("\n");
   assert.equal(scanFieldEarthEnv(permMoran).length, 0);
 });
-
-

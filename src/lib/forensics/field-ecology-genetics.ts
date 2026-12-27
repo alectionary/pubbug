@@ -2848,7 +2848,6 @@ function parseSpacePermanovaRow(
     };
   }
 
-  // Rejoin split "< 0.001" into "<0.001" so token count matches numCols cleanly
   const normalizedLine = trimmed.replace(/([<≤])\s+(\d|\.\d)/g, "$1$2");
   const tokens = stripTrailingSigTokens(normalizedLine.split(/\s+/).filter(Boolean));
   if (tokens.length < numCols.length + 1) {
@@ -2963,7 +2962,6 @@ function auditPermanovaBlock(
 
   if (factors.length === 0) return;
 
-  // 1. Df closure: sum(term Df) + Residual Df === Total Df
   if (
     !block.hasIncompleteRows &&
     residual &&
@@ -3006,7 +3004,6 @@ function auditPermanovaBlock(
     }
   }
 
-  // 2. R² sum overflow: factor R² + Residual R² > 1.04 when Total prints 1.00 (or 100%)
   if (
     !block.hasIncompleteRows &&
     !isMarginalCtx &&
@@ -3051,7 +3048,6 @@ function auditPermanovaBlock(
     }
   }
 
-  // 3. F-statistic replay: F = (SS_term / Df_term) / (SS_res / Df_res)
   if (
     !isNestedRandomCtx &&
     residual &&
@@ -3137,7 +3133,6 @@ export function scanEcoPermanovaClosure(text: string): AdvancedFinding[] {
   const seen = new Set<string>();
   const blocks: PermanovaBlock[] = [];
 
-  // Path A: Tab- or pipe-delimited tables
   const tabTables = extractTabTables(text);
   for (const tbl of tabTables) {
     const hLen = tbl.headers.length;
@@ -3161,7 +3156,7 @@ export function scanEcoPermanovaClosure(text: string): AdvancedFinding[] {
       else if (kind === "ms" && msCol === -1) msCol = c;
       else if (kind === "r2" && r2Col === -1) r2Col = c;
       else if (kind === "f" && fCol === -1) fCol = c;
-      else if (kind === "p") pCol = c; // prefer last p column (e.g. p.adjusted over p.value)
+      else if (kind === "p") pCol = c;
     }
 
     if (dfCol === -1 || (ssCol === -1 && (fCol === -1 || pCol === -1))) continue;
@@ -3253,7 +3248,6 @@ export function scanEcoPermanovaClosure(text: string): AdvancedFinding[] {
     flushCurrent();
   }
 
-  // Path B: Space-delimited PDF tables (e.g. vegan::adonis2 / pairwise.adonis)
   const lines = normalizeText(text).split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const hdrLine = lines[i] ?? "";
@@ -3399,8 +3393,6 @@ function checkBiovolumeIsoperimetricRow(params: {
   const sphereMinNom = computeIsoperimetricSurfaceFloor(vVal.val);
   if (!Number.isFinite(sphereMinLo) || sphereMinLo <= 0 || !Number.isFinite(sphereMinNom)) return;
 
-  // Distribution-free Hölder/Jensen lower bound for mean surface area when volume SD is reported:
-  // E[V^(2/3)] >= (E[V])^(2/3) / (1 + CV_V^2)^(1/3)
   let jensenFactor = 1;
   if (volSd !== null && volSd > 0 && vVal.val > 0) {
     const cv = volSd / vVal.val;
@@ -3441,7 +3433,6 @@ export function scanEcoBiovolumeIsoperimetric(text: string): AdvancedFinding[] {
 
   const seen = new Set<string>();
 
-  // Path A: Tab- or pipe-delimited tables
   const tabTables = extractTabTables(text);
   for (const tbl of tabTables) {
     if (NON_CLOSED_BODY_CTX_RE.test(tbl.context)) continue;
@@ -3507,7 +3498,6 @@ export function scanEcoBiovolumeIsoperimetric(text: string): AdvancedFinding[] {
     }
   }
 
-  // Path B: Space-delimited PDF tables (e.g. "Group, Genus Cell volume (μm3) Cell surface area (μm2) SA:V ratio")
   const lines = normalizeText(text).split(/\r?\n/);
   const volPhraseRe =
     /(?:cell\s+|mean\s+)?(?:bio)?volume\s*(?:\(|\[|,|\/)?\s*(?:μm|µm|um|mm|cm|dm|nm)\s*(?:\^?\s*3|³)\s*(?:\)|\])?/i;
@@ -3534,7 +3524,6 @@ export function scanEcoBiovolumeIsoperimetric(text: string): AdvancedFinding[] {
     if (NON_CLOSED_BODY_CTX_RE.test(preCtx)) continue;
     const hasTableCaption = /\btable\s+\d/i.test(preCtx);
 
-    // Check if the next line is a repeated "mean s.d." sub-header
     const nextLine = (lines[i + 1] ?? "").trim();
     const subTokens = nextLine ? nextLine.split(/\s+/).filter(Boolean) : [];
     const isPairedMeanSdSub =
@@ -3546,7 +3535,6 @@ export function scanEcoBiovolumeIsoperimetric(text: string): AdvancedFinding[] {
           : /^(?:sd|s\.?d\.?|se|s\.?e\.?|std\.?)$/i.test(tok),
       );
 
-    // Identify metric group positions on the header line
     const extraMetricRe = /\b(?:sa\s*[:/]\s*v(?:\s+ratio)?|s\s*[:/]\s*v(?:\s+ratio)?|esd|diameter|length|width|height|carbon|biomass|mass)\b/gi;
     const groups: Array<{ kind: "vol" | "sa" | "other"; pos: number }> = [
       { kind: "vol", pos: volM.index },
@@ -3609,7 +3597,6 @@ export function scanEcoBiovolumeIsoperimetric(text: string): AdvancedFinding[] {
       const toks = rl.split(/\s+/).filter(Boolean);
       if (toks.length > 14 && /[.?!]$/.test(rl)) break;
 
-      // Taxonomic / group subheading line without numbers (e.g. "Diatoms", "Haptophytes")
       if (!/\d/.test(rl) && toks.length >= 1 && toks.length <= 4 && !/[.?!:]$/.test(rl)) {
         consecutiveMisses = 0;
         continue;

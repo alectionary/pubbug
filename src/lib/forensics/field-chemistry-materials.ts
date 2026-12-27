@@ -2243,7 +2243,6 @@ export function scanChemRietveldGof(text: string): AdvancedFinding[] {
     }
   };
 
-  // 1. Tab-separated Rietveld tables (column-oriented and row-oriented).
   const tables = parseTabTables(norm);
   for (let tIdx = 0; tIdx < tables.length; tIdx++) {
     const tbl = tables[tIdx];
@@ -2308,7 +2307,6 @@ export function scanChemRietveldGof(text: string): AdvancedFinding[] {
     }
   }
 
-  // 2. Space-separated Rietveld tables (e.g. plain-text PDF extracts with wrapped headers).
   const lines = norm.split(/\r?\n/);
   const spaceChi2Re = /(?:reduced\s+)?(?:χ\s*[2²]|chi\s*[2²]|chi\s*\^?\s*2|chi[- ]?squared?)/i;
   const spaceGofRe = /\b(?:g\.?o\.?f\.?|goodness[- ]of[- ]fit)\b/i;
@@ -2349,11 +2347,9 @@ export function scanChemRietveldGof(text: string): AdvancedFinding[] {
       dataStart++;
     }
 
-    // Count distinct trailing columns after the (χ², GOF) pair.
     const joinedExtra = extraHdrTokens.join(" ").trim();
     let trailingCols = 0;
     if (joinedExtra.length > 0) {
-      // Collapse known multi-word crystallographic column names into 1 column token.
       const collapsed = joinedExtra
         .replace(/\b(?:lattice\s+param(?:eter)?s?|unit\s+cell(?:\s+param(?:eter)?s?)?|cell\s+volume|crystallite\s+size|space\s+group|phase\s+fraction)\b/gi, "COL")
         .replace(/\([^)]*\)/g, "")
@@ -2376,7 +2372,6 @@ export function scanChemRietveldGof(text: string): AdvancedFinding[] {
 
       const seqM = rowLn.match(trailingNumSeqRe);
       if (!seqM) {
-        // Allow 1-line wrapped sample name prefix before numeric data line.
         missStreak++;
         if (missStreak >= 2) break;
         continue;

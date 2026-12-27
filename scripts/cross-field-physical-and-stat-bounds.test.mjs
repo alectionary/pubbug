@@ -18,7 +18,6 @@ const { scanSemPathTableCoherence, scanNormalityMomentBounds } = tsReq(
 );
 
 test("1. molbio_struct_table1_closure: crystallographic Multiplicity ≈ Total / Unique catches >25% overall & outer-shell divergence while excluding STARANISO and clean tables", () => {
-  // Space-separated crystallographic Table 1 (Rezaei Table 4 pattern: overall 11.21 vs 11.2 ok, outer shell 30232/915 = 33.04 vs 14.4)
   const rezaeiTable4 = [
     "Table 4. Crystallography data processing statistics",
     "Crystallographic data collection and refinement",
@@ -37,7 +36,6 @@ test("1. molbio_struct_table1_closure: crystallographic Multiplicity ≈ Total /
   assert.match(spaceHits[0].label, /outer shell/i);
   assert.match(spaceHits[0].computed, /33\.04/);
 
-  // Tab-separated row-oriented Table 1 with overall + outer-shell errors on Col 2 only
   const tabTable1 = [
     "Table 1. X-ray crystallography data collection statistics.",
     "Statistic\tNative-Clean\tLigand-Broken",
@@ -51,7 +49,6 @@ test("1. molbio_struct_table1_closure: crystallographic Multiplicity ≈ Total /
   assert.ok(tabHits.some((h) => h.label.includes("overall")));
   assert.ok(tabHits.some((h) => h.label.includes("outer shell")));
 
-  // Column-oriented tab Table 1
   const colOriented = [
     "Table 2. Diffraction data collection summary.",
     "Crystal\tTotal reflections\tUnique reflections\tMultiplicity",
@@ -62,7 +59,6 @@ test("1. molbio_struct_table1_closure: crystallographic Multiplicity ≈ Total /
   assert.equal(colHits.length, 1);
   assert.ok(colHits[0].label.includes("Mutant"));
 
-  // Negative: within 25% tolerance
   const withinTol = [
     "Table 1. Crystallography data collection.",
     "Metric\tCrystal-A",
@@ -72,14 +68,12 @@ test("1. molbio_struct_table1_closure: crystallographic Multiplicity ≈ Total /
   ].join("\n");
   assert.equal(scanMolbioStructTable1Closure(withinTol).length, 0);
 
-  // Negative: STARANISO / anisotropic / ellipsoidal truncation excluded
   const staranisoTable = [
     "Diffraction data were anisotropically truncated using STARANISO (ellipsoidal resolution cutoff).",
     tabTable1,
   ].join("\n");
   assert.equal(scanMolbioStructTable1Closure(staranisoTable).length, 0);
 
-  // Negative: SAD anomalous Friedel factor-of-2 convention excluded
   const sadTable = [
     "Table 1. Se-Met SAD anomalous diffraction data collection (Friedel pairs kept separate).",
     "Metric\tSeMet-SAD",
@@ -89,7 +83,6 @@ test("1. molbio_struct_table1_closure: crystallographic Multiplicity ≈ Total /
   ].join("\n");
   assert.equal(scanMolbioStructTable1Closure(sadTable).length, 0);
 
-  // Negative: Anomalous multiplicity row must not match standard Multiplicity
   const anomRowOnly = [
     "Table 1. Crystallography data collection.",
     "Metric\tNative",
@@ -104,7 +97,6 @@ test("2. chem_analytical_validation: Rietveld GOF ≈ sqrt(chi²) catches MacCor
   assert.equal(computeRietveldGofFromChi2(4), 2);
   assert.ok(Number.isNaN(computeRietveldGofFromChi2(-1)));
 
-  // Space-separated MacCormick Table 16 & Table 20 patterns
   const maccormick = [
     "Table 16 Comparison of Rietveld refinement results for UO2 formed from uranium(IV) oxalate.",
     "Sample Crystallite size",
@@ -151,7 +143,6 @@ test("2. chem_analytical_validation: Rietveld GOF ≈ sqrt(chi²) catches MacCor
     ),
   );
 
-  // Tab-separated Rietveld table using S header + Rwp
   const tabRietveld = [
     "Table 3. PXRD Rietveld refinement parameters (GSAS-II).",
     "Phase\tRwp (%)\tχ²\tS",
@@ -163,7 +154,6 @@ test("2. chem_analytical_validation: Rietveld GOF ≈ sqrt(chi²) catches MacCor
   assert.equal(tabHits.length, 1);
   assert.ok(tabHits[0].label.includes("P3"));
 
-  // Single-row unconfirmed table violating BOTH sqrt(chi²) and chi²
   const singleRowBroken = [
     "Table 1. Powder XRD Rietveld refinement summary.",
     "Sample\tRwp (%)\tchi2\tGOF",
@@ -171,7 +161,6 @@ test("2. chem_analytical_validation: Rietveld GOF ≈ sqrt(chi²) catches MacCor
   ].join("\n");
   assert.equal(scanChemRietveldGof(singleRowBroken).length, 1);
 
-  // Negative: uniform GOF = chi² software convention passes cleanly
   const gofEqualsChi2Convention = [
     "Table 1. Rietveld refinement using FullProf (GOF reported as χ²).",
     "Sample\tRwp (%)\tχ²\tGOF",
@@ -181,7 +170,6 @@ test("2. chem_analytical_validation: Rietveld GOF ≈ sqrt(chi²) catches MacCor
   ].join("\n");
   assert.equal(scanChemRietveldGof(gofEqualsChi2Convention).length, 0);
 
-  // Negative: non-Rietveld table with χ² and S (entropy) must not fire
   const nonRietveld = [
     "Table 1. Statistical model comparison.",
     "Model\tχ²\tS",
@@ -192,7 +180,6 @@ test("2. chem_analytical_validation: Rietveld GOF ≈ sqrt(chi²) catches MacCor
 });
 
 test("3. omics_deg_fdr_closure: generalizes p_adj < p_raw outside DEG_DOC_RE for Holm/Bonferroni/BH/adj-p while excluding Storey q-values", () => {
-  // Space-separated non-omics table (Mulà Table A-3.2 pattern)
   const mulaTable = [
     "Table A-3.2. Tests of conditional independence under alternative conditioning sets.",
     "“p value” is unadjusted; Holm is the Holm–Bonferroni adjusted p-value across this family of tests.",
@@ -209,7 +196,6 @@ test("3. omics_deg_fdr_closure: generalizes p_adj < p_raw outside DEG_DOC_RE for
   assert.equal(mulaHits[0].severity, "CRITICAL");
   assert.match(mulaHits[0].reported, /p = 0\.42, Holm = 0\.1/);
 
-  // Tab-separated non-omics clinical/ecology table (NO DEG keywords at all)
   const tabNonOmics = [
     "Table 4. Pairwise habitat comparisons with Bonferroni-adjusted p-values.",
     "Contrast\tStatistic\tp-value\tBonferroni",
@@ -221,7 +207,6 @@ test("3. omics_deg_fdr_closure: generalizes p_adj < p_raw outside DEG_DOC_RE for
   assert.equal(tabHits.length, 1);
   assert.ok(tabHits[0].label.includes("Reef vs Seagrass"));
 
-  // Negative: non-omics table with bare q-value (no Holm/Bonf/BH/adj-p cue) must NOT fire
   const bareQOutsideDeg = [
     "Table 2. Ecological site comparisons.",
     "Site\tStat\tp-value\tq-value",
@@ -230,7 +215,6 @@ test("3. omics_deg_fdr_closure: generalizes p_adj < p_raw outside DEG_DOC_RE for
   ].join("\n");
   assert.equal(scanOmicsDegFdrClosure(bareQOutsideDeg).length, 0);
 
-  // Negative: Storey pi0 < 1 guard suppresses FDR < p
   const storeyNonOmics = [
     "Multiple testing used Storey's qvalue package with estimated pi0 = 0.55.",
     "Site\tStat\tp-value\tFDR",
@@ -238,7 +222,6 @@ test("3. omics_deg_fdr_closure: generalizes p_adj < p_raw outside DEG_DOC_RE for
   ].join("\n");
   assert.equal(scanOmicsDegFdrClosure(storeyNonOmics).length, 0);
 
-  // Negative: clean Holm table passes
   const cleanHolm = [
     "Condition tested Method Estimate p value Holm",
     "A vs B ANOVA 1.25 0.012 0.036",
@@ -249,7 +232,6 @@ test("3. omics_deg_fdr_closure: generalizes p_adj < p_raw outside DEG_DOC_RE for
 });
 
 test("4a. sem_normality_bounds: multi-word Mean/Min/Max headers catch Neidermeier Table SM 4.1 while excluding IQR/CI/SD headers", () => {
-  // Space-separated wrapped header (Neidermeier Table SM 4.1 exact structure)
   const neidermeier = [
     "Table SM 4.1: Statistical reporting on cell values for evaluated metrics.",
     "Metric SSP Scenario Mean cell",
@@ -271,7 +253,6 @@ test("4a. sem_normality_bounds: multi-word Mean/Min/Max headers catch Neidermeie
   assert.match(spaceHits[0].reported, /Min = 5387, Max = 8596, Mean = 2268/);
   assert.match(spaceHits[1].reported, /Min = 5858, Max = 9228, Mean = 2470/);
 
-  // Tab-separated multi-word single-row header
   const tabMultiWord = [
     "Metric\tSSP\tMean cell value\tMin cell value\tMax cell value",
     "Burned Area\tSSP1\t1,631\t500\t33,650",
@@ -281,7 +262,6 @@ test("4a. sem_normality_bounds: multi-word Mean/Min/Max headers catch Neidermeie
   assert.equal(tabHits.length, 1);
   assert.match(tabHits[0].reported, /Min = 5387, Max = 8596, Mean = 2268/);
 
-  // Tab-separated 2-row wrapped header ("Mean cell" / "value")
   const tabWrapped = [
     "Metric\tSSP\tMean cell\tMin cell\tMax cell",
     "\t\tvalue\tvalue\tvalue",
@@ -291,7 +271,6 @@ test("4a. sem_normality_bounds: multi-word Mean/Min/Max headers catch Neidermeie
   const wrapHits = scanNormalityMomentBounds(tabWrapped);
   assert.equal(wrapHits.length, 1);
 
-  // Negative: IQR / CI / SD exclusions must not trigger
   const iqrExcluded = [
     "Variable\tMean value\tMin value\tMax value\tIQR",
     "V1\t10\t20\t30\t5",
@@ -306,8 +285,6 @@ test("4a. sem_normality_bounds: multi-word Mean/Min/Max headers catch Neidermeie
 });
 
 test("4b. sem_path_coherence: row-length and column-shift anti-FP guards eliminate Batch 16 klotz-665 FPs while preserving genuine path errors", () => {
-  // Exact Batch 16 klotz-665 Table C1 column-shift patterns:
-  // (a) Header has 9 columns (merged Lower/Upper Bound), full rows have 10 cells (+1 shift), continuation rows have 8 cells (-1 shift)
   const klotzMergedCiHeader = [
     "Table C1. Unadjusted Planned Comparisons of Adolescent Outcomes",
     "Behavior Outcome\tGroup 1\tGroup 2\tb\tSE\t95% CI\tβ\tt\tp",
@@ -319,7 +296,6 @@ test("4b. sem_path_coherence: row-length and column-shift anti-FP guards elimina
   ].join("\n");
   assert.equal(scanSemPathTableCoherence(klotzMergedCiHeader).length, 0);
 
-  // (b) Same-length shift: merged Group 1+2 on left + split Lower/Upper CI on right (both 9 cells)
   const klotzSameLengthShift = [
     "Table C1. Unadjusted Planned Comparisons",
     "Outcome\tGroup 1\tGroup 2\tb\tSE\t95% CI\tβ\tt\tp",
@@ -328,7 +304,6 @@ test("4b. sem_path_coherence: row-length and column-shift anti-FP guards elimina
   ].join("\n");
   assert.equal(scanSemPathTableCoherence(klotzSameLengthShift).length, 0);
 
-  // Positive: properly aligned table with genuine sign flip & bad p-value still caught
   const genuinePathError = [
     "Path\tEstimate\tSE\tC.R.\tp",
     "X -> M\t-0.310\t0.074\t4.189\t0.001",

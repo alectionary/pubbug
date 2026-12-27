@@ -76,7 +76,6 @@ test("psych_efa_communality: skips oblique pattern matrices and respects suppres
   ].join("\n");
   assert.equal(scanEfaCommunality(cleanSuppressed).length, 0);
 
-  // R psych::fa() table with omitted leftmost item header, trailing com column, and space-merged negative loadings
   const cleanPsychFa = [
     "Table 6: EFA Results",
     "PA1\tPA2\tPA3\th2\tu2\tcom",
@@ -88,7 +87,6 @@ test("psych_efa_communality: skips oblique pattern matrices and respects suppres
   ].join("\n");
   assert.equal(scanEfaCommunality(cleanPsychFa).length, 0);
 
-  // Genuine h2 + u2 != 1 error inside the same unlabeled-item psych::fa() layout must still be flagged
   const badPsychFa = [
     "Table 6: EFA Results",
     "PA1\tPA2\tPA3\th2\tu2\tcom",
@@ -214,4 +212,3 @@ test("psych_guttman_alpha_omega: 0 FPs on valid Guttman λ1..λ6 SPSS tables, ω
   ].join("\n");
   assert.equal(scanGuttmanAlphaOmega(cleanTables).length, 0);
 });
-

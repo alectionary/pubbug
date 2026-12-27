@@ -1964,8 +1964,6 @@ export function scanOmicsDegFdrClosure(text: string): AdvancedFinding[] {
     }
   }
 
-  // Space-separated tables pairing an unadjusted p-value column with an adjacent
-  // strictly monotone multiple-testing adjusted column (Holm/Bonferroni/BH/p_adj/FDR).
   const rawLines = norm.split(/\r?\n/);
   const spacePairHdrRe =
     /(?:^|\s)(p(?:[- _.]?val(?:ue)?s?)?|raw\s+p(?:[- ]?val(?:ue)?)?|unadjusted\s+p(?:[- ]?val(?:ue)?)?)\s+(p[- _.]?adj(?:usted)?|padj|adj(?:usted)?\.?\s*p(?:[- _.]?val(?:ue)?s?)?|p\.?\s*adjust|p[- _.]?(?:bh|holm|bonf(?:erroni)?)|holm(?:[- ]?bonferroni)?(?:\s*p(?:[- _.]?val(?:ue)?)?)?|bonf(?:erroni)?(?:\s*p(?:[- _.]?val(?:ue)?)?)?|bh(?:\s*(?:fdr|p[- _.]?val(?:ue)?|adjusted|adj))?|fdr(?:\s*p[- _.]?val(?:ue)?)?)\s*$/i;

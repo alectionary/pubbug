@@ -43,7 +43,6 @@ test("scanSemFit detects Adjusted BIC (SABIC) copy-pasted from AIC and SABIC >= 
   assert.equal(invFindings.length, 1);
   assert.match(invFindings[0]?.label ?? "", /not smaller than BIC/i);
 
-  // Wrapped 2-line LCA header ("# of\nParameters") with sparse 1-class row must not shift k into AIC
   const wrappedLcaTable = [
     "Table 3",
     "# of\tLMR-LRT p\tVLMR-LRT\tBLRT",
@@ -87,7 +86,6 @@ test("scanSemFit detects BIC copy-pasted verbatim from AIC (including MH-RM +/- 
   assert.ok(hits.some((h) => h.reported.includes("91511.55")));
   assert.ok(hits.some((h) => h.reported.includes("91467.91")));
 
-  // Clean AIC/BIC table must produce 0 hits
   const cleanTable = [
     "Model\tAIC\tBIC\tParameters",
     "M1\t1200.40\t1250.80\t12",

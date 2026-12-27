@@ -211,7 +211,6 @@ export function scanSemPathTableCoherence(text: string): AdvancedFinding[] {
     );
 
     const isShiftedColArtifact = (cells: string[], est: NumCell, se: NumCell, cr: NumCell): boolean => {
-      // If the current cells already satisfy est / se ≈ cr, no column shift happened.
       const curRatio = est.val / se.val;
       if (Math.abs(curRatio - cr.val) <= Math.max(0.08, 0.08 * Math.abs(cr.val))) {
         return false;
@@ -2346,8 +2345,6 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
     }
   }
 
-  // Space-separated (and wrapped-header) multi-word Mean/Min/Max descriptive tables
-  // (e.g. "Mean cell value / Min cell value / Max cell value" in plain-text PDF extracts).
   const trailingTripleRe =
     /^(.+?)\s+(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s+(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s+(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*$/;
   const multiWordStartRe =
@@ -2359,7 +2356,6 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
     if (!multiWordStartRe.test(ln)) continue;
     if (/[.?!]\s*$/.test(ln) || /\.{3,}/.test(ln)) continue;
 
-    // Collect up to 6 contiguous short non-numeric wrapped header lines.
     const hdrLines: string[] = [ln];
     let dataStart = i + 1;
     while (dataStart < Math.min(lines.length, i + 7)) {
@@ -2425,7 +2421,6 @@ export function scanNormalityMomentBounds(text: string): AdvancedFinding[] {
       parsedRows.push({ line: rowLn, mn, mx, mu });
     }
 
-    // Require >= 3 structurally consistent rows confirming column order before flagging.
     const validOrderCount = parsedRows.filter(
       (r) => r.mx.val > r.mn.val && r.mu.val >= r.mn.lo - 0.01 && r.mu.val <= r.mx.hi + 0.01,
     ).length;

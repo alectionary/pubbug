@@ -343,8 +343,6 @@ export function scanEfaCommunality(text: string): AdvancedFinding[] {
     }
     if (tableLines.length < 2) continue;
 
-    // Normalize R psych::fa() / APA tables whose header omits the leftmost item-label cell
-    // (e.g. "PA1\tPA2\tPA3\th2\tu2\tcom" above rows "i01\t0.66\t0.01\t0.04\t0.48\t0.52\t1").
     const firstHeader = hdr[0] ?? "";
     const firstHeaderIsMetric =
       isLoadingColHeader(firstHeader) ||
@@ -360,8 +358,6 @@ export function scanEfaCommunality(text: string): AdvancedFinding[] {
       }
     }
 
-    // Expand PDF-merged space-separated numeric cells (e.g. "0.97 -0.11") when expansion
-    // restores exact alignment with the table header column count.
     for (const row of tableLines) {
       if (row.cells.length >= hdr.length) continue;
       const expanded: string[] = [];

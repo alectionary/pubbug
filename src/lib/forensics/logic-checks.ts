@@ -228,9 +228,6 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
     });
   }
 
-  // Impossible zero degrees of freedom in a chi-square / delta-chi-square test
-  // reporting a positive statistic and significant/non-trivial p-value
-  // (e.g., Δχ²(0) = 156.008, p < .001 from comparing non-nested equal-df models).
   const zeroDfChi2Pattern =
     /(?:Δ|∆)?\s*(?:χ\s*[2²]|chi[- ]?(?:2|square))\s*\(\s*0\s*\)\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(0?\.\d+)/gi;
   for (const m of text.matchAll(zeroDfChi2Pattern)) {
@@ -304,8 +301,6 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
     }
   }
 
-  // Inverted / empty chained numerical inequalities: e.g. "0.1 < SP <= -1" or "1.5 >= x > 2.0"
-  // Normalizes Unicode minus (−) and en-dash (–) and excludes fractions, powers, and scientific notation.
   const chainedInequalityPatterns: Array<{
     re: RegExp;
     dir: "asc" | "desc";
@@ -527,8 +522,6 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       nums.every((n) => !n.includes(".") && Number(n) > 0 && Number(n) % 5 === 0) &&
       nums.every((n, idx) => idx === 0 || Number(n) > Number(nums[idx - 1]));
     if (isRoundMonotonicGrid) continue;
-    // Skip strictly increasing uniform arithmetic progressions (e.g. simulation parameter grid headers
-    // like 0.750, 1.125, 1.500, 1.875, 2.250 or 1.000, 1.625, 2.250, 2.875, 3.500).
     if (nums.length >= 5) {
       const vals = nums.map(Number);
       const step0 = (vals[1] ?? 0) - (vals[0] ?? 0);
@@ -539,8 +532,6 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
         continue;
       }
     }
-    // Skip ultra-low-entropy short (<= 5) sequences of 2dp values confined to a <= 0.025 band
-    // with <= 3 distinct values (e.g. converged simulation RMSE rows like 0.13, 0.12, 0.11, 0.11, 0.13).
     if (
       nums.length <= 5 &&
       nums.every((n) => /^-?\d+\.\d{1,2}$/.test(n))
@@ -643,9 +634,6 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       ) {
         continue;
       }
-      // SAS PROC LOGISTIC 1-df concordance summary rows:
-      // e.g. "Model 12 | 74.4 | 25.6 | 0.74" where Concordant + Discordant <= 100
-      // and c-statistic == (Concordant + 0.5 * Tied) / 100.
       if (
         n0 !== undefined &&
         n1 !== undefined &&
@@ -665,9 +653,6 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       ) {
         continue;
       }
-      // Low-entropy 1-df regression parameter rows (DF=1 plus three coarse 2dp
-      // near-zero values like Estimate/SE/StdEst = -0.01, 0.00, -0.01) collide
-      // across large regression tables by pigeonhole principle.
       if (
         nums[0] === "1" &&
         n1 !== undefined &&
@@ -754,8 +739,6 @@ function scanDuplicateNumericRows(text: string): LogicFinding[] {
       : nums.join("|");
     const prev = seenRows.get(fingerprint);
     if (prev && prev.raw !== raw && i - prev.lineNo >= 1) {
-      // Rows identical after collapsing tab/space differences (PDF extraction jitter on repeated headers)
-      // are the exact same row label, not "differently labeled rows".
       if (prev.raw.replace(/\s+/g, " ") === raw.replace(/\s+/g, " ")) {
         continue;
       }
@@ -1078,8 +1061,6 @@ function scanThresholdContradictions(text: string): LogicFinding[] {
     });
   }
 
-  // Detect 100x significance-threshold percentage typos such as "p < 0.05%" or "p ≤ 0.01%",
-  // where a decimal alpha level (0.05 or 0.01) is conflated with a percentage (5% or 1%).
   const pPctRe =
     /(?:^|[\s(,;])(p(?:\s*[- ]?\s*value)?\s*(?:<=|≤|<)\s*(0\.0[15])\s*%)/gi;
   const pPctSigCueRe =
@@ -1255,7 +1236,6 @@ function scanExcelOverflowCells(text: string): LogicFinding[] {
     if (!line || /^#{1,6}\s/.test(line)) continue;
     const m = overflowRe.exec(line);
     if (!m?.[1]) continue;
-    // Require at least 3 numeric values on the row so it is unmistakably a numeric table row
     const numericTokens = line.match(/-?\d+(?:\.\d+)?/g) ?? [];
     if (numericTokens.length < 3) continue;
     const key = line.slice(0, 80);

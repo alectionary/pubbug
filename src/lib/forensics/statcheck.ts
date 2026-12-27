@@ -312,8 +312,6 @@ function isIntegerBonferroniMultiple(
 }
 
 function normalizeLatexStatDelimiters(text: string): string {
-  // Strictly length-preserving normalization so match indices and rawMatch slices
-  // align 1-to-1 with the original text.
   return text
     .replace(/\\[()[\],;:!]/g, "  ")
     .replace(/\\chi\^\{2\}/g, "chi2    ")
@@ -897,12 +895,6 @@ export function runStatCheckSummary(
     }
   }
 
-  // One-df F-test chi-squared asymptotic lower-bound check:
-  // For any F(df1, df2) with df1 >= 1, df2 >= 1, and stat >= 1,
-  // P(F(df1, df2) >= stat) > P(chi2(df1) >= df1 * stat) strictly (limit as df2 -> inf).
-  // For stat < 1, P(F(df1, df2) >= stat) > P(F(df1, df2) >= 1) > P(chi2(df1) >= df1) >= 0.3173.
-  // Thus any reported p (< | <= | =) strictly below this universal asymptotic floor is
-  // mathematically impossible for every finite denominator df2 >= 1.
   const oneDfFRegex = new RegExp(
     String.raw`\bF\s*=\s*\[?\s*(${UNSIGNED_NUM})\s*\]?\s*[,;]\s*d\.?f\.?\s*=\s*(\d+)(?!\s*[,;/]\s*\d)\s*[,;]\s*p\s*(=|<|<=|≤)\s*(${P_VALUE})`,
     "gi",

@@ -2031,7 +2031,6 @@ test("Exhibit caption indexing handles hyphen/en-dash separators, space-after-do
     "Study 4 Weighted Summary Statistics",
     "Mid-sentence wrapped prose reference must not steal Table 4-12 from the real caption",
   );
-  // Also test space-after-dot normalization independently
   const liuInv = buildSourceInventory(
     [
       {

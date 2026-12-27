@@ -1385,8 +1385,6 @@ export function scanCorrelationMatrices(
     if (!extracted) continue;
     const { mat, deltaMat, labels, diag, diagDelta } = extracted;
     const k = mat.length;
-    // Certified rounding-box PSD witness bound and sound interval 3x3 triple
-    // scan adapted from ianhussey/port @ d36a487 (MIT).
     const boxPsd = checkCorrelationBoxPsd(mat, deltaMat);
     const { minEig, negativeEigs, bUpper, soundTriples, singleSignFlipFix } = boxPsd;
     const nonPearsonCue =
@@ -1590,8 +1588,6 @@ export function scanCorrelationMatrices(
     }
   }
 
-  // Fallback for PDF-extracted correlation matrices whose row labels wrap across
-  // 1-2 tabless lines (splitting parseTablesFromText into 1-row fragments).
   const rawLines = rawText ? rawText.split(/\r?\n/) : [];
   for (let i = 0; i < rawLines.length; i++) {
     const headLine = (rawLines[i] ?? "").trim();
@@ -1937,7 +1933,6 @@ export function scanMlClassificationTables(
       colMap.kappa !== undefined && colMap.acc !== undefined;
     if (!hasF1Triplet && !hasKappaAcc) continue;
 
-    // Guard against unlabeled SD/dispersion tables where every metric value is tiny (< 0.25)
     const sampleAccs: number[] = [];
     for (const row of tbl.rows) {
       if (colMap.acc !== undefined) {

@@ -628,7 +628,6 @@ function parseConcUnit(text: string): ConcUnitInfo | null {
     if (sc !== undefined) return { dim: "molar", toBase: sc };
   }
 
-  // Handle JATS small-caps molar abbreviations such as "(m m)" or "(mm)" in Km/Ki headers.
   const smallCapsMol = s.match(/(?:[([]\s*)(f|p|n|u|m)\s*m(?:\s*\^?\s*-\s*1|⁻¹)?(?:\s*[)\]])/);
   if (smallCapsMol) {
     const sc = molarMap[smallCapsMol[1] ?? ""];
@@ -685,7 +684,6 @@ function parseEfficiencyUnit(text: string): { dim: "molar" | "mass_vol"; toPerBa
     }
   }
 
-  // Handle JATS small-caps inverse molar units such as "s-1 · m m-1" or "s-1 mm-1".
   const smallCapsInvMol = s.match(
     /(?:^|[\s(/[,;*]|(?<=1))(f|p|n|u|m)\s*m\s*(?:\^?\s*-\s*1|⁻¹)/,
   );
@@ -2558,7 +2556,6 @@ export function scanMolbioStructTable1Closure(text: string): AdvancedFinding[] {
     }
   }
 
-  // Fallback for space-separated crystallographic Data Collection blocks (e.g. plain-text PDF extracts).
   if (!docHasStaraniso) {
     const rawLines = norm.split(/\r?\n/);
     const pairTokenRe = /\d[\d,]*(?:\.\d+)?(?:\s*\(\s*\d[\d,]*(?:\.\d+)?\s*\))?/g;
@@ -3122,7 +3119,6 @@ function extractOligoSequence(cell: string, isExplicitOligoCol: boolean): { seq:
 function extractOligoSequences(cell: string, isExplicitOligoCol: boolean): Array<{ seq: string; hasEndpoints: boolean }> {
   const s = cell.trim();
   if (!s || s.length < 12) return [];
-  // Split paired F-/R- primer cells (including JATS break-stripped "F-ACGT...R-TGCA...").
   const dirRe = /(?:^|[\s,;]+|(?<=[ACGTUacgtu3'′’]))(?:F(?:orward|wd)?|R(?:everse|ev)?|Sense|Antisense|Probe)\s*[-–—:]\s*/gi;
   const matches = [...s.matchAll(dirRe)];
   if (matches.length >= 2) {

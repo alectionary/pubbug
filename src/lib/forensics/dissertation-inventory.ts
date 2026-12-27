@@ -396,8 +396,6 @@ function detectDroppedEquationWarnings(
       if (!trimmed) continue;
       if (STANDALONE_EQ_NUM_RE.test(trimmed)) {
         const prev = (lines[i - 1] ?? "").trim();
-        // Standalone "(12)" line preceded by prose ending in ":" or text without "="
-        // indicates an unextracted display equation (e.g., Word Equation Editor).
         if (!prev || (!/[=≈≤≥<>]/.test(prev) && !STANDALONE_EQ_NUM_RE.test(prev))) {
           pageBlankEq++;
         }
@@ -453,7 +451,6 @@ function extractTitlePageAuthor(pages: readonly NormalizedPage[]): string | unde
     const lines = page.lines.map((l) => l.text.trim()).filter(Boolean);
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] ?? "";
-      // Pattern 1: Repository cover sheet "Authors\tLast, First"
       const repoMatch = /^Authors?\t(.+)$/i.exec(line);
       if (repoMatch?.[1]) {
         const rawAuthor = repoMatch[1].split(";")[0]?.trim() ?? "";
@@ -464,27 +461,22 @@ function extractTitlePageAuthor(pages: readonly NormalizedPage[]): string | unde
           return normalizedAuthor;
         }
       }
-      // Pattern 2: Inline copyright "© 2021 Jolien Geerlings"
       const inlineCopy = /^(?:©|\(c\)|copyright)\s*(?:19|20)\d{2}\s+(.+)$/i.exec(line);
       if (inlineCopy?.[1] && isPlausibleAuthorName(inlineCopy[1])) {
         return inlineCopy[1].trim();
       }
-      // Pattern 3: "© 2014" followed by author name on next line
       if (/^(?:©|\(c\)|copyright)\s*(?:19|20)\d{2}\s*$/i.test(line)) {
         const next = lines[i + 1] ?? "";
         if (isPlausibleAuthorName(next)) {
           return next;
         }
       }
-      // Pattern 4: Dutch/European thesis "door" followed by author name
       if (/^door$/i.test(line)) {
         const next = lines[i + 1] ?? "";
         if (isPlausibleAuthorName(next)) {
           return next;
         }
       }
-      // Pattern 5: "<Author Name>[, M.S.]" immediately before "A thesis/dissertation submitted/presented..." or
-      // UNT-style "Dissertation/Thesis Prepared for the Degree of..."
       if (
         /^(?:A\s+(?:thesis|dissertation)\s+(?:submitted|presented)\b|(?:Dissertation|Thesis)\s+Prepared\s+for\s+the\s+Degree\b)/i.test(
           line,
@@ -1602,8 +1594,6 @@ export function segmentDissertationChapters(
 
       const nextLine = page.lines[i + 1];
       const nextNextLine = page.lines[i + 2];
-      // Mid-page ToC section dividers (e.g. bare "APPENDICES" sandwiched between dot-leader
-      // entries on a Table of Contents page) must not open a bogus segment before Chapter 1.
       if (
         dotLeaderBlock &&
         sawDotLeaderOnPage &&
@@ -1979,9 +1969,6 @@ export function buildSourceInventory(
       const prior = found.get(label);
       if (prior && prior.score >= score) continue;
 
-      // Scope table moment-detection to this table's own lines (from caption line k
-      // down to the next exhibit label on the page) so unrelated prose paragraphs
-      // above the table (e.g., "-1 SD" moderation notes) cannot trigger moments: true.
       let tableEndIdx = page.lines.length;
       for (let j = k + 1; j < page.lines.length; j++) {
         const jl = page.lines[j];

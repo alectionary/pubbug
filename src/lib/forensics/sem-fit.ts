@@ -471,10 +471,6 @@ function scanIcConsistency(text: string): AdvancedFinding[] {
         /^(?:(?:sample[- ]?size[- ]?)?adjusted\s+bic|sabic|s?sa[- ]?bic|abic|bic[- ]?adj)$/i.test(c),
       );
       if (aicIdx >= 0 && bicIdx >= 0 && sabicIdx >= 0 && aicIdx !== bicIdx && sabicIdx !== bicIdx) {
-        // Detect multi-line wrapped headers (e.g. "# of\nParameters" split onto adjacent lines)
-        // where subsequent rows in the same table have more columns than this single header line,
-        // while a sparse first row (e.g. 1-class LCA with blank LRT/Entropy cells) happens to match
-        // headerCells.length and shifts k/AIC/BIC into AIC/BIC/SABIC.
         let maxDataRowCells = 0;
         for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
           const probeLine = lines[r] ?? "";
