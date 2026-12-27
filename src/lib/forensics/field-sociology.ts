@@ -786,7 +786,15 @@ export function scanSocContingencyOr(text: string): AdvancedFinding[] {
       const sCol = statCols[0];
       const dCol = dfCols[0];
       const pCol = pCols[0];
+      const hasFOrCcaInertiaCue =
+        headers.some((h) =>
+          /^(?:f|f[- ]?val(?:ue)?|pseudo[- ]?f|pr\s*\(\s*>\s*f\s*\))$/i.test(h.trim()),
+        ) ||
+        /\b(?:anova\.cca|canonical\s+correspondence|constrained\s+correspondence|redundancy\s+analysis|\bcca\b|\brda\b|inertia|vegan)\b/i.test(
+          tblCtx,
+        );
       if (
+        !hasFOrCcaInertiaCue &&
         statCols.length === 1 &&
         dfCols.length === 1 &&
         pCols.length === 1 &&

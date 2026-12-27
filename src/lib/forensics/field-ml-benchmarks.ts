@@ -1618,10 +1618,19 @@ export function scanMlRegressionMetrics(text: string): AdvancedFinding[] {
       }
     }
 
+    const isPermanovaOrAnovaTable =
+      /\b(?:sumsofsqs|sumofsqs|f\.model|pr\s*\(\s*>\s*f\s*\)|permanova|adonis2?|pairwise\.adonis)\b/i.test(
+        tblCtx,
+      ) ||
+      (tbl.headers.some((hdr) => /^(?:df|d\.f\.)$/i.test(hdr.trim())) &&
+        tbl.headers.some((hdr) => /^(?:f|f\.model|f[- ]?val(?:ue)?|pr\s*\(\s*>\s*f\s*\))$/i.test(hdr.trim())));
+
     for (const r2Col of r2Cols) {
+      if (isPermanovaOrAnovaTable) continue;
       const h = tbl.headers[r2Col] ?? "";
       if (/%/.test(h)) continue;
       const colVals = tbl.rows
+        .filter((row) => row.length === tbl.headers.length)
         .map((row) => parseLeadingNum(row[r2Col] ?? ""))
         .filter((v): v is NumVal => v !== null);
       if (colVals.length === 0) continue;
@@ -1632,6 +1641,7 @@ export function scanMlRegressionMetrics(text: string): AdvancedFinding[] {
 
       for (let r = 0; r < tbl.rows.length; r++) {
         const row = tbl.rows[r] ?? [];
+        if (row.length !== tbl.headers.length) continue;
         const rowLabel = (row[0] ?? `Row ${r + 1}`).slice(0, 60);
         if (isSummaryOrDispersionRow(rowLabel)) continue;
         const v = parseLeadingNum(row[r2Col] ?? "");
@@ -1684,6 +1694,15 @@ export function scanMlRegressionMetrics(text: string): AdvancedFinding[] {
     if (rmseMatches.length === 1 && maeMatches.length === 1) {
       const rm = rmseMatches[0];
       const mm = maeMatches[0];
+      const isFloatingSuperscriptMatch = (m: RegExpMatchArray | undefined): boolean => {
+        if (!m || m.index === undefined) return false;
+        const full = m[0];
+        const tail = sent.slice(m.index + full.length);
+        return /\n\s*\d+$/.test(full) && /^\s*\n\s*(?:of|=|:|was|were)\b/i.test(tail);
+      };
+      if (isFloatingSuperscriptMatch(rm) || isFloatingSuperscriptMatch(mm)) {
+        continue;
+      }
       const dist = Math.abs((rm?.index ?? 0) - (mm?.index ?? 0));
       const between = sent.slice(
         Math.min(rm?.index ?? 0, mm?.index ?? 0),
