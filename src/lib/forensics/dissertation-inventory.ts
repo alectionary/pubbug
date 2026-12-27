@@ -528,13 +528,28 @@ const PAPER_HEADING_RE =
 const STUDY_HEADING_RE =
   /^\s*(?:#{1,3}\s+)?Study\s+(\d+|[IVXLCM]+)\b(?:\s*([:.–—-])(.*))?$/i;
 const APPENDIX_HEADING_RE =
-  /^\s*(?:#{1,3}\s+)?Appendix(?:\s+([A-Z]|\d+))?\b(?:\s*([:.–—-])(.*))?$/i;
+  /^\s*(?:#{1,3}\s+)?Appendix(?:\s+(X(?:II|I)?|IX|V?I{1,3}|IV|[A-Z]|\d+))?\b(?:\s*([:.–—-])(.*))?$/i;
 const NUMBERED_SECTION_RE =
   /^\s*(?:#{1,2}\s+|\\section\*?\{)?(\d{1,2}|[IVXLCM]+)([.:])?\s+([A-Z][A-Za-z0-9 ,:()/&'’–—-]{2,90}\.?)\s*\}?\s*$/;
 const ALL_CAPS_TITLE_RE = /^[A-Z][A-Z0-9 ,:()/&'’–—-]{2,80}$/;
 const REFERENCES_HEADING_RE =
   /^\s*(?:#{1,3}\s+)?(?:References|Bibliography|Works\s+Cited)\s*$/i;
 const APPENDICES_HEADING_RE = /^\s*(?:#{1,3}\s+)?Appendices\s*$/i;
+const LETTER_SPACED_HEADING_PREFIX_RE =
+  /^((?:#{1,3}\s+)?)(C\s+h\s+a\s+p\s+t\s+e\s+r|A\s+p\s+p\s+e\s+n\s+d\s+i\s+x|A\s+p\s+p\s+e\s+n\s+d\s+i\s+c\s+e\s+s|R\s+e\s+f\s+e\s+r\s+e\s+n\s+c\s+e\s+s|B\s+i\s+b\s+l\s+i\s+o\s+g\s+r\s+a\s+p\s+h\s+y)(?=\s|$|[:.–—-])/i;
+
+function collapseLetterSpacedHeading(raw: string): string {
+  const m = LETTER_SPACED_HEADING_PREFIX_RE.exec(raw);
+  if (!m?.[2]) return raw;
+  const prefix = m[1] ?? "";
+  const keyword = m[2].replace(/\s+/g, "");
+  let rest = raw.slice(m[0].length);
+  rest = rest.replace(
+    /^(\s+)([IVXLCM](?:\s+[IVXLCM])+|\d(?:\s+\d)+)(?=\s*(?:[:.–—-]|$))/i,
+    (_all, sp: string, num: string) => `${sp}${num.replace(/\s+/g, "")}`,
+  );
+  return `${prefix}${keyword}${rest}`;
+}
 const RAW_TEX_SIGNAL_RE = /\\(?:begin\{|caption(?:\[|\{|of\{))/;
 const TEX_FLOAT_ENV_RE =
   /\\begin\{(figure\*?|table\*?|longtable|sidewaystable\*?)\}([\s\S]*?)\\end\{\1\}/g;
@@ -1061,7 +1076,7 @@ function normalizeDocumentInput(
 
 function isStructuralOpeningLine(line: NormalizedLine): boolean {
   if (line.text.includes("\t")) return false;
-  const trimmed = line.text.trim();
+  const trimmed = collapseLetterSpacedHeading(line.text.trim());
   if (!trimmed || DOT_LEADER_LINE_RE.test(trimmed) || LEADING_PAGE_NUM_RE.test(trimmed)) {
     return false;
   }
@@ -1184,7 +1199,7 @@ function detectChapterHeading(
 ): DetectedHeading | null {
   if (line.rotated) return null;
   if (line.text.includes("\t")) return null;
-  const trimmed = line.text.trim();
+  const trimmed = collapseLetterSpacedHeading(line.text.trim());
   if (!trimmed || trimmed.length > 140) return null;
   if (DOT_LEADER_LINE_RE.test(trimmed)) return null;
   if (LEADING_PAGE_NUM_RE.test(trimmed)) return null;
@@ -1273,7 +1288,7 @@ function detectChapterHeading(
       contLine: NormalizedLine | undefined,
     ): string | null => {
       if (!contLine || contLine.rotated) return null;
-      const candidate = contLine.text.trim();
+      const candidate = collapseLetterSpacedHeading(contLine.text.trim());
       if (
         !candidate ||
         candidate.length > 90 ||
