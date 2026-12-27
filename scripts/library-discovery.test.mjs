@@ -91,6 +91,16 @@ test("a new MCP client can discover the paper mirror from the catalog through th
   assert.doesNotMatch(agents, /Disallow: \/api\/library/);
 });
 
+const fixture = code => execFileSync("python3", ["-B", "-c", `
+from mirror_rights_test import *
+import os
+db = database(Path(os.environ["PUBBUG_LIBRARY_DB"]))
+now = int(time.time())
+${code}
+db.commit()
+db.close()
+`], { cwd: "scripts" });
+
 test("MCP lookup, tool and resource agree on a version and stop serving a withdrawn copy", async t => {
   const dir = await mkdtemp(join(tmpdir(), "pubbug-mcp-"));
   const old = process.env.PUBBUG_LIBRARY_DB;
@@ -100,15 +110,6 @@ test("MCP lookup, tool and resource agree on a version and stop serving a withdr
     await rm(dir, { recursive: true, force: true });
   });
   process.env.PUBBUG_LIBRARY_DB = join(dir, "library.sqlite");
-  const fixture = code => execFileSync("python3", ["-B", "-c", `
-from mirror_rights_test import *
-import os
-db = database(Path(os.environ["PUBBUG_LIBRARY_DB"]))
-now = int(time.time())
-${code}
-db.commit()
-db.close()
-`], { cwd: "scripts" });
   fixture('record(db, KEY, ("approved", confirm(validate(ARTICLE)[0], CROSSREF, HASH, now)), now)');
   const lookup = async () => JSON.parse((await rpc("tools/call", {
     name: "lookup_paper", arguments: { doi: "10.1371/example" },
