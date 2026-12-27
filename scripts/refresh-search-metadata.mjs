@@ -10,9 +10,13 @@ const keys = new Set([...Object.keys(saved), ...rows.map(row => row.id.toLowerCa
 const missing = [...keys].filter(key => !saved[key] && /^10\.\d{4,9}\/[-._;()/:a-z0-9]+$/i.test(key));
 const clean = values => [...new Set(values.filter(Boolean).map(value => value.trim()).filter(Boolean))];
 
+const throttled = new Set();
 async function read(url) {
+  const host = new URL(url).hostname;
+  if (throttled.has(host)) throw Error("Provider throttled");
   await pause(350);
   const response = await fetch(url, { signal: AbortSignal.timeout(25000), headers: { "User-Agent": "PubBug/1.0 (https://pubbug.org)" } });
+  if (response.status === 429) throttled.add(host);
   if (!response.ok) throw Error(String(response.status));
   return response.json();
 }
@@ -66,12 +70,31 @@ for (const key of unresolved) {
   } catch (error) { console.log(key,error.message); }
 }
 await save();
+for (const key of unresolved.filter(doi => !saved[doi])) {
+  try {
+    const { data } = await read("https://api.japanlinkcenter.org/v2/dois/" + key);
+    if (data.doi.toLowerCase() !== key) continue;
+    const authors = clean((data.creator_list ?? []).map(creator => {
+      const names = creator.names ?? [];
+      const name = names.find(item => item.lang === "en") ?? names[0];
+      if (!name) return "";
+      const parts = name.lang === "ja" ? [name.last_name,name.first_name] : [name.first_name,name.last_name];
+      return parts.filter(Boolean).join(" ") || name.name;
+    }));
+    if (authors.length) saved[key] = {authors,topics:[],source:"JaLC"};
+  } catch (error) { console.log(key,error.message); }
+}
+await save();
 const finalKeys = unresolved.filter(key => !saved[key]);
 for (let i=0; i<finalKeys.length; i+=20) {
   const batch = finalKeys.slice(i,i+20);
   const url = new URL("https://api.openalex.org/works");
   url.search = new URLSearchParams({filter:"doi:"+batch.join("|"),select:"doi,authorships","per-page":"50"}).toString();
-  const response = await read(url);
+  const response = await read(url).catch(error => {
+    console.log("OpenAlex unavailable, retrying on the next refresh",error.message);
+    return null;
+  });
+  if (!response) break;
   for (const work of response.results) {
     const key = work.doi?.replace(/^https:\/\/doi.org\//,"").toLowerCase();
     if (!batch.includes(key)) continue;

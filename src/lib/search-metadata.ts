@@ -5,7 +5,7 @@ import metadata from "../../data/search-metadata.json";
 const record = z.object({
   authors: z.array(z.string().min(1)).min(1),
   topics: z.array(z.string()),
-  source: z.enum(["Europe PMC", "Crossref", "DataCite", "OpenAlex"]),
+  source: z.enum(["Europe PMC", "Crossref", "DataCite", "JaLC", "OpenAlex"]),
 });
 const catalog = z.record(z.string().regex(/^10\.\d{4,9}\//), record);
 type Metadata = { authors: string[]; topics: string[]; source: string };
