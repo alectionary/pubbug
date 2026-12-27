@@ -283,6 +283,14 @@ test("SQLite scan index supports fast lookup, FTS5 search, suite/currency filter
     assert.equal(fts.total, 1);
     assert.equal(fts.papers[0]?.doi, "10.1038/s41586-024-00001-x");
 
+    const typo = searchScanIndex({ q: "mitochodnrial 2024 cardiac", suite: "prng" });
+    assert.equal(typo.total, 1);
+    assert.deepEqual(typo.corrections, ["mitochondrial"]);
+    assert.equal(searchScanIndex({ q: "cardiac 2021" }).total, 0);
+    assert.equal(searchScanIndex({ q: "cardiac", suite: "image-forensics" }).total, 1);
+    assert.equal(searchScanIndex({ q: "PMC11000002" }).total, 0);
+    assert.equal(searchScanIndex({ q: "cardiac", suite: "source-data" }).total, 0);
+
     const latestOnly = searchScanIndex({ suite: "prng", currency: "latest" });
     assert.equal(latestOnly.total, 1);
     assert.equal(latestOnly.papers[0]?.doi, "10.1038/s41586-024-00001-x");

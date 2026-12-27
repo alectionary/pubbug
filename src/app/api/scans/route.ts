@@ -21,7 +21,7 @@ const corsHeaders = {
 };
 
 const VALID_CURRENCIES = new Set<ScanCurrencyFilter>(["all", "latest", "outdated", "multi"]);
-const VALID_SORTS = new Set<ScanSortMode>(["checks", "citations", "recent", "year"]);
+const VALID_SORTS = new Set<ScanSortMode>(["relevance", "checks", "citations", "recent", "year"]);
 
 export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: corsHeaders });
@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
   const suite = rawSuite && isScanSuiteId(rawSuite) ? rawSuite : "";
   const rawCurrency = (sp.get("currency") || "all").trim() as ScanCurrencyFilter;
   const currency: ScanCurrencyFilter = VALID_CURRENCIES.has(rawCurrency) ? rawCurrency : "all";
-  const rawSort = (sp.get("sort") || "checks").trim() as ScanSortMode;
+  const rawSort = (sp.get("sort") || "relevance").trim() as ScanSortMode;
   const sort: ScanSortMode = VALID_SORTS.has(rawSort) ? rawSort : "checks";
   const page = Math.max(1, Number.parseInt(sp.get("page") || "1", 10) || 1);
   const limit = Math.max(1, Math.min(50, Number.parseInt(sp.get("limit") || "20", 10) || 20));
@@ -89,6 +89,7 @@ export async function GET(req: NextRequest) {
         stats: stats.bySuite[sid],
       })),
       query: { q, suite, currency, sort },
+      corrections: result.corrections ?? [],
       total: result.total,
       page: result.page,
       pages: result.pages,
