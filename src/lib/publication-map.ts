@@ -1,3 +1,4 @@
+import { identity,linkedInputs } from "./dependency-index";
 import { community } from "./store";
 import { unifiedCases } from "./ledger";
 import { lookup } from "./mirror";
@@ -20,23 +21,27 @@ export async function publicationMap(args:Record<string,unknown>) {
   const query=typeof args.q==="string"?args.q.trim().toLowerCase().slice(0,100):"";
   const year=/^\d{4}$/.test(String(args.year))?Number(args.year):0;
   const filter=["tables","context","checked"].find(k=>k===args.filter) || "";
-  const [work,data,initial]=await Promise.all([resolveWork(id),community().catch(()=>null),doiKey(id)?crossref(doiKey(id)):null]);
-  const doi=doiKey(id) || doiKey(work?.doi || "");
+  const catalog=identity(id)?.paper;
+  const known=doiKey(id) || doiKey(catalog?.doi || "");
+  const [resolved,data,initial]=await Promise.all([resolveWork(known || id),community().catch(()=>null),known?crossref(known):null]);
+  const doi=known || doiKey(resolved?.doi || "");
   if(!doi) return null;
+  const work=resolved && doiKey(resolved.doi || "")===doi?resolved:null;
+  const dependencies=linkedInputs(doi);
   const cases=unifiedCases(data).filter(c=>c.doi.toLowerCase()===doi);
   const local=readIndex(doi,page,query,year,filter);
   const graph=workContextForDoi(doi);
   const [registry,copy,scans,external]=await Promise.all([
-    doiKey(id)?initial:crossref(doi),lookup(doi).catch(()=>null),
+    known?initial:crossref(doi),lookup(doi).catch(()=>null),
     Promise.all(cases.map(c=>literatureFor(c).catch(()=>null))),
     !local.page && work?citingPage(work.id,page):null
   ]);
-  if(!registry && !copy && !work && !cases.length && !local.page && !graph) return null;
+  if(!catalog && !dependencies?.supplied && !dependencies?.collected && !registry && !copy && !work && !cases.length && !local.page && !graph) return null;
   const version=local.versions.find(v=>v.version===args.version) ?? local.versions[0];
   const refs=reconcile(version?.refs || [],registry?.reference || []);
   const rows:Citing[]=external?.results.map(w=>({wid:w.id.split("/").pop() || "",pmc:w.ids?.pmcid?.match(/(\d+)\/?$/)?.[1]?.replace(/^(\d+)$/,"PMC$1") || "",title:w.title || w.id,year:w.publication_year ?? null,state:"metadata",xml:null,citing:doiKey(w.doi || ""),tables:[],retracted:!!w.is_retracted})) || [];
   const indexed=local.page;
-  const fallback=!indexed && !external?await fallbackPage(doi,work?.ids?.pmid?.split("/").pop() || "",page):null;
+  const fallback=!indexed && !external?await fallbackPage(doi,work?.ids?.pmid?.split("/").pop() || String(catalog?.pmid || ""),page):null;
   const total=external?.meta.count ?? fallback?.total ?? 0;
   const incoming=indexed || (external || fallback?{rows:(fallback?.rows || rows) as Citing[],total,filtered:fallback?total:Math.min(10000,total),years:[],checked:0,inspected:0,tables:0,updated:null,provider:fallback?.provider || "OpenAlex",partial:!fallback && total>10000}:null);
   const results=cases.map((c,i)=>({
@@ -52,7 +57,7 @@ export async function publicationMap(args:Record<string,unknown>) {
   }):[];
   const metadata=registry?{...registry}:null;
   if(metadata) delete metadata.reference;
-  return {schema:"pubbug.map.v1",doi,title:registry?.title?.[0] || work?.title || copy?.title || cases[0]?.paperTitle || doi,
+  return {schema:"pubbug.map.v1",doi,catalog,dependencies,title:registry?.title?.[0] || work?.title || copy?.title || cases[0]?.paperTitle || doi,
     graph,graphDate:WORK_GRAPH.generatedAt,work,crossref:registry?metadata:null,copy:copy?{version:copy.version,url:copy.url,api:copy.api,sourceSha256:copy.sourceSha256,tables:copy.tables.map(t=>({id:t.id,label:t.label,rows:t.rows.length}))}:null,
     versions:local.versions.map(v=>({version:v.version,checked:v.checked,digest:v.digest,count:v.count})),version:version?.version,
     accessions:version?.accessions,shared:local.shared.filter(s=>version?.accessions.includes(s.code)),connections,

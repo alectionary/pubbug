@@ -184,10 +184,11 @@ export default async function Page({searchParams}:{searchParams:Params}){
   return <div className="citation-map">
     <div className="map-top"><strong><Network size={19} aria-hidden="true"/> Citation map</strong>
     <form action="/citations" className="map-search"><input type="search" name="id" required maxLength={256} aria-label="Public DOI, PMID, PMCID or OpenAlex ID" placeholder="DOI, PMID or PMCID" defaultValue={args.id || ""}/><button type="submit">Map paper</button></form></div>
-    {!m?<><h1>We couldn’t resolve this paper</h1><p>Check the identifier or try again later. Some sources may be unavailable. <a href="/citations">Explore a worked example</a>.</p></>:<>
-    <small>{[m.crossref?.["container-title"]?.[0] || m.graph?.venue?.name,m.work?.publication_year || m.graph?.work.year,m.graph?.topic?.name].filter(Boolean).join("  ·  ")}</small>
+    {!m?<><h1>We couldn’t resolve this paper</h1><p>Check the identifier or try again later. <a href={"/dependencies?id="+encodeURIComponent(id)}>Search the local index</a>. Some sources may be unavailable. <a href="/citations">Explore a worked example</a>.</p></>:<>
+    <small>{[m.crossref?.["container-title"]?.[0] || m.graph?.venue?.name || m.catalog?.journal,m.work?.publication_year || m.graph?.work.year || m.catalog?.year,m.graph?.topic?.name].filter(Boolean).join("  ·  ")}</small>
     <h1>{m.title}</h1>
     <div className="map-links"><a href={doiUrl(m.doi)}>{m.doi}</a><a href={"/paper/"+encodeURIComponent(m.doi)}>Paper record</a>{m.copy && <a href={m.copy.url}>Read full text</a>}<a href={"/api/map?"+new URLSearchParams({...args,id}).toString()}>JSON ↗</a></div>
+    <p><a href={"/dependencies?id="+encodeURIComponent(m.doi)}>Trace result dependencies →</a> {m.dependencies && (m.dependencies.supplied>0 || m.dependencies.collected>0) && <strong> · {m.dependencies.supplied} possible source rows · {m.dependencies.collected} collection rows</strong>} {m.catalog && <small> · PMC{m.catalog.pmc} {m.catalog.pmid && " · PMID "+m.catalog.pmid}</small>} · <a href="/dependencies">Try a recalculation</a></p>
     <div className="map-tabs" id="explore">{views.map(([key,label])=><a key={key} aria-current={key===view?"page":undefined} href={map(m.doi)+"&view="+key+"#explore"}>{label}</a>)}</div>
     {view==="overview" && <>
       <Branches m={m}/>

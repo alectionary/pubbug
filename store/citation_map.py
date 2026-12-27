@@ -122,7 +122,11 @@ def batch(db,shared):
 def run():
     db=database("map.db")
     db.execute("ATTACH 'file:/srv/pubbug-literature/literature.db?mode=ro' AS lit")
-    if not db.execute("SELECT 1 FROM lit.sqlite_master WHERE name='by_xml'").fetchone():
+    for _ in range(30):
+        if db.execute("SELECT 1 FROM lit.sqlite_master WHERE name='by_xml'").fetchone():
+            break
+        time.sleep(2)
+    else:
         raise RuntimeError("install the literature worker first")
     shared=queue(db,int(time.time()))
     deadline=time.monotonic()+500
