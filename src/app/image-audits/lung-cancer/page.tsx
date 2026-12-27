@@ -52,7 +52,10 @@ export default function LungCancer() {
       <p>Both papers say the researchers repeated the experiments three times. If a photograph went into the wrong slot while someone assembled the figure, the counts in the graphs could still be right. To check them, we’d need the original microscope files, the group assigned to each file and the counts from each repeat.</p>
     </div>
     <section className={s.movie}>
-      <video controls playsInline preload="none" poster={media+"poster.jpg"} aria-label="Silent comparison of the migration images" aria-describedby="movie-description" width="1080" height="1350" src={media+"compare.mp4"}/>
+      <video controls playsInline preload="none" poster={media+"poster.jpg"} aria-label="Silent comparison of the migration images" aria-describedby="movie-description" width="1080" height="1350">
+        <source src={media+"compare.mp4"} type="video/mp4"/>
+        <source src={media+"compare.webm"} type="video/webm"/>
+      </video>
       <div>
         <h2>Watch the migration images switch</h2>
         <p id="movie-description">The film alternates between Liu’s HOTAIR panel and Sun’s empty vector. The color changes. The diagonal gap inside the circle stays in place.</p>
