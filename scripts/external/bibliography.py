@@ -10,15 +10,13 @@ from pathlib import Path
 
 links = json.loads(Path("data/audit-links.json").read_text())["links"]
 cohort = json.loads(Path("data/external-reports.json").read_text())["papers"]
-registry = {d or "pmid:" + p for d, p, *_ in links}
-extra = {p["doi"] for p in cohort} - registry
-keys = sorted(extra if "--extra" in sys.argv else registry | extra)
+keys = sorted({d for d, *_ in links if d} | {p["doi"] for p in cohort})
 rows = {}
 
 
 def resolve(batch):
     query = " OR ".join(
-        "EXT_ID:" + key[5:] + " AND SRC:MED" if key.startswith("pmid:") else f'DOI:"{key}"'
+        f'DOI:"{key}"'
         for key in batch
     )
     url = "https://www.ebi.ac.uk/europepmc/webservices/rest/search?" + urllib.parse.urlencode(

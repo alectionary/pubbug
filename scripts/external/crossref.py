@@ -1,3 +1,5 @@
+import html
+import re
 import json
 import sys
 import time
@@ -5,7 +7,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-citations = json.loads(Path("data/report-citations.json").read_text())
+citations = json.load(sys.stdin)
 links = json.loads(Path("data/audit-links.json").read_text())["links"]
 keys = sorted({d for d, *_ in links if d and d not in citations})
 result = {}
@@ -34,4 +36,6 @@ for offset in range(0, len(keys), 30):
                            item["published"]["date-parts"][0][0], ", ".join(n.strip() for n in names if n.strip()), "", ""]
     print(offset, len(result), file=sys.stderr, flush=True)
     time.sleep(1)
-print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
+for row in result.values():
+    row[0] = " ".join(html.unescape(re.sub(r"</?[a-zA-Z][^>]*>", "", row[0])).split())
+print(json.dumps(citations | result, ensure_ascii=False, sort_keys=True, separators=(",", ":")))

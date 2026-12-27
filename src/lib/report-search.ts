@@ -89,7 +89,7 @@ function prepare(p: (typeof reportDirectory)[number]) {
 }
 
 let index: ReturnType<typeof prepare>[] | undefined;
-const periods = {
+const ranges = {
   recent: "2020 onwards",
   decade: "2010–2019",
   earlier: "Before 2010",
@@ -129,6 +129,14 @@ export function searchReports(params: Params) {
   const query = single(params.q).slice(0, 300);
   const source = reportSources.find((s) => s === params.source) ?? "";
   const topic = Object.keys(topics).find((s) => s === params.topic) ?? "";
+  const rows = (index ??= reportDirectory.map(prepare));
+  const years = [...new Set(rows.map((row) => row.year).filter(Boolean))].sort(
+    (a, b) => b - a,
+  );
+  const periods = {
+    ...ranges,
+    ...Object.fromEntries(years.map((year) => ["year-" + year, String(year)])),
+  };
   const period = Object.keys(periods).find((s) => s === params.period) ?? "";
   const sort = Object.keys(sorts).find((s) => s === params.sort) ?? "best";
   const rechecked = params.rechecked === "1";
@@ -145,7 +153,6 @@ export function searchReports(params: Params) {
   const { q, phrase, words } = parseQuery(query);
   const counts = new Map<string, number>();
   const count = (key: string) => counts.set(key, (counts.get(key) || 0) + 1);
-  const rows = (index ??= reportDirectory.map(prepare));
   const finding = /^#\d+$/.test(q);
   const identifier = /^(?:10\.\d{4,9}\/|pmc\d+$|\d{6,}$)/.test(q);
   const url = /^https?:/.test(q);
@@ -171,7 +178,7 @@ export function searchReports(params: Params) {
         : row.year >= 2010
           ? "decade"
           : "earlier";
-    const inPeriod = !period || era === period;
+    const inPeriod = !period || era === period || period === "year-" + row.year;
     const inRecheck = !rechecked || row.recheck;
     const inMultiple = !multiple || row.sources > 1;
     const scoped = links.filter(
@@ -188,7 +195,10 @@ export function searchReports(params: Params) {
         count(t);
     }
     if (!scoped.length) continue;
-    if (inRecheck && inMultiple) count(era);
+    if (inRecheck && inMultiple) {
+      count(era);
+      if (row.year) count("year-" + row.year);
+    }
     if (inPeriod && inMultiple && row.recheck) count("rechecked");
     if (inPeriod && inRecheck && row.sources > 1) count("multiple");
     if (!inPeriod || !inRecheck || !inMultiple) continue;

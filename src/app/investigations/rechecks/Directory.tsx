@@ -7,6 +7,7 @@ import {
   ArrowRight,
   ArrowLeft,
   Link2,
+  SlidersHorizontal,
   Check,
 } from "lucide-react";
 import type { ReportResults } from "@/lib/report-search";
@@ -29,6 +30,12 @@ function searchString(filters: Filters, page = 1) {
 function Paper({ item }: { item: ReportResults["items"][number] }) {
   const { title, id, href, authors, journal, year, links, recheck, total } =
     item;
+  const groups = new Map<string, typeof links>();
+  for (const link of links) {
+    const group = groups.get(link.source);
+    if (group) group.push(link);
+    else groups.set(link.source, [link]);
+  }
   const names = authors.split(", ");
   const citation = [
     journal,
@@ -64,14 +71,27 @@ function Paper({ item }: { item: ReportResults["items"][number] }) {
         )}
       </div>
       <div className={styles.links}>
-        {links.map(({ source, url, detail }, i) => (
-          <a key={url + detail} href={url}>
-            <span>
-              {source} <ArrowUpRight size={14} aria-hidden />
-            </span>
-            <small>{detail || "Report " + (i + 1)}</small>
-          </a>
-        ))}
+        {Array.from(groups, ([source, group]) => {
+          const reports = group.map(({ url, detail }, i) => (
+            <a key={url + detail} href={url}>
+              <span>
+                {group.length === 1 ? source : detail || "Report " + (i + 1)}{" "}
+                <ArrowUpRight size={14} aria-hidden />
+              </span>
+              {group.length === 1 && detail && <small>{detail}</small>}
+            </a>
+          ));
+          return group.length === 1 ? (
+            reports
+          ) : (
+            <details key={source}>
+              <summary>
+                {source} · {group.length} reports
+              </summary>
+              {reports}
+            </details>
+          );
+        })}
         {links.length < total && <a href={href}>All {total} reports →</a>}
       </div>
     </li>
@@ -81,6 +101,7 @@ function Paper({ item }: { item: ReportResults["items"][number] }) {
 export function Directory({ initial }: { initial: ReportResults }) {
   const [results, setResults] = useState(initial);
   const [filters, setFilters] = useState(initial.filters);
+  const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [copied, setCopied] = useState("");
@@ -91,6 +112,13 @@ export function Directory({ initial }: { initial: ReportResults }) {
   const reset = path + "#directory";
   const href = (n: number) =>
     path + searchString(results.filters, n) + "#directory";
+  const filterCount = [
+    filters.topic,
+    filters.source,
+    filters.period,
+    filters.multiple,
+    filters.rechecked,
+  ].filter(Boolean).length;
   const active = !!searchString({ ...filters, sort: "best" });
 
   useEffect(() => {
@@ -186,7 +214,7 @@ export function Directory({ initial }: { initial: ReportResults }) {
             ref={input}
             name="q"
             aria-label="Title, author, journal, DOI, PMID or report number"
-            placeholder="Title, author, DOI or PMID"
+            placeholder="Title, author or DOI"
             value={filters.q}
             type="search"
             maxLength={300}
@@ -198,29 +226,48 @@ export function Directory({ initial }: { initial: ReportResults }) {
           <kbd aria-hidden>/</kbd>
           <button type="submit">Search</button>
         </div>
-        <div className={styles.filters}>
-          {options(
-            "source",
-            "All sources",
-            Object.fromEntries(results.sources.map((s) => [s, s])),
-          )}
-          {options("topic", "All topics", results.topics)}
-          {options("period", "All years", results.periods)}
-          {(["rechecked", "multiple"] as const).map((key) => (
-            <label key={key}>
-              <input
-                type="checkbox"
-                name={key}
-                value="1"
-                checked={filters[key]}
-                onChange={(event) =>
-                  update({ ...filters, [key]: event.target.checked })
-                }
-              />
-              {key === "rechecked" ? "PubBug rechecked" : "Multiple sources"}{" "}
-              <span>{number(counts[key] || 0)}</span>
-            </label>
-          ))}
+        <div className={styles.controls}>
+          <button
+            type="button"
+            className={styles.toggle}
+            aria-expanded={expanded}
+            aria-controls="report-filters"
+            onClick={() => setExpanded(!expanded)}
+          >
+            <SlidersHorizontal size={16} aria-hidden /> Filters
+            {filterCount ? " (" + filterCount + ")" : ""}
+          </button>
+          <div
+            className={styles.filters}
+            id="report-filters"
+            data-open={expanded}
+          >
+            {options(
+              "source",
+              "All sources",
+              Object.fromEntries(results.sources.map((s) => [s, s])),
+            )}
+            {options("topic", "All topics", results.topics)}
+            {options("period", "All years", results.periods)}
+            {(["rechecked", "multiple"] as const).map((key) => (
+              <label key={key}>
+                <input
+                  type="checkbox"
+                  name={key}
+                  value="1"
+                  checked={filters[key]}
+                  onChange={(event) =>
+                    update({ ...filters, [key]: event.target.checked })
+                  }
+                />
+                {key === "rechecked" ? "PubBug rechecked" : "Multiple sources"}{" "}
+                <span>{number(counts[key] || 0)}</span>
+              </label>
+            ))}
+          </div>
+          <div className={styles.sort}>
+            {options("sort", "Sort papers", results.sorts)}
+          </div>
         </div>
         <div className={styles.bar}>
           <div role="status" aria-atomic="true">
@@ -243,9 +290,7 @@ export function Directory({ initial }: { initial: ReportResults }) {
             )}
           </div>
           {active && <a href={reset}>Clear all</a>}
-          <div className={styles.sort}>
-            {options("sort", "Sort papers", results.sorts)}
-          </div>
+
           <button
             type="button"
             className={styles.copy}

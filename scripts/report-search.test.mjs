@@ -72,6 +72,9 @@ test("pagination, sorting and sparse citations remain browsable", () => {
   const last = searchReports({ page: "9999999", sort: "newest" });
   assert.equal(last.page, all.pages);
   assert.equal(last.start + last.items.length, all.total);
+  const byYear = searchReports({ period: "year-2025" });
+  assert.equal(byYear.total, all.counts["year-2025"]);
+  assert.ok(byYear.items.every((item) => item.year === 2025));
   const latest = searchReports({ sort: "newest", period: "recent" });
   assert.ok(
     latest.items.every(
@@ -81,5 +84,12 @@ test("pagination, sorting and sparse citations remain browsable", () => {
   assert.equal(
     searchReports({ q: ["a", "b"], page: "-1", topic: "constructor" }).total,
     all.total,
+  );
+});
+
+test("citations can be found by author, journal and title words in any order", () => {
+  const match = searchReports({ q: "Shi wood communications Wang" });
+  assert.ok(
+    match.items.some((item) => item.doi === "10.1038/s41467-024-55782-x"),
   );
 });

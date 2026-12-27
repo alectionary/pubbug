@@ -86,6 +86,8 @@
   border-radius: 5px;
 }
 .search button {
+  flex: none;
+  white-space: nowrap;
   padding: 12px 26px;
   min-height: 46px;
   font-size: 16px;
@@ -96,7 +98,7 @@
   grid-template-columns: 1.22fr 1.07fr 0.92fr auto auto;
   gap: 12px;
   align-items: center;
-  margin: 14px 0 26px;
+  margin: 14px 0 14px;
 }
 .directory select {
   margin: 0;
@@ -134,12 +136,8 @@
   font-weight: 600;
 }
 .bar {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 8px 0;
+  display: contents;
   font-size: 15px;
-  border-bottom: 1px solid var(--control);
 }
 .bar strong {
   font-weight: 600;
@@ -150,9 +148,49 @@
 .links small {
   color: var(--dim);
 }
-.sort {
-  margin-left: auto;
+.controls {
+  display: contents;
 }
+.toggle {
+  display: none;
+}
+.directory form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  column-gap: 12px;
+  border-bottom: 1px solid var(--control);
+}
+.search,
+.filters {
+  grid-column: 1/-1;
+}
+.sort {
+  grid-row: 3;
+  grid-column: 3;
+}
+.bar > div {
+  grid-row: 3;
+  grid-column: 1;
+  padding: 14px 0;
+}
+.bar > a {
+  grid-row: 3;
+  grid-column: 2;
+}
+.links details {
+  margin: 0;
+  width: 100%;
+}
+.links details a {
+  display: block;
+  padding: 5px 0;
+}
+.links summary {
+  padding: 6px 0;
+  font-size: 14px;
+}
+
 .sort select {
   width: auto;
   background-color: transparent;
@@ -162,6 +200,8 @@
   font-weight: 550;
 }
 .copy {
+  grid-row: 3;
+  grid-column: 4;
   background: transparent;
   color: var(--green-dark);
   padding: 8px;
@@ -314,7 +354,8 @@
   }
   .filters {
     gap: 6px;
-    margin: 10px 0 12px;
+    margin: 0;
+    grid-row: 2;
   }
   .filters select {
     padding-left: 8px;
@@ -346,11 +387,7 @@
   .bar div:first-child {
     margin-right: auto;
   }
-  .bar .sort {
-    order: 4;
-    margin: 0;
-    width: 100%;
-  }
+
   .sort select {
     padding-left: 0;
   }
@@ -375,5 +412,68 @@
   }
   .identifier {
     font-size: 12px;
+  }
+}
+
+@media (max-width: 740px) {
+  .directory form {
+    display: block;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .bar > div {
+    padding: 6px 0;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .sort {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .links details a {
+    min-height: 44px;
+  }
+  .links summary {
+    min-height: 44px;
+  }
+}
+@media (max-width: 740px) and (scripting: enabled) {
+  .toggle {
+    display: flex;
+    min-height: 44px;
+    padding: 8px 12px;
+    color: var(--green-dark);
+    background: var(--well);
+    border-color: var(--control);
+    font-size: 15px;
+  }
+  .filters[data-open="false"] {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .bar div span {
+    display: none;
+  }
+  .directory .sort select {
+    font-size: 14px;
+  }
+}
+
+@media (scripting: none) {
+  .copy,
+  .search kbd {
+    display: none;
   }
 }

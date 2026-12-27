@@ -124,10 +124,12 @@ export default async function Rechecks({ searchParams }: Props) {
             . Check the original for updates.
           </p>
           <p>
-            Publication dates, authors and titles come from the source lists and{" "}
-            <a href="https://europepmc.org/">Europe PMC</a> where available.
-            Search by DOI or PubMed ID for papers with incomplete citations. The
-            year filter uses the paper’s publication year.
+            Publication dates, authors and titles come from the source lists,{" "}
+            <a href="https://europepmc.org/">Europe PMC</a>,{" "}
+            <a href="https://www.crossref.org/">Crossref</a> and{" "}
+            <a href="https://datacite.org/">DataCite</a> where available. Search
+            by DOI or PubMed ID for papers with incomplete citations. The year
+            filter uses the paper’s publication year.
           </p>
         </details>
       </div>
