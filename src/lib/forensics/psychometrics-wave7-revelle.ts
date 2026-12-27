@@ -343,6 +343,40 @@ export function scanEfaCommunality(text: string): AdvancedFinding[] {
     }
     if (tableLines.length < 2) continue;
 
+    // Normalize R psych::fa() / APA tables whose header omits the leftmost item-label cell
+    // (e.g. "PA1\tPA2\tPA3\th2\tu2\tcom" above rows "i01\t0.66\t0.01\t0.04\t0.48\t0.52\t1").
+    const firstHeader = hdr[0] ?? "";
+    const firstHeaderIsMetric =
+      isLoadingColHeader(firstHeader) ||
+      isCommunalityHeader(firstHeader) ||
+      isUniquenessHeader(firstHeader);
+    if (firstHeaderIsMetric) {
+      const nonNumericFirstRows = tableLines.filter((r) => parseNum(r.cells[0] ?? "") === null);
+      const longerRows = tableLines.filter((r) => r.cells.length === hdr.length + 1);
+      if (nonNumericFirstRows.length >= Math.ceil(tableLines.length * 0.5) && longerRows.length >= 1) {
+        hdr.unshift("");
+        for (let k = 0; k < h2Cols.length; k++) h2Cols[k] = (h2Cols[k] ?? 0) + 1;
+        for (let k = 0; k < u2Cols.length; k++) u2Cols[k] = (u2Cols[k] ?? 0) + 1;
+      }
+    }
+
+    // Expand PDF-merged space-separated numeric cells (e.g. "0.97 -0.11") when expansion
+    // restores exact alignment with the table header column count.
+    for (const row of tableLines) {
+      if (row.cells.length >= hdr.length) continue;
+      const expanded: string[] = [];
+      for (const cell of row.cells) {
+        if (/^[−–—-]?\d*\.?\d+(?:\s+[−–—-]?\d*\.?\d+)+$/.test(cell)) {
+          expanded.push(...cell.split(/\s+/));
+        } else {
+          expanded.push(cell);
+        }
+      }
+      if (expanded.length === hdr.length) {
+        row.cells = expanded;
+      }
+    }
+
     const ctxAfter = lines.slice(endRow, Math.min(lines.length, endRow + 18)).join(" ");
     const localCtx = `${ctxBefore} ${hdr.join(" ")} ${ctxAfter}`;
 
@@ -442,6 +476,7 @@ export function scanEfaCommunality(text: string): AdvancedFinding[] {
       let matchingPairs = 0;
       const badRows: Array<{ row: typeof tableLines[number]; h2: NumVal; u2: NumVal; sum: number }> = [];
       for (const row of tableLines) {
+        if (row.cells.length !== hdr.length) continue;
         const h2 = parseNum(row.cells[hCol] ?? "");
         const u2 = parseNum(row.cells[nearUCol] ?? "");
         if (!h2 || !u2 || h2.val < -0.1 || h2.val > 1.5 || u2.val < -0.1 || u2.val > 1.5) continue;

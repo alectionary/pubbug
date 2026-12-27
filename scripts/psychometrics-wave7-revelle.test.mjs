@@ -75,6 +75,30 @@ test("psych_efa_communality: skips oblique pattern matrices and respects suppres
     "Q4\t-\t0.740\t0.630",
   ].join("\n");
   assert.equal(scanEfaCommunality(cleanSuppressed).length, 0);
+
+  // R psych::fa() table with omitted leftmost item header, trailing com column, and space-merged negative loadings
+  const cleanPsychFa = [
+    "Table 6: EFA Results",
+    "PA1\tPA2\tPA3\th2\tu2\tcom",
+    "i17\t0.97 -0.11\t0\t0.82\t0.18\t1",
+    "i01\t0.66\t0.01\t0.04\t0.48\t0.52\t1",
+    "i11\t-0.15\t0.96\t-0.03\t0.72\t0.28\t1",
+    "i24\t-0.06\t0.95\t-0.08\t0.75\t0.25\t1",
+    "i23\t0.25\t0.12\t0.32\t0.38\t0.62\t2.2",
+  ].join("\n");
+  assert.equal(scanEfaCommunality(cleanPsychFa).length, 0);
+
+  // Genuine h2 + u2 != 1 error inside the same unlabeled-item psych::fa() layout must still be flagged
+  const badPsychFa = [
+    "Table 6: EFA Results",
+    "PA1\tPA2\tPA3\th2\tu2\tcom",
+    "i17\t0.97 -0.11\t0\t0.82\t0.18\t1",
+    "i01\t0.66\t0.01\t0.04\t0.48\t0.32\t1",
+    "i11\t-0.15\t0.96\t-0.03\t0.72\t0.28\t1",
+  ].join("\n");
+  const badPsychFaHits = scanEfaCommunality(badPsychFa);
+  assert.equal(badPsychFaHits.length, 1);
+  assert.match(badPsychFaHits[0]?.label ?? "", /i01/);
 });
 
 test("psych_efa_ss_variance: flags cumulative % step errors, Factor 1 mismatch, and orthogonal SS != Σλ² (positive)", () => {
