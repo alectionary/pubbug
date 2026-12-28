@@ -7,6 +7,7 @@ import {
   calibratedLastDigitTest,
   rozenasCoarseFractionTest,
 } from "./count-forensics";
+import { pFromT } from "./statcheck";
 
 export interface SheetCell {
   ref: string;
@@ -57,7 +58,17 @@ export interface SpreadsheetAnomaly {
     | "recursive_row_drag"
     | "duplicate_data_rows"
     | "contradictory_feature_labels"
-    | "coarse_fraction_spike";
+    | "coarse_fraction_spike"
+    | "calcchain_block_inversion"
+    | "hardcoded_override"
+    | "heatmap_zscore_recovery"
+    | "noisy_rescaled_copy"
+    | "adjusted_column_raw_test"
+    | "multi_endpoint_fraction_reuse"
+    | "interior_cohort_reuse"
+    | "dose_mosaic_reuse"
+    | "monotonic_axis_tail_splice"
+    | "hematology_subset_conservation";
   severity: "CRITICAL" | "HIGH" | "MEDIUM";
   sheet: string;
   location: string;
@@ -424,6 +435,106 @@ function localBlockHeader(
     }
   }
   return null;
+}
+
+const REPLICATION_COMPARE_HEADER_RE =
+  /\b(?:reproduced|replicated|recovered|rerun|original|published|publicado|submitted|matlab|stata|audit|expected|predicted|fitted|zscore|standardized|normali[zs]ed)\b/i;
+
+const PHYSICAL_UNIT_RATIO_FACTORS: readonly number[] = [
+  2 * Math.PI,
+  Math.PI,
+  180 / Math.PI,
+  60,
+  3600,
+  273.15,
+  1239.84,
+  2.54,
+  1.8,
+  24,
+  86400,
+  1024,
+  7,
+  12,
+  365,
+  1000 / 60,
+];
+
+function isNormalizedArrayValues(arr: number[]): boolean {
+  const n = arr.length;
+  if (n < 6) return false;
+  let sum = 0;
+  let mn = Infinity;
+  let mx = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const v = arr[i] ?? 0;
+    sum += v;
+    if (v < mn) mn = v;
+    if (v > mx) mx = v;
+  }
+  const mean = sum / n;
+  let ss = 0;
+  for (let i = 0; i < n; i++) {
+    const d = (arr[i] ?? 0) - mean;
+    ss += d * d;
+  }
+  const sd = Math.sqrt(ss / (n - 1));
+  return (
+    Math.abs(mean) < 1e-3 ||
+    (Math.abs(mean) < 1e-2 && Math.abs(sd - 1) < 2e-2) ||
+    (Math.abs(mn) < 1e-3 && Math.abs(mx - 1) < 1e-3)
+  );
+}
+
+function isPrefixSuffixDerivedPair(headerA: string, headerB: string): boolean {
+  const leafA = (headerA.split("·").pop() ?? headerA)
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+  const leafB = (headerB.split("·").pop() ?? headerB)
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+  if (Math.min(leafA.length, leafB.length) < 4 || leafA === leafB) return false;
+  return (
+    leafA.startsWith(leafB) ||
+    leafB.startsWith(leafA) ||
+    leafA.endsWith(leafB) ||
+    leafB.endsWith(leafA)
+  );
+}
+
+function isReplicationComparePair(headerA: string, headerB: string): boolean {
+  const normA = headerA.replace(/_/g, " ");
+  const normB = headerB.replace(/_/g, " ");
+  return (
+    REPLICATION_COMPARE_HEADER_RE.test(normA) ||
+    REPLICATION_COMPARE_HEADER_RE.test(normB)
+  );
+}
+
+function isPhysicalUnitConversionRatio(
+  k: number,
+  smallRationalMode: "all" | "non_half" | "none",
+): boolean {
+  const ak = Math.abs(k);
+  if (!Number.isFinite(ak) || ak <= 0) return true;
+  const pow10 = 10 ** Math.round(Math.log10(ak));
+  if (smallRationalMode !== "none" && Math.abs(ak - pow10) <= 1e-4 * pow10) return true;
+  for (const f of PHYSICAL_UNIT_RATIO_FACTORS) {
+    if (Math.abs(ak - f) <= 1e-4 * f || Math.abs(ak - 1 / f) <= 1e-4 / f) {
+      return true;
+    }
+  }
+  if (smallRationalMode !== "none") {
+    if (smallRationalMode === "non_half" && Math.abs(ak - 0.5) <= 1e-5) {
+      return false;
+    }
+    for (let q = 1; q <= 12; q++) {
+      const p = Math.round(ak * q);
+      if (p >= 1 && p <= 24 && Math.abs(ak - p / q) <= 1e-5 * ak) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 function isNormalizedSiblingPair(
@@ -1227,6 +1338,7 @@ function analyzeSheets(
   filename: string,
   format: "xlsx" | "xls" | "csv",
   sheets: ParsedSheet[],
+  calcChainsBySheet?: Map<string, Map<string, number[]>>,
 ): SpreadsheetReport {
   const anomalies: SpreadsheetAnomaly[] = [];
   let formulaCount = 0;
@@ -1719,7 +1831,10 @@ function analyzeSheets(
             (a.isAxis && b.isAxis) ||
             (a.monotonicTimeAxis && b.monotonicTimeAxis) ||
             (a.unlabelledAxis && b.unlabelledAxis && Math.abs(b.col - a.col) >= 2) ||
-            isGenomicCoordIntervalPair(a.header, b.header, xs, ys)
+            isGenomicCoordIntervalPair(a.header, b.header, xs, ys) ||
+            isPrefixSuffixDerivedPair(a.header, b.header) ||
+            isReplicationComparePair(a.header, b.header) ||
+            isNormalizedArrayValues(xs) !== isNormalizedArrayValues(ys)
           ) {
             continue;
           }
@@ -1942,7 +2057,10 @@ function analyzeSheets(
             if (
               (isPhysicalAxisHeader(a.header) && isPhysicalAxisHeader(b.header)) ||
               (a.monotonicTimeAxis && b.monotonicTimeAxis) ||
-              isGenomicCoordIntervalPair(a.header, b.header, xs, ys)
+              isGenomicCoordIntervalPair(a.header, b.header, xs, ys) ||
+              isPrefixSuffixDerivedPair(a.header, b.header) ||
+              isReplicationComparePair(a.header, b.header) ||
+              isNormalizedArrayValues(xs) !== isNormalizedArrayValues(ys)
             ) {
               continue;
             }
@@ -2174,6 +2292,14 @@ function analyzeSheets(
             meanR,
             0,
             ySpan,
+          ) ||
+          isPrefixSuffixDerivedPair(a.header, b.header) ||
+          isReplicationComparePair(a.header, b.header) ||
+          (!SYNTHETIC_CV_RE.test(b.header) &&
+            isNormalizedArrayValues(xs) !== isNormalizedArrayValues(ys)) ||
+          isPhysicalUnitConversionRatio(
+            meanR,
+            SYNTHETIC_CV_RE.test(b.header) ? "none" : "non_half",
           )
         ) {
           continue;
@@ -2361,6 +2487,53 @@ function analyzeSheets(
         const distinctShifts = new Set(run.map((r) => diffsByRow.get(r))).size;
         const distinctTails = new Set(run.map((r) => tailsByRow.get(r))).size;
         if (distinctShifts < 3 || distinctTails < 5) continue;
+
+        // Guard 1 (science-audit 6f7e3aa): rational-denominator grid m/d for d in [2..20]
+        const runValsA = run.map((r) => mapA.get(r)?.val ?? 0);
+        const runValsB = run.map((r) => sheet.rows[r]?.[b.col]?.num ?? 0);
+        let isRationalGrid = false;
+        for (let d = 2; d <= 20; d++) {
+          let allRat = true;
+          for (let k = 0; k < runValsA.length; k++) {
+            const vA = runValsA[k] ?? 0;
+            const res = Math.round(Math.abs(vA) * 1000) % 1000;
+            if (Math.abs(res * d - Math.round((res * d) / 1000) * 1000) > d / 2) {
+              allRat = false;
+              break;
+            }
+          }
+          if (allRat) {
+            isRationalGrid = true;
+            break;
+          }
+        }
+        if (isRationalGrid) continue;
+
+        // Guard 2 (science-audit 6f7e3aa): third-column difference col_b - col_a ≈ ±col_c
+        let isThirdColDiff = false;
+        for (const third of numericCols) {
+          if (third.col === a.col || third.col === b.col) continue;
+          let matchPos = 0;
+          let matchNeg = 0;
+          let validThird = 0;
+          for (let k = 0; k < run.length; k++) {
+            const rv = run[k] ?? 0;
+            const cv = sheet.rows[rv]?.[third.col]?.num;
+            if (cv === null || cv === undefined) continue;
+            validThird++;
+            const diff = (runValsB[k] ?? 0) - (runValsA[k] ?? 0);
+            if (Math.abs(diff - cv) <= 0.001001) matchPos++;
+            if (Math.abs(diff + cv) <= 0.001001) matchNeg++;
+          }
+          if (
+            validThird >= run.length * 0.95 &&
+            (matchPos >= validThird * 0.95 || matchNeg >= validThird * 0.95)
+          ) {
+            isThirdColDiff = true;
+            break;
+          }
+        }
+        if (isThirdColDiff) continue;
         const allIntegerShifts = run.every((r) => ((diffsByRow.get(r) ?? 0) % 100) === 0);
         const modLabel = allIntegerShifts ? "1.0 (integer)" : "0.01";
         const firstRow = (run[0] ?? 0) + 1;
@@ -4021,6 +4194,8 @@ function analyzeSheets(
     }
   }
 
+  runPeerWorkbookDetectors(sheets, anomalies, calcChainsBySheet);
+
   return {
     filename,
     format,
@@ -4036,6 +4211,1800 @@ function analyzeSheets(
       partialReuseCount: partialMatches.length,
     },
   };
+}
+
+// ============================================================================
+// Peer High-ROI Workbook Detectors (science-audit v18/v19/v20 & Sedivy sweep)
+// ============================================================================
+
+const PEER_CELL_REF_RE = /^([A-Z]{1,3})([1-9]\d{0,6})$/;
+const PEER_SUMMARY_HDR_RE =
+  /(?<![a-z])(?:means?|avg|average[ds]?|sum|total|median|s\.?d|s\.?e\.?m|std(?:dev)?|interpolat\w*|imput\w*)(?![a-z])/i;
+const PEER_AXIS_HDR_RE =
+  /(?<![a-z])(?:ids?|index|times?|hours?|dates?|days?|weeks?|weights?|mass|age|baseline|reference|normalized?|ratio|offset|fold|log\d*|rank|counts?|number|dose|conc(?:entration)?|control|ctrl|vehicle|sham|bias|voltage|frequency|wavelength)(?![a-z])/i;
+const PEER_FRAC_SKIP_HDR_RE =
+  /frametime|timestamp|onset|windowstop|minus2ll|increase|decrease|axis|\b(?:aic|bic|aicc)\b/i;
+const PEER_ADJ_P_HDR_RE =
+  /\b(?:fdr|adjusted[\s._-]*p|adj[\s._-]*p|p[\s._-]*adj(?:ust(?:ed)?)?|padj)\b/i;
+const PEER_LOOP_CTX_RE =
+  /\b(?:cyclic|voltammetry|hysteresis|charge\s+discharge|loops?|cv)\b/i;
+const PEER_BLOOD_RE =
+  /^(wbc|white\s+blood\s+cells?|leu[ck]ocytes?|neut(?:ro(?:phils?)?)?|lymph(?:ocytes?)?|mono(?:cytes?)?|eos(?:inophils?)?|baso(?:phils?)?|cd[348]\+?|total\s+t)(?=$|[\s([/,#])/i;
+const PEER_BLOOD_EXCL_RE =
+  /%|percent|fraction|ratio|frequency|proportion|\bgating\b/i;
+
+function normalizeFormulaRelative(formula: string, baseRow: number): string {
+  const cleaned = formula.replace(/^=+/, "").replace(/\s+/g, "").toUpperCase();
+  return cleaned.replace(
+    /(\$?[A-Z]{1,3})(\$?)([1-9]\d{0,6})/g,
+    (_m, colPart: string, absRow: string, rowDigits: string) => {
+      const r = parseInt(rowDigits, 10);
+      if (absRow === "$") return `${colPart}$${r}`;
+      const delta = r - baseRow;
+      return `${colPart}@${delta >= 0 ? `+${delta}` : String(delta)}`;
+    },
+  );
+}
+
+function instantiateRelativeFormula(template: string, targetRow: number): string | null {
+  let ok = true;
+  const out = template.replace(
+    /(\$?[A-Z]{1,3})@([+-]\d+)/g,
+    (_m, colPart: string, deltaStr: string) => {
+      const r = targetRow + parseInt(deltaStr, 10);
+      if (r < 1) ok = false;
+      return `${colPart.replace(/\$/g, "")}${r}`;
+    },
+  );
+  return ok ? out.replace(/\$/g, "") : null;
+}
+
+function evalSimpleExcelFormula(
+  exprRaw: string,
+  cellVals: Map<string, number>,
+): number | null {
+  if (exprRaw.length > 512) return null;
+  let expr = exprRaw.replace(/^=+/, "").replace(/\$/g, "").toUpperCase();
+  // Expand single-row or single-column cell ranges A2:D2 or A2:A5
+  let rangeOk = true;
+  expr = expr.replace(
+    /([A-Z]{1,3})([1-9]\d{0,6}):([A-Z]{1,3})([1-9]\d{0,6})/g,
+    (_m, c1: string, r1s: string, c2: string, r2s: string) => {
+      const ci1 = colToIndex(c1);
+      const ci2 = colToIndex(c2);
+      const r1 = parseInt(r1s, 10);
+      const r2 = parseInt(r2s, 10);
+      const refs: string[] = [];
+      if (r1 === r2 && ci2 >= ci1 && ci2 - ci1 < 100) {
+        for (let ci = ci1; ci <= ci2; ci++) refs.push(`${indexToCol(ci)}${r1}`);
+      } else if (ci1 === ci2 && r2 >= r1 && r2 - r1 < 100) {
+        for (let r = r1; r <= r2; r++) refs.push(`${c1}${r}`);
+      } else {
+        rangeOk = false;
+      }
+      return refs.join(",");
+    },
+  );
+  if (!rangeOk) return null;
+
+  let pos = 0;
+  const skipWs = () => {
+    while (pos < expr.length && expr[pos] === " ") pos++;
+  };
+
+  const parseExpr = (): number | null => {
+    let left = parseTerm();
+    if (left === null) return null;
+    while (true) {
+      skipWs();
+      const ch = expr[pos];
+      if (ch === "+" || ch === "-") {
+        pos++;
+        const right = parseTerm();
+        if (right === null) return null;
+        left = ch === "+" ? left + right : left - right;
+      } else {
+        break;
+      }
+    }
+    return left;
+  };
+
+  const parseTerm = (): number | null => {
+    let left = parseUnary();
+    if (left === null) return null;
+    while (true) {
+      skipWs();
+      const ch = expr[pos];
+      if (ch === "*" || ch === "/") {
+        pos++;
+        const right = parseUnary();
+        if (right === null) return null;
+        if (ch === "/" && Math.abs(right) < 1e-18) return null;
+        left = ch === "*" ? left * right : left / right;
+      } else {
+        break;
+      }
+    }
+    return left;
+  };
+
+  const parseUnary = (): number | null => {
+    skipWs();
+    if (expr[pos] === "-") {
+      pos++;
+      const v = parseUnary();
+      return v === null ? null : -v;
+    }
+    if (expr[pos] === "+") {
+      pos++;
+      return parseUnary();
+    }
+    return parsePrimary();
+  };
+
+  const parsePrimary = (): number | null => {
+    skipWs();
+    if (expr[pos] === "(") {
+      pos++;
+      const v = parseExpr();
+      skipWs();
+      if (v === null || expr[pos] !== ")") return null;
+      pos++;
+      return v;
+    }
+    const rest = expr.slice(pos);
+    const fnMatch = rest.match(/^(SUM|AVERAGE)\s*\(/);
+    if (fnMatch?.[1]) {
+      pos += fnMatch[0].length;
+      const args: number[] = [];
+      skipWs();
+      if (expr[pos] !== ")") {
+        while (true) {
+          const arg = parseExpr();
+          if (arg === null) return null;
+          args.push(arg);
+          skipWs();
+          if (expr[pos] === ",") {
+            pos++;
+          } else {
+            break;
+          }
+        }
+      }
+      if (expr[pos] !== ")" || args.length === 0) return null;
+      pos++;
+      const sum = args.reduce((a, b) => a + b, 0);
+      return fnMatch[1] === "SUM" ? sum : sum / args.length;
+    }
+    const numMatch = rest.match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:E[+-]?\d+)?/);
+    if (numMatch?.[0]) {
+      pos += numMatch[0].length;
+      const v = Number(numMatch[0]);
+      return Number.isFinite(v) ? v : null;
+    }
+    const refMatch = rest.match(/^([A-Z]{1,3}[1-9]\d{0,6})/);
+    if (refMatch?.[1]) {
+      pos += refMatch[1].length;
+      const v = cellVals.get(refMatch[1]);
+      return v !== undefined && Number.isFinite(v) ? v : null;
+    }
+    return null;
+  };
+
+  const val = parseExpr();
+  skipWs();
+  if (val === null || pos !== expr.length || !Number.isFinite(val)) return null;
+  return val;
+}
+
+function findDisplacedCalcChainBlock(order: number[]): number[] | null {
+  const n = order.length;
+  if (n < 30 || new Set(order).size !== n) return null;
+  for (const dir of [1, -1]) {
+    const seq = order.map((x) => x * dir);
+    const breaks: number[] = [];
+    for (let i = 1; i < n; i++) {
+      if ((seq[i] ?? 0) < (seq[i - 1] ?? 0)) breaks.push(i);
+    }
+    if (breaks.length !== 1) continue;
+    const p = breaks[0] ?? 0;
+    let left = 0;
+    while (left < p && (seq[left] ?? 0) <= (seq[p] ?? 0)) left++;
+    let right = p;
+    while (right < n && (seq[right] ?? 0) <= (seq[p - 1] ?? 0)) right++;
+    if ((seq[right - 1] ?? 0) >= (seq[left] ?? 0)) continue;
+    const blockA = order.slice(left, p);
+    const blockB = order.slice(p, right);
+    const block = blockA.length <= blockB.length ? blockA : blockB;
+    const first = block[0] ?? 0;
+    const last = block[block.length - 1] ?? 0;
+    if (
+      block.length >= 5 &&
+      block.length < 0.35 * n &&
+      Math.abs(last - first) <= 1.5 * block.length
+    ) {
+      return block;
+    }
+  }
+  return null;
+}
+
+function scanCalcChainAndHardcodedOverrides(
+  sheets: ParsedSheet[],
+  anomalies: SpreadsheetAnomaly[],
+  calcChainsBySheet?: Map<string, Map<string, number[]>>,
+): void {
+  for (const sheet of sheets) {
+    const cellVals = new Map<string, number>();
+    const formulasByCol = new Map<string, Map<number, string>>();
+    for (let r = 0; r < sheet.rowCount; r++) {
+      const row = sheet.rows[r];
+      if (!row) continue;
+      for (let c = 0; c < row.length; c++) {
+        const cell = row[c];
+        if (!cell) continue;
+        if (cell.num !== null) cellVals.set(cell.ref, cell.num);
+        if (cell.formula) {
+          const letter = indexToCol(c);
+          let colMap = formulasByCol.get(letter);
+          if (!colMap) {
+            colMap = new Map<number, string>();
+            formulasByCol.set(letter, colMap);
+          }
+          colMap.set(r + 1, cell.formula);
+        }
+      }
+    }
+
+    const sheetChains = calcChainsBySheet?.get(sheet.name);
+    for (const [colLetter, fMap] of formulasByCol) {
+      // 1. calcchain_block_inversion
+      const chainOrder = sheetChains?.get(colLetter);
+      if (chainOrder && chainOrder.length >= 30) {
+        const filtered = chainOrder.filter((rowNum) => fMap.has(rowNum));
+        if (filtered.length === fMap.size) {
+          const block = findDisplacedCalcChainBlock(filtered);
+          if (block) {
+            const cells = block.slice(0, 30).map((r) => `${colLetter}${r}`);
+            anomalies.push({
+              id: `calcchain-inv-${sheet.name}-${colLetter}`,
+              kind: "calcchain_block_inversion",
+              severity: "CRITICAL",
+              sheet: sheet.name,
+              location: `${sheet.name}!${colLetter}${block[0]}:${colLetter}${block[block.length - 1]}`,
+              title: `CalcChain block inversion in column ${colLetter} (${block.length} displaced formula rows)`,
+              detail: `In xl/calcChain.xml for "${sheet.name}" column ${colLetter} (${filtered.length} formulas), a single contiguous block of ${block.length} rows (${block[0]}–${block[block.length - 1]}) is displaced out of row order, a signature of post-hoc sorting or row-block tampering (marcusbuffett/science-audit).`,
+              cells,
+            });
+          }
+        }
+      }
+
+      // 2. hardcoded_override
+      if (fMap.size < 25) continue;
+      const fRows = [...fMap.keys()];
+      let first = Infinity;
+      let last = -Infinity;
+      for (const r of fRows) {
+        if (r < first) first = r;
+        if (r > last) last = r;
+      }
+      const n = last - first + 1;
+      if (fMap.size < 0.8 * n || n - fMap.size < 3) continue;
+
+      const constants: Array<{ row: number; val: number }> = [];
+      for (let r = first; r <= last; r++) {
+        if (fMap.has(r)) continue;
+        const v = cellVals.get(`${colLetter}${r}`);
+        if (v !== undefined) constants.push({ row: r, val: v });
+      }
+      if (constants.length < Math.max(3, 0.03 * n) || constants.length > 0.25 * n) continue;
+
+      const patternCounts = new Map<string, number>();
+      for (const [r, f] of fMap) {
+        if (!f || f.length > 512) continue;
+        const norm = normalizeFormulaRelative(f, r);
+        patternCounts.set(norm, (patternCounts.get(norm) ?? 0) + 1);
+      }
+      let dominantPattern = "";
+      let dominantCount = 0;
+      for (const [pat, cnt] of patternCounts) {
+        if (cnt > dominantCount) {
+          dominantCount = cnt;
+          dominantPattern = pat;
+        }
+      }
+      if (!dominantPattern || dominantCount < Math.max(25, 0.8 * n)) continue;
+
+      const mismatches: Array<{ row: number; actual: number; expected: number; formula: string }> = [];
+      for (const item of constants) {
+        const expr = instantiateRelativeFormula(dominantPattern, item.row);
+        if (!expr) continue;
+        const expected = evalSimpleExcelFormula(expr, cellVals);
+        if (expected === null) continue;
+        const tol = Math.max(1e-6, 1e-4 * Math.max(Math.abs(item.val), Math.abs(expected)));
+        if (Math.abs(item.val - expected) > tol) {
+          mismatches.push({
+            row: item.row,
+            actual: item.val,
+            expected,
+            formula: `=${expr}`,
+          });
+        }
+      }
+      if (mismatches.length >= Math.max(3, 0.03 * n)) {
+        const ex = mismatches[0];
+        if (!ex) continue;
+        anomalies.push({
+          id: `hardcoded-ovr-${sheet.name}-${colLetter}`,
+          kind: "hardcoded_override",
+          severity: "CRITICAL",
+          sheet: sheet.name,
+          location: `${sheet.name}!${colLetter}${first}:${colLetter}${last}`,
+          title: `${mismatches.length} hardcoded literal override(s) disagree with column ${colLetter} formula`,
+          detail: `${dominantCount}/${n} rows in "${sheet.name}" column ${colLetter} share one relative formula pattern, while ${mismatches.length} hardcoded literals disagree with formula evaluation (e.g. ${colLetter}${ex.row}: literal ${ex.actual} vs. ${ex.formula} = ${ex.expected.toPrecision(6)}) (marcusbuffett/science-audit).`,
+          cells: mismatches.slice(0, 20).map((m) => `${colLetter}${m.row}`),
+        });
+      }
+    }
+  }
+}
+
+interface PeerNumericVector {
+  sheet: string;
+  col: number;
+  startRow: number;
+  header: string;
+  vals: number[];
+}
+
+interface PeerTableBlock {
+  sheet: string;
+  startRow: number;
+  cols: PeerNumericVector[];
+  rows: number;
+  matrix: number[][]; // [r][c]
+}
+
+function isPreciseFloat(v: number): boolean {
+  const y = Math.abs(v);
+  return (
+    y > 0 &&
+    (Math.abs(y - Math.round(y * 10) / 10) > 1e-9 ||
+      (y >= 10 && Math.abs(y - Math.round(y)) > 1e-9) ||
+      (y >= 100 && Math.abs(y % 10) > 1e-9))
+  );
+}
+
+function isRichBlock(matrix: number[][]): boolean {
+  const total = matrix.length * (matrix[0]?.length ?? 0);
+  if (total === 0) return false;
+  const uniq = new Set<string>();
+  for (const row of matrix) {
+    for (const v of row) {
+      if (isPreciseFloat(v)) uniq.add(v.toPrecision(12));
+    }
+  }
+  return uniq.size >= 0.8 * total;
+}
+
+function extractPeerVectorsAndBlocks(sheets: ParsedSheet[]): {
+  vectors: PeerNumericVector[];
+  blocks: PeerTableBlock[];
+} {
+  const vectors: PeerNumericVector[] = [];
+  for (const sheet of sheets) {
+    const maxR = Math.min(sheet.rowCount, 10000);
+    const maxC = Math.min(sheet.colCount, 128);
+    for (let c = 0; c < maxC; c++) {
+      let runStart = -1;
+      let runVals: number[] = [];
+      const flush = () => {
+        if (runVals.length >= 4 && runStart >= 0) {
+          let label = "";
+          for (let hr = runStart - 1; hr >= Math.max(0, runStart - 4); hr--) {
+            const cell = sheet.rows[hr]?.[c];
+            if (cell && cell.num === null && cell.value.trim()) {
+              const txt = cell.value.trim();
+              if (txt !== label) {
+                label = label ? `${txt} | ${label}` : txt;
+                if (label.includes(" | ")) break;
+              }
+            }
+          }
+          if (!label) label = sheet.headers[c] ?? "";
+          let strictlyInc = true;
+          for (let k = 1; k < runVals.length; k++) {
+            if ((runVals[k] ?? 0) <= (runVals[k - 1] ?? 0)) {
+              strictlyInc = false;
+              break;
+            }
+          }
+          if (!(strictlyInc && (!label || PEER_AXIS_HDR_RE.test(label)))) {
+            vectors.push({
+              sheet: sheet.name,
+              col: c,
+              startRow: runStart,
+              header: label,
+              vals: runVals,
+            });
+          }
+        }
+        runStart = -1;
+        runVals = [];
+      };
+      for (let r = 0; r < maxR; r++) {
+        const cell = sheet.rows[r]?.[c];
+        if (cell && cell.num !== null && !cell.formula && Number.isFinite(cell.num)) {
+          if (runStart < 0) runStart = r;
+          runVals.push(cell.num);
+        } else {
+          flush();
+        }
+      }
+      flush();
+    }
+  }
+
+  // Group vectors with same (sheet, startRow, length) into contiguous non-summary column blocks
+  const byKey = new Map<string, PeerNumericVector[]>();
+  for (const v of vectors) {
+    const key = `${v.sheet}\u001f${v.startRow}\u001f${v.vals.length}`;
+    const list = byKey.get(key) ?? [];
+    list.push(v);
+    byKey.set(key, list);
+  }
+
+  const blocks: PeerTableBlock[] = [];
+  for (const group of byKey.values()) {
+    group.sort((a, b) => a.col - b.col);
+    let run: PeerNumericVector[] = [];
+    const flushBlock = () => {
+      if (run.length >= 3) {
+        const firstVec = run[0];
+        if (!firstVec) {
+          run = [];
+          return;
+        }
+        const rows = firstVec.vals.length;
+        const matrix: number[][] = [];
+        for (let r = 0; r < rows; r++) {
+          matrix.push(run.map((v) => v.vals[r] ?? 0));
+        }
+        blocks.push({
+          sheet: firstVec.sheet,
+          startRow: firstVec.startRow,
+          cols: run,
+          rows,
+          matrix,
+        });
+      }
+      run = [];
+    };
+    for (const v of group) {
+      const excl = PEER_SUMMARY_HDR_RE.test(v.header);
+      if (excl || (run.length > 0 && v.col !== (run[run.length - 1]?.col ?? -2) + 1)) {
+        flushBlock();
+      }
+      if (!excl) run.push(v);
+    }
+    flushBlock();
+  }
+
+  return { vectors, blocks };
+}
+
+function scanHeatmapZscoreRecovery(
+  blocks: PeerTableBlock[],
+  anomalies: SpreadsheetAnomaly[],
+): void {
+  for (const block of blocks) {
+    const n = block.cols.length;
+    if (block.rows < 20 || n < 6 || n > 50) continue;
+
+    // Deduplicate rows
+    const seenRows = new Set<string>();
+    const uniqueRows: number[][] = [];
+    const sqrtN = Math.sqrt(n);
+    let minExceed = Infinity;
+    for (const row of block.matrix) {
+      let exceed = 0;
+      for (const v of row) if (Math.abs(v) > sqrtN) exceed++;
+      if (exceed < minExceed) minExceed = exceed;
+      const key = row.map((v) => v.toPrecision(12)).join(",");
+      if (!seenRows.has(key)) {
+        seenRows.add(key);
+        uniqueRows.push(row);
+      }
+    }
+    if (minExceed > 1 || uniqueRows.length < 20) continue;
+
+    const m = uniqueRows.length;
+    const rowSums: number[] = [];
+    const rowSumSqs: number[] = [];
+    const absSums: number[] = [];
+    for (const row of uniqueRows) {
+      let s = 0;
+      let ss = 0;
+      for (const v of row) {
+        s += v;
+        ss += v * v;
+      }
+      rowSums.push(s);
+      rowSumSqs.push(ss);
+      absSums.push(Math.abs(s));
+    }
+    absSums.sort((a, b) => a - b);
+    const medChange = absSums[Math.floor(absSums.length / 2)] ?? 0;
+    if (medChange <= 0.01) continue;
+
+    let hitFound = false;
+    for (const target of [n - 1, n]) {
+      const counts = Array.from({ length: n }, () => 0);
+      for (let r = 0; r < m; r++) {
+        const row = uniqueRows[r];
+        if (!row) continue;
+        const rs = rowSums[r] ?? 0;
+        const rss = rowSumSqs[r] ?? 0;
+        for (let j = 0; j < n; j++) {
+          const xj = row[j] ?? 0;
+          const tj = xj - rs;
+          const newSq = rss - xj * xj + tj * tj;
+          if (Math.abs(newSq - target) <= 1e-4) {
+            counts[j] = (counts[j] ?? 0) + 1;
+          }
+        }
+      }
+      let bestJ = 0;
+      for (let j = 1; j < n; j++) {
+        if ((counts[j] ?? 0) > (counts[bestJ] ?? 0)) bestJ = j;
+      }
+      const bestCount = counts[bestJ] ?? 0;
+      const activeCols = counts.filter((c) => c >= 0.05 * m).length;
+      if (bestCount < 0.95 * m || activeCols !== 1) continue;
+
+      let minT = Infinity;
+      let maxT = -Infinity;
+      for (let r = 0; r < m; r++) {
+        const tj = (uniqueRows[r]?.[bestJ] ?? 0) - (rowSums[r] ?? 0);
+        if (tj < minT) minT = tj;
+        if (tj > maxT) maxT = tj;
+      }
+      if (maxT - minT < 1e-5) continue;
+
+      const colVec = block.cols[bestJ];
+      if (!colVec) continue;
+      const colLetter = indexToCol(colVec.col);
+      anomalies.push({
+        id: `heatmap-zscore-${block.sheet}-${colLetter}-${block.startRow}`,
+        kind: "heatmap_zscore_recovery",
+        severity: "CRITICAL",
+        sheet: block.sheet,
+        location: `${block.sheet}!${colLetter}${block.startRow + 1}:${colLetter}${block.startRow + block.rows}`,
+        title: `Heatmap z-score recovery: replacing column ${colLetter} ("${colVec.header}") restores Σz² = ${target} in ${bestCount}/${m} rows`,
+        detail: `Across ${m} unique rows × ${n} samples in "${block.sheet}" (median |Σx| = ${medChange.toFixed(4)}), replacing only column ${colLetter} with x_j − Σx restores exact row z-score variance Σz² = ${target} (±1e-4) in ${bestCount}/${m} rows, proving that single sample column was altered after row-wise z-scoring (marcusbuffett/science-audit high_prec_v19).`,
+        cells: Array.from(
+          { length: Math.min(20, block.rows) },
+          (_, k) => `${colLetter}${block.startRow + 1 + k}`,
+        ),
+        meta: { literalOnly: true },
+      });
+      hitFound = true;
+      break;
+    }
+    if (hitFound) continue;
+  }
+}
+
+function hasSedivyHighPrecision(vals: number[]): boolean {
+  const checkN = Math.min(vals.length, 64);
+  let hiPrec = 0;
+  for (let i = 0; i < checkN; i++) {
+    const v = vals[i] ?? 0;
+    if (
+      Math.abs(v) > 1e-12 &&
+      Math.abs(v - Math.round(v * 100) / 100) > 1e-7 * Math.max(1, Math.abs(v))
+    ) {
+      hiPrec++;
+    }
+  }
+  return hiPrec >= Math.max(6, Math.floor(checkN / 2));
+}
+
+function scanNoisyRescaledCopies(
+  vectors: PeerNumericVector[],
+  anomalies: SpreadsheetAnomaly[],
+): void {
+  const byLen = new Map<number, PeerNumericVector[]>();
+  for (const v of vectors) {
+    const n = v.vals.length;
+    if (n < 10 || n > 2048) continue;
+    if (!hasSedivyHighPrecision(v.vals)) continue;
+    const list = byLen.get(n) ?? [];
+    list.push(v);
+    byLen.set(n, list);
+  }
+
+  const relTol = 1e-5;
+  const minBits = 110;
+  let emitted = 0;
+
+  for (const [n, group] of byLen) {
+    if (group.length < 2 || group.length > 200) continue;
+    for (let ii = 0; ii < group.length && emitted < 8; ii++) {
+      const a = group[ii];
+      if (!a) continue;
+      for (let jj = ii + 1; jj < group.length && emitted < 8; jj++) {
+        const b = group[jj];
+        if (!b) continue;
+        if (isPrefixSuffixDerivedPair(a.header, b.header)) continue;
+        if (isReplicationComparePair(a.header, b.header)) continue;
+        if (isNormalizedArrayValues(a.vals) !== isNormalizedArrayValues(b.vals)) continue;
+        if (a.sheet === b.sheet && a.header && a.header === b.header) continue;
+
+        const ratios: number[] = [];
+        for (let i = 0; i < n; i++) {
+          const xv = a.vals[i] ?? 0;
+          const yv = b.vals[i] ?? 0;
+          if (Math.abs(xv) > 1e-12 && Math.abs(yv) > 1e-12) {
+            const r = yv / xv;
+            if (Number.isFinite(r)) ratios.push(r);
+          }
+        }
+        if (ratios.length < 7) continue;
+        ratios.sort((u, v) => u - v);
+
+        let bestLo = 0;
+        let bestHi = 0;
+        let left = 0;
+        for (let right = 0; right < ratios.length; right++) {
+          const rRight = ratios[right] ?? 0;
+          while (left < right) {
+            const rLeft = ratios[left] ?? 0;
+            if (
+              Math.abs(rRight - rLeft) <=
+              2 * relTol * Math.max(Math.abs(rRight), Math.abs(rLeft))
+            ) {
+              break;
+            }
+            left++;
+          }
+          if (right - left > bestHi - bestLo) {
+            bestLo = left;
+            bestHi = right;
+          }
+        }
+
+        const clusterLen = bestHi - bestLo + 1;
+        const minMatched = n <= 14 ? 7 : Math.max(8, Math.ceil(0.55 * n));
+        if (clusterLen < minMatched) continue;
+
+        const k = ratios[Math.floor((bestLo + bestHi) / 2)] ?? 0;
+        if (!Number.isFinite(k) || Math.abs(k) < 1e-9 || Math.abs(k) > 1e9) continue;
+        if (Math.abs(k - 1) <= 1e-6 || isPhysicalUnitConversionRatio(k, "all")) continue;
+        if (
+          isBenignSdSemPair(a.header, b.header, k, 0, Math.abs(b.col - a.col), 1) ||
+          isBenignElectrochemMirrorOrPowerPair(a.header, b.header, k, 0, 1)
+        ) {
+          continue;
+        }
+
+        const inliersX: number[] = [];
+        const editErrs: number[] = [];
+        const editedOffsets: number[] = [];
+        let maxInlierErr = 0;
+        for (let i = 0; i < n; i++) {
+          const xv = a.vals[i] ?? 0;
+          const yv = b.vals[i] ?? 0;
+          const pred = k * xv;
+          const denom = Math.max(Math.abs(yv), Math.abs(pred), 1e-12);
+          const rel = Math.abs(yv - pred) / denom;
+          if (rel <= relTol && Math.abs(xv) > 1e-12 && Math.abs(yv) > 1e-12) {
+            inliersX.push(xv);
+            if (rel > maxInlierErr) maxInlierErr = rel;
+          } else {
+            editedOffsets.push(i);
+            if (Math.abs(xv) > 1e-12 || Math.abs(yv) > 1e-12) editErrs.push(rel);
+          }
+        }
+
+        const matched = inliersX.length;
+        const edited = editedOffsets.length;
+        if (matched < minMatched || edited === 0 || edited * 100 > n * 45 || editErrs.length === 0) {
+          continue;
+        }
+        editErrs.sort((u, v) => u - v);
+        const medEdit = editErrs[Math.floor(editErrs.length / 2)] ?? 0;
+        if (medEdit < 1e-3) continue;
+
+        inliersX.sort((u, v) => u - v);
+        let distinct = 1;
+        for (let i = 1; i < inliersX.length; i++) {
+          const prev = inliersX[i - 1] ?? 0;
+          const cur = inliersX[i] ?? 0;
+          if (Math.abs(cur - prev) > 1e-7 * Math.max(1, Math.abs(cur))) distinct++;
+        }
+        if (distinct < 7 || distinct * 10 < matched * 7) continue;
+        if (!hasSedivyHighPrecision(inliersX)) continue;
+
+        const effErr = Math.max(maxInlierErr, 1e-9);
+        const perValBits = Math.min(28, Math.log2(1 / effErr));
+        const bitsEst = (distinct - 1) * perValBits;
+        if (bitsEst < minBits) continue;
+
+        const colA = indexToCol(a.col);
+        const colB = indexToCol(b.col);
+        anomalies.push({
+          id: `sedivy-rescale-${a.sheet}-${colA}-${b.sheet}-${colB}`,
+          kind: "noisy_rescaled_copy",
+          severity: "CRITICAL",
+          sheet: a.sheet,
+          location: `${a.sheet}!${colA}${a.startRow + 1}:${colA}${a.startRow + n} ↔ ${b.sheet}!${colB}${b.startRow + 1}:${colB}${b.startRow + n}`,
+          title: `Noisy rescaled column copy (${matched}/${n} rows match ×${k.toPrecision(6)}, ${edited} edited)`,
+          detail: `Columns ${a.sheet}!${colA} ("${a.header}") and ${b.sheet}!${colB} ("${b.header}") match y_i ≈ ${k.toPrecision(6)}·x_i within ${maxInlierErr.toExponential(2)} on ${matched}/${n} rows (${distinct} distinct high-precision inliers, ~${bitsEst.toFixed(0)} bits), with ${edited} manually perturbed rows (median edit rel err ${medEdit.toExponential(2)}) (marcusbuffett/science-audit Sedivy sweep).`,
+          cells: editedOffsets.slice(0, 16).map((off) => `${colB}${b.startRow + 1 + off}`),
+          meta: { literalOnly: true, crossSheet: a.sheet !== b.sheet },
+        });
+        emitted++;
+      }
+    }
+  }
+}
+
+function twoSampleTTestP(
+  a: number[],
+  b: number[],
+  pooled: boolean,
+): number {
+  const n1 = a.length;
+  const n2 = b.length;
+  if (n1 < 2 || n2 < 2) return Number.NaN;
+  const m1 = a.reduce((s, v) => s + v, 0) / n1;
+  const m2 = b.reduce((s, v) => s + v, 0) / n2;
+  let ss1 = 0;
+  let ss2 = 0;
+  for (const v of a) ss1 += (v - m1) ** 2;
+  for (const v of b) ss2 += (v - m2) ** 2;
+  const v1 = ss1 / (n1 - 1);
+  const v2 = ss2 / (n2 - 1);
+  if (pooled) {
+    const df = n1 + n2 - 2;
+    const sp2 = (ss1 + ss2) / df;
+    const se = Math.sqrt(sp2 * (1 / n1 + 1 / n2));
+    if (se <= 0) return m1 === m2 ? 1 : 0;
+    return pFromT((m1 - m2) / se, df);
+  }
+  const s1 = v1 / n1;
+  const s2 = v2 / n2;
+  const se = Math.sqrt(s1 + s2);
+  if (se <= 0) return m1 === m2 ? 1 : 0;
+  const df = (s1 + s2) ** 2 / ((s1 * s1) / (n1 - 1) + (s2 * s2) / (n2 - 1));
+  return pFromT((m1 - m2) / se, df);
+}
+
+function bhAdjustArray(pvals: number[]): number[] {
+  const m = pvals.length;
+  const order = Array.from({ length: m }, (_, i) => i).toSorted(
+    (a, b) => (pvals[a] ?? 0) - (pvals[b] ?? 0),
+  );
+  const out = Array.from({ length: m }, () => 1);
+  let minVal = 1;
+  for (let rank = m; rank >= 1; rank--) {
+    const idx = order[rank - 1] ?? 0;
+    const val = Math.min(1, ((pvals[idx] ?? 1) * m) / rank);
+    if (val < minVal) minVal = val;
+    out[idx] = minVal;
+  }
+  return out;
+}
+
+function groupHeaderBase(h: string): string {
+  const s = h.trim();
+  if (!s || /^[\d.]+$/.test(s)) return "";
+  return s.replace(/[\s_#-]+(?:rep(?:licate)?[\s_-]*)?\d+$/i, "").trim().toLowerCase();
+}
+
+function scanAdjustedColumnRawTest(
+  sheets: ParsedSheet[],
+  anomalies: SpreadsheetAnomaly[],
+): void {
+  for (const sheet of sheets) {
+    const headRows = Math.min(12, sheet.rowCount);
+    for (let hr = 0; hr < headRows; hr++) {
+      const hRow = sheet.rows[hr];
+      if (!hRow) continue;
+      const labels = hRow.map((c) => c?.value?.trim() ?? "");
+      const qCols = labels
+        .map((v, j) => (PEER_ADJ_P_HDR_RE.test(v) ? j : -1))
+        .filter((j) => j >= 0);
+      if (qCols.length === 0) continue;
+
+      // Find contiguous replicate blocks of >= 3 columns sharing a non-numeric group base
+      const blocks: number[][] = [];
+      let curBase = "";
+      let curCols: number[] = [];
+      for (let j = 0; j < labels.length; j++) {
+        const raw = labels[j] ?? "";
+        const base = PEER_ADJ_P_HDR_RE.test(raw) ? "" : groupHeaderBase(raw);
+        if (base && base === curBase) {
+          curCols.push(j);
+        } else {
+          if (curCols.length >= 3) blocks.push(curCols);
+          curBase = base;
+          curCols = base ? [j] : [];
+        }
+      }
+      if (curCols.length >= 3) blocks.push(curCols);
+
+      let foundForHeader = false;
+      for (let bIdx = 0; bIdx + 1 < blocks.length && !foundForHeader; bIdx++) {
+        const blkA = blocks[bIdx];
+        const blkB = blocks[bIdx + 1];
+        if (!blkA || !blkB) continue;
+        const aFirst = blkA[0];
+        const aLast = blkA[blkA.length - 1];
+        const bFirst = blkB[0];
+        const bLast = blkB[blkB.length - 1];
+        if (
+          aFirst === undefined ||
+          aLast === undefined ||
+          bFirst === undefined ||
+          bLast === undefined
+        ) {
+          continue;
+        }
+        if (bFirst !== aLast + 1) continue;
+        const nearbyQ = qCols.filter(
+          (q) =>
+            (q >= aFirst - 2 && q <= aFirst - 1) ||
+            (q >= bLast + 1 && q <= bLast + 2),
+        );
+        if (nearbyQ.length !== 1) continue;
+        const qCol = nearbyQ[0];
+        if (qCol === undefined) continue;
+
+        const dataRows: Array<{ r: number; q: number; a: number[]; b: number[] }> = [];
+        let totalNonEmpty = 0;
+        for (let r = hr + 1; r < sheet.rowCount; r++) {
+          const row = sheet.rows[r];
+          if (!row) continue;
+          const allCols = [qCol, ...blkA, ...blkB];
+          const anyVal = allCols.some((c) => (row[c]?.value ?? "").trim() !== "");
+          if (!anyVal) continue;
+          totalNonEmpty++;
+          const qv = row[qCol]?.num;
+          if (qv === null || qv === undefined || qv < 0 || qv > 1) continue;
+          const aVals = blkA.map((c) => row[c]?.num);
+          const bVals = blkB.map((c) => row[c]?.num);
+          if (
+            aVals.some((v) => v === null || v === undefined) ||
+            bVals.some((v) => v === null || v === undefined)
+          ) {
+            continue;
+          }
+          dataRows.push({
+            r,
+            q: qv,
+            a: aVals as number[],
+            b: bVals as number[],
+          });
+        }
+        if (totalNonEmpty < 20 || dataRows.length < Math.max(20, 0.95 * totalNonEmpty)) {
+          continue;
+        }
+
+        for (const pooled of [false, true]) {
+          const probs = dataRows.map((d) => twoSampleTTestP(d.a, d.b, pooled));
+          const agreeIdx: number[] = [];
+          const interiorSet = new Set<number>();
+          for (let i = 0; i < dataRows.length; i++) {
+            const p = probs[i] ?? Number.NaN;
+            const dRow = dataRows[i];
+            if (!dRow) continue;
+            const q = dRow.q;
+            if (Number.isFinite(p) && Math.abs(p - q) <= 1e-10) {
+              agreeIdx.push(i);
+              if (p > 0 && p < 1 && q > 0 && q < 1) interiorSet.add(q);
+            }
+          }
+          if (interiorSet.size < 20 || agreeIdx.length < 0.95 * totalNonEmpty) continue;
+
+          const finiteProbs = probs.map((p) => (Number.isFinite(p) ? p : 1));
+          const bh = bhAdjustArray(finiteProbs);
+          const diffIdx = agreeIdx.filter(
+            (i) => Math.abs((bh[i] ?? 1) - (dataRows[i]?.q ?? 1)) > 1e-5,
+          );
+          if (diffIdx.length >= 10) {
+            const qLetter = indexToCol(qCol);
+            const exIdx = diffIdx[0] ?? 0;
+            const ex = dataRows[exIdx];
+            const lastDataRow = dataRows[dataRows.length - 1];
+            if (!ex || !lastDataRow) continue;
+            anomalies.push({
+              id: `adj-raw-ttest-${sheet.name}-${qLetter}-${hr + 1}`,
+              kind: "adjusted_column_raw_test",
+              severity: "CRITICAL",
+              sheet: sheet.name,
+              location: `${sheet.name}!${qLetter}${hr + 2}:${qLetter}${lastDataRow.r + 1}`,
+              title: `Column "${labels[qCol]}" matches unadjusted ${pooled ? "pooled" : "Welch"} t-test p-values (${agreeIdx.length}/${totalNonEmpty} rows)`,
+              detail: `${agreeIdx.length}/${totalNonEmpty} rows (${interiorSet.size} distinct interior p-values) in "${labels[qCol]}" match raw two-sample ${pooled ? "pooled" : "Welch"} t-test p-values to ≤1e-10, while ${diffIdx.length} rows diverge from Benjamini-Hochberg FDR by >1e-5 (e.g. row ${ex.r + 1}: reported ${ex.q.toPrecision(6)} vs. BH ${(bh[exIdx] ?? 1).toPrecision(6)}) (marcusbuffett/science-audit closures_v20).`,
+              cells: diffIdx.slice(0, 20).map((i) => `${qLetter}${(dataRows[i]?.r ?? 0) + 1}`),
+            });
+            foundForHeader = true;
+            break;
+          }
+        }
+      }
+    }
+  }
+}
+
+function peerGroupName(header: string): string {
+  if (
+    !header ||
+    PEER_SUMMARY_HDR_RE.test(header) ||
+    PEER_AXIS_HDR_RE.test(header) ||
+    PEER_FRAC_SKIP_HDR_RE.test(header) ||
+    !/[a-zA-Z]/.test(header)
+  ) {
+    return "";
+  }
+  return header.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function scanMultiEndpointFractionReuse(
+  vectors: PeerNumericVector[],
+  anomalies: SpreadsheetAnomaly[],
+): void {
+  const nameCounts = new Map<string, number>();
+  for (const v of vectors) {
+    const gn = peerGroupName(v.header);
+    if (gn) nameCounts.set(gn, (nameCounts.get(gn) ?? 0) + 1);
+  }
+  const cols = vectors.filter((v) => {
+    const gn = peerGroupName(v.header);
+    return gn !== "" && (nameCounts.get(gn) ?? 0) >= 2;
+  });
+  if (cols.length < 4) return;
+
+  interface QuantCol {
+    vec: PeerNumericVector;
+    group: string;
+    q: number[];
+    r: number[];
+    valid: boolean[];
+    lowEntropy: boolean;
+  }
+
+  const qCols: QuantCol[] = cols.map((vec) => {
+    const n = vec.vals.length;
+    const q = Array.from({ length: n }, () => 0);
+    const r = Array.from({ length: n }, () => 0);
+    const valid = Array.from({ length: n }, () => false);
+    const uniqR = new Set<number>();
+    for (let i = 0; i < n; i++) {
+      const x = vec.vals[i] ?? 0;
+      const scaled = x * 1000;
+      const rounded = Math.round(scaled);
+      if (Math.abs(scaled - rounded) <= 1e-5 && Math.abs(x) < 1e10) {
+        valid[i] = true;
+        q[i] = rounded;
+        const res = ((rounded % 1000) + 1000) % 1000;
+        r[i] = res;
+        uniqR.add(res);
+      }
+    }
+    const lowEntropy = uniqR.size < Math.min(200, n * 0.25);
+    return { vec, group: peerGroupName(vec.header), q, r, valid, lowEntropy };
+  });
+
+  // Index 4-tuples of distinct nonzero residues
+  const seedIndex = new Map<string, Array<{ ci: number; pos: number }>>();
+  for (let ci = 0; ci < qCols.length; ci++) {
+    const qc = qCols[ci];
+    if (!qc || qc.lowEntropy) continue;
+    for (let i = 0; i + 3 < qc.r.length; i++) {
+      if (!qc.valid[i] || !qc.valid[i + 1] || !qc.valid[i + 2] || !qc.valid[i + 3]) continue;
+      const a = qc.r[i] ?? 0;
+      const b = qc.r[i + 1] ?? 0;
+      const c = qc.r[i + 2] ?? 0;
+      const d = qc.r[i + 3] ?? 0;
+      if (a === 0 || b === 0 || c === 0 || d === 0) continue;
+      if (a === b || a === c || a === d || b === c || b === d || c === d) continue;
+      const key = `${a},${b},${c},${d}`;
+      const bucket = seedIndex.get(key) ?? [];
+      if (bucket.length < 64) {
+        bucket.push({ ci, pos: i });
+        seedIndex.set(key, bucket);
+      }
+    }
+  }
+
+  interface FracMatch {
+    a: QuantCol;
+    b: QuantCol;
+    u: number;
+    v: number;
+    n: number;
+    shifts: number[];
+    sig: string;
+    residues: number[];
+  }
+
+  const byPair = new Map<string, FracMatch[]>();
+  const seenPairs = new Set<string>();
+
+  for (const bucket of seedIndex.values()) {
+    if (bucket.length < 2 || bucket.length >= 64) continue;
+    for (let x = 0; x < bucket.length; x++) {
+      for (let y = x + 1; y < bucket.length; y++) {
+        let left = bucket[x];
+        let right = bucket[y];
+        if (!left || !right) continue;
+        let qa = qCols[left.ci];
+        let qb = qCols[right.ci];
+        if (!qa || !qb) continue;
+        if (qa.group === qb.group) continue;
+        if (qa.group > qb.group) {
+          [left, right] = [right, left];
+          [qa, qb] = [qb, qa];
+        }
+        let u = left.pos;
+        let v = right.pos;
+        while (u > 0 && v > 0 && qa.valid[u - 1] && qb.valid[v - 1] && qa.r[u - 1] === qb.r[v - 1]) {
+          u--;
+          v--;
+        }
+        const pairKey = `${left.ci}:${u}:${right.ci}:${v}`;
+        if (seenPairs.has(pairKey)) continue;
+        let len = 4;
+        while (
+          u + len < qa.r.length &&
+          v + len < qb.r.length &&
+          qa.valid[u + len] &&
+          qb.valid[v + len] &&
+          qa.r[u + len] === qb.r[v + len]
+        ) {
+          len++;
+        }
+        seenPairs.add(pairKey);
+
+        const shifts: number[] = [];
+        const residues: number[] = [];
+        let nonZeroShifts = 0;
+        let nonZeroThousandthsA = 0;
+        let nonZeroThousandthsB = 0;
+        for (let k = 0; k < len; k++) {
+          const sh = Math.round(((qb.q[v + k] ?? 0) - (qa.q[u + k] ?? 0)) / 1000);
+          shifts.push(sh);
+          if (sh !== 0) nonZeroShifts++;
+          residues.push(qa.r[u + k] ?? 0);
+          if ((qa.q[u + k] ?? 0) % 10 !== 0) nonZeroThousandthsA++;
+          if ((qb.q[v + k] ?? 0) % 10 !== 0) nonZeroThousandthsB++;
+        }
+        if (new Set(shifts).size < 2 || nonZeroShifts < 2) continue;
+        if (nonZeroThousandthsA < 2 || nonZeroThousandthsB < 2) continue;
+
+        const pairLabel = `${qa.group}\u001f${qb.group}`;
+        const list = byPair.get(pairLabel) ?? [];
+        list.push({ a: qa, b: qb, u, v, n: len, shifts, sig: residues.join(","), residues });
+        byPair.set(pairLabel, list);
+      }
+    }
+  }
+
+  for (const [, matches] of byPair) {
+    if (matches.length < 2) continue;
+    matches.sort((x, y) => y.n - x.n);
+    const accepted: FracMatch[] = [];
+    const seenSigs = new Set<string>();
+    let thirdColRejected = false;
+
+    for (const m of matches) {
+      if (seenSigs.has(m.sig)) continue;
+      // Third-column difference guard when same sheet & same start row
+      if (
+        m.a.vec.sheet === m.b.vec.sheet &&
+        m.a.vec.startRow === m.b.vec.startRow &&
+        m.a.vec.vals.length === m.b.vec.vals.length &&
+        m.u === m.v
+      ) {
+        const len = m.a.vec.vals.length;
+        const hasDiffCol = vectors.some((c) => {
+          if (
+            c === m.a.vec ||
+            c === m.b.vec ||
+            c.sheet !== m.a.vec.sheet ||
+            c.startRow !== m.a.vec.startRow ||
+            c.vals.length !== len
+          ) {
+            return false;
+          }
+          let posOk = 0;
+          let negOk = 0;
+          for (let i = 0; i < len; i++) {
+            const diff = (m.b.vec.vals[i] ?? 0) - (m.a.vec.vals[i] ?? 0);
+            const cv = c.vals[i] ?? 0;
+            if (Math.abs(diff - cv) <= 0.001001) posOk++;
+            if (Math.abs(diff + cv) <= 0.001001) negOk++;
+          }
+          return posOk >= 0.95 * len || negOk >= 0.95 * len;
+        });
+        if (hasDiffCol) {
+          thirdColRejected = true;
+          break;
+        }
+      }
+
+      const overlapsAccepted = accepted.some((prev) => {
+        const sameA =
+          prev.a.vec.sheet === m.a.vec.sheet &&
+          prev.a.vec.col === m.a.vec.col &&
+          !(m.a.vec.startRow + m.a.vec.vals.length <= prev.a.vec.startRow ||
+            prev.a.vec.startRow + prev.a.vec.vals.length <= m.a.vec.startRow);
+        const sameB =
+          prev.b.vec.sheet === m.b.vec.sheet &&
+          prev.b.vec.col === m.b.vec.col &&
+          !(m.b.vec.startRow + m.b.vec.vals.length <= prev.b.vec.startRow ||
+            prev.b.vec.startRow + prev.b.vec.vals.length <= m.b.vec.startRow);
+        return sameA || sameB || prev.shifts.join(",") === m.shifts.join(",");
+      });
+      if (overlapsAccepted) continue;
+      seenSigs.add(m.sig);
+      accepted.push(m);
+    }
+
+    if (thirdColRejected || accepted.length < 2) continue;
+    const sheetsInvolved = new Set(accepted.flatMap((m) => [m.a.vec.sheet, m.b.vec.sheet]));
+    if (sheetsInvolved.size < 2) continue;
+
+    const allShifts = accepted.flatMap((m) => m.shifts);
+    const nonZeroShifts = allShifts.filter((s) => s !== 0).length;
+    if (allShifts.length < 10 || nonZeroShifts < 8 || new Set(allShifts).size < 4) continue;
+
+    // Rational denominator grid guard d in [2..20]
+    const allRes = accepted.flatMap((m) => m.residues);
+    let isRationalGrid = false;
+    for (let d = 2; d <= 20; d++) {
+      if (allRes.every((r) => Math.abs(r * d - Math.round((r * d) / 1000) * 1000) <= d / 2)) {
+        isRationalGrid = true;
+        break;
+      }
+    }
+    if (isRationalGrid) continue;
+
+    const first = accepted[0];
+    if (!first) continue;
+    const colA = indexToCol(first.a.vec.col);
+    const colB = indexToCol(first.b.vec.col);
+    anomalies.push({
+      id: `multi-frac-${first.a.group}-${first.b.group}`,
+      kind: "multi_endpoint_fraction_reuse",
+      severity: "CRITICAL",
+      sheet: first.a.vec.sheet,
+      location: `${first.a.vec.sheet}!${colA} ↔ ${first.b.vec.sheet}!${colB} (${accepted.length} endpoints)`,
+      title: `Cross-sheet ordered 3-dp fractional reuse across ${accepted.length} endpoints ("${first.a.vec.header}" vs "${first.b.vec.header}")`,
+      detail: `Columns "${first.a.vec.header}" and "${first.b.vec.header}" share identical ordered 3-decimal fractional residues at ${allShifts.length} positions across ${accepted.length} separate endpoints/sheets (${new Set(allShifts).size} distinct integer shifts), indicating integer-only editing of copied data (marcusbuffett/science-audit high_prec_v19).`,
+      cells: Array.from(
+        { length: Math.min(20, first.n) },
+        (_, k) => `${colA}${first.a.vec.startRow + first.u + 1 + k}`,
+      ),
+      meta: { literalOnly: true, crossSheet: true },
+    });
+  }
+}
+
+function lexSortRowIndices(matrix: number[][], startCol: number, width: number): number[] {
+  return Array.from({ length: matrix.length }, (_, r) => r).toSorted((ra, rb) => {
+    for (let k = 0; k < width; k++) {
+      const va = matrix[ra]?.[startCol + k] ?? 0;
+      const vb = matrix[rb]?.[startCol + k] ?? 0;
+      if (va !== vb) return va - vb;
+    }
+    return ra - rb;
+  });
+}
+
+function scanInteriorAndDoseMosaicReuse(
+  blocks: PeerTableBlock[],
+  anomalies: SpreadsheetAnomaly[],
+): void {
+  const byRows = new Map<number, PeerTableBlock[]>();
+  for (const b of blocks) {
+    if (b.rows >= 4 && isRichBlock(b.matrix)) {
+      const list = byRows.get(b.rows) ?? [];
+      list.push(b);
+      byRows.set(b.rows, list);
+    }
+  }
+
+  const INTERIOR_SKIP_HDR_RE =
+    /ctrl|normalis|normaliz|\b(?:ci|control|ctr\d*|vehicle|sham|input|baseline|reference)\b/i;
+  const MOSAIC_SKIP_HDR_RE = /normali[sz]|baseline|reference|offset|\bci\b/i;
+  const MOSAIC_BLANK_SHEET_RE = /[-−]\s*blank|blank\s*(?:subtr|correct)/i;
+
+  for (const [nRows, group] of byRows) {
+    if (group.length < 2) continue;
+
+    // 1. interior_cohort_reuse
+    let interiorFound = false;
+    for (let bi = 0; bi < group.length && !interiorFound; bi++) {
+      const a = group[bi];
+      if (!a) continue;
+      for (let bj = bi + 1; bj < group.length && !interiorFound; bj++) {
+        const b = group[bj];
+        if (!b || a.cols.length < 5 || b.cols.length < 5) continue;
+
+        for (let i = 1; i + 3 < a.cols.length && !interiorFound; i++) {
+          for (let j = 1; j + 3 < b.cols.length && !interiorFound; j++) {
+            const p = lexSortRowIndices(a.matrix, i, 3);
+            const q = lexSortRowIndices(b.matrix, j, 3);
+            let tripleEq = true;
+            for (let r = 0; r < nRows && tripleEq; r++) {
+              const pr = p[r] ?? 0;
+              const qr = q[r] ?? 0;
+              for (let k = 0; k < 3; k++) {
+                if ((a.matrix[pr]?.[i + k] ?? 0) !== (b.matrix[qr]?.[j + k] ?? 0)) {
+                  tripleEq = false;
+                  break;
+                }
+              }
+            }
+            if (!tripleEq) continue;
+            // Ensure i-1, j-1 is not already identical
+            let prevEq = true;
+            for (let r = 0; r < nRows; r++) {
+              const pr = p[r] ?? 0;
+              const qr = q[r] ?? 0;
+              if ((a.matrix[pr]?.[i - 1] ?? 0) !== (b.matrix[qr]?.[j - 1] ?? 0)) {
+                prevEq = false;
+                break;
+              }
+            }
+            if (prevEq) continue;
+
+            let w = 3;
+            while (i + w < a.cols.length && j + w < b.cols.length) {
+              let colEq = true;
+              for (let r = 0; r < nRows; r++) {
+                const pr = p[r] ?? 0;
+                const qr = q[r] ?? 0;
+                if ((a.matrix[pr]?.[i + w] ?? 0) !== (b.matrix[qr]?.[j + w] ?? 0)) {
+                  colEq = false;
+                  break;
+                }
+              }
+              if (!colEq) break;
+              w++;
+            }
+            if (i + w >= a.cols.length || j + w >= b.cols.length) continue;
+
+            // Both flanks must differ on >= 75% of rows
+            let leftDiff = 0;
+            let rightDiff = 0;
+            for (let r = 0; r < nRows; r++) {
+              const pr = p[r] ?? 0;
+              const qr = q[r] ?? 0;
+              if ((a.matrix[pr]?.[i - 1] ?? 0) !== (b.matrix[qr]?.[j - 1] ?? 0)) leftDiff++;
+              if ((a.matrix[pr]?.[i + w] ?? 0) !== (b.matrix[qr]?.[j + w] ?? 0)) rightDiff++;
+            }
+            if (leftDiff / nRows < 0.75 || rightDiff / nRows < 0.75) continue;
+
+            const cohortSet = (blk: PeerTableBlock, start: number) => {
+              const s = new Set<string>();
+              for (let k = start; k < start + w; k++) {
+                const nm = (blk.cols[k]?.header.split(" | ")[0] ?? "").trim().toLowerCase();
+                if (nm) s.add(nm);
+              }
+              return s;
+            };
+            const firstSet = cohortSet(a, i);
+            const secondSet = cohortSet(b, j);
+            const hasOnlyFirst = [...firstSet].some((x) => !secondSet.has(x));
+            const hasOnlySecond = [...secondSet].some((x) => !firstSet.has(x));
+            if (!hasOnlyFirst || !hasOnlySecond) continue;
+            if ([...firstSet, ...secondSet].some((lbl) => PEER_AXIS_HDR_RE.test(lbl))) continue;
+
+            const subMat = a.matrix.map((row) => row.slice(i, i + w));
+            if (!isRichBlock(subMat)) continue;
+
+            let skipHdr = false;
+            for (let k = 0; k < w; k++) {
+              const ha = a.cols[i + k]?.header ?? "";
+              const hb = b.cols[j + k]?.header ?? "";
+              if (INTERIOR_SKIP_HDR_RE.test(ha) || INTERIOR_SKIP_HDR_RE.test(hb)) {
+                skipHdr = true;
+                break;
+              }
+              if (isPrefixSuffixDerivedPair(ha, hb)) {
+                skipHdr = true;
+                break;
+              }
+            }
+            if (skipHdr) continue;
+
+            const aStartCol = a.cols[i];
+            const aEndCol = a.cols[i + w - 1];
+            const bStartCol = b.cols[j];
+            const bEndCol = b.cols[j + w - 1];
+            if (!aStartCol || !aEndCol || !bStartCol || !bEndCol) continue;
+            const colAStart = indexToCol(aStartCol.col);
+            const colAEnd = indexToCol(aEndCol.col);
+            const colBStart = indexToCol(bStartCol.col);
+            const colBEnd = indexToCol(bEndCol.col);
+            anomalies.push({
+              id: `interior-reuse-${a.sheet}-${colAStart}-${b.sheet}-${colBStart}`,
+              kind: "interior_cohort_reuse",
+              severity: "CRITICAL",
+              sheet: a.sheet,
+              location: `${a.sheet}!${colAStart}:${colAEnd} ↔ ${b.sheet}!${colBStart}:${colBEnd}`,
+              title: `Interior cohort reuse: ${w} consecutive columns match across distinct cohorts (row-permutation-invariant)`,
+              detail: `Blocks "${a.sheet}" (${colAStart}:${colAEnd}) and "${b.sheet}" (${colBStart}:${colBEnd}) share ${w} identical interior columns across ${nRows} rows (up to row permutation), flanked on both sides by columns differing on ${leftDiff}/${nRows} and ${rightDiff}/${nRows} rows (marcusbuffett/science-audit high_prec_v19).`,
+              cells: Array.from(
+                { length: Math.min(20, nRows) },
+                (_, r) => `${colAStart}${a.startRow + 1 + r}`,
+              ),
+              meta: { literalOnly: true, crossSheet: a.sheet !== b.sheet },
+            });
+            interiorFound = true;
+          }
+        }
+      }
+    }
+
+    // 2. dose_mosaic_reuse
+    if (nRows < 5) continue;
+    for (let bi = 0; bi < group.length; bi++) {
+      const a = group[bi];
+      if (!a) continue;
+      for (let bj = bi + 1; bj < group.length; bj++) {
+        const b = group[bj];
+        if (!b) continue;
+        const nCols = a.cols.length;
+        if (b.cols.length !== nCols || nCols < 4) continue;
+        if (
+          MOSAIC_BLANK_SHEET_RE.test(a.sheet) ||
+          MOSAIC_BLANK_SHEET_RE.test(b.sheet) ||
+          a.cols.some((c) => MOSAIC_SKIP_HDR_RE.test(c.header)) ||
+          b.cols.some((c) => MOSAIC_SKIP_HDR_RE.test(c.header))
+        ) {
+          continue;
+        }
+        const totalCells = nRows * nCols;
+        let sameCount = 0;
+        let rowsWith3Same = 0;
+        const commonNonInt = new Set<string>();
+        const fullRows: boolean[] = [];
+
+        for (let r = 0; r < nRows; r++) {
+          let rowSame = 0;
+          for (let c = 0; c < nCols; c++) {
+            const xv = a.matrix[r]?.[c] ?? 0;
+            const yv = b.matrix[r]?.[c] ?? 0;
+            if (xv === yv) {
+              sameCount++;
+              rowSame++;
+              if (isPreciseFloat(xv) && Math.abs(xv - Math.round(xv)) > 1e-9) {
+                commonNonInt.add(xv.toPrecision(12));
+              }
+            }
+          }
+          fullRows.push(rowSame === nCols);
+          if (rowSame >= 3) rowsWith3Same++;
+        }
+        if (
+          sameCount === totalCells ||
+          sameCount < Math.max(12, totalCells * 0.5) ||
+          rowsWith3Same < 3 ||
+          commonNonInt.size < 12
+        ) {
+          continue;
+        }
+
+        // Look for >= 3-cell horizontal constant-shifted run in a row
+        let bestShift: { row: number; col: number; len: number; offset: number } | null = null;
+        for (let r = 0; r < nRows; r++) {
+          for (let start = 0; start + 3 <= nCols; start++) {
+            let validRun = true;
+            const diffs: number[] = [];
+            const src: number[] = [];
+            for (let c = start; c < start + 3; c++) {
+              const xv = a.matrix[r]?.[c] ?? 0;
+              const yv = b.matrix[r]?.[c] ?? 0;
+              if (xv === yv || Math.abs(yv - xv) <= 0.0008) {
+                validRun = false;
+                break;
+              }
+              diffs.push(yv - xv);
+              src.push(xv);
+            }
+            if (!validRun) continue;
+            const sd3 = (() => {
+              const m = diffs.reduce((s, v) => s + v, 0) / diffs.length;
+              return Math.sqrt(diffs.reduce((s, v) => s + (v - m) ** 2, 0) / diffs.length);
+            })();
+            if (sd3 >= 1e-4) continue;
+            let end = start + 3;
+            while (end < nCols) {
+              const xv = a.matrix[r]?.[end] ?? 0;
+              const yv = b.matrix[r]?.[end] ?? 0;
+              const nextDiffs = [...diffs, yv - xv];
+              const m = nextDiffs.reduce((s, v) => s + v, 0) / nextDiffs.length;
+              const sd = Math.sqrt(nextDiffs.reduce((s, v) => s + (v - m) ** 2, 0) / nextDiffs.length);
+              if (sd >= 1e-4) break;
+              diffs.push(yv - xv);
+              src.push(xv);
+              end++;
+            }
+            const meanOff = diffs.reduce((s, v) => s + v, 0) / diffs.length;
+            const sdOff = Math.sqrt(
+              diffs.reduce((s, v) => s + (v - meanOff) ** 2, 0) / diffs.length,
+            );
+            const distinctPreciseSrc = new Set(
+              src
+                .filter((v) => isPreciseFloat(v) && Math.abs(v - Math.round(v)) > 1e-9)
+                .map((v) => v.toPrecision(12)),
+            ).size;
+            const ptpSrc = Math.max(...src) - Math.min(...src);
+            if (
+              distinctPreciseSrc >= 3 &&
+              sdOff <= 0.001 * Math.abs(meanOff) &&
+              Math.abs(meanOff) > 0.001 + 1e-12 &&
+              ptpSrc >= 1e-4
+            ) {
+              if (!bestShift || end - start > bestShift.len) {
+                bestShift = { row: r, col: start, len: end - start, offset: meanOff };
+              }
+            }
+          }
+        }
+        if (!bestShift) continue;
+        const shiftInfo = bestShift;
+        const aCol0 = a.cols[0];
+        const bCol0 = b.cols[0];
+        if (!aCol0 || !bCol0) continue;
+
+        const colAStart = indexToCol(aCol0.col);
+        const colBStart = indexToCol(bCol0.col);
+        anomalies.push({
+          id: `dose-mosaic-${a.sheet}-${colAStart}-${b.sheet}-${colBStart}`,
+          kind: "dose_mosaic_reuse",
+          severity: "CRITICAL",
+          sheet: a.sheet,
+          location: `${a.sheet}!${colAStart}${a.startRow + 1} ↔ ${b.sheet}!${colBStart}${b.startRow + 1}`,
+          title: `Dose-mosaic reuse: ${sameCount}/${totalCells} exact cells + ${shiftInfo.len}-cell constant-shifted run (${shiftInfo.offset >= 0 ? "+" : ""}${shiftInfo.offset.toFixed(4)})`,
+          detail: `Same-shape ${nRows}×${nCols} grids in "${a.sheet}" and "${b.sheet}" share ${sameCount}/${totalCells} identical cells (${commonNonInt.size} distinct non-integer values) plus a ${shiftInfo.len}-cell horizontal run shifted by constant ${shiftInfo.offset.toFixed(4)} at row ${a.startRow + 1 + shiftInfo.row} (marcusbuffett/science-audit high_prec_v19).`,
+          cells: Array.from(
+            { length: shiftInfo.len },
+            (_, k) =>
+              `${indexToCol(a.cols[shiftInfo.col + k]?.col ?? 0)}${a.startRow + 1 + shiftInfo.row}`,
+          ),
+          meta: { literalOnly: true, crossSheet: a.sheet !== b.sheet },
+        });
+      }
+    }
+  }
+}
+
+function closeRel1e9(a: number, b: number): boolean {
+  return Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b), 1e-18);
+}
+
+function scanMonotonicAxisTailSplice(
+  sheets: ParsedSheet[],
+  anomalies: SpreadsheetAnomaly[],
+): void {
+  interface CurveSeg {
+    sheet: string;
+    startRow: number;
+    xCol: number;
+    yCol: number;
+    x: number[];
+    y: number[];
+    jump: number | null;
+  }
+
+  const curves: CurveSeg[] = [];
+  for (const sheet of sheets) {
+    const maxR = Math.min(sheet.rowCount, 10000);
+    const maxC = Math.min(sheet.colCount, 128);
+    if (maxR < 12 || maxC < 2) continue;
+
+    for (let c = 0; c + 1 < maxC; c++) {
+      let lo = -1;
+      const flushSeg = (hi: number) => {
+        const size = hi - lo;
+        if (lo >= 0 && size >= 12) {
+          const x: number[] = [];
+          const y: number[] = [];
+          for (let r = lo; r < hi; r++) {
+            x.push(sheet.rows[r]?.[c]?.num ?? 0);
+            y.push(sheet.rows[r]?.[c + 1]?.num ?? 0);
+          }
+          const sign0 = Math.sign((x[1] ?? 0) - (x[0] ?? 0));
+          if (sign0 !== 0) {
+            const bad: number[] = [];
+            for (let k = 0; k + 1 < size; k++) {
+              const dx = (x[k + 1] ?? 0) - (x[k] ?? 0);
+              if (dx * sign0 <= 0) bad.push(k);
+            }
+            let jump: number | null = null;
+            let validCurve = true;
+            if (bad.length > 0) {
+              const b0 = bad[0] ?? 0;
+              const dx0 = (x[b0 + 1] ?? 0) - (x[b0] ?? 0);
+              if (bad.length !== 1 || dx0 === 0) {
+                validCurve = false;
+              } else {
+                jump = b0 + 1;
+                if (size - jump < 4 || size - jump >= 0.4 * size) validCurve = false;
+              }
+            }
+            if (validCurve) {
+              const ctx = `${sheet.name} ${sheet.headers[c] ?? ""} ${sheet.headers[c + 1] ?? ""}`;
+              if (!PEER_LOOP_CTX_RE.test(ctx)) {
+                curves.push({
+                  sheet: sheet.name,
+                  startRow: lo,
+                  xCol: c,
+                  yCol: c + 1,
+                  x,
+                  y,
+                  jump,
+                });
+              }
+            }
+          }
+        }
+        lo = -1;
+      };
+
+      for (let r = 0; r < maxR; r++) {
+        const cx = sheet.rows[r]?.[c];
+        const cy = sheet.rows[r]?.[c + 1];
+        if (cx && cy && cx.num !== null && cy.num !== null && !cx.formula && !cy.formula) {
+          if (lo < 0) lo = r;
+        } else {
+          flushSeg(r);
+        }
+      }
+      flushSeg(maxR);
+    }
+  }
+
+  for (const target of curves) {
+    if (target.jump === null) continue;
+    const k = target.jump;
+    const xs = target.x.slice(k);
+    const ys = target.y.slice(k);
+    const nonZeroY = ys.filter((v) => v !== 0).length;
+    if (nonZeroY < 4 || Math.max(...ys) === Math.min(...ys)) continue;
+
+    let matched = false;
+    for (const source of curves) {
+      if (matched || source.jump !== null || source.x.length < xs.length) continue;
+      for (let i = 0; i + xs.length <= source.x.length; i++) {
+        if (!closeRel1e9(source.x[i] ?? 0, xs[0] ?? 0)) continue;
+        let allClose = true;
+        for (let m = 0; m < xs.length; m++) {
+          if (
+            !closeRel1e9(source.x[i + m] ?? 0, xs[m] ?? 0) ||
+            !closeRel1e9(source.y[i + m] ?? 0, ys[m] ?? 0)
+          ) {
+            allClose = false;
+            break;
+          }
+        }
+        if (allClose) {
+          const tColX = indexToCol(target.xCol);
+          const tColY = indexToCol(target.yCol);
+          const sColX = indexToCol(source.xCol);
+          const sColY = indexToCol(source.yCol);
+          anomalies.push({
+            id: `tail-splice-${target.sheet}-${tColX}-${target.startRow + k}`,
+            kind: "monotonic_axis_tail_splice",
+            severity: "CRITICAL",
+            sheet: target.sheet,
+            location: `${target.sheet}!${tColX}${target.startRow + k + 1}:${tColY}${target.startRow + target.x.length} ↔ ${source.sheet}!${sColX}${source.startRow + i + 1}:${sColY}${source.startRow + i + xs.length}`,
+            title: `Monotonic x-axis reversal followed by ${xs.length}-point tail spliced from another curve`,
+            detail: `After a single x-axis reversal at row ${target.startRow + k + 1} (${target.x[k - 1]} → ${xs[0]}), the remaining ${xs.length} (x, y) pairs in ${target.sheet}!${tColX}:${tColY} match ${source.sheet}!${sColX}:${sColY} within 1e-9 (marcusbuffett/science-audit discovery_flywheel_v18).`,
+            cells: Array.from(
+              { length: Math.min(20, xs.length) },
+              (_, m) => `${tColY}${target.startRow + k + 1 + m}`,
+            ),
+            meta: { literalOnly: true, crossSheet: target.sheet !== source.sheet },
+          });
+          matched = true;
+          break;
+        }
+      }
+    }
+  }
+}
+
+function classifySheetBloodLabel(raw: string): { kind: string; unit: string } | null {
+  const s = raw.trim();
+  const m = s.match(PEER_BLOOD_RE);
+  if (!m?.[1] || PEER_BLOOD_EXCL_RE.test(s)) return null;
+  let kind = m[1].toLowerCase().replace(/\+$/, "").slice(0, 3);
+  if (kind === "whi" || kind === "leu") kind = "wbc";
+  if (kind === "tot") kind = "cd3";
+  const tail = s
+    .slice(m[0].length)
+    .toLowerCase()
+    .replace(/[μµ]/g, "u")
+    .replace(/\s+/g, "")
+    .replace(/t-?cells?|cells?|counts?|absolute|numbers?|[#(),[\]]/g, "");
+  if (tail === "/ul" || tail === "/mm3" || tail === "/mm³") return { kind, unit: "ul" };
+  if (
+    tail === "10^9/l" ||
+    tail === "109/l" ||
+    tail === "10⁹/l" ||
+    tail === "x10^9/l" ||
+    tail === "×10^9/l" ||
+    tail === "10^3/ul" ||
+    tail === "x10^3/ul" ||
+    tail === "×10^3/ul"
+  ) {
+    return { kind, unit: "k" };
+  }
+  if (tail === "") return { kind, unit: "" };
+  return null;
+}
+
+function scanWorkbookHematologyConservation(
+  sheets: ParsedSheet[],
+  anomalies: SpreadsheetAnomaly[],
+): void {
+  for (const sheet of sheets) {
+    // Column-oriented (headers are blood populations)
+    const colMap = new Map<string, { col: number; unit: string }>();
+    const colCounts = new Map<string, number>();
+    for (let c = 0; c < sheet.colCount; c++) {
+      const h = (sheet.headers[c] ?? "").trim();
+      const cls = classifySheetBloodLabel(h);
+      if (!cls) continue;
+      colCounts.set(cls.kind, (colCounts.get(cls.kind) ?? 0) + 1);
+      colMap.set(cls.kind, { col: c, unit: cls.unit });
+    }
+    const checkOrient = (
+      parent: "wbc" | "cd3",
+      children: string[],
+      getVal: (k: string, idx: number) => { val: number; ref: string } | null,
+      getUnit: (k: string) => string,
+      hasUnique: (k: string) => boolean,
+      numSlots: number,
+    ) => {
+      if (!hasUnique(parent)) return;
+      const effChildren = [...children];
+      if (
+        parent === "wbc" &&
+        !hasUnique("lym") &&
+        !hasUnique("cd3") &&
+        hasUnique("neu") &&
+        hasUnique("mon")
+      ) {
+        effChildren.push("cd4", "cd8");
+      }
+      const members = effChildren.filter((k) => hasUnique(k));
+      if (members.length === 0) return;
+      const unit = getUnit(parent);
+      const violatedCells: string[] = [];
+      let worstDetail = "";
+      for (let i = 0; i < numSlots; i++) {
+        const pEntry = getVal(parent, i);
+        if (!pEntry || pEntry.val <= 0) continue;
+        if (!unit && (pEntry.val < 100 || !Number.isInteger(pEntry.val))) continue;
+        let sum = 0;
+        const parts: string[] = [];
+        let ok = true;
+        for (const k of members) {
+          const ce = getVal(k, i);
+          if (!ce || ce.val < 0 || (!unit && !Number.isInteger(ce.val))) {
+            ok = false;
+            break;
+          }
+          sum += ce.val;
+          parts.push(`${k}=${ce.val}`);
+        }
+        if (ok && sum > 1.05 * pEntry.val) {
+          violatedCells.push(pEntry.ref);
+          if (!worstDetail) {
+            worstDetail = `${pEntry.ref}: ${parent.toUpperCase()} = ${pEntry.val} < sum(${parts.join(", ")}) = ${sum.toPrecision(5)}`;
+          }
+        }
+      }
+      if (violatedCells.length > 0) {
+        anomalies.push({
+          id: `hem-cons-${sheet.name}-${parent}`,
+          kind: "hematology_subset_conservation",
+          severity: "CRITICAL",
+          sheet: sheet.name,
+          location: `${sheet.name}!${violatedCells[0]} (${violatedCells.length} row(s))`,
+          title: `Absolute ${parent.toUpperCase()} subset counts exceed total ${parent.toUpperCase()}`,
+          detail: `In "${sheet.name}", ${violatedCells.length} observation(s) violate absolute blood-cell conservation (${worstDetail}; >105% of total) (marcusbuffett/science-audit closures_v20).`,
+          cells: violatedCells.slice(0, 20),
+        });
+      }
+    };
+
+    checkOrient(
+      "wbc",
+      ["neu", "lym", "mon", "eos", "bas"],
+      (k, r) => {
+        const entry = colMap.get(k);
+        const cell = entry ? sheet.rows[r]?.[entry.col] : undefined;
+        return cell && cell.num !== null ? { val: cell.num, ref: cell.ref } : null;
+      },
+      (k) => colMap.get(k)?.unit ?? "",
+      (k) => colCounts.get(k) === 1,
+      sheet.rowCount,
+    );
+    checkOrient(
+      "cd3",
+      ["cd4", "cd8"],
+      (k, r) => {
+        const entry = colMap.get(k);
+        const cell = entry ? sheet.rows[r]?.[entry.col] : undefined;
+        return cell && cell.num !== null ? { val: cell.num, ref: cell.ref } : null;
+      },
+      (k) => colMap.get(k)?.unit ?? "",
+      (k) => colCounts.get(k) === 1,
+      sheet.rowCount,
+    );
+
+    // Row-oriented (col 0 labels are blood populations)
+    const rowMap = new Map<string, { row: number; unit: string }>();
+    const rowCounts = new Map<string, number>();
+    for (let r = 0; r < sheet.rowCount; r++) {
+      const lbl = (sheet.rows[r]?.[0]?.value ?? "").trim();
+      const cls = classifySheetBloodLabel(lbl);
+      if (!cls) continue;
+      rowCounts.set(cls.kind, (rowCounts.get(cls.kind) ?? 0) + 1);
+      rowMap.set(cls.kind, { row: r, unit: cls.unit });
+    }
+    checkOrient(
+      "wbc",
+      ["neu", "lym", "mon", "eos", "bas"],
+      (k, c) => {
+        const entry = rowMap.get(k);
+        const cell = entry ? sheet.rows[entry.row]?.[c + 1] : undefined;
+        return cell && cell.num !== null ? { val: cell.num, ref: cell.ref } : null;
+      },
+      (k) => rowMap.get(k)?.unit ?? "",
+      (k) => rowCounts.get(k) === 1,
+      Math.max(0, sheet.colCount - 1),
+    );
+    checkOrient(
+      "cd3",
+      ["cd4", "cd8"],
+      (k, c) => {
+        const entry = rowMap.get(k);
+        const cell = entry ? sheet.rows[entry.row]?.[c + 1] : undefined;
+        return cell && cell.num !== null ? { val: cell.num, ref: cell.ref } : null;
+      },
+      (k) => rowMap.get(k)?.unit ?? "",
+      (k) => rowCounts.get(k) === 1,
+      Math.max(0, sheet.colCount - 1),
+    );
+  }
+}
+
+function runPeerWorkbookDetectors(
+  sheets: ParsedSheet[],
+  anomalies: SpreadsheetAnomaly[],
+  calcChainsBySheet?: Map<string, Map<string, number[]>>,
+): void {
+  scanCalcChainAndHardcodedOverrides(sheets, anomalies, calcChainsBySheet);
+  const { vectors, blocks } = extractPeerVectorsAndBlocks(sheets);
+  scanHeatmapZscoreRecovery(blocks, anomalies);
+  scanNoisyRescaledCopies(vectors, anomalies);
+  scanAdjustedColumnRawTest(sheets, anomalies);
+  scanMultiEndpointFractionReuse(vectors, anomalies);
+  scanInteriorAndDoseMosaicReuse(blocks, anomalies);
+  scanMonotonicAxisTailSplice(sheets, anomalies);
+  scanWorkbookHematologyConservation(sheets, anomalies);
 }
 
 function decodeBiff8Rk(rk: number): number {
@@ -4549,6 +6518,7 @@ export async function analyzeXlsxBuffer(
   }
 
   const sheets: ParsedSheet[] = [];
+  const sheetIdToName = new Map<string, string>();
   let sheetIndex = 0;
   for (const m of workbookXml.matchAll(/<sheet\b([^>]+)\/>/g)) {
     sheetIndex++;
@@ -4556,6 +6526,8 @@ export async function analyzeXlsxBuffer(
     const name = decodeXmlEntities(
       attrs.match(/\bname="([^"]+)"/)?.[1] || `Sheet${sheetIndex}`,
     );
+    const sheetId = attrs.match(/\bsheetId="([^"]+)"/)?.[1] || String(sheetIndex);
+    sheetIdToName.set(sheetId, name);
     const stateRaw = attrs.match(/\bstate="([^"]+)"/)?.[1];
     const state: ParsedSheet["state"] =
       stateRaw === "veryHidden"
@@ -4598,6 +6570,28 @@ export async function analyzeXlsxBuffer(
   }
 
   const calcChainXml = entries.get("xl/calcChain.xml") || "";
+  const calcChainsBySheet = new Map<string, Map<string, number[]>>();
+  if (calcChainXml) {
+    let curSid = "1";
+    for (const cm of calcChainXml.matchAll(/<c\b([^>]*)\/?>/g)) {
+      const attrs = cm[1] ?? "";
+      const sidAttr = attrs.match(/\bi="([^"]+)"/)?.[1];
+      if (sidAttr) curSid = sidAttr;
+      const refAttr = attrs.match(/\br="([^"]+)"/)?.[1] ?? "";
+      const refM = refAttr.match(PEER_CELL_REF_RE);
+      if (!refM?.[1] || !refM[2]) continue;
+      const sName = sheetIdToName.get(curSid);
+      if (!sName) continue;
+      let colMap = calcChainsBySheet.get(sName);
+      if (!colMap) {
+        colMap = new Map<string, number[]>();
+        calcChainsBySheet.set(sName, colMap);
+      }
+      const list = colMap.get(refM[1]) ?? [];
+      list.push(parseInt(refM[2], 10));
+      colMap.set(refM[1], list);
+    }
+  }
   const coreXml = entries.get("docProps/core.xml") || "";
   const extractCoreTag = (tag: string): string | undefined => {
     const m = coreXml.match(new RegExp(`(?:<|:)${tag}(?:\\s[^>]*)?>([^<]+)<`, "i"));
@@ -4613,7 +6607,7 @@ export async function analyzeXlsxBuffer(
     modified: extractCoreTag("modified"),
   };
 
-  const report = analyzeSheets(filename, "xlsx", sheets);
+  const report = analyzeSheets(filename, "xlsx", sheets, calcChainsBySheet);
   return { ...report, workbookMeta };
 }
 

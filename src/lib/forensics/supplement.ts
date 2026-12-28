@@ -10,7 +10,7 @@ export type ColumnData = {
 export type PrngHit = {
   sheet: string;
   column: string;
-  family: "numpy_rand" | "numpy_randn" | "python_random";
+  family: "numpy_rand" | "numpy_randn" | "python_random" | "r_runif" | "r_rnorm";
   familyLabel: string;
   seed: number;
   offset: number;
@@ -86,7 +86,102 @@ const COMMON_SEEDS = [
   12345,
   54321,
   123456,
+  123456789,
 ];
+
+function invNormCdf(p: number): number {
+  const x = Math.min(1 - 1e-15, Math.max(1e-15, p));
+  const q = x - 0.5;
+  if (Math.abs(q) <= 0.425) {
+    const r = 0.180625 - q * q;
+    return (
+      (q *
+        (((((((2509.0809287301227 * r + 33430.57558358813) * r +
+          67265.7709270087) *
+          r +
+          45921.95393154987) *
+          r +
+          13731.69376550946) *
+          r +
+          1971.5909503065513) *
+          r +
+          133.14166789178438) *
+          r +
+          3.3871328727963665)) /
+      (((((((5226.495278852854 * r + 28729.085735721943) * r +
+        39307.89580009271) *
+        r +
+        21213.794301586597) *
+        r +
+        5394.196021424751) *
+        r +
+        687.1870074920579) *
+        r +
+        42.31333070160091) *
+        r +
+        1.0)
+    );
+  }
+  const rRaw = q < 0 ? x : 1 - x;
+  const r = Math.sqrt(-Math.log(rRaw));
+  let val: number;
+  if (r <= 5.0) {
+    const s = r - 1.6;
+    val =
+      (((((((0.0007745450142783414 * s + 0.022723844989269184) * s +
+        0.2417807251774506) *
+        s +
+        1.2704582524523684) *
+        s +
+        3.6478483247632045) *
+        s +
+        5.769497221460691) *
+        s +
+        4.630337846156546) *
+        s +
+        1.4234371107496835) /
+      (((((((1.0507500716444169e-9 * s + 0.0005475938084995345) * s +
+        0.015198666563616457) *
+        s +
+        0.14810397642748008) *
+        s +
+        0.6897673349851) *
+        s +
+        1.6763848301838038) *
+        s +
+        2.053191626637759) *
+        s +
+        1.0);
+  } else {
+    const s = r - 5.0;
+    val =
+      (((((((2.010334399292288e-7 * s + 0.000027115555687434876) * s +
+        0.0012426609473880784) *
+        s +
+        0.026532189526576124) *
+        s +
+        0.2965605718285049) *
+        s +
+        1.7848265399172913) *
+        s +
+        5.463784911164114) *
+        s +
+        6.657904643501104) /
+      (((((((2.0442631033899397e-15 * s + 1.421511758316446e-7) * s +
+        0.000018463183175100548) *
+        s +
+        0.0007868691311456133) *
+        s +
+        0.014875361290850615) *
+        s +
+        0.1369298809227358) *
+        s +
+        0.599832206555888) *
+        s +
+        1.0);
+  }
+  return q < 0 ? -val : val;
+}
 
 class MT19937 {
   private mt = new Uint32Array(624);
@@ -94,8 +189,9 @@ class MT19937 {
   private hasGauss = false;
   private gauss = 0;
 
-  constructor(seed: number, pythonMode = false) {
-    if (pythonMode) this.seedPython(seed);
+  constructor(seed: number, mode: "numpy" | "python" | "r" = "numpy") {
+    if (mode === "python") this.seedPython(seed);
+    else if (mode === "r") this.seedR(seed);
     else this.seedInt(seed);
   }
 
@@ -109,6 +205,18 @@ class MT19937 {
       const prevVal = this.at(i - 1);
       const prev = prevVal ^ (prevVal >>> 30);
       this.mt[i] = (Math.imul(1812433253, prev) + i) >>> 0;
+    }
+    this.index = 624;
+  }
+
+  private seedR(seed: number) {
+    let s = seed >>> 0;
+    for (let i = 0; i < 51; i++) {
+      s = (Math.imul(69069, s) + 1) >>> 0;
+    }
+    for (let i = 0; i < 624; i++) {
+      s = (Math.imul(69069, s) + 1) >>> 0;
+      this.mt[i] = s;
     }
     this.index = 624;
   }
@@ -172,6 +280,22 @@ class MT19937 {
     return (a * 67108864.0 + b) / 9007199254740992.0;
   }
 
+  nextDoubleR(): number {
+    const scale = 2.3283064365386963e-10;
+    const u = this.nextUint32() * scale;
+    if (u === 0) return 0.5 * scale;
+    if (u === 1) return 1 - 0.5 * scale;
+    return u;
+  }
+
+  nextNormR(): number {
+    const u1 = this.nextDoubleR();
+    const u2 = this.nextDoubleR();
+    const big = 134217728.0;
+    const p = (Math.floor(big * u1) + u2) / big;
+    return invNormCdf(p);
+  }
+
   nextGaussNumpy(): number {
     if (this.hasGauss) {
       this.hasGauss = false;
@@ -208,10 +332,20 @@ function getPrngSequence(
     return cached;
   }
   const targetLen = cached ? Math.max(length, cached.length * 2) : length;
-  const mt = new MT19937(seed, family === "python_random");
+  const mode: "numpy" | "python" | "r" =
+    family === "python_random"
+      ? "python"
+      : family === "r_runif" || family === "r_rnorm"
+        ? "r"
+        : "numpy";
+  const mt = new MT19937(seed, mode);
   const out = new Float64Array(targetLen);
   if (family === "numpy_randn") {
     for (let i = 0; i < targetLen; i++) out[i] = mt.nextGaussNumpy();
+  } else if (family === "r_runif") {
+    for (let i = 0; i < targetLen; i++) out[i] = mt.nextDoubleR();
+  } else if (family === "r_rnorm") {
+    for (let i = 0; i < targetLen; i++) out[i] = mt.nextNormR();
   } else {
     for (let i = 0; i < targetLen; i++) out[i] = mt.nextDouble();
   }
@@ -324,6 +458,14 @@ function buildReproCommand(
 ): string {
   const total = n + offset;
   const slice = offset > 0 ? `[${offset}:]` : "";
+  if (family === "r_runif" || family === "r_rnorm") {
+    const fn = family === "r_rnorm" ? "rnorm" : "runif";
+    const sliceR = offset > 0 ? `[${offset + 1}:${total}]` : "";
+    const base = `set.seed(${seed}); x <- ${fn}(${total})${sliceR}`;
+    return exactDirect
+      ? `Rscript -e "${base}; print(x)"`
+      : `Rscript -e "${base}; print(${slope.toPrecision(6)}*x + ${intercept.toPrecision(6)})"`;
+  }
   if (family === "python_random") {
     const base = `import random; random.seed(${seed}); x = [random.random() for _ in range(${total})]${slice}`;
     return exactDirect
@@ -401,6 +543,8 @@ export function scanPrngColumns(
     { key: "numpy_randn", label: "NumPy MT19937 normal (np.random.randn)" },
     { key: "numpy_rand", label: "NumPy MT19937 uniform (np.random.rand)" },
     { key: "python_random", label: "Python stdlib random.random()" },
+    { key: "r_rnorm", label: "R MT19937 Inversion normal (rnorm)" },
+    { key: "r_runif", label: "R MT19937 uniform (runif)" },
   ];
   const maxOffset = 4;
   let maxN = 0;
