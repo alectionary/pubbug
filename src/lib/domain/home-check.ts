@@ -120,21 +120,23 @@ type Finding = Check & {start:number; excerpt:string; line:number};
 
 const notice = (message:string) => [{...unknown(message), start:0, excerpt:"", line:1}];
 
-export function checkResults(text: string): Finding[] {
-  if (text.length > 2000) return notice("Use up to 2,000 characters, or open the private draft checker.");
+export function checkResults(text: string, manuscript = false): Finding[] {
+  if (!manuscript && text.length > 2000) return notice("Use up to 2,000 characters, or open the private draft checker.");
   if (!text.trim()) return notice("Paste a paragraph or choose an example.");
   const found: Finding[] = [];
   for (const [pattern, check] of detectors) {
     for (const match of text.matchAll(pattern)) {
       const start = match.index;
       const excerpt = match[0];
-      const before = text.slice(0,start);
+      const before = text.slice(manuscript ? Math.max(0,start-160) : 0,start);
       if (pattern === cohortPattern && /\b(?:out|more than|less than|at least|at most)\s*$/i.test(before)) continue;
       if (pattern === arithmeticPattern && /[+−×*/÷=-][ \t]*$/.test(before)) continue;
-      if (found.length === 12) return notice("Found more than 12 results. Try a shorter passage or open the private draft checker.");
+      if (manuscript && found.length === 500) return [...found, {...unknown("More than 500 results. Coverage incomplete."),start,excerpt,line:0}];
+      if (!manuscript && found.length === 12) return notice("Found more than 12 results. Try a shorter passage or open the private draft checker.");
       const result = check(match);
-      if (result.edit) result.edit.corrected = before + result.edit.corrected + text.slice(start + excerpt.length);
-      found.push({...result, start, excerpt, line:before.split("\n").length});
+      if (manuscript) delete result.edit;
+      else if (result.edit) result.edit.corrected = before + result.edit.corrected + text.slice(start + excerpt.length);
+      found.push({...result, start, excerpt, line:manuscript ? 0 : before.split("\n").length});
     }
   }
   if (!found.length) return notice("No supported results found. Include the test statistic and p-value, an estimate with its interval, or counts with a percentage.");

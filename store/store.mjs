@@ -1,3 +1,4 @@
+import { preprints } from "./preprints.mjs";
 import { monitoring } from "./monitor.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { createServer } from "node:http";
@@ -148,7 +149,8 @@ function worker({op,number,lease,report}){
   db.exec("BEGIN IMMEDIATE");
   try {
     let result={};
-    if(op==="claim"){
+    if(op==="preprint_claim" || op==="preprint_finish") result=papers.queue({op,lease,report});
+    else if(op==="claim"){
       lastRun=Date.now();
       const job=sql("SELECT number,body FROM entries JOIN assessments ON entry=number WHERE status!='declined' AND (state='queued' OR (state='running' AND expires<?)) ORDER BY number LIMIT 1").get(lastRun);
       if(job){
@@ -177,6 +179,7 @@ const hash = (s) => createHash("sha256").update(s).digest("hex");
 const fail = (error, status = 400) => {
   throw Object.assign(Error(error), { status });
 };
+const papers = preprints(db,fail,limit);
 function expireReplies() {
   sql("DELETE FROM private_replies WHERE created<=?").run(Date.now() - 30 * 86400000);
 }
@@ -905,6 +908,7 @@ async function run({
   const member = sql(
     "SELECT handle FROM sessions WHERE hash=? AND expires>?",
   ).get(session, Date.now());
+  if (op?.startsWith("preprint_")) return papers.handle({op,id,number,body,member,as,consent,ip,offset,summary});
   if (op === "me")
     return member
       ? {
@@ -2335,7 +2339,7 @@ createServer(async (req, res) => {
     req.setEncoding("utf8");
     for await (const part of req) {
       raw += part;
-      if (raw.length > 256000) fail("Too large", 413);
+      if (raw.length > (req.headers["x-pubbug-preprint"] === "1" ? 13000000 : 256000)) fail("Too large", 413);
     }
     const payload = JSON.parse(raw);
     const out = local ? worker(payload) : await run(payload);

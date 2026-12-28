@@ -12,6 +12,11 @@ export default function Page() {
     <span className={s.eyebrow}>Privacy</span>
     <h1>Before you post</h1>
     <p className={s.lead}>Comments are public. For editor-only evidence, use the private form on any finding.</p>
+    <section className={s.section} id="preprints">
+      <h2>Publishing a preprint</h2>
+      <p>Draft text stays in the form until publication. Importing sends the public identifier to PubBug and source services. Each published version includes your handle, byline, text, revision note and any attached PDF, including its metadata. Only publish material you have permission to share. Optional AI review sends the public abstract and up to 32,000 manuscript characters to OpenAI. Questions appear alongside that version.</p>
+      <p>Withdrawal replaces every version with a notice. Stored records and copies others downloaded can persist. For rights or privacy issues, <a href="/accountability">contact PubBug</a> with the version link.</p>
+    </section>
     <section className={s.section}>
       <h2>Recommendations</h2>
       <p>For you uses follows and findings you open in this browser. It gives more weight to stories you finish and evidence you explore, and shows fewer cards you’ve already seen. Your reading profile stays here. It uses up to 200 recent views and reading actions from the last 14 days. Do Not Track turns off recording these extra signals. Choose “Reset read history” below the findings to clear reads and views. Your follows stay saved.</p>

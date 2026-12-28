@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { require } from "./load-engine.mjs";
+import { preprints } from "../store/preprints.mjs";
+const {inspectPreprint,preprintSource}=require("../src/lib/preprint.ts");
+
+test("green requires recognized calculations with no flags or unresolved results",()=>{
+  assert.equal(inspectPreprint("","Nothing measured.").status,"No calculations recognized");
+  assert.equal(inspectPreprint("","3 of 8 (37.5%) and 1 of 0 (25%)").status,"Incomplete");
+  assert.equal(inspectPreprint("3 of 8 (75%)","3 of 8 (37.5%)").status,"Review needed");
+  assert.equal(inspectPreprint("","3 of 8 (37.5%)\n".repeat(25)).passed,25);
+  assert.equal(preprintSource("https://arxiv.org/abs/2401.12345v2").pdf,"https://arxiv.org/pdf/2401.12345v2");
+  assert.equal(preprintSource("https://www.biorxiv.org/content/10.1101/2022.01.01.123456v2").identifier,"10.1101/2022.01.01.123456");
+  assert.equal(preprintSource("https://other.invalid/arxiv.org/abs/2401.12345v2"),undefined);
+});
+
+test("versions are immutable, owner controlled, independently reviewed and withdrawn together",()=>{
+  const db=new DatabaseSync(":memory:");
+  const {handle,queue}=preprints(db,message=>{throw Error(message);},()=>{});
+  const get=(id,number)=>handle({op:"preprint_get",id,number});
+  const example=queue({op:"preprint_claim"});
+  assert.equal(inspectPreprint("",get("example",1).manuscript.text).flags,1);
+  assert.equal(inspectPreprint("",get("example",2).manuscript.text).passed,3);
+  assert.equal(queue({op:"preprint_finish",lease:example.lease,report:{notes:[{quote:"absent quotation",question:"Really present?"}]}}).state,"queued");
+  queue({op:"preprint_finish",lease:queue({op:"preprint_claim"}).lease,report:{notes:[]}});
+  const body={text:"Count one",abstract:"Summary.",ai:true};
+  const action={op:"preprint_publish",body,consent:true,as:"ada",member:{handle:"ada"},number:0};
+  const {id}=handle(action);
+  const next={...action,id,number:1,body:{...body,text:"Corrected",ai:false}};
+  assert.throws(()=>handle({...next,member:{handle:"bob"},as:"bob"}));
+  handle(next);
+  assert.throws(()=>handle(next));
+  assert.equal(get(id,1).manuscript.text,"Count one");
+  assert.equal(get(id,0).manuscript.text,"Corrected");
+  const {lease}=queue({op:"preprint_claim"});
+  queue({op:"preprint_finish",lease,report:{notes:[{quote:"Count one",question:"How was it counted?"}]}});
+  assert.equal(get(id,1).state,"reviewed");
+  assert.equal(get(id,2).state,"off");
+  assert.throws(()=>queue({op:"preprint_finish",lease,report:{notes:[]}}));
+  handle({...next,op:"preprint_withdraw",number:2});
+  assert.ok(get(id,1).withdrawn);
+  assert.equal(get(id,2).manuscript,undefined);
+  db.close();
+});

@@ -1,0 +1,21 @@
+import { CircleCheck, CircleAlert, CircleDashed } from "lucide-react";
+import { inspectPreprint } from "@/lib/preprint";
+import s from "./Preprint.module.css";
+
+export function PreprintChecks({abstract,text}:{abstract:string;text:string}) {
+  const {rows,passed,flags,skipped,status}=inspectPreprint(abstract,text);
+  return <section className={s.sheet} aria-label="Calculation evidence">
+    <span className={s.kicker}>Calculation checks</span>
+    <h2 className={flags?s.warn:skipped||!passed?undefined:s.ok}>{status}</h2>
+    <p>{passed} passed · {flags} flagged · {skipped} unresolved</p>
+    {rows.map(row=>{
+      const Icon=row.state==="match"?CircleCheck:row.state==="flag"?CircleAlert:CircleDashed;
+      return <details key={row.start+"-"+row.excerpt} className={s.evidence} open={row.state==="flag"}>
+        <summary><Icon size={17} className={row.state==="match"?s.ok:s.warn}/> {row.excerpt} <span>{row.state==="match"?"Matched":row.state==="flag"?"Review":"Unresolved"}</span></summary>
+        <p>{row.start<abstract.length?"Abstract":"Manuscript"} · {row.message}</p>
+        {row.detail && <p>{row.detail}</p>}
+      </details>;
+    })}
+    <p className={s.small}>Checks cover recognized percentages, equations, interval bounds and p-values in the abstract and manuscript text. Repeated results can appear twice. Figures, source files, raw data and conclusions are outside these checks.</p>
+  </section>;
+}
