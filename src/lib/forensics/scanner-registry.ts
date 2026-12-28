@@ -37,6 +37,7 @@ import { scanFieldClinicalEpi } from "./field-clinical-epi";
 import { scanFieldMlBenchmarks } from "./field-ml-benchmarks";
 import { scanFieldEcologyGenetics } from "./field-ecology-genetics";
 import { scanFieldEarthEnv } from "./field-earth-env";
+import { scanEarthBounds } from "./earth-bounds";
 import { scanFieldChemistryMaterials } from "./field-chemistry-materials";
 import { scanFieldEngOmics } from "./field-eng-omics";
 import { scanFieldEconometrics } from "./field-econometrics";
@@ -229,6 +230,11 @@ export const TEXT_ADVANCED_SCANNERS: readonly RegisteredAdvancedScanner[] = [
     id: "field_earth_env",
     scan: scanFieldEarthEnv,
     cue: /\t|\b(?:nash[-\u2010-\u2014 ]?sutcliffe|kling[-\u2010-\u2014 ]?gupta|kge|swat|hec[-\u2010-\u2014 ]?hms|hydrolog\w*|watershed|catchment|streamflow|runoff|discharge|baseflow|evapotranspiration|moriasi|pbias|rsr|hydrograph|geoaccumulation|i[\s_-\u2010-\u2014]?geo|contamination\s+factor|pollution\s+load\s+index|pli|hakanson|håkanson|ecological\s+risk|heavy\s+metal|trace\s+metal|trace\s+element|sediment|topsoil|soil\s+pollution|m[uü]ller|tomlinson|hazard\s+quotient|hazard\s+index|carcinogenic\s+risk|non[-\u2010-\u2014 ]?carcinogenic|hq|hi|tcr|ilcr|us\s*epa|reference\s+dose|rfd|slope\s+factor|exposure\s+pathway|dermal|ingestion|inhalation|moran['’]?s?\s*(?:index|i))\b/i,
+  },
+  {
+    id: "earth_bounds",
+    scan: scanEarthBounds,
+    cue: /\b(?:nse|nmb|nme|nash[-\u2010-\u2014 ]?sutcliffe|normali[sz]ed\s+mean\s+(?:bias|error))\b/i,
   },
   {
     id: "field_chemistry_materials",

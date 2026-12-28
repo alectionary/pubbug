@@ -38,6 +38,7 @@ export function checkNumbers(text: string) {
       "Assumes the printed count and denominator describe the same unweighted percentage.",
     );
   }
+  scanReversedPercent(text, add);
   scanPercentOfN(text, add);
   for (const m of text.matchAll(
     /(?<![\d.,×*-])(\d{1,12}(?:\.\d+)?(?:\s*[×*]\s*\d{1,12}(?:\.\d+)?)+)\s*=\s*(\d{1,12}(?:\.\d+)?)(?![\d,eE])/g,
@@ -108,6 +109,67 @@ export function checkNumbers(text: string) {
     }
   }
   return leads;
+}
+
+const REVERSED_PCT_APPROX_PREFIX =
+  /(?:\b(?:less\s+than|more\s+than|greater\s+than|fewer\s+than|at\s+least|at\s+most|over|under|above|below|nearly|almost|about|around|approximately|approx\.?|roughly|up\s+to|between(?:\s+\d+(?:\.\d+)?\s*%?\s*(?:and|to|[-–—]))?|exceeding|exceeds|weighted|adjusted|standardi[sz]ed|cumulative|estimated|predicted|projected|extrapolated|pooled|mean|average|median|change|increase|decrease|reduction|decline|growth|gain|loss|difference|margin|ci|confidence|error|bias|uncertainty)|[~≈<>≤≥±]|\+\/-|\d\s*[-–—]\s*|\bto)\s*$/i;
+
+function scanReversedPercent(
+  text: string,
+  add: (excerpt: string, proof: Proof, assumption: string, groupQuote?: string) => void,
+) {
+  if (!text.includes("%")) return;
+  for (const m of text.matchAll(
+    /(?<![\d.,±+-])\b(\d{1,3}(?:\.\d{1,4})?)\s*%\s*\(\s*(?:n\s*=\s*)?(\d{1,7})\s*(?:\/|out\s+of|of)\s*(\d{1,7})\s*\)/gi,
+  )) {
+    const reported = m[1];
+    const numRaw = m[2];
+    const denRaw = m[3];
+    if (reported === undefined || numRaw === undefined || denRaw === undefined) {
+      continue;
+    }
+    if (/^0\d/.test(numRaw) || /^0\d/.test(denRaw)) continue;
+    const pVal = Number(reported);
+    const n = Number(numRaw);
+    const denom = Number(denRaw);
+    if (
+      !Number.isInteger(n) ||
+      !Number.isInteger(denom) ||
+      n < 1 ||
+      denom < 5 ||
+      n > denom ||
+      !Number.isFinite(pVal) ||
+      pVal <= 0 ||
+      pVal > 100
+    ) {
+      continue;
+    }
+    if (denom >= 1900 && denom <= 2100 && n <= 12 && !/\bof\b/i.test(m[0])) {
+      continue;
+    }
+    const idx = m.index ?? 0;
+    const prefix = text.slice(Math.max(0, idx - 36), idx);
+    if (REVERSED_PCT_APPROX_PREFIX.test(prefix)) continue;
+
+    const exact = (100 * n) / denom;
+    const places = reported.split(".")[1]?.length ?? 0;
+    const halfUlp = 0.5 * 10 ** -places;
+    const diff = Math.abs(exact - pVal);
+    const proof: Proof = {
+      method: "percent",
+      inputs: [n, denom],
+      operator: "=",
+      reported,
+    };
+    const isConsistent = diff <= halfUlp + 1e-9;
+    const isClearMismatch = diff >= Math.max(1.0 - 1e-9, halfUlp + 1e-9);
+    if (!isConsistent && !isClearMismatch) continue;
+    add(
+      m[0],
+      proof,
+      "Assumes the printed percentage and parenthetical count/denominator describe the same unweighted proportion.",
+    );
+  }
 }
 
 const PERSON_NOUN =
