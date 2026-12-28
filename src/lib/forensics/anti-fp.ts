@@ -58,6 +58,8 @@ export interface PreflightInput {
     | undefined;
   uninspectedSupplements?: string[] | undefined;
   refereeRubric?: RefereeRubric | undefined;
+  severity?: "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | undefined;
+  scope?: "central" | "secondary" | "peripheral" | "minor_reporting_error" | undefined;
 }
 
 export interface RefereeRubric {
@@ -181,6 +183,9 @@ const ACCUSATORY_TERMS = [
 
 const PLACEHOLDER_EXPLANATION_RE =
   /^(?:none(?:\s+(?:found|tested|applicable|identified|known|noted|checked))?|n\/a|na|nil|null|todo|tbd|unknown|not\s+(?:applicable|tested|checked)|no\s+benign\s+(?:explanations?|causes?)(?:\s+(?:found|identified))?|nothing(?:\s+found)?|checked|tested|verified|ok|pass|true|false|yes|no|same|ditto|see\s+above)\W*$/i;
+
+const PRE_TRANSFORMED_IMAGE_RE =
+  /(?:flipped|rotated|mirrored|inverted|transposed|turned|reflected)\s+(?:[^.]{0,40}\s+)?for\s+(?:comparison|alignment|display|overlay)|\b(?:pre-flipped|pre-rotated|pre-mirrored|already\s+(?:flipped|rotated|mirrored))\b/i;
 
 export function isSubstantiveCompetingExplanation(raw: string): boolean {
   const cleaned = raw.trim().replace(/\s+/g, " ");
@@ -483,6 +488,51 @@ export async function runAntiFalsePositivePreflight(
         label: "Strong second-difference noise match",
         outcome: "pass",
         detail: `High-frequency noise correlation r₂ = ${input.secondDiffR.toFixed(4)}${ctrlNote} strongly exceeds independent detector noise expectations.`,
+      });
+    }
+  }
+
+  if (input.lens === "Image / Blot") {
+    const imageDesc = [input.summary, input.excerpt || ""].filter(Boolean).join("\n");
+    if (PRE_TRANSFORMED_IMAGE_RE.test(imageDesc)) {
+      checks.push({
+        id: "pre-transformed-image-crop",
+        label: "Pre-transformed image crop described",
+        outcome: "warn",
+        detail:
+          "Summary/excerpt describes a crop as pre-flipped, pre-rotated, or mirrored for comparison or display. Preserve verbatim published originals without pre-applying geometric transforms so reviewers can verify orientation directly.",
+      });
+    }
+  }
+
+  if (input.severity && input.scope) {
+    if (
+      input.severity === "CRITICAL" &&
+      (input.scope === "peripheral" || input.scope === "minor_reporting_error")
+    ) {
+      checks.push({
+        id: "severity-scope-invariant",
+        label: "CRITICAL severity incompatible with peripheral or minor scope",
+        outcome: "block",
+        detail: `Severity CRITICAL cannot be paired with scope "${input.scope}". Lower severity to HIGH/MEDIUM/LOW or verify that the issue affects a central conclusion.`,
+      });
+    } else if (
+      input.severity === "HIGH" &&
+      input.scope === "minor_reporting_error"
+    ) {
+      checks.push({
+        id: "severity-scope-invariant",
+        label: "HIGH severity paired with minor_reporting_error scope",
+        outcome: "warn",
+        detail:
+          'Severity HIGH paired with scope "minor_reporting_error" may overstate impact. Consider lowering severity to MEDIUM/LOW or re-evaluating conclusion scope.',
+      });
+    } else {
+      checks.push({
+        id: "severity-scope-invariant",
+        label: "Severity matches finding scope",
+        outcome: "pass",
+        detail: `Severity ${input.severity} is consistent with scope "${input.scope}".`,
       });
     }
   }

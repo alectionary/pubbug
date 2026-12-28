@@ -833,6 +833,43 @@ function scanEffectTToDRImpl(shared: SharedWave14Context): AdvancedFinding[] {
         const absRep = Math.abs(d.val);
         const tol = d.halfUlp + Math.max(0.03, 0.035 * dExact);
         if (absRep + d.halfUlp < dLo - tol || absRep - d.halfUlp > dHi + tol) {
+          const explicitStudentPooled =
+            /\b(?:student['’]?s?\s+t|pooled\s+(?:sd|standard\s+deviation|variance)|equal\s+variances?\s+assumed)\b/i.test(
+              ctx,
+            );
+          if (n1 !== n2 && !explicitStudentPooled) {
+            // Closed-form |d / t| envelope across {Student, Welch} x {pooled SD, d_av}
+            // over all variance ratios (ianhussey/recalc @ a4cf0fa).
+            const w1 = (n1 - 1) / df;
+            const w2 = (n2 - 1) / df;
+            const invSum = 1 / n1 + 1 / n2;
+            const sePairs: Array<[number, number]> = [
+              [w1 * invSum, w2 * invSum],
+              [1 / n1, 1 / n2],
+            ];
+            const sdPairs: Array<[number, number]> = [
+              [w1, w2],
+              [0.5, 0.5],
+            ];
+            let fMin = Number.POSITIVE_INFINITY;
+            let fMax = 0;
+            for (const [a1, a2] of sePairs) {
+              for (const [b1, b2] of sdPairs) {
+                for (const ratioSq of [a1 / b1, a2 / b2]) {
+                  if (Number.isFinite(ratioSq) && ratioSq >= 0) {
+                    const r = Math.sqrt(ratioSq);
+                    if (r < fMin) fMin = r;
+                    if (r > fMax) fMax = r;
+                  }
+                }
+              }
+            }
+            const envLo = tAbsLo * fMin * j;
+            const envHi = tAbsHi * fMax;
+            if (absRep + d.halfUlp >= envLo - tol && absRep - d.halfUlp <= envHi + tol) {
+              continue;
+            }
+          }
           const key = `t-d-n1n2:${df}:${n1}:${n2}:${t.raw}:${d.raw}`;
           if (!seen.has(key)) {
             seen.add(key);
