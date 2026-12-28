@@ -1458,6 +1458,9 @@ const RELATIVE_ERR_RE =
 
 const UNIT_SCALE_FACTOR_RE = /(?:×|x|\*)\s*10\s*[\^−–-]|10\s*[−–-]\d|e[−–-]\d|\(\s*10[−–-]\d\s*\)/i;
 
+const QUANTUM_CHEM_GEOM_RE =
+  /\b(?:ccsd\(?t\)?|ccsd|mp2|mp4|b3lyp|pbe0|m06-?2x|wb97x|ωb97x|dsdpbep86|aug-cc-pv[dtq5]z|cc-pv[dtq5]z|def2-?[stq]zvp|6-311?\+?g|basis\s+set|z-?matrix|bond\s+length|interatomic|dihedral|torsion|cartesian|hartree|angstrom|bohr)\b/i;
+
 const RMSE_HDR_RE = /^(?:root\s+mean\s+square(?:d)?\s+error|rmse)(?:\s*\([^)]*\))?$/i;
 const MAE_HDR_RE = /^(?:mean\s+absolute\s+error|mae)(?:\s*\([^)]*\))?$/i;
 const MSE_HDR_RE = /^(?:mean\s+square(?:d)?\s+error|mse)(?:\s*\([^)]*\))?$/i;
@@ -1644,9 +1647,15 @@ export function scanMlRegressionMetrics(
       (tbl.headers.some((hdr) => /^(?:df|d\.f\.)$/i.test(hdr.trim())) &&
         tbl.headers.some((hdr) => /^(?:f|f\.model|f[- ]?val(?:ue)?|pr\s*\(\s*>\s*f\s*\))$/i.test(hdr.trim())));
 
+    const isQuantumChemGeomTable =
+      QUANTUM_CHEM_GEOM_RE.test(tblCtx) ||
+      tbl.rows.some((row) => QUANTUM_CHEM_GEOM_RE.test(row[0] ?? ""));
+    const hasR1OrR3Col = tbl.headers.some((hdr) => /^R\s*[13]$/i.test(hdr.trim()));
+
     for (const r2Col of r2Cols) {
-      if (isPermanovaOrAnovaTable) continue;
+      if (isPermanovaOrAnovaTable || isQuantumChemGeomTable) continue;
       const h = tbl.headers[r2Col] ?? "";
+      if (hasR1OrR3Col && /^R2$/i.test(h.trim())) continue;
       if (/%/.test(h)) continue;
       const colVals = tbl.rows
         .filter((row) => row.length === tbl.headers.length)
@@ -1717,7 +1726,11 @@ export function scanMlRegressionMetrics(
         if (!m || m.index === undefined) return false;
         const full = m[0];
         const tail = sent.slice(m.index + full.length);
-        return /\n\s*\d+$/.test(full) && /^\s*\n\s*(?:of|=|:|was|were)\b/i.test(tail);
+        return (
+          /\n\s*\d+$/.test(full) &&
+          (/^\s*\n\s*(?:of|=|:|was|were)\b/i.test(tail) ||
+            /^\s*(?:[-−–]\s*\d+\s*)?\n\s*\d+(?:\.\d+)?/.test(tail))
+        );
       };
       if (isFloatingSuperscriptMatch(rm) || isFloatingSuperscriptMatch(mm)) {
         continue;

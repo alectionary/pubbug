@@ -1970,16 +1970,22 @@ export function scanChemAnalyticalValidation(
         r2Cols.push(c);
       }
     }
+    const r2TableMeta = `${tbl.caption} ${hdrs.join(" ")}`;
     const isAnalyticOrFitTable =
       /\b(?:calibration|linear|validation|lod|loq|isotherm|kinetic|langmuir|freundlich|pseudo|regression|adsorption)\b/i.test(
-        `${tbl.caption} ${hdrs.join(" ")}`,
+        r2TableMeta,
       );
-    if (r2Cols.length > 0 && isAnalyticOrFitTable) {
+    const isFinanceOrEconPanelTable =
+      /\b(?:t[- ]?stats?|t[- ]?stat(?:istic)?s?|std\.?\s*err(?:or)?s?|s\.?e\.?|dividend|macroeconomic|industrial\s+production|consumption\s+expenditure|stock\s+return|asset\s+return|portfolio|panel\s+[ab]\b|newey|west|ols\b|fama|french|capm|sharpe|crsp|equity)\b/i.test(
+        r2TableMeta,
+      );
+    if (r2Cols.length > 0 && isAnalyticOrFitTable && !isFinanceOrEconPanelTable) {
       const expectedLen = tbl.headerRows[tbl.headerRows.length - 1]?.length ?? hdrs.length;
+      const strictLen = r2Cols.length >= 2;
       for (const r2Idx of r2Cols) {
         const colVals: number[] = [];
         for (const row of tbl.rows) {
-          if (Math.abs(row.length - expectedLen) > 1) continue;
+          if (strictLen ? row.length !== expectedLen : Math.abs(row.length - expectedLen) > 1) continue;
           const n = parseLeadingNum((row[r2Idx] ?? "").trim());
           if (n && !n.isPercent) colVals.push(n.val);
         }
@@ -1988,7 +1994,13 @@ export function scanChemAnalyticalValidation(
         if (colVals.length >= 3 && inUnitInterval / colVals.length < 0.6) continue;
 
         for (const row of tbl.rows) {
-          if (Math.abs(row.length - expectedLen) > 1) continue;
+          if (strictLen ? row.length !== expectedLen : Math.abs(row.length - expectedLen) > 1) continue;
+          if (
+            strictLen &&
+            row.some((c) => (c.match(/(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g)?.length ?? 0) >= 2)
+          ) {
+            continue;
+          }
           if (SUMMARY_OR_DELTA_ROW_RE.test((row[0] ?? "").trim())) continue;
           const cell = (row[r2Idx] ?? "").trim();
           if (!cell || cell.includes("%")) continue;

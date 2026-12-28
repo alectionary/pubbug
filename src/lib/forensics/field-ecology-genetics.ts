@@ -1266,16 +1266,22 @@ export function scanEcoBetaPartition(text: string): AdvancedFinding[] {
 }
 
 const POPGEN_DOMAIN_CUE =
-  /\b(?:heterozygosity|f\s*[_]?is\b|f\s*[_]?st\b|f\s*[_]?it\b|inbreeding\s+coefficient|microsatellite|ssr\s+locus|ssr\s+loci|polymorphic\s+information\s+content|\bpic\b|wright'?s?\s+f|weir|cockerham|nei'?s?\s+(?:gene\s+diversity|gst|g_?st)|genalex|fstat|arlequin|genepop|hierfstat|hardy[- ]?weinberg)\b/i;
+  /\b(?:heterozygosity|f\s*[_]?is\b|f\s*[_]?st\b|f_it\b|inbreeding\s+coefficient|microsatellite|ssr\s+locus|ssr\s+loci|polymorphic\s+information\s+content|\bpic\b|wright'?s?\s+f|weir|cockerham|nei'?s?\s+(?:gene\s+diversity|gst|g_?st)|genalex|fstat|arlequin|genepop|hierfstat|hardy[- ]?weinberg)\b/i;
+
+const POPGEN_FIT_CASE_RE = /\b(?:F_?IT|F\s+IT)\b/;
+
+function hasPopgenDomainCue(s: string): boolean {
+  return POPGEN_DOMAIN_CUE.test(s) || POPGEN_FIT_CASE_RE.test(s);
+}
 
 export function scanEcoPopgenFstats(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
-  if (!text || !POPGEN_DOMAIN_CUE.test(text)) return findings;
+  if (!text || !hasPopgenDomainCue(text)) return findings;
   const seen = new Set<string>();
   const tables = extractTabTables(text);
 
   for (const tbl of tables) {
-    if (!POPGEN_DOMAIN_CUE.test(tbl.caption)) continue;
+    if (!hasPopgenDomainCue(tbl.caption)) continue;
     const hLen = tbl.headers.length;
     const ch = tbl.headers.map(cleanHdr);
 
@@ -1294,8 +1300,13 @@ export function scanEcoPopgenFstats(text: string): AdvancedFinding[] {
     let neCol = -1;
     let nCol = -1;
 
+    const hasOtherPopgenStatHdr = tbl.headers.some((hdr) =>
+      /\b(?:f\s*[_]?is|f\s*[_]?st|h\s*[_]?[oe]|heterozygosity|inbreeding|fixation)\b/i.test(hdr),
+    );
+
     for (let c = 0; c < hLen; c++) {
       const h = ch[c] ?? "";
+      const rawH = (tbl.headers[c] ?? "").trim();
       if (!h) continue;
       if (/\b(?:p[- ]?value|q[- ]?value|se\b|sd\b|ci\b|std|error|rank|boot|perm)\b/i.test(h)) {
         continue;
@@ -1333,7 +1344,11 @@ export function scanEcoPopgenFstats(text: string): AdvancedFinding[] {
         /^(?:f\s*[_]?st|fixation\s+index\s*\(f\s*[_]?st\))$/i.test(h)
       ) {
         fstCol = c;
-      } else if (fitCol === -1 && /^(?:f\s*[_]?it)$/i.test(h)) {
+      } else if (
+        fitCol === -1 &&
+        (/^(?:F\s*_\s*(?:IT|it)|F\s*IT)$/.test(rawH) ||
+          (hasOtherPopgenStatHdr && /^(?:Fit|F_?it)$/.test(rawH)))
+      ) {
         fitCol = c;
       } else if (
         picCol === -1 &&
@@ -2326,7 +2341,10 @@ export function scanEcoAmovaClosure(text: string): AdvancedFinding[] {
 }
 
 const QUANTGEN_DOMAIN_CUE =
-  /\b(?:heritability|narrow[- ]?sense|broad[- ]?sense|genetic\s+variance|additive\s+variance|phenotypic\s+variance|breeder'?s?\s+equation|selection\s+differential|response\s+to\s+selection|\bh\s*2\b|\bh²\b|\bh2\b)\b/i;
+  /\b(?:heritability|narrow[- ]?sense|broad[- ]?sense|genetic\s+variance|additive\s+variance|phenotypic\s+variance|breeder'?s?\s+equation|selection\s+differential|response\s+to\s+selection|\bh²\b|\bh\^2\b)\b/i;
+
+const QUANTGEN_CHEM_H2_GUARD_RE =
+  /\b(?:co2|ch4|c2h4|hcooh|formate|formic|faradaic|electrocataly\w*|photocataly\w*|cataly(?:st|tic)|overpotential|she\b|rhe\b|electrode|electrolyte|syngas|biogas|methane|ethanol|methanol|propanol|ton[_\s-]?h2|tof[_\s-]?h2|fe[_\s-]?h2|\bton\b|\btof\b|selectivity|conversion|gas\s+composition|wt\.?\s*%|mol\.?\s*%|vol\.?\s*%|h2o|n2|o2|\bco\b)\b/i;
 
 export function scanEcoQuantgenHeritability(text: string): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
@@ -2335,7 +2353,9 @@ export function scanEcoQuantgenHeritability(text: string): AdvancedFinding[] {
   const tables = extractTabTables(text);
 
   for (const tbl of tables) {
+    const tblMeta = `${tbl.context} ${tbl.headers.join(" ")}`;
     if (!QUANTGEN_DOMAIN_CUE.test(tbl.context)) continue;
+    if (QUANTGEN_CHEM_H2_GUARD_RE.test(tblMeta)) continue;
     const isTwinFalconerCtx =
       /\b(?:rmz|rdz|monozygotic|dizygotic|twin|falconer)\b/i.test(tbl.context);
     const isHaymanDiallelCtx =

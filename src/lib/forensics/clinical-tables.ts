@@ -1197,9 +1197,18 @@ export function scanBetaRatioTables(tables: ParsedTextTable[]): AdvancedFinding[
   return findings;
 }
 
+const GEOCHEM_EPMA_SMD_RE =
+  /\b(?:standard\s+mean\s+deviation|epma|xrf|eds|edx|wt\.?\s*%|weight\s*%|microprobe|microanalysis|basalt|pyrrhotite|pyrite|olivine|pyroxene|plagioclase|feldspar|mineral\w*|geochem\w*|oxide\s+wt|sio2|mgo|al2o3|feo|fe2o3|cao|tio2|mno|na2o|k2o|p2o5)\b/i;
+const GEOCHEM_OXIDE_ROW_RE =
+  /^(?:SiO2|TiO2|Al2O3|FeO|Fe2O3|FeOt|MnO|MgO|CaO|Na2O|K2O|P2O5|Cr2O3|NiO|SO3|LOI|Si|Ti|Al|Fe|Mn|Mg|Ca|Na|K|P|S|Cr|Ni|Cu|Zn)(?:\b|$)/;
+
 export function scanExtremeSmdTables(tables: ParsedTextTable[]): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   for (const tbl of tables) {
+    const tblMeta = `${tbl.caption} ${tbl.notes ?? ""} ${tbl.headers.join(" ")}`;
+    if (GEOCHEM_EPMA_SMD_RE.test(tblMeta)) continue;
+    const oxideRowCount = tbl.rows.filter((r) => GEOCHEM_OXIDE_ROW_RE.test((r[0] ?? "").trim())).length;
+    if (oxideRowCount >= 2) continue;
     const smdCols = tbl.headers
       .map((h, i) =>
         SMD_HEAD_RE.test(h) &&
@@ -2062,7 +2071,9 @@ const MEDIAN_IQR_ROW_RE =
 const NNT_COL_OR_ROW_RE =
   /\b(?:nnt[bh]?|nnh|number\s+needed\s+to\s+(?:treat|harm|screen))\b/i;
 const NON_CI_INLINE_COL_RE =
-  /(?:\b(?:f\s*(?:test|value|stat\w*)?\s*\(\s*df|welch['’´`]?s?\s*(?:f|anova)|df\s*1\s*[,;]\s*df\s*2|(?:t|z|χ\s*[²2]|chi\s*2?|h|u|w)\s*\(\s*df|nnt[bh]?|nnh|number\s+needed\s+to\s+(?:treat|harm|screen))\b|^(?:se|s\.?e\.?|std\.?\s*err(?:or)?|p[\s-]*val(?:ue)?|p)\s*[[(]\s*(?:95\s*%\s*)?(?:ci|confidence\s+interval)|(?:90|99|97\.5)\s*%)/i;
+  /(?:\b(?:f\s*(?:test|value|stat\w*)?\s*\(\s*df|welch['’´`]?s?\s*(?:f|anova)|df\s*1\s*[,;]\s*df\s*2|(?:t|z|χ\s*[²2]|chi\s*2?|h|u|w)\s*\(\s*df|nnt[bh]?|nnh|number\s+needed\s+to\s+(?:treat|harm|screen))\b|^(?:se|s\.?e\.?|std\.?\s*err(?:or)?|p[\s-]*val(?:ue)?|p)\s*[[(]\s*(?:95\s*%\s*)?(?:ci|confidence\s+interval)|(?:90|99|97\.5)\s*%|(?:5\s*\/\s*95|10\s*\/\s*90|25\s*\/\s*75|5th\s*[-–/]\s*95th)|(?:^|[\s_,(-])(?:max|min)(?=$|[\s_),\]])|feasible\s+parameter\s+sets?)/i;
+const NON_CI_PERCENTILE_TABLE_RE =
+  /(?:5\s*\/\s*95|10\s*\/\s*90|25\s*\/\s*75|5th\s*[-–/]\s*95th|\bpercentiles?\b|(?:^|[\s_,(-])(?:max|min)(?=$|[\s_),\]])|feasible\s+parameter\s+sets?)/i;
 const NON_CI_INLINE_ROW_RE =
   /\b(?:welch['’´`]?s?\s*f|f\s*\(\s*df|anova\s*f|nnt[bh]?|nnh|number\s+needed\s+to\s+(?:treat|harm|screen))\b/i;
 
@@ -2343,7 +2354,11 @@ export function scanTablePointOutsideCi(
             STACKED_SUBROW_CI_RE.test(c.trim().replace(/[−–—]/g, "-")),
         ),
       );
-    if (!hasIntervalCells) continue;
+    const firstRowStr = (tbl.rows[0] ?? []).join(" ");
+    const isPercentileOrExtremaTable =
+      !hasCiContext &&
+      NON_CI_PERCENTILE_TABLE_RE.test(`${tbl.caption} ${headerBlob} ${firstRowStr}`);
+    if (!hasIntervalCells || isPercentileOrExtremaTable) continue;
     for (let rIdx = 0; rIdx < tbl.rows.length; rIdx++) {
       const row = tbl.rows[rIdx];
       if (!row || F_TEST_ROW.test(row[0] ?? "") || isSpanningRow(row)) continue;
@@ -2351,8 +2366,8 @@ export function scanTablePointOutsideCi(
       if (MEDIAN_IQR_ROW_RE.test(rowLabel) || NON_CI_INLINE_ROW_RE.test(rowLabel)) continue;
       for (let cIdx = 1; cIdx < row.length; cIdx++) {
         const rawColHdr = (tbl.headers[cIdx] ?? "").trim();
-        const subColHdr = rIdx > 0 && !rawColHdr ? (tbl.rows[0]?.[cIdx] ?? "").trim() : "";
-        const colHdr = rawColHdr || subColHdr;
+        const subColHdr = rIdx > 0 ? (tbl.rows[0]?.[cIdx] ?? "").trim() : "";
+        const colHdr = rawColHdr ? `${rawColHdr} ${subColHdr}`.trim() : subColHdr;
         if (MEDIAN_IQR_ROW_RE.test(colHdr) || NON_CI_INLINE_COL_RE.test(colHdr)) continue;
         const cell = (row[cIdx] ?? "")
           .trim()
