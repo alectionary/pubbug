@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 const sample = {
   title: "How a revised count changes a reported percentage",
@@ -17,13 +17,17 @@ export function preprints(db, fail, limit) {
     PRIMARY KEY(id, version)
   );
   CREATE INDEX IF NOT EXISTS preprint_jobs ON preprints(state, created)`);
-  const insert = sql("INSERT INTO preprints(id,version,owner,created,manuscript,attachment,state) VALUES(?,?,?,?,?,?,?)");
+  if (!sql("PRAGMA table_info(preprints)").all().some(column=>column.name==="receipt")) {
+    db.exec("ALTER TABLE preprints ADD COLUMN receipt TEXT");
+  }
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS preprint_receipts ON preprints(owner,receipt) WHERE withdrawn IS NULL");
+  const insert = sql("INSERT INTO preprints(id,version,owner,created,manuscript,attachment,state,receipt) VALUES(?,?,?,?,?,?,?,?)");
   if (!sql("SELECT 1 FROM preprints WHERE id='example'").get()) {
     for (const version of [1,2]) {
       const first = version === 1;
       const paper = {...sample, text:first ? sample.text.replace("37.5%", "75.0%") : sample.text,
         changes:first ? "" : "Corrected the first group’s percentage. The counts are unchanged."};
-      insert.run("example",version,"",Date.now(),JSON.stringify(paper),null,first ? "off" : "queued");
+      insert.run("example",version,"",Date.now(),JSON.stringify(paper),null,first ? "off" : "queued",null);
     }
   }
   function queue({op,lease,report}) {
@@ -72,6 +76,13 @@ export function preprints(db, fail, limit) {
     }
     if (!member || member.handle !== as) fail("Sign in again before publishing.",401);
     if (!consent || (latest && latest.owner !== member.handle)) fail("Only the publishing account can change this preprint.",403);
+    let receipt;
+    if (op === "preprint_publish" && !latest?.withdrawn) {
+      const {title,authors,abstract,text,changes,source,ai,pdf}=body;
+      receipt=createHash("sha256").update(JSON.stringify([id||null,number,title,authors,abstract,text,changes,source,ai,pdf])).digest("hex");
+      const prior=sql("SELECT id,version FROM preprints WHERE owner=? AND receipt=? AND withdrawn IS NULL").get(member.handle,receipt);
+      if (prior) return {id:prior.id,version:prior.version};
+    }
     if (latest?.withdrawn || (latest?.version ?? 0) !== number) fail("This preprint changed. Check its latest version.",409);
     if (op === "preprint_withdraw" && latest) {
       sql("UPDATE preprints SET withdrawn=?,lease=NULL,state='off' WHERE id=?").run(Date.now(),id);
@@ -82,7 +93,7 @@ export function preprints(db, fail, limit) {
     limit("preprint-ip:"+ip,20);
     const key = id || randomBytes(10).toString("hex");
     const {pdf,ai,...paper} = body;
-    insert.run(key,number+1,member.handle,Date.now(),JSON.stringify(paper),pdf ? Buffer.from(pdf,"base64") : null,ai ? "queued" : "off");
+    insert.run(key,number+1,member.handle,Date.now(),JSON.stringify(paper),pdf ? Buffer.from(pdf,"base64") : null,ai ? "queued" : "off",receipt);
     return {id:key,version:number+1};
   }
   return {handle,queue};

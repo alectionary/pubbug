@@ -27,10 +27,13 @@ test("versions are immutable, owner controlled, independently reviewed and withd
   const body={text:"Count one",abstract:"Summary.",ai:true};
   const action={op:"preprint_publish",body,consent:true,as:"ada",member:{handle:"ada"},number:0};
   const {id}=handle(action);
+  assert.deepEqual(handle({...action,body:{...body,original:{engine:"redeployed"}}}),{id,version:1});
+  assert.throws(()=>handle({...action,consent:false}));
   const next={...action,id,number:1,body:{...body,text:"Corrected",ai:false}};
   assert.throws(()=>handle({...next,member:{handle:"bob"},as:"bob"}));
   handle(next);
-  assert.throws(()=>handle(next));
+  assert.deepEqual(handle(next),{id,version:2});
+  assert.throws(()=>handle({...next,body:{...next.body,text:"A different change"}}));
   assert.equal(get(id,1).manuscript.text,"Count one");
   assert.equal(get(id,0).manuscript.text,"Corrected");
   const {lease}=queue({op:"preprint_claim"});
@@ -42,4 +45,19 @@ test("versions are immutable, owner controlled, independently reviewed and withd
   assert.ok(get(id,1).withdrawn);
   assert.equal(get(id,2).manuscript,undefined);
   db.close();
+});
+
+
+test("publication receipts bind the submitting account, content, AI choice and PDF",()=>{
+  const db=new DatabaseSync(":memory:");
+  const open=()=>preprints(db,message=>{throw Error(message);},()=>{}).handle;
+  const post=(body,as="eva")=>open()({op:"preprint_publish",body,consent:true,as,member:{handle:as},number:0});
+  const body={text:"Count one",abstract:"Summary.",ai:false};
+  const first=post(body);
+  assert.deepEqual(post(body),first);
+  assert.notEqual(post(body,"ian").id,first.id);
+  assert.notEqual(post({...body,ai:true}).id,first.id);
+  assert.notEqual(post({...body,pdf:"YWJj"}).id,first.id);
+  open()({op:"preprint_withdraw",id:first.id,member:{handle:"eva"},as:"eva",consent:true,number:1});
+  assert.notEqual(post(body).id,first.id);
 });

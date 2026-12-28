@@ -8,5 +8,5 @@ export default async function Page({searchParams}:{searchParams:Promise<{revise?
   const {revise}=await searchParams;
   const paper=revise?await readPreprint(revise):null;
   if (paper && (paper.withdrawn || !paper.owner)) notFound();
-  return <Publisher previous={paper}/>;
+  return <Publisher key={paper?paper.id+"-"+paper.version:"new"} previous={paper}/>;
 }

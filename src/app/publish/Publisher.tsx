@@ -1,11 +1,26 @@
 "use client";
-import { useState,useEffect } from "react";
+import { useState,useEffect,useRef } from "react";
 import { api } from "@/lib/account-api";
 import { maxPDF,maxText,preprintSource,type Paper } from "@/lib/preprint";
 import { PreprintChecks } from "@/components/PreprintChecks";
 import s from "@/components/Preprint.module.css";
 
 const empty={title:"",authors:"",abstract:"",text:"",source:"",changes:""};
+const limits={title:300,authors:1500,abstract:5000,text:maxText,source:240,changes:2000};
+const labels={title:"Title",authors:"Authors",abstract:"Abstract",text:"Manuscript text",changes:"What changed?"};
+type Draft=typeof empty;
+
+function restoredDraft(raw:string):Draft {
+  const values=JSON.parse(raw);
+  const draft={...empty};
+  for (const key of Object.keys(empty) as (keyof Draft)[]) {
+    if (typeof values[key]!=="string" || values[key].length>limits[key]) throw Error();
+    draft[key]=values[key];
+  }
+  if (draft.source && preprintSource(draft.source)?.link!==draft.source) throw Error();
+  return draft;
+}
+
 async function encode(file:File) {
   return new Promise<string>((resolve,reject)=>{
     const reader=new FileReader();
@@ -16,7 +31,13 @@ async function encode(file:File) {
 }
 
 export default function Publisher({previous}:{previous:Paper|null}) {
-  const [draft,setDraft]=useState({...empty,...previous?.manuscript,changes:""});
+  const initial={...empty,...previous?.manuscript,changes:""};
+  const [draft,setDraft]=useState<Draft>(initial);
+  const key="pubbug:draft:"+(previous?previous.id+":"+previous.version:"new");
+  const [saved,setSaved]=useState<"initial"|"stored"|"restored"|"unavailable">("initial");
+  const [area,setArea]=useState("");
+  const focus=useRef("");
+  const [notice,setNotice]=useState("");
   const [file,setFile]=useState<File>();
   const [source,setSource]=useState(draft.source);
   const [busy,wait]=useState("");
@@ -29,91 +50,176 @@ export default function Publisher({previous}:{previous:Paper|null}) {
   const [attach,include]=useState(false);
   const version=(previous?.version||0)+1;
   useEffect(()=>{void api().then(data=>login(String(data.handle||""))).catch(()=>{});},[]);
-  async function run(label:string,fn:()=>Promise<void>) {
+  useEffect(()=>{
+    try {
+      const raw=sessionStorage.getItem(key);
+      if (raw) {
+        const recovered=restoredDraft(raw);
+        setDraft(recovered);
+        setSource(recovered.source);
+        setSaved("restored");
+      }
+    } catch { setSaved("unavailable"); }
+  },[key]);
+  useEffect(()=>{
+    if (focus.current) {
+      document.getElementById(focus.current)?.focus();
+      focus.current="";
+    }
+  },[preview]);
+  function update(value:Draft) {
+    setDraft(value);
+    try {
+      sessionStorage.setItem(key,JSON.stringify(value));
+      setSaved("stored");
+    } catch { setSaved("unavailable"); }
+  }
+  function forget() {
+    try { sessionStorage.removeItem(key); }
+    catch { setSaved("unavailable"); }
+  }
+  function discard() {
+    if (!window.confirm("Discard your edits and remove the saved text from this tab?")) return;
+    setSaved("initial");
+    forget();
+    setDraft(initial);
+    setSource(initial.source);
+    setFile(undefined);
+    include(false);
+    allow(false);
+    setNotice("");
+    warn("");
+  }
+  async function run(label:string,fn:()=>Promise<void>,location="publish") {
+    setArea(location);
+    setNotice("");
     wait(label);
     warn("");
     try { await fn(); }
     catch (e) { warn(e instanceof Error?e.message:"Please try again."); }
     finally { wait(""); }
   }
-  async function load(copy:File) {
+  async function load(copy:File,record?:Draft) {
     const {read}=await import("../author-review/connection-async");
     const result=await read(copy,wait);
-    if (result.text.replace(/\[Page \d+\]/g,"").trim().length<60 || result.text.length>maxText) throw Error("Paste readable manuscript text up to 180,000 characters.");
-    setDraft(current=>({...current,text:result.text}));
-    const pdf=/\.pdf$/i.test(copy.name) && copy.size<=maxPDF;
-    setFile(pdf?copy:undefined);
+    if (!result.text.replace(/\[Page \d+\]/g,"").trim() || result.text.length>maxText) throw Error("Paste readable manuscript text up to 180,000 characters.");
+    update({...record||draft,source:record?.source||"",text:result.text});
+    if (!record) setSource("");
+    setFile(/\.pdf$/i.test(copy.name) && copy.size<=maxPDF?copy:undefined);
     include(false);
+    setNotice("Manuscript loaded. Check the extracted text before publishing.");
   }
   async function importPaper() {
     const entry=preprintSource(source);
     if (!entry) throw Error("Use an arXiv ID or a bioRxiv DOI or URL.");
-    if ((draft.text || draft.title || draft.authors || draft.abstract) && !window.confirm("Replace the current manuscript and byline with this import?")) return;
+    const occupied=Object.values(draft).some(Boolean);
+    if (occupied && !window.confirm("Replace this draft, its publication details and any file with the imported preprint?")) return;
     const url="/api/preprints/import?source="+encodeURIComponent(entry.link);
     const [meta,pdf]=await Promise.allSettled([fetch(url),fetch(url+"&format=pdf")]);
-    const data=meta.status==="fulfilled" && meta.value.ok?await meta.value.json():{};
-    setFile(undefined);
-    include(false);
-    setDraft(current=>({...current,text:"",source:entry.link,title:data.title||"",authors:data.authors||"",abstract:data.abstract||""}));
-    if (pdf.status!=="fulfilled" || !pdf.value.ok) throw Error("Source linked. The PDF was unavailable. Choose a local copy or paste the manuscript below.");
-    await load(new File([await pdf.value.blob()],"preprint.pdf",{type:"application/pdf"}));
+    const data=meta.status==="fulfilled" && meta.value.ok?await meta.value.json():null;
+    const record={...empty,source:entry.link,title:data?.title||"",authors:data?.authors||"",abstract:data?.abstract||""};
+    if (pdf.status!=="fulfilled" || !pdf.value.ok) {
+      if (!occupied && data) {
+        update(record);
+        throw Error("Only the publication details loaded. Paste the manuscript or choose a file.");
+      }
+      throw Error("The PDF could not load. Your draft is unchanged. Retry or choose a local file.");
+    }
+    if (occupied && !data) throw Error("The publication details could not load. Your draft is unchanged. Try again.");
+    try {
+      await load(new File([await pdf.value.blob()],"preprint.pdf",{type:"application/pdf"}),record);
+    } catch {
+      throw Error("The PDF text could not be read. Your draft is unchanged. Paste the text or try another file.");
+    }
   }
-  function stage(next:boolean) {
-    if (next && (!draft.title.trim() || !draft.authors.trim() || !draft.abstract.trim() || draft.text.trim().length<60 || (previous && !draft.changes.trim()))) {
-      warn("Complete each field and include at least 60 characters of manuscript text.");
+  const metadata=previous?["title","authors","abstract","changes"] as const:["title","authors","abstract"] as const;
+  const missing=metadata.find(name=>!draft[name].trim() || draft[name].length>limits[name]);
+  const short=draft.text.trim().length<60;
+  function stage(next:boolean,target="text") {
+    if (next && !draft.text.trim()) {
+      setArea("draft"); warn("Paste some manuscript text or load a file first.");
+      document.getElementById("text")?.focus();
       return;
     }
-    warn(""); agree(false); show(next); window.scrollTo(0,0);
+    focus.current=next?"preview":target;
+    warn(""); setNotice(""); agree(false); show(next); window.scrollTo(0,0);
+  }
+  function feedback(location:string) {
+    return area===location && <>
+      {busy && <p role="status">{busy}</p>}
+      {notice && <p role="status">{notice}</p>}
+      {error && <p className={s.warn} role="alert">{error}</p>}
+    </>;
   }
   async function publish() {
     const {title,authors,abstract,text,changes,source:link}=draft;
     const body={title,authors,abstract,text,changes,source:link,ai,pdf:attach && file?await encode(file):undefined};
+    const retry="We couldn’t confirm publication. Retry with the same details to open your version without creating a duplicate.";
     const res=await fetch("/api/preprints",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({op:"preprint_publish",id:previous?.id,number:version-1,as:user,body,consent})});
-    const result=await res.json();
-    if (!res.ok) throw Error(result.error);
+      body:JSON.stringify({op:"preprint_publish",id:previous?.id,number:version-1,as:user,body,consent})}).catch(()=>{throw Error(retry);});
+    const result=await res.json().catch(()=>{throw Error(retry);});
+    if (!res.ok) {
+      if (res.status===401) login("");
+      throw Error(res.status>=500?retry:result.error);
+    }
+    forget();
     window.location.assign("/preprints/"+result.id+"?v="+result.version);
   }
   return <article className={s.page}>
     <a href={previous?"/preprints/"+previous.id:"/preprints"}>← {previous?"Back to preprint":"Preprints"}</a>
     <div className={s.kicker}>Version {version} · Private draft</div>
-    <h1>{preview?"Review before publishing":previous?"Prepare a revision":"Start a preprint"}</h1>
-    {!preview ? <form onSubmit={e=>{e.preventDefault();stage(true);}}>
-      <p>Work in this tab. The draft stays here until you publish. Closing or refreshing discards your edits.</p>
-      <fieldset disabled={!!busy} className={s.fields}>
-        <details className={s.sheet}><summary>Import from arXiv or bioRxiv</summary>
-          <p>We’ll request the public record and PDF. Import replaces available fields. Check the version and your right to republish.</p>
-          <label>Public link or ID<input value={source} onChange={e=>setSource(e.target.value)}/></label>
-          <button type="button" onClick={()=>run("Importing…",importPaper)}>Import preprint</button>
-        </details>
-        {draft.source && <div>Linked source · <a href={draft.source}>{draft.source}</a> <button type="button" onClick={()=>setDraft({...draft,source:""})}>Remove link</button></div>}
-        <label>Load manuscript text from a file<input type="file" accept=".pdf,.docx,.txt,.md,.tex,.qmd,.rmd" onChange={e=>{
-          const chosen=e.target.files?.[0]; e.target.value="";
-          if(chosen) void run("Reading…",()=>load(chosen));
-        }}/></label>
-        <small>PDF, Word, Markdown, LaTeX or text. Check the extracted text. Only PDFs up to 8 MB can also be attached. {previous?.pdf?"Attach a fresh PDF for this revision.":""}</small>
-        {file && <label className={s.option}><input type="checkbox" checked={attach} onChange={e=>include(e.target.checked)}/>Include the original PDF and its metadata for download · {file.name}</label>}
-        {(["title","authors","abstract","text","changes"] as const).map(key=> {
-          if (key==="changes" && !previous) return null;
-          const props={required:true,value:draft[key],maxLength:{title:300,authors:1500,abstract:5000,text:maxText,changes:2000}[key],
-            onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>setDraft({...draft,[key]:e.target.value})};
-          return <label key={key}>{{title:"Title",authors:"Authors",abstract:"Abstract",text:"Manuscript text",changes:"What changed?"}[key]}
-            {key==="title"||key==="authors"?<input {...props}/>:<textarea {...props} minLength={key==="text"?60:1} rows={key==="text"?14:4} placeholder={key==="text"?"Paste the paper here or load a file above. At least 60 characters.":""}/>}
+    <h1 tabIndex={-1} id="preview">{preview?"Private check":previous?"Prepare a revision":"Start a preprint"}</h1>
+    {!preview ? <fieldset disabled={!!busy} className={s.fields}>
+      <div className={s.draft}>
+        <label>{labels.text}<textarea id="text" rows={6} value={draft.text} maxLength={maxText} placeholder="Paste a result or the full manuscript." onChange={e=>update({...draft,text:e.target.value})}/></label>
+        <button className={s.primary} onClick={()=>stage(true)}>Check draft privately</button>
+        {feedback("draft")}
+        <small aria-live="polite">{saved==="unavailable"?"This tab can’t save changes. Keep a copy before leaving.":saved==="restored"?"Draft text restored in this tab. Reattach any PDF.":"Text stays in this tab across reloads. Files need to be reattached."}</small>
+        {(saved!=="initial" || file) && <div><button onClick={discard}>Discard edits</button></div>}
+      </div>
+      <label>Load manuscript text from a file<input type="file" accept=".pdf,.docx,.txt,.md,.tex,.qmd,.rmd" onChange={e=>{
+        const chosen=e.target.files?.[0]; e.target.value="";
+        if(chosen && (!draft.text && !draft.source || window.confirm("Replace the manuscript text and remove any linked source and attachment?"))) void run("Reading…",()=>load(chosen),"file");
+      }}/></label>
+      <small>PDF, Word, Markdown, LaTeX or text. You can also attach a PDF up to 8 MB. {previous?.pdf?"Attach a fresh PDF for this revision.":""}</small>
+      {feedback("file")}
+      <details className={s.sheet}><summary>Import from arXiv or bioRxiv</summary>
+        <p>PubBug requests the public record and PDF. Check the version and your right to republish.</p>
+        <form onSubmit={e=>{e.preventDefault();void run("Importing…",importPaper,"import");}}>
+          <label>Public link or ID<input value={source} onChange={e=>{setSource(e.target.value);warn("");setNotice("");}}/></label>
+          <button>Import preprint</button>
+          {feedback("import")}
+        </form>
+      </details>
+      {draft.source && <div>Linked source · <a href={draft.source}>{draft.source}</a> <button onClick={()=>{update({...draft,source:""});setSource("");}}>Remove link</button></div>}
+      {file && <label className={s.option}><input type="checkbox" checked={attach} onChange={e=>include(e.target.checked)}/>Include the original PDF and its metadata for download · {file.name}</label>}
+      <div className={s.draft}>
+        <h2>Publication details</h2>
+        <small>You only need these to publish. The private check includes any abstract you add.</small>
+        {metadata.map(name=>{
+          const props={id:name,value:draft[name],maxLength:limits[name],onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>update({...draft,[name]:e.target.value})};
+          return <label key={name}>{labels[name]}
+            {name==="title"||name==="authors"?<input {...props}/>:<textarea {...props} rows={4}/>}
           </label>;
         })}
-        <button className={s.primary}>Check draft privately →</button>
-      </fieldset>
-    </form>:<>
-      <section className={s.sheet}><h2>{draft.title}</h2><p>{draft.authors}</p><p>{draft.abstract}</p>
+        <button className={s.primary} onClick={()=>stage(true)}>Review before publishing</button>
+      </div>
+    </fieldset>:<>
+      <PreprintChecks abstract={draft.abstract.trim()} text={draft.text.trim()}/>
+      <button disabled={!!busy} onClick={()=>stage(false)}>Edit draft</button>
+      <section className={s.sheet}>
+        {draft.title && <h2>{draft.title}</h2>}
+        {draft.authors && <p>{draft.authors}</p>}
+        {draft.abstract && <p>{draft.abstract}</p>}
         {draft.changes && <p>Revision · {draft.changes}</p>}
         {draft.source && <a href={draft.source}>{draft.source}</a>}
         <details><summary>Read manuscript · {draft.text.length.toLocaleString("en")} characters</summary><div className={s.copy}>{draft.text}</div></details>
         <p>{attach?"PDF included · "+file?.name:"Text only · no file attached"}</p>
       </section>
-      <PreprintChecks abstract={draft.abstract.trim()} text={draft.text.trim()}/>
-      <button disabled={!!busy} onClick={()=>stage(false)}>Edit draft</button>
       <h2>Publish version {version}</h2>
-      {!user?<form className={s.fields} onSubmit={e=>{
+      {short || missing?<><p>Publishing requires at least 60 characters of manuscript text, a title, authors and an abstract{previous?" and a revision note":""}.</p>
+        <button onClick={()=>stage(false,short?"text":missing)}>Complete publication details</button></>:
+      !user?<form className={s.fields} onSubmit={e=>{
         e.preventDefault();
         const values=new FormData(e.currentTarget);
         void run("Signing in…",async()=>{
@@ -125,14 +231,13 @@ export default function Publisher({previous}:{previous:Paper|null}) {
         <label>Password · at least 12 characters<input name="password" type="password" required minLength={12} maxLength={128} autoComplete={register?"new-password":"current-password"}/></label>
         {register && <small>Save your login to revise or withdraw. There is no email reset.</small>}
         <div className={s.actions}><button disabled={!!busy}>{register?"Create account":"Sign in"}</button><button type="button" onClick={()=>toggle(!register)}>{register?"Already registered?":"Create an account"}</button></div>
-      </form>:previous && previous.owner!==user?<p>Sign in as @{previous.owner} to revise this preprint.</p>:<div className={s.fields}>
-        <label className={s.option}><input type="checkbox" checked={ai} onChange={e=>allow(e.target.checked)}/>Request a public AI review. After publication PubBug sends the abstract and first 32,000 manuscript characters to OpenAI for consistency questions.</label>
+      </form>:previous && previous.owner!==user?<p>Sign in as @{previous.owner} to revise this preprint.</p>:<fieldset disabled={!!busy} className={s.fields}>
+        <label className={s.option}><input type="checkbox" checked={ai} onChange={e=>allow(e.target.checked)}/><span><strong>Request a public AI review</strong>After publication PubBug sends the abstract and up to 32,000 manuscript characters to OpenAI to check for inconsistencies.</span></label>
         <label className={s.option}><input type="checkbox" checked={consent} onChange={e=>agree(e.target.checked)}/>I have permission from all authors to make this version public on PubBug under @{user}, including the text and any attachment. It contains no confidential information. Earlier versions remain accessible.</label>
         <a href="/privacy#preprints" target="_blank" rel="noreferrer">Publication and withdrawal policy</a>
         <button className={s.primary} disabled={!!busy||!consent} onClick={()=>run("Publishing…",publish)}>Publish version {version} publicly</button>
-      </div>}
+      </fieldset>}
+      {feedback("publish")}
     </>}
-    {busy && <p role="status">{busy}</p>}
-    {error && <p className={s.warn} role="alert">{error}</p>}
   </article>;
 }

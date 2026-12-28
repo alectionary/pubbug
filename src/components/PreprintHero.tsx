@@ -7,9 +7,8 @@ export function PreprintHero() {
   const [fixed,setFixed]=useState(true);
   return <section className={s.hero}>
     <div>
-      <span className={s.kicker}>Preprints with open checks</span>
-      <h1>Publish your research.<br/>Show your work.</h1>
-      <p>Check your draft privately. Publish a preprint with calculations readers can inspect, an optional AI review and a record of every revision.</p>
+      <h1>Publish a preprint with open checks</h1>
+      <p>Check the numbers in your draft privately. When you publish, readers can inspect the calculations, compare versions and see any AI review you request.</p>
       <div className={s.actions}><a className={s.primary} href="/publish">Start a preprint <ArrowRight size={17}/></a><a href="/preprints">Browse preprints</a></div>
     </div>
     <div className={s.sheet}>

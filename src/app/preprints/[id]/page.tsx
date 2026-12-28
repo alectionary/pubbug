@@ -2,6 +2,7 @@ import { readPreprint } from "@/lib/preprint-server";
 import { inspectPreprint } from "@/lib/preprint";
 import { buildMetadata, SITE_URL } from "@/lib/seo";
 import { PreprintChecks } from "@/components/PreprintChecks";
+import { CircleCheck, CircleAlert, CircleDashed } from "lucide-react";
 import { Owner } from "./Owner";
 import s from "@/components/Preprint.module.css";
 
@@ -27,6 +28,9 @@ export default async function Page({params,searchParams}:Props) {
   const prior=p.version>1?(await readPreprint(id,String(p.version-1))).manuscript:null;
   const before=prior && inspectPreprint(prior.abstract,prior.text);
   const now=inspectPreprint(m.abstract,m.text);
+  const passed=now.passed>0 && !now.flags && !now.skipped;
+  const Icon=passed?CircleCheck:now.flags?CircleAlert:CircleDashed;
+  const ai=p.review?(p.review.notes.length===1?"1 question":p.review.notes.length+" questions"):p.state==="off"?"not requested":p.state==="unavailable"?"unavailable":"in progress";
   const citation=SITE_URL+path+"?v="+p.version;
   return <article className={s.page}>
     <a href="/preprints">← Preprints</a>
@@ -38,6 +42,11 @@ export default async function Page({params,searchParams}:Props) {
       {p.version>1 && <a href={path+"?v="+(p.version-1)}>← Previous version</a>}
       {p.version<p.latest && <a href={path+"?v="+(p.version+1)}>Next version →</a>}
       {p.version<p.latest && <a href={path}>Latest version</a>}
+    </div>
+    <div className={s.results}>
+      <a href="#checks" className={now.flags?s.warn:passed?s.ok:s.neutral}><Icon size={18} aria-hidden="true"/><strong>{now.status}</strong></a>
+      <span>{now.passed} {now.passed===1?"calculation":"calculations"} passed · {now.flags} flagged · {now.skipped} unresolved</span>
+      <a href="#review">AI review · {ai}</a>
     </div>
     <div className={s.actions}>
       <a className={s.primary} href="#manuscript">Read manuscript</a>
@@ -54,9 +63,9 @@ export default async function Page({params,searchParams}:Props) {
       <a href={path+"?v="+(p.version-1)}>Read the previous manuscript</a>
     </details>}
     <h2>Abstract</h2><p className={s.copy}>{m.abstract}</p>
-    <PreprintChecks abstract={m.abstract} text={m.text}/>
+    <PreprintChecks summary abstract={m.abstract} text={m.text}/>
     {m.original && <p className={s.small}>At publication · {m.original.passed} passed · {m.original.flags} flagged · {m.original.skipped} unresolved · checker {m.original.engine.slice(0,8)}. The checks above rerun on each visit.</p>}
-    <section className={s.sheet}>
+    <section id="review" className={s.sheet}>
       <h2>AI consistency review</h2>
       {p.review?<><p>{p.review.model} · {date(p.review.at)} · Abstract and {m.text.length>32000?"first 32,000 characters of ":""}manuscript text. Questions are generated automatically and may be mistaken.</p>
         {p.review.notes.length===0?<p>No questions raised in this review.</p>:p.review.notes.map(note=><div key={note.quote+note.question}><blockquote>{note.quote}</blockquote><p>{note.question}</p></div>)}</>:<p>{p.state==="off"?"No AI review requested for this version.":p.state==="unavailable"?"Review unavailable. No AI assessment recorded.":"Review in progress. Reload to check for questions."}</p>}

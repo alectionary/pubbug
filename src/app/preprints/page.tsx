@@ -16,7 +16,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{q?:stri
     <p>Read the manuscript, inspect the calculations and compare revisions. The authors supply the byline. Posting here does not imply peer review.</p>
     <form className={s.actions}><input aria-label="Search preprints" placeholder="Title or author" name="q" defaultValue={q} maxLength={200}/><button>Search</button></form>
     {!items?<p role="alert">Preprints are temporarily unavailable. Please reload.</p>:<>
-      {!items.length && <p>{q||page>1?"No matching preprints.":"No author submissions yet."}</p>}
+      {!items.length && <p>{q||page>1?"No matching preprints.":"No author submissions yet."} {(q||page>1) && <a href="/preprints">Show all preprints</a>}</p>}
       {items.slice(0,20).map(item=><section className={s.entry} key={item.id}>
         <span className={s.kicker}>Version {item.version} · {new Date(item.created).toISOString().slice(0,10)}</span>
         <h2><a href={"/preprints/"+item.id}>{item.title}</a></h2>
