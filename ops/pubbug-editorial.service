@@ -8,6 +8,8 @@ User=codex
 WorkingDirectory=/opt/pubbug
 Environment=HOME=/home/codex
 ExecStart=/usr/bin/python3 /opt/pubbug/editorial.py
+StateDirectory=pubbug-budget
+StateDirectoryMode=0700
 ProtectSystem=strict
 ReadWritePaths=/home/codex/.codex /var/lib/pubbug-editorial
 PrivateTmp=yes

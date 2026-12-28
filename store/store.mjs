@@ -150,10 +150,13 @@ function worker({op,number,lease,report}){
   try {
     let result={};
     if(op==="preprint_claim" || op==="preprint_finish") result=papers.queue({op,lease,report});
-    else if(op==="claim"){
+    else if(op==="claim" || op==="pending"){
       lastRun=Date.now();
       const job=sql("SELECT number,body FROM entries JOIN assessments ON entry=number WHERE status!='declined' AND (state='queued' OR (state='running' AND expires<?)) ORDER BY number LIMIT 1").get(lastRun);
-      if(job){
+      if(op==="pending"){
+        const paper=sql("SELECT 1 FROM preprints WHERE withdrawn IS NULL AND (state='queued' OR (state='running' AND expires<?)) LIMIT 1").get(lastRun);
+        result={preprint:!!paper,moderation:!!job};
+      } else if(job){
         const id=randomBytes(24).toString("hex");
         sql("UPDATE assessments SET state='running',lease=?,expires=? WHERE entry=?").run(id,lastRun+180000,job.number);
         result={number:job.number,body:JSON.parse(job.body),lease:id};

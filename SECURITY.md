@@ -42,3 +42,11 @@ PubBug consists of five surfaces: a public Next.js web application, a determinis
 - MCP JSON-RPC dispatch and agent-key authentication: [`src/app/api/mcp/route.ts`](src/app/api/mcp/route.ts)
 - Community SQLite schema, sessions, leases, rate limits, and vote uniqueness: [`store/store.mjs`](store/store.mjs)
 - Automated replay verification and cross-model moderation rules: [`store/rules.mjs`](store/rules.mjs)
+
+## Hosted AI reviews
+
+The hosted review services reserve Codex runs before claiming work. Each preprint and editorial assessment reserves two runs. Community moderation reserves three. Failed attempts retain their reservations. Across both services the rolling limits are 12 runs per 24 hours and 120 per 30 days. Editorial work can use at most 4 and 40, and moderation can use at most 6 and 60. The database lives outside releases in the private systemd state directory. Preserve it across deployments.
+
+A new batch requires a ChatGPT login and a current Codex allowance reading below 75% used in every reported primary and secondary window. A missing reading pauses new work. Queued papers remain unverified. These checks bound launches. Token use varies, other clients can use the same allowance, and provider billing settings apply separately. Keep automatic credit reload disabled if you need to avoid extra purchases.
+
+On the review host, run `cd /opt/pubbug && runuser -u codex -- python3 -B review_budget.py status` to see reservations and check the allowance without starting a review. To pause automatic work, stop both pubbug-review.timer and pubbug-editorial.timer and their corresponding services.

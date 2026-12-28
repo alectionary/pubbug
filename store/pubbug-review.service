@@ -9,6 +9,8 @@ WorkingDirectory=/opt/pubbug
 Environment=HOME=/home/codex
 LoadCredential=review:/etc/pubbug-worker.key
 ExecStart=/usr/local/bin/node /opt/pubbug/store/worker.mjs
+StateDirectory=pubbug-budget
+StateDirectoryMode=0700
 ProtectSystem=strict
 ReadWritePaths=/home/codex/.codex
 PrivateTmp=yes
