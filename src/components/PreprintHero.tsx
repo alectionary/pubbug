@@ -9,8 +9,9 @@ import s from "./Preprint.module.css";
 const runs=examples.map(item=>validation(item as Paper));
 export function PreprintHero() {
   const [selected,setSelected]=useState(examples.length-1);
-  const paper=examples[selected]!;
-  const run=runs[selected]!;
+  const paper=examples[selected];
+  const run=runs[selected];
+  if (!paper || !run) return <a href="/publish">Start a preprint</a>;
   const Status=run.green?CircleCheck:run.questions?CircleAlert:CircleDashed;
   return <section className={s.hero}>
     <div>
@@ -24,7 +25,7 @@ export function PreprintHero() {
       </div>
       <h2>{paper.manuscript.title}</h2>
       <div aria-live="polite">
-        <strong className={run.green?s.ok:s.warn}><Status size={18} aria-hidden="true"/> {run.status} · {run.passed}/{run.steps.length-run.excluded} passed</strong>
+        <strong className={run.green?s.ok:s.warn}><Status size={18} aria-hidden="true"/> {run.status} · {run.passed} of {run.steps.length-run.excluded}</strong>
         <p className={s.small}>{paper.manuscript.changes||"The count adds up, but the authors make a causal claim from a descriptive example."}</p>
         {run.steps.filter(step=>["Calculations","Alternative explanations","Strength of conclusions"].includes(step.name)).map(step=>
           <div className={s.line} key={step.name}>{step.name}<span className={step.status==="pass"?s.ok:s.warn}>{step.status==="pass"?"Passed":step.status==="question"?"Review":"Incomplete"}</span></div>)}
