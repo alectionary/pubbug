@@ -16,7 +16,7 @@ export function GET() {
 
 > PubBug hosts versioned preprints with open calculation checks and optional AI review. Readers can also audit published papers and track corrections.
 
-Browse https://pubbug.org/preprints or start a private draft at https://pubbug.org/publish. Cite the exact version URL. Green checks apply only to the calculations shown. AI questions are separate from peer review. Never publish or send a draft for AI review without author permission.
+Browse https://pubbug.org/preprints or start a private draft at https://pubbug.org/publish. Cite the exact version URL. A version-level checkmark requires all applicable checks, including independent AI review, source support and replay from observations. A matched calculation alone is insufficient. Automated screening does not establish scientific validity or peer review. Never publish or send a draft for AI review without author permission.
 
 ${AGENT_SOVEREIGNTY_NOTICE}
 

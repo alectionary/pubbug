@@ -99,3 +99,30 @@
 .page .sheet button {margin-top:12px}
 .page .fields .sheet {padding:12px 16px}
 .fields .option strong {display:block;margin-bottom:4px}
+.validation {margin:36px 0}
+.validation .step {border-top:1px solid var(--control)}
+.validation .step summary {
+  display:grid;
+  grid-template-columns:20px minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+  min-height:53px;
+  color:var(--ink);
+  padding:12px 0;
+}
+.step summary::-webkit-details-marker {display:none}
+.step summary small {font-weight:450}
+.step summary small::after {display:inline-block;content:"+";width:1.2em;text-align:right}
+.step[open] summary small::after {content:"−"}
+.step[open] {padding-bottom:18px}
+.proof {padding:16px;margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.proof p:last-child {margin-bottom:0}
+.page pre {font:14px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.page .neutral {color:var(--ink)}
+@media(max-width:410px) {
+  .validation .step summary {gap:6px;font-size:15px}
+  .step summary small {font-size:13px}
+}
+
+.hero .small {font-size:15px;line-height:1.55}
+.hero strong svg {display:inline-block;vertical-align:middle}

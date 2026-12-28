@@ -1,3 +1,4 @@
+import { maxReplay, protocol } from "@/lib/preprint-validation";
 import { createHmac } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
@@ -13,6 +14,7 @@ const schema = z.discriminatedUnion("op",[
   z.object({...common,op:z.literal("preprint_publish"),body:z.object({
     title:field(300),authors:field(1500),abstract:field(5000),text:field(maxText).min(60),
     changes:z.string().trim().max(2000),ai:z.boolean(),
+    validation:z.literal(protocol).optional(),replay:z.string().trim().max(maxReplay).optional(),
     source:z.string().max(240).refine(v=>!v || preprintSource(v)?.link===v),
     pdf:z.string().max(Math.ceil(maxPDF/3)*4).optional()
   }).strict()}),
@@ -35,6 +37,7 @@ export async function POST(req:NextRequest) {
   let body;
   if (data.op==="preprint_publish") {
     const {pdf,changes,text,abstract}=data.body;
+    if (data.body.validation && !data.body.ai) return fail("Request both reviewers to run validation.");
     if (data.id && !changes) return fail("Describe the changes in this version.");
     if (pdf) {
       const file=Buffer.from(pdf,"base64");

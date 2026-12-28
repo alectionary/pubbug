@@ -1,3 +1,4 @@
+import type { ValidationReport } from "./preprint-validation";
 import { checkResults } from "./domain/home-check";
 
 export const maxText = 180000;
@@ -18,17 +19,18 @@ export function inspectPreprint(abstract:string,text:string) {
   const passed = rows.filter(row => row.state==="match").length;
   const flags = rows.filter(row => row.state==="flag").length;
   const skipped = rows.length-passed-flags;
-  const status = flags ? "Review needed" : skipped ? "Incomplete" : passed ? "Checks passed" : "No calculations recognized";
+  const status = flags ? "Review needed" : skipped ? "Incomplete" : passed ? "Calculations match" : "No calculations recognized";
   return {rows,passed,flags,skipped,status};
 }
 
 export type Manuscript = {
   title:string; authors:string; abstract:string; text:string; source:string; changes:string;
+  replay?:string; validation?:string;
   original?: {passed:number; flags:number; skipped:number; engine:string};
 };
 export type Paper = {
   id:string; version:number; latest:number; owner:string; created:number; pdf:number;
   withdrawn:number|null; manuscript:Manuscript; state:string;
-  review:null|{originalAbstract?:string;model:string;at:number;notes:{quote:string;question:string}[]};
+  review:null|(Partial<ValidationReport> & {originalAbstract?:string;model:string;at:number;notes:{quote:string;question:string}[]});
 };
 export type Listing = Pick<Paper,"id"|"version"|"created"|"state"> & Pick<Manuscript,"title"|"authors">;

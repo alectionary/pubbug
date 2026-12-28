@@ -1,17 +1,18 @@
 "use client";
 import { useState,useEffect,useRef } from "react";
 import { api } from "@/lib/account-api";
-import { maxPDF,maxText,preprintSource,type Paper } from "@/lib/preprint";
+import { exampleReplay, maxReplay, protocol, referenceIDs, reproduce } from "@/lib/preprint-validation";
+import { inspectPreprint, maxPDF,maxText,preprintSource,type Paper } from "@/lib/preprint";
 import { PreprintChecks } from "@/components/PreprintChecks";
 import s from "@/components/Preprint.module.css";
 
-const empty={title:"",authors:"",abstract:"",text:"",source:"",changes:""};
-const limits={title:300,authors:1500,abstract:5000,text:maxText,source:240,changes:2000};
+const empty={title:"",authors:"",abstract:"",text:"",source:"",replay:"",changes:""};
+const limits={title:300,authors:1500,abstract:5000,text:maxText,source:240,replay:maxReplay,changes:2000};
 const labels={title:"Title",authors:"Authors",abstract:"Abstract",text:"Manuscript text",changes:"What changed?"};
 type Draft=typeof empty;
 
 function restoredDraft(raw:string):Draft {
-  const values=JSON.parse(raw);
+  const values={replay:"",...JSON.parse(raw)};
   const draft={...empty};
   for (const key of Object.keys(empty) as (keyof Draft)[]) {
     if (typeof values[key]!=="string" || values[key].length>limits[key]) throw Error();
@@ -107,7 +108,7 @@ export default function Publisher({previous}:{previous:Paper|null}) {
     const {read}=await import("../author-review/connection-async");
     const result=await read(copy,wait);
     if (!result.text.replace(/\[Page \d+\]/g,"").trim() || result.text.length>maxText) throw Error("Paste readable manuscript text up to 180,000 characters.");
-    update({...record||draft,source:record?.source||"",text:result.text});
+    update({...record||draft,source:record?.source||"",replay:"",text:result.text});
     if (!record) setSource("");
     setFile(/\.pdf$/i.test(copy.name) && copy.size<=maxPDF?copy:undefined);
     include(false);
@@ -139,6 +140,8 @@ export default function Publisher({previous}:{previous:Paper|null}) {
   const metadata=previous?["title","authors","abstract","changes"] as const:["title","authors","abstract"] as const;
   const missing=metadata.find(name=>!draft[name].trim() || draft[name].length>limits[name]);
   const short=draft.text.trim().length<60;
+  const replay=preview?reproduce(draft.replay,inspectPreprint(draft.abstract.trim(),draft.text.trim()).rows):null;
+  const refs=preview?referenceIDs(draft.abstract+"\n"+draft.text):[];
   function stage(next:boolean,target="text") {
     if (next && !draft.text.trim()) {
       setArea("draft"); warn("Paste some manuscript text or load a file first.");
@@ -157,7 +160,7 @@ export default function Publisher({previous}:{previous:Paper|null}) {
   }
   async function publish() {
     const {title,authors,abstract,text,changes,source:link}=draft;
-    const body={title,authors,abstract,text,changes,source:link,ai,pdf:attach && file?await encode(file):undefined};
+    const body={title,authors,abstract,text,changes,source:link,ai,validation:ai?protocol:undefined,replay:draft.replay.trim()||undefined,pdf:attach && file?await encode(file):undefined};
     const retry="We couldn’t confirm publication. Retry with the same details to open your version without creating a duplicate.";
     const res=await fetch("/api/preprints",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({op:"preprint_publish",id:previous?.id,number:version-1,as:user,body,consent})}).catch(()=>{throw Error(retry);});
@@ -183,7 +186,7 @@ export default function Publisher({previous}:{previous:Paper|null}) {
       </div>
       <label>Load manuscript text from a file<input type="file" accept=".pdf,.docx,.txt,.md,.tex,.qmd,.rmd" onChange={e=>{
         const chosen=e.target.files?.[0]; e.target.value="";
-        if(chosen && (!draft.text && !draft.source || window.confirm("Replace the manuscript text and remove any linked source and attachment?"))) void run("Reading…",()=>load(chosen),"file");
+        if(chosen && (!draft.text && !draft.source || window.confirm("Replace the manuscript text and remove any linked source, observations and attachment?"))) void run("Reading…",()=>load(chosen),"file");
       }}/></label>
       <small>PDF, Word, Markdown, LaTeX or text. You can also attach a PDF up to 8 MB. {previous?.pdf?"Attach a fresh PDF for this revision.":""}</small>
       {feedback("file")}
@@ -206,6 +209,14 @@ export default function Publisher({previous}:{previous:Paper|null}) {
             {name==="title"||name==="authors"?<input {...props}/>:<textarea {...props} rows={4}/>}
           </label>;
         })}
+        <details className={s.sheet} open={!!draft.replay}>
+          <summary>Observations for data replay</summary>
+          <p>For each unweighted count, copy the exact result, then enter one 1 for each event and one 0 for each non-event, in observation order. Use a new line per result.</p>
+          <pre>{exampleReplay}</pre>
+          <label>Public observations<textarea id="replay" rows={4} maxLength={maxReplay} value={draft.replay} onChange={e=>update({...draft,replay:e.target.value})}/></label>
+          <small>Only include data you can publish safely. PubBug counts the ones and totals the observations. It never runs uploaded code.</small>
+        </details>
+        <small>For validation, put each cited title and DOI together on one line. PubBug checks up to 12 references after publication.</small>
         <button className={s.primary} onClick={()=>stage(true)}>Review before publishing</button>
       </div>
     </fieldset>:<>
@@ -219,6 +230,15 @@ export default function Publisher({previous}:{previous:Paper|null}) {
         {draft.source && <a href={draft.source}>{draft.source}</a>}
         <details><summary>Read manuscript · {draft.text.length.toLocaleString("en")} characters</summary><div className={s.copy}>{draft.text}</div></details>
         <p>{attach?"PDF included · "+file?.name:"Text only · no file attached"}</p>
+      </section>
+      <section className={s.validation}>
+        <h2>Before you publish</h2>
+        <p>You can publish without a checkmark. To earn one, every applicable check must pass, including two independent AI reviews.</p>
+        <p><strong>Data replay</strong> · {replay?.detail}</p>
+        {draft.replay && <><p>These observations will be public.</p><pre>{draft.replay}</pre></>}
+        <p><strong>References</strong> · {refs.length?refs.length+" distinct DOIs found. PubBug checks up to 12 against public records and abstracts.":"Add the DOI and registered title of each source on the same line."}</p>
+        {draft.text.length>96000 && <p className={s.warn}>Only the first 96,000 manuscript characters can be reviewed. This version will stay incomplete.</p>}
+        <p className={s.small}>Validation currently supports unweighted count studies. Unresolved results, inaccessible sources, unsupported analyses or missing figures keep a version from passing.</p>
       </section>
       <h2>Publish version {version}</h2>
       {short || missing?<><p>Publishing requires at least 60 characters of manuscript text, a title, authors and an abstract{previous?" and a revision note":""}.</p>
@@ -236,8 +256,8 @@ export default function Publisher({previous}:{previous:Paper|null}) {
         {register && <small>Save your login to revise or withdraw. There is no email reset.</small>}
         <div className={s.actions}><button disabled={!!busy}>{register?"Create account":"Sign in"}</button><button type="button" onClick={()=>toggle(!register)}>{register?"Already registered?":"Create an account"}</button></div>
       </form>:previous && previous.owner!==user?<p>Sign in as @{previous.owner} to revise this preprint.</p>:<fieldset disabled={!!busy} className={s.fields}>
-        <label className={s.option}><input type="checkbox" checked={ai} onChange={e=>allow(e.target.checked)}/><span><strong>Request a public AI review</strong>After publication PubBug sends the abstract and up to 32,000 manuscript characters to OpenAI to check for inconsistencies.</span></label>
-        <label className={s.option}><input type="checkbox" checked={consent} onChange={e=>agree(e.target.checked)}/>I have permission from all authors to make this version public on PubBug under @{user}, including the text and any attachment. It contains no confidential information. Earlier versions remain accessible.</label>
+        <label className={s.option}><input type="checkbox" checked={ai} onChange={e=>allow(e.target.checked)}/><span><strong>Request a public AI review</strong>After publication, two OpenAI models independently review the abstract, up to 96,000 manuscript characters, observations, source abstracts and PDF image screen results. PubBug looks up DOIs with Crossref and Europe PMC. Reports are public.</span></label>
+        <label className={s.option}><input type="checkbox" checked={consent} onChange={e=>agree(e.target.checked)}/>I have permission from all authors to make this version public on PubBug under @{user}, including the text, observations and any attachment. It contains no confidential information. Earlier versions remain accessible.</label>
         <a href="/privacy#preprints" target="_blank" rel="noreferrer">Publication and withdrawal policy</a>
         <button className={s.primary} disabled={!!busy||!consent} onClick={()=>run("Publishing…",publish)}>Publish version {version} publicly</button>
       </fieldset>}
