@@ -1889,10 +1889,13 @@ const PHYSICS_FIT_CONTEXT_CUE =
   /\b(?:chi2|chi[- ]?squared?|reduced\s+chi|ndf|dof|d\.o\.f\.|degrees?\s+of\s+freedom|spectrum|spectra|spectral\s+fit|xspec|sherpa|minuit|roofit|lmfit|curve\s+fit|least[- ]?squares|branching\s+ratios?|branching\s+fractions?|decay\s+modes?|decay\s+channels?|partial\s+widths?|pdg|nuclides?|isotopes?|mesons?|baryons?|bosons?|leptons?|higgs|quarks?)\b|χ²|χ2|reduced\s+χ/i;
 
 const DECAY_CONTEXT_CUE =
-  /\b(?:gev|mev|tev|kev|branching\s+ratios?|branching\s+fractions?|decay\s+modes?|decay\s+channels?|decay\s+table|decay\s+width|partial\s+widths?|pdg|lhc|lhcb|atlas|cms|belle|babar|besiii|cern|nuclides?|radionuclides?|radioactive\s+decay|mesons?|baryons?|bosons?|leptons?|higgs|quarks?|hadrons?|muons?|pions?|kaons?|neutrinos?)\b|Γ_?i\s*\/\s*Γ|α[- ]?decay|β[- ]?decay|γ[- ]?decay/i;
+  /\b(?:gev|mev|tev|kev|branching\s+ratios?|branching\s+fractions?|decay\s+modes?|decay\s+channels?|decay\s+table|decay\s+width|partial\s+widths?|pdg|lhc|lhcb|belle|babar|besiii|cern|nuclides?|radionuclides?|radioactive\s+decay|mesons?|baryons?|bosons?|leptons?|higgs|quarks?|hadrons?|muons?|pions?|kaons?|neutrinos?)\b|(?<!(?:genome|cell|protein|tumor|tumour|tissue|brain|human|mouse|cancer|spatial|expression)\s)\b(?:ATLAS|CMS)\s+(?:collaboration|detector|experiment|data|results?)\b|Γ_?i\s*\/\s*Γ|α[- ]?decay|β[- ]?decay|γ[- ]?decay/i;
 
 const TABLE_DECAY_OR_HEP_CUE =
-  /\b(?:gev|mev|tev|kev|branching|decay|mode|channel|final\s+state|partial\s+width|pdg|lhc|lhcb|atlas|cms|belle|nuclide|meson|baryon|boson|lepton|higgs|quark|half[- ]?life)\b|→|->|Γ/i;
+  /\b(?:gev|mev|tev|kev|branching|decay\s+(?:modes?|channels?|widths?|table|fractions?)|final\s+states?|partial\s+widths?|pdg|lhc|lhcb|belle|babar|besiii|nuclides?|radionuclides?|mesons?|baryons?|bosons?|leptons?|higgs|quarks?|hadrons?)\b|Γ_?i\s*\/\s*Γ/i;
+
+const BIOMED_DECAY_GUARD_RE =
+  /\b(?:vehicle|placebo|anti[-–— ]?pd[-–— ]?1|α[-–— ]?pd[-–— ]?1|tumor|tumour|xenograft|mice|mouse|cell\s+lines?|immunoblot|western\s+blot|patient|cohort|chemotherapy|immunotherapy)\b/i;
 
 const CHEM_CONFORMER_GUARD_RE =
   /\b(?:conformer|degeneracy|kj\s*\/?\s*mol|kcal\s*\/?\s*mol)\b/i;
@@ -1993,7 +1996,9 @@ export function scanPhysParticleFitStats(text: string): AdvancedFinding[] {
         /\b(?:relative|ratio\s+of|BR\s*1\s*\/\s*BR|limit|upper|err|σ|log)\b/i,
       );
       const shortBrCol =
-        explicitBrCol === -1 && TABLE_DECAY_OR_HEP_CUE.test(tblCtx)
+        explicitBrCol === -1 &&
+        TABLE_DECAY_OR_HEP_CUE.test(tblCtx) &&
+        !BIOMED_DECAY_GUARD_RE.test(tblCtx)
           ? tbl.mergedHeaders.findIndex((h, idx) => {
               const leaf = (tbl.leafHeaders[idx] ?? h).trim();
               const clean = leaf.replace(/\s*\([^)]*\)/g, "").trim();
