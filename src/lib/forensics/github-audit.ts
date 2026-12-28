@@ -1,8 +1,9 @@
 import {
   auditMlCodeFiles,
-  extractNotebookCode,
+  parseNotebook,
   type CodeAuditFinding,
   type CodeAuditReport,
+  type ParsedNotebook,
 } from "./code-audit";
 import { isLikelyBidsFile } from "./bids-audit";
 import {
@@ -77,18 +78,23 @@ function isWiredReproAiRule(checkType: string): checkType is WiredReproAiRule {
 }
 
 export function auditReplicationFindingsForGithub(
-  files: Array<{ name: string; content: string }>,
+  files: Array<{ name: string; content: string; parsedNotebook?: ParsedNotebook | null }>,
 ): CodeAuditFinding[] {
   const out: CodeAuditFinding[] = [];
   for (const f of files) {
     if (!/\.(?:py|ipynb|r|do)$/i.test(f.name)) continue;
+    const isIpynb = f.name.toLowerCase().endsWith(".ipynb");
+    const parsedNotebook = isIpynb
+      ? f.parsedNotebook !== undefined
+        ? f.parsedNotebook
+        : parseNotebook(f.content)
+      : null;
+    const codeText = parsedNotebook ? parsedNotebook.code : f.content;
     const diags: ReplicationDiagnostic[] = auditReplicationScript({
       path: f.name,
       content: f.content,
+      ...(isIpynb ? { preextractedCode: codeText } : {}),
     });
-    const codeText = f.name.toLowerCase().endsWith(".ipynb")
-      ? extractNotebookCode(f.content)
-      : f.content;
     const codeLines = codeText.split(/\r?\n/);
     for (const d of diags) {
       if (!isWiredReproAiRule(d.checkType)) continue;
@@ -202,11 +208,26 @@ export async function auditGithubRepository(
     headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   }
 
-  const metaRes = await fetch(
-    `https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}`,
-    { headers, cache: "no-store", signal: AbortSignal.timeout(10000) },
-  );
+  const metaUrl = `https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}`;
+  const buildTreeUrl = (branchName: string) =>
+    `https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/git/trees/${encodeURIComponent(branchName)}?recursive=1`;
+
+  const metaPromise = fetch(metaUrl, {
+    headers,
+    cache: "no-store",
+    signal: AbortSignal.timeout(10000),
+  });
+  const earlyTreePromise = gh.branch
+    ? fetch(buildTreeUrl(gh.branch), {
+        headers,
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      })
+    : null;
+
+  const metaRes = await metaPromise;
   if (metaRes.status === 403 || metaRes.status === 429) {
+    void earlyTreePromise?.catch(() => {});
     return {
       status: 429,
       error:
@@ -214,6 +235,7 @@ export async function auditGithubRepository(
     };
   }
   if (!metaRes.ok) {
+    void earlyTreePromise?.catch(() => {});
     return {
       status: 404,
       error: "Could not read GitHub repository (check that it is public).",
@@ -223,10 +245,13 @@ export async function auditGithubRepository(
   const meta = (await metaRes.json()) as { default_branch?: string };
   const branch = gh.branch || meta.default_branch || "main";
 
-  const treeRes = await fetch(
-    `https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
-    { headers, cache: "no-store", signal: AbortSignal.timeout(10000) },
-  );
+  const treeRes = earlyTreePromise
+    ? await earlyTreePromise
+    : await fetch(buildTreeUrl(branch), {
+        headers,
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
   if (treeRes.status === 403 || treeRes.status === 429) {
     return {
       status: 429,
@@ -260,7 +285,11 @@ export async function auditGithubRepository(
     .toSorted((a, b) => filePriority(a.path || "") - filePriority(b.path || ""))
     .slice(0, 20);
 
-  const files: Array<{ name: string; content: string }> = [];
+  const files: Array<{
+    name: string;
+    content: string;
+    parsedNotebook?: ReturnType<typeof parseNotebook>;
+  }> = [];
   await Promise.all(
     candidates.map(async (item) => {
       if (!item.path) return;
@@ -274,14 +303,17 @@ export async function auditGithubRepository(
         signal: AbortSignal.timeout(8000),
       }).catch(() => null);
       if (fRes && fRes.ok) {
-        files.push({ name: item.path, content: await fRes.text() });
+        const content = await fRes.text();
+        if (item.path.toLowerCase().endsWith(".ipynb")) {
+          files.push({ name: item.path, content, parsedNotebook: parseNotebook(content) });
+        } else {
+          files.push({ name: item.path, content });
+        }
       }
     }),
   );
 
-  const sortedFiles = files.toSorted(
-    (a, b) => filePriority(a.name) - filePriority(b.name),
-  );
+  const sortedFiles = files.toSorted((a, b) => filePriority(a.name) - filePriority(b.name));
   const sourceLabel = gh.subdir
     ? `${gh.owner}/${gh.repo}@${branch}/${gh.subdir}`
     : `${gh.owner}/${gh.repo}@${branch}`;

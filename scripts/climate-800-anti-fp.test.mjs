@@ -65,7 +65,6 @@ test("1. earth_hydro_nse_rsr: aligns repeating NSE/RMSE/MAE & NSE/RVE offset tab
   ].join("\n");
   assert.equal(scanEarthHydroNseRsr(pctImprovementTable).length, 0);
 
-  // TP preservation: genuine NSE > 1.0 in an offset multi-station table STILL fires once!
   const genuineOffsetTp = [
     "Hydrological watershed discharge Nash-Sutcliffe model evaluation.",
     "NSE\tRMSE\tMAE\tNSE\tRMSE\tMAE",
@@ -135,7 +134,6 @@ test("2. eng_cheme_reactor_balance: suppresses currency, financial dividend yiel
   ].join("\n");
   assert.equal(scanEngChemeReactorBalance(proximateAndUltimate).length, 0);
 
-  // TP preservation: genuine reactor conversion > 100% and composition sum > 100% still fire
   const genuineReactorTp = [
     "Catalytic reactor conversion and selectivity study.",
     "Catalyst\tConversion (%)\tSelectivity (%)\tYield (%)",
@@ -207,7 +205,6 @@ test("3. eng_ee_power_rf, eng_battery_storage & eng_sys_perf_scaling: suppress g
   ].join("\n");
   assert.equal(scanEngSysPerfScaling(tickRowSpeedup).length, 0);
 
-  // TP preservation: genuine P > S with power units, battery EE > 100%, and negative parallel speedup
   const genuinePowerTp = [
     "AC inverter power triangle test.",
     "Load\tP (kW)\tS (kVA)",
@@ -246,7 +243,6 @@ test("4. clinical-tables: suppresses geochemical EPMA SMD & max/5-95 percentile 
   ].join("\n");
   assert.equal(scanTablePointOutsideCi(parseTablesFromText(percentileMaxTable)).length, 0);
 
-  // TP preservation: genuine clinical meta-analysis SMD & prose OR outside 95% CI
   const clinicalSmd = [
     "Table 2. Random-effects meta-analysis of depression scores.",
     "Study\tN\tSMD\t95% CI",
@@ -333,7 +329,6 @@ test("7. field-ecology-genetics: suppresses electrocatalysis H2 & curve-fit Fit 
   ].join("\n");
   assert.equal(scanEcoPopgenFstats(curveFitLegend).length, 0);
 
-  // TP preservation
   const genuineH2Tp = [
     "Broad-sense heritability estimates for maize grain yield.",
     "Trait\tV_G\tV_P\tH²",
@@ -362,7 +357,6 @@ test("8. ml_regression_metrics: suppresses quantum chemistry Z-matrix R2 & float
     "EPR\n3 -1\nshowed the largest errors among the four models, with an MAE of 34.94 m ·d and RMSE of\n3 -1\n46.43 m ·d .";
   assert.equal(scanMlRegressionMetrics(floatedUnitProse).length, 0);
 
-  // TP preservation
   const genuineMlTp =
     "The XGBoost regression model achieved MAE of 34.94 and RMSE of 21.10 on the test set.";
   assert.ok(scanMlRegressionMetrics(genuineMlTp).some((f) => f.id.startsWith("ml-prose-rmse-lt-mae-")));
@@ -394,7 +388,6 @@ test("9. eng_thermal_energy_bounds & chem_analytical_validation: suppress shifte
   ].join("\n");
   assert.equal(scanChemAnalyticalValidation(financePanelTable).length, 0);
 
-  // TP preservation
   const genuineSolarTp = [
     "Photovoltaic solar cell J-V characterization under AM1.5G.",
     "Device\tJsc (mA/cm2)\tVoc (V)\tFF (%)\tPCE (%)",
@@ -457,7 +450,6 @@ test("10. logic-checks: preserves sci-notation tokens, skips ISSN/ISBN, R2/AdjR2
     0,
   );
 
-  // TP preservation: genuine duplicate numeric rows, inverted inequalities, and impossible p/r
   const genuineDupRows = [
     "Climate-neutral\t0.30\t0.22\t0.30\t0.98",
     "Temperature-neutral\t0.30\t0.22\t0.30\t0.98",

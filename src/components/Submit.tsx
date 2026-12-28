@@ -14,10 +14,10 @@ import {
   isProofOperator,
   type Draft,
 } from "@/lib/proof";
-import { sanitizeNeutralTone, type PreflightResult } from "@/lib/forensics/anti-fp";
+import { sanitizeNeutralTone, type PreflightResult } from "@/lib/domain/tone";
 import { decodeDraftHandoff } from "@/lib/handoff";
 
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 
 const EQUALITY_ONLY = new Set([
   "grim",
@@ -559,7 +559,7 @@ export function Submit({
               ? `${!calcMismatch ? " " : ""}Still needed: ${missing.join(", ")}.`
               : ""}
           </small>
-          <button disabled>Complete report to submit</button>
+          <button disabled style={{ minHeight: 44 }}>Complete report to submit</button>
         </>
       )}
       <div className="actions">

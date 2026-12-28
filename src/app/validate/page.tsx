@@ -1,8 +1,5 @@
-import { reviewLine, reviewStanding } from "@/lib/domain/result-check";
 import { PaperContext } from "@/components/PaperContext";
-import { community } from "@/lib/store";
-import { unifiedCases } from "@/lib/ledger";
-import { SuperValidator, type PriorCaseSummary } from "@/components/SuperValidator";
+import { SuperValidator } from "@/components/SuperValidator";
 import { JsonLd } from "@/components/JsonLd";
 import {
   breadcrumbJsonLd,
@@ -30,25 +27,6 @@ export default async function Page({
   searchParams: Promise<{ mode?: string; q?: string }>;
 }) {
   const { mode, q } = await searchParams;
-  const snapshot = await community().catch(() => null);
-  const cases: PriorCaseSummary[] = unifiedCases(snapshot).map((c) => ({
-    review: reviewLine(reviewStanding(c,snapshot)),
-    canonicalPath: c.canonicalPath,
-    question: c.question,
-    location: c.location,
-    status: c.status,
-    response: c.response,
-    title: c.title,
-    slug: c.slug,
-    doi: c.doi,
-    pmid: c.pmid,
-    pmcid: c.pmcid,
-    works: c.works.map((w) => ({
-      doi: w.doi,
-      pmid: w.pmid,
-      pmcid: w.pmcid,
-    })),
-  }));
   const initialTarget =
     mode === "collaborator" || mode === "draft" ? mode : "paper";
 
@@ -76,7 +54,6 @@ export default async function Page({
       />
       <PaperContext query={q} task="Check this paper" />
       <SuperValidator
-        cases={cases}
         initialTarget={initialTarget}
         initialMode={mode === "text" ? "Paste text" : mode === "pdf" ? "PDF" : "Paper ID"}
         initialQuery={typeof q === "string" ? q : ""}

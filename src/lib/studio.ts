@@ -7,118 +7,49 @@ import {
   type Draft,
 } from "./proof";
 import { getErrorMessage, isRecord } from "./guards";
-import { calculationLabels, contextLimit, groupEvidence, proofProblem, readCalculations } from "./studio-evidence";
-import { inspectWorkbook } from "./studio-workbook";
-import { runPhraseScan } from "./forensics/phrases";
+import { contextLimit } from "./context-limit";
+import { calculationLabels } from "./proof-labels";
+import { groupEvidence, proofProblem } from "./studio-evidence";
+import type { StudioScan } from "./studio-scan";
+import {
+  SAMPLE_PAPERS,
+  WORKFLOW_MODES,
+  isWorkflowMode,
+  type WorkflowMeta,
+  type WorkflowMode,
+} from "./studio-meta";
 import type { CrossrefUpdate, RetractedReference } from "./forensics/paper-fetch";
-import { BUNDLED_MODEL_MANIFEST } from "./model-manifest";
 import type { Assignment } from "./assignment";
+import {
+  API_PROVIDERS,
+  CLI_PROVIDERS,
+  MODEL_OPTIONS,
+  PROVIDERS,
+  PROVIDER_NAMES,
+  PROVIDER_SHORT,
+  isApiProvider,
+  type ApiProvider,
+  type CliProvider,
+  type Provider,
+} from "./studio-constants";
 
-export type CliProvider = "codex" | "claude" | "agy" | "gemini" | "grok" | "opencode" | "acp";
-export type ApiProvider = "openai" | "anthropic" | "gemini-api" | "openrouter" | "custom";
-export type Provider = CliProvider | ApiProvider;
-
-export const CLI_PROVIDERS: readonly CliProvider[] = [
-  "codex",
-  "claude",
-  "agy",
-  "gemini",
-  "grok",
-  "opencode",
-  "acp",
-];
-
-export const API_PROVIDERS: readonly ApiProvider[] = [
-  "openai",
-  "anthropic",
-  "gemini-api",
-  "openrouter",
-  "custom",
-];
-
-export const PROVIDERS: readonly Provider[] = [
-  ...CLI_PROVIDERS,
-  ...API_PROVIDERS,
-];
-
-export function isApiProvider(p: Provider): p is ApiProvider {
-  return (API_PROVIDERS as readonly string[]).includes(p);
-}
-
-export const PROVIDER_NAMES: Record<Provider, string> = {
-  codex: "Codex",
-  claude: "Claude Code",
-  agy: "Antigravity",
-  gemini: "Gemini CLI",
-  grok: "Grok Build",
-  opencode: "OpenCode",
-  acp: "ACP Agent",
-  openai: "OpenAI API",
-  anthropic: "Anthropic API",
-  "gemini-api": "Gemini API",
-  openrouter: "OpenRouter",
-  custom: "Ollama / Custom",
+export {
+  API_PROVIDERS,
+  CLI_PROVIDERS,
+  MODEL_OPTIONS,
+  PROVIDERS,
+  PROVIDER_NAMES,
+  PROVIDER_SHORT,
+  SAMPLE_PAPERS,
+  WORKFLOW_MODES,
+  isApiProvider,
+  isWorkflowMode,
+  type ApiProvider,
+  type CliProvider,
+  type Provider,
+  type WorkflowMeta,
+  type WorkflowMode,
 };
-
-export const PROVIDER_SHORT: Record<Provider, string> = {
-  codex: "Codex",
-  claude: "Claude",
-  agy: "Antigravity",
-  gemini: "Gemini",
-  grok: "Grok",
-  opencode: "OpenCode",
-  acp: "ACP",
-  openai: "OpenAI",
-  anthropic: "Anthropic",
-  "gemini-api": "Gemini API",
-  openrouter: "OpenRouter",
-  custom: "Local LLM",
-};
-
-export type WorkflowMode = "presubmit" | "peer-review" | "audit";
-
-export type WorkflowMeta = {
-  id: WorkflowMode;
-  label: string;
-  shortLabel: string;
-  privacyNote: string;
-  defaultPlaybook: PlaybookId;
-  description: string;
-};
-
-export const WORKFLOW_MODES: readonly WorkflowMeta[] = [
-  {
-    id: "presubmit",
-    label: "Pre-submission check",
-    shortLabel: "Pre-submit",
-    privacyNote: "Local checks run in your browser. AI review shares text with your provider.",
-    defaultPlaybook: "presubmit",
-    description:
-      "Check your own manuscript, Excel source data, figures, and code before submitting to a journal or preprint server.",
-  },
-  {
-    id: "peer-review",
-    label: "Peer review co-pilot",
-    shortLabel: "Peer review",
-    privacyNote: "Check the journal’s confidentiality policy before using an AI provider.",
-    defaultPlaybook: "referee",
-    description:
-      "Verify numbers, denominators, source spreadsheets, and code while refereeing, then export constructive review notes.",
-  },
-  {
-    id: "audit",
-    label: "Public paper audit",
-    shortLabel: "Public audit",
-    privacyNote: "Verify published papers & test benign explanations before sharing",
-    defaultPlaybook: "full",
-    description:
-      "Inspect a published DOI, PDF, or dataset, test competing explanations, and draft neutral author or PubPeer notes.",
-  },
-];
-
-export function isWorkflowMode(value: unknown): value is WorkflowMode {
-  return value === "presubmit" || value === "peer-review" || value === "audit";
-}
 
 export type PlaybookId =
   | "full"
@@ -245,9 +176,6 @@ export const PLAYBOOKS: Playbook[] = [
   },
 ];
 
-export const MODEL_OPTIONS: Record<Provider, { value: string; label: string }[]> =
-  BUNDLED_MODEL_MANIFEST.models;
-
 export type Paper = {
   title: string;
   doi: string;
@@ -362,31 +290,6 @@ export type PaperSection = {
   label: string;
   offset: number;
 };
-
-export const SAMPLE_PAPERS: {
-  id: string;
-  label: string;
-  subtitle: string;
-  doi?: string;
-}[] = [
-  {
-    id: "doi-comfort",
-    label: "Patient comfort during enteroscopy",
-    subtitle: "Study percentages · 10.1055/a-2870-7457",
-    doi: "10.1055/a-2870-7457",
-  },
-  {
-    id: "doi-ml",
-    label: "Predicting soccer injuries with GPS",
-    subtitle: "Precision, recall and F1 · 10.1371/journal.pone.0201264",
-    doi: "10.1371/journal.pone.0201264",
-  },
-  {
-    id: "figure1g",
-    label: "Feng et al. · Figure 1G",
-    subtitle: "Source spreadsheet · 501 rows",
-  },
-];
 
 export function getReviewDrafts(review: Review): Draft[] {
   if (Array.isArray(review.drafts) && review.drafts.length > 0) {
@@ -914,70 +817,20 @@ export function parseReview(
   };
 }
 
-export function scanStudioSource(paper: Pick<Paper, "doi" | "text" | "title" | "updates" | "retractedReferences" | "isRetracted">) {
-  const hits: ForensicHit[] = [];
+export type { StudioScan };
 
-  if (paper.isRetracted) {
-    hits.push({
-      id: "meta-retracted",
-      kind: "metadata",
-      severity: "critical",
-      label: "Retracted paper",
-      excerpt: paper.title,
-      detail: "OpenAlex or Crossref marks this paper as retracted.",
-    });
-  }
+export const EMPTY_STUDIO_SCAN: StudioScan = {
+  calculations: [],
+  notices: [],
+  hits: [],
+  workbook: undefined,
+};
 
-  if (paper.updates?.length) {
-    for (const u of paper.updates) {
-      hits.push({
-        id: "meta-update-" + u.doi,
-        kind: "metadata",
-        severity: /retract|concern/i.test(u.label + " " + u.type)
-          ? "critical"
-          : "medium",
-        label: u.label || "Publisher update",
-        excerpt: `${u.label}: ${u.doi}${u.date ? " (" + u.date + ")" : ""}`,
-        detail: "Crossref records a post-publication update or correction for this DOI.",
-      });
-    }
-  }
-
-  if (paper.retractedReferences?.length) {
-    hits.push({
-      id: "meta-retracted-refs",
-      kind: "metadata",
-      severity: "high",
-      label: `${paper.retractedReferences.length} retracted reference${paper.retractedReferences.length > 1 ? "s" : ""}`,
-      excerpt: paper.retractedReferences
-        .slice(0, 3)
-        .map((r) => r.title)
-        .join(" · "),
-      detail: "This paper cites works currently flagged as retracted in OpenAlex.",
-    });
-  }
-
-  for (const p of runPhraseScan(paper.text)) {
-    hits.push({
-      id: p.id,
-      kind: "phrase",
-      severity: "medium",
-      label: "Wording to inspect",
-      excerpt: p.snippet,
-      detail: p.kind === "LLM_ARTIFACT"
-        ? "Read this phrase in context. Wording alone cannot establish who wrote a passage."
-        : `Check whether “${p.canonicalTerm}” is the intended term.`,
-    });
-  }
-  const calculations = readCalculations(paper);
-  const flagged = calculations.filter(row => row.outcome === "flagged");
-  return { calculations, notices: hits, hits: [...flagged,...hits], workbook: inspectWorkbook(paper) };
-}
-
-export type StudioScan = ReturnType<typeof scanStudioSource>;
-
-export function runAllForensics(paper: Paper): ForensicHit[] {
-  return scanStudioSource(paper).hits;
+export async function scanStudioSourceAsync(
+  paper: Pick<Paper, "doi" | "text" | "title" | "updates" | "retractedReferences" | "isRetracted">,
+): Promise<StudioScan> {
+  const { scanStudioSource } = await import("./studio-scan");
+  return scanStudioSource(paper);
 }
 
 const TOC_DOT_LEADER_RE = /(?:\.\s?){4,}\s*(?:\d+|[ivxlcdm]+)\s*$/i;
@@ -1590,7 +1443,7 @@ export function restoreSession(value: unknown): Session {
 
 export function summarizeVerification(
   session: Session,
-  scan = scanStudioSource(session),
+  scan: StudioScan = EMPTY_STUDIO_SCAN,
 ): VerificationReceipt {
   const {calculations, notices} = scan;
   const ledger = findings(session);
@@ -1649,7 +1502,7 @@ export function exportWorkflowReport(
   }
 
   if (format === "presubmit") {
-    const scan = screen ?? scanStudioSource(session);
+    const scan = screen ?? EMPTY_STUDIO_SCAN;
     const receipt = summarizeVerification(session, scan);
     const open = ledger.filter(e => e.decision !== "explained" && !e.problem);
     const explained = ledger.filter(e => e.decision === "explained");
@@ -1749,7 +1602,7 @@ export function exportDossierMarkdown(session: Session, retainedOnly = false, sc
   }
 
   if (retainedOnly) return lines.join("\n");
-  const {hits:forensics, workbook} = screen ?? scanStudioSource(session);
+  const {hits:forensics, workbook} = screen ?? EMPTY_STUDIO_SCAN;
   if (workbook) lines.push("## Figure 1G row comparison", "", workbook.summary, workbook.limitation, "");
   if (forensics.length > 0) {
     lines.push(`## Deterministic Forensic Screen (${forensics.length} leads)`, "");

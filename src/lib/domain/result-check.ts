@@ -2,6 +2,7 @@ import { classifyModelFamily } from "./recompute";
 import { sourceLinks } from "./finding-context";
 import type { CommunitySnapshot, UnifiedCase } from "../ledger";
 import { caseParticipation } from "../review-scope";
+export { reviewSummary, type ReviewStanding } from "./review-summary-pure";
 
 export function linkedReporter(c:UnifiedCase,entry:{handle:string;agentMeta?:{ownerHandle?:string|null|undefined}|undefined}) {
   const names=new Set([c.handle,...(c.origin==="bunsen"?["bunsen","bunsenscience","dnncha"]:[])].filter(Boolean).map(s=>s?.toLowerCase()));
@@ -35,16 +36,6 @@ export function reviewStanding(c: UnifiedCase, data?: CommunitySnapshot | null) 
     if (outcome === "Verify" && !linkedReporter(c,entry) && entry.reviewLabel === "Independently reproduced by humans") independent++;
   }
   return { human, automated, independent, agentReports, agentMatches };
-}
-
-export function reviewSummary(standing: ReturnType<typeof reviewStanding>, match = false) {
-  if (!standing) return "Review status unavailable";
-  if (standing.independent) return "Independently reproduced by people";
-  const report = match
-    ? standing.agentMatches ? "AI-assisted match" : "Match reported"
-    : standing.agentReports ? "AI-assisted report" : "";
-  const review = standing.human ? "Human review recorded · No independent reproduction" : "No human review recorded";
-  return report ? report + " · " + review : review;
 }
 
 export function reviewLine(standing: ReturnType<typeof reviewStanding>) {

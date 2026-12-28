@@ -18,29 +18,70 @@ if [ "${PUBBUG_LIVE:-}" = 1 ]; then
   NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-browser.cjs
   exit
 fi
-export PUBBUG_API_URL=http://127.0.0.1:3974
+export PUBBUG_API_URL="${PUBBUG_API_URL:-http://127.0.0.1:3974}"
+export NODE_PATH="$PWD/.browsertest/node_modules"
 PATH="$PWD/.browsertest/fixture:$PATH" node bin/pubbug-studio.mjs --dev &
 companion=$!
 node_modules/.bin/next start -H 127.0.0.1 -p 3974 &
 server=$!
-trap 'kill "$server" "$companion"' EXIT
-curl -fsS --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:3974/api/version
+active_pids=()
+cleanup() {
+  for pid in "${active_pids[@]:-}"; do
+    [ -n "$pid" ] && kill "$pid" 2>/dev/null || true
+  done
+  kill "$server" "$companion" 2>/dev/null || true
+}
+trap cleanup EXIT
+curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$PUBBUG_API_URL/api/version"
+run_parallel() {
+  local max="$1"
+  shift
+  local status=0
+  local -a pids=()
+  for script in "$@"; do
+    node "$script" &
+    pids+=("$!")
+    active_pids+=("$!")
+    if [ "${#pids[@]}" -ge "$max" ]; then
+      wait "${pids[0]}" || status=1
+      pids=("${pids[@]:1}")
+    fi
+  done
+  for pid in "${pids[@]:-}"; do
+    [ -n "$pid" ] && { wait "$pid" || status=1; }
+  done
+  active_pids=()
+  return "$status"
+}
 run_studio_core() {
-  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/audit-entry.cjs
-  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/quick-check.cjs
-  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-journey.cjs
-  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/manuscript.cjs
-  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/author-start.cjs
+  run_parallel 4 \
+    scripts/audit-entry.cjs \
+    scripts/quick-check.cjs \
+    scripts/studio-journey.cjs \
+    scripts/manuscript.cjs \
+    scripts/author-start.cjs
 }
 run_studio_review() {
-  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/author-review.cjs
-  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-notes.cjs
-  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/community-studio.cjs
-  NODE_PATH="$PWD/.browsertest/node_modules" node scripts/studio-browser.cjs
+  run_parallel 4 \
+    scripts/author-review.cjs \
+    scripts/studio-notes.cjs \
+    scripts/community-studio.cjs \
+    scripts/studio-browser.cjs
 }
 case "${2:-all}" in
   core) run_studio_core ;;
   review) run_studio_review ;;
-  all) run_studio_core; run_studio_review ;;
+  all)
+    run_parallel 4 \
+      scripts/audit-entry.cjs \
+      scripts/quick-check.cjs \
+      scripts/studio-journey.cjs \
+      scripts/manuscript.cjs \
+      scripts/author-start.cjs \
+      scripts/author-review.cjs \
+      scripts/studio-notes.cjs \
+      scripts/community-studio.cjs \
+      scripts/studio-browser.cjs
+    ;;
   *) exit 2 ;;
 esac

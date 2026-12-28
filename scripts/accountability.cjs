@@ -11,7 +11,8 @@ const inbox = (...args) =>
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     page.setDefaultTimeout(7000);
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto(base + "/context", { waitUntil: "networkidle" });
+    await page.goto(base + "/context", { waitUntil: "domcontentloaded" });
+    await page.locator("#BSN-P-D58EA847").waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     const example = page.locator("#BSN-P-D58EA847");
     await example.getByRole("button", { name: "Copy answer with sources" }).click();
@@ -30,8 +31,9 @@ const inbox = (...args) =>
     );
     const livePages = ["/accountability", "/methodology", "/investigations", "/outcomes"];
     for (const path of [...livePages, "/campaigns?q=PB-001", "/cases/PB-001"]) {
-      const response = await page.goto(base + path, { waitUntil: "networkidle" });
+      const response = await page.goto(base + path, { waitUntil: "domcontentloaded" });
       assert.equal(response.status(), 200);
+      await page.locator("h1").first().waitFor();
       if (livePages.includes(path)) {
         assert.notEqual(response.headers()["x-nextjs-prerender"], "1", path);
         assert.doesNotMatch(await page.locator("main").innerText(), /Live (reports|review counts) are unavailable|Reader activity is unavailable|Community reports are temporarily unavailable/, path);

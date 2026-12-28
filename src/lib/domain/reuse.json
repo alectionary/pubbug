@@ -1,0 +1,389 @@
+{
+  "sources": {
+    "trial": {
+      "name": "RECOVERY",
+      "pmid": 32678530,
+      "doi": "10.1056/NEJMoa2021436",
+      "where": "Figure 3 · preliminary report",
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7383595.1/NEJMoa2021436_f3.jpg",
+      "sha256": "74f51b1104816722e20e46231c18d4742865a80a812294fbf6aebf119c280ae7"
+    },
+    "who": {
+      "name": "WHO REACT",
+      "pmid": 32876694,
+      "doi": "10.1001/jama.2020.17023",
+      "where": "Figure 2 · page 7",
+      "url": "https://www.remapcap.eu/wp-content/uploads/2021/05/2020-09-JAMA_WHO_steroids_MA-1.pdf",
+      "sha256": "f16e0a719e8acf197422e767ea93d31ff3e155a4dea002ff919ae11d39b5f75a"
+    },
+    "review": {
+      "name": "Fernandes & Brábek",
+      "pmid": 34325124,
+      "doi": "10.1016/j.puhe.2021.05.028",
+      "where": "Tables 1 and 2",
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8180552.1/PMC8180552.1.xml",
+      "sha256": "13b55a3b56f64d94f1ada183b62cbec1e4884336535bd7041d70ca6759243145"
+    },
+    "lee": {
+      "name": "Lee et al.",
+      "pmid": 33540128,
+      "doi": "10.1016/j.ijid.2021.01.065",
+      "where": "Methods and Table 2",
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7849442.1/PMC7849442.1.xml",
+      "sha256": "298dcd57ebc92e789830f2d5931023ef782acc9cf53c4506e3d5fb1ad97a4bab"
+    }
+  },
+  "review": [
+    {
+      "name": "IMV",
+      "cells": [
+        95,
+        324,
+        283,
+        683
+      ],
+      "ratio": 0.59
+    },
+    {
+      "name": "Oxygen only",
+      "cells": [
+        298,
+        1279,
+        682,
+        2604
+      ],
+      "ratio": 0.86
+    },
+    {
+      "name": "No oxygen",
+      "cells": [
+        89,
+        501,
+        145,
+        1034
+      ],
+      "ratio": 1.32
+    },
+    {
+      "name": "TOTAL",
+      "cells": [
+        482,
+        2104,
+        1110,
+        4321
+      ],
+      "ratio": 0.86
+    }
+  ],
+  "reviewInputs": [
+    {
+      "name": "RECOVERY – IMV",
+      "cells": [
+        95,
+        324,
+        283,
+        683
+      ]
+    },
+    {
+      "name": "DEXA-COVID-19",
+      "cells": [
+        2,
+        7,
+        2,
+        12
+      ]
+    },
+    {
+      "name": "CoDEX",
+      "cells": [
+        69,
+        128,
+        76,
+        128
+      ]
+    },
+    {
+      "name": "CAPE COVID",
+      "cells": [
+        11,
+        75,
+        20,
+        73
+      ]
+    },
+    {
+      "name": "COVID STEROID",
+      "cells": [
+        6,
+        15,
+        2,
+        14
+      ]
+    },
+    {
+      "name": "REMAP-CAP",
+      "cells": [
+        26,
+        105,
+        29,
+        92
+      ]
+    },
+    {
+      "name": "STEROIDS-SARI",
+      "cells": [
+        13,
+        24,
+        13,
+        23
+      ]
+    }
+  ],
+  "trial": [
+    [
+      95,
+      324,
+      283,
+      683
+    ],
+    [
+      298,
+      1279,
+      682,
+      2604
+    ],
+    [
+      89,
+      501,
+      145,
+      1034
+    ]
+  ],
+  "who": [
+    {
+      "name": "RECOVERY",
+      "cells": [
+        95,
+        324,
+        283,
+        683
+      ]
+    },
+    {
+      "name": "DEXA-COVID 19",
+      "cells": [
+        2,
+        7,
+        2,
+        12
+      ]
+    },
+    {
+      "name": "CoDEX",
+      "cells": [
+        69,
+        128,
+        76,
+        128
+      ]
+    },
+    {
+      "name": "CAPE COVID",
+      "cells": [
+        11,
+        75,
+        20,
+        73
+      ]
+    },
+    {
+      "name": "COVID STEROID",
+      "cells": [
+        6,
+        15,
+        2,
+        14
+      ]
+    },
+    {
+      "name": "REMAP-CAP",
+      "cells": [
+        26,
+        105,
+        29,
+        92
+      ]
+    },
+    {
+      "name": "Steroids-SARI",
+      "cells": [
+        13,
+        24,
+        13,
+        23
+      ]
+    }
+  ],
+  "lee": [
+    {
+      "name": "Mechanical ventilation",
+      "inputs": [
+        {
+          "name": "RECOVERY",
+          "cells": [
+            95,
+            324,
+            283,
+            683
+          ]
+        },
+        {
+          "name": "DEXA-COVID",
+          "cells": [
+            2,
+            7,
+            2,
+            12
+          ]
+        },
+        {
+          "name": "CoDEX",
+          "cells": [
+            85,
+            151,
+            91,
+            148
+          ]
+        },
+        {
+          "name": "CAPE COVID",
+          "cells": [
+            10,
+            61,
+            17,
+            59
+          ]
+        },
+        {
+          "name": "COVID STEROID",
+          "cells": [
+            4,
+            7,
+            0,
+            6
+          ]
+        },
+        {
+          "name": "REMAP-CAP",
+          "cells": [
+            18,
+            68,
+            10,
+            49
+          ]
+        },
+        {
+          "name": "Steroids-SARI",
+          "cells": [
+            10,
+            13,
+            9,
+            14
+          ]
+        },
+        {
+          "name": "METCOVID",
+          "cells": [
+            53,
+            66,
+            57,
+            67
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Supplemental oxygen without mechanical ventilation",
+      "inputs": [
+        {
+          "name": "RECOVERY",
+          "cells": [
+            298,
+            1279,
+            682,
+            2604
+          ]
+        },
+        {
+          "name": "CAPE COVID",
+          "cells": [
+            1,
+            14,
+            3,
+            14
+          ]
+        },
+        {
+          "name": "COVID STEROID",
+          "cells": [
+            2,
+            8,
+            2,
+            8
+          ]
+        },
+        {
+          "name": "REMAP-CAP",
+          "cells": [
+            8,
+            37,
+            19,
+            43
+          ]
+        },
+        {
+          "name": "Steroids-SARI",
+          "cells": [
+            3,
+            11,
+            4,
+            9
+          ]
+        },
+        {
+          "name": "METCOVID",
+          "cells": [
+            18,
+            98,
+            19,
+            90
+          ]
+        }
+      ]
+    },
+    {
+      "name": "No oxygen support",
+      "inputs": [
+        {
+          "name": "RECOVERY",
+          "cells": [
+            89,
+            501,
+            145,
+            1034
+          ]
+        },
+        {
+          "name": "METCOVID",
+          "cells": [
+            1,
+            30,
+            0,
+            42
+          ]
+        }
+      ]
+    }
+  ]
+}

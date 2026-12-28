@@ -1,0 +1,16 @@
+.page :is(button, a.cta, a.run) {
+  min-height: 44px;
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
+}
+.page :is(button, a.cta, a.run):active:not(:disabled) {
+  transform: scale(0.97);
+}
+.page :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.page p {
+  max-width: 65ch;
+  text-wrap: pretty;
+}

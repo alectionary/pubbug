@@ -19,12 +19,13 @@ import {
   X,
 } from "lucide-react";
 import { buildAuditLink } from "@/lib/audit-links";
-import { paperIdentifier } from "@/lib/domain/paper-directory";
+import { paperIdentifier } from "@/lib/domain/paper-id-search";
 import { SourceGrid } from "./SourceGrid";
 import type { SourceTable } from "@/lib/studio-tables";
 import { CalculationComparison } from "./CalculationChecks";
 import { moveBetweenTabs } from "./tabNavigation";
-import { calculationLabels, type CalculationReading } from "@/lib/studio-evidence";
+import { calculationLabels } from "@/lib/proof-labels";
+import type { CalculationReading } from "@/lib/studio-evidence";
 import { BUNDLED_MODEL_MANIFEST, type ModelManifest } from "@/lib/model-manifest";
 import type { Draft } from "@/lib/proof";
 import { getRunStream, subscribeRunStream } from "@/lib/run-stream-store";

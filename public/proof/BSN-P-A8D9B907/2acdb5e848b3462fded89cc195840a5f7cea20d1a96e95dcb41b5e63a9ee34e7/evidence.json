@@ -1,0 +1,142 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-27T17:47:11.998Z",
+  "findings": [
+    {
+      "title": "The same tissue pattern appears across tumor groups",
+      "location": "Figure 3E, p. 6",
+      "published": "sh-control and sh-TRIM47",
+      "required": "The HE fields share tissue detail",
+      "delta": "0.965 · Correlation in the HE column",
+      "printLabel": "Published labels",
+      "checkLabel": "Figure comparison",
+      "explanation": "Figure 3E, page 6. The HE fields labeled sh-control and sh-TRIM47 share the same tissue architecture and fine detail (0.965). This observation concerns that column only. The marker images and growth measurements require separate checks. Tumor and section IDs would resolve the illustration.",
+      "steps": [
+        "Find the column marked HE on page 6. This stain makes the structure of the tissue visible. Compare the row labeled sh-control with the row labeled sh-TRIM47. The tissue contours line up, right down to the arrangement of small clusters of cells.",
+        "Neighboring slices of a single tumor can look alike when researchers use different stains. Here the match runs down one stain column, across rows meant to represent tumors grown from two differently treated groups of cells."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Researchers reported slower tumor growth when they reduced levels of a protein called TRIM47.",
+    "whatWeChecked": "Figure 3E, p. 6. The HE fields share tissue detail.",
+    "whatStillStands": "The other staining columns and the tumor growth curves need separate checks."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/yu-2026-trim47-tumor-fields/",
+  "verdict": "The same tissue pattern appears across tumor groups",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Yu J, Ding L, Yang Y, Xie T, Peng J, Luo Q, Huang X, Li Y, Ye J",
+    "shortCitation": "Yu et al. (2026)",
+    "title": "TRIM47 drives metabolic reprogramming and tumor progression in Nasopharyngeal Carcinoma via K48-linked ubiquitination and degradation of SDHB",
+    "journal": "Cellular and molecular life sciences : CMLS",
+    "year": 2026,
+    "volume": "83",
+    "pages": "302",
+    "publishedDate": "2026-06-06",
+    "doi": "10.1007/s00018-026-06271-5",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-27",
+    "institution": "Department of Otorhinolaryngology Head and Neck Surgery, Jiangxi Otorhinolaryngology Head and Neck Surgery Institute, The First Affiliated Hospital, Jiangxi Medical College, Nanchang University, Nanchang, 330006, PR China.",
+    "sampleDesign": "Researchers reported slower tumor growth when they reduced levels of a protein called TRIM47",
+    "software": "Python 3.10 or later. Dependencies are listed in reproduce.py.",
+    "pmcid": "PMC13469025",
+    "pmid": "42250096",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13469025/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "bc87c8e6c5e5719f89c792e23b883f2c6a33756da08aad338f0b4e773acb0f22",
+    "sourceXmlBytes": 111117
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-27T17:47:11.998Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 0,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 0,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7163759617"
+    }
+  },
+  "record": "On 27 December 2026 we found no comments on PubPeer or linked correction or retraction for this DOI. This check covers the archived files below. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1007/s00018-026-06271-5"
+    ],
+    [
+      "PubMed Central",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC13469025/"
+    ],
+    [
+      "PMC13469025.1.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13469025.1/PMC13469025.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC13469025.1.pdf": "82cd2beaa54eb78c7528d10d7a7ea070919ba11d0027f54056b10c1f696ce9aa",
+    "reproduce.py": "f14d505445e9770949be5c0d27e0079a913a075b4409bb6740f3c13946ae9b7e",
+    "comparison.jpg": "a64decf1d304ce74428affc3a3d7e13fb09a574e48614b72dc8116ebef9ba81f",
+    "comparison.mp4": "90f595752947fed4f835d9d90938343f508cf0342660017fa70f25f91b2ac55b"
+  },
+  "tldr": {
+    "summary": "The authors use two rows of tissue sections to illustrate a change in tumor growth. In the first staining column the contours and small clusters of cells stay in place from one row to the next.",
+    "metrics": [
+      {
+        "value": "0.965",
+        "label": "Correlation in the HE column"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the source shows",
+    "columns": [
+      "Crop IDs",
+      "Detail r",
+      "Shifted r",
+      "Highest other r"
+    ],
+    "rows": [
+      [
+        "3a00 / 3a10",
+        0.9651,
+        -0.00756,
+        0.02419
+      ]
+    ],
+    "note": "The script compares fine detail after alignment with a shifted view and other panels. It subtracts two blurred versions of each picture to isolate small features. We fitted the alignment to these images, so the correlations describe the selected regions. They give no probability of a match by chance."
+  },
+  "comparisons": [
+    {
+      "id": "comparison-1",
+      "title": "The same tissue pattern appears across tumor groups",
+      "description": "Figure 3E, p. 6. The HE fields share tissue detail.",
+      "columns": [
+        "Published labels",
+        "Figure comparison"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "sh-control and sh-TRIM47",
+            "The HE fields share tissue detail"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "How much detail survives a shift?",
+      "expression": "detail = blur(image, 0.85 px) − blur(image, 4 px)\nr = correlation of the two detail images inside the shared area\ngap = aligned r − max(|shifted r|, highest other r)"
+    }
+  ],
+  "pythonScript": "pairs = [\n    ['3a00 / 3a10', 0.9651, -0.00756, 0.02419],\n]\nfor pair, aligned, shift, other in pairs:\n    print(pair, \"gap from larger comparison\", round(aligned - max(abs(shift), other), 4))\n",
+  "pythonVerificationStdout": "3a00 / 3a10 gap from larger comparison 0.9409"
+}

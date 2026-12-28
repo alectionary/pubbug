@@ -1,0 +1,79 @@
+.thread {
+  min-width: 0;
+}
+
+.thread :global(.idea-id),
+.thread :global(.idea-cat-pill),
+.thread :global(.idea-status-pill),
+.thread :global(.idea-tag),
+.thread :global(.idea-actor),
+.thread :global(.idea-actor-badge),
+.thread :global(.idea-comment-id),
+.thread :global(.idea-detail-meta time),
+.thread :global(.idea-comment-meta time),
+.thread :global(.idea-no-account) {
+  font-size: 12px;
+}
+
+.thread :global(.idea-vote-btn),
+.thread :global(.idea-reply-btn),
+.thread :global(.idea-copy-btn),
+.thread :global(.idea-collapse-btn),
+.thread :global(.cta),
+.thread :global(.run) {
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.thread :global(.idea-vote-btn:active),
+.thread :global(.idea-reply-btn:active),
+.thread :global(.cta:active),
+.thread :global(.run:active) {
+  transform: scale(0.96);
+}
+
+.thread :global(.idea-vote-score) {
+  font-variant-numeric: tabular-nums;
+}
+
+.thread :global(.idea-detail-card),
+.thread :global(.idea-compose-card) {
+  border-radius: 12px;
+  border-color: var(--line);
+}
+
+.thread :global(.idea-detail-body) {
+  max-width: 68ch;
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  .thread :global(.idea-vote-inline .idea-vote-btn) {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .thread :global(.idea-vote-rail .idea-vote-btn) {
+    min-width: 40px;
+    min-height: 38px;
+  }
+  .thread :global(.ideas-breadcrumb a),
+  .thread :global(.ideas-back-link),
+  .thread :global(.ideas-json-link),
+  .thread :global(.idea-comment-actions button),
+  .thread :global(.idea-comment-actions a) {
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .thread :global(.ideas-json-link) {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .thread :global(.idea-collapse-toggle) {
+    min-width: 36px;
+    min-height: 36px;
+  }
+  .thread :global(.idea-compose-card input),
+  .thread :global(.idea-compose-card textarea) {
+    font-size: 16px;
+  }
+}

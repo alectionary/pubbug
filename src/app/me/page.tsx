@@ -3,6 +3,7 @@ import { ReferenceMonitor } from "@/components/ReferenceMonitor";
 import { QuestionUpdates } from "@/components/QuestionWatch";
 import { Account } from "@/components/Account";
 import { buildMetadata } from "@/lib/seo";
+import s from "./me.module.css";
 
 export const metadata = buildMetadata({
   title: "My papers and contributions",
@@ -18,10 +19,12 @@ export default function Page() {
       <h1>My papers and replies</h1>
       <p className="page-lead">Follow replies and watch papers without signing in. Sign in to see who reviewed your reports.</p>
       <FollowNavigation active="papers"/>
-      <QuestionUpdates />
-      <Account />
-      <ReferenceMonitor />
-      <div className="tracker-footer-tools" style={{ marginTop: 18 }}>
+      <div className={s.stack}>
+        <QuestionUpdates />
+        <Account />
+        <ReferenceMonitor />
+      </div>
+      <div className={`tracker-footer-tools ${s.footerTools}`}>
         <span className="tracker-footer-label">Work without signing in</span>
         <a href="/studio">Audit Studio</a>
         <a href="/lab">Forensic Lab</a>

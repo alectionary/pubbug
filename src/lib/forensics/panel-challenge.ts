@@ -127,7 +127,11 @@ export function challengePanelMatch(
   const flipH = Boolean(options.flipH);
   const flipV = Boolean(options.flipV);
   const radii = options.shiftRadii ?? [4, 12];
-  const maxRadius = Math.max(0, ...radii);
+  let maxRadius = 0;
+  for (let i = 0; i < radii.length; i++) {
+    const rv = radii[i] ?? 0;
+    if (rv > maxRadius) maxRadius = rv;
+  }
   const minSupport = options.minSupport ?? 256;
   const minStd = options.minStd ?? 5;
 
@@ -213,12 +217,52 @@ export function challengePanelMatch(
     };
   }
 
-  const rightBuf = new Float64Array(pixels);
+  let meanA = 0;
+  for (let i = 0; i < pixels; i++) meanA += at(sampledA, i);
+  meanA /= pixels;
+  const centeredA = new Float64Array(pixels);
+  let ssA = 0;
+  for (let i = 0; i < pixels; i++) {
+    const da = at(sampledA, i) - meanA;
+    centeredA[i] = da;
+    ssA += da * da;
+  }
+  const stdA = Math.sqrt(ssA / pixels);
+  if (stdA < minStd) {
+    return {
+      status: "flat_target",
+      pixels,
+      centerR: null,
+      maxControlR: null,
+      margin: null,
+      controls: [],
+      quadrants: [null, null, null, null],
+      quadrantMinR: null,
+      flipH,
+      flipV,
+      note: "Low-variance or flat background target (grayscale SD < 5); correlation is unreliable.",
+    };
+  }
+  const imgW = imgB.width;
+  const imgData = imgB.data;
+  const minPoints = Math.min(100, minSupport);
   const scoreShift = (dx: number, dy: number): number | null => {
+    if (pixels < minPoints) return null;
+    let mr = 0;
     for (let i = 0; i < pixels; i++) {
-      rightBuf[i] = at(imgB.data, (at(ys, i) + dy) * imgB.width + (at(xs, i) + dx));
+      mr += at(imgData, (at(ys, i) + dy) * imgW + (at(xs, i) + dx));
     }
-    return corrMasked(sampledA, rightBuf, pixels, minStd, Math.min(100, minSupport));
+    mr /= pixels;
+    let num = 0;
+    let sr = 0;
+    for (let i = 0; i < pixels; i++) {
+      const dr = at(imgData, (at(ys, i) + dy) * imgW + (at(xs, i) + dx)) - mr;
+      num += at(centeredA, i) * dr;
+      sr += dr * dr;
+    }
+    const stdR = Math.sqrt(sr / pixels);
+    if (stdR < minStd) return null;
+    return num / Math.sqrt(ssA * sr);
   };
 
   const centerR = scoreShift(0, 0);
@@ -275,14 +319,25 @@ export function challengePanelMatch(
     }
   }
 
-  const validControls = controls.filter((c): c is number => c !== null);
-  const maxControlR =
-    validControls.length > 0 ? Math.max(...validControls) : null;
+  let maxControlR: number | null = null;
+  let validControlCount = 0;
+  for (let i = 0; i < controls.length; i++) {
+    const c = controls[i];
+    if (c !== null && c !== undefined) {
+      validControlCount++;
+      if (maxControlR === null || c > maxControlR) maxControlR = c;
+    }
+  }
   const margin = maxControlR !== null ? centerR - maxControlR : null;
-  const validQuads = quadrants.filter((q): q is number => q !== null);
-  const quadrantMinR = validQuads.length > 0 ? Math.min(...validQuads) : null;
+  let quadrantMinR: number | null = null;
+  for (let i = 0; i < quadrants.length; i++) {
+    const q = quadrants[i];
+    if (q !== null && q !== undefined) {
+      if (quadrantMinR === null || q < quadrantMinR) quadrantMinR = q;
+    }
+  }
 
-  const allControlsValid = controls.length > 0 && validControls.length === controls.length;
+  const allControlsValid = controls.length > 0 && validControlCount === controls.length;
   const beats =
     allControlsValid &&
     maxControlR !== null &&
@@ -354,15 +409,55 @@ export function scanGrayCopyMove(
   if (source.width < 32 || source.height < 32) return [];
   const maxHits = Math.max(1, Math.min(20, options?.maxHits ?? 8));
   const minScore = options?.minScore ?? 0.92;
-  const maxW = 240;
-  const scale = Math.min(1, maxW / source.width);
+  const maxDim = 240;
+  const scale = Math.min(1, maxDim / Math.max(source.width, source.height));
   const w = Math.max(48, Math.round(source.width * scale));
   const h = Math.max(48, Math.round(source.height * scale));
   const small = resizeGrayImage(source, w, h);
 
-  const pw = Math.max(16, Math.round(w * 0.14));
-  const ph = Math.max(16, Math.round(h * 0.14));
+  const pw = Math.max(16, Math.min(w - 8, Math.round(w * 0.14)));
+  const ph = Math.min(pw, Math.max(16, Math.min(h - 8, Math.round(h * 0.14))));
   const step = Math.max(8, Math.round(pw * 0.5));
+
+  const gx = Math.min(8, pw);
+  const gy = Math.min(8, ph);
+  const gLen = gx * gy;
+  const binIdx = new Int32Array(pw * ph);
+  const binInvSqrtCount = new Float32Array(gLen);
+  const binCounts = new Int32Array(gLen);
+  for (let py = 0; py < ph; py++) {
+    const by = Math.floor((py * gy) / ph);
+    const rowOff = py * pw;
+    for (let px = 0; px < pw; px++) {
+      const bx = Math.floor((px * gx) / pw);
+      const bi = by * gx + bx;
+      binIdx[rowOff + px] = bi;
+      binCounts[bi] = (binCounts[bi] ?? 0) + 1;
+    }
+  }
+  for (let bi = 0; bi < gLen; bi++) {
+    const cnt = binCounts[bi] ?? 0;
+    binInvSqrtCount[bi] = cnt > 0 ? 1 / Math.sqrt(cnt) : 0;
+  }
+
+  const projectCoarse = (vec: Float32Array): { coarse: Float32Array; resNorm: number } => {
+    const coarse = new Float32Array(gLen);
+    const pLen = vec.length;
+    for (let k = 0; k < pLen; k++) {
+      const bi = binIdx[k] ?? 0;
+      coarse[bi] = (coarse[bi] ?? 0) + (vec[k] ?? 0);
+    }
+    let energy = 0;
+    for (let bi = 0; bi < gLen; bi++) {
+      const proj = (coarse[bi] ?? 0) * (binInvSqrtCount[bi] ?? 0);
+      coarse[bi] = proj;
+      energy += proj * proj;
+    }
+    return {
+      coarse,
+      resNorm: Math.sqrt(energy < 1 ? 1 - energy : 0),
+    };
+  };
 
   const patches: Array<{
     x: number;
@@ -370,36 +465,66 @@ export function scanGrayCopyMove(
     vec: Float32Array;
     flipHVec: Float32Array;
     flipVVec: Float32Array;
-    norm: number;
+    coarse: Float32Array;
+    coarseH: Float32Array;
+    coarseV: Float32Array;
+    resNorm: number;
+    resNormH: number;
+    resNormV: number;
   }> = [];
 
   for (let y = 4; y <= h - ph - 4; y += step) {
     for (let x = 4; x <= w - pw - 4; x += step) {
-      const vec = new Float32Array(pw * ph);
-      const flipHVec = new Float32Array(pw * ph);
-      const flipVVec = new Float32Array(pw * ph);
+      const len = pw * ph;
+      const vec = new Float32Array(len);
       let mean = 0;
       for (let py = 0; py < ph; py++) {
+        const rowOff = (y + py) * w + x;
+        const dstOff = py * pw;
         for (let px = 0; px < pw; px++) {
-          const val = small.data[(y + py) * w + (x + px)] ?? 0;
-          vec[py * pw + px] = val;
+          const val = small.data[rowOff + px] ?? 0;
+          vec[dstOff + px] = val;
           mean += val;
         }
       }
-      mean /= vec.length;
+      mean /= len;
       let ss = 0;
-      for (let py = 0; py < ph; py++) {
-        for (let px = 0; px < pw; px++) {
-          const d = (vec[py * pw + px] ?? 0) - mean;
-          vec[py * pw + px] = d;
-          flipHVec[py * pw + (pw - 1 - px)] = d;
-          flipVVec[(ph - 1 - py) * pw + px] = d;
-          ss += d * d;
-        }
+      for (let k = 0; k < len; k++) {
+        const d = (vec[k] ?? 0) - mean;
+        vec[k] = d;
+        ss += d * d;
       }
       const norm = Math.sqrt(ss);
-      if (norm > pw * ph * 0.65) {
-        patches.push({ x, y, vec, flipHVec, flipVVec, norm });
+      if (norm > len * 0.65) {
+        const invNorm = 1 / norm;
+        const flipHVec = new Float32Array(len);
+        const flipVVec = new Float32Array(len);
+        for (let py = 0; py < ph; py++) {
+          const rowOff = py * pw;
+          const flipRowOff = (ph - 1 - py) * pw;
+          for (let px = 0; px < pw; px++) {
+            const v = (vec[rowOff + px] ?? 0) * invNorm;
+            vec[rowOff + px] = v;
+            flipHVec[rowOff + (pw - 1 - px)] = v;
+            flipVVec[flipRowOff + px] = v;
+          }
+        }
+        const pN = projectCoarse(vec);
+        const pH = projectCoarse(flipHVec);
+        const pV = projectCoarse(flipVVec);
+        patches.push({
+          x,
+          y,
+          vec,
+          flipHVec,
+          flipVVec,
+          coarse: pN.coarse,
+          coarseH: pH.coarse,
+          coarseV: pV.coarse,
+          resNorm: pN.resNorm,
+          resNormH: pH.resNorm,
+          resNormV: pV.resNorm,
+        });
       }
     }
   }
@@ -416,29 +541,78 @@ export function scanGrayCopyMove(
     flippedV: boolean;
   }> = [];
 
+  const minBound = minScore - 1e-4;
+  const minDistX = pw * 1.15;
+  const minDistY = ph * 1.15;
+
   for (let i = 0; i < patches.length; i++) {
     const a = patches[i];
     if (!a) continue;
+    const av = a.vec;
+    const ac = a.coarse;
+    const ar = a.resNorm;
+    const pLen = av.length;
     for (let j = i + 1; j < patches.length; j++) {
       const b = patches[j];
       if (!b) continue;
-      if (Math.abs(a.x - b.x) < pw * 1.15 && Math.abs(a.y - b.y) < ph * 1.15) {
+      if (Math.abs(a.x - b.x) < minDistX && Math.abs(a.y - b.y) < minDistY) {
         continue;
       }
-      let dot = 0;
-      let dotFlipH = 0;
-      let dotFlipV = 0;
-      for (let k = 0; k < a.vec.length; k++) {
-        const av = a.vec[k] ?? 0;
-        dot += av * (b.vec[k] ?? 0);
-        dotFlipH += av * (b.flipHVec[k] ?? 0);
-        dotFlipV += av * (b.flipVVec[k] ?? 0);
+      const bc = b.coarse;
+      const bch = b.coarseH;
+      const bcv = b.coarseV;
+      let cDot = 0;
+      let cDotH = 0;
+      let cDotV = 0;
+      for (let k = 0; k < gLen; k++) {
+        const ck = ac[k] ?? 0;
+        cDot += ck * (bc[k] ?? 0);
+        cDotH += ck * (bch[k] ?? 0);
+        cDotV += ck * (bcv[k] ?? 0);
       }
-      const denom = a.norm * b.norm;
-      const ncc = dot / denom;
-      const nccFlipH = dotFlipH / denom;
-      const nccFlipV = dotFlipV / denom;
-      const best = Math.max(ncc, nccFlipH, nccFlipV);
+      const checkN = cDot + ar * b.resNorm > minBound;
+      const checkH = cDotH + ar * b.resNormH > minBound;
+      const checkV = cDotV + ar * b.resNormV > minBound;
+      if (!checkN && !checkH && !checkV) {
+        continue;
+      }
+      const bv = b.vec;
+      const bfh = b.flipHVec;
+      const bfv = b.flipVVec;
+      let dot = -Infinity;
+      let dotFlipH = -Infinity;
+      let dotFlipV = -Infinity;
+      if (checkN && checkH && checkV) {
+        let dn = 0;
+        let dh = 0;
+        let dv = 0;
+        for (let k = 0; k < pLen; k++) {
+          const val = av[k] ?? 0;
+          dn += val * (bv[k] ?? 0);
+          dh += val * (bfh[k] ?? 0);
+          dv += val * (bfv[k] ?? 0);
+        }
+        dot = dn;
+        dotFlipH = dh;
+        dotFlipV = dv;
+      } else {
+        if (checkN) {
+          let dn = 0;
+          for (let k = 0; k < pLen; k++) dn += (av[k] ?? 0) * (bv[k] ?? 0);
+          dot = dn;
+        }
+        if (checkH) {
+          let dh = 0;
+          for (let k = 0; k < pLen; k++) dh += (av[k] ?? 0) * (bfh[k] ?? 0);
+          dotFlipH = dh;
+        }
+        if (checkV) {
+          let dv = 0;
+          for (let k = 0; k < pLen; k++) dv += (av[k] ?? 0) * (bfv[k] ?? 0);
+          dotFlipV = dv;
+        }
+      }
+      const best = Math.max(dot, dotFlipH, dotFlipV);
       if (best > minScore) {
         rawHits.push({
           x1: a.x / scale,
@@ -448,15 +622,15 @@ export function scanGrayCopyMove(
           w: pw / scale,
           h: ph / scale,
           score: best,
-          flipped: nccFlipH === best && nccFlipH > ncc,
-          flippedV: nccFlipV === best && nccFlipV > ncc && nccFlipV > nccFlipH,
+          flipped: dotFlipH === best && dotFlipH > dot,
+          flippedV: dotFlipV === best && dotFlipV > dot && dotFlipV > dotFlipH,
         });
       }
     }
   }
 
   const sortedHits = rawHits.toSorted((a, b) => b.score - a.score);
-  const fullScale = Math.min(1, 640 / Math.max(source.width, 1));
+  const fullScale = Math.min(1, 640 / Math.max(source.width, source.height, 1));
   const fw = Math.max(64, Math.round(source.width * fullScale));
   const fh = Math.max(64, Math.round(source.height * fullScale));
   const fullGray = resizeGrayImage(source, fw, fh);

@@ -27,6 +27,8 @@ const staticRoutes: readonly {
   { path: "/assessments", changeFrequency: "daily", priority: 0.95 },
   { path: "/patterns", changeFrequency: "daily", priority: 0.92 },
   { path: "/cases", changeFrequency: "daily", priority: 0.95 },
+  { path: "/image-audits/lung-cancer", changeFrequency: "monthly", priority: 0.9 },
+  { path: "/image-audits", changeFrequency: "weekly", priority: 0.95 },
   { path: "/observations", changeFrequency: "weekly", priority: 0.9 },
   { path: "/map", changeFrequency: "daily", priority: 0.9 },
   { path: "/validate", changeFrequency: "daily", priority: 0.95 },
@@ -54,6 +56,7 @@ const staticRoutes: readonly {
     changeFrequency: "weekly",
     priority: 0.85,
   },
+  { path: "/investigations/rechecks", changeFrequency: "weekly", priority: 0.8 },
   { path: "/investigations", changeFrequency: "daily", priority: 0.9 },
   {
     path: "/investigations/blacklight",

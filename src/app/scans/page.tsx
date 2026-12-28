@@ -1,8 +1,9 @@
 import { FlaggedPapers } from "@/components/FlaggedPapers";
 import { JsonLd } from "@/components/JsonLd";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { flaggedPapers } from "@/lib/flagged-papers";
 import { ScanIndexExplorer } from "@/components/ScanIndexExplorer";
+import s from "@/components/ScanIndexExplorer.module.css";
 import { isScanSuiteId, type ScanSuiteId } from "@/lib/domain/scan-registry";
 import {
   getScanIndexStats,
@@ -30,7 +31,7 @@ export const metadata = buildMetadata({
 });
 
 const VALID_CURRENCIES = new Set<ScanCurrencyFilter>(["all", "latest", "outdated", "multi"]);
-const VALID_SORTS = new Set<ScanSortMode>(["checks", "citations", "recent", "year"]);
+const VALID_SORTS = new Set<ScanSortMode>(["relevance", "checks", "citations", "recent", "year"]);
 
 export default async function ScansPage({
   searchParams,
@@ -70,6 +71,11 @@ export default async function ScansPage({
             ]),
           ]}
         />
+        <div className={s.crumbWrap}>
+          <div className={s.crumbBar}>
+            <a className={s.crumbLink} href={"/investigations/rechecks?q="+encodeURIComponent(q)+"#directory"}>Search external audit reports and rechecks →</a>
+          </div>
+        </div>
         <FlaggedPapers
           papers={flagged}
           initialQuery={q}
@@ -83,7 +89,7 @@ export default async function ScansPage({
   const suite: ScanSuiteId | "" = rawSuite && isScanSuiteId(rawSuite) ? rawSuite : "";
   const rawCurrency = String(params.currency || "all").trim() as ScanCurrencyFilter;
   const currency: ScanCurrencyFilter = VALID_CURRENCIES.has(rawCurrency) ? rawCurrency : "all";
-  const rawSort = String(params.sort || "checks").trim() as ScanSortMode;
+  const rawSort = String(params.sort || "relevance").trim() as ScanSortMode;
   const sort: ScanSortMode = VALID_SORTS.has(rawSort) ? rawSort : "checks";
   const page = Math.max(1, Number.parseInt(String(params.page || "1"), 10) || 1);
 
@@ -111,6 +117,11 @@ export default async function ScansPage({
           ]),
         ]}
       />
+      <div className={s.crumbWrap}>
+        <div className={s.crumbBar}>
+          <a className={s.crumbLink} href={"/investigations/rechecks?q="+encodeURIComponent(q)+"#directory"}>Search external audit reports and rechecks →</a>
+        </div>
+      </div>
       <ScanIndexExplorer
         stats={stats}
         runs={runs}

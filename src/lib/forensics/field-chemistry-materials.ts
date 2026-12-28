@@ -30,7 +30,10 @@ const NON_LANGMUIR_MODEL_ROW_RE =
 const SUBTABLE_BANNER_RE =
   /^(?:langmuir|freundlich|temkin|dubinin|d-?r\b|sips|redlich|toth|elovich|pseudo[- ]?first|pseudo[- ]?second|intraparticle|non[- ]?linear\s+form|linear\s+form|intra[- ]?day|inter[- ]?day)\b/i;
 
+const NEEDS_NORM_RE = /[\u00a0\u2009\u202f\u2007\u2010-\u2014]/;
+
 function normalizeText(text: string): string {
+  if (!NEEDS_NORM_RE.test(text)) return text;
   return text
     .replace(/[\u00a0\u2009\u202f\u2007]/g, " ")
     .replace(/(?<=[A-Za-z])[\u2010-\u2014](?=[A-Za-z])/g, "-")
@@ -566,11 +569,15 @@ function applyThermoHeaderSign(n: NumVal | null, neg: boolean): NumVal | null {
   return { ...n, val: -n.val, raw: `-${n.raw}` };
 }
 
-export function scanChemGibbsVantHoff(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+export function scanChemGibbsVantHoff(
+  text: string,
+  preNorm?: string,
+  preTables?: ParsedTable[],
+): AdvancedFinding[] {
+  const norm = preNorm ?? normalizeText(text);
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTabTables(norm);
+  const tables = preTables ?? (norm.includes("\t") ? parseTabTables(norm) : []);
 
   const dgColRe = /(?:^|[\s(|−-])(?:Δ|∆|delta\s*)\s*G(?:\s*[°º0o‡])?(?:\s*(?:\(|\[|$|k?\s*j|k?\s*cal|ads|rxn|\|))/i;
   const dhColRe = /(?:^|[\s(|−-])(?:Δ|∆|delta\s*)\s*H(?:\s*[°º0o‡])?(?:\s*(?:\(|\[|$|k?\s*j|k?\s*cal|ads|rxn|\|))/i;
@@ -838,11 +845,15 @@ function detectDiameterUnitToNm(header: string): number | null {
   return null;
 }
 
-export function scanChemBetPorosity(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+export function scanChemBetPorosity(
+  text: string,
+  preNorm?: string,
+  preTables?: ParsedTable[],
+): AdvancedFinding[] {
+  const norm = preNorm ?? normalizeText(text);
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTabTables(norm);
+  const tables = preTables ?? (norm.includes("\t") ? parseTabTables(norm) : []);
 
   const sBetRe = /(?:^|[\s(|])(?:S\s*[_-]?\s*BET|SBET|BET\s+(?:specific\s+)?surface\s+area|specific\s+surface\s+area|surface\s+area)(?:\s|$|\(|\[|m2|m²)/i;
   const sMicroRe = /(?:^|[\s(|])(?:S\s*[_-]?\s*mic(?:ro)?|Smic(?:ro)?|micropor(?:e|ous)\s+(?:surface\s+)?area)/i;
@@ -1041,11 +1052,15 @@ export function scanChemBetPorosity(text: string): AdvancedFinding[] {
   return findings;
 }
 
-export function scanChemAdsorptionIsotherm(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+export function scanChemAdsorptionIsotherm(
+  text: string,
+  preNorm?: string,
+  preTables?: ParsedTable[],
+): AdvancedFinding[] {
+  const norm = preNorm ?? normalizeText(text);
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTabTables(norm);
+  const tables = preTables ?? (norm.includes("\t") ? parseTabTables(norm) : []);
 
   const k2LeafRe = /(?:^|[\s(|])k\s*[_-]?\s*2\b/i;
   const qeLeafRe = /(?:^|[\s(|])q\s*[_-]?\s*(?:e(?:,?\s*cal(?:c)?)?|eq)\b/i;
@@ -1355,11 +1370,15 @@ export function scanChemAdsorptionIsotherm(text: string): AdvancedFinding[] {
   return findings;
 }
 
-export function scanChemElectrochemistryStorage(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+export function scanChemElectrochemistryStorage(
+  text: string,
+  preNorm?: string,
+  preTables?: ParsedTable[],
+): AdvancedFinding[] {
+  const norm = preNorm ?? normalizeText(text);
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTabTables(norm);
+  const tables = preTables ?? (norm.includes("\t") ? parseTabTables(norm) : []);
 
   const eColRe = /(?:^|[\s(|])(?:energy\s+density|specific\s+energy|E\s*\(\s*(?:m|μ|µ)?Wh)/i;
   const pColRe = /(?:^|[\s(|])(?:power\s+density|specific\s+power|P\s*\(\s*(?:k|m|μ|µ)?W)/i;
@@ -1600,11 +1619,15 @@ function baseElementKey(leaf: string): string {
   return (m?.[1] ?? leaf).toLowerCase();
 }
 
-export function scanChemCompositionYieldPh(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+export function scanChemCompositionYieldPh(
+  text: string,
+  preNorm?: string,
+  preTables?: ParsedTable[],
+): AdvancedFinding[] {
+  const norm = preNorm ?? normalizeText(text);
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTabTables(norm);
+  const tables = preTables ?? (norm.includes("\t") ? parseTabTables(norm) : []);
 
   const compTableCue =
     /\b(?:xps|eds|edx|chns|xrf|elemental\s+(?:composition|analysis|content)|atomic\s+(?:%|percent|concentration|fraction)|weight\s+(?:%|percent)|mass\s+(?:%|percent)|wt\.?\s*%|at\.?\s*%)/i;
@@ -1857,11 +1880,15 @@ function extractInlineUnit(s: string): { dim: string; scale: number; raw: string
   return null;
 }
 
-export function scanChemAnalyticalValidation(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+export function scanChemAnalyticalValidation(
+  text: string,
+  preNorm?: string,
+  preTables?: ParsedTable[],
+): AdvancedFinding[] {
+  const norm = preNorm ?? normalizeText(text);
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTabTables(norm);
+  const tables = preTables ?? (norm.includes("\t") ? parseTabTables(norm) : []);
 
   const lodColRe = /(?:^|[\s(|a-c])(?:LOD|LoD|limit\s+of\s+detection|detection\s+limit)\b/i;
   const loqColRe = /(?:^|[\s(|a-c])(?:LOQ|LoQ|limit\s+of\s+quantification|limit\s+of\s+quantitation|quantification\s+limit)\b/i;
@@ -2155,8 +2182,12 @@ const RIETVELD_GOF_HDR_RE =
 
 const RIETVELD_BARE_S_HDR_RE = /^s(?:\s*\([^)]*\))?$/i;
 
-export function scanChemRietveldGof(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+export function scanChemRietveldGof(
+  text: string,
+  preNorm?: string,
+  preTables?: ParsedTable[],
+): AdvancedFinding[] {
+  const norm = preNorm ?? normalizeText(text);
   if (!RIETVELD_DOC_RE.test(norm)) return [];
 
   const findings: AdvancedFinding[] = [];
@@ -2255,7 +2286,7 @@ export function scanChemRietveldGof(text: string): AdvancedFinding[] {
     }
   };
 
-  const tables = parseTabTables(norm);
+  const tables = preTables ?? (norm.includes("\t") ? parseTabTables(norm) : []);
   for (let tIdx = 0; tIdx < tables.length; tIdx++) {
     const tbl = tables[tIdx];
     if (!tbl) continue;
@@ -2414,13 +2445,15 @@ export function scanChemRietveldGof(text: string): AdvancedFinding[] {
 
 export function scanFieldChemistryMaterials(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 20) return [];
+  const norm = normalizeText(text);
+  const tables = norm.includes("\t") ? parseTabTables(norm) : [];
   return [
-    ...scanChemGibbsVantHoff(text),
-    ...scanChemBetPorosity(text),
-    ...scanChemAdsorptionIsotherm(text),
-    ...scanChemElectrochemistryStorage(text),
-    ...scanChemCompositionYieldPh(text),
-    ...scanChemAnalyticalValidation(text),
-    ...scanChemRietveldGof(text),
+    ...scanChemGibbsVantHoff(text, norm, tables),
+    ...scanChemBetPorosity(text, norm, tables),
+    ...scanChemAdsorptionIsotherm(text, norm, tables),
+    ...scanChemElectrochemistryStorage(text, norm, tables),
+    ...scanChemCompositionYieldPh(text, norm, tables),
+    ...scanChemAnalyticalValidation(text, norm, tables),
+    ...scanChemRietveldGof(text, norm, tables),
   ];
 }

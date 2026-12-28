@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Search, X } from "lucide-react";
-import { paperLink } from "@/lib/community";
-import { searchIdentifier } from "@/lib/domain/paper-directory";
+import { paperLink } from "@/lib/community-meta";
+import { searchIdentifier } from "@/lib/domain/paper-id-search";
 import {
   SCAN_SUITE_ORDER,
   SCAN_SUITES,
@@ -22,6 +22,7 @@ import s from "./ScanIndexExplorer.module.css";
 
 type ApiPaper = ScannedPaperRecord & { paperPath?: string };
 type ApiResponse = {
+  corrections?: string[];
   total: number;
   page: number;
   pages: number;
@@ -78,7 +79,7 @@ export function ScanIndexExplorer({
       if (nextQ.trim()) params.set("q", nextQ.trim());
       if (nextSuite) params.set("suite", nextSuite);
       if (nextCurrency !== "all") params.set("currency", nextCurrency);
-      if (nextSort !== "checks") params.set("sort", nextSort);
+      if (nextSort !== "relevance") params.set("sort", nextSort);
       if (nextPage > 1) params.set("page", String(nextPage));
       params.set("limit", "20");
 
@@ -94,7 +95,9 @@ export function ScanIndexExplorer({
           return;
         }
         const data = (await res.json()) as ApiResponse;
+        if (ctrl.signal.aborted) return;
         setResult({
+          corrections: data.corrections ?? [],
           total: data.total,
           page: data.page,
           pages: data.pages,
@@ -143,13 +146,13 @@ export function ScanIndexExplorer({
   }, []);
 
   const directId = query.trim() ? searchIdentifier(query.trim()) : "";
-  const hasFilters = Boolean(query.trim() || suite || currency !== "all" || sort !== "checks");
+  const hasFilters = Boolean(query.trim() || suite || currency !== "all" || sort !== "relevance");
 
   function clearAll() {
     setQuery("");
     setSuite("");
     setCurrency("all");
-    setSort("checks");
+    setSort("relevance");
     setPage(1);
     inputRef.current?.focus();
   }
@@ -163,7 +166,9 @@ export function ScanIndexExplorer({
           className={s.searchBar}
           onSubmit={(e) => {
             e.preventDefault();
-            if (directId && result.papers.length === 1 && result.papers[0]) {
+            if (directId && result.papers.length === 1 && result.papers[0] &&
+                [result.papers[0].doi, result.papers[0].pmcid, "PMID:" + result.papers[0].pmid]
+                  .some(key => key.toLowerCase() === directId.toLowerCase())) {
               window.location.assign(paperLink(result.papers[0].paperKey) + "#scans");
               return;
             }
@@ -238,6 +243,7 @@ export function ScanIndexExplorer({
                 setPage(1);
               }}
             >
+              <option value="relevance">{query.trim() ? "Best match" : "Default"}</option>
               <option value="checks">Most checks passed</option>
               <option value="citations">Most cited</option>
               <option value="recent">Recently scanned</option>
@@ -253,19 +259,18 @@ export function ScanIndexExplorer({
           {query.trim() ? ` matching “${query.trim()}”` : ""}
           {" "}passed {suite ? `the ${checkNames[suite]} check` : "at least one check"}
         </span>
-        <span>
+        <span className={s.statusLinks}>
           {hasFilters && (
-            <>
-              <button type="button" className={s.resetLink} onClick={clearAll}>
-                Clear filters
-              </button>{" "}
-              ·{" "}
-            </>
+            <button type="button" className={s.resetLink} onClick={clearAll}>
+              Clear filters
+            </button>
           )}
-          <a href="#rulesets">How the checks work</a> · <a href="/passed">Abstract checks</a>
+          <a href="#rulesets">How the checks work</a>
+          <a href="/passed">Abstract checks</a>
         </span>
       </div>
 
+      {!!result.corrections?.length && !busy && <p role="status">Close matches for <strong>{result.corrections.join(", ")}</strong></p>}
       {fetchError && (
         <div className="notice" role="alert" style={{ marginBottom: 14 }}>
           <span>{fetchError}</span>{" "}

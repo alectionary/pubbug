@@ -1,3 +1,6 @@
+import { CheckedObservation } from "@/components/CheckedObservation";
+import { ExternalReports } from "@/components/ExternalReports";
+import { externalReports } from "@/lib/external-reports";
 import { priorities } from "@/lib/domain/review-priority";
 import { notePriority } from "@/lib/flag-impact";
 import {
@@ -56,7 +59,7 @@ import {
   pubpeerSearchUrl,
   type PaperDossierMeta,
 } from "@/lib/forensics/paper-fetch";
-import { byline, source as doiSource, paperLink } from "@/lib/community";
+import { byline, source as doiSource, paperLink } from "@/lib/community-meta";
 import { Copy } from "@/components/CopyButton";
 import { WatchButton } from "@/components/WatchButton";
 import { replays as blacklight } from "@/lib/domain/blacklight";
@@ -140,7 +143,7 @@ function decodePaperIdentifier(segments: string[]) {
       return matchedWork?.doi || matched.doi;
     }
   }
-  return normalizeIdentifier(joined);
+  return externalReports(joined)?.doi || normalizeIdentifier(joined);
 }
 
 function isPlausibleIdentifier(id: string) {
@@ -175,7 +178,8 @@ function resolveCanonicalDoi(
   if (casesForPaper[0]?.doi) return casesForPaper[0].doi;
   if (saved?.doi) return saved.doi;
   if (meta?.doi) return meta.doi;
-  return identifier;
+  const externalDoi = externalReports(identifier)?.doi;
+  return externalDoi && !externalDoi.includes("<") && !inputNorm.startsWith("10.") ? externalDoi : identifier;
 }
 
 function safeProofCallout(c: UnifiedCase): string | null {
@@ -237,6 +241,7 @@ function buildPaperSeoContext(input: {
     year: input.year,
     caseCount: input.casesForPaper.length,
     observationCount: input.observed?.notes.length,
+    imageAudit: input.observed?.notes.some(note => "audit" in note && note.audit.image),
     passedCount: input.saved?.matches.length,
     retracted,
     corrected,
@@ -277,29 +282,85 @@ function rawSingleSegment(segments: string[]): string | null {
   }
 }
 
-function findEarlyCanonicalDoi(segments: string[], identifier: string): string | null {
-  const localObserved = observationsFor(identifier);
-  const localCases = matchPaperCases(STATIC_CASES, identifier, null).toSorted(
+function resolveLocalPaperData(identifier: string) {
+  const observed = observationsFor(identifier);
+  const cases = matchPaperCases(STATIC_CASES, identifier, null).toSorted(
     compareCasesByImpact,
   );
-  const localSaved = savedChecks(identifier);
+  const saved = savedChecks(identifier);
   const resolved = resolveCanonicalDoi(
     identifier,
-    localObserved,
-    localCases,
-    localSaved,
+    observed,
+    cases,
+    saved,
     null,
   );
-  const localScan = lookupPaperScans(resolved, {
+  const firstCase = cases[0];
+  const resolvedNorm = normalizeIdentifier(resolved).toLowerCase();
+  const work = firstCase?.works.find(
+    (w) => normalizeIdentifier(w.doi).toLowerCase() === resolvedNorm,
+  );
+  const shortCitation =
+    work?.shortCitation || firstCase?.works[0]?.shortCitation;
+  const pmid = observed?.pmid || work?.pmid || firstCase?.pmid || saved?.pmid;
+  const pmcid =
+    observed?.pmcid || work?.pmcid || firstCase?.pmcid || saved?.pmcid;
+  const scanRecord = lookupPaperScans(resolved, {
     doi: resolved,
-    pmid: localObserved?.pmid ?? localCases[0]?.pmid ?? localSaved?.pmid ?? null,
-    pmcid: localObserved?.pmcid ?? localCases[0]?.pmcid ?? localSaved?.pmcid ?? null,
+    pmid: pmid ?? null,
+    pmcid: pmcid ?? null,
   });
-  const candidate = /^10\.\d{4,9}\/\S+$/i.test(resolved)
+  const canonicalDoi = /^10\.\d{4,9}\/\S+$/i.test(resolved)
     ? resolved
-    : localScan?.doi && /^10\.\d{4,9}\/\S+$/i.test(localScan.doi)
-      ? localScan.doi
+    : scanRecord?.doi && /^10\.\d{4,9}\/\S+$/i.test(scanRecord.doi)
+      ? scanRecord.doi
       : resolved;
+  const reports = externalReports(canonicalDoi);
+  const title =
+    observed?.title ||
+    work?.title ||
+    firstCase?.paperTitle ||
+    scanRecord?.title ||
+    saved?.title ||
+    reports?.title;
+  const journal =
+    observed?.journal ||
+    work?.journal ||
+    firstCase?.journal ||
+    scanRecord?.journal ||
+    saved?.journal ||
+    "";
+  const year =
+    observed?.year ||
+    work?.year ||
+    (firstCase && firstCase.year > 0 ? firstCase.year : undefined) ||
+    (scanRecord?.year || undefined) ||
+    (saved?.year ? Number(saved.year) || undefined : undefined);
+  const hasContent =
+    cases.length > 0 ||
+    Boolean(observed) ||
+    Boolean(scanRecord) ||
+    Boolean(saved && saved.matches.length > 0);
+  return {
+    observed,
+    cases,
+    saved,
+    shortCitation,
+    scanRecord,
+    canonicalDoi,
+    reports,
+    title,
+    journal,
+    year,
+    hasContent,
+  };
+}
+
+function findEarlyCanonicalDoi(
+  segments: string[],
+  local: ReturnType<typeof resolveLocalPaperData>,
+): string | null {
+  const candidate = local.canonicalDoi;
   if (!candidate || !isPlausibleIdentifier(candidate)) return null;
   const rawDecoded = rawSingleSegment(segments);
   const canonicalPath = paperLink(candidate);
@@ -310,6 +371,24 @@ function findEarlyCanonicalDoi(segments: string[], identifier: string): string |
     return candidate;
   }
   return null;
+}
+
+async function resolveWithTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  fallback: T,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((resolve) => {
+        timer = setTimeout(() => resolve(fallback), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
 
 const resolvePaperContext = cache(async (identifier: string) => {
@@ -370,6 +449,7 @@ const resolvePaperContext = cache(async (identifier: string) => {
     pmid: pmid ?? null,
     pmcid: pmcid ?? null,
   });
+  const reports = externalReports(canonicalDoi);
   const title =
     observed?.title ||
     meta?.title ||
@@ -378,6 +458,7 @@ const resolvePaperContext = cache(async (identifier: string) => {
     paperComments[0]?.comment.meta?.paperTitle ||
     scanRecord?.title ||
     saved?.title ||
+    reports?.title ||
     canonicalDoi;
   const journal =
     observed?.journal ||
@@ -432,6 +513,7 @@ const resolvePaperContext = cache(async (identifier: string) => {
     work,
     shortCitation,
     scanRecord,
+    reports,
     title,
     journal,
     year,
@@ -490,6 +572,104 @@ type RelatedPaperItem = {
   citations: number;
 };
 
+type BaseRelatedCase = {
+  key: string;
+  doi: string;
+  title: string;
+  journal: string;
+  journalLower: string;
+  year: number;
+  hint: string;
+  citations: number;
+  groups: Set<UnifiedCase["group"]>;
+};
+
+type BaseRelatedObservation = {
+  key: string;
+  doi: string;
+  title: string;
+  journal: string;
+  journalLower: string;
+  year: number;
+  hint: string;
+  obsType: "workbook" | "table" | "image";
+};
+
+const baseRelatedCasesCache = new WeakMap<readonly UnifiedCase[], BaseRelatedCase[]>();
+const baseRelatedObsCache = new WeakMap<readonly ObservedPaper[], BaseRelatedObservation[]>();
+
+function getBaseRelatedCases(): BaseRelatedCase[] {
+  const cached = baseRelatedCasesCache.get(STATIC_CASES);
+  if (cached) return cached;
+  const casesByKey = new Map<string, UnifiedCase[]>();
+  for (const c of STATIC_CASES) {
+    if (!c.doi) continue;
+    const key = normalizeIdentifier(c.doi).toLowerCase();
+    const list = casesByKey.get(key);
+    if (list) list.push(c);
+    else casesByKey.set(key, [c]);
+  }
+  const out: BaseRelatedCase[] = [];
+  for (const [key, list] of casesByKey.entries()) {
+    const sorted = list.toSorted(compareCasesByImpact);
+    const top = sorted[0];
+    if (!top) continue;
+    const reading = caseReading(top);
+    const scope = scopeOfFinding(top);
+    const hint =
+      scope.inactive || scope.impactWithdrawn
+        ? scope.caution
+        : sorted.length > 1
+          ? `${sorted.length} findings · ${reading.title}`
+          : reading.title;
+    const groups = new Set<UnifiedCase["group"]>();
+    let citations = 0;
+    for (const c of sorted) {
+      groups.add(c.group);
+      citations = Math.max(citations, caseCitations(c) ?? 0);
+    }
+    out.push({
+      key,
+      doi: top.doi,
+      title: top.paperTitle || top.doi,
+      journal: top.journal,
+      journalLower: top.journal.trim().toLowerCase(),
+      year: top.year,
+      hint,
+      citations,
+      groups,
+    });
+  }
+  baseRelatedCasesCache.set(STATIC_CASES, out);
+  return out;
+}
+
+function getBaseRelatedObservations(): BaseRelatedObservation[] {
+  const papers = observationCatalog().papers;
+  const cached = baseRelatedObsCache.get(papers);
+  if (cached) return cached;
+  const out: BaseRelatedObservation[] = [];
+  for (const p of papers) {
+    const key = normalizeIdentifier(p.doi).toLowerCase();
+    const obsType = p.notes.some(n => "audit" in n && n.audit.image) ? "image" : p.notes.some((n) => "workbook" in n) ? "workbook" : "table";
+    const count = p.notes.length;
+    const firstLoc = p.notes[0]?.location.split(" · ")[0] ?? "";
+    const hint = obsType === "image" ? "Image audit · " + firstLoc : `${count} statistical ${count === 1 ? "observation" : "observations"}${firstLoc ? ` · ${firstLoc}` : ""}`;
+    out.push({
+      key,
+      doi: p.doi,
+      title: p.title,
+      journal: p.journal,
+      journalLower: p.journal.trim().toLowerCase(),
+      year: p.year,
+      hint,
+      obsType,
+    });
+  }
+  baseRelatedObsCache.set(papers, out);
+  return out;
+}
+
 function selectRelatedPapers(input: {
   canonicalDoi: string;
   journal: string;
@@ -515,73 +695,47 @@ function selectRelatedPapers(input: {
     targetJournal === "published literature";
   const targetGroups = new Set(input.casesForPaper.map((c) => c.group));
   const targetObsType = input.observed
-    ? input.observed.notes.some((n) => "workbook" in n)
+    ? input.observed.notes.some(n => "audit" in n && n.audit.image) ? "image" : input.observed.notes.some((n) => "workbook" in n)
       ? "workbook"
       : "table"
     : null;
 
   const candidates = new Map<string, RelatedPaperItem>();
 
-  const casesByKey = new Map<string, UnifiedCase[]>();
-  for (const c of STATIC_CASES) {
-    if (!c.doi) continue;
-    const key = normalizeIdentifier(c.doi).toLowerCase();
-    if (selfDois.has(key)) continue;
-    const list = casesByKey.get(key) ?? [];
-    list.push(c);
-    casesByKey.set(key, list);
-  }
-
-  for (const [key, list] of casesByKey.entries()) {
-    const sorted = list.toSorted(compareCasesByImpact);
-    const top = sorted[0];
-    if (!top) continue;
-    const reading = caseReading(top);
-    const scope = scopeOfFinding(top);
-    const hint =
-      scope.inactive || scope.impactWithdrawn
-        ? scope.caution
-        : sorted.length > 1
-          ? `${sorted.length} findings · ${reading.title}`
-          : reading.title;
-    const journalLower = top.journal.trim().toLowerCase();
+  for (const base of getBaseRelatedCases()) {
+    if (selfDois.has(base.key)) continue;
     let score = 0;
-    if (!isGenericJournal && journalLower === targetJournal) score += 100;
-    if (sorted.some((c) => targetGroups.has(c.group))) score += 40;
+    if (!isGenericJournal && base.journalLower === targetJournal) score += 100;
+    for (const g of base.groups) {
+      if (targetGroups.has(g)) {
+        score += 40;
+        break;
+      }
+    }
     if (input.casesForPaper.length > 0) score += 15;
-    const citations = sorted.reduce(
-      (max, c) => Math.max(max, caseCitations(c) ?? 0),
-      0,
-    );
-    candidates.set(key, {
-      doi: top.doi,
-      title: top.paperTitle || top.doi,
-      journal: top.journal,
-      year: top.year,
-      hint,
+    candidates.set(base.key, {
+      doi: base.doi,
+      title: base.title,
+      journal: base.journal,
+      year: base.year,
+      hint: base.hint,
       score,
-      citations,
+      citations: base.citations,
     });
   }
 
-  for (const p of observationCatalog().papers) {
-    const key = normalizeIdentifier(p.doi).toLowerCase();
-    if (selfDois.has(key) || candidates.has(key)) continue;
-    const obsType = p.notes.some((n) => "workbook" in n) ? "workbook" : "table";
-    const journalLower = p.journal.trim().toLowerCase();
+  for (const base of getBaseRelatedObservations()) {
+    if (selfDois.has(base.key) || candidates.has(base.key)) continue;
     let score = 0;
-    if (!isGenericJournal && journalLower === targetJournal) score += 100;
-    if (targetObsType && obsType === targetObsType) score += 40;
+    if (!isGenericJournal && base.journalLower === targetJournal) score += 100;
+    if (targetObsType && base.obsType === targetObsType) score += 40;
     if (input.observed) score += 15;
-    const count = p.notes.length;
-    const firstLoc = p.notes[0]?.location.split(" · ")[0] ?? "";
-    const hint = `${count} statistical ${count === 1 ? "observation" : "observations"}${firstLoc ? ` · ${firstLoc}` : ""}`;
-    candidates.set(key, {
-      doi: p.doi,
-      title: p.title,
-      journal: p.journal,
-      year: p.year,
-      hint,
+    candidates.set(base.key, {
+      doi: base.doi,
+      title: base.title,
+      journal: base.journal,
+      year: base.year,
+      hint: base.hint,
       score,
       citations: 0,
     });
@@ -627,24 +781,80 @@ function scopeBadge(scope: CorrectionScope): {
 export async function generateMetadata({ params }: Props) {
   const segments = (await params).id;
   const identifier = decodePaperIdentifier(segments);
-  if (findEarlyCanonicalDoi(segments, identifier)) return {};
-  const resolved = await resolvePaperContext(identifier);
+  const local = resolveLocalPaperData(identifier);
+  if (findEarlyCanonicalDoi(segments, local)) return {};
+
+  let seoTitle: string;
+  let seoDescription: string;
+  let canonicalPath: string;
+  let ogUrl: string;
+  let hasContent: boolean;
+
+  if (local.title && local.hasContent) {
+    const seo = buildPaperSeoContext({
+      canonicalDoi: local.canonicalDoi,
+      paperTitle: local.title,
+      journal: local.journal || undefined,
+      year: local.year,
+      shortCitation: local.shortCitation,
+      observed: local.observed,
+      saved: local.saved,
+      casesForPaper: local.cases,
+      meta: null,
+    });
+    seoTitle = seo.seoTitle;
+    seoDescription = seo.seoDescription;
+    canonicalPath = paperLink(local.canonicalDoi);
+    ogUrl = "/api/og/paper?doi=" + encodeURIComponent(local.canonicalDoi);
+    hasContent = true;
+  } else {
+    const resolved = await resolveWithTimeout(
+      resolvePaperContext(identifier),
+      500,
+      null,
+    );
+    if (resolved) {
+      seoTitle = resolved.seoTitle;
+      seoDescription = resolved.seoDescription;
+      canonicalPath = resolved.canonicalPath;
+      ogUrl = resolved.ogUrl;
+      hasContent = resolved.hasContent;
+    } else {
+      const seo = buildPaperSeoContext({
+        canonicalDoi: local.canonicalDoi,
+        paperTitle: local.title || local.canonicalDoi,
+        journal: local.journal || undefined,
+        year: local.year,
+        shortCitation: local.shortCitation,
+        observed: local.observed,
+        saved: local.saved,
+        casesForPaper: local.cases,
+        meta: null,
+      });
+      seoTitle = seo.seoTitle;
+      seoDescription = seo.seoDescription;
+      canonicalPath = paperLink(local.canonicalDoi);
+      ogUrl = "/api/og/paper?doi=" + encodeURIComponent(local.canonicalDoi);
+      hasContent = local.hasContent;
+    }
+  }
+
   return buildMetadata({
-    title: resolved.seoTitle,
-    description: resolved.seoDescription,
-    path: resolved.canonicalPath,
-    canonical: resolved.canonicalPath,
+    title: seoTitle,
+    description: seoDescription,
+    path: canonicalPath,
+    canonical: canonicalPath,
     ogType: "article",
-    ogTitle: resolved.seoTitle,
-    ogDescription: resolved.seoDescription,
+    ogTitle: seoTitle,
+    ogDescription: seoDescription,
     ogImage: {
-      url: resolved.ogUrl,
+      url: ogUrl,
       width: 1200,
       height: 630,
       type: "image/png",
-      alt: resolved.seoTitle,
+      alt: seoTitle,
     },
-    ...(!resolved.hasContent ? { robots: { index: false, follow: true } } : {}),
+    ...(!hasContent ? { robots: { index: false, follow: true } } : {}),
   });
 }
 
@@ -711,7 +921,8 @@ function sourceFileKind(name: string): string {
 function ObservationList({ paper }: { paper: ObservedPaper }) {
   const entries = paper.notes.map((note, index) => ({ note, index, review: notePriority(note) }))
     .toSorted((a, b) => b.review.rank - a.review.rank)
-    .map(({ note, index, review }) => (
+    .map(({ note, index, review }) => "audit" in note ?
+      <CheckedObservation key={note.location} paper={paper} note={note} number={index+1}/> : (
     <article id={`observation-${index + 1}`} className={styles.case} key={note.location}>
       <h2 className={styles.sectionTitle}>{note.location}</h2>
       <p>{note.text}</p>
@@ -818,7 +1029,8 @@ function ObservationList({ paper }: { paper: ObservedPaper }) {
 export default async function Page({ params, searchParams }: Props) {
   const segments = (await params).id;
   const identifier = decodePaperIdentifier(segments);
-  const earlyRedirectDoi = findEarlyCanonicalDoi(segments, identifier);
+  const localData = resolveLocalPaperData(identifier);
+  const earlyRedirectDoi = findEarlyCanonicalDoi(segments, localData);
   if (earlyRedirectDoi) {
     const requested = await searchParams;
     const retained = new URLSearchParams();
@@ -826,6 +1038,10 @@ export default async function Page({ params, searchParams }: Props) {
     if (requested.via === "invite") retained.set("via", "invite");
     permanentRedirect(paperLink(earlyRedirectDoi) + (retained.size ? "?" + retained : ""));
   }
+
+  const earlyPreservedPromise = localData.canonicalDoi
+    ? loadPreserved(localData.canonicalDoi)
+    : null;
 
   const {
     data,
@@ -840,6 +1056,7 @@ export default async function Page({ params, searchParams }: Props) {
     paperComments,
     shortCitation,
     scanRecord,
+    reports,
     title,
     journal,
     year,
@@ -875,7 +1092,10 @@ export default async function Page({ params, searchParams }: Props) {
     permanentRedirect(canonicalPath + (retained.size ? "?" + retained : ""));
   }
 
-  const preserved = await loadPreserved(canonicalDoi);
+  const preserved =
+    earlyPreservedPromise && canonicalDoi === localData.canonicalDoi
+      ? await earlyPreservedPromise
+      : await loadPreserved(canonicalDoi);
   const showSaved =
     !observed && saved && !casesForPaper.length && !meta?.isRetracted;
   const sourceUrl =
@@ -1080,10 +1300,14 @@ export default async function Page({ params, searchParams }: Props) {
         </div>
 
         <h1 data-quotable>{title}</h1>
+        {["10.1186/1471-2407-13-464", "10.1186/1476-4598-13-68"].includes(canonicalDoi) && (
+          <p><a href="/image-audits/lung-cancer">Bunsen image audit · Compare Figure 4 with the other lung cancer study →</a></p>
+        )}
 
         <div className={styles.bibLine}>
           {authorSummary && <span>{authorSummary}</span>}
           <span>DOI {canonicalDoi}</span>
+          <a href={"/citations?id="+encodeURIComponent(canonicalDoi)}>Explore citation map</a>
           <Copy label="Copy DOI" value={canonicalDoi} className="run compact-btn" />
         </div>
 
@@ -1108,6 +1332,7 @@ export default async function Page({ params, searchParams }: Props) {
         </div>
       </div>
       <nav className={styles.tabs} aria-label="On this paper">
+        {reports && <a href="#external-reports">External reports</a>}
         {scanRecord && !meta?.isRetracted && (
           <a href="#scans">Automated scans ({scanRecord.passedSuitesCount})</a>
         )}
@@ -1129,7 +1354,7 @@ export default async function Page({ params, searchParams }: Props) {
       {observed && (
         <section data-quotable id="observations" className={styles.observations}>
           <div className={styles.byline}>
-            <a href="/observations">Statistical observations</a> · Checked by
+            <a href="/observations">Paper observations</a> · Checked by
             Bunsen
           </div>
           <ObservationList paper={observed} />
@@ -1168,24 +1393,9 @@ export default async function Page({ params, searchParams }: Props) {
               Check this paper
             </a>
             <a href="#paper-tools">More ways to check</a>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: "8px 14px",
-              }}
-            >
+            <div className={styles.railActions}>
               <WatchButton doi={canonicalDoi} title={title} />
-              <a
-                href={rssUrl}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "4px",
-                  fontSize: "13px",
-                }}
-              >
+              <a href={rssUrl} className={styles.railRss}>
                 <Rss size={13} aria-hidden="true" /> Paper RSS
               </a>
             </div>
@@ -1233,6 +1443,7 @@ export default async function Page({ params, searchParams }: Props) {
             </div>
           )}
 
+          <ExternalReports id={canonicalDoi} />
           {blacklight
             .filter(
               (r) =>
@@ -1256,7 +1467,7 @@ export default async function Page({ params, searchParams }: Props) {
               {casesForPaper.length === 0 && (
                 <p>
                   {data
-                    ? "We haven’t published a finding on this paper yet."
+                    ? reports?.recheck ? "The recheck appears above. No separate case has been published." : "We haven’t published a finding on this paper yet."
                     : "No saved cases."}{" "}
                   <a href={"/validate?q=" + query}>Check a result</a> ·{" "}
                   <a href={"/studio?q=" + query}>Investigate with AI</a>
@@ -1462,7 +1673,7 @@ export default async function Page({ params, searchParams }: Props) {
             </div>
         {(paperFailureModes.length > 0 ||
           (graphContext && graphContext.funders.length > 0)) && (
-          <div className="meta" style={{ marginBottom: 10 }}>
+          <div className={`meta ${styles.metaTags}`}>
             {paperFailureModes.map((modeId) => {
               const mode = failureModeMeta(modeId);
               return (

@@ -1,14 +1,3 @@
-// Pure-TypeScript crystallographic CIF structural sanity checker adapted from
-// kjappelbaum/mofchecker @ 077aa88 (MIT, 2021-2023):
-//   - Atomic overlap check: periodic distance < min(r_cov(i), r_cov(j))
-//     (src/mofchecker/checks/local_structure/overlapping_atoms.py)
-//   - Overcoordinated hydrogen check: > 1 neighbor within r_vdw(H) = 1.20 A
-//     (src/mofchecker/checks/local_structure/overcoordinated_hydrogen.py)
-//   - Overcoordinated carbon check: non-metal-bonded C with CN > 4
-//     (src/mofchecker/checks/local_structure/overcoordinated_carbon.py)
-//   - Floating isolated atom check: atom with 0 covalent neighbors
-//     (src/mofchecker/checks/global_structure/graphcheck.py)
-
 import type { CodeAuditFinding } from "./code-audit";
 
 export interface CifAtomSite {
@@ -42,7 +31,6 @@ export interface CifSanityReport {
   floatingAtoms: number[];
 }
 
-// Standard Pyykko / Alvarez covalent radii in Angstrom (main-group + transition metals).
 const COVALENT_RADII: Record<string, number> = {
   H: 0.31, He: 0.28, Li: 1.28, Be: 0.96, B: 0.84, C: 0.76, N: 0.71, O: 0.66, F: 0.57, Ne: 0.58,
   Na: 1.66, Mg: 1.41, Al: 1.21, Si: 1.11, P: 1.07, S: 1.05, Cl: 1.02, Ar: 1.06,
@@ -237,38 +225,46 @@ export function parseCifStructure(text: string): ParsedCifStructure | null {
   return { a, b, c, alpha, beta, gamma, lattice, atoms, hasPartialOccupancy };
 }
 
-function minPeriodicDistance(
-  a1: CifAtomSite,
-  a2: CifAtomSite,
-  lattice: [[number, number, number], [number, number, number], [number, number, number]],
+function minPeriodicDistanceSq(
+  fx1: number,
+  fy1: number,
+  fz1: number,
+  fx2: number,
+  fy2: number,
+  fz2: number,
+  v00: number,
+  v10: number,
+  v11: number,
+  v20: number,
+  v21: number,
+  v22: number,
 ): number {
-  let dfx = a2.fx - a1.fx;
-  let dfy = a2.fy - a1.fy;
-  let dfz = a2.fz - a1.fz;
+  let dfx = fx2 - fx1;
+  let dfy = fy2 - fy1;
+  let dfz = fz2 - fz1;
   dfx -= Math.round(dfx);
   dfy -= Math.round(dfy);
   dfz -= Math.round(dfz);
 
-  const v0 = lattice[0];
-  const v1 = lattice[1];
-  const v2 = lattice[2];
   let bestSq = Infinity;
-
   for (let sx = -1; sx <= 1; sx++) {
     const ux = dfx + sx;
+    const xBase = ux * v00;
     for (let sy = -1; sy <= 1; sy++) {
       const uy = dfy + sy;
+      const x1 = xBase + uy * v10;
+      const y1 = uy * v11;
       for (let sz = -1; sz <= 1; sz++) {
         const uz = dfz + sz;
-        const x = ux * v0[0] + uy * v1[0] + uz * v2[0];
-        const y = ux * v0[1] + uy * v1[1] + uz * v2[1];
-        const z = ux * v0[2] + uy * v1[2] + uz * v2[2];
+        const x = x1 + uz * v20;
+        const y = y1 + uz * v21;
+        const z = uz * v22;
         const dSq = x * x + y * y + z * z;
         if (dSq < bestSq) bestSq = dSq;
       }
     }
   }
-  return Math.sqrt(bestSq);
+  return bestSq;
 }
 
 export function checkCifSanity(cifText: string): CifSanityReport | null {
@@ -298,41 +294,96 @@ export function checkCifSanity(cifText: string): CifSanityReport | null {
 
   const overlappingPairs: CifSanityReport["overlappingPairs"] = [];
   const covalentNeighbors: number[][] = Array.from({ length: n }, () => []);
-  const hVdwNeighbors = Array.from({ length: n }, () => 0);
+  const hVdwNeighbors = new Int32Array(n);
+  const radii = new Float64Array(n);
+  const isH = new Uint8Array(n);
+  const fxs = new Float64Array(n);
+  const fys = new Float64Array(n);
+  const fzs = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const ai = parsed.atoms[i];
+    if (!ai) continue;
+    radii[i] = COVALENT_RADII[ai.element] ?? 1.0;
+    isH[i] = ai.element === "H" ? 1 : 0;
+    fxs[i] = ai.fx;
+    fys[i] = ai.fy;
+    fzs[i] = ai.fz;
+  }
+
+  const isOrthogonal =
+    Math.abs(parsed.alpha - 90) < 1e-6 &&
+    Math.abs(parsed.beta - 90) < 1e-6 &&
+    Math.abs(parsed.gamma - 90) < 1e-6;
+  const v00 = parsed.lattice[0][0];
+  const v10 = parsed.lattice[1][0];
+  const v11 = parsed.lattice[1][1];
+  const v20 = parsed.lattice[2][0];
+  const v21 = parsed.lattice[2][1];
+  const v22 = parsed.lattice[2][2];
+  const vdwHSq = VDW_RADIUS_H * VDW_RADIUS_H;
 
   for (let i = 0; i < n; i++) {
     const ai = parsed.atoms[i];
     if (!ai) continue;
-    const ri = COVALENT_RADII[ai.element] ?? 1.0;
+    const ri = radii[i] ?? 1.0;
+    const fxi = fxs[i] ?? 0;
+    const fyi = fys[i] ?? 0;
+    const fzi = fzs[i] ?? 0;
+    const hi = isH[i] === 1;
     for (let j = i + 1; j < n; j++) {
       const aj = parsed.atoms[j];
       if (!aj) continue;
-      const rj = COVALENT_RADII[aj.element] ?? 1.0;
-      const dist = minPeriodicDistance(ai, aj, parsed.lattice);
+      const rj = radii[j] ?? 1.0;
+      let distSq: number;
+      if (isOrthogonal) {
+        let dfx = (fxs[j] ?? 0) - fxi;
+        let dfy = (fys[j] ?? 0) - fyi;
+        let dfz = (fzs[j] ?? 0) - fzi;
+        dfx -= Math.round(dfx);
+        dfy -= Math.round(dfy);
+        dfz -= Math.round(dfz);
+        const dx = dfx * v00;
+        const dy = dfy * v11;
+        const dz = dfz * v22;
+        distSq = dx * dx + dy * dy + dz * dz;
+      } else {
+        distSq = minPeriodicDistanceSq(
+          fxi,
+          fyi,
+          fzi,
+          fxs[j] ?? 0,
+          fys[j] ?? 0,
+          fzs[j] ?? 0,
+          v00,
+          v10,
+          v11,
+          v20,
+          v21,
+          v22,
+        );
+      }
 
-      const overlapLimit = Math.min(ri, rj);
-      if (dist < overlapLimit) {
+      const overlapLimit = ri < rj ? ri : rj;
+      if (distSq < overlapLimit * overlapLimit) {
         overlappingPairs.push({
           i,
           j,
           elemI: ai.element,
           elemJ: aj.element,
-          dist,
+          dist: Math.sqrt(distSq),
           limit: overlapLimit,
         });
       }
 
       const bondCutoff = 1.15 * (ri + rj);
-      if (dist <= bondCutoff) {
+      if (distSq <= bondCutoff * bondCutoff) {
         covalentNeighbors[i]?.push(j);
         covalentNeighbors[j]?.push(i);
       }
 
-      if (ai.element === "H" && dist <= VDW_RADIUS_H) {
-        hVdwNeighbors[i] = (hVdwNeighbors[i] ?? 0) + 1;
-      }
-      if (aj.element === "H" && dist <= VDW_RADIUS_H) {
-        hVdwNeighbors[j] = (hVdwNeighbors[j] ?? 0) + 1;
+      if (distSq <= vdwHSq) {
+        if (hi) hVdwNeighbors[i] = (hVdwNeighbors[i] ?? 0) + 1;
+        if (isH[j] === 1) hVdwNeighbors[j] = (hVdwNeighbors[j] ?? 0) + 1;
       }
     }
   }

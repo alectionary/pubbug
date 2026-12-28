@@ -41,6 +41,7 @@ export interface ReplicationScriptInput {
   path: string;
   content: string;
   language?: ScriptLanguage;
+  preextractedCode?: string;
 }
 
 export interface ReplicationPackageReport {
@@ -142,9 +143,12 @@ function isBenignAbsolutePathMatch(line: string, matchedPath: string): boolean {
 
 export function auditReplicationScript(input: ReplicationScriptInput): ReplicationDiagnostic[] {
   const lang = input.language ?? detectScriptLanguage(input.path);
-  const effectiveContent = input.path.toLowerCase().endsWith(".ipynb")
-    ? extractNotebookCodeCells(input.content)
-    : input.content;
+  const effectiveContent =
+    input.preextractedCode !== undefined
+      ? input.preextractedCode
+      : input.path.toLowerCase().endsWith(".ipynb")
+        ? extractNotebookCodeCells(input.content)
+        : input.content;
   const lines = effectiveContent.split(/\r?\n/);
   const diagnostics: ReplicationDiagnostic[] = [];
   const absRegex = lang === "stata" ? ABS_PATH_STATA_RE : ABS_PATH_ESCAPED_RE;

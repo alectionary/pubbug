@@ -1,4 +1,4 @@
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { Submit } from "@/components/Submit";
 import { items } from "@/lib/registry";
 import { blank, normalizeIdentifier } from "@/lib/proof";

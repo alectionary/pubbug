@@ -6,7 +6,7 @@ import {
 export type SheetGrid = {
   name: string;
   rows: (string | number | null)[][];
-  formulaCells?: Set<string>;
+  formulaCells?: Set<number>;
 };
 
 export type FindingKind =
@@ -102,10 +102,14 @@ function decodeXml(s: string): string {
 async function inflateRaw(bytes: Uint8Array): Promise<Uint8Array> {
   const ds = new DecompressionStream("deflate-raw");
   const writer = ds.writable.getWriter();
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  void writer.write(copy).then(() => writer.close());
-  const out = await new Response(ds.readable).arrayBuffer();
+  const view =
+    bytes.buffer instanceof ArrayBuffer
+      ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+      : new Uint8Array(bytes);
+  const [, out] = await Promise.all([
+    writer.write(view).then(() => writer.close()),
+    new Response(ds.readable).arrayBuffer(),
+  ]);
   return new Uint8Array(out);
 }
 
@@ -123,6 +127,7 @@ async function unzipEntries(buf: Uint8Array): Promise<Map<string, Uint8Array>> {
   let offset = view.getUint32(eocd + 16, true);
   const dec = new TextDecoder();
   const entries = new Map<string, Uint8Array>();
+  const pending: Array<Promise<[string, Uint8Array]>> = [];
 
   for (let i = 0; i < totalEntries; i++) {
     if (view.getUint32(offset, true) !== 0x02014b50) break;
@@ -148,7 +153,12 @@ async function unzipEntries(buf: Uint8Array): Promise<Map<string, Uint8Array>> {
     if (method === 0) {
       entries.set(name, raw);
     } else if (method === 8) {
-      entries.set(name, await inflateRaw(raw));
+      pending.push(inflateRaw(raw).then((data) => [name, data] as [string, Uint8Array]));
+    }
+  }
+  if (pending.length > 0) {
+    for (const [name, data] of await Promise.all(pending)) {
+      entries.set(name, data);
     }
   }
   return entries;
@@ -172,9 +182,9 @@ function parseSharedStrings(xml: string): string[] {
 function parseWorksheetXml(
   xml: string,
   shared: string[],
-): { rows: (string | number | null)[][]; formulaCells: Set<string> } {
+): { rows: (string | number | null)[][]; formulaCells: Set<number> } {
   const rows: (string | number | null)[][] = [];
-  const formulaCells = new Set<string>();
+  const formulaCells = new Set<number>();
   const cellRe =
     /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
   let m: RegExpExecArray | null;
@@ -187,7 +197,7 @@ function parseWorksheetXml(
     const r = rowIndexFromRef(refStr);
     const c = colIndexFromRef(refStr);
     if (/<f(?:\s[^>]*)?>/.test(body)) {
-      formulaCells.add(`${r}:${c}`);
+      formulaCells.add(r * 256 + c);
     }
 
     const typeMatch = /\bt="([^"]+)"/.exec(attrs);
@@ -448,12 +458,24 @@ function linearFit(xs: number[], ys: number[]) {
   return { slope, intercept, r2, maxResidual };
 }
 
+function hasAtLeastUnique(vals: number[], minUnique: number): boolean {
+  const seen = new Set<number>();
+  for (let i = 0; i < vals.length; i++) {
+    const v = vals[i];
+    if (v === undefined) continue;
+    seen.add(v);
+    if (seen.size >= minUnique) return true;
+  }
+  return false;
+}
+
 type ColumnSeries = {
   colIdx: number;
   letter: string;
   header: string;
   ownHeader: string;
   map: Map<number, number>;
+  sortedRows: number[];
   values: number[];
   startRow: number;
   endRow: number;
@@ -540,6 +562,7 @@ function extractColumns(sheet: SheetGrid): ColumnSeries[] {
     const headers: string[] = [];
     const ownHeaders: string[] = [];
     const map = new Map<number, number>();
+    const sortedRows: number[] = [];
     const values: number[] = [];
     let startRow = -1;
     let endRow = -1;
@@ -549,6 +572,7 @@ function extractColumns(sheet: SheetGrid): ColumnSeries[] {
         if (startRow < 0) startRow = r + 1;
         endRow = r + 1;
         map.set(r + 1, v);
+        sortedRows.push(r + 1);
         values.push(v);
       } else if (startRow < 0 && r < 6) {
         const own = typeof v === "string" && v.trim() ? v.trim() : null;
@@ -566,6 +590,7 @@ function extractColumns(sheet: SheetGrid): ColumnSeries[] {
       header: headers.join(" · ") || `Column ${colLetter(c)}`,
       ownHeader: ownHeaders.at(-1) || `Column ${colLetter(c)}`,
       map,
+      sortedRows,
       values,
       startRow,
       endRow,
@@ -609,6 +634,8 @@ export function analyzeSheets(
       throw new Error("This sheet exceeds 50,000 rows or 200 columns. Select a smaller range.");
     }
     const cols = extractColumns(sheet);
+    const colByIdx = new Map<number, ColumnSeries>();
+    for (const col of cols) colByIdx.set(col.colIdx, col);
     columnsScanned += cols.length;
 
     const maxColsForRuns = Math.min(
@@ -616,7 +643,7 @@ export function analyzeSheets(
       sheet.rows.reduce((m, r) => Math.max(m, r.length), 0),
     );
     for (let c = 0; c < maxColsForRuns; c++) {
-      const colMeta = cols.find((col) => col.colIdx === c);
+      const colMeta = colByIdx.get(c);
       const header = colMeta?.header || `Column ${colLetter(c)}`;
       let runStart = -1;
       let runVals: number[] = [];
@@ -636,7 +663,7 @@ export function analyzeSheets(
       };
       for (let r = 0; r < sheet.rows.length; r++) {
         const v = sheet.rows[r]?.[c];
-        const isFormula = sheet.formulaCells?.has(`${r}:${c}`) ?? false;
+        const isFormula = sheet.formulaCells?.has(r * 256 + c) ?? false;
         if (typeof v === "number" && Number.isFinite(v) && !isFormula) {
           if (runStart < 0) runStart = r;
           runVals.push(v);
@@ -662,32 +689,65 @@ export function analyzeSheets(
         const a = signalCols[i];
         const b = signalCols[j];
         if (!a || !b) continue;
+        if (a.endRow < b.startRow || b.endRow < a.startRow) continue;
+        const overlapStart = a.startRow > b.startRow ? a.startRow : b.startRow;
+        const overlapEnd = a.endRow < b.endRow ? a.endRow : b.endRow;
+        if (overlapEnd - overlapStart + 1 < 15) continue;
         if (a.header.toLowerCase() === b.header.toLowerCase()) continue;
 
-        const sharedRows: number[] = [];
-        for (const r of a.map.keys()) {
-          if (b.map.has(r)) sharedRows.push(r);
-        }
-        if (sharedRows.length < 15) continue;
-        const sortedRows = sharedRows.toSorted((x, y) => x - y);
-        const xs: number[] = [];
-        const ys: number[] = [];
-        for (const r of sortedRows) {
-          const ax = a.map.get(r);
-          const by = b.map.get(r);
-          if (ax !== undefined && by !== undefined) {
-            xs.push(ax);
-            ys.push(by);
+        const rowsA = a.sortedRows;
+        const rowsB = b.sortedRows;
+        const sortedRows: number[] = [];
+        let ia = 0;
+        let ib = 0;
+        while (ia < rowsA.length && ib < rowsB.length) {
+          const ra = rowsA[ia];
+          const rb = rowsB[ib];
+          if (ra === undefined || rb === undefined) break;
+          if (ra === rb) {
+            sortedRows.push(ra);
+            ia++;
+            ib++;
+          } else if (ra < rb) {
+            ia++;
+          } else {
+            ib++;
           }
         }
-        if (xs.length < 15) continue;
-        if (new Set(xs).size < 10 || new Set(ys).size < 10) continue;
-        if (isMonotonic(xs) || isMonotonic(ys)) continue;
+        if (sortedRows.length < 15) continue;
 
         const startRow = sortedRows[0];
         const endRow = sortedRows[sortedRows.length - 1];
         if (startRow === undefined || endRow === undefined) continue;
-        if (endRow - startRow + 1 !== xs.length) {
+
+        const allA = sortedRows.length === rowsA.length;
+        const allB = sortedRows.length === rowsB.length;
+        let xs: number[];
+        if (allA) {
+          xs = a.values;
+        } else {
+          xs = [];
+          for (const r of sortedRows) {
+            const v = a.map.get(r);
+            if (v !== undefined) xs.push(v);
+          }
+        }
+        let ys: number[];
+        if (allB) {
+          ys = b.values;
+        } else {
+          ys = [];
+          for (const r of sortedRows) {
+            const v = b.map.get(r);
+            if (v !== undefined) ys.push(v);
+          }
+        }
+        if (!allA && !hasAtLeastUnique(xs, 10)) continue;
+        if (!allB && !hasAtLeastUnique(ys, 10)) continue;
+        if (!allA && isMonotonic(xs)) continue;
+        if (!allB && isMonotonic(ys)) continue;
+
+        if (endRow - startRow + 1 !== sortedRows.length) {
           gaps++;
           skippedGapPairs.add(`${sheet.name}:${a.letter}:${b.letter}`);
           continue;
@@ -732,15 +792,32 @@ export function analyzeSheets(
 
         const meanDiff = mean(diffs);
         const sdDiff = std(diffs);
-        const rangeX = Math.max(...xs) - Math.min(...xs);
+        let minXVal = Infinity;
+        let maxXVal = -Infinity;
+        for (let k = 0; k < xs.length; k++) {
+          const xv = xs[k] ?? 0;
+          if (xv < minXVal) minXVal = xv;
+          if (xv > maxXVal) maxXVal = xv;
+        }
+        const rangeX = maxXVal - minXVal;
+        const tol = 1e-3 * Math.max(rangeX, 1e-9);
+        let maxResid = 0;
+        let withinTol = true;
+        for (let k = 0; k < diffs.length; k++) {
+          const resid = Math.abs((diffs[k] ?? 0) - meanDiff);
+          if (resid > tol) {
+            withinTol = false;
+            break;
+          }
+          if (resid > maxResid) maxResid = resid;
+        }
         if (
           Math.abs(meanDiff) > 1e-9 &&
           sdDiff <= 1e-4 * Math.max(a.sd, 1e-9) &&
-          diffs.every((d) => Math.abs(d - meanDiff) <= 1e-3 * Math.max(rangeX, 1e-9))
+          withinTol
         ) {
           signalPairsFlagged++;
           coveredPairs.add(`${sheet.name}:${a.letter}:${b.letter}`);
-          const maxResid = Math.max(...diffs.map((d) => Math.abs(d - meanDiff)));
           const sign = meanDiff >= 0 ? "+" : "−";
           const absShift = String(Math.abs(meanDiff));
           const excelFormula = `=MAX(ABS(${rangeB}-${rangeA}-(${meanDiff})))`;
@@ -875,8 +952,13 @@ export function analyzeSheets(
         jouleTripletsChecked++;
         if (badCount >= Math.max(5, Math.ceil(ratios.length * 0.2)) && maxRel < 2.0) {
           jouleTripletsFlagged++;
-          const startRow = Math.min(...used);
-          const endRow = Math.max(...used);
+          let startRow = Infinity;
+          let endRow = -Infinity;
+          for (let k = 0; k < used.length; k++) {
+            const rv = used[k] ?? 0;
+            if (rv < startRow) startRow = rv;
+            if (rv > endRow) endRow = rv;
+          }
           const excelFormula = `=${pCol.letter}${startRow}/(${jCol.letter}${startRow}*${vCol.letter}${startRow}*${unitScale})`;
           findings.push({
             kind: "joule_violation",
@@ -968,8 +1050,13 @@ export function analyzeSheets(
             jouleTripletsChecked++;
             if (badCount >= Math.max(5, Math.ceil(used.length * 0.8))) {
               jouleTripletsFlagged++;
-              const startRow = Math.min(...used);
-              const endRow = Math.max(...used);
+              let startRow = Infinity;
+              let endRow = -Infinity;
+              for (let u = 0; u < used.length; u++) {
+                const rv = used[u] ?? 0;
+                if (rv < startRow) startRow = rv;
+                if (rv > endRow) endRow = rv;
+              }
               const medI = iRatios.toSorted((a, b) => a - b)[Math.floor(iRatios.length / 2)] ?? 0;
               const medP = pRatios.toSorted((a, b) => a - b)[Math.floor(pRatios.length / 2)] ?? 0;
               const expectedP = medI * medI;

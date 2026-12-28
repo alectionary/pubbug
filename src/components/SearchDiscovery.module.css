@@ -1,0 +1,33 @@
+.root {--accent: var(--green-dark); margin:0 0 16px; overflow-wrap:anywhere}
+.views {display:flex;flex-wrap:wrap;gap:0 clamp(12px,3vw,32px);border-bottom:1px solid var(--line);margin-bottom:20px}
+.views button {
+  min-height:44px;
+  padding:0;
+  border:0;
+  border-bottom:2px solid transparent;
+  margin-bottom:-1px;
+  border-radius:0;
+  font:550 15px var(--sans);
+  color:var(--dim);
+  background:none;
+  box-shadow:none;
+  cursor:pointer;
+  transition:color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
+}
+.views button:active {transform:scale(0.97)}
+.views button[aria-pressed=true],.views button:hover {color:var(--accent);border-bottom-color:currentColor}
+.root section {max-width:760px;margin:auto}
+.heading {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.heading select {font-size:16px;max-width:100%;width:auto;min-height:44px}
+.root h2,.root h3 {font:500 30px/1.2 var(--serif);letter-spacing:-.02em;margin:0}
+.root h3 {font-size:clamp(21px,3vw,25px);margin:7px 0}
+.root h3 a {color:var(--ink);text-decoration:none}
+.root h3 a:hover {text-decoration:underline}
+.root article {padding:22px 0;border:0;border-bottom:1px solid var(--line)}
+.root small,.root section>p {font-size:15px;line-height:1.45;color:var(--dim)}
+.root p {margin:8px 0;line-height:1.55}
+.root blockquote {margin:16px 0;padding-left:16px;border-left:3px solid var(--green);line-height:1.55}
+@media (max-width:440px) {
+  .views {gap:0;justify-content:space-between}
+  .views button {font-size:14px}
+}

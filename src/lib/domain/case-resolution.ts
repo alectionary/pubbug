@@ -2,7 +2,7 @@ import type { Literature } from "./literature";
 import { linkedReporter } from "./result-check";
 import { discussion } from "./disputes";
 import { caseDecision, type CommunitySnapshot, type UnifiedCase } from "../ledger";
-import { caseParticipation } from "../review-scope";
+import { caseParticipation, type CaseParticipation } from "../review-scope";
 import { assessIndependence, buildRecomputeRecordForCase, caseAttestations } from "./recompute";
 import { buildSharedSourceIndex, identifiersForPaper } from "./identifiers";
 import { matchPaperCases, paperIdsForWork } from "./paper-id";
@@ -42,12 +42,19 @@ function evidenceLinks(c: UnifiedCase, cases: UnifiedCase[]) {
   return { works:c.works, sources:sources.identifiers, edges };
 }
 
-export function caseResolution(c: UnifiedCase, data: CommunitySnapshot | null, cases: UnifiedCase[], literature: Literature | null = null) {
-  const { assessments, comments, reviews } = caseParticipation(c, data);
+export function caseResolution(
+  c: UnifiedCase,
+  data: CommunitySnapshot | null,
+  cases: UnifiedCase[],
+  literature: Literature | null = null,
+  participation?: CaseParticipation,
+) {
+  const resolvedParticipation = participation ?? caseParticipation(c, data);
+  const { assessments, comments, reviews } = resolvedParticipation;
   const debate = data ? discussion(c, { assessments, comments, reviews }) : null;
   const revision = c.claimRevisionHash ?? null;
-  const replay = buildRecomputeRecordForCase(c, data);
-  const attestations = caseAttestations(c, data);
+  const replay = buildRecomputeRecordForCase(c, data, resolvedParticipation);
+  const attestations = caseAttestations(c, data, resolvedParticipation);
 
   const support = assessIndependence(attestations.filter((a,index) => {
     const report=assessments[index-1];

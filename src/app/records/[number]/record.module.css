@@ -104,12 +104,18 @@
   grid-area: rail;
   min-width: 0;
 }
+.page :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 .paper {
   background: var(--surface);
   padding: 22px;
   border: 1px solid var(--line);
   border-radius: 12px;
   font-size: 14px;
+  transition: border-color 140ms var(--ease);
 }
 .paper h2 {
   margin: 0 0 15px;
@@ -132,6 +138,7 @@
   align-items: center;
   min-height: 44px;
   gap: 6px;
+  font-weight: 550;
 }
 .paper > a + a {
   margin-top: 6px;
@@ -161,7 +168,7 @@
   flex-direction: column;
 }
 .links a {
-  min-height: 36px;
+  min-height: 44px;
 }
 .links button {
   margin-bottom: 7px;

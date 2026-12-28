@@ -40,13 +40,19 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  min-height: 36px;
+  padding: 5px 12px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--green) 24%, var(--line));
   background: var(--wash);
   color: var(--green);
-  font: 550 12px/1.2 var(--sans);
+  font: 550 12.5px/1.2 var(--sans);
   text-decoration: none;
+  transition: border-color 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.guidedPill:active {
+  transform: scale(0.97);
 }
 
 .guidedPill:hover {
@@ -61,6 +67,19 @@
   gap: 8px;
 }
 
+.checksActions :is(a, button) {
+  min-height: 44px;
+  padding-inline: 14px;
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.checksActions :is(a, button):active {
+  transform: scale(0.97);
+}
+
+.checksPage :global(.tracker-box) button {
+  min-height: 44px;
+}
 .checksPage :global(.tracker-box) {
   border-radius: 12px;
   border: 1px solid var(--line);
@@ -95,13 +114,13 @@
 }
 
 .checksPage :global(.tracker-clear) {
-  padding: 4px 9px;
+  padding: 6px 12px;
   border-radius: 6px;
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--dim);
-  font: 500 12.5px/1.2 var(--sans);
-  min-height: 28px;
+  font: 550 13px/1.2 var(--sans);
+  min-height: 44px;
 }
 
 .checksPage :global(.tracker-clear):hover {
@@ -122,13 +141,13 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 6px 11px;
-  min-height: 32px;
+  padding: 8px 13px;
+  min-height: 44px;
   border-radius: 7px;
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
-  font: 550 13px/1.2 var(--sans);
+  font: 550 13.5px/1.2 var(--sans);
   cursor: pointer;
   user-select: none;
   transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
@@ -172,7 +191,7 @@
   border-radius: 999px;
   background: var(--wash);
   color: var(--green);
-  font: 550 11.5px/1.2 var(--sans);
+  font: 550 12px/1.2 var(--sans);
 }
 
 .checksPage :global(.reading-filters[open]) {
@@ -188,8 +207,8 @@
 
 .checksPage :global(.tracker-filters select) {
   border-radius: 7px;
-  font-size: 13px;
-  min-height: 34px;
+  font-size: 14px;
+  min-height: 44px;
   background-color: var(--surface);
   border-color: var(--line);
 }
@@ -252,9 +271,9 @@
 }
 
 .checksPage :global(.tracker-row.check-row .pill) {
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
-  font: 550 11.5px/1.3 var(--sans);
+  font: 550 12px/1.3 var(--sans);
   border: 1px solid var(--line);
   background: var(--well);
   color: var(--dim);
@@ -262,14 +281,20 @@
 
 .checksPage :global(.tracker-row.check-row .tracker-control) {
   align-self: center;
-  min-width: 72px;
+  min-width: 84px;
+  min-height: 44px;
   justify-content: center;
-  padding: 6px 12px;
+  padding: 8px 14px;
   border-radius: 999px;
-  font: 550 12.5px/1.2 var(--sans);
+  font: 550 13px/1.2 var(--sans);
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.checksPage :global(.tracker-row.check-row .tracker-control):active {
+  transform: scale(0.97);
 }
 
 .checksPage :global(.tracker-row.check-row .tracker-control):hover {
@@ -298,14 +323,19 @@
 .checksFooter a {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
+  min-height: 44px;
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--dim);
-  font-size: 13px;
+  font-size: 13.5px;
   text-decoration: none;
-  transition: background-color 130ms var(--ease), border-color 130ms var(--ease), color 130ms var(--ease);
+  transition: background-color 130ms var(--ease), border-color 130ms var(--ease), color 130ms var(--ease), transform 120ms var(--ease);
+}
+
+.checksFooter a:active {
+  transform: scale(0.97);
 }
 
 .checksFooter a:hover {
@@ -330,12 +360,30 @@
   min-width: 0;
 }
 
+.checksPage :global(.tracker-tab) {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 10px;
+  transition: color 140ms var(--ease), background-color 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.checksPage :global(.tracker-search) input {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.checksPage :is(a, button, summary, input, select):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
 .typeChip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
-  padding: 4px 11px;
+  min-height: 44px;
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--surface);
@@ -344,7 +392,11 @@
   cursor: pointer;
   white-space: nowrap;
   max-width: 100%;
-  transition: background-color 130ms var(--ease), border-color 130ms var(--ease), color 130ms var(--ease);
+  transition: background-color 130ms var(--ease), border-color 130ms var(--ease), color 130ms var(--ease), transform 120ms var(--ease);
+}
+
+.typeChip:active {
+  transform: scale(0.97);
 }
 
 .typeChip:hover {
@@ -460,9 +512,9 @@
   }
 
   .typeChip {
-    min-height: 30px;
-    padding: 4px 9px;
-    font-size: 12.5px;
+    min-height: 44px;
+    padding: 6px 11px;
+    font-size: 13px;
   }
 
   .typeBanner {
@@ -476,6 +528,15 @@
 
   .checksHead {
     align-items: flex-start;
+  }
+
+  .checksActions {
+    width: 100%;
+  }
+
+  .checksActions > a {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 
   .checksPage :global(.tracker-toolbar-top) {

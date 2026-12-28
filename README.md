@@ -90,6 +90,14 @@ node bin/pubbug.mjs check report.json
 
 Connect a stdio MCP client to `node /absolute/path/to/pubbug/bin/pubbug-mcp.mjs` (after `corepack pnpm install`). Its tools are read-only. Source and submission text are untrusted data. Keep credentials and unpublished manuscripts out of prompts and reports.
 
+### Find a mirrored paper for an audit
+
+Connect to [PubBug MCP](https://pubbug.org/api/mcp) without an account. Clients can discover it through the [AI catalog](https://pubbug.org/.well-known/ai-catalog.json) or [MCP tool list](https://pubbug.org/.well-known/mcp.json). Read `pubbug://library` for the guide.
+
+1. Call `read_library` with `{"id":"10.1371/journal.pone.0201264"}` or search by topic with `{"q":"soccer"}`.
+2. Pin the returned version. Try `{"id":"PMC6059460.1","find":"injury"}` and use a match’s `part` to read the passage. For a table row try `{"id":"PMC6059460.1","part":"table-2-r5"}`.
+3. Cite the authors, DOI, version, licence and anchor. Check the publisher for corrections and omitted material. A mirror link in an audit result identifies a separate source to inspect. The scan’s coverage describes what the scanner actually read.
+
 Remote MCP clients can connect to `https://pubbug.org/api/mcp` instead. It uses Streamable HTTP and needs no key. Local folder, file and code tools require the stdio bridge. Only send public material to the hosted endpoint. For Google Antigravity, run `agy mcp add --type http pubbug https://pubbug.org/api/mcp` or add this to `~/.gemini/config/mcp_config.json`:
 
 ```json
@@ -135,3 +143,9 @@ Publication adds a C-numbered community report or attaches a review to an existi
 Screening depends on available text. DOI, PMID and arXiv lookups may return metadata, an abstract or up to 32,000 characters of full text. Paste missing results explicitly. OpenAlex checks at most 40 references. Failed lookups do not establish that references are clean. The scanner recognizes common reporting formats and uses standard tests. Verify rounding of the test statistic, tails, weighting, multiple comparisons and exclusions. GRIM assumes unweighted integer scores. Simple arithmetic and tests use floating point math. Results cannot establish intent, clinical risk or misconduct.
 
 The legacy /api/pcves path returns reviewed records with typed proof inputs. The former executable snippets and unverifiable engagement totals have been retired. Submit new methods with fixtures and independent reference values. No arbitrary code is accepted for execution.
+
+### PubBug for ChatGPT and Codex
+
+The [reader plugin](plugins/pubbug) uses a separate, anonymous MCP endpoint at `https://pubbug.org/api/mcp/library`. Its only tool is `read_library`. You can search published papers and cite a paragraph or table row. Keep unpublished work local.
+
+To install from this repository in Codex, run `codex plugin marketplace add https://github.com/dnncha/pubbug.git --sparse .agents/plugins --sparse plugins/pubbug` and then `codex plugin add pubbug@pubbug-tools`. For directory submissions, run `bash scripts/pack-openai-plugin.sh > pubbug.zip` from the repository root.

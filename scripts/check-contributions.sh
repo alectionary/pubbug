@@ -13,7 +13,15 @@ node store/store.mjs &
 store=$!
 node_modules/.bin/next start -H 127.0.0.1 -p 3973 &
 server=$!
-trap 'kill "$server" "$store"; rm -f "$PUBBUG_DB" "$PUBBUG_DB-wal" "$PUBBUG_DB-shm"' EXIT
+active_pids=()
+cleanup() {
+  for pid in $(jobs -p 2>/dev/null || true); do
+    kill "$pid" 2>/dev/null || true
+  done
+  kill "$server" "$store" 2>/dev/null || true
+  rm -f "$PUBBUG_DB" "$PUBBUG_DB-wal" "$PUBBUG_DB-shm"
+}
+trap cleanup EXIT
 curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$PUBBUG_API_URL/api/version"
 export NODE_PATH="$PWD/.browsertest/node_modules"
 reset_store() {
@@ -25,31 +33,82 @@ reset_store() {
   store=$!
   curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$PUBBUG_STORE_URL/health"
 }
+run_script() {
+  case "$1" in
+    *.sh) bash "$1" ;;
+    *) node "$1" ;;
+  esac
+}
+run_parallel() {
+  local max="$1"
+  shift
+  local status=0
+  local running=0
+  for script in "$@"; do
+    run_script "$script" &
+    running=$((running + 1))
+    if [ "$running" -ge "$max" ]; then
+      wait -n || status=1
+      running=$((running - 1))
+    fi
+  done
+  while [ "$running" -gt 0 ]; do
+    wait -n || status=1
+    running=$((running - 1))
+  done
+  return "$status"
+}
 run_reading_core() {
-  node scripts/paper-record.cjs
-  node scripts/audit-desk.cjs
-  node scripts/accountability.cjs
-  node scripts/investigate.cjs
-  bash scripts/check-public.sh
-  node scripts/header.cjs
+  local status=0
+  run_parallel 4 \
+    scripts/paper-record.cjs \
+    scripts/report-directory.cjs \
+    scripts/audit-desk.cjs \
+    scripts/investigate.cjs \
+    scripts/check-public.sh \
+    scripts/header.cjs || status=1
+  node scripts/accountability.cjs || status=1
+  return "$status"
 }
 run_reading_pages() {
-  node scripts/ideas-browser.cjs
-  node scripts/site.cjs
-  node scripts/first-audit.cjs
-  node scripts/launch.cjs
-  node scripts/comments.cjs
+  local status=0
+  run_parallel 4 \
+    scripts/ideas-browser.cjs \
+    scripts/site.cjs \
+    scripts/first-audit.cjs \
+    scripts/launch.cjs \
+    scripts/comments.cjs || status=1
   reset_store
-  node scripts/numeric.cjs
+  node scripts/numeric.cjs || status=1
+  return "$status"
+}
+run_reading_all() {
+  local status=0
+  run_parallel 4 \
+    scripts/paper-record.cjs \
+    scripts/report-directory.cjs \
+    scripts/audit-desk.cjs \
+    scripts/investigate.cjs \
+    scripts/check-public.sh \
+    scripts/header.cjs \
+    scripts/site.cjs \
+    scripts/ideas-browser.cjs \
+    scripts/first-audit.cjs \
+    scripts/launch.cjs \
+    scripts/comments.cjs || status=1
+  node scripts/accountability.cjs || status=1
+  reset_store
+  node scripts/numeric.cjs || status=1
+  return "$status"
 }
 case "${2:-all}" in
-  map) node scripts/map-browser.cjs; node scripts/map-return.cjs; exit 0 ;;
-  monitoring) node scripts/monitoring.cjs; exit 0 ;;
-  contributions) node scripts/browser.cjs; exit 0 ;;
-  reading-core) run_reading_core; exit 0 ;;
-  reading-pages) run_reading_pages; exit 0 ;;
-  reading) run_reading_core; run_reading_pages; exit 0 ;;
-  second-reading) node scripts/second-reading.cjs; exit 0 ;;
-  all) node scripts/monitoring.cjs; reset_store; node scripts/second-reading.cjs; reset_store; node scripts/browser.cjs; reset_store; run_reading_core; run_reading_pages; exit 0 ;;
+  map) node scripts/map-browser.cjs; node scripts/map-return.cjs ;;
+  monitoring) node scripts/monitoring.cjs ;;
+  contributions) node scripts/browser.cjs ;;
+  reading-core) run_reading_core ;;
+  reading-pages) run_reading_pages ;;
+  reading) run_reading_all ;;
+  second-reading) node scripts/second-reading.cjs ;;
+  all) node scripts/monitoring.cjs; reset_store; node scripts/second-reading.cjs; reset_store; node scripts/browser.cjs; reset_store; run_reading_all ;;
   *) exit 2 ;;
 esac

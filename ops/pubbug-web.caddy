@@ -1,9 +1,74 @@
+(pubbug_public_upstream) {
+	import /opt/pubbug-web/active/upstream.caddy
+	transport http {
+		max_conns_per_host {args[0]}
+	}
+	header_up X-Real-IP {remote_host}
+	header_up -X-Vercel-Forwarded-For
+}
+
 pubbug.org {
 	encode zstd gzip
-	reverse_proxy {
-		import /opt/pubbug-web/active/upstream.caddy
-		header_up X-Real-IP {remote_host}
-		header_up -X-Vercel-Forwarded-For
+	@public {
+		method GET HEAD
+		expression `{http.request.uri} == "/" || {http.request.uri} == "/api/home-data?part=rows" || {http.request.uri} == "/investigations/rechecks"`
+		header !RSC
+		header !Next-Router-State-Tree
+		header !Next-Router-Prefetch
+		header !Next-Action
+		header !Authorization
+	}
+	@catalogue {
+		method GET HEAD
+		path /report-index
+		file {
+			root /opt/pubbug-web/current/.next/server/app
+			try_files /report-index.body
+		}
+	}
+	handle @catalogue {
+		root * /opt/pubbug-web/current/.next/server/app
+		rewrite * /report-index.body
+		header Content-Type application/gzip
+		header X-Content-Type-Options nosniff
+		header X-Robots-Tag noindex
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+	handle_path /_next/static/* {
+		root * /opt/pubbug-web/current/.next/static
+		header Cache-Control "public, max-age=31536000, immutable"
+		header X-Content-Type-Options nosniff
+		file_server
+	}
+	handle @public {
+		reverse_proxy 127.0.0.1:3281 {
+			import pubbug_public_upstream 12
+			lb_policy first
+			lb_try_duration 1s
+			fail_duration 5s
+			@unavailable status 503
+			handle_response @unavailable {
+				reverse_proxy {
+					import pubbug_public_upstream 12
+				}
+			}
+		}
+	}
+	@catalogue_crawl {
+		method GET HEAD
+		path /dependencies /citations /paper/* /api/map /api/dependencies /api/og/* /screen
+		header_regexp User-Agent (?i)(bot|crawler|spider|externalagent|scrapy|aiohttp|httpx|fetcher)
+	}
+	handle @catalogue_crawl {
+		reverse_proxy {
+			import pubbug_public_upstream 3
+		}
+	}
+	handle {
+		reverse_proxy {
+			import pubbug_public_upstream 9
+		}
 	}
 	handle_errors {
 		respond "PubBug is temporarily unavailable." 503

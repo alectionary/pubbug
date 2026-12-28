@@ -20,9 +20,9 @@ export const dynamic = "force-dynamic";
 
 export const metadata = buildMetadata({
   path: "/observations",
-  title: "Statistical and workbook observations in published papers",
+  title: "Image, table and workbook observations in published papers",
   description:
-    "Filterable checks of published tables, seeded random-number streams, and source workbooks. Each observation links to the paper and shows the calculation.",
+    "Filterable checks of published figures, tables, seeded random-number streams, and source workbooks. Each observation links to the paper and shows the comparison.",
 });
 
 const INITIAL_LIMIT = 40;
@@ -92,9 +92,9 @@ export default async function Observations({
       <JsonLd
         data={[
           collectionListJsonLd({
-            name: "Statistical & workbook observations",
+            name: "Image, table and workbook observations",
             description:
-              "Automated table, random-number, and spreadsheet observations linked directly to published papers for verification.",
+              "Image, table, random-number, and spreadsheet observations linked directly to published papers for verification.",
             path: "/observations",
             totalItems: observations.length,
             items: observations.slice(0, 50).map((item) => ({
@@ -109,13 +109,13 @@ export default async function Observations({
           ]),
         ]}
       />
-      <div className={styles.record}>
-        <div className={styles.back}>
-          <a href="/?papers=1">Find a paper</a> / Observations
+      <div className={styles.record} style={{ overflowWrap: "anywhere" }}>
+        <div className={styles.back} style={{ minHeight: 36, display: "flex", alignItems: "center", gap: 6 }}>
+          <a href="/?papers=1" style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>Find a paper</a> / Observations
         </div>
-        <h1>Statistical &amp; workbook observations</h1>
-        <p className="page-lead">
-          {noteTotal} observations across {papers.length} papers, plus three random-number replays. Unlike full <a href="/cases">findings</a>, these are short screening notes linked to each paper. Filter by type or search by DOI, seed, formula, or method.
+        <h1>Image, table and workbook observations</h1>
+        <p className="page-lead" style={{ maxWidth: "66ch", lineHeight: 1.55 }}>
+          {noteTotal} observations across {papers.length} papers, plus three random-number replays. Open the <a href="/image-audits">image audits</a> for side-by-side comparisons, or browse <a href="/cases">full findings</a>. Filter by type or search by DOI, seed, formula, or method.
         </p>
         <ObservationsExplorer
           items={initialSlice}

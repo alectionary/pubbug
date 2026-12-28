@@ -24,7 +24,10 @@ const SUPERSCRIPT_MAP: Record<string, string> = {
   "⁺": "+",
 };
 
+const NEEDS_NORM_RE = /[\u00a0\u2009\u202f\u2007\u2010-\u2014]/;
+
 function normalizeText(text: string): string {
+  if (!NEEDS_NORM_RE.test(text)) return text;
   return text
     .replace(/[\u00a0\u2009\u202f\u2007]/g, " ")
     .replace(/(?<=[A-Za-z])[\u2010-\u2014](?=[A-Za-z])/g, "-")
@@ -532,10 +535,15 @@ function extractPhaseTag(h: string): string {
   return "";
 }
 
-export function scanEarthHydroNseRsr(text: string): AdvancedFinding[] {
+export function scanEarthHydroNseRsr(
+  text: string,
+  preNorm?: string,
+  preLines?: string[],
+  preBlocks?: TabBlock[],
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   if (!text || text.length < 25) return findings;
-  const norm = normalizeText(text);
+  const norm = preNorm ?? normalizeText(text);
   if (!HYDRO_DOC_CUE_RE.test(norm)) return findings;
   const seen = new Set<string>();
 
@@ -569,8 +577,8 @@ export function scanEarthHydroNseRsr(text: string): AdvancedFinding[] {
     }
   }
 
-  const lines = norm.split("\n");
-  const blocks = extractTabBlocks(lines);
+  const lines = preLines ?? norm.split("\n");
+  const blocks = preBlocks ?? (norm.includes("\t") ? extractTabBlocks(lines) : []);
   for (const blk of blocks) {
     const hdr = findHeaderRowRange(
       blk.rows,
@@ -648,13 +656,10 @@ export function scanEarthHydroNseRsr(text: string): AdvancedFinding[] {
         continue;
       }
 
-      // Guard against PDF column collapse (multiple numeric values merged into one cell)
       if (row.cells.some((c) => (c.match(/(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?![A-Za-z0-9_])/g)?.length ?? 0) >= 3)) {
         continue;
       }
 
-      // Resolve +1 leading-label offset (e.g. subheader "NSE | RMSE | MAE | ..." missing col-0 label)
-      // and skip misaligned rows whose column count does not match the header.
       let rowEffLen = row.cells.length;
       while (rowEffLen > 0 && (row.cells[rowEffLen - 1] ?? "").trim() === "") rowEffLen--;
       let colOff = 0;
@@ -864,10 +869,15 @@ function isKgeBetaHeader(h: string): boolean {
   return /^(?:β|beta|br|bias(?:\s+ratio)?(?:\s*\(\s*β\s*\))?|β\s*\([^)]{0,20}\))$/i.test(c);
 }
 
-export function scanEarthHydroKge(text: string): AdvancedFinding[] {
+export function scanEarthHydroKge(
+  text: string,
+  preNorm?: string,
+  preLines?: string[],
+  preBlocks?: TabBlock[],
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   if (!text || text.length < 25) return findings;
-  const norm = normalizeText(text);
+  const norm = preNorm ?? normalizeText(text);
   if (!KGE_DOC_CUE_RE.test(norm)) return findings;
   const seen = new Set<string>();
 
@@ -904,8 +914,8 @@ export function scanEarthHydroKge(text: string): AdvancedFinding[] {
     }
   }
 
-  const lines = norm.split("\n");
-  const blocks = extractTabBlocks(lines);
+  const lines = preLines ?? norm.split("\n");
+  const blocks = preBlocks ?? (norm.includes("\t") ? extractTabBlocks(lines) : []);
   for (const blk of blocks) {
     const hdr = findHeaderRowRange(blk.rows, (c) => isKgeHeader(c));
     if (!hdr) continue;
@@ -1135,15 +1145,20 @@ function hasContiguousMetalSpan(
   return leftMetals;
 }
 
-export function scanEarthGeochemIgeoPli(text: string): AdvancedFinding[] {
+export function scanEarthGeochemIgeoPli(
+  text: string,
+  preNorm?: string,
+  preLines?: string[],
+  preBlocks?: TabBlock[],
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   if (!text || text.length < 25) return findings;
-  const norm = normalizeText(text);
+  const norm = preNorm ?? normalizeText(text);
   if (!GEOCHEM_DOC_CUE_RE.test(norm)) return findings;
   const seen = new Set<string>();
 
-  const lines = norm.split("\n");
-  const blocks = extractTabBlocks(lines);
+  const lines = preLines ?? norm.split("\n");
+  const blocks = preBlocks ?? (norm.includes("\t") ? extractTabBlocks(lines) : []);
 
   for (const blk of blocks) {
     const hdr = findHeaderRowRange(
@@ -1347,15 +1362,20 @@ export function scanEarthGeochemIgeoPli(text: string): AdvancedFinding[] {
   return findings;
 }
 
-export function scanEarthEcoriskHakanson(text: string): AdvancedFinding[] {
+export function scanEarthEcoriskHakanson(
+  text: string,
+  preNorm?: string,
+  preLines?: string[],
+  preBlocks?: TabBlock[],
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   if (!text || text.length < 25) return findings;
-  const norm = normalizeText(text);
+  const norm = preNorm ?? normalizeText(text);
   if (!GEOCHEM_DOC_CUE_RE.test(norm)) return findings;
   const seen = new Set<string>();
 
-  const lines = norm.split("\n");
-  const blocks = extractTabBlocks(lines);
+  const lines = preLines ?? norm.split("\n");
+  const blocks = preBlocks ?? (norm.includes("\t") ? extractTabBlocks(lines) : []);
 
   for (const blk of blocks) {
     const hdr = findHeaderRowRange(
@@ -1692,15 +1712,20 @@ function isGenericCrHeader(h: string): boolean {
   return /^(?:cr|ilcr|lcr|carcinogenic\s+risk(?:\s*\(\s*(?:cr|ilcr|lcr)\s*\))?)$/i.test(c);
 }
 
-export function scanEarthHealthRiskClosure(text: string): AdvancedFinding[] {
+export function scanEarthHealthRiskClosure(
+  text: string,
+  preNorm?: string,
+  preLines?: string[],
+  preBlocks?: TabBlock[],
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   if (!text || text.length < 25) return findings;
-  const norm = normalizeText(text);
+  const norm = preNorm ?? normalizeText(text);
   if (!HEALTH_RISK_DOC_CUE_RE.test(norm)) return findings;
   const seen = new Set<string>();
 
-  const lines = norm.split("\n");
-  const blocks = extractTabBlocks(lines);
+  const lines = preLines ?? norm.split("\n");
+  const blocks = preBlocks ?? (norm.includes("\t") ? extractTabBlocks(lines) : []);
 
   for (const blk of blocks) {
     const hdr = findHeaderRowRange(
@@ -1929,14 +1954,19 @@ function isExtraFractionHeader(h: string): boolean {
   );
 }
 
-export function scanEarthSoilLulcBalance(text: string): AdvancedFinding[] {
+export function scanEarthSoilLulcBalance(
+  text: string,
+  preNorm?: string,
+  preLines?: string[],
+  preBlocks?: TabBlock[],
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   if (!text || text.length < 25) return findings;
-  const norm = normalizeText(text);
+  const norm = preNorm ?? normalizeText(text);
   const seen = new Set<string>();
 
-  const lines = norm.split("\n");
-  const blocks = extractTabBlocks(lines);
+  const lines = preLines ?? norm.split("\n");
+  const blocks = preBlocks ?? (norm.includes("\t") ? extractTabBlocks(lines) : []);
 
   for (const blk of blocks) {
     const hdr = findHeaderRowRange(
@@ -2266,13 +2296,18 @@ function checkMoranZTuple(
   });
 }
 
-export function scanEarthSpatialMoransI(text: string): AdvancedFinding[] {
+export function scanEarthSpatialMoransI(
+  text: string,
+  preNorm?: string,
+  preLines?: string[],
+  preBlocks?: TabBlock[],
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   if (!text || text.length < 25) return findings;
-  const norm = normalizeText(text);
+  const norm = preNorm ?? normalizeText(text);
   if (!MORAN_DOC_CUE_RE.test(norm)) return findings;
   const seen = new Set<string>();
-  const lines = norm.split("\n");
+  const lines = preLines ?? norm.split("\n");
 
   const moranLabelRe = /\bmoran['’]?s?\s*(?:index|i)?\b/;
   const expectedLabelRe = /\bexpected\s*(?:index|i)?\b/;
@@ -2329,7 +2364,7 @@ export function scanEarthSpatialMoransI(text: string): AdvancedFinding[] {
     }
   }
 
-  const blocks = extractTabBlocks(lines);
+  const blocks = preBlocks ?? (norm.includes("\t") ? extractTabBlocks(lines) : []);
   for (const blk of blocks) {
     if (/\b(?:permutation|monte\s+carlo|pseudo[- ]?p)\b/i.test(blk.context)) continue;
     const hdr = findHeaderRowRange(blk.rows, (c) => /\bmoran['’]?s?\s*(?:index|i)\b/i.test(cleanHdr(c)));
@@ -2366,13 +2401,17 @@ export function scanEarthSpatialMoransI(text: string): AdvancedFinding[] {
 
 export function scanFieldEarthEnv(text: string): AdvancedFinding[] {
   if (!text || text.length < 25) return [];
+  const norm = normalizeText(text);
+  const hasTab = norm.includes("\t");
+  const lines = hasTab || MORAN_DOC_CUE_RE.test(norm) ? norm.split("\n") : [];
+  const blocks = hasTab ? extractTabBlocks(lines) : [];
   return [
-    ...scanEarthHydroNseRsr(text),
-    ...scanEarthHydroKge(text),
-    ...scanEarthGeochemIgeoPli(text),
-    ...scanEarthEcoriskHakanson(text),
-    ...scanEarthHealthRiskClosure(text),
-    ...scanEarthSoilLulcBalance(text),
-    ...scanEarthSpatialMoransI(text),
+    ...scanEarthHydroNseRsr(text, norm, lines, blocks),
+    ...scanEarthHydroKge(text, norm, lines, blocks),
+    ...scanEarthGeochemIgeoPli(text, norm, lines, blocks),
+    ...scanEarthEcoriskHakanson(text, norm, lines, blocks),
+    ...scanEarthHealthRiskClosure(text, norm, lines, blocks),
+    ...scanEarthSoilLulcBalance(text, norm, lines, blocks),
+    ...scanEarthSpatialMoransI(text, norm, lines, blocks),
   ];
 }

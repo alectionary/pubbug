@@ -741,7 +741,26 @@ const NON_SYMMETRIC_CI_CUE =
 const DOC_BAYESIAN_MODEL_CUE =
   /\b(?:bayesian\s+(?:inference|model|models|regression|multilevel|hierarchical|logistic|mixed|analysis|meta-?analysis|approach|framework)|hamiltonian\s+(?:monte\s+carlo|mcmc)|\b(?:brms|rstan|rstanarm|cmdstan|stan\s+inference|jags|winbugs|openbugs)\b)/i;
 
+const SYM_CI_FAST_CUE = /(?:SE\b|\bWald\b|\bnormal\b|\bsymmetric\b|\bCI\b|\bconfidence\b)/i;
+const SYM_EXPLICIT_CUE = /(?:SE\b|\bWald\b|\bnormal\b|\bsymmetric\b)/i;
+const SYM_LINEAR_CUE = /\b(?:CI|confidence)\b/i;
+const SYM_TABLE_CUE = /(?:se\b|\bwald\b)/i;
+const SYM_EXPLICIT_RE =
+  /(?:two[- ]?SE|±\s*2\s*SE|2\s*SE|Wald\s+(?:90|95|99)%?\s*CI|normal\s+(?:90|95|99)%?\s*CI|symmetric\s+(?:90|95|99)%?\s*CI)[^.;\n]{0,60}?(?<![\d.])([−–—-]?(?:\d+\.\d+|\.\d+))[^.;\n]{0,35}?[[(]\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*[,;]\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*[\])]|(?<![\d.])([−–—-]?(?:\d+\.\d+|\.\d+))\s*[,;]?\s*(?:two[- ]?SE|±\s*2\s*SE|Wald\s+(?:90|95|99)%?\s*CI|normal\s+(?:90|95|99)%?\s*CI|symmetric\s+(?:90|95|99)%?\s*CI)\s*(?:interval\s*)?[:=]?\s*[[(]\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*(?:[,;]|to)\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*[\])]/gi;
+const SYM_LINEAR_CI_RE =
+  /\b(mean\s+difference|MD|M|mean|b|slope|difference)\s*=\s*([−–—-]?\d+\.\d+)\s*(?:,\s*(?:90|95|99)%\s*(?:CI|confidence\s+interval)\s*[:=]?\s*[[(]\s*|\(\s*(?:90|95|99)%\s*(?:CI|confidence\s+interval)\s*[:=]?\s*)([−–—-]?\d+\.\d+)\s*(?:,|;|\s+to\s+)\s*([−–—-]?\d+\.\d+)\s*[\])]/gi;
+const SYM_TABLE_HDR_RE =
+  /\b(?:two[- ]?se|±\s*2\s*se|2\s*se|wald\s*(?:90|95|99)%?\s*ci)\b/i;
+const SYM_TABLE_EST_RE = /^-?(?:\d+\.\d+|\.\d+)$/;
+const SYM_TABLE_CI_RE =
+  /[[(]\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*[,;]\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*[\])]/;
+const SYM_INDIRECT_CUE =
+  /\b(?:indirect|mediat\w*|moderat\w*|conditional|process\s+macro|hayes|bootstrapp?\w*|simple\s+slope)\b/i;
+const SYM_NETWORK_CUE =
+  /\b(?:network\s+(?:structure|invariance|comparison)|global\s+strength|nct|edge\s+(?:weight|difference)|ΔS\s*=)\b/i;
+
 export function scanSymmetricCiMidpoint(text: string): AdvancedFinding[] {
+  if (!SYM_CI_FAST_CUE.test(text)) return [];
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
   const norm = text.replace(/[\u2009\u00a0\u202f]/g, " ");
@@ -809,74 +828,64 @@ export function scanSymmetricCiMidpoint(text: string): AdvancedFinding[] {
     }
   };
 
-  const explicitSymRe =
-    /(?:two[- ]?SE|±\s*2\s*SE|2\s*SE|Wald\s+(?:90|95|99)%?\s*CI|normal\s+(?:90|95|99)%?\s*CI|symmetric\s+(?:90|95|99)%?\s*CI)[^.;\n]{0,60}?([−–—-]?(?:\d+\.\d+|\.\d+))[^.;\n]{0,35}?[[(]\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*[,;]\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*[\])]|([−–—-]?(?:\d+\.\d+|\.\d+))\s*[,;]?\s*(?:two[- ]?SE|±\s*2\s*SE|Wald\s+(?:90|95|99)%?\s*CI|normal\s+(?:90|95|99)%?\s*CI|symmetric\s+(?:90|95|99)%?\s*CI)\s*(?:interval\s*)?[:=]?\s*[[(]\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*(?:[,;]|to)\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*[\])]/gi;
-
-  for (const m of norm.matchAll(explicitSymRe)) {
-    const estRaw = m[1] ?? m[4];
-    const loRaw = m[2] ?? m[5];
-    const hiRaw = m[3] ?? m[6];
-    if (!estRaw || !loRaw || !hiRaw) continue;
-    const idx = m.index ?? 0;
-    const ctx = norm.slice(Math.max(0, idx - 120), Math.min(norm.length, idx + m[0].length + 120));
-    if (NON_SYMMETRIC_CI_CUE.test(ctx)) continue;
-    checkMidpoint(estRaw, loRaw, hiRaw, true, m[0], "two-SE / Wald interval");
-  }
-
-  const linearCiRe =
-    /\b(mean\s+difference|MD|M|mean|b|slope|difference)\s*=\s*([−–—-]?\d+\.\d+)\s*(?:,\s*(?:90|95|99)%\s*(?:CI|confidence\s+interval)\s*[:=]?\s*[[(]\s*|\(\s*(?:90|95|99)%\s*(?:CI|confidence\s+interval)\s*[:=]?\s*)([−–—-]?\d+\.\d+)\s*(?:,|;|\s+to\s+)\s*([−–—-]?\d+\.\d+)\s*[\])]/gi;
-
-  for (const m of norm.matchAll(linearCiRe)) {
-    const lbl = m[1];
-    const estRaw = m[2];
-    const loRaw = m[3];
-    const hiRaw = m[4];
-    if (!lbl || !estRaw || !loRaw || !hiRaw) continue;
-    const idx = m.index ?? 0;
-    const radius = /^(?:b|slope)$/i.test(lbl) ? 450 : 180;
-    const ctx = norm.slice(
-      Math.max(0, idx - radius),
-      Math.min(norm.length, idx + m[0].length + radius),
-    );
-    if (
-      docIsBayesianModel ||
-      NON_SYMMETRIC_CI_CUE.test(ctx) ||
-      (/^(?:b|slope)$/i.test(lbl) &&
-        /\b(?:indirect|mediat\w*|moderat\w*|conditional|process\s+macro|hayes|bootstrapp?\w*|simple\s+slope)\b/i.test(
-          ctx,
-        )) ||
-      (lbl === "M" &&
-        /\b(?:network\s+(?:structure|invariance|comparison)|global\s+strength|nct|edge\s+(?:weight|difference)|ΔS\s*=)\b/i.test(
-          ctx,
-        ))
-    ) {
-      continue;
+  if (SYM_EXPLICIT_CUE.test(norm)) {
+    for (const m of norm.matchAll(SYM_EXPLICIT_RE)) {
+      const estRaw = m[1] ?? m[4];
+      const loRaw = m[2] ?? m[5];
+      const hiRaw = m[3] ?? m[6];
+      if (!estRaw || !loRaw || !hiRaw) continue;
+      const idx = m.index ?? 0;
+      const ctx = norm.slice(Math.max(0, idx - 120), Math.min(norm.length, idx + m[0].length + 120));
+      if (NON_SYMMETRIC_CI_CUE.test(ctx)) continue;
+      checkMidpoint(estRaw, loRaw, hiRaw, true, m[0], "two-SE / Wald interval");
     }
-    checkMidpoint(estRaw, loRaw, hiRaw, false, m[0], `linear ${lbl} CI`);
   }
 
-  const lines = norm.split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i] ?? "";
-    if (!line.includes("\t")) continue;
-    const hdr = line.split("\t").map((c) => c.trim());
-    const ciCol = hdr.findIndex((h) =>
-      /\b(?:two[- ]?se|±\s*2\s*se|2\s*se|wald\s*(?:90|95|99)%?\s*ci)\b/i.test(h),
-    );
-    if (ciCol <= 0) continue;
-    const estCol = ciCol - 1;
-    for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
-      const rl = lines[r] ?? "";
-      if (!rl.includes("\t")) break;
-      const cells = rl.split("\t").map((c) => c.trim());
-      if (cells.length <= ciCol) continue;
-      const estStr = (cells[estCol] ?? "").replace(/[−–—]/g, "-").trim();
-      if (!/^-?(?:\d+\.\d+|\.\d+)$/.test(estStr)) continue;
-      const ciM = (cells[ciCol] ?? "").match(
-        /[[(]\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*[,;]\s*([−–—-]?(?:\d+\.\d+|\.\d+))\s*[\])]/,
+  if (SYM_LINEAR_CUE.test(norm)) {
+    for (const m of norm.matchAll(SYM_LINEAR_CI_RE)) {
+      const lbl = m[1];
+      const estRaw = m[2];
+      const loRaw = m[3];
+      const hiRaw = m[4];
+      if (!lbl || !estRaw || !loRaw || !hiRaw) continue;
+      const idx = m.index ?? 0;
+      const radius = /^(?:b|slope)$/i.test(lbl) ? 450 : 180;
+      const ctx = norm.slice(
+        Math.max(0, idx - radius),
+        Math.min(norm.length, idx + m[0].length + radius),
       );
-      if (!ciM?.[1] || !ciM[2]) continue;
-      checkMidpoint(estStr, ciM[1], ciM[2], true, rl, "two-SE interval");
+      if (
+        docIsBayesianModel ||
+        NON_SYMMETRIC_CI_CUE.test(ctx) ||
+        (/^(?:b|slope)$/i.test(lbl) && SYM_INDIRECT_CUE.test(ctx)) ||
+        (lbl === "M" && SYM_NETWORK_CUE.test(ctx))
+      ) {
+        continue;
+      }
+      checkMidpoint(estRaw, loRaw, hiRaw, false, m[0], `linear ${lbl} CI`);
+    }
+  }
+
+  if (norm.includes("\t") && SYM_TABLE_CUE.test(norm)) {
+    const lines = norm.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i] ?? "";
+      if (!line.includes("\t")) continue;
+      const hdr = line.split("\t").map((c) => c.trim());
+      const ciCol = hdr.findIndex((h) => SYM_TABLE_HDR_RE.test(h));
+      if (ciCol <= 0) continue;
+      const estCol = ciCol - 1;
+      for (let r = i + 1; r < Math.min(lines.length, i + 40); r++) {
+        const rl = lines[r] ?? "";
+        if (!rl.includes("\t")) break;
+        const cells = rl.split("\t").map((c) => c.trim());
+        if (cells.length <= ciCol) continue;
+        const estStr = (cells[estCol] ?? "").replace(/[−–—]/g, "-").trim();
+        if (!SYM_TABLE_EST_RE.test(estStr)) continue;
+        const ciM = (cells[ciCol] ?? "").match(SYM_TABLE_CI_RE);
+        if (!ciM?.[1] || !ciM[2]) continue;
+        checkMidpoint(estStr, ciM[1], ciM[2], true, rl, "two-SE interval");
+      }
     }
   }
 

@@ -1,7 +1,7 @@
 import { appliesTo, communityScope } from "@/lib/review-scope";
 import { ReaderVote } from "./ReaderVote";
 import type { publicData } from "@/lib/community";
-import { methods } from "@/lib/proof";
+import { methods } from "@/lib/proof-meta";
 import { ReadingList } from "./ReadingList";
 import { Replay } from "./Replay";
 

@@ -5,20 +5,26 @@ import { ManuscriptStart } from "./ManuscriptStart";
 import type { Start } from "@/app/author-review/quick";
 import { HomeChecker } from "./HomeChecker";
 import { FollowNavigation } from "./FollowNavigation";
+import { SearchDiscovery, useDiscovery } from "./SearchDiscovery";
 import { TitleLookup } from "./TitleLookup";
 import { publicSource } from "@/lib/domain/audit-desk";
 import { Following, Investigation } from "./Investigation";
 import type { FindingObservation, FindingTypeId } from "@/lib/domain/finding-types";
+import { useHomeFeed } from "./useHomeFeed";
 import { Findings, type Finding } from "./Findings";
-import { reviewSummary } from "@/lib/domain/result-check";
+import { reviewSummary } from "@/lib/domain/review-summary-pure";
 import { count } from "@/lib/participation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Search, X, ChevronRight, ArrowLeft, CheckCircle2 } from "lucide-react";
-import { directPaper, sameTitle, searchIdentifier, type PaperRow } from "@/lib/domain/paper-directory";
+import { directPaper, searchIdentifier } from "@/lib/domain/paper-id-search";
+import type { PaperRow } from "@/lib/domain/paper-directory";
+import { findingRows, instantSearch, prepareSearch } from "@/lib/domain/instant-search";
+import { alternatives, normalizeWords, searchTerms } from "@/lib/domain/paper-search";
 import { SCAN_SUITE_ORDER } from "@/lib/domain/scan-registry";
 import type { ScanIndexStats, ScannedPaperRecord } from "@/lib/scan-index";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import styles from "./Directory.module.css";
+import { LungFeature } from "./LungFeature";
 
 const AuditDesk = dynamic(() => import("./AuditDesk").then(m=>m.AuditDesk), {
   ssr:false,
@@ -66,8 +72,9 @@ export function PaperDirectory({
   const [blind,hideFindings] = useState(false);
   const [filter, setFilter] = useState("All papers");
   const [limit, setLimit] = useState(12);
+  const feed = useHomeFeed(findings);
   const [browse, setBrowse] = useState(browsePapers || Boolean(initial.trim()));
-  const [scanHits, setScanHits] = useState<{ query: string; total: number; elapsedMs: number; papers: ScannedPaperRecord[] } | null>(null);
+  const [scanHits, setScanHits] = useState<{ query: string; total: number; corrections?: string[]; failed?: boolean; papers: ScannedPaperRecord[] } | null>(null);
   const [loadedRows, setLoadedRows] = useState<PaperRow[] | undefined>(rows);
   const [rowsError, setRowsError] = useState(false);
   const loadedRowsRef = useRef<PaperRow[] | undefined>(rows);
@@ -79,6 +86,13 @@ export function PaperDirectory({
   const obsFetchRef = useRef<Promise<void> | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
+  const byCase = useMemo(() => new Map(findings.map(item=>[item.caseId,item])), [findings]);
+  const matches = useCallback((row:PaperRow) => row.caseIds.flatMap(key=>{
+    const item = byCase.get(key);
+    return item ? [item] : [];
+  }), [byCase]);
+  const readyIndex = useRef<ReturnType<typeof instantSearch> | undefined>(undefined);
+  const [prepared,setPrepared] = useState<ReturnType<typeof instantSearch>>();
   const ensureRows = useCallback((): Promise<PaperRow[]> => {
     if (loadedRowsRef.current) return Promise.resolve(loadedRowsRef.current);
     if (rowsFetchRef.current) return rowsFetchRef.current;
@@ -91,7 +105,11 @@ export function PaperDirectory({
           return EMPTY_ROWS;
         }
         const data = (await res.json()) as { rows?: PaperRow[] };
-        const next = Array.isArray(data.rows) ? data.rows : EMPTY_ROWS;
+        if (!Array.isArray(data.rows)) throw Error();
+        const next = data.rows;
+        const index = await prepareSearch(next,matches);
+        readyIndex.current=index;
+        setPrepared(index);
         loadedRowsRef.current = next;
         setLoadedRows(next);
         setRowsError(false);
@@ -104,7 +122,12 @@ export function PaperDirectory({
       }
     })();
     return rowsFetchRef.current;
-  }, []);
+  }, [matches]);
+
+  useEffect(()=>{
+    const connection = (navigator as Navigator & {connection?:{saveData?:boolean}}).connection;
+    if (!rows && !following && !checkClaim && !connection?.saveData) void ensureRows();
+  },[rows,following,checkClaim,ensureRows]);
 
   const ensureObservations = useCallback(() => {
     if (obsLoadedRef.current || obsFetchRef.current) return;
@@ -141,7 +164,9 @@ export function PaperDirectory({
     }
   }, [query, audit, start]);
 
-  const activeRows = loadedRows ?? EMPTY_ROWS;
+  const activeRows = useMemo(()=>loadedRows ?? findingRows(findings),[loadedRows,findings]);
+  const directoryIndex = useMemo(()=>prepared ?? instantSearch(activeRows,matches),[prepared,activeRows,matches]);
+  const searchRows = directoryIndex.search;
   const rowsLoading = !loadedRows && !rowsError && (browse || Boolean(query.trim()));
   useEffect(() => {
     function focusSearch(event:KeyboardEvent) {
@@ -157,23 +182,16 @@ export function PaperDirectory({
     return () => document.removeEventListener("keydown",focusSearch);
   },[audit, start]);
   const id = searchIdentifier(query);
-  const terms = query.toLowerCase().trim().split(/\s+/);
-  const byCase = new Map(findings.map(item=>[item.caseId,item]));
-  const matches = (row:PaperRow) => row.caseIds.flatMap(key=>{
-    const item = byCase.get(key);
-    return item ? [item] : [];
-  });
-  function filterRows(list: PaperRow[]) {
-    return list.filter(row => {
-      if (id) return row.identifiers.includes(id.toLowerCase());
-      if (filter === "Several cases" && row.questions.length < 2) return false;
-      if (filter === "Awaiting review" && !row.open) return false;
-      if (filter === "Disputed" && !row.disputed) return false;
-      const text = [row.title,row.citations?.join(" "),row.journal,row.year,...row.identifiers,...row.caseIds,...row.questions,...row.titles,...(row.observations ?? []),...matches(row).map(item=>item.lead)].join(" ").toLowerCase();
-      return terms.every(t => text.includes(t)) || sameTitle(row.title, query);
-    });
-  }
-  const results = filterRows(activeRows);
+  const ranked = useMemo(() => {
+    if (id) return { rows: activeRows.filter(row => row.identifiers.includes(id.toLowerCase())), corrections: [] };
+    return query.trim() ? searchRows(query) : { rows: activeRows, corrections: [] };
+  }, [activeRows, searchRows, query, id]);
+  const results = useMemo(() => ranked.rows.filter(row =>
+    id || filter === "All papers" ||
+    (filter === "Several cases" && row.questions.length >= 2) ||
+    (filter === "Awaiting review" && row.open) ||
+    (filter === "Disputed" && row.disputed)
+  ), [ranked, filter, id]);
   const direct = directPaper(query, results, id);
   function clearSearch() {
     const url = new URL(window.location.href);
@@ -231,8 +249,10 @@ export function PaperDirectory({
   const isReport = publicSource(query) || (!id && (/^https?:\/\//i.test(trimmedQuery) || /[.!?]\s+[A-Z]/.test(trimmedQuery) || /\d+\s+(?:of|out of)\s+\d+\s*\(/i.test(trimmedQuery) || trimmedQuery.length>180) && !results.length);
   const searching = browse || Boolean(query.trim());
   const knownPaper = Boolean(direct && results.length);
+  const searchScans = trimmedQuery.length >= 2 && !isReport && !blind && !knownPaper &&
+    (filter === "All papers" || !!id) && !/^(?:pb-|bsn-)/i.test(trimmedQuery) && (!id || !!loadedRows);
   useEffect(() => {
-    if (!trimmedQuery || trimmedQuery.length < 2 || isReport || blind || knownPaper) {
+    if (!searchScans) {
       return;
     }
     const ctrl = new AbortController();
@@ -240,33 +260,35 @@ export function PaperDirectory({
       void (async () => {
         try {
           const res = await fetch(
-            "/api/scans?q=" + encodeURIComponent(trimmedQuery) + "&limit=6",
+            "/api/scans?q=" + encodeURIComponent(id || trimmedQuery) + "&limit=6&sort=relevance",
             { signal: ctrl.signal },
           );
-          if (!res.ok) return;
+          if (!res.ok) throw Error();
           const data = (await res.json()) as {
             total: number;
-            elapsedMs: number;
+            corrections?: string[];
             papers: ScannedPaperRecord[];
           };
           if (!ctrl.signal.aborted) {
             setScanHits({
               query: trimmedQuery,
               total: data.total,
-              elapsedMs: data.elapsedMs,
+              corrections: data.corrections ?? [],
               papers: data.papers,
             });
           }
-        } catch {}
+        } catch {
+          if (!ctrl.signal.aborted) setScanHits({ query: trimmedQuery, total: 0, papers: [], failed: true });
+        }
       })();
-    }, 120);
+    }, 80);
     return () => {
       window.clearTimeout(timer);
       ctrl.abort();
     };
-  }, [trimmedQuery, isReport, blind, knownPaper]);
+  }, [trimmedQuery, searchScans, id]);
   const activeScanHits =
-    trimmedQuery.length >= 2 && !isReport && !blind && !knownPaper && scanHits && scanHits.query === trimmedQuery
+    searchScans && scanHits && scanHits.query === trimmedQuery
       ? scanHits
       : null;
   const matchedRowIds = new Set(results.flatMap((row) => row.identifiers));
@@ -276,7 +298,50 @@ export function PaperDirectory({
         return !keys.some((k) => matchedRowIds.has(k));
       })
     : [];
-  const action = blind && results.length ? "Show papers" : isReport ? "Check claim" : direct ? "Open paper" : query.trim() ? "Show results" : "Search";
+  const waiting = searchScans && !activeScanHits;
+  const scanOnly = !results.length && filteredScanPapers.length > 0;
+  const citationRequest = !!id && /^(?:who (?:has )?cited|citations?|replications?|contrasts?|conflicts?)\b/i.test(trimmedQuery);
+  const discoveryQuery = !blind && !isReport && !audit && !start && filter==="All papers" &&
+    trimmedQuery.length>=3 && trimmedQuery.length<=180 ? (citationRequest ? trimmedQuery : id || trimmedQuery) : "";
+  const discovery = useDiscovery(discoveryQuery,!results.length, directoryIndex.preview);
+  const exploring = !!discoveryQuery && !id && !results.length && !scanOnly && discovery.data===undefined;
+  const papersView = discovery.view==="Papers";
+  const corrections = scanOnly ? activeScanHits?.corrections : ranked.corrections;
+  const highlightTerms = !id && trimmedQuery && trimmedQuery.length <= 240
+    ? [...searchTerms(trimmedQuery).flatMap(alternatives), ...(corrections ?? []), ...(activeScanHits?.corrections ?? [])]
+    : [];
+  function byline(row: PaperRow) {
+    if (!row.authors?.length) return row.citations?.join(" · ");
+    const names = row.authors;
+    const matched = names.filter(name => normalizeWords(name).split(" ").some(word =>
+      highlightTerms.some(t => t === word || (t.length >= 3 && word.startsWith(t)))));
+    if (matched.length && names.length>3) return "Matching names · " + matched.join(", ");
+    const visible = names.slice(0,3);
+    return visible.join(", ") + (names.length > visible.length ? " and " + (names.length - visible.length) + " more" : "");
+  }
+  function highlight(title: string) {
+    if (!highlightTerms.length) return title;
+    const parts = [];
+    let cursor = 0;
+    for (const match of title.matchAll(/[\p{L}\p{N}’']+/gu)) {
+      const word = normalizeWords(match[0]);
+      if (!highlightTerms.some(t => word === t || (t.length >= 3 && !/\d/.test(t) && word.startsWith(t)))) continue;
+      parts.push(title.slice(cursor, match.index), <mark key={match.index}>{match[0]}</mark>);
+      cursor = match.index + match[0].length;
+    }
+    parts.push(title.slice(cursor));
+    return parts;
+  }
+  function navigateHits(event: React.KeyboardEvent<HTMLAnchorElement>) {
+    if (event.key === "Escape") input.current?.focus();
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const hits = Array.from(document.querySelectorAll<HTMLAnchorElement>("#papers a[data-paper-hit]"));
+    const next = hits.indexOf(event.currentTarget) + (event.key === "ArrowDown" ? 1 : -1);
+    if (next < 0) input.current?.focus();
+    else hits[next]?.focus();
+  }
+  const action = blind && results.length ? "Show papers" : isReport ? "Check claim" : direct && !citationRequest ? "Open paper" : query.trim() ? "Show results" : "Search";
   return (
     <>
     {start && <AuthorReview start={start} close={() => launch(undefined)}/>}
@@ -287,20 +352,28 @@ export function PaperDirectory({
       <section className={styles.finder}>
         {following || browse ? <h1>{following && !browse ? "Following" : "Find a paper"}</h1> : <h1>What do you make of this paper?</h1>}
         {following && !browse && <p>New findings and corrections for your topics in this browser.</p>}
-        {!following && !browse && <p>Look up a paper for checked calculations, figure comparisons, discussions, and corrections.</p>}
-        <form role="search" onSubmit={async event => {
+        {!following && !browse && <p>Search by author, describe a study or paste a DOI. Find checked calculations, figures and corrections.</p>}
+        <form role="search" onPointerEnter={() => { void ensureRows(); }} onSubmit={async event => {
           event.preventDefault();
           if (isReport) {review(query);return;}
           const term = query.trim();
-          const current = !loadedRows && term ? filterRows(await ensureRows()) : results;
+          const pending = !loadedRows && term && (!direct || blind) ? await ensureRows() : null;
+          const current = pending ? (id ? pending : readyIndex.current?.search(term).rows ?? results) : results;
           if (term !== input.current?.value.trim()) return;
           const destination = directPaper(term, current, id);
           if (term) count(current.length ? "paper_search" : "no_match");
-          if (destination && !(blind && current.length)) window.location.assign(paperLink(destination));
+          if (destination && !citationRequest && !(blind && current.length)) window.location.assign(paperLink(destination));
           else browseResults(Boolean(!loadedRows && term));
         }}>
           <Search size={21} aria-hidden="true"/>
-          <input ref={input} aria-keyshortcuts="/" onFocus={() => { void ensureRows(); }} onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !searchIdentifier(value)) {e.preventDefault();review(value);}}} type="search" aria-label="Find a paper" placeholder="Title, DOI or PubMed ID" autoComplete="off" value={query} onChange={event => { if (event.target.value.trim()) { count("searching"); void ensureRows(); } setQuery(event.target.value); setLimit(12); }} />
+          <input ref={input} aria-keyshortcuts="/ ArrowDown" onKeyDown={event => {
+            if (event.key !== "ArrowDown" || event.nativeEvent.isComposing) return;
+            const first = document.querySelector<HTMLAnchorElement>("#papers a[data-paper-hit]");
+            if (first) {
+              event.preventDefault();
+              first.focus();
+            }
+          }} onFocus={() => { void ensureRows(); }} onPaste={e=>{const value=e.clipboardData.getData("text");if (value.length<=100000 && value.trim().includes("\n") && !searchIdentifier(value)) {e.preventDefault();review(value);}}} type="search" aria-label="Find a paper" placeholder="Title, author, finding or DOI" autoComplete="off" value={query} onChange={event => { if (event.target.value.trim()) { count("searching"); void ensureRows(); } setQuery(event.target.value); setLimit(12); }} />
           {query && <button type="button" className={styles.clear} aria-label="Clear search" onClick={()=>{clearSearch(); input.current?.focus();}}><X size={17}/></button>}
           <button className={styles.searchAction} type="submit">{action}</button>
         </form>
@@ -331,7 +404,9 @@ export function PaperDirectory({
         </section>
       </div>}
       {!searching ? following ? <><FollowNavigation active="topics"/><Following items={findings} live={live}/></> : <>
+        <LungFeature home/>
         <Findings
+          feed={feed}
           weekly={weekly}
           items={findings}
           observations={loadedObservations}
@@ -376,8 +451,10 @@ export function PaperDirectory({
           <p>Select <strong>Check claim</strong> for a private review. Nothing loads until you choose.</p>
           {!publicSource(query) && !/^https?:\/\//i.test(trimmedQuery) && trimmedQuery.length >= 4 && trimmedQuery.length <= 300 && !/\d+\s+(?:of|out of)\s+\d+\s*\(/i.test(trimmedQuery) && <TitleLookup key={query} query={trimmedQuery}/>}
         </div> : <>
+        <SearchDiscovery key={discoveryQuery} {...discovery} navigate={navigateHits}/>
+        {papersView && <>
         <div className={styles.bar}>
-          <h2 aria-live="polite">{rowsLoading ? "Searching papers…" : rowsError ? "Could not load papers" : !results.length ? id ? "No case or discussion yet" : "No matching papers" : results.length + (results.length === 1 ? " paper" : " papers")}</h2>
+          <h2 aria-live="polite">{rowsLoading && !results.length ? "Searching papers…" : rowsError && !results.length ? "Could not load papers" : scanOnly ? "Scanned papers" : !results.length ? waiting ? "Searching scans…" : exploring ? "Searching findings…" : id ? "No case or discussion yet" : "No matching papers" : results.length + (results.length === 1 ? " paper" : " papers")}</h2>
           {!id && <div className={styles.filters} role="group" aria-label="Filter papers">
             <a className={styles.passed} href="/scans">Scan index</a>
             {["All papers","Several cases","Awaiting review","Disputed"].map(name =>
@@ -385,6 +462,8 @@ export function PaperDirectory({
             )}
           </div>}
         </div>
+        {!!corrections?.length && !blind && <p className={styles.correction} role="status">Close matches for <strong>{corrections.join(", ")}</strong></p>}
+        {activeScanHits?.failed && <p role="status">Couldn’t load scanned papers. <a href={"/scans?q=" + encodeURIComponent(trimmedQuery)}>Try the scan index</a></p>}
         {!blind && trimmedQuery && <div className={styles.tools}>
           <a href={"/discussions/search?q=" + encodeURIComponent(trimmedQuery.slice(0,240))}>Search discussions →</a>
           {id && !/^PMC/i.test(id) && <button type="button" onClick={()=>{
@@ -399,10 +478,11 @@ export function PaperDirectory({
         {!live && <p role="status">Saved records only. Live reviews offline.</p>}
         {results.slice(0,limit).map(row => (
           <article key={row.id} className={styles.paperResult}>
-          <a href={blind && row.questions.length > 0 ? "/second-reading?q="+encodeURIComponent(row.id) : paperLink(row.id)} className={styles.row}>
+          <a href={blind && row.questions.length > 0 ? "/second-reading?q="+encodeURIComponent(row.id) : paperLink(row.id)} className={styles.row} data-paper-hit onKeyDown={navigateHits}>
             <span className={styles.journal}>{row.journal || "Paper record"}{row.year > 0 && <small>{row.year}</small>}</span>
             <span>
-              <strong>{row.title}</strong>
+              <strong>{highlight(row.title)}</strong>
+              {trimmedQuery && (row.authors || row.citations) && <small title={row.authorSource}>{highlight(byline(row) ?? "")}</small>}
               {row.observations?.length && !blind ? <span className={styles.question}>{row.observations[0]}</span> : !row.observations && !row.titles.length && <span className={styles.question}>Paper discussion</span>}
             </span>
             <span className={styles.count}>
@@ -412,6 +492,7 @@ export function PaperDirectory({
             </span>
             <ChevronRight size={18} aria-hidden="true"/>
           </a>
+          {!blind && trimmedQuery && row.id.startsWith("10.") && <a className={styles.worksheet} href={"/citations?id="+encodeURIComponent(row.id)}>Citation map →</a>}
           {!blind && !id && <a className={styles.worksheet} href={paperLink(row.id)+"?ask=1#compose-comment"}>Ask about this paper →</a>}
           {[...new Set(matches(row))].map((item,index)=><div key={item.path} className={styles.readChoice}>
             {!blind && <a className={styles.resultLink} href={item.path}>
@@ -424,6 +505,7 @@ export function PaperDirectory({
           </div>)}
           </article>
         ))}
+        {waiting && results.length > 0 && <p role="status">Searching scanned papers…</p>}
         {activeScanHits && filteredScanPapers.length > 0 && !blind && (
           <section className={styles.scanMatches} aria-label="Passed automated scans">
             <div className={styles.scanMatchesHead}>
@@ -437,13 +519,13 @@ export function PaperDirectory({
             </div>
             {filteredScanPapers.map((paper) => (
               <div key={paper.paperKey} className={styles.scanMatchRow}>
-                <a href={paperLink(paper.paperKey) + "#scans"} className={styles.scanMatchLink}>
+                <a href={paperLink(paper.paperKey) + "#scans"} className={styles.scanMatchLink} data-paper-hit onKeyDown={navigateHits}>
                   <span className={styles.scanMatchMeta}>
                     {[paper.journal || "Published article", paper.year > 0 ? String(paper.year) : "", paper.doi || paper.pmcid]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
-                  <strong>{paper.title}</strong>
+                  <strong>{highlight(paper.title)}</strong>
                   <span className={styles.scanMatchPills}>
                     {paper.scans.map((pass) => (
                       <span
@@ -460,12 +542,12 @@ export function PaperDirectory({
             ))}
           </section>
         )}
-        {query.trim() && !blind && !isReport && filteredScanPapers.length === 0 && (
+        {query.trim() && !blind && !isReport && !waiting && !activeScanHits?.failed && filteredScanPapers.length === 0 && (
           <p><a href={"/scans?q=" + encodeURIComponent(query.trim())}>Search scanned papers</a></p>
         )}
-        {rowsLoading ? <p role="status">Loading papers…</p> : rowsError ? <div role="alert" className={styles.empty}>
+        {rowsLoading ? <p role="status">Loading more papers…</p> : rowsError ? <div role="alert" className={styles.empty}>
           <p>Could not load papers. <button type="button" onClick={() => { void ensureRows(); }}>Retry</button></p>
-        </div> : !results.length && <div className={styles.empty}>
+        </div> : !results.length && !scanOnly && !waiting && !exploring && <div className={styles.empty}>
           {id ? <p>No record for <strong>{id}</strong> yet. <a href={paperLink(id)}>Look up this paper</a> for notices or to start a check.</p>
             : filter !== "All papers" ? <p>Try another filter or <button type="button" onClick={()=>setFilter("All papers")}>search all papers</button>.</p>
             : <>
@@ -474,10 +556,11 @@ export function PaperDirectory({
 
             </>}
         </div>}
+        </>}
         {!id && !blind && trimmedQuery.length >= 4 && trimmedQuery.length <= 300 && <div className={styles.empty}>
           <TitleLookup key={query} query={trimmedQuery}/>
         </div>}
-        {results.length > limit && <button className="run" onClick={() => setLimit(limit + 12)}>More papers</button>}
+        {papersView && results.length > limit && <button className="run" onClick={() => setLimit(limit + 12)}>More papers</button>}
         </>}
       </section>}
       </div>

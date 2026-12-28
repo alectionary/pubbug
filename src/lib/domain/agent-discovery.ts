@@ -1,4 +1,5 @@
-import { LIBRARY_API, LIBRARY_EXAMPLES } from "./library-discovery";
+import { MCP_IDENTITY } from "../mcp-discovery";
+import { LIBRARY_API, LIBRARY_EXAMPLES, LIBRARY_INSTRUCTIONS } from "./library-discovery";
 import { MCP_PROMPTS, MCP_RESOURCES, MCP_RESOURCE_TEMPLATES, MCP_TOOLS } from "../mcp-tools";
 import { AGENT_SOVEREIGNTY_NOTICE, NO_LINKED_NOTICE_SCOPE_NOTE } from "./protocol";
 
@@ -15,7 +16,7 @@ export function buildA2AAgentCard() {
       organization: "PubBug",
       url: ORIGIN,
     },
-    version: "2.2.0",
+    version: MCP_IDENTITY.version,
     documentationUrl: `${ORIGIN}/agents`,
     iconUrl: `${ORIGIN}/icon.svg`,
     capabilities: {
@@ -118,10 +119,12 @@ export function buildMcpServerCard() {
   return {
     schema: "pubbug.mcp.server-card.v1",
     name: "pubbug",
-    title: "PubBug Scientific Audit & Verification Mesh",
-    version: "2.2.0",
+    title: MCP_IDENTITY.title,
+    instructions: LIBRARY_INSTRUCTIONS,
+    serverCard: ORIGIN + "/api/mcp/server-card",
+    version: MCP_IDENTITY.version,
     description:
-      "Search the open paper library, read cited passages, check calculations and screen citations via Streamable HTTP or local stdio MCP.",
+      "Search mirrored scientific papers, read cited passages, check calculations and screen citations via Streamable HTTP or local stdio MCP.",
     homepage: ORIGIN,
     documentation: `${ORIGIN}/agents`,
     transports: [

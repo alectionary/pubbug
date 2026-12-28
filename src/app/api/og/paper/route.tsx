@@ -96,11 +96,12 @@ export async function GET(req: Request) {
 
   const standing: EpistemicStanding =
     record?.epistemic_standing ?? "no_claims_reviewed";
+  const imageAudit = observed?.notes.some(note => "audit" in note && note.audit.image);
   const badge =
     matched.length > 0
       ? STANDING_BADGE[standing]
       : observed
-        ? OBSERVATION_BADGE
+        ? imageAudit ? { ...OBSERVATION_BADGE, label: "Image audit" } : OBSERVATION_BADGE
         : saved && saved.matches.length > 0
           ? PASSED_BADGE
           : STANDING_BADGE.no_claims_reviewed;
@@ -134,7 +135,7 @@ export async function GET(req: Request) {
     const obsWord = obsCount === 1 ? "observation" : "observations";
     snippetLine = firstNote ? truncateText(firstNote.text, 118) : "";
     const loc = firstNote?.location ? ` · ${firstNote.location.split(" · ")[0]}` : "";
-    countLine = truncateText(`${obsCount} statistical ${obsWord}${loc}`, 66);
+    countLine = imageAudit ? firstNote?.location || "Microscopy" : truncateText(`${obsCount} statistical ${obsWord}${loc}`, 66);
   } else if (saved && saved.matches.length > 0) {
     const firstMatch = saved.matches[0];
     snippetLine = firstMatch

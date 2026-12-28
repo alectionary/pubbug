@@ -2,7 +2,7 @@ import { AskAboutPassage } from "@/components/AskAboutPassage";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { caseReading } from "@/lib/domain/case-reading";
 import { casesByDoi } from "@/lib/ledger";
 import { lookup, reportUrl } from "@/lib/mirror";
@@ -127,7 +127,9 @@ export default async function Page({ params }: Props) {
         ]),
       ]}
     />
-    <a href="/library">← Open paper library</a>
+    <nav className="pb-library-crumb" aria-label="Breadcrumb">
+      <a href="/library">← Open paper library</a>
+    </nav>
     <h1>{p.title}</h1>
     {p.doi && <AskAboutPassage doi={p.doi}/> }
     <p>{p.authors.join(", ")}</p>
@@ -179,7 +181,7 @@ export default async function Page({ params }: Props) {
       <a href={"#"+p.focus}>Inspect {p.focus.replace("-", " ")}</a>{p.audit && <> · <a href={p.audit}>Read the PubBug check</a></>}
     </aside>}
     <p className="library-meta">{p.changes}</p>
-    <p>{p.tables.length > 0 && <><a href="#tables">{p.tables.length} tables</a> · </>}<a href={p.api} rel="nofollow">JSON index</a> · <a href={p.api+"&part=all"} rel="nofollow">Full preserved JSON</a></p>
+    <p>{p.tables.length > 0 && <><a href="#tables">{p.tables.length} tables</a> · </>}<a href={"/citations?id="+encodeURIComponent(p.doi)}>Citation map</a> · <a href={p.api} rel="nofollow">JSON index</a> · <a href={p.api+"&part=all"} rel="nofollow">Full preserved JSON</a> · <a href="/agents">MCP</a> <code>read_library {JSON.stringify({ id: p.version })}</code></p>
     <details><summary>Jump to a section</summary>
       {p.sections.map(s => <div key={s.id} style={{paddingLeft: s.depth*14}}><a href={"#"+s.id}>{s.title}</a></div>)}
     </details>

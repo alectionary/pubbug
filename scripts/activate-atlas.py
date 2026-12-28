@@ -3,8 +3,10 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -53,6 +55,9 @@ def ready(base, sha, attempts=8):
             community = json.loads(check(base, "/api/community"))
             if not all(isinstance(community[k], list) for k in ("queue", "comments", "reviews")):
                 raise ValueError("Invalid community response")
+            discovery = json.loads(check(base, "/api/discover?q=black+plastic"))
+            if not all(isinstance(discovery[k], list) for k in ("evidence", "related", "citations")):
+                raise ValueError("Invalid search response")
             return
         except (subprocess.CalledProcessError, ValueError, TypeError, KeyError):
             if attempt + 1 == attempts:
@@ -70,10 +75,49 @@ def routed(port, sha):
     ready("https://pubbug.org", sha, 2)
 
 
-def prepare(slot, release, sha):
+def verify_rollback(port):
+    servers = json.loads(subprocess.check_output([
+        "curl", "--noproxy", "*", "-fsS", "--max-time", "5",
+        "http://localhost:2019/config/apps/http/servers/",
+    ]))
+    targets = {f"127.0.0.1:{slot}" for slot in PORTS}
+    serving = set()
+    pending = [servers]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, dict):
+            if item.get("dial") in targets:
+                serving.add(item["dial"])
+            pending.extend(item.values())
+        elif isinstance(item, list):
+            pending.extend(item)
+    if serving != {f"127.0.0.1:{port}"}:
+        raise RuntimeError(f"Caddy rollback uncertain, keeping both PubBug slots running: {sorted(serving)}")
+
+
+def check_retention(release):
+    policy = runpy.run_path("/usr/local/sbin/atlas-pubbug-retention")
+    if not policy["valid"](release):
+        unknown = sorted({p.name for p in release.iterdir()} - policy["allowed"])
+        raise ValueError(f"Release rejected by Atlas retention. Unexpected entries {unknown}")
+
+
+def check_readable(path):
+    mode = path.lstat().st_mode
+    if stat.S_ISLNK(mode):
+        return
+    directory = stat.S_ISDIR(mode)
+    needed = 0o005 if directory else 0o004
+    if mode & needed != needed:
+        raise ValueError(f"PubBug web slot cannot read {path}")
+    if directory:
+        for child in path.iterdir():
+            check_readable(child)
+
+
+def prepare(slot, release):
     slot.mkdir(parents=True, exist_ok=True)
     (slot / "upstream.caddy").write_text(f"to 127.0.0.1:{slot.name}\n")
-    (release / "release.env").write_text(f"PUBBUG_SHA={sha}\n")
     static = release / ".next/static"
     snapshot = slot / "static"
     if snapshot.exists():
@@ -99,12 +143,18 @@ def activate(sha, release):
     current = (previous / "release").resolve(strict=True)
     if release == current:
         raise ValueError("Cannot deploy over the serving release")
+    check_readable(release)
+    env = release / "release.env"
+    if env.is_symlink():
+        raise ValueError("Invalid release environment")
+    env.write_text(f"PUBBUG_SHA={sha}\n")
+    check_retention(release)
     prior = (current / "revision").read_text().strip()
     routed(old, prior)
     new = next(port for port in PORTS if port != old)
     slot = ROOT / "slots" / new
     run("systemctl", "stop", unit(new))
-    prepare(slot, release, sha)
+    prepare(slot, release)
     reload_started = False
     try:
         run("systemctl", "enable", "--now", unit(new))
@@ -119,10 +169,12 @@ def activate(sha, release):
     except BaseException:
         if active.resolve() != previous:
             link(active, previous)
-            if reload_started:
-                run("systemctl", "reload", "caddy")
-            routed(old, prior)
+        if reload_started:
+            run("systemctl", "reload", "caddy")
+            verify_rollback(old)
         run("systemctl", "disable", "--now", unit(new))
+        if reload_started:
+            routed(old, prior)
         raise
     print(f"Caddy verified {sha} on {new}, draining {old}", flush=True)
     time.sleep(10)

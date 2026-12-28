@@ -66,25 +66,25 @@ export function FlaggedPapers({ papers, initialQuery, initialTopic, initialPrior
       </div>
       <div className={s.statusBar} role="status">
         <strong>{matches.length.toLocaleString("en-US")} {matches.length === 1 ? "paper" : "papers"} with {matches.length === 1 ? "a published finding" : "published findings"}</strong>
-        <a href="#priority-guide">How we set priorities</a>
+        <span className={s.statusLinks}><a href="#priority-guide">How we set priorities</a></span>
       </div>
       {matches.slice(0, limit).map(p => (
         <article className={s.paper} key={p.doi}>
           <div className={s.paperTop}><span>{p.journal} · {p.year}</span><span className={s.paperId}>{p.doi}</span></div>
           <h2><a href={p.findings[0]?.path}>{p.title}</a></h2>
-          {p.findings.map(f => <div key={f.path}>
+          {p.findings.map(f => <div className={s.findingBlock} key={f.path}>
             <div className={s.priorityLine}>
               <strong>{priorities[f.review.level]}</strong>
               <span>{f.topic}{f.open && " · Open for review"}</span>
             </div>
             <p className={s.finding}>{f.text}</p>
             <p className={s.reason}>{f.review.reason}</p>
-            <div className={s.paperFoot}><a href={f.path}>See the evidence</a></div>
+            <div className={s.paperFoot}><a href={f.path}>See the evidence →</a></div>
           </div>)}
         </article>
       ))}
-      {!matches.length && <p>No matching findings. That does not mean the paper passed a check.</p>}
-      {matches.length > limit && <button onClick={() => setLimit(limit + 20)}>Show more papers</button>}
+      {!matches.length && <div className={s.empty}><p>No matching findings. That does not mean the paper passed a check.</p></div>}
+      {matches.length > limit && <button type="button" className={s.showMoreBtn} onClick={() => setLimit(limit + 20)}>Show more papers</button>}
       <section id="priority-guide" className={s.rulesets}>
         <h2>How we set priorities</h2>
         <p>Conflicting directions and abstract-level gaps rank first. Even a small gap matters if the authors rely on it.</p>
@@ -97,7 +97,7 @@ export function FlaggedPapers({ papers, initialQuery, initialTopic, initialPrior
           <p>In <a href="https://doi.org/10.7759/cureus.r245">a retraction</a>, counts did not support the odds ratios, two sections gave opposite directions, and editors could not verify the raw data.</p>
         </details>
         <p>Reviewed cases use their published assessment. Papers with multiple findings appear under their highest matching priority. Priority does not predict retraction and does not establish misconduct.</p>
-        <a href="/cases">Browse all cases</a>
+        <div className={s.paperFoot}><a href="/cases">Browse all cases →</a></div>
       </section>
     </div>
   );

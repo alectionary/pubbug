@@ -220,6 +220,14 @@ interface GroupSizeDecl {
   pairs: Array<{ a: string; nA: number; b: string; nB: number }>;
 }
 
+const PAIRED_GROUP_SIZE_RE =
+  /\b(\d{1,5})\s+([A-Za-z][A-Za-z0-9-]{1,16})\s+and\s+(\d{1,5})\s+([A-Za-z][A-Za-z0-9-]{1,16})\s+(participants?|patients?|subjects?|individuals?|adults?|children|students?|controls?|volunteers?|adjectives?|words?|stimuli|items?|trials?|animals?|mice|rats)\b/gi;
+
+const PAREN_GROUP_SIZE_RE = /\b([A-Za-z][A-Za-z0-9-]{1,16})\s*\(\s*[nN]\s*=\s*(\d{1,5})\s*\)/g;
+
+const CHI2_PROSE_RE =
+  /([A-Za-z][A-Za-z0-9-]{1,16})\s*:\s*(\d{1,5})(?:\s*\/\s*(\d{1,5}))?(?:\s+[a-z][a-z-]{1,18})?\s*[,;]\s*([A-Za-z][A-Za-z0-9-]{1,16})\s*:\s*(\d{1,5})(?:\s*\/\s*(\d{1,5}))?(?:\s+[a-z][a-z-]{1,18})?\s*[,;]\s*(?:χ\s*2|χ²|chi[- ]?square|chi2)\s*\(\s*1\s*(?:,\s*(?:[Nn]\s*=\s*)?(\d{2,6}))?\s*\)\s*=\s*(\d+(?:\.\d+)?)/gi;
+
 function extractDeclaredGroupSizes(normText: string): GroupSizeDecl {
   const map = new Map<string, Set<number>>();
   const participantPairs = new Set<string>();
@@ -236,9 +244,7 @@ function extractDeclaredGroupSizes(normText: string): GroupSizeDecl {
     map.set(key, set);
   };
 
-  const pairedRe =
-    /\b(\d{1,5})\s+([A-Za-z][A-Za-z0-9-]{1,16})\s+and\s+(\d{1,5})\s+([A-Za-z][A-Za-z0-9-]{1,16})\s+(participants?|patients?|subjects?|individuals?|adults?|children|students?|controls?|volunteers?|adjectives?|words?|stimuli|items?|trials?|animals?|mice|rats)\b/gi;
-  for (const m of normText.matchAll(pairedRe)) {
+  for (const m of normText.matchAll(PAIRED_GROUP_SIZE_RE)) {
     const nA = parseInt(m[1] ?? "0", 10);
     const a = m[2] ?? "";
     const nB = parseInt(m[3] ?? "0", 10);
@@ -254,8 +260,7 @@ function extractDeclaredGroupSizes(normText: string): GroupSizeDecl {
     }
   }
 
-  const parenRe = /\b([A-Za-z][A-Za-z0-9-]{1,16})\s*\(\s*[nN]\s*=\s*(\d{1,5})\s*\)/g;
-  for (const m of normText.matchAll(parenRe)) {
+  for (const m of normText.matchAll(PAREN_GROUP_SIZE_RE)) {
     if (m[1] && m[2]) add(m[1], parseInt(m[2], 10));
   }
 
@@ -737,10 +742,7 @@ export function scanInlineStats(text: string): AdvancedFinding[] {
     }
   }
 
-  const chi2ProseRe =
-    /([A-Za-z][A-Za-z0-9-]{1,16})\s*:\s*(\d{1,5})(?:\s*\/\s*(\d{1,5}))?(?:\s+[a-z][a-z-]{1,18})?\s*[,;]\s*([A-Za-z][A-Za-z0-9-]{1,16})\s*:\s*(\d{1,5})(?:\s*\/\s*(\d{1,5}))?(?:\s+[a-z][a-z-]{1,18})?\s*[,;]\s*(?:χ\s*2|χ²|chi[- ]?square|chi2)\s*\(\s*1\s*(?:,\s*(?:[Nn]\s*=\s*)?(\d{2,6}))?\s*\)\s*=\s*(\d+(?:\.\d+)?)/gi;
-
-  for (const m of normText.matchAll(chi2ProseRe)) {
+  for (const m of normText.matchAll(CHI2_PROSE_RE)) {
     const lbl1 = m[1] ?? "";
     const a = parseInt(m[2] ?? "-1", 10);
     const explicitN1 = m[3] ? parseInt(m[3], 10) : null;

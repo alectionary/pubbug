@@ -4,7 +4,7 @@ import { FollowNavigation } from "./FollowNavigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ReferenceMonitor } from "./ReferenceMonitor";
 import { Download, FileUp, ListChecks, ShieldAlert } from "lucide-react";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { compareWatch, readWatch, snapshot, watchKey, type ReferenceWatch } from "@/lib/domain/reference-watch";
 import { referenceIds as extractIdentifiers } from "@/lib/domain/reference-input";
 import { PrivacyBadge } from "./SurfaceChrome";

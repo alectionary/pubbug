@@ -336,7 +336,7 @@ export function ObservationsExplorer({
             <p>{item.lead}</p>
             <div className={recordStyles.caseFoot}>
               <a href={item.path}>
-                {item.kind === "blacklight-replay"
+                {item.kind === "image-observation" ? "Inspect images" : item.kind === "blacklight-replay"
                   ? "Read replay"
                   : item.noteCount === 1
                     ? "See calculation"

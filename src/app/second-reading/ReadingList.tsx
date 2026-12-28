@@ -1,6 +1,6 @@
 "use client";
 import { searchIdentifier } from "@/lib/domain/paper-directory";
-import { Copy } from "@/components/Submit";
+import { Copy } from "@/components/CopyButton";
 import { useEffect, useState } from "react";
 import type { Reading } from "@/lib/domain/second-reading";
 import s from "./reading.module.css";

@@ -575,9 +575,19 @@ async function resolvePmcidFallback(
 }
 
 async function resolveArxiv(arxivId: string): Promise<ResolvedPaper> {
-  const atomXml = await fetchTextWithTimeout(
-    `https://export.arxiv.org/api/query?id_list=${encodeURIComponent(arxivId)}`,
-  );
+  const doi = `10.48550/arXiv.${arxivId.replace(/v\d+$/i, "")}`;
+  const [atomXml, htmlDoc, oa] = await Promise.all([
+    fetchTextWithTimeout(
+      `https://export.arxiv.org/api/query?id_list=${encodeURIComponent(arxivId)}`,
+    ),
+    fetchTextWithTimeout(
+      `https://arxiv.org/html/${encodeURIComponent(arxivId)}`,
+      7000,
+    ),
+    fetchJsonWithTimeout(
+      `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(doi)}`,
+    ),
+  ]);
   const entryMatch = atomXml?.match(/<entry>([\s\S]*?)<\/entry>/i);
   const entry = entryMatch?.[1] ?? "";
   const title = stripTags(
@@ -596,10 +606,6 @@ async function resolveArxiv(arxivId: string): Promise<ResolvedPaper> {
   let fullTextTruncated = false;
   let fullTextOriginalLength: number | undefined;
   let fullTextFallbackReason: string | undefined;
-  const htmlDoc = await fetchTextWithTimeout(
-    `https://arxiv.org/html/${encodeURIComponent(arxivId)}`,
-    7000,
-  );
   if (htmlDoc && htmlDoc.length > 2000 && !htmlDoc.includes("No HTML for")) {
     const cleaned = stripTags(htmlDoc);
     if (cleaned.length > abstract.length) {
@@ -614,10 +620,6 @@ async function resolveArxiv(arxivId: string): Promise<ResolvedPaper> {
       "arXiv HTML full text was unavailable or timed out; only the abstract was scanned.";
   }
 
-  const doi = `10.48550/arXiv.${arxivId.replace(/v\d+$/i, "")}`;
-  const oa = await fetchJsonWithTimeout(
-    `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(doi)}`,
-  );
   const refs = Array.isArray(oa?.referenced_works)
     ? (oa.referenced_works as string[])
     : [];
@@ -661,18 +663,56 @@ async function resolveDoiOrPmid(
         ? `https://api.openalex.org/works/pmcid:${encodeURIComponent(value)}`
         : `https://api.openalex.org/works/pmid:${encodeURIComponent(value)}`;
   const deadline = Date.now() + 47000;
-  const oa = await fetchJsonWithTimeout(oaUrl);
+  const oaPromise = fetchJsonWithTimeout(oaUrl);
+  const crDirectPromise =
+    source === "doi"
+      ? fetchJsonWithTimeout(
+          `https://api.crossref.org/works/${encodeURIComponent(value)}`,
+        )
+      : Promise.resolve(null);
+
+  const oa = await oaPromise;
+
+  const refs = Array.isArray(oa?.referenced_works)
+    ? (oa.referenced_works as string[])
+    : [];
+  const retractedPromise = checkRetractedReferences(refs);
 
   let doi = source === "doi" ? value : "";
   if (!doi && typeof oa?.doi === "string") {
     doi = oa.doi.replace("https://doi.org/", "");
   }
 
-  const cr = doi
-    ? await fetchJsonWithTimeout(
-        `https://api.crossref.org/works/${encodeURIComponent(doi)}`,
-      )
-    : null;
+  const crPromise =
+    source === "doi"
+      ? crDirectPromise
+      : doi
+        ? fetchJsonWithTimeout(
+            `https://api.crossref.org/works/${encodeURIComponent(doi)}`,
+          )
+        : Promise.resolve(null);
+
+  const ids = oa?.ids as { pmcid?: string; pmid?: string } | undefined;
+  const pmidDigits =
+    (source === "pmid" ? value : undefined) ||
+    ids?.pmid?.match(/(\d{5,9})\/?$/)?.[1];
+  const digits = ids?.pmcid?.match(/(?:^|\/)(?:PMC)?(\d+)\/?$/i)?.[1];
+  let pmcid =
+    source === "pmcid" ? value : digits ? "PMC" + digits : undefined;
+
+  if (!pmcid) {
+    pmcid = await resolvePmcidFallback(doi, pmidDigits);
+  }
+
+  const pmcPromise = pmcid
+    ? fetchPmcFullText(pmcid, deadline)
+    : Promise.resolve(null);
+
+  const [cr, pmc, { retracted, checked }] = await Promise.all([
+    crPromise,
+    pmcPromise,
+    retractedPromise,
+  ]);
   const crMsg =
     (cr?.message as Record<string, unknown> | undefined) ?? undefined;
 
@@ -729,17 +769,7 @@ async function resolveDoiOrPmid(
   let fullTextOriginalLength: number | undefined;
   let fullTextFallbackReason: string | undefined;
 
-  const ids = oa?.ids as { pmcid?: string; pmid?: string } | undefined;
-  const pmidDigits =
-    (source === "pmid" ? value : undefined) ||
-    ids?.pmid?.match(/(\d{5,9})\/?$/)?.[1];
-  const digits = ids?.pmcid?.match(/(?:^|\/)(?:PMC)?(\d+)\/?$/i)?.[1];
-  let pmcid =
-    source === "pmcid" ? value : digits ? "PMC" + digits : undefined;
-
-  if (!pmcid) pmcid = await resolvePmcidFallback(doi, pmidDigits);
-  if (pmcid) {
-    const pmc = await fetchPmcFullText(pmcid, deadline);
+  if (pmcid && pmc) {
     if (pmc.text) {
       const sliced = truncatePreservingTables(pmc.text, MAX_SCAN_CHARS);
       fullTextTruncated = sliced.truncated;
@@ -761,10 +791,6 @@ async function resolveDoiOrPmid(
       "No open-access PMC full text was found for this paper; only the abstract was scanned. Paste tables or results text above for full coverage.";
   }
 
-  const refs = Array.isArray(oa?.referenced_works)
-    ? (oa.referenced_works as string[])
-    : [];
-  const { retracted, checked } = await checkRetractedReferences(refs);
   const updates = extractCrossrefUpdates(crMsg);
   const openAccessUrl = pmcid
     ? `https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`

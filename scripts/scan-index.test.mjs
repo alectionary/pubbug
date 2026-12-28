@@ -15,6 +15,7 @@ const {
 } = require("@/lib/domain/scan-registry");
 
 const {
+  batchLookupPaperScans,
   formatScanBadgeSummary,
   getScanIndexStats,
   getScanRuns,
@@ -250,6 +251,42 @@ test("bundled fallback works when scans.sqlite is absent", () => {
   }
 });
 
+test("single and batch paper identifiers use all three partial indexes, including misses", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "pubbug-scan-plans-"));
+  const dbPath = join(dir, "scans.sqlite");
+  const prev = process.env.PUBBUG_SCANS_DB;
+  t.after(() => {
+    if (prev === undefined) delete process.env.PUBBUG_SCANS_DB;
+    else process.env.PUBBUG_SCANS_DB = prev;
+    rmSync(dir, { recursive: true, force: true });
+  });
+  createFixtureDb(dbPath);
+  const db = new DatabaseSync(dbPath);
+  db.exec("INSERT INTO papers(paper_key) VALUES('unknown-identifiers')");
+  t.after(() => db.close());
+  process.env.PUBBUG_SCANS_DB = dbPath;
+  const prepare = t.mock.method(DatabaseSync.prototype, "prepare");
+  const ids = [
+    "10.1038/s41586-024-00001-x", "10.9999/missing", "PMC8238499",
+    "PMC99999887", "PMID:39000001", "PMID:99999887",
+  ];
+  const hits = batchLookupPaperScans(ids.map((raw) => ({ key: raw, raw })));
+  assert.equal(hits.size, 3);
+  for (const id of ids) assert.deepEqual(hits.get(id) ?? null, lookupPaperScans(id), id);
+  const queries = prepare.mock.calls.map((call) => call.arguments[0]).filter((sql) => /FROM papers WHERE/i.test(sql));
+  prepare.mock.restore();
+  const plans = queries.map((sql) => {
+    const params = Array(sql.split("?").length - 1).fill("unmatched");
+    const plan = db.prepare("EXPLAIN QUERY PLAN " + sql).all(...params);
+    return plan.map((row) => row.detail).join(" ");
+  });
+  assert.deepEqual(
+    plans.map((detail) => /SEARCH papers USING (?:COVERING )?INDEX idx_papers_(\w+)/.exec(detail)?.[1] ?? detail).toSorted(),
+    ["doi", "doi", "pmcid", "pmcid", "pmid", "pmid"],
+  );
+  assert.equal(lookupPaperScans("PMID:"), null);
+});
+
 test("SQLite scan index supports fast lookup, FTS5 search, suite/currency filters, and badge summaries", () => {
   const dir = mkdtempSync(join(tmpdir(), "pubbug-scans-test-"));
   const dbPath = join(dir, "scans.sqlite");
@@ -282,6 +319,14 @@ test("SQLite scan index supports fast lookup, FTS5 search, suite/currency filter
     const fts = searchScanIndex({ q: "mitochondrial cardiac" });
     assert.equal(fts.total, 1);
     assert.equal(fts.papers[0]?.doi, "10.1038/s41586-024-00001-x");
+
+    const typo = searchScanIndex({ q: "mitochodnrial 2024 cardiac", suite: "prng" });
+    assert.equal(typo.total, 1);
+    assert.deepEqual(typo.corrections, ["mitochondrial"]);
+    assert.equal(searchScanIndex({ q: "cardiac 2021" }).total, 0);
+    assert.equal(searchScanIndex({ q: "cardiac", suite: "image-forensics" }).total, 1);
+    assert.equal(searchScanIndex({ q: "PMC11000002" }).total, 0);
+    assert.equal(searchScanIndex({ q: "cardiac", suite: "source-data" }).total, 0);
 
     const latestOnly = searchScanIndex({ suite: "prng", currency: "latest" });
     assert.equal(latestOnly.total, 1);

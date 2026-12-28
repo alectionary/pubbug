@@ -1,5 +1,5 @@
 "use client";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { studioLink } from "@/lib/assignment";
 import { useState, useEffect, useMemo } from "react";
 import { Search, Shuffle, X } from "lucide-react";
@@ -14,7 +14,7 @@ import {
   type CaseImpactSummary,
   type ImpactFilter,
 } from "@/lib/impact";
-import { normalizeIdentifier } from "@/lib/proof";
+import { normalizeIdentifier } from "@/lib/proof-meta";
 
 export type BoardRow = {
   url: string;

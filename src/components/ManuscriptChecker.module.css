@@ -16,6 +16,9 @@
 }
 
 .breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
   color: var(--dim);
   text-decoration: none;
   transition: color 140ms var(--ease);
@@ -48,8 +51,8 @@
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 5px 12px;
+  gap: 4px 6px;
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--ok-line);
   background: var(--ok-bg);
@@ -65,14 +68,16 @@
 
 .privacySep {
   font-weight: 500;
-  opacity: 0.9;
+  color: var(--ok);
+  opacity: 1;
 }
 
 .privacyToggle {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 6px;
+  min-height: 34px;
+  padding: 4px 8px;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -267,7 +272,7 @@
 
 .dropzoneSub {
   font: 400 12.5px/1.35 var(--sans);
-  color: var(--muted);
+  color: var(--dim);
 }
 
 .selectPdfPill {
@@ -520,6 +525,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-height: 34px;
   font: 500 13px/1.3 var(--sans);
   color: var(--dim);
   text-decoration: none;
@@ -535,7 +541,7 @@
 .cardFootnote {
   margin: 12px 2px 0;
   font: 400 12.5px/1.5 var(--sans);
-  color: var(--muted);
+  color: var(--dim);
 }
 
 .cardFootnote a {
@@ -704,6 +710,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.chipRow button {
+  min-height: 34px;
 }
 
 .questionLabel {
@@ -975,6 +985,30 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+@media (max-width: 768px) {
+  .breadcrumb a,
+  .privacyToggle,
+  .primaryBtn,
+  .secondaryBtn,
+  .ghostBtn,
+  .footerLink,
+  .chipRow button,
+  .laneBtn {
+    min-height: 44px;
+  }
+
+  .textarea,
+  .questionInput,
+  .disclosureBody textarea,
+  .byokForm input:not([type="checkbox"]) {
+    font-size: 16px;
+  }
+
+  .privacyPill {
+    border-radius: 12px;
+  }
 }
 
 @media (max-width: 600px) {

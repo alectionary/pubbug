@@ -17,6 +17,7 @@ const CORS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
   "Cache-Control": "no-store",
+  Vary: "Accept-Encoding",
 };
 
 export function OPTIONS() {
@@ -43,11 +44,16 @@ export async function POST(req: Request) {
   const data = await community().catch(() => null);
   const cases = unifiedCases(data);
   const payload = batchLookupDois(cases, parsed.data.dois);
-  return Response.json(
-    {
+  const raw = Buffer.from(
+    JSON.stringify({
       ...payload,
       communityAvailable: Boolean(data),
-    },
-    { headers: CORS },
+    }),
+    "utf8",
   );
+  const headers: Record<string, string> = {
+    ...CORS,
+    "Content-Type": "application/json; charset=utf-8",
+  };
+  return new Response(raw as unknown as BodyInit, { headers });
 }

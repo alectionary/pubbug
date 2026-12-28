@@ -107,7 +107,7 @@ const nextConfig: NextConfig = {
           {
             key: "Link",
             value:
-              '<https://pubbug.org/agent>; rel="describedby"; type="text/plain", <https://pubbug.org/api/mcp>; rel="service"; title="PubBug MCP", <https://pubbug.org/.well-known/agent-card.json>; rel="agent-card"; type="application/json"',
+              '<https://pubbug.org/.well-known/ai-catalog.json>; rel="service-desc"; type="application/ai-catalog+json", <https://pubbug.org/agent>; rel="describedby"; type="text/plain", <https://pubbug.org/api/mcp>; rel="service"; title="PubBug MCP", <https://pubbug.org/.well-known/agent-card.json>; rel="agent-card"; type="application/json"',
           },
         ],
       },

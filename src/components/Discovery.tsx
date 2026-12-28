@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { markOpened, readOpened, openedEvent, type HomeFeed } from "./useHomeFeed";
 import { Calculator, Play, Shuffle, SlidersHorizontal, X } from "lucide-react";
 import {
   FINDING_TYPES,
@@ -13,40 +14,12 @@ import { followingKey, syncFollowingUnread } from "./Following";
 import { count } from "@/lib/participation";
 import s from "./Discovery.module.css";
 
-const key = "pubbug:opened:";
-export const openedEvent = "pubbug:opened:changed";
+export { readOpened, openedEvent } from "./useHomeFeed";
 const defaultLimit = 6;
 
 export function MarkOpened({path, hash}: {path:string; hash:string}) {
-  useEffect(() => {
-    try {
-      localStorage.setItem(key + path, hash);
-      window.dispatchEvent(new Event(openedEvent));
-    } catch { return; }
-  }, [path,hash]);
+  useEffect(() => markOpened(path, hash), [path,hash]);
   return null;
-}
-
-export function readOpened(items: Array<{ path: string; hash?: string | null | undefined; title: string }>) {
-  const seen = new Set<string>();
-  try {
-    for (const item of items) {
-      if (localStorage.getItem(key + item.path) === (item.hash || item.title)) seen.add(item.path);
-    }
-  } catch { return seen; }
-  return seen;
-}
-
-function resetReadHistory() {
-  try {
-    const remove: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const name = localStorage.key(i);
-      if (name && name.startsWith(key)) remove.push(name);
-    }
-    for (const name of remove) localStorage.removeItem(name);
-    window.dispatchEvent(new Event(openedEvent));
-  } catch { return; }
 }
 
 function unopened(items:Finding[]) {
@@ -74,6 +47,7 @@ const filters = {
 
 export function useDiscovery(
   items: Finding[],
+  feed: HomeFeed,
   observations: FindingObservation[] = [],
   observationCounts?: Partial<Record<FindingTypeId, number>>,
   loadObservations?: () => void,
@@ -105,7 +79,7 @@ export function useDiscovery(
       window.removeEventListener(followingKey, sync);
     };
   }, [items]);
-  const filtered = items.filter(filters[view]);
+  const filtered = feed.ranked.map(entry=>entry.item).filter(filters[view]);
   const topicMatched = filtered.filter(item => !topic || item.group === topic);
   const includeObs = view === "Featured" && !topic;
   const matching = findingType === "all"
@@ -114,9 +88,7 @@ export function useDiscovery(
   const matchingObservations = includeObs && findingType !== "all"
     ? observations.filter(obs => obs.findingTypes.includes(findingType))
     : [];
-  const topOpened = matching.slice(0, defaultLimit).some(item => opened.has(item.path));
-  const scoreItem = (item: Finding) => (opened.has(item.path) ? 2 : 0) + (hasActivity(item) ? 0 : 1);
-  const visible = topOpened ? matching.toSorted((a, b) => scoreItem(a) - scoreItem(b)) : matching;
+  const visible = matching;
   const totalCount =
     visible.length +
     (includeObs && findingType !== "all"
@@ -127,14 +99,14 @@ export function useDiscovery(
     setCaughtUp(false);
   }
   function clearHistory() {
-    resetReadHistory();
+    feed.clear();
     setOpened(new Set());
     setCaughtUp(false);
   }
   const [expanded, setExpanded] = useState(false);
   const filteredView = view !== "Featured" || topic !== "" || findingType !== "all";
   const activeType = findingType === "all" ? null : findingTypeMeta(findingType);
-  const hasOpened = opened.size > 0;
+
   const controls = <>
     <div className={s.controls}>
       <h2>Findings <span aria-live="polite">{totalCount}</span></h2>
@@ -149,6 +121,13 @@ export function useDiscovery(
         <SlidersHorizontal size={16} aria-hidden="true"/>Filter
       </button>
       <a href="/?following=1">{followingUnread > 0 ? `Following (${followingUnread})` : "Following"}</a>
+    </div>
+    <div className={s.sort} role="group" aria-label="Order findings">
+      {(["For you","Latest","Impact"] as const).map(order=>
+        <button key={order} type="button" aria-pressed={feed.order===order}
+          onClick={()=>{feed.setOrder(order);reset();}}>{order}</button>)}
+      {feed.order==="For you" && visible.length>defaultLimit && <button type="button"
+        onClick={()=>{feed.refresh(visible.slice(0,limit));reset();}}>Show different findings</button>}
     </div>
     <div className={s.typeStrip} hidden={!expanded} role="group" aria-label="Filter by finding type">
       <button
@@ -218,8 +197,8 @@ export function useDiscovery(
       </div>
     </div>}
   </>;
-  const history = (caughtUp || hasOpened) && <div className={s.history}>
-      <span role="status">{caughtUp ? <>All read here. <a href="/cases">Browse all cases</a></> : topOpened ? "Unread and updated first (" + opened.size + " read)." : opened.size + " read."}</span>
+  const history = <div className={s.history}>
+      <span role="status">{caughtUp ? <>All read here. <a href="/cases">Browse all cases</a></> : <>For you uses reads and follows in this browser. {opened.size > 0 && opened.size + " read."}</>}</span>
       <button type="button" onClick={clearHistory}>Reset read history</button>
     </div>;
 

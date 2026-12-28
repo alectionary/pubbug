@@ -1,16 +1,19 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
+const checkValidatorReady = require("./validator-ready.cjs");
 const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
 
 (async () => {
   const browser = await chromium.launch({ args: ["--no-sandbox"] });
   try {
+    await checkValidatorReady(browser, base);
     for (const width of [390, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 844 } });
       page.setDefaultTimeout(10000);
       const visit = async path => {
-        const res = await page.goto(base + path, { waitUntil: "networkidle" });
+        const res = await page.goto(base + path, { waitUntil: "domcontentloaded" });
         assert.equal(res.status(), 200, path);
+        await page.locator("main").waitFor();
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path);
       };
       const local = base.startsWith("http://127.0.0.1:");
@@ -64,7 +67,9 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       const paperId = page.locator("#paper-id");
       const prior = page.getByRole("region", { name: "Existing PubBug cases" });
       await page.getByRole("button", { name: "One more comfortable patient" }).click();
-      assert.match(await page.locator(".audit-library output").innerText(), /100.0%/);
+      const result = page.locator(".audit-library output");
+      await result.getByText("100.0%", { exact: true }).waitFor();
+      assert.equal(await result.innerText(), "52 of 52 = 100.0%");
       await page.getByRole("button", { name: "Try a published example" }).click();
       await prior.getByText("Read the evidence").waitFor();
       const evidence = await prior.getByText("Read the evidence").getAttribute("href");
@@ -145,7 +150,8 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.getByRole("button", { name: "Data", exact: true }).click();
       await page.getByLabel("Search checks").fill("52161-4");
       await page.waitForURL(/q=52161-4.*group=Data/);
-      await page.reload({ waitUntil: "networkidle" });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.locator(".check-row").first().waitFor();
       assert.equal(await page.locator(".check-row").count(), 1);
       await page.getByText("Clear filters", { exact: true }).click();
       await page.waitForURL(base + "/checks");

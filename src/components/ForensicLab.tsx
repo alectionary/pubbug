@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
@@ -17,36 +18,33 @@ import {
 import type { PaperAuditReport } from "@/lib/forensics/audit";
 import { reviewCalculations } from "@/lib/domain/calculation-review";
 import { runPhraseScan } from "@/lib/forensics/phrases";
-import { scanContextGuardrails } from "@/lib/forensics/advanced";
-import { scanClinicalAndMatrixTables } from "@/lib/forensics/clinical-tables";
-import { scanRegressionTables } from "@/lib/forensics/stat-table";
-import { runRegisteredAdvancedScanners } from "@/lib/forensics/scanner-registry";
-import { runLogicChecks } from "@/lib/forensics/logic-checks";
-import {
-  analyzeCsvText,
-  analyzeXlsxBuffer,
-  createSampleSourceDataCsv,
-  type SpreadsheetReport,
-} from "@/lib/forensics/xray-sheet";
-import {
-  buildSampleSpectraCurves,
-  parseCsvCurves,
-  type SpectrumCurve,
-} from "@/lib/forensics/spectra";
-import {
-  unpackPdfFile,
-  type ExtractedPdfPage,
-} from "@/lib/forensics/pdf-extract";
+import type { SpreadsheetReport } from "@/lib/forensics/xray-sheet";
+import type { SpectrumCurve } from "@/lib/forensics/spectra";
+import type { ExtractedPdfPage } from "@/lib/forensics/pdf-extract";
 import {
   sha256Hex,
   type ProofBundleInput,
 } from "@/lib/forensics/proof-bundle";
-import { ImageLens, type LabImageAsset } from "./lenses/ImageLens";
-import { SpectraLens } from "./lenses/SpectraLens";
-import { SpreadsheetLens } from "./lenses/SpreadsheetLens";
-import { MathCodeLens } from "./lenses/MathCodeLens";
-import { ProofBundleModal } from "./lenses/ProofBundleModal";
+import type { LabImageAsset } from "./lenses/ImageLens";
 import styles from "./ForensicLab.module.css";
+
+const ImageLens = dynamic(() => import("./lenses/ImageLens").then((m) => m.ImageLens), {
+  ssr: false,
+  loading: () => <div className={styles.lensSkeleton} role="status">Loading image inspector…</div>,
+});
+const SpectraLens = dynamic(() => import("./lenses/SpectraLens").then((m) => m.SpectraLens), {
+  ssr: false,
+  loading: () => <div className={styles.lensSkeleton} role="status">Loading spectra comparator…</div>,
+});
+const SpreadsheetLens = dynamic(() => import("./lenses/SpreadsheetLens").then((m) => m.SpreadsheetLens), {
+  ssr: false,
+  loading: () => <div className={styles.lensSkeleton} role="status">Loading workbook inspector…</div>,
+});
+const MathCodeLens = dynamic(() => import("./lenses/MathCodeLens").then((m) => m.MathCodeLens), {
+  ssr: false,
+  loading: () => <div className={styles.lensSkeleton} role="status">Loading math &amp; code checks…</div>,
+});
+const ProofBundleModal = dynamic(() => import("./lenses/ProofBundleModal").then((m) => m.ProofBundleModal), { ssr: false });
 
 type LensTab = "images" | "spectra" | "sheet" | "math";
 
@@ -185,11 +183,24 @@ function isPublicIdentifier(raw: string): boolean {
   return false;
 }
 
-function buildLocalTextAudit(
+async function buildLocalTextAudit(
   title: string,
   text: string,
   sourceLabel: string,
-): PaperAuditReport {
+): Promise<PaperAuditReport> {
+  const [
+    { scanContextGuardrails },
+    { scanClinicalAndMatrixTables },
+    { scanRegressionTables },
+    { runRegisteredAdvancedScanners },
+    { runLogicChecks },
+  ] = await Promise.all([
+    import("@/lib/forensics/advanced"),
+    import("@/lib/forensics/clinical-tables"),
+    import("@/lib/forensics/stat-table"),
+    import("@/lib/forensics/scanner-registry"),
+    import("@/lib/forensics/logic-checks"),
+  ]);
   const detectorErrors: string[] = [];
   let detectorsRun = 0;
 
@@ -420,7 +431,7 @@ export function ForensicLab({
 
   const runLocalTextScan = useCallback(
     async (rawText: string, title: string, sourceLabel: string) => {
-      const report = buildLocalTextAudit(title, rawText, sourceLabel);
+      const report = await buildLocalTextAudit(title, rawText, sourceLabel);
       setAuditReport(report);
       setErrorMsg("");
       const digest = await sha256Hex(rawText);
@@ -433,7 +444,7 @@ export function ForensicLab({
     [],
   );
 
-  const loadActiveSample = useCallback(() => {
+  const loadActiveSample = useCallback(async () => {
     setErrorMsg("");
     if (activeTab === "images") {
       const url = makeSampleBlotDataUrl();
@@ -449,6 +460,7 @@ export function ForensicLab({
       return;
     }
     if (activeTab === "spectra") {
+      const { buildSampleSpectraCurves } = await import("@/lib/forensics/spectra");
       const sample = buildSampleSpectraCurves();
       const ids = new Set(sample.map((s) => s.id));
       setCurves((prev) => [...sample, ...prev.filter((p) => !ids.has(p.id))]);
@@ -456,6 +468,7 @@ export function ForensicLab({
       return;
     }
     if (activeTab === "sheet") {
+      const { analyzeCsvText, createSampleSourceDataCsv } = await import("@/lib/forensics/xray-sheet");
       const csv = createSampleSourceDataCsv();
       const parsed = analyzeCsvText(csv, "Sample_Source_Data_Fig2c.csv");
       setSheetReport(parsed);
@@ -465,7 +478,7 @@ export function ForensicLab({
       return;
     }
     setIntakeInput(SAMPLE_MATH_TEXT);
-    void runLocalTextScan(SAMPLE_MATH_TEXT, "Sample stats text", "Local sample");
+    await runLocalTextScan(SAMPLE_MATH_TEXT, "Sample stats text", "Local sample");
   }, [activeTab, runLocalTextScan]);
 
   const ingestFileBytes = useCallback(
@@ -476,6 +489,7 @@ export function ForensicLab({
 
       if (kind === "pdf" || mime.includes("pdf")) {
         setStatusMsg(`Unpacking ${filename}: reading pages, curves, and text…`);
+        const { unpackPdfFile } = await import("@/lib/forensics/pdf-extract");
         const unpacked = await unpackPdfFile(buffer, filename);
         setPdfPages(unpacked.pages);
         if (unpacked.curves.length) {
@@ -483,7 +497,7 @@ export function ForensicLab({
         }
         let report: PaperAuditReport | null = null;
         if (unpacked.text.trim().length > 20) {
-          report = buildLocalTextAudit(
+          report = await buildLocalTextAudit(
             filename,
             unpacked.text.slice(0, 79000),
             "Local PDF (browser only)",
@@ -505,6 +519,10 @@ export function ForensicLab({
 
       if (kind === "xlsx") {
         setStatusMsg(`Scanning ${filename} on your device…`);
+        const [{ analyzeXlsxBuffer }, { parseCsvCurves }] = await Promise.all([
+          import("@/lib/forensics/xray-sheet"),
+          import("@/lib/forensics/spectra"),
+        ]);
         const report = await analyzeXlsxBuffer(buffer, filename);
         setSheetReport(report);
         setActiveTab("sheet");
@@ -526,6 +544,10 @@ export function ForensicLab({
       }
 
       if (kind === "csv") {
+        const [{ analyzeCsvText }, { parseCsvCurves }] = await Promise.all([
+          import("@/lib/forensics/xray-sheet"),
+          import("@/lib/forensics/spectra"),
+        ]);
         const text = new TextDecoder("utf-8").decode(buffer);
         const report = analyzeCsvText(text, filename);
         setSheetReport(report);
@@ -976,7 +998,7 @@ export function ForensicLab({
           <button
             type="button"
             className={styles.actionBtn}
-            onClick={loadActiveSample}
+            onClick={() => void loadActiveSample()}
           >
             <Play size={14} aria-hidden="true" />
             Try sample
@@ -1134,7 +1156,7 @@ export function ForensicLab({
                     <button
                       type="button"
                       className={styles.secondaryBtn}
-                      onClick={loadActiveSample}
+                      onClick={() => void loadActiveSample()}
                     >
                       Try sample Western blot
                     </button>
@@ -1188,7 +1210,7 @@ export function ForensicLab({
                     <button
                       type="button"
                       className={styles.secondaryBtn}
-                      onClick={loadActiveSample}
+                      onClick={() => void loadActiveSample()}
                     >
                       Try sample Raman/XRD pair
                     </button>
@@ -1240,7 +1262,7 @@ export function ForensicLab({
                     <button
                       type="button"
                       className={styles.secondaryBtn}
-                      onClick={loadActiveSample}
+                      onClick={() => void loadActiveSample()}
                     >
                       Try sample workbook
                     </button>

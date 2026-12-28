@@ -1,3 +1,4 @@
+import { externalReports } from "@/lib/external-reports";
 import { createHash } from "node:crypto";
 import { subscription } from "@/lib/domain/investigations";
 import { fetchOpenAlexBatch } from "@/lib/batch";
@@ -5,13 +6,13 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { parseJsonBody } from "@/lib/guards";
-import { unifiedCases } from "@/lib/ledger";
-import { matchPaperCases } from "@/lib/domain/paper-id";
+import { unifiedCases, type UnifiedCase } from "@/lib/ledger";
+import { paperIdsForWork, toPaperSlugId, type CanonicalPaperId, type PaperIdentifierCarrier } from "@/lib/domain/paper-id";
 import { caseReading } from "@/lib/domain/case-reading";
 import { community } from "@/lib/store";
 import { normalizeIdentifier } from "@/lib/proof";
 import { paperLink } from "@/lib/community";
-import { lookupPaperScans } from "@/lib/scan-index";
+import { batchLookupPaperScans } from "@/lib/scan-index";
 
 const LookupPostSchema = z.object({
   identifiers: z.array(z.string()).optional(),
@@ -93,6 +94,12 @@ async function fetchPaperReferences(sourceId: string): Promise<{
   };
 }
 
+function pushBucket<K, V>(map: Map<K, V[]>, key: K, value: V) {
+  const existing = map.get(key);
+  if (existing) existing.push(value);
+  else map.set(key, [value]);
+}
+
 async function resolveBatch(
   rawList: string[],
   checkRetractions: boolean,
@@ -115,32 +122,133 @@ async function resolveBatch(
   const cases = unifiedCases(communityData);
   const comments = communityData?.comments || [];
 
-  return cleaned.map(([key, raw]) => {
+  const casesByNormDoi = new Map<string, Array<{ idx: number; c: UnifiedCase }>>();
+  const casesBySlugId = new Map<CanonicalPaperId, Array<{ idx: number; c: UnifiedCase }>>();
+  for (const [idx, c] of cases.entries()) {
+    const entry = { idx, c };
+    const seenDois = new Set<string>();
+    const seenSlugs = new Set<CanonicalPaperId>();
+    const ingestWork = (work: PaperIdentifierCarrier) => {
+      if (work.doi) {
+        const normDoi = normalizeIdentifier(work.doi).toLowerCase();
+        if (!seenDois.has(normDoi)) {
+          seenDois.add(normDoi);
+          pushBucket(casesByNormDoi, normDoi, entry);
+        }
+      }
+      for (const slugId of paperIdsForWork(work)) {
+        if (!seenSlugs.has(slugId)) {
+          seenSlugs.add(slugId);
+          pushBucket(casesBySlugId, slugId, entry);
+        }
+      }
+    };
+    ingestWork(c);
+    for (const work of c.works) ingestWork(work);
+  }
+
+  type IndexedComment = { idx: number; entry: (typeof comments)[number] };
+  const commentsByDoi = new Map<string, IndexedComment[]>();
+  const commentsByPmid = new Map<string, IndexedComment[]>();
+  const commentsByPmcid = new Map<string, IndexedComment[]>();
+  for (const [idx, commentEntry] of comments.entries()) {
+    const item = { idx, entry: commentEntry };
+    const d = normalizeIdentifier(commentEntry.comment.doi).toLowerCase();
+    if (d) pushBucket(commentsByDoi, d, item);
+    const pmid = commentEntry.comment.meta?.pmid;
+    if (pmid) pushBucket(commentsByPmid, pmid, item);
+    const pmcid = commentEntry.comment.meta?.pmcid?.toLowerCase();
+    if (pmcid) pushBucket(commentsByPmcid, pmcid, item);
+  }
+
+  const prepared = cleaned.map(([key, raw]) => {
     const normalized = normalizeIdentifier(raw);
     const oa = oaMap.get(key);
-    const canonicalDoi =
-      oa?.doi?.replace("https://doi.org/", "") || normalized;
+    const canonicalDoi = oa?.doi?.replace("https://doi.org/", "") || normalized;
     const canonicalLower = canonicalDoi.toLowerCase();
     const pmidDigits =
       (key.startsWith("pmid:") ? key.slice(5) : undefined) ||
       oa?.ids?.pmid?.match(/(\d{5,9})\/?$/)?.[1];
-    const pmcidLower = oa?.ids?.pmcid
-      ?.match(/(PMC\d+)/i)?.[1]
-      ?.toLowerCase();
+    const pmcidLower = oa?.ids?.pmcid?.match(/(PMC\d+)/i)?.[1]?.toLowerCase();
+    return { key, raw, oa, canonicalDoi, canonicalLower, pmidDigits, pmcidLower };
+  });
 
-    const matched = matchPaperCases(cases, raw, { doi: canonicalDoi, pmid: pmidDigits, pmcid: pmcidLower });
+  const scanMap = batchLookupPaperScans(
+    prepared.map((item) => ({
+      key: item.key,
+      raw: item.raw,
+      doi: item.canonicalDoi,
+      pmid: item.pmidDigits ?? null,
+      pmcid: item.pmcidLower ? item.pmcidLower.toUpperCase() : null,
+    })),
+  );
+
+  return prepared.map(({ key, raw, oa, canonicalDoi, canonicalLower, pmidDigits, pmcidLower }) => {
+    const keys = new Set<string>();
+    const aliases = new Set<CanonicalPaperId>();
+    for (const candidate of [raw, canonicalDoi]) {
+      if (!candidate?.trim()) continue;
+      const trimmed = candidate.trim();
+      const k = normalizeIdentifier(
+        /^\d{5,9}$/.test(trimmed) ? "PMID:" + trimmed :
+        /^\d{4}\.\d{4,5}(?:v\d+)?$/i.test(trimmed) ? "arXiv:" + trimmed : trimmed,
+      ).toLowerCase();
+      keys.add(k);
+      if (!k.startsWith("10.") && !k.includes("%")) {
+        const alias = toPaperSlugId(k);
+        if (alias) aliases.add(alias);
+      }
+    }
+    for (const alias of paperIdsForWork({ pmid: pmidDigits, pmcid: pmcidLower })) {
+      aliases.add(alias);
+    }
+
+    const matchedMap = new Map<string, { idx: number; c: UnifiedCase }>();
+    for (const k of keys) {
+      const hits = casesByNormDoi.get(k);
+      if (!hits) continue;
+      for (const hit of hits) {
+        if (!matchedMap.has(hit.c.slug)) matchedMap.set(hit.c.slug, hit);
+      }
+    }
+    for (const alias of aliases) {
+      const hits = casesBySlugId.get(alias);
+      if (!hits) continue;
+      for (const hit of hits) {
+        if (!matchedMap.has(hit.c.slug)) matchedMap.set(hit.c.slug, hit);
+      }
+    }
+    const matched =
+      matchedMap.size > 1
+        ? [...matchedMap.values()].toSorted((a, b) => a.idx - b.idx).map((x) => x.c)
+        : [...matchedMap.values()].map((x) => x.c);
+
     const first = matched[0];
     const paper = matched.flatMap(c=>c.works).find(w=>w.doi?.toLowerCase()===canonicalLower || (pmidDigits && w.pmid===pmidDigits) || (pmcidLower && w.pmcid?.toLowerCase()===pmcidLower));
     const display = paper || first;
 
-    const paperComments = comments.filter((e) => {
-      const d = normalizeIdentifier(e.comment.doi).toLowerCase();
-      if (d === key || d === canonicalLower) return true;
-      if (pmidDigits && e.comment.meta?.pmid === pmidDigits) return true;
-      if (pmcidLower && e.comment.meta?.pmcid?.toLowerCase() === pmcidLower)
-        return true;
-      return false;
-    });
+    const commentHits = new Map<number, (typeof comments)[number]>();
+    for (const doiKey of key === canonicalLower ? [key] : [key, canonicalLower]) {
+      const bucket = commentsByDoi.get(doiKey);
+      if (!bucket) continue;
+      for (const item of bucket) commentHits.set(item.idx, item.entry);
+    }
+    if (pmidDigits) {
+      const bucket = commentsByPmid.get(pmidDigits);
+      if (bucket) {
+        for (const item of bucket) commentHits.set(item.idx, item.entry);
+      }
+    }
+    if (pmcidLower) {
+      const bucket = commentsByPmcid.get(pmcidLower);
+      if (bucket) {
+        for (const item of bucket) commentHits.set(item.idx, item.entry);
+      }
+    }
+    const paperComments =
+      commentHits.size > 1
+        ? [...commentHits.entries()].toSorted((a, b) => a[0] - b[0]).map(([, entry]) => entry)
+        : [...commentHits.values()];
 
     const findings = matched.map(c=>({
       id: c.pbId || (c.origin === "community" ? c.caseId : "CHK-" + c.slug),
@@ -160,11 +268,7 @@ async function resolveBatch(
     ).length;
 
     const firstComment = paperComments[0]?.comment.meta;
-    const scanRecord = lookupPaperScans(raw, {
-      doi: canonicalDoi,
-      pmid: pmidDigits ?? null,
-      pmcid: pmcidLower ? pmcidLower.toUpperCase() : null,
-    });
+    const scanRecord = scanMap.get(key) ?? null;
     const title = oa?.title || paper?.title || first?.paperTitle || firstComment?.paperTitle || scanRecord?.title || canonicalDoi;
     const journal = oa?.primary_location?.source?.display_name || display?.journal || firstComment?.journal || scanRecord?.journal || "";
     const year = oa?.publication_year || display?.year || firstComment?.year || (scanRecord?.year || undefined);
@@ -174,6 +278,7 @@ async function resolveBatch(
 
     return {
       query: raw,
+      externalReports: externalReports(canonicalDoi),
       doi: canonicalDoi,
       title,
       journal,

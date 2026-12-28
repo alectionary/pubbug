@@ -8,7 +8,7 @@ import { count, progress } from "@/lib/participation";
 import { ReaderVote } from "@/components/ReaderVote";
 import { useEffect, useState } from "react";
 import { Account } from "./Account";
-import { Copy } from "./Submit";
+import { Copy } from "./CopyButton";
 import type { publicData } from "@/lib/community";
 
 const RESUBMIT_REVIEW_KEY = "pubbug_resubmit_review";

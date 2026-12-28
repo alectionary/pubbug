@@ -8,7 +8,7 @@ import {
   paperLink,
   type ReviewData,
   type CommentData,
-} from "@/lib/community";
+} from "@/lib/community-meta";
 import type { moderationTarget } from "@/lib/moderation-desk";
 import type { Draft } from "@/lib/proof";
 import { Replay } from "./Replay";

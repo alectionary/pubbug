@@ -17,7 +17,9 @@
 .header {flex-wrap: wrap}
 .header > strong {font-size: 1.1rem; letter-spacing: -.02em}
 .switcher {display: flex; padding: 3px; border-radius: 9px; background: var(--well)}
-.switcher button {background: transparent; color: var(--dim); min-height: 38px; padding: .5rem .75rem; font-size: .9rem}
+.switcher button {background: transparent; color: var(--dim); min-height: 44px; padding: .5rem .85rem; font-size: .9rem; transition: background-color 140ms var(--ease), color 140ms var(--ease), transform 120ms var(--ease)}
+.switcher button:active {transform: scale(0.97)}
+.switcher button:focus-visible {outline: 2px solid var(--green); outline-offset: 2px}
 .switcher button[aria-pressed=true] {background: var(--action); color: var(--action-ink)}
 .switcher button:hover {text-decoration: underline}
 .charts {position: relative; margin: .75rem 1rem .25rem 0}
@@ -73,7 +75,8 @@
 .scrub input:focus-visible {outline: 2px solid var(--green); outline-offset: 2px}
 .figure figcaption {color: var(--dim); margin: .3rem 0 .5rem}
 .math {margin: 0; border-bottom: 1px solid var(--line); font-size: .96rem}
-.math summary {padding: .7rem 0; font-size: 1rem}
+.math summary {padding: .7rem 0; min-height: 44px; display: flex; align-items: center; font-size: 1rem; cursor: pointer}
+.math summary:focus-visible {outline: 2px solid var(--green); outline-offset: 2px; border-radius: 4px}
 .math p {font: inherit; margin: .5rem 0 1rem}
 .math dl {margin: 1rem 0; padding: .5rem .9rem; background: var(--well); border-radius: var(--radius)}
 .math dl > div {padding: .35rem 0}

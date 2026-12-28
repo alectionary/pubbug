@@ -1,0 +1,105 @@
+{
+  "name": "pubbug",
+  "version": "1.0.2",
+  "description": "Search the PubBug library and check claims against citable passages and tables in open scientific papers.",
+  "author": {
+    "name": "Donncha O'Toole",
+    "url": "https://pubbug.org"
+  },
+  "homepage": "https://pubbug.org/library",
+  "repository": "https://github.com/dnncha/pubbug",
+  "license": "MIT",
+  "keywords": [
+    "science",
+    "citation",
+    "research",
+    "papers",
+    "audit",
+    "DOI",
+    "PMID"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "PubBug",
+    "shortDescription": "Check claims in open papers",
+    "longDescription": "Find a scientific paper by title, topic, DOI, PMID or PMCID. Look up a phrase, read the surrounding paragraph or inspect a table row with its headings. PubBug links the evidence to a specific copy so another reader can repeat the check. The library covers selected open papers. Some copies preserve only text. Check the publisher for updates and omitted material. Use public search terms only. No account is needed.",
+    "developerName": "Donncha O'Toole",
+    "category": "Education & Research",
+    "capabilities": [
+      "Search open papers",
+      "Read versioned passages",
+      "Inspect table rows"
+    ],
+    "websiteURL": "https://pubbug.org/library",
+    "supportURL": "https://pubbug.org/library/help",
+    "privacyPolicyURL": "https://pubbug.org/library/help#privacy",
+    "termsOfServiceURL": "https://pubbug.org/library/help#terms",
+    "defaultPrompt": [
+      "Find a paper about injury forecasting in soccer and link to its methods.",
+      "What does Table 2, row 5 of PMC6059460.1 report?",
+      "Find passages mentioning injury in PMID 30044858 and cite the source."
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  },
+  "extensions": {
+    "com.openai": {
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Search by topic",
+              "prompt": "Find a paper about soccer injury forecasting in PubBug.",
+              "tools_triggered": "read_library",
+              "expected_behavior": "Find Effective injury forecasting in soccer with GPS training data and machine learning and link its library record."
+            },
+            {
+              "description": "Identify a version by DOI",
+              "prompt": "Which copy of DOI 10.1371/journal.pone.0201264 does PubBug have?",
+              "tools_triggered": "read_library",
+              "expected_behavior": "Identify PMC6059460.1 and report its source and CC BY 4.0 licence."
+            },
+            {
+              "description": "Find a phrase by PMID",
+              "prompt": "Find a passage mentioning injury in PMID 30044858.",
+              "tools_triggered": "read_library",
+              "expected_behavior": "Return a passage with a link to the matching paragraph in PMC6059460.1."
+            },
+            {
+              "description": "Read an exact paragraph",
+              "prompt": "Summarize section-1-p1 of PMC6059460.1 and cite it.",
+              "tools_triggered": "read_library",
+              "expected_behavior": "Describe the abstract about soccer injury forecasting and link the exact paragraph."
+            },
+            {
+              "description": "Inspect a table row",
+              "prompt": "Read the source cells of table-2-r5 in PMC6059460.1.",
+              "tools_triggered": "read_library",
+              "expected_behavior": "Report I, 0.41±0.08, 0.87±0.05 and 0.65±0.08 with a row link."
+            }
+          ],
+          "negative": [
+            {
+              "description": "The reader cannot upload manuscripts. Keep the draft private and make no tool call.",
+              "prompt": "Upload my unpublished manuscript to PubBug."
+            },
+            {
+              "description": "The reader cannot edit archived papers. Decline the change without calling the tool.",
+              "prompt": "Replace a value in Table 2 of PMC6059460.1 in the archive."
+            },
+            {
+              "description": "The library is read-only. Decline to post and leave the public record unchanged.",
+              "prompt": "Post a public comment on PMC6059460.1 for me."
+            }
+          ]
+        },
+        "demo_recording_url": "https://pubbug.org/pubbug-library-demo.mp4?v=1.0.2",
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "First release with public paper search, versioned paragraph citations and table row retrieval."
+      }
+    }
+  }
+}

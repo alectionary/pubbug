@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReplyCheckSpec } from "@/lib/domain/reply-check";
 import { initialInputs, isReplyCheckUrl, readSharedInputs, replyFragment, runReplyCheck } from "@/lib/domain/reply-inputs";
-import { Copy } from "./Submit";
+import { Copy } from "./CopyButton";
 import s from "./ReplyCheck.module.css";
 
 export { isReplyCheckUrl };

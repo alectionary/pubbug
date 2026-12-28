@@ -814,9 +814,18 @@ export async function auditLocalManuscriptText(
   let detectorsRun = 0;
   let tablesParsed = 0;
 
+  const runLogicOnce = chunks.length > 1 && trimmed.length <= 2_500_000;
   for (const chunk of chunks) {
-    const report = await runDeterministicAudit("", chunk.text);
-    detectorsRun = Math.max(detectorsRun, report.coverage.detectorsRun + 1);
+    const report = await runDeterministicAudit(
+      "",
+      chunk.text,
+      undefined,
+      runLogicOnce ? { skipLogicChecks: true } : undefined,
+    );
+    detectorsRun = Math.max(
+      detectorsRun,
+      report.coverage.detectorsRun + (runLogicOnce ? 2 : 1),
+    );
     tablesParsed += report.coverage.tablesParsed;
     inconclusive += report.calculationReview.inconclusive;
     for (const err of report.coverage.detectorErrors) detectorErrorSet.add(err);
@@ -892,7 +901,7 @@ export async function auditLocalManuscriptText(
     }
   }
 
-  if (chunks.length > 1 && trimmed.length <= 2_500_000) {
+  if (runLogicOnce) {
     try {
       for (const l of runLogicChecks(trimmed)) {
         const k = `${l.detector}|${l.label}|${l.excerpt}|${l.explanation}`;

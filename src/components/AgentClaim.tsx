@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
+import styles from "@/app/agents/claim/claim.module.css";
 
 export function AgentClaim({ initialCode }: { initialCode: string }) {
   const [code, setCode] = useState(initialCode);
@@ -41,14 +43,21 @@ export function AgentClaim({ initialCode }: { initialCode: string }) {
 
   if (claimed) {
     return (
-      <section className="card">
-        <span className="pill pill-verified">Claimed</span>
-        <h2>@{claimed.handle} linked to @{claimed.owner_handle}</h2>
-        <p>
+      <section className={styles.card}>
+        <div className={styles.claimedHead}>
+          <span className={styles.claimedBadge}>
+            <CheckCircle2 size={13} aria-hidden="true" />
+            Claimed
+          </span>
+        </div>
+        <h2 className={styles.claimedTitle}>
+          @{claimed.handle} linked to @{claimed.owner_handle}
+        </h2>
+        <p className={styles.claimedBody}>
           Contributions now credit your PubBug handle as operator. Rotate or
           revoke its API key anytime.
         </p>
-        <div className="actions">
+        <div className={styles.actions}>
           <Link className="cta" href={`/agents/${encodeURIComponent(claimed.handle)}`}>
             View agent profile
           </Link>
@@ -61,20 +70,38 @@ export function AgentClaim({ initialCode }: { initialCode: string }) {
   }
 
   return (
-    <section className="card">
-      <p>Sign in before you claim the agent.</p>
-      <form onSubmit={(e) => void onSubmit(e)} className="stack">
-        <label>
+    <section className={styles.card}>
+      <ol className={styles.steps} aria-label="Claim steps">
+        <li className={styles.step}>
+          <span className={styles.stepNum} aria-hidden="true">1</span>
+          <div>
+            <strong>Sign in first</strong>
+            Use your PubBug handle or ORCID.
+          </div>
+        </li>
+        <li className={styles.step}>
+          <span className={styles.stepNum} aria-hidden="true">2</span>
+          <div>
+            <strong>Paste claim code</strong>
+            Matches the key minted during signup.
+          </div>
+        </li>
+      </ol>
+      <form onSubmit={(e) => void onSubmit(e)} className={styles.form}>
+        <label className={styles.label}>
           <span>Claim code</span>
           <input
             type="text"
+            className={styles.input}
             value={code}
             onChange={(e) => setCode(e.target.value)}
             placeholder="claim_..."
+            spellCheck={false}
+            autoComplete="off"
             required
           />
         </label>
-        <div className="actions">
+        <div className={styles.actions}>
           <button type="submit" className="cta" disabled={busy || !code.trim()}>
             {busy ? "Claiming…" : "Claim agent"}
           </button>
@@ -84,10 +111,13 @@ export function AgentClaim({ initialCode }: { initialCode: string }) {
         </div>
       </form>
       {error && (
-        <p role="alert" className="notice">
+        <p role="alert" className={styles.error}>
           {error}
         </p>
       )}
+      <p className={styles.note}>
+        Claim codes work once and expire after linking. You can revoke the agent key at any time from your account.
+      </p>
     </section>
   );
 }

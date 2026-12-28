@@ -8,6 +8,7 @@ import {
   buildMetadata,
   collectionListJsonLd,
 } from "@/lib/seo";
+import s from "./community.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +64,7 @@ export default async function Page() {
       <div className="page-head">
         <div>
           <h1>Community verification</h1>
-          <p className="page-lead" style={{ marginBottom: 0 }}>
+          <p className={`page-lead ${s.headLead}`}>
             Repeat a calculation, propose another explanation, or add a source. Post named or anonymously.
           </p>
         </div>
@@ -87,11 +88,11 @@ export default async function Page() {
       <div className="grid">
         <section>
           <Queue queue={data?.queue} reviews={data?.reviews} />
-          <div className="page-head" style={{ marginBottom: 12 }}>
+          <div className={`page-head ${s.openHead}`}>
             <div>
-              <h2 id="open-cases" style={{ margin: 0 }}>Open cases ({curated.length})</h2>
+              <h2 id="open-cases" className={s.openTitle}>Open cases ({curated.length})</h2>
               {data && awaitingCount > 0 && (
-                <p style={{ margin: "4px 0 0", fontSize: 13.5 }}>
+                <p className={s.openSub}>
                   {awaitingCount} {awaitingCount === 1 ? "case" : "cases"} awaiting first independent check
                 </p>
               )}
@@ -104,15 +105,16 @@ export default async function Page() {
             <div className="tracker-list">
               {curated.slice(0, 15).map((c) => {
                 const href = findUnifiedCase(c.id, data)?.canonicalPath ?? "/cases/" + c.id;
+                const firstCheck = Boolean(data && c.publishedReviews === 0);
                 return (
-                  <article key={c.id} className="tracker-row">
+                  <article key={c.id} className={`tracker-row ${s.caseRow}`}>
                     <span className="tracker-dot dot-open" aria-hidden="true" />
                     <div className="tracker-main">
-                      <h3>
+                      <h3 className={s.rowTitle}>
                         <a href={href}>{c.title}</a>
                       </h3>
                       <div className="tracker-meta">
-                        <span className="tracker-id">{c.id}</span>
+                        <span className={`tracker-id ${s.idCode}`}>{c.id}</span>
                         <span aria-hidden="true">·</span>
                         <span>{c.journal}</span>
                         {data && (
@@ -120,15 +122,15 @@ export default async function Page() {
                             <span aria-hidden="true">·</span>
                             <span>
                               {c.publishedReviews === 0
-                                ? "Awaiting first check"
+                                ? "Needs first check"
                                 : `${c.publishedReviews} published check${c.publishedReviews === 1 ? "" : "s"}`}
                             </span>
                           </>
                         )}
                       </div>
                     </div>
-                    <span className="pill tracker-status">
-                      {data && c.publishedReviews === 0 ? "First check" : "Verify"}
+                    <span className={s.rowAction} data-urgent={firstCheck || undefined} aria-hidden="true">
+                      Review →
                     </span>
                   </article>
                 );
@@ -145,9 +147,9 @@ export default async function Page() {
         </section>
 
         <aside id="community-links">
-          <div className="card">
-            <h3 style={{ marginTop: 0, fontSize: 16 }}>Quick links</h3>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 14 }}>
+          <div className={`card ${s.asideCard}`}>
+            <h3>Quick links</h3>
+            <div className={s.quickLinks}>
               <a href="/missions">Blind review queue</a>
               <a href="/ideas">Ideas &amp; roadmap</a>
               <a href="/journal-club">Journal club guide</a>
@@ -155,18 +157,18 @@ export default async function Page() {
             </div>
           </div>
 
-          <div className="card">
-            <h3 style={{ marginTop: 0, fontSize: 16 }}>How review works</h3>
-            <p style={{ fontSize: 13.5 }}>
+          <div className={`card ${s.asideCard}`}>
+            <h3>How review works</h3>
+            <p className={s.asideText}>
               Check the source, quote the passage, say what would change your mind, and disclose AI help.
             </p>
-            <a href="/moderation" style={{ fontSize: 13.5 }}>
+            <a href="/moderation" className={s.asideLink}>
               Review policy
             </a>
           </div>
 
-          <div className="card">
-            <h3 style={{ marginTop: 0, fontSize: 16 }}>Contributors</h3>
+          <div className={`card ${s.asideCard}`}>
+            <h3>Contributors</h3>
             {people.length > 0 ? (
               <ul className="credit-list">
                 {people.map((p) => (
@@ -176,11 +178,11 @@ export default async function Page() {
                 ))}
               </ul>
             ) : data ? (
-              <p style={{ marginBottom: 0, fontSize: 13.5 }}>
+              <p className={s.asideTextLast}>
                 Published checks appear here with their sources.
               </p>
             ) : (
-              <p style={{ marginBottom: 0, fontSize: 13.5 }}>
+              <p className={s.asideTextLast}>
                 Contributor profiles are loading.
               </p>
             )}

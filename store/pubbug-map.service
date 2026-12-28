@@ -1,0 +1,18 @@
+[Unit]
+Description=Index PubBug reference lists and citing tables
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=pubbug-map
+WorkingDirectory=/srv/pubbug-map
+ExecStart=/usr/bin/python3 -B /opt/pubbug/map/citation_map.py
+Nice=15
+CPUQuota=30%
+MemoryMax=384M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/pubbug-map
+PrivateTmp=yes
+TimeoutStartSec=12min

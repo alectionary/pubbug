@@ -1,11 +1,13 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { readFallbackDataText, readHeadFromDataFile } from "./data-file";
 import { applyDecisions } from "./domain/decisions";
 import { scopeOfFinding } from "./domain/scope";
 import { appliesTo, caseParticipation, communityScope } from "./review-scope";
 import { matchPaperCases } from "./domain/paper-id";
 import { resolveModelFamily, type ModelFamily } from "./domain/recompute";
-import answers from "../../data/editorial-answers.json";
-import rawLedger from "../../data/ledger.json";
-import readingPrompts from "../../data/reading-prompts.json";
+import type answersData from "../../data/editorial-answers.json";
+import type rawLedgerData from "../../data/ledger.json";
 import {
   classifyCaseFindingTypes,
   type FindingTypeId,
@@ -238,7 +240,7 @@ type LedgerEntryRaw = {
 };
 
 export type UnifiedCase = {
-  answer?: (typeof answers)[number] | undefined;
+  answer?: (typeof answersData)[number] | undefined;
   caseId: string;
   slug: string;
   publicSlug: string;
@@ -316,16 +318,124 @@ const VALID_EPISTEMIC = new Set<EpistemicClass>([
   "documented-record",
 ]);
 
-export const LEDGER_SCHEMA = rawLedger.schema;
-export const LEDGER_SCHEMA_REVISION =
-  ("schemaRevision" in rawLedger && typeof rawLedger.schemaRevision === "string"
-    ? rawLedger.schemaRevision
-    : "1.2");
-export const VISIBILITY_POLICY = rawLedger.visibilityPolicy;
-export const DETECTOR_CALIBRATIONS: DetectorCalibration[] =
-  "calibrations" in rawLedger && Array.isArray(rawLedger.calibrations)
-    ? (rawLedger.calibrations as DetectorCalibration[])
+type RawLedger = typeof rawLedgerData;
+type EditorialAnswer = (typeof answersData)[number];
+type LedgerHeader = {
+  schema: string;
+  schemaRevision: string;
+  visibilityPolicy: RawLedger["visibilityPolicy"];
+};
+
+let rawLedgerCache: RawLedger | undefined;
+let answersCache: EditorialAnswer[] | undefined;
+let readingFieldsCache: Record<string, { field?: string }> | undefined;
+
+function getRawLedger(): RawLedger {
+  if (!rawLedgerCache) {
+    let raw: string;
+    try {
+      raw = readFileSync(join(process.cwd(), "data", "ledger.json"), "utf8");
+    } catch (error) {
+      raw = readFallbackDataText("ledger.json", error);
+    }
+    rawLedgerCache = JSON.parse(raw) as RawLedger;
+  }
+  return rawLedgerCache;
+}
+
+function getAnswers(): EditorialAnswer[] {
+  if (!answersCache) {
+    let raw: string;
+    try {
+      raw = readFileSync(join(process.cwd(), "data", "editorial-answers.json"), "utf8");
+    } catch (error) {
+      raw = readFallbackDataText("editorial-answers.json", error);
+    }
+    answersCache = JSON.parse(raw) as EditorialAnswer[];
+  }
+  return answersCache;
+}
+
+function getReadingFields(): Record<string, { field?: string }> {
+  if (!readingFieldsCache) {
+    let raw: string;
+    try {
+      raw = readFileSync(join(process.cwd(), "data", "reading-prompts.json"), "utf8");
+    } catch (error) {
+      raw = readFallbackDataText("reading-prompts.json", error);
+    }
+    readingFieldsCache = JSON.parse(raw) as Record<string, { field?: string }>;
+  }
+  return readingFieldsCache;
+}
+
+function readLedgerHeader(): LedgerHeader {
+  const head = readHeadFromDataFile(
+    join(process.cwd(), "data", "ledger.json"),
+    "ledger.json",
+    1024,
+  );
+  if (head) {
+    const schemaMatch = /"schema"\s*:\s*"([^"]+)"/.exec(head);
+    const revMatch = /"schemaRevision"\s*:\s*"([^"]+)"/.exec(head);
+    const policyMatch = /"visibilityPolicy"\s*:\s*(\{[^{}]*\})/.exec(head);
+    if (schemaMatch?.[1] && policyMatch?.[1]) {
+      return {
+        schema: schemaMatch[1],
+        schemaRevision: revMatch?.[1] ?? "1.2",
+        visibilityPolicy: JSON.parse(policyMatch[1]) as RawLedger["visibilityPolicy"],
+      };
+    }
+  }
+  const full = getRawLedger();
+  return {
+    schema: full.schema,
+    schemaRevision:
+      "schemaRevision" in full && typeof full.schemaRevision === "string"
+        ? full.schemaRevision
+        : "1.2",
+    visibilityPolicy: full.visibilityPolicy,
+  };
+}
+
+function lazyArrayProxy<T>(load: () => T[]): T[] {
+  const target: T[] = [];
+  let loaded = false;
+  function ensure() {
+    if (!loaded) {
+      loaded = true;
+      target.push(...load());
+    }
+    return target;
+  }
+  return new Proxy(target, {
+    get(_target, prop) {
+      const arr = ensure();
+      const val: unknown = Reflect.get(arr, prop, arr);
+      return typeof val === "function" ? val.bind(arr) : val;
+    },
+    has(_target, prop) {
+      return Reflect.has(ensure(), prop);
+    },
+    ownKeys() {
+      return Reflect.ownKeys(ensure());
+    },
+    getOwnPropertyDescriptor(_target, prop) {
+      return Reflect.getOwnPropertyDescriptor(ensure(), prop);
+    },
+  });
+}
+
+const ledgerHeader = readLedgerHeader();
+export const LEDGER_SCHEMA = ledgerHeader.schema;
+export const LEDGER_SCHEMA_REVISION = ledgerHeader.schemaRevision;
+export const VISIBILITY_POLICY = ledgerHeader.visibilityPolicy;
+export const DETECTOR_CALIBRATIONS: DetectorCalibration[] = lazyArrayProxy(() => {
+  const full = getRawLedger();
+  return "calibrations" in full && Array.isArray(full.calibrations)
+    ? (full.calibrations as DetectorCalibration[])
     : [];
+});
 
 function asStatus(raw: string | undefined, corrected: boolean): CaseStatus {
   if (raw === "retracted" || raw === "withdrawn" || raw === "overturned") return raw;
@@ -375,13 +485,14 @@ function sourceArtifacts(packet: LedgerEntryRaw["investigationPacket"]): SourceA
   });
 }
 
-const READING_FIELDS: Record<string, { field?: string }> = readingPrompts;
-
 function readingFieldFor(caseId: string, slug: string): string | undefined {
-  return READING_FIELDS[caseId]?.field || READING_FIELDS[slug]?.field;
+  const readingFields = getReadingFields();
+  return readingFields[caseId]?.field || readingFields[slug]?.field;
 }
 
 function buildStaticCases(): UnifiedCase[] {
+  const rawLedger = getRawLedger();
+  const answers = getAnswers();
   const ledgerList = (rawLedger.cases || []) as LedgerEntryRaw[];
   const checkBySlug = new Map(leads.map((c) => [c.slug, c]));
   const pbBySlug = new Map<string, (typeof items)[number]>();
@@ -733,7 +844,9 @@ function buildStaticCases(): UnifiedCase[] {
   return out;
 }
 
-export const STATIC_CASES: UnifiedCase[] = buildStaticCases().map(c=>applyDecisions(c));
+export const STATIC_CASES: UnifiedCase[] = lazyArrayProxy(() =>
+  buildStaticCases().map((c) => applyDecisions(c)),
+);
 
 export type CommunitySnapshot = ReturnType<typeof publicData>;
 
@@ -824,6 +937,7 @@ export function unifiedCases(data?: CommunitySnapshot | null): UnifiedCase[] {
       canonicalPath: "/cases/" + id,
       canonicalUrl: "https://pubbug.org/cases/" + id,
       origin: "community",
+      publishedAt: new Date(entry.publishedAt ?? entry.created).toISOString(),
       group: "Community",
       doi: entry.draft.doi,
       pmcid: entry.draft.meta?.pmcid,

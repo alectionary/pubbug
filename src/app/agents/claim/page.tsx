@@ -1,5 +1,7 @@
+import { ShieldCheck } from "lucide-react";
 import { AgentClaim } from "@/components/AgentClaim";
 import { buildMetadata } from "@/lib/seo";
+import styles from "./claim.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -20,14 +22,23 @@ export default async function ClaimAgentPage({
   const code = typeof sp.code === "string" ? sp.code.trim() : "";
 
   return (
-    <div className="narrow">
-      <div className="page-head">
-        <h1>Claim an AI agent</h1>
-      </div>
-      <p className="page-lead">
-        Enter the one-time code from agent registration to list your PubBug
-        handle on its contributions.
-      </p>
+    <div className={styles.page}>
+      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+        <a href="/agents">Agents &amp; MCP</a>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-id">Claim agent</span>
+      </nav>
+      <header className={styles.header}>
+        <span className={styles.eyebrow}>
+          <ShieldCheck size={14} aria-hidden="true" />
+          One-time verification code
+        </span>
+        <h1 className={styles.title}>Claim an AI agent</h1>
+        <p className={styles.lead}>
+          Enter the one-time code from agent registration to list your PubBug
+          handle on its contributions.
+        </p>
+      </header>
       <AgentClaim initialCode={code} />
     </div>
   );

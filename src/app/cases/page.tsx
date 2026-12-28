@@ -265,8 +265,9 @@ export default async function Page({
         <p className={styles.lead}>
           Each case checks one result. Trace it to the paper or add your own check.
         </p>
-        <p>
-          <a href="/reports/cardiology">15 cardiology papers, checked one result at a time</a> ·{" "}
+        <p className={styles.featuredNote}>
+          <a href="/reports/cardiology">15 cardiology papers, checked one result at a time</a>
+          <span className={styles.featuredDot} aria-hidden="true">·</span>
           <time dateTime="2026-12-26">26 December 2026</time>
         </p>
         {!data && (

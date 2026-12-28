@@ -1,0 +1,140 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-27T17:48:55.666Z",
+  "findings": [
+    {
+      "title": "Two magnification labels accompany the same biopsy view",
+      "location": "Figure 3, PDF p. 3",
+      "published": "200× and 400×",
+      "required": "Both pictures show essentially the same field of view",
+      "delta": "0.991 · Correlation after matching widths",
+      "printLabel": "Published labels",
+      "checkLabel": "Figure comparison",
+      "explanation": "Figure 3 on PDF page 3 labels the liver biopsy images 200× and 400×. The same tissue pattern spans both images at essentially the same displayed scale. After normalizing the panel widths of 617 and 623 pixels, the green-channel correlation in an interior rectangle is 0.991. Moving the comparison 25 pixels in each of four directions gives at most 0.137.\n\nThe two panels show essentially the same field of view. There are no visible scale bars. Cropping or resizing could explain the display. The objective settings and uncropped images would settle how the pictures were acquired. This observation does not challenge the diagnosis.",
+      "steps": [
+        "Find Figure 3 on printed page 4286. In panel A, labeled 200×, look for the long pale opening near the lower left. In panel B, labeled 400×, it sits in the same place. Follow the tissue edge to the right and even the small detached specks recur.",
+        "The individual nuclei inside the tissue also line up when the two pictures are set to the same width. A reader looking for a closer view in B sees essentially the same area as in A."
+      ]
+    }
+  ],
+  "context": {
+    "about": "A case report about a rare liver tumor labels two microscope pictures with different magnifications.",
+    "whatWeChecked": "Figure 3, PDF p. 3. Both pictures show essentially the same field of view.",
+    "whatStillStands": "Resizing could explain the displayed scale. This comparison concerns the illustration and leaves the diagnosis untouched."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/pham-2024-liver-biopsy-magnification/",
+  "verdict": "Two magnification labels accompany the same biopsy view",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Pham AT, Pham AT, Truong CM, Nguyen TH, Trinh PH",
+    "shortCitation": "Pham et al. (2024)",
+    "title": "Primary gastrointestinal stromal tumor of the liver: a case report",
+    "journal": "Annals of medicine and surgery (2012)",
+    "year": 2024,
+    "volume": "86",
+    "pages": "4284-4290",
+    "publishedDate": "2024-05-28",
+    "doi": "10.1097/ms9.0000000000002228",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-27",
+    "institution": "Vietnam National Cancer Hospital, Hanoi, Vietnam",
+    "sampleDesign": "A case report about a rare liver tumor labels two microscope pictures with different magnifications",
+    "software": "Python 3.10 or later. Dependencies are listed in reproduce.py.",
+    "pmcid": "PMC11230766",
+    "pmid": "38989195",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11230766&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "55fffbb149cec19705df45f989084769f77f8624538d6a5435a2e64d0b54f9ba",
+    "sourceXmlBytes": 63225
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-27T17:48:55.666Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 0,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 0,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4399054763"
+    }
+  },
+  "record": "On 27 December 2026 we found no comments on PubPeer or linked correction or retraction for this DOI. This check covers the archived files below. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1097/ms9.0000000000002228"
+    ],
+    [
+      "PubMed Central",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC11230766/"
+    ],
+    [
+      "PMC11230766.1.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC11230766.1/PMC11230766.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC11230766.1.pdf": "162f7a106d8f2b80e298e894e8be589b1a85f821d68423a1ffc7782263ad0adc",
+    "reproduce.py": "e0fcb55fc90f676ef027fb5a767e4661b77c248dcf0dde731d9c3d059111def0",
+    "comparison.jpg": "bf7867aa13682239c484471d158ed6d5d6616fda8712f9ce83715791bc3f90c6",
+    "comparison.mp4": "bc071bc51275405ae13bc034c958179af7f850ed37877bc9d4a6b4385423630a"
+  },
+  "tldr": {
+    "summary": "The label doubles the magnification from 200× to 400×. The biopsy pictures still show the same expanse of tissue. Matching their printed widths brings even the finer features into place.",
+    "metrics": [
+      {
+        "value": "0.991",
+        "label": "Correlation after matching widths"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the source shows",
+    "columns": [
+      "View",
+      "Aligned r",
+      "Shifted r"
+    ],
+    "rows": [
+      [
+        "Green",
+        0.99051,
+        0.13674
+      ]
+    ],
+    "note": "The shifted value is the highest of four checks displaced by 25 pixels. The numbers describe patterns in the selected regions. They cannot identify the original specimen."
+  },
+  "comparisons": [
+    {
+      "id": "comparison-1",
+      "title": "Two magnification labels accompany the same biopsy view",
+      "description": "Figure 3, PDF p. 3. Both pictures show essentially the same field of view.",
+      "columns": [
+        "Published labels",
+        "Figure comparison"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "200× and 400×",
+            "Both pictures show essentially the same field of view"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Change in correlation after shifting one picture",
+      "expression": "change = shifted r − aligned r\nGreen: 0.13674 − 0.99051 = -0.85377"
+    }
+  ],
+  "pythonScript": "for view, aligned, shifted in [['Green', 0.99051, 0.13674]]:\n    print(view, \"change after shift\", round(shifted - aligned, 5))\n",
+  "pythonVerificationStdout": "Green change after shift -0.85377"
+}

@@ -1,10 +1,172 @@
-.literature-index { max-width: 760px; margin: 32px auto; line-height: 1.6; overflow-wrap: anywhere; }
-.literature-index h1 { font-size: clamp(2rem,4vw,3rem); line-height: 1.1; margin: 20px 0; }
-.literature-index h2 { margin: 36px 0 12px; }
-.literature-index h3 { font-size: 1.25rem; margin-block: 6px; line-height: 1.35; }
-.literature-index p { margin-block: 14px; }
-.literature-index article, .scan-totals { border-top: 1px solid var(--line); padding-block: 24px; }
-.literature-index .scan-totals { border-bottom: 1px solid var(--line); padding-block: 14px; }
-.literature-index blockquote { margin: 14px 0; padding: 6px 16px; border-left: 3px solid var(--blue); }
-.literature-index .scan-meta { color: var(--dim); font-size: .9rem; }
-.literature-index a { text-decoration: underline; text-underline-offset: .16em; }
+.literature-index {
+  max-width: 780px;
+  margin: 12px auto 72px;
+  line-height: 1.62;
+  overflow-wrap: anywhere;
+}
+
+.lit-crumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: 14px;
+  font: 500 13.5px/1.4 var(--sans);
+  color: var(--dim);
+}
+
+.lit-crumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--green-dark);
+  text-decoration: none;
+}
+
+.lit-crumb a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.literature-index h1 {
+  font: 500 clamp(2rem, 4.4vw, 3rem)/1.08 var(--serif);
+  letter-spacing: -0.025em;
+  margin: 4px 0 14px;
+  text-wrap: balance;
+}
+
+.lit-lead {
+  font-size: 17px;
+  line-height: 1.58;
+  color: var(--dim);
+  max-width: 64ch;
+  margin: 0 0 22px;
+}
+
+.literature-index h2 {
+  font: 500 clamp(1.4rem, 2.8vw, 1.8rem)/1.2 var(--serif);
+  letter-spacing: -0.015em;
+  margin: 34px 0 12px;
+}
+
+.literature-index h3 {
+  font: 550 1.2rem/1.32 var(--serif);
+  margin-block: 6px 10px;
+}
+
+.literature-index p {
+  margin-block: 12px;
+  max-width: 68ch;
+  text-wrap: pretty;
+}
+
+.lit-status {
+  padding: 18px 20px;
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--dim);
+  font-size: 15px;
+  max-width: 66ch;
+}
+
+.lit-status strong {
+  color: var(--ink);
+}
+
+.lit-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 12px;
+}
+
+.literature-index article {
+  padding: 20px;
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.literature-index .scan-totals {
+  border-block: 1px solid var(--line);
+  padding-block: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.literature-index blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 3px solid var(--green);
+  border-radius: 0 8px 8px 0;
+  background: var(--well);
+  max-width: 66ch;
+}
+
+.literature-index .scan-meta {
+  color: var(--dim);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.literature-index a {
+  color: var(--green-dark);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.literature-index a:hover {
+  color: var(--green);
+  text-decoration-color: currentColor;
+}
+
+.literature-index details {
+  margin: 18px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.literature-index summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--green-dark);
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+}
+
+.literature-index summary::-webkit-details-marker {
+  display: none;
+}
+
+.literature-index summary::after {
+  content: "+";
+  font: 400 20px/1 var(--sans);
+  color: var(--dim);
+  flex: none;
+}
+
+.literature-index details[open] > summary::after {
+  content: "−";
+}
+
+@media (max-width: 720px) {
+  .literature-index {
+    margin-top: 4px;
+  }
+  .lit-crumb a,
+  .literature-index summary {
+    min-height: 44px;
+  }
+  .literature-index article {
+    padding: 16px;
+  }
+}

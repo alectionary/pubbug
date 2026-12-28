@@ -4,7 +4,7 @@ sha=$(git rev-parse HEAD)
 mkdir -p "$HOME/.cache/pubbug-release"
 work=$(mktemp -d "$HOME/.cache/pubbug-release/build.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
-vmpool run --on agent37 -C "$PWD" --memory-gib 8 --cpu 4 --disk-gib 8 --priority release -- "bash scripts/build-atlas.sh $sha" >"$work/log" 2>&1 &
+vmpool run --on agent37 -C "$PWD" --memory-gib 8 --cpu 4 --disk-gib 8 --priority release --sync-path scripts/build-atlas.sh -- "bash scripts/build-atlas.sh $sha --from-origin" >"$work/log" 2>&1 &
 job=$!
 while kill -0 "$job" 2>/dev/null; do
   if grep -q '^PUBBUG_ARTIFACT ' "$work/log"; then break; fi
@@ -19,6 +19,11 @@ ssh -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$worker" "cat '$path/r
 echo "$checksum  $work/release.tgz" | shasum -a 256 -c -
 ssh "$worker" "touch '$path/release.received'"
 wait "$job"
+mkdir "$work/tree"
+tar -xzf "$work/release.tgz" -C "$work/tree"
+chmod -R u=rwX,go=rX "$work/tree"
 release=$(ssh root@atlas "mktemp -d /opt/pubbug-web/$sha.XXXXXXXX")
-ssh root@atlas "tar --no-same-owner -xzf - -C '$release' && chmod 755 '$release'" <"$work/release.tgz"
+[[ "$release" =~ ^/opt/pubbug-web/$sha\.[A-Za-z0-9]{8}$ ]]
+rsync -rlptcz --stats --copy-dest=/opt/pubbug-web/current "$work/tree/" "root@atlas:$release/"
+ssh root@atlas "cd '$release' && sha256sum --quiet --strict -c release.sha256 && rm release.sha256 && chmod 755 '$release'"
 ssh root@atlas "python3 - '$sha' '$release'" <scripts/activate-atlas.py

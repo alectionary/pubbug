@@ -1,5 +1,5 @@
 import { ReadingList } from "./ReadingList";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import type { Literature } from "@/lib/domain/literature";
 
 const number = (value:number) => value.toLocaleString("en");
@@ -13,6 +13,7 @@ export function CitingPapers({scan, communityAvailable}: {scan:Literature | null
   const references = scan.examples.filter(row => row.kind === "citation");
   return <section id="citing-papers" aria-labelledby="later-heading">
     <h2 id="later-heading">Later papers</h2>
+    <p><a href={"/citations?id="+encodeURIComponent(scan.doi)+"&view=citing"}>Explore the citation map →</a></p>
     <p>{scan.candidates ? <><strong>{number(scan.candidates)} possible {scan.candidates===1?"use":"uses"}</strong> in {number(scan.checked)} full texts. Citing the study does not mean relying on this result.</> : <>No matching passage in {number(scan.checked)} full texts yet. Paywalled text or indirect references can hide a dependency.</>} {scan.partial && "Citation search incomplete."}</p>
     <details className="scan-method">
       <summary>How PubBug checked these citations</summary>

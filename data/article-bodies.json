@@ -1961,5 +1961,149 @@
       "Holding history at five changes, rare-change cutoff 20 beat cutoff 15 across all 205 archived rows (MAE 0.033673 vs 0.045885). Fixing both counters flipped the win to cutoff 15 (0.010733 vs 0.011759) on all three metrics, even under tie rules and an alternate counter favouring 20.",
       "We picked this pair after seeing the results, so it does not establish a best cutoff generally. The archive stores individual forecasts only for cutoff 20 and summaries for 15; both fixed settings still beat Table 1’s competitors. Codex agents checked the math; no independent human review is recorded."
     ]
+  },
+  "BSN-P-5A656676": {
+    "revision": "b482da3c30a54aa9f53f9c57bdcb56ab8ea7e6c4e742ed573ef723e267f57ab9",
+    "paragraphs": [
+      "Look for Morrow in Figure 6B. The review puts 83 patients in the group taking sacubitril with valsartan and 116 in the comparison group under the label for low blood pressure with symptoms.",
+      "In Table 2 of the pooled report by Morrow and colleagues, those counts appear beside hospital admission for heart failure. The row for low blood pressure gives 123 and 92. The larger count is now in the treatment group.",
+      "The same nine sets of counts in Figure 6B appear in Figure 4C, which the review labels as major cardiac events. Reuse of a study can explain matching group sizes. The event counts match in every row as well.",
+      "Combining the nine rows gives the graph’s risk ratio of 0.84. The written result covers 14 studies and gives 1.54. The list of 14 omits the pooled Morrow report. The graph cannot substantiate the written estimate. An earlier version of the graph may have reached print. The original 14 rows and analysis output would let readers check the warning’s size."
+    ]
+  },
+  "BSN-P-630150F7": {
+    "revision": "06772c12e922c077822dbca2f3b50b807545e8681a5a7412d5daa910521fca36",
+    "paragraphs": [
+      "Start with the stars in the thioacetamide group on pages 10 and 11. Figure 7 places them in CA3, a region of the brain’s hippocampus, and describes damaged or dying nerve cells. Figure 8 gives the stars a different meaning, marking enlarged areas around blood vessels in the liver.",
+      "Follow the shapes of the cells out toward the edges of each picture, away from the stars. The same details line up across all four columns at both 20× and 40× magnification. The two captions ask one set of pictures to illustrate injury in two different organs.",
+      "A misplaced figure or caption could explain the pairing. Figure 6C also shows views labeled CA3. Matching the original slides to the organ and treatment records would identify which pictures belong in each figure and allow a separate check of the injury scores."
+    ]
+  },
+  "BSN-P-A6D15D6C": {
+    "revision": "56dc6e269ce085d768154e2ac174d48ae3429b4ba9d3e3abc90a26baef131c52",
+    "paragraphs": [
+      "Panel A shows the vehicle control group. Panel B shows the group given atorvastatin. The central vessel looks different in the two pictures, and simply enlarging one picture in both directions by the same amount gives a poor match.",
+      "Adjust the width and height separately and look farther from the vessel. Groups of cells fall into the same positions across broad areas of both pictures. Those areas give readers only one example of that cellular arrangement under two treatment labels.",
+      "The amount of stained tissue is a separate measurement. The study describes examining three views from each of five samples per group. Matching those views to the sample records and the area measured in each would show whether a picture was misplaced and allow readers to check the decrease in Figure 6."
+    ]
+  },
+  "BSN-P-A8D9B907": {
+    "revision": "2acdb5e848b3462fded89cc195840a5f7cea20d1a96e95dcb41b5e63a9ee34e7",
+    "paragraphs": [
+      "Find the column marked HE on page 6. This stain makes the structure of the tissue visible. Compare the row labeled sh-control with the row labeled sh-TRIM47. The tissue contours line up, right down to the arrangement of small clusters of cells.",
+      "Neighboring slices of a single tumor can look alike when researchers use different stains. Here the match runs down one stain column, across rows meant to represent tumors grown from two differently treated groups of cells.",
+      "A picture placed in both rows could account for the match. The slide records would let readers trace each section to a tumor and its group. The growth measurements in Figure 3A–D and the separate Ki67 and TRIM47 stains each need their own assessment."
+    ]
+  },
+  "BSN-P-2D98E381": {
+    "revision": "c33350fa5eadd8988fe4149e67e9b20e433c99472b19ceba44b02f8b87ae290e",
+    "paragraphs": [
+      "On page 5, use the lower set of pictures, Figure 4. It shows staining for TNF-α, a protein involved in inflammation. Turn the upper right picture about 57 degrees counterclockwise and compare it with the lower left picture.",
+      "Retinas naturally have layers. Here individual cells also line up within the layers over much of the second view. Using a common reference picture would leave readers unsure which group and month it represents.",
+      "The study’s two-month comparison of diabetic rats with and without coenzyme Q10 uses other columns. The slide labels could resolve the two reference pictures. The staining scores for each animal would allow a separate check of the treatment comparison."
+    ]
+  },
+  "BSN-P-D4F9FE1B": {
+    "revision": "114c51920de999f29396bb2de2f4f06a7cf1c102627cf5a552afd6a8e24d80da",
+    "paragraphs": [
+      "Follow the SW620 row on page 8. In Figure 6A, the second picture shows cells moving through a membrane at a concentration of 10 micromoles per liter (μM). Part of that pattern appears in the third picture in Figure 6C, where the cells had to cross an added layer of gel at 25 μM.",
+      "The SW480 control pictures also overlap in part. A common reference image could explain the two controls. The SW620 pictures carry different doses as well as different test labels.",
+      "Read the tops of the 25 μM bars in Figure 6B against the control level of 100%. The bars reach about 31% for SW480 and 27% for SW620. Page 4 gives 41.6% and 36.7% in that order. Both versions show a decline with increasing dose.",
+      "Cells N42 and N47 on the workbook’s Raw_Data sheet agree with the text. Notes in R39 to R58 say the three values per row in columns J to L were reconstructed from means and standard deviations. That limits the workbook’s value as an independent check.",
+      "An earlier graph could explain the difference in size. The original cell counts and plotting file would show which values went into the graph. The pictures from each membrane, identified by test and dose, would settle where the shared patch belongs."
+    ]
+  },
+  "BSN-P-78391506": {
+    "revision": "c01f719a817590ad462f4e0153ce5cf62c1262dc537850bb765d6f97a10d7d43",
+    "paragraphs": [
+      "On page 10, count the circles from the left in each row. Start with the second picture in Figure 8A and the second in Figure 9C. After turning and resizing the pictures, clusters inside the circles line up well away from the curved edges. Only part of each view overlaps.",
+      "The first circles in Figures 8A and 9C also share detail. The third circle in Figure 8A overlaps the fourth in Figure 9C, and the fourth in Figure 8A overlaps the first in Figure 9B.",
+      "The first two pairs show corresponding baseline conditions. Even at the same baseline, the two cell lines would supply separate groups of cells. A single mix-up in arranging the pictures could affect several positions at once.",
+      "The study also reports how much of the membrane stained for cells that crossed it. Tracing the original membrane images to each cell line and its area measurements would show whether the overlap extends beyond the illustrations."
+    ]
+  },
+  "BSN-P-0ECE85A1": {
+    "revision": "8f346a7d5b5fbcdb19b616e61030a2a0eee49501d952f0bdd46a27cfe39ab654",
+    "paragraphs": [
+      "In Figure 7C on page 14, find the 48-hour picture marked LN229-NC and CuB+. Turn it a quarter turn counterclockwise and enlarge it to about 1.48 times its size. Compare it with the 48-hour picture marked OElinc00499-siPCK2 in Figure 8D on page 16. Cell patterns line up even away from the gap.",
+      "The Results on page 12 identify U251 as the cell line for the experiment using RNA to reduce PCK2 in Figure 8. The treatment labels alone already distinguish the two pictures.",
+      "A manual check of the supplementary workbook found different distances for the two groups on Sheet1 in cells AC169 to AC171 and Y213 to Y215. Appendix S1 defines the distance using the change in gap width from the start to 48 hours.",
+      "A single view at 48 hours cannot establish that change. Pairing each starting image with its final image and the record for the same culture well would show which pictures contributed to the reported distances."
+    ]
+  },
+  "BSN-P-C34F49FD": {
+    "revision": "14cc2a87b33ea6f341ef1bf55aea4c48dae33a179051f71b2088fa8a02a85da9",
+    "paragraphs": [
+      "On page 799, look near the bottom of the picture marked CONTROL in Figure 5. Follow the fibers and the dark nuclei along them, then look near the top of EUG5. The second label refers to rats given 5 milligrams of eugenol per kilogram of body weight each day.",
+      "The matching strip measures 92 by 31 pixels, about 15% of the EUG5 area checked. Healthy heart muscle can look similar across animals. What stands out here is how closely the individual nuclei follow the same paths along the fibers.",
+      "The study also asks whether eugenol reduces injury from paclitaxel. That comparison involves other groups. To see whether the overlap affected the scores in Table 1, readers would need the animal number for each picture and the scores from the microscope views examined for that animal."
+    ]
+  },
+  "BSN-P-E2B5871D": {
+    "revision": "f618ebbc1c65dc5e75c359181ef0058a8f281d68dc9aa1bbc1013a1f281e241b",
+    "paragraphs": [
+      "Start at the upper edge of Figure 6A on page 7. The stain highlights a protein called COX-2. Follow the branching boundaries between areas of tissue and look for the same turns near the bottom of Figure 7B on page 8, which uses a stain for cleaved caspase-3.",
+      "The region covers about a tenth of the second image area checked. Adjacent slices from a gland could share these landmarks even when stained for different proteins. That would explain the similar shapes but leave the control and treatment labels unresolved.",
+      "The match concerns the shape of the tissue. It tells us little about how strongly either protein stained. Linking the original slides to individual animals and their doses would settle the labels and allow a separate check of the scores in Tables 4 and 5."
+    ]
+  },
+  "BSN-P-D1CAADA1": {
+    "revision": "0660768523a489e6db2334d10a8e33f611ad1a23aa514e7585e17e9141160389",
+    "paragraphs": [
+      "The researchers made a scratch in a layer of cells and watched how quickly the gap closed. On page 12, find the HS683 cells and compare the second and third columns, labeled si-POU3F4 NC and si-POU3F4-1. The first of those is the comparison group for the gene experiment. There is also a separate column headed Control.",
+      "At 24 hours the fine details align closely. On a scale where a perfect match gives a correlation of 1, the two image regions score 0.92. Moving one region by a single row of pixels brings that down to 0.09. The corresponding pair of starting pictures scores 0.13.",
+      "Readers need both the starting and ending widths to check how far the cells moved. A misplaced example at 24 hours could leave the recorded widths unchanged. The original pictures from each culture well, paired by time and linked to those measurements, would settle that question."
+    ]
+  },
+  "BSN-P-98C70BC5": {
+    "revision": "b893f6f3d1dfbaa4d9dd92123ff34d0c491a070ca05513bbcf2ec39b5ab8a764",
+    "paragraphs": [
+      "On printed page 9502, look for the row marked Vector in Figure 4L. The letter L appears on the artwork and agrees with the Results. The caption calls this test G. Compare that row with shTNFAIP6#2 in Figure 6H on page 9504.",
+      "Blue DAPI marks the cell nuclei. Red EdU shows which cells were making DNA. The nuclei line up across the two rows, and the same subset lights up in red. These are two ways to recognize a single shared view.",
+      "We resized the pictures, left out the scale bars and checked shifts of up to five pixels in each direction. The best match in each color needed no shift. The other row pairings showed little agreement.",
+      "One image placed in both figures could account for the match. The labels leave open which experiment the picture illustrates. Linking the original images to their treatment groups and counts of red and blue cells would let readers check the reported growth comparison."
+    ]
+  },
+  "BSN-P-4F1DB554": {
+    "revision": "2f814fdc8cbbcd95cdd5031fb1bc4e23fee0dea7351b4528deef77e5c8a79426",
+    "paragraphs": [
+      "Open the first two supplementary figures. In Figure S1D, look low in the second column, marked siYTHDF3. In Figure S2B, look high in the first column, marked NC for negative control.",
+      "To find the strip, we resized the views and searched for a matching patch. The DAPI stain shows where the nuclei are. The EdU stain picks out the cells making DNA. Both patterns line up at the same position, giving two ways to locate one partial overlap.",
+      "A shared control could explain why a control picture appeared in two experiments. Here one label specifies an intervention to reduce YTHDF3. The original microscope files and a record of what each culture received would identify the group shown and allow the counts to be checked."
+    ]
+  },
+  "BSN-P-265A60E0": {
+    "revision": "72262a25e8a136e4275c9b8e6d0f9e4cc8f8a08486c67c684bd1efbdc3bc2f05",
+    "paragraphs": [
+      "Start with the claim on page 7, then read Figure 5N on page 8. The control bar, labeled oe-NC, reaches about 0.46 on the vertical scale. The bar for increased PVT1, labeled oe-PVT1, reaches about 0.62. In Figure 5P the same pair reads about 0.20 and 0.44.",
+      "The photographs of protein bands beside the graphs use a different order. Figures 5M and 5O put oe-PVT1 first. Both graphs put it second. Either order can work if the labels travel with the measurements.",
+      "A swap of the bar labels could reconcile the graphs with the text. The display alone leaves the direction of the effect uncertain. The values for each sample and a record linking the bands to the bars would show which group had more SOCS2."
+    ]
+  },
+  "BSN-P-3FC77178": {
+    "revision": "d61427bd614f357ec91f00d12c253d63b5533ad79906ac7987951f61fe7278b4",
+    "paragraphs": [
+      "On page 19, start with Figure 9C. Each bar has three circles. Move across to D and E and count again. All four bars in D and all four in E have five circles apiece. The caption on page 20 covers all three graphs with the same statement, n = 3–4.",
+      "One sample can yield several readings. If two readings come from the same sample, counting both as separate samples would overstate how many independent observations the experiment provides. Five visible circles alone cannot tell us how many samples went into the analysis.",
+      "The researchers may have plotted repeated readings or combined them differently for the analysis. The caption could also need a correction. A table linking each dot to a sample and showing which values entered the calculation would distinguish these possibilities."
+    ]
+  },
+  "BSN-P-590E4C4C": {
+    "revision": "70a1ce68d49b091e363beb705304baec8df917765815991e459624a275ea3243",
+    "paragraphs": [
+      "Find Figure 3 on printed page 4286. In panel A, labeled 200×, look for the long pale opening near the lower left. In panel B, labeled 400×, it sits in the same place. Follow the tissue edge to the right and even the small detached specks recur.",
+      "The individual nuclei inside the tissue also line up when the two pictures are set to the same width. A reader looking for a closer view in B sees essentially the same area as in A.",
+      "Neither picture has a visible scale bar. Cropping or resizing could change the apparent magnification, and a caption error is also possible. The uncropped images and the microscope settings would establish how each view was acquired. The comparison gives no reason to change the diagnosis."
+    ]
+  },
+  "BSN-P-14E3947B": {
+    "revision": "2615173b8594b5d32065a6f89f7d9506c29bbdd07495fdef65a666177e24722c",
+    "paragraphs": [
+      "The negative group alone exceeds the stated total. On page 3, the preceding section gives 191 patients. Table 1 and Figure 1 agree with that count. A typing error in Section 3.2 could explain the difference.",
+      "Keeping patients and scans separate matters because one person could have several scans. The paper reports 43 positive scans among 33 people. Specificity measures how often the test gives a negative result when the disease is absent.",
+      "Counting patients gives 158 correct negative results out of 165, or 95.76%. Dropping the digits after the first decimal place gives the 95.7% in Section 3.2. Counting scans in Figure 1 gives 648 correct negatives out of 657, or 98.63%. That matches the abstract’s 98.6% after rounding, although the abstract leaves the denominator unstated.",
+      "The journal’s published peer review raised the repeated scans and the nine false positives among 43 positive scans. The authors said they revised the analysis.",
+      "The enrollment discrepancy alone gives no basis to change either estimate. A corrected total and labels identifying whether each estimate counts people or scans would make the results easier to follow."
+    ]
   }
 }

@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
-import { calculationLabels } from "@/lib/studio-evidence";
-import { PROVIDER_SHORT, ensureThreads, draftEvidence, getReviewDrafts, type Review, type Session } from "@/lib/studio";
+import { calculationLabels } from "@/lib/proof-labels";
+import { PROVIDER_SHORT } from "@/lib/studio-constants";
+import { ensureThreads, draftEvidence, getReviewDrafts, type Review, type Session } from "@/lib/studio";
 
 export function CompareReports({session, jump, open}: {
   session: Session;

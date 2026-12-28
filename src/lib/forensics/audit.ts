@@ -73,6 +73,7 @@ export async function runDeterministicAudit(
   input: string,
   extraText?: string,
   snapshot?: CommunitySnapshot | null,
+  options?: { skipLogicChecks?: boolean },
 ): Promise<PaperAuditReport> {
   const paper = await resolvePaperInput(input, extraText);
   const scanBody = [paper.fullTextExcerpt].filter(Boolean).join("\n\n");
@@ -126,11 +127,9 @@ export async function runDeterministicAudit(
     ...clinicalResult.findings,
     ...regTableResult.findings,
   ];
-  const logicChecks = runIsolated(
-    "logic_checks",
-    () => runLogicChecks(scanBody),
-    [],
-  );
+  const logicChecks = options?.skipLogicChecks
+    ? []
+    : runIsolated("logic_checks", () => runLogicChecks(scanBody), []);
   const contextGuardrails = [
     ...runIsolated("context_guardrails", () => scanContextGuardrails(scanBody), []),
     ...runIsolated("cross_domain_guardrails", () => buildCrossDomainGuardrails(scanBody, advancedChecks), []),

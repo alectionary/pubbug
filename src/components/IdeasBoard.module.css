@@ -31,20 +31,44 @@
 
 .board :global(.ideas-toolbar-top) {
   gap: 10px;
+  align-items: center;
 }
 
 .board :global(.ideas-seg) {
-  border-radius: 8px;
+  border-radius: 9px;
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--well) 72%, var(--surface));
   padding: 3px;
 }
 
+.board :global(.ideas-seg button) {
+  min-height: 32px;
+  transition: background-color 140ms var(--ease), color 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.board :global(.ideas-seg button:active) {
+  transform: scale(0.97);
+}
+
 .board :global(.ideas-search) {
-  border-radius: 8px;
+  border-radius: 9px;
   border: 1px solid var(--line);
   background: var(--surface);
-  height: 36px;
+  height: 40px;
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+
+.board :global(.ideas-search:focus-within) {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--wash);
+}
+
+.board :global(.ideas-head-actions button) {
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.board :global(.ideas-head-actions button:active) {
+  transform: scale(0.97);
 }
 
 .board .filterDetails {
@@ -108,7 +132,31 @@
   border-radius: 999px;
   background: var(--wash);
   color: var(--green);
-  font: 550 11.5px/1.2 var(--sans);
+  font: 550 12px/1.2 var(--sans);
+}
+
+.board :global(.idea-id),
+.board :global(.idea-cat-pill),
+.board :global(.idea-status-pill),
+.board :global(.idea-tag),
+.board :global(.idea-tag-count),
+.board :global(.idea-actor),
+.board :global(.idea-actor-badge),
+.board :global(.idea-meta time) {
+  font-size: 12px;
+}
+
+.board :global(.idea-vote-btn) {
+  transition: background-color 130ms var(--ease), color 130ms var(--ease), transform 120ms var(--ease);
+}
+
+.board :global(.idea-vote-btn:active) {
+  transform: scale(0.92);
+}
+
+.board :global(.idea-preview) {
+  max-width: 68ch;
+  line-height: 1.55;
 }
 
 .filterPanel {
@@ -175,21 +223,25 @@
 
 .board :global(.ideas-split-pills button) {
   border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--canvas);
-  padding: 10px 11px;
+  border: 1px solid transparent;
+  background: var(--well);
+  padding: 10px 12px;
   font-variant-numeric: tabular-nums;
-  transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.board :global(.ideas-split-pills button:active) {
+  transform: scale(0.97);
 }
 
 .board :global(.ideas-split-pills button:hover) {
   border-color: var(--control);
-  background: var(--well);
+  background: color-mix(in srgb, var(--well) 85%, var(--surface));
 }
 
 .board :global(.ideas-split-pills button.active) {
-  border-color: var(--ink);
-  background: var(--well);
+  border-color: var(--green);
+  background: var(--wash);
 }
 
 .board :global(.ideas-empty) {
@@ -217,6 +269,28 @@
 
   .board :global(.ideas-head-actions button) {
     flex: 1 1 auto;
+    min-height: 44px;
+  }
+
+  .board :global(.ideas-seg button) {
+    min-height: 40px;
+  }
+
+  .board :global(.ideas-search) {
+    height: 44px;
+  }
+
+  .board :global(.ideas-search input) {
+    font-size: 16px;
+  }
+
+  .board :global(.idea-vote-btn) {
+    min-width: 40px;
+    min-height: 38px;
+  }
+
+  .filterSummary {
+    min-height: 40px;
   }
 
   .board :global(.idea-card) {

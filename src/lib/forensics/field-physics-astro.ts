@@ -2043,7 +2043,6 @@ export function scanPhysParticleFitStats(text: string): AdvancedFinding[] {
           const label = (row[0] ?? "").trim() || `Row ${r + 1}`;
           const rowJoined = row.join(" ");
           if (CHEM_CONFORMER_GUARD_RE.test(rowJoined)) continue;
-          // Skip log-scale axis tick rows (e.g. "1 | 10 | 100 | 1000")
           const pow10Cells = row.filter((c) => /^(?:0\.0*1|1|10|100|1000|10000)$/.test(c.trim()));
           if (pow10Cells.length >= 3 && !/[A-Za-z]/.test(rowJoined)) continue;
           const cellRaw = row[brCol] ?? "";

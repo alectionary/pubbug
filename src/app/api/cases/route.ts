@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { isFindingTypeId } from "@/lib/domain/finding-types";
-import { reviewStanding } from "@/lib/domain/result-check";
+import { reviewLine, reviewStanding } from "@/lib/domain/result-check";
 import {
   compareImpact,
   matchesImpactFilter,
@@ -12,23 +13,80 @@ import {
   unifiedCases,
   VISIBILITY_POLICY,
 } from "@/lib/ledger";
-import { normalizeIdentifier } from "@/lib/proof";
+import { normalizeIdentifier } from "@/lib/proof-meta";
 import { community } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 type CommunityData = NonNullable<Awaited<ReturnType<typeof community>>>;
 
-const unfilteredJsonCache = new WeakMap<CommunityData, string>();
-let staticUnfilteredJson: string | undefined;
+type SerializedBody = {
+  json: string;
+  etag: string;
+};
 
-const JSON_HEADERS = {
+const unfilteredJsonCache = new WeakMap<CommunityData, SerializedBody>();
+let staticUnfiltered: SerializedBody | undefined;
+const priorCache = new WeakMap<CommunityData, SerializedBody>();
+let staticPrior: SerializedBody | undefined;
+
+const UNFILTERED_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
-  "Cache-Control": "no-store",
+  "Cache-Control": "public, max-age=30, stale-while-revalidate=60",
 } as const;
+
+const PRIOR_HEADERS = {
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "public, max-age=30, stale-while-revalidate=60",
+} as const;
+
+function weakEtag(raw: string): string {
+  return `W/"${createHash("sha256").update(raw).digest("hex").slice(0, 32)}"`;
+}
+
+function matchesIfNoneMatch(header: string | null, etag: string): boolean {
+  if (!header) return false;
+  const target = etag.replace(/^W\//, "");
+  for (const raw of header.split(",")) {
+    const token = raw.trim();
+    if (!token) continue;
+    if (token === "*" || token === etag || token.replace(/^W\//, "") === target) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function buildPriorBody(data: CommunityData | null): SerializedBody {
+  const cases = unifiedCases(data).map((c) => ({
+    review: reviewLine(reviewStanding(c, data)),
+    canonicalPath: c.canonicalPath,
+    question: c.question,
+    location: c.location,
+    status: c.status,
+    response: c.response,
+    title: c.title,
+    slug: c.slug,
+    doi: c.doi,
+    pmid: c.pmid,
+    pmcid: c.pmcid,
+    works: c.works.map((w) => ({
+      doi: w.doi,
+      pmid: w.pmid,
+      pmcid: w.pmcid,
+    })),
+  }));
+  const json = JSON.stringify({
+    schema: LEDGER_SCHEMA,
+    count: cases.length,
+    cases,
+  });
+  return { json, etag: weakEtag(json) };
+}
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
+  const viewParam = url.searchParams.get("view")?.trim().toLowerCase() || "";
   const statusFilter = url.searchParams.get("status")?.trim().toLowerCase() || "";
   const epistemicFilter = url.searchParams.get("epistemic")?.trim().toLowerCase() || "";
   const typeFilter = url.searchParams.get("type")?.trim().toLowerCase() || "";
@@ -54,27 +112,51 @@ export async function GET(req: Request) {
 
   const data = await community().catch(() => null);
 
-  if (isDefaultUnfiltered) {
-    const cached = data ? unfilteredJsonCache.get(data) : staticUnfilteredJson;
-    if (cached !== undefined) {
-      return new Response(cached, { headers: JSON_HEADERS });
+  if (viewParam === "prior") {
+    let serialized = data ? priorCache.get(data) : staticPrior;
+    if (!serialized) {
+      serialized = buildPriorBody(data);
+      if (data) priorCache.set(data, serialized);
+      else staticPrior = serialized;
     }
-    const sorted = unifiedCases(data).toSorted((a, b) =>
-      compareImpact(a.impact, b.impact),
-    );
-    const json = JSON.stringify({
-      schema: LEDGER_SCHEMA,
-      visibilityPolicy: VISIBILITY_POLICY,
-      communityAvailable: Boolean(data),
-      count: sorted.length,
-      resolutions: resolutionCounts(sorted),
-      cases: sorted.map((c) =>
-        Object.assign(toInvestigationPacket(c), { standing: reviewStanding(c, data) }),
-      ),
-    });
-    if (data) unfilteredJsonCache.set(data, json);
-    else staticUnfilteredJson = json;
-    return new Response(json, { headers: JSON_HEADERS });
+    const headers: Record<string, string> = {
+      ...PRIOR_HEADERS,
+      ETag: serialized.etag,
+    };
+    if (matchesIfNoneMatch(req.headers.get("if-none-match"), serialized.etag)) {
+      return new Response(null, { status: 304, headers });
+    }
+    return new Response(serialized.json, { headers });
+  }
+
+  if (isDefaultUnfiltered) {
+    let serialized = data ? unfilteredJsonCache.get(data) : staticUnfiltered;
+    if (!serialized) {
+      const sorted = unifiedCases(data).toSorted((a, b) =>
+        compareImpact(a.impact, b.impact),
+      );
+      const json = JSON.stringify({
+        schema: LEDGER_SCHEMA,
+        visibilityPolicy: VISIBILITY_POLICY,
+        communityAvailable: Boolean(data),
+        count: sorted.length,
+        resolutions: resolutionCounts(sorted),
+        cases: sorted.map((c) =>
+          Object.assign(toInvestigationPacket(c), { standing: reviewStanding(c, data) }),
+        ),
+      });
+      serialized = { json, etag: weakEtag(json) };
+      if (data) unfilteredJsonCache.set(data, serialized);
+      else staticUnfiltered = serialized;
+    }
+    const headers: Record<string, string> = {
+      ...UNFILTERED_HEADERS,
+      ETag: serialized.etag,
+    };
+    if (matchesIfNoneMatch(req.headers.get("if-none-match"), serialized.etag)) {
+      return new Response(null, { status: 304, headers });
+    }
+    return new Response(serialized.json, { headers });
   }
 
   let list = unifiedCases(data);

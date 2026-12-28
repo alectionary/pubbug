@@ -22,7 +22,11 @@
 .page .lead {font-size: clamp(17px, 2.4vw, 20px); margin-bottom: 20px}
 .page .hint, .foot, .page small {font-size: 14px; color: var(--dim)}
 .page :is(button,.fields,label,fieldset,input,select,textarea) {min-width: 0; max-width: 100%}
-.page button {white-space: normal; min-height: 42px}
+.page button, .page :global(.run) {white-space: normal; min-height: 44px; transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease)}
+.page button:active:not(:disabled) {transform: scale(0.97)}
+.page :is(button, a, input, select, textarea, summary):focus-visible {outline: 2px solid var(--green); outline-offset: 2px}
+.page :global(.cta) {min-height: 44px}
+.page p {max-width: 65ch; text-wrap: pretty}
 .page button[aria-pressed=true] {border-color: var(--green-dark); color: var(--green-dark); background: var(--wash)}
 .page button:disabled {opacity: .55; cursor: default}
 .page a {text-underline-offset: 3px}
@@ -47,7 +51,7 @@
 .list a {display: block; color: var(--dim); text-decoration: none; font-size: 15px; padding: 23px 0}
 .list span {display: block; margin-top: 5px}
 .list strong {display: block; font-size: 15px; color: var(--green-dark); margin-top: 10px}
-.source, .first {background: var(--well); border-radius: 10px; padding: clamp(16px,3vw,24px); margin: 18px 0}
+.source, .first {background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--green); border-radius: 12px; padding: clamp(16px,3vw,24px); margin: 18px 0}
 .source h2 {font: 500 17px/1.45 var(--sans); letter-spacing: 0}
 .source :global(.actions) {margin-bottom: 0}
 .step {padding: 14px 0 24px}
@@ -61,7 +65,33 @@
 .preview, .options > div:not(:global(.actions)) {overflow-wrap: anywhere}
 .preview :global(.attest) {display: flex; align-items: baseline; margin: 12px 0}
 .details {margin: 0; border-top: 1px solid var(--line); padding: 0}
-.details summary {cursor: pointer; font-weight: 550; padding: 15px 0}
+.details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  cursor: pointer;
+  font-weight: 550;
+  padding: 12px 0;
+  list-style: none;
+  color: var(--green-dark);
+}
+.details summary::-webkit-details-marker {display: none}
+.details summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 1.75px solid currentColor;
+  border-bottom: 1.75px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 160ms var(--ease);
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+.details[open] > summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
 .details[open] {padding-bottom: 15px}
 .foot {border-top: 1px solid var(--line); padding-top: 18px}
 @media (max-width: 580px) {

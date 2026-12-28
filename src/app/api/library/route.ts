@@ -9,7 +9,10 @@ export async function GET(request: Request) {
     ? { status: 400, body: { error: "Supply each parameter only once." } }
     : await libraryRequest(input);
   const { status, body } = result;
+  const cacheControl = status === 200 && params.has("id")
+    ? "public, max-age=300, s-maxage=300, stale-while-revalidate=600"
+    : "no-store";
   return Response.json(body, { status, headers: {
-    "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", "X-Robots-Tag": "noindex",
+    "Access-Control-Allow-Origin": "*", "Cache-Control": cacheControl, "X-Robots-Tag": "noindex",
   } });
 }

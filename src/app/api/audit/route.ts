@@ -1,10 +1,15 @@
+import { externalReports } from "@/lib/external-reports";
 import { statConsequence, scanReading } from "@/lib/domain/scan-reading";
+import { matchPaperCases } from "@/lib/domain/paper-id";
+import { reviewLine, reviewStanding } from "@/lib/domain/result-check";
+import { unifiedCases } from "@/lib/ledger";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { leads } from "@/lib/checks";
 import { getErrorMessage, parseJsonBody } from "@/lib/guards";
 import { runDeterministicAudit } from "@/lib/forensics/audit";
+import { auditLibraryCopy } from "@/lib/mirror";
 import { community } from "@/lib/store";
 
 const AuditRequestSchema = z.object({
@@ -61,21 +66,69 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const communityData = await community().catch(() => null);
-    const report = await runDeterministicAudit(
+    const communityPromise = community().catch(() => null);
+    const reportPromise = runDeterministicAudit(
       parsed.data.input,
       parsed.data.extraText,
-      communityData,
+      null,
     );
+    const libraryCopyPromise = reportPromise.then((r) =>
+      auditLibraryCopy(r.paper),
+    );
+    const [communityData, report] = await Promise.all([
+      communityPromise,
+      reportPromise,
+    ]);
 
+    const existingFindings =
+      report.paper.source === "raw" || !communityData
+        ? report.existingFindings
+        : matchPaperCases(
+            unifiedCases(communityData),
+            report.paper.doi,
+            report.paper,
+          ).map((c) => ({
+            review: reviewLine(reviewStanding(c, communityData)),
+            id: c.pbId || c.caseId,
+            title: c.title,
+            doi: c.doi,
+            location: c.location,
+            community: c.origin === "community",
+            status: c.status,
+            canonicalPath: c.canonicalPath,
+            question: c.question,
+            response: c.response,
+          }));
     const questions = leads
       .filter((c) => c.doi.toLowerCase() === report.paper.doi.toLowerCase())
       .map(({ slug, question }) => ({ slug, question }));
+    const external = externalReports(report.paper.doi);
+    const statChecks = report.statChecks.map((row) =>
+      Object.assign({}, row, {
+        confidence: "Recomputed from printed statistics",
+        consequence: statConsequence(row),
+      }),
+    );
+    const advancedChecks = report.advancedChecks.map((row) =>
+      Object.assign({}, row, {
+        confidence: row.proof
+          ? "Conditional on the reported inputs and method"
+          : "Needs source review",
+        consequence: "Effect on conclusions unknown",
+        nextCheck: scanReading(row),
+      }),
+    );
+    const libraryCopy = await libraryCopyPromise;
     return NextResponse.json({
-      ...report, questions,
-      interpretation: "Severity is a legacy detector priority. Scientific impact requires a separate assessment.",
-      statChecks: report.statChecks.map(row=>Object.assign({},row,{confidence:"Recomputed from printed statistics", consequence:statConsequence(row)})),
-      advancedChecks: report.advancedChecks.map(row=>Object.assign({},row,{confidence:row.proof ? "Conditional on the reported inputs and method" : "Needs source review", consequence:"Effect on conclusions unknown", nextCheck:scanReading(row)})),
+      ...report,
+      existingFindings,
+      questions,
+      externalReports: external,
+      libraryCopy,
+      interpretation:
+        "Severity is a legacy detector priority. Scientific impact requires a separate assessment.",
+      statChecks,
+      advancedChecks,
     });
   } catch (err: unknown) {
     return NextResponse.json(

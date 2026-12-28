@@ -18,7 +18,8 @@ export function buildFindingObservations(
   for (const paper of papers) {
     const first = paper.notes[0];
     const isWorkbook = Boolean(first && "workbook" in first);
-    const findingTypes = classifyObservationFindingTypes({
+    const isImage = first && "audit" in first && first.audit.image;
+    const findingTypes = isImage ? ["images" as const] : classifyObservationFindingTypes({
       title: paper.title,
       isWorkbook,
       notes: paper.notes.map((note) => ({
@@ -37,6 +38,7 @@ export function buildFindingObservations(
     for (let i = 0; i < paper.notes.length; i += 1) {
       const note = paper.notes[i];
       if (!note) continue;
+      if ("audit" in note) extraParts.push(note.audit.headline, note.audit.reading);
       if (note.location) extraParts.push(note.location);
       if (i > 0 && note.text) extraParts.push(note.text);
       if (note.calculation) extraParts.push(note.calculation);
@@ -45,8 +47,8 @@ export function buildFindingObservations(
 
     items.push({
       id: "obs:" + paper.doi.toLowerCase(),
-      kind: isWorkbook ? "workbook-observation" : "table-observation",
-      kindLabel: isWorkbook ? "Workbook observation" : "Table observation",
+      kind: isImage ? "image-observation" : isWorkbook ? "workbook-observation" : "table-observation",
+      kindLabel: isImage ? "Image audit" : isWorkbook ? "Workbook observation" : "Table observation",
       path: targetPaper + "#observations",
       paperPath: targetPaper,
       doi: paper.doi,

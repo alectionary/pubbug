@@ -99,6 +99,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       className={`${GeistSans.variable} ${GeistMono.variable}`}
     >
       <head>
+        <link rel="service-desc" type="application/ai-catalog+json" href="/.well-known/ai-catalog.json" title="PubBug AI catalog" />
+        <link rel="service-desc" type="application/mcp-server-card+json" href="/api/mcp/server-card" title="PubBug paper audit MCP" />
         <link rel="preload" href="/fonts/newsreader/latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link
           rel="alternate"
@@ -167,6 +169,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <strong>Research</strong>
               <a href="/cases">Findings</a>
               <a href="/scans">Scanned papers</a>
+              <a href="/investigations/rechecks">Research paper audits</a>
               <a href="/outcomes">Corrections</a>
               <a href="/methodology">How checks work</a>
             </div>

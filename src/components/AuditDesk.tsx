@@ -2,9 +2,9 @@
 import { Spectra } from "@/components/Spectra";
 import { useState, useEffect, useRef } from "react";
 import { identifiers, publicSource, questions, statements } from "@/lib/domain/audit-desk";
-import { Copy } from "./Submit";
+import { Copy } from "./CopyButton";
 import type { PaperRow } from "@/lib/domain/paper-directory";
-import { paperLink, source as original } from "@/lib/community";
+import { paperLink, source as original } from "@/lib/community-meta";
 import type { Finding } from "./Findings";
 import s from "./AuditDesk.module.css";
 

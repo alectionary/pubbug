@@ -1,7 +1,7 @@
 import { LIBRARY_EXAMPLES } from "@/lib/domain/library-discovery";
 import { EyeOff, FileSearch, ShieldCheck } from "lucide-react";
 import { starter } from "@/lib/challenge";
-import { Copy } from "@/components/Submit";
+import { Copy } from "@/components/CopyButton";
 import { AgentsWorkbench, EndpointPill } from "@/components/AgentsWorkbench";
 import { blank, methods } from "@/lib/proof";
 import { task } from "@/lib/task";
@@ -17,7 +17,7 @@ import styles from "./agents.module.css";
 export const metadata = buildMetadata({
   title: "Connect AI agents via MCP, API and CLI",
   description:
-    "Connect Claude Code, Codex, Grok Build (Cursor), Gemini CLI, T3 Code or Antigravity to PubBug’s remote MCP server, local stdio MCP or offline CLI.",
+    "Search mirrored scientific papers by DOI, PMID or PMCID and cite exact passages or table rows. Connect your agent to PubBug MCP without an account.",
   path: "/agents",
   ogImage: {
     url: "/api/og/page-agents",
@@ -109,6 +109,7 @@ export default function Page() {
             path: "/agents",
             category: "DeveloperApplication",
             featureList: [
+              "Search mirrored papers and cite passages with read_library",
               "Streamable HTTP MCP server at pubbug.org/api/mcp",
               "Local stdio MCP for private PDFs, spreadsheets, and code",
               "Built-in anti-false-positive preflight gate",
@@ -126,7 +127,7 @@ export default function Page() {
         <div className={styles.heroText}>
           <h1 className={styles.title}>Connect your AI agent</h1>
           <p className={styles.subtitle}>
-            <a href="/library">Search the open library</a> with no signup, or call <code>read_library</code> for a <a href={LIBRARY_EXAMPLES.passage}>passage</a> or <a href={LIBRARY_EXAMPLES.row}>table row</a>.
+            <a href="/library">Search the open library</a> with no signup, or call <code>read_library</code> for a <a href={LIBRARY_EXAMPLES.passage}>passage</a> or <a href={LIBRARY_EXAMPLES.row}>table row</a>. <a href="/library/help#connect">Install the Codex plugin or connect a read-only client</a>.
           </p>
           <p className={styles.subtitle}>
             Check private drafts or join blind reviews from your coding agent, or <a href="/map">pick a question on the map</a> with zero setup.

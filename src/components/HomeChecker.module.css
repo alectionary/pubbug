@@ -1,12 +1,14 @@
 .checker {
+  --accent:var(--green-dark);
   --pad:clamp(16px,2vw,24px);
   display:grid;
   grid-template-columns:1fr 1.08fr;
   background:var(--surface);
   border:1px solid var(--line);
-  border-radius:12px;
+  border-radius:14px;
   overflow:clip;
   font:400 14px/1.45 var(--sans);
+  box-shadow:0 1px 2px rgb(0 0 0 / 3%), 0 8px 24px -16px rgb(0 0 0 / 10%);
 }
 .source,.report {min-width:0;padding:0 var(--pad) 16px}
 .source {display:flex;flex-direction:column}
@@ -14,10 +16,11 @@
 .toolbar,.summary,.cite,.detail {display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap}
 .toolbar,.summary {min-height:52px;font-weight:600}
 .toolbar label {margin:0 auto 0 0;font:inherit}
-.checker button {background:none;border:0;box-shadow:none;padding:0;min-height:44px;color:var(--dim);font:500 13px/1.4 var(--sans)}
+.checker button {background:none;border:0;box-shadow:none;padding:0;min-height:44px;color:var(--dim);font:500 13px/1.4 var(--sans);transition:color 140ms var(--ease), transform 120ms var(--ease)}
 .checker button:enabled:hover,.cite a:hover {color:var(--accent)}
-.editor {position:relative;background:var(--well);border-radius:6px;overflow:hidden}
-.editor:focus-within {box-shadow:0 0 0 2px var(--accent)}
+.checker button:enabled:active {transform:scale(0.97)}
+.editor {position:relative;background:var(--well);border:1px solid var(--line);border-radius:8px;overflow:hidden;transition:border-color 140ms var(--ease), box-shadow 140ms var(--ease)}
+.editor:focus-within {border-color:var(--accent);box-shadow:0 0 0 3px var(--wash)}
 .editor textarea,.editor>div {
   display:block;
   min-height:144px;
@@ -77,19 +80,24 @@
   color:var(--dim);
 }
 .checker .chip {
-  min-height:28px;
-  padding:2px 9px;
+  min-height:32px;
+  padding:4px 11px;
   border:1px solid var(--line);
   border-radius:999px;
   background:var(--well);
   color:var(--ink);
   font:500 12.5px/1.3 var(--sans);
+  cursor:pointer;
+  transition:border-color 140ms var(--ease), background-color 140ms var(--ease), color 140ms var(--ease), transform 120ms var(--ease);
 }
+.checker .chip:hover {border-color:var(--control)}
 .checker .chip[aria-pressed=true] {
   border-color:var(--accent);
   color:var(--accent);
   background:var(--surface);
+  font-weight:600;
 }
+.checker .chip:active {transform:scale(0.96)}
 .nextRow {
   display:flex;
   align-items:center;

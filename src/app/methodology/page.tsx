@@ -7,6 +7,7 @@ import {
 } from "@/lib/ledger";
 import { getScienceMapSummary } from "@/lib/forensics/science-map";
 import { articleJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+import s from "./methodology.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -81,11 +82,11 @@ export default async function MethodologyPage() {
   const totalCases = cases.length;
   const calibratedCount = DETECTOR_CALIBRATIONS.length;
   const scienceMapRows = getScienceMapSummary(DETECTOR_CALIBRATIONS);
-  const totalMappedDetectors = scienceMapRows.reduce((s, r) => s + r.detectorCount, 0);
+  const totalMappedDetectors = scienceMapRows.reduce((sum, r) => sum + r.detectorCount, 0);
   const reproducedCount = data ? cases.filter(c => reviewStanding(c, data)?.independent).length : "—";
 
   return (
-    <div className="narrow-wide">
+    <div className={s.page + " narrow-wide"}>
       <JsonLd
         data={[
           articleJsonLd({
@@ -102,43 +103,47 @@ export default async function MethodologyPage() {
         ]}
       />
 
-      <section className="method-hero">
+      <section className={s.hero}>
         <div className="eyebrow-row">
           <span className="pill">Methods &amp; calibration</span>
         </div>
         <h1>How PubBug checks a paper</h1>
-        <p className="page-lead">
+        <p className={s.lead}>
           If a table lists 3 of 8 patients improved (37.5%) while the text says 75%, both fit if only 4 returned for follow-up. PubBug checks the math, cites the source, and invites counter-explanations.
         </p>
-        <p><a href="/accountability">Ownership, appeals and independent checks</a> · <a href="/campaigns">Search audit campaigns</a> · <a href="/api/changes">Revision feed</a></p>
+        <div className={s.heroLinks}>
+          <a href="/accountability">Ownership, appeals and independent checks</a>
+          <a href="/campaigns">Search audit campaigns</a>
+          <a href="/api/changes">Revision feed</a>
+        </div>
       </section>
 
-      <section className="section-block" aria-label="Case and review counts">
-        {!data && <p role="status">Live review counts are unavailable. The dash marks a missing count.</p>}
-        <div className="method-stats">
-          <div className="card method-stat">
+      <section className={s.section} aria-label="Case and review counts">
+        {!data && <p className={s.offlineNote} role="status">Live review counts are unavailable. The dash marks a missing count.</p>}
+        <div className={s.stats}>
+          <div className={s.stat}>
             <strong>{totalCases}</strong>
             <span>{data ? "Total cases" : "Saved cases"}</span>
           </div>
-          <div className="card method-stat"><strong>{cases.filter(c=>c.revised).length}</strong><span>Cases revised by PubBug</span></div>
-          <div className="card method-stat"><strong>{data?cases.filter(c=>c.challenges).length:"—"}</strong><span>Cases with challenges on this version</span></div>
-          <div className="card method-stat">
+          <div className={s.stat}><strong>{cases.filter(c=>c.revised).length}</strong><span>Cases revised by PubBug</span></div>
+          <div className={s.stat}><strong>{data?cases.filter(c=>c.challenges).length:"—"}</strong><span>Cases with challenges on this version</span></div>
+          <div className={s.stat}>
             <strong>{calibratedCount}</strong>
             <span>Calibrated detectors</span>
           </div>
-          <div className="card method-stat">
+          <div className={s.stat}>
             <strong>{reproducedCount}</strong>
             <span>Findings with a match independently reproduced by humans</span>
           </div>
         </div>
       </section>
 
-      <section className="section-block">
+      <section className={s.section}>
         <h2>How to trace a finding</h2>
-        <div className="method-stages">
+        <div className={s.stages}>
           {VERIFICATION_STAGES.map((stage) => (
-            <article key={stage.step} className="card method-stage">
-              <span className="method-step-num">{stage.step}</span>
+            <article key={stage.step} className={s.stage}>
+              <span className={s.stepNum}>{stage.step}</span>
               <h3>{stage.title}</h3>
               <p>{stage.detail}</p>
             </article>
@@ -146,12 +151,12 @@ export default async function MethodologyPage() {
         </div>
       </section>
 
-      <section className="section-block">
+      <section className={s.section}>
         <h2>Detector calibrations</h2>
-        <p className="method-sub">
+        <p className={s.sub}>
           Each detector runs on clean controls; every flag is a false positive. Observed flag rates and 95% exact binomial upper bounds appear below.
         </p>
-        <div className="method-table-wrap">
+        <div className={s.tableWrap}>
           <table className="method-table reading-table">
             <thead>
               <tr>
@@ -197,12 +202,12 @@ export default async function MethodologyPage() {
         </div>
       </section>
 
-      <section className="section-block">
+      <section className={s.section}>
         <h2>Map of Science coverage ({totalMappedDetectors} detectors across {scienceMapRows.length} domains)</h2>
-        <p className="method-sub">
+        <p className={s.sub}>
           All checks allow for rounding. Fields marked “Not yet tested on real papers” pass synthetic tests and still need real-paper false-positive rates.
         </p>
-        <div className="method-table-wrap">
+        <div className={s.tableWrap}>
           <table className="method-table reading-table">
             <thead>
               <tr>
@@ -244,12 +249,12 @@ export default async function MethodologyPage() {
         </div>
       </section>
 
-      <section className="section-block">
+      <section className={s.section}>
         <h2>What can these tests tell us?</h2>
-        <p>Controls test single detectors under stated assumptions; low false-alarm rates do not measure how often published claims are wrong.</p>
+        <p className={s.sub}>Controls test single detectors under stated assumptions; low false-alarm rates do not measure how often published claims are wrong.</p>
       </section>
-      <section className="section-block">
-        <div className="card method-policy">
+      <section className={s.section}>
+        <div className={s.policy}>
           <h2>Evidence and intent</h2>
           <p>
             A mismatch never shows intent; typos, bugs, and omitted steps look identical. PubBug cases never allege misconduct.
@@ -257,7 +262,7 @@ export default async function MethodologyPage() {
           <p>
             Check the paper, supplements, and publisher notices first, then post corrections or alternate working on the case.
           </p>
-          <div className="actions">
+          <div className={s.policyActions}>
             <a className="cta" href="/cases">
               Browse cases
             </a>

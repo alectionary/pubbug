@@ -2,12 +2,12 @@ import { notFound } from "next/navigation";
 import { LockKeyhole, ArrowUpRight } from "lucide-react";
 import { cache } from "react";
 import { readingCase } from "@/lib/reading-case";
-import { source } from "@/lib/community";
+import { source } from "@/lib/community-meta";
 import { readingFor, readingInvitation, pilot } from "@/lib/domain/second-reading";
 import { workbookRecheck } from "@/lib/domain/workbook-rechecks";
 import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbJsonLd, buildMetadata, truncateText } from "@/lib/seo";
-import { Copy } from "@/components/Submit";
+import { Copy } from "@/components/CopyButton";
 import { Worksheet } from "../Worksheet";
 import s from "../reading.module.css";
 

@@ -17,7 +17,7 @@
 .resolution dd::first-letter { text-transform: uppercase; }
 .resolution h3 { margin: 28px 0 8px; font-size: 19px; }
 .resolution details { border-top: 1px solid var(--line); padding-block: 12px; }
-.resolution summary { font-weight: 600; cursor: pointer; }
+.resolution summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 .resolution ol { margin: 8px 0 0; padding: 0 0 0 16px; }
 .resolution li { padding: 6px 0; }
 .resolution time { display: inline-block; margin-right: 12px; font-variant-numeric: tabular-nums; }
@@ -25,7 +25,7 @@
 .thread-editor > label { display: grid; gap: 4px; margin-block: 10px; }
 .thread-editor > label select { width: 100%; max-width: 100%; padding: 8px; font: inherit; }
 .result-check {margin:24px 0;border-block:1px solid var(--line);padding:16px 0;display:grid;gap:14px;font:400 15px/1.5 var(--sans);overflow-wrap:anywhere}
-.result-check summary {cursor:pointer;color:var(--green-dark);font-weight:600}
+.result-check summary { min-height: 44px; display: flex; align-items: center; cursor:pointer;color:var(--green-dark);font-weight:600 }
 .result-check .actions {margin:0;display:flex;flex-wrap:wrap;gap:10px}
 .result-check details p {font:inherit;margin:10px 0}
 
@@ -36,7 +36,7 @@
   gap: 6px 20px;
   font: 550 14px/1.5 var(--sans);
 }
-.case-jumps a, .citation-actions a { padding-block: 8px; }
+.case-jumps a, .citation-actions a { min-height: 44px; display: inline-flex; align-items: center; padding-block: 8px; }
 .case-jumps a { color: var(--dim); }
 .case-shell .case-rail { position: static; }
 .case-followup {

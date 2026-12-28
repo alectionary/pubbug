@@ -102,7 +102,7 @@ const PROSE_ARM_CLAUSE_SRC =
   "(\\d+(?:,\\d{3})*|zero|one|two|three|four|five|six|seven|eight|nine|ten)\\s*[(\\[]\\s*(<\\s*)?(\\d+(?:[·.]\\d+)?)\\s*%\\s*[)\\]]\\s*of\\s*(\\d+(?:,\\d{3})*)";
 const PROSE_ARM_CLAUSE_RE = new RegExp(PROSE_ARM_CLAUSE_SRC, "gi");
 const PROSE_TWO_ARM_P_RE = new RegExp(
-  `${PROSE_ARM_CLAUSE_SRC}[^.;\\n]{0,120}?${PROSE_ARM_CLAUSE_SRC}[^.;\\n]{0,40}?[;,]\\s*[Pp](?:[-\\s]?value)?\\s*=\\s*(0[·.]\\d+|[·.]\\d+)`,
+  `\\b${PROSE_ARM_CLAUSE_SRC}[^.;\\n]{0,120}?\\b${PROSE_ARM_CLAUSE_SRC}[^.;\\n]{0,40}?[;,]\\s*[Pp](?:[-\\s]?value)?\\s*=\\s*(0[·.]\\d+|[·.]\\d+)`,
   "gi",
 );
 const PROSE_TWO_ARM_SKIP_CTX_RE =
@@ -4794,9 +4794,11 @@ export function scanEstimateSeRatioTables(text: string): AdvancedFinding[] {
 }
 
 export function scanProseTwoArmPValue(text: string): AdvancedFinding[] {
+  if (!text.includes("%") || !/\bof\b/i.test(text)) return [];
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
   const prose = text.replace(/=== TABLE[\s\S]*?(?=\n\n|$)/g, " ");
+  if (!prose.includes("%") || !/\bof\b/i.test(prose)) return [];
 
   for (const m of prose.matchAll(PROSE_TWO_ARM_P_RE)) {
     const k1Raw = m[1];

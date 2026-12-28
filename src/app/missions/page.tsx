@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Copy } from "@/components/Submit";
+import { Copy } from "@/components/CopyButton";
 import { JsonLd } from "@/components/JsonLd";
 import { MissionsQueue } from "@/components/MissionsQueue";
 import { listMissionsServer } from "@/lib/missions-server";

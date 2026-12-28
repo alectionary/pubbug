@@ -85,7 +85,7 @@ function parseCiCell(raw: string): CiBounds | null {
   if (!s) return null;
   if (parseStrictNum(s) !== null) return null;
   const m = s.match(
-    /[[(]?\s*(?:US|INT)?[$€£¥]?\s*([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)\s*(?:,\s+|;\s*|\s+to\s+|\s+-\s+|(?<=\d)-(?=-?\d))\s*(?:US|INT)?[$€£¥]?\s*([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)\s*%?\s*[\])]?/,
+    /([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)(?:\s*(?:,\s+|;\s*)|\s+(?:to|-)\s+|(?<=\d)-(?=-?\d))(?:(?:(?:US|INT)[$€£¥]?|[$€£¥])\s*)?([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)/,
   );
   if (!m?.[1] || !m[2]) return null;
   const loNum = parseStrictNum(m[1]);
@@ -121,7 +121,7 @@ function parseEstWithInlineCi(raw: string): { est: NumVal; ci: CiBounds } | null
     .replace(/[−–—‐‑]/g, "-");
   if (s.includes("±")) return null;
   const m = s.match(
-    /^((?:US|INT)?[$€£¥]?\s*[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)\s*%?(?:\s*[*†‡]+)?\s*([[(]\s*(?:9[059]%\s*(?:CI|CrI)\s*[:=]?\s*)?(?:US|INT)?[$€£¥]?\s*[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*(?:,\s+|;\s*|\s+to\s+|\s+-\s+)\s*(?:US|INT)?[$€£¥]?\s*[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*%?\s*[\])])$/i,
+    /^((?:US|INT)?[$€£¥]?\s*[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)(?:\s*%)?(?:\s*[*†‡]+)?\s*([[(]\s*(?:9[059]%\s*(?:CI|CrI)\s*[:=]?\s*)?(?:US|INT)?[$€£¥]?\s*[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s*(?:,\s+|;\s*)|\s+(?:to|-)\s+)(?:(?:US|INT)?[$€£¥]?\s*)?[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s*%)?\s*[\])])$/i,
   );
   if (!m?.[1] || !m[2]) return null;
   const est = parseStrictNum(m[1]);

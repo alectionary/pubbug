@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Bookmark, BookmarkCheck } from "lucide-react";
-import { api } from "./Account";
-import { normalizeIdentifier } from "@/lib/proof";
+import { api } from "@/lib/account-api";
+import { normalizeIdentifier } from "@/lib/proof-meta";
 
 import { readWatches, samePaper, storeWatches, watchKey } from "@/lib/watchlist";
 
@@ -98,6 +98,7 @@ export function WatchButton({ doi, title }: { doi: string; title: string }) {
     <span className="watch-wrap">
       <button
         type="button"
+        style={{ minHeight: 44 }}
         className={watched ? "run watched" : "run"}
         disabled={busy || loaded !== norm}
         aria-pressed={watched}

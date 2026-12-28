@@ -7,7 +7,7 @@ const connection = require("@/app/author-review/connection");
 const authorReview = require("@/lib/author-review");
 const evidenceMap = require("@/lib/evidence-map");
 const studio = require("@/lib/studio");
-const studioEvidence = require("@/lib/studio-evidence");
+const studioScan = require("@/lib/studio-scan");
 
 test("Companion pairing and status succeed for non-Codex local agents (agy, claude, gemini, opencode)", async (t) => {
   const calls = [];
@@ -252,7 +252,7 @@ test("Word .docx table extraction preserves tab-delimited columns for determinis
   assert.match(source.text, /Arm B\t6\t8\t75\.0%/);
   assert.match(source.text, /Note: p < 0\.05\./);
 
-  const scan = studio.scanStudioSource({
+  const scan = studioScan.scanStudioSource({
     title: source.name,
     doi: "",
     text: source.text,
@@ -545,7 +545,7 @@ test("Studio preserves PDF X-gap table columns, multi-chapter sections (>25), no
     formatted,
     "Arm\tCount\tTotal\tPercent\nGroup A\t3\t8\t75.0%",
   );
-  const tableScan = studio.scanStudioSource({
+  const tableScan = studioScan.scanStudioSource({
     title: "draft.pdf",
     doi: "",
     text: formatted,
@@ -793,7 +793,7 @@ test("Studio readCalculations surfaces deterministic SEM fit and CLOSURE finding
     "3 of 8 (75.0%) responded.",
     "Confirmatory factor analysis (N = 200) showed acceptable fit: χ²(50) = 180.0, CFI = 0.94, RMSEA = 0.042, SRMR = 0.05.",
   ].join("\n\n");
-  const semReadings = studioEvidence.readCalculations({ doi: "", text: semText });
+  const semReadings = studioScan.readCalculations({ doi: "", text: semText });
   assert.ok(semReadings.some((r) => r.label === "Percentage" && r.outcome === "flagged"));
   assert.ok(
     semReadings.some(
@@ -806,7 +806,7 @@ test("Studio readCalculations surfaces deterministic SEM fit and CLOSURE finding
 
   const closureText =
     "Participants rated items on a 1 to 5 Likert scale (n = 20, M = 3.50, SD = 1.90).";
-  const closureReadings = studioEvidence.readCalculations({
+  const closureReadings = studioScan.readCalculations({
     doi: "",
     text: closureText,
   });

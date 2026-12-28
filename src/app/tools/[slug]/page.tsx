@@ -11,6 +11,7 @@ import {
   buildMetadata,
   webApplicationJsonLd,
 } from "@/lib/seo";
+import s from "@/components/Calculator.module.css";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -64,7 +65,7 @@ export default async function Page({ params }: Props) {
   if (!record) notFound();
   const path = "/tools/" + slug;
   return (
-    <div className="narrow tool-page">
+    <div className={s.page}>
       <JsonLd
         data={[
           webApplicationJsonLd({
@@ -80,34 +81,34 @@ export default async function Page({ params }: Props) {
           ]),
         ]}
       />
-      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+      <nav className={s.breadcrumb} aria-label="Breadcrumb">
         <a href="/tools#calculators">Tools</a>
         <span aria-hidden="true">/</span>
-        <span className="breadcrumb-id">{t.label}</span>
+        <span className={s.breadcrumbId}>{t.label}</span>
       </nav>
-      <div className="eyebrow-row">
+      <div className={s.eyebrow}>
         <PrivacyBadge boundary="local-browser" />
       </div>
-      <h1>{t.title}</h1>
-      <p className="page-lead">{t.summary}</p>
+      <h1 className={s.title}>{t.title}</h1>
+      <p className={s.lead}>{t.summary}</p>
       <Calculator slug={slug} />
-      <div className="info-grid">
-        <section>
+      <div className={s.infoGrid}>
+        <section className={s.infoCard}>
           <h2>Worked example</h2>
           <p>{t.example}</p>
         </section>
-        <section>
+        <section className={s.infoCard}>
           <h2>What to check in the paper</h2>
           <p>{t.limits}</p>
         </section>
       </div>
-      <section className="card">
+      <section className={s.infoCard}>
         <h2>How the calculation works</h2>
         <p>{t.formula}</p>
       </section>
-      <article className="card">
-        <div className="meta">
-          <span className="pill">
+      <article className={s.caseCard}>
+        <div className={s.caseMeta}>
+          <span className={s.metaPill}>
             {t.method === "grim"
               ? "Related rounding check"
               : "Check the published example"}
@@ -117,10 +118,10 @@ export default async function Page({ params }: Props) {
         <h3>
           <a href={"/cases/" + record.id}>{record.title}</a>
         </h3>
-        <a href="/audit">Scan a whole paper or paste results</a>
+        <a className={s.caseLink} href="/audit">Scan a whole paper or paste results</a>
       </article>
-      <h2>Other tools</h2>
-      <nav className="tool-links" aria-label="Switch calculator">
+      <h2 className={s.sectionHeading}>Other tools</h2>
+      <nav className={s.toolLinks} aria-label="Switch calculator">
         {calculators.map((c) => (
           <a
             key={c.slug}

@@ -7,7 +7,7 @@ import { describe, overall, type Stance } from "@/lib/positions";
 import { count as track, progress } from "@/lib/participation";
 import { useEffect, useState } from "react";
 import { Account } from "./Account";
-import type { CommentKind, CommentData } from "@/lib/community";
+import type { CommentKind, CommentData } from "@/lib/community-meta";
 
 export function checkDraftKey(doi: string, location: string) {
   return JSON.stringify(["pubbug-check", doi.toLowerCase(), location]);

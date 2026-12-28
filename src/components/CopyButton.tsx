@@ -27,6 +27,7 @@ export function Copy({
       <button
         type="button"
         className={className}
+        style={{ minHeight: 44 }}
         data-copied={copied ? "true" : "false"}
         onClick={async () => {
           const content = typeof value === "function" ? value() : value;

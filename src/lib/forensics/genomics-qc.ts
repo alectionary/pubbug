@@ -398,6 +398,21 @@ export function qcbcHomopolymers(entries: BarcodeEntry[]): HomopolymerRow[] {
   return rows;
 }
 
+function popcountMismatch2Bit(diff: number): number {
+  let v = (diff | (diff >>> 1)) & 0x55555555;
+  v = (v & 0x33333333) + ((v >>> 2) & 0x33333333);
+  v = (v + (v >>> 4)) & 0x0f0f0f0f;
+  return Math.imul(v, 0x01010101) >>> 24;
+}
+
+function encodeBase2Bit(code: number): number {
+  if (code === 65) return 0;
+  if (code === 67) return 1;
+  if (code === 71) return 2;
+  if (code === 84) return 3;
+  return -1;
+}
+
 export function qcbcPairwiseDistance(
   entries: BarcodeEntry[],
   options?: { reverseComplement?: boolean; maxPairwiseCount?: number },
@@ -433,33 +448,204 @@ export function qcbcPairwiseDistance(
   }
 
   const n = Math.min(entries.length, maxN);
-  const rcSeqs = checkRc ? entries.slice(0, n).map((e) => reverseComplementDna(e.sequence)) : [];
+  const canPack = firstLen <= 32;
+  const twoWord = firstLen > 16;
+  const w0 = new Uint32Array(canPack ? n : 0);
+  const w1 = new Uint32Array(canPack && twoWord ? n : 0);
+  const rcW0 = new Uint32Array(canPack && checkRc ? n : 0);
+  const rcW1 = new Uint32Array(canPack && checkRc && twoWord ? n : 0);
+  const isPacked = new Uint8Array(n);
+  let allPacked = canPack;
+
+  for (let i = 0; i < n; i += 1) {
+    const seq = entries[i]?.sequence ?? "";
+    if (!canPack) break;
+    let p0 = 0;
+    let p1 = 0;
+    let ok = true;
+    for (let k = 0; k < firstLen; k += 1) {
+      const b = encodeBase2Bit(seq.charCodeAt(k));
+      if (b < 0) {
+        ok = false;
+        break;
+      }
+      if (k < 16) p0 |= b << (k * 2);
+      else p1 |= b << ((k - 16) * 2);
+    }
+    if (ok) {
+      w0[i] = p0 >>> 0;
+      if (twoWord) w1[i] = p1 >>> 0;
+      isPacked[i] = 1;
+      if (checkRc) {
+        let r0 = 0;
+        let r1 = 0;
+        for (let k = 0; k < firstLen; k += 1) {
+          const b = 3 - encodeBase2Bit(seq.charCodeAt(firstLen - 1 - k));
+          if (k < 16) r0 |= b << (k * 2);
+          else r1 |= b << ((k - 16) * 2);
+        }
+        rcW0[i] = r0 >>> 0;
+        if (twoWord) rcW1[i] = r1 >>> 0;
+      }
+    } else {
+      allPacked = false;
+    }
+  }
+
+  let seqCodes: Uint16Array | null = null;
+  let rcCodes: Uint16Array | null = null;
+  if (!allPacked) {
+    seqCodes = new Uint16Array(n * firstLen);
+    rcCodes = checkRc ? new Uint16Array(n * firstLen) : null;
+    for (let i = 0; i < n; i += 1) {
+      const seq = entries[i]?.sequence ?? "";
+      const base = i * firstLen;
+      for (let k = 0; k < firstLen; k += 1) {
+        seqCodes[base + k] = seq.charCodeAt(k);
+      }
+      if (checkRc && rcCodes) {
+        const rc = reverseComplementDna(seq);
+        for (let k = 0; k < firstLen; k += 1) {
+          rcCodes[base + k] = rc.charCodeAt(k);
+        }
+      }
+    }
+  }
+
   let minDistance: number | null = null;
   let minRcDistance: number | null = null;
   const zeroDistancePairs: Array<[string, string]> = [];
   const unitDistancePairs: Array<[string, string]> = [];
-  const distanceHistogram: Record<number, number> = {};
+  const histArr = new Int32Array(firstLen + 1);
 
-  for (let i = 0; i < n; i += 1) {
-    const ei = entries[i];
-    if (!ei) continue;
-    for (let j = i + 1; j < n; j += 1) {
-      const ej = entries[j];
-      if (!ej) continue;
-      const d = hammingDistance(ei.sequence, ej.sequence);
-      distanceHistogram[d] = (distanceHistogram[d] ?? 0) + 1;
-      if (minDistance === null || d < minDistance) minDistance = d;
-      if (d === 0 && zeroDistancePairs.length < 50) {
-        zeroDistancePairs.push([ei.name, ej.name]);
-      } else if (d === 1 && unitDistancePairs.length < 50) {
-        unitDistancePairs.push([ei.name, ej.name]);
-      }
-      if (checkRc) {
-        const rcj = rcSeqs[j] ?? "";
-        const dRc = hammingDistance(ei.sequence, rcj);
-        if (minRcDistance === null || dRc < minRcDistance) minRcDistance = dRc;
+  if (allPacked && !twoWord && !checkRc) {
+    let minD = firstLen + 1;
+    for (let i = 0; i < n; i += 1) {
+      const ai = w0[i] ?? 0;
+      for (let j = i + 1; j < n; j += 1) {
+        const d = popcountMismatch2Bit(ai ^ (w0[j] ?? 0));
+        histArr[d] = (histArr[d] ?? 0) + 1;
+        if (d < minD) minD = d;
+        if (d === 0 && zeroDistancePairs.length < 50) {
+          const ei = entries[i];
+          const ej = entries[j];
+          if (ei && ej) zeroDistancePairs.push([ei.name, ej.name]);
+        } else if (d === 1 && unitDistancePairs.length < 50) {
+          const ei = entries[i];
+          const ej = entries[j];
+          if (ei && ej) unitDistancePairs.push([ei.name, ej.name]);
+        }
       }
     }
+    minDistance = minD;
+  } else if (allPacked && !twoWord && checkRc) {
+    let minD = firstLen + 1;
+    let minRc = firstLen + 1;
+    for (let i = 0; i < n; i += 1) {
+      const ai = w0[i] ?? 0;
+      for (let j = i + 1; j < n; j += 1) {
+        const d = popcountMismatch2Bit(ai ^ (w0[j] ?? 0));
+        histArr[d] = (histArr[d] ?? 0) + 1;
+        if (d < minD) minD = d;
+        if (d === 0 && zeroDistancePairs.length < 50) {
+          const ei = entries[i];
+          const ej = entries[j];
+          if (ei && ej) zeroDistancePairs.push([ei.name, ej.name]);
+        } else if (d === 1 && unitDistancePairs.length < 50) {
+          const ei = entries[i];
+          const ej = entries[j];
+          if (ei && ej) unitDistancePairs.push([ei.name, ej.name]);
+        }
+        const dRc = popcountMismatch2Bit(ai ^ (rcW0[j] ?? 0));
+        if (dRc < minRc) minRc = dRc;
+      }
+    }
+    minDistance = minD;
+    minRcDistance = minRc;
+  } else if (allPacked) {
+    let minD = firstLen + 1;
+    let minRc = firstLen + 1;
+    for (let i = 0; i < n; i += 1) {
+      const a0 = w0[i] ?? 0;
+      const a1 = w1[i] ?? 0;
+      for (let j = i + 1; j < n; j += 1) {
+        const d =
+          popcountMismatch2Bit(a0 ^ (w0[j] ?? 0)) +
+          popcountMismatch2Bit(a1 ^ (w1[j] ?? 0));
+        histArr[d] = (histArr[d] ?? 0) + 1;
+        if (d < minD) minD = d;
+        if (d === 0 && zeroDistancePairs.length < 50) {
+          const ei = entries[i];
+          const ej = entries[j];
+          if (ei && ej) zeroDistancePairs.push([ei.name, ej.name]);
+        } else if (d === 1 && unitDistancePairs.length < 50) {
+          const ei = entries[i];
+          const ej = entries[j];
+          if (ei && ej) unitDistancePairs.push([ei.name, ej.name]);
+        }
+        if (checkRc) {
+          const dRc =
+            popcountMismatch2Bit(a0 ^ (rcW0[j] ?? 0)) +
+            popcountMismatch2Bit(a1 ^ (rcW1[j] ?? 0));
+          if (dRc < minRc) minRc = dRc;
+        }
+      }
+    }
+    minDistance = minD;
+    if (checkRc) minRcDistance = minRc;
+  } else if (seqCodes) {
+    let minD = firstLen + 1;
+    let minRc = firstLen + 1;
+    for (let i = 0; i < n; i += 1) {
+      const pi = isPacked[i] === 1;
+      const a0 = pi ? (w0[i] ?? 0) : 0;
+      const a1 = pi && twoWord ? (w1[i] ?? 0) : 0;
+      const baseI = i * firstLen;
+      for (let j = i + 1; j < n; j += 1) {
+        let d = 0;
+        if (pi && isPacked[j] === 1) {
+          d = popcountMismatch2Bit(a0 ^ (w0[j] ?? 0));
+          if (twoWord) d += popcountMismatch2Bit(a1 ^ (w1[j] ?? 0));
+        } else {
+          const baseJ = j * firstLen;
+          for (let k = 0; k < firstLen; k += 1) {
+            if (seqCodes[baseI + k] !== seqCodes[baseJ + k]) d += 1;
+          }
+        }
+        histArr[d] = (histArr[d] ?? 0) + 1;
+        if (d < minD) minD = d;
+        if (d === 0 && zeroDistancePairs.length < 50) {
+          const ei = entries[i];
+          const ej = entries[j];
+          if (ei && ej) zeroDistancePairs.push([ei.name, ej.name]);
+        } else if (d === 1 && unitDistancePairs.length < 50) {
+          const ei = entries[i];
+          const ej = entries[j];
+          if (ei && ej) unitDistancePairs.push([ei.name, ej.name]);
+        }
+        if (checkRc) {
+          let dRc = 0;
+          if (pi && isPacked[j] === 1) {
+            dRc = popcountMismatch2Bit(a0 ^ (rcW0[j] ?? 0));
+            if (twoWord) dRc += popcountMismatch2Bit(a1 ^ (rcW1[j] ?? 0));
+          } else if (rcCodes) {
+            const baseJ = j * firstLen;
+            for (let k = 0; k < firstLen; k += 1) {
+              if (seqCodes[baseI + k] !== rcCodes[baseJ + k]) dRc += 1;
+            }
+          }
+          if (dRc < minRc) minRc = dRc;
+        }
+      }
+    }
+    minDistance = minD;
+    if (checkRc) minRcDistance = minRc;
+  }
+
+  const distanceHistogram: Record<number, number> = {};
+  for (let d = 0; d < histArr.length; d += 1) {
+    const c = histArr[d] ?? 0;
+    if (c > 0) distanceHistogram[d] = c;
   }
 
   return {
