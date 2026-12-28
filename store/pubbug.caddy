@@ -1,5 +1,20 @@
 store.pubbug.org {
-    request_body {
+    @preprint {
+        method POST
+        path /
+        header X-PubBug-Preprint 1
+    }
+    @ordinary {
+        not {
+            method POST
+            path /
+            header X-PubBug-Preprint 1
+        }
+    }
+    request_body @preprint {
+        max_size 13000000
+    }
+    request_body @ordinary {
         max_size 32KB
     }
     handle_path /literature/* {
