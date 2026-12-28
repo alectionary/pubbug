@@ -13,7 +13,7 @@ export function PreprintHero() {
     </div>
     <div className={s.sheet}>
       <div className={s.top}><span className={s.kicker}>Worked example</span><div className={s.switcher}>{[1,2].map(n=><button key={n} aria-pressed={fixed===(n===2)} onClick={()=>setFixed(n===2)}>v{n}</button>)}</div></div>
-      <h2>How a revised count changes a reported percentage</h2>
+      <h2>Correcting a percentage in a reading study</h2>
       <div aria-live="polite">
         <strong className={fixed?s.ok:s.warn}>{fixed?"3 of 3 calculations passed":"1 of 3 calculations needs review"}</strong>
         {["3 of 8", "2 of 8", "5 of 16"].map((item,i)=>{

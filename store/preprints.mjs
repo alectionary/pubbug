@@ -1,9 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 
 const sample = {
-  title: "How a revised count changes a reported percentage",
+  title: "Correcting a percentage in a reading study",
   authors: "PubBug · Worked example",
-  abstract: "This fictional reading study illustrates a common revision error. Changing a count in a table also changes the percentage in the results.",
+  abstract: "This fictional study follows two groups of readers. The first group’s reported percentage changes between versions. The counts stay the same.",
   source: "",
   text: "Methods\nWe use two invented groups of eight readers to illustrate the arithmetic. Each reader can return once. We use unweighted counts.\n\nResults\nIn the first group, 3 of 8 (37.5%) returned. In the second group, 2 of 8 (25.0%) returned. Together, 5 of 16 (31.25%) returned.\n\nLimitations\nThese are illustrative counts. They provide no evidence about the effect of a reading programme."
 };
@@ -72,7 +72,14 @@ export function preprints(db, fail, limit) {
       }
       const row = sql(`SELECT ${fields},manuscript,review FROM preprints WHERE id=? AND version=?`).get(id,v);
       if (!row) fail("Preprint not found",404);
-      return {...row,latest:latest.version,manuscript:JSON.parse(row.manuscript),review:JSON.parse(row.review)};
+      const manuscript=JSON.parse(row.manuscript);
+      const review=JSON.parse(row.review);
+      if (id==="example" && !row.owner && manuscript.title==="How a revised count changes a reported percentage") {
+        if (review) review.originalAbstract=manuscript.abstract;
+        manuscript.title=sample.title;
+        manuscript.abstract=sample.abstract;
+      }
+      return {...row,latest:latest.version,manuscript,review};
     }
     if (!member || member.handle !== as) fail("Sign in again before publishing.",401);
     if (!consent || (latest && latest.owner !== member.handle)) fail("Only the publishing account can change this preprint.",403);

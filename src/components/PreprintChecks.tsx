@@ -8,6 +8,7 @@ export function PreprintChecks({abstract,text,summary=false}:{abstract:string;te
     {summary?<h2>Calculation details</h2>:<><span className={s.kicker}>Calculation checks</span>
     <h2 className={flags?s.warn:skipped||!passed?undefined:s.ok}>{status}</h2></>}
     <p>{passed} passed · {flags} flagged · {skipped} unresolved</p>
+    {!summary && rows.length>5 && <p><a href="#edit-draft">Jump to editing and publication</a></p>}
     {rows.map(row=>{
       const Icon=row.state==="match"?CircleCheck:row.state==="flag"?CircleAlert:CircleDashed;
       return <details key={row.start+"-"+row.excerpt} className={s.evidence} open={row.state==="flag"}>

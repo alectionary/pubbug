@@ -61,3 +61,14 @@ test("publication receipts bind the submitting account, content, AI choice and P
   open()({op:"preprint_withdraw",id:first.id,member:{handle:"eva"},as:"eva",consent:true,number:1});
   assert.notEqual(post(body).id,first.id);
 });
+
+test("correcting the fictional example preserves the abstract used for an earlier AI review",()=>{
+  const db=new DatabaseSync(":memory:");
+  const {handle}=preprints(db,message=>{throw Error(message);},()=>{});
+  const old={title:"How a revised count changes a reported percentage",abstract:"Original sample description.",text:"Unchanged counts."};
+  db.prepare("UPDATE preprints SET manuscript=?,review=? WHERE id='example' AND version=2").run(JSON.stringify(old),JSON.stringify({notes:[]}));
+  const paper=handle({op:"preprint_get",id:"example",number:2});
+  assert.equal(paper.review.originalAbstract,old.abstract);
+  assert.match(paper.manuscript.abstract,/counts stay the same/);
+  assert.equal(paper.manuscript.text,old.text);
+});

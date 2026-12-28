@@ -51,19 +51,23 @@ export default function Publisher({previous}:{previous:Paper|null}) {
   const version=(previous?.version||0)+1;
   useEffect(()=>{void api().then(data=>login(String(data.handle||""))).catch(()=>{});},[]);
   useEffect(()=>{
-    try {
-      const raw=sessionStorage.getItem(key);
-      if (raw) {
+    let active=true;
+    queueMicrotask(()=>{
+      if (!active) return;
+      try {
+        const raw=sessionStorage.getItem(key);
+        if (!raw) return;
         const recovered=restoredDraft(raw);
         setDraft(recovered);
         setSource(recovered.source);
         setSaved("restored");
-      }
-    } catch { setSaved("unavailable"); }
+      } catch { setSaved("unavailable"); }
+    });
+    return ()=>{active=false;};
   },[key]);
   useEffect(()=>{
     if (focus.current) {
-      document.getElementById(focus.current)?.focus();
+      document.getElementById(preview?"preview":focus.current)?.focus();
       focus.current="";
     }
   },[preview]);
@@ -141,7 +145,7 @@ export default function Publisher({previous}:{previous:Paper|null}) {
       document.getElementById("text")?.focus();
       return;
     }
-    focus.current=next?"preview":target;
+    focus.current=target;
     warn(""); setNotice(""); agree(false); show(next); window.scrollTo(0,0);
   }
   function feedback(location:string) {
@@ -206,7 +210,7 @@ export default function Publisher({previous}:{previous:Paper|null}) {
       </div>
     </fieldset>:<>
       <PreprintChecks abstract={draft.abstract.trim()} text={draft.text.trim()}/>
-      <button disabled={!!busy} onClick={()=>stage(false)}>Edit draft</button>
+      <button id="edit-draft" disabled={!!busy} onClick={()=>stage(false)}>Edit draft</button>
       <section className={s.sheet}>
         {draft.title && <h2>{draft.title}</h2>}
         {draft.authors && <p>{draft.authors}</p>}

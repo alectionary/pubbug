@@ -29,6 +29,6 @@ export type Manuscript = {
 export type Paper = {
   id:string; version:number; latest:number; owner:string; created:number; pdf:number;
   withdrawn:number|null; manuscript:Manuscript; state:string;
-  review:null|{model:string;at:number;notes:{quote:string;question:string}[]};
+  review:null|{originalAbstract?:string;model:string;at:number;notes:{quote:string;question:string}[]};
 };
 export type Listing = Pick<Paper,"id"|"version"|"created"|"state"> & Pick<Manuscript,"title"|"authors">;

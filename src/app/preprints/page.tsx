@@ -25,7 +25,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{q?:stri
       <div className={s.actions}>{page>1 && <a href={href(page-1)}>← Previous</a>}{items.length>20 && <a href={href(page+1)}>Next →</a>}</div>
     </>}
     <section className={s.sheet}><span className={s.kicker}>Worked example · Fictional data</span>
-      <h2><a href="/preprints/example">How a revised count changes a reported percentage</a></h2>
+      <h2><a href="/preprints/example">Correcting a percentage in a reading study</a></h2>
       <p>Follow one correction from a flagged result to three matching calculations.</p>
     </section>
   </article>;

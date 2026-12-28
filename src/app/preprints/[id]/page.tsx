@@ -68,6 +68,7 @@ export default async function Page({params,searchParams}:Props) {
     <section id="review" className={s.sheet}>
       <h2>AI consistency review</h2>
       {p.review?<><p>{p.review.model} · {date(p.review.at)} · Abstract and {m.text.length>32000?"first 32,000 characters of ":""}manuscript text. Questions are generated automatically and may be mistaken.</p>
+        {p.review.originalAbstract && <><p>PubBug corrected the description of the unchanged counts after this review. The AI read this earlier abstract.</p><blockquote>{p.review.originalAbstract}</blockquote></>}
         {p.review.notes.length===0?<p>No questions raised in this review.</p>:p.review.notes.map(note=><div key={note.quote+note.question}><blockquote>{note.quote}</blockquote><p>{note.question}</p></div>)}</>:<p>{p.state==="off"?"No AI review requested for this version.":p.state==="unavailable"?"Review unavailable. No AI assessment recorded.":"Review in progress. Reload to check for questions."}</p>}
     </section>
     <h2 id="manuscript">Manuscript</h2><div className={s.copy}>{m.text}</div>
