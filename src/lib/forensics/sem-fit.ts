@@ -3096,7 +3096,6 @@ function scanCfaCrLtAve(text: string): AdvancedFinding[] {
     }
   }
 
-  // 2. Delimited tables (\t or |)
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     const delim = line.includes("\t") ? "\t" : line.includes("|") ? "|" : null;
