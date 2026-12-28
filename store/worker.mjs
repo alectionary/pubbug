@@ -14,7 +14,6 @@ function execute(program, args, input="", seconds=85) {
   return new Promise((resolve,reject)=>{
     const child = spawn(program, args, {cwd:"/opt/pubbug",env:{
       PATH:"/usr/local/bin:/usr/bin:/bin",HOME:process.env.HOME,LANG:"C.UTF-8",
-      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:"1",
     },stdio:["pipe","pipe","ignore"],detached:true});
     const stop=()=>{try{process.kill(-child.pid,"SIGKILL");}catch{}};
     const timer=setTimeout(stop,seconds*1000);
@@ -41,24 +40,28 @@ async function assess(payload,i) {
     "The replay, if present, is a separate trusted deterministic calculation over all rows. Samples may be a subset. Limit your conclusion to the stated computation.",
     JSON.stringify(payload),
   ].join("\n");
-  const claude=i===1 && process.env.PUBBUG_CHALLENGER==="claude";
-  const model=claude?"claude-sonnet-4-6":i===1?"gpt-5.6-terra":"gpt-5.6-luna";
-  let raw;
-  if (claude) {
-    const response=JSON.parse(await execute("claude",["-p","--model",model,"--output-format","json","--tools","","--no-session-persistence","--setting-sources","","--strict-mcp-config"],prompt));
-    if(response.is_error || !Object.keys(response.modelUsage||{}).includes(model)) throw Error("Provider unavailable");
-    raw=response.result;
-  } else {
-    raw=await readOnlyReview(prompt,model);
-  }
+  const model=i===1?"gpt-5.6-terra":"gpt-5.6-luna";
+  const raw=await readOnlyReview(prompt,model);
   const {verdict,reason}=JSON.parse(raw);
   return {role,model,verdict,reason};
 }
 
+let remaining=0;
+async function reserve(kind) {
+  const path=fileURLToPath(new URL("../review_budget.py",import.meta.url));
+  const result=JSON.parse(await execute("python3",["-I","-B",path,kind],"",36));
+  console.log("Review budget",kind,result);
+  if(result.allowed!==true || !Number.isSafeInteger(result.calls) || result.calls<=0) return false;
+  remaining=result.calls;
+  return true;
+}
+
 async function readOnlyReview(prompt,model,seconds=85) {
+    if(remaining<1 || Buffer.byteLength(prompt)>256000) throw Error("Review limit reached");
+    remaining--;
     const events=(await execute("codex",["exec","--ignore-user-config","--ignore-rules","--ephemeral","--skip-git-repo-check",
       "--disable","shell_tool","--disable","multi_agent","--disable","plugins","--disable","unified_exec",
-      "-c","web_search=\"disabled\"","-s","read-only","-m",model,"--json","-"],prompt,seconds)).split("\n").map(line=>JSON.parse(line));
+      "-c","mcp_servers={}","-c","web_search=\"disabled\"","-s","read-only","-m",model,"--json","-"],prompt,seconds)).split("\n").map(line=>JSON.parse(line));
     if(events.some(e=>e.item && !["agent_message","reasoning"].includes(e.item.type))) throw Error("Unexpected action");
     return events.findLast(e=>e.type==="item.completed" && e.item.type==="agent_message")?.item.text;
 }
@@ -110,18 +113,23 @@ async function request(data) {
   return response.json();
 }
 if (process.argv[2]==="--check") {
+  if(!await reserve("moderation")) throw Error("Review paused");
   const {doi,location,evidenceUrl,excerpt,body:text}=specs[process.argv[3]];
   const body={comment:{doi,location,evidenceUrl,excerpt,body:text,agent:"",outcome:"Verify",kind:"data"}};
   const result=decision(body,await evaluate(body),false);
   console.log(JSON.stringify(result));
   if(result?.state!=="auto") process.exitCode=1;
 } else {
-  const job=await request({op:"claim"});
-  if(job.number) {
+  const pending=await request({op:"pending"});
+  if(pending.preprint && await reserve("preprint")) {
+    await preprintReview();
+  } else if(pending.moderation && await reserve("moderation")) {
+    const job=await request({op:"claim"});
+    if(!job.number) process.exit(0);
     let report;
     try { report=await evaluate(job.body); }
     catch { console.warn("Incomplete assessment. Retaining human review."); }
     const result=await request({op:"finish",number:job.number,lease:job.lease,report});
     console.log("Review outcome",result.state);
-  } else await preprintReview();
+  }
 }

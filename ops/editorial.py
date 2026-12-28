@@ -1,4 +1,4 @@
-import concurrent.futures
+from review_budget import reserve
 import datetime
 import hashlib
 import json
@@ -104,7 +104,10 @@ def infer(batch, model, critique=False):
     if critique:
         instructions += " Act as a skeptical second editor. Recalculate from the evidence without assuming the draft is correct. Correct any errors, unsupported precision, overreach or misattribution. Return a complete replacement assessment for each item."
     args = ["codex", "exec", "--ignore-user-config", "--ignore-rules", "--ephemeral", "--skip-git-repo-check", "--disable", "shell_tool", "--disable", "multi_agent", "--disable", "plugins", "--disable", "unified_exec", "-c", 'web_search="disabled"', "-c", 'model_reasoning_effort="low"', "-c", "mcp_servers={}", "-s", "read-only", "-m", model, "--json", "-"]
-    result = subprocess.run(args, input=instructions + "\n" + json.dumps(batch, ensure_ascii=False), capture_output=True, timeout=220, text=True, cwd="/opt/pubbug", check=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/home/codex", "LANG": "C.UTF-8"})
+    prompt = instructions + "\n" + json.dumps(batch, ensure_ascii=False)
+    if len(prompt.encode()) > 256000:
+        raise ValueError("Editorial input too large")
+    result = subprocess.run(args, input=prompt, capture_output=True, timeout=85, text=True, cwd="/opt/pubbug", check=True, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/home/codex", "LANG": "C.UTF-8"})
     events = [json.loads(line) for line in result.stdout.splitlines()]
     if any(e.get("item") and e["item"]["type"] not in ("agent_message", "reasoning") for e in events):
         raise ValueError("Unexpected action")
@@ -138,14 +141,7 @@ def review(batch):
         print("Assessed", ids, flush=True)
         return final
     except Exception as err:
-        detail = ""
-        if isinstance(err, subprocess.CalledProcessError):
-            tail = " ".join((err.stderr or err.stdout or "").splitlines()[-2:])[:180]
-            detail = f" rc={err.returncode} {tail}".rstrip()
-        print("Retry", ids, type(err).__name__ + detail, flush=True)
-        if len(batch)>1 and isinstance(err, (ValueError, KeyError)):
-            mid = len(batch)//2
-            return {**review(batch[:mid]), **review(batch[mid:])}
+        print("Retry", ids, type(err).__name__, flush=True)
         return {}
 
 
@@ -187,14 +183,14 @@ def main():
     jobs.sort(key=lambda r: (r["submission"].get("action", r["submission"].get("outcome")) != "Challenge",r["number"]))
     save(path, report)
     print("Published records", len(rows), "assessed", len(report), "queued", len(jobs), flush=True)
-    size = 1
-    workers = max(1, int(os.environ.get("PUBBUG_EDITORIAL_WORKERS", "1")))
-    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = [pool.submit(review, jobs[i:i+size]) for i in range(0, min(len(jobs), 250), size)]
-        for future in concurrent.futures.as_completed(futures):
-            for n, v in future.result().items():
-                report[str(n)] = {**v, "date": datetime.date.today().isoformat(), "method": "panel", "fingerprint": identity(rows[n]), "digest": digest[n]}
-            save(path, report)
+    for job in jobs:
+        budget = reserve("editorial")
+        print("Editorial budget", budget, flush=True)
+        if not budget["allowed"]:
+            return
+        for n, v in review([job]).items():
+            report[str(n)] = {**v, "date": datetime.date.today().isoformat(), "method": "panel", "fingerprint": identity(rows[n]), "digest": digest[n]}
+        save(path, report)
     print("Completed", len(report), "of", len(rows), flush=True)
     if len(report) < len(rows):
         sys.exit(1)
