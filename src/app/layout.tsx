@@ -24,9 +24,9 @@ const toolLinks = [
 ];
 
 const defaultTitle =
-  "PubBug · Discuss and check research papers";
+  "PubBug · Preprints with open checks";
 const defaultDescription =
-  "Look up papers, check evidence, and track corrections. Verify math and private drafts in your browser.";
+  "Check drafts privately. Publish a preprint with open calculations, AI review and a record of every revision.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

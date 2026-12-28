@@ -23,7 +23,15 @@ export async function GET(req:Request) {
       if (bytes.subarray(0,5).toString()!=="%PDF-") throw Error();
       return new Response(new Uint8Array(bytes),{headers:{"Content-Type":"application/octet-stream","Content-Disposition":"attachment","Content-Security-Policy":"sandbox"}});
     }
+    if (source.identifier.startsWith("10.1101/")) {
+      const res=await fetch("https://api.biorxiv.org/details/biorxiv/"+source.identifier,{signal:AbortSignal.timeout(10000),redirect:"error"});
+      const {collection}=await res.json() as {collection:{version:string;title:string;authors:string;abstract:string}[]};
+      const version=source.link.match(/v(\d+)$/)?.[1];
+      const item=version ? collection.find(x=>String(x.version)===version) : collection.at(-1);
+      if (!item) throw Error();
+      return Response.json({title:item.title,authors:item.authors,abstract:item.abstract});
+    }
     const work=await resolvePaperInput(source.identifier);
-    return Response.json({title:work.title,authors:work.authors.join(", "),abstract:work.abstract});
+    return Response.json({title:work.title,authors:work.authors.filter(x=>x!=="Unknown authors").join(", "),abstract:work.abstract});
   } catch { return Response.json({error:"Upload a local copy to finish importing."},{status:422}); }
 }

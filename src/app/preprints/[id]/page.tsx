@@ -50,7 +50,7 @@ export default async function Page({params,searchParams}:Props) {
       <summary>Compare with v{p.version-1} · {before.flags} → {now.flags} flags</summary>
       <p>{m.changes}</p>
       <p>Previous version · {before.passed} passed · {before.flags} flagged · {before.skipped} unresolved. Removed text can also clear a flag.</p>
-      {before.rows.map((row,i)=><div key={i}>{row.excerpt} · {row.message}</div>)}
+      {before.rows.map(row=><div key={row.start+"-"+row.excerpt}>{row.excerpt} · {row.message}</div>)}
       <a href={path+"?v="+(p.version-1)}>Read the previous manuscript</a>
     </details>}
     <h2>Abstract</h2><p className={s.copy}>{m.abstract}</p>
@@ -59,7 +59,7 @@ export default async function Page({params,searchParams}:Props) {
     <section className={s.sheet}>
       <h2>AI consistency review</h2>
       {p.review?<><p>{p.review.model} · {date(p.review.at)} · Abstract and {m.text.length>32000?"first 32,000 characters of ":""}manuscript text. Questions are generated automatically and may be mistaken.</p>
-        {p.review.notes.length===0?<p>No questions raised in this review.</p>:p.review.notes.map((note,i)=><div key={i}><blockquote>{note.quote}</blockquote><p>{note.question}</p></div>)}</>:<p>{p.state==="off"?"No AI review requested for this version.":p.state==="unavailable"?"Review unavailable. No AI assessment recorded.":"Review in progress. Reload to check for questions."}</p>}
+        {p.review.notes.length===0?<p>No questions raised in this review.</p>:p.review.notes.map(note=><div key={note.quote+note.question}><blockquote>{note.quote}</blockquote><p>{note.question}</p></div>)}</>:<p>{p.state==="off"?"No AI review requested for this version.":p.state==="unavailable"?"Review unavailable. No AI assessment recorded.":"Review in progress. Reload to check for questions."}</p>}
     </section>
     <h2 id="manuscript">Manuscript</h2><div className={s.copy}>{m.text}</div>
     <section className={s.sheet} id="cite"><h2>Cite this version</h2>

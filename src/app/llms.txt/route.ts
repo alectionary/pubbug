@@ -14,7 +14,9 @@ export function GET() {
 
   const body = `# PubBug
 
-> PubBug is an open-source workbench for auditing published scientific papers with deterministic calculations, source-data forensics, and independent peer verification.
+> PubBug hosts versioned preprints with open calculation checks and optional AI review. Readers can also audit published papers and track corrections.
+
+Browse https://pubbug.org/preprints or start a private draft at https://pubbug.org/publish. Cite the exact version URL. Green checks apply only to the calculations shown. AI questions are separate from peer review. Never publish or send a draft for AI review without author permission.
 
 ${AGENT_SOVEREIGNTY_NOTICE}
 

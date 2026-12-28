@@ -9,8 +9,8 @@ const empty={title:"",authors:"",abstract:"",text:"",source:"",changes:""};
 async function encode(file:File) {
   return new Promise<string>((resolve,reject)=>{
     const reader=new FileReader();
-    reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");
-    reader.onerror=()=>reject(Error("Could not read the PDF."));
+    reader.addEventListener("load",()=>resolve(String(reader.result).split(",")[1]||""));
+    reader.addEventListener("error",()=>reject(Error("Could not read the PDF.")));
     reader.readAsDataURL(file);
   });
 }
@@ -39,7 +39,7 @@ export default function Publisher({previous}:{previous:Paper|null}) {
   async function load(copy:File) {
     const {read}=await import("../author-review/connection-async");
     const result=await read(copy,wait);
-    if (!result.text.trim() || result.text.length>maxText) throw Error("Paste readable manuscript text up to 180,000 characters.");
+    if (result.text.replace(/\[Page \d+\]/g,"").trim().length<60 || result.text.length>maxText) throw Error("Paste readable manuscript text up to 180,000 characters.");
     setDraft(current=>({...current,text:result.text}));
     const pdf=/\.pdf$/i.test(copy.name) && copy.size<=maxPDF;
     setFile(pdf?copy:undefined);
@@ -48,14 +48,21 @@ export default function Publisher({previous}:{previous:Paper|null}) {
   async function importPaper() {
     const entry=preprintSource(source);
     if (!entry) throw Error("Use an arXiv ID or a bioRxiv DOI or URL.");
+    if ((draft.text || draft.title || draft.authors || draft.abstract) && !window.confirm("Replace the current manuscript and byline with this import?")) return;
     const url="/api/preprints/import?source="+encodeURIComponent(entry.link);
     const [meta,pdf]=await Promise.allSettled([fetch(url),fetch(url+"&format=pdf")]);
     const data=meta.status==="fulfilled" && meta.value.ok?await meta.value.json():{};
-    setDraft(current=>({...current,source:entry.link,title:data.title||current.title,authors:data.authors||current.authors,abstract:data.abstract||current.abstract}));
+    setFile(undefined);
+    include(false);
+    setDraft(current=>({...current,text:"",source:entry.link,title:data.title||"",authors:data.authors||"",abstract:data.abstract||""}));
     if (pdf.status!=="fulfilled" || !pdf.value.ok) throw Error("Source linked. The PDF was unavailable. Choose a local copy or paste the manuscript below.");
     await load(new File([await pdf.value.blob()],"preprint.pdf",{type:"application/pdf"}));
   }
   function stage(next:boolean) {
+    if (next && (!draft.title.trim() || !draft.authors.trim() || !draft.abstract.trim() || draft.text.trim().length<60 || (previous && !draft.changes.trim()))) {
+      warn("Complete each field and include at least 60 characters of manuscript text.");
+      return;
+    }
     warn(""); agree(false); show(next); window.scrollTo(0,0);
   }
   async function publish() {

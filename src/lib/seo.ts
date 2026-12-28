@@ -122,7 +122,7 @@ export function organizationAndWebsiteJsonLd(): JsonLdNode {
           height: 512,
         },
         description:
-          "Open-source scientific paper checker and post-publication peer review workbench for reproducible calculations, statistical forensics, and source-data verification.",
+          "Open-source preprint server with reproducible calculations, optional AI review and post-publication discussion.",
         sameAs: [
           "https://github.com/dnncha/pubbug",
           "https://bunsen.science/",
@@ -134,7 +134,7 @@ export function organizationAndWebsiteJsonLd(): JsonLdNode {
         url: SITE_URL,
         name: SITE_NAME,
         description:
-          "Check scientific paper numbers, p-values, GRIM means, and source spreadsheets locally in your browser.",
+          "Check a private draft, publish a preprint and inspect calculations and corrections across revisions.",
         publisher: { "@id": `${SITE_URL}/#organization` },
         inLanguage: "en",
         license: "https://opensource.org/licenses/MIT",
