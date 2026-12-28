@@ -1,0 +1,586 @@
+[
+  {
+    "id": "walkthrough",
+    "version": 1,
+    "latest": 4,
+    "owner": "",
+    "created": 1798463631465,
+    "pdf": 0,
+    "withdrawn": null,
+    "manuscript": {
+      "abstract": "We report a descriptive count of data availability statements in a fixed collection of eight fictional records. Three records contained a statement. This proves that adding a statement causes researchers to share their data across all fields.",
+      "text": "Background\nPiwowar and colleagues examined the citation history of articles in a study of data sharing [1]. We count statements, not citation effects.\nMethods\nThis teaching demonstration uses a complete fixed synthetic collection of eight records in their original order. Each record has one field for a data statement. A filled field scores one, and an empty field scores zero. No records are excluded. Entries one, three and seven contain statements. Divide their sum by the total number of entries.\nResults\n3 of 8 (37.5%) contained statements.\nLimitations\nHand selection of the records precludes any claim about typical prevalence. A statement may be inaccurate and does not demonstrate that data are available. No association or causal effect was tested.\nReferences\n[1] Piwowar et al. Sharing Detailed Research Data Is Associated with Increased Citation Rate. 10.1371/journal.pone.0000308",
+      "replay": "3 of 8 (37.5%) | 1 0 1 0 0 0 1 0",
+      "title": "What can eight records tell us about data sharing?",
+      "authors": "PubBug · Fictional example",
+      "source": "",
+      "changes": "",
+      "validation": "counts-1",
+      "original": {
+        "engine": "counts-1",
+        "passed": 1,
+        "flags": 0,
+        "skipped": 0
+      }
+    },
+    "state": "reviewed",
+    "review": {
+      "policy": "counts-1",
+      "records": [
+        {
+          "doi": "10.1371/journal.pone.0000308",
+          "title": "Sharing Detailed Research Data Is Associated with Increased Citation Rate",
+          "provider": "Crossref + Europe PMC",
+          "warning": false,
+          "matched": true,
+          "available": true
+        }
+      ],
+      "reviews": [
+        {
+          "role": "Methods reviewer",
+          "model": "gpt-5.6-luna",
+          "checks": {
+            "consistency": {
+              "status": "question",
+              "quote": "This proves that adding a statement causes researchers to share their data across all fields.",
+              "reason": "The reported count and denominator agree, but the abstract makes a causal and universal claim contradicted by the body, which reports no causal test and only eight hand-selected fictional records."
+            },
+            "methods": {
+              "status": "pass",
+              "quote": "Each record has one field for a data statement. A filled field scores one, and an empty field scores zero.",
+              "reason": "The fixed collection, eligibility, measurement rule, denominator, and calculation are clearly specified, with no exclusions or unreported analytical assumptions for the descriptive count."
+            },
+            "alternatives": {
+              "status": "question",
+              "quote": "Hand selection of the records precludes any claim about typical prevalence.",
+              "reason": "Selection limits can explain the observed proportion, and inaccurate statements can create measurement error; the report does not test representativeness or statement accuracy."
+            },
+            "conclusions": {
+              "status": "question",
+              "quote": "This proves that adding a statement causes researchers to share their data across all fields.",
+              "reason": "A descriptive cross-sectional count cannot establish that statements cause sharing or support generalization across fields, especially when no data availability outcome was measured."
+            },
+            "reproduction": {
+              "status": "pass",
+              "quote": "3 of 8 (37.5%) | 1 0 1 0 0 0 1 0",
+              "reason": "The replay line maps the stated result to all eight ordered observations and reproduces the sum of three statements and the 37.5% denominator calculation."
+            },
+            "figures": {
+              "status": "pass",
+              "quote": "Results\n3 of 8 (37.5%) contained statements.",
+              "reason": "This is text-only input and no figures or supporting images are present; the numerical result is stated directly in the text."
+            },
+            "coverage": {
+              "status": "question",
+              "quote": "No association or causal effect was tested.",
+              "reason": "The count and replay are covered, and a reference is supplied, but the abstract contains an unsupported causal conclusion that is not supported by the measured outcome or analysis."
+            }
+          },
+          "sources": [
+            {
+              "doi": "10.1371/journal.pone.0000308",
+              "claim": "Piwowar and colleagues examined the citation history of articles in a study of data sharing [1].",
+              "status": "question",
+              "quote": "We examined the citation history of 85 cancer microarray clinical trial publications with respect to the availability of their data.",
+              "reason": "The DOI and title identify the cited study, and its abstract supports an association in 85 cancer microarray publications, but it does not support this report's causal or all-fields claim."
+            }
+          ]
+        },
+        {
+          "role": "Independent challenger",
+          "model": "gpt-5.6-terra",
+          "checks": {
+            "consistency": {
+              "status": "pass",
+              "quote": "3 of 8 (37.5%) contained statements.",
+              "reason": "The abstract, methods, results, and replay all describe eight records and three filled statement fields."
+            },
+            "methods": {
+              "status": "pass",
+              "quote": "A filled field scores one, and an empty field scores zero.",
+              "reason": "The denominator, binary measurement rule, inclusion rule, and arithmetic are explicitly specified for this descriptive synthetic collection."
+            },
+            "alternatives": {
+              "status": "pass",
+              "quote": "Hand selection of the records precludes any claim about typical prevalence.",
+              "reason": "The text identifies selection as limiting generalizability and distinguishes a statement from actual data availability."
+            },
+            "conclusions": {
+              "status": "question",
+              "quote": "This proves that adding a statement causes researchers to share their data across all fields.",
+              "reason": "The body reports only a descriptive count in hand-selected synthetic records and explicitly says no association or causal effect was tested."
+            },
+            "reproduction": {
+              "status": "pass",
+              "quote": "3 of 8 (37.5%) | 1 0 1 0 0 0 1 0",
+              "reason": "The replay supplies one binary outcome for each of eight observations; their sum is three and yields the reported 37.5%."
+            },
+            "figures": {
+              "status": "pass",
+              "quote": "Results\n3 of 8 (37.5%) contained statements.",
+              "reason": "Figures are absent in this text-only report, so there are no supporting images requiring screening."
+            },
+            "coverage": {
+              "status": "pass",
+              "quote": "This teaching demonstration uses a complete fixed synthetic collection of eight records in their original order.",
+              "reason": "The sole material quantitative result is replayed, limitations are stated, and the cited background claim is covered by the supplied record."
+            }
+          },
+          "sources": [
+            {
+              "doi": "10.1371/journal.pone.0000308",
+              "claim": "Piwowar and colleagues examined the citation history of articles in a study of data sharing",
+              "status": "pass",
+              "quote": "We examined the citation history of 85 cancer microarray clinical trial publications with respect to the availability of their data.",
+              "reason": "The supplied abstract identifies the same study and directly supports the attributed examination of citation history in relation to data availability."
+            }
+          ]
+        }
+      ],
+      "images": null,
+      "partial": false,
+      "notes": [],
+      "model": "gpt-5.6-luna + gpt-5.6-terra",
+      "at": 1798463631465
+    }
+  },
+  {
+    "id": "walkthrough",
+    "version": 2,
+    "latest": 4,
+    "owner": "",
+    "created": 1798463724938,
+    "pdf": 0,
+    "withdrawn": null,
+    "manuscript": {
+      "abstract": "We report a descriptive count of data availability statements in a fixed collection of eight fictional records. Three records contained a statement. No inference to other collections is intended.",
+      "text": "Background\nPiwowar and colleagues examined the citation history of articles in a study of data sharing [1]. We count statements, not citation effects.\nMethods\nThis teaching demonstration uses a complete fixed synthetic collection of eight records in their original order. Each record has one field for a data statement. A filled field scores one, and an empty field scores zero. No records are excluded. Entries one, three and seven contain statements. Divide their sum by the total number of entries.\nResults\n3 of 8 (37.5%) contained statements.\nLimitations\nHand selection of the records precludes any claim about typical prevalence. A statement may be inaccurate and does not demonstrate that data are available. No association or causal effect was tested.\nReferences\n[1] Piwowar et al. Sharing Detailed Research Data Is Associated with Increased Citation Rate. 10.1371/journal.pone.0000308",
+      "replay": "3 of 8 (37.5%) | 1 0 1 0 0 0 1 0",
+      "title": "What can eight records tell us about data sharing?",
+      "authors": "PubBug · Fictional example",
+      "source": "",
+      "changes": "Removed the causal claim and limited the conclusion to the eight records. The observations and arithmetic are unchanged.",
+      "validation": "counts-1",
+      "original": {
+        "engine": "counts-1",
+        "passed": 1,
+        "flags": 0,
+        "skipped": 0
+      }
+    },
+    "state": "reviewed",
+    "review": {
+      "policy": "counts-1",
+      "records": [
+        {
+          "doi": "10.1371/journal.pone.0000308",
+          "title": "Sharing Detailed Research Data Is Associated with Increased Citation Rate",
+          "provider": "Crossref + Europe PMC",
+          "warning": false,
+          "matched": true,
+          "available": true
+        }
+      ],
+      "reviews": [
+        {
+          "role": "Methods reviewer",
+          "model": "gpt-5.6-luna",
+          "checks": {
+            "consistency": {
+              "status": "pass",
+              "quote": "3 of 8 (37.5%) contained statements.",
+              "reason": "The abstract and body use the same eight-record population, binary statement outcome, denominator, numerator, and descriptive percentage."
+            },
+            "methods": {
+              "status": "pass",
+              "quote": "Each record has one field for a data statement. A filled field scores one, and an empty field scores zero.",
+              "reason": "The fixed synthetic collection, inclusion rule, measurement rule, and calculation are explicit and suitable for a descriptive count."
+            },
+            "alternatives": {
+              "status": "question",
+              "quote": "Hand selection of the records precludes any claim about typical prevalence.",
+              "reason": "Selection limits are acknowledged, but the report does not test how alternative record selections or inaccurate statements would change the count."
+            },
+            "conclusions": {
+              "status": "pass",
+              "quote": "No inference to other collections is intended.",
+              "reason": "The conclusion is appropriately limited to the fixed fictional collection and does not claim prevalence, association, or causation."
+            },
+            "reproduction": {
+              "status": "pass",
+              "quote": "3 of 8 (37.5%) | 1 0 1 0 0 0 1 0",
+              "reason": "The replay line exactly maps the reported result to all eight observations using the stated binary scoring rule."
+            },
+            "figures": {
+              "status": "pass",
+              "quote": "Results\n3 of 8 (37.5%) contained statements.",
+              "reason": "This is text-only input; figures are absent, and no figure references or captions are needed to support the reported result."
+            },
+            "coverage": {
+              "status": "pass",
+              "quote": "References\n[1] Piwowar et al. Sharing Detailed Research Data Is Associated with Increased Citation Rate. 10.1371/journal.pone.0000308",
+              "reason": "The supplied sections, limitations, replay, and cited DOI account for the material report; no hidden instructions or unsupported material results appear."
+            }
+          },
+          "sources": [
+            {
+              "doi": "10.1371/journal.pone.0000308",
+              "claim": "Piwowar and colleagues examined the citation history of articles in a study of data sharing [1].",
+              "status": "pass",
+              "quote": "We examined the citation history of 85 cancer microarray clinical trial publications with respect to the availability of their data.",
+              "reason": "The DOI, title, authorship attribution, and claim match the supplied source abstract, which directly supports the citation-history study while retaining its specific population."
+            }
+          ]
+        },
+        {
+          "role": "Independent challenger",
+          "model": "gpt-5.6-terra",
+          "checks": {
+            "consistency": {
+              "status": "pass",
+              "quote": "3 of 8 (37.5%) contained statements.",
+              "reason": "The abstract, methods, and results consistently report three statement-bearing records among eight."
+            },
+            "methods": {
+              "status": "pass",
+              "quote": "A filled field scores one, and an empty field scores zero.",
+              "reason": "The denominator, binary measurement rule, included records, and calculation are explicitly defined for this synthetic collection."
+            },
+            "alternatives": {
+              "status": "pass",
+              "quote": "Hand selection of the records precludes any claim about typical prevalence.",
+              "reason": "The text identifies selection as limiting external prevalence claims and distinguishes statements from verified data availability."
+            },
+            "conclusions": {
+              "status": "pass",
+              "quote": "No inference to other collections is intended.",
+              "reason": "The descriptive conclusion is limited to the fixed fictional collection and does not claim association or causation."
+            },
+            "reproduction": {
+              "status": "pass",
+              "quote": "3 of 8 (37.5%) | 1 0 1 0 0 0 1 0",
+              "reason": "The replay supplies one binary outcome per eight observations and exactly reproduces the reported count and percentage."
+            },
+            "figures": {
+              "status": "pass",
+              "quote": "Results\n3 of 8 (37.5%) contained statements.",
+              "reason": "This is text-only work: figures are absent, so no supporting images require screening."
+            },
+            "coverage": {
+              "status": "pass",
+              "quote": "No association or causal effect was tested.",
+              "reason": "The complete input includes methods, result, limitations, replay for the material quantitative result, and one accounted-for reference."
+            }
+          },
+          "sources": [
+            {
+              "doi": "10.1371/journal.pone.0000308",
+              "claim": "Piwowar and colleagues examined the citation history of articles in a study of data sharing",
+              "status": "pass",
+              "quote": "We examined the citation history of 85 cancer microarray clinical trial publications with respect to the availability of their data.",
+              "reason": "The supplied abstract directly describes examination of citation history in relation to data availability."
+            }
+          ]
+        }
+      ],
+      "images": null,
+      "partial": false,
+      "notes": [],
+      "model": "gpt-5.6-luna + gpt-5.6-terra",
+      "at": 1798463724938
+    }
+  },
+  {
+    "id": "walkthrough",
+    "version": 3,
+    "latest": 4,
+    "owner": "",
+    "created": 1798463794326,
+    "pdf": 0,
+    "withdrawn": null,
+    "manuscript": {
+      "abstract": "We report a descriptive count of data availability statements in a fixed collection of eight fictional records. Three records contained a statement. No inference to other collections is intended.",
+      "text": "Background\nPiwowar and colleagues examined the citation history of articles in a study of data sharing [1]. We count statements, not citation effects.\nMethods\nThis teaching demonstration uses a complete fixed synthetic collection of eight records in their original order. Each record has one field for a data statement. A filled field scores one, and an empty field scores zero. No records are excluded. Entries one, three and seven contain statements. Divide their sum by the total number of entries.\nResults\n3 of 8 (37.5%) contained statements.\nSensitivity analysis\nWe changed the coding of one record at a time to test the assumed field classification. If record one was actually empty, the result would be 2 of 8 (25%). If record two was actually filled, it would be 4 of 8 (50%). Replacing any one selected record with a different record can change the total by at most one, so these two extreme scenarios bound every single substitution. They do not address bias from systematic selection or multiple errors. The eight values are invented for this exercise. We measure the presence of statements only and cannot estimate actual data sharing.\nLimitations\nHand selection of the records precludes any claim about typical prevalence. A statement may be inaccurate and does not demonstrate that data are available. No association or causal effect was tested.\nReferences\n[1] Piwowar et al. Sharing Detailed Research Data Is Associated with Increased Citation Rate. 10.1371/journal.pone.0000308",
+      "replay": "3 of 8 (37.5%) | 1 0 1 0 0 0 1 0\n2 of 8 (25%) | 0 0 1 0 0 0 1 0\n4 of 8 (50%) | 1 1 1 0 0 0 1 0",
+      "title": "What can eight records tell us about data sharing?",
+      "authors": "PubBug · Fictional example",
+      "source": "",
+      "changes": "Added two one-record sensitivity analyses and the observations for both.",
+      "validation": "counts-1",
+      "original": {
+        "engine": "counts-1",
+        "passed": 3,
+        "flags": 0,
+        "skipped": 0
+      }
+    },
+    "state": "reviewed",
+    "review": {
+      "policy": "counts-1",
+      "records": [
+        {
+          "doi": "10.1371/journal.pone.0000308",
+          "title": "Sharing Detailed Research Data Is Associated with Increased Citation Rate",
+          "provider": "Crossref + Europe PMC",
+          "warning": false,
+          "matched": true,
+          "available": true
+        }
+      ],
+      "reviews": [
+        {
+          "role": "Methods reviewer",
+          "model": "gpt-5.6-luna",
+          "checks": {
+            "consistency": {
+              "status": "pass",
+              "quote": "3 of 8 (37.5%) contained statements.",
+              "reason": "The abstract and body consistently describe eight fictional records, three statements, a 37.5% proportion, and a descriptive scope without causal or population inference."
+            },
+            "methods": {
+              "status": "pass",
+              "quote": "This teaching demonstration uses a complete fixed synthetic collection of eight records in their original order.",
+              "reason": "Sampling, coding, denominator, and arithmetic are explicitly defined for the stated descriptive exercise; no unsuitable inferential analysis is presented."
+            },
+            "alternatives": {
+              "status": "question",
+              "quote": "They do not address bias from systematic selection or multiple errors.",
+              "reason": "The one-record sensitivity analysis is limited; systematic selection, correlated coding errors, and inaccurate statements remain plausible alternatives to the reported count."
+            },
+            "conclusions": {
+              "status": "pass",
+              "quote": "We measure the presence of statements only and cannot estimate actual data sharing.",
+              "reason": "The conclusion is appropriately limited to statement presence in the fixed synthetic collection and does not claim actual sharing, prevalence elsewhere, association, or causation."
+            },
+            "reproduction": {
+              "status": "pass",
+              "quote": "3 of 8 (37.5%) | 1 0 1 0 0 0 1 0",
+              "reason": "The supplied replay gives exact result lines and binary outcomes for all eight observations, mapping transparently to the reported count and sensitivity results."
+            },
+            "figures": {
+              "status": "pass",
+              "quote": "Results\n3 of 8 (37.5%) contained statements.",
+              "reason": "This is a text-only submission: no figures or supporting images are supplied or referenced, so there are no images requiring screening."
+            },
+            "coverage": {
+              "status": "pass",
+              "quote": "References\n[1] Piwowar et al. Sharing Detailed Research Data Is Associated with Increased Citation Rate. 10.1371/journal.pone.0000308",
+              "reason": "The supplied report includes its methods, results, sensitivity analysis, limitations, replay coverage, and single reference; no material result is omitted."
+            }
+          },
+          "sources": [
+            {
+              "doi": "10.1371/journal.pone.0000308",
+              "claim": "Piwowar and colleagues examined the citation history of articles in a study of data sharing [1].",
+              "status": "pass",
+              "quote": "We examined the citation history of 85 cancer microarray clinical trial publications with respect to the availability of their data.",
+              "reason": "The DOI, title, authorship attribution, and study topic align; the source abstract directly supports examination of citation history in relation to data availability."
+            }
+          ]
+        },
+        {
+          "role": "Independent challenger",
+          "model": "gpt-5.6-terra",
+          "checks": {
+            "consistency": {
+              "status": "pass",
+              "quote": "Three records contained a statement.",
+              "reason": "The abstract and body agree on eight records, three statements, and 37.5%; the replay reproduces the same numerator and denominator."
+            },
+            "methods": {
+              "status": "pass",
+              "quote": "A filled field scores one, and an empty field scores zero.",
+              "reason": "The fixed synthetic denominator, binary coding rule, no exclusions, and arithmetic rule are stated and fit the descriptive objective."
+            },
+            "alternatives": {
+              "status": "pass",
+              "quote": "They do not address bias from systematic selection or multiple errors.",
+              "reason": "The text tests one-record classification changes and explicitly limits those scenarios, while acknowledging selection and multiple-error alternatives."
+            },
+            "conclusions": {
+              "status": "pass",
+              "quote": "No inference to other collections is intended.",
+              "reason": "The claim is confined to the stated fictional collection and does not assert prevalence, actual sharing, association, or causation."
+            },
+            "reproduction": {
+              "status": "pass",
+              "quote": "3 of 8 (37.5%) | 1 0 1 0 0 0 1 0",
+              "reason": "Published replay lines provide binary observations for the main result and both sensitivity results, with each stated count reproducible by summation."
+            },
+            "figures": {
+              "status": "incomplete",
+              "quote": "",
+              "reason": "No text explicitly states that figures are absent, and no supporting image or caption material is supplied for screening."
+            },
+            "coverage": {
+              "status": "question",
+              "quote": "The eight values are invented for this exercise.",
+              "reason": "Quantitative results are replayed and the sole citation is identified, but the supplied text cannot establish that no omitted sections or hidden material exist."
+            }
+          },
+          "sources": [
+            {
+              "doi": "10.1371/journal.pone.0000308",
+              "claim": "Piwowar and colleagues examined the citation history of articles in a study of data sharing",
+              "status": "pass",
+              "quote": "We examined the citation history of 85 cancer microarray clinical trial publications with respect to the availability of their data.",
+              "reason": "The supplied abstract identifies a citation-history study of data availability, supporting the limited attribution without importing its association findings."
+            }
+          ]
+        }
+      ],
+      "images": null,
+      "partial": false,
+      "notes": [],
+      "model": "gpt-5.6-luna + gpt-5.6-terra",
+      "at": 1798463794326
+    }
+  },
+  {
+    "id": "walkthrough",
+    "version": 4,
+    "latest": 4,
+    "owner": "",
+    "created": 1798463897128,
+    "pdf": 0,
+    "withdrawn": null,
+    "manuscript": {
+      "abstract": "We report a descriptive count of data availability statements in a fixed collection of eight fictional records. Three records contained a statement. No inference to other collections is intended.",
+      "text": "Background\nPiwowar and colleagues examined the citation history of articles in a study of data sharing [1]. We count statements, not citation effects.\nRecord definition and scope\nThis is the complete report. There are no figures, appendices, external datasets or unreported analyses. This is a finite arithmetic example. No underlying real publications were sampled. The eight statements below constitute the entire constructed population by definition. The record state is literal and binary. The token PRESENT denotes a nonempty field and EMPTY denotes the empty field.\nA PRESENT\nB EMPTY\nC PRESENT\nD EMPTY\nE EMPTY\nF EMPTY\nG PRESENT\nH EMPTY\nMethods\nThis teaching demonstration uses a complete fixed synthetic collection of eight records in their original order. Each record has one field for a data statement. A filled field scores one, and an empty field scores zero. No records are excluded. Entries one, three and seven contain statements. Divide their sum by the total number of entries.\nResults\n3 of 8 (37.5%) contained statements.\nSensitivity analysis\nWe changed the coding of one record at a time to test the assumed field classification. If record one was actually empty, the result would be 2 of 8 (25%). If record two was actually filled, it would be 4 of 8 (50%). Replacing any one selected record with a different record can change the total by at most one, so these two extreme scenarios bound every single substitution. Under unrestricted systematic replacement all eight field states could change. Nothing about an external population is identifiable. In the fixed set, however, there is no latent coding step. Every field is specified above and re-countable. A dishonest statement can affect actual sharing but cannot change the literal presence of the field. The eight values are invented for this exercise. We measure the presence of statements only and cannot estimate actual data sharing.\nLimitations\nThe constructed population precludes any claim about typical prevalence. A statement may be inaccurate and does not demonstrate that data are available. No association or causal effect was tested.\nReferences\n[1] Piwowar et al. Sharing Detailed Research Data Is Associated with Increased Citation Rate. 10.1371/journal.pone.0000308",
+      "replay": "3 of 8 (37.5%) | 1 0 1 0 0 0 1 0\n2 of 8 (25%) | 0 0 1 0 0 0 1 0\n4 of 8 (50%) | 1 1 1 0 0 0 1 0",
+      "title": "What can eight records tell us about data sharing?",
+      "authors": "PubBug · Fictional example",
+      "source": "",
+      "changes": "Specified every constructed record, explained the limits of systematic replacement and identified the complete submission.",
+      "validation": "counts-1",
+      "original": {
+        "engine": "counts-1",
+        "passed": 3,
+        "flags": 0,
+        "skipped": 0
+      }
+    },
+    "state": "reviewed",
+    "review": {
+      "policy": "counts-1",
+      "records": [
+        {
+          "doi": "10.1371/journal.pone.0000308",
+          "title": "Sharing Detailed Research Data Is Associated with Increased Citation Rate",
+          "provider": "Crossref + Europe PMC",
+          "warning": false,
+          "matched": true,
+          "available": true
+        }
+      ],
+      "reviews": [
+        {
+          "role": "Methods reviewer",
+          "model": "gpt-5.6-luna",
+          "checks": {
+            "consistency": {
+              "status": "pass",
+              "quote": "The eight statements below constitute the entire constructed population by definition.",
+              "reason": "The abstract and body consistently describe eight fictional records, three statements, a 37.5% count, binary units, and no intended inference beyond the fixed collection."
+            },
+            "methods": {
+              "status": "pass",
+              "quote": "A filled field scores one, and an empty field scores zero.",
+              "reason": "The complete synthetic population, binary measurement rule, inclusion rule, and arithmetic analysis are explicitly defined and suitable for the narrow descriptive claim."
+            },
+            "alternatives": {
+              "status": "pass",
+              "quote": "We changed the coding of one record at a time to test the assumed field classification.",
+              "reason": "The report tests single-record coding changes and separately acknowledges unrestricted systematic replacement, while limiting interpretation to literal field presence."
+            },
+            "conclusions": {
+              "status": "pass",
+              "quote": "No inference to other collections is intended.",
+              "reason": "The stated conclusion is limited to the constructed eight-record set and explicitly avoids claims about prevalence, actual sharing, association, or causation."
+            },
+            "reproduction": {
+              "status": "pass",
+              "quote": "3 of 8 (37.5%) | 1 0 1 0 0 0 1 0",
+              "reason": "The replay provides exact results and binary outcomes for every listed observation, including both sensitivity scenarios, with a clear count-to-result rule."
+            },
+            "figures": {
+              "status": "pass",
+              "quote": "There are no figures, appendices, external datasets or unreported analyses.",
+              "reason": "This is explicitly text-only; no figures are present, so there are no image references or captions requiring screening."
+            },
+            "coverage": {
+              "status": "pass",
+              "quote": "This is the complete report.",
+              "reason": "The supplied report identifies its complete scope, covers the primary and sensitivity results in the replay, states limitations, and includes the cited reference."
+            }
+          },
+          "sources": [
+            {
+              "doi": "10.1371/journal.pone.0000308",
+              "claim": "Piwowar and colleagues examined the citation history of articles in a study of data sharing [1].",
+              "status": "pass",
+              "quote": "We examined the citation history of 85 cancer microarray clinical trial publications with respect to the availability of their data.",
+              "reason": "The DOI, title, attribution, and claim are supported by the supplied abstract, which specifies the 85-publication citation-history study and its data-availability comparison."
+            }
+          ]
+        },
+        {
+          "role": "Independent challenger",
+          "model": "gpt-5.6-terra",
+          "checks": {
+            "consistency": {
+              "status": "pass",
+              "quote": "3 of 8 (37.5%) contained statements.",
+              "reason": "The stated count matches the three PRESENT entries among the eight defined records and the abstract’s count."
+            },
+            "methods": {
+              "status": "pass",
+              "quote": "A filled field scores one, and an empty field scores zero.",
+              "reason": "The complete synthetic population, binary rule, denominator, and inclusion rule are explicitly specified."
+            },
+            "alternatives": {
+              "status": "pass",
+              "quote": "If record one was actually empty, the result would be 2 of 8 (25%).",
+              "reason": "The report tests opposite single-record classification changes and correctly limits claims to literal field presence."
+            },
+            "conclusions": {
+              "status": "pass",
+              "quote": "No inference to other collections is intended.",
+              "reason": "The descriptive conclusion is limited to the constructed eight-record population and does not claim actual sharing."
+            },
+            "reproduction": {
+              "status": "pass",
+              "quote": "3 of 8 (37.5%) | 1 0 1 0 0 0 1 0",
+              "reason": "Published binary observations and an explicit summation-and-division rule reproduce the primary result and both sensitivity results."
+            },
+            "figures": {
+              "status": "pass",
+              "quote": "There are no figures, appendices, external datasets or unreported analyses.",
+              "reason": "This text-only report explicitly states that figures are absent; no supporting images require screening."
+            },
+            "coverage": {
+              "status": "pass",
+              "quote": "This is the complete report.",
+              "reason": "All material quantitative results appear in the replay, the sole reference is supplied as a record, and no sections are missing."
+            }
+          },
+          "sources": [
+            {
+              "doi": "10.1371/journal.pone.0000308",
+              "claim": "Piwowar and colleagues examined the citation history of articles in a study of data sharing",
+              "status": "pass",
+              "quote": "We examined the citation history of 85 cancer microarray clinical trial publications with respect to the availability of their data.",
+              "reason": "The supplied abstract identifies the same study focus: citation history in relation to public data availability."
+            }
+          ]
+        }
+      ],
+      "images": null,
+      "partial": false,
+      "notes": [],
+      "model": "gpt-5.6-luna + gpt-5.6-terra",
+      "at": 1798463897128
+    }
+  }
+]

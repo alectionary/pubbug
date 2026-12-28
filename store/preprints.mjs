@@ -1,3 +1,4 @@
+import { evidenceJob, verifyReport, policy } from "./validation.mjs";
 import { createHash, randomBytes } from "node:crypto";
 
 const sample = {
@@ -33,22 +34,27 @@ export function preprints(db, fail, limit) {
   function queue({op,lease,report}) {
     const now = Date.now();
     if (op === "preprint_claim") {
-      const job = sql("SELECT id,version,manuscript FROM preprints WHERE withdrawn IS NULL AND (state='queued' OR (state='running' AND expires<?)) ORDER BY created LIMIT 1").get(now);
+      const job = sql("SELECT id,version,manuscript,attachment FROM preprints WHERE withdrawn IS NULL AND (state='queued' OR (state='running' AND expires<?)) ORDER BY created LIMIT 1").get(now);
       if (!job) return {};
       const key = randomBytes(24).toString("hex");
       sql("UPDATE preprints SET state='running',lease=?,expires=?,attempts=attempts+1 WHERE id=? AND version=?").run(key,now+180000,job.id,job.version);
-      const {abstract,text} = JSON.parse(job.manuscript);
+      const manuscript=JSON.parse(job.manuscript);
+      if (manuscript.validation===policy) return {lease:key,...evidenceJob(manuscript,job.attachment)};
+      const {abstract,text}=manuscript;
       return {lease:key,abstract,text:text.slice(0,32000)};
     }
-    const job = sql("SELECT manuscript,attempts FROM preprints WHERE state='running' AND lease=? AND expires>? AND withdrawn IS NULL").get(lease,now);
+    const job = sql("SELECT manuscript,attempts,attachment FROM preprints WHERE state='running' AND lease=? AND expires>? AND withdrawn IS NULL").get(lease,now);
     if (!job) fail("Review expired",409);
-    const {abstract,text} = JSON.parse(job.manuscript);
-    const valid = Array.isArray(report?.notes) && report.notes.length <= 4 && report.notes.every(n =>
+    const manuscript=JSON.parse(job.manuscript);
+    const {abstract,text}=manuscript;
+    const full=manuscript.validation===policy;
+    const verified=full?verifyReport(evidenceJob(manuscript,job.attachment),report):null;
+    const valid = full?!!verified:Array.isArray(report?.notes) && report.notes.length <= 4 && report.notes.every(n =>
       typeof n?.quote === "string" && n.quote.length >= 8 && n.quote.length <= 400 &&
       (abstract.includes(n.quote) || text.slice(0,32000).includes(n.quote)) &&
       typeof n.question === "string" && n.question.length >= 8 && n.question.length <= 480);
     const state = valid ? "reviewed" : job.attempts < 2 ? "queued" : "unavailable";
-    sql("UPDATE preprints SET state=?,review=?,lease=NULL,expires=NULL WHERE lease=?").run(state,valid ? JSON.stringify({...report,at:now}) : null,lease);
+    sql("UPDATE preprints SET state=?,review=?,lease=NULL,expires=NULL WHERE lease=?").run(state,valid ? JSON.stringify({...verified||{notes:report.notes,model:report.model},at:now}) : null,lease);
     return {state};
   }
   function handle({op,id,number,body,member,as,consent,ip,offset,summary}) {
@@ -86,7 +92,9 @@ export function preprints(db, fail, limit) {
     let receipt;
     if (op === "preprint_publish" && !latest?.withdrawn) {
       const {title,authors,abstract,text,changes,source,ai,pdf}=body;
-      receipt=createHash("sha256").update(JSON.stringify([id||null,number,title,authors,abstract,text,changes,source,ai,pdf])).digest("hex");
+      const values=[id||null,number,title,authors,abstract,text,changes,source,ai,pdf];
+      if (body.validation || body.replay) values.push(body.validation,body.replay);
+      receipt=createHash("sha256").update(JSON.stringify(values)).digest("hex");
       const prior=sql("SELECT id,version FROM preprints WHERE owner=? AND receipt=? AND withdrawn IS NULL").get(member.handle,receipt);
       if (prior) return {id:prior.id,version:prior.version};
     }
