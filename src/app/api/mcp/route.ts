@@ -20,6 +20,11 @@ import {
   parseDelimitedText,
   parseXlsxBuffer,
 } from "@/lib/forensics/supplement";
+import {
+  mergePrngHits,
+  scanDelimitedMatlabPrng,
+  scanXlsxMatlabPrng,
+} from "@/lib/forensics/matlab-ziggurat-prng";
 import { scanClinicalAndMatrixTables } from "@/lib/forensics/clinical-tables";
 import {
   scanAnovaEta,
@@ -785,6 +790,11 @@ async function runTool(
             sheetCount: supParsed.sheetCount,
           })
         : { prngHits: [], pairHits: [] };
+      const matlabPrngHits = await scanXlsxMatlabPrng(
+        xlsxAb,
+        supParsed ? supParsed.columns : [],
+      ).catch(() => []);
+      const combinedPrngHits = mergePrngHits(prng.prngHits, matlabPrngHits);
       const spectraSweeps = sweepSpectra
         ? xray.sheets
             .slice(0, 12)
@@ -812,7 +822,7 @@ async function runTool(
         summary: xray.summary,
         anomalies: xray.anomalies,
         partialMatches: xray.partialMatches,
-        prngHits: prng.prngHits,
+        prngHits: combinedPrngHits,
         pairHits: prng.pairHits,
         spectraSweeps,
       });
@@ -821,10 +831,13 @@ async function runTool(
     if (!csvText.trim()) return fail("Provide url, xlsxBase64, or csvText.");
     filename = filename || "source_data.csv";
     const xray = analyzeCsvText(csvText, filename);
-    const prng = analyzeColumns(parseDelimitedText(csvText, filename), {
+    const parsedCols = parseDelimitedText(csvText, filename);
+    const prng = analyzeColumns(parsedCols, {
       fileName: filename,
       sheetCount: 1,
     });
+    const matlabPrngHits = scanDelimitedMatlabPrng(csvText, filename, parsedCols);
+    const combinedPrngHits = mergePrngHits(prng.prngHits, matlabPrngHits);
     const curves = sweepSpectra ? parseCsvCurves(csvText, filename) : [];
     const spectraSweep = curves.length >= 2 ? sweepSpectraPairs(curves, 12) : undefined;
     return ok({
@@ -832,7 +845,7 @@ async function runTool(
       summary: xray.summary,
       anomalies: xray.anomalies,
       partialMatches: xray.partialMatches,
-      prngHits: prng.prngHits,
+      prngHits: combinedPrngHits,
       pairHits: prng.pairHits,
       ...(spectraSweep
         ? {

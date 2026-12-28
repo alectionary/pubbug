@@ -11,8 +11,13 @@ import {
   analyzeColumns,
   parseDelimitedText,
   parseXlsxBuffer,
-  type PrngHit,
 } from "@/lib/forensics/supplement";
+import {
+  mergePrngHits,
+  scanDelimitedMatlabPrng,
+  scanXlsxMatlabPrng,
+  type AnyPrngHit,
+} from "@/lib/forensics/matlab-ziggurat-prng";
 import type { ProofBundleInput } from "@/lib/forensics/proof-bundle";
 
 export function SpreadsheetLens({
@@ -26,7 +31,7 @@ export function SpreadsheetLens({
 }) {
   const [sheetIdx, setSheetIdx] = useState(0);
   const [selectedRef, setSelectedRef] = useState<string>("");
-  const [prngHits, setPrngHits] = useState<PrngHit[]>([]);
+  const [prngHits, setPrngHits] = useState<AnyPrngHit[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -41,25 +46,29 @@ export function SpreadsheetLens({
         const parsed = await analyzeXlsxBuffer(ab, file.name);
         onReport(parsed);
         const supParsed = await parseXlsxBuffer(ab).catch(() => null);
-        setPrngHits(
-          supParsed
-            ? analyzeColumns(supParsed.columns, {
-                fileName: file.name,
-                sheetCount: supParsed.sheetCount,
-              }).prngHits
-            : [],
-        );
+        const baseHits = supParsed
+          ? analyzeColumns(supParsed.columns, {
+              fileName: file.name,
+              sheetCount: supParsed.sheetCount,
+            }).prngHits
+          : [];
+        const matlabHits = await scanXlsxMatlabPrng(
+          ab,
+          supParsed ? supParsed.columns : [],
+        ).catch(() => []);
+        setPrngHits(mergePrngHits(baseHits, matlabHits));
         setSheetIdx(0);
       } else {
         const txt = await file.text();
         const parsed = analyzeCsvText(txt, file.name);
         onReport(parsed);
-        setPrngHits(
-          analyzeColumns(parseDelimitedText(txt, file.name), {
-            fileName: file.name,
-            sheetCount: 1,
-          }).prngHits,
-        );
+        const parsedCols = parseDelimitedText(txt, file.name);
+        const baseHits = analyzeColumns(parsedCols, {
+          fileName: file.name,
+          sheetCount: 1,
+        }).prngHits;
+        const matlabHits = scanDelimitedMatlabPrng(txt, file.name, parsedCols);
+        setPrngHits(mergePrngHits(baseHits, matlabHits));
         setSheetIdx(0);
       }
     } catch (e) {

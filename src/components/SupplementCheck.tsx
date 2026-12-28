@@ -5,6 +5,11 @@ import { paperLink } from "@/lib/paper-link";
 import { paperIdentifier } from "@/lib/domain/paper-id-search";
 import { Copy } from "@/components/CopyButton";
 import type { SupplementReport } from "@/lib/forensics/supplement";
+import type { AnyPrngHit } from "@/lib/forensics/matlab-ziggurat-prng";
+
+type CombinedSupplementReport = Omit<SupplementReport, "prngHits"> & {
+  prngHits: AnyPrngHit[];
+};
 
 import { PrivacyBadge } from "./SurfaceChrome";
 import s from "./SupplementCheck.module.css";
@@ -19,7 +24,7 @@ function parseSeeds(raw: string): number[] {
     .slice(0, 50);
 }
 
-function buildShareSummary(report: SupplementReport): string {
+function buildShareSummary(report: CombinedSupplementReport): string {
   const lines = [
     `PubBug local supplement check · ${report.fileName} (${report.sheetCount} sheet${report.sheetCount === 1 ? "" : "s"}, ${report.columnCount} numeric columns)`,
   ];
@@ -55,7 +60,7 @@ export function SupplementCheck({
   const [text, setText] = useState("");
   const [seedInput, setSeedInput] = useState("");
   const [paperDoi, setPaperDoi] = useState(initialDoi);
-  const [report, setReport] = useState<SupplementReport | null>(null);
+  const [report, setReport] = useState<CombinedSupplementReport | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -98,33 +103,54 @@ export function SupplementCheck({
       if (!/\.(xlsx|csv|tsv|txt)$/.test(lower)) {
         throw new Error("Choose a spreadsheet or text file. For SPSS files, use the local comparison instructions under “Compare two SPSS files”.")
       }
-      const { analyzeColumns, parseDelimitedText, parseXlsxBuffer } = await import("@/lib/forensics/supplement");
+      const [
+        { analyzeColumns, parseDelimitedText, parseXlsxBuffer },
+        { mergePrngHits, scanDelimitedMatlabPrng, scanXlsxMatlabPrng },
+      ] = await Promise.all([
+        import("@/lib/forensics/supplement"),
+        import("@/lib/forensics/matlab-ziggurat-prng"),
+      ]);
       if (lower.endsWith(".xlsx")) {
         const buffer = await file.arrayBuffer();
         const parsed = await parseXlsxBuffer(buffer);
-        setReport(
-          analyzeColumns(parsed.columns, {
-            fileName: file.name,
-            sheetCount: parsed.sheetCount,
-            formulaHits: parsed.formulaHits,
-            hiddenSheets: parsed.hiddenSheets,
-            extraSeeds,
-          }),
-        );
+        const base = analyzeColumns(parsed.columns, {
+          fileName: file.name,
+          sheetCount: parsed.sheetCount,
+          formulaHits: parsed.formulaHits,
+          hiddenSheets: parsed.hiddenSheets,
+          extraSeeds,
+        });
+        const matlabHits = await scanXlsxMatlabPrng(
+          buffer,
+          parsed.columns,
+          extraSeeds,
+        ).catch(() => []);
+        setReport({
+          ...base,
+          prngHits: mergePrngHits(base.prngHits, matlabHits),
+        });
       } else {
         const content = await file.text();
         setText(content.slice(0, 60000));
         const cols = parseDelimitedText(content, file.name);
-        if (!cols.length) {
+        const matlabHits = scanDelimitedMatlabPrng(
+          content,
+          file.name,
+          cols,
+          extraSeeds,
+        );
+        if (!cols.length && !matlabHits.length) {
           throw new Error("No numeric columns with at least 5 rows found.");
         }
-        setReport(
-          analyzeColumns(cols, {
-            fileName: file.name,
-            sheetCount: 1,
-            extraSeeds,
-          }),
-        );
+        const base = analyzeColumns(cols, {
+          fileName: file.name,
+          sheetCount: 1,
+          extraSeeds,
+        });
+        setReport({
+          ...base,
+          prngHits: mergePrngHits(base.prngHits, matlabHits),
+        });
       }
     } catch (e) {
       setError((e as Error).message || "Could not parse this file.");
@@ -138,20 +164,30 @@ export function SupplementCheck({
     setBusy(true);
     setError("");
     try {
-      const { analyzeColumns, parseDelimitedText } = await import("@/lib/forensics/supplement");
+      const [
+        { analyzeColumns, parseDelimitedText },
+        { mergePrngHits, scanDelimitedMatlabPrng },
+      ] = await Promise.all([
+        import("@/lib/forensics/supplement"),
+        import("@/lib/forensics/matlab-ziggurat-prng"),
+      ]);
+      const extraSeeds = parseSeeds(seedInput);
       const cols = parseDelimitedText(raw, label);
-      if (!cols.length) {
+      const matlabHits = scanDelimitedMatlabPrng(raw, label, cols, extraSeeds);
+      if (!cols.length && !matlabHits.length) {
         setError("Paste at least one numeric column with 5 or more rows.");
         setReport(null);
         return;
       }
-      setReport(
-        analyzeColumns(cols, {
-          fileName: label,
-          sheetCount: 1,
-          extraSeeds: parseSeeds(seedInput),
-        }),
-      );
+      const base = analyzeColumns(cols, {
+        fileName: label,
+        sheetCount: 1,
+        extraSeeds,
+      });
+      setReport({
+        ...base,
+        prngHits: mergePrngHits(base.prngHits, matlabHits),
+      });
     } catch (e) {
       setError((e as Error).message || "Could not scan input.");
       setReport(null);
