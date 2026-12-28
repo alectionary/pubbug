@@ -109,6 +109,6 @@ case "${2:-all}" in
   reading-pages) run_reading_pages ;;
   reading) run_reading_all ;;
   second-reading) node scripts/second-reading.cjs ;;
-  all) node scripts/monitoring.cjs; reset_store; node scripts/second-reading.cjs; reset_store; node scripts/browser.cjs; reset_store; run_reading_all ;;
+  all) node scripts/preprints.cjs; reset_store; node scripts/monitoring.cjs; reset_store; node scripts/second-reading.cjs; reset_store; node scripts/browser.cjs; reset_store; run_reading_all ;;
   *) exit 2 ;;
 esac

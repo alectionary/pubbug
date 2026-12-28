@@ -24,9 +24,9 @@ const toolLinks = [
 ];
 
 const defaultTitle =
-  "PubBug · Discuss and check research papers";
+  "PubBug · Preprints with open checks";
 const defaultDescription =
-  "Look up papers, check evidence, and track corrections. Verify math and private drafts in your browser.";
+  "Check drafts privately. Publish a preprint with open calculations, AI review and a record of every revision.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -159,7 +159,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <span>PubBug</span>
               </a>
               <p>
-                Open checks and discussion for published research.
+                Preprints, open checks and discussion for research.
               </p>
               <a className="footer-sister" href="https://bunsen.science/">
                 Sister project of Bunsen <ArrowUpRight size={13} />
@@ -167,6 +167,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </div>
             <div className="footer-col">
               <strong>Research</strong>
+              <a href="/publish">Publish a preprint</a>
+              <a href="/preprints">Browse preprints</a>
               <a href="/cases">Findings</a>
               <a href="/scans">Scanned papers</a>
               <a href="/investigations/rechecks">Research paper audits</a>

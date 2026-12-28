@@ -146,7 +146,7 @@ let cachedCommunity:
 export async function store(data: StorePayload): Promise<Response> {
   const key = process.env.PUBBUG_STORE_KEY;
   if (!key) throw new Error("Missing store configuration");
-  const isWrite = data.op !== "public";
+  const isWrite = data.op !== "public" && !String(data.op).startsWith("preprint_");
   if (isWrite) {
     writeEpoch += 1;
     if (cachedCommunity) cachedCommunity.checkedAt = 0;
@@ -158,6 +158,7 @@ export async function store(data: StorePayload): Promise<Response> {
       redirect: "error",
       headers: {
         authorization: "Bearer " + key,
+        ...(data.op === "preprint_publish" ? {"x-pubbug-preprint":"1"} : {}),
         "content-type": "application/json",
       },
       body: JSON.stringify(data),

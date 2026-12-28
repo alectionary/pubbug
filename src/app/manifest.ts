@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "PubBug · Scientific Paper Checker & Forensics",
+    name: "PubBug · Preprints with open checks",
     short_name: "PubBug",
     description:
-      "Check scientific paper numbers, p-values, GRIM means, and source spreadsheets locally in your browser.",
+      "Publish versioned preprints with open calculations and optional AI review.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

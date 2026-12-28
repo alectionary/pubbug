@@ -1,6 +1,7 @@
 "use client";
 import { checkNames } from "@/lib/domain/scan-check-names";
 import dynamic from "next/dynamic";
+import { PreprintHero } from "./PreprintHero";
 import { ManuscriptStart } from "./ManuscriptStart";
 import type { Start } from "@/app/author-review/quick";
 import { HomeChecker } from "./HomeChecker";
@@ -348,9 +349,10 @@ export function PaperDirectory({
     <div hidden={!!start} className={styles.directory}>
       {draft !== null && <div hidden={!audit}><AuditDesk key={draft} initial={draft} rows={activeRows} items={findings} close={back}/></div>}
       <div hidden={audit}>
+      {!following && !searching && <PreprintHero/>}
       <div className={styles.introGrid} data-home={!searching && !following}>
       <section className={styles.finder}>
-        {following || browse ? <h1>{following && !browse ? "Following" : "Find a paper"}</h1> : <h1>What do you make of this paper?</h1>}
+        {following || browse ? <h1>{following && !browse ? "Following" : "Find a paper"}</h1> : searching ? <h1>Find a paper</h1> : <h2>Explore published research</h2>}
         {following && !browse && <p>New findings and corrections for your topics in this browser.</p>}
         {!following && !browse && <p>Search by author, describe a study or paste a DOI. Find checked calculations, figures and corrections.</p>}
         <form role="search" onPointerEnter={() => { void ensureRows(); }} onSubmit={async event => {
