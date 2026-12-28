@@ -1351,8 +1351,6 @@ function detectChapterHeading(
     };
   }
 
-  // Giant display standalone chapter number (e.g., TU Delft tudelft-report / fncychap):
-  // a huge chapter numeral (>= 2.5x median font size) followed immediately by a large-font title line.
   const giantNumMatch = STANDALONE_CHAPTER_NUM_RE.exec(trimmed);
   if (
     giantNumMatch?.[1] &&
@@ -1616,10 +1614,6 @@ function detectChapterHeading(
     }
   }
 
-  // Stapled-manuscript / Nature-style post-References resume:
-  // Inside a References segment, an emphasized standalone manuscript section opener
-  // ("Abstract", "Introduction", "Methods", "General Discussion") or large-font journal banner
-  // ("Article", "Report" followed by a large-font title) cleanly resumes auditing.
   if (opts.inReferences) {
     const secResume = POST_REF_SECTION_RESUME_RE.exec(trimmed);
     if (secResume?.[1] && (line.bold || isLargeFont || isMarkdownOrTexHeading)) {
