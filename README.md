@@ -4,7 +4,7 @@
 
 Drafts stay in the form until publication. Import requests use the public identifier. Each publication stores a text snapshot and optionally a PDF. Checks run on the text at publication and again when readers open the page. A match concerns only the displayed calculation. The optional review worker checks the public abstract against up to 32,000 manuscript characters. The publishing account controls revisions and withdrawal.
 
-Deploy the store and worker using `bash scripts/deploy-store.sh` before the Atlas web release when their code changes. Use the loopback store URL for uploads. The external store proxy restricts request size.
+Deploy the store and worker using `bash scripts/deploy-store.sh` before the Atlas web release when their code changes. Production uses the loopback store URL. The external store proxy also permits the larger preprint upload envelope for marked requests.
 
 ## CI for science
 
