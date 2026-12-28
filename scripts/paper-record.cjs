@@ -14,8 +14,10 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       assert.equal(await firstPaint.evaluate(() => document.documentElement.scrollWidth), 390, route + " page overflow before hydration");
     }
     await firstPaint.close();
-    for (const width of [390, 1280]) {
-      const page = await browser.newPage({ viewport: { width, height: 844 } });
+    await Promise.all([390, 1280].map(async (width) => {
+      const context = await browser.newContext({ viewport: { width, height: 844 } });
+      const page = await context.newPage();
+      try {
       page.setDefaultTimeout(45000);
       const fit = async () => {
         await page.evaluate(async () => { await document.fonts.ready; });
@@ -72,7 +74,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         });
         await search.fill(doi);
         await search.press("Enter");
-        await page.waitForURL(/\/paper\//,{waitUntil:"networkidle"});
+        await page.waitForURL(/\/paper\//,{waitUntil:"domcontentloaded"});
         await page.locator("#compose-comment").waitFor();
         assert.equal(scans,0);
         await expectStages(["paper_open"]);
@@ -271,7 +273,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       assert.match(await corrected.innerText(), /black plastic/);
       assert.equal(await corrected.locator(".math-check, button:not([aria-pressed]):not([aria-expanded])").count(),0);
       await corrected.locator("h3 a").click();
-      await page.waitForURL(/PB-001$/,{waitUntil:"networkidle"});
+      await page.waitForURL(/PB-001$/,{waitUntil:"domcontentloaded"});
       await page.getByRole("button",{name:"Copy finding with evidence"}).waitFor();
       if (local) {
         const stage = page.getByRole("figure",{name:"Calculation walkthrough"});
@@ -311,7 +313,7 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.locator("#papers a").filter({hasText:/2 cases/}).waitFor();
       await page.getByRole("button", { name: "Open paper", exact: true }).waitFor();
       await search.press("Enter");
-      await page.waitForURL(/\/paper\//,{waitUntil:"networkidle"});
+      await page.waitForURL(/\/paper\//,{waitUntil:"domcontentloaded"});
       assert.deepEqual(lookups.filter(url=>url.includes("30831-8")),[]);
       await page.locator("#cases").waitFor();
       await page.getByRole("link",{name:"Authors and paper IDs",exact:true}).click();
@@ -379,12 +381,13 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       await page.getByRole("link", {name:"View 1 paper with passed checks"}).click();
       await summary.waitFor();
       assert.equal(new URL(page.url()).searchParams.get("q"), "22232535");
-      await page.goto(base + "/scans", {waitUntil:"networkidle"});
+      await page.goto(base + "/scans", {waitUntil:"domcontentloaded"});
       await page.getByRole("heading", {name: "Scanned papers", exact: true}).waitFor();
       await fit();
       await page.getByRole("link", {name:"Flagged", exact:true}).click();
       await page.getByRole("link", {name:"See the evidence"}).first().waitFor();
       await fit();
+      await page.waitForLoadState("networkidle");
       const priorityFilter = page.getByRole("combobox", {name:"Priority", exact:true});
       await priorityFilter.selectOption("first");
       await page.locator("article").filter({hasText:"Check first"}).first().waitFor();
@@ -424,20 +427,22 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
       const badgeSvg = await page.evaluate(async () => (await fetch("/api/badge?doi=10.1136/bmj.d7894")).text());
       assert.match(badgeSvg, /#15803d/);
       assert.match(badgeSvg, /scan(?:s)? passed/);
-      await page.goto(base + "/paper/10.1136/bmj.d7894#scans", {waitUntil:"networkidle"});
+      await page.goto(base + "/paper/10.1136/bmj.d7894#scans", {waitUntil:"domcontentloaded"});
       await page.locator("#scans").waitFor();
       await fit();
       await page.goto(base + "/observations?type=rng", {waitUntil:"networkidle"});
+      await page.getByRole("searchbox",{name:"Search observations"}).waitFor();
       assert.equal(
         await page.getByRole("group",{name:"Filter observations by finding type"})
           .getByRole("button",{name:/RNG & synthetic/}).getAttribute("aria-pressed"),
         "true",
       );
       await page.getByRole("searchbox",{name:"Search observations"}).fill("seed 42");
+      await page.locator("main article").first().waitFor();
       assert.ok((await page.locator("main article").count()) >= 1);
       await fit();
       if (local) {
-        await page.goto(base + "/cases/lu-2023-ru-electrolyzer-durability-clone", {waitUntil:"networkidle"});
+        await page.goto(base + "/cases/lu-2023-ru-electrolyzer-durability-clone", {waitUntil:"domcontentloaded"});
         const plot = page.getByRole("figure", {name:"Figure 6e current density comparison"});
         await plot.getByText("1,772.70", {exact:true}).waitFor();
         await plot.getByText("899.25", {exact:true}).waitFor();
@@ -462,10 +467,13 @@ const base = process.env.PUBBUG_API_URL || "https://pubbug.org";
         await page.locator("#revision").getByText(/original tolerance/).waitFor();
         await fit();
       }
-      await page.goto(base+"/try?via=invite",{waitUntil:"networkidle"});
+      await page.goto(base+"/try?via=invite",{waitUntil:"domcontentloaded"});
+      await page.waitForURL(/\/cases\/PB-003/);
       assert.equal(new URL(page.url()).pathname,"/cases/PB-003");
       assert.equal(await page.locator('[aria-label="Choose a count"]').count(),0);
-      await page.close();
-    }
+      } finally {
+        await context.close();
+      }
+    }));
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

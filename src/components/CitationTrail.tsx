@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import { paperLink } from "@/lib/community";
-import { Copy } from "./Submit";
+import { paperLink } from "@/lib/community-meta";
+import { Copy } from "./CopyButton";
 
 type Work={doi:string;title:string;year:number;kind:string;retracted:boolean};
 async function lookup(path:string) {

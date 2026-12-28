@@ -1,6 +1,6 @@
 import { ArrowRight, Rss, Search } from "lucide-react";
-import { Copy } from "@/components/Submit";
-import { paperLink } from "@/lib/community";
+import { Copy } from "@/components/CopyButton";
+import { paperLink } from "@/lib/community-meta";
 import { discussionResults } from "@/lib/discussion-results";
 import { excerpt, filters, searchOptions, searchPath, searchPosts } from "@/lib/domain/discussion-search";
 import { sourceHost } from "@/lib/domain/discussion";

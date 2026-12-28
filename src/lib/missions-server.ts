@@ -34,6 +34,11 @@ import { DraftSchema, normalizeIdentifier, type Draft } from "./proof";
 import { community, store } from "./store";
 
 const memoryMissions = new Map<string, VerificationMission>();
+const MISSIONS_FRESH_TTL_MS = 5_000;
+const MISSIONS_STALE_TTL_MS = 60_000;
+let missionsEpoch = 0;
+let storedMissionsCache: { items: VerificationMission[]; checkedAt: number } | undefined;
+let pendingStoredMissions: { epoch: number; promise: Promise<VerificationMission[]> } | undefined;
 
 function missionStatePriority(s: MissionState): number {
   if (s === "DISPUTED") return 0;
@@ -44,26 +49,61 @@ function missionStatePriority(s: MissionState): number {
   return 5;
 }
 
+function invalidateStoredMissionsCache(): void {
+  missionsEpoch += 1;
+  storedMissionsCache = undefined;
+}
+
 export function resetMemoryMissionsForTest(): void {
   memoryMissions.clear();
+  invalidateStoredMissionsCache();
+}
+
+function refreshStoredMissions(): Promise<VerificationMission[]> {
+  if (pendingStoredMissions && pendingStoredMissions.epoch === missionsEpoch) {
+    return pendingStoredMissions.promise;
+  }
+  const epoch = missionsEpoch;
+  const promise = (async () => {
+    try {
+      const res = await store({ op: "missions_list" });
+      if (!res.ok) return [...memoryMissions.values()];
+      const data = (await res.json()) as { items?: VerificationMission[] };
+      const items = Array.isArray(data.items) ? data.items : [];
+      if (epoch === missionsEpoch) {
+        for (const m of items) {
+          if (m && typeof m.mission_id === "string") {
+            memoryMissions.set(m.mission_id, m);
+          }
+        }
+        storedMissionsCache = { items, checkedAt: Date.now() };
+      }
+      return items;
+    } catch {
+      return [...memoryMissions.values()];
+    }
+  })().finally(() => {
+    if (pendingStoredMissions?.promise === promise) {
+      pendingStoredMissions = undefined;
+    }
+  });
+  pendingStoredMissions = { epoch, promise };
+  return promise;
 }
 
 async function fetchStoredMissions(): Promise<VerificationMission[]> {
   if (!hasStoreConfig()) return [...memoryMissions.values()];
-  try {
-    const res = await store({ op: "missions_list" });
-    if (!res.ok) return [...memoryMissions.values()];
-    const data = (await res.json()) as { items?: VerificationMission[] };
-    const items = Array.isArray(data.items) ? data.items : [];
-    for (const m of items) {
-      if (m && typeof m.mission_id === "string") {
-        memoryMissions.set(m.mission_id, m);
-      }
+  if (storedMissionsCache && storedMissionsCache.checkedAt > 0) {
+    const age = Date.now() - storedMissionsCache.checkedAt;
+    if (age < MISSIONS_FRESH_TTL_MS) {
+      return storedMissionsCache.items;
     }
-    return items;
-  } catch {
-    return [...memoryMissions.values()];
+    if (age < MISSIONS_STALE_TTL_MS) {
+      void refreshStoredMissions().catch(() => {});
+      return storedMissionsCache.items;
+    }
   }
+  return refreshStoredMissions();
 }
 
 async function fetchStoredMission(
@@ -88,11 +128,13 @@ async function persistMission(
   mission: VerificationMission,
   ip = "local",
 ): Promise<VerificationMission> {
+  invalidateStoredMissionsCache();
   memoryMissions.set(mission.mission_id, mission);
   if (hasStoreConfig()) {
     try {
       await store({ op: "mission_put", mission, ip });
     } catch {}
+    invalidateStoredMissionsCache();
   }
   return mission;
 }
@@ -110,10 +152,12 @@ export async function listMissionsServer(options: {
   }>
 > {
   const now = Date.now();
-  const comm = await community().catch(() => null);
+  const [comm, stored] = await Promise.all([
+    community().catch(() => null),
+    fetchStoredMissions(),
+  ]);
   const allCases = unifiedCases(comm);
   const seeded = seedMissionsFromCases(allCases, comm);
-  const stored = await fetchStoredMissions();
 
   const merged = new Map<string, VerificationMission>();
   for (const s of seeded) merged.set(s.mission_id, s);

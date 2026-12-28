@@ -29,11 +29,24 @@ const TOTAL_ROW_RE =
 const COMPARISON_PROSE_RE =
   /\b(?:vs\.?|versus|whereas|while|however|compared\s+(?:to|with)|respectively|ranging\s+from|ranged\s+from|from\s+\d+(?:\.\d+)?\s*%?\s+to\s+\d|between\s+\d+(?:\.\d+)?\s*%?\s+and\s+\d|improved\s+by|increased\s+by|decreased\s+by|reduced\s+by|higher\s+than|lower\s+than|outperform\w*)\b/i;
 
+const NORM_CHAR_RE = /[\u00a0\u2009\u202f\u2007\u2010-\u2014]/;
+
 function normalizeText(text: string): string {
+  if (!NORM_CHAR_RE.test(text)) return text;
   return text
     .replace(/[\u00a0\u2009\u202f\u2007]/g, " ")
     .replace(/(?<=[A-Za-z])[\u2010-\u2014](?=[A-Za-z])/g, "-")
     .replace(/[\u2010\u2011]/g, "-");
+}
+
+interface SharedEeContext {
+  norm: string;
+  tables?: ParsedTable[];
+}
+
+function getSharedTables(ctx: SharedEeContext): ParsedTable[] {
+  if (!ctx.tables) ctx.tables = parseTables(ctx.norm);
+  return ctx.tables;
 }
 
 function cleanHeader(raw: string): string {
@@ -206,7 +219,7 @@ function parseLeadingNum(raw: string): NumVal | null {
   }
 
   const withUnit = cleaned.match(
-    /^([+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:(?:[eE][+-]?\d+)|(?:\s*[×xX*]\s*10\s*\^?\s*[+-]?\d+))?)\s*(%?)\s*(?:[*†‡§]+)?\s*(?:db\b|w\b|kw\b|mw\b|gw\b|va\b|kva\b|mva\b|var\b|kvar\b|mvar\b|hz\b|khz\b|mhz\b|ghz\b|bps\b|kbps\b|mbps\b|gbps\b|wh|mwh|kwh|mah|ah\b|v\b|mv\b|s\b|sec\b|ms\b|us\b|μs\b|µs\b|ns\b|min\b|h\b|hr\b|kg|g\b|mg|m\b|cm\b|mm\b|μm|µm|um\b|pa|mpa|cp\b|cst\b|qps\b|rps\b|tps\b|req|ops|tx\b|jobs|kb\b|mb\b|gb\b|tb\b|b\b|x\b)/i,
+    /^([+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:(?:[eE][+-]?\d+)|(?:\s*[×xX*]\s*10\s*\^?\s*[+-]?\d+))?)(?:\s*(%))?(?:\s*[*†‡§]+)?\s*(?:db\b|w\b|kw\b|mw\b|gw\b|va\b|kva\b|mva\b|var\b|kvar\b|mvar\b|hz\b|khz\b|mhz\b|ghz\b|bps\b|kbps\b|mbps\b|gbps\b|wh|mwh|kwh|mah|ah\b|v\b|mv\b|s\b|sec\b|ms\b|us\b|μs\b|µs\b|ns\b|min\b|h\b|hr\b|kg|g\b|mg|m\b|cm\b|mm\b|μm|µm|um\b|pa|mpa|cp\b|cst\b|qps\b|rps\b|tps\b|req|ops|tx\b|jobs|kb\b|mb\b|gb\b|tb\b|b\b|x\b)/i,
   );
   if (withUnit?.[1]) {
     return parseSciOrDec(`${withUnit[1]}${withUnit[2] ?? ""}`);
@@ -606,14 +619,15 @@ const HARMONIC_DISTORTION_RE =
 const MIMO_GUARD_RE =
   /\b(?:mimo|mu[- ]?mimo|massive\s+mimo|multi[- ]?antenna|spatial\s+(?:stream|multiplex|channel)|n[_\s]?t\s*[=×x]\s*[2-9]|n[_\s]?r\s*[=×x]\s*[2-9]|[2-9]\s*[×x]\s*[2-9]\s*(?:mimo|antenna)?|dual[- ]?polar|sum[- ]?rate|multi[- ]?user|wdm\b|sdm\b|oam\b|antennas?\s*=\s*[2-9]|streams?\s*=\s*[2-9]|subcarriers?|eb\s*\/\s*n[0o])\b/i;
 
-export function scanEngEePowerRf(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+function scanEngEePowerRfImpl(shared: SharedEeContext): AdvancedFinding[] {
+  const norm = shared.norm;
   if (!EE_DOC_RE.test(norm)) return [];
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTables(norm);
+  const tables = getSharedTables(shared);
   const docHasHarmonics = HARMONIC_DISTORTION_RE.test(norm);
   const docHasMimo = MIMO_GUARD_RE.test(norm);
+  const docHasEeEff = EE_EFF_CTX_RE.test(norm);
 
   for (const tbl of tables) {
     const cleanHdrs = tbl.headers.map(cleanHeader);
@@ -897,7 +911,7 @@ export function scanEngEePowerRf(text: string): AdvancedFinding[] {
       }
     }
 
-    if (effCol !== -1 && (EE_EFF_CTX_RE.test(tblCtx) || EE_EFF_CTX_RE.test(norm)) && !EE_EFF_GUARD_RE.test(tblCtx)) {
+    if (effCol !== -1 && (docHasEeEff || EE_EFF_CTX_RE.test(tblCtx)) && !EE_EFF_GUARD_RE.test(tblCtx)) {
       const effHdr = cleanHdrs[effCol] ?? "";
       const effIsPctHdr = /%/.test(effHdr);
       const effVals: NumVal[] = [];
@@ -1266,12 +1280,12 @@ const ANODE_HALF_CELL_RE =
 const BATTERY_EE_GUARD_RE =
   /\b(?:heat\s+pump|cop\b|carnot|boiler|lhv\b|photo[- ]?charg|photo[- ]?assist|solar[- ]?assist|light[- ]?assist|illuminat|relative\s+efficiency|improv(?:ed|ement)|increas(?:ed|e)\s+by)\b/i;
 
-export function scanEngBatteryStorage(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+function scanEngBatteryStorageImpl(shared: SharedEeContext): AdvancedFinding[] {
+  const norm = shared.norm;
   if (!BATTERY_DOC_RE.test(norm)) return [];
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTables(norm);
+  const tables = getSharedTables(shared);
   const docHasAnode = ANODE_HALF_CELL_RE.test(norm);
 
   for (const tbl of tables) {
@@ -1692,12 +1706,13 @@ const XPS_ONLY_RE = /\b(?:xps|eds|edx|xrf|chns)\b/i;
 
 const EXHAUSTIVE_OTHER_RE = /^(?:others?|balance|rest|remaining|unidentified|misc(?:\.|ellaneous)?|traces?)$/i;
 
-export function scanEngChemeReactorBalance(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+function scanEngChemeReactorBalanceImpl(shared: SharedEeContext): AdvancedFinding[] {
+  const norm = shared.norm;
   if (!CHEME_REACTOR_DOC_RE.test(norm)) return [];
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTables(norm);
+  const tables = getSharedTables(shared);
+  const docHasHx = HX_CTX_RE.test(norm);
 
   for (const tbl of tables) {
     const cleanHdrs = tbl.headers.map(cleanHeader);
@@ -1745,7 +1760,7 @@ export function scanEngChemeReactorBalance(text: string): AdvancedFinding[] {
 
       if (
         hxEffCol === -1 &&
-        (HX_CTX_RE.test(tblCtx) || HX_CTX_RE.test(norm)) &&
+        (docHasHx || HX_CTX_RE.test(tblCtx)) &&
         (/\beffectiveness\b/i.test(h) || /(?:^|[\s([,/])ε(?:[_\s-]?hx)?(?=$|[\s)\],/:])/i.test(h)) &&
         !/\b(?:cost|strain|porosity|emissivity|permittivity|dissipation|extinction)\b/i.test(h)
       ) {
@@ -2369,19 +2384,20 @@ function parseKinViscUnitToM2S(h: string): number | null {
   return null;
 }
 
-export function scanEngChemeDimensionless(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+function scanEngChemeDimensionlessImpl(shared: SharedEeContext): AdvancedFinding[] {
+  const norm = shared.norm;
   if (!DIMLESS_DOC_RE.test(norm)) return [];
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTables(norm);
+  const tables = getSharedTables(shared);
   const docInvertedLe = /\ble\s*=\s*(?:pr\s*\/\s*sc|d\s*\/\s*α)/i.test(norm);
+  const docIsNonNewtonian = NON_NEWTONIAN_RE.test(norm);
 
   for (const tbl of tables) {
     const cleanHdrs = tbl.headers.map(cleanHeader);
     const leafHdrs = tbl.leafHeaders.map(cleanHeader);
     const tblCtx = `${tbl.caption} ${cleanHdrs.join(" ")}`;
-    const isNonNewtonian = NON_NEWTONIAN_RE.test(tblCtx) || NON_NEWTONIAN_RE.test(norm);
+    const isNonNewtonian = docIsNonNewtonian || NON_NEWTONIAN_RE.test(tblCtx);
 
     let reCol = -1;
     let prCol = -1;
@@ -2699,12 +2715,12 @@ function parseDataSizeBytes(s: string): number | null {
   return null;
 }
 
-export function scanEngSysPerfScaling(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+function scanEngSysPerfScalingImpl(shared: SharedEeContext): AdvancedFinding[] {
+  const norm = shared.norm;
   if (!SYS_PERF_DOC_RE.test(norm)) return [];
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTables(norm);
+  const tables = getSharedTables(shared);
 
   for (const tbl of tables) {
     const cleanHdrs = tbl.headers.map(cleanHeader);
@@ -3241,12 +3257,12 @@ const BOUNDED_EVAL_COL_RE =
 
 const PASS_AT_K_RE = /\bpass\s*@\s*(\d+)\b/i;
 
-export function scanEngLlmEvalBenchmark(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+function scanEngLlmEvalBenchmarkImpl(shared: SharedEeContext): AdvancedFinding[] {
+  const norm = shared.norm;
   if (!LLM_EVAL_DOC_RE.test(norm)) return [];
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTables(norm);
+  const tables = getSharedTables(shared);
   const docDiffTemp =
     /\bgreedy\b/i.test(norm) && /\b(?:temperature|t\s*=\s*0\.[2-9]|nucleus|top[- ]?p)\b/i.test(norm);
 
@@ -3637,14 +3653,39 @@ export function scanEngLlmEvalBenchmark(text: string): AdvancedFinding[] {
   return findings;
 }
 
+export function scanEngEePowerRf(text: string): AdvancedFinding[] {
+  return scanEngEePowerRfImpl({ norm: normalizeText(text) });
+}
+
+export function scanEngBatteryStorage(text: string): AdvancedFinding[] {
+  return scanEngBatteryStorageImpl({ norm: normalizeText(text) });
+}
+
+export function scanEngChemeReactorBalance(text: string): AdvancedFinding[] {
+  return scanEngChemeReactorBalanceImpl({ norm: normalizeText(text) });
+}
+
+export function scanEngChemeDimensionless(text: string): AdvancedFinding[] {
+  return scanEngChemeDimensionlessImpl({ norm: normalizeText(text) });
+}
+
+export function scanEngSysPerfScaling(text: string): AdvancedFinding[] {
+  return scanEngSysPerfScalingImpl({ norm: normalizeText(text) });
+}
+
+export function scanEngLlmEvalBenchmark(text: string): AdvancedFinding[] {
+  return scanEngLlmEvalBenchmarkImpl({ norm: normalizeText(text) });
+}
+
 export function scanFieldEeChemeSys(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 20) return [];
+  const shared: SharedEeContext = { norm: normalizeText(text) };
   return [
-    ...scanEngEePowerRf(text),
-    ...scanEngBatteryStorage(text),
-    ...scanEngChemeReactorBalance(text),
-    ...scanEngChemeDimensionless(text),
-    ...scanEngSysPerfScaling(text),
-    ...scanEngLlmEvalBenchmark(text),
+    ...scanEngEePowerRfImpl(shared),
+    ...scanEngBatteryStorageImpl(shared),
+    ...scanEngChemeReactorBalanceImpl(shared),
+    ...scanEngChemeDimensionlessImpl(shared),
+    ...scanEngSysPerfScalingImpl(shared),
+    ...scanEngLlmEvalBenchmarkImpl(shared),
   ];
 }

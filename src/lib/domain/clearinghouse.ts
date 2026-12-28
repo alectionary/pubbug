@@ -254,11 +254,67 @@ export type ClearinghouseQuery = {
   q?: string | undefined;
 };
 
+type ClearinghouseIndex = {
+  records: ClearinghouseRecord[];
+  byDoi: Map<string, ClearinghouseRecord[]>;
+};
+
+const clearinghouseIndexCache = new WeakMap<UnifiedCase[], ClearinghouseIndex>();
+
+function compareDefaultOrder(a: ClearinghouseRecord, b: ClearinghouseRecord): number {
+  return (
+    PRIORITY_RANK[a.triage.priorityTier] - PRIORITY_RANK[b.triage.priorityTier] ||
+    compareImpact(a.impact, b.impact) ||
+    a.caseId.localeCompare(b.caseId)
+  );
+}
+
+function getClearinghouseIndex(cases: UnifiedCase[]): ClearinghouseIndex {
+  const cached = clearinghouseIndexCache.get(cases);
+  if (cached) return cached;
+
+  const unsorted: ClearinghouseRecord[] = [];
+  const byDoi = new Map<string, ClearinghouseRecord[]>();
+  for (const c of cases) {
+    const rec = toClearinghouseRecord(c);
+    unsorted.push(rec);
+    const keys = new Set<string>();
+    if (c.doi) keys.add(normalizeIdentifier(c.doi).toLowerCase());
+    for (const w of c.works) {
+      if (w.doi) keys.add(normalizeIdentifier(w.doi).toLowerCase());
+    }
+    for (const key of keys) {
+      const list = byDoi.get(key);
+      if (list) list.push(rec);
+      else byDoi.set(key, [rec]);
+    }
+  }
+
+  const records = unsorted.toSorted(compareDefaultOrder);
+  for (const [key, list] of byDoi) {
+    if (list.length > 1) {
+      byDoi.set(
+        key,
+        list.toSorted(
+          (a, b) => PRIORITY_RANK[a.triage.priorityTier] - PRIORITY_RANK[b.triage.priorityTier],
+        ),
+      );
+    }
+  }
+
+  const index: ClearinghouseIndex = { records, byDoi };
+  clearinghouseIndexCache.set(cases, index);
+  return index;
+}
+
 export function filterClearinghouseCases(
   cases: UnifiedCase[],
   query: ClearinghouseQuery,
 ): ClearinghouseRecord[] {
-  let records = cases.map(toClearinghouseRecord);
+  const index = getClearinghouseIndex(cases);
+  let records = query.doi
+    ? (index.byDoi.get(normalizeIdentifier(query.doi).toLowerCase()) ?? [])
+    : index.records;
 
   if (query.priorityTier) {
     const target = query.priorityTier.toUpperCase();
@@ -310,14 +366,6 @@ export function filterClearinghouseCases(
       r.works.some((w) => (w.funders || []).some((f) => f.toLowerCase().includes(needle))),
     );
   }
-  if (query.doi) {
-    const norm = normalizeIdentifier(query.doi).toLowerCase();
-    records = records.filter(
-      (r) =>
-        normalizeIdentifier(r.doi).toLowerCase() === norm ||
-        r.works.some((w) => normalizeIdentifier(w.doi).toLowerCase() === norm),
-    );
-  }
   if (query.q) {
     const needle = query.q.trim().toLowerCase();
     records = records.filter((r) =>
@@ -350,12 +398,10 @@ export function filterClearinghouseCases(
         a.caseId.localeCompare(b.caseId),
     );
   }
-  return records.toSorted(
-    (a, b) =>
-      PRIORITY_RANK[a.triage.priorityTier] - PRIORITY_RANK[b.triage.priorityTier] ||
-      compareImpact(a.impact, b.impact) ||
-      a.caseId.localeCompare(b.caseId),
-  );
+  if (query.doi) {
+    return records.toSorted(compareDefaultOrder);
+  }
+  return records === index.records ? records.slice() : records;
 }
 
 export function batchLookupDois(cases: UnifiedCase[], rawDois: string[]) {
@@ -363,20 +409,7 @@ export function batchLookupDois(cases: UnifiedCase[], rawDois: string[]) {
     0,
     MAX_BATCH_DOIS,
   );
-  const byNormDoi = new Map<string, ClearinghouseRecord[]>();
-  for (const c of cases) {
-    const rec = toClearinghouseRecord(c);
-    const keys = new Set<string>();
-    if (c.doi) keys.add(normalizeIdentifier(c.doi).toLowerCase());
-    for (const w of c.works) {
-      if (w.doi) keys.add(normalizeIdentifier(w.doi).toLowerCase());
-    }
-    for (const key of keys) {
-      const list = byNormDoi.get(key) || [];
-      list.push(rec);
-      byNormDoi.set(key, list);
-    }
-  }
+  const byNormDoi = getClearinghouseIndex(cases).byDoi;
 
   const results: Record<
     string,
@@ -392,9 +425,8 @@ export function batchLookupDois(cases: UnifiedCase[], rawDois: string[]) {
 
   for (const raw of uniqueInputs) {
     const norm = normalizeIdentifier(raw).toLowerCase();
-    const hits = (byNormDoi.get(norm) || []).toSorted(
-      (a, b) => PRIORITY_RANK[a.triage.priorityTier] - PRIORITY_RANK[b.triage.priorityTier],
-    );
+    const cachedHits = byNormDoi.get(norm);
+    const hits = cachedHits ? cachedHits.slice() : [];
     const matched = hits.length > 0;
     if (matched) matchedCount += 1;
     results[raw] = {

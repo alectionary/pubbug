@@ -1,0 +1,69 @@
+.wrap :global(.compute-hero-copy) h1 {
+  font: 500 clamp(32px, 4.2vw, 44px) / 1.08 var(--serif);
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.wrap :global(.compute-kpi-value),
+.wrap :global(.compute-table) td,
+.wrap :global(.compute-campaign-stats) strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.wrap button:focus-visible,
+.wrap a:focus-visible,
+.wrap summary:focus-visible,
+.wrap input:focus-visible,
+.wrap select:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.wrap button:active:not(:disabled),
+.wrap a:global(.cta):active,
+.wrap a:global(.button):active {
+  transform: scale(0.97);
+}
+
+.wrap :global(.compute-kpi),
+.wrap :global(.compute-panel),
+.wrap :global(.compute-campaign-card),
+.wrap :global(.compute-step) {
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.wrap :global(.compute-hero-actions) :global(.cta),
+.wrap :global(.compute-hero-actions) :global(.run) {
+  min-height: 44px;
+}
+
+.wrap :global(.eyebrow-row) span {
+  font-size: 12px;
+}
+
+.wrap :global(.compute-kpi-sub),
+.wrap :global(.compute-pill),
+.wrap :global(.compute-table-sub) {
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .wrap :global(.compute-hero-actions) {
+    width: 100%;
+  }
+
+  .wrap :global(.compute-hero-actions) a,
+  .wrap :global(.compute-hero-actions) button,
+  .wrap :global(.compute-tab),
+  .wrap :global(.compute-control-bar) button {
+    min-height: 44px;
+  }
+
+  .wrap :global(.compute-field) input,
+  .wrap :global(.compute-field) select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+}

@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   Terminal,
 } from "lucide-react";
-import { Copy } from "@/components/Submit";
+import { Copy } from "@/components/CopyButton";
 import { PrivacyBadge } from "@/components/SurfaceChrome";
 import { repo } from "@/lib/proof";
 import { JsonLd } from "@/components/JsonLd";

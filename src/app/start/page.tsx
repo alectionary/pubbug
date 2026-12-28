@@ -4,6 +4,7 @@ import { feature, workbook } from "@/lib/challenge";
 import { leads } from "@/lib/checks";
 import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
+import s from "./start.module.css";
 
 export const metadata = buildMetadata({
   title: "Guided paper audit · Inspect Figure 1G spectra",
@@ -41,7 +42,7 @@ export default function Page() {
             <span className="pill">Feng et al., Nature Communications 2024</span>
           </div>
           <h1>What explains the offset between the two spectra?</h1>
-          <p className="page-lead" style={{ marginBottom: 0 }}>
+          <p className={`page-lead ${s.lead}`}>
             Figure 1G compares La-Cu HS and Cu HS from the published workbook. PubBug computes exact row differences; the open question is how the traces were measured and plotted.
           </p>
         </div>
@@ -52,9 +53,9 @@ export default function Page() {
         </div>
       </div>
       <FirstAudit doi={check.doi} location={check.location} source={workbook} />
-      <p>Source data from <a href={check.source} target="_blank" rel="noreferrer">Feng et al., Nature Communications (2024) ↗</a>. Figure 1G, columns C to F, rows 2 to 502. Adapted under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-      <div className="actions">
-        <a href={"/cases/" + feature}>See the discussion</a>
+      <p className={s.credit}>Source data from <a href={check.source} target="_blank" rel="noreferrer">Feng et al., Nature Communications (2024) ↗</a>. Figure 1G, columns C to F, rows 2 to 502. Adapted under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+      <div className={s.footerActions}>
+        <a href={"/cases/" + feature}>See the discussion →</a>
         <a href="/checks">Choose another question</a>
       </div>
     </div>

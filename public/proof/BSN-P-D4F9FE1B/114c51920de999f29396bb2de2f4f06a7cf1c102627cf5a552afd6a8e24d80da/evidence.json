@@ -1,0 +1,195 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-27T17:47:40.368Z",
+  "findings": [
+    {
+      "title": "A migration field overlaps an invasion field at another dose",
+      "location": "Figure 6A to C, p. 8 and Results, p. 4",
+      "published": "SW620 migration at 10 μM and SW620 invasion at 25 μM",
+      "required": "A patch of cells appears under both doses",
+      "delta": "0.811 · Correlation in the shared region",
+      "printLabel": "Published labels",
+      "checkLabel": "Figure comparison",
+      "explanation": "Figure 6A and C, page 8. SW620 migration at 10 μM shares a region with invasion at 25 μM (0.811). The SW480 control fields also partly overlap (0.863). A shared reference might explain the controls. It would leave the different doses unexplained. Insert IDs and original counted fields would establish which pictures belong to each assay.",
+      "steps": [
+        "Follow the SW620 row on page 8. In Figure 6A, the second picture shows cells moving through a membrane at a concentration of 10 micromoles per liter (μM). Part of that pattern appears in the third picture in Figure 6C, where the cells had to cross an added layer of gel at 25 μM.",
+        "The SW480 control pictures also overlap in part. A common reference image could explain the two controls. The SW620 pictures carry different doses as well as different test labels."
+      ]
+    },
+    {
+      "title": "The migration bars fall below the printed percentages",
+      "location": "Figure 6B, p. 8 and Raw_Data N42 and N47 and J39:L58, R39:R58",
+      "published": "At 25 μM the text gives 41.6% and 36.7% of control",
+      "required": "The bars reach about 31% and 27% of control",
+      "delta": "About 10 percentage points lower",
+      "printLabel": "Text and workbook",
+      "checkLabel": "Graph reading",
+      "explanation": "There is also a difference between the migration graph and the printed numbers. At 25 μM the SW480 and SW620 bars in Figure 6B read about 31% and 27% of control. Page 4 and the workbook give 41.6% and 36.7% (Raw_Data, N42 and N47). The control bars read about 100%. The direction of the dose response survives. An earlier graph version could explain the size difference. The workbook describes the triplets as reconstructed from reported means and standard deviations. It cannot independently establish the original measurements.",
+      "steps": [
+        "Read the tops of the 25 μM bars in Figure 6B against the control level of 100%. The bars reach about 31% for SW480 and 27% for SW620. Page 4 gives 41.6% and 36.7% in that order. Both versions show a decline with increasing dose.",
+        "Cells N42 and N47 on the workbook’s Raw_Data sheet agree with the text. Notes in R39 to R58 say the three values per row in columns J to L were reconstructed from means and standard deviations. That limits the workbook’s value as an independent check."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Researchers reported that fewer colorectal cancer cells moved as the dose of picroside II rose.",
+    "whatWeChecked": "Figure 6A to C, p. 8 and Results, p. 4. A patch of cells appears under both doses.",
+    "whatStillStands": "The bars and the printed numbers agree that migration fell with increasing dose. The size of that drop is in question."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/wang-2026-picroside-migration/",
+  "verdict": "A migration field overlaps an invasion field at another dose",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Wang R, Zhang W, Wang F, Zhang Y, Li J",
+    "shortCitation": "Wang et al. (2026)",
+    "title": "Inhibition of Colorectal Cancer Cell Progression by Picroside II Through Modulation of the Notch1 Signaling Pathway",
+    "journal": "Journal of biochemical and molecular toxicology",
+    "year": 2026,
+    "volume": "40",
+    "pages": "e71018",
+    "publishedDate": "2026-07-01",
+    "doi": "10.1002/jbt.71018",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-27",
+    "institution": "Department of Radiology, West China Second University Hospital, Sichuan University, Chengdu, Sichuan, China.",
+    "sampleDesign": "Researchers reported that fewer colorectal cancer cells moved as the dose of picroside II rose",
+    "software": "Python 3.10 or later. Dependencies are listed in reproduce.py.",
+    "pmcid": "PMC13344870",
+    "pmid": "42418248",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13344870/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "a54c5f215746592b3ee048e5efd2b5f8e2b9c81c82eeeac8c5d92b68c9c1556a",
+    "sourceXmlBytes": 140747
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-27T17:47:40.368Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 0,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 0,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7167696970"
+    }
+  },
+  "record": "On 27 December 2026 we found no comments on PubPeer or linked correction or retraction for this DOI. This check covers the archived files below. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1002/jbt.71018"
+    ],
+    [
+      "PubMed Central",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC13344870/"
+    ],
+    [
+      "PMC13344870.1.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13344870.1/PMC13344870.1.pdf"
+    ],
+    [
+      "JBT-40-e71018-s001.xlsx",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13344870.1/JBT-40-e71018-s001.xlsx"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC13344870.1.pdf": "617f0914f3f7d1d40113a0f0efe95a50187901f3a49fabe65b5fc208633c3ef4",
+    "JBT-40-e71018-s001.xlsx": "5bbabb08563c81f3b5576384221506db246d24e2612519061a9b0aea836b3d30",
+    "reproduce.py": "5cc8e8b5a36cf071c173cdf6de46745a242ebfc0a5b3d5126e2f4bfaf18f7528",
+    "comparison.jpg": "3d5983bca562e432be74a1a0ffc5b6a2c4cfcf90f33e3bf8dfc25087cc4854f2",
+    "comparison.mp4": "ca5ffd450ee20017b6db72d32dcc67f371f8f0bf54f4bfd2e44fb9f7b9f0ab7b"
+  },
+  "tldr": {
+    "summary": "One picture shows cells moving through a membrane. Another shows cells crossing a layer of gel at a higher dose. A patch of cells appears in both. The graph also puts two migration values about ten percentage points below the text.",
+    "metrics": [
+      {
+        "value": "0.811",
+        "label": "Correlation in the shared region"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the source shows",
+    "columns": [
+      "Crop IDs",
+      "Detail r",
+      "Shifted r",
+      "Highest other r"
+    ],
+    "rows": [
+      [
+        "5a00 / 5a20",
+        0.8626,
+        0.00662,
+        0.03764
+      ],
+      [
+        "5a11 / 5a32",
+        0.81054,
+        0.00442,
+        0.02227
+      ]
+    ],
+    "note": "The script compares fine detail after alignment with a shifted view and other panels. It subtracts two blurred versions of each picture to isolate small features. We fitted the alignment to these images, so the correlations describe the selected regions. They give no probability of a match by chance."
+  },
+  "comparisons": [
+    {
+      "id": "comparison-1",
+      "title": "A migration field overlaps an invasion field at another dose",
+      "description": "Figure 6A to C, p. 8 and Results, p. 4. A patch of cells appears under both doses.",
+      "columns": [
+        "Published labels",
+        "Figure comparison"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "SW620 migration at 10 μM and SW620 invasion at 25 μM",
+            "A patch of cells appears under both doses"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "dose",
+      "title": "Migration at 25 μM",
+      "description": "Each value is a percentage of the control. The graph readings are approximate.",
+      "columns": [
+        "Cell line",
+        "Text and sheet",
+        "Figure 6B"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "SW480",
+            "41.6%",
+            "≈31%"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "SW620",
+            "36.7%",
+            "≈27%"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "How much detail survives a shift?",
+      "expression": "detail = blur(image, 0.85 px) − blur(image, 4 px)\nr = correlation of the two detail images inside the shared area\nSW480 at 25 μM ≈ 41.6 − 31 = 10.6 percentage points\nSW620 at 25 μM ≈ 36.7 − 27 = 9.7 percentage points\ngap = aligned r − max(|shifted r|, highest other r)"
+    }
+  ],
+  "pythonScript": "pairs = [\n    ['5a00 / 5a20', 0.8626, 0.00662, 0.03764],\n    ['5a11 / 5a32', 0.81054, 0.00442, 0.02227],\n]\nfor pair, aligned, shift, other in pairs:\n    print(pair, \"gap from larger comparison\", round(aligned - max(abs(shift), other), 4))\n",
+  "pythonVerificationStdout": "5a00 / 5a20 gap from larger comparison 0.825\n5a11 / 5a32 gap from larger comparison 0.7883"
+}

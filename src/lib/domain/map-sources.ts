@@ -57,11 +57,16 @@ export function reconcile(refs:SourceRef[],external:NonNullable<Registry["refere
 }
 
 const work=z.object({id:z.string(),doi:z.string().nullable(),ids:z.object({pmid:z.string().nullish(),pmcid:z.string().nullish()}).optional(),title:z.string().nullish(),publication_year:z.number().nullish(),is_retracted:z.boolean().optional(),cited_by_count:z.number().optional()});
+const openCitationsUrl="https://api.opencitations.net/index/v2/citations/doi:";
 async function remote(url:string) {
   if(process.env.PUBBUG_LIVE==="0") return null;
   try {
-    const res=await fetch(url,{headers:{"User-Agent":"PubBug/1.0 (https://pubbug.org; mailto:hello@pubbug.org)"},next:{revalidate:86400},redirect:"error",signal:AbortSignal.timeout(4500)});
-    if(!res.ok || Number(res.headers.get("content-length"))>5000000) return null;
+    const policy=url.startsWith(openCitationsUrl)?{cache:"no-store" as const}:{next:{revalidate:86400}};
+    const res=await fetch(url,{headers:{"User-Agent":"PubBug/1.0 (https://pubbug.org; mailto:hello@pubbug.org)"},...policy,redirect:"error",signal:AbortSignal.timeout(4500)});
+    if(!res.ok || Number(res.headers.get("content-length"))>5000000){
+      await res.body?.cancel();
+      return null;
+    }
     const bytes=await res.text();
     return bytes.length<=5000000 ? JSON.parse(bytes) as unknown:null;
   } catch {return null;}
@@ -103,8 +108,54 @@ const europe=z.object({
   citationList:z.object({citation:z.array(z.object({id:z.string(),source:z.string(),title:z.string().optional(),pubYear:z.number().optional()}))})
 });
 const edges=z.array(z.object({cited:z.string(),citing:z.string(),creation:z.string().nullish()}));
+type Citation = {wid:string;year:number|null;citing:string};
+type RequestSource = (url:string)=>Promise<unknown>;
+const citationLists=new Map<string,{records:Citation[];expires:number}>();
+const citationLoads=new Map<string,Promise<Citation[]>>();
+const maxCachedCitations=20_000;
 
-export async function fallbackPage(doi:string,pmid:string,page:number,request:(url:string)=>Promise<unknown>=remote){
+async function loadCitations(doi:string,request:RequestSource) {
+  const result=edges.safeParse(await request(openCitationsUrl+encodeURIComponent(doi).replace("%2F","/")));
+  if(!result.success) return [];
+  const records=new Map<string,Citation>();
+  for(const edge of result.data){
+    if(!edge.cited.toLowerCase().split(/\s+/).includes("doi:"+doi)) continue;
+    const wid=edge.citing.match(/\bomid:(br\/\d+)\b/)?.[1];
+    if(!wid) continue;
+    const citing=doiKey(edge.citing.match(/\bdoi:(\S+)/i)?.[1] || "");
+    records.set(wid,{wid,citing,year:Number(edge.creation?.slice(0,4)) || null});
+  }
+  return [...records.values()];
+}
+
+async function citationsFor(doi:string) {
+  if(process.env.PUBBUG_LIVE==="0") return [];
+  const hit=citationLists.get(doi);
+  if(hit && hit.expires>Date.now()) return hit.records;
+  citationLists.delete(doi);
+  const pending=citationLoads.get(doi);
+  if(pending) return pending;
+  const task=loadCitations(doi,remote);
+  citationLoads.set(doi,task);
+  try {
+    const records=await task;
+    if(records.length && records.length<=maxCachedCitations){
+      let total=records.length;
+      for(const entry of citationLists.values()) total+=entry.records.length;
+      for(const [key,entry] of citationLists){
+        if(citationLists.size<24 && total<=maxCachedCitations) break;
+        citationLists.delete(key);
+        total-=entry.records.length;
+      }
+      citationLists.set(doi,{records,expires:Date.now()+900_000});
+    }
+    return records;
+  } finally {
+    citationLoads.delete(doi);
+  }
+}
+
+export async function fallbackPage(doi:string,pmid:string,page:number,request:RequestSource=remote){
   if(/^\d{1,10}$/.test(pmid)){
     const result=europe.safeParse(await request("https://www.ebi.ac.uk/europepmc/webservices/rest/MED/"+pmid+"/citations?page="+page+"&pageSize=25&format=json"));
     if(result.success && result.data.request.id===pmid && result.data.request.offSet===page-1){
@@ -115,17 +166,10 @@ export async function fallbackPage(doi:string,pmid:string,page:number,request:(u
       return {provider:"Europe PMC",total:result.data.hitCount,rows};
     }
   }
-  const result=edges.safeParse(await request("https://api.opencitations.net/index/v2/citations/doi:"+encodeURIComponent(doi).replace("%2F","/")));
-  if(!result.success) return null;
-  const records=new Map<string,{wid:string;title:string;year:number|null;citing:string}>();
-  for(const edge of result.data){
-    if(!edge.cited.toLowerCase().split(/\s+/).includes("doi:"+doi)) continue;
-    const wid=edge.citing.match(/\bomid:(br\/\d+)\b/)?.[1];
-    if(!wid) continue;
-    const citing=doiKey(edge.citing.match(/\bdoi:(\S+)/i)?.[1] || "");
-    records.set(wid,{wid,citing,title:citing || wid,year:Number(edge.creation?.slice(0,4)) || null});
-  }
-  if(!records.size) return null;
-  const rows=[...records.values()].slice((page-1)*25,page*25).map(r=>({wid:r.wid,title:r.title,year:r.year,citing:r.citing,pmc:"",state:"metadata",xml:null,tables:[]}));
-  return {provider:"OpenCitations",total:records.size,rows};
+  const records=await (request===remote?citationsFor(doi):loadCitations(doi,request));
+  if(!records.length) return null;
+  const rows=records.slice((page-1)*25,page*25).map(({wid,citing,year})=>({
+    wid,citing,year,title:citing || wid,pmc:"",state:"metadata",xml:null,tables:[]
+  }));
+  return {provider:"OpenCitations",total:records.length,rows};
 }

@@ -34,7 +34,7 @@ import { IdeaVoteControl } from "./IdeaVoteControl";
 import { SyncStatus } from "./SurfaceChrome";
 import { IdeaActorBadge } from "./IdeaActorBadge";
 import { McpConnect } from "./McpConnect";
-import { Copy } from "./Submit";
+import { Copy } from "./CopyButton";
 
 interface IdeasBoardProps {
   initialItems: Idea[];
@@ -282,16 +282,6 @@ export function IdeasBoard({
   }
 
   const activePrompt = AGENT_PROMPTS[promptGoal];
-
-  function openDonatePanel() {
-    setAgentPanelOpen(true);
-    requestAnimationFrame(() => {
-      document.getElementById("donate-agent-panel")?.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-      });
-    });
-  }
 
   return (
     <div className={`ideas-page ${styles.board}`}>
@@ -948,14 +938,9 @@ export function IdeasBoard({
                 <strong>{actorCounts.agent}</strong>
               </button>
             </div>
-            <button
-              type="button"
-              className="run ideas-aside-btn"
-              onClick={openDonatePanel}
-            >
-              <Bot size={14} aria-hidden="true" />
-              <span>Donate agent thinking</span>
-            </button>
+            <a className="run ideas-aside-btn" href="/ideas/agent-brief">
+              Read agent brief
+            </a>
           </div>
 
           {topTags.length > 0 && (

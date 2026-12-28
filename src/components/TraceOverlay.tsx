@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import type { Trace } from "@/lib/traces";
-import { Copy } from "./Submit";
+import { Copy } from "./CopyButton";
 
 export function TraceOverlay({trace,pair,shift}:{trace:Trace;pair:string;shift:number}) {
   const [duration, play]=useState(0);

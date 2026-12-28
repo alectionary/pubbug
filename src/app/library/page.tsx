@@ -48,14 +48,21 @@ export default async function Library({ searchParams }: { searchParams: Promise<
         ]),
       ]}
     />
-    <a href="/literature">Citation tracker</a>
+    <nav className="pb-library-crumb" aria-label="Related pages">
+      <a href="/literature">Citation tracker</a>
+    </nav>
     <h1>Open paper library</h1>
-    <p>Search by title, author, or ID for passages, sources, or preserved text (authors, licence, and version listed on each copy).</p>
+    <p className="pb-library-lead">Search by title, author, or ID for passages, sources, or preserved text (authors, licence, and version listed on each copy).</p>
     <form action="/library" role="search">
       <input type="search" aria-label="Search papers" placeholder="Title, author, DOI, PMID or topic" name="q" defaultValue={q} maxLength={256}/>
       <button type="submit">Search</button>
     </form>
-    <p>{papers.length} {papers.length === 1 ? "paper" : "papers"} on this page {q && <a href="/library">Clear search</a>} · <a href={apiHref}>JSON catalogue</a> · <a href="#access">Agent access and rights</a></p>
+    <p className="pb-library-stats">
+      <span><strong>{papers.length}</strong> {papers.length === 1 ? "paper" : "papers"} on this page</span>
+      {q && <a href="/library">Clear search</a>}
+      <a href={apiHref}>JSON catalogue</a>
+      <a href="#access">Agent access and rights</a>
+    </p>
     {papers.length === 0 && (
       <p className="empty-note">
         {q ? (
@@ -75,8 +82,12 @@ export default async function Library({ searchParams }: { searchParams: Promise<
       {p.guide && <p>{p.guide}</p>}
       {p.focus ? <><a href={p.url+"#"+p.focus}>Inspect {p.focus.replace("-", " ")}</a> · {p.tables.length} tables</> : <a href={p.url}>Read preserved text</a>} · <a href={p.api}>JSON</a> · <a href={p.license}>CC BY 4.0</a>
     </article>)}
-    {start && <a href={firstPageHref}>First page</a>}{" "}
-    {next && <a rel="next" href={"/library?" + nextParams.toString()}>Next papers →</a>}
+    {(start || next) && (
+      <div className="pb-library-pager">
+        {start && <a href={firstPageHref}>← First page</a>}
+        {next && <a rel="next" href={"/library?" + nextParams.toString()}>Next papers →</a>}
+      </div>
+    )}
     <article id="access"><h2>Agent access and rights</h2>
       <p><a href="/library/help">ChatGPT and Codex plugin help, privacy and terms</a></p>
       <p>Query <a href="/api/library?q=soccer">topic</a>, <a href="/api/library?id=PMC6059460">ID</a>, <a href="/api/library?id=PMC6059460&amp;find=injury">phrase</a>, or <a href="/api/library?id=PMC6059460&part=table-2">one table</a>, or use <code>read_library</code> via <a href="/agents">PubBug MCP</a> (no account needed).</p>

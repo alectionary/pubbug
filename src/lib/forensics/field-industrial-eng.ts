@@ -101,7 +101,7 @@ function parseLeadingNum(raw: string): NumVal | null {
     .replace(/(?<=\d),(?=\d{3}(?:\b|\.|$))/g, "");
   if (!cleaned || /^[<>≤≥~≈]/.test(cleaned)) return null;
   const m = cleaned.match(
-    /^([+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?)\s*(%?)\s*(?:[*†‡]+)?\s*(?:[[(,;±]|\b(?:h|hr|hrs|hours?|min|mins|minutes?|s|sec|secs|seconds?|d|day|days|wk|wks|weeks?|mo|mos|months?|yr|yrs|years?)\b)/i,
+    /^([+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?)(?:\s*(%))?(?:\s*[*†‡]+)?\s*(?:[[(,;±]|\b(?:h|hr|hrs|hours?|min|mins|minutes?|s|sec|secs|seconds?|d|day|days|wk|wks|weeks?|mo|mos|months?|yr|yrs|years?)\b)/i,
   );
   if (!m?.[1]) return null;
   return parseSciOrDec(`${m[1]}${m[2] ?? ""}`);

@@ -8,6 +8,7 @@ import {
   webApplicationJsonLd,
 } from "@/lib/seo";
 import checksData from "../../../../data/checks.json";
+import s from "@/components/SourceDataChecker.module.css";
 
 export const metadata = buildMetadata({
   title: "Source data spreadsheet checker (.xlsx, .csv, .tsv)",
@@ -35,7 +36,7 @@ export default async function Page({
   const rawQ = Array.isArray(params.q) ? params.q[0] : params.q;
   const initialDoi = rawQ ? rawQ.trim().slice(0, 240) : "";
   return (
-    <div className="narrow tool-page">
+    <div className={s.page}>
       <JsonLd
         data={[
           webApplicationJsonLd({
@@ -57,22 +58,22 @@ export default async function Page({
           ]),
         ]}
       />
-      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+      <nav className={s.breadcrumb} aria-label="Breadcrumb">
         <a href="/tools">Tools</a>
         <span aria-hidden="true">/</span>
-        <span className="breadcrumb-id">Source Data</span>
+        <span className={s.breadcrumbId}>Source Data</span>
       </nav>
-      <div className="eyebrow-row">
+      <div className={s.eyebrow}>
         <PrivacyBadge boundary="local-browser" />
-        <span className="pill">Up to 50,000 rows × 200 cols</span>
+        <span className={s.metaPill}>Up to 50,000 rows × 200 cols</span>
       </div>
-      <h1>Source data checker</h1>
-      <p className="page-lead">
+      <h1 className={s.title}>Source data checker</h1>
+      <p className={s.lead}>
         Drop a <code>.xlsx</code>, <code>.csv</code>, or <code>.tsv</code> file to check for duplicate columns, constant shifts, rescaled curves, and power-density (<code>P = J × V</code>) mismatches in your browser.
       </p>
       <SourceDataChecker initialDoi={initialDoi} />
-      <h2>What this checks</h2>
-      <ul>
+      <h2 className={s.sectionHeading}>What this checks</h2>
+      <ul className={s.infoList}>
         <li>
           <strong>Exact duplicates:</strong> non-monotonic columns with different headers, at least 10 distinct values, and 15 consecutive matching shared rows. Likely axis and summary headers are skipped.
         </li>
@@ -86,12 +87,12 @@ export default async function Page({
           <strong>Power density (P = J × V):</strong> polarization sheets with at least 5 deviations above 2% and a maximum gap under 200% on the first matching column set. Confirm area units and current sign. Nonpositive power values and products below 0.000001 are skipped.
         </li>
       </ul>
-      <p><a href="/outcomes#workbooks">Try a published workbook</a> or <a href="/tools/duplicate-spectrum-checker">compare two spectra</a>.</p>
-      <h2>Before you report a match</h2>
-      <p>
+      <p className={s.lead}><a href="/outcomes#workbooks">Try a published workbook</a> or <a href="/tools/duplicate-spectrum-checker">compare two spectra</a>.</p>
+      <h2 className={s.sectionHeading}>Before you report a match</h2>
+      <p className={s.lead}>
         Matching columns can reflect a shared baseline, normal scaling, plotting offsets, or an export slip. Check the figure legend, methods, and published corrections first.
       </p>
-      <article>
+      <article className={s.promoCard}>
         <small>Open checks</small>
         <h3>
           <a href="/checks">
@@ -100,8 +101,8 @@ export default async function Page({
         </h3>
         <a href="/checks">Open checks</a>
       </article>
-      <h2>Other tools</h2>
-      <nav className="tool-links" aria-label="Switch tool">
+      <h2 className={s.sectionHeading}>Other tools</h2>
+      <nav className={s.toolLinks} aria-label="Switch tool">
         <a aria-current="page" href="/tools/source-data-checker">
           Source Data
         </a>

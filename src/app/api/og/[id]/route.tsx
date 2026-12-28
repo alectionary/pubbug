@@ -154,7 +154,7 @@ const staticCards: Record<string, CardSpec> = {
   },
   "page-observations": {
     id: "Statistical Observations",
-    title: "Source-linked table, workbook & numerical notes by paper",
+    title: "Compare figures, tables and workbooks with the published paper",
     journal: "PubBug · Open scientific records",
     year: 2026,
   },

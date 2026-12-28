@@ -15,3 +15,4 @@ community.sqlite*
 .vercel
 
 __pycache__/
+.cache/

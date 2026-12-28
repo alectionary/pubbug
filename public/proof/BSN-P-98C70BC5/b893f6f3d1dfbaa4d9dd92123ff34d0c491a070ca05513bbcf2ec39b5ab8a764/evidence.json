@@ -1,0 +1,146 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-27T17:48:26.533Z",
+  "findings": [
+    {
+      "title": "Both fluorescence channels match across two experiments",
+      "location": "Figures 4L and 6H, pp. 9502 and 9504",
+      "published": "Vector and shTNFAIP6#2",
+      "required": "Both fluorescence channels align",
+      "delta": "2 colors · Channels sharing detail",
+      "printLabel": "Published labels",
+      "checkLabel": "Figure comparison",
+      "explanation": "Figure 4L Vector and Figure 6H shTNFAIP6#2, printed pages 9502 and 9504. The blue DAPI pattern and red EdU pattern both align across these labels. With the scale bars excluded, correlations are 0.927 and 0.908. Other row pairings for those views stay below 0.05. We use the letter L printed on the image and supported by the Results. The Figure 4 caption calls the EdU panel G. The field IDs and counts are needed to check the assignment. No cell line is inferred from adjacent graphs.",
+      "steps": [
+        "On printed page 9502, look for the row marked Vector in Figure 4L. The letter L appears on the artwork and agrees with the Results. The caption calls this test G. Compare that row with shTNFAIP6#2 in Figure 6H on page 9504.",
+        "Blue DAPI marks the cell nuclei. Red EdU shows which cells were making DNA. The nuclei line up across the two rows, and the same subset lights up in red. These are two ways to recognize a single shared view.",
+        "We resized the pictures, left out the scale bars and checked shifts of up to five pixels in each direction. The best match in each color needed no shift. The other row pairings showed little agreement."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Researchers used fluorescent stains to study how TNFAIP6 affects the growth of glioma cells.",
+    "whatWeChecked": "Figures 4L and 6H, pp. 9502 and 9504. Both fluorescence channels align.",
+    "whatStillStands": "The pictures identify a shared field. Counts for each experiment would need to be traced back to the original images."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/liang-2026-tnfaip6-staining/",
+  "verdict": "Both fluorescence channels match across two experiments",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Liang H, Huang Q, Xian M, Chen T, Sun X",
+    "shortCitation": "Liang et al. (2026)",
+    "title": "TNFAIP6, an independent prognostic monitor and therapy target, promoted low-grade glioma recurrence and progression via JAK3-STAT6 signaling",
+    "journal": "International journal of surgery (London, England)",
+    "year": 2026,
+    "volume": "112",
+    "pages": "9494-9511",
+    "publishedDate": "2026-03-06",
+    "doi": "10.1097/js9.0000000000004701",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-27",
+    "institution": "The National Key Clinical Specialty, Guangdong Provincial Key Laboratory on Brain Function Repair and Regeneration, Department of Neuro-oncological Surgery, Zhujiang Hospital, Southern Medical University, Guangzhou, China.",
+    "sampleDesign": "Researchers used fluorescent stains to study how TNFAIP6 affects the growth of glioma cells",
+    "software": "Python 3.10 or later. Dependencies are listed in reproduce.py.",
+    "pmcid": "PMC13105709",
+    "pmid": "42682290",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13105709&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "a87f032a977ac74b9ba6001c77f1c34ebec67f2b00294341617f2122eaef1fc5",
+    "sourceXmlBytes": 114337
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-27T17:48:26.533Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 0,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 0,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7134043179"
+    }
+  },
+  "record": "On 27 December 2026 we found no comments on PubPeer or linked correction or retraction for this DOI. This check covers the archived files below. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1097/js9.0000000000004701"
+    ],
+    [
+      "PubMed Central",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC13105709/"
+    ],
+    [
+      "PMC13105709.1.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13105709.1/PMC13105709.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC13105709.1.pdf": "c6049d4e17b0981d04df14fbd0fa68be9547feeae826998942bec0ca9dbe77ce",
+    "reproduce.py": "d555d6573d81ef1716f3f552bc815d5f228f2404c8da404c31515031e8e629af",
+    "comparison.jpg": "cecbbe34dbd0631d5faf7011c3a0d92c87536d91c7c35c475341a59455aa4239",
+    "comparison.mp4": "f0884d49432c94a0eee79a5a34bb89d7af903fbc6f3a6945cc9e6c74421980a1"
+  },
+  "tldr": {
+    "summary": "A pattern of blue nuclei repeats across two experiments. Switch to the red stain, which marks cells making DNA, and the same subset lights up in both views.",
+    "metrics": [
+      {
+        "value": "2 colors",
+        "label": "Channels sharing detail"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the source shows",
+    "columns": [
+      "View",
+      "Aligned r",
+      "Shifted r"
+    ],
+    "rows": [
+      [
+        "DAPI",
+        0.92746,
+        0.7895
+      ],
+      [
+        "EdU",
+        0.90843,
+        0.65049
+      ]
+    ],
+    "note": "The last column shows what happens to the correlation after a one-pixel shift. The numbers describe patterns in the selected regions. They cannot identify the original specimen."
+  },
+  "comparisons": [
+    {
+      "id": "comparison-1",
+      "title": "Both fluorescence channels match across two experiments",
+      "description": "Figures 4L and 6H, pp. 9502 and 9504. Both fluorescence channels align.",
+      "columns": [
+        "Published labels",
+        "Figure comparison"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Vector and shTNFAIP6#2",
+            "Both fluorescence channels align"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Change in correlation after shifting one picture",
+      "expression": "change = shifted r − aligned r\nDAPI: 0.7895 − 0.92746 = -0.13796\nEdU: 0.65049 − 0.90843 = -0.25794"
+    }
+  ],
+  "pythonScript": "for view, aligned, shifted in [['DAPI', 0.92746, 0.7895], ['EdU', 0.90843, 0.65049]]:\n    print(view, \"change after shift\", round(shifted - aligned, 5))\n",
+  "pythonVerificationStdout": "DAPI change after shift -0.13796\nEdU change after shift -0.25794"
+}

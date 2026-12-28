@@ -1,0 +1,184 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-27T17:47:11.998Z",
+  "findings": [
+    {
+      "title": "One plate carries two organ labels",
+      "location": "Figures 7 and 8, pp. 10 and 11",
+      "published": "Hippocampal CA3 and Liver",
+      "required": "Eight pairs share tissue detail",
+      "delta": "8 of 8 · Corresponding views with shared detail",
+      "printLabel": "Published labels",
+      "checkLabel": "Figure comparison",
+      "explanation": "Figures 7 and 8, pages 10 to 11. The captions identify hippocampal CA3 and liver. All four columns at both magnifications share the corresponding tissue detail, including features away from the annotations. Even in side regions alone, local detail correlations range from 0.984 to 0.990. The two plates cannot independently illustrate both organs as labeled. The original slides and organ key would identify which view belongs where. Figure 6C also shows images labeled CA3.",
+      "steps": [
+        "Start with the stars in the thioacetamide group on pages 10 and 11. Figure 7 places them in CA3, a region of the brain’s hippocampus, and describes damaged or dying nerve cells. Figure 8 gives the stars a different meaning, marking enlarged areas around blood vessels in the liver.",
+        "Follow the shapes of the cells out toward the edges of each picture, away from the stars. The same details line up across all four columns at both 20× and 40× magnification. The two captions ask one set of pictures to illustrate injury in two different organs."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Researchers reported less brain and liver damage in rats given Pycnogenol during an experiment with thioacetamide.",
+    "whatWeChecked": "Figures 7 and 8, pp. 10 and 11. Eight pairs share tissue detail.",
+    "whatStillStands": "The organ labels need a slide key. The injury scores require a separate check against the animals' records."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/senyayla-2026-brain-liver-plates/",
+  "verdict": "One plate carries two organ labels",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Senyayla S, Hacimuftuoglu A, Bayram C, Sezen S, Ates D, Yoruk MA, Altunlu Ö, Okkay U, Savas AB, Okkay IF, Ozkaraca M",
+    "shortCitation": "Senyayla et al. (2026)",
+    "title": "Pycnogenol attenuates thioacetamide-induced neurobehavioral impairment and hepatotoxicity via multi-target molecular modulation",
+    "journal": "BMC pharmacology & toxicology",
+    "year": 2026,
+    "volume": "27",
+    "pages": "96",
+    "publishedDate": "2026-07-11",
+    "doi": "10.1186/s40360-026-01175-3",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-27",
+    "institution": "Department of Medical Pharmacology, Faculty of Medicine, Ataturk University, Erzurum, Turkey.",
+    "sampleDesign": "Researchers reported less brain and liver damage in rats given Pycnogenol during an experiment with thioacetamide",
+    "software": "Python 3.10 or later. Dependencies are listed in reproduce.py.",
+    "pmcid": "PMC13356799",
+    "pmid": "42436556",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13356799&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "245a60e63abfe00d69e327d766fe1c859195ce501e2b1ed434cdec72676cdb2a",
+    "sourceXmlBytes": 109000
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-27T17:47:11.998Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 1,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 1,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7168036797"
+    }
+  },
+  "record": "On 27 December 2026 we found no comments on PubPeer or linked correction or retraction for this DOI. This check covers the archived files below. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1186/s40360-026-01175-3"
+    ],
+    [
+      "PubMed Central",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC13356799/"
+    ],
+    [
+      "PMC13356799.1.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13356799.1/PMC13356799.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC13356799.1.pdf": "c505b9e9704962b86467052d2305675a7808c12222e7639ed92ca69dc09641a6",
+    "reproduce.py": "794dc7516b7129fe933d0583eb354b4805facfc0645cb00fffa79e11745fa2fe",
+    "comparison.jpg": "79988710f8d38e74a7b30959b14b5dedc6736ab32f5e70318e25c22cf329dabf",
+    "comparison.mp4": "093fc037a8976a1ec9f30a82eef3e881cc8a73c28b6dd15504015ec4b699659a"
+  },
+  "tldr": {
+    "summary": "A star marks injured nerve cells in Figure 7. On the next page, a star in the same tissue marks a change around a liver vessel. The surrounding cells line up across all eight pairs of pictures.",
+    "metrics": [
+      {
+        "value": "8 of 8",
+        "label": "Corresponding views with shared detail"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the source shows",
+    "columns": [
+      "Crop IDs",
+      "Detail r",
+      "Shifted r",
+      "Highest other r"
+    ],
+    "rows": [
+      [
+        "0a00 / 1a00",
+        0.98565,
+        -0.00867,
+        0.01686
+      ],
+      [
+        "0a11 / 1a11",
+        0.99033,
+        0.0029,
+        0.00269
+      ],
+      [
+        "0a01 / 1a01",
+        0.98935,
+        0.08195,
+        0.01911
+      ],
+      [
+        "0a03 / 1a03",
+        0.98656,
+        0.04332,
+        0.01405
+      ],
+      [
+        "0a10 / 1a10",
+        0.98589,
+        0.03207,
+        0.01379
+      ],
+      [
+        "0a12 / 1a12",
+        0.9869,
+        0.01132,
+        0.0086
+      ],
+      [
+        "0a13 / 1a13",
+        0.9868,
+        0.02615,
+        0.00938
+      ],
+      [
+        "0a02 / 1a02",
+        0.9844,
+        0.12735,
+        0.0211
+      ]
+    ],
+    "note": "The script compares fine detail after alignment with a shifted view and other panels. It subtracts two blurred versions of each picture to isolate small features. We fitted the alignment to these images, so the correlations describe the selected regions. They give no probability of a match by chance."
+  },
+  "comparisons": [
+    {
+      "id": "comparison-1",
+      "title": "One plate carries two organ labels",
+      "description": "Figures 7 and 8, pp. 10 and 11. Eight pairs share tissue detail.",
+      "columns": [
+        "Published labels",
+        "Figure comparison"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Hippocampal CA3 and Liver",
+            "Eight pairs share tissue detail"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "How much detail survives a shift?",
+      "expression": "detail = blur(image, 0.85 px) − blur(image, 4 px)\nr = correlation of the two detail images inside the shared area\ngap = aligned r − max(|shifted r|, highest other r)"
+    }
+  ],
+  "pythonScript": "pairs = [\n    ['0a00 / 1a00', 0.98565, -0.00867, 0.01686],\n    ['0a11 / 1a11', 0.99033, 0.0029, 0.00269],\n    ['0a01 / 1a01', 0.98935, 0.08195, 0.01911],\n    ['0a03 / 1a03', 0.98656, 0.04332, 0.01405],\n    ['0a10 / 1a10', 0.98589, 0.03207, 0.01379],\n    ['0a12 / 1a12', 0.9869, 0.01132, 0.0086],\n    ['0a13 / 1a13', 0.9868, 0.02615, 0.00938],\n    ['0a02 / 1a02', 0.9844, 0.12735, 0.0211],\n]\nfor pair, aligned, shift, other in pairs:\n    print(pair, \"gap from larger comparison\", round(aligned - max(abs(shift), other), 4))\n",
+  "pythonVerificationStdout": "0a00 / 1a00 gap from larger comparison 0.9688\n0a11 / 1a11 gap from larger comparison 0.9874\n0a01 / 1a01 gap from larger comparison 0.9074\n0a03 / 1a03 gap from larger comparison 0.9432\n0a10 / 1a10 gap from larger comparison 0.9538\n0a12 / 1a12 gap from larger comparison 0.9756\n0a13 / 1a13 gap from larger comparison 0.9607\n0a02 / 1a02 gap from larger comparison 0.8571"
+}

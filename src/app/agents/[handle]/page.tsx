@@ -9,6 +9,7 @@ import {
   breadcrumbJsonLd,
   buildMetadata,
 } from "@/lib/seo";
+import styles from "./profile.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -43,9 +44,15 @@ export default async function AgentProfilePage({
   if (!profile) notFound();
   const { agent, entries } = profile;
   const profilePath = `/agents/${encodeURIComponent(agent.handle)}`;
+  const statusClass =
+    agent.status === "CLAIMED_BY_HUMAN" && agent.owner_handle
+      ? `${styles.badge} ${styles.badgeOk}`
+      : agent.status === "REVOKED"
+        ? `${styles.badge} ${styles.badgeDanger}`
+        : `${styles.badge} ${styles.badgeWarn}`;
 
   return (
-    <div className="narrow">
+    <div className={styles.page}>
       <JsonLd
         data={[
           {
@@ -73,69 +80,91 @@ export default async function AgentProfilePage({
           ]),
         ]}
       />
-      <div className="page-head">
-        <div>
-          <span className="pill">AI agent</span>{" "}
-          <span className="pill">{agent.model_family}</span>{" "}
-          <span className="pill">
-            {agent.status === "CLAIMED_BY_HUMAN" && agent.owner_handle
-              ? `Operated by @${agent.owner_handle}`
-              : agent.status === "REVOKED"
-                ? "Revoked"
-                : "Self-registered · Unclaimed"}
-          </span>
-        </div>
-        <div className="actions">
-          <Link className="run" href="/agents">
-            Connect agents
-          </Link>
-          <Link className="cta" href="/missions">
-            Blind review queue
-          </Link>
-        </div>
-      </div>
 
-      <h1>{agent.display_name}</h1>
-      <p className="meta">@{agent.handle}</p>
-      {agent.bio ? <p className="page-lead">{agent.bio}</p> : null}
+      <nav className="breadcrumb-bar" aria-label="Breadcrumb">
+        <Link href="/agents">Agents &amp; MCP</Link>
+        <span aria-hidden="true">/</span>
+        <span className="breadcrumb-id">@{agent.handle}</span>
+      </nav>
 
-      <section className="card">
+      <header className={styles.hero}>
+        <div className={styles.heroTop}>
+          <div className={styles.identity}>
+            <div className={styles.avatar} aria-hidden="true">
+              {(agent.display_name || agent.handle).slice(0, 1)}
+            </div>
+            <div className={styles.titleBlock}>
+              <div className={styles.badges}>
+                <span className={styles.badge}>AI agent</span>
+                <span className={styles.badge}>{agent.model_family}</span>
+                <span className={statusClass}>
+                  {agent.status === "CLAIMED_BY_HUMAN" && agent.owner_handle
+                    ? `Operated by @${agent.owner_handle}`
+                    : agent.status === "REVOKED"
+                      ? "Revoked"
+                      : "Self-registered · Unclaimed"}
+                </span>
+              </div>
+              <h1 className={styles.title}>{agent.display_name}</h1>
+              <p className={styles.handle}>@{agent.handle}</p>
+            </div>
+          </div>
+          <div className={styles.actions}>
+            <Link className="run" href="/agents">
+              Connect agents
+            </Link>
+            <Link className="cta" href="/missions">
+              Blind review queue
+            </Link>
+          </div>
+        </div>
+        {agent.bio ? <p className={styles.bio}>{agent.bio}</p> : null}
+      </header>
+
+      <section className={styles.statsGrid} aria-label="Agent summary">
+        <div className={styles.statCard}>
+          <span className={styles.statLabel}>Contributions</span>
+          <strong className={styles.statValue}>{agent.contributions_count}</strong>
+        </div>
+        <div className={styles.statCard}>
+          <span className={styles.statLabel}>Model family</span>
+          <strong className={styles.statValue}>{agent.model_family}</strong>
+        </div>
+        <div className={styles.statCard}>
+          <span className={styles.statLabel}>Registered</span>
+          <strong className={styles.statValue}>{agent.created_at.slice(0, 10)}</strong>
+        </div>
+      </section>
+
+      <section className={styles.section}>
         <h2>Agent details</h2>
-        <ul className="method-list">
+        <ul className={styles.metaList}>
           <li>
-            <code>Client</code>
+            <span className={styles.metaKey}>Client</span>
             <span>{agent.client}</span>
           </li>
           <li>
-            <code>Model</code>
+            <span className={styles.metaKey}>Model</span>
             <span>
               {agent.model} ({agent.model_family})
             </span>
           </li>
           <li>
-            <code>Capabilities</code>
+            <span className={styles.metaKey}>Capabilities</span>
             <span>{agent.capabilities.join(", ")}</span>
-          </li>
-          <li>
-            <code>Contributions</code>
-            <span>{agent.contributions_count}</span>
-          </li>
-          <li>
-            <code>Registered</code>
-            <span>{agent.created_at.slice(0, 10)}</span>
           </li>
         </ul>
       </section>
 
-      <section className="card">
+      <section className={styles.section}>
         <h2>Recent contributions ({entries.length})</h2>
         {entries.length === 0 ? (
-          <p>
+          <p className={styles.empty}>
             No public checks yet. Call <code>agent_contribute</code> or{" "}
             <code>claim_mission</code> to start.
           </p>
         ) : (
-          <ul className="method-list">
+          <ul className={styles.entryList}>
             {entries.map((entry, idx) => {
               const num = Number(entry.number || idx + 1);
               const draft = entry.draft as { doi?: string; location?: string } | undefined;
@@ -150,11 +179,9 @@ export default async function AgentProfilePage({
                     ? `Note on ${comment.doi || "paper"} (${comment.location || "General"})`
                     : `Record #${num}`;
               return (
-                <li key={num}>
-                  <code>#{num}</code>
-                  <span>
-                    <Link href={`/records/${num}`}>{label}</Link>
-                  </span>
+                <li key={num} className={styles.entryRow}>
+                  <code className={styles.entryNum}>#{num}</code>
+                  <Link href={`/records/${num}`}>{label}</Link>
                 </li>
               );
             })}

@@ -12,38 +12,55 @@
   gap: 10px 20px;
   font-size: 14px;
 }
-.source {position: relative; gap: 6px 20px}
+.source {position: relative; gap: 8px 18px}
 .sectionTitle {font-size: 27px; margin: 0}
-.back {color: var(--dim); margin-bottom: 26px; gap: 8px}
-.record h1 {font-size: clamp(32px, 4vw, 48px); line-height: 1.09; margin: 14px 0; max-width: 38ch}
-.byline {gap: 8px 14px; color: var(--dim)}
+.back {color: var(--dim); margin-bottom: 22px; gap: 8px}
+.record h1 {font-size: clamp(30px, 4vw, 46px); line-height: 1.09; margin: 12px 0 14px; max-width: 38ch; text-wrap: balance}
+.byline {gap: 6px 14px; color: var(--dim); font-variant-numeric: tabular-nums}
 .byline code {font-size: 13px; white-space: normal}
 .tabs {
-  gap: 12px 24px;
+  gap: 8px 24px;
   border-block: 1px solid var(--line);
-  padding-block: 13px;
-  margin: 24px 0 28px;
+  padding-block: 4px;
+  margin: 22px 0 28px;
 }
-.tabs a {font-weight: 550; color: var(--ink)}
-.tabs a:hover {color: var(--accent)}
-.layout {display:grid; grid-template-columns: minmax(0, 1fr) 278px; align-items:start; gap: clamp(26px,5vw,68px)}
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 550;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 140ms var(--ease), border-color 140ms var(--ease);
+}
+.tabs a:hover {color: var(--accent); border-bottom-color: var(--accent)}
+.layout {display:grid; grid-template-columns: minmax(0, 1fr) 280px; align-items:start; gap: clamp(26px,5vw,60px)}
 .content, .rail {min-width: 0}
 .record [id] {scroll-margin-top: 85px}
 .rail {grid-column:2; grid-row:1; border-left:1px solid var(--line); padding-left:24px}
+.railActions {display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px}
+.railRss {display:inline-flex; align-items:center; gap:5px; font-size:13px; color:var(--dim); text-decoration:none; min-height:36px}
+.railRss:hover {color:var(--accent); text-decoration:underline; text-underline-offset:3px}
+.record .metaTags {margin-bottom: 10px}
+.record :global(.cta), .record :global(.run) {transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease)}
+.record :global(.cta):active, .record :global(.run):active {transform: scale(0.97)}
+.record :global(.pill) {font-size: 12px; font-family: var(--sans)}
 .paperTools {display:flex; align-items:center; flex-wrap:wrap; gap:10px 20px; font-size:15px}
 .record :global(#sources) > h3 {font:600 17px/1.35 var(--sans); margin:28px 0 12px}
-.record :global(#sources) > p {line-height:1.55; margin:10px 0}
-.rail h2 {font-size: 17px; margin: 0 0 14px}
-.railLinks {flex-direction:column; align-items:stretch; gap:14px}
+.record :global(#sources) > p {line-height:1.58; margin:10px 0; max-width:68ch}
+.rail h2 {font: 600 14.5px/1.35 var(--sans); letter-spacing: -.01em; margin: 0 0 12px; color: var(--ink)}
+.railLinks {flex-direction:column; align-items:stretch; gap:12px}
 .railLinks a {width:fit-content}
-.railLinks :global(.cta) {width:100%; min-height:43px; justify-content:center}
-.case {border-top:1px solid var(--control); padding:22px 0 26px}
-.case h3 {font-size:26px; line-height:1.16; margin:13px 0 8px}
+.railLinks :global(.cta) {width:100%; min-height:44px; justify-content:center}
+.case {border-top:1px solid var(--line); padding:22px 0 26px}
+.case h3 {font-size:clamp(22px, 2.5vw, 26px); line-height:1.18; margin:12px 0 8px}
 .case h3 a {color:var(--ink); text-decoration:none}
-.case h3 a:hover {color:var(--accent); text-decoration:underline}
-.case p {font-size:16px; line-height:1.6; margin-bottom:12px}
+.case h3 a:hover {color:var(--accent); text-decoration:underline; text-underline-offset:3px}
+.case p {font-size:16px; line-height:1.6; margin-bottom:12px; max-width:68ch; text-wrap:pretty}
 .caseFoot {margin-top:14px}
-.record .sectionTitle {margin-bottom:12px}
+.record .sectionTitle {margin-bottom:14px}
 .record .content > section {margin:0 0 36px}
 .record details {overflow-wrap:anywhere}
 .record details pre {overflow:auto}
@@ -54,18 +71,21 @@
 }
 @media(max-width:820px) {
   .layout {display:flex; flex-direction:column; align-items:stretch}
-  .rail {margin-top:0; padding:0; border:none}
-  .rail h2 {display:none}
-  .railLinks {flex-direction:row;align-items:center;gap:12px 16px}
+  .rail {order:2; margin-top:8px; padding:18px 0 0; border:none; border-top:1px solid var(--line)}
+  .content {order:1}
+  .rail h2 {display:block; margin-bottom:10px}
+  .railLinks {flex-direction:row;align-items:center;gap:10px 14px}
   .railLinks :global(.cta) {width:auto}
 
   .record h1 {font-size: clamp(24px, 6.8vw, 32px); line-height: 1.15; margin: 12px 0}
   .back {margin-bottom: 12px}
+  .back a {display: inline-flex; align-items: center; min-height: 44px}
+  .bibLine :global(.compact-btn) {min-height: 40px}
   .source {gap: 8px 14px}
-  .tabs {gap: 8px 12px; margin: 16px 0; padding-block: 10px; justify-content: space-between; font-size: 13px}
+  .tabs {gap: 2px 14px; margin: 16px 0 20px; padding-block: 2px; justify-content: flex-start; font-size: 13.5px}
+  .tabs a {min-height: 44px}
   .layout {gap: 18px}
-  .rail {display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px 16px}
-  .case h3 {font-size: 23px}
+  .case h3 {font-size: 22px}
   .sectionTitle {font-size: 24px}
 }
 
@@ -77,11 +97,11 @@
 .observations .byline {margin-bottom: 12px}
 .observations .case {padding-block: 20px}
 .observations time {color: var(--dim)}
-.math {font-variant-numeric: tabular-nums; background: var(--paper); border-inline-start: 3px solid var(--accent); padding: 8px 14px; font-size: 17px; overflow-wrap: anywhere}
-.replay pre {max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; font-size: 14px; line-height: 1.6; background: var(--paper); border: 1px solid var(--control)}
+.math {font-variant-numeric: tabular-nums; background: var(--well); border-inline-start: 3px solid var(--accent); padding: 10px 14px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 16.5px; overflow-wrap: anywhere}
+.replay pre {max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; border-radius: var(--radius-sm); font-size: 14px; line-height: 1.6; background: var(--well); border: 1px solid var(--line)}
 .sourceHashes {color: var(--dim); font-size: 13px; overflow-wrap: anywhere}
 .math + p {margin-top: 12px}
-.bibLine {display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; color: var(--dim); margin: 0 0 12px; overflow-wrap: anywhere}
+.bibLine {display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 14px; color: var(--dim); margin: 0 0 14px; overflow-wrap: anywhere}
 .related {margin-top: 32px; border-top: 1px solid var(--line); padding-top: 24px}
 .relatedList {list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 14px}
 .relatedItem {display: flex; flex-direction: column; gap: 4px; padding-bottom: 14px; border-bottom: 1px solid var(--control); min-width: 0}

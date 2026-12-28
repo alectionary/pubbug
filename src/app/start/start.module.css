@@ -1,0 +1,26 @@
+.lead {
+  margin-bottom: 0;
+  max-width: 64ch;
+}
+
+.credit {
+  margin: 18px 0 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--dim);
+  max-width: 66ch;
+}
+
+.footerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+}
+
+.footerActions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 550;
+}

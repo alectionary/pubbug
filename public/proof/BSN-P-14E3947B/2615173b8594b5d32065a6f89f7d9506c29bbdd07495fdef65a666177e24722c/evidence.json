@@ -1,0 +1,156 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-27T17:48:59.989Z",
+  "findings": [
+    {
+      "title": "The reported groups add to 191 patients",
+      "location": "Section 3.2, p. 3 and Table 1",
+      "published": "Section 3.2 reports 156 patients",
+      "required": "33 + 158 = 191 patients",
+      "delta": "191 · Patients in the two groups combined",
+      "printLabel": "Published text",
+      "checkLabel": "Count check",
+      "explanation": "Section 3.2 on page 3 gives an enrollment total of 156, followed by 33 patients with a positive scan and 158 with negative scans. Those groups add to 191, in agreement with Section 3.1, Table 1 and Figure 1. A typographical error in the total would explain this discrepancy.",
+      "steps": [
+        "The negative group alone exceeds the stated total. On page 3, the preceding section gives 191 patients. Table 1 and Figure 1 agree with that count. A typing error in Section 3.2 could explain the difference.",
+        "Keeping patients and scans separate matters because one person could have several scans. The paper reports 43 positive scans among 33 people. Specificity measures how often the test gives a negative result when the disease is absent.",
+        "Counting patients gives 158 correct negative results out of 165, or 95.76%. Dropping the digits after the first decimal place gives the 95.7% in Section 3.2. Counting scans in Figure 1 gives 648 correct negatives out of 657, or 98.63%. That matches the abstract’s 98.6% after rounding, although the abstract leaves the denominator unstated.",
+        "The journal’s published peer review raised the repeated scans and the nine false positives among 43 positive scans. The authors said they revised the analysis."
+      ]
+    }
+  ],
+  "context": {
+    "about": "A study of whole-body MRI after lymphoma treatment gives an enrollment total of 156 in Section 3.2.",
+    "whatWeChecked": "Section 3.2, p. 3 and Table 1. 33 + 158 = 191 patients.",
+    "whatStillStands": "A typing error fits the other totals. One estimate fits a count of scans and the other fits a count of patients. The abstract leaves the denominator unstated."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/frolli-2024-mri-patient-total/",
+  "verdict": "The reported groups add to 191 patients",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Frolli A, Varvello S, Balbo Mussetto A, Gottardi D, Bullo M, Marini S, Saglio G, Cirillo S, Cilloni D, Parvis GE",
+    "shortCitation": "Frolli et al. (2024)",
+    "title": "A Radiation-Free Approach Based on the Whole-Body MRI Has Shown a High Level of Accuracy in the Follow-Up of Lymphoma Patients-A Single Center Retrospective Study",
+    "journal": "Journal of clinical medicine",
+    "year": 2024,
+    "volume": "13",
+    "pages": "3637",
+    "publishedDate": "2024-06-21",
+    "doi": "10.3390/jcm13133637",
+    "citations": 2,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-27",
+    "institution": "Department of Clinical and Biological Sciences, University of Turin, 10124 Turin, Italy.",
+    "sampleDesign": "A study of whole-body MRI after lymphoma treatment gives an enrollment total of 156 in Section 3.2",
+    "software": "Python 3.10 or later. Dependencies are listed in reproduce.py.",
+    "pmcid": "PMC11242889",
+    "pmid": "38999203",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=11242889&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "2cbadfa9ab4943c6011061e421966e102afaa336a3beaf5714a474de7d9def66",
+    "sourceXmlBytes": 76977
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-27T17:48:59.989Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 3,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 3,
+      "isRetracted": false,
+      "id": "https://openalex.org/W4399886673"
+    }
+  },
+  "record": "On 27 December 2026 we found no comments on PubPeer or linked correction or retraction for this DOI. This check covers the archived files below. We make no claim of priority. The journal’s peer review discussed repeated scans.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.3390/jcm13133637"
+    ],
+    [
+      "PubMed Central",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC11242889/"
+    ],
+    [
+      "PMC11242889.1.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC11242889.1/PMC11242889.1.pdf"
+    ],
+    [
+      "Published peer review",
+      "https://www.mdpi.com/2077-0383/13/13/3637/review_report"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC11242889.1.pdf": "6d41d2c69569e94675f086b7a7f6a666240d66d697e549d550cf58ade6a9fac6",
+    "reproduce.py": "03fd87c6d85452da71db505b5671f9ba06eb878cb6c46c52f18de41dcbdf08a9",
+    "comparison.jpg": "3d887ab6884cb5d7f89db2eed4d74b90532eb7786f3856c25ebe0362c69f6475",
+    "comparison.mp4": "ea37e8d0225853f132920fe32e387626acc55af170868e2af95e9f879bcc39ec"
+  },
+  "tldr": {
+    "summary": "The negative group alone has 158 patients, two more than the stated enrollment. Add 33 patients with positive scans and the total agrees with Table 1.",
+    "metrics": [
+      {
+        "value": "191",
+        "label": "Patients in the two groups combined"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the source shows",
+    "columns": [
+      "Record",
+      "Patients"
+    ],
+    "rows": [
+      [
+        "Section 3.2",
+        156
+      ],
+      [
+        "Positive",
+        33
+      ],
+      [
+        "Negative",
+        158
+      ],
+      [
+        "Table 1",
+        191
+      ]
+    ],
+    "note": "The patient counts check enrollment. Calculating specificity separately for people and scans explains why two percentages can differ."
+  },
+  "comparisons": [
+    {
+      "id": "comparison-1",
+      "title": "The reported groups add to 191 patients",
+      "description": "Section 3.2, p. 3 and Table 1. 33 + 158 = 191 patients.",
+      "columns": [
+        "Published text",
+        "Count check"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Section 3.2 reports 156 patients",
+            "33 + 158 = 191 patients"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "People and scans",
+      "expression": "33 + 158 = 191 patients\n191 − 156 = 35 patients\nPatient specificity = 158 / (158 + 7) ≈ 95.76%\nScan specificity = 648 / (648 + 9) ≈ 98.63%"
+    }
+  ],
+  "pythonScript": "patients = 33 + 158\nprint(patients, \"patients, difference from text\", patients - 156)\nfor unit, tn, fp in [(\"patients\", 158, 7), (\"scans\", 648, 9)]:\n    print(unit, \"specificity\", round(100 * tn / (tn + fp), 2))\n",
+  "pythonVerificationStdout": "191 patients, difference from text 35\npatients specificity 95.76\nscans specificity 98.63"
+}

@@ -1,17 +1,20 @@
-.root {margin:0 0 16px; overflow-wrap:anywhere}
+.root {--accent: var(--green-dark); margin:0 0 16px; overflow-wrap:anywhere}
 .views {display:flex;flex-wrap:wrap;gap:0 clamp(12px,3vw,32px);border-bottom:1px solid var(--line);margin-bottom:20px}
 .views button {
   min-height:44px;
   padding:0;
   border:0;
-  border-bottom:3px solid transparent;
+  border-bottom:2px solid transparent;
+  margin-bottom:-1px;
   border-radius:0;
   font:550 15px var(--sans);
   color:var(--dim);
   background:none;
   box-shadow:none;
   cursor:pointer;
+  transition:color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
 }
+.views button:active {transform:scale(0.97)}
 .views button[aria-pressed=true],.views button:hover {color:var(--accent);border-bottom-color:currentColor}
 .root section {max-width:760px;margin:auto}
 .heading {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}

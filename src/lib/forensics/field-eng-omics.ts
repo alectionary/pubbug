@@ -24,10 +24,23 @@ const SUMMARY_ROW_RE =
 const TOTAL_ROW_RE =
   /^(?:total(?:\s+(?:mass|weight|mix|amount|emission|emissions|gwp|energy|impact|ghg|carbon|share|percentage|composition))?|sum(?:\s+of\s+components)?|overall\s+total|grand\s+total|all\s+(?:stages?|sources?|sectors?))(?:\s*\([^)]*\))?$/i;
 
+const NORM_CHAR_RE = /[\u00a0\u2009\u202f\u2010-\u2014]/;
+
 function normalizeText(text: string): string {
+  if (!NORM_CHAR_RE.test(text)) return text;
   return text
     .replace(/[\u00a0\u2009\u202f]/g, " ")
     .replace(/(?<=[A-Za-z])[\u2010-\u2014](?=[A-Za-z])/g, "-");
+}
+
+interface SharedOmicsContext {
+  norm: string;
+  tables?: ParsedTable[];
+}
+
+function getSharedTables(ctx: SharedOmicsContext): ParsedTable[] {
+  if (!ctx.tables) ctx.tables = parseTables(ctx.norm);
+  return ctx.tables;
 }
 
 function cleanHeader(raw: string): string {
@@ -120,7 +133,7 @@ function parseLeadingNum(raw: string): NumVal | null {
     .replace(/(?<=\d),(?=\d{3}(?:\b|\.|$))/g, "");
   if (!cleaned || /^[<>≤≥~≈]/.test(cleaned)) return null;
   const m = cleaned.match(
-    /^([+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:(?:[eE][+-]?\d+)|(?:\s*[×xX*]\s*10\s*\^?\s*[+-]?\d+))?)\s*(%?)\s*(?:[*†‡§]+)?\s*(?:[[(,;±]|\b(?:kg|g|mg|mpa|gpa|kpa|pa|v|mv|ma|mw|kw|w|mj|gj|kwh|k|°c|c)\b)/i,
+    /^([+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:(?:[eE][+-]?\d+)|(?:\s*[×xX*]\s*10\s*\^?\s*[+-]?\d+))?)(?:\s*(%))?(?:\s*[*†‡§]+)?\s*(?:[[(,;±]|\b(?:kg|g|mg|mpa|gpa|kpa|pa|v|mv|ma|mw|kw|w|mj|gj|kwh|k|°c|c)\b)/i,
   );
   if (!m?.[1]) return null;
   return parseSciOrDec(`${m[1]}${m[2] ?? ""}`);
@@ -433,12 +446,12 @@ function extractMassUnitTag(s: string): string | null {
   return null;
 }
 
-export function scanConcreteMixClosure(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+function scanConcreteMixClosureImpl(shared: SharedOmicsContext): AdvancedFinding[] {
+  const norm = shared.norm;
   if (!CONCRETE_DOC_RE.test(norm)) return [];
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTables(norm);
+  const tables = getSharedTables(shared);
 
   for (const tbl of tables) {
     const cleanHdrs = tbl.headers.map(cleanHeader);
@@ -964,16 +977,20 @@ function tempUnitFromHeader(h: string): "K" | "C" | null {
   return null;
 }
 
-export function scanThermalEnergyBounds(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+function scanThermalEnergyBoundsImpl(shared: SharedOmicsContext): AdvancedFinding[] {
+  const norm = shared.norm;
   const hasSolar = SOLAR_DOC_RE.test(norm);
   const hasThermal = THERMAL_DOC_RE.test(norm);
   if (!hasSolar && !hasThermal) return [];
 
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTables(norm);
+  const tables = getSharedTables(shared);
   const docNonAm15 = SOLAR_NON_AM15_RE.test(norm);
+  const docHasAm15Cue =
+    /(?:\bam\s*1\.5g?\b|100\s*mw\s*\/?\s*cm|1,?000\s*w\s*\/?\s*m|\bone[- ]?sun\b|\b1[- ]?sun\b)/i.test(
+      norm,
+    );
 
   for (const tbl of tables) {
     const cleanHdrs = tbl.headers.map(cleanHeader);
@@ -1236,7 +1253,7 @@ export function scanThermalEnergyBounds(text: string): AdvancedFinding[] {
         if (pceEvaluated >= 3 && pcePending.length / pceEvaluated > 0.5) {
           continue;
         }
-        if (pceEvaluated < 3 && !/(?:\bam\s*1\.5g?\b|100\s*mw\s*\/?\s*cm|1,?000\s*w\s*\/?\s*m|\bone[- ]?sun\b|\b1[- ]?sun\b)/i.test(norm)) {
+        if (pceEvaluated < 3 && !docHasAm15Cue) {
           continue;
         }
         for (const item of pcePending) {
@@ -1434,15 +1451,15 @@ function pressureUnitToMpa(h: string): number | null {
   return null;
 }
 
-export function scanMechanicalLcaClosure(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+function scanMechanicalLcaClosureImpl(shared: SharedOmicsContext): AdvancedFinding[] {
+  const norm = shared.norm;
   const hasMech = MECH_DOC_RE.test(norm);
   const hasLca = LCA_DOC_RE.test(norm);
   if (!hasMech && !hasLca) return [];
 
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTables(norm);
+  const tables = getSharedTables(shared);
   const docAnisotropic = ANISOTROPIC_GUARD_RE.test(norm);
 
   for (const tbl of tables) {
@@ -1753,14 +1770,15 @@ function checkPValueHierarchy(
   return null;
 }
 
-export function scanOmicsDegFdrClosure(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+function scanOmicsDegFdrClosureImpl(shared: SharedOmicsContext): AdvancedFinding[] {
+  const norm = shared.norm;
   const isDegDoc = DEG_DOC_RE.test(norm);
 
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTables(norm);
+  const tables = getSharedTables(shared);
   const docUsesStorey = STOREY_Q_GUARD_RE.test(norm);
+  const docUsesShrunkLfc = SHRUNK_LFC_RE.test(norm);
 
   for (const tbl of tables) {
     const cleanHdrs = tbl.headers.map(cleanHeader);
@@ -1807,7 +1825,7 @@ export function scanOmicsDegFdrClosure(text: string): AdvancedFinding[] {
       logCount === 1 &&
       fcCount === 1 &&
       !SHRUNK_LFC_RE.test(ctxStr) &&
-      !SHRUNK_LFC_RE.test(norm)
+      !docUsesShrunkLfc
     ) {
       let negLogPosFcMatchingUnsigned = 0;
       let negLogCount = 0;
@@ -1970,7 +1988,7 @@ export function scanOmicsDegFdrClosure(text: string): AdvancedFinding[] {
   const spaceProseExcludeRe =
     /\b(?:is|are|was|were|that|which|from|with|using|between|across|where|when|this|these|those|been|have|has)\b/i;
   const trailingProbPairRe =
-    /^(.+?)\s+(\d*(?:\.\d+)?(?:[eE][+-]?\d+)?)\s+(\d*(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*[*†‡§]*$/;
+    /^(.+?)\s+((?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?)\s+((?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?)\s*[*†‡§]*$/;
 
   for (let i = 0; i < rawLines.length; i++) {
     const hdrLine = (rawLines[i] ?? "").trim();
@@ -2058,13 +2076,13 @@ const GWAS_DOC_RE =
 const GWAS_NON_WALD_P_RE =
   /\b(?:genomic\s+control|λ\s*_?\s*gc|lambda\s*_?\s*gc|spa\b|saddlepoint|firth|permutation|empirical\s+p|bonferroni|fdr\s+p|adjusted\s+p|q[- ]?value)\b/i;
 
-export function scanOmicsGwasZPReplay(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+function scanOmicsGwasZPReplayImpl(shared: SharedOmicsContext): AdvancedFinding[] {
+  const norm = shared.norm;
   if (!GWAS_DOC_RE.test(norm)) return [];
 
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTables(norm);
+  const tables = getSharedTables(shared);
 
   for (const tbl of tables) {
     const cleanHdrs = tbl.headers.map(cleanHeader);
@@ -2444,13 +2462,13 @@ export function scanOmicsGwasZPReplay(text: string): AdvancedFinding[] {
 const ORA_DOC_RE =
   /\b(?:gene\s+ontology|\bGO\b|\bKEGG\b|reactome|pathway\s+enrichment|over[- ]?representation|\bORA\b|clusterprofiler|david\b|panther\b|webgestalt|shinygo|g:profiler|generatio|bgratio|fold\s+enrichment|rich\s+factor)\b/i;
 
-export function scanOmicsOraEnrichment(text: string): AdvancedFinding[] {
-  const norm = normalizeText(text);
+function scanOmicsOraEnrichmentImpl(shared: SharedOmicsContext): AdvancedFinding[] {
+  const norm = shared.norm;
   if (!ORA_DOC_RE.test(norm)) return [];
 
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const tables = parseTables(norm);
+  const tables = getSharedTables(shared);
   const docUsesStorey = STOREY_Q_GUARD_RE.test(norm);
 
   for (const tbl of tables) {
@@ -2727,14 +2745,39 @@ export function scanOmicsOraEnrichment(text: string): AdvancedFinding[] {
   return findings;
 }
 
+export function scanConcreteMixClosure(text: string): AdvancedFinding[] {
+  return scanConcreteMixClosureImpl({ norm: normalizeText(text) });
+}
+
+export function scanThermalEnergyBounds(text: string): AdvancedFinding[] {
+  return scanThermalEnergyBoundsImpl({ norm: normalizeText(text) });
+}
+
+export function scanMechanicalLcaClosure(text: string): AdvancedFinding[] {
+  return scanMechanicalLcaClosureImpl({ norm: normalizeText(text) });
+}
+
+export function scanOmicsDegFdrClosure(text: string): AdvancedFinding[] {
+  return scanOmicsDegFdrClosureImpl({ norm: normalizeText(text) });
+}
+
+export function scanOmicsGwasZPReplay(text: string): AdvancedFinding[] {
+  return scanOmicsGwasZPReplayImpl({ norm: normalizeText(text) });
+}
+
+export function scanOmicsOraEnrichment(text: string): AdvancedFinding[] {
+  return scanOmicsOraEnrichmentImpl({ norm: normalizeText(text) });
+}
+
 export function scanFieldEngOmics(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 20) return [];
+  const shared: SharedOmicsContext = { norm: normalizeText(text) };
   return [
-    ...scanConcreteMixClosure(text),
-    ...scanThermalEnergyBounds(text),
-    ...scanMechanicalLcaClosure(text),
-    ...scanOmicsDegFdrClosure(text),
-    ...scanOmicsGwasZPReplay(text),
-    ...scanOmicsOraEnrichment(text),
+    ...scanConcreteMixClosureImpl(shared),
+    ...scanThermalEnergyBoundsImpl(shared),
+    ...scanMechanicalLcaClosureImpl(shared),
+    ...scanOmicsDegFdrClosureImpl(shared),
+    ...scanOmicsGwasZPReplayImpl(shared),
+    ...scanOmicsOraEnrichmentImpl(shared),
   ];
 }

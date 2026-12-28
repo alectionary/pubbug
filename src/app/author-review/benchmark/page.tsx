@@ -2,7 +2,7 @@ import examples from "../../../../data/benchmark-regressions.json";
 import { JsonLd } from "@/components/JsonLd";
 import { articleJsonLd, breadcrumbJsonLd, buildMetadata } from "@/lib/seo";
 import { inspect } from "../../notebook/check";
-import s from "../../ci/page.module.css";
+import s from "./benchmark.module.css";
 
 const benchmarkTitle = "How well does PubBug catch numerical errors?";
 const benchmarkDescription =
@@ -35,8 +35,8 @@ export default function Benchmark() {
           ]),
         ]}
       />
-      <a href="/author-review">← Review a manuscript</a>
-      <h1>Which mistakes can PubBug catch?</h1>
+      <a className={s.backLink} href="/author-review">← Review a manuscript</a>
+      <h1 className={s.title}>Which mistakes can PubBug catch?</h1>
       <p>
         Two percentages can be right while the headcount is wrong. In one study,
         13 of 259 participants were in the first group, leaving 246, yet an
@@ -46,7 +46,7 @@ export default function Benchmark() {
         The percentage check accepted 244 of 259 as 94.2%. We added a group-sum
         check to verify that subgroups account for everyone.
       </p>
-      <section>
+      <section className={s.section}>
         <h2>Try the published examples</h2>
         <p>
           Open each reconstructed pair to see the local scanner’s flags and the
@@ -55,32 +55,52 @@ export default function Benchmark() {
         {examples.map((e) => (
           <details key={e.notice} className={s.workflow}>
             <summary>{e.location}</summary>
-            <p>{e.basis}</p>
-            {[e.before, e.after].map((text, n) => {
-              const result = inspect([text], false);
-              const flags = result.flags.filter((f) => f.label !== "Wording");
-              return (
-                <div key={text}>
-                  <strong>{n === 0 ? "Before" : "After"}</strong>
-                  <blockquote>{text}</blockquote>
-                  <p>
-                    {flags.length
-                      ? flags.map((f) => f.reason).join(" ")
-                      : result.matches.length
-                        ? "A calculation matched. No numerical flags."
-                        : "No numerical check matched."}
-                  </p>
-                </div>
-              );
-            })}
-            <a href={"https://pmc.ncbi.nlm.nih.gov/articles/" + e.notice + "/"}>
-              Read the correction
-            </a>
+            <div className={s.workflowBody}>
+              <p>{e.basis}</p>
+              <div className={s.pairGrid}>
+                {[e.before, e.after].map((text, n) => {
+                  const result = inspect([text], false);
+                  const flags = result.flags.filter((f) => f.label !== "Wording");
+                  return (
+                    <div key={text} className={s.pairCard}>
+                      <strong>{n === 0 ? "Before" : "After"}</strong>
+                      <blockquote>{text}</blockquote>
+                      <p>
+                        {flags.length
+                          ? flags.map((f) => f.reason).join(" ")
+                          : result.matches.length
+                            ? "A calculation matched. No numerical flags."
+                            : "No numerical check matched."}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className={s.links}>
+                <a href={"https://pmc.ncbi.nlm.nih.gov/articles/" + e.notice + "/"}>
+                  Read the correction
+                </a>
+              </div>
+            </div>
           </details>
         ))}
       </section>
-      <section>
+      <section className={s.section}>
         <h2>What happened on 456 papers with corrections?</h2>
+        <div className={s.statRow}>
+          <div className={s.statCell}>
+            <strong>456</strong>
+            <span>Corrected papers replayed</span>
+          </div>
+          <div className={s.statCell}>
+            <strong>89 → 171</strong>
+            <span>Papers flagged</span>
+          </div>
+          <div className={s.statCell}>
+            <strong>5 → 61</strong>
+            <span>Hit a corrected location</span>
+          </div>
+        </div>
         <p>
           Replaying the initial local checks on published extracts flagged 89
           papers, 5 of which hit a passage or cell a journal later corrected.
@@ -107,15 +127,16 @@ export default function Benchmark() {
           are non-numerical. This replay measures coverage on known material and
           excludes the AI review.
         </p>
-        <a href="https://github.com/dnncha/pubbug/blob/main/data/benchmark-manuscripts.json">
-          Inspect both runs
-        </a>
-        {" · "}
-        <a href="https://bunsen.science/benchmark/natural/">
-          Read how the papers were selected
-        </a>
+        <div className={s.links}>
+          <a href="https://github.com/dnncha/pubbug/blob/main/data/benchmark-manuscripts.json">
+            Inspect both runs
+          </a>
+          <a href="https://bunsen.science/benchmark/natural/">
+            Read how the papers were selected
+          </a>
+        </div>
       </section>
-      <section>
+      <section className={s.section}>
         <h2>What the first run missed</h2>
         <p>
           Across 19 PubBug excerpts, the scanner flagged 8, missed 1, and
@@ -137,9 +158,11 @@ export default function Benchmark() {
           the developers. Independent reviewers have not yet tested the full
           workflow on unseen papers.
         </p>
-        <a href={source + "/docs/benchmark.md"}>
-          Reproduce the first run or score another checker
-        </a>
+        <div className={s.links}>
+          <a href={source + "/docs/benchmark.md"}>
+            Reproduce the first run or score another checker
+          </a>
+        </div>
       </section>
     </article>
   );

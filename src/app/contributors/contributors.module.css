@@ -90,11 +90,56 @@
 .change article + article {
   margin-top: 18px;
 }
+.bunsenTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+  margin-block: 22px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.bunsenTabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--dim);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: color 140ms var(--ease), border-color 140ms var(--ease);
+}
+.bunsenTabs a:hover {
+  color: var(--ink);
+}
+.bunsenTabs a[aria-current="page"] {
+  color: var(--green-dark);
+  border-bottom-color: var(--green);
+  font-weight: 600;
+}
+.bunsenCount {
+  color: var(--muted);
+  font-size: 13px;
+}
+.bunsenIntro {
+  max-width: 66ch;
+  line-height: 1.58;
+}
 @media (max-width: 560px) {
   .filters label {
     flex-basis: 100%;
   }
   .line {
     gap: 5px 12px;
+  }
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .bunsenTabs {
+    gap: 0 14px;
   }
 }

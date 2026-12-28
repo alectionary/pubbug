@@ -18,11 +18,24 @@ interface ParsedPVal {
   halfUlp: number;
 }
 
+const NORM_CHAR_RE = /[\u00a0\u2009\u202f\u2007\u2010-\u2014]/;
+
 function normalizeText(text: string): string {
+  if (!NORM_CHAR_RE.test(text)) return text;
   return text
     .replace(/[\u00a0\u2009\u202f\u2007]/g, " ")
     .replace(/(?<=[A-Za-z])[\u2010-\u2014](?=[A-Za-z])/g, "-")
     .replace(/[\u2010\u2011]/g, "-");
+}
+
+interface SharedNeuroContext {
+  norm: string;
+  blocks?: ReturnType<typeof parseTableBlocks>;
+}
+
+function getSharedBlocks(ctx: SharedNeuroContext): ReturnType<typeof parseTableBlocks> {
+  if (!ctx.blocks) ctx.blocks = parseTableBlocks(ctx.norm.split(/\r?\n/));
+  return ctx.blocks;
 }
 
 function stripTrailingEmpty(cells: string[]): string[] {
@@ -393,10 +406,10 @@ function matchGraphMetric(h: string): ConnectomeGraphMetric | null {
   return null;
 }
 
-export function scanNeuroSdtReplay(text: string): AdvancedFinding[] {
+function scanNeuroSdtReplayImpl(shared: SharedNeuroContext): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
+  const norm = shared.norm;
   if (
     !/\b(?:signal\s+detection|d['′]|d-?prime|dprime|hit\s+rates?|false\s+alarm|criterion\s+c\b|a['′]|a-?prime|sensitivity\s+index|macmillan)\b/i.test(
       norm,
@@ -411,9 +424,10 @@ export function scanNeuroSdtReplay(text: string): AdvancedFinding[] {
     findings.push(f);
   };
 
-  const lines = norm.split(/\r?\n/);
-  const blocks = parseTableBlocks(lines);
+  const blocks = getSharedBlocks(shared);
   const is2AfcDoc = /\b(?:2afc|two[- ]?alternative\s+forced[- ]?choice|2[- ]?alternative|forced[- ]?choice)\b/i.test(norm);
+  const docIsGroupSdt =
+    /\b(?:for\s+each\s+(?:subject|participant)|averaged\s+over\s+subjects|anova\s+on\s+the\s+d['′])\b/i.test(norm);
 
   const evaluateSdtRow = (
     rowLabel: string,
@@ -643,7 +657,7 @@ export function scanNeuroSdtReplay(text: string): AdvancedFinding[] {
     const is2Afc = is2AfcDoc || /\b(?:2afc|forced[- ]?choice)\b/i.test(tblCtx);
     const isGroupTable =
       /\b(?:mean|sd|se|sem|m\s*\(\s*sd\s*\)|±)\b/i.test(tblCtx) ||
-      /\b(?:for\s+each\s+(?:subject|participant)|averaged\s+over\s+subjects|anova\s+on\s+the\s+d['′])\b/i.test(norm) ||
+      docIsGroupSdt ||
       blk.rows.slice(1).some((r) => r.some(hasPlusMinus));
 
     const findCol = (re: RegExp, excludeRe?: RegExp): number =>
@@ -815,10 +829,10 @@ export function scanNeuroSdtReplay(text: string): AdvancedFinding[] {
   return findings;
 }
 
-export function scanNeuroDtiTensor(text: string): AdvancedFinding[] {
+function scanNeuroDtiTensorImpl(shared: SharedNeuroContext): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
+  const norm = shared.norm;
   if (
     !/\b(?:diffusivit(?:y|ies)|DTI|diffusion\s+tensor|fractional\s+anisotropy|radial\s+diffusivity|axial\s+diffusivity|mean\s+diffusivity|TBSS|tractography)\b/i.test(
       norm,
@@ -833,8 +847,7 @@ export function scanNeuroDtiTensor(text: string): AdvancedFinding[] {
     findings.push(f);
   };
 
-  const lines = norm.split(/\r?\n/);
-  const blocks = parseTableBlocks(lines);
+  const blocks = getSharedBlocks(shared);
 
   const checkDtiTuple = (
     rowLabel: string,
@@ -1205,10 +1218,10 @@ export function scanNeuroDtiTensor(text: string): AdvancedFinding[] {
   return findings;
 }
 
-export function scanNeuroFmriCluster(text: string): AdvancedFinding[] {
+function scanNeuroFmriClusterImpl(shared: SharedNeuroContext): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
+  const norm = shared.norm;
   if (
     !/\b(?:MNI|Talairach|fMRI|VBM|voxel|cluster|FWE|FDR|SPM|FSL|AFNI|Brodmann|hemisphere|activation|gray\s+matter|grey\s+matter|BOLD)\b/i.test(
       norm,
@@ -1228,8 +1241,7 @@ export function scanNeuroFmriCluster(text: string): AdvancedFinding[] {
       norm,
     );
 
-  const lines = norm.split(/\r?\n/);
-  const blocks = parseTableBlocks(lines);
+  const blocks = getSharedBlocks(shared);
 
   for (const blk of blocks) {
     const tblCtx = `${blk.caption} ${blk.rows[0]?.join(" ") ?? ""} ${blk.foot}`;
@@ -1598,10 +1610,10 @@ export function scanNeuroFmriCluster(text: string): AdvancedFinding[] {
   return findings;
 }
 
-export function scanNeuroEegSpectral(text: string): AdvancedFinding[] {
+function scanNeuroEegSpectralImpl(shared: SharedNeuroContext): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
+  const norm = shared.norm;
   if (
     !/\b(?:EEG|MEG|electroencephalogra|magnetoencephalogra|spectral\s+power|relative\s+power|band\s+power|power\s+spectrum)\b/i.test(
       norm,
@@ -1616,8 +1628,7 @@ export function scanNeuroEegSpectral(text: string): AdvancedFinding[] {
     findings.push(f);
   };
 
-  const lines = norm.split(/\r?\n/);
-  const blocks = parseTableBlocks(lines);
+  const blocks = getSharedBlocks(shared);
 
   const checkBandClosure = (
     label: string,
@@ -1900,10 +1911,10 @@ export function scanNeuroEegSpectral(text: string): AdvancedFinding[] {
   return findings;
 }
 
-export function scanNeuroConnectomeGraph(text: string): AdvancedFinding[] {
+function scanNeuroConnectomeGraphImpl(shared: SharedNeuroContext): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
+  const norm = shared.norm;
   if (
     !/\b(?:small[- ]?world(?:ness)?|connectome|global\s+efficiency|local\s+efficiency|clustering\s+coefficient|characteristic\s+path\s+length|modularity|graph\s+theor|brain\s+network|GRETNA|Brain\s+Connectivity\s+Toolbox)\b/i.test(
       norm,
@@ -1918,8 +1929,7 @@ export function scanNeuroConnectomeGraph(text: string): AdvancedFinding[] {
     findings.push(f);
   };
 
-  const lines = norm.split(/\r?\n/);
-  const blocks = parseTableBlocks(lines);
+  const blocks = getSharedBlocks(shared);
 
   const checkGraphTuple = (
     label: string,
@@ -2142,10 +2152,10 @@ export function scanNeuroConnectomeGraph(text: string): AdvancedFinding[] {
   return findings;
 }
 
-export function scanNeuroLateralityPsychophysics(text: string): AdvancedFinding[] {
+function scanNeuroLateralityPsychophysicsImpl(shared: SharedNeuroContext): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
+  const norm = shared.norm;
   const hasDomainCue =
     /\b(?:laterality\s+index|lateralization\s+index|hemispheric\s+(?:dominance|asymmetry|laterality)|weber\s+fraction|just\s+noticeable\s+difference|\bJND\b|accuracy|error\s+rate|psychophysic)\b/i.test(
       norm,
@@ -2158,8 +2168,7 @@ export function scanNeuroLateralityPsychophysics(text: string): AdvancedFinding[
     findings.push(f);
   };
 
-  const lines = norm.split(/\r?\n/);
-  const blocks = parseTableBlocks(lines);
+  const blocks = getSharedBlocks(shared);
 
   for (const blk of blocks) {
     const tblCtx = `${blk.caption} ${blk.rows[0]?.join(" ") ?? ""} ${blk.foot}`;
@@ -2326,14 +2335,39 @@ export function scanNeuroLateralityPsychophysics(text: string): AdvancedFinding[
   return findings;
 }
 
+export function scanNeuroSdtReplay(text: string): AdvancedFinding[] {
+  return scanNeuroSdtReplayImpl({ norm: normalizeText(text) });
+}
+
+export function scanNeuroDtiTensor(text: string): AdvancedFinding[] {
+  return scanNeuroDtiTensorImpl({ norm: normalizeText(text) });
+}
+
+export function scanNeuroFmriCluster(text: string): AdvancedFinding[] {
+  return scanNeuroFmriClusterImpl({ norm: normalizeText(text) });
+}
+
+export function scanNeuroEegSpectral(text: string): AdvancedFinding[] {
+  return scanNeuroEegSpectralImpl({ norm: normalizeText(text) });
+}
+
+export function scanNeuroConnectomeGraph(text: string): AdvancedFinding[] {
+  return scanNeuroConnectomeGraphImpl({ norm: normalizeText(text) });
+}
+
+export function scanNeuroLateralityPsychophysics(text: string): AdvancedFinding[] {
+  return scanNeuroLateralityPsychophysicsImpl({ norm: normalizeText(text) });
+}
+
 export function scanFieldNeuroscience(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 16) return [];
+  const shared: SharedNeuroContext = { norm: normalizeText(text) };
   return [
-    ...scanNeuroSdtReplay(text),
-    ...scanNeuroDtiTensor(text),
-    ...scanNeuroFmriCluster(text),
-    ...scanNeuroEegSpectral(text),
-    ...scanNeuroConnectomeGraph(text),
-    ...scanNeuroLateralityPsychophysics(text),
+    ...scanNeuroSdtReplayImpl(shared),
+    ...scanNeuroDtiTensorImpl(shared),
+    ...scanNeuroFmriClusterImpl(shared),
+    ...scanNeuroEegSpectralImpl(shared),
+    ...scanNeuroConnectomeGraphImpl(shared),
+    ...scanNeuroLateralityPsychophysicsImpl(shared),
   ];
 }

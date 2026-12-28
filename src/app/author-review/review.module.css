@@ -43,7 +43,11 @@
 .root button {
   display: inline-flex;
   align-items: center;
-  min-height: 42px;
+  min-height: 44px;
+  transition: transform 120ms var(--ease), background-color 140ms var(--ease), color 140ms var(--ease);
+}
+.root button:active {
+  transform: scale(0.97);
 }
 .root label {
   display: block;

@@ -29,62 +29,81 @@ export default async function AccountabilityPage() {
   );
   return (
     <div className={styles.page}>
+      <div className={styles.eyebrow}>
+        <span>Governance &amp; review</span>
+        <span className={styles.statusBadge}>{data ? "Live reports connected" : "Saved ledger"}</span>
+      </div>
       <h1>Who checks PubBug?</h1>
       <p className="page-lead">
         Start where readers disagreed. Inspect the evidence, offer another explanation, or ask us to withdraw a claim.
       </p>
-      <p>
-        <a href="#challenges">Challenges</a> · <a href="#decisions">Decisions</a> ·{" "}
-        <a href="/outcomes">Corrections</a> · <a href="/campaigns">Independent review sample</a>
-      </p>
+      <nav className={styles.jumpNav} aria-label="Accountability sections">
+        <a href="#challenges">Challenges</a>
+        <a href="#decisions">Decisions</a>
+        <a href="/outcomes">Corrections</a>
+        <a href="/campaigns">Independent review sample</a>
+      </nav>
       <p><a href="/second-reading">Check our work privately</a> or <a href="/journal-club">run a journal club</a>. <a href="/right-to-check">Why we invite scrutiny</a>.</p>
-      <h2 id="private-replies">Send evidence privately</h2>
-      <p>
-        On any <a href="/cases">finding</a>, open “Respond to this finding” and use the top private form. Only Donncha reads this inbox; messages and optional emails stay off public threads and AI reviews. Keep your receipt.
-      </p>
-      <p>
-        Sent over HTTPS and deleted after 30 days (backups may persist). Omit patient data, confidential files, and restricted links. Post an author response for public replies.
-      </p>
-      <h2>Ownership and conflicts</h2>
-      <ul>
-        <li><a href="https://github.com/dnncha">Donncha (dnncha)</a> runs Bunsen and maintains PubBug personally (views are his own, separate from his employer). Shared editorial control means a Bunsen report never counts as independent confirmation.</li>
-        <li>Paper checks are free; optional AI checks use your own agent, API key, or local model. Bunsen paused new supporter requests (existing subscribers can manage plans). No full funding/interests register exists; weigh that gap.</li>
-        <li>Leads are non-random and the home page includes editorial picks. <a href="/campaigns">Campaign records</a> log scope; published cases cannot estimate literature-wide error rates.</li>
-      </ul>
+      <section className={styles.leadCard} id="private-replies">
+        <h2>Send evidence privately</h2>
+        <p>
+          On any <a href="/cases">finding</a>, open “Respond to this finding” and use the top private form. Only Donncha reads this inbox; messages and optional emails stay off public threads and AI reviews. Keep your receipt.
+        </p>
+        <p>
+          Sent over HTTPS and deleted after 30 days (backups may persist). Omit patient data, confidential files, and restricted links. Post an author response for public replies.
+        </p>
+      </section>
+      <section>
+        <h2>Ownership and conflicts</h2>
+        <ul>
+          <li><a href="https://github.com/dnncha">Donncha (dnncha)</a> runs Bunsen and maintains PubBug personally (views are his own, separate from his employer). Shared editorial control means a Bunsen report never counts as independent confirmation.</li>
+          <li>Paper checks are free; optional AI checks use your own agent, API key, or local model. Bunsen paused new supporter requests (existing subscribers can manage plans). No full funding/interests register exists; weigh that gap.</li>
+          <li>Leads are non-random and the home page includes editorial picks. <a href="/campaigns">Campaign records</a> log scope; published cases cannot estimate literature-wide error rates.</li>
+        </ul>
+      </section>
       <SourceDifferences />
-      <h2>What counts as review?</h2>
-      <p>
-        Rerunning code tests repeatability; distinct AI models can share errors. Human review of a report differs from independent human reproduction, and author or journal notices may cover only one part.
-      </p>
-      {data ? (
+      <section>
+        <h2>What counts as review?</h2>
         <p>
-          {rows.filter((r) => r.e.standing?.independent).length} independent human reproductions ·{" "}
-          {rows.filter((r) => r.e.standing?.human).length} human-reviewed reports ·{" "}
-          {rows.filter((r) => r.e.agentMatches).length} agent-disclosed matches (counts overlap).
+          Rerunning code tests repeatability; distinct AI models can share errors. Human review of a report differs from independent human reproduction, and author or journal notices may cover only one part.
         </p>
-      ) : (
-        <p role="status">Live reports are unavailable. Challenges and appeals may be missing.</p>
-      )}
-      <h2 id="decisions">Findings overturned or withdrawn</h2>
-      {reversed.length === 0 && (
+        {data ? (
+          <div className={styles.statStrip}>
+            <div className={styles.statCard}><strong>{rows.filter((r) => r.e.standing?.independent).length}</strong><span>Independent human reproductions</span></div>
+            <div className={styles.statCard}><strong>{rows.filter((r) => r.e.standing?.human).length}</strong><span>Human-reviewed reports</span></div>
+            <div className={styles.statCard}><strong>{rows.filter((r) => r.e.agentMatches).length}</strong><span>Agent-disclosed matches</span></div>
+          </div>
+        ) : (
+          <p role="status">Live reports are unavailable. Challenges and appeals may be missing.</p>
+        )}
+      </section>
+      <section id="decisions">
+        <h2>Findings overturned or withdrawn</h2>
+        {reversed.length === 0 && (
+          <p>
+            No whole findings recorded in these categories.{" "}
+            <a href="/outcomes#accountability">See individual statements we withdrew.</a>
+          </p>
+        )}
+        {reversed.map((c) => (
+          <p key={c.caseId}>
+            <a href={c.canonicalPath}>{caseReading(c).title}</a> · {c.baseStatus} · {c.revisionNote}
+          </p>
+        ))}
+      </section>
+      <section>
+        <h2>Review decisions and appeals</h2>
         <p>
-          No whole findings recorded in these categories.{" "}
-          <a href="/outcomes#accountability">See individual statements we withdrew.</a>
+          Use Appeal on the case page with the decision, disputed text, remedy, and source. Authors can reply directly; anyone may post named or anonymously under <a href="/moderation">moderation rules</a>. Votes never settle disputes.
         </p>
-      )}
-      {reversed.map((c) => (
-        <p key={c.caseId}>
-          <a href={c.canonicalPath}>{caseReading(c).title}</a> · {c.baseStatus} · {c.revisionNote}
-        </p>
-      ))}
-      <h2>Review decisions and appeals</h2>
-      <p>
-        Use Appeal on the case page with the decision, disputed text, remedy, and source. Authors can reply directly; anyone may post named or anonymously under <a href="/moderation">moderation rules</a>. Votes never settle disputes.
-      </p>
-      <p>
-        Panel decisions publish revision, supporting reports, reasons, sources, and two independent reviewer conflict disclosures; investigators and the operator step aside. Identity/conflict checks are human-verified; the maintainer controls publication.
-      </p>
-      {!decisions.length && <p>No panel decisions recorded. No independent board has been established.</p>}
+        <details>
+          <summary>How panel decisions work</summary>
+          <p>
+            Panel decisions publish revision, supporting reports, reasons, sources, and two independent reviewer conflict disclosures; investigators and the operator step aside. Identity/conflict checks are human-verified; the maintainer controls publication.
+          </p>
+        </details>
+        {!decisions.length && <p>No panel decisions recorded. No independent board has been established.</p>}
+      </section>
       {decisions.map((d) => (
         <article className="card" key={d.caseId + d.subject + d.date}>
           <h3>
@@ -140,7 +159,9 @@ export default async function AccountabilityPage() {
             </article>
           );
         })}
-      <a href="/api/changes">Download current scopes, responses and revision histories</a>
+      <div className={styles.footerLinkRow}>
+        <a href="/api/changes">Download current scopes, responses and revision histories</a>
+      </div>
     </div>
   );
 }

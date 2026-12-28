@@ -158,7 +158,6 @@ function extractTrailingNumbers(line: string): { label: string; nums: ParsedNum[
   const parts = trimmed.split(/\s+/);
   if (parts.length < 3) return null;
 
-  // Walk from right to left collecting contiguous numeric tokens
   const revNums: ParsedNum[] = [];
   let idx = parts.length - 1;
   while (idx >= 0) {
@@ -216,7 +215,6 @@ function parseHydroMetricSequence(headerText: string): HydroHeaderTok[] | null {
     }
   }
   residual = stripped.replace(HYDRO_WRAP_METRIC_RE, " ").replace(/[()[\],;:/\-–—.\d%]+/g, " ").trim();
-  // Reject if leftover header still has multiple unparsed words (could be prose or unknown extra columns)
   if (residual.split(/\s+/).filter((w) => w.length >= 2).length > 2) {
     return null;
   }
@@ -325,7 +323,6 @@ export function scanEarthHydroNseR2(text: string): AdvancedFinding[] {
     });
   };
 
-  // 1. Delimited tables (\t or |)
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     const delim: "\t" | "|" | null = line.includes("\t") ? "\t" : line.includes("|") ? "|" : null;
@@ -371,7 +368,6 @@ export function scanEarthHydroNseR2(text: string): AdvancedFinding[] {
     }
     if (dataRows.length === 0) continue;
 
-    // Validate column ranges across all rows to prevent shifted-column FPs
     let colInvalid = false;
     for (const row of dataRows) {
       if (SUMMARY_ROW_RE.test(row.label)) continue;
@@ -411,7 +407,6 @@ export function scanEarthHydroNseR2(text: string): AdvancedFinding[] {
     }
   }
 
-  // 2. Space-separated PDF-extracted tables with single-line or wrapped multi-line headers
   for (let i = 0; i < lines.length; i++) {
     const firstRow = extractTrailingNumbers(lines[i] ?? "");
     if (!firstRow) continue;
@@ -421,7 +416,6 @@ export function scanEarthHydroNseR2(text: string): AdvancedFinding[] {
     const kCols = firstRow.nums.length;
     if (kCols < 2 || kCols > 14) continue;
 
-    // Collect consecutive rows of matching width
     const rows: Array<{ label: string; nums: ParsedNum[]; raw: string }> = [
       { ...firstRow, raw: lines[i] ?? "" },
     ];
@@ -432,7 +426,6 @@ export function scanEarthHydroNseR2(text: string): AdvancedFinding[] {
     }
     if (rows.length < 2) continue;
 
-    // Look backward up to 22 lines for header block
     const headerLines: string[] = [];
     let caption = "";
     for (let h = i - 1; h >= Math.max(0, i - 24); h--) {
@@ -445,7 +438,6 @@ export function scanEarthHydroNseR2(text: string): AdvancedFinding[] {
         caption = hl;
         break;
       }
-      // Stop at full prose sentences
       if (hl.length > 90 && /[.?!]\s+[A-Z]/.test(hl)) break;
       headerLines.unshift(hl);
     }
@@ -488,7 +480,6 @@ export function scanEarthHydroNseR2(text: string): AdvancedFinding[] {
     if (!partnerKind) continue;
     const partnerCols = partnerKind === "R2" ? r2Cols : rCols;
 
-    // Strict alignment check across all rows
     let colInvalid = false;
     for (const row of rows) {
       if (SUMMARY_ROW_RE.test(row.label)) continue;
@@ -610,7 +601,6 @@ export function scanEarthAirQualityNmbNme(text: string): AdvancedFinding[] {
     });
   };
 
-  // 1. Delimited tables (\t or |)
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
     const delim: "\t" | "|" | null = line.includes("\t") ? "\t" : line.includes("|") ? "|" : null;
@@ -644,7 +634,6 @@ export function scanEarthAirQualityNmbNme(text: string): AdvancedFinding[] {
     }
     if (dataRows.length === 0) continue;
 
-    // Validate NME non-negativity across rows if NME column present
     let invalidNme = false;
     for (const row of dataRows) {
       if (SUMMARY_ROW_RE.test(row.label)) continue;
@@ -679,7 +668,6 @@ export function scanEarthAirQualityNmbNme(text: string): AdvancedFinding[] {
     }
   }
 
-  // 2. Space-separated PDF-extracted tables (single-line or wrapped multi-line headers)
   for (let i = 0; i < lines.length; i++) {
     const firstRow = extractTrailingNumbers(lines[i] ?? "");
     if (!firstRow) continue;
@@ -689,7 +677,6 @@ export function scanEarthAirQualityNmbNme(text: string): AdvancedFinding[] {
     const kCols = firstRow.nums.length;
     if (kCols < 2 || kCols > 14) continue;
 
-    // Look backward up to 24 lines for header block
     const headerLines: string[] = [];
     let caption = "";
     for (let h = i - 1; h >= Math.max(0, i - 26); h--) {
@@ -733,7 +720,6 @@ export function scanEarthAirQualityNmbNme(text: string): AdvancedFinding[] {
     });
     if (nmbCols.length === 0) continue;
 
-    // Scan rows below header (allowing brief wrapped continuation lines or page numbers inside table)
     const fullRows: Array<{ label: string; nums: ParsedNum[]; raw: string }> = [];
     const partialRows: Array<{ label: string; nums: ParsedNum[]; raw: string }> = [];
     let nonDataStreak = 0;
@@ -756,7 +742,6 @@ export function scanEarthAirQualityNmbNme(text: string): AdvancedFinding[] {
         partialRows.push({ ...parsed, raw: rl });
         nonDataStreak = 0;
       } else {
-        // Allow short wrapped fragments (e.g. wrapped digits or page numbers inside a PDF table)
         if (trimmed.length <= 40) {
           nonDataStreak++;
           if (nonDataStreak >= 4) break;
@@ -767,7 +752,6 @@ export function scanEarthAirQualityNmbNme(text: string): AdvancedFinding[] {
     }
     if (fullRows.length < 2) continue;
 
-    // Validate NME non-negativity across all full-width rows
     let invalidNme = false;
     for (const row of fullRows) {
       if (SUMMARY_ROW_RE.test(row.label)) continue;
@@ -801,7 +785,6 @@ export function scanEarthAirQualityNmbNme(text: string): AdvancedFinding[] {
       }
     }
 
-    // Also inspect left-aligned wrapped rows whose prefix reaches nmbCol (e.g., cell wrapped mid-number)
     for (const row of partialRows) {
       if (SUMMARY_ROW_RE.test(row.label)) continue;
       for (let k = 0; k < nmbCols.length; k++) {
@@ -824,7 +807,6 @@ export function scanEarthAirQualityNmbNme(text: string): AdvancedFinding[] {
     }
   }
 
-  // 3. Inline prose NMB < -100% and |NMB| > NME
   const inlineNmbRe =
     /(?<![A-Za-z0-9_Δ∆δ])(?:NMB|normalized\s+mean\s+bias|normalised\s+mean\s+bias)\s*(?:=|:|of|was)\s*(-\d{3,5}(?:\.\d+)?)\s*%/gi;
   for (const m of norm.matchAll(inlineNmbRe)) {

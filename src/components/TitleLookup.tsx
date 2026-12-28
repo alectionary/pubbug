@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { paperIdentifier } from "@/lib/domain/paper-id-search";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { count } from "@/lib/participation";
 
 type Hit = { doi:string; title:string; journal:string; citation:string };

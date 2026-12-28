@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { QuestionWatch } from "@/components/QuestionWatch";
 import { records } from "@/lib/challenge";
-import { paperLink, type Entry } from "@/lib/community";
+import { paperLink, type Entry } from "@/lib/community-meta";
 import {
   conversationKind, postedAt, readerConversations, readerHeading, type Conversation,
 } from "@/lib/domain/conversations";

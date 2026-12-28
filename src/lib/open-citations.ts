@@ -1,9 +1,104 @@
-import { closeSync, fstatSync, openSync, readSync } from "node:fs";
+import { closeSync, openSync, readSync, statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 const folder="/srv/pubbug-map";
 const origin="https://doi.org/10.35092/yhjc35276431.v1";
 const extra=[32678530,32876694,34325124,33540128,39652367,39652428];
+const STAT_TTL_MS=2_000;
+const MAX_OCC_HANDLES=8;
+const MAX_DB_HANDLES=8;
+const BATCH_SIZE=400;
+
+type Prepared=ReturnType<DatabaseSync["prepare"]>;
+type Coverage={sources:number;targets:number;pairs:number;internal:number;cutoff:number;raw:number;bytes:number};
+type CachedOcc={sig:string;fd:number;blocks:number;coverage:Coverage};
+type CachedDb={sig:string;checkedAt:number;db:DatabaseSync;stmts:Map<string,Prepared>};
+
+const occPool=new Map<string,CachedOcc>();
+const dbPool=new Map<string,CachedDb>();
+
+function closeCachedOcc(path:string){
+  const existing=occPool.get(path);
+  if(!existing) return;
+  occPool.delete(path);
+  try{closeSync(existing.fd);}catch{}
+}
+
+function getCachedOcc(path:string):CachedOcc|null{
+  const existing=occPool.get(path);
+  try{
+    const st=statSync(path);
+    const sig=`${st.ino}:${st.mtimeMs}:${st.size}`;
+    if(existing && existing.sig===sig) return existing;
+    if(existing) closeCachedOcc(path);
+    if(occPool.size>=MAX_OCC_HANDLES){
+      const oldest=occPool.keys().next().value;
+      if(oldest!==undefined) closeCachedOcc(oldest);
+    }
+    const fd=openSync(path,"r");
+    try{
+      const header=read(fd,0,128);
+      const value=(n:number)=>Number(header.readBigUInt64LE(n*8));
+      const blocks=value(2);
+      if(header.toString("ascii",0,8)!=="PUBOCC01" || value(9)!==st.size || blocks*64!==value(1)){
+        closeSync(fd);
+        return null;
+      }
+      const coverage:Coverage={sources:value(3),targets:value(4),pairs:value(5),internal:value(6),cutoff:value(7),raw:value(8),bytes:value(9)};
+      const entry:CachedOcc={sig,fd,blocks,coverage};
+      occPool.set(path,entry);
+      return entry;
+    }catch{
+      try{closeSync(fd);}catch{}
+      return null;
+    }
+  }catch{
+    if(existing) closeCachedOcc(path);
+    return null;
+  }
+}
+
+function closeCachedDb(path:string){
+  const existing=dbPool.get(path);
+  if(!existing) return;
+  dbPool.delete(path);
+  try{existing.db.close();}catch{}
+}
+
+function getCachedDb(path:string):CachedDb|null{
+  const now=Date.now();
+  const existing=dbPool.get(path);
+  if(existing && now-existing.checkedAt<STAT_TTL_MS) return existing;
+  try{
+    const st=statSync(path);
+    const sig=`${st.ino}:${st.mtimeMs}:${st.size}`;
+    if(existing && existing.sig===sig){
+      existing.checkedAt=now;
+      return existing;
+    }
+    if(existing) closeCachedDb(path);
+    if(dbPool.size>=MAX_DB_HANDLES){
+      const oldest=dbPool.keys().next().value;
+      if(oldest!==undefined) closeCachedDb(oldest);
+    }
+    const db=new DatabaseSync(path,{readOnly:true});
+    db.exec("PRAGMA busy_timeout=350; PRAGMA query_only=ON;");
+    const entry:CachedDb={sig,checkedAt:now,db,stmts:new Map()};
+    dbPool.set(path,entry);
+    return entry;
+  }catch{
+    if(existing) closeCachedDb(path);
+    return null;
+  }
+}
+
+function prepareCached(entry:CachedDb,sql:string):Prepared{
+  const existing=entry.stmts.get(sql);
+  if(existing) return existing;
+  const stmt=entry.db.prepare(sql);
+  if(entry.stmts.size<64) entry.stmts.set(sql,stmt);
+  return stmt;
+}
 
 function read(fd:number,start:number,size:number){
   if(size<0 || size>4194304) throw Error("Invalid citation block");
@@ -18,7 +113,7 @@ function read(fd:number,start:number,size:number){
 }
 
 type Link={pmid:number;doi?:string|null;journal?:string;year?:number|string|null;title?:string;titleSource?:string};
-function list(fd:number,blocks:number,pmid:number,reverse:boolean,offset:number){
+function list(fd:number,blocks:number,pmid:number,reverse:boolean,offset:number | "counts"){
   const links:Link[]=[];
   if(!pmid || pmid<1 || pmid>=blocks*64 || !Number.isInteger(pmid)) return {count:0,links};
   const key=Math.floor(pmid/64)+(reverse?blocks+1:0);
@@ -40,6 +135,7 @@ function list(fd:number,blocks:number,pmid:number,reverse:boolean,offset:number)
     for(let j=0;j<total;j++) next();
   }
   const count=next();
+  if(offset==="counts") return {count,links};
   let id=0;
   for(let n=0;n<Math.min(count,offset+25);n++){
     id+=next();
@@ -50,38 +146,60 @@ function list(fd:number,blocks:number,pmid:number,reverse:boolean,offset:number)
 
 function describe(dir:string,links:Link[]){
   if(!links.length) return;
-  for(const [dbPath,fields] of [["baseline/pubmed.db","title,doi,year,journal"],["catalog/catalog.db","doi,year,journal"]] as const){
-    let db:DatabaseSync|undefined;
+  for(const [dbRel,fields] of [["baseline/pubmed.db","title,doi,year,journal"],["catalog/catalog.db","doi,year,journal"]] as const){
+    const unresolved=[...new Set(links.filter(row=>!row.title && row.pmid>0).map(row=>row.pmid))];
+    if(!unresolved.length) return;
+    const dbPath=dir+"/"+dbRel;
+    const entry=getCachedDb(dbPath);
+    if(!entry) continue;
     try{
-      db=new DatabaseSync(dir+"/"+dbPath,{readOnly:true});
-      const lookup=db.prepare("SELECT "+fields+" FROM papers WHERE pmid=? LIMIT 2");
+      const matched=new Map<number,{count:number;paper:Record<string,unknown>}>();
+      for(let i=0;i<unresolved.length;i+=BATCH_SIZE){
+        const chunk=unresolved.slice(i,i+BATCH_SIZE);
+        const placeholders=chunk.map(()=>"?").join(",");
+        const stmt=prepareCached(entry,`SELECT pmid,${fields} FROM papers WHERE pmid IN (${placeholders})`);
+        const rows=stmt.all(...chunk) as Array<Record<string,unknown>>;
+        for(const paper of rows){
+          const id=Number(paper.pmid);
+          const prev=matched.get(id);
+          if(prev){
+            prev.count+=1;
+          }else{
+            const copy:Record<string,unknown>={};
+            if("title" in paper) copy.title=paper.title;
+            if("doi" in paper) copy.doi=paper.doi;
+            if("year" in paper) copy.year=paper.year;
+            if("journal" in paper) copy.journal=paper.journal;
+            matched.set(id,{count:1,paper:copy});
+          }
+        }
+      }
       for(const row of links){
         if(row.title) continue;
-        const papers=lookup.all(row.pmid);
-        if(papers.length===1) Object.assign(row,papers[0]);
+        const hit=matched.get(row.pmid);
+        if(hit && hit.count===1) Object.assign(row,hit.paper);
       }
-    }catch{continue;}
-    finally{db?.close();}
+    }catch{
+      closeCachedDb(dbPath);
+    }
   }
 }
 
-export function citationPairs(pmid:number,offset=0,dir=folder){
+export function citationPairs(pmid:number,offset:number | "counts"=0,dir=folder){
   if(process.env.PUBBUG_LIVE==="0" && dir===folder) return null;
-  let fd:number|undefined;
+  const occPath=dir+"/baseline/occ.bin";
+  const entry=getCachedOcc(occPath);
+  if(!entry) return null;
   try{
-    fd=openSync(dir+"/baseline/occ.bin","r");
-    const header=read(fd,0,128);
-    const value=(n:number)=>Number(header.readBigUInt64LE(n*8));
-    const blocks=value(2);
-    if(header.toString("ascii",0,8)!=="PUBOCC01" || value(9)!==fstatSync(fd).size || blocks*64!==value(1)) return null;
-    const coverage={sources:value(3),targets:value(4),pairs:value(5),internal:value(6),cutoff:value(7),raw:value(8),bytes:value(9)};
-    const incoming=list(fd,blocks,pmid,true,offset);
-    const outgoing=list(fd,blocks,pmid,false,offset);
-    describe(dir,[...incoming.links,...outgoing.links]);
-    return {coverage,pmid:pmid || null,incoming,outgoing,origin,extra,
+    const incoming=list(entry.fd,entry.blocks,pmid,true,offset);
+    const outgoing=list(entry.fd,entry.blocks,pmid,false,offset);
+    if(offset!=="counts") describe(dir,[...incoming.links,...outgoing.links]);
+    return {coverage:entry.coverage,pmid:pmid || null,incoming,outgoing,origin,extra,
       note:"Derived from the November 2026 NIH iCite Open Citation Collection (CC BY 4.0). Lowest citing PMIDs through the cutoff plus selected examples. Unique non-self links. Only positive PMIDs below 50 million. Partial coverage, no reference order or evidence of numerical reuse."};
-  }catch{return null;}
-  finally{if(fd!==undefined) closeSync(fd);}
+  }catch{
+    closeCachedOcc(occPath);
+    return null;
+  }
 }
 
 export type Pairs=NonNullable<ReturnType<typeof citationPairs>>;

@@ -4,6 +4,7 @@ import { calculators, allowed, initialProof, testDefaults, type CalculatorTool }
 import { calculate, methods, type Proof, blank, isProofMethod, isProofOperator } from "@/lib/proof";
 import { Copy } from "@/components/CopyButton";
 import { Submit } from "./Submit";
+import s from "./Calculator.module.css";
 
 export function Calculator({ slug }: { slug: string }) {
   const tool = calculators.find((t) => t.slug === slug);
@@ -103,145 +104,156 @@ function CalculatorView({ tool, slug }: { tool: CalculatorTool; slug: string }) 
       ].join("\n")
     : "";
   return (
-    <section className="calculator">
-      {notice && <p role="alert">{notice}</p>}
-      <div className="fields">
-        {tests.length > 1 && (
-          <label>
-            Test
-            <select
-              value={p.method}
-              onChange={(e) => {
-                const method = e.target.value;
-                if (!isProofMethod(method)) return;
-                const preset = testDefaults[method];
-                change(
-                  preset || {
-                    method,
-                    inputs: methods[method]
-                      .slice(1)
-                      .map(() => NaN),
-                    reported: "",
-                    operator: "=",
-                  },
-                );
-              }}
-            >
-              {tests.map((m) => (
-                <option key={m} value={m}>
-                  {methods[m][0]}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {methods[p.method].slice(1).map((field, i) => (
-          <label key={field}>
-            {field}
+    <section className={`calculator ${s.instrument}`}>
+      <div className={s.instrumentBody}>
+        {notice && <p role="alert" className={s.notice}>{notice}</p>}
+        <div className={s.fields}>
+          {tests.length > 1 && (
+            <label className={s.field}>
+              Test
+              <select
+                value={p.method}
+                onChange={(e) => {
+                  const method = e.target.value;
+                  if (!isProofMethod(method)) return;
+                  const preset = testDefaults[method];
+                  change(
+                    preset || {
+                      method,
+                      inputs: methods[method]
+                        .slice(1)
+                        .map(() => NaN),
+                      reported: "",
+                      operator: "=",
+                    },
+                  );
+                }}
+              >
+                {tests.map((m) => (
+                  <option key={m} value={m}>
+                    {methods[m][0]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {methods[p.method].slice(1).map((field, i) => (
+            <label key={field} className={s.field}>
+              {field}
+              <input
+                type="number"
+                step="any"
+                value={Number.isFinite(p.inputs[i]) ? p.inputs[i] : ""}
+                onChange={(e) =>
+                  change({
+                    inputs: p.inputs.map((v, j) =>
+                      j === i ? e.target.valueAsNumber : v,
+                    ),
+                  })
+                }
+              />
+            </label>
+          ))}
+          {tests.length > 1 && (
+            <label className={s.field}>
+              Relation
+              <select
+                value={p.operator}
+                onChange={(e) => {
+                  if (isProofOperator(e.target.value)) {
+                    change({ operator: e.target.value });
+                  }
+                }}
+              >
+                {["=", "<", ">", "<=", ">="].map((o) => (
+                  <option key={o}>{o}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className={s.field}>
+            {label}
             <input
-              type="number"
-              step="any"
-              value={Number.isFinite(p.inputs[i]) ? p.inputs[i] : ""}
-              onChange={(e) =>
-                change({
-                  inputs: p.inputs.map((v, j) =>
-                    j === i ? e.target.valueAsNumber : v,
-                  ),
-                })
-              }
+              inputMode="decimal"
+              maxLength={24}
+              value={p.reported}
+              onChange={(e) => change({ reported: e.target.value.trim() })}
             />
           </label>
-        ))}
-        {tests.length > 1 && (
-          <label>
-            Relation
-            <select
-              value={p.operator}
-              onChange={(e) => {
-                if (isProofOperator(e.target.value)) {
-                  change({ operator: e.target.value });
-                }
-              }}
-            >
-              {["=", "<", ">", "<=", ">="].map((o) => (
-                <option key={o}>{o}</option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label>
-          {label}
-          <input
-            inputMode="decimal"
-            maxLength={24}
-            value={p.reported}
-            onChange={(e) => change({ reported: e.target.value.trim() })}
-          />
-        </label>
+        </div>
+        <small className={s.helper}>Keep trailing zeros. They set the rounding precision.</small>
+        <div
+          role={error ? "alert" : "status"}
+          className={`output ${s.readout}`}
+          data-state={
+            result
+              ? result.inconclusive
+                ? "inconclusive"
+                : result.mismatch
+                  ? "mismatch"
+                  : "consistent"
+              : error
+                ? "error"
+                : undefined
+          }
+        >
+          {incomplete ? (
+            <span>Enter all inputs and the reported value to run the check.</span>
+          ) : result ? (
+            <>
+              <div className={s.verdictHead}>
+                <b className={s.verdictTitle}>{verdictText}</b>
+              </div>
+              <code className={s.formula}>{result.formula}</code>
+              <div className={s.compareStrip}>
+                <div className={s.compareCell}>
+                  <span className={s.compareLabel}>{label}</span>
+                  <span className={s.compareValue}>{reportedText}</span>
+                </div>
+                <div className={s.compareCell}>
+                  <span className={s.compareLabel}>
+                    {result.inconclusive
+                      ? "Result"
+                      : p.method === "frequency" || p.method === "grim"
+                        ? result.mismatch
+                          ? "Nearest values"
+                          : "Result"
+                        : "Calculated"}
+                  </span>
+                  <strong className={s.compareValue}>{result.result}</strong>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <b className={s.verdictTitle}>Check the inputs</b>
+              <span>{error}</span>
+            </>
+          )}
+        </div>
       </div>
-      <small>Keep trailing zeros. They set the rounding precision.</small>
-      <div
-        role={error ? "alert" : "status"}
-        className="output"
-        data-state={
-          result
-            ? result.inconclusive
-              ? "inconclusive"
-              : result.mismatch
-                ? "mismatch"
-                : "consistent"
-            : error
-              ? "error"
-              : undefined
-        }
-        style={
-          error
-            ? {
-                background: "var(--red-bg)",
-                borderColor: "var(--red-line)",
-                borderLeftColor: "var(--red)",
-              }
-            : undefined
-        }
-      >
-        {incomplete ? (
-          "Enter all inputs and the reported value to run the check."
-        ) : result ? (
-          <>
-            <b>{verdictText}</b>
-            <code>{result.formula}</code>
-            {result.inconclusive
-              ? "Result"
-              : p.method === "frequency" || p.method === "grim"
-                ? result.mismatch
-                  ? "Nearest values"
-                  : "Result"
-                : "Calculated"}{" "}
-            · <strong>{result.result}</strong>
-          </>
-        ) : (
-          <>
-            <b style={{ color: "var(--red)", display: "block" }}>Check the inputs</b>
-            <span>{error}</span>
-          </>
-        )}
-      </div>
-      <div className="actions">
-        {result && <Copy key={url} label="Copy calculation link" value={url} />}
-        {result && <Copy key={`summary-${url}`} label="Copy result summary" value={summaryText} />}
-        <button className="run" onClick={() => change(initialProof(tool))}>
-          Reset example
-        </button>
-        {result?.mismatch && (
-          <button onClick={() => edit(!open)}>
-            {open ? "Close draft" : "Build a report"}
+      <div className={s.instrumentFooter}>
+        <div className={s.actions}>
+          {result && <Copy key={url} label="Copy calculation link" value={url} />}
+          {result && <Copy key={`summary-${url}`} label="Copy result summary" value={summaryText} />}
+          <button type="button" className="run" onClick={() => change(initialProof(tool))}>
+            Reset example
           </button>
-        )}
+          {result?.mismatch && (
+            <button type="button" onClick={() => edit(!open)}>
+              {open ? "Close draft" : "Build a report"}
+            </button>
+          )}
+        </div>
+        <small className={s.footerNote}>
+          Runs in your browser. Copied links include your inputs. Nothing posts automatically.
+        </small>
       </div>
-      <small>
-        Runs in your browser. Copied links include your inputs. Nothing posts automatically.
-      </small>
-      {open && result?.mismatch && <Submit initial={{ ...blank, proof: p }} />}
+      {open && result?.mismatch && (
+        <div className={s.draftWrap}>
+          <Submit initial={{ ...blank, proof: p }} />
+        </div>
+      )}
     </section>
   );
 }

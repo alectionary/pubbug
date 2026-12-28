@@ -6,7 +6,7 @@ import {
 export type SheetGrid = {
   name: string;
   rows: (string | number | null)[][];
-  formulaCells?: Set<string>;
+  formulaCells?: Set<number>;
 };
 
 export type FindingKind =
@@ -182,9 +182,9 @@ function parseSharedStrings(xml: string): string[] {
 function parseWorksheetXml(
   xml: string,
   shared: string[],
-): { rows: (string | number | null)[][]; formulaCells: Set<string> } {
+): { rows: (string | number | null)[][]; formulaCells: Set<number> } {
   const rows: (string | number | null)[][] = [];
-  const formulaCells = new Set<string>();
+  const formulaCells = new Set<number>();
   const cellRe =
     /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
   let m: RegExpExecArray | null;
@@ -197,7 +197,7 @@ function parseWorksheetXml(
     const r = rowIndexFromRef(refStr);
     const c = colIndexFromRef(refStr);
     if (/<f(?:\s[^>]*)?>/.test(body)) {
-      formulaCells.add(`${r}:${c}`);
+      formulaCells.add(r * 256 + c);
     }
 
     const typeMatch = /\bt="([^"]+)"/.exec(attrs);
@@ -663,7 +663,7 @@ export function analyzeSheets(
       };
       for (let r = 0; r < sheet.rows.length; r++) {
         const v = sheet.rows[r]?.[c];
-        const isFormula = sheet.formulaCells?.has(`${r}:${c}`) ?? false;
+        const isFormula = sheet.formulaCells?.has(r * 256 + c) ?? false;
         if (typeof v === "number" && Number.isFinite(v) && !isFormula) {
           if (runStart < 0) runStart = r;
           runVals.push(v);
@@ -689,6 +689,10 @@ export function analyzeSheets(
         const a = signalCols[i];
         const b = signalCols[j];
         if (!a || !b) continue;
+        if (a.endRow < b.startRow || b.endRow < a.startRow) continue;
+        const overlapStart = a.startRow > b.startRow ? a.startRow : b.startRow;
+        const overlapEnd = a.endRow < b.endRow ? a.endRow : b.endRow;
+        if (overlapEnd - overlapStart + 1 < 15) continue;
         if (a.header.toLowerCase() === b.header.toLowerCase()) continue;
 
         const rowsA = a.sortedRows;
@@ -788,15 +792,32 @@ export function analyzeSheets(
 
         const meanDiff = mean(diffs);
         const sdDiff = std(diffs);
-        const rangeX = Math.max(...xs) - Math.min(...xs);
+        let minXVal = Infinity;
+        let maxXVal = -Infinity;
+        for (let k = 0; k < xs.length; k++) {
+          const xv = xs[k] ?? 0;
+          if (xv < minXVal) minXVal = xv;
+          if (xv > maxXVal) maxXVal = xv;
+        }
+        const rangeX = maxXVal - minXVal;
+        const tol = 1e-3 * Math.max(rangeX, 1e-9);
+        let maxResid = 0;
+        let withinTol = true;
+        for (let k = 0; k < diffs.length; k++) {
+          const resid = Math.abs((diffs[k] ?? 0) - meanDiff);
+          if (resid > tol) {
+            withinTol = false;
+            break;
+          }
+          if (resid > maxResid) maxResid = resid;
+        }
         if (
           Math.abs(meanDiff) > 1e-9 &&
           sdDiff <= 1e-4 * Math.max(a.sd, 1e-9) &&
-          diffs.every((d) => Math.abs(d - meanDiff) <= 1e-3 * Math.max(rangeX, 1e-9))
+          withinTol
         ) {
           signalPairsFlagged++;
           coveredPairs.add(`${sheet.name}:${a.letter}:${b.letter}`);
-          const maxResid = Math.max(...diffs.map((d) => Math.abs(d - meanDiff)));
           const sign = meanDiff >= 0 ? "+" : "−";
           const absShift = String(Math.abs(meanDiff));
           const excelFormula = `=MAX(ABS(${rangeB}-${rangeA}-(${meanDiff})))`;
@@ -931,8 +952,13 @@ export function analyzeSheets(
         jouleTripletsChecked++;
         if (badCount >= Math.max(5, Math.ceil(ratios.length * 0.2)) && maxRel < 2.0) {
           jouleTripletsFlagged++;
-          const startRow = Math.min(...used);
-          const endRow = Math.max(...used);
+          let startRow = Infinity;
+          let endRow = -Infinity;
+          for (let k = 0; k < used.length; k++) {
+            const rv = used[k] ?? 0;
+            if (rv < startRow) startRow = rv;
+            if (rv > endRow) endRow = rv;
+          }
           const excelFormula = `=${pCol.letter}${startRow}/(${jCol.letter}${startRow}*${vCol.letter}${startRow}*${unitScale})`;
           findings.push({
             kind: "joule_violation",
@@ -1024,8 +1050,13 @@ export function analyzeSheets(
             jouleTripletsChecked++;
             if (badCount >= Math.max(5, Math.ceil(used.length * 0.8))) {
               jouleTripletsFlagged++;
-              const startRow = Math.min(...used);
-              const endRow = Math.max(...used);
+              let startRow = Infinity;
+              let endRow = -Infinity;
+              for (let u = 0; u < used.length; u++) {
+                const rv = used[u] ?? 0;
+                if (rv < startRow) startRow = rv;
+                if (rv > endRow) endRow = rv;
+              }
               const medI = iRatios.toSorted((a, b) => a - b)[Math.floor(iRatios.length / 2)] ?? 0;
               const medP = pRatios.toSorted((a, b) => a - b)[Math.floor(pRatios.length / 2)] ?? 0;
               const expectedP = medI * medI;

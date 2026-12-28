@@ -1,3 +1,4 @@
+import { CheckedObservation } from "@/components/CheckedObservation";
 import { ExternalReports } from "@/components/ExternalReports";
 import { externalReports } from "@/lib/external-reports";
 import { priorities } from "@/lib/domain/review-priority";
@@ -58,7 +59,7 @@ import {
   pubpeerSearchUrl,
   type PaperDossierMeta,
 } from "@/lib/forensics/paper-fetch";
-import { byline, source as doiSource, paperLink } from "@/lib/community";
+import { byline, source as doiSource, paperLink } from "@/lib/community-meta";
 import { Copy } from "@/components/CopyButton";
 import { WatchButton } from "@/components/WatchButton";
 import { replays as blacklight } from "@/lib/domain/blacklight";
@@ -240,6 +241,7 @@ function buildPaperSeoContext(input: {
     year: input.year,
     caseCount: input.casesForPaper.length,
     observationCount: input.observed?.notes.length,
+    imageAudit: input.observed?.notes.some(note => "audit" in note && note.audit.image),
     passedCount: input.saved?.matches.length,
     retracted,
     corrected,
@@ -590,7 +592,7 @@ type BaseRelatedObservation = {
   journalLower: string;
   year: number;
   hint: string;
-  obsType: "workbook" | "table";
+  obsType: "workbook" | "table" | "image";
 };
 
 const baseRelatedCasesCache = new WeakMap<readonly UnifiedCase[], BaseRelatedCase[]>();
@@ -649,10 +651,10 @@ function getBaseRelatedObservations(): BaseRelatedObservation[] {
   const out: BaseRelatedObservation[] = [];
   for (const p of papers) {
     const key = normalizeIdentifier(p.doi).toLowerCase();
-    const obsType = p.notes.some((n) => "workbook" in n) ? "workbook" : "table";
+    const obsType = p.notes.some(n => "audit" in n && n.audit.image) ? "image" : p.notes.some((n) => "workbook" in n) ? "workbook" : "table";
     const count = p.notes.length;
     const firstLoc = p.notes[0]?.location.split(" · ")[0] ?? "";
-    const hint = `${count} statistical ${count === 1 ? "observation" : "observations"}${firstLoc ? ` · ${firstLoc}` : ""}`;
+    const hint = obsType === "image" ? "Image audit · " + firstLoc : `${count} statistical ${count === 1 ? "observation" : "observations"}${firstLoc ? ` · ${firstLoc}` : ""}`;
     out.push({
       key,
       doi: p.doi,
@@ -693,7 +695,7 @@ function selectRelatedPapers(input: {
     targetJournal === "published literature";
   const targetGroups = new Set(input.casesForPaper.map((c) => c.group));
   const targetObsType = input.observed
-    ? input.observed.notes.some((n) => "workbook" in n)
+    ? input.observed.notes.some(n => "audit" in n && n.audit.image) ? "image" : input.observed.notes.some((n) => "workbook" in n)
       ? "workbook"
       : "table"
     : null;
@@ -919,7 +921,8 @@ function sourceFileKind(name: string): string {
 function ObservationList({ paper }: { paper: ObservedPaper }) {
   const entries = paper.notes.map((note, index) => ({ note, index, review: notePriority(note) }))
     .toSorted((a, b) => b.review.rank - a.review.rank)
-    .map(({ note, index, review }) => (
+    .map(({ note, index, review }) => "audit" in note ?
+      <CheckedObservation key={note.location} paper={paper} note={note} number={index+1}/> : (
     <article id={`observation-${index + 1}`} className={styles.case} key={note.location}>
       <h2 className={styles.sectionTitle}>{note.location}</h2>
       <p>{note.text}</p>
@@ -1297,6 +1300,9 @@ export default async function Page({ params, searchParams }: Props) {
         </div>
 
         <h1 data-quotable>{title}</h1>
+        {["10.1186/1471-2407-13-464", "10.1186/1476-4598-13-68"].includes(canonicalDoi) && (
+          <p><a href="/image-audits/lung-cancer">Bunsen image audit · Compare Figure 4 with the other lung cancer study →</a></p>
+        )}
 
         <div className={styles.bibLine}>
           {authorSummary && <span>{authorSummary}</span>}
@@ -1348,7 +1354,7 @@ export default async function Page({ params, searchParams }: Props) {
       {observed && (
         <section data-quotable id="observations" className={styles.observations}>
           <div className={styles.byline}>
-            <a href="/observations">Statistical observations</a> · Checked by
+            <a href="/observations">Paper observations</a> · Checked by
             Bunsen
           </div>
           <ObservationList paper={observed} />
@@ -1387,24 +1393,9 @@ export default async function Page({ params, searchParams }: Props) {
               Check this paper
             </a>
             <a href="#paper-tools">More ways to check</a>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: "8px 14px",
-              }}
-            >
+            <div className={styles.railActions}>
               <WatchButton doi={canonicalDoi} title={title} />
-              <a
-                href={rssUrl}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "4px",
-                  fontSize: "13px",
-                }}
-              >
+              <a href={rssUrl} className={styles.railRss}>
                 <Rss size={13} aria-hidden="true" /> Paper RSS
               </a>
             </div>
@@ -1682,7 +1673,7 @@ export default async function Page({ params, searchParams }: Props) {
             </div>
         {(paperFailureModes.length > 0 ||
           (graphContext && graphContext.funders.length > 0)) && (
-          <div className="meta" style={{ marginBottom: 10 }}>
+          <div className={`meta ${styles.metaTags}`}>
             {paperFailureModes.map((modeId) => {
               const mode = failureModeMeta(modeId);
               return (

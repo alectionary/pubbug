@@ -154,7 +154,7 @@ export default async function Page() {
             />
           </div>
           <h1>Who checks PubBug’s findings?</h1>
-          <p className="page-lead" style={{ marginBottom: 0 }}>
+          <p className={`page-lead ${styles.lead}`}>
             Full-catalogue case totals and 30-day activity unless noted.
           </p>
         </div>
@@ -199,7 +199,7 @@ export default async function Page() {
         </div>
       </div>
 
-      <section className="card" aria-labelledby="coverage-title">
+      <section className={`card ${styles.proseLimit}`} aria-labelledby="coverage-title">
         <h2 id="coverage-title">How much can readers verify?</h2>
         <p>Counts current-version findings (a case can appear in multiple rows). Measures review effort without estimating accuracy.</p>
         <div className={styles.scores}>
@@ -207,17 +207,24 @@ export default async function Page() {
             {label:"Calculation or trace available in the browser",value:executableProofs},
             {label:"Human-reviewed report outside the reporting account",value:mix?.human},
             {label:"Independent human reproduction recorded",value:independentlyChecked},
-          ].map(({label,value})=><div key={label}>
-            <span>{label}</span>
-            <strong>{typeof value !== "number" || !cases.length ? "Unavailable" : value+" / "+cases.length+" · "+(value*100/cases.length).toFixed(1)+"%"}</strong>
-            {typeof value === "number" && cases.length>0 && <meter aria-label={label} min={0} max={cases.length} value={value}/>}
-          </div>)}
+          ].map(({label,value})=>{
+            const pct = typeof value === "number" && cases.length > 0 ? Math.max(0, Math.min(100, value * 100 / cases.length)) : 0;
+            return <div key={label}>
+              <span>{label}</span>
+              <strong>{typeof value !== "number" || !cases.length ? "Unavailable" : value+" / "+cases.length+" · "+pct.toFixed(1)+"%"}</strong>
+              {typeof value === "number" && cases.length > 0 && (
+                <div className={styles.barTrack} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={cases.length} aria-valuenow={value}>
+                  <span className={styles.barFill} style={{ width: `${pct}%` }} />
+                </div>
+              )}
+            </div>;
+          })}
         </div>
         <a href="/second-reading">Read a source before seeing PubBug’s answer →</a>
       </section>
       <div className="comparison-grid" id="breakdown">
-        <section className="card" style={{ marginBottom: 0 }}>
-          <h2 style={{ marginTop: 0 }}>By evidence type</h2>
+        <section className={`card ${styles.splitCard}`}>
+          <h2>By evidence type</h2>
           <table className="kv-table">
             <tbody>
               {(Object.keys(EPISTEMIC_LABELS) as EpistemicClass[]).map((k) => (
@@ -232,8 +239,8 @@ export default async function Page() {
           </table>
         </section>
 
-        <section className="card" style={{ marginBottom: 0 }}>
-          <h2 style={{ marginTop: 0 }}>By current status</h2>
+        <section className={`card ${styles.splitCard}`}>
+          <h2>By current status</h2>
           <table className="kv-table">
             <tbody>
               {(Object.keys(STATUS_LABELS) as CaseStatus[])
@@ -277,7 +284,7 @@ export default async function Page() {
         <p><a href="/discussions">Browse paper discussions →</a></p>
       </section>
 
-      {live && <section id="journey" className="card">
+      {live && <section id="journey" className={`card ${styles.proseLimit}`}>
         <h2>Who checks the findings?</h2>
         {mix ? <>
           <p>{cases.length} cases: {mix.bunsen} Bunsen, {mix.community} community (shared editor).</p>
@@ -300,7 +307,7 @@ export default async function Page() {
         {coverage ? <p><strong>{coverage.first}</strong> cases got a first named-account check or challenge this week (<strong>{coverage.reviewed}</strong> human-reviewed). Excludes anonymous, author, and original-reporter posts; handles cannot prove independence.</p> : <p>Review coverage is temporarily unavailable.</p>}
         <h2>Reader activity over 30 days</h2>
         <p>Steps require the prior step in the same tab, source, and UTC day. Reading and reviewing track separately; end-of-page means visible only, rows are independent, and some events may be missed.</p>
-        <div className="worksheet" style={{overflowX:"auto"}}><table>
+        <div className={`worksheet ${styles.tableWrap}`}><table>
           <thead><tr><th>Step</th><th>Started</th><th>Continued</th><th>Didn’t take this step</th></tr></thead>
           <tbody>{paths.map(([from,to,label]) => {
             const start = total(from), finish = total(to);
@@ -312,8 +319,8 @@ export default async function Page() {
         <p>Optional; max once per tab, source, and day.</p>
       </section>}
       {live ? (
-        <section className="card">
-          <h2 id="activity" style={{ marginTop: 0 }}>Last 30 UTC days · Community activity</h2>
+        <section className={`card ${styles.activityCard} ${styles.proseLimit}`}>
+          <h2 id="activity">Last 30 UTC days · Community activity</h2>
           <p>
             <strong>{live.registrations}</strong> registrations ·{" "}
             <strong>{live.submissions}</strong> submissions ·{" "}
@@ -350,15 +357,15 @@ export default async function Page() {
           </ScrollRegion>}
         </section>
       ) : (
-        <section className="card">
-          <h2 style={{ marginTop: 0 }}>30-day live community counters</h2>
-          <p style={{ marginBottom: 0 }}>
+        <section className={`card ${styles.activityCard}`}>
+          <h2>30-day live community counters</h2>
+          <p>
             Live 30-day counts are offline right now. The case totals above are current.
           </p>
         </section>
       )}
 
-      <p style={{ fontSize: 13.5 }}>
+      <p className={styles.footnote}>
         Stores only UTC day, referral source, and step. Never manuscripts, DOIs, drafts, account IDs, or URLs. Honors Do Not Track.
       </p>
     </div>

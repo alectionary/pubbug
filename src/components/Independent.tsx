@@ -21,8 +21,8 @@ export function Independent({check, workbook, children}: {check:typeof leads[num
       <h2>{check.location}</h2>
       <p>{workbook ? check.steps : "Check the paper, source files, and any corrections; cite what supports or changes your reading."}</p>
       <div className="actions">
-        {workbook && <a className="cta" href={workbook} onClick={() => count("start")}>Download Figure 7A workbook</a>}
-        <a className="run" href={check.source} target="_blank" rel="noreferrer" onClick={() => count("start")}>Original paper ↗</a>
+        {workbook && <a className="cta" style={{ minHeight: 44 }} href={workbook} onClick={() => count("start")}>Download Figure 7A workbook</a>}
+        <a className="run" style={{ minHeight: 44 }} href={check.source} target="_blank" rel="noreferrer" onClick={() => count("start")}>Original paper ↗</a>
       </div>
       {workbook && (
         <details className="disclosure-clean worksheet" style={{ marginTop: 14 }}>

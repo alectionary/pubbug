@@ -9,6 +9,7 @@ import { require } from "./load-engine.mjs";
 const { parseReferenceFile } = require("../src/lib/forensics/bibtex.ts");
 const dossier = require("../src/lib/dossier.ts");
 const studio = require("../src/lib/studio.ts");
+const studioScan = require("../src/lib/studio-scan.ts");
 
 test("parseReferenceFile extracts identifiers from BibTeX and RIS exports", () => {
   const bib = `
@@ -73,12 +74,13 @@ test("summarizeVerification and exportWorkflowReport support scientist workflows
     decisions: {},
   };
 
-  const receipt = studio.summarizeVerification(session);
+  const scan = studioScan.scanStudioSource(session);
+  const receipt = studio.summarizeVerification(session, scan);
   assert.ok(receipt.consistent >= 2);
   assert.ok(receipt.flagged >= 1);
   assert.equal(receipt.pending, 1);
 
-  const presubmit = studio.exportWorkflowReport(session, "presubmit");
+  const presubmit = studio.exportWorkflowReport(session, "presubmit", scan);
   assert.match(presubmit, /Pre-Submission Verification Receipt/);
   assert.match(presubmit, /consistent calculations reproduced/);
   assert.match(presubmit, /Attached source data/);

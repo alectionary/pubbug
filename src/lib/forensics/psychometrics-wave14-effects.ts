@@ -68,10 +68,28 @@ function parseInlineEstAndCi(raw: string): { est: NumVal; lo: NumVal; hi: NumVal
   return { est, lo, hi };
 }
 
+const NORM_CHAR_RE = /[\u00a0\u2009\u202f\u2010-\u2014]/;
+
 function normalizeText(text: string): string {
+  if (!NORM_CHAR_RE.test(text)) return text;
   return text
     .replace(/[\u00a0\u2009\u202f]/g, " ")
     .replace(/(?<=[A-Za-z])[\u2010-\u2014](?=[A-Za-z])/g, "-");
+}
+
+const WAVE14_DOC_GUARD_RE =
+  /\t|\b(?:cohen|hedges?|eta[-\u2010-\u2014 ]?squared|omega[-\u2010-\u2014 ]?squared)\b|[ηω]|\b[tr]\s*\(|f\s*(?:²|2|\^2)\s*=/i;
+
+interface SharedWave14Context {
+  norm: string;
+  tables?: ParsedTable[];
+}
+
+function getSharedTables(ctx: SharedWave14Context): ParsedTable[] {
+  if (!ctx.tables) {
+    ctx.tables = ctx.norm.includes("\t") ? extractTabTables(ctx.norm.split(/\r?\n/)) : [];
+  }
+  return ctx.tables;
 }
 
 function logGamma(z: number): number {
@@ -363,12 +381,12 @@ function isPercentColumn(header: string, rows: Array<{ cells: string[] }>, col: 
   return pctTagged > 0 || (gt1 >= 2 && unitVals === 0);
 }
 
-export function scanEffectDHedgesG(text: string): AdvancedFinding[] {
+function scanEffectDHedgesGImpl(shared: SharedWave14Context): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
-  const lines = norm.split(/\r?\n/);
-  const tables = extractTabTables(lines);
+  const norm = shared.norm;
+  if (!norm.includes("\t") && !/\b(?:cohen|hedges?)\b/i.test(norm)) return findings;
+  const tables = getSharedTables(shared);
 
   const checkDG = (
     d: NumVal,
@@ -730,10 +748,11 @@ function lineWindowAt(text: string, idx: number, len: number, beforeMax: number,
   return text.slice(start, end);
 }
 
-export function scanEffectTToDR(text: string): AdvancedFinding[] {
+function scanEffectTToDRImpl(shared: SharedWave14Context): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
+  const norm = shared.norm;
+  if (!norm.includes("\t") && !/\b[tr]\s*\(/i.test(norm)) return findings;
 
   const dzPattern =
     /\bt\s*\(\s*(\d{1,5})\s*\)\s*=\s*([−–—-]?\d+(?:\.\d+)?)(?:(?:\.\d|[^.;\n]){0,85}?)\b(?:Cohen['’]?s?\s*)?d\s*_?\s*z\s*=\s*([−–—-]?(?:\d+(?:\.\d+)?|\.\d+))/gi;
@@ -903,8 +922,7 @@ export function scanEffectTToDR(text: string): AdvancedFinding[] {
     }
   }
 
-  const lines = norm.split(/\r?\n/);
-  const tables = extractTabTables(lines);
+  const tables = getSharedTables(shared);
   for (const tbl of tables) {
     const tCol = tbl.headers.findIndex((h) => /^t(?:\s*-?\s*(?:stat|val(?:ue)?)?)?$/i.test(h));
     const dfCol = tbl.headers.findIndex((h) => isDfHeader(h));
@@ -1005,10 +1023,11 @@ const PLS_CONTEXT_RE =
 const EFA_CONTEXT_RE =
   /\b(?:factor\s+loadings?|factor\s+structure|exploratory\s+factor|\befa\b|\bcfa\b|principal\s+component|eigenvalue|oblimin|varimax|promax|communalit)/i;
 
-export function scanEffectF2R2(text: string): AdvancedFinding[] {
+function scanEffectF2R2Impl(shared: SharedWave14Context): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
+  const norm = shared.norm;
+  if (!norm.includes("\t") && !/f\s*(?:²|2|\^2)\s*=/i.test(norm)) return findings;
   const docIsPls = PLS_CONTEXT_RE.test(norm);
 
   const negF2Re = /\bCohen['’]?s?\s*f\s*(?:²|2|\^2)\s*=\s*(-\s*(?:\d+(?:\.\d+)?|\.\d+))/gi;
@@ -1085,8 +1104,7 @@ export function scanEffectF2R2(text: string): AdvancedFinding[] {
     }
   }
 
-  const lines = norm.split(/\r?\n/);
-  const tables = extractTabTables(lines);
+  const tables = getSharedTables(shared);
 
   for (const tbl of tables) {
     const fullCtx = `${tbl.context} ${tbl.headers.join(" ")}`;
@@ -1221,10 +1239,13 @@ export function scanEffectF2R2(text: string): AdvancedFinding[] {
   return findings;
 }
 
-export function scanAnovaEffectOrder(text: string): AdvancedFinding[] {
+function scanAnovaEffectOrderImpl(shared: SharedWave14Context): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
+  const norm = shared.norm;
+  if (!norm.includes("\t") && !/\b(?:eta[-\u2010-\u2014 ]?squared|omega[-\u2010-\u2014 ]?squared)\b|[ηω]/i.test(norm)) {
+    return findings;
+  }
 
   const inlineBoundRe =
     /(?<![A-Za-z0-9_])(partial\s*(?:η\s*²|η\s*2|eta[- ]?squared)|η\s*_?\s*p\s*(?:²|2|\^2)|η\s*(?:²|2)\s*_?\s*p|η\s*²|eta[- ]?squared|partial\s*(?:ω\s*²|ω\s*2|omega[- ]?squared)|ω\s*_?\s*p\s*(?:²|2|\^2)|ω\s*²|omega[- ]?squared)\s*=\s*([−–—-]?(?:\d+(?:\.\d+)?|\.\d+))(\s*%)?/gi;
@@ -1286,8 +1307,7 @@ export function scanAnovaEffectOrder(text: string): AdvancedFinding[] {
     }
   }
 
-  const lines = norm.split(/\r?\n/);
-  const tables = extractTabTables(lines);
+  const tables = getSharedTables(shared);
 
   for (const tbl of tables) {
     const etaCol = tbl.headers.findIndex((h) => isEta2Header(h));
@@ -1589,12 +1609,29 @@ export function scanAnovaEffectOrder(text: string): AdvancedFinding[] {
   return findings;
 }
 
+export function scanEffectDHedgesG(text: string): AdvancedFinding[] {
+  return scanEffectDHedgesGImpl({ norm: normalizeText(text) });
+}
+
+export function scanEffectTToDR(text: string): AdvancedFinding[] {
+  return scanEffectTToDRImpl({ norm: normalizeText(text) });
+}
+
+export function scanEffectF2R2(text: string): AdvancedFinding[] {
+  return scanEffectF2R2Impl({ norm: normalizeText(text) });
+}
+
+export function scanAnovaEffectOrder(text: string): AdvancedFinding[] {
+  return scanAnovaEffectOrderImpl({ norm: normalizeText(text) });
+}
+
 export function scanPsychometricsWave14Effects(text: string): AdvancedFinding[] {
-  if (!text || text.length < 20) return [];
+  if (!text || text.length < 20 || !WAVE14_DOC_GUARD_RE.test(text)) return [];
+  const shared: SharedWave14Context = { norm: normalizeText(text) };
   return [
-    ...scanEffectDHedgesG(text),
-    ...scanEffectTToDR(text),
-    ...scanEffectF2R2(text),
-    ...scanAnovaEffectOrder(text),
+    ...scanEffectDHedgesGImpl(shared),
+    ...scanEffectTToDRImpl(shared),
+    ...scanEffectF2R2Impl(shared),
+    ...scanAnovaEffectOrderImpl(shared),
   ];
 }

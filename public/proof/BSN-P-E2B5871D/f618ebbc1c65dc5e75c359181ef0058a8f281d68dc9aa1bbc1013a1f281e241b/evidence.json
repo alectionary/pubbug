@@ -1,0 +1,142 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-27T17:47:58.415Z",
+  "findings": [
+    {
+      "title": "A narrow strip of anatomy crosses stain and dose labels",
+      "location": "Figures 6A and 7B, pp. 7 and 8",
+      "published": "COX-2 control and Cleaved caspase-3 at 10 mg/kg",
+      "required": "A strip of anatomy aligns across stains and dose labels",
+      "delta": "10.5% · Share of the second crop compared",
+      "printLabel": "Published labels",
+      "checkLabel": "Figure comparison",
+      "explanation": "Figures 6A and 7B, pages 7 to 8. The upper part of the COX-2 control matches anatomy low in the cleaved caspase-3 10 mg/kg image. The measured region covers about 10.5% of the second crop (detail correlation 0.599). Adjacent sections could share anatomy across stains. The dose labels would still need explaining. The section and animal key would help. The comparison cannot establish equivalent staining.",
+      "steps": [
+        "Start at the upper edge of Figure 6A on page 7. The stain highlights a protein called COX-2. Follow the branching boundaries between areas of tissue and look for the same turns near the bottom of Figure 7B on page 8, which uses a stain for cleaved caspase-3.",
+        "The region covers about a tenth of the second image area checked. Adjacent slices from a gland could share these landmarks even when stained for different proteins. That would explain the similar shapes but leave the control and treatment labels unresolved."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Researchers used two stains to study how the fungicide tebuconazole affected rats' salivary glands.",
+    "whatWeChecked": "Figures 6A and 7B, pp. 7 and 8. A strip of anatomy aligns across stains and dose labels.",
+    "whatStillStands": "Neighboring sections can share anatomy. The animal records would still have to account for the two doses."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/de-aguiar-2026-parotid-dose-labels/",
+  "verdict": "A narrow strip of anatomy crosses stain and dose labels",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "de Aguiar GC, Avanci LDS, de Souza DV, Correia LV, Silva RCBD, de Oliveira F, Malinverni ACM, Magalhães FAC, Ribeiro DA",
+    "shortCitation": "de Aguiar et al. (2026)",
+    "title": "Tebuconazole Toxicity in the Parotid Gland of Adolescent Rats",
+    "journal": "Journal of biochemical and molecular toxicology",
+    "year": 2026,
+    "volume": "40",
+    "pages": "e70833",
+    "publishedDate": "2026-04-01",
+    "doi": "10.1002/jbt.70833",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-27",
+    "institution": "Department of Biosciences, Institute of Health and Society, UNIFESP, Federal University of São Paulo, São Paulo, Brazil.",
+    "sampleDesign": "Researchers used two stains to study how the fungicide tebuconazole affected rats’ salivary glands",
+    "software": "Python 3.10 or later. Dependencies are listed in reproduce.py.",
+    "pmcid": "PMC13067207",
+    "pmid": "41960654",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13067207/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "58b81526fce9950f17e201e81e3e1e9303599f38f212575100370ab791e57d1a",
+    "sourceXmlBytes": 107463
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-27T17:47:58.415Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 1,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 3,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7153197835"
+    }
+  },
+  "record": "On 27 December 2026 we found no comments on PubPeer or linked correction or retraction for this DOI. This check covers the archived files below. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1002/jbt.70833"
+    ],
+    [
+      "PubMed Central",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC13067207/"
+    ],
+    [
+      "PMC13067207.1.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13067207.1/PMC13067207.1.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC13067207.1.pdf": "fd43ea4af7b38110a6d600df6a3a173506dcb10be068cf7fbca2efb6b00db803",
+    "reproduce.py": "3c0bae3415b7e23ea83b4d81e2dea5bda824dc89860360dc78f9e7ff31fa73e0",
+    "comparison.jpg": "e88bc3a94283b11b269be620422438ac34ac88f8354ead8b17387f723f88a053",
+    "comparison.mp4": "32842d0f6d36b0ed9d413fdec4a1cf44020539a7080a8178a0f5df39f0b1db7c"
+  },
+  "tldr": {
+    "summary": "The stains pick out different proteins. Follow the branching outlines of the tissue instead. Part of the control panel fits a narrow strip in a panel marked 10 mg/kg.",
+    "metrics": [
+      {
+        "value": "10.5%",
+        "label": "Share of the second crop compared"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the source shows",
+    "columns": [
+      "Crop IDs",
+      "Detail r",
+      "Shifted r",
+      "Highest other r"
+    ],
+    "rows": [
+      [
+        "11a00 / 12a01",
+        0.59935,
+        -0.04369,
+        0.01598
+      ]
+    ],
+    "note": "The script compares fine detail after alignment with a shifted view and other panels. It subtracts two blurred versions of each picture to isolate small features. We fitted the alignment to these images, so the correlations describe the selected regions. They give no probability of a match by chance."
+  },
+  "comparisons": [
+    {
+      "id": "comparison-1",
+      "title": "A narrow strip of anatomy crosses stain and dose labels",
+      "description": "Figures 6A and 7B, pp. 7 and 8. A strip of anatomy aligns across stains and dose labels.",
+      "columns": [
+        "Published labels",
+        "Figure comparison"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "COX-2 control and Cleaved caspase-3 at 10 mg/kg",
+            "A strip of anatomy aligns across stains and dose labels"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "How much detail survives a shift?",
+      "expression": "detail = blur(image, 0.85 px) − blur(image, 4 px)\nr = correlation of the two detail images inside the shared area\ngap = aligned r − max(|shifted r|, highest other r)"
+    }
+  ],
+  "pythonScript": "pairs = [\n    ['11a00 / 12a01', 0.59935, -0.04369, 0.01598],\n]\nfor pair, aligned, shift, other in pairs:\n    print(pair, \"gap from larger comparison\", round(aligned - max(abs(shift), other), 4))\n",
+  "pythonVerificationStdout": "11a00 / 12a01 gap from larger comparison 0.5557"
+}

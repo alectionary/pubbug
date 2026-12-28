@@ -1,5 +1,5 @@
 import styles from "../reading.module.css";
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { ReportLinks } from "@/components/ExternalReports";
 import {
   reportDirectory,

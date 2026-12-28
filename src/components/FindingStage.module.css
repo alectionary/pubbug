@@ -34,6 +34,8 @@
 .sheet[data-size="compact"] .output strong {display:block;font-size:29px;margin:6px 0}
 .show figcaption {color:var(--dim);font:400 15px/1.55 var(--sans);margin-top:12px}
 .show button {display:flex;align-items:center;gap:6px;background:none;border:0;color:var(--green-dark);min-height:44px;font:500 14px var(--sans);cursor:pointer;padding:0}
+.show button:focus-visible {outline:2px solid var(--green);outline-offset:2px;border-radius:4px}
+.show button:active {transform:scale(0.97)}
 .transcript {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(prefers-reduced-motion:reduce) {
   .show button {display:none}

@@ -21,6 +21,24 @@ const changes = "PubBug extracted prose and tables from JATS, normalised spacing
 
 const MAX_PAPER_CACHE = 256;
 const paperCache = new Map<string, { sig: string; paper: MirrorPaper }>();
+const autoPaperCache = new Map<string, MirrorPaper>();
+
+function getCachedAutoPaper(key: string): MirrorPaper | undefined {
+  const hit = autoPaperCache.get(key);
+  if (!hit) return undefined;
+  autoPaperCache.delete(key);
+  autoPaperCache.set(key, hit);
+  return hit;
+}
+
+function setCachedAutoPaper(key: string, paper: MirrorPaper): void {
+  if (autoPaperCache.has(key)) autoPaperCache.delete(key);
+  else if (autoPaperCache.size >= MAX_PAPER_CACHE) {
+    const oldest = autoPaperCache.keys().next().value;
+    if (oldest !== undefined) autoPaperCache.delete(oldest);
+  }
+  autoPaperCache.set(key, paper);
+}
 
 async function readPaper(review: typeof reviews[number]): Promise<MirrorPaper | null> {
   try {
@@ -31,6 +49,8 @@ async function readPaper(review: typeof reviews[number]): Promise<MirrorPaper | 
     const cacheKey = `${filePath}:${review.version}:${review.doi}:${review.sourceSha256}`;
     const cached = paperCache.get(cacheKey);
     if (cached && cached.sig === sig) {
+      paperCache.delete(cacheKey);
+      paperCache.set(cacheKey, cached);
       return cached.paper;
     }
     const bytes = await readFile(filePath);
@@ -63,7 +83,16 @@ export type MirrorPaper = Paper & {
 const policyName = "cc-by-text-1";
 const autoChanges = "PubBug extracted prose from JATS and normalised spacing. Tables, illustrations, supplements, bibliography, equations and some passages are omitted. Consult the original for formatting and updates.";
 
-let cachedLibraryDb: { path: string; sig: string; db: DatabaseSync } | null = null;
+const STAT_TTL_MS = 2_000;
+type Prepared = ReturnType<DatabaseSync["prepare"]>;
+type CachedLibraryDb = {
+  path: string;
+  sig: string;
+  checkedAt: number;
+  db: DatabaseSync;
+  stmts: Map<string, Prepared>;
+};
+let cachedLibraryDb: CachedLibraryDb | null = null;
 
 function closeLibraryDb(): void {
   if (!cachedLibraryDb) return;
@@ -73,39 +102,64 @@ function closeLibraryDb(): void {
   cachedLibraryDb = null;
 }
 
-function openLibraryDb(path: string): DatabaseSync | null {
+function openLibraryDb(path: string): CachedLibraryDb | null {
+  const now = Date.now();
+  if (cachedLibraryDb && cachedLibraryDb.path === path && now - cachedLibraryDb.checkedAt < STAT_TTL_MS) {
+    return cachedLibraryDb;
+  }
   try {
     const st = statSync(path);
     const sig = `${st.ino}:${st.mtimeMs}:${st.size}`;
     if (cachedLibraryDb && cachedLibraryDb.path === path && cachedLibraryDb.sig === sig) {
-      return cachedLibraryDb.db;
+      cachedLibraryDb.checkedAt = now;
+      return cachedLibraryDb;
     }
     closeLibraryDb();
     const db = new DatabaseSync(path, { readOnly: true });
     db.exec("PRAGMA busy_timeout=200; PRAGMA query_only=ON;");
-    cachedLibraryDb = { path, sig, db };
-    return db;
+    cachedLibraryDb = { path, sig, checkedAt: now, db, stmts: new Map() };
+    return cachedLibraryDb;
   } catch {
     closeLibraryDb();
     return null;
   }
 }
 
-function indexed<T>(read: (db: DatabaseSync) => T, fallback: T): T {
+function prepareLibraryStmt(entry: CachedLibraryDb, sql: string): Prepared {
+  const existing = entry.stmts.get(sql);
+  if (existing) return existing;
+  const stmt = entry.db.prepare(sql);
+  if (entry.stmts.size < 64) entry.stmts.set(sql, stmt);
+  return stmt;
+}
+
+function indexed<T>(read: (entry: CachedLibraryDb) => T, fallback: T): T {
   const path = process.env.PUBBUG_LIBRARY_DB ?? (process.env.PUBBUG_MIRROR_DIR ? "" : "/srv/pubbug-rights/library.sqlite");
   if (!path) return fallback;
-  const db = openLibraryDb(path);
-  if (!db) return fallback;
+  const entry = openLibraryDb(path);
+  if (!entry) return fallback;
   try {
-    return read(db);
+    return read(entry);
   } catch {
+    closeLibraryDb();
     return fallback;
   }
 }
 
 type Row = Record<string, unknown>;
+function autoCacheKey(row: Row): string {
+  return typeof row.version === "string" && typeof row.sha === "string" && row.version && row.sha
+    ? `${row.version}:${row.sha}`
+    : "";
+}
+
 function automatic(row: Row): MirrorPaper | null {
   try {
+    const key = autoCacheKey(row);
+    if (key) {
+      const cached = getCachedAutoPaper(key);
+      if (cached) return cached;
+    }
     if (!(row.payload instanceof Uint8Array)) return null;
     const raw = gunzipSync(row.payload, { maxOutputLength: 8_000_000 });
     const sha256 = createHash("sha256").update(raw).digest("hex");
@@ -114,9 +168,11 @@ function automatic(row: Row): MirrorPaper | null {
     if (p.version !== row.version || p.doi !== row.doi || p.pmcid !== row.pmcid || p.pmid !== row.pmid ||
       p.evidence.policy !== policyName || p.license !== "https://creativecommons.org/licenses/by/4.0/" ||
       p.tables.length || !p.authors.length || !p.copyright || !p.terms) return null;
-    return { ...p, url: SITE_URL + "/library/" + p.version, api: SITE_URL + "/api/library?id=" + p.version,
+    const paper: MirrorPaper = { ...p, url: SITE_URL + "/library/" + p.version, api: SITE_URL + "/api/library?id=" + p.version,
       changes: autoChanges, reviewed: p.evidence.checkedAt.slice(0, 10), sha256, guide: "", focus: "",
       audit: null, rightsCheck: "automatic" };
+    if (key) setCachedAutoPaper(key, paper);
+    return paper;
   } catch {
     return null;
   }
@@ -129,27 +185,38 @@ export async function libraryPage(query: string, cursor: string) {
   const manual = cursor ? [] : await library(query);
   const tokens = query.match(/[\p{L}\p{N}]+/gu) ?? [];
   const find = tokens.map(word => '"' + word + '"').join(" AND ");
-  const rows = indexed(db => {
-    if (query.trim() && !find) return [];
+  const result = indexed(entry => {
+    if (query.trim() && !find) return { papers: [] as MirrorPaper[], hasNext: false, lastId: null as unknown };
     const start = Number(cursor);
     const limit = pageSize + 1;
-    if (find) {
-      return db.prepare("SELECT p.* FROM terms JOIN papers p ON p.id=terms.rowid WHERE terms MATCH ? AND terms.rowid > ? AND " + active + " ORDER BY terms.rowid LIMIT ?")
-        .all(find, start, policyName, limit);
+    const metaRows = find
+      ? prepareLibraryStmt(entry, "SELECT p.id, p.version, p.sha FROM terms JOIN papers p ON p.id=terms.rowid WHERE terms MATCH ? AND terms.rowid > ? AND " + active + " ORDER BY terms.rowid LIMIT ?")
+          .all(find, start, policyName, limit)
+      : prepareLibraryStmt(entry, "SELECT p.id, p.version, p.sha FROM papers p WHERE " + active + " AND p.id > ? ORDER BY p.id LIMIT ?")
+          .all(policyName, start, limit);
+    const slice = metaRows.slice(0, pageSize);
+    const missIds = slice.filter(row => {
+      const key = autoCacheKey(row);
+      return !key || !autoPaperCache.has(key);
+    }).map(row => Number(row.id));
+    const fullById = new Map<unknown, Row>();
+    if (missIds.length > 0) {
+      const placeholders = missIds.map(() => "?").join(",");
+      const fetched = entry.db.prepare("SELECT p.* FROM papers p WHERE p.id IN (" + placeholders + ")").all(...missIds);
+      for (const row of fetched) fullById.set(row.id, row);
     }
-    return db.prepare("SELECT p.* FROM papers p WHERE " + active + " AND p.id > ? ORDER BY p.id LIMIT ?")
-      .all(policyName, start, limit);
-  }, []);
-  const papers = rows.slice(0, pageSize).map(automatic).filter(p => p !== null);
-  return { papers: manual.concat(papers), next: rows.length > pageSize ? String(rows[pageSize - 1]?.id) : null };
+    const papers = slice.map(meta => automatic(fullById.get(meta.id) ?? meta)).filter(p => p !== null);
+    return { papers, hasNext: metaRows.length > pageSize, lastId: slice[pageSize - 1]?.id };
+  }, { papers: [] as MirrorPaper[], hasNext: false, lastId: null as unknown });
+  return { papers: manual.concat(result.papers), next: result.hasNext ? String(result.lastId) : null };
 }
 
 export function sitemapRange() {
-  return indexed(db => Number(db.prepare("SELECT max(id) AS last FROM papers").get()?.last ?? 0), 0);
+  return indexed(entry => Number(prepareLibraryStmt(entry, "SELECT max(id) AS last FROM papers").get()?.last ?? 0), 0);
 }
 
 export function sitemapVersions(after: number) {
-  return indexed(db => db.prepare("SELECT version FROM papers p WHERE " + active + " AND p.id > ? AND p.id <= ? ORDER BY p.id")
+  return indexed(entry => prepareLibraryStmt(entry, "SELECT version FROM papers p WHERE " + active + " AND p.id > ? AND p.id <= ? ORDER BY p.id")
     .all(policyName, after, after + 5000).map(row => String(row.version)).filter(v => /^PMC\d+\.\d+$/.test(v)), []);
 }
 
@@ -170,7 +237,13 @@ export async function lookup(id: string) {
   const review = reviews.find(r => [r.version.toLowerCase(), r.version.split(".")[0]?.toLowerCase(), r.doi.toLowerCase()].includes(key));
   if (review) return readPaper(review);
   const field = /^\d+$/.test(key) ? "pmid" : /^pmc\d+$/.test(key) ? "pmcid" : key.startsWith("pmc") ? "version" : "doi";
-  const row = indexed(db => db.prepare("SELECT p.* FROM papers p WHERE " + active + " AND p." + field + " = ?").get(policyName, key), undefined);
+  const row = indexed(entry => {
+    const meta = prepareLibraryStmt(entry, "SELECT p.id, p.version, p.sha FROM papers p WHERE " + active + " AND p." + field + " = ?").get(policyName, key);
+    if (!meta) return undefined;
+    const cacheKey = autoCacheKey(meta);
+    if (cacheKey && autoPaperCache.has(cacheKey)) return meta;
+    return prepareLibraryStmt(entry, "SELECT p.* FROM papers p WHERE p.id = ?").get(Number(meta.id));
+  }, undefined);
   if (row) return automatic(row);
   return field === "pmid" ? (await library()).find(p => p.pmid === key) ?? null : null;
 }

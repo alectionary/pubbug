@@ -1,4 +1,4 @@
-import { normalizeIdentifier } from "../proof";
+import { normalizeIdentifier } from "../proof-meta";
 
 export type PaperIdKind = "pmid" | "doi" | "pmcid" | "arxiv";
 

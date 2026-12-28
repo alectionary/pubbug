@@ -13,9 +13,9 @@ import type { ReplyCheckSpec } from "@/lib/domain/reply-check";
 import { useRouter } from "next/navigation";
 import { ReaderVote } from "./ReaderVote";
 import { Account, api } from "./Account";
-import { Copy } from "./Submit";
+import { Copy } from "./CopyButton";
 import { Assessment } from "./Assessment";
-import { byline, contributionLabels, commentKinds, type CommentKind } from "@/lib/community";
+import { byline, contributionLabels, commentKinds, type CommentKind } from "@/lib/community-meta";
 import { readWatches, samePaper, storeWatches, watchKey } from "@/lib/watchlist";
 import "./discussion.css";
 

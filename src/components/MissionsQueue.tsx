@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, X } from "lucide-react";
-import { Copy } from "@/components/Submit";
+import { Copy } from "@/components/CopyButton";
 import styles from "@/app/missions/missions.module.css";
 
 export interface MissionRow {

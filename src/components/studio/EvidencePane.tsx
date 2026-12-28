@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Activity,
   BookOpen,
@@ -10,11 +10,7 @@ import {
   MessageSquare,
   Upload,
 } from "lucide-react";
-import {
-  buildDossierSummary,
-  ingestDossierFiles,
-  type DossierAssets,
-} from "@/lib/dossier";
+import type { DossierAssets } from "@/lib/dossier";
 import type { ProofBundleInput } from "@/lib/forensics/proof-bundle";
 import type { Session } from "@/lib/studio";
 import { moveBetweenTabs } from "./tabNavigation";
@@ -44,21 +40,51 @@ export function EvidencePane({
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [proofBundle, setProofBundle] = useState<ProofBundleInput | null>(null);
+  const [computedSummary, setComputedSummary] = useState<{
+    assets: DossierAssets;
+    text: string;
+  } | null>(null);
+  const hasAny =
+    Boolean(assets.sheetReport) ||
+    assets.images.length > 0 ||
+    assets.curves.length > 0 ||
+    Boolean(assets.codeReport) ||
+    Boolean(assets.bibResult);
+  const summary =
+    hasAny && computedSummary?.assets === assets
+      ? computedSummary.text
+      : (session.dossierSummary ?? "");
 
-  function commit(next: DossierAssets) {
-    onAssetsChange(next, buildDossierSummary(next));
+  useEffect(() => {
+    if (!hasAny) return;
+    let active = true;
+    void (async () => {
+      const { buildDossierSummary } = await import("@/lib/dossier");
+      if (active) setComputedSummary({ assets, text: buildDossierSummary(assets) });
+    })();
+    return () => {
+      active = false;
+    };
+  }, [assets, hasAny]);
+
+  async function commit(next: DossierAssets) {
+    const { buildDossierSummary } = await import("@/lib/dossier");
+    const nextSummary = buildDossierSummary(next);
+    setComputedSummary({ assets: next, text: nextSummary });
+    onAssetsChange(next, nextSummary);
   }
 
   async function ingestFiles(files: FileList | File[]) {
     setError("");
     setStatus("");
+    const { ingestDossierFiles } = await import("@/lib/dossier");
     const result = await ingestDossierFiles(files, assets);
     if (result.errors.length > 0) setError(result.errors.join(" "));
     if (result.notes.length > 0) {
       setStatus(`Attached locally: ${result.notes.join(" · ")}`);
       setSubLens(result.defaultLens);
     }
-    if (result.notes.length) commit(result.assets);
+    if (result.notes.length) await commit(result.assets);
   }
 
   function handlePackageProof(
@@ -72,8 +98,6 @@ export function EvidencePane({
       year: session.year || undefined,
     });
   }
-
-  const summary = buildDossierSummary(assets);
 
   return (
     <div className="inspector-pane evidence-pane">

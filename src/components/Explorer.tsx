@@ -39,8 +39,8 @@ import {
   commentKinds,
   paperLink,
   type CommentKind,
-} from "@/lib/community";
-import { methods, normalizeIdentifier, type ProofMethod } from "@/lib/proof";
+} from "@/lib/community-meta";
+import { methods, normalizeIdentifier, type ProofMethod } from "@/lib/proof-meta";
 import { searchIdentifier } from "@/lib/domain/paper-id-search";
 
 export type ExplorerCase = {

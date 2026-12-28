@@ -1,8 +1,8 @@
 "use client";
 import { paperCompleted, recordEvent } from "@/lib/participation";
 import { statConsequence, scanReading } from "@/lib/domain/scan-reading";
-import { paperLink } from "@/lib/community";
-import { useEffect, useMemo, useState } from "react";
+import { paperLink } from "@/lib/community-meta";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   ArrowRight,
   FileSpreadsheet,
@@ -14,7 +14,7 @@ import {
 import { paperMatcher, type PaperIdentifierCarrier } from "@/lib/domain/paper-id";
 import { STATUS_LABELS } from "@/lib/ledger-labels";
 import type { UnifiedCase } from "@/lib/ledger";
-import { normalizeIdentifier } from "@/lib/proof";
+import { normalizeIdentifier } from "@/lib/proof-meta";
 import { WatchButton } from "./WatchButton";
 import { StartReport } from "./StartReport";
 import styles from "./PaperEntry.module.css";
@@ -255,6 +255,31 @@ function PriorCases({ rows }: {
 
 const EMPTY_CASES: PriorCaseSummary[] = [];
 
+let cachedPriorCases: PriorCaseSummary[] | null = null;
+let priorCasesPromise: Promise<PriorCaseSummary[]> | null = null;
+
+function loadPriorCases(): Promise<PriorCaseSummary[]> {
+  if (cachedPriorCases) return Promise.resolve(cachedPriorCases);
+  if (priorCasesPromise) return priorCasesPromise;
+  priorCasesPromise = (async () => {
+    try {
+      const res = await fetch("/api/cases?view=prior");
+      if (!res.ok) return [];
+      const data = (await res.json()) as { cases?: PriorCaseSummary[] } | PriorCaseSummary[];
+      const rows = Array.isArray(data) ? data : Array.isArray(data.cases) ? data.cases : [];
+      if (rows.length > 0) cachedPriorCases = rows;
+      return rows;
+    } catch {
+      return [];
+    } finally {
+      priorCasesPromise = null;
+    }
+  })();
+  return priorCasesPromise;
+}
+
+const subscribeToHydration = () => () => undefined;
+
 export function SuperValidator({
   cases = EMPTY_CASES,
   initialTarget = "paper",
@@ -268,6 +293,10 @@ export function SuperValidator({
   initialMode?: PaperInputTab;
   showOverviewBand?: boolean | undefined;
 }) {
+  const [loadedCases, setLoadedCases] = useState<PriorCaseSummary[]>(() =>
+    cases.length > 0 ? cases : cachedPriorCases ?? EMPTY_CASES,
+  );
+  const activeCases = cases.length > 0 ? cases : loadedCases;
   const [target, setTarget] = useState<TargetMode>(initialTarget);
   const [agent, selectAgent] = useState("local");
   const studio = "/studio?agent=" + agent;
@@ -281,6 +310,8 @@ export function SuperValidator({
   const [error, warn] = useState("");
   const [decision, setDecision] = useState("");
   const [busy, wait] = useState(false);
+  const ready = useSyncExternalStore(subscribeToHydration, () => true, () => false);
+  const controlsDisabled = !ready || busy;
   const [statusLine, setStatusLine] = useState("");
   const [quickResults, showQuick] = useState<ReturnType<typeof reviewCalculations>["numbers"]>();
 
@@ -305,6 +336,26 @@ export function SuperValidator({
       }
     } catch {}
   }, [initialQuery, agent]);
+
+  useEffect(() => {
+    if (cases.length > 0 || !initialQuery.trim()) return;
+    let cancelled = false;
+    void (async () => {
+      const rows = await loadPriorCases();
+      if (!cancelled && rows.length > 0) setLoadedCases(rows);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [cases.length, initialQuery]);
+
+  function ensurePriorCases() {
+    if (cases.length > 0 || loadedCases.length > 0) return;
+    void (async () => {
+      const rows = await loadPriorCases();
+      if (rows.length > 0) setLoadedCases(rows);
+    })();
+  }
 
   useEffect(() => {
     const saved = readDraftSnapshot();
@@ -348,6 +399,7 @@ export function SuperValidator({
   function changePaper(value: string) {
     clearResults();
     edit(value);
+    if (value.trim()) ensurePriorCases();
   }
 
   function openPaperInStudio() {
@@ -693,8 +745,8 @@ export function SuperValidator({
     : activeAudit?.numberChecks ?? [];
   const preview = useMemo(() => {
     if (target !== "paper" || mode !== "Paper ID" || paperReport || !id.trim()) return [];
-    return cases.filter(paperMatcher(id));
-  }, [cases, id, mode, target, paperReport]);
+    return activeCases.filter(paperMatcher(id));
+  }, [activeCases, id, mode, target, paperReport]);
 
   const draftDelta = useMemo(() => {
     if (!draftSnapshot || !draftResult) return null;
@@ -720,7 +772,7 @@ export function SuperValidator({
                 <button
                   type="button"
                   className={styles.targetBtn}
-                  disabled={busy}
+                  disabled={controlsDisabled}
                   aria-pressed={target === "paper"}
                   onClick={() => {
                     if (target !== "paper") {
@@ -734,7 +786,7 @@ export function SuperValidator({
                 <button
                   type="button"
                   className={styles.targetBtn}
-                  disabled={busy}
+                  disabled={controlsDisabled}
                   aria-pressed={target === "draft"}
                   onClick={() => {
                     if (target !== "draft") {
@@ -749,7 +801,7 @@ export function SuperValidator({
                 <button
                   type="button"
                   className={styles.targetBtn}
-                  disabled={busy}
+                  disabled={controlsDisabled}
                   aria-pressed={target === "collaborator"}
                   onClick={() => {
                     if (target !== "collaborator") {
@@ -771,7 +823,7 @@ export function SuperValidator({
                       <button
                         type="button"
                         key={label}
-                        disabled={busy}
+                        disabled={controlsDisabled}
                         aria-pressed={mode === label}
                         onClick={() => {
                           if (mode !== label) clearResults();
@@ -791,7 +843,7 @@ export function SuperValidator({
                     <div className={styles.pickerPanel}>
                       <label className={styles.agent}>
                         Review with
-                        <select value={agent} disabled={busy} onChange={(e) => {clearResults(); selectAgent(e.target.value);}}>
+                        <select value={agent} disabled={controlsDisabled} onChange={(e) => {clearResults(); selectAgent(e.target.value);}}>
                           <option value="local">PubBug · free</option>
                           <option value="codex">Codex</option>
                           <option value="claude">Claude Code</option>
@@ -824,7 +876,7 @@ export function SuperValidator({
                       <label htmlFor="paper-id" className={styles.fieldLabel}>DOI, PubMed ID or arXiv ID</label>
                       <div className={styles.search}>
                         <input
-                          disabled={busy}
+                          disabled={controlsDisabled}
                           id="paper-id"
                           required
                           placeholder="10.1038/s41467-024-52161-4"
@@ -832,11 +884,12 @@ export function SuperValidator({
                           autoComplete="off"
                           spellCheck={false}
                           value={id}
+                          onFocus={ensurePriorCases}
                           onChange={(e) => {
                             changePaper(e.target.value);
                           }}
                         />
-                        <button type="submit" disabled={busy || !id.trim()}>
+                        <button type="submit" disabled={controlsDisabled || !id.trim()}>
                           {busy ? "Checking…" : agent === "local" ? "Check paper" : "Load paper"}
                           {!busy && <ArrowRight size={15} aria-hidden="true" />}
                         </button>
@@ -854,7 +907,7 @@ export function SuperValidator({
                             type="url"
                             placeholder="https://github.com/owner/repo"
                             value={githubUrl}
-                            disabled={busy}
+                            disabled={controlsDisabled}
                             onChange={(e) => { clearResults(); setGithubUrl(e.target.value); }}
                           />
                           <label htmlFor="paper-excerpt">Published table or passage</label>
@@ -864,7 +917,7 @@ export function SuperValidator({
                             maxLength={40000}
                             placeholder="Include column headings and units"
                             value={extraText}
-                            disabled={busy}
+                            disabled={controlsDisabled}
                             onChange={(e) => { clearResults(); setExtraText(e.target.value); }}
                           />
                         </div>
@@ -900,7 +953,7 @@ export function SuperValidator({
                         <input
                           type="file"
                           accept=".pdf,application/pdf"
-                          disabled={busy}
+                          disabled={controlsDisabled}
                           onChange={(e) => {
                             const file = e.target.files?.[0];
                             if (file) void openPDF(file);
@@ -921,6 +974,7 @@ export function SuperValidator({
                         <textarea
                           rows={4}
                           value={text}
+                          disabled={!ready}
                           placeholder="For example, 3 of 8 participants (75%) responded."
                           onKeyDown={(e) => {
                             if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && text.trim()) {
@@ -936,13 +990,14 @@ export function SuperValidator({
                         />
                       </label>
                       <div className={styles.cardActions}>
-                        <button type="button" disabled={!text.trim()}
+                        <button type="button" disabled={!ready || !text.trim()}
                           onClick={() => { if (agent === "local") void runPastedTextSuperValidate(); else transferToStudio("passage", text); }}>
                           {agent === "local" ? "Check text" : "Load text"}
                         </button>
                         <button
                           type="button"
                           className="run"
+                          disabled={!ready}
                           onClick={() => {
                             paste(EXAMPLE_RESULT);
                             void runPastedTextSuperValidate(EXAMPLE_RESULT);
@@ -950,7 +1005,7 @@ export function SuperValidator({
                         >
                           Try a mismatch
                         </button>
-                        {local && <button type="button" className="run" onClick={() => {
+                        {local && <button type="button" className="run" disabled={!ready} onClick={() => {
                           paste(PASSING_RESULT);
                           void runPastedTextSuperValidate(PASSING_RESULT);
                         }}>
@@ -981,7 +1036,7 @@ export function SuperValidator({
                         <button
                           type="button"
                           className={styles.footerSample}
-                          disabled={busy}
+                          disabled={controlsDisabled}
                           onClick={() => changePaper("10.1038/s41467-024-52161-4")}
                         >
                           Try a published example
@@ -1020,6 +1075,7 @@ export function SuperValidator({
                     <div className={styles.search}>
                       <input
                         id="collab-query"
+                        disabled={!ready}
                         required
                         placeholder="e.g. 0000-0002-1825-0097 or researcher full name"
                         value={collabQuery}
@@ -1028,7 +1084,7 @@ export function SuperValidator({
                           warn("");
                         }}
                       />
-                      <button type="submit" disabled={busy || collabQuery.trim().length < 2}>
+                      <button type="submit" disabled={controlsDisabled || collabQuery.trim().length < 2}>
                         {busy ? "Screening…" : "Find papers"}
                         {!busy && <ArrowRight size={15} aria-hidden="true" />}
                       </button>
@@ -1092,7 +1148,7 @@ export function SuperValidator({
                           type="file"
                           multiple
                           accept=".pdf,.xlsx,.csv,.tsv,.xml,.nxml,.py,.ipynb,.bib,.ris,.txt"
-                          disabled={busy}
+                          disabled={controlsDisabled}
                           onChange={(e) => {
                             if (e.target.files?.length) void runPrivateDraftFiles(e.target.files);
                             e.target.value = "";
@@ -1106,7 +1162,7 @@ export function SuperValidator({
                         rows={3}
                         spellCheck={false}
                         autoComplete="off"
-                        disabled={busy}
+                        disabled={controlsDisabled}
                         value={draftText}
                         placeholder="Paste manuscript sections, tables, or stats…"
                         onKeyDown={(e) => {
@@ -1121,7 +1177,7 @@ export function SuperValidator({
                     <div className={styles.cardActions}>
                       <button
                         type="button"
-                        disabled={busy || !draftText.trim()}
+                        disabled={controlsDisabled || !draftText.trim()}
                         onClick={() => void runPrivateDraftFiles([])}
                       >
                         Check my draft
@@ -1129,7 +1185,7 @@ export function SuperValidator({
                       <button
                         type="button"
                         className="run"
-                        disabled={busy}
+                        disabled={controlsDisabled}
                         onClick={() => {
                           clearResults();
                           setDraftText(DEMO_PASSAGE);
@@ -1662,7 +1718,7 @@ export function SuperValidator({
 
       {showOverviewBand && target === "paper" && !activeAudit && !busy && !id.trim() && mode === "Paper ID" && (
         <div className={styles.example}>
-          <AuditLibrary studio={studio} />
+          <AuditLibrary studio={studio} ready={ready} />
         </div>
       )}
     </>

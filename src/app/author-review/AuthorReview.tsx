@@ -1,11 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Requests from "./Requests";
-import Handoff from "./Handoff";
-import { inspectScripts, projectChecks, specialistIssues } from "@/lib/project-review";
+const Handoff = dynamic(() => import("./Handoff"), { ssr: false });
+import type { inspectScripts as InspectScriptsFn, projectChecks as ProjectChecksFn } from "@/lib/project-review";
 import ClaimMap from "./ClaimMap";
 import { rows } from "./rows";
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   LockKeyhole,
   Upload,
@@ -44,7 +45,7 @@ import {
   MODEL_OPTIONS,
   PROVIDER_NAMES,
   type CliProvider,
-} from "@/lib/studio";
+} from "@/lib/studio-constants";
 import { parseReferenceFile } from "@/lib/forensics/bibtex";
 import CheckReport from "./CheckReport";
 import { concerns, coverageNotes } from "./results";
@@ -57,9 +58,10 @@ import {
   approveCompanion,
   activeCompanion,
   defaultCompanionProvider,
-  inspectLocalSources,
+  inspectLocalSourcesAsync,
   type CompanionSession,
-} from "./connection";
+  type LocalSourceFinding,
+} from "./connection-async";
 import { mappedExample as example } from "./example";
 import { Recovery, type RecoveryMode } from "./Recovery";
 import Summary from "./Summary";
@@ -77,17 +79,30 @@ function download(name: string, text: string, mime = "text/plain") {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
-function local(files: Source[]) {
-  const arithmetic = inspectLocalSources(files);
-  const specialist = projectChecks(files, arithmetic.flags);
-
+type LocalChecks = Awaited<ReturnType<typeof inspectLocalSourcesAsync>> & {
+  scripts: ReturnType<typeof InspectScriptsFn>;
+  specialist: ReturnType<typeof ProjectChecksFn>;
+};
+async function localAsync(files: Source[]) {
+  const [arithmetic, pr] = await Promise.all([
+    inspectLocalSourcesAsync(files),
+    import("@/lib/project-review"),
+  ]);
+  const specialist = pr.projectChecks(files, arithmetic.flags);
   return {
-    ...arithmetic,
-    scripts: inspectScripts(files),
-    specialist,
+    result: {
+      ...arithmetic,
+      scripts: pr.inspectScripts(files),
+      specialist,
+    } as LocalChecks,
+    specialistIssues: pr.specialistIssues,
   };
 }
-function localIssues(files: Source[], checks: ReturnType<typeof local>) {
+function localIssues(
+  files: Source[],
+  checks: LocalChecks,
+  specialistIssues: (s: LocalChecks["specialist"]) => Issue[],
+) {
   const findings = specialistIssues(checks.specialist);
   return findings.concat(
     checks.scripts.issues,
@@ -172,7 +187,12 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
   const [consent, allow] = useState(false);
   const [busy, progress] = useState("");
   const [error, warn] = useState("");
-  const [checks, checked] = useState<ReturnType<typeof local>>();
+  const [checks, checked] = useState<LocalChecks>();
+  const [previousState, setPreviousState] = useState<{
+    files: Source[];
+    list: LocalSourceFinding[];
+  } | null>(null);
+  const showSeqRef = useRef(0);
   const controller = useRef<AbortController | null>(null);
   const [cache, setCache] = useState(new Map<string, string>());
   function applySession(next: CompanionSession | null) {
@@ -258,14 +278,27 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
     if (clear) setCache(new Map());
     warn("");
   }
-  function show(items: Version[], n: number, result?: ReturnType<typeof local>) {
+  function show(items: Version[], n: number, result?: LocalChecks) {
     const item = items[n];
     if (!item) return;
-    checked(result ?? local(item.files));
-    save(items);
-    select(n);
-    reset();
-    top.current?.scrollIntoView();
+    const seq = ++showSeqRef.current;
+    if (result) {
+      checked(result);
+      save(items);
+      select(n);
+      reset();
+      top.current?.scrollIntoView();
+      return;
+    }
+    void (async () => {
+      const { result: computed } = await localAsync(item.files);
+      if (seq !== showSeqRef.current) return;
+      checked(computed);
+      save(items);
+      select(n);
+      reset();
+      top.current?.scrollIntoView();
+    })();
   }
   function replace(next: Source[]) {
     put(next);
@@ -455,13 +488,13 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
         { ...manuscript, text: manuscript.text.trim() },
         ...files.slice(1),
       ];
-      const result = local(sources);
-      const localFindings = localIssues(sources, result);
-      const previous = last?.issues || [];
+      const { result, specialistIssues } = await localAsync(sources);
+      const localFindings = localIssues(sources, result, specialistIssues);
+      const priorIssues = last?.issues || [];
       const reading = ai
         ? await referee(
             { ...packet, files: sources },
-            previous,
+            priorIssues,
             async (prompt) => {
               const digest = await crypto.subtle.digest(
                 "SHA-256",
@@ -509,7 +542,7 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
               " code leads lacked a unique quotation. We also looked for supported tables in spreadsheets and LaTeX citation keys in supplied BibTeX files. Other supplements were excluded. These checks cannot establish that the study is sound.",
             readings: [],
             issues: localFindings,
-            comparisons: previous.map((i, n) => ({
+            comparisons: priorIssues.map((i, n) => ({
               index: n,
               status: "Cannot tell" as const,
               reason: sources[0]?.text.includes(i.evidence[0]?.quote ?? "")
@@ -591,7 +624,21 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
     checked(undefined);
   }
   const previousFiles = history[index - 1]?.files;
-  const previous = useMemo(() => previousFiles ? concerns(local(previousFiles), previousFiles) : undefined, [previousFiles]);
+  const previous =
+    previousFiles && previousState?.files === previousFiles
+      ? previousState.list
+      : undefined;
+  useEffect(() => {
+    if (!previousFiles) return;
+    let active = true;
+    void (async () => {
+      const { result } = await localAsync(previousFiles);
+      if (active) setPreviousState({ files: previousFiles, list: concerns(result, previousFiles) });
+    })();
+    return () => {
+      active = false;
+    };
+  }, [previousFiles]);
   const primaryFile = v?.files[0];
   const title = primaryFile ? manuscriptTitle(primaryFile) : undefined;
   const localIssueCount = checks && (checks.flags.length + checks.specialist.findings.length + checks.scripts.issues.length);
@@ -906,7 +953,15 @@ export default function AuthorReview({ start, close }: { start?: Start; close?: 
             confirmStudy(false);
             setCache(new Map(snapshot.cached));
             const draft = snapshot.history[snapshot.index];
-            checked(draft ? local(draft.files) : undefined);
+            const seq = ++showSeqRef.current;
+            if (draft) {
+              void (async () => {
+                const { result: computed } = await localAsync(draft.files);
+                if (seq === showSeqRef.current) checked(computed);
+              })();
+            } else {
+              checked(undefined);
+            }
           }}
         />
       </div>

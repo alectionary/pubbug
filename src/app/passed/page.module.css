@@ -20,15 +20,23 @@
 .search input, .search select {
   width: 100%;
   min-width: 0;
+  min-height: 46px;
   border: 1px solid var(--control);
   background: var(--surface);
   color: var(--ink);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
-  font: inherit;
+  font: 400 16px/1.35 var(--sans);
   margin: 0;
+  transition: border-color 140ms var(--ease);
 }
-.search button {min-height: 46px; padding-inline: 21px}
+.search input:focus-visible, .search select:focus-visible, .search button:focus-visible,
+.tabs a:focus-visible, .paging a:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.search button {min-height: 46px; padding-inline: 22px; transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease)}
+.search button:active {transform: scale(0.97)}
 .tabs, .count, .links, .paging {
   display: flex;
   align-items: center;
@@ -43,12 +51,15 @@
 .tabs a {
   display: inline-flex;
   gap: 6px;
-  min-height: 44px;
+  min-height: 46px;
   align-items: center;
+  padding-inline: 2px;
   text-decoration: none;
   color: var(--dim);
   border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
   font-weight: 550;
+  transition: color 140ms var(--ease), border-color 140ms var(--ease);
 }
 .tabs a:hover {color: var(--ink)}
 .tabs a[aria-current] {color: var(--ink); border-color: currentColor}
@@ -57,20 +68,36 @@
 .tabs a:nth-child(3) {color: var(--green-dark); margin-left: auto}
 .count {justify-content: space-between; padding-top: 12px; font-size: 13px}
 .page .applied {margin: 12px 0 0; color: var(--dim); font-size: 14px}
-.page article.paper {padding: 25px 0; border-top: 1px solid var(--line)}
-.count + article.paper {padding-top: 20px; border-top: none}
+.page article.paper {
+  padding: clamp(18px, 2.5vw, 24px);
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  transition: border-color 150ms var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .page article.paper:hover {
+    border-color: var(--control);
+  }
+}
+.count + article.paper {margin-top: 10px}
 .byline {font-size: 13px; font-weight: 500; color: var(--dim)}
-.paper h2, .method h2 {font-size: clamp(22px, 3vw, 28px); line-height: 1.16; margin: 6px 0 15px}
-.paper h2 a {color: var(--ink); text-decoration: none}
-.paper h2 a:hover {text-decoration: underline; text-decoration-thickness: 1px}
-.links {margin-top: 13px; font-size: 13px}
-.links span {margin-left: auto}
+.paper h2, .method h2 {font-size: clamp(22px, 3vw, 28px); line-height: 1.18; margin: 6px 0 15px; text-wrap: balance}
+.paper h2 a {color: var(--ink); text-decoration: none; transition: color 140ms var(--ease)}
+.paper h2 a:hover {color: var(--green-dark); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px}
+.links {margin-top: 13px; font-size: 13.5px}
+.links a {display: inline-flex; align-items: center; min-height: 44px; font-weight: 550}
+.links span {margin-left: auto; font-family: var(--mono); font-size: 12.5px}
 .paging {justify-content: center; padding: 18px 0; border-top: 1px solid var(--line)}
 .paging a {display: inline-flex; align-items: center; min-height: 44px; font-weight: 550}
-.empty {margin: 28px 0}
-.method {border-top: 1px solid var(--line); padding-top: 22px; color: var(--dim)}
+.empty {margin: 28px 0; padding: 24px; border: 1px dashed var(--control); border-radius: 12px; background: var(--surface); text-align: center}
+.method {border-top: 1px solid var(--control); padding: 26px 0 8px; margin-top: 24px; color: var(--dim)}
 .method h2 {color: var(--ink)}
-.method p {font: inherit; max-width: 76ch}
+.method p {font: inherit; max-width: 66ch}
+.method ul {max-width: 66ch; display: grid; gap: 8px; padding-left: 1.25em; margin: 12px 0 16px}
+.method li {line-height: 1.58; text-wrap: pretty}
+.method a {font-weight: 550}
 @media (max-width: 660px) {
   .search {grid-template-columns: minmax(0, 1fr) auto; font-size: 16px}
   .search input {grid-column: 1/-1}
@@ -79,7 +106,7 @@
   .tabs a:nth-child(-n+2) {flex-direction: column; align-items: flex-start; gap: 0; padding-block: 6px}
   .tabs b {font-size: 13px; font-weight: 400}
   .tabs a:nth-child(3) {margin-left: 0}
-  .page .lead {font-size: 15px; margin-bottom: 16px}
+  .page .lead {font-size: 15.5px; margin-bottom: 16px; max-width: 65ch}
   .links span {width: 100%; margin: 0}
 }
 @media (max-width: 360px) {

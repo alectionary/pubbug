@@ -1,0 +1,148 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-27T17:47:52.392Z",
+  "findings": [
+    {
+      "title": "A 48-hour image crosses two experiments",
+      "location": "Figures 7C and 8D, pp. 14 and 16 and Raw data for all graphs.xlsx, Sheet1 AC169 to AC171 and Y213 to Y215",
+      "published": "LN229-NC CuB+ and OElinc00499-siPCK2",
+      "required": "The 48-hour views share a patch after rotation",
+      "delta": "48 h · Time on both images",
+      "printLabel": "Published labels",
+      "checkLabel": "Figure comparison",
+      "explanation": "Figures 7C and 8D, pages 14 and 16. After a quarter turn counterclockwise and about 1.48× enlargement, the 48 h LN229-NC CuB+ field in 7C matches the 48 h OElinc00499-siPCK2 field in 8D (0.690). The Results on page 12 identify U251 for the siRNA experiment in Figure 8. The two treatments differ even without that cell-line attribution.\n\nThe supplement lists distinct migration distances for the two arms in the first sheet of its workbook. Appendix S1 defines distance from the change in wound width between 0 and 48 h. We checked these cells by hand. The shared detail alone cannot show whether those measurements are affected. A field-to-well map and the original time series could resolve the mismatch.",
+      "steps": [
+        "In Figure 7C on page 14, find the 48-hour picture marked LN229-NC and CuB+. Turn it a quarter turn counterclockwise and enlarge it to about 1.48 times its size. Compare it with the 48-hour picture marked OElinc00499-siPCK2 in Figure 8D on page 16. Cell patterns line up even away from the gap.",
+        "The Results on page 12 identify U251 as the cell line for the experiment using RNA to reduce PCK2 in Figure 8. The treatment labels alone already distinguish the two pictures.",
+        "A manual check of the supplementary workbook found different distances for the two groups on Sheet1 in cells AC169 to AC171 and Y213 to Y215. Appendix S1 defines the distance using the change in gap width from the start to 48 hours."
+      ]
+    }
+  ],
+  "context": {
+    "about": "Researchers tracked how far glioma cells moved into a gap over 48 hours.",
+    "whatWeChecked": "Figures 7C and 8D, pp. 14 and 16. The 48-hour views share a patch after rotation.",
+    "whatStillStands": "The distance traveled depends on the starting width as well as the final width. The supplement gives separate distances for the two groups."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/yang-2026-glioma-migration/",
+  "verdict": "A 48-hour image crosses two experiments",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Yang Z, Xu L, Lan Y, Fang Y, Wu Q, Fan W, Wang C, Mo L, Yan Y, Yan H",
+    "shortCitation": "Yang et al. (2026)",
+    "title": "LINC00499 suppresses glioma progression by down-regulating PCK2",
+    "journal": "PloS one",
+    "year": 2026,
+    "volume": "21",
+    "pages": "e0364410",
+    "publishedDate": "2026-12-11",
+    "doi": "10.1371/journal.pone.0364410",
+    "citations": 0,
+    "citationSource": "Europe PMC",
+    "citationCheckedAt": "2026-12-27",
+    "institution": "Huanhu Hospital Affiliated to Tianjin Medical University, Tianjin Medical University, Tianjin, China.",
+    "sampleDesign": "Researchers tracked how far glioma cells moved into a gap over 48 hours",
+    "software": "Python 3.10 or later. Dependencies are listed in reproduce.py.",
+    "pmcid": "PMC13862278",
+    "pmid": "43171338",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=13862278&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "97a7bde45f41de8ab1fd007edb300c77192027ab15af6ee018d2c6c479a3540e",
+    "sourceXmlBytes": 103700
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-27T17:47:52.392Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 0,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 0,
+      "isRetracted": false,
+      "id": "https://openalex.org/W7250394075"
+    }
+  },
+  "record": "On 27 December 2026 we found no comments on PubPeer or linked correction or retraction for this DOI. This check covers the archived files below. We make no claim of priority.",
+  "references": [
+    [
+      "Journal article",
+      "https://doi.org/10.1371/journal.pone.0364410"
+    ],
+    [
+      "PubMed Central",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC13862278/"
+    ],
+    [
+      "PMC13862278.1.pdf",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13862278.1/PMC13862278.1.pdf"
+    ],
+    [
+      "pone.0364410.s001.rar",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC13862278.1/pone.0364410.s001.rar"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC13862278.1.pdf": "c3371f683c0588c7986cee06eb94015106bbe9864b7735930a09857faaebd787",
+    "pone.0364410.s001.rar": "17e0f47b9cbae2949c2af9172456c0b86fb588823feb37682415b4ee544d2cd5",
+    "reproduce.py": "8fd58be7c52181925350c089789d83f9b7c7e1d8090ede317d7e43ff92feb055",
+    "comparison.jpg": "323b36aa4be6a71448fbde5d299dd138b8ff4d7a07557de9061baf4848da5207",
+    "comparison.mp4": "725d5570100cec14d6d290a3728dd0afe76cd57addde291b767cb6c69a6ecaaa"
+  },
+  "tldr": {
+    "summary": "Two experiments tracked how quickly glioma cells closed a gap. At 48 hours, a quarter turn and a change of scale bring clusters of cells on the two sides of the gap into register.",
+    "metrics": [
+      {
+        "value": "48 h",
+        "label": "Time on both images"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "What the source shows",
+    "columns": [
+      "Crop IDs",
+      "Detail r",
+      "Shifted r",
+      "Highest other r"
+    ],
+    "rows": [
+      [
+        "8w15 / 9w13",
+        0.69025,
+        -0.00081,
+        0.01786
+      ]
+    ],
+    "note": "The script compares fine detail after alignment with a shifted view and other panels. It subtracts two blurred versions of each picture to isolate small features. We fitted the alignment to these images, so the correlations describe the selected regions. They give no probability of a match by chance. Check the spreadsheet cells manually after opening the archive."
+  },
+  "comparisons": [
+    {
+      "id": "comparison-1",
+      "title": "A 48-hour image crosses two experiments",
+      "description": "Figures 7C and 8D, pp. 14 and 16. The 48-hour views share a patch after rotation.",
+      "columns": [
+        "Published labels",
+        "Figure comparison"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "LN229-NC CuB+ and OElinc00499-siPCK2",
+            "The 48-hour views share a patch after rotation"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "How much detail survives a shift?",
+      "expression": "detail = blur(image, 0.85 px) − blur(image, 4 px)\nr = correlation of the two detail images inside the shared area\ngap = aligned r − max(|shifted r|, highest other r)"
+    }
+  ],
+  "pythonScript": "pairs = [\n    ['8w15 / 9w13', 0.69025, -0.00081, 0.01786],\n]\nfor pair, aligned, shift, other in pairs:\n    print(pair, \"gap from larger comparison\", round(aligned - max(abs(shift), other), 4))\n",
+  "pythonVerificationStdout": "8w15 / 9w13 gap from larger comparison 0.6724"
+}

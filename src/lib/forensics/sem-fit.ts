@@ -3064,7 +3064,6 @@ function scanCfaCrLtAve(text: string): AdvancedFinding[] {
     });
   };
 
-  // 1. Inline / parenthetical construct headers: e.g. "(∝= 0.897; CR= 0.748; AVE= 0.899)"
   const inlinePairRe =
     /(?:(?<![A-Za-z0-9_.])(?:(Composite\s+Reliability|Construct\s+Reliability|CR))\s*[:=]\s*(0?\.\d+|1(?:\.0+)?)(?!\s*%)([^.\n?!]{0,80}?)(?<![A-Za-z0-9_.])(?:AVE|Average\s+Variance\s+Extracted)\s*[:=]\s*(0?\.\d+|1(?:\.0+)?)(?!\s*%)|(?<![A-Za-z0-9_.])(?:AVE|Average\s+Variance\s+Extracted)\s*[:=]\s*(0?\.\d+|1(?:\.0+)?)(?!\s*%)([^.\n?!]{0,80}?)(?<![A-Za-z0-9_.])(?:(Composite\s+Reliability|Construct\s+Reliability|CR))\s*[:=]\s*(0?\.\d+|1(?:\.0+)?)(?!\s*%))/g;
 
@@ -3140,7 +3139,6 @@ function scanCfaCrLtAve(text: string): AdvancedFinding[] {
     }
     if (dataRows.length === 0) continue;
 
-    // Detect blank leading header column shift (common in lower-triangular validity/correlation matrices)
     const firstHdrIsMetric =
       isAveHeader(hdr[0] ?? "") ||
       isCompositeReliabilityHeader(hdr[0] ?? "") !== null ||
@@ -3151,7 +3149,6 @@ function scanCfaCrLtAve(text: string): AdvancedFinding[] {
     const shift =
       firstHdrIsMetric && nonNumericFirstColRows >= Math.ceil(dataRows.length * 0.5) ? 1 : 0;
 
-    // Guard: if bare "CR" also appears as a construct row label in col 0, it's a construct abbreviation (not Composite Reliability)
     if (crWasAbbrev && dataRows.some((d) => /^CR$/i.test((d.cells[0] ?? "").trim()))) {
       continue;
     }
@@ -3188,7 +3185,6 @@ function scanCfaCrLtAve(text: string): AdvancedFinding[] {
     }
   }
 
-  // 3. Space-separated CFA validity tables (single-line header with CR and AVE)
   const metricTokenRe =
     /(?:composite\s+reliability|construct\s+reliability|average\s+variance\s+extracted|cronbach(?:'s|’s)?\s*(?:alpha|α)|rho_?[ac]|ρ_?[ac]|sqrt\s*\(\s*ave\s*\)|√\s*ave|\b(?:CR|AVE|CA|α|alpha|MSV|ASV|MaxR\(H\)|Mean|SD|VIF|R2|R²|Q2|Q²)\b)/gi;
   for (let i = 0; i < lines.length; i++) {

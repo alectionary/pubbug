@@ -1,7 +1,7 @@
 "use client";
 import { count as track } from "@/lib/participation";
 import { fetchAccountSnapshot, hasSessionHint, type AccountMe } from "@/lib/client-cache";
-import type { CommentKind, Entry } from "@/lib/community";
+import type { CommentKind, Entry } from "@/lib/community-meta";
 import type { PublishedComment } from "@/lib/domain/discussion";
 import {
   questionActivity,

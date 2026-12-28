@@ -483,18 +483,44 @@ async function fetchPublicBytes(
   if (!res.ok) {
     throw new Error(`Upstream returned HTTP ${res.status} for ${safe.hostname}`);
   }
+  const limitMb = Math.round(maxBytes / (1024 * 1024));
   const contentLen = Number(res.headers.get("content-length") || 0);
   if (contentLen > maxBytes) {
-    throw new Error(`Remote file exceeds ${Math.round(maxBytes / (1024 * 1024))} MB limit.`);
+    await res.body?.cancel();
+    throw new Error(`Remote file exceeds ${limitMb} MB limit.`);
   }
-  const ab = await res.arrayBuffer();
-  if (ab.byteLength > maxBytes) {
-    throw new Error(`Remote file exceeds ${Math.round(maxBytes / (1024 * 1024))} MB limit.`);
+  let bytes: Uint8Array;
+  if (res.body) {
+    const reader = res.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error(`Remote file exceeds ${limitMb} MB limit.`);
+      }
+      chunks.push(value);
+    }
+    bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+  } else {
+    const ab = await res.arrayBuffer();
+    if (ab.byteLength > maxBytes) {
+      throw new Error(`Remote file exceeds ${limitMb} MB limit.`);
+    }
+    bytes = new Uint8Array(ab);
   }
   const pathSegments = safe.pathname.split("/");
   const pathPart = pathSegments.findLast(Boolean) || "remote-file";
   return {
-    bytes: new Uint8Array(ab),
+    bytes,
     filename: decodeURIComponent(pathPart),
     contentType: (res.headers.get("content-type") || "").toLowerCase(),
   };
@@ -850,30 +876,42 @@ async function runTool(
 
   if (name === "scan_image") {
     try {
-      let bytesA: Uint8Array | null = null;
-      let labelA = "image-a";
-      if (typeof args.url === "string" && args.url.trim()) {
-        const fetched = await fetchPublicBytes(args.url.trim(), 12 * 1024 * 1024);
-        bytesA = fetched.bytes;
-        labelA = fetched.filename;
-      } else if (typeof args.imageBase64 === "string" && args.imageBase64.trim()) {
-        bytesA = decodeBase64Input(args.imageBase64);
-      }
-      if (!bytesA || bytesA.length === 0) {
+      const hasUrlA = typeof args.url === "string" && args.url.trim().length > 0;
+      const hasBase64A = typeof args.imageBase64 === "string" && args.imageBase64.trim().length > 0;
+      const hasUrlB = typeof args.secondUrl === "string" && args.secondUrl.trim().length > 0;
+      const hasBase64B = typeof args.secondImageBase64 === "string" && args.secondImageBase64.trim().length > 0;
+      if (!hasUrlA && !hasBase64A) {
         return fail("Provide url or imageBase64.");
       }
-      const grayA = await decodeImageBufferToGray(bytesA);
 
-      let grayB = grayA;
-      let sameImage = true;
-      if (typeof args.secondUrl === "string" && args.secondUrl.trim()) {
-        const fetchedB = await fetchPublicBytes(args.secondUrl.trim(), 12 * 1024 * 1024);
-        grayB = await decodeImageBufferToGray(fetchedB.bytes);
-        sameImage = false;
-      } else if (typeof args.secondImageBase64 === "string" && args.secondImageBase64.trim()) {
-        grayB = await decodeImageBufferToGray(decodeBase64Input(args.secondImageBase64));
-        sameImage = false;
+      const loadImageA = async () => {
+        if (hasUrlA) {
+          const fetched = await fetchPublicBytes(String(args.url).trim(), 12 * 1024 * 1024);
+          return { bytes: fetched.bytes, label: fetched.filename };
+        }
+        return { bytes: decodeBase64Input(String(args.imageBase64)), label: "image-a" };
+      };
+      const loadImageB = async () => {
+        if (hasUrlB) {
+          const fetchedB = await fetchPublicBytes(String(args.secondUrl).trim(), 12 * 1024 * 1024);
+          return fetchedB.bytes;
+        }
+        if (hasBase64B) {
+          return decodeBase64Input(String(args.secondImageBase64));
+        }
+        return null;
+      };
+
+      const [imgA, bytesB] = await Promise.all([loadImageA(), loadImageB()]);
+      if (imgA.bytes.length === 0) {
+        return fail("Provide url or imageBase64.");
       }
+      const sameImage = bytesB === null;
+      const [grayA, decodedB] = bytesB
+        ? await Promise.all([decodeImageBufferToGray(imgA.bytes), decodeImageBufferToGray(bytesB)])
+        : [await decodeImageBufferToGray(imgA.bytes), null];
+      const labelA = imgA.label;
+      const grayB = decodedB ?? grayA;
 
       const boxA = parsePixelBox(args.boxA);
       const boxB = parsePixelBox(args.boxB);

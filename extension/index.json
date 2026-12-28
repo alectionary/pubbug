@@ -2842,6 +2842,214 @@
     "kind": "check"
   },
   {
+    "id": "CHK-abdel-rasol-2026-atorvastatin-liver-fields",
+    "doi": "10.1186/s40360-026-01125-z",
+    "paperTitle": "Coenzyme Q10 protects against atorvastatin-induced hepatotoxicity via attenuation of oxidative stress and functional modulation of CYP3A1",
+    "keys": [
+      "10.1186/s40360-026-01125-z",
+      "pmid:41957824",
+      "pmc13067394"
+    ],
+    "title": "Liver images from two treatment groups share fine detail around a vessel",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-akdogan-2026-retina-time-points",
+    "doi": "10.1186/s12886-026-04863-0",
+    "paperTitle": "Effects of coenzyme Q10 on retinal inflammation in streptozotocin-induced diabetic rats",
+    "keys": [
+      "10.1186/s12886-026-04863-0",
+      "pmid:42116018",
+      "pmc13330338"
+    ],
+    "title": "Retinal cells line up in pictures labeled one month and two months",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-cao-2025-socs2-bar-direction",
+    "doi": "10.1038/s41598-025-34019-x",
+    "paperTitle": "LncRNA PVT1 promotes proliferation, migration and invasion of cholangiocarcinoma by regulating the expression of SOCS2",
+    "keys": [
+      "10.1038/s41598-025-34019-x",
+      "pmid:41449252",
+      "pmc12811614"
+    ],
+    "title": "Two graphs show higher SOCS2 where the text reports a decrease",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-de-aguiar-2026-parotid-dose-labels",
+    "doi": "10.1002/jbt.70833",
+    "paperTitle": "Tebuconazole Toxicity in the Parotid Gland of Adolescent Rats",
+    "keys": [
+      "10.1002/jbt.70833",
+      "pmid:41960654",
+      "pmc13067207"
+    ],
+    "title": "A strip of salivary gland tissue lines up across two dose labels",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-frolli-2024-mri-patient-total",
+    "doi": "10.3390/jcm13133637",
+    "paperTitle": "A Radiation-Free Approach Based on the Whole-Body MRI Has Shown a High Level of Accuracy in the Follow-Up of Lymphoma Patients-A Single Center Retrospective Study",
+    "keys": [
+      "10.3390/jcm13133637",
+      "pmid:38999203",
+      "pmc11242889"
+    ],
+    "title": "A lymphoma study lists 156 patients, then counts 191",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-liang-2026-tnfaip6-staining",
+    "doi": "10.1097/js9.0000000000004701",
+    "paperTitle": "TNFAIP6, an independent prognostic monitor and therapy target, promoted low-grade glioma recurrence and progression via JAK3-STAT6 signaling",
+    "keys": [
+      "10.1097/js9.0000000000004701",
+      "pmid:42682290",
+      "pmc13105709"
+    ],
+    "title": "Two colors of cell staining line up across separate glioma experiments",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-liu-2026-cdc42-marker-count",
+    "doi": "10.1186/s12933-026-03268-z",
+    "paperTitle": "Myeloid Cdc42 deficiency-mediated macrophage pyroptosis exacerbates diabetic cardiomyopathy in type 1 diabetes mellitus",
+    "keys": [
+      "10.1186/s12933-026-03268-z",
+      "pmid:42363173",
+      "pmc13579772"
+    ],
+    "title": "Figure 9D and E show five dots per bar under a caption giving n = 3 to 4",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-pham-2024-liver-biopsy-magnification",
+    "doi": "10.1097/ms9.0000000000002228",
+    "paperTitle": "Primary gastrointestinal stromal tumor of the liver: a case report",
+    "keys": [
+      "10.1097/ms9.0000000000002228",
+      "pmid:38989195",
+      "pmc11230766"
+    ],
+    "title": "Liver biopsy pictures labeled 200× and 400× show the same view",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-senyayla-2026-brain-liver-plates",
+    "doi": "10.1186/s40360-026-01175-3",
+    "paperTitle": "Pycnogenol attenuates thioacetamide-induced neurobehavioral impairment and hepatotoxicity via multi-target molecular modulation",
+    "keys": [
+      "10.1186/s40360-026-01175-3",
+      "pmid:42436556",
+      "pmc13356799"
+    ],
+    "title": "Eight views of tissue carry both brain and liver labels",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-srisawad-2026-prostate-cell-lines",
+    "doi": "10.3390/ijms272210151",
+    "paperTitle": "Terminalia chebula Retz. Ethyl Acetate Fraction and Chebulagic Acid Attenuate IL-6/IL-1β-Driven Migration and Invasion of Castration-Resistant Prostate Cancer Cells and Modulate AKT/GSK3β Signaling",
+    "keys": [
+      "10.3390/ijms272210151",
+      "pmid:43091778",
+      "pmc13802094"
+    ],
+    "title": "Four microscope views overlap across two prostate cancer cell lines",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-tang-2026-ythdf3-supplement",
+    "doi": "10.1111/jcmm.71240",
+    "paperTitle": "Potential Relationship Between YTHDF3 and CFTR in Myocardial Ischemia-Reperfusion Injury",
+    "keys": [
+      "10.1111/jcmm.71240",
+      "pmid:42265766",
+      "pmc13249798"
+    ],
+    "title": "Two supplementary pictures of heart cells share a strip under different labels",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-tozak-yildiz-2026-eugenol-heart-fields",
+    "doi": "10.22038/ijbms.2026.89478.19317",
+    "paperTitle": "Eugenol attenuates paclitaxel-induced cardiotoxicity by modulating autophagy-related markers in rats",
+    "keys": [
+      "10.22038/ijbms.2026.89478.19317",
+      "pmid:42291400",
+      "pmc13254791"
+    ],
+    "title": "A narrow strip of heart tissue appears in two rat groups",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-wang-2026-picroside-migration",
+    "doi": "10.1002/jbt.71018",
+    "paperTitle": "Inhibition of Colorectal Cancer Cell Progression by Picroside II Through Modulation of the Notch1 Signaling Pathway",
+    "keys": [
+      "10.1002/jbt.71018",
+      "pmid:42418248",
+      "pmc13344870"
+    ],
+    "title": "One patch of cells appears in two tests at different doses of picroside II",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-wang-2026-pou3f4-wound-fields",
+    "doi": "10.21037/tcr-2026-1-0326",
+    "paperTitle": "KLF15-POU3F4 axis activates PI3K/AKT signaling to promote glioma progression",
+    "keys": [
+      "10.21037/tcr-2026-1-0326",
+      "pmid:42591589",
+      "pmc13462338"
+    ],
+    "title": "Two HS683 images share cell detail at 24 hours",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-yang-2026-glioma-migration",
+    "doi": "10.1371/journal.pone.0364410",
+    "paperTitle": "LINC00499 suppresses glioma progression by down-regulating PCK2",
+    "keys": [
+      "10.1371/journal.pone.0364410",
+      "pmid:43171338",
+      "pmc13862278"
+    ],
+    "title": "One 48-hour view of a closing gap appears in two glioma experiments",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
+    "id": "CHK-yu-2026-trim47-tumor-fields",
+    "doi": "10.1007/s00018-026-06271-5",
+    "paperTitle": "TRIM47 drives metabolic reprogramming and tumor progression in Nasopharyngeal Carcinoma via K48-linked ubiquitination and degradation of SDHB",
+    "keys": [
+      "10.1007/s00018-026-06271-5",
+      "pmid:42250096",
+      "pmc13469025"
+    ],
+    "title": "The same tumor tissue pattern appears in both rows of Figure 3E",
+    "corrected": false,
+    "kind": "check"
+  },
+  {
     "id": "PB-001",
     "doi": "10.1016/j.chemosphere.2024.143319",
     "paperTitle": "From e-waste to living space: Flame retardants contaminating household items add to concern about plastic recycling",

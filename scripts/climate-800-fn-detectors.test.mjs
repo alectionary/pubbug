@@ -13,7 +13,6 @@ const {
 const { runDeterministicAudit } = tsReq("../src/lib/forensics/audit.ts");
 
 test("Detector 1 (numbers.ts): reversed p% (n / N) catches genuine errors and spares approximate, ±SE, rounded, and date forms", () => {
-  // True positives (including c4233-seis-5bc)
   const tpText = [
     "River I bathing rates were 30% (61 / 257) (manual) and 36% (88 / 257) (dirichlet).",
     "Only 45% (12 of 40) responded, and 60.0% (12 out of 30) passed.",
@@ -29,7 +28,6 @@ test("Detector 1 (numbers.ts): reversed p% (n / N) catches genuine errors and sp
   assert.ok(hits.some((h) => h.excerpt.includes("12 out of 30")));
   assert.ok(hits.some((h) => h.excerpt.includes("15/30")));
 
-  // Negative controls
   const cleanText = [
     "Properly rounded: 24% (61 / 257), 23.7% (61 / 257), 34.24% (88 / 257), 73% (8 / 11).",
     "Floor truncation under 1 pp: 72% (8 / 11).",
@@ -110,7 +108,6 @@ test("Detector 3 (sem-fit.ts): catches CFA CR < AVE in inline headers and tables
   const spaceHits = scanSemFitIndices(spaceTableTp).filter((f) => f.id.startsWith("sem-cr-ave-"));
   assert.equal(spaceHits.length, 1);
 
-  // Negative controls
   const cleanSem = [
     "Table 2. Reliability, validity, and correlation matrix (CFA).",
     "Cronbach's α\tAVE\tComposite reliability\tEE\tEI\tCR\tEM",
@@ -248,7 +245,6 @@ test("Detector 4b (earth-bounds.ts): catches Air-Quality NMB < -100% and |NMB| >
   const inlineAq = "For CMAQ PM2.5, NMB = -125.4% in winter, while O3 had NMB = -42.5% and NME = 28.1%.";
   assert.equal(scanEarthAirQualityNmbNme(inlineAq).length, 2);
 
-  // Negative controls: signed temperature in °C and borderline rounding
   const cleanAq = [
     "WRF-Chem evaluation of meteorological 2m temperature (°C) and air quality.",
     "Variable\tNMB (%)\tNME (%)",

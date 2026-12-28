@@ -8,7 +8,6 @@ export type StorePayload = Record<string, unknown>;
 const CITATION_HIT_TTL_MS = 60 * 60 * 1000;
 const CITATION_MISS_TTL_MS = 15 * 60 * 1000;
 const COMMUNITY_FRESH_TTL_MS = 5_000;
-const COMMUNITY_STALE_TTL_MS = 120_000;
 
 const citationCache = new Map<string, { citations: number | null; fetchedAt: number }>();
 
@@ -73,10 +72,25 @@ function scheduleCitationEnrichment(raw: RawCommunityData, storeVersion: string 
       }
       return;
     }
+    const currentByKey = new Map<string, number>();
+    if (
+      cachedCommunity &&
+      cachedCommunity.storeVersion === storeVersion &&
+      cachedCommunity.raw === raw
+    ) {
+      for (const entry of cachedCommunity.value.queue) {
+        if (typeof entry.draft.meta?.citations === "number") {
+          currentByKey.set(
+            normalizeIdentifier(entry.draft.doi).toLowerCase(),
+            entry.draft.meta.citations,
+          );
+        }
+      }
+    }
     for (const [key] of batch) {
       const citations = works.get(key)?.cited_by_count;
       const value = typeof citations === "number" && Number.isFinite(citations) ? citations : null;
-      if (value !== null) updatedHits++;
+      if (value !== null && currentByKey.get(key) !== value) updatedHits++;
       citationCache.set(key, { citations: value, fetchedAt });
     }
     if (
@@ -251,10 +265,8 @@ export function community(): Promise<BuiltCommunity> {
     if (age < COMMUNITY_FRESH_TTL_MS) {
       return Promise.resolve(cachedCommunity.value);
     }
-    if (age < COMMUNITY_STALE_TTL_MS) {
-      void triggerRefresh().catch(() => {});
-      return Promise.resolve(cachedCommunity.value);
-    }
+    void triggerRefresh().catch(() => {});
+    return Promise.resolve(cachedCommunity.value);
   }
   return triggerRefresh();
 }

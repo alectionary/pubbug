@@ -61,11 +61,13 @@ export default function TrustReport() {
       <h2>Where the 80% comes from</h2>
       <p>In <a href="https://doi.org/10.1177/2515245920919667">their 2020 paper</a>, Suzanne Hoogeveen and colleagues wrote that readers expected roughly one in five findings to fail. That sounds like an 80% replication forecast. We misread it that way at first.</p>
       <p>Suppose everyone gives every study a 51% chance. All 27 land on yes, even though nobody feels much surer than a coin toss.</p>
-      <ul>
-        <li><strong>22 of 27 findings (81%)</strong> averaged above halfway, producing the rough 80% headline.</li>
-        <li><strong>3,732 of 6,192 answers (60%)</strong> were yes across findings each reader understood.</li>
-        <li><strong>58.6%</strong> was the mean confidence-weighted score. Treating converted certainty ratings as probabilities adds an assumption.</li>
-      </ul>
+      <div className={styles.calloutList}>
+        <ul>
+          <li><strong>22 of 27 findings (81%)</strong> averaged above halfway, producing the rough 80% headline.</li>
+          <li><strong>3,732 of 6,192 answers (60%)</strong> were yes across findings each reader understood.</li>
+          <li><strong>58.6%</strong> was the mean confidence-weighted score. Treating converted certainty ratings as probabilities adds an assumption.</li>
+        </ul>
+      </div>
       <p><strong>14 of 27 findings (51.9%)</strong> replicated with a significant effect in the same direction. A miss can reflect a smaller effect, changed conditions, or chance; one miss does not prove a claim false.</p>
       <p>Scores beat replications by seven points; two more successes close the gap. Thousands of ratings describe these readers well, yet only 27 outcomes exist.</p>
       <h2>What if readers see the original abstract?</h2>

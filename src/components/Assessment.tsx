@@ -1,4 +1,4 @@
-import type { Entry } from "@/lib/community";
+import type { Entry } from "@/lib/community-meta";
 
 export function Assessment({entry}: {entry:Entry}) {
   const m=entry.moderation;

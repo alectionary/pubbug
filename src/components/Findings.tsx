@@ -225,7 +225,7 @@ export function Findings({
         {obs.lead && <p>{obs.lead}</p>}
         <div className={styles.evidenceRow}>
           <a className={styles.read} href={obs.path}>
-            {obs.kind === "blacklight-replay" ? "Read replay" : "See calculation"}
+            {obs.kind === "image-observation" ? "Inspect images" : obs.kind === "blacklight-replay" ? "Read replay" : "See calculation"}
           </a>
           {obs.doi && <a className={styles.citation} href={obs.paperPath}>{obs.doi}</a>}
         </div>
@@ -249,7 +249,8 @@ export function Findings({
         <h3>Explore the evidence</h3>
         <a href="/cases">Browse cases</a>
         <a href="/assessments" id="evidence-assessments">Evidence assessments</a>
-        <a href="/observations">Statistical observations</a>
+        <a href="/image-audits">Image audits</a>
+        <a href="/observations">Paper observations</a>
         <a href="/second-reading">Independent source review</a>
         <a href="/context">Reading an AI audit</a>
       </div>

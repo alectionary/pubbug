@@ -2,7 +2,7 @@ import { PaperContext } from "@/components/PaperContext";
 import { findUnifiedCase } from "@/lib/ledger";
 import { community } from "@/lib/store";
 import { feature, workbook } from "@/lib/challenge";
-import { isWorkflowMode } from "@/lib/studio";
+import { isWorkflowMode } from "@/lib/studio-meta";
 import { Studio } from "@/components/Studio";
 import { JsonLd } from "@/components/JsonLd";
 import {

@@ -119,13 +119,14 @@
 .searchInput {
   width: 100%;
   min-width: 0;
-  height: 42px;
-  padding: 0 36px 0 38px;
-  font: 15px var(--sans);
+  height: 44px;
+  padding: 0 38px 0 38px;
+  font: 16px var(--sans);
   border: 1px solid var(--control);
   border-radius: 9px;
   background: var(--canvas);
   color: var(--ink);
+  transition: border-color 140ms var(--ease);
 }
 
 .searchInput:focus {
@@ -159,15 +160,15 @@
 }
 
 .sortSelect {
-  height: 42px;
+  height: 44px;
   min-width: 0;
   max-width: 100%;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 1px solid var(--control);
   border-radius: 9px;
   background: var(--canvas);
   color: var(--ink);
-  font: 500 13px var(--sans);
+  font: 500 14px var(--sans);
 }
 
 .states {
@@ -180,15 +181,27 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 6px 11px;
+  min-height: 44px;
+  padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--canvas);
   color: var(--ink);
-  font: 550 13px/1.2 var(--sans);
+  font: 550 13.5px/1.2 var(--sans);
   cursor: pointer;
-  transition: border-color 140ms var(--ease), background 140ms var(--ease);
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.stateBtn:active {
+  transform: scale(0.97);
+}
+
+.stateBtn:focus-visible,
+.cardTag:focus-visible,
+.activePill:focus-visible,
+.clearAllBtn:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
 }
 
 .stateBtn:hover {
@@ -238,13 +251,13 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  height: 36px;
-  padding: 0 8px;
+  height: 44px;
+  padding: 0 10px;
   border: 1px solid var(--control);
   border-radius: 8px;
   background: var(--canvas);
   color: var(--ink);
-  font: 450 13px var(--sans);
+  font: 450 14px var(--sans);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -503,9 +516,9 @@
   }
 
   .stateBtn {
-    padding: 7px 8px;
-    font-size: 12px;
-    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 13px;
+    min-height: 44px;
   }
 
   .stateBtn b {

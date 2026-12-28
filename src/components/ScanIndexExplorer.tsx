@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Search, X } from "lucide-react";
-import { paperLink } from "@/lib/community";
-import { searchIdentifier } from "@/lib/domain/paper-directory";
+import { paperLink } from "@/lib/community-meta";
+import { searchIdentifier } from "@/lib/domain/paper-id-search";
 import {
   SCAN_SUITE_ORDER,
   SCAN_SUITES,
@@ -259,16 +259,14 @@ export function ScanIndexExplorer({
           {query.trim() ? ` matching “${query.trim()}”` : ""}
           {" "}passed {suite ? `the ${checkNames[suite]} check` : "at least one check"}
         </span>
-        <span>
+        <span className={s.statusLinks}>
           {hasFilters && (
-            <>
-              <button type="button" className={s.resetLink} onClick={clearAll}>
-                Clear filters
-              </button>{" "}
-              ·{" "}
-            </>
+            <button type="button" className={s.resetLink} onClick={clearAll}>
+              Clear filters
+            </button>
           )}
-          <a href="#rulesets">How the checks work</a> · <a href="/passed">Abstract checks</a>
+          <a href="#rulesets">How the checks work</a>
+          <a href="/passed">Abstract checks</a>
         </span>
       </div>
 

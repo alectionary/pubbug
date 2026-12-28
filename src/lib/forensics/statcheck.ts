@@ -317,22 +317,80 @@ function isIntegerBonferroniMultiple(
   return Math.abs(reportedP - Math.min(1, k * computedP)) <= tol;
 }
 
+const STAT_SIGNED_NUM = String.raw`-?(?:\d+(?:\.\d+)?|\.\d+)`;
+const STAT_UNSIGNED_NUM = String.raw`(?:\d+(?:\.\d+)?|\.\d+)`;
+const STAT_P_FAST_RE = /p\s*[=<>≤≥]/i;
+const STAT_DASH_RE = /[−–\u2010\u2011\u2012\ufe63\uff0d]/;
+const STAT_T_CUE_RE = /\bt\s*[[(]/i;
+const STAT_F_CUE_RE = /\bF\s*[[(]/i;
+const STAT_R_CUE_RE = /\br\s*[[(]/i;
+const STAT_CHI_CUE_RE = /χ|chi/i;
+const STAT_Z_CUE_RE = /\bz\s*=/i;
+const STAT_DF_CUE_RE = /d\.?f\.?\s*=/i;
+const STAT_R2_CUE_RE = /R\s*(?:2|²)\s*=/i;
+const STAT_T_REGEX = new RegExp(
+  String.raw`\bt\s*[\[(]\s*(\d+(?:\.\d+)?)\s*[\])]\s*=\s*\[?\s*(${STAT_SIGNED_NUM})\s*\]?\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+  "gi",
+);
+const STAT_F_REGEX = new RegExp(
+  String.raw`\bF\s*[\[(]\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*[\])]\s*=\s*\[?\s*(${STAT_UNSIGNED_NUM})\s*\]?\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+  "gi",
+);
+const STAT_R_REGEX = new RegExp(
+  String.raw`\br\s*[\[(]\s*(\d+)\s*[\])]\s*=\s*(-?0?\.\d+)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+  "gi",
+);
+const STAT_CHI_REGEX = new RegExp(
+  String.raw`(?:χ2|χ²|chi2|chi-square)\s*[\[(]\s*(\d+)\s*(?:,\s*N\s*=\s*\d+)?\s*[\])]\s*=\s*(${STAT_UNSIGNED_NUM})\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+  "gi",
+);
+const STAT_Z_REGEX = new RegExp(
+  String.raw`\bz\s*=\s*(${STAT_SIGNED_NUM})\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+  "gi",
+);
+const STAT_NON_APA_T_REGEX = new RegExp(
+  String.raw`(?:\bt\s*=\s*(${STAT_SIGNED_NUM})\s*[,;]\s*d\.?f\.?\s*=\s*(\d+(?:\.\d+)?)|\bd\.?f\.?\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*t\s*=\s*(${STAT_SIGNED_NUM}))\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+  "gi",
+);
+const STAT_NON_APA_F_REGEX = new RegExp(
+  String.raw`\bF\s*=\s*(${STAT_UNSIGNED_NUM})\s*[,;]\s*d\.?f\.?\s*=\s*(\d+(?:\.\d+)?)\s*[,;/]\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+  "gi",
+);
+const STAT_ONE_DF_F_REGEX = new RegExp(
+  String.raw`\bF\s*=\s*\[?\s*(${STAT_UNSIGNED_NUM})\s*\]?\s*[,;]\s*d\.?f\.?\s*=\s*(\d+)(?!\s*[,;/]\s*\d)\s*[,;]\s*p\s*(=|<|<=|≤)\s*(${P_VALUE})`,
+  "gi",
+);
+const STAT_NON_APA_CHI_REGEX = new RegExp(
+  String.raw`(?:(?:χ2|χ²|chi2|chi-square|chi-squared)\s*=\s*(${STAT_UNSIGNED_NUM})\s*[,;]\s*d\.?f\.?\s*=\s*(\d+)|\bd\.?f\.?\s*=\s*(\d+)\s*[,;]\s*(?:χ2|χ²|chi2|chi-square|chi-squared)\s*=\s*(${STAT_UNSIGNED_NUM}))(?:\s*[,;]\s*N\s*=\s*\d+)?\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
+  "gi",
+);
+const STAT_BIVARIATE_R2_REGEX = new RegExp(
+  String.raw`(?<![A-Za-z_])R\s*(?:2|²)\s*=\s*(0?\.\d+)\s*[,;]\s*(?:n\s*=\s*(\d+)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})|p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})\s*[,;]\s*n\s*=\s*(\d+))`,
+  "gi",
+);
+
 function normalizeLatexStatDelimiters(text: string): string {
-  return text
-    .replace(/\\[()[\],;:!]/g, "  ")
-    .replace(/\\chi\^\{2\}/g, "chi2    ")
-    .replace(/\\chi\^2/g, "chi2  ")
-    .replace(/\\leq(?![a-zA-Z])/g, "<=  ")
-    .replace(/\\le(?![a-zA-Z])/g, "<= ")
-    .replace(/\\geq(?![a-zA-Z])/g, ">=  ")
-    .replace(/\\ge(?![a-zA-Z])/g, ">= ")
-    .replace(/~/g, " ")
-    .replace(/(?<!\\)\$([^$\n]{1,120})(?<!\\)\$/g, (full, inner: string) => {
+  let out = text;
+  if (out.includes("\\")) {
+    out = out
+      .replace(/\\[()[\],;:!]/g, "  ")
+      .replace(/\\chi\^\{2\}/g, "chi2    ")
+      .replace(/\\chi\^2/g, "chi2  ")
+      .replace(/\\leq(?![a-zA-Z])/g, "<=  ")
+      .replace(/\\le(?![a-zA-Z])/g, "<= ")
+      .replace(/\\geq(?![a-zA-Z])/g, ">=  ")
+      .replace(/\\ge(?![a-zA-Z])/g, ">= ");
+  }
+  if (out.includes("~")) out = out.replace(/~/g, " ");
+  if (out.includes("$")) {
+    out = out.replace(/(?<!\\)\$([^$\n]{1,120})(?<!\\)\$/g, (full, inner: string) => {
       if (/[=<>^_\\]|[tFrzp]\s*\(|^\s*(?:[tFrzp]|chi2)\s*$/i.test(inner)) {
         return ` ${inner} `;
       }
       return full;
     });
+  }
+  return out;
 }
 
 export function runStatCheckSummary(
@@ -345,21 +403,25 @@ export function runStatCheckSummary(
 } {
   const findings: StatCheckFinding[] = [];
   const seen = new Set<string>();
-  const normalized = normalizeLatexStatDelimiters(text)
-    .replace(/−/g, "-")
-    .replace(/–/g, "-")
-    .replace(/(?<![\p{L}\d])[\u2010\u2011\u2012\ufe63\uff0d](?=\.?\d)/gu, "-")
-    .replace(/(?<=[eE])[\u2010\u2011\u2012\ufe63\uff0d](?=\d)/g, "-")
-    .replace(/(?<=10\s*)[\u2010\u2011\u2012\ufe63\uff0d](?=\d)/g, "-");
+  const latexNorm =
+    text.includes("\\") || text.includes("~") || text.includes("$")
+      ? normalizeLatexStatDelimiters(text)
+      : text;
+  const normalized = STAT_DASH_RE.test(latexNorm)
+    ? latexNorm
+        .replace(/−/g, "-")
+        .replace(/–/g, "-")
+        .replace(/(?<![\p{L}\d])[\u2010\u2011\u2012\ufe63\uff0d](?=\.?\d)/gu, "-")
+        .replace(/(?<=[eE])[\u2010\u2011\u2012\ufe63\uff0d](?=\d)/g, "-")
+        .replace(/(?<=10\s*)[\u2010\u2011\u2012\ufe63\uff0d](?=\d)/g, "-")
+    : latexNorm;
+  if (!STAT_P_FAST_RE.test(normalized)) {
+    return { checked: 0, consistent: 0, findings };
+  }
+  const hasDf = STAT_DF_CUE_RE.test(normalized);
+  const hasChi = STAT_CHI_CUE_RE.test(normalized);
 
-  const SIGNED_NUM = String.raw`-?(?:\d+(?:\.\d+)?|\.\d+)`;
-  const UNSIGNED_NUM = String.raw`(?:\d+(?:\.\d+)?|\.\d+)`;
-
-  const tRegex = new RegExp(
-    String.raw`\bt\s*[\[(]\s*(\d+(?:\.\d+)?)\s*[\])]\s*=\s*\[?\s*(${SIGNED_NUM})\s*\]?\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
-    "gi",
-  );
-  for (const m of normalized.matchAll(tRegex)) {
+  if (STAT_T_CUE_RE.test(normalized)) for (const m of normalized.matchAll(STAT_T_REGEX)) {
     const dfRaw = m[1];
     const statRaw = m[2];
     const opRaw = m[3];
@@ -439,11 +501,7 @@ export function runStatCheckSummary(
     }
   }
 
-  const fRegex = new RegExp(
-    String.raw`\bF\s*[\[(]\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*[\])]\s*=\s*\[?\s*(${UNSIGNED_NUM})\s*\]?\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
-    "gi",
-  );
-  for (const m of normalized.matchAll(fRegex)) {
+  if (STAT_F_CUE_RE.test(normalized)) for (const m of normalized.matchAll(STAT_F_REGEX)) {
     const df1Raw = m[1];
     const df2Raw = m[2];
     const statRaw = m[3];
@@ -599,11 +657,8 @@ export function runStatCheckSummary(
     });
   }
 
-  const rRegex = new RegExp(
-    String.raw`\br\s*[\[(]\s*(\d+)\s*[\])]\s*=\s*(-?0?\.\d+)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
-    "gi",
-  );
-  for (const m of normalized.matchAll(rRegex)) {
+
+  if (STAT_R_CUE_RE.test(normalized)) for (const m of normalized.matchAll(STAT_R_REGEX)) {
     const dfRaw = m[1];
     const statRaw = m[2];
     const opRaw = m[3];
@@ -663,11 +718,7 @@ export function runStatCheckSummary(
     }
   }
 
-  const chiRegex = new RegExp(
-    String.raw`(?:χ2|χ²|chi2|chi-square)\s*[\[(]\s*(\d+)\s*(?:,\s*N\s*=\s*\d+)?\s*[\])]\s*=\s*(${UNSIGNED_NUM})\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
-    "gi",
-  );
-  for (const m of normalized.matchAll(chiRegex)) {
+  if (hasChi) for (const m of normalized.matchAll(STAT_CHI_REGEX)) {
     const dfRaw = m[1];
     const statRaw = m[2];
     const opRaw = m[3];
@@ -726,11 +777,7 @@ export function runStatCheckSummary(
     }
   }
 
-  const zRegex = new RegExp(
-    String.raw`\bz\s*=\s*(${SIGNED_NUM})\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
-    "gi",
-  );
-  for (const m of normalized.matchAll(zRegex)) {
+  if (STAT_Z_CUE_RE.test(normalized)) for (const m of normalized.matchAll(STAT_Z_REGEX)) {
     const statRaw = m[1];
     const opRaw = m[2];
     const repPRaw = m[3];
@@ -808,11 +855,7 @@ export function runStatCheckSummary(
     }
   }
 
-  const nonApaTRegex = new RegExp(
-    String.raw`(?:\bt\s*=\s*(${SIGNED_NUM})\s*[,;]\s*d\.?f\.?\s*=\s*(\d+(?:\.\d+)?)|\bd\.?f\.?\s*=\s*(\d+(?:\.\d+)?)\s*[,;]\s*t\s*=\s*(${SIGNED_NUM}))\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
-    "gi",
-  );
-  for (const m of normalized.matchAll(nonApaTRegex)) {
+  if (hasDf) for (const m of normalized.matchAll(STAT_NON_APA_T_REGEX)) {
     const statRaw = m[1] ?? m[4];
     const dfRaw = m[2] ?? m[3];
     const opRaw = m[5];
@@ -890,11 +933,7 @@ export function runStatCheckSummary(
     }
   }
 
-  const nonApaFRegex = new RegExp(
-    String.raw`\bF\s*=\s*(${UNSIGNED_NUM})\s*[,;]\s*d\.?f\.?\s*=\s*(\d+(?:\.\d+)?)\s*[,;/]\s*(\d+(?:\.\d+)?)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
-    "gi",
-  );
-  for (const m of normalized.matchAll(nonApaFRegex)) {
+  if (hasDf) for (const m of normalized.matchAll(STAT_NON_APA_F_REGEX)) {
     const statRaw = m[1];
     const df1Raw = m[2];
     const df2Raw = m[3];
@@ -976,11 +1015,7 @@ export function runStatCheckSummary(
     }
   }
 
-  const oneDfFRegex = new RegExp(
-    String.raw`\bF\s*=\s*\[?\s*(${UNSIGNED_NUM})\s*\]?\s*[,;]\s*d\.?f\.?\s*=\s*(\d+)(?!\s*[,;/]\s*\d)\s*[,;]\s*p\s*(=|<|<=|≤)\s*(${P_VALUE})`,
-    "gi",
-  );
-  for (const m of normalized.matchAll(oneDfFRegex)) {
+  if (hasDf) for (const m of normalized.matchAll(STAT_ONE_DF_F_REGEX)) {
     const statRaw = m[1];
     const df1Raw = m[2];
     const opRaw = m[3];
@@ -1051,11 +1086,7 @@ export function runStatCheckSummary(
     });
   }
 
-  const nonApaChiRegex = new RegExp(
-    String.raw`(?:(?:χ2|χ²|chi2|chi-square|chi-squared)\s*=\s*(${UNSIGNED_NUM})\s*[,;]\s*d\.?f\.?\s*=\s*(\d+)|\bd\.?f\.?\s*=\s*(\d+)\s*[,;]\s*(?:χ2|χ²|chi2|chi-square|chi-squared)\s*=\s*(${UNSIGNED_NUM}))(?:\s*[,;]\s*N\s*=\s*\d+)?\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})`,
-    "gi",
-  );
-  for (const m of normalized.matchAll(nonApaChiRegex)) {
+  if (hasDf && hasChi) for (const m of normalized.matchAll(STAT_NON_APA_CHI_REGEX)) {
     const statRaw = m[1] ?? m[4];
     const dfRaw = m[2] ?? m[3];
     const opRaw = m[5];
@@ -1120,11 +1151,7 @@ export function runStatCheckSummary(
     }
   }
 
-  const bivariateR2Regex = new RegExp(
-    String.raw`(?<![A-Za-z_])R\s*(?:2|²)\s*=\s*(0?\.\d+)\s*[,;]\s*(?:n\s*=\s*(\d+)\s*[,;]\s*p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})|p\s*(=|<|>|<=|>=|≤|≥)\s*(${P_VALUE})\s*[,;]\s*n\s*=\s*(\d+))`,
-    "gi",
-  );
-  for (const m of normalized.matchAll(bivariateR2Regex)) {
+  if (STAT_R2_CUE_RE.test(normalized)) for (const m of normalized.matchAll(STAT_BIVARIATE_R2_REGEX)) {
     const r2Raw = m[1];
     const nRaw = m[2] ?? m[7];
     const opRaw = m[3] ?? m[5];

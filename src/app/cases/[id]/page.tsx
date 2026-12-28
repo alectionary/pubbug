@@ -24,6 +24,7 @@ import { caseResolution } from "@/lib/domain/case-resolution";
 import { articleBody } from "@/lib/domain/article-body";
 import { filmFor } from "@/lib/domain/films";
 import { ProofFilm } from "@/components/ProofFilm";
+import { ArticleComparison, comparisonFor } from "./ArticleComparison";
 import { blotStageFor } from "@/lib/domain/blot-stage";
 import { BlotStage } from "@/components/BlotStage";
 import cardiology from "../../../../data/cardiology.json";
@@ -56,12 +57,12 @@ import { MarkOpened } from "@/components/Discovery";
 import { FindingView, Feedback } from "@/components/Findings";
 import { Review } from "@/components/Review";
 import { ShareNote } from "@/components/ShareNote";
-import { PrivateNotes } from "@/components/studio/CommunityCheck";
+import { PrivateNotes } from "@/components/studio/PrivateNotes";
 import { Copy } from "@/components/CopyButton";
 import { WatchButton } from "@/components/WatchButton";
 import { studioLink } from "@/lib/assignment";
 import { feature } from "@/lib/challenge";
-import { paperLink, source as doiSource, type CommentKind } from "@/lib/community";
+import { paperLink, source as doiSource, type CommentKind } from "@/lib/community-meta";
 import { buildFindingBrief } from "@/lib/domain/finding-brief";
 import { classifyFailureModes, failureModeMeta } from "@/lib/domain/failure-modes";
 import { workContextForDoi } from "@/lib/domain/work-graph";
@@ -168,6 +169,7 @@ export async function generateMetadata({ params }: Props) {
         : undefined;
   const notice = revisionLabel(c) || journalLabel(c);
   const superseded = scope.inactive || scope.impactWithdrawn;
+  const comparison = superseded ? undefined : comparisonFor(c);
   const seoTitle = caseSeoTitle({
     headline: reading.title,
     paperTitle: c.paperTitle,
@@ -214,11 +216,11 @@ export async function generateMetadata({ params }: Props) {
     ogTitle: superseded ? scope.caution : [notice, reading.title].filter(Boolean).join(" · "),
     ogDescription,
     ogImage: {
-      url: "/api/og/" + c.slug + "?revision=" + (c.claimRevisionHash || "original") + "&status=" + c.status,
+      url: comparison ? comparison.path + "-share.jpg" : "/api/og/" + c.slug + "?revision=" + (c.claimRevisionHash || "original") + "&status=" + c.status,
       width: 1200,
       height: 630,
-      type: "image/png",
-      alt: superseded ? scope.caution : [reading.title, scope.context?.limit || scope.caution].join(" "),
+      type: comparison ? "image/jpeg" : "image/png",
+      alt: comparison ? comparison.description : superseded ? scope.caution : [reading.title, scope.context?.limit || scope.caution].join(" "),
     },
   });
 }
@@ -244,6 +246,7 @@ export default async function Page({ params }: Props) {
   const film = filmFor(c);
   const blotStage = blotStageFor(c);
   const bounds = scopeOfFinding(c);
+  const comparison = film || bounds.inactive || bounds.impactWithdrawn ? undefined : comparisonFor(c);
   const fair = interpretation(c);
   const links = sourceLinks(c);
   const standing = reviewStanding(c, data);
@@ -330,10 +333,10 @@ export default async function Page({ params }: Props) {
   const trace = traceFor(c);
   const recheck = workbookRecheck(c);
   const scene =
-    trace && !film && !["overturned", "withdrawn", "retracted"].includes(c.baseStatus)
+    trace && !film && !comparison && !["overturned", "withdrawn", "retracted"].includes(c.baseStatus)
       ? traceScene(trace)
       : null;
-  const visual = film || scene ? null : findingVisual(c);
+  const visual = film || comparison || scene ? null : findingVisual(c);
   const opening = !bounds.inactive && !bounds.impactWithdrawn && reading.lead && reading.lead !== reading.title
     ? <p className="case-lead">{reading.lead}</p>
     : null;
@@ -452,7 +455,7 @@ export default async function Page({ params }: Props) {
     journal: c.journal,
     year: c.year,
     sourceUrl: doiSource(c.doi),
-    imageUrl: "/api/og/" + c.slug,
+    imageUrl: comparison ? comparison.path + "-share.jpg" : "/api/og/" + c.slug,
     category: c.group,
     datePublished: c.publishedAt,
     dateModified,
@@ -627,6 +630,7 @@ export default async function Page({ params }: Props) {
                     {visual?.kind === "worksheet" && <FindingStage {...visual} />}
                     {!rocket && visual?.kind === "comparison" && <ComparisonStage pair={visual.pair} />}
                     {!rocket && film && <ProofFilm film={film} />}
+                    {!rocket && comparison && <ArticleComparison comparison={comparison} />}
                     {blotStage && <BlotStage stage={blotStage} />}
                     {paragraphs.length > 0 && (
                       <div className="case-body">

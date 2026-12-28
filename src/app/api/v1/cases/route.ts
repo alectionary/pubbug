@@ -28,7 +28,7 @@ export const dynamic = "force-dynamic";
 type CommunityData = NonNullable<Awaited<ReturnType<typeof community>>>;
 
 type SerializedBody = {
-  body: string;
+  raw: Buffer;
   etag: string;
 };
 
@@ -44,11 +44,12 @@ let staticDefaultPayload: CachedV1Payload | undefined;
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Expose-Headers": "ETag, X-Total-Count",
-  "Cache-Control": "no-cache",
+  "Cache-Control": "public, max-age=30, stale-while-revalidate=120",
+  Vary: "Accept-Encoding",
 };
 
-function weakEtag(body: string): string {
-  return `W/"${createHash("sha256").update(body).digest("hex").slice(0, 32)}"`;
+function weakEtag(raw: Buffer): string {
+  return `W/"${createHash("sha256").update(raw).digest("hex").slice(0, 32)}"`;
 }
 
 function matchesIfNoneMatch(header: string | null, etag: string): boolean {
@@ -87,23 +88,27 @@ function buildJsonEnvelope(
   });
 }
 
-function respondWithBody(
+function serializeBody(body: string): SerializedBody {
+  const raw = Buffer.from(body, "utf8");
+  return { raw, etag: weakEtag(raw) };
+}
+
+function respondWithSerialized(
   req: Request,
-  body: string,
-  etag: string,
+  serialized: SerializedBody,
   contentType: string,
   totalCount: number,
 ) {
-  const headers = {
+  const headers: Record<string, string> = {
     ...CORS,
     "Content-Type": contentType,
-    ETag: etag,
+    ETag: serialized.etag,
     "X-Total-Count": String(totalCount),
   };
-  if (matchesIfNoneMatch(req.headers.get("if-none-match"), etag)) {
+  if (matchesIfNoneMatch(req.headers.get("if-none-match"), serialized.etag)) {
     return new Response(null, { status: 304, headers });
   }
-  return new Response(body, { headers });
+  return new Response(serialized.raw as unknown as BodyInit, { headers });
 }
 
 export async function GET(req: Request) {
@@ -155,25 +160,21 @@ export async function GET(req: Request) {
     }
     if (format === "ndjson") {
       if (!cached.ndjson) {
-        const body = formatNdjson(cached.records);
-        cached.ndjson = { body, etag: weakEtag(body) };
+        cached.ndjson = serializeBody(formatNdjson(cached.records));
       }
-      return respondWithBody(
+      return respondWithSerialized(
         req,
-        cached.ndjson.body,
-        cached.ndjson.etag,
+        cached.ndjson,
         "application/x-ndjson; charset=utf-8",
         cached.records.length,
       );
     }
     if (!cached.json) {
-      const body = buildJsonEnvelope(cached.records, Boolean(data));
-      cached.json = { body, etag: weakEtag(body) };
+      cached.json = serializeBody(buildJsonEnvelope(cached.records, Boolean(data)));
     }
-    return respondWithBody(
+    return respondWithSerialized(
       req,
-      cached.json.body,
-      cached.json.etag,
+      cached.json,
       "application/json; charset=utf-8",
       cached.records.length,
     );
@@ -208,10 +209,18 @@ export async function GET(req: Request) {
   }
 
   if (format === "ndjson") {
-    const body = formatNdjson(page);
-    return respondWithBody(req, body, weakEtag(body), "application/x-ndjson; charset=utf-8", total);
+    return respondWithSerialized(
+      req,
+      serializeBody(formatNdjson(page)),
+      "application/x-ndjson; charset=utf-8",
+      total,
+    );
   }
 
-  const body = buildJsonEnvelope(page, Boolean(data), pagination);
-  return respondWithBody(req, body, weakEtag(body), "application/json; charset=utf-8", total);
+  return respondWithSerialized(
+    req,
+    serializeBody(buildJsonEnvelope(page, Boolean(data), pagination)),
+    "application/json; charset=utf-8",
+    total,
+  );
 }

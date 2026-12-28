@@ -56,17 +56,25 @@ export default function CardiologyReport() {
       <p className={s.deck}>A heart-attack test hits 100% sensitivity and 100% specificity. How can overall accuracy be 78.5%?</p>
       <p>From <a href="/cases/sadiq-2022-heart-attack-blood-test">one row in a blood-test study</a>. Other checks cover patient counts, positive calls, and trial group rates. Every entry shows the table, arithmetic, and open questions.</p>
       <nav className={list.jump} aria-label="In this collection">
-        {groups.map(g => <a key={g.start} href={"#group-" + g.start}>{g.title}</a>)}
+        {groups.map(g => (
+          <a key={g.start} href={"#group-" + g.start}>
+            {g.title}
+            <span className={list.jumpCount}>{g.end - g.start}</span>
+          </a>
+        ))}
       </nav>
       {groups.map(g => (
         <section key={g.start} id={"group-" + g.start}>
           <h2>{g.title}</h2>
           <ol className={list.cases} start={g.start + 1}>
-            {articles.slice(g.start, g.end).map(({ record, reading }) => (
+            {articles.slice(g.start, g.end).map(({ record, reading }, idx) => (
               <li key={record.caseId}>
-                <h3><a href={record.canonicalPath}>{reading.title}</a></h3>
-                <p>{reading.lead}</p>
-                <small>{record.journal} · {record.year} · <a href={"https://doi.org/" + record.doi}>{record.doi}</a></small>
+                <span className={list.num}>{String(g.start + idx + 1).padStart(2, "0")}</span>
+                <div className={list.body}>
+                  <h3><a href={record.canonicalPath}>{reading.title}</a></h3>
+                  <p>{reading.lead}</p>
+                  <small>{record.journal} · {record.year} · <a href={"https://doi.org/" + record.doi}>{record.doi}</a></small>
+                </div>
               </li>
             ))}
           </ol>

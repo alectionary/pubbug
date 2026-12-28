@@ -220,7 +220,7 @@ function parseLeadingNum(raw: string): NumVal | null {
   }
 
   const withUnit = cleaned.match(
-    /^([+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+|\s*[×xX*]\s*10(?:\s*\^?\s*\(?\s*[+-]?\d+\s*\)?|[⁻⁺+-]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))?)\s*(%?)\s*(?:[*†‡]+)?\s*(?:kJ\b|J\b|kcal\b|cal\b|s[-−]?\^?-?1|s⁻¹|min[-−]?\^?-?1|min⁻¹|h[-−]?\^?-?1|hr[-−]?\^?-?1|M[-−]?\^?-?1|M⁻¹|mM|μM|µM|uM|nM|pM|fM|M\b|mg|μg|µg|ug|ng|pg|fg|nt\b|bp\b|mer\b|bases\b|cells|events|°?\s*C\b|K\b)/i,
+    /^([+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+|\s*[×xX*]\s*10(?:\s*\^?\s*\(?\s*[+-]?\d+\s*\)?|[⁻⁺+-]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))?)(?:\s*(%))?(?:\s*[*†‡]+)?\s*(?:kJ\b|J\b|kcal\b|cal\b|s[-−]?\^?-?1|s⁻¹|min[-−]?\^?-?1|min⁻¹|h[-−]?\^?-?1|hr[-−]?\^?-?1|M[-−]?\^?-?1|M⁻¹|mM|μM|µM|uM|nM|pM|fM|M\b|mg|μg|µg|ug|ng|pg|fg|nt\b|bp\b|mer\b|bases\b|cells|events|°?\s*C\b|K\b)/i,
   );
   if (withUnit?.[1]) {
     return parseSciOrDec(`${withUnit[1]}${withUnit[2] ?? ""}`);
@@ -3103,7 +3103,7 @@ function extractOligoSequence(cell: string, isExplicitOligoCol: boolean): { seq:
   if (!isExplicitOligoCol) return null;
   const bare = s
     .replace(/^5['′’]\s*[-–—]?\s*/, "")
-    .replace(/\s*[-–—]?\s*3['′’]$/, "")
+    .replace(/\s*(?:[-–—]\s*)?3['′’]$/, "")
     .replace(/[\s-]/g, "")
     .toUpperCase();
   if (bare.length < 12 || bare.length > 180 || !/^[A-Z]+$/.test(bare)) return null;

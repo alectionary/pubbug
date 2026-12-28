@@ -1,4 +1,4 @@
-import { paperLink } from "@/lib/community";
+import { paperLink } from "@/lib/community-meta";
 import { paperIdentifier } from "@/lib/domain/paper-directory";
 
 export function PaperContext({ query, task }: { query: unknown; task: string }) {

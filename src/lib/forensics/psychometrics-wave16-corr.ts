@@ -86,7 +86,10 @@ function parsePVal(raw: string): ParsedPVal | null {
   };
 }
 
+const NEEDS_NORM_RE = /[\u00a0\u2009\u202f\u2010-\u2014]/;
+
 function normalizeText(text: string): string {
+  if (!NEEDS_NORM_RE.test(text)) return text;
   return text
     .replace(/[\u00a0\u2009\u202f]/g, " ")
     .replace(/(?<=[A-Za-z])[\u2010-\u2014](?=[A-Za-z])/g, "-");
@@ -475,11 +478,15 @@ function fisherZBox(
   return { minAbsZ, maxAbsZ, exactZ, minP, maxP };
 }
 
-export function scanFisherRDiff(text: string): AdvancedFinding[] {
+export function scanFisherRDiff(
+  text: string,
+  preNorm?: string,
+  preLines?: string[],
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
-  const lines = norm.split(/\r?\n/);
+  const norm = preNorm ?? normalizeText(text);
+  const lines = preLines ?? norm.split(/\r?\n/);
 
   const FISHER_TABLE_CUE =
     /\b(?:fisher['’]?s?\s*(?:r[- ]?to[- ]?z|z)|z[- ]?(?:diff|for\s+difference|comparison)|p\s+for\s+(?:difference|comparison)\s*\(\s*fisher)\b/i;
@@ -1045,10 +1052,13 @@ function evaluateCorrelationCi(
   }
 }
 
-export function scanFisherRCi(text: string): AdvancedFinding[] {
+export function scanFisherRCi(
+  text: string,
+  preNorm?: string,
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
+  const norm = preNorm ?? normalizeText(text);
 
   const docUsesBootstrapCi =
     /\b(?:bias[- ]?corrected\s+and\s+accelerated|bca\s+bootstrap|bootstrap(?:ped|ping)?\s+(?:90|95|99)%?\s*(?:ci|confidence\s+interval)|confidence\s+intervals?\s+(?:were|are)\s+(?:computed|calculated|estimated|obtained|constructed)\s+(?:using\s+|via\s+|by\s+|with\s+)?(?:bias[- ]?corrected|percentile|non[- ]?parametric)?\s*bootstrap|robust\s+tests?\s*\(\s*bootstrapping)\b/i.test(
@@ -1364,13 +1374,17 @@ function evaluateDepCorrBox(
   };
 }
 
-export function scanSteigerDepCorr(text: string): AdvancedFinding[] {
+export function scanSteigerDepCorr(
+  text: string,
+  preNorm?: string,
+  preLines?: string[],
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
+  const norm = preNorm ?? normalizeText(text);
   if (!DEP_CORR_CUE.test(norm)) return findings;
 
-  const lines = norm.split(/\r?\n/);
+  const lines = preLines ?? norm.split(/\r?\n/);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
@@ -1889,11 +1903,15 @@ function checkCorrelationTriple(
   });
 }
 
-export function scanCorrRToR2(text: string): AdvancedFinding[] {
+export function scanCorrRToR2(
+  text: string,
+  preNorm?: string,
+  preLines?: string[],
+): AdvancedFinding[] {
   const findings: AdvancedFinding[] = [];
   const seen = new Set<string>();
-  const norm = normalizeText(text);
-  const lines = norm.split(/\r?\n/);
+  const norm = preNorm ?? normalizeText(text);
+  const lines = preLines ?? norm.split(/\r?\n/);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
@@ -2071,10 +2089,12 @@ export function scanCorrRToR2(text: string): AdvancedFinding[] {
 
 export function scanPsychometricsWave16Corr(text: string): AdvancedFinding[] {
   if (!text || text.trim().length < 16) return [];
+  const norm = normalizeText(text);
+  const lines = norm.includes("\t") ? norm.split(/\r?\n/) : [];
   return [
-    ...scanFisherRDiff(text),
-    ...scanFisherRCi(text),
-    ...scanSteigerDepCorr(text),
-    ...scanCorrRToR2(text),
+    ...scanFisherRDiff(text, norm, lines),
+    ...scanFisherRCi(text, norm),
+    ...scanSteigerDepCorr(text, norm, lines),
+    ...scanCorrRToR2(text, norm, lines),
   ];
 }

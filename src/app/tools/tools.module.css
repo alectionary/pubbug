@@ -66,7 +66,10 @@
 }
 
 .shortcuts a {
-  padding: 10px 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 0;
 }
 
 .shortcuts button {
@@ -74,7 +77,8 @@
   font-size: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
-  padding: 10px 0;
+  min-height: 44px;
+  padding: 6px 0;
   border: none;
   background: none;
 }
@@ -109,9 +113,20 @@
 
 .list a {
   display: block;
-  padding: 18px 0 20px;
+  padding: 18px 10px 20px;
+  margin-inline: -10px;
+  border-radius: 10px;
   border-top: 1px solid var(--line);
   text-decoration: none;
+  transition: background-color 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.list a:hover {
+  background: color-mix(in srgb, var(--well) 52%, transparent);
+}
+
+.list a:active {
+  transform: scale(0.99);
 }
 
 .list h3 {

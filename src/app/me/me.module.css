@@ -1,0 +1,39 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.stack :global(.account),
+.stack :global(.card) {
+  margin: 0;
+}
+
+.stack :global(button),
+.stack :global(.run),
+.stack :global(.cta) {
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.stack :global(button:active),
+.stack :global(.run:active),
+.stack :global(.cta:active) {
+  transform: scale(0.97);
+}
+
+@media (max-width: 640px) {
+  .stack :global(.cta),
+  .stack :global(.run),
+  .stack :global(button[type="submit"]) {
+    min-height: 44px;
+  }
+  .footerTools a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+}
+
+.footerTools {
+  margin-top: 22px;
+}

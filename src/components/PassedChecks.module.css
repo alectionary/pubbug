@@ -57,7 +57,38 @@
   text-wrap: pretty;
 }
 .panel details, .mixed details { margin: 0; border-top: 1px solid var(--divider) }
-.panel summary, .mixed summary { padding: 10px 0; cursor: pointer; font-weight: 550 }
+.panel summary, .mixed summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  font-weight: 550;
+  list-style: none;
+  transition: color 140ms var(--ease);
+}
+.panel summary::-webkit-details-marker, .mixed summary::-webkit-details-marker { display: none }
+.panel summary::after, .mixed summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-1.5px) rotate(45deg);
+  transition: transform 150ms var(--ease);
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+.panel details[open] > summary::after, details.mixed[open] > summary::after {
+  transform: translateY(1.5px) rotate(-135deg);
+}
+.panel summary:focus-visible, .mixed summary:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 details.mixed { background: var(--surface); padding: 0 14px }
 .mixed > summary { color: var(--pass-ink) }
 .panel details .rows, .mixed .rows { margin-top: 0 }

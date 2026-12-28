@@ -309,6 +309,12 @@
   background: var(--red);
 }
 
+.clientPill:active,
+.copyBtn:active,
+.testBtn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
 @media (max-width: 820px) {
   .body {
     padding: 20px 18px;
@@ -322,12 +328,19 @@
   }
 
   .terminalPre {
-    padding: 44px 14px 14px;
+    padding: 52px 14px 14px;
     font-size: 12.5px;
   }
 
   .copyBtn {
     top: 8px;
     right: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
+  }
+
+  .clientPill,
+  .testBtn {
+    min-height: 44px;
   }
 }

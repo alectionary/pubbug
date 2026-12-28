@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { monitorIds, readWatch, watchKey as referenceWatchKey } from "@/lib/domain/reference-watch";
-import { api } from "./Account";
-import { paperLink } from "@/lib/community";
+import { api } from "@/lib/account-api";
+import { paperLink } from "@/lib/community-meta";
 import { hasSessionHint } from "@/lib/client-cache";
 import { readWatches, watchKey } from "@/lib/watchlist";
 

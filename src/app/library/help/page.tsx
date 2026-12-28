@@ -9,7 +9,9 @@ export const metadata = buildMetadata({
 
 export default function Page() {
   return <article className="pb-library">
-    <a href="/library">Open paper library</a>
+    <nav className="pb-library-crumb" aria-label="Breadcrumb">
+      <a href="/library">← Open paper library</a>
+    </nav>
     <h1>PubBug library support</h1>
     <p>Donncha O’Toole operates PubBug. The free library plugin for ChatGPT and Codex reads public papers without an account. It cannot post comments, upload documents or edit records.</p>
     <h2 id="connect">Connect a reader</h2>
