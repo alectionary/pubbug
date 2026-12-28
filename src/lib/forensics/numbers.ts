@@ -25,13 +25,16 @@ export function checkNumbers(text: string) {
   for (const m of text.matchAll(
     /\b(\d{1,7})\s*(?:\/|out of|of)\s*(\d{1,7})\s*\(\s*(\d{1,3}(?:\.\d+)?)\s*%\s*\)/gi,
   )) {
+    const numRaw = m[1];
+    const denRaw = m[2];
     const reported = m[3];
-    if (reported === undefined) continue;
+    if (numRaw === undefined || denRaw === undefined || reported === undefined) continue;
+    if (/^0\d/.test(numRaw) || /^0\d/.test(denRaw)) continue;
     add(
       m[0],
       {
         method: "percent",
-        inputs: [Number(m[1]), Number(m[2])],
+        inputs: [Number(numRaw), Number(denRaw)],
         operator: "=",
         reported,
       },

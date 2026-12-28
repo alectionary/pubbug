@@ -252,6 +252,9 @@ export function scanNetworkDensity(text: string): AdvancedFinding[] {
       (nodesCol !== -1 || maxEdgesCol !== -1 || densityCol !== -1 || (posCol !== -1 && negCol !== -1))
     ) {
       const ctx = lines.slice(Math.max(0, i - 4), Math.min(lines.length, i + 4)).join(" ");
+      if (/\b(?:multi[- ]?edge|parallel\s+edges?|multigraph|self[- ]?loops?)\b/i.test(ctx)) {
+        continue;
+      }
       const directed = isDirectedContext(ctx);
       const restricted = isRestrictedEdgeContext(ctx);
       const densityHeaderPct = densityCol !== -1 && /%/.test(hdr[densityCol] ?? "");
@@ -410,6 +413,14 @@ export function scanNetworkDensity(text: string): AdvancedFinding[] {
     if (!nodesRow && !maxEdgesRow && !densityRow && !(posRow && negRow)) continue;
 
     const ctx = lines.slice(Math.max(0, blockStart - 5), blockStart + 2).join(" ");
+    const blockText = blockRows.map((row) => row.join(" ")).join(" ");
+    if (
+      /\b(?:multi[- ]?edge|parallel\s+edges?|multigraph|self[- ]?loops?)\b/i.test(
+        `${ctx} ${blockText}`,
+      )
+    ) {
+      continue;
+    }
     const directed = isDirectedContext(ctx);
     const restricted = isRestrictedEdgeContext(ctx);
     const hdrRow = blockRows[0] ?? [];

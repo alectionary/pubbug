@@ -2089,7 +2089,8 @@ const PRE_POST_END_HEAD_RE =
   /\b(?:post|after|end(?:point)?|final|\d+[\s-]*(?:weeks?|wks?|months?|mos?|days?)|weeks?\s*\d+|months?\s*\d+|days?\s*\d+|follow)\b/i;
 const STACKED_SUBROW_CI_RE =
   /^\(\s*([−+-]?\d+(?:\.\d+)?)\s*(?:to|–|—|-|,)\s*([−+-]?\d+(?:\.\d+)?)\s*\)$/;
-const WBC_SKIP_COL_RE = /\b(?:visit|normal|range|ref(?:erence)?|unit|p[\s-]?val)/i;
+const WBC_SKIP_COL_RE =
+  /\b(?:visit|normal|range|ref(?:erence)?|unit|p[\s-]?val|n|ri|lower|upper|min(?:imum)?|max(?:imum)?|lrl|url|ci|sd|sem|se|iqr|percentile|quantile)\b/i;
 
 export function scanPrePostTriangleInequality(
   tables: ParsedTextTable[],
@@ -3081,8 +3082,10 @@ const ANOVA_SS_HEAD_RE =
 const ANOVA_DF_HEAD_RE = /^(?:df|d\.f\.|degrees?\s+of\s+freedom)$/i;
 const ANOVA_MS_HEAD_RE = /^(?:mean\s+squares?|ms)$/i;
 const NEG_R2_CELL_RE = /\b[rR]\s*[²2]\s*=\s*[−-]\s*(\d*(?:\.\d+)?)/;
+const R2_COL_HEAD_RE = /^(?:r\s*[²2]|r-?squared)(?:\s*\([^)]*\))?$/i;
 const ADJUSTED_R2_RE =
-  /\b(?:adj(?:usted)?|pseudo|delta|change|Δ|nagelkerke|cox|mcfadden)\b/i;
+  /\b(?:adj(?:usted)?|pseudo|delta|change|Δ|nagelkerke|cox|mcfadden|zero[- ]intercept|no[- ]intercept|without\s+intercept|through\s+the\s+origin|forced\s+through|out[- ]of[- ]sample|cross[- ]?validat\w*|predictive|predicted|test[- ]set|validation|nash[- ]?sutcliffe|\bnse\b|q\s*[²2])\b/i;
+const PROSE_NEG_R2_RE = /\b([rR]\s*[²2])\s*=\s*[−-]\s*(0?\.\d+|1(?:\.0+)?)\b/g;
 const MEAN_PM_SD_RE = /^(-?\d+(?:\.\d+)?)\s*(?:±|\+\/-)\s*(\d+(?:\.\d+)?)$/;
 
 function parseLeadingTableNum(raw: string): number | null {
@@ -3157,6 +3160,13 @@ export function scanNegativeRSquaredTables(
   const findings: AdvancedFinding[] = [];
   for (const tbl of tables) {
     if (ADJUSTED_R2_RE.test(`${tbl.caption} ${tbl.headers.join(" ")}`)) continue;
+    const r2Cols = new Set<number>();
+    for (let c = 1; c < tbl.headers.length; c++) {
+      const h = (tbl.headers[c] ?? "").trim();
+      if (R2_COL_HEAD_RE.test(h) && !ADJUSTED_R2_RE.test(h)) {
+        r2Cols.add(c);
+      }
+    }
     const hitCells: string[] = [];
     for (const row of tbl.rows) {
       if (ADJUSTED_R2_RE.test(row[0] ?? "")) continue;
@@ -3165,6 +3175,13 @@ export function scanNegativeRSquaredTables(
         const m = cell.match(NEG_R2_CELL_RE);
         if (m?.[1] && Number(m[1]) >= 0.01) {
           hitCells.push(`${(row[0] ?? "").trim()}: ${cell.trim()}`);
+          continue;
+        }
+        if (r2Cols.has(c)) {
+          const val = parseLeadingTableNum(cell);
+          if (val !== null && val <= -0.01 && val >= -1.05) {
+            hitCells.push(`${(row[0] ?? "").trim()}: R² = ${cell.trim()}`);
+          }
         }
       }
     }
@@ -3179,9 +3196,40 @@ export function scanNegativeRSquaredTables(
         computed: "Unadjusted r² / R² must be >= 0",
         explanation: `${tbl.id} prints ${hitCells.length} negative value${hitCells.length === 1 ? "" : "s"} labelled r²/R² (${hitCells.slice(0, 3).join("; ")}), which is impossible for an unadjusted squared correlation or OLS coefficient of determination.`,
         assumption:
-          "Excludes Adjusted, Pseudo, Nagelkerke, Cox-Snell, McFadden, and Delta R²; check whether signed correlation r was mislabelled as r².",
+          "Excludes Adjusted, Pseudo, Nagelkerke, Cox-Snell, McFadden, Delta, out-of-sample, and zero-intercept R²; check whether signed correlation r was mislabelled as r².",
       });
     }
+  }
+  return findings;
+}
+
+function scanNegativeRSquaredProse(text: string): AdvancedFinding[] {
+  const findings: AdvancedFinding[] = [];
+  const seen = new Set<string>();
+  const prose = text.replace(/=== TABLE[\s\S]*?(?=\n\n|$)/g, " ");
+  for (const m of prose.matchAll(PROSE_NEG_R2_RE)) {
+    const label = m[1] ?? "R²";
+    const mag = Number(m[2]);
+    if (!Number.isFinite(mag) || mag < 0.01 || mag > 1.05) continue;
+    const idx = m.index ?? 0;
+    const ctx = prose.slice(Math.max(0, idx - 90), Math.min(prose.length, idx + 90));
+    if (ADJUSTED_R2_RE.test(ctx)) continue;
+    const key = `${label.toLowerCase()}:-${m[2]}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    findings.push({
+      id: `neg-r2-prose-${findings.length + 1}`,
+      detector: "regression_table",
+      label: `Negative unadjusted ${label} reported in prose`,
+      severity: "HIGH",
+      excerpt: ctx.replace(/\s+/g, " ").trim().slice(0, 140),
+      reported: `${label} = -${m[2]}`,
+      computed: "Unadjusted r² / R² must lie in [0, 1]",
+      explanation: `Prose reports ${label} = -${m[2]} without an Adjusted, Pseudo, Delta, out-of-sample, or zero-intercept qualifier; an unadjusted OLS coefficient of determination or squared correlation cannot be negative (often indicates signed r mislabelled as r²).`,
+      assumption:
+        "Excludes Adjusted, Pseudo, Delta, out-of-sample, and zero-intercept R².",
+    });
+    if (findings.length >= 6) break;
   }
   return findings;
 }
@@ -3220,6 +3268,18 @@ export function scanWbcDifferentialSums(
       }
       const bVal =
         baso >= 0 ? (parseLeadingTableNum(tbl.rows[baso]?.[c] ?? "") ?? 0) : 0;
+      // Skip sample-size (n) columns where all 5 leukocyte counts are near-equal integers >= 10
+      // (a genuine WBC differential never has eosinophils/basophils within 5 of neutrophils/lymphocytes).
+      const vals = baso >= 0 ? [nVal, lVal, eVal, mVal, bVal] : [nVal, lVal, eVal, mVal];
+      const minV = Math.min(...vals);
+      const maxV = Math.max(...vals);
+      if (
+        minV >= 10 &&
+        maxV - minV <= 5 &&
+        vals.every((v) => Number.isInteger(v))
+      ) {
+        continue;
+      }
       const total = nVal + lVal + eVal + mVal + bVal;
       if (total < 94 || total > 106) {
         findings.push({
@@ -3776,6 +3836,83 @@ export function scanProseRatioCiBounds(text: string): AdvancedFinding[] {
             reported: String(est),
             operator: "=",
           },
+    });
+  }
+  const PROSE_PCT_CI_RE =
+    /(?<![\d.,+-])\b(\d{1,3}(?:\.\d+)?)\s*%\s*\(\s*(?:95%\s*)?CI\s*[:=,]?\s*(\d{1,3}(?:\.\d+)?)\s*%?\s*(?:to|-|,)\s*(\d{1,3}(?:\.\d+)?)\s*%?\s*\)/gi;
+  for (const m of prose.matchAll(PROSE_PCT_CI_RE)) {
+    const full = m[0];
+    const est = Number(m[1]);
+    const lo = Number(m[2]);
+    const hi = Number(m[3]);
+    if (
+      !Number.isFinite(est) ||
+      !Number.isFinite(lo) ||
+      !Number.isFinite(hi) ||
+      est > 100 ||
+      lo > 100 ||
+      hi > 100
+    ) {
+      continue;
+    }
+    const tol = Math.max(0.15, 0.01 * Math.abs(hi - lo));
+    const reversed = lo > hi + 0.05;
+    const outside = !reversed && (est < lo - tol || est > hi + tol);
+    if (!reversed && !outside) continue;
+    const key = `prose-pct-ci:${est}:${lo}:${hi}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    findings.push({
+      id: `clin-prose-pct-ci-${findings.length + 1}`,
+      detector: "clinical_ci_p",
+      label: reversed
+        ? "Prose percentage 95% CI has reversed bounds (lower > upper)"
+        : "Prose percentage estimate sits outside its own 95% CI",
+      severity: "CRITICAL",
+      excerpt: full.trim().slice(0, 120),
+      reported: full.trim().slice(0, 120),
+      computed: reversed
+        ? `Lower bound (${lo}%) must be ≤ upper bound (${hi}%)`
+        : `Must sit in [${lo}%, ${hi}%]`,
+      explanation: reversed
+        ? `In manuscript prose, ${est}% is paired with a reversed 95% confidence interval [${lo}%, ${hi}%] where lower > upper.`
+        : `In manuscript prose, ${est}% lies strictly outside its printed 95% confidence interval [${lo}%, ${hi}%].`,
+      assumption:
+        "Confirm the cited prose 95% CI belongs to the immediately preceding percentage estimate.",
+      proof: reversed
+        ? undefined
+        : {
+            method: "ciBound",
+            inputs: [lo, hi],
+            reported: String(est),
+            operator: "=",
+          },
+    });
+  }
+  const PROSE_UNLABELLED_REV_RATIO_CI_RE =
+    /\b(aOR|AOR|OR|aHR|AHR|HR|aRR|ARR|RR|IRR|SHR)\b\s*(?:=|:)?\s*(\d+(?:\.\d+)?)\s*\(\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*\)/g;
+  for (const m of prose.matchAll(PROSE_UNLABELLED_REV_RATIO_CI_RE)) {
+    const full = m[0];
+    const metric = m[1] ?? "Ratio";
+    const est = Number(m[2]);
+    const lo = Number(m[3]);
+    const hi = Number(m[4]);
+    if (!Number.isFinite(est) || !Number.isFinite(lo) || !Number.isFinite(hi)) continue;
+    if (lo <= 0 || hi <= 0 || lo <= hi + 0.01) continue;
+    const key = `prose-rev-ci:${metric}:${est}:${lo}:${hi}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    findings.push({
+      id: `clin-prose-rev-ci-${findings.length + 1}`,
+      detector: "clinical_ci_p",
+      label: "Prose ratio CI has reversed bounds (lower > upper)",
+      severity: "CRITICAL",
+      excerpt: full.trim().slice(0, 100),
+      reported: full.trim().slice(0, 100),
+      computed: `Lower bound (${lo}) must be ≤ upper bound (${hi})`,
+      explanation: `In manuscript prose, ${metric} = ${est} is paired with a reversed confidence interval [${lo}, ${hi}] where lower > upper.`,
+      assumption:
+        "Confirm the parenthetical interval after the ratio metric is its confidence interval (lower–upper).",
     });
   }
   return findings;
@@ -5044,6 +5181,7 @@ export function scanClinicalAndMatrixTables(text: string): {
         ]
       : []),
     ...scanProseRatioCiBounds(text),
+    ...scanNegativeRSquaredProse(text),
     ...scanEstimateSeZMismatch(text),
     ...scanEstimateSeRatioTables(text),
     ...scanProseTwoArmPValue(text),

@@ -3088,6 +3088,10 @@ function extractOligoSequence(cell: string, isExplicitOligoCol: boolean): { seq:
     .replace(/^(?:FAM|HEX|VIC|ROX|CY[35]|TAMRA|JOE|TET|BIO|PHOS|DIG)[-–—_\s]+/i, "")
     .replace(/[-–—_\s]+(?:TAMRA|BHQ-?[123]|MGB|NFQ|IABkFQ|DABCYL|CY[35]|SH|NH2|PHOS)$/i, "")
     .replace(/^(?:F(?:orward|wd)?|R(?:everse|ev)?|Sense|Antisense|Probe|F\d+|R\d+)\s*[-–—:]\s*/i, "")
+    .replace(
+      /^(?:F(?:orward|wd)?|R(?:everse|ev)?|Sense|Antisense|Probe|F\d+|R\d+)\s+(?=(?:5['′’]\s*[-–—]?\s*)?[ACGTUacgtu]{10})/i,
+      "",
+    )
     .trim();
 
   const endpointM = s.match(

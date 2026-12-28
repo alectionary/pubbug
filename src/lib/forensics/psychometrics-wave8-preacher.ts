@@ -739,6 +739,33 @@ export function scanMediationProduct(text: string): AdvancedFinding[] {
     );
 
     if (aCol !== -1 && bCol !== -1 && abCol !== -1) {
+      const aHdr = hdr[aCol] ?? "";
+      const bHdr = hdr[bCol] ?? "";
+      const abHdr = hdr[abCol] ?? "";
+      const allBareLetters =
+        /^a$/i.test(aHdr) && /^b$/i.test(bHdr) && /^ab$/i.test(abHdr);
+      const localCtx = lines
+        .slice(Math.max(0, i - 8), Math.min(lines.length, i + 12))
+        .join(" ");
+      if (allBareLetters) {
+        // Guard against Tukey/Duncan/LSD compact-letter-display superscript lines
+        // (e.g. "a\tb\tab\tc" extracted immediately above an ANOVA treatment-means row).
+        const nonEmptyHdr = hdr.filter((h) => h.length > 0);
+        const allTukeyTokens =
+          nonEmptyHdr.length >= 3 &&
+          nonEmptyHdr.every((h) => /^[a-g]{1,3}$/i.test(h));
+        const hasLocalMediationCue =
+          /\b(?:mediat\w*|indirect\s+effect|sobel|aroian|goodman|path\s+a\b|path\s+b\b|process\s+model|x\s*(?:→|->)\s*m)\b/i.test(
+            localCtx,
+          );
+        const hasAnovaSuperscriptCue =
+          /\b(?:tukey|duncan|lsd|bonferroni|superscript|means?\s+with\s+different|within\s+a\s+row|sem\b|rmse\b|pooled\s+se|lsmeans?)\b/i.test(
+            localCtx,
+          );
+        if (allTukeyTokens || !hasLocalMediationCue || hasAnovaSuperscriptCue) {
+          continue;
+        }
+      }
       const ctx = lines
         .slice(Math.max(0, i - 5), Math.min(lines.length, i + 25))
         .join(" ");
