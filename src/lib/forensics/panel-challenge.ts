@@ -399,6 +399,372 @@ export function resizeGrayImage(
   return { width: w, height: h, data: out };
 }
 
+export interface CompositeSubPanel extends PixelBox {
+  mean: number;
+  std: number;
+  whiteFraction: number;
+}
+
+function estimateLightGutterThreshold(img: GrayImage): number | null {
+  const hist = new Int32Array(256);
+  const total = img.width * img.height;
+  if (total === 0) return null;
+  for (let i = 0; i < total; i++) {
+    const v = Math.max(0, Math.min(255, Math.round(at(img.data, i))));
+    hist[v] = (hist[v] ?? 0) + 1;
+  }
+  const target = Math.floor(total * 0.95);
+  let acc = 0;
+  let p95 = 255;
+  for (let v = 0; v < 256; v++) {
+    acc += hist[v] ?? 0;
+    if (acc >= target) {
+      p95 = v;
+      break;
+    }
+  }
+  if (p95 < 200) return null;
+  return Math.max(215, p95 - 18);
+}
+
+function isGutterRow(
+  img: GrayImage,
+  y: number,
+  x0: number,
+  x1: number,
+  gutterThresh: number,
+): boolean {
+  const span = x1 - x0;
+  if (span <= 0) return true;
+  const rowOff = y * img.width;
+  let light = 0;
+  for (let x = x0; x < x1; x++) {
+    if (at(img.data, rowOff + x) >= gutterThresh) light++;
+  }
+  return light / span >= 0.96;
+}
+
+function isGutterCol(
+  img: GrayImage,
+  x: number,
+  y0: number,
+  y1: number,
+  gutterThresh: number,
+): boolean {
+  const span = y1 - y0;
+  if (span <= 0) return true;
+  let light = 0;
+  for (let y = y0; y < y1; y++) {
+    if (at(img.data, y * img.width + x) >= gutterThresh) light++;
+  }
+  return light / span >= 0.96;
+}
+
+function splitBoxRecursively(
+  img: GrayImage,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  gutterThresh: number,
+  depth: number,
+  out: PixelBox[],
+): void {
+  let left = x0;
+  let right = x1;
+  let top = y0;
+  let bottom = y1;
+
+  while (top < bottom && isGutterRow(img, top, left, right, gutterThresh)) top++;
+  while (bottom > top && isGutterRow(img, bottom - 1, left, right, gutterThresh)) bottom--;
+  while (left < right && isGutterCol(img, left, top, bottom, gutterThresh)) left++;
+  while (right > left && isGutterCol(img, right - 1, top, bottom, gutterThresh)) right--;
+
+  const bw = right - left;
+  const bh = bottom - top;
+  if (bw < 32 || bh < 24) return;
+  if (depth >= 6) {
+    out.push({ x: left, y: top, w: bw, h: bh });
+    return;
+  }
+
+  const minGutter = 3;
+
+  // Prefer splitting across full-width horizontal white gutters first.
+  const hSplits: Array<[number, number]> = [];
+  let segStart = top;
+  let y = top;
+  while (y < bottom) {
+    if (isGutterRow(img, y, left, right, gutterThresh)) {
+      let runEnd = y + 1;
+      while (runEnd < bottom && isGutterRow(img, runEnd, left, right, gutterThresh)) {
+        runEnd++;
+      }
+      if (runEnd - y >= minGutter) {
+        if (y > segStart) hSplits.push([segStart, y]);
+        segStart = runEnd;
+      }
+      y = runEnd;
+    } else {
+      y++;
+    }
+  }
+  if (hSplits.length > 0) {
+    if (bottom > segStart) hSplits.push([segStart, bottom]);
+    if (hSplits.length >= 2) {
+      for (const [sy0, sy1] of hSplits) {
+        splitBoxRecursively(img, left, sy0, right, sy1, gutterThresh, depth + 1, out);
+      }
+      return;
+    }
+  }
+
+  // Otherwise split across full-height vertical white gutters.
+  const vSplits: Array<[number, number]> = [];
+  let xStart = left;
+  let x = left;
+  while (x < right) {
+    if (isGutterCol(img, x, top, bottom, gutterThresh)) {
+      let runEnd = x + 1;
+      while (runEnd < right && isGutterCol(img, runEnd, top, bottom, gutterThresh)) {
+        runEnd++;
+      }
+      if (runEnd - x >= minGutter) {
+        if (x > xStart) vSplits.push([xStart, x]);
+        xStart = runEnd;
+      }
+      x = runEnd;
+    } else {
+      x++;
+    }
+  }
+  if (vSplits.length > 0) {
+    if (right > xStart) vSplits.push([xStart, right]);
+    if (vSplits.length >= 2) {
+      for (const [sx0, sx1] of vSplits) {
+        splitBoxRecursively(img, sx0, top, sx1, bottom, gutterThresh, depth + 1, out);
+      }
+      return;
+    }
+  }
+
+  out.push({ x: left, y: top, w: bw, h: bh });
+}
+
+/**
+ * Segment a composite multi-panel figure along light gutters into inset,
+ * textured sub-panels (gels, blots, micrographs) while filtering out
+ * flat regions, thin labels, and mostly-white charts or text blocks.
+ */
+export function segmentCompositeSubPanels(img: GrayImage): CompositeSubPanel[] {
+  if (img.width < 80 || img.height < 80) return [];
+  const gutterThresh = estimateLightGutterThreshold(img);
+  if (gutterThresh === null) return [];
+
+  const rawBoxes: PixelBox[] = [];
+  splitBoxRecursively(img, 0, 0, img.width, img.height, gutterThresh, 0, rawBoxes);
+  if (rawBoxes.length < 2) return [];
+
+  const totalArea = img.width * img.height;
+  const panels: CompositeSubPanel[] = [];
+
+  for (const box of rawBoxes) {
+    const area = box.w * box.h;
+    if (box.w < 48 || box.h < 36 || area < 2000 || area > totalArea * 0.72) {
+      continue;
+    }
+    const aspect = Math.max(box.w / box.h, box.h / box.w);
+    if (aspect > 5) continue;
+
+    const padX = Math.max(2, Math.round(box.w * 0.05));
+    const padY = Math.max(2, Math.round(box.h * 0.05));
+    const ix = box.x + padX;
+    const iy = box.y + padY;
+    const iw = box.w - 2 * padX;
+    const ih = box.h - 2 * padY;
+    if (iw < 40 || ih < 30) continue;
+
+    const count = iw * ih;
+    let sum = 0;
+    let sumSq = 0;
+    let lightCount = 0;
+    for (let y = iy; y < iy + ih; y++) {
+      const rowOff = y * img.width;
+      for (let x = ix; x < ix + iw; x++) {
+        const val = at(img.data, rowOff + x);
+        sum += val;
+        sumSq += val * val;
+        if (val >= gutterThresh) lightCount++;
+      }
+    }
+    const mean = sum / count;
+    const variance = Math.max(0, sumSq / count - mean * mean);
+    const std = Math.sqrt(variance);
+    const whiteFraction = lightCount / count;
+    if (std < 12 || mean >= 210 || whiteFraction >= 0.45) continue;
+
+    panels.push({ x: ix, y: iy, w: iw, h: ih, mean, std, whiteFraction });
+  }
+
+  if (panels.length < 2) return [];
+  return panels.toSorted((a, b) => b.w * b.h - a.w * a.h).slice(0, 36);
+}
+
+function buildPanelThumb16(
+  img: GrayImage,
+  box: PixelBox,
+): { vec: Float32Array; flipH: Float32Array; flipV: Float32Array } | null {
+  const n = 16;
+  const vec = new Float32Array(n * n);
+  let mean = 0;
+  for (let ty = 0; ty < n; ty++) {
+    const sy = box.y + ((ty + 0.5) * box.h) / n - 0.5;
+    for (let tx = 0; tx < n; tx++) {
+      const sx = box.x + ((tx + 0.5) * box.w) / n - 0.5;
+      const val = sampleBilinear(
+        img,
+        Math.max(0, Math.min(img.width - 1, sx)),
+        Math.max(0, Math.min(img.height - 1, sy)),
+      );
+      vec[ty * n + tx] = val;
+      mean += val;
+    }
+  }
+  mean /= n * n;
+  let ss = 0;
+  for (let i = 0; i < n * n; i++) {
+    const d = (vec[i] ?? 0) - mean;
+    vec[i] = d;
+    ss += d * d;
+  }
+  const norm = Math.sqrt(ss);
+  if (norm < 1e-4) return null;
+  const invNorm = 1 / norm;
+  const flipH = new Float32Array(n * n);
+  const flipV = new Float32Array(n * n);
+  for (let ty = 0; ty < n; ty++) {
+    const rowOff = ty * n;
+    const flipRowOff = (n - 1 - ty) * n;
+    for (let tx = 0; tx < n; tx++) {
+      const v = (vec[rowOff + tx] ?? 0) * invNorm;
+      vec[rowOff + tx] = v;
+      flipH[rowOff + (n - 1 - tx)] = v;
+      flipV[flipRowOff + tx] = v;
+    }
+  }
+  return { vec, flipH, flipV };
+}
+
+function scanCompositeSubPanelDuplicates(
+  fullGray: GrayImage,
+  fullScale: number,
+  minScore: number,
+): CopyMoveHit[] {
+  const panels = segmentCompositeSubPanels(fullGray);
+  if (panels.length < 2) return [];
+
+  const thumbs = panels.map((panel) => buildPanelThumb16(fullGray, panel));
+  const coarseThreshold = Math.max(0.76, minScore - 0.16);
+  const hits: CopyMoveHit[] = [];
+
+  for (let i = 0; i < panels.length; i++) {
+    const a = panels[i];
+    const ta = thumbs[i];
+    if (!a || !ta) continue;
+    const aspA = a.w / a.h;
+    for (let j = i + 1; j < panels.length; j++) {
+      const b = panels[j];
+      const tb = thumbs[j];
+      if (!b || !tb) continue;
+      const aspB = b.w / b.h;
+      if (Math.max(aspA / aspB, aspB / aspA) > 1.35) continue;
+      if (Math.max(a.w / b.w, b.w / a.w) > 1.6 || Math.max(a.h / b.h, b.h / a.h) > 1.6) {
+        continue;
+      }
+
+      let dotN = 0;
+      let dotH = 0;
+      let dotV = 0;
+      for (let k = 0; k < 256; k++) {
+        const av = ta.vec[k] ?? 0;
+        dotN += av * (tb.vec[k] ?? 0);
+        dotH += av * (tb.flipH[k] ?? 0);
+        dotV += av * (tb.flipV[k] ?? 0);
+      }
+
+      const modes: Array<{ score: number; flipH: boolean; flipV: boolean }> = [
+        { score: dotN, flipH: false, flipV: false },
+        { score: dotH, flipH: true, flipV: false },
+        { score: dotV, flipH: false, flipV: true },
+      ].filter((m) => m.score >= coarseThreshold);
+      if (modes.length === 0) continue;
+
+      const commonW = Math.min(a.w, b.w);
+      const commonH = Math.min(a.h, b.h);
+      const boxA: PixelBox = {
+        x: a.x + (a.w - commonW) / 2,
+        y: a.y + (a.h - commonH) / 2,
+        w: commonW,
+        h: commonH,
+      };
+      const boxB: PixelBox = {
+        x: b.x + (b.w - commonW) / 2,
+        y: b.y + (b.h - commonH) / 2,
+        w: commonW,
+        h: commonH,
+      };
+
+      let bestHit: CopyMoveHit | null = null;
+      for (const mode of modes) {
+        const challenge = challengePanelMatch(fullGray, fullGray, boxA, boxB, {
+          sameImage: true,
+          flipH: mode.flipH,
+          flipV: mode.flipV,
+          minSupport: 160,
+        });
+        if (
+          challenge.status === "beats_displaced_controls" &&
+          challenge.centerR !== null &&
+          challenge.centerR >= minScore &&
+          challenge.margin !== null &&
+          challenge.margin >= 0.08 &&
+          challenge.quadrantMinR !== null &&
+          challenge.quadrantMinR >= 0.7
+        ) {
+          if (!bestHit || challenge.centerR > bestHit.score) {
+            bestHit = {
+              x1: boxA.x / fullScale,
+              y1: boxA.y / fullScale,
+              x2: boxB.x / fullScale,
+              y2: boxB.y / fullScale,
+              w: commonW / fullScale,
+              h: commonH / fullScale,
+              score: challenge.centerR,
+              flipped: mode.flipH,
+              flippedV: mode.flipV,
+              challenge,
+            };
+          }
+        }
+      }
+      if (bestHit) hits.push(bestHit);
+    }
+  }
+
+  return hits;
+}
+
+function hitsOverlapPair(a: CopyMoveHit, b: CopyMoveHit): boolean {
+  const a1: PixelBox = { x: a.x1, y: a.y1, w: a.w, h: a.h };
+  const a2: PixelBox = { x: a.x2, y: a.y2, w: a.w, h: a.h };
+  const b1: PixelBox = { x: b.x1, y: b.y1, w: b.w, h: b.h };
+  const b2: PixelBox = { x: b.x2, y: b.y2, w: b.w, h: b.h };
+  return (
+    (boxesOverlap(a1, b1) && boxesOverlap(a2, b2)) ||
+    (boxesOverlap(a1, b2) && boxesOverlap(a2, b1))
+  );
+}
+
 export function scanGrayCopyMove(
   source: GrayImage,
   options?: {
@@ -635,9 +1001,12 @@ export function scanGrayCopyMove(
   const fh = Math.max(64, Math.round(source.height * fullScale));
   const fullGray = resizeGrayImage(source, fw, fh);
 
-  const deduped: CopyMoveHit[] = [];
+  const maxEvaluations = Math.max(maxHits * 8, 64);
+  const gridEvaluated: CopyMoveHit[] = [];
+  let beatsCount = 0;
+
   for (const hItem of sortedHits) {
-    const overlap = deduped.some(
+    const overlap = gridEvaluated.some(
       (d) =>
         Math.abs(d.x1 - hItem.x1) < d.w * 0.8 &&
         Math.abs(d.y1 - hItem.y1) < d.h * 0.8 &&
@@ -667,14 +1036,34 @@ export function scanGrayCopyMove(
         minSupport: 160,
       },
     );
-    deduped.push({ ...hItem, challenge });
-    if (deduped.length >= maxHits) break;
+    gridEvaluated.push({ ...hItem, challenge });
+    if (challenge.status === "beats_displaced_controls") {
+      beatsCount++;
+      if (beatsCount >= maxHits) break;
+    }
+    if (gridEvaluated.length >= maxEvaluations) break;
   }
 
-  return deduped.toSorted((a, b) => {
-    const aBeat = a.challenge.status === "beats_displaced_controls" ? 1 : 0;
-    const bBeat = b.challenge.status === "beats_displaced_controls" ? 1 : 0;
-    if (aBeat !== bBeat) return bBeat - aBeat;
-    return b.score - a.score;
-  });
+  const subPanelHits = scanCompositeSubPanelDuplicates(fullGray, fullScale, minScore);
+  const combined: CopyMoveHit[] = [...subPanelHits];
+  for (const hit of gridEvaluated) {
+    const coveredBySubPanel = subPanelHits.some((sp) => hitsOverlapPair(sp, hit));
+    if (!coveredBySubPanel) {
+      combined.push(hit);
+    }
+  }
+
+  return combined
+    .toSorted((a, b) => {
+      const aBeat = a.challenge.status === "beats_displaced_controls" ? 1 : 0;
+      const bBeat = b.challenge.status === "beats_displaced_controls" ? 1 : 0;
+      if (aBeat !== bBeat) return bBeat - aBeat;
+      const aArea = a.w * a.h;
+      const bArea = b.w * b.h;
+      if (aBeat === 1 && Math.abs(b.score - a.score) < 0.02 && aArea !== bArea) {
+        return bArea - aArea;
+      }
+      return b.score - a.score;
+    })
+    .slice(0, maxHits);
 }
