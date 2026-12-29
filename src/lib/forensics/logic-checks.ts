@@ -39,7 +39,7 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
   const pPattern =
     /(?:^|[\s(,;])p\s*=\s*(-?\d+(?:\.\d+)?)(?!\d)(?!\.\d)(?!\s*%)(?!\s*(?:mg|kg|mm|cm|ml|ms|hz|nm|um|μm|ug|μg|ng|pg|pa|kpa|mpa|hpa|mbar|bar|atm|psi|mmhg|torr|w|mw|v|mv|a|ma|k|c|°|ppm|ppb|nml|g\s*cm))/gi;
   const pSciAfterRe =
-    /^\s*(?:[×x*·⋅∙]\s*;?\s*(?:10(?:\s*\^)?)?|e)\s*[−–—‐‑⁻+-]?\s*[\d⁰¹²³⁴⁵⁶⁷⁸⁹]|^e(?=$|[\s),.;])/i;
+    /^\s*(?:[×x*·⋅∙]\s*;?\s*(?:10(?:\s*\^)?)?|e)\s*[−–—‐‑⁻+-]?\s*[\d⁰¹²³⁴⁵⁶⁷⁸⁹]|^e(?=$|[\s),.;])|^[-−–—]\d{1,2}(?=$|[\s),.;])/i;
   const pBareTenExpAfterRe = /^\s*(?:\^\s*)?[−–—‐‑⁻-]\s*[\d⁰¹²³⁴⁵⁶⁷⁸⁹]/;
   const pLogOrEffectBeforeRe =
     /(?:[-−–—]?\s*(?:log\s*(?:10)?|ln)(?:\s*\(\s*)?(?:\s*(?:adjusted|adj\.?))?|(?:[ηƞω]\s*2|[ηƞω]²|eta\s*2|omega\s*2)|(?:σ|sigma|ρ|rho)\s*|(?:^|[\s(,;])(?:[A-Z]|RPD)\s+)$/i;
@@ -53,8 +53,11 @@ function scanImpossibleBounds(text: string): LogicFinding[] {
     if (val > 1.0001 || val < 0) {
       const idx = m.index ?? 0;
       const after = text.slice(idx + m[0].length, Math.min(text.length, idx + m[0].length + 28));
+      const afterClean = Array.from(after, (ch) =>
+        ch.charCodeAt(0) < 32 || ch === "\uFFFD" ? "-" : ch,
+      ).join("");
       if (
-        pSciAfterRe.test(after) ||
+        pSciAfterRe.test(afterClean) ||
         (raw === "10" && pBareTenExpAfterRe.test(after)) ||
         /^\s*%/.test(after) ||
         /^\s*[×x*]\s*(?:e\s*x\s*p|\(|[A-Za-z])/.test(after) ||

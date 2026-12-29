@@ -42,6 +42,7 @@ export function checkNumbers(text: string) {
     );
   }
   scanReversedPercent(text, add);
+  scanTableHeaderPercentFractions(text, add);
   scanPercentOfN(text, add);
   for (const m of text.matchAll(
     /(?<![\d.,×*-])(\d{1,12}(?:\.\d+)?(?:\s*[×*]\s*\d{1,12}(?:\.\d+)?)+)\s*=\s*(\d{1,12}(?:\.\d+)?)(?![\d,eE])/g,
@@ -172,6 +173,109 @@ function scanReversedPercent(
       proof,
       "Assumes the printed percentage and parenthetical count/denominator describe the same unweighted proportion.",
     );
+  }
+}
+
+const TABLE_PCT_HDR_RE = /\(\s*%\s*\)|\bpercent(?:age)?\b/i;
+
+function scanTableHeaderPercentFractions(
+  text: string,
+  add: (excerpt: string, proof: Proof, assumption: string, groupQuote?: string) => void,
+) {
+  if (!text.includes("\t") || !TABLE_PCT_HDR_RE.test(text)) return;
+  const lines = text.split("\n");
+  const cellRe =
+    /(?<![\d.,±+-])\b(\d{1,3}(?:\.\d{1,2})?)\s+\(\s*(\d{1,7})\s*\/\s*(\d{1,7})\s*\)/g;
+
+  interface ParsedRowCell {
+    raw: string;
+    reported: string;
+    n: number;
+    denom: number;
+    pVal: number;
+    diff: number;
+    halfUlp: number;
+    consistent: boolean;
+    clearMismatch: boolean;
+  }
+
+  const parsedByLine = new Map<number, ParsedRowCell[]>();
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (!line.includes("\t") || !line.includes("/") || !line.includes("(")) continue;
+    const cells: ParsedRowCell[] = [];
+    for (const m of line.matchAll(cellRe)) {
+      const reported = m[1];
+      const numRaw = m[2];
+      const denRaw = m[3];
+      if (!reported || !numRaw || !denRaw) continue;
+      if (/^0\d/.test(numRaw) || /^0\d/.test(denRaw)) continue;
+      const pVal = Number(reported);
+      const n = Number(numRaw);
+      const denom = Number(denRaw);
+      if (
+        !Number.isInteger(n) ||
+        !Number.isInteger(denom) ||
+        n < 1 ||
+        denom < 10 ||
+        n > denom ||
+        !Number.isFinite(pVal) ||
+        pVal <= 0 ||
+        pVal > 100
+      ) {
+        continue;
+      }
+      if (denom >= 1900 && denom <= 2100 && n <= 12) continue;
+      const exact = (100 * n) / denom;
+      const places = reported.split(".")[1]?.length ?? 0;
+      const halfUlp = 0.5 * 10 ** -places;
+      const diff = Math.abs(exact - pVal);
+      cells.push({
+        raw: m[0],
+        reported,
+        n,
+        denom,
+        pVal,
+        diff,
+        halfUlp,
+        consistent: diff <= halfUlp + 0.15,
+        clearMismatch: diff >= Math.max(1.0 - 1e-9, halfUlp + 1e-9),
+      });
+    }
+    if (cells.length > 0) parsedByLine.set(i, cells);
+  }
+
+  for (const [lineIdx, cells] of parsedByLine) {
+    let hasPctHeader = false;
+    for (let j = Math.max(0, lineIdx - 8); j < lineIdx; j++) {
+      if (TABLE_PCT_HDR_RE.test(lines[j] ?? "")) {
+        hasPctHeader = true;
+        break;
+      }
+    }
+    if (!hasPctHeader) continue;
+
+    let siblingConsistent = 0;
+    for (let j = Math.max(0, lineIdx - 2); j <= Math.min(lines.length - 1, lineIdx + 2); j++) {
+      for (const c of parsedByLine.get(j) ?? []) {
+        if (c.consistent) siblingConsistent++;
+      }
+    }
+    if (siblingConsistent < 1) continue;
+
+    for (const c of cells) {
+      if (!c.clearMismatch) continue;
+      add(
+        c.raw,
+        {
+          method: "percent",
+          inputs: [c.n, c.denom],
+          operator: "=",
+          reported: c.reported,
+        },
+        "Assumes the table percentage cell (under a (%) header) and parenthetical count/denominator describe the same unweighted proportion.",
+      );
+    }
   }
 }
 

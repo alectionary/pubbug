@@ -3900,6 +3900,29 @@ export function scanTableCountPercentAndArmSums(
     }
     if (!nCols.length) continue;
 
+    // Multi-line PDF headers often place the row-label header ("Characteristic")
+    // on its own line above "(N=761)\t(N=468)\t...", leaving the (N=...) row
+    // with one fewer column than data rows (which begin with a text row label).
+    if (nCols.length >= 2 && nCols[0] && nCols[0].i === 0) {
+      let shiftedRows = 0;
+      let checkedRows = 0;
+      for (const row of tbl.rows) {
+        if (!row || row.length === 0) continue;
+        checkedRows++;
+        const first = (row[0] ?? "").trim();
+        if (
+          row.length === tbl.headers.length + 1 &&
+          first.length > 0 &&
+          !/^[-+]?\d/.test(first)
+        ) {
+          shiftedRows++;
+        }
+      }
+      if (shiftedRows >= 2 && shiftedRows * 2 >= checkedRows) {
+        for (const nc of nCols) nc.i += 1;
+      }
+    }
+
     const pooledNCols = nCols.filter((x) => POOLED_HEADER_RE.test(x.h));
     const armNCols = nCols.filter((x) => !POOLED_HEADER_RE.test(x.h));
     const maxArmN = armNCols.reduce((mx, x) => Math.max(mx, x.n), 0);

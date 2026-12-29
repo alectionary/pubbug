@@ -2216,6 +2216,24 @@ export function auditGenomicsAccessionsInText(text: string): AccessionAuditRepor
     }
     const validated = validateGenomicsAccession(upper);
     if (!validated.valid) {
+      // PDF Key Resources Tables frequently concatenate adjacent cells without
+      // whitespace (e.g., "GEO: GSE247951" + "GSA database" -> "GSE247951GSA").
+      // If the leading prefix+digits is already a valid accession and the
+      // trailing letters begin with a known repository/table label, skip.
+      const concatMatch =
+        /^([A-Z]{3,5})(\d{3,})([A-Z]{2,})$/.exec(upper);
+      if (
+        concatMatch &&
+        concatMatch[1] &&
+        concatMatch[2] &&
+        concatMatch[3] &&
+        validateGenomicsAccession(`${concatMatch[1]}${concatMatch[2]}`).valid &&
+        /^(?:GSA|GEO|SRA|ENA|DDBJ|DB|DBGAP|RRID|CAT|REF|TABLE|FIG|DATA|CODE|GITHUB|ZENODO|ARRAYEXPRESS|BIOPROJECT|BIOSAMPLE|ENCODE|NCBI|EGA|PRIDE|MASSIVE|TCGA|CPTAC|URL|HTTP|DOI|PMID|PMC)/.test(
+          concatMatch[3],
+        )
+      ) {
+        continue;
+      }
       const prefixLetters = upper.replace(/\d.*$/, "");
       const isPlaceholder = PLACEHOLDER_ACCESSION_RE.test(upper);
       PLACEHOLDER_ACCESSION_RE.lastIndex = 0;
