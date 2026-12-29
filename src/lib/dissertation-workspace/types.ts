@@ -93,6 +93,7 @@ export interface JobRehearsalSummary {
   deterministic?: boolean | undefined;
   runs?: number | undefined;
   diff_files?: string[] | undefined;
+  rehearsed_at?: string | undefined;
   checked_at?: string | undefined;
   checkedAt?: string | undefined;
   ran_at?: string | undefined;
@@ -158,34 +159,104 @@ export interface BlockerEntry {
 }
 
 export interface AiHistoryEntry {
+  applied_at?: string | undefined;
   appliedAt?: string | undefined;
   backend?: string | undefined;
   summary?: string | undefined;
+  files_written?: number | undefined;
+  files?: string[] | undefined;
   filesWritten?: string[] | undefined;
+  jobs?: string[] | undefined;
   disagreements?: string[] | undefined;
+  blockers?: string[] | undefined;
+  downgraded_count?: number | undefined;
   downgradedCount?: number | undefined;
 }
 
 export interface EngineManifestConfig {
-  provider: string;
+  provider?: string | undefined;
+  pubbug_bin?: string | undefined;
   allow_network: boolean;
   pubbug_version?: string | undefined;
   engine_hash?: string | undefined;
 }
 
+export interface ExpectedSampleInvariant {
+  label: string;
+  n: number;
+  chapters: string[];
+}
+
 export interface ThesisManifest {
-  version: number;
+  schema_version: number;
+  version?: number | undefined;
   title: string;
-  author?: string | undefined;
+  author: string;
   doi?: string | undefined;
-  mode: string;
-  root_document?: string | undefined;
+  mode: WorkflowMode;
+  root_document: string;
   engine: EngineManifestConfig;
   chapters: ChapterEntry[];
   jobs: ComputeJob[];
+  invariants: {
+    expected_samples: ExpectedSampleInvariant[];
+    allow_partial_chapters: boolean;
+  };
   disagreements: DisagreementEntry[];
   blockers: BlockerEntry[];
   ai_history?: AiHistoryEntry[] | undefined;
+}
+
+export interface EngineInfo {
+  name: string;
+  pubbugVersion: string;
+  engineHash: string;
+  schemaVersion: number;
+  capabilities: string[];
+  resolvedPath: string;
+}
+
+export interface PubBugEngineAdapter {
+  getEngineInfo(): Promise<EngineInfo>;
+  dissertationInventory(filePath: string): Promise<unknown>;
+  dissertationAudit(
+    filePath: string,
+    options?: { chapterIds?: string[]; planPath?: string },
+  ): Promise<{ exitCode: number; report: unknown }>;
+  verifyPath(
+    targetPath: string,
+  ): Promise<{ exitCode: number; report: Record<string, unknown>; stderr: string }>;
+  validateCoverage(
+    inventoryPath: string | null | undefined,
+    options?: {
+      planPath?: string;
+      disagreementsPath?: string;
+      availabilityPath?: string;
+      mode?: string;
+    },
+  ): Promise<{ exitCode: number; validation: Record<string, unknown> }>;
+  leanAudit(
+    leanDir: string,
+    options?: { inventoryPath?: string; theoremMapPath?: string; strict?: boolean },
+  ): Promise<{ exitCode: number; report: Record<string, unknown> }>;
+  pdfLinksAudit(
+    pdfPath: string,
+    options?: {
+      strict?: boolean;
+      flagMutableGitBlobs?: boolean;
+      checkUnresolvedTexTokens?: boolean;
+    },
+  ): Promise<{ exitCode: number; report: Record<string, unknown> }>;
+}
+
+export interface IncomingBundle {
+  schema?: string | undefined;
+  summary?: string | undefined;
+  files?: Array<{ path: string; content: string }> | undefined;
+  jobs?: Array<Record<string, unknown>> | undefined;
+  bindings?: Array<Record<string, unknown>> | undefined;
+  disagreements?: Array<Record<string, unknown>> | undefined;
+  blockers?: Array<Record<string, unknown>> | undefined;
 }
 
 export interface WorkspaceStore {
@@ -304,6 +375,7 @@ export interface CheckFinding {
   id?: string | undefined;
   chapterId?: string | undefined;
   page?: number | undefined;
+  source?: string | undefined;
   detector: string;
   severity: string;
   label: string;
@@ -318,23 +390,58 @@ export interface SampleAlert {
   chapterId: string;
   kind: string;
   severity: string;
+  label?: string | undefined;
+  expectedN?: number | undefined;
+  observedNs?: number[] | undefined;
   message: string;
+}
+
+export interface ChapterInventorySnapshot {
+  items?: Array<Record<string, unknown>> | undefined;
+  statements?: Array<Record<string, unknown>> | undefined;
+  seeds?: Array<Record<string, unknown>> | undefined;
+  chapters?: Array<Record<string, unknown>> | undefined;
+  summary?: Record<string, unknown> | undefined;
+}
+
+export interface RawChapterReportSummary {
+  totals?: {
+    totalPages?: number | undefined;
+    skippedPages?: number | undefined;
+    consistentChecks?: number | undefined;
+    totalFlags?: number | undefined;
+  } | undefined;
+  auditedAt?: string | undefined;
+  filteredChapterIds?: string[] | undefined;
+  batched?: boolean | undefined;
+  pageCoverage?: PageCoverageSummary | undefined;
 }
 
 export interface LastCheckChapter {
   chapterId: string;
+  title?: string | undefined;
+  status?: string | undefined;
   skipped?: boolean | undefined;
   skipReason?: string | undefined;
   cached?: boolean | undefined;
+  cacheKey?: string | undefined;
+  staleness?: ChapterStaleness | undefined;
+  bindingCoverage?: ChapterBindingCoverage | undefined;
   totalFlags: number;
   consistentChecks?: number | undefined;
+  extractionWarnings?: unknown[] | undefined;
   findings?: CheckFinding[] | undefined;
-  inventory?: { items?: unknown[] | undefined; chapters?: unknown[] | undefined } | null | undefined;
+  inventory?: ChapterInventorySnapshot | null | undefined;
+  rawReports?: Record<string, RawChapterReportSummary> | undefined;
+  checkedAt?: string | undefined;
 }
 
 export interface LastCheckReport {
+  projectDir?: string | undefined;
+  title?: string | undefined;
+  mode?: WorkflowMode | undefined;
   checkedAt?: string | undefined;
-  engine?: {
+  engine?: EngineInfo | {
     pubbugVersion?: string | undefined;
     engineHash?: string | undefined;
   } | undefined;
@@ -342,20 +449,32 @@ export interface LastCheckReport {
   preflight?: ProjectPreflightReport | undefined;
   coverage_warning?: CoverageWarning | null | undefined;
   rollup?: {
+    exhibitsTotal?: number | undefined;
+    statementsTotal?: number | undefined;
+    seedsTotal?: number | undefined;
     totalFlags?: number | undefined;
+    totalConsistentChecks?: number | undefined;
     totalStaleBindings?: number | undefined;
     sampleAlerts?: SampleAlert[] | undefined;
-    extractionWarnings?: string[] | undefined;
+    extractionWarnings?: unknown[] | undefined;
+    bindingCoverage?: ProjectBindingCoverage | undefined;
+    pageCoverage?: PageCoverageSummary | undefined;
     coverage_warning?: CoverageWarning | null | undefined;
   } | undefined;
 }
 
 export interface StatusChapter extends ChapterEntry {
+  declaredStatus?: string | undefined;
   staleness: ChapterStaleness;
+  bindingCoverage?: ChapterBindingCoverage | undefined;
   openDisagreements: number;
+  blockers?: number | undefined;
+  verifiedAt?: string | null | undefined;
 }
 
 export interface WorkspaceStatus {
+  projectDir?: string | undefined;
+  manifestPath?: string | undefined;
   manifest: Partial<ThesisManifest> & {
     title?: string | undefined;
     author?: string | undefined;
@@ -369,11 +488,13 @@ export interface WorkspaceStatus {
   lastCheck?: LastCheckReport | null | undefined;
   validation?: { valid: boolean; errors: string[] } | undefined;
   bindingCoverage?: ProjectBindingCoverage | null | undefined;
+  pageCoverage?: PageCoverageSummary | null | undefined;
   coverage_warning?: CoverageWarning | null | undefined;
   summary: {
     totalChapters: number;
     verified: number;
     stale: number;
+    upstreamStaleBindings?: number | undefined;
     drafting: number;
     ready: number;
     planned: number;
