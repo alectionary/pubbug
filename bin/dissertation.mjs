@@ -6,7 +6,8 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const USAGE = [
-  "pubbug dissertation — Local-first dissertation verification & reproducibility workspace",
+  "Usage: pubbug dissertation <command> [options]",
+  "  Local-first dissertation verification & reproducibility workspace",
   "",
   "Single-file deterministic inspection:",
   "  pubbug dissertation inventory <file.pdf|file.docx|file.tex|file.md|file.txt> [--stub] [--stub-format yaml|json] [--out <file>]",
@@ -129,9 +130,13 @@ export async function runDissertationCli(
   const args = Array.isArray(argv) ? argv : [];
   const [cmd, ...rest] = args;
 
-  if (!cmd || cmd === "--help" || cmd === "-h") {
+  if (cmd === "--help" || cmd === "-h") {
     console.log(USAGE);
     return 0;
+  }
+  if (!cmd) {
+    console.error(USAGE);
+    return 1;
   }
 
   const positional = getPositionalArgs(rest);
