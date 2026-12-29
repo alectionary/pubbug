@@ -55,7 +55,13 @@ export async function listHubProjects(
 ) {
   const workspaceDir = options.workspaceDir ?? getDefaultWorkspaceDir();
   const activeDir = options.activeDir ?? null;
-  const examplesDir = options.examplesDir ?? null;
+  const defaultExamples = join(process.cwd(), "examples");
+  const examplesDir =
+    options.examplesDir !== undefined
+      ? options.examplesDir
+      : existsSync(defaultExamples)
+        ? defaultExamples
+        : null;
 
   const projects: Array<{
     dir: string;

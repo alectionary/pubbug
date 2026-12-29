@@ -122,6 +122,11 @@
   font-weight: 600;
   color: var(--dim);
   font-size: 12px;
+  white-space: nowrap;
+}
+
+.table td:first-child {
+  white-space: nowrap;
 }
 
 .mono {

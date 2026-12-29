@@ -25,6 +25,7 @@ Use Node 22.13+, Corepack and Python 3.10+. After `corepack pnpm install --froze
 | Surface | Likelihood × impact | Evidence |
 |---|---|---|
 | src/lib/forensics, proof and registry | high × high | Fixture tests, boundary cases and offline replay |
+| src/lib/dissertation-workspace, bin/dissertation.mjs and /author-review workspace | high × high | Unit, 7-method adapter contract, dual-store parity, CLI, and CSRF-hardened server suites (`scripts/dissertation-workspace-*.test.mjs`) |
 | store/rules.mjs and store/store.mjs | medium × high | Every replay fixture, altered fields, dissent, withdrawal, lease checks and publication |
 | src/components and bin/pubbug-studio.mjs | high × high | Chromium with local PDF, clipboard, fixture CLIs and isolated accounts |
 | extension and public download | high × medium | Byte comparison on every change and Chromium matching on affected PRs |
