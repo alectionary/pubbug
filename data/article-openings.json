@@ -1273,5 +1273,10 @@
     "revision": "8825877d55ee073f0e12de6f97180d735c4b44feff1a02e14402be3d249e8a93",
     "title": "Ten live 0.9x and 1.1x formulas sit inside a mouse obesity workbook's insulin rows",
     "lead": "Researchers testing how gut bacteria protect mice from obesity reported that a bacterial fatty acid called HYA boosts gut hormone GLP-1 and raises blood insulin after a sugar dose. Inside the published Nature Communications Source Data spreadsheet, however, ten cells in the insulin table hold live Excel formulas multiplying earlier mouse rows by 0.9 and 1.1, and 305 cells across six panels scale or repeat rows above them."
+  },
+  "BSN-P-7E91FADA": {
+    "revision": "113ac12f9a3dcd36e5024936cbf576aee2df207d42aca6bd8e5f787dedacd242",
+    "title": "Seven liver cancer patients died, yet the survival table requires more than 2,400 deaths",
+    "lead": "In a 2019 Cancers study of 72 liver cancer patients from Taipei Medical University, seven patients died during follow-up. Yet the survival model prints a cirrhosis confidence interval so narrow that standard binary survival math requires at least 2,425 deaths, and all 17 printed intervals break log-symmetry."
   }
 }

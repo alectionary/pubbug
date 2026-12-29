@@ -189,16 +189,16 @@
     }
   ],
   "summary": {
-    "totalCases": 254,
-    "paperCases": 230,
+    "totalCases": 255,
+    "paperCases": 231,
     "softwareCases": 24,
-    "p0Cases": 63,
+    "p0Cases": 64,
     "p1Cases": 122,
     "p2Cases": 69,
     "p3Cases": 0,
-    "withOpenScript": 254,
-    "withExactCoordinates": 250,
-    "withStamps": 230,
+    "withOpenScript": 255,
+    "withExactCoordinates": 251,
+    "withStamps": 231,
     "revisedCases": 82,
     "unstampedCases": 24,
     "driftedRevisionStamps": 0
@@ -55265,6 +55265,293 @@
           "detail": "none",
           "revision": "8825877d55ee073f0e12de6f97180d735c4b44feff1a02e14402be3d249e8a93",
           "date": "2026-12-29T11:07:54.956352+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-7E91FADA",
+      "type": "paper",
+      "slug": "ma-2019-col1a1-hcc-shifting-cohort",
+      "publicSlug": "ma-2019-col1a1-hcc-shifting-cohort",
+      "canonicalUrl": "https://bunsen.science/audits/ma-2019-col1a1-hcc-shifting-cohort/",
+      "aliases": [
+        "/audits/ma-2019-col1a1-hcc-shifting-cohort/"
+      ],
+      "doi": "10.3390/cancers11060786",
+      "pmcid": "PMC6627889",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.3390/cancers11060786",
+          "pmcid": "PMC6627889",
+          "pmid": "31181620",
+          "shortCitation": "Ma et al. (2019)",
+          "title": "Collagen 1A1 (COL1A1) Is a Reliable Biomarker and Putative Therapeutic Target for Hepatocellular Carcinogenesis and Metastasis",
+          "journal": "Cancers",
+          "year": 2019,
+          "citations": 218,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC6627889/",
+            "https://pubmed.ncbi.nlm.nih.gov/31181620/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-29",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "math-impossibility",
+      "headline": "7 deaths reported, 2,400+ needed for survival ranges",
+      "summary": "Researchers at Taipei Medical University tracked 72 liver cancer patients, 7 of whom died during follow-up. Yet all 17 printed Cox survival intervals fail log-symmetry, cirrhosis requires at least 2,425 deaths, and patient totals shift across rows in Table 1. Raw clinical records and SPSS logs are needed to verify the clinical claims.",
+      "claimRevisionHash": "113ac12f9a3dcd36e5024936cbf576aee2df207d42aca6bd8e5f787dedacd242",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Cox 95% CI log-symmetry and Wald p-value",
+            "Binary Cox Fisher-information death floor",
+            "Pearson 2x2 chi-square identity"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "headline-reversing",
+        "downstreamImpact": {
+          "domainRisk": "clinical-guideline",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 218,
+          "citationsPerYear": 27.3
+        },
+        "priorityTier": "P0",
+        "impactTier": "bounded",
+        "impactRank": 1.329,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "Public TCGA and GEO bioinformatics analyses and in vitro cell-line assays were not audited and are not refuted by the clinical Table 1 and Table 2 contradictions. Anonymized patient-level clinical data, survival event dates, and original IBM SPSS v20 output logs would settle the clinical claims.",
+        "xEligible": true,
+        "rationale": "headline-reversing in clinical-guideline (218 citations) -> P0"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://pubbug.org/proof/BSN-P-7E91FADA/113ac12f9a3dcd36e5024936cbf576aee2df207d42aca6bd8e5f787dedacd242/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": false
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "PMC6627889.1.xml",
+              "artifactSha256": "b71c77b67669c4de2a39e431fbc1675cfeb09c147da9e5efd7c43bc2789379a0",
+              "artifactType": "jats-xml",
+              "location": "Table 2, Univariate and multivariate Cox regression (n = 72)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null,
+              "member": null
+            },
+            {
+              "artifactName": "PMC6627889.1.xml",
+              "artifactSha256": "b71c77b67669c4de2a39e431fbc1675cfeb09c147da9e5efd7c43bc2789379a0",
+              "artifactType": "jats-xml",
+              "location": "Section 2.1 (7 deaths in 72 patients) and Table 2",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null,
+              "member": null
+            },
+            {
+              "artifactName": "PMC6627889.1.xml",
+              "artifactSha256": "b71c77b67669c4de2a39e431fbc1675cfeb09c147da9e5efd7c43bc2789379a0",
+              "artifactType": "jats-xml",
+              "location": "Table 1, clinicopathological characteristics of the 72 patients",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null,
+              "member": null
+            },
+            {
+              "artifactName": "PMC6627889.1.xml",
+              "artifactSha256": "b71c77b67669c4de2a39e431fbc1675cfeb09c147da9e5efd7c43bc2789379a0",
+              "artifactType": "jats-xml",
+              "location": "Companion studies PMC8315867 (n = 40) and PMC7830456 (n = 54)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": "Table 2",
+              "figurePanel": null,
+              "member": null
+            }
+          ]
+        },
+        "calibration": {
+          "present": false,
+          "detectorId": "manual_source_check",
+          "detectorVersion": null,
+          "benchmarkCorpusId": "uncalibrated",
+          "benchmarkRef": null,
+          "negativeControlsTested": 0,
+          "empiricalFpr": null,
+          "fprUpper95Ci": null,
+          "status": "uncalibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "untestable-without-raw-data",
+          "counterfactualSummary": "Public TCGA and GEO bioinformatics analyses and in vitro cell-line assays were not audited and are not refuted by the clinical Table 1 and Table 2 contradictions. Anonymized patient-level clinical data, survival event dates, and original IBM SPSS v20 output logs would settle the clinical claims.",
+          "whatStillStands": "Public TCGA and GEO bioinformatics analyses and the in vitro cell-line assays were not audited and are not refuted by the clinical table contradictions. Anonymized patient-level clinical data, survival event dates, and original IBM SPSS v20 output logs would settle the clinical claims.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 3,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "calibration",
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "7 deaths reported, 2,400+ needed for survival ranges",
+        "location": "Table 2, Univariate and multivariate Cox regression (n = 72); Section 2.1 (7 deaths in 72 patients) and Table 2; Table 1, clinicopathological characteristics of the 72 patients; Companion studies PMC8315867 (n = 40) and PMC7830456 (n = 54)",
+        "whatStillStands": "Public TCGA and GEO bioinformatics analyses and the in vitro cell-line assays were not audited and are not refuted by the clinical table contradictions. Anonymized patient-level clinical data, survival event dates, and original IBM SPSS v20 output logs would settle the clinical claims.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6627889/fullTextXML",
+            "sha256": "5bddaa99dd6c4418fe499ba8af0975640bb95568411e1534e72e7b3a4027c1ea"
+          },
+          {
+            "name": "PMC6627889.1.xml",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6627889.1/PMC6627889.1.xml",
+            "sha256": "b71c77b67669c4de2a39e431fbc1675cfeb09c147da9e5efd7c43bc2789379a0"
+          },
+          {
+            "name": "mdpi_cancers11060786.html",
+            "url": "https://www.mdpi.com/2072-6694/11/6/786",
+            "sha256": "6d13996bda488c9b3092c632b4fdd34353118212ca5e00e6b17dd21b84682bc4"
+          },
+          {
+            "name": "PMC8315867.1.xml",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8315867.1/PMC8315867.1.xml",
+            "sha256": "82f89177979d049ffb3e65a9c4b4cb7d0e35b2a9be0d5bf8b524e8eb01106c04"
+          },
+          {
+            "name": "PMC7830456.1.xml",
+            "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7830456.1/PMC7830456.1.xml",
+            "sha256": "79a2f376931a707a99633c87c7bc1c903f1f182ebe647f258adc0a988a2e6ae5"
+          },
+          {
+            "name": "mdpi_cells10010178.html",
+            "url": "https://www.mdpi.com/2073-4409/10/1/178",
+            "sha256": "29f87eb015951d56e13442d96cbf34a8937773c1e90b85df463f45beb975cd9a"
+          },
+          {
+            "name": "reproduce.py",
+            "url": "https://bunsen.science/audits/ma-2019-col1a1-hcc-shifting-cohort/reproduce.py",
+            "sha256": "90b5cc35f58aed141c2088d77eb95ee892d0b194903d659103fb16299f4b720c"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": "https://bunsen.science/audits/ma-2019-col1a1-hcc-shifting-cohort/comparison.jpg",
+            "sha256": "c4133e9b6f10e745372ed7f840e34650a19c9fa3c13a8ba7eafd4b127958d50d"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": "https://bunsen.science/audits/ma-2019-col1a1-hcc-shifting-cohort/comparison.mp4",
+            "sha256": "a5292117be760cc1713b9f87f3a5852e246c935fc8f2b9bd5da61133c6b9ab34"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-7E91FADA/113ac12f9a3dcd36e5024936cbf576aee2df207d42aca6bd8e5f787dedacd242/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-7E91FADA/113ac12f9a3dcd36e5024936cbf576aee2df207d42aca6bd8e5f787dedacd242/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "482ac38b1c0cb8412074aa265aea9a5656f70c258d98e37df9dfd742e2f3c7cb",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-7E91FADA/113ac12f9a3dcd36e5024936cbf576aee2df207d42aca6bd8e5f787dedacd242/proof.zip",
+        "sha256": "62f26d37deeaa17105b7d37bfdedd24a2b59a25fc1a6c89f67c95b545a18237f"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "7 deaths reported, 2,400+ needed for survival ranges",
+          "revision": "113ac12f9a3dcd36e5024936cbf576aee2df207d42aca6bd8e5f787dedacd242",
+          "date": "2026-12-29T11:08:35.113014+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "113ac12f9a3dcd36e5024936cbf576aee2df207d42aca6bd8e5f787dedacd242",
+          "date": "2026-12-29T11:08:35.113014+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "113ac12f9a3dcd36e5024936cbf576aee2df207d42aca6bd8e5f787dedacd242",
+          "date": "2026-12-29T11:08:35.113014+00:00"
         }
       ]
     }

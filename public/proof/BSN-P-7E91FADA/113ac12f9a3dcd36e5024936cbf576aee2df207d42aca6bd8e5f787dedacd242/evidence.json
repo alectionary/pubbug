@@ -1,0 +1,589 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-29T11:06:30.381Z",
+  "findings": [
+    {
+      "location": "Table 2, Univariate and multivariate Cox regression (n = 72)",
+      "title": "All 17 survival intervals fail log-symmetry and one estimate lies outside its range",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "published": "Age HR 0.649 (0.776 to 1.019), p = 0.041; COL1A1 HR 2.252 (0.971 to 6.473), p < 0.001",
+      "required": "HR equals sqrt(LB x UB) inside its interval; 14 of 17 Wald p-values disagree",
+      "delta": "0 of 17 symmetric; 14 of 17 p-values fail",
+      "explanation": "In Cox proportional hazards regression, including IBM SPSS v20, every hazard ratio sits at the geometric midpoint of its 95% confidence interval. Across all 17 entries in Table 2, zero pass log-symmetry or linear symmetry, even after allowing full rounding tolerance on every printed decimal.\n\nMultivariate age prints a hazard ratio of 0.649 below its own lower bound of 0.776, yet still claims p = 0.041 while spanning 1.000. Headline multivariate COL1A1 prints 2.252 with a 95% range from 0.971 to 6.473. That interval crosses 1.000 and implies a Wald p-value of 0.094, not the printed p < 0.001.",
+      "steps": [
+        "Take the geometric midpoint sqrt(LB x UB) for each of the 17 Cox entries: all 17 miss the printed HR beyond +/-0.0005 rounding.",
+        "Check multivariate Age: printed HR 0.649 lies strictly below its own lower bound 0.776 (interval 0.776 to 1.019).",
+        "Compute the two-sided Wald p-value from SE = (ln UB - ln LB) / 3.9199: 14 of 17 entries disagree, and 7 of 17 claim p < 0.05 while straddling 1.000."
+      ],
+      "takeaway": "Both univariate and multivariate COL1A1 survival ranges cross 1.000 while claiming p < 0.001, contradicting the headline clinical survival finding."
+    },
+    {
+      "location": "Section 2.1 (7 deaths in 72 patients) and Table 2",
+      "title": "Every binary survival interval is too narrow for a cohort with 7 deaths",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "published": "7 deaths in 72 patients; cirrhosis 95% range 0.881 to 1.045",
+      "required": "Cirrhosis needs at least 2,425 deaths; all 17 rows need 14+ deaths",
+      "delta": "Up to 346x more deaths needed",
+      "explanation": "A Cox survival model gains statistical precision only from observed deaths, never from patients who remain alive. Section 2.1 states that 7 of the 72 liver cancer patients died during follow-up, and the Table 2 footnote defines every variable as a binary split.\n\nBy the Fisher information bound for a binary Cox predictor, each death contributes at most p(1 - p) to precision. Univariate cirrhosis prints a range of 0.881 to 1.045, which requires at least 2,425 deaths at its 49-to-23 split, or 2,084 deaths under the most generous 50/50 split and rounding. Even the widest row (univariate COL1A1) needs at least 14 deaths.",
+      "steps": [
+        "Extract SE from each 95% interval via SE = (ln UB - ln LB) / (2 x 1.959964).",
+        "Apply the binary Cox Fisher-information lower bound D >= 1 / (p(1 - p) x SE^2) and the universal bound D >= 4 / SE^2.",
+        "Univariate cirrhosis (SE = 0.0436, p = 49/72) forces D >= 2,425 deaths (2,396 with worst-case rounding), and all 17 rows exceed 7 deaths."
+      ],
+      "takeaway": "Adjusting for covariates in multivariate Cox models can only increase standard errors, so the death floor is even stricter for the eight multivariate rows."
+    },
+    {
+      "location": "Table 1, clinicopathological characteristics of the 72 patients",
+      "title": "High and Low COL1A1 patient totals shift across rows and match 7 of 8 chi-square tests",
+      "printLabel": "Published claim",
+      "checkLabel": "Math requires",
+      "published": "High/Low totals vary: 42/30, 36/36, 41/31, and 40/32 across 8 rows",
+      "required": "One fixed High/Low split across all 8 complete-data rows (n = 72)",
+      "delta": "7 of 8 chi-square values fit shifting totals",
+      "explanation": "Table 1 classifies the same 72 liver cancer patients into High and Low COL1A1 groups across eight clinical traits. Because every trait sums to all 72 patients with zero missing cases, the column totals for High and Low COL1A1 must stay constant down the table.\n\nInstead, the High/Low split jumps across four values: 42/30, 36/36, 41/31, and 40/32. Running Pearson's chi-square directly on those incompatible 2x2 counts reproduces 7 of 8 printed test statistics and p-values to all three decimals. On the AFP row, the counts sum to 20 and 52 instead of the printed 25 and 47, yielding chi-square 0.032 with p = 0.859 rather than 6.254 with p = 0.017.",
+      "steps": [
+        "Sum the High COL1A1 column in each 2-row block: Age/HBsAg/AFP give 42/30, Gender/TNM give 36/36, Cirrhosis/LN give 41/31, and Tumor size gives 40/32.",
+        "Compute Pearson's chi-square on each printed 2x2 subtable: 7 of 8 match the published statistic and p-value to 3 decimal places.",
+        "Check AFP: 12 + 8 = 20 (printed No. = 25) and 30 + 22 = 52 (printed No. = 47), giving chi-square 0.032 (p = 0.859) vs printed 6.254 (p = 0.017)."
+      ],
+      "takeaway": "Matching 7 of 8 printed chi-square tests to three decimals rules out a simple transposed table or isolated transcription slip."
+    },
+    {
+      "location": "Companion studies PMC8315867 (n = 40) and PMC7830456 (n = 54)",
+      "title": "Two companion papers repeat the shifting-table pattern while proving SPSS v20 outputs clean Cox tables",
+      "printLabel": "Published claim",
+      "checkLabel": "Source check",
+      "published": "PMC8315867 shifts 18/22 to 27/13; PMC7830456 lists 26 M1 in 22 Stage III+IV",
+      "required": "Fixed totals; M1 <= Stage III+IV; PMC7830456 Table 2 passes 10/10 Cox checks",
+      "delta": "6/6 shifting rows; 10/10 clean SPSS control",
+      "explanation": "Two companion studies from the same hospital group test both the recurring table pattern and whether IBM SPSS v20 itself could explain Table 2. In a 2021 colon cancer paper by Lai et al. (PMC8315867, 62 citations, 40 patients), Table 1 shifts High/Low PVT1 totals across all six variables from 18/22 to 27/13. Every printed chi-square matches those shifting counts to three decimals.\n\nA 2021 liver cancer companion from the same cohort (Ong et al., PMC7830456, 44 citations, 54 patients) lists 26 distant-metastasis cases inside only 22 Stage III+IV tumors. It also copies tumor-stage percentages into the metastasis row. Yet Table 2 of PMC7830456, run in the same IBM SPSS v20 on 13 deaths, passes 10 of 10 Cox symmetry checks. Its six binary predictors require only 5.1 to 11.0 deaths.",
+      "steps": [
+        "Verify PMC8315867 Table 1 (n = 40): column totals shift 18/22, 19/21, 25/15, 20/20, 25/15, and 27/13 while all 6 chi-square values match to 3 decimals.",
+        "Verify PMC7830456 Table 1 (n = 54): M1 totals 7 + 19 = 26, exceeding Stage III+IV total 7 + 15 = 22, and High-SAE1 metastasis percentages copy 48.3%/51.7% instead of 34.5%/65.5%.",
+        "Verify PMC7830456 Table 2 (IBM SPSS v20, 13 deaths): all 10 of 10 Cox rows pass exact log-symmetry and Wald p-value checks, with binary death floors of 5.1 to 11.0 (<= 13)."
+      ],
+      "takeaway": "The clean SPSS v20 Cox output in PMC7830456 proves this group's statistical software produces valid symmetric intervals on real clinical survival data."
+    }
+  ],
+  "context": {
+    "about": "This 2019 Cancers paper from Taipei Medical University-Shuang Ho Hospital has been cited 218 times. It proposed collagen 1A1 (COL1A1) as an independent survival biomarker for liver cancer using a hospital cohort of 72 patients alongside public gene datasets and cell experiments.",
+    "whatWeChecked": "We verified every count, chi-square statistic, hazard ratio, confidence interval, and p-value in Table 1 and Table 2 on both the live MDPI HTML version of record and PMC6627889 XML, plus two companion cohort papers from the same hospital group (PMC8315867 and PMC7830456).",
+    "whatStillStands": "Public TCGA and GEO bioinformatics analyses and the in vitro cell-line assays were not audited and are not refuted by the clinical table contradictions. Anonymized patient-level clinical data, survival event dates, and original IBM SPSS v20 output logs would settle the clinical claims."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/ma-2019-col1a1-hcc-shifting-cohort/",
+  "verdict": "Impossible Cox survival intervals and shifting patient totals",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Hon-Ping Ma, Hang-Lung Chang, Oluwaseun Adebayo Bamodu, Vijesh Kumar Yadav, Ting-Yi Huang, Alexander T. H. Wu, Chi-Tai Yeh, Shin-Han Tsai, Wei-Hwa Lee",
+    "shortCitation": "Ma et al. (2019)",
+    "title": "Collagen 1A1 (COL1A1) Is a Reliable Biomarker and Putative Therapeutic Target for Hepatocellular Carcinogenesis and Metastasis",
+    "journal": "Cancers",
+    "year": 2019,
+    "publishedDate": "2019-06-07",
+    "doi": "10.3390/cancers11060786",
+    "pmid": "31181620",
+    "pmcid": "PMC6627889",
+    "citations": 218,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-29",
+    "sampleDesign": "Clinical hepatocellular carcinoma cohort at Taipei Medical University-Shuang Ho Hospital (n = 72, median follow-up 26.1 months, 7 deaths during follow-up) alongside TCGA/GEO public datasets and SNU-387/SNU-475 cell assays",
+    "software": "IBM SPSS Statistics for Windows, version 20",
+    "sourceXmlUrl": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6627889/fullTextXML",
+    "sourceXmlSource": "Europe PMC",
+    "sourceXmlSha256": "5bddaa99dd6c4418fe499ba8af0975640bb95568411e1534e72e7b3a4027c1ea",
+    "sourceXmlBytes": 118939
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-29T11:06:30.381Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 183,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 218,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2948544932"
+    }
+  },
+  "record": "On 29 December 2026, OpenAlex recorded 218 citations (Crossref 183) with is_retracted false, Crossref listed zero corrections or errata, and PubPeer returned zero comments for DOI 10.3390/cancers11060786 (PMC6627889). Every Table 1 and Table 2 cell was verified identical between the live MDPI HTML version of record and PMC6627889 XML. Companion papers PMC8315867 (62 citations) and PMC7830456 (44 citations) also showed zero retractions or corrections. A negative search does not establish priority, and arithmetic impossibilities do not establish intent.",
+  "references": [
+    [
+      "Publisher article (Cancers, MDPI)",
+      "https://doi.org/10.3390/cancers11060786"
+    ],
+    [
+      "PubMed Central full text (PMC6627889)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC6627889/"
+    ],
+    [
+      "Archived JATS XML (PMC6627889.1.xml)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC6627889.1/PMC6627889.1.xml"
+    ],
+    [
+      "PubMed record (PMID 31181620)",
+      "https://pubmed.ncbi.nlm.nih.gov/31181620/"
+    ],
+    [
+      "OpenAlex citation record (W2948544932)",
+      "https://openalex.org/W2948544932"
+    ],
+    [
+      "Crossref metadata record",
+      "https://api.crossref.org/works/10.3390/cancers11060786"
+    ],
+    [
+      "Companion study: Lai et al. (2021, PMC8315867)",
+      "https://doi.org/10.1155/2021/9959807"
+    ],
+    [
+      "Companion study and SPSS control: Ong et al. (2021, PMC7830456)",
+      "https://doi.org/10.3390/cells10010178"
+    ]
+  ],
+  "sourceHashes": {
+    "PMC6627889.1.xml": "b71c77b67669c4de2a39e431fbc1675cfeb09c147da9e5efd7c43bc2789379a0",
+    "mdpi_cancers11060786.html": "6d13996bda488c9b3092c632b4fdd34353118212ca5e00e6b17dd21b84682bc4",
+    "PMC8315867.1.xml": "82f89177979d049ffb3e65a9c4b4cb7d0e35b2a9be0d5bf8b524e8eb01106c04",
+    "PMC7830456.1.xml": "79a2f376931a707a99633c87c7bc1c903f1f182ebe647f258adc0a988a2e6ae5",
+    "mdpi_cells10010178.html": "29f87eb015951d56e13442d96cbf34a8937773c1e90b85df463f45beb975cd9a",
+    "reproduce.py": "90b5cc35f58aed141c2088d77eb95ee892d0b194903d659103fb16299f4b720c",
+    "comparison.jpg": "c4133e9b6f10e745372ed7f840e34650a19c9fa3c13a8ba7eafd4b127958d50d",
+    "comparison.mp4": "a5292117be760cc1713b9f87f3a5852e246c935fc8f2b9bd5da61133c6b9ab34"
+  },
+  "tldr": {
+    "summary": "Researchers at Taipei Medical University tracked 72 liver cancer patients, 7 of whom died during follow-up. Yet all 17 printed Cox survival intervals fail log-symmetry, cirrhosis requires at least 2,425 deaths, and patient totals shift across rows in Table 1. Raw clinical records and SPSS logs are needed to verify the clinical claims.",
+    "metrics": [
+      {
+        "value": "2,425 vs 7",
+        "label": "Minimum deaths needed vs 7 recorded"
+      },
+      {
+        "value": "0 / 17",
+        "label": "Survival intervals passing log symmetry"
+      },
+      {
+        "value": "42 to 36",
+        "label": "High-COL1A1 patient totals shifting across rows"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Verbatim Table 1 and Table 2 values from Ma et al. (Cancers 2019, PMC6627889)",
+    "note": "Verified cell-for-cell identical between the live MDPI HTML version of record and PMC6627889 XML. Section 2.1 reports n = 72 patients and 7 deaths during 26.1 months median follow-up.",
+    "columns": [
+      "Table & Variable",
+      "Published Values",
+      "Exact Recalculation",
+      "Status"
+    ],
+    "rows": [
+      [
+        "Table 1: Age (<=60 / >60)",
+        "No. 33/39; High 19,23; Low 14,16; X2=0.014, p=0.905",
+        "High/Low = 42/30; calc X2=0.014, p=0.905",
+        "Matches 42/30 split"
+      ],
+      [
+        "Table 1: Gender (M / F)",
+        "No. 45/27; High 21,15; Low 24,12; X2=0.533, p=0.465",
+        "High/Low = 36/36; calc X2=0.533, p=0.465",
+        "Totals shifted (-6/+6)"
+      ],
+      [
+        "Table 1: AFP (<400 / >=400)",
+        "No. 25/47; High 12,30; Low 8,22; X2=6.254, p=0.017*",
+        "Row sums 20/52 != 25/47; calc X2=0.032, p=0.859",
+        "Row sums & X2 fail"
+      ],
+      [
+        "Table 1: Cirrhosis (No / Yes)",
+        "No. 23/49; High 9,32; Low 14,17; X2=4.374, p=0.036*",
+        "High/Low = 41/31; calc X2=4.374, p=0.036",
+        "Totals shifted (-1/+1)"
+      ],
+      [
+        "Table 1: Tumor size (<20 / >=20)",
+        "No. 19/53; High 8,32; Low 11,21; X2=1.891, p=0.169",
+        "High/Low = 40/32; calc X2=1.891, p=0.169",
+        "Totals shifted (-2/+2)"
+      ],
+      [
+        "Table 1: TNM stage (I+II / III+IV)",
+        "No. 29/43; High 10,26; Low 19,17; X2=4.677, p=0.031*",
+        "High/Low = 36/36; calc X2=4.677, p=0.031",
+        "Totals shifted (-6/+6)"
+      ],
+      [
+        "Table 2: Mul Age (<=60 vs >60)",
+        "HR 0.649 (0.776 to 1.019), p = 0.041*",
+        "HR < LB; geom 0.889; min deaths >= 834",
+        "Outside own CI"
+      ],
+      [
+        "Table 2: Uni Cirrhosis",
+        "HR 1.013 (0.881 to 1.045), p < 0.001*",
+        "Geom 0.960; Wald p = 0.767; min deaths >= 2,425",
+        "346x death floor"
+      ],
+      [
+        "Table 2: Mul Cirrhosis",
+        "HR 1.009 (0.796 to 1.042), p < 0.001*",
+        "Geom 0.911; Wald p = 0.896; min deaths >= 975",
+        "Crosses 1.000; 139x floor"
+      ],
+      [
+        "Table 2: Uni COL1A1",
+        "HR 2.008 (0.644 to 5.316), p < 0.001*",
+        "Geom 1.850; Wald p = 0.195; min deaths >= 14",
+        "Crosses 1.000; > 7 deaths"
+      ],
+      [
+        "Table 2: Mul COL1A1",
+        "HR 2.252 (0.971 to 6.473), p < 0.001*",
+        "Geom 2.507; Wald p = 0.094; min deaths >= 17",
+        "Crosses 1.000; > 7 deaths"
+      ]
+    ]
+  },
+  "comparisons": [
+    {
+      "id": "table2-cox-audit",
+      "title": "Check 1: All 17 Table 2 Cox regression rows against log-symmetry, Wald p-value, and 7-death floor",
+      "description": "Every predictor in Table 2 is binary per the table footnote. Minimum deaths D >= 1 / (p(1 - p) x SE^2) uses Table 1 group share p (universal 50/50 floor D >= 4 / SE^2 also exceeds 7 for all 17 rows).",
+      "columns": [
+        "Model & Variable",
+        "Published HR (95% CI), p",
+        "Geom Midpoint & Wald p",
+        "Min Deaths (7 recorded)",
+        "Status"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Uni Age (<=60 vs >60)",
+            "0.401 (0.215 to 1.003), p=0.037",
+            "0.464; p=0.020 (mid 0.051)",
+            "26 (univ 26)",
+            "Asymmetric; >7 deaths"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Uni Gender (M vs F)",
+            "1.049 (0.630 to 1.315), p=0.764",
+            "0.910; p=0.799 (mid 0.616)",
+            "121 (univ 114)",
+            "Asymmetric; >7 deaths"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Uni HBsAg (+ vs -)",
+            "0.414 (0.206 to 0.983), p=0.071",
+            "0.450; p=0.027 (mid 0.045)",
+            "49 (univ 25)",
+            "Asymmetric; >7 deaths"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Uni Cirrhosis",
+            "1.013 (0.881 to 1.045), p<0.001",
+            "0.960; p=0.767 (mid 0.343)",
+            "2,425 (univ 2,109)",
+            "346x death floor; p fails"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Uni Tumor size",
+            "1.430 (1.030 to 1.719), p<0.001",
+            "1.331; p=0.006 (mid 0.029)",
+            "302 (univ 234)",
+            "Asymmetric; >7 deaths"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Uni AFP",
+            "2.316 (1.683 to 3.473), p<0.001",
+            "2.418; p<0.001 (mid <0.001)",
+            "129 (univ 117)",
+            "Asymmetric; >7 deaths"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Uni LN metastasis",
+            "0.875 (0.652 to 0.967), p=0.017",
+            "0.794; p=0.184 (mid 0.022)",
+            "403 (univ 396)",
+            "Asymmetric; >7 deaths"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Uni TNM stage",
+            "1.543 (1.241 to 2.068), p<0.001",
+            "1.602; p<0.001 (mid <0.001)",
+            "245 (univ 236)",
+            "Asymmetric; >7 deaths"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Uni COL1A1",
+            "2.008 (0.644 to 5.316), p<0.001",
+            "1.850; p=0.195 (mid 0.253)",
+            "14 (univ 14)",
+            "Crosses 1.000; >7 deaths"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mul Age (<=60 vs >60)",
+            "0.649 (0.776 to 1.019), p=0.041",
+            "0.889; HR < LB (mid 0.091)",
+            "834 (univ 828)",
+            "HR below CI; >7 deaths"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mul HBsAg (+ vs -)",
+            "0.705 (0.374 to 1.028), p=0.673",
+            "0.620; p=0.175 (mid 0.064)",
+            "116 (univ 60)",
+            "Asymmetric; >7 deaths"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mul Cirrhosis",
+            "1.009 (0.796 to 1.042), p<0.001",
+            "0.911; p=0.896 (mid 0.174)",
+            "975 (univ 848)",
+            "Crosses 1.000; >7 deaths"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mul Tumor size",
+            "1.602 (1.343 to 2.152), p=0.021",
+            "1.700; p<0.001 (mid <0.001)",
+            "356 (univ 277)",
+            "Asymmetric; >7 deaths"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mul AFP",
+            "2.016 (1.476 to 2.861), p<0.001",
+            "2.055; p<0.001 (mid <0.001)",
+            "155 (univ 140)",
+            "Asymmetric; >7 deaths"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mul LN metastasis",
+            "0.784 (0.569 to 1.029), p=0.849",
+            "0.765; p=0.107 (mid 0.077)",
+            "179 (univ 175)",
+            "Asymmetric; >7 deaths"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mul TNM stage",
+            "1.314 (1.050 to 1.826), p=0.010",
+            "1.385; p=0.053 (mid 0.021)",
+            "209 (univ 201)",
+            "Asymmetric; >7 deaths"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Mul COL1A1",
+            "2.252 (0.971 to 6.473), p<0.001",
+            "2.507; p=0.094 (mid 0.058)",
+            "17 (univ 17)",
+            "Crosses 1.000; >7 deaths"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "table1-shifting-totals",
+      "title": "Check 2: Table 1 shifting High/Low COL1A1 totals vs Pearson chi-square",
+      "description": "All 8 rows represent the same n = 72 cohort with zero missing values. Seven of eight printed chi-square values match the shifting column sums to 3 decimal places.",
+      "columns": [
+        "Variable (n = 72)",
+        "High / Low Split",
+        "Published X2 (p)",
+        "Calculated X2 (p)",
+        "Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Age (<=60 / >60)",
+            "42 / 30",
+            "0.014 (0.905)",
+            "0.014 (0.905)",
+            "Matches 42/30"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Gender (M / F)",
+            "36 / 36",
+            "0.533 (0.465)",
+            "0.533 (0.465)",
+            "Shifted to 36/36"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "HBsAg (- / +)",
+            "42 / 30",
+            "2.578 (0.108)",
+            "2.578 (0.108)",
+            "Matches 42/30"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "AFP (<400 / >=400)",
+            "42 / 30 (rows 20/52)",
+            "6.254 (0.017*)",
+            "0.032 (0.859)",
+            "Row sums & X2 fail"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Cirrhosis (No / Yes)",
+            "41 / 31",
+            "4.374 (0.036*)",
+            "4.374 (0.036)",
+            "Shifted to 41/31"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Tumor size (<20 / >=20)",
+            "40 / 32",
+            "1.891 (0.169)",
+            "1.891 (0.169)",
+            "Shifted to 40/32"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "LN metastasis (- / +)",
+            "41 / 31",
+            "5.002 (0.025*)",
+            "5.002 (0.025)",
+            "Shifted to 41/31"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "TNM stage (I+II / III+IV)",
+            "36 / 36",
+            "4.677 (0.031*)",
+            "4.677 (0.031)",
+            "Shifted to 36/36"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "companion-control",
+      "title": "Check 3: Companion papers from the same TMU-SHH group (including clean SPSS v20 control)",
+      "description": "PMC8315867 repeats the exact shifting-totals chi-square signature. PMC7830456 Table 2 provides a clean IBM SPSS v20 internal control on the same hospital cohort.",
+      "columns": [
+        "Paper & Table",
+        "Cohort & Software",
+        "Observation",
+        "Check Result"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Lai et al. 2021 (PMC8315867) Table 1",
+            "Colon cancer (n = 40)",
+            "High/Low PVT1 shifts 18/22, 19/21, 25/15, 20/20, 25/15, 27/13",
+            "6 of 6 X2 & p match shifting sums"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Ong et al. 2021 (PMC7830456) Table 1",
+            "TMU-SHH HCC (n = 54)",
+            "M1 = 26 > Stage III+IV = 22; copied 48.3%/51.7% vs 34.5%/65.5%",
+            "Impossible staging; 3 p-values fail"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Ong et al. 2021 (PMC7830456) Table 2",
+            "IBM SPSS v20 (13 deaths)",
+            "10 of 10 Cox CIs log-symmetric; binary min deaths 5.1 to 11.0",
+            "Clean SPSS v20 internal control"
+          ],
+          "highlight": false
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Cox 95% CI log-symmetry and Wald p-value",
+      "expression": "HR = sqrt(LB * UB)\nSE(ln HR) = (ln UB - ln LB) / (2 * 1.959964)\np_Wald = erfc(|ln HR| / (SE * sqrt(2)))"
+    },
+    {
+      "name": "Binary Cox Fisher-information death floor",
+      "expression": "Var(beta_hat) >= 1 / (D * p * (1 - p)) >= 4 / D\nD >= 1 / (p * (1 - p) * SE^2)\nFor Uni Cirrhosis (SE = 0.0436, p = 49/72): D >= 2,425 deaths"
+    },
+    {
+      "name": "Pearson 2x2 chi-square identity",
+      "expression": "X2 = n * (a*d - b*c)^2 / ((a+b) * (c+d) * (a+c) * (b+d))\nFixed cohort split requires constant (a+c) and (b+d) across complete rows"
+    }
+  ],
+  "pythonScript": "import math\n\nz975 = 1.959963984540054\n\ndef chi2_2x2(a, b, c, d):\n    n = a + b + c + d\n    x2 = n * (a * d - b * c) ** 2 / ((a + b) * (c + d) * (a + c) * (b + d))\n    return x2, math.erfc(math.sqrt(x2 / 2.0))\n\nt1 = [\n    ('Age', 19, 14, 23, 16, 0.014, 0.905),\n    ('Gender', 21, 24, 15, 12, 0.533, 0.465),\n    ('HBsAg', 4, 7, 38, 23, 2.578, 0.108),\n    ('AFP', 12, 8, 30, 22, 6.254, 0.017),\n    ('Cirrhosis', 9, 14, 32, 17, 4.374, 0.036),\n    ('TumorSize', 8, 11, 32, 21, 1.891, 0.169),\n    ('LN_met', 13, 18, 28, 13, 5.002, 0.025),\n    ('TNM_stage', 10, 19, 26, 17, 4.677, 0.031),\n]\nmatches = 0\nfor name, a, b, c, d, px, pp in t1:\n    x2, p = chi2_2x2(a, b, c, d)\n    ok = round(x2, 3) == px and round(p, 3) == pp\n    matches += ok\n    print(f'T1 {name:10s} High/Low={a+c}/{b+d} calc={x2:.3f} (p={p:.3f}) pub={px:.3f} (p={pp:.3f}) match={ok}')\nassert matches == 7\n\nt2 = [\n    ('Uni Age', 0.401, 0.215, 1.003, '0.037', 33/72),\n    ('Uni Gender', 1.049, 0.630, 1.315, '0.764', 45/72),\n    ('Uni HBsAg', 0.414, 0.206, 0.983, '0.071', 61/72),\n    ('Uni Cirrhosis', 1.013, 0.881, 1.045, '<0.001', 49/72),\n    ('Uni TumorSize', 1.430, 1.030, 1.719, '<0.001', 53/72),\n    ('Uni AFP', 2.316, 1.683, 3.473, '<0.001', 47/72),\n    ('Uni LN_met', 0.875, 0.652, 0.967, '0.017', 41/72),\n    ('Uni TNM', 1.543, 1.241, 2.068, '<0.001', 43/72),\n    ('Uni COL1A1', 2.008, 0.644, 5.316, '<0.001', 36/72),\n    ('Mul Age', 0.649, 0.776, 1.019, '0.041', 33/72),\n    ('Mul HBsAg', 0.705, 0.374, 1.028, '0.673', 61/72),\n    ('Mul Cirrhosis', 1.009, 0.796, 1.042, '<0.001', 49/72),\n    ('Mul TumorSize', 1.602, 1.343, 2.152, '0.021', 53/72),\n    ('Mul AFP', 2.016, 1.476, 2.861, '<0.001', 47/72),\n    ('Mul LN_met', 0.784, 0.569, 1.029, '0.849', 41/72),\n    ('Mul TNM', 1.314, 1.050, 1.826, '0.010', 43/72),\n    ('Mul COL1A1', 2.252, 0.971, 6.473, '<0.001', 36/72),\n]\nsym_ok = p_fail = over7 = 0\nfor name, hr, lb, ub, ps, prop in t2:\n    g_lo, g_hi = math.sqrt((lb - 0.0005) * (ub - 0.0005)), math.sqrt((lb + 0.0005) * (ub + 0.0005))\n    sym_ok += (hr + 0.0005 >= g_lo and hr - 0.0005 <= g_hi)\n    se = (math.log(ub) - math.log(lb)) / (2 * z975)\n    pw = math.erfc(abs(math.log(hr)) / se / math.sqrt(2))\n    p_fail += (pw >= 0.001) if ps == '<0.001' else (abs(pw - float(ps)) > 0.005)\n    min_d = 1.0 / (prop * (1.0 - prop) * se * se)\n    over7 += (min_d > 7.0)\n    print(f'T2 {name:14s} geom={math.sqrt(lb*ub):.3f} pw={pw:.4f} minD={min_d:6.1f}')\nassert sym_ok == 0 and p_fail == 14 and over7 == 17\n\nctrl = [\n    ('Uni Gender', 2.050, 0.262, 16.017, 9/54),\n    ('Uni AFP', 2.375, 0.725, 7.782, 24/54),\n    ('Uni Met', 10.258, 2.206, 47.701, 26/54),\n    ('Mul Gender', 0.575, 0.063, 5.278, 9/54),\n    ('Mul AFP', 1.053, 0.290, 3.821, 24/54),\n    ('Mul Met', 11.500, 2.014, 65.667, 26/54),\n]\nfor name, hr, lb, ub, prop in ctrl:\n    se = (math.log(ub) - math.log(lb)) / (2 * z975)\n    min_d = 1.0 / (prop * (1.0 - prop) * se * se)\n    assert abs(hr - math.sqrt(lb * ub)) < 0.003 and min_d <= 13.0\n    print(f'CTRL PMC7830456 {name:10s} geom={math.sqrt(lb*ub):.3f} minD={min_d:.1f} <= 13')",
+  "pythonVerificationStdout": "T1 Age        High/Low=42/30 calc=0.014 (p=0.905) pub=0.014 (p=0.905) match=True\nT1 Gender     High/Low=36/36 calc=0.533 (p=0.465) pub=0.533 (p=0.465) match=True\nT1 HBsAg      High/Low=42/30 calc=2.578 (p=0.108) pub=2.578 (p=0.108) match=True\nT1 AFP        High/Low=42/30 calc=0.032 (p=0.859) pub=6.254 (p=0.017) match=False\nT1 Cirrhosis  High/Low=41/31 calc=4.374 (p=0.036) pub=4.374 (p=0.036) match=True\nT1 TumorSize  High/Low=40/32 calc=1.891 (p=0.169) pub=1.891 (p=0.169) match=True\nT1 LN_met     High/Low=41/31 calc=5.002 (p=0.025) pub=5.002 (p=0.025) match=True\nT1 TNM_stage  High/Low=36/36 calc=4.677 (p=0.031) pub=4.677 (p=0.031) match=True\nT2 Uni Age        geom=0.464 pw=0.0200 minD=  26.1\nT2 Uni Gender     geom=0.910 pw=0.7989 minD= 121.1\nT2 Uni HBsAg      geom=0.450 pw=0.0270 minD=  48.6\nT2 Uni Cirrhosis  geom=0.960 pw=0.7668 minD=2425.2\nT2 Uni TumorSize  geom=1.331 pw=0.0062 minD= 301.5\nT2 Uni AFP        geom=2.418 pw=0.0000 minD= 129.2\nT2 Uni LN_met     geom=0.794 pw=0.1842 minD= 403.4\nT2 Uni TNM        geom=1.602 pw=0.0009 minD= 245.0\nT2 Uni COL1A1     geom=1.850 pw=0.1954 minD=  13.8\nT2 Mul Age        geom=0.889 pw=0.0000 minD= 834.0\nT2 Mul HBsAg      geom=0.620 pw=0.1754 minD= 116.1\nT2 Mul Cirrhosis  geom=0.911 pw=0.8962 minD= 974.6\nT2 Mul TumorSize  geom=1.700 pw=0.0001 minD= 355.8\nT2 Mul AFP        geom=2.055 pw=0.0000 minD= 154.8\nT2 Mul LN_met     geom=0.765 pw=0.1074 minD= 178.5\nT2 Mul TNM        geom=1.385 pw=0.0531 minD= 208.6\nT2 Mul COL1A1     geom=2.507 pw=0.0935 minD=  17.1\nCTRL PMC7830456 Uni Gender geom=2.049 minD=6.5 <= 13\nCTRL PMC7830456 Uni AFP    geom=2.375 minD=11.0 <= 13\nCTRL PMC7830456 Uni Met    geom=10.258 minD=6.5 <= 13\nCTRL PMC7830456 Mul Gender geom=0.577 minD=5.6 <= 13\nCTRL PMC7830456 Mul AFP    geom=1.053 minD=9.4 <= 13\nCTRL PMC7830456 Mul Met    geom=11.500 minD=5.1 <= 13"
+}
