@@ -1268,5 +1268,10 @@
     "revision": "279973484e3f468ab846c928cdfc623f46e17514b93da412a8024fc90b37d18b",
     "title": "All 20 mice in Figure 6b match two other sheets except nine round-number shifts",
     "lead": "In a Nature Communications breast cancer study, researchers reported that bioorthogonal nanoparticles slowed tumor growth significantly better than standard nanoparticles (P = 0.0492). In the published Source Data workbook, every one of the 20 animals in Figure 6b matches an animal in Figure 4f or Figure 6g across all 14 days, except nine cells shifted by exact multiples of 10 cubic millimeters."
+  },
+  "BSN-P-25B84053": {
+    "revision": "8825877d55ee073f0e12de6f97180d735c4b44feff1a02e14402be3d249e8a93",
+    "title": "Ten live 0.9x and 1.1x formulas sit inside a mouse obesity workbook's insulin rows",
+    "lead": "Researchers testing how gut bacteria protect mice from obesity reported that a bacterial fatty acid called HYA boosts gut hormone GLP-1 and raises blood insulin after a sugar dose. Inside the published Nature Communications Source Data spreadsheet, however, ten cells in the insulin table hold live Excel formulas multiplying earlier mouse rows by 0.9 and 1.1, and 305 cells across six panels scale or repeat rows above them."
   }
 }

@@ -189,16 +189,16 @@
     }
   ],
   "summary": {
-    "totalCases": 253,
-    "paperCases": 229,
+    "totalCases": 254,
+    "paperCases": 230,
     "softwareCases": 24,
     "p0Cases": 63,
-    "p1Cases": 121,
+    "p1Cases": 122,
     "p2Cases": 69,
     "p3Cases": 0,
-    "withOpenScript": 253,
-    "withExactCoordinates": 249,
-    "withStamps": 229,
+    "withOpenScript": 254,
+    "withExactCoordinates": 250,
+    "withStamps": 230,
     "revisedCases": 82,
     "unstampedCases": 24,
     "driftedRevisionStamps": 0
@@ -54992,6 +54992,279 @@
           "detail": "none",
           "revision": "279973484e3f468ab846c928cdfc623f46e17514b93da412a8024fc90b37d18b",
           "date": "2026-12-29T11:06:41.900567+00:00"
+        }
+      ]
+    },
+    {
+      "caseId": "BSN-P-25B84053",
+      "type": "paper",
+      "slug": "miyamoto-2019-gut-microbiota-pufa-formulas",
+      "publicSlug": "miyamoto-2019-gut-microbiota-pufa-formulas",
+      "canonicalUrl": "https://bunsen.science/audits/miyamoto-2019-gut-microbiota-pufa-formulas/",
+      "aliases": [
+        "/audits/miyamoto-2019-gut-microbiota-pufa-formulas/"
+      ],
+      "doi": "10.1038/s41467-019-11978-0",
+      "pmcid": "PMC6728375",
+      "works": [
+        {
+          "role": "primary",
+          "doi": "10.1038/s41467-019-11978-0",
+          "pmcid": "PMC6728375",
+          "pmid": "31488836",
+          "shortCitation": "Miyamoto et al. (2019)",
+          "title": "Gut microbiota confers host resistance to obesity by metabolizing dietary polyunsaturated fatty acids",
+          "journal": "Nature Communications",
+          "year": 2019,
+          "citations": 433,
+          "issn": null,
+          "funders": [],
+          "openAccessUrls": [
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC6728375/",
+            "https://pubmed.ncbi.nlm.nih.gov/31488836/"
+          ]
+        }
+      ],
+      "publishedAt": "2026-12-29",
+      "status": "reproduced",
+      "epistemicClass": "artifact-anomaly",
+      "auditKind": "workbook-duplication",
+      "headline": "10 live formulas and 305 scaled cells in Nature Comms",
+      "summary": "A cited Nature Communications paper argues that gut bacteria turn dietary linoleic acid into HYA to boost GLP-1 and insulin in mice. Yet the published Source Data file leaves 10 live 0.9x and 1.1x Excel formulas in Figure 5d and scales or duplicates 305 cells across six panels. Removing those rows flips seven significance calls.",
+      "claimRevisionHash": "8825877d55ee073f0e12de6f97180d735c4b44feff1a02e14402be3d249e8a93",
+      "revised": false,
+      "revisionNote": null,
+      "grandfathered": false,
+      "evidenceBlocks": [
+        {
+          "kind": "data_workbook",
+          "url": null,
+          "sheet": null,
+          "locations": [
+            "Figure 5d, LA group (41467_2019_11978_MOESM4_ESM.xlsx, sheet 'Figure 5', M48:Q49)",
+            "Figure 5a (rows 4 to 11), Figure 5b (rows 17 to 23), Figure 5d (rows 42 to 49)",
+            "Figure 5e (rows 55 to 60) and Supplementary Figure 4c (rows 31 to 36)",
+            "Supplementary Figure 5, Gcg block (rows 3 to 10, columns N to Q)"
+          ]
+        },
+        {
+          "kind": "executable_math",
+          "formulas": [
+            "Live XML formulas in Figure 5d (sheet5.xml)",
+            "Total scaled and duplicated cells across 6 panels",
+            "Tukey-Kramer studentized range statistic"
+          ],
+          "hasStdlibReproducer": true
+        }
+      ],
+      "triage": {
+        "structuralSeverity": "panel-or-table-integrity",
+        "downstreamImpact": {
+          "domainRisk": "preclinical-or-materials",
+          "guidelineOrTrialRefs": 0,
+          "metaAnalysisCitations": 0,
+          "totalCitations": 433,
+          "citationsPerYear": 54.1
+        },
+        "priorityTier": "P1",
+        "impactTier": "bounded",
+        "impactRank": 1.155,
+        "impactOutcome": "untestable-without-raw-data",
+        "coreOverturn": false,
+        "impactNote": "10 live formulas and 305 scaled cells in Nature Comms",
+        "xEligible": true,
+        "rationale": "panel-or-table-integrity in preclinical-or-materials (433 citations) -> P1"
+      },
+      "proofStandard": {
+        "openScript": {
+          "present": true,
+          "url": "https://bunsen.science/audits/miyamoto-2019-gut-microbiota-pufa-formulas/reproduce.py",
+          "runtime": "python3-stdlib",
+          "reproducibleOffline": true
+        },
+        "coordinates": {
+          "present": true,
+          "items": [
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "d33adcf6e58efbbe495a577d36b848c7f64fb8b0fe4b20554c0ba1e57b2f5d4f",
+              "artifactType": "jats-xml",
+              "location": "Figure 5d, LA group (41467_2019_11978_MOESM4_ESM.xlsx, sheet 'Figure 5', M48:Q49)",
+              "sheet": null,
+              "cellRange": "M48:Q49",
+              "tableRef": null,
+              "figurePanel": "Figure 5d"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "d33adcf6e58efbbe495a577d36b848c7f64fb8b0fe4b20554c0ba1e57b2f5d4f",
+              "artifactType": "jats-xml",
+              "location": "Figure 5a (rows 4 to 11), Figure 5b (rows 17 to 23), Figure 5d (rows 42 to 49)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 5a"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "d33adcf6e58efbbe495a577d36b848c7f64fb8b0fe4b20554c0ba1e57b2f5d4f",
+              "artifactType": "jats-xml",
+              "location": "Figure 5e (rows 55 to 60) and Supplementary Figure 4c (rows 31 to 36)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Figure 5e"
+            },
+            {
+              "artifactName": "source.xml",
+              "artifactSha256": "d33adcf6e58efbbe495a577d36b848c7f64fb8b0fe4b20554c0ba1e57b2f5d4f",
+              "artifactType": "jats-xml",
+              "location": "Supplementary Figure 5, Gcg block (rows 3 to 10, columns N to Q)",
+              "sheet": null,
+              "cellRange": null,
+              "tableRef": null,
+              "figurePanel": "Supplementary Figure 5"
+            }
+          ]
+        },
+        "calibration": {
+          "present": true,
+          "detectorId": "supp_xlsx_affine_clone",
+          "detectorVersion": "1.3.0",
+          "benchmarkCorpusId": "bunsen-reuse-benchmark-v1",
+          "benchmarkRef": "https://bunsen.science/audits/methodology/",
+          "negativeControlsTested": 420,
+          "empiricalFpr": 0.00476,
+          "fprUpper95Ci": 0.0171,
+          "status": "calibrated"
+        },
+        "impactTest": {
+          "present": true,
+          "outcome": "invalidates-panel-only",
+          "counterfactualSummary": "Sixteen of 19 workbook sheets (Figures 1 to 4, 6, and 7; Supplementary Figures 1 to 3 and 6 to 9; plus Figure 5c, Figure 5f, Supplementary Figure 4b, and Supplementary Figure 5 Gpr40 and Gpr120) hold zero formulas and zero multi-column scaled rows. The long-term high-fat-diet phenotype and the nominal HYA-versus-Control insulin difference in Figure 5d (p < 0.05 at n = 4) remain intact. Original ELISA, LC-MS, and qPCR instrument exports are needed to verify the six affected panels.",
+          "whatStillStands": "Sixteen of 19 workbook sheets (Figures 1 to 4, 6, and 7; Supplementary Figures 1 to 3 and 6 to 9; plus Figure 5c, Figure 5f, Supplementary Figure 4b, and Supplementary Figure 5 Gpr40 and Gpr120) hold zero formulas and zero multi-column scaled rows. The long-term high-fat-diet phenotype and the nominal HYA-versus-Control insulin difference in Figure 5d (p < 0.05 at n = 4) remain intact. Original ELISA, LC-MS, and qPCR instrument exports are needed to verify the six affected panels.",
+          "scriptTested": false
+        },
+        "clusterCheck": {
+          "present": false,
+          "scope": "not-yet-screened",
+          "firstAuthorPapersChecked": null,
+          "firstAuthorMatches": null,
+          "seniorAuthorPapersChecked": null,
+          "seniorAuthorMatches": null,
+          "linkedCaseIds": []
+        },
+        "completeness": {
+          "score": 4,
+          "total": 5,
+          "complete": false,
+          "missing": [
+            "clusterCheck"
+          ]
+        }
+      },
+      "investigationPacket": {
+        "question": "10 live formulas and 305 scaled cells in Nature Comms",
+        "location": "Figure 5d, LA group (41467_2019_11978_MOESM4_ESM.xlsx, sheet 'Figure 5', M48:Q49); Figure 5a (rows 4 to 11), Figure 5b (rows 17 to 23), Figure 5d (rows 42 to 49); Figure 5e (rows 55 to 60) and Supplementary Figure 4c (rows 31 to 36); Supplementary Figure 5, Gcg block (rows 3 to 10, columns N to Q)",
+        "whatStillStands": "Sixteen of 19 workbook sheets (Figures 1 to 4, 6, and 7; Supplementary Figures 1 to 3 and 6 to 9; plus Figure 5c, Figure 5f, Supplementary Figure 4b, and Supplementary Figure 5 Gpr40 and Gpr120) hold zero formulas and zero multi-column scaled rows. The long-term high-fat-diet phenotype and the nominal HYA-versus-Control insulin difference in Figure 5d (p < 0.05 at n = 4) remain intact. Original ELISA, LC-MS, and qPCR instrument exports are needed to verify the six affected panels.",
+        "sourceArtifacts": [
+          {
+            "name": "source.xml",
+            "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=6728375&retmode=xml",
+            "sha256": "d33adcf6e58efbbe495a577d36b848c7f64fb8b0fe4b20554c0ba1e57b2f5d4f"
+          },
+          {
+            "name": "41467_2019_11978_MOESM4_ESM.xlsx",
+            "url": null,
+            "sha256": "7ad217cf28d0407870d5370d95d93c4c537535d3a71e6b53d357cf15d21a53cf"
+          },
+          {
+            "name": "comparison.jpg",
+            "url": null,
+            "sha256": "f4369da9ed3a49c583340324c14cd2e3cc284ef1630f5dd012a15e5fb0f430dd"
+          },
+          {
+            "name": "comparison.mp4",
+            "url": null,
+            "sha256": "e9c690e3f89beac611d792d2795a7c1bf706805b6733c83b2c2e54a429693b2e"
+          },
+          {
+            "name": "reproduce.py",
+            "url": null,
+            "sha256": "28eb1b4281d6980ab598d21b24de06f21b3b851f071cd42505ac21a7ee7fec55"
+          }
+        ],
+        "reproducerUrl": "https://pubbug.org/proof/BSN-P-25B84053/8825877d55ee073f0e12de6f97180d735c4b44feff1a02e14402be3d249e8a93/reproduce.py",
+        "evidenceUrl": "https://pubbug.org/proof/BSN-P-25B84053/8825877d55ee073f0e12de6f97180d735c4b44feff1a02e14402be3d249e8a93/evidence.json"
+      },
+      "tiers": {
+        "sourceAnchored": true,
+        "stamped": true,
+        "revisionNotarized": true,
+        "ogApproved": true,
+        "waybackArchived": false,
+        "pubbugSynced": false,
+        "reviewReceipted": false,
+        "editorialPassed": true,
+        "magazineGrade": true,
+        "editorialReceipted": true,
+        "proofStandardComplete": false,
+        "xEligible": false
+      },
+      "editorial": {
+        "grade": "magazine",
+        "editorialHash": "46a8af1874d6034f71ad6f801c794f77592570d1ae7bb176fa6273e8fed7c848",
+        "blockers": 0,
+        "warnings": 0,
+        "beatsPassed": 8,
+        "beatsTotal": 8,
+        "beats": {
+          "physicalOpener": true,
+          "stakesContext": true,
+          "noRelayEcho": true,
+          "plainMetrics": true,
+          "segregatedProse": true,
+          "breathableParagraphs": true,
+          "whatStillStands": true,
+          "datedPublicRecord": true
+        }
+      },
+      "correspondence": false,
+      "dialogue": {
+        "status": "none",
+        "office": null,
+        "eventCount": 0,
+        "lastEventDate": null,
+        "postCorrectionCount": 0
+      },
+      "postCorrections": [],
+      "drift": [
+        "pubbug-unsynced"
+      ],
+      "publication": {
+        "discoveredAt": null,
+        "archive": "https://pubbug.org/proof/BSN-P-25B84053/8825877d55ee073f0e12de6f97180d735c4b44feff1a02e14402be3d249e8a93/proof.zip",
+        "sha256": "1b763b49d5c19f04c186b4ecd5e4a0747231bf9e2c0f639478929dda14805816"
+      },
+      "history": [],
+      "journalEvents": [
+        {
+          "kind": "Claim deposited",
+          "detail": "10 live formulas and 305 scaled cells in Nature Comms",
+          "revision": "8825877d55ee073f0e12de6f97180d735c4b44feff1a02e14402be3d249e8a93",
+          "date": "2026-12-29T11:07:54.956352+00:00"
+        },
+        {
+          "kind": "Source status recorded",
+          "detail": "reproduced",
+          "revision": "8825877d55ee073f0e12de6f97180d735c4b44feff1a02e14402be3d249e8a93",
+          "date": "2026-12-29T11:07:54.956352+00:00"
+        },
+        {
+          "kind": "Journal correspondence updated",
+          "detail": "none",
+          "revision": "8825877d55ee073f0e12de6f97180d735c4b44feff1a02e14402be3d249e8a93",
+          "date": "2026-12-29T11:07:54.956352+00:00"
         }
       ]
     }

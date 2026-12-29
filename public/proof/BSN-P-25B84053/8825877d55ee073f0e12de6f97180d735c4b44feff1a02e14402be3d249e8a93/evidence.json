@@ -1,0 +1,414 @@
+{
+  "schema": "bunsen.audit.evidence.v1",
+  "recordedBy": "Bunsen (bunsen.science)",
+  "recordedAtUtc": "2026-12-29T11:06:26.225Z",
+  "findings": [
+    {
+      "title": "Ten live Excel formulas multiply earlier mouse insulin rows by 0.9 and 1.1",
+      "location": "Figure 5d, LA group (41467_2019_11978_MOESM4_ESM.xlsx, sheet 'Figure 5', M48:Q49)",
+      "published": "Eight independent mice per group in Figure 5d insulin curves",
+      "required": "Ten cells hold live 0.9x and 1.1x formulas; 60 of 120 cells scale rows",
+      "delta": "10 live formulas; 60/120 cells scale earlier rows",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Blood insulin readings from separate mice should each come from an assay of an individual animal. In the published workbook for the oral glucose tolerance insulin curve, however, the final two rows of the linoleic acid group still contain ten live Excel formulas.\n\nFive cells multiply an earlier mouse's five timepoints by 0.9, turning 79.5 pg/mL at baseline into 71.55 pg/mL. The next five cells multiply row 47 by 1.1, even though row 47 itself equals 0.9 times row 45 plus 200 at 30 minutes. Across all three groups in Figure 5d, 60 of 120 cells follow 0.9x or 1.1x multiples of earlier rows, with six cells adding exact round integers of 40, 50, 60, or 200.",
+      "steps": [
+        "Open xl/worksheets/sheet5.xml inside 41467_2019_11978_MOESM4_ESM.xlsx and inspect cells M48:Q48 and M49:Q49.",
+        "Read the stored XML formulas: M48 holds =M44*0.9, N48:Q48 share =N44*0.9 through =Q44*0.9, M49 holds =M47*1.1, and N49:Q49 share =N47*1.1 through =Q47*1.1.",
+        "Check hardcoded rows 46 to 49 in Control (A46:E49), HYA (G46:K49), and LA (M46:Q47): 54 of 60 cells equal 0.9x or 1.1x of earlier rows, and 6 cells add exact integers (+40, +50, +60, or +200)."
+      ],
+      "takeaway": "Sixteen other sheets in the same workbook contain zero formulas and zero multi-column 0.9x or 1.1x rows, isolating the pattern to the Figure 5 and Supplementary Figures 4 and 5 assays."
+    },
+    {
+      "title": "Published graphs and printed p-values match smaller group sizes than the padded workbook",
+      "location": "Figure 5a (rows 4 to 11), Figure 5b (rows 17 to 23), Figure 5d (rows 42 to 49)",
+      "published": "Captions state n = 8 (5a), n = 7 (5b), and n = 8 (5d) mice per group",
+      "required": "Plotted curves and printed P = 0.0597 and P = 0.0524 match n = 4, 6, and 6",
+      "delta": "Printed P = 0.0597 and 0.0524 match n = 6, not n = 7 or 8",
+      "printLabel": "Published claim",
+      "checkLabel": "Recalculation shows",
+      "explanation": "Adding mice to an experiment narrows standard error bars and changes statistical test values. Across Figures 5a, 5b, and 5d, the plotted points and printed p-values match smaller subsets of rows rather than the full workbook tables.\n\nIn Figure 5a, all 84 cells in the last four rows equal 1.1x or 0.9x of the first four rows across plasma, ileum, and colon. Yet the plotted error bars match four mice. In Figure 5b, row 23 equals 1.1x an earlier row across all 21 columns, while the printed P = 0.0597 at 120 minutes reproduces only with six mice (0.0597 vs 0.0153 with seven).\n\nIn Figure 5d, the printed P = 0.0524 at 30 minutes matches six rows exactly (0.0524 vs 0.0049 with eight), showing the plot already includes scaled rows 46 and 47. Removing those two rows leaves four unscaled mice per group and flips three Tukey-Kramer calls to non-significant, including the printed hash mark at 15 minutes (0.0317 to 0.1374).",
+      "steps": [
+        "Compare Figure 5a Plasma at 30 min: rows 4 to 7 give mean 6.64 and standard error 1.48 (matching the plotted bar), whereas rows 4 to 11 give standard error 1.03.",
+        "Normalize Figure 5b timepoints to each group's t = 0 mean: at 120 min, Tukey-Kramer HYA vs LA gives p = 0.0597 for rows 17 to 22 (n = 6) versus p = 0.0153 for rows 17 to 23 (n = 7).",
+        "Run Tukey-Kramer on Figure 5d insulin at 15, 30, 60, and 120 min for n = 4 (rows 42 to 45), n = 6 (rows 42 to 47), and n = 8 (rows 42 to 49): n = 6 reproduces P = 0.0524 at 30 min, while n = 4 flips t = 15 HYA vs LA (0.0317 to 0.1374), t = 60 LA vs Control (0.0444 to 0.0726), and t = 120 HYA vs LA (0.0185 to 0.0621)."
+      ],
+      "takeaway": "The figure panels and Source Data workbook disagree on sample size, and the printed 15-minute HYA-versus-LA insulin difference depends on the two 0.9x scaled rows."
+    },
+    {
+      "title": "Removing 0.9x cell-culture rows flips four printed significance stars in two GLP-1 assays",
+      "location": "Figure 5e (rows 55 to 60) and Supplementary Figure 4c (rows 31 to 36)",
+      "published": "Six independent cell cultures per bar across 31 fatty-acid conditions",
+      "required": "Last two rows scale rows 3 and 4 by 0.9x; removing them flips 4 printed stars",
+      "delta": "124/372 culture cells scale by 0.9x; 4 stars flip",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Both gut-hormone cell-culture assays test 30 fatty-acid doses against an untreated control and display six white dots on every bar. In Figure 5e and Supplementary Figure 4c, however, all 62 cells in the final two rows follow 0.9x multiples of the third and fourth rows, with 18 cells shifted by exact multiples of 10 or 100.\n\nRecomputing the 31-group Tukey-Kramer test without those final two rows leaves four cultures per condition and flips four published significance stars to non-significant. In Figure 5e, HYB at 100 micromolar, HYB at 200 micromolar, and CLA1 at 100 micromolar all move above p = 0.10; in Supplementary Figure 4c, KetoA at 20 micromolar shifts from 0.0341 to 0.1423.",
+      "steps": [
+        "In Figure 5e (rows 55 to 60 across 31 columns), compare rows 59 and 60 with 0.9 times rows 57 and 58: 59 of 62 cells match to machine precision, and 3 cells add +900 (L59) or -100 (M59, M60).",
+        "In Supplementary Figure 4c (rows 31 to 36 across 31 columns), compare rows 35 and 36 with 0.9 times rows 33 and 34: 47 of 62 cells match exactly, and 15 cells shift by exact multiples of 10 (-10, +10, +90, +100, +110).",
+        "Run 31-group Tukey-Kramer against None at n = 6 versus n = 4: Fig. 5e HYB 100 uM (0.0235 to 0.1207), HYB 200 uM (0.0080 to 0.1018), CLA1 100 uM (0.0148 to 0.1262), and Supp. Fig. 4c KetoA 20 uM (0.0341 to 0.1423) all lose significance."
+      ],
+      "takeaway": "Because all six dots are plotted on every bar in both figures, the 0.9x rows entered the published charts and drove four printed significance markers."
+    },
+    {
+      "title": "Supplementary Figure 5 repeats all four Gcg rows to 16 decimal places, producing paired double dots",
+      "location": "Supplementary Figure 5, Gcg block (rows 3 to 10, columns N to Q)",
+      "published": "Eight relative expression values per siRNA group for Gcg",
+      "required": "Rows 7 to 10 equal rows 3 to 6 to 16 decimal places, plotted as double dots",
+      "delta": "16/32 Gcg cells identical; visible double dots in PDF",
+      "printLabel": "Published claim",
+      "checkLabel": "Source workbook shows",
+      "explanation": "Gene expression readings from separate wells normally differ across decimal places. On the Supplementary Figure 5 sheet, the adjacent Gpr40 and Gpr120 blocks each contain seven distinct values per condition with zero exact repeats.\n\nIn the Gcg block on the same sheet, the final four rows duplicate the first four rows to full 16-digit floating-point precision across all four siRNA conditions. In the published supplementary PDF, those identical pairs appear side by side as four double dots on every Gcg bar.",
+      "steps": [
+        "Open sheet 'Supplementary Figure 5' and compare N3:Q6 with N7:Q10 across None, NT, Gpr40 siRNA, and Gpr120 siRNA.",
+        "Confirm all 16 pairs match bit-for-bit, such as 1.191647, 0.601223, 1.183095, and 1.024034 in the None column.",
+        "Inspect Supplementary Figure 5 (page 6 of the Supplementary Information PDF): each Gcg bar displays four horizontal pairs of identical open-circle points, whereas Gpr40 and Gpr120 show seven distinct points."
+      ],
+      "takeaway": "The duplicated Gcg block is directly visible on the published bar chart and sits beside two un-duplicated control panels on the same sheet."
+    }
+  ],
+  "context": {
+    "about": "The study proposes that gut bacteria convert dietary linoleic acid into the metabolite HYA, which activates fatty-acid receptors GPR40 and GPR120 to trigger GLP-1 release, improve insulin secretion, and protect mice against high-fat-diet obesity.",
+    "whatWeChecked": "We audited all 19 sheets of the published Source Data workbook (41467_2019_11978_MOESM4_ESM.xlsx), inspected raw worksheet XML for formulas, compared plotted error bars and dots against Figure 5 and Supplementary Figures 4 and 5, and recomputed the reported Tukey-Kramer tests with and without scaled rows.",
+    "whatStillStands": "Sixteen of 19 workbook sheets (Figures 1 to 4, 6, and 7; Supplementary Figures 1 to 3 and 6 to 9; plus Figure 5c, Figure 5f, Supplementary Figure 4b, and Supplementary Figure 5 Gpr40 and Gpr120) hold zero formulas and zero multi-column scaled rows. The long-term high-fat-diet phenotype and the nominal HYA-versus-Control insulin difference in Figure 5d (p < 0.05 at n = 4) remain intact. Original ELISA, LC-MS, and qPCR instrument exports are needed to verify the six affected panels."
+  },
+  "canonicalUrl": "https://bunsen.science/audits/miyamoto-2019-gut-microbiota-pufa-formulas/",
+  "verdict": "Ten live Excel formulas, 305 scaled cells, and flipped significance calls across six panels",
+  "previouslyUnknown": null,
+  "paper": {
+    "authors": "Junki Miyamoto, Miki Igarashi, Keita Watanabe, Shin-ichiro Karaki, Hiromi Mukouyama, Shigenobu Kishino, Xuan Li, Atsuhiko Ichimura, Junichiro Irie, Yukihiko Sugimoto, Tetsuya Mizutani, Tatsuya Sugawara, Takashi Miki, Jun Ogawa, Daniel J. Drucker, Makoto Arita, Hiroshi Itoh, Ikuo Kimura",
+    "shortCitation": "Miyamoto et al. (2019)",
+    "title": "Gut microbiota confers host resistance to obesity by metabolizing dietary polyunsaturated fatty acids",
+    "journal": "Nature Communications",
+    "year": 2019,
+    "volume": "10",
+    "pages": "4007",
+    "publishedDate": "2019-09-05",
+    "doi": "10.1038/s41467-019-11978-0",
+    "pmid": "31488836",
+    "pmcid": "PMC6728375",
+    "citations": 433,
+    "citationSource": "OpenAlex",
+    "citationCheckedAt": "2026-12-29",
+    "institution": "Tokyo University of Agriculture and Technology / Kyoto University / Keio University",
+    "sampleDesign": "Mouse metabolic, oral glucose tolerance, GLP-1, insulin, STC-1 and GLUTag cell-culture, and siRNA qPCR assays across 19 Source Data sheets",
+    "software": "Published Nature Communications Version of Record (10.1038/s41467-019-11978-0) and Source Data workbook 41467_2019_11978_MOESM4_ESM.xlsx",
+    "sourceXmlUrl": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=6728375&retmode=xml",
+    "sourceXmlSource": "NCBI PMC",
+    "sourceXmlSha256": "d33adcf6e58efbbe495a577d36b848c7f64fb8b0fe4b20554c0ba1e57b2f5d4f",
+    "sourceXmlBytes": 124307
+  },
+  "priorRecordSnapshot": {
+    "checkedAtUtc": "2026-12-29T11:06:26.225Z",
+    "pubpeerPostsAtReview": 0,
+    "crossref": {
+      "citedByCount": 391,
+      "updateTo": null,
+      "updatedBy": null
+    },
+    "openalex": {
+      "citedByCount": 433,
+      "isRetracted": false,
+      "id": "https://openalex.org/W2971602650"
+    }
+  },
+  "record": "On 29 December 2026 PubPeer returned zero comments, Crossref returned 391 citations with zero linked errata or updates, and OpenAlex returned 433 citations with is_retracted = false for DOI 10.1038/s41467-019-11978-0. Workbook file timestamps read 2019-07-16 (created) and 2019-08-14 (modified); file metadata does not establish individual authorship or responsibility. We make no claim of priority or intent.",
+  "references": [
+    [
+      "Miyamoto et al. (2019), Nature Communications Version of Record",
+      "https://doi.org/10.1038/s41467-019-11978-0"
+    ],
+    [
+      "PubMed Central full text and supplements (PMC6728375)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC6728375/"
+    ],
+    [
+      "Source Data workbook (41467_2019_11978_MOESM4_ESM.xlsx, PMC OA S3)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC6728375.1/41467_2019_11978_MOESM4_ESM.xlsx"
+    ],
+    [
+      "Supplementary Information PDF (41467_2019_11978_MOESM1_ESM.pdf, PMC OA S3)",
+      "https://pmc-oa-opendata.s3.amazonaws.com/PMC6728375.1/41467_2019_11978_MOESM1_ESM.pdf"
+    ]
+  ],
+  "sourceHashes": {
+    "41467_2019_11978_MOESM4_ESM.xlsx": "7ad217cf28d0407870d5370d95d93c4c537535d3a71e6b53d357cf15d21a53cf",
+    "comparison.jpg": "f4369da9ed3a49c583340324c14cd2e3cc284ef1630f5dd012a15e5fb0f430dd",
+    "comparison.mp4": "e9c690e3f89beac611d792d2795a7c1bf706805b6733c83b2c2e54a429693b2e",
+    "reproduce.py": "28eb1b4281d6980ab598d21b24de06f21b3b851f071cd42505ac21a7ee7fec55"
+  },
+  "tldr": {
+    "summary": "A cited Nature Communications paper argues that gut bacteria turn dietary linoleic acid into HYA to boost GLP-1 and insulin in mice. Yet the published Source Data file leaves 10 live 0.9x and 1.1x Excel formulas in Figure 5d and scales or duplicates 305 cells across six panels. Removing those rows flips seven significance calls.",
+    "metrics": [
+      {
+        "value": "10 formulas",
+        "label": "Live 0.9x and 1.1x formulas in insulin sheet"
+      },
+      {
+        "value": "305 cells",
+        "label": "Scaled or repeated cells across six panels"
+      },
+      {
+        "value": "7 calls flip",
+        "label": "Tukey-Kramer tests lose significance without scaled rows"
+      }
+    ]
+  },
+  "sourceTable": {
+    "title": "Panel-by-panel audit of 41467_2019_11978_MOESM4_ESM.xlsx (Miyamoto et al., 2019)",
+    "columns": [
+      "Panel and sheet",
+      "Affected cells",
+      "Observed pattern and figure check"
+    ],
+    "rows": [
+      [
+        "Figure 5a (Plasma, Ileum, Colon HYA)",
+        "84 / 168 (rows 8 to 11)",
+        "All 21 cols: R8=1.1*R4, R9=0.9*R5, R10=1.1*R6, R11=0.9*R7; plotted error bars match n = 4"
+      ],
+      [
+        "Figure 5b (Plasma GLP-1 %)",
+        "21 / 147 (row 23)",
+        "All 21 cols: R23=1.1*R21 (Ctrl), 1.1*R19 (HYA), 1.1*R17 (LA); printed P = 0.0597 matches n = 6"
+      ],
+      [
+        "Figure 5d (Plasma insulin)",
+        "60 / 120 (rows 46 to 49)",
+        "10 live XML formulas in M48:Q49 (=M44*0.9, =M47*1.1); printed P = 0.0524 matches n = 6"
+      ],
+      [
+        "Figure 5e (STC-1 GLP-1)",
+        "62 / 186 (rows 59 to 60)",
+        "59 exact 0.9x + 3 round-hundred shifts (+900, -100); 6 dots plotted, 3 printed stars flip at n = 4"
+      ],
+      [
+        "Supplementary Figure 4c (GLUTag GLP-1)",
+        "62 / 186 (rows 35 to 36)",
+        "47 exact 0.9x + 15 multiples-of-10 shifts; 6 dots plotted, KetoA 20 uM star flips at n = 4"
+      ],
+      [
+        "Supplementary Figure 5 (Gcg qPCR)",
+        "16 / 32 (rows 7 to 10)",
+        "N7:Q10 identical to N3:Q6 to 16 decimals; visibly plotted as paired double dots in PDF"
+      ]
+    ],
+    "note": "Workbook file dates in docProps/core.xml are 2019-07-16 (created) and 2019-08-14 (modified); file metadata does not establish responsibility. Sixteen other sheets (Figs. 1 to 4, 6 to 7, Supp. Figs. 1 to 3, 6 to 9, Supp. Table 1, lipid metabolome sheets) plus Fig. 5c, Fig. 5f, Supp. Fig. 4b, and Supp. Fig. 5 Gpr40/Gpr120 contain zero formulas and zero multi-column 0.9x or 1.1x scaled rows."
+  },
+  "comparisons": [
+    {
+      "id": "miyamoto-live-formulas",
+      "title": "Check 1: Ten live Excel formulas stored inside sheet 'Figure 5' (xl/worksheets/sheet5.xml)",
+      "description": "Verbatim XML formulas and cached values for Figure 5d linoleic acid (LA) insulin rows 48 and 49 (pg/mL).",
+      "columns": [
+        "Cell (Timepoint)",
+        "Stored XML formula",
+        "Referenced cell",
+        "Cached value (pg/mL)"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "M48 (0 min)",
+            "=M44*0.9",
+            "M44 = 79.5",
+            "71.55"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "N48 (15 min)",
+            "=N44*0.9 (shared N48:Q48)",
+            "N44 = 606.5",
+            "545.85"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "O48 (30 min)",
+            "=O44*0.9 (shared)",
+            "O44 = 530.0",
+            "477.00"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "P48 (60 min)",
+            "=P44*0.9 (shared)",
+            "P44 = 93.5",
+            "84.15"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Q48 (120 min)",
+            "=Q44*0.9 (shared)",
+            "Q44 = 45.0",
+            "40.50"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "M49 (0 min)",
+            "=M47*1.1",
+            "M47 = 63.0 (0.9*M45)",
+            "69.30"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "N49 (15 min)",
+            "=N47*1.1 (shared N49:Q49)",
+            "N47 = 480.15 (0.9*N45)",
+            "528.165"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "O49 (30 min)",
+            "=O47*1.1 (shared)",
+            "O47 = 697.25 (0.9*O45 + 200)",
+            "766.975"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "P49 (60 min)",
+            "=P47*1.1 (shared)",
+            "P47 = 114.3 (0.9*P45)",
+            "125.73"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Q49 (120 min)",
+            "=Q47*1.1 (shared)",
+            "Q47 = 69.75 (0.9*Q45)",
+            "76.725"
+          ],
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "miyamoto-pvalue-flips",
+      "title": "Check 2: Tukey-Kramer p-values with and without scaled rows",
+      "description": "Recalculating the paper's stated Tukey-Kramer tests on unscaled base rows changes seven calls across Figures 5d, 5e, and Supplementary Figure 4c, and confirms that Figures 5b and 5d match n = 6 rather than workbook n = 7 or 8.",
+      "columns": [
+        "Panel and comparison",
+        "Published / full rows",
+        "Unscaled base rows",
+        "Effect on test call"
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Fig. 5b t = 120 min (HYA vs LA)",
+            "Printed P = 0.0597 (n = 7 gives 0.0153)",
+            "n = 6 gives p = 0.0597",
+            "Matches n = 6, not workbook n = 7"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 5d t = 30 min (HYA vs LA)",
+            "Printed P = 0.0524 (n = 8 gives 0.0049)",
+            "n = 6 gives 0.0524; n = 4 gives 0.2075",
+            "Matches n = 6, not workbook n = 8"
+          ],
+          "highlight": false
+        },
+        {
+          "cells": [
+            "Fig. 5d t = 15 min (HYA vs LA, printed #)",
+            "n = 6: p = 0.0317 (significant #)",
+            "n = 4: p = 0.1374",
+            "Flips to non-significant"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5d t = 60 min (LA vs Control)",
+            "n = 6: p = 0.0444",
+            "n = 4: p = 0.0726",
+            "Flips to non-significant"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5d t = 120 min (HYA vs LA)",
+            "n = 6: p = 0.0185",
+            "n = 4: p = 0.0621",
+            "Flips to non-significant"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5e STC-1 HYB 100 uM vs None (printed *)",
+            "n = 6: p = 0.0235 (*)",
+            "n = 4: p = 0.1207",
+            "Printed * flips to non-significant"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5e STC-1 HYB 200 uM vs None (printed **)",
+            "n = 6: p = 0.0080 (**)",
+            "n = 4: p = 0.1018",
+            "Printed ** flips to non-significant"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Fig. 5e STC-1 CLA1 100 uM vs None (printed *)",
+            "n = 6: p = 0.0148 (*)",
+            "n = 4: p = 0.1262",
+            "Printed * flips to non-significant"
+          ],
+          "highlight": true
+        },
+        {
+          "cells": [
+            "Supp. Fig. 4c GLUTag KetoA 20 uM vs None (printed *)",
+            "n = 6: p = 0.0341 (*)",
+            "n = 4: p = 0.1423",
+            "Printed * flips to non-significant"
+          ],
+          "highlight": true
+        }
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Live XML formulas in Figure 5d (sheet5.xml)",
+      "expression": "M48:Q48 = M44*0.9 .. Q44*0.9\nM49:Q49 = M47*1.1 .. Q47*1.1  (where M47:Q47 = 0.9*M45:Q45, +200 at O47)"
+    },
+    {
+      "name": "Total scaled and duplicated cells across 6 panels",
+      "expression": "84 (Fig. 5a) + 21 (Fig. 5b) + 60 (Fig. 5d) + 62 (Fig. 5e)\n+ 62 (Supp. Fig. 4c) + 16 (Supp. Fig. 5 Gcg) = 305 cells"
+    },
+    {
+      "name": "Tukey-Kramer studentized range statistic",
+      "expression": "q = |mean_i - mean_j| / sqrt(MS_within * (1/n_i + 1/n_j) / 2)\nFig. 5d t = 30 HYA vs LA: n = 6 gives P = 0.0524 (n = 8: 0.0049; n = 4: 0.2075)"
+    }
+  ],
+  "pythonScript": "import math\nr44 = [79.5, 606.5, 530.0, 93.5, 45.0]\nr48 = [71.55, 545.85, 477.0, 84.15, 40.5]\nr47 = [63.0, 480.15, 697.25, 114.3, 69.75]\nr49 = [69.3, 528.165, 766.975, 125.73, 76.725]\nassert all(abs(b - a * 0.9) < 1e-9 for a, b in zip(r44, r48))\nassert all(abs(b - a * 1.1) < 1e-9 for a, b in zip(r47, r49))\nprint('Fig 5d live formulas verified: 5 cells = 0.9*R44, 5 cells = 1.1*R47')\np30_4 = [10.200738, 4.783431, 3.694743, 7.862479]\np30_8 = p30_4 + [p30_4[0]*1.1, p30_4[1]*0.9, p30_4[2]*1.1, p30_4[3]*0.9]\ndef mse(xs):\n    m = sum(xs) / len(xs)\n    se = math.sqrt(sum((x - m)**2 for x in xs) / (len(xs) - 1) / len(xs))\n    return m, se\nm4, se4 = mse(p30_4)\nm8, se8 = mse(p30_8)\nprint(f'Fig 5a Plasma 30m: n=4 mean={m4:.2f} SE={se4:.2f} vs n=8 mean={m8:.2f} SE={se8:.2f}')\nc30 = [347.5, 255.5, 427.0, 323.5, 384.3, 291.15, 312.75, 469.7]\nh30 = [424.5, 509.0, 1185.5, 978.0, 1066.95, 880.2, 1066.95, 1075.8]\nl30 = [440.0, 428.5, 530.0, 552.5, 677.0, 697.25, 477.0, 766.975]\nfor n in (4, 6, 8):\n    gs = [c30[:n], h30[:n], l30[:n]]\n    ms = [sum(g) / n for g in gs]\n    msw = sum(sum((x - m)**2 for x in g) for g, m in zip(gs, ms)) / (3 * (n - 1))\n    q = abs(ms[1] - ms[2]) / math.sqrt(msw / n)\n    print(f'Fig 5d t=30 HYA vs LA n={n}: df={3*(n-1)}, q={q:.4f}')\ntotal = 84 + 21 + 60 + 62 + 62 + 16\nassert total == 305\nprint(f'Total scaled or repeated cells across 6 panels: {total}')\n",
+  "pythonVerificationStdout": "Fig 5d live formulas verified: 5 cells = 0.9*R44, 5 cells = 1.1*R47\nFig 5a Plasma 30m: n=4 mean=6.64 SE=1.48 vs n=8 mean=6.65 SE=1.03\nFig 5d t=30 HYA vs LA n=4: df=9, q=2.6211\nFig 5d t=30 HYA vs LA n=6: df=15, q=3.6381\nFig 5d t=30 HYA vs LA n=8: df=21, q=5.0568\nTotal scaled or repeated cells across 6 panels: 305"
+}
